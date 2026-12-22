@@ -18,12 +18,12 @@ import (
 
 type Reads struct {
 	rows  store.Store
-	blobs *blob.Store
+	blobs blob.Store
 }
 
 func New(
 	rows store.Store,
-	blobs *blob.Store,
+	blobs blob.Store,
 ) *Reads {
 	return &Reads{rows: rows, blobs: blobs}
 }

@@ -3,7 +3,6 @@ package writer
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
@@ -17,7 +16,7 @@ func (m Pending) Open(
 	context.Context,
 	home.Home,
 ) (
-	migration.PendingSession,
+	pendingSession,
 	error,
 ) {
 	return m, nil

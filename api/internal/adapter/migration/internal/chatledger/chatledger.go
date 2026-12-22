@@ -2,50 +2,46 @@ package chatledger
 
 import (
 	"context"
-	"database/sql"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/legacydb"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/plan"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/run"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/convert"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/read"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/run"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb/chat"
+	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
-
-const PromptsDir = legacydb.PromptsDir
 
 func Impl() (
 	impl apply.Routine,
 ) {
-	return run.Impl()
+	return run.Impl(deps())
 }
 
-func Plan(
+func deps() run.Deps {
+	return run.Deps{
+		OpenSource: openSource,
+		Chat:       convert.Chat,
+		AtRest:     convert.AtRest,
+		Adopted:    adopted,
+	}
+}
+
+func openSource(
 	ctx context.Context,
-	env step.Env,
+	h home.Home,
 ) (
-	change.Plan,
+	run.Source,
 	error,
 ) {
-	return plan.Plan(ctx, env)
+	source, err := read.OpenSource(ctx, h)
+	if err != nil {
+		return nil, err
+	}
+	return source, nil
 }
 
-func Settled(
-	marks tally.Marks,
-	notes map[string]tally.Note,
-) (
-	settled bool,
-) {
-	return plan.Settled(marks, notes)
-}
-
-func OpenLegacy(
-	path string,
-) (
-	*sql.DB,
-	bool,
-	error,
-) {
-	return legacydb.OpenLegacy(path)
+func adopted(
+	legacyChat chat.Chat,
+) map[string]struct{} {
+	return read.Adopted(legacyChat)
 }

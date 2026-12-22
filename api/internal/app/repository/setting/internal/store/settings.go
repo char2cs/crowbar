@@ -6,11 +6,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
+
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 )
 
@@ -25,7 +26,7 @@ func New(
 	settings Settings,
 	err error,
 ) {
-	rows, err := sqlite.NewFromDB[row, string](db)
+	rows, err := gormstore.NewFromDB[row, string](db)
 	if err != nil {
 		return Settings{}, fmt.Errorf("repository/setting: store: %w", err)
 	}

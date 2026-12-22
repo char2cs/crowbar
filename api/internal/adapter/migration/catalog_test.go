@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/split"
-	steppkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/splitviewdb"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
@@ -46,10 +46,10 @@ func TestCatalog_TheImportRunsAfterTheStoresOpenAndTheBumpRunsBefore(t *testing.
 	for _, step := range report.Steps {
 		phases[step.Step.Number] = step.Step.Phase
 	}
-	for _, number := range []int{steppkg.LedgerLayout, steppkg.ChatLedger, steppkg.RetireLegacy, steppkg.OwnerOnly, steppkg.Layout} {
+	for _, number := range []int{catalog.LedgerLayout, catalog.ChatLedger, catalog.RetireLegacy, catalog.OwnerOnly, catalog.Layout} {
 		assert.Equal(t, migratestep.PreOpen, phases[number], number)
 	}
-	for _, number := range []int{steppkg.Spaces, steppkg.Folders, steppkg.Threads, steppkg.SplitViewDB, steppkg.ThreadData, steppkg.HandOff, steppkg.Drop} {
+	for _, number := range []int{catalog.Spaces, catalog.Folders, catalog.Threads, catalog.SplitViewDB, catalog.ThreadData, catalog.HandOff, catalog.Drop} {
 		assert.Equal(t, migratestep.PostOpen, phases[number], number)
 	}
 }
@@ -75,7 +75,7 @@ func TestCatalog_PlansAreEmptyWithoutALegacyStore(t *testing.T) {
 	report := inspect(t, h)
 
 	for _, step := range report.Steps {
-		assert.True(t, step.Plan.Empty() || step.Step.Number == steppkg.LedgerLayout, step.Step.Name)
+		assert.True(t, step.Plan.Empty() || step.Step.Number == catalog.LedgerLayout, step.Step.Name)
 	}
 	assert.False(t, report.Backup.Required)
 }
@@ -87,13 +87,13 @@ func TestCatalog_PlansConvertEachStepWhenALegacyStoreExists(t *testing.T) {
 		subject string
 		backsUp []string
 	}{
-		{"spaces", steppkg.Spaces, "projects → spaces", []string{"shell/settings.json", "shell/layout.json", "shell/review-viewed.json", "shell/sidebar.json"}},
-		{"folders", steppkg.Folders, "repos and workspaces → owned folders", nil},
-		{"threads", steppkg.Threads, "chats → threads and placements", nil},
-		{"split view.db", steppkg.SplitViewDB, split.Subject, nil},
-		{"thread data", steppkg.ThreadData, "chats/<id> and terminal buffers → threads/<id>", []string{"chats/*/relay", "chats/*/prompt-requests", "projects/*/*/workspaces/*/storages", "projects/*/workspaces/*/storages"}},
-		{"hand-off", steppkg.HandOff, "git facts → hand-off records for owner git", nil},
-		{"drop", steppkg.Drop, "git-only fields and review tables dropped", nil},
+		{"spaces", catalog.Spaces, "projects → spaces", []string{"shell/settings.json", "shell/layout.json", "shell/review-viewed.json", "shell/sidebar.json"}},
+		{"folders", catalog.Folders, "repos and workspaces → owned folders", nil},
+		{"threads", catalog.Threads, "chats → threads and placements", nil},
+		{"split view.db", catalog.SplitViewDB, splitviewdb.Subject, nil},
+		{"thread data", catalog.ThreadData, "chats/<id> and terminal buffers → threads/<id>", []string{"chats/*/relay", "chats/*/prompt-requests", "projects/*/*/workspaces/*/storages", "projects/*/workspaces/*/storages"}},
+		{"hand-off", catalog.HandOff, "git facts → hand-off records for owner git", nil},
+		{"drop", catalog.Drop, "git-only fields and review tables dropped", nil},
 	}
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "state/view.db", "rows")

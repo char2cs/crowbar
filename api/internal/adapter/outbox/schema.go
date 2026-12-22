@@ -1,5 +1,11 @@
 package outbox
 
+import "gorm.io/gorm"
+
+type schema struct {
+	db *gorm.DB
+}
+
 const (
 	Table = "outbox"
 

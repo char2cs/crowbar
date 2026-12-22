@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
 )
@@ -284,7 +285,7 @@ func TestStore_PersistInSQLite(t *testing.T) {
 	ctx := context.Background()
 	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "terminal.db"))
 	require.NoError(t, err)
-	rows, err := sqlite.NewFromDB[Row, string](db)
+	rows, err := gormstore.NewFromDB[Row, string](db)
 	require.NoError(t, err)
 	s := NewStore(rows)
 

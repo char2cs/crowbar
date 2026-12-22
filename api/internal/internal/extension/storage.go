@@ -3,6 +3,9 @@ package extension
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/extension/blob"
+	"github.com/char2cs/crowbar/api/internal/adapter/extension/entry"
+
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
@@ -13,15 +16,15 @@ func extensionStorage(
 	in stack.Layers,
 ) (
 	ports wire.StoragePorts,
-	storage *adapterextension.Storage,
+	storage adapterextension.Storage,
 	err error,
 ) {
 	db := in.Adapters.Store(adapter.Extension)
-	entries, err := adapterextension.NewEntries(db)
+	entries, err := entry.New(db)
 	if err != nil {
 		return ports, nil, fmt.Errorf("storage entries: %w", err)
 	}
-	blobs, err := adapterextension.NewBlobs(db, in.Adapters.Blobs(), in.Adapters.Blobs())
+	blobs, err := blob.New(db, in.Adapters.Blobs(), in.Adapters.Blobs())
 	if err != nil {
 		return ports, nil, fmt.Errorf("storage blobs: %w", err)
 	}

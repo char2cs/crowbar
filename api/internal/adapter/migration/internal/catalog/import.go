@@ -3,8 +3,7 @@ package catalog
 import (
 	"context"
 
-	steppkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	migratechange "github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
@@ -12,7 +11,7 @@ import (
 func ImportSteps() (
 	numbers []int,
 ) {
-	return []int{steppkg.Spaces, steppkg.Folders, steppkg.Threads, steppkg.SplitViewDB, steppkg.ThreadData, steppkg.HandOff, steppkg.Drop}
+	return []int{Spaces, Folders, Threads, SplitViewDB, ThreadData, HandOff, Drop}
 }
 
 func importStepOf(
@@ -21,7 +20,7 @@ func importStepOf(
 	subject string,
 	backsUp []string,
 ) (
-	step migratestep.Step,
+	built migratestep.Step,
 ) {
 	return importStepWith(number, name, importPlan(subject, backsUp))
 }
@@ -29,16 +28,16 @@ func importStepOf(
 func importStepWith(
 	number int,
 	name string,
-	plan steppkg.PlanFunc,
+	plan func(context.Context, migratestep.Env) (migratechange.Plan, error),
 ) (
-	step migratestep.Step,
+	built migratestep.Step,
 ) {
 	return migratestep.Step{
 		Number: number,
 		Name:   name,
 		Phase:  migratestep.PostOpen,
-		From:   steppkg.CurrentLayout,
-		To:     steppkg.CurrentLayout,
+		From:   CurrentLayout,
+		To:     CurrentLayout,
 		Plan:   plan,
 	}
 }
@@ -47,7 +46,7 @@ func importPlan(
 	subject string,
 	backsUp []string,
 ) (
-	plan steppkg.PlanFunc,
+	plan func(context.Context, migratestep.Env) (migratechange.Plan, error),
 ) {
 	return func(
 		_ context.Context,
@@ -56,7 +55,7 @@ func importPlan(
 		migratechange.Plan,
 		error,
 	) {
-		present, err := viewdb.Present(env.Home)
+		present, err := location.Present(env.Home)
 		if err != nil || !present {
 			return migratechange.Plan{}, err
 		}

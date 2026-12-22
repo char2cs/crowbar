@@ -18,7 +18,7 @@ func openOutbox(
 	path string,
 ) (
 	db *gorm.DB,
-	box *outbox.Outbox,
+	box outbox.Outbox,
 ) {
 	t.Helper()
 	var err error
@@ -36,7 +36,7 @@ func openOutbox(
 
 func facts(
 	t *testing.T,
-	box *outbox.Outbox,
+	box outbox.Outbox,
 	after int64,
 	limit int,
 ) (

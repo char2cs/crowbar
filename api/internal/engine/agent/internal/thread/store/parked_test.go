@@ -9,8 +9,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
-	asynxModels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
+
+	asynxModels "github.com/char2cs/asynx/models"
 )
 
 type parkedRecorder struct {

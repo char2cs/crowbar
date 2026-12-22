@@ -3,7 +3,8 @@ package writer
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/intake"
+
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -16,7 +17,7 @@ func (m Threads) Open(
 	context.Context,
 	home.Home,
 ) (
-	migration.ThreadSession,
+	threadSession,
 	error,
 ) {
 	return m, nil
@@ -24,7 +25,7 @@ func (m Threads) Open(
 
 func (m Threads) PutThread(
 	ctx context.Context,
-	write migration.ThreadWrite,
+	write intake.ThreadWrite,
 ) error {
 	record := write.Record
 	return m.Importer.Put(ctx, agent.ImportedThread{

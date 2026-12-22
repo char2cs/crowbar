@@ -6,9 +6,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/asynx/models"
 )
 
 const createOutboxTable = "CREATE TABLE outbox (id INTEGER PRIMARY KEY AUTOINCREMENT, payload BLOB NOT NULL)"

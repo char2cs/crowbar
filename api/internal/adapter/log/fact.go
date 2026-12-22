@@ -5,19 +5,27 @@ import (
 	"fmt"
 	"time"
 
+	"gorm.io/gorm"
+
 	"gorm.io/gorm/clause"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/log/internal/table"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
-func (l *Log) Append(
+type fact struct {
+	db *gorm.DB
+}
+
+func (l *fact) Append(
 	ctx context.Context,
 	fact journal.LogFact,
 ) error {
 	if isSignal(fact.Name) {
 		return ErrSignal
 	}
-	row := logFact{
+	row := table.Fact{
 		Source:  fact.Source,
 		Seq:     fact.Seq,
 		ID:      fact.ID,
@@ -34,7 +42,7 @@ func (l *Log) Append(
 	return nil
 }
 
-func (l *Log) ReadFrom(
+func (l *fact) ReadFrom(
 	ctx context.Context,
 	source string,
 	after int64,
@@ -43,14 +51,14 @@ func (l *Log) ReadFrom(
 	facts []journal.LogFact,
 	err error,
 ) {
-	floor, err := l.floor(ctx, source)
+	floor, err := floorOf(ctx, l.db, source)
 	if err != nil {
 		return nil, err
 	}
 	if after < floor {
 		return nil, journal.ErrBehindRetention
 	}
-	var rows []logFact
+	var rows []table.Fact
 	err = l.db.WithContext(ctx).
 		Where("source = ? AND seq > ?", source, after).
 		Order("seq ASC").
@@ -66,7 +74,7 @@ func (l *Log) ReadFrom(
 }
 
 func factOf(
-	row logFact,
+	row table.Fact,
 ) journal.LogFact {
 	return journal.LogFact{
 		Source:  row.Source,

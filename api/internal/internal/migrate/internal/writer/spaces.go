@@ -3,7 +3,6 @@ package writer
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -19,7 +18,7 @@ func (m Spaces) Open(
 	context.Context,
 	home.Home,
 ) (
-	migration.SpaceSession,
+	spaceSession,
 	error,
 ) {
 	return m, nil

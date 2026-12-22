@@ -5,16 +5,24 @@ import (
 	"fmt"
 	"time"
 
+	"gorm.io/gorm"
+
 	"gorm.io/gorm/clause"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/log/internal/table"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-func (l *Log) Put(
+type deadLetter struct {
+	db *gorm.DB
+}
+
+func (l *deadLetter) Put(
 	ctx context.Context,
 	letter event.Letter,
 ) error {
-	row := logDeadLetter{
+	row := table.DeadLetter{
 		Subscriber: letter.Subscriber,
 		Source:     letter.Source,
 		Seq:        letter.Seq,
@@ -34,14 +42,14 @@ func (l *Log) Put(
 	return nil
 }
 
-func (l *Log) List(
+func (l *deadLetter) List(
 	ctx context.Context,
 	subscriber string,
 ) (
 	letters []event.Letter,
 	err error,
 ) {
-	var rows []logDeadLetter
+	var rows []table.DeadLetter
 	err = l.db.WithContext(ctx).
 		Where("subscriber = ?", subscriber).
 		Order("created ASC, source ASC, seq ASC").
@@ -55,7 +63,7 @@ func (l *Log) List(
 	return letters, nil
 }
 
-func (l *Log) Delete(
+func (l *deadLetter) Delete(
 	ctx context.Context,
 	subscriber string,
 	source string,
@@ -63,7 +71,7 @@ func (l *Log) Delete(
 ) error {
 	err := l.db.WithContext(ctx).
 		Where("subscriber = ? AND source = ? AND seq = ?", subscriber, source, seq).
-		Delete(&logDeadLetter{}).Error
+		Delete(&table.DeadLetter{}).Error
 	if err != nil {
 		return fmt.Errorf("log: delete dead letter: %s/%s/%d: %w", subscriber, source, seq, err)
 	}
@@ -71,7 +79,7 @@ func (l *Log) Delete(
 }
 
 func letterOf(
-	row logDeadLetter,
+	row table.DeadLetter,
 ) event.Letter {
 	return event.Letter{
 		Subscriber: row.Subscriber,

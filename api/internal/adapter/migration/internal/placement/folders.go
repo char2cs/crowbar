@@ -1,0 +1,257 @@
+package placement
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/entitycount"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot/parent"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+)
+
+const (
+	folderKeyPrefix  = "folder:"
+	SkippedKeyPrefix = "skipped:"
+)
+
+type Folders struct {
+	Nodes   map[string]tree.Node
+	Folders map[string]tree.Folder
+	Outside map[string]legacy.Repository
+}
+
+func FolderItems(
+	snap snapshot.Snapshot,
+	outside map[string]legacy.Repository,
+	spaces []string,
+) (
+	items []Item,
+	err error,
+) {
+	plan, err := UserFolders(snap, outside, spaces)
+	if err != nil {
+		return nil, err
+	}
+	return append(plan.skipped, orderedFolderItems(plan.rooted)...), nil
+}
+
+func UserFolders(
+	snap snapshot.Snapshot,
+	outside map[string]legacy.Repository,
+	spaces []string,
+) (
+	plan userFolderPlan,
+	err error,
+) {
+	sf := Folders{Nodes: map[string]tree.Node{}, Folders: map[string]tree.Folder{}, Outside: outside}
+	for _, t := range snap.Trees {
+		for id, n := range t.Nodes {
+			sf.Nodes[id] = n
+		}
+		for id, f := range t.Folders {
+			sf.Folders[id] = f
+		}
+	}
+	rows := sf.Selected(snap.Rows)
+	owner := map[string]string{}
+	for _, row := range rows {
+		if s := sf.SpaceOf(row.ID, row.ProjectID); slices.Contains(spaces, s) {
+			owner[row.ID] = s
+		}
+	}
+	parents := parent.NewSpace(snap.Home, sf.Nodes, outside, owner)
+	var built []Folder
+	for _, row := range rows {
+		s, placed := owner[row.ID]
+		if !placed {
+			plan.skipped = append(plan.skipped, skippedItem(row))
+			continue
+		}
+		made, err := sf.build(row, s, parents)
+		if err != nil {
+			return userFolderPlan{}, err
+		}
+		built = append(built, made)
+	}
+	plan.rooted, plan.Beneath = splitBeneathOwned(built)
+	return plan, nil
+}
+
+func splitBeneathOwned(
+	built []Folder,
+) (
+	rooted []Folder,
+	beneath []Folder,
+) {
+	byID := map[string]folder.Folder{}
+	for _, b := range built {
+		byID[b.Folder.ID] = b.Folder
+	}
+	for _, b := range built {
+		if hangsFromOwned(b.Folder.ID, byID) {
+			beneath = append(beneath, b)
+			continue
+		}
+		rooted = append(rooted, b)
+	}
+	return rooted, beneath
+}
+
+func hangsFromOwned(
+	id string,
+	byID map[string]folder.Folder,
+) (
+	owned bool,
+) {
+	for seen := map[string]struct{}{}; byID[id].Parent != ""; id = byID[id].Parent {
+		if _, looped := seen[id]; looped {
+			return false
+		}
+		seen[id] = struct{}{}
+		if _, user := byID[byID[id].Parent]; !user {
+			return true
+		}
+	}
+	return false
+}
+
+func (sf Folders) Selected(
+	rows []snapshot.Row,
+) (
+	chosen []snapshot.Row,
+) {
+	for _, row := range rows {
+		_, isFolder := sf.Folders[row.ID]
+		_, isNode := sf.Nodes[row.ID]
+		userFolder := row.Class == snapshot.ClassUserFolder && isFolder
+		unknown := row.Class == snapshot.ClassUnknown && isNode
+		carried := userFolder || unknown
+		if Shown(row.Fate) && carried {
+			chosen = append(chosen, row)
+		}
+	}
+	return chosen
+}
+
+func (sf Folders) SpaceOf(
+	id string,
+	project string,
+) (
+	space string,
+) {
+	for seen := map[string]struct{}{}; id != ""; id = sf.Nodes[id].ParentID {
+		if _, looped := seen[id]; looped {
+			break
+		}
+		seen[id] = struct{}{}
+		if _, outside := sf.Outside[id]; outside {
+			return id
+		}
+	}
+	return project
+}
+
+func (sf Folders) build(
+	row snapshot.Row,
+	space string,
+	parents parent.Space,
+) (
+	made Folder,
+	err error,
+) {
+	n := sf.Nodes[row.ID]
+	f, err := folder.New(row.ID, space, folder.UserOwner(), "")
+	if err != nil {
+		return Folder{}, fmt.Errorf("migration: spaces: folder %s: %w", row.ID, err)
+	}
+	if row.Class != snapshot.ClassUnknown {
+		f.Parent = parents.Of(n, space)
+	}
+	f.Order = n.Order
+	f.Style.Label = cmp.Or(sf.Folders[row.ID].Name, n.Name, row.ID)
+	return Folder{Folder: f, unknown: row.Class == snapshot.ClassUnknown, rehung: row.Fate == snapshot.FateRehungToRoot}, nil
+}
+
+func orderedFolderItems(
+	built []Folder,
+) (
+	items []Item,
+) {
+	byID := map[string]folder.Folder{}
+	for _, b := range built {
+		byID[b.Folder.ID] = b.Folder
+	}
+	depth := map[string]int{}
+	for _, b := range built {
+		depth[b.Folder.ID] = DepthOf(b.Folder.ID, byID)
+	}
+	slices.SortFunc(built, func(
+		a Folder,
+		b Folder,
+	) int {
+		return cmp.Or(
+			cmp.Compare(depth[a.Folder.ID], depth[b.Folder.ID]),
+			cmp.Compare(a.Folder.Order, b.Folder.Order),
+			cmp.Compare(a.Folder.ID, b.Folder.ID),
+		)
+	})
+	for _, b := range built {
+		items = append(items, FolderItemOf(b))
+	}
+	return items
+}
+
+func DepthOf(
+	id string,
+	byID map[string]folder.Folder,
+) (
+	depth int,
+) {
+	for seen := map[string]struct{}{}; byID[id].Parent != ""; id = byID[id].Parent {
+		if _, looped := seen[id]; looped {
+			break
+		}
+		seen[id] = struct{}{}
+		depth++
+	}
+	return depth
+}
+
+func FolderItemOf(
+	b Folder,
+) (
+	item Item,
+) {
+	label := entitycount.UserFolders
+	if b.unknown {
+		label = entitycount.UnknownShape
+	}
+	counts := tally.Counts{label: 1}
+	if b.rehung {
+		counts[snapshot.CountRehung] = 1
+	}
+	return Item{
+		Key:    folderKeyPrefix + b.Folder.ID,
+		Counts: counts,
+		Put: func(
+			ctx context.Context,
+			session Session,
+		) error {
+			return session.PutFolder(ctx, b.Folder)
+		},
+	}
+}
+
+func skippedItem(
+	row snapshot.Row,
+) (
+	item Item,
+) {
+	return Item{Key: SkippedKeyPrefix + row.ID, Counts: snapshot.WithRehung(tally.Counts{entitycount.Skipped: 1}, row)}
+}

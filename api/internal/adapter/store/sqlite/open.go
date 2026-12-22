@@ -5,6 +5,8 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
 )
 
 const (
@@ -43,10 +45,10 @@ func openWithMaxConns(
 	*gorm.DB,
 	error,
 ) {
-	if err := OwnerOnly(path); err != nil {
+	if err := dbfile.OwnerOnly(path); err != nil {
 		return nil, err
 	}
-	dialector, err := Dialector(DSN(path)+fmt.Sprintf(connQueryFmt, busyTimeoutMS), opts...)
+	dialector, err := Dialector(dbfile.DSN(path)+fmt.Sprintf(connQueryFmt, busyTimeoutMS), opts...)
 	if err != nil {
 		return nil, err
 	}

@@ -10,8 +10,9 @@ import (
 	"slices"
 	"testing"
 
-	asynxmodels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
+
+	asynxmodels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/domain/document"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
