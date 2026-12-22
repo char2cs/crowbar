@@ -1203,6 +1203,21 @@ func TestExtensionThreadsGet_CarriesWhenTheThreadWasCreatedAndItsLiveRunner(t *t
 	assert.Equal(t, live.RunnerID, info.LiveRunnerID)
 }
 
+func TestExtensionThreadsGet_ATurnThatStartsDuringTheReadIsReportedAsOneState(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	found, err := w.agent.ExtensionThreads.Create(t.Context(), owner, threadview.Spec{SpaceID: spaceID, Folder: ownedKey})
+	require.NoError(t, err)
+	w.ledger.beforeNextState(func() { w.busy(t, found.String()) })
+
+	info, err := w.agent.ExtensionThreads.Get(t.Context(), found)
+
+	require.NoError(t, err)
+	require.NotNil(t, info.LastTurn)
+	assert.Equal(t, threadview.TurnRunning, info.LastTurn.Status)
+	assert.Equal(t, threadview.Running, info.State)
+}
+
 func TestExtensionThreadsGet_ReportsWhyAMoveFailed(t *testing.T) {
 	w := newWorld(t)
 	w.ownedFolders()

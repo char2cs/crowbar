@@ -174,6 +174,7 @@ type fakeLedger struct {
 	seq    int64
 
 	subscribers []func(string, []modelledger.Row, modelledger.State)
+	beforeState func()
 }
 
 func (l *fakeLedger) Do(
@@ -243,8 +244,23 @@ func (l *fakeLedger) State(
 	error,
 ) {
 	l.mu.Lock()
+	hook := l.beforeState
+	l.beforeState = nil
+	l.mu.Unlock()
+	if hook != nil {
+		hook()
+	}
+	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.states[id].Clone(), nil
+}
+
+func (l *fakeLedger) beforeNextState(
+	hook func(),
+) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.beforeState = hook
 }
 
 func (l *fakeLedger) appendLocked(

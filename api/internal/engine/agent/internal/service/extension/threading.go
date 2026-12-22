@@ -27,7 +27,6 @@ import (
 type threading struct {
 	reader interface {
 		Get(ctx context.Context, id string) (record.Record, error)
-		State(ctx context.Context, id string) (string, error)
 	}
 	writer interface {
 		Create(ctx context.Context, spec creator.Spec) (record.Record, error)
@@ -193,10 +192,6 @@ func (e threading) info(
 	threadview.Info,
 	error,
 ) {
-	state, err := e.reader.State(ctx, found.ID)
-	if err != nil {
-		return threadview.Info{}, fmt.Errorf("agent: extension threads: state of %s: %w", found.ID, err)
-	}
 	folderID, err := e.folders.FolderOf(ctx, domainthread.ID(found.ID))
 	if err != nil {
 		return threadview.Info{}, fmt.Errorf("agent: extension threads: folder of %s: %w", found.ID, err)
@@ -219,7 +214,7 @@ func (e threading) info(
 		Provider:     found.ProviderID,
 		CreatedAt:    found.CreatedAt,
 		LiveRunnerID: live.RunnerID,
-		State:        threadview.State(state),
+		State:        state(found, held),
 		LastTurn:     lastTurn(held),
 		PendingMove:  pending,
 		MoveFailed:   failed.Reason,
@@ -251,6 +246,17 @@ func toKey(
 		return ""
 	}
 	return string(key)
+}
+
+func state(
+	found record.Record,
+	held modelledger.State,
+) threadview.State {
+	stored := record.StateOf(found)
+	if stored == record.StateReady && held.Busy() {
+		return threadview.Running
+	}
+	return threadview.State(stored)
 }
 
 func lastTurn(

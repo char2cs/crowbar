@@ -15,7 +15,6 @@ import (
 type Deps struct {
 	Reader interface {
 		Get(ctx context.Context, id string) (record.Record, error)
-		State(ctx context.Context, id string) (string, error)
 	}
 	Writer interface {
 		Create(ctx context.Context, spec creator.Spec) (record.Record, error)
