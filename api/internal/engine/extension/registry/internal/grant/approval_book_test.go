@@ -2,6 +2,7 @@ package grant_test
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"slices"
 	"testing"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
@@ -31,7 +33,11 @@ func later() time.Time {
 }
 
 type memory struct {
-	items map[extension.ID]grant.Book
+	items    map[extension.ID]grant.Book
+	facts    []event.Fact
+	natives  []any
+	saveFail error
+	emitFail error
 }
 
 func newMemory() *memory {
@@ -83,6 +89,9 @@ func (t memoryTx) Save(
 	_ context.Context,
 	item grant.Book,
 ) error {
+	if t.memory.saveFail != nil {
+		return t.memory.saveFail
+	}
 	t.memory.items[item.Extension] = item
 	return nil
 }
@@ -105,6 +114,19 @@ func (t memoryTx) FindAll(
 }
 
 func (t memoryTx) Native() any {
+	return t.memory
+}
+
+func (m *memory) Emit(
+	_ context.Context,
+	tx any,
+	fact event.Fact,
+) error {
+	if m.emitFail != nil {
+		return m.emitFail
+	}
+	m.natives = append(m.natives, tx)
+	m.facts = append(m.facts, fact)
 	return nil
 }
 
@@ -113,7 +135,7 @@ func newGrants() (
 	*memory,
 ) {
 	stored := newMemory()
-	return grant.New(stored, stored), stored
+	return grant.New(stored, stored, stored), stored
 }
 
 func gitAsk() grant.Ask {
@@ -735,4 +757,101 @@ func TestAcceptUnknownExtension(t *testing.T) {
 	err := grants.Accept(context.Background(), gitID, gitAsk(), grant.Decision{})
 
 	require.ErrorIs(t, err, grant.ErrUnknown)
+}
+
+type announced struct {
+	name    event.Name
+	target  string
+	payload string
+}
+
+func announcements(
+	stored *memory,
+) (
+	held []announced,
+) {
+	for _, fact := range stored.facts {
+		held = append(held, announced{name: fact.Name, target: fact.Target, payload: string(fact.Payload)})
+	}
+	return held
+}
+
+func TestGrantChangesAreAnnounced(t *testing.T) {
+	ctx := context.Background()
+	changed := announced{name: event.ExtensionChanged, target: "git", payload: `{"id":"git"}`}
+	granted := announced{name: event.PermissionGranted, target: "git", payload: `{"extension":"git","grant":"process:git"}`}
+	decision := grant.Decision{Client: clientA, At: moment()}
+	tests := []struct {
+		name string
+		run  func(grants grant.Approvals) error
+		want []announced
+	}{
+		{name: "approve", run: func(g grant.Approvals) error {
+			return g.Approve(ctx, "git:process:git", decision)
+		}, want: []announced{granted, changed}},
+		{name: "revoke", run: func(g grant.Approvals) error {
+			return g.Revoke(ctx, "git:process:git", decision)
+		}, want: []announced{changed}},
+		{name: "turn on", run: func(g grant.Approvals) error {
+			return g.TurnOn(ctx, grant.Turn{Extension: gitID, Decision: decision})
+		}, want: []announced{changed}},
+		{name: "accept", run: func(g grant.Approvals) error {
+			return g.Accept(ctx, gitID, gitAsk(), decision)
+		}, want: []announced{changed}},
+		{name: "register", run: func(g grant.Approvals) error {
+			return g.Register(ctx, gitID, gitAsk())
+		}},
+		{name: "register bundled", run: func(g grant.Approvals) error {
+			return g.RegisterBundled(ctx, gitID, gitAsk(), decision)
+		}},
+		{name: "remove", run: func(g grant.Approvals) error {
+			return g.Remove(ctx, gitID)
+		}},
+		{name: "update", run: func(g grant.Approvals) error {
+			_, err := g.Update(ctx, gitID, gitAsk())
+			return err
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			grants, stored := newGrants()
+			require.NoError(t, grants.Register(ctx, gitID, gitAsk()))
+
+			require.NoError(t, tt.run(grants))
+
+			require.Equal(t, tt.want, announcements(stored))
+			ids := map[string]struct{}{}
+			for index, fact := range stored.facts {
+				require.NotEmpty(t, fact.ID)
+				require.Same(t, stored, stored.natives[index])
+				ids[fact.ID] = struct{}{}
+			}
+			require.Len(t, ids, len(stored.facts))
+		})
+	}
+}
+
+func TestGrantChangesThatDoNotPersist(t *testing.T) {
+	ctx := context.Background()
+	broken := errors.New("store down")
+	tests := []struct {
+		name     string
+		sabotage func(stored *memory)
+	}{
+		{name: "the save fails", sabotage: func(stored *memory) { stored.saveFail = broken }},
+		{name: "the fact cannot be written", sabotage: func(stored *memory) { stored.emitFail = broken }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			grants, stored := newGrants()
+			require.NoError(t, grants.Register(ctx, gitID, gitAsk()))
+			tt.sabotage(stored)
+
+			err := grants.Approve(ctx, "git:process:git", grant.Decision{Client: clientA, At: moment()})
+
+			require.ErrorIs(t, err, broken)
+			require.Empty(t, stored.facts)
+			require.Equal(t, grant.NeedsApproval, states(t, grants)[grant.Process("git")])
+		})
+	}
 }
