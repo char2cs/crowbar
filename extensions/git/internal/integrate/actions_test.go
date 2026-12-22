@@ -3,12 +3,10 @@ package integrate_test
 import (
 	"sort"
 	"testing"
-
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fake"
 )
 
 func TestActionsExposeTheirIds(t *testing.T) {
-	routes, retry := fake.NewWorld().Service().Actions()
+	routes, retry := NewWorld().Service().Actions()
 	ids := make([]string, 0, len(routes))
 	for id := range routes {
 		ids = append(ids, id)

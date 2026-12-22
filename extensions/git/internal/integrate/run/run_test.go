@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fake"
 )
 
 type operationCase struct {
@@ -19,10 +18,10 @@ type operationCase struct {
 }
 
 func (tc operationCase) run(t *testing.T) {
-	w := fake.NewWorld()
-	w.Fail(tc.fault, fake.ErrBoom)
-	_, err := w.Service().Merge(combine.MergeRequest{Space: fake.Space, Key: fake.AKey})
-	if errors.Is(err, fake.ErrBoom) != tc.failed {
+	w := NewWorld()
+	w.Fail(tc.fault, ErrBoom)
+	_, err := w.Service().Merge(combine.MergeRequest{Space: Space, Key: AKey})
+	if errors.Is(err, ErrBoom) != tc.failed {
 		t.Fatalf("err = %v, want failure %v", err, tc.failed)
 	}
 	if !slices.Equal(w.States(), tc.states) {

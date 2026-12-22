@@ -1,4 +1,4 @@
-package fake
+package strategy_test
 
 import (
 	"errors"
@@ -9,18 +9,88 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/commit"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retry"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/strategy"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	move "github.com/char2cs/crowbar/extensions/git/internal/merge/move"
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 )
+
+type operationRecord struct {
+	kind   string
+	label  string
+	folder string
+	state  string
+	note   string
+	reason string
+	result result
+	world  *World
+}
+
+func (o *operationRecord) SaveState(state string) {
+	o.state = state
+}
+
+func (o *operationRecord) Succeed(note string) error {
+	o.result = succeeded
+	o.note = note
+	return o.world.faults["succeed"]
+}
+
+func (o *operationRecord) Fail(reason string) error {
+	o.result = failed
+	o.reason = reason
+	return nil
+}
+
+type Reporter interface {
+	Helper()
+	Fatalf(
+		format string,
+		args ...any,
+	)
+}
+
+func RequireKind(
+	t Reporter,
+	err error,
+	kind problem.ErrorKind,
+) {
+	t.Helper()
+	if err == nil || problem.AsError(err).Kind != kind {
+		t.Fatalf("err = %v, want kind %q", err, kind)
+	}
+}
+
+type result int
+
+const (
+	pending result = iota
+	succeeded
+	failed
+)
+
+func (w *World) Start(
+	kind string,
+	label string,
+	folder string,
+) (
+	operation port.Operation,
+	err error,
+) {
+	if err = w.faults["start"]; err != nil {
+		return nil, err
+	}
+	w.started++
+	w.operation = &operationRecord{kind: kind, label: label, folder: folder, world: w}
+	return w.operation, nil
+}
 
 var ErrBoom = errors.New("boom")
 
@@ -54,33 +124,11 @@ func NewWorld() *World {
 	}
 }
 
-func Fault(name string) func(*World) {
-	return func(w *World) {
-		w.faults[name] = ErrBoom
-	}
-}
-
 func (w *World) Fail(
 	name string,
 	err error,
 ) {
 	w.faults[name] = err
-}
-
-func (w *World) MarkRunning(
-	running ...string,
-) {
-	for _, folder := range running {
-		w.live[folder] = true
-	}
-}
-
-func (w *World) SetOutcome(outcome plan.Outcome) {
-	w.outcome = outcome
-}
-
-func (w *World) SetChosen(chosen scope.Strategy) {
-	w.chosen = chosen
 }
 
 func (w *World) Deps() lifecycle.Deps {
@@ -101,38 +149,12 @@ func (w *World) Service() integrate.Integrator {
 	return integrate.New(w.Deps())
 }
 
-func (w *World) Committer() commit.Runner {
-	return commit.New(run.New(w.Deps()))
-}
-
-func (w *World) Retrier() retry.Retrier {
-	return retry.New(run.New(w.Deps()))
-}
-
 func (w *World) Strategist() strategy.Strategist {
 	return strategy.New(run.New(w.Deps()))
 }
 
 func (w *World) Warn(message string) {
 	w.warns = append(w.warns, message)
-}
-
-func (w *World) Warns() []string {
-	return w.warns
-}
-
-func (w *World) DidWork() bool {
-	if w.started != 0 {
-		return true
-	}
-	if len(w.states) != 0 {
-		return true
-	}
-	return len(w.merges)+len(w.reparents)+len(w.moves) != 0
-}
-
-func (w *World) Heal(name string) {
-	delete(w.faults, name)
 }
 
 const (
@@ -179,16 +201,6 @@ func worktree(
 	return kind.Folder{Key: key, Parent: parent, Kind: kind.Worktree, Root: "/r", Path: path, Branch: branch}
 }
 
-func (w *World) Edit(
-	key string,
-	change func(*kind.Folder),
-) {
-	index := slices.IndexFunc(w.folders, func(folder kind.Folder) bool {
-		return folder.Key == key
-	})
-	change(&w.folders[index])
-}
-
 func (w *World) List(string) (
 	folders []kind.Folder,
 	err error,
@@ -208,10 +220,6 @@ func (w *World) SetState(
 	return nil
 }
 
-func (w *World) States() []string {
-	return w.states
-}
-
 func (w *World) Move(
 	_ string,
 	key string,
@@ -224,27 +232,11 @@ func (w *World) Move(
 	return nil
 }
 
-func (w *World) Moves() []string {
-	return w.moves
-}
-
 func (w *World) Running(folder string) (
 	running bool,
 	err error,
 ) {
 	return w.live[folder], w.faults["running"]
-}
-
-func (w *World) ClearStates() {
-	w.states = nil
-}
-
-func (w *World) Script(
-	dir string,
-	stdout string,
-	args ...string,
-) {
-	w.scripts[dir+" "+strings.Join(args, " ")] = cli.Result{Stdout: stdout}
 }
 
 func (w *World) Run(
@@ -272,10 +264,6 @@ func (w *World) Merge(req plan.Request) (
 	return w.outcome, w.faults["merge"]
 }
 
-func (w *World) Merges() []plan.Request {
-	return w.merges
-}
-
 func (w *World) Reparent(req move.ReparentRequest) (
 	outcome plan.Outcome,
 	err error,
@@ -284,26 +272,14 @@ func (w *World) Reparent(req move.ReparentRequest) (
 	return w.outcome, w.faults["reparent"]
 }
 
-func (w *World) Reparents() []move.ReparentRequest {
-	return w.reparents
-}
-
 func (w *World) Commit(req save.CommitRequest) error {
 	w.commits = append(w.commits, req)
 	return w.faults["commit"]
 }
 
-func (w *World) Commits() []save.CommitRequest {
-	return w.commits
-}
-
 func (w *World) LeaveAsFound(dir string) error {
 	w.restored = append(w.restored, dir)
 	return w.faults["restore:"+dir]
-}
-
-func (w *World) Restored() []string {
-	return w.restored
 }
 
 func (w *World) Strategy(string) (
@@ -331,17 +307,6 @@ func (w *World) Refresh(
 ) error {
 	w.refreshed = append(w.refreshed, key)
 	return w.faults["refresh"]
-}
-
-func (w *World) Refreshed() []string {
-	return w.refreshed
-}
-
-func (w *World) Unscript(
-	dir string,
-	args ...string,
-) {
-	delete(w.scripts, dir+" "+strings.Join(args, " "))
 }
 
 func Invoke(

@@ -4,7 +4,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retry"
 )
 
@@ -21,11 +20,11 @@ type retryCase struct {
 }
 
 func (tc retryCase) run(t *testing.T) {
-	w := fake.NewWorld()
+	w := NewWorld()
 	for name, fault := range tc.faults {
 		w.Fail(name, fault)
 	}
-	err := w.Retrier().Retry(retry.Request{Space: fake.Space, Key: tc.key, RetryState: tc.state})
+	err := w.Retrier().Retry(retry.Request{Space: Space, Key: tc.key, RetryState: tc.state})
 	if (err != nil) != tc.failed {
 		t.Fatalf("err = %v, want failure %v", err, tc.failed)
 	}
@@ -50,63 +49,63 @@ func TestRetry(t *testing.T) {
 	cases := []retryCase{
 		{
 			name:      "restores both folders of a lapsed merge and marks them ready",
-			key:       fake.AKey,
-			state:     fake.Saved(fake.AKey, fake.RepoKey),
+			key:       AKey,
+			state:     Saved(AKey, RepoKey),
 			restored:  []string{"/w/a", "/r"},
-			refreshed: []string{fake.AKey, fake.RepoKey},
+			refreshed: []string{AKey, RepoKey},
 			states:    []string{"wt:a=ready:", "repo:/r=ready:"},
 		},
 		{
 			name:      "restores the moved folder of a lapsed reparent",
-			key:       fake.CKey,
-			state:     fake.Saved(fake.CKey),
+			key:       CKey,
+			state:     Saved(CKey),
 			restored:  []string{"/w/c"},
-			refreshed: []string{fake.CKey},
+			refreshed: []string{CKey},
 			states:    []string{"wt:c=ready:"},
 		},
 		{
 			name:      "falls back to the retried folder when no state was saved",
-			key:       fake.CKey,
+			key:       CKey,
 			restored:  []string{"/w/c"},
-			refreshed: []string{fake.CKey},
+			refreshed: []string{CKey},
 			states:    []string{"wt:c=ready:"},
 		},
 		{
 			name:      "skips the restore of a folder that is gone",
-			key:       fake.AKey,
-			state:     fake.Saved(fake.AKey, "wt:gone"),
+			key:       AKey,
+			state:     Saved(AKey, "wt:gone"),
 			restored:  []string{"/w/a"},
-			refreshed: []string{fake.AKey, "wt:gone"},
+			refreshed: []string{AKey, "wt:gone"},
 			states:    []string{"wt:a=ready:", "wt:gone=ready:"},
 		},
 		{
 			name:      "a refresh failure is logged and the folders still become ready",
-			key:       fake.CKey,
-			state:     fake.Saved(fake.CKey),
-			faults:    map[string]error{"refresh": fake.ErrBoom},
+			key:       CKey,
+			state:     Saved(CKey),
+			faults:    map[string]error{"refresh": ErrBoom},
 			restored:  []string{"/w/c"},
-			refreshed: []string{fake.CKey},
+			refreshed: []string{CKey},
 			states:    []string{"wt:c=ready:"},
 			warned:    true,
 		},
 		{
 			name:     "a restore failure leaves the folders failed",
-			key:      fake.CKey,
-			state:    fake.Saved(fake.CKey),
-			faults:   map[string]error{"restore:/w/c": fake.ErrBoom},
+			key:      CKey,
+			state:    Saved(CKey),
+			faults:   map[string]error{"restore:/w/c": ErrBoom},
 			failed:   true,
 			restored: []string{"/w/c"},
 		},
-		{name: "a state that is not JSON", key: fake.CKey, state: "{", failed: true},
-		{name: "folders that cannot be listed", key: fake.CKey, faults: map[string]error{"list": fake.ErrBoom}, failed: true},
+		{name: "a state that is not JSON", key: CKey, state: "{", failed: true},
+		{name: "folders that cannot be listed", key: CKey, faults: map[string]error{"list": ErrBoom}, failed: true},
 		{
 			name:      "folders that cannot be marked ready",
-			key:       fake.CKey,
-			state:     fake.Saved(fake.CKey),
-			faults:    map[string]error{"state:ready": fake.ErrBoom},
+			key:       CKey,
+			state:     Saved(CKey),
+			faults:    map[string]error{"state:ready": ErrBoom},
 			failed:    true,
 			restored:  []string{"/w/c"},
-			refreshed: []string{fake.CKey},
+			refreshed: []string{CKey},
 		},
 	}
 	for _, tc := range cases {

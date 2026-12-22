@@ -4,7 +4,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 )
 
@@ -15,13 +14,13 @@ type treeCase struct {
 }
 
 func (tc treeCase) run(t *testing.T) {
-	w := fake.NewWorld()
+	w := NewWorld()
 	if tc.fault != "" {
-		w.Fail(tc.fault, fake.ErrBoom)
+		w.Fail(tc.fault, ErrBoom)
 	}
 	session := run.New(w.Deps())
 	folders, err := session.Tree("space-1")
-	failed := errors.Is(err, fake.ErrBoom) != tc.wantErr || (err == nil && len(folders) == 0)
+	failed := errors.Is(err, ErrBoom) != tc.wantErr || (err == nil && len(folders) == 0)
 	if failed {
 		t.Fatalf("folders = %d, err = %v", len(folders), err)
 	}
@@ -38,7 +37,7 @@ func TestSessionLoadsTheFolderTree(t *testing.T) {
 }
 
 func TestSessionKeepsItsDeps(t *testing.T) {
-	deps := fake.NewWorld().Deps()
+	deps := NewWorld().Deps()
 	if run.New(deps).Deps().Folders == nil {
 		t.Fatal("deps lost")
 	}

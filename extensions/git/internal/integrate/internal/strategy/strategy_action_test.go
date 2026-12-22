@@ -6,7 +6,6 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/fake"
 )
 
 type strategyActionCase struct {
@@ -18,17 +17,17 @@ type strategyActionCase struct {
 }
 
 func (tc strategyActionCase) run(t *testing.T) {
-	w := fake.NewWorld()
+	w := NewWorld()
 	if tc.fault {
-		w.Fail("set-strategy", fake.ErrBoom)
+		w.Fail("set-strategy", ErrBoom)
 	}
-	result, err := fake.Invoke(t, w, "git.set-merge-strategy", invocation.Call{FolderKey: fake.AKey}, tc.values)
+	result, err := Invoke(t, w, "git.set-merge-strategy", invocation.Call{FolderKey: AKey}, tc.values)
 	if tc.Kind != "" {
-		fake.RequireKind(t, err, tc.Kind)
+		RequireKind(t, err, tc.Kind)
 		return
 	}
 	if tc.fault {
-		fake.RequireKind(t, err, problem.KindFailed)
+		RequireKind(t, err, problem.KindFailed)
 		return
 	}
 	if err != nil || result.Value != "" {
