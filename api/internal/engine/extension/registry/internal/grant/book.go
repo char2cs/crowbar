@@ -65,13 +65,13 @@ func providerReady(
 }
 
 func newBook(
-	extension extension.ID,
+	owner extension.ID,
 	ask Ask,
 ) (book Book) {
-	book = Book{Extension: extension, Ask: ask}
+	book = Book{Extension: owner, Ask: ask}
 	for _, capability := range ask.Wanted() {
 		book.Grants = append(book.Grants, Grant{
-			Extension:  extension,
+			Extension:  owner,
 			Capability: capability,
 			State:      NeedsApproval,
 		})

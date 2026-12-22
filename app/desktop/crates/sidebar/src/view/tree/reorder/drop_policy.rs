@@ -1,4 +1,4 @@
-use crate::shell::Row;
+use crate::session::Row;
 use crate::view::tree::reorder::drop_modes::DropModes;
 
 impl DropModes {
@@ -41,9 +41,9 @@ fn is_inside(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::Operation;
-    use crate::shell::OperationPhase;
-    use crate::shell::RowKind;
+    use crate::session::Operation;
+    use crate::session::OperationPhase;
+    use crate::session::RowKind;
 
     fn tree() -> Vec<Row> {
         vec![

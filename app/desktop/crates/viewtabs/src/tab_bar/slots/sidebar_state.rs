@@ -1,4 +1,4 @@
-use crate::strip_facts::strip_metrics::{
+use crate::strip::strip_metrics::{
     BODY_INSET, END_PADDING, LEAD_TOGGLE_GAP, LIGHTS_PADDING, SIDEBAR_END_PADDING, TABS_TAIL,
     TOGGLE_SIZE, TRAIL_TOGGLE_GAP,
 };

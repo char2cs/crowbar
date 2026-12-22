@@ -1,10 +1,10 @@
 package document
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document/internal/interop"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document/internal/permission"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document/internal/runtime"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document/internal/trigger"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/identity"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/interop"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/permission"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/trigger"
 )
 
 type Manifest struct {
@@ -19,7 +19,7 @@ type Manifest struct {
 	UI             string                  `yaml:"ui"`
 	Files          map[string]string       `yaml:"files"`
 	StorageVersion int                     `yaml:"storage-version"`
-	Limits         runtime.Limits          `yaml:"limits"`
+	Limits         identity.Limits         `yaml:"limits"`
 	Grants         permission.Grants       `yaml:"grants"`
 	Contributes    Contributes             `yaml:"contributes"`
 	Events         trigger.Events          `yaml:"events"`

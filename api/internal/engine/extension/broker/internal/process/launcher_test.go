@@ -17,7 +17,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/process"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/argument"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type outputCase struct {
@@ -74,7 +75,7 @@ func TestRunRejectsInvalidSpecs(t *testing.T) {
 			spec := fx.shell(ownerA, `exit 0`)
 			tt.mutate(&spec)
 			_, err := fx.runner.Run(context.Background(), spec)
-			require.ErrorIs(t, err, model.ErrInvalid)
+			require.ErrorIs(t, err, fault.ErrInvalid)
 		})
 	}
 }
@@ -131,7 +132,7 @@ func TestRunCapsTheTimeout(t *testing.T) {
 			spec.Timeout = tt.requested
 			proc := fx.run(t, spec)
 			_, err := proc.Wait(context.Background())
-			require.ErrorIs(t, err, model.ErrTimeout)
+			require.ErrorIs(t, err, fault.ErrTimeout)
 		})
 	}
 }
@@ -176,11 +177,11 @@ func TestRunWorkingDirectory(t *testing.T) {
 		{name: "root itself", dir: fx.dir, roots: []string{fx.dir}, wantPwd: fx.dir},
 		{name: "below the root", dir: inside, roots: []string{fx.dir}, wantPwd: inside},
 		{name: "second root", dir: outside, roots: []string{fx.dir, outside}, wantPwd: outside},
-		{name: "relative", dir: "inside", roots: []string{fx.dir}, want: model.ErrWorkdirNotAbsolute},
-		{name: "outside every root", dir: outside, roots: []string{fx.dir}, want: model.ErrWorkdirOutsideRoots},
-		{name: "symlink out of the root", dir: link, roots: []string{fx.dir}, want: model.ErrWorkdirOutsideRoots},
-		{name: "no roots", dir: fx.dir, want: model.ErrWorkdirOutsideRoots},
-		{name: "sibling with the same prefix", dir: sibling, roots: []string{fx.dir}, want: model.ErrWorkdirOutsideRoots},
+		{name: "relative", dir: "inside", roots: []string{fx.dir}, want: argument.ErrWorkdirNotAbsolute},
+		{name: "outside every root", dir: outside, roots: []string{fx.dir}, want: argument.ErrWorkdirOutsideRoots},
+		{name: "symlink out of the root", dir: link, roots: []string{fx.dir}, want: argument.ErrWorkdirOutsideRoots},
+		{name: "no roots", dir: fx.dir, want: argument.ErrWorkdirOutsideRoots},
+		{name: "sibling with the same prefix", dir: sibling, roots: []string{fx.dir}, want: argument.ErrWorkdirOutsideRoots},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) { checkDir(t, fx, tt) })
@@ -243,7 +244,7 @@ func checkWait(
 	ctx, cancel := context.WithTimeout(context.Background(), queueDeadline)
 	defer cancel()
 	_, err := fx.runner.Run(ctx, fx.shell(tt.second, `exit 0`))
-	require.ErrorIs(t, err, model.ErrCancelled)
+	require.ErrorIs(t, err, fault.ErrCancelled)
 
 	openGate(t, gate)
 	_, err = first.Wait(context.Background())
@@ -312,22 +313,22 @@ func TestDrainScope(t *testing.T) {
 		{
 			name:  "everything",
 			scope: launch.StopScope{},
-			want:  []error{model.ErrCancelled, model.ErrCancelled, model.ErrCancelled},
+			want:  []error{fault.ErrCancelled, fault.ErrCancelled, fault.ErrCancelled},
 		},
 		{
 			name:  "one extension",
 			scope: launch.StopScope{Owner: ownerA},
-			want:  []error{model.ErrCancelled, model.ErrCancelled, context.DeadlineExceeded},
+			want:  []error{fault.ErrCancelled, fault.ErrCancelled, context.DeadlineExceeded},
 		},
 		{
 			name:  "one grant",
 			scope: launch.StopScope{Owner: ownerA, Template: "git"},
-			want:  []error{model.ErrCancelled, context.DeadlineExceeded, context.DeadlineExceeded},
+			want:  []error{fault.ErrCancelled, context.DeadlineExceeded, context.DeadlineExceeded},
 		},
 		{
 			name:  "one template of every extension",
 			scope: launch.StopScope{Template: "git"},
-			want:  []error{model.ErrCancelled, context.DeadlineExceeded, model.ErrCancelled},
+			want:  []error{fault.ErrCancelled, context.DeadlineExceeded, fault.ErrCancelled},
 		},
 	}
 	for _, tt := range tests {
@@ -450,7 +451,7 @@ func TestRunProgramNotFound(t *testing.T) {
 	spec := fx.shell(ownerA, "")
 	spec.Program = "crowbar-no-such-program"
 	_, err := fx.runner.Run(context.Background(), spec)
-	require.ErrorIs(t, err, model.ErrProgramNotFound)
+	require.ErrorIs(t, err, argument.ErrProgramNotFound)
 }
 
 func TestRunOwnSession(t *testing.T) {
@@ -483,7 +484,7 @@ func TestStopReachesTheWholeGroup(t *testing.T) {
 
 	proc.Drop()
 	_, err = proc.Wait(context.Background())
-	require.ErrorIs(t, err, model.ErrCancelled)
+	require.ErrorIs(t, err, fault.ErrCancelled)
 	require.Eventually(t, func() bool { return processGone(pid) }, waitDeadline, waitInterval)
 }
 
@@ -514,7 +515,7 @@ func TestDrainStopsStragglers(t *testing.T) {
 
 	fx.runner.Drain(context.Background(), launch.StopScope{})
 	_, err = proc.Wait(context.Background())
-	require.ErrorIs(t, err, model.ErrCancelled)
+	require.ErrorIs(t, err, fault.ErrCancelled)
 }
 
 func TestDrainStopsWhenItsContextEnds(t *testing.T) {
@@ -527,5 +528,5 @@ func TestDrainStopsWhenItsContextEnds(t *testing.T) {
 
 	fx.runner.Drain(ctx, launch.StopScope{})
 	_, err := proc.Wait(context.Background())
-	require.ErrorIs(t, err, model.ErrCancelled)
+	require.ErrorIs(t, err, fault.ErrCancelled)
 }

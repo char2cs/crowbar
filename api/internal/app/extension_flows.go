@@ -5,7 +5,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/submit/footer"
 )
 
 type extensionFlows struct {
@@ -28,14 +28,14 @@ func newExtensionFlows(
 	host := in.Engines.Extensions
 	bench := in.Engines.Workbench
 	events := in.Engines.Bus
-	flows.slots = submit.NewSlotCaller(host)
-	incoming := host.Local()
-	flows.life = extensionlife.New(host, extensionlife.NewCanceller(incoming, incoming), host, repos.Space.Reader, repos.Folder, repos.SettingValues, in.Storage, in.Broker.Purger)
-	flows.queue = extensionlife.NewQueue(incoming, incoming, flows.life, in.Registry, in.Registry, incoming)
-	flows.reconcil = extensionlife.NewReconciler(in.Broker.Sweeper, events, registry.NewRecordList(in.Registry), host, flows.life)
-	flows.delivery = delivery.New(events, bench.File, repos.Space.Reader, repos.Folder, in.Registry)
-	flows.relay = delivery.NewDeliverRelay(events, in.Registry, host, repos.Space.Reader, repos.Folder)
-	flows.presence = delivery.NewDeliverPresence(events, host)
-	flows.slot = slot.New(repos.Folder, in.Registry, flows.slots, events, host, in.Clock)
+	flows.slots = footer.NewSlotCaller(host.Space, host.Dispatch)
+	incoming := host.Display.Local()
+	flows.life = extensionlife.New(host.Package, extensionlife.NewCanceller(incoming, incoming), host.Power, repos.Space.Reader, repos.Folder, repos.SettingValues, in.Storage, in.Broker.Purger)
+	flows.queue = extensionlife.NewQueue(incoming, incoming, flows.life, in.Registry.Records, in.Registry.Accepting, incoming)
+	flows.reconcil = extensionlife.NewReconciler(in.Broker.Sweeper, events, registry.NewRecordList(in.Registry), host.Power, flows.life)
+	flows.delivery = delivery.New(events, bench.File, repos.Space.Reader, repos.Folder, in.Registry.Subscriptions)
+	flows.relay = delivery.NewDeliverRelay(events, in.Registry.Subscriptions, host.Dispatch, repos.Space.Reader, repos.Folder)
+	flows.presence = delivery.NewDeliverPresence(events, host.Space)
+	flows.slot = slot.New(repos.Folder, in.Registry.Footing, flows.slots, events, host.Target, in.Clock)
 	return flows
 }

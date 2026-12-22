@@ -1,11 +1,6 @@
-pub(crate) mod clock;
 pub(crate) mod drag;
-mod file_drop;
-mod hover_source;
-mod layout_drag;
-mod layout_input;
+pub(crate) mod input;
 mod layout_render;
-mod leaf_cell;
 pub(crate) mod pane;
 mod strip;
 pub(crate) mod swipe;
@@ -18,19 +13,19 @@ use layout::{Rect, Tab, TabId};
 use protocol::PaneId;
 use ui::Motion;
 
-use crate::geometry::chrome_context::ChromeContext;
+use crate::geometry::chrome::chrome_context::ChromeContext;
 use crate::geometry::pane_frame::PaneFrame;
-use crate::host::pane_source::PaneSource;
-use crate::layout_event::LayoutEvent;
-use crate::layout_view::clock::Clock;
-use crate::layout_view::drag::drop_hover::DropHover;
-use crate::layout_view::drag::held_sash::HeldSash;
-use crate::layout_view::hover_source::HoverSource;
-use crate::layout_view::pane::pane_cell::handle_rect;
-use crate::layout_view::pane::pane_fades::PaneFades;
-use crate::layout_view::pane::pane_hover::PaneHover;
+use crate::host::clock::Clock;
+use crate::host::layout_event::LayoutEvent;
+use crate::host::pane::pane_source::PaneSource;
+use crate::layout_view::drag::drop::drop_hover::DropHover;
+use crate::layout_view::drag::sash::held_sash::HeldSash;
+use crate::layout_view::pane::cell::pane_cell::handle_rect;
+use crate::layout_view::pane::hover::hover_source::HoverSource;
+use crate::layout_view::pane::hover::pane_fades::PaneFades;
+use crate::layout_view::pane::hover::pane_hover::PaneHover;
 use crate::layout_view::strip::strip_scrolls::StripScrolls;
-use crate::layout_view::swipe::ide_stages::IdeStages;
+use crate::layout_view::swipe::ide::ide_stages::IdeStages;
 
 pub struct LayoutView {
     pub(crate) tab: Option<Tab>,
@@ -193,7 +188,7 @@ impl LayoutView {
 
 #[cfg(test)]
 mod tests {
-    use crate::layout_event::LayoutEvent;
+    use crate::host::layout_event::LayoutEvent;
     use crate::layout_view::LayoutView;
     use gpui::{Modifiers, MouseButton, TestAppContext, point, px};
     use layout::{Command, DragSubject, Edge};

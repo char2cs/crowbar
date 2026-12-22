@@ -10,17 +10,21 @@ import (
 	"time"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/cover"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/emit"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/interop"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/operation"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
@@ -34,7 +38,7 @@ const (
 	notInstalled    = "extension %s"
 )
 
-func (e *extension) Enable(
+func (e *engine) Enable(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
@@ -44,22 +48,22 @@ func (e *extension) Enable(
 	if err := e.declare(ctx, id); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
-	if err := e.registry.Enable(ctx, id); err != nil {
+	if err := e.registry.Powering.Enable(ctx, id); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
 	if err := e.register(id); err != nil {
-		return errors.Join(fmt.Errorf(enableFailure, id, err), e.registry.Disable(ctx, id))
+		return errors.Join(fmt.Errorf(enableFailure, id, err), e.registry.Powering.Disable(ctx, id))
 	}
 	e.activate(ctx, id)
 	return nil
 }
 
-func (e *extension) Disable(
+func (e *engine) Disable(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
 	name := e.displayName(id)
-	if err := e.registry.Disable(ctx, id); err != nil {
+	if err := e.registry.Powering.Disable(ctx, id); err != nil {
 		return fmt.Errorf(disableFailure, id, err)
 	}
 	e.timers.Registrar.Unregister(id)
@@ -74,32 +78,32 @@ func (e *extension) Disable(
 	)
 }
 
-func (e *extension) Restart(
+func (e *engine) Restart(
 	id domainextension.ID,
 ) {
 	e.containment.Runner.Restart(id)
 }
 
-func (e *extension) declare(
+func (e *engine) declare(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
-	held, err := e.registry.Find(ctx, id)
+	held, err := e.registry.Records.Find(ctx, id)
 	if err != nil {
 		return err
 	}
 	if held == nil {
-		return model.NotFound{What: fmt.Sprintf(notInstalled, id)}
+		return fault.NotFound{What: fmt.Sprintf(notInstalled, id)}
 	}
 	unpacked := unpack.Result{ID: id, Version: held.Current.Version.String(), Digest: held.Current.Digest}
 	offer, _, _, err := e.reader.Read(unpacked)
 	if err != nil {
 		return err
 	}
-	return e.registry.Declare(offer)
+	return e.registry.Installing.Declare(offer)
 }
 
-func (e *extension) register(
+func (e *engine) register(
 	id domainextension.ID,
 ) error {
 	entry, found := e.entry(id)
@@ -117,7 +121,7 @@ func (e *extension) register(
 	return e.timers.Registrar.Register(id, entries)
 }
 
-func (e *extension) activate(
+func (e *engine) activate(
 	ctx context.Context,
 	id domainextension.ID,
 ) {
@@ -132,27 +136,27 @@ func (e *extension) activate(
 	}
 }
 
-func (e *extension) scope(
+func (e *engine) scope(
 	ctx context.Context,
 	spaceID string,
 ) (
-	call contract.ContextCall,
+	call scope.ContextCall,
 	err error,
 ) {
 	held, err := e.spaces.Get(ctx, spaceID)
 	if err != nil {
 		return call, err
 	}
-	return contract.ContextCall{ContextScope: contract.ContextScope{SpaceID: held.ID, SpaceRoot: held.Root}}, nil
+	return scope.ContextCall{ContextScope: scope.ContextScope{SpaceID: held.ID, SpaceRoot: held.Root}}, nil
 }
 
-func (e *extension) entry(
+func (e *engine) entry(
 	id domainextension.ID,
 ) (
 	found registry.Entry,
 	enabled bool,
 ) {
-	entries := e.registry.Contributions().Entries
+	entries := e.registry.Cataloguing.Contributions().Entries
 	index := slices.IndexFunc(entries, func(held registry.Entry) bool {
 		return held.ID == id.String()
 	})
@@ -162,14 +166,14 @@ func (e *extension) entry(
 	return entries[index], true
 }
 
-func (e *extension) enabled(
+func (e *engine) enabled(
 	id domainextension.ID,
 ) bool {
 	_, enabled := e.entry(id)
 	return enabled
 }
 
-func (e *extension) displayName(
+func (e *engine) displayName(
 	id domainextension.ID,
 ) string {
 	entry, enabled := e.entry(id)
@@ -179,40 +183,40 @@ func (e *extension) displayName(
 	return entry.Name
 }
 
-func (e *extension) Grants(
+func (e *engine) Grants(
 	ctx context.Context,
 	id domainextension.ID,
 ) (
 	grants []registry.Grant,
 	err error,
 ) {
-	return e.registry.Grants().List(ctx, id)
+	return e.registry.Approvals.Grants().List(ctx, id)
 }
 
-func (e *extension) Approve(
+func (e *engine) Approve(
 	ctx context.Context,
 	grantID string,
 	decision registry.Decision,
 ) error {
-	return e.registry.Grants().Approve(ctx, grantID, decision)
+	return e.registry.Approvals.Grants().Approve(ctx, grantID, decision)
 }
 
-func (e *extension) Revoke(
+func (e *engine) Revoke(
 	ctx context.Context,
 	grantID string,
 	decision registry.Decision,
 ) error {
-	id, err := e.registry.Grants().Owner(grantID)
+	id, err := e.registry.Approvals.Grants().Owner(grantID)
 	if err != nil {
 		return err
 	}
-	if err = e.registry.Grants().Revoke(ctx, grantID, decision); err != nil {
+	if err = e.registry.Approvals.Grants().Revoke(ctx, grantID, decision); err != nil {
 		return err
 	}
 	return e.Drain(ctx, id)
 }
 
-func (e *extension) Open(
+func (e *engine) Open(
 	id domainextension.ID,
 	rel string,
 ) (
@@ -222,7 +226,7 @@ func (e *extension) Open(
 	return e.bundles.Open(id, rel)
 }
 
-func (e *extension) UIDigest(
+func (e *engine) UIDigest(
 	id domainextension.ID,
 ) (
 	digest map[string]string,
@@ -231,36 +235,36 @@ func (e *extension) UIDigest(
 	return e.bundles.UIDigest(id)
 }
 
-func (e *extension) Installed() []domainextension.ID {
-	return e.registry.Installed()
+func (e *engine) Installed() []domainextension.ID {
+	return e.registry.Reading.Installed()
 }
 
-func (e *extension) Settings(
+func (e *engine) Settings(
 	id domainextension.ID,
 ) []registry.Setting {
-	return e.registry.Settings(id)
+	return e.registry.Contributing.Settings(id)
 }
 
-func (e *extension) SafeMode() model.SafeMode {
+func (e *engine) SafeMode() health.SafeMode {
 	held := e.bootBlame.Load()
 	if held == nil {
-		return model.SafeMode{}
+		return health.SafeMode{}
 	}
-	return model.SafeMode{Active: held.Active, Blamed: slices.Clone(held.Blamed)}
+	return health.SafeMode{Active: held.Active, Blamed: slices.Clone(held.Blamed)}
 }
 
-func (e *extension) keepBlame(
+func (e *engine) keepBlame(
 	blamed []domainextension.ID,
 ) {
-	e.bootBlame.Store(&model.SafeMode{Active: len(blamed) > 0, Blamed: slices.Clone(blamed)})
+	e.bootBlame.Store(&health.SafeMode{Active: len(blamed) > 0, Blamed: slices.Clone(blamed)})
 }
 
 const cacheFailure = "extension: status of %s: compile cache: %w"
 
-func (e *extension) Status(
+func (e *engine) Status(
 	id domainextension.ID,
 ) (
-	status model.Status,
+	status health.Status,
 	err error,
 ) {
 	entries, err := e.cache.CacheEntries()
@@ -268,7 +272,7 @@ func (e *extension) Status(
 		return status, fmt.Errorf(cacheFailure, id, err)
 	}
 	crash := e.containment.Status.Status(id).Counters
-	status = model.Status{
+	status = health.Status{
 		Calls:        crash.Calls,
 		Timeouts:     crash.Timeouts,
 		Crashes:      crash.Crashes,
@@ -280,45 +284,45 @@ func (e *extension) Status(
 	return status, nil
 }
 
-func (e *extension) importPorts(
+func (e *engine) importPorts(
 	ports wire.Ports,
 ) (
 	wired contract.ImportPorts,
 ) {
-	declared := declaration.Declared{Registry: ports.Registry}
-	cover := contract.NewFolderCover(ports.Folders.Lister)
+	declared := declaration.New(ports.Registry.Declared)
+	cover := ownership.NewCover(ports.Folders.Lister)
 	return contract.ImportPorts{
 		Folders:     folderImports(ports),
 		Threads:     threadImports(ports),
 		Operations:  operationImports(ports, e.operations),
 		Storage:     ports.Storage,
-		Constraints: contract.ConstraintsPorts{Store: e.constraints, Cover: cover},
-		Decorations: contract.DecorationsPorts{Store: e.decorations, Cover: cover, Panels: declared},
+		Constraints: constraintport.ConstraintsPorts{Store: e.constraints, Cover: cover},
+		Decorations: decorationhost.DecorationsPorts{Store: e.decorations, Cover: cover, Panels: declared},
 		Broker:      ports.Broker,
 		Random:      rand.Reader,
 		Logger:      ports.Logger,
-		Status:      contract.NewLogStatuses(),
+		Status:      loghost.NewLogStatuses(),
 		Handoff:     e.handoff,
-		Hosts:       ports.Registry,
+		Hosts:       ports.Registry.Contributing,
 		Settings:    ports.Settings,
 		Emitter:     ports.Emitter,
-		EmitAtomic:  emit.NewAtomic(ports.Stores.Revisions),
+		EmitAtomic:  supplier.NewAtomic(ports.Stores.Revisions),
 		Schemas:     declared,
 		Opener:      e.continuations.Waiter,
 		Settler:     e.continuations.Settler,
-		Grants:      ports.Registry.Grants(),
+		Grants:      ports.Registry.Approvals.Grants(),
 		Leases:      e.hosts,
 		Allocations: ports.Folders.Allocated,
-		Templates:   ports.Registry,
-		Directory:   ports.Registry,
-		Providers:   interop.Router(e.serve),
+		Templates:   ports.Registry.Contributing,
+		Directory:   ports.Registry.Routing,
+		Providers:   supplier.Router(e.serve),
 	}
 }
 
 func folderImports(
 	ports wire.Ports,
-) contract.FoldersPorts {
-	return contract.FoldersPorts{
+) folderport.FoldersPorts {
+	return folderport.FoldersPorts{
 		Lister:      ports.Folders.Lister,
 		Writer:      ports.Folders.Writer,
 		Ignore:      ports.Folders.Ignore,
@@ -327,28 +331,28 @@ func folderImports(
 		Threads:     ports.Threads.Reader,
 		Mover:       ports.Threads.Mover,
 		Spaces:      ports.Spaces,
-		Paths:       contract.NewOSPaths(),
+		Paths:       ownership.NewPaths(),
 		Allocations: ports.Folders.Allocations,
-		Grants:      cover.Cover{Grants: ports.Registry.Grants(), Spaces: ports.Spaces},
+		Grants:      supplier.NewCover(ports.Registry.Approvals.Grants(), ports.Spaces),
 	}
 }
 
 func threadImports(
 	ports wire.Ports,
-) contract.ThreadsPorts {
-	return contract.ThreadsPorts{
+) threadport.ThreadsPorts {
+	return threadport.ThreadsPorts{
 		Creator: ports.Threads.Creator,
 		Poster:  ports.Threads.Poster,
 		Deleter: ports.Threads.Deleter,
-		Chain:   contract.NewThreadDepths(),
+		Chain:   threadport.NewThreadDepths(),
 	}
 }
 
 func operationImports(
 	ports wire.Ports,
-	ledger *operation.Ledger,
-) contract.OperationsPorts {
-	return contract.OperationsPorts{
+	ledger supplier.Ledger,
+) operationport.OperationsPorts {
+	return operationport.OperationsPorts{
 		Starter:  ledger,
 		Lease:    ports.Operations.Lease,
 		Cancel:   ports.Operations.Cancel,

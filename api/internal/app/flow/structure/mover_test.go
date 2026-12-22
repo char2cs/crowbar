@@ -344,7 +344,7 @@ func (w *moveWorld) trace(
 }
 
 func (w *moveWorld) mover() *structure.Mover {
-	return structure.NewMover(w.repo, w.repo, w.threads, w.spaces, w.extensions, w.working)
+	return structure.NewMover(w.repo, w.repo, w.threads, w.spaces, w.extensions, w.extensions, w.extensions, w.working)
 }
 
 func ownedBy(

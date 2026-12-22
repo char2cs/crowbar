@@ -6,11 +6,11 @@ import (
 )
 
 type catalogueSource struct {
-	registry *registry.Registry
+	registry Catalogued
 }
 
 func NewCatalogueSource(
-	held *registry.Registry,
+	held Catalogued,
 ) interface {
 	Catalogue() catalogue.View
 } {

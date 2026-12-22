@@ -1,7 +1,7 @@
-use crate::shell::NewEntry;
-use crate::shell::RowId;
+use crate::session::NewEntry;
+use crate::session::RowId;
 
-use crate::shell::ProjectId;
+use crate::session::ProjectId;
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Editing {
     #[default]

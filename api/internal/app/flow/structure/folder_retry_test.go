@@ -39,7 +39,7 @@ func TestFolderRetry_Run(t *testing.T) {
 			extensions.actionErr = tt.actionErr
 			task := owned.Task{Folder: failedFolder(), Origin: event.UserOrigin()}
 
-			err := structure.NewFolderRetry(extensions).Run(context.Background(), task)
+			err := structure.NewFolderRetry(extensions, extensions).Run(context.Background(), task)
 
 			require.ErrorIs(t, err, tt.wantErr)
 			require.Len(t, extensions.calls, tt.wantCalls)
@@ -58,7 +58,7 @@ func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
 		State:     json.RawMessage(`{"step":"rebase"}`),
 	}
 
-	require.NoError(t, structure.NewFolderRetry(extensions).Run(context.Background(), task))
+	require.NoError(t, structure.NewFolderRetry(extensions, extensions).Run(context.Background(), task))
 
 	require.Len(t, extensions.calls, 1)
 	call := extensions.calls[0]

@@ -6,6 +6,6 @@ import (
 
 func NewReader(
 	packages Package,
-) *Reader {
-	return read.NewReader(packages)
+) Reader {
+	return read.NewLoader(packages)
 }

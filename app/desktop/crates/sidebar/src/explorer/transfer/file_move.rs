@@ -3,7 +3,7 @@ pub(crate) mod file_drop;
 
 use crate::explorer::transfer::file_move::drop_spot::DropSpot;
 use crate::explorer::transfer::file_move::file_drop::FileDrop;
-use crate::shell::{Command, FileKind, PathText};
+use crate::session::{Command, FileKind, PathText};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileMove {
@@ -64,7 +64,7 @@ impl FileMove {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::Expansion;
+    use crate::session::Expansion;
 
     const FOLDER: FileKind = FileKind::Directory(Expansion::Collapsed);
 

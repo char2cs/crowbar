@@ -9,11 +9,9 @@ use layout::{Command, TabId};
 use ui::{ClickTarget as _, Motion, Surface, Theme, on_context_click};
 
 use crate::gesture::{DragSession, TabDrop};
-use crate::strip_facts::event::Event;
-use crate::strip_facts::span::Span;
-use crate::strip_facts::strip_metrics::{
-    BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, body_width,
-};
+use crate::strip::event::Event;
+use crate::strip::span::Span;
+use crate::strip::strip_metrics::{BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, body_width};
 use crate::tab::{CloseAction, MemberPress, ShellLook, TabShell, TabView};
 use crate::tab_bar::motion::easing::tab_fades::separator_hidden;
 use crate::tab_bar::render::menu_action;
@@ -264,7 +262,7 @@ mod tests {
         let harness = open(cx, vec![view(1, &["a"]), view(2, &["b"])], 2);
         let (bar, cx) = (harness.bar, harness.cx);
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
-        let filled = crate::strip_facts::strip_metrics::LIGHTS_PADDING + 477.0;
+        let filled = crate::strip::strip_metrics::LIGHTS_PADDING + 477.0;
         cx.simulate_resize(gpui::size(px(filled), px(400.0)));
         bar.update(cx, |bar, cx| bar.set_sidebar(SidebarState::OpenRight, cx));
         cx.run_until_parked();
@@ -284,7 +282,7 @@ mod tests {
         let harness = open(cx, tabs.clone(), 1);
         let (bar, cx) = (harness.bar, harness.cx);
         cx.update(|_, cx| cx.set_global(Motion::reduced()));
-        let width = crate::strip_facts::strip_metrics::LIGHTS_PADDING - 3.0 + available;
+        let width = crate::strip::strip_metrics::LIGHTS_PADDING - 3.0 + available;
         cx.simulate_resize(gpui::size(px(width), px(400.0)));
         bar.update(cx, |bar, cx| bar.set_sidebar(SidebarState::OpenRight, cx));
         cx.run_until_parked();

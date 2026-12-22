@@ -13,7 +13,7 @@ import (
 
 const changesBuffer = 1
 
-func (i *Incoming) Watch(
+func (i *spool) Watch(
 	ctx context.Context,
 ) (
 	changes <-chan struct{},
@@ -35,7 +35,7 @@ func (i *Incoming) Watch(
 	return relayed, nil
 }
 
-func (i *Incoming) relay(
+func (i *spool) relay(
 	ctx context.Context,
 	watcher *fsnotify.Watcher,
 	relayed chan<- struct{},
@@ -49,7 +49,7 @@ func (i *Incoming) relay(
 	}
 }
 
-func (i *Incoming) step(
+func (i *spool) step(
 	ctx context.Context,
 	watcher *fsnotify.Watcher,
 	relayed chan<- struct{},
@@ -66,7 +66,7 @@ func (i *Incoming) step(
 	}
 }
 
-func (i *Incoming) warn(
+func (i *spool) warn(
 	ctx context.Context,
 	failure error,
 ) {
@@ -88,7 +88,7 @@ func notify(
 	}
 }
 
-func (i *Incoming) close(
+func (i *spool) close(
 	ctx context.Context,
 	watcher *fsnotify.Watcher,
 ) {

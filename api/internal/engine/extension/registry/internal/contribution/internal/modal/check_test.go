@@ -9,13 +9,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/modal"
 )
 
+type testCheckCase struct {
+	name   string
+	modals []modal.Declaration
+	bad    bool
+}
+
 func TestCheck(t *testing.T) {
 	valid := modal.Declaration{ID: "m", Title: "M", Entry: "m.html", Size: "small", Params: []string{"folder"}}
-	tests := []struct {
-		name   string
-		modals []modal.Declaration
-		bad    bool
-	}{
+	tests := []testCheckCase{
 		{"valid", []modal.Declaration{valid}, false},
 		{"missing title", []modal.Declaration{{ID: "m", Entry: "m.html", Size: "small"}}, true},
 		{"bad size", []modal.Declaration{{ID: "m", Title: "M", Entry: "m.html", Size: "huge"}}, true},
@@ -23,14 +25,18 @@ func TestCheck(t *testing.T) {
 		{"repeated id", []modal.Declaration{valid, valid}, true},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := modal.Check(tt.modals)
-
-			if tt.bad {
-				require.ErrorIs(t, err, check.ErrRejected)
-				return
-			}
-			require.NoError(t, err)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCheckCase) run(
+	t *testing.T,
+) {
+	err := modal.Check(tt.modals)
+
+	if tt.bad {
+		require.ErrorIs(t, err, check.ErrRejected)
+		return
+	}
+	require.NoError(t, err)
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/admin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
 )
 
@@ -31,17 +32,27 @@ func TestBoot(t *testing.T) {
 }
 
 func (c bootCase) check(t *testing.T) {
-	ran := 0
-	run := view.Boot(func(context.Context) (
-		[]extension.ID,
-		error,
-	) {
-		ran++
-		return c.blamed, c.failure
-	})
+	process := &bootingProcess{blamed: c.blamed, failure: c.failure}
 
-	err := run(t.Context())
+	err := view.Boot(process)(t.Context())
 
 	require.ErrorIs(t, err, c.failure)
-	require.Equal(t, 1, ran)
+	require.Equal(t, 1, process.ran)
+}
+
+type bootingProcess struct {
+	admin.Process
+	blamed  []extension.ID
+	failure error
+	ran     int
+}
+
+func (p *bootingProcess) Boot(
+	context.Context,
+) (
+	blamed []extension.ID,
+	err error,
+) {
+	p.ran++
+	return p.blamed, p.failure
 }

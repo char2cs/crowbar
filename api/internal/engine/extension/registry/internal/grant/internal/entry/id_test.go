@@ -6,11 +6,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/capability"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/ask"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/entry"
 )
 
-var (
+const (
 	gitID       = domainextension.ID("git")
 	workflowsID = domainextension.ID("workflows")
 )
@@ -20,15 +20,15 @@ func TestID(t *testing.T) {
 		name       string
 		item       entry.Grant
 		id         string
-		capability capability.Permission
+		capability ask.Permission
 	}{
-		{name: "flag", item: entry.Grant{Extension: gitID, Capability: capability.MCP}, id: "git:mcp", capability: capability.MCP},
-		{name: "process", item: entry.Grant{Extension: gitID, Capability: capability.Process("git")}, id: "git:process:git", capability: capability.Process("git")},
+		{name: "flag", item: entry.Grant{Extension: gitID, Capability: ask.MCP}, id: "git:mcp", capability: ask.MCP},
+		{name: "process", item: entry.Grant{Extension: gitID, Capability: ask.Process("git")}, id: "git:process:git", capability: ask.Process("git")},
 		{
 			name:       "interface with slash",
-			item:       entry.Grant{Extension: workflowsID, Capability: capability.Use("crowbar:forge/hosting")},
+			item:       entry.Grant{Extension: workflowsID, Capability: ask.Use("crowbar:forge/hosting")},
 			id:         "workflows:use:crowbar:forge/hosting",
-			capability: capability.Use("crowbar:forge/hosting"),
+			capability: ask.Use("crowbar:forge/hosting"),
 		},
 	}
 	for _, tt := range tests {

@@ -1,5 +1,3 @@
-mod extents;
-
 use std::ops::Range;
 
 use gpui::{
@@ -7,7 +5,7 @@ use gpui::{
     InspectorElementId, LayoutId, Pixels, Style, Window, point, px, relative, size,
 };
 
-pub(crate) use extents::Extents;
+use crate::panels::list::extents::Extents;
 
 type Build = Box<dyn Fn(Range<usize>, &mut Window, &mut App) -> Vec<AnyElement>>;
 
@@ -108,8 +106,8 @@ mod tests {
         StatefulInteractiveElement as _, Styled as _, TestAppContext, VisualTestContext, div,
     };
 
-    use super::extents::OVERSCAN;
     use super::*;
+    use crate::panels::list::extents::OVERSCAN;
     use crate::test_support::mount;
 
     const PITCH: f32 = 40.0;

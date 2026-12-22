@@ -1,7 +1,3 @@
-mod beneath_stack;
-
-pub(crate) use beneath_stack::BeneathStack;
-
 use crate::panels::Extents;
 
 pub(crate) fn top_row(

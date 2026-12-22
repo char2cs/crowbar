@@ -11,8 +11,4 @@ type Presence interface {
 		name string,
 		enabled bool,
 	)
-	HeldAction(
-		id extension.ID,
-		action string,
-	) bool
 }

@@ -21,7 +21,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/redact"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/slot"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/argument"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
 )
 
@@ -71,7 +73,7 @@ func (r *launcher) prepare(
 	err error,
 ) {
 	if hasNul(spec) {
-		return 0, "", model.Invalid{Reason: "program and arguments cannot contain NUL"}
+		return 0, "", fault.Invalid{Reason: "program and arguments cannot contain NUL"}
 	}
 	timeout, err = clampTimeout(r.limits, spec.Timeout)
 	if err != nil {
@@ -103,12 +105,12 @@ const (
 
 func DefaultLimits() (limits launch.Limits) {
 	return launch.Limits{
-		PerOwner:       model.ProcessesPerExtension,
-		Total:          model.ProcessesTotal,
-		ChildBuffer:    model.ProcessChildBuffer,
-		CallOutput:     model.ProcessCallOutput,
-		DefaultTimeout: model.DefaultProcessTimeout,
-		MaxTimeout:     model.MaxProcessTimeout,
+		PerOwner:       quota.ProcessesPerExtension,
+		Total:          quota.ProcessesTotal,
+		ChildBuffer:    quota.ProcessChildBuffer,
+		CallOutput:     quota.ProcessCallOutput,
+		DefaultTimeout: quota.DefaultProcessTimeout,
+		MaxTimeout:     quota.MaxProcessTimeout,
 		Grace:          stopGrace,
 		DrainWait:      drainWait,
 	}
@@ -122,7 +124,7 @@ func clampTimeout(
 	err error,
 ) {
 	if requested < 0 {
-		return 0, model.Invalid{Reason: "timeout out of range"}
+		return 0, fault.Invalid{Reason: "timeout out of range"}
 	}
 	if requested == 0 {
 		return l.DefaultTimeout, nil
@@ -138,14 +140,14 @@ func workdir(
 	err error,
 ) {
 	if !filepath.IsAbs(dir) {
-		return "", fmt.Errorf("process: working directory %q: %w", dir, model.ErrWorkdirNotAbsolute)
+		return "", fmt.Errorf("process: working directory %q: %w", dir, argument.ErrWorkdirNotAbsolute)
 	}
 	resolved, err = filepath.EvalSymlinks(dir)
 	if err != nil {
 		return "", fmt.Errorf("process: resolve working directory %q: %w", dir, err)
 	}
 	if !slices.ContainsFunc(roots, func(root string) bool { return contains(root, resolved) }) {
-		return "", fmt.Errorf("process: working directory %q: %w", dir, model.ErrWorkdirOutsideRoots)
+		return "", fmt.Errorf("process: working directory %q: %w", dir, argument.ErrWorkdirOutsideRoots)
 	}
 	return resolved, nil
 }
@@ -308,7 +310,7 @@ func (r *launcher) start(
 		cmd, err = r.begin(r.programs.Program(spec.Program), spec, dir, out)
 	}
 	if notFound(err) {
-		return nil, fmt.Errorf("process: start %q: %w", spec.Program, model.ErrProgramNotFound)
+		return nil, fmt.Errorf("process: start %q: %w", spec.Program, argument.ErrProgramNotFound)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("process: start %q: %w", spec.Program, err)
@@ -405,7 +407,7 @@ func (r *launcher) Drain(
 	case <-ctx.Done():
 	}
 	for _, proc := range procs {
-		proc.cancel(model.ErrCancelled)
+		proc.cancel(fault.ErrCancelled)
 	}
 	<-finished
 }

@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
 )
 
@@ -93,7 +93,7 @@ func (p *child) Wait(
 }
 
 func (p *child) Drop() {
-	p.cancel(model.ErrCancelled)
+	p.cancel(fault.ErrCancelled)
 	p.out.close()
 	<-p.exited
 }
@@ -147,7 +147,7 @@ func interruption(
 	err error,
 ) {
 	if errors.Is(cause, context.DeadlineExceeded) {
-		return model.ErrTimeout
+		return fault.ErrTimeout
 	}
-	return model.ErrCancelled
+	return fault.ErrCancelled
 }

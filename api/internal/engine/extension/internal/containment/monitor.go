@@ -8,13 +8,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type monitor struct {
 	now       func() time.Time
 	mu        sync.Mutex
-	records   map[extension.ID]*crash.Record
+	records   map[extension.ID]crash.Record
 	latencies map[extension.ID]*latencyRing
 }
 
@@ -79,10 +79,10 @@ func (c *monitor) run(
 
 func (c *monitor) recordLocked(
 	id extension.ID,
-) *crash.Record {
+) crash.Record {
 	rec, found := c.records[id]
 	if !found {
-		rec = &crash.Record{}
+		rec = crash.NewRecord()
 		c.records[id] = rec
 	}
 	return rec
@@ -96,10 +96,10 @@ func (c *monitor) admit(
 	rec := c.recordLocked(id)
 	state := rec.State(c.now())
 	if state == crash.StateCrashed {
-		return model.Unavailable{Reason: string(id) + " crashed"}
+		return fault.Unavailable{Reason: string(id) + " crashed"}
 	}
 	if state == crash.StateBackoff {
-		return model.Unavailable{Reason: string(id) + " is restarting"}
+		return fault.Unavailable{Reason: string(id) + " is restarting"}
 	}
 	rec.Called()
 	return nil
@@ -129,7 +129,7 @@ func (c *monitor) settle(
 		return nil, result.err
 	}
 	rec.Crash(c.now())
-	return nil, model.Failed{Reason: result.err.Error()}
+	return nil, fault.Failed{Reason: result.err.Error()}
 }
 
 func New(
@@ -139,7 +139,7 @@ func New(
 ) {
 	opened := &monitor{
 		now:       now,
-		records:   map[extension.ID]*crash.Record{},
+		records:   map[extension.ID]crash.Record{},
 		latencies: map[extension.ID]*latencyRing{},
 	}
 	return Containment{Runner: opened, Status: opened}

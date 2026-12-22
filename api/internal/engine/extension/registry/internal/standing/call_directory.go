@@ -6,31 +6,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type CallDirectory struct {
-	reader *Reader
-}
-
-func NewCallDirectory(
-	reader *Reader,
-) *CallDirectory {
-	return &CallDirectory{reader: reader}
-}
-
-func (d *CallDirectory) Standing(
-	ctx context.Context,
-	id extension.ID,
-) (
-	extension.ExtcallStanding,
-	error,
-) {
-	held, err := d.reader.Of(ctx, id)
-	if err != nil {
-		return extension.ExtcallStanding{}, err
-	}
-	return extension.ExtcallStanding{
-		Name:        held.Name,
-		Description: held.Description,
-		Enabled:     held.On,
-		Granted:     held.Approved,
-	}, nil
+type CallDirectory interface {
+	Standing(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		extension.ExtcallStanding,
+		error,
+	)
 }

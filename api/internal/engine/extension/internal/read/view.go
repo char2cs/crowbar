@@ -4,9 +4,8 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -16,7 +15,7 @@ type View interface {
 		ctx context.Context,
 		spaceID string,
 	) (
-		snapshot decoration.Snapshot,
+		snapshot stored.Snapshot,
 		err error,
 	)
 	Constraints(

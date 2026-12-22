@@ -27,7 +27,7 @@ func Open(
 	in.Extension = engineextension.New(ctx, ports)
 	running := in.Extension
 	bindExtensionCrash(e.Config.CrashBind, running)
-	return in, running.Shutdown, nil
+	return in, running.Process.Shutdown, nil
 }
 
 func bindExtensionCrash(
@@ -45,6 +45,6 @@ func bindExtensionCrash(
 		if err != nil {
 			return fmt.Errorf("crash extension: %w", err)
 		}
-		return running.Crash(ctx, parsed)
+		return running.Tool.Crash(ctx, parsed)
 	})
 }

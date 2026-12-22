@@ -3,7 +3,7 @@ package net
 import (
 	"net/http"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 const maxRedirects = 10
@@ -19,7 +19,7 @@ func (r redirects) follow(
 	err error,
 ) {
 	if len(via) >= maxRedirects {
-		return model.Invalid{Reason: "too many redirects"}
+		return fault.Invalid{Reason: "too many redirects"}
 	}
 	return check(next.URL, r.hosts)
 }

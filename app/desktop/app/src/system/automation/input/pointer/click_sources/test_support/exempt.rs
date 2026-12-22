@@ -16,10 +16,7 @@ pub(in super::super) const EXEMPT: [(&str, &str); 35] = [
         "crates/ideshell/src/tabbar/drag/carried_tab.rs",
         DRAG_OR_MOVE,
     ),
-    (
-        "crates/oobe/src/view.rs",
-        DRAG_OR_MOVE,
-    ),
+    ("crates/oobe/src/view.rs", DRAG_OR_MOVE),
     (
         "crates/settingsview/src/screen/pages/rows.rs",
         SWALLOWS_PRESS,
@@ -28,10 +25,7 @@ pub(in super::super) const EXEMPT: [(&str, &str); 35] = [
         "crates/settingsview/src/screen/pages/shortcuts/row.rs",
         SHARED_HELPER,
     ),
-    (
-        "crates/sidebarview/src/column.rs",
-        SWALLOWS_PRESS,
-    ),
+    ("crates/sidebarview/src/column.rs", SWALLOWS_PRESS),
     (
         "crates/sidebarview/src/column/bar/header/space_marks.rs",
         SWALLOWS_PRESS,
@@ -61,23 +55,23 @@ pub(in super::super) const EXEMPT: [(&str, &str); 35] = [
         DRAG_OR_MOVE,
     ),
     (
-        "crates/sidebarview/src/panels/chats/kinds/operation/removing_row.rs",
+        "crates/sidebarview/src/panels/chats/row_kinds/operation/removing_row.rs",
         SHARED_HELPER,
     ),
     (
-        "crates/sidebarview/src/panels/chats/kinds/tree_row/clicks.rs",
+        "crates/sidebarview/src/panels/chats/row_kinds/tree_row/clicks.rs",
         SHARED_HELPER,
     ),
     (
-        "crates/sidebarview/src/panels/chats/kinds/tree_row/editable_mark.rs",
+        "crates/sidebarview/src/panels/chats/row_kinds/tree_row/editable_mark.rs",
         SWALLOWS_PRESS,
     ),
     (
-        "crates/sidebarview/src/panels/chats/parts/row_cluster.rs",
+        "crates/sidebarview/src/panels/chats/row_elements/row_cluster.rs",
         SHARED_HELPER,
     ),
     (
-        "crates/sidebarview/src/panels/chats/parts/pointer/row_focus.rs",
+        "crates/sidebarview/src/panels/chats/row_elements/pointer/row_focus.rs",
         SWALLOWS_PRESS,
     ),
     (
@@ -108,10 +102,7 @@ pub(in super::super) const EXEMPT: [(&str, &str); 35] = [
         "crates/terminalview/src/terminal_view.rs",
         "forwards the mouse to the terminal program",
     ),
-    (
-        "crates/ui/src/control/drag/window_drag.rs",
-        DRAG_OR_MOVE,
-    ),
+    ("crates/ui/src/control/drag/window_drag.rs", DRAG_OR_MOVE),
     (
         "crates/ui/src/control/editor/text_area/render.rs",
         "places the caret in a text field; typing steps drive it",
@@ -124,24 +115,15 @@ pub(in super::super) const EXEMPT: [(&str, &str); 35] = [
         "crates/ui/src/control/tabs/cell.rs",
         "builder is finished by a sibling function in the file that registers the target",
     ),
-    (
-        "crates/ui/src/floating/dialog.rs",
-        DISMISSING_SCRIM,
-    ),
+    ("crates/ui/src/floating/dialog.rs", DISMISSING_SCRIM),
     (
         "crates/ui/src/floating/menu/native_menu.rs",
         "opens the native menu on a right press; menu steps drive it",
     ),
-    (
-        "crates/ui/src/floating/popup.rs",
-        DISMISSING_SCRIM,
-    ),
+    ("crates/ui/src/floating/popup.rs", DISMISSING_SCRIM),
     (
         "crates/viewtabs/src/tab/member/member_strip.rs",
         DRAG_OR_MOVE,
     ),
-    (
-        "crates/viewtabs/src/tab_bar.rs",
-        DRAG_OR_MOVE,
-    ),
+    ("crates/viewtabs/src/tab_bar.rs", DRAG_OR_MOVE),
 ];

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	extensionsubmit "github.com/char2cs/crowbar/api/internal/domain/extension/submit"
+	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/extension/submit"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 
@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
 )
 
-var _ newthread.RetryExtensions = submit.NewRetries(nil)
+var _ newthread.RetryExtensions = submit.NewRetries(nil, nil)
 
 func TestRetriesSubmit(t *testing.T) {
 	tests := []struct {
@@ -31,7 +31,7 @@ func TestRetriesSubmit(t *testing.T) {
 			host := newHost()
 			host.value = `{"folder":"worktree-a"}`
 
-			got, err := submit.NewRetries(host).Submit(t.Context(), call.RetryCall{
+			got, err := submit.NewRetries(host, host).Submit(t.Context(), call.RetryCall{
 				Ext:        "demo",
 				Submit:     "demo.new-thread",
 				Values:     []byte(`{}`),
@@ -47,7 +47,7 @@ func TestRetriesSubmit(t *testing.T) {
 			})
 
 			require.NoError(t, err)
-			assert.Equal(t, extensionsubmit.Result{Folder: "worktree-a"}, got)
+			assert.Equal(t, domainsubmit.Result{Folder: "worktree-a"}, got)
 			require.Len(t, host.actions, 1)
 			ran := host.actions[0].call
 			assert.EqualValues(t, "worktree-a", ran.RetryOf)
@@ -73,7 +73,7 @@ func TestRetriesSubmit_Refuses(t *testing.T) {
 			host := newHost()
 			tt.edit(host)
 
-			_, err := submit.NewRetries(host).Submit(t.Context(), call.RetryCall{Ext: "demo", Submit: "demo.new-thread", Space: "space-1", Origin: event.UserOrigin()})
+			_, err := submit.NewRetries(host, host).Submit(t.Context(), call.RetryCall{Ext: "demo", Submit: "demo.new-thread", Space: "space-1", Origin: event.UserOrigin()})
 
 			require.Error(t, err)
 		})

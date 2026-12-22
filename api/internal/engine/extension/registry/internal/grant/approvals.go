@@ -2,115 +2,125 @@ package grant
 
 import (
 	"context"
-	"fmt"
 
-	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/ask"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant/internal/entry"
 )
 
-type Approvals struct {
-	books  Books
-	atomic store.Atomic[Book, domainextension.ID]
+type Approvals interface {
+	Register(
+		ctx context.Context,
+		owner extension.ID,
+		ask Ask,
+	) error
+
+	RegisterBundled(
+		ctx context.Context,
+		owner extension.ID,
+		ask Ask,
+		decision Decision,
+	) error
+
+	Remove(
+		ctx context.Context,
+		owner extension.ID,
+	) error
+
+	Approve(
+		ctx context.Context,
+		id string,
+		decision Decision,
+	) error
+
+	Revoke(
+		ctx context.Context,
+		id string,
+		decision Decision,
+	) error
+
+	Owner(
+		id string,
+	) (
+		owner extension.ID,
+		err error,
+	)
+
+	Check(
+		ctx context.Context,
+		owner extension.ID,
+		capability Capability,
+	) error
+
+	List(
+		ctx context.Context,
+		owner extension.ID,
+	) (
+		grants []Grant,
+		err error,
+	)
+
+	Hosts(
+		ctx context.Context,
+		owner extension.ID,
+	) (
+		hosts []string,
+		err error,
+	)
+
+	Update(
+		ctx context.Context,
+		owner extension.ID,
+		next Ask,
+	) (
+		outcome Verdict,
+		err error,
+	)
+
+	Accept(
+		ctx context.Context,
+		owner extension.ID,
+		next Ask,
+		decision Decision,
+	) error
+
+	TurnOn(
+		ctx context.Context,
+		turn Turn,
+	) error
 }
 
-func New(
-	books Books,
-	atomic store.Atomic[Book, domainextension.ID],
-) *Approvals {
-	return &Approvals{books: books, atomic: atomic}
+func Process(
+	name string,
+) Capability {
+	return ask.Process(name)
 }
 
-func (a *Approvals) mutate(
-	ctx context.Context,
-	extension domainextension.ID,
-	change func(book *Book) error,
-) error {
-	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, domainextension.ID]) error {
-		book, err := tx.FindByKey(ctx, extension)
-		if err != nil {
-			return fmt.Errorf("grant: find %s: %w", extension, err)
-		}
-		if book == nil {
-			return Unknown{ID: extension.String()}
-		}
-		if err = change(book); err != nil {
-			return err
-		}
-		if err = tx.Save(ctx, *book); err != nil {
-			return fmt.Errorf("grant: save %s: %w", extension, err)
-		}
-		return nil
-	})
+func Net(
+	host string,
+) Capability {
+	return ask.Net(host)
 }
 
-func (a *Approvals) Register(
-	ctx context.Context,
-	extension domainextension.ID,
-	ask Ask,
-) error {
-	return a.store(ctx, newBook(extension, ask))
+func Use(
+	iface string,
+) Capability {
+	return ask.Use(iface)
 }
 
-func (a *Approvals) RegisterBundled(
-	ctx context.Context,
-	extension domainextension.ID,
-	ask Ask,
-	decision Decision,
-) error {
-	book := newBook(extension, ask)
-	for index := range book.Grants {
-		book.approve(index, decision, BasisInstall)
-	}
-	return a.store(ctx, book)
-}
-
-func (a *Approvals) Remove(
-	ctx context.Context,
-	extension domainextension.ID,
-) error {
-	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, domainextension.ID]) error {
-		if err := tx.Delete(ctx, extension); err != nil {
-			return fmt.Errorf("grant: remove %s: %w", extension, err)
-		}
-		return nil
-	})
-}
-
-func (a *Approvals) store(
-	ctx context.Context,
-	book Book,
-) error {
-	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, domainextension.ID]) error {
-		if err := tx.Save(ctx, book); err != nil {
-			return fmt.Errorf("grant: register %s: %w", book.Extension, err)
-		}
-		return nil
-	})
-}
-
-func (a *Approvals) Owner(
+func ParseID(
 	id string,
 ) (
-	extension domainextension.ID,
+	owner extension.ID,
+	granted Capability,
 	err error,
 ) {
-	extension, _, err = ParseID(id)
-	return extension, err
+	return entry.ParseID(id)
 }
 
-func (a *Approvals) List(
-	ctx context.Context,
-	extension domainextension.ID,
-) (
-	grants []Grant,
-	err error,
-) {
-	book, err := a.books.FindByKey(ctx, extension)
-	if err != nil {
-		return nil, fmt.Errorf("grant: list %s: %w", extension, err)
-	}
-	if book == nil {
-		return nil, nil
-	}
-	return book.Grants, nil
+func Diff(
+	previous Ask,
+	next Ask,
+) Change {
+	return ask.Diff(previous, next)
 }
