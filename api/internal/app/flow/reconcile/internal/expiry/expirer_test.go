@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/expiry"
+	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/tracking"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
@@ -26,6 +27,19 @@ const (
 )
 
 const spaceID = "s1"
+
+type fakeBus struct {
+	handler func(ctx context.Context, fact event.Fact) error
+}
+
+func (f *fakeBus) Follow(
+	_ context.Context,
+	_ string,
+	handler func(ctx context.Context, fact event.Fact) error,
+) error {
+	f.handler = handler
+	return nil
+}
 
 type rig struct {
 	operations *fakeOperations
@@ -50,7 +64,10 @@ func (r rig) deliver(
 	fact event.Fact,
 ) error {
 	t.Helper()
-	return expiry.New(r.operations, r.folders, r.threads, r.threads).Expire(t.Context(), fact)
+	bus := &fakeBus{}
+	lapses := expiry.New(r.operations, r.folders, r.threads, r.threads)
+	require.NoError(t, tracking.New(bus, lapses, nil, nil, nil, nil, nil).Start(t.Context()))
+	return bus.handler(t.Context(), fact)
 }
 
 type fakeOperations struct {
