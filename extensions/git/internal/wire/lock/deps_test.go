@@ -19,12 +19,12 @@ import (
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	decorationlock "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	fakestorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 )
 
 type (

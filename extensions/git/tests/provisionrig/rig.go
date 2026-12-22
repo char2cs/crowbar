@@ -3,14 +3,14 @@ package provisionrig
 import (
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/slot"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/tests/provisiongit"
 	"github.com/char2cs/crowbar/extensions/git/tests/provisionhost"
 )

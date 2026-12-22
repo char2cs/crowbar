@@ -3,9 +3,9 @@ package threadfake_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	threadfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 )
 
 func TestNewPortCreatesAndListsThreadsOfAFolder(t *testing.T) {

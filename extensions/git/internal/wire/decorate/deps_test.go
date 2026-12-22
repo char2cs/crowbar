@@ -19,11 +19,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/decorate"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	fakestorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 )
 
 type (

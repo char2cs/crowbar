@@ -11,10 +11,10 @@ import (
 	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
 
 type resultCase struct {

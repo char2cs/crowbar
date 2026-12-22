@@ -4,15 +4,15 @@ import (
 	"errors"
 	"testing"
 
-	domaindecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	decorationfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	badge "github.com/char2cs/crowbar/extensions/git/internal/schedule/badge"
 	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 	row "github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
+	domaindecoration "github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 func TestScheduleGetReturnsTheChipsPushedOnAThread(t *testing.T) {

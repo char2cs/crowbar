@@ -3,8 +3,8 @@ package folderfake_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 )
 
 func TestNewPortAllocatesPathsAndStoresIcons(t *testing.T) {

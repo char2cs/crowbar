@@ -27,10 +27,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	fakefs "github.com/char2cs/crowbar/extensions/git/internal/fake/fs"
-	fakepair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
-	fakeprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
@@ -38,6 +34,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	fakefs "github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
+	fakepair "github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
+	fakeprocess "github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
 type (

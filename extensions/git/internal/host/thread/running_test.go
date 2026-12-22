@@ -4,10 +4,10 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	threadfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/thread"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainthread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 )
 
 type runningCase struct {

@@ -7,11 +7,11 @@ import (
 
 	branchport "github.com/char2cs/crowbar/extensions/git/internal/branchout/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/branch"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
 type recordedLog struct{}

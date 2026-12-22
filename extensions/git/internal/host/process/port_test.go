@@ -6,11 +6,11 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
-	domainprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
+	domainprocess "github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
 type commandCase struct {

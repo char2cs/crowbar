@@ -6,12 +6,12 @@ import (
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
-	domaindecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	decorationfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/report"
+	domaindecoration "github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 func TestNoticesPushOnTheThreadSurface(t *testing.T) {

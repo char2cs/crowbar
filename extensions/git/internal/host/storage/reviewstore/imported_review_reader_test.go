@@ -7,11 +7,11 @@ import (
 
 	reviewstore "github.com/char2cs/crowbar/extensions/git/internal/host/storage/reviewstore"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
-	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 )
 
 func TestReviewReaderGetReturnsValueAndRevision(t *testing.T) {

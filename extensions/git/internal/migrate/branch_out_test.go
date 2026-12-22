@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/migration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/migration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 func TestRunReissuesEachPendingBranchOut(t *testing.T) {

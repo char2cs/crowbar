@@ -10,12 +10,12 @@ import (
 
 	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/net"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostnet "github.com/char2cs/crowbar/extensions/git/internal/host/net"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/net"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
 )
 
 func requireEqual[T any](

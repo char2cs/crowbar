@@ -9,13 +9,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
 	branchoutthread "github.com/char2cs/crowbar/extensions/git/internal/branchout/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type execGit struct {

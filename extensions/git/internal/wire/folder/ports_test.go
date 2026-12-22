@@ -28,8 +28,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -48,6 +46,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/refresh"
 	ignorewire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
 	lockwire "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	fakestorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 )
 
 var (

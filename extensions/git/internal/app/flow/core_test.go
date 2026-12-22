@@ -9,11 +9,11 @@ import (
 	wirelock "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
 	wirerowaction "github.com/char2cs/crowbar/extensions/git/internal/wire/rowaction"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	"github.com/char2cs/crowbar/extensions/git/tests/world"
 )
 
 type stack struct {

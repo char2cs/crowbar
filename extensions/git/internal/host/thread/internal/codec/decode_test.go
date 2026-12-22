@@ -5,10 +5,10 @@ import (
 	"testing"
 
 	threadfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/thread"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
-	domainturn "github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
+	domainthread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
+	domainturn "github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
 )
 
 type decodeCase struct {

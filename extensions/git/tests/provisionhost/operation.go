@@ -1,7 +1,7 @@
 package provisionhost
 
 import (
-	domainoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
+	domainoperation "github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
 )
 
 type Operation struct {

@@ -5,11 +5,11 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 )
 
 const operationKind = "git.worktree-add"

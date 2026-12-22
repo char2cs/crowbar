@@ -8,9 +8,9 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
-	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 )
 
 func TableOf(store *domainstorage.Storage) kv.Imports {

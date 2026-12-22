@@ -3,8 +3,8 @@ package fsfake_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	fsfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/fs"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 )
 
 func TestSeededWritesTheRepoFiles(t *testing.T) {

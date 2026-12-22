@@ -11,15 +11,15 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	fakeconstraint "github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
-	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	fakeconstraint "github.com/char2cs/crowbar/extensions/git/tests/fake/constraint"
+	fakefault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+	"github.com/char2cs/crowbar/extensions/git/tests/world"
 )
 
 const (

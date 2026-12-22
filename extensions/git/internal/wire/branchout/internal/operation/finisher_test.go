@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	branchop "github.com/char2cs/crowbar/extensions/git/internal/branchout/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/operation"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
 
 type finishCase struct {

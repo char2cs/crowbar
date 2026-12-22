@@ -10,12 +10,12 @@ import (
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainpair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
-	domainprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainpair "github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
+	domainprocess "github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
 type (

@@ -10,10 +10,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakeview "github.com/char2cs/crowbar/extensions/git/internal/fake/view"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	fakeview "github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 func text(value string) *string {

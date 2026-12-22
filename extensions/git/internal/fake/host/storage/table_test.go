@@ -4,9 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
 	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 )
 
 func TestTableOfServesSeededKeysThroughTheKVClient(t *testing.T) {

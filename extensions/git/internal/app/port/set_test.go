@@ -3,8 +3,8 @@ package port_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
+	"github.com/char2cs/crowbar/extensions/git/tests/world"
 )
 
 type newBindsEveryHostImportCase struct {

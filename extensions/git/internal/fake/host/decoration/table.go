@@ -7,10 +7,10 @@ import (
 
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	domaindecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
-	domainpair "github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
+	domaindecoration "github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	domainpair "github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 func settled(err error) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {

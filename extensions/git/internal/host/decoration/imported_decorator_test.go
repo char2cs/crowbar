@@ -8,11 +8,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	domaintarget "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	domainview "github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
-	domaindecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	decorationfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/decoration"
-	domainviewx "github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	domaindecoration "github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainviewx "github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 func TestDecorateSetExpressesSubtitleBadgeAndChip(t *testing.T) {

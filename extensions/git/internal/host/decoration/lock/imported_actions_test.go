@@ -4,13 +4,13 @@ import (
 	"reflect"
 	"testing"
 
-	domaindecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	decorationfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
+	domaindecoration "github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 func TestActionsSetStoresTheStatesAndParamsOnTheSurface(t *testing.T) {

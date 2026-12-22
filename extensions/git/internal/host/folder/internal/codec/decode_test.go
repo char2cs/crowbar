@@ -7,8 +7,8 @@ import (
 	hostfolderspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	hostfolderstyle "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 )
 
 func TestListDecodesEverySpecField(t *testing.T) {

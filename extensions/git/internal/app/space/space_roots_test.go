@@ -4,10 +4,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
+	"github.com/char2cs/crowbar/extensions/git/tests/world"
 )
 
 type rootsAreTheRootOfTheSpaceAskedForCase struct {

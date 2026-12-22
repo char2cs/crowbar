@@ -8,11 +8,11 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainfs "github.com/char2cs/crowbar/extensions/git/internal/fake/fs"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainfs "github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
 )
 
 const ModifiedMs = 1700000000000

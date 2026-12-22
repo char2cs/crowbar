@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
 func Wire(err error) types.Error {

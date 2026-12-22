@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	threadfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 )
 
 type encodeCase struct {

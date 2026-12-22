@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/host/fault"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
 type wireMapsEveryFaultKindToItsWireErrorCase struct {

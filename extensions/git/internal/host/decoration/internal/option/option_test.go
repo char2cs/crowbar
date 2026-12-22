@@ -6,11 +6,11 @@ import (
 
 	badge "github.com/char2cs/crowbar/extensions/git/internal/lock/badge"
 
-	domaindecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	decorationfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	decorationlock "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/lock"
+	domaindecoration "github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 func TestOptionalFieldsAreAbsentWhenEmpty(t *testing.T) {
