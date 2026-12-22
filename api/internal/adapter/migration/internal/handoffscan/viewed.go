@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffrecord"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/handoffrecord"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )

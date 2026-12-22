@@ -3,12 +3,15 @@ package migration
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/ownership"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chain"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoff"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffscan"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/move"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/source"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
@@ -16,8 +19,8 @@ import (
 )
 
 func handoffStep(
-	snapshots *source.Space,
-	chats *source.FolderChats,
+	snapshots snapshot.Source,
+	chats ownership.Chats,
 	args ImplArgs,
 ) (
 	impl apply.Routine,
@@ -30,18 +33,18 @@ func handoffStep(
 		tally.Counts,
 		error,
 	) {
-		live, err := place.Live(env.Home)
+		live, err := location.Live(env.Home)
 		if err != nil || !live {
 			return nil, err
 		}
-		snapshot, err := snapshots.Snapshot(ctx, env.Home)
+		read, err := snapshots.Snapshot(ctx, env.Home)
 		if err != nil {
 			return nil, err
 		}
-		rows := source.NewRows(env.Home)
+		rows := legacyhome.NewRows(env.Home)
 		sources := handoff.Sources{
-			Records:    handoffscan.Snapshot{Home: snapshot.Home},
-			Placements: handoffscan.Snapshot{Home: snapshot.Home},
+			Records:    handoffscan.Snapshot{Home: read.Home},
+			Placements: handoffscan.Snapshot{Home: read.Home},
 			Ledger:     rows,
 			Store:      args.Handoff,
 		}

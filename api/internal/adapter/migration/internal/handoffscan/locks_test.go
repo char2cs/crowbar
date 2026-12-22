@@ -3,26 +3,26 @@ package handoffscan_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/handofffix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/handofffix"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func TestHandoffImpl_CarriesLocksAndStrategies(t *testing.T) {
 	tests := map[string]struct {
-		workspaces []workspace.Workspace
+		workspaces []legacy.Workspace
 		want       map[string]string
 		counts     migratetally.Counts
 	}{
 		"import-locked branch without override keeps its lock": {
-			workspaces: []workspace.Workspace{{ID: "w1", RepositoryID: "r1", RefName: "feat", CheckoutPath: "/wt/feat", Status: workspace.StatusLocked}},
+			workspaces: []legacy.Workspace{{ID: "w1", RepositoryID: "r1", RefName: "feat", CheckoutPath: "/wt/feat", Status: legacy.StatusLocked}},
 			want:       map[string]string{"locks/repo:/repo/wt:/wt/feat": `{"lockOverride":true}`},
 			counts:     migratetally.Counts{"lock-overrides": 1},
 		},
 		"explicit overrides are carried either way": {
-			workspaces: []workspace.Workspace{
+			workspaces: []legacy.Workspace{
 				{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", LockOverride: handofffix.Released()},
-				{ID: "w2", RepositoryID: "r1", CheckoutPath: "/wt/b", LockOverride: handofffix.LockHeld(), Status: workspace.StatusLocked},
+				{ID: "w2", RepositoryID: "r1", CheckoutPath: "/wt/b", LockOverride: handofffix.LockHeld(), Status: legacy.StatusLocked},
 			},
 			want: map[string]string{
 				"locks/repo:/repo/wt:/wt/a": `{"lockOverride":false}`,
@@ -31,23 +31,23 @@ func TestHandoffImpl_CarriesLocksAndStrategies(t *testing.T) {
 			counts: migratetally.Counts{"lock-overrides": 2},
 		},
 		"only non-default merge strategies are carried": {
-			workspaces: []workspace.Workspace{
+			workspaces: []legacy.Workspace{
 				{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", MergeStrategy: "squash"},
-				{ID: "w2", RepositoryID: "r1", CheckoutPath: "/wt/b", MergeStrategy: workspace.MergeStrategyMerge},
+				{ID: "w2", RepositoryID: "r1", CheckoutPath: "/wt/b", MergeStrategy: legacy.MergeStrategyMerge},
 				{ID: "w3", RepositoryID: "r1", CheckoutPath: "/wt/c"},
 			},
 			want:   map[string]string{"locks/repo:/repo/wt:/wt/a": `{"mergeStrategy":"squash"}`},
 			counts: migratetally.Counts{"merge-strategies": 1},
 		},
 		"a lock and a strategy share one record": {
-			workspaces: []workspace.Workspace{
-				{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", Status: workspace.StatusLocked, MergeStrategy: "rebase"},
+			workspaces: []legacy.Workspace{
+				{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", Status: legacy.StatusLocked, MergeStrategy: "rebase"},
 			},
 			want:   map[string]string{"locks/repo:/repo/wt:/wt/a": `{"lockOverride":true,"mergeStrategy":"rebase"}`},
 			counts: migratetally.Counts{"lock-overrides": 1, "merge-strategies": 1},
 		},
 		"a workspace with nothing to carry hands nothing": {
-			workspaces: []workspace.Workspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", Status: "new"}},
+			workspaces: []legacy.Workspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", Status: "new"}},
 			want:       map[string]string{},
 			counts:     migratetally.Counts{},
 		},

@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/pendingfix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/pendingfix"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 

@@ -1,14 +1,14 @@
 package handoffscan
 
 import (
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffrecord"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/handoffrecord"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func LockRecords(
 	owners handoffrecord.Owners,
-	workspaces []workspace.Workspace,
+	workspaces []legacy.Workspace,
 ) (
 	records []handoffrecord.Record,
 ) {
@@ -43,16 +43,16 @@ func handoffLockCounts(
 }
 
 func handoffLockOf(
-	ws workspace.Workspace,
+	ws legacy.Workspace,
 ) (
 	lock handoffrecord.Lock,
 ) {
 	lock.LockOverride = ws.LockOverride
-	if lock.LockOverride == nil && ws.Status == workspace.StatusLocked {
+	if lock.LockOverride == nil && ws.Status == legacy.StatusLocked {
 		held := true
 		lock.LockOverride = &held
 	}
-	if ws.MergeStrategy != "" && ws.MergeStrategy != workspace.MergeStrategyMerge {
+	if ws.MergeStrategy != "" && ws.MergeStrategy != legacy.MergeStrategyMerge {
 		lock.MergeStrategy = ws.MergeStrategy
 	}
 	return lock

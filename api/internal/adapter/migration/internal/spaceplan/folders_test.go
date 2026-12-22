@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/spacefix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 

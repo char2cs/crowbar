@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/folderfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/spacefix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/threadfix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"

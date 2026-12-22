@@ -9,18 +9,16 @@ import (
 	"github.com/stretchr/testify/require"
 	gormdb "gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/splitfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyoperation"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/splitfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/model"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/split"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/terminal"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/operation"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
-
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
@@ -30,16 +28,16 @@ func seedLegacy(
 	h home.Home,
 ) {
 	t.Helper()
-	splitfix.WithDB(t, filepath.Join(h.State(), viewdb.File), func(db *gormdb.DB) {
+	splitfix.WithDB(t, filepath.Join(h.State(), location.ViewFile), func(db *gormdb.DB) {
 		require.NoError(t, db.AutoMigrate(
-			&workspace.Project{}, &model.Client{}, &legacyoperation.Operation{}, &model.TerminalProfile{},
-			&terminal.Session{}, &model.AgentProviderPreference{}, &workspace.Repository{},
+			&legacy.Project{}, &model.Client{}, &operation.Operation{}, &model.TerminalProfile{},
+			&terminal.Session{}, &model.AgentProviderPreference{}, &legacy.Repository{},
 		))
-		require.NoError(t, db.Create([]workspace.Project{{ID: "p1", Name: "one"}, {ID: "p2", Name: "two"}}).Error)
+		require.NoError(t, db.Create([]legacy.Project{{ID: "p1", Name: "one"}, {ID: "p2", Name: "two"}}).Error)
 		require.NoError(t, db.Create(&model.Client{ID: "c1", TokenHash: "h1"}).Error)
 		require.NoError(t, db.Create(&terminal.Session{SessionID: "s1", ChatID: "chat"}).Error)
 		require.NoError(t, db.Create(&model.AgentProviderPreference{ProviderID: "claude", Priority: 2}).Error)
-		require.NoError(t, db.Create(&workspace.Repository{ID: "r1", ProjectID: "p1"}).Error)
+		require.NoError(t, db.Create(&legacy.Repository{ID: "r1", ProjectID: "p1"}).Error)
 		require.NoError(t, db.Exec("CREATE TABLE unrelated (id TEXT PRIMARY KEY)").Error)
 	})
 	splitfix.WithDB(t, filepath.Join(h.Events(), "agent_chat.db"), func(db *gormdb.DB) {
@@ -86,17 +84,17 @@ func TestSplit_RoutesEveryTableToItsOwnerAndKeepsWhatHandOffStillReads(t *testin
 		rows  int64
 		there bool
 	}{
-		{"projects", place.SpaceFile, "projects", 2, true},
-		{"clients", place.ClientFile, "clients", 1, true},
-		{"operations reach their owner through its importer", place.OperationFile, "operations", 0, false},
-		{"terminal profiles", place.TerminalFile, "terminal_profiles", 0, true},
-		{"terminal sessions reach their owner through its importer", place.TerminalFile, "terminal_sessions", 0, false},
-		{"provider preferences", place.AgentsFile, "agent_provider_preferences", 1, true},
-		{"agent events are rebuilt by the threads step", place.AgentsFile, "events", 0, false},
-		{"chat ledger", place.AgentsFile, "chat_ledger", 3, true},
-		{"the old outbox is not carried", place.AgentsFile, "outbox", 0, false},
-		{"repositories stay for the hand-off", place.SpaceFile, "repositories", 0, false},
-		{"unrouted view tables stay behind", place.SpaceFile, "unrelated", 0, false},
+		{"projects", location.SpaceFile, "projects", 2, true},
+		{"clients", location.ClientFile, "clients", 1, true},
+		{"operations reach their owner through its importer", location.OperationFile, "operations", 0, false},
+		{"terminal profiles", location.TerminalFile, "terminal_profiles", 0, true},
+		{"terminal sessions reach their owner through its importer", location.TerminalFile, "terminal_sessions", 0, false},
+		{"provider preferences", location.AgentsFile, "agent_provider_preferences", 1, true},
+		{"agent events are rebuilt by the threads step", location.AgentsFile, "events", 0, false},
+		{"chat ledger", location.AgentsFile, "chat_ledger", 3, true},
+		{"the old outbox is not carried", location.AgentsFile, "outbox", 0, false},
+		{"repositories stay for the hand-off", location.SpaceFile, "repositories", 0, false},
+		{"unrouted view tables stay behind", location.SpaceFile, "unrelated", 0, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -105,25 +103,25 @@ func TestSplit_RoutesEveryTableToItsOwnerAndKeepsWhatHandOffStillReads(t *testin
 			assert.Equal(t, tt.rows, rows)
 		})
 	}
-	for _, rel := range place.ReleasedSources() {
-		assert.NoFileExists(t, place.Source(h, rel))
+	for _, rel := range location.ReleasedSources() {
+		assert.NoFileExists(t, location.Source(h, rel))
 	}
-	assert.FileExists(t, place.Source(h, "state/"+viewdb.File))
-	assert.FileExists(t, place.Source(h, "state/events/agent_chat.db"))
+	assert.FileExists(t, location.Source(h, "state/"+location.ViewFile))
+	assert.FileExists(t, location.Source(h, "state/events/agent_chat.db"))
 }
 
 func TestSplit_IsIdempotentAndKeepsRowsAlreadyInTheTarget(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	seedLegacy(t, h)
-	splitfix.WithDB(t, filepath.Join(h.Store(), place.SpaceFile), func(db *gormdb.DB) {
-		require.NoError(t, db.AutoMigrate(&workspace.Project{}))
-		require.NoError(t, db.Create([]workspace.Project{{ID: "p1", Name: "one"}, {ID: "p9", Name: "kept"}}).Error)
+	splitfix.WithDB(t, filepath.Join(h.Store(), location.SpaceFile), func(db *gormdb.DB) {
+		require.NoError(t, db.AutoMigrate(&legacy.Project{}))
+		require.NoError(t, db.Create([]legacy.Project{{ID: "p1", Name: "one"}, {ID: "p9", Name: "kept"}}).Error)
 	})
 
 	splitfix.RunSplit(t, h)
 	splitfix.RunSplit(t, h)
 
-	rows, _ := rowCount(t, h, place.SpaceFile, "projects")
+	rows, _ := rowCount(t, h, location.SpaceFile, "projects")
 	assert.EqualValues(t, 3, rows)
 	assert.Len(t, migratetest.Applied(t, h)[step.SplitViewDB], 1)
 }
@@ -131,16 +129,16 @@ func TestSplit_IsIdempotentAndKeepsRowsAlreadyInTheTarget(t *testing.T) {
 func TestSplit_LeavesATableItsOwnerAlreadyCreatedWithAnotherShape(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	seedLegacy(t, h)
-	splitfix.WithDB(t, filepath.Join(h.Store(), place.TerminalFile), func(db *gormdb.DB) {
+	splitfix.WithDB(t, filepath.Join(h.Store(), location.TerminalFile), func(db *gormdb.DB) {
 		require.NoError(t, db.Exec("CREATE TABLE terminal_profiles (id TEXT PRIMARY KEY, label TEXT)").Error)
 	})
 
 	splitfix.RunSplit(t, h)
 
-	rows, present := rowCount(t, h, place.TerminalFile, "terminal_profiles")
+	rows, present := rowCount(t, h, location.TerminalFile, "terminal_profiles")
 	assert.True(t, present)
 	assert.Zero(t, rows)
-	splitfix.WithDB(t, filepath.Join(h.Store(), place.TerminalFile), func(db *gormdb.DB) {
+	splitfix.WithDB(t, filepath.Join(h.Store(), location.TerminalFile), func(db *gormdb.DB) {
 		assert.False(t, db.Migrator().HasColumn("terminal_profiles", "name"))
 	})
 }

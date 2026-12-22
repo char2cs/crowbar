@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffrecord"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffscan"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/handoffrecord"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"

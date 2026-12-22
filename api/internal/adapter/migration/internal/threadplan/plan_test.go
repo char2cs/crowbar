@@ -10,15 +10,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/spacefix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/threadfix"
-	rowpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
-	snapshotpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/thread"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/threadplan"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot/classifier"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
@@ -114,8 +115,8 @@ func TestThreadsImpl_SkipsChatsTheTreeNeverShowed(t *testing.T) {
 func TestThreadsImpl_SkipsChatsOfTheUnplacedTree(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	corpus := threadfix.NewThreadsCorpus(t, h)
-	corpus.Home.Chats = append(corpus.Home.Chats, chat.Chat{ID: "c14", Workspace: "ghost"})
-	corpus.Chats.Records = append(corpus.Chats.Records, chat.Record{ID: "c14", WorkspaceRef: "ghost"})
+	corpus.Home.Chats = append(corpus.Home.Chats, tree.Chat{ID: "c14", Workspace: "ghost"})
+	corpus.Chats.Records = append(corpus.Chats.Records, legacy.ChatRecord{ID: "c14", WorkspaceRef: "ghost"})
 
 	written := threadfix.WriteThreads(t, h, corpus)
 
@@ -123,7 +124,7 @@ func TestThreadsImpl_SkipsChatsOfTheUnplacedTree(t *testing.T) {
 }
 
 type droppingSource struct {
-	home snapshotpkg.Home
+	home snapshot.Home
 	drop string
 }
 
@@ -131,16 +132,16 @@ func (s droppingSource) Snapshot(
 	context.Context,
 	home.Home,
 ) (
-	snapshotpkg.Snapshot,
+	snapshot.Snapshot,
 	error,
 ) {
-	snapshot := snapshotpkg.Classify(s.home)
-	for i, row := range snapshot.Rows {
-		if row.ID == s.drop && row.Class == rowpkg.ClassChat {
-			snapshot.Rows[i].Fate = rowpkg.FateDroppedOrphan
+	snap := classifier.Classify(s.home)
+	for i, row := range snap.Rows {
+		if row.ID == s.drop && row.Class == snapshot.ClassChat {
+			snap.Rows[i].Fate = snapshot.FateDroppedOrphan
 		}
 	}
-	return snapshot, nil
+	return snap, nil
 }
 
 func TestThreadsImpl_SkipsAndCountsAChatTheSnapshotDropped(t *testing.T) {

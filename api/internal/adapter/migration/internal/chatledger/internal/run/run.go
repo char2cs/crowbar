@@ -18,17 +18,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/plan"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/port"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/read"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
-	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
-
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 func Impl() migrateapply.Routine {
@@ -216,7 +215,7 @@ func WithStore(
 	h home.Home,
 	fn func(*ledgerstore.Store) error,
 ) error {
-	if err := os.MkdirAll(h.Store(), place.StoreDirMode); err != nil {
+	if err := os.MkdirAll(h.Store(), location.StoreDirMode); err != nil {
 		return fmt.Errorf("chatledger: open the ledger: %w", err)
 	}
 	db, err := storesqlite.OpenDB(filepath.Join(h.Store(), ledgerstore.FileName))

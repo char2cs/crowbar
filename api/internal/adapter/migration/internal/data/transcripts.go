@@ -9,8 +9,7 @@ import (
 
 	gormdb "gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/split"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
@@ -32,20 +31,20 @@ func openDataTranscripts(
 	transcripts dataTranscripts,
 	err error,
 ) {
-	path := place.Target(h, place.AgentsFile)
+	path := location.Target(h, location.AgentsFile)
 	_, err = os.Stat(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return dataTranscripts{}, nil
 	}
 	if err != nil {
-		return dataTranscripts{}, fmt.Errorf("%s: %s: %w", dataScope, place.AgentsFile, err)
+		return dataTranscripts{}, fmt.Errorf("%s: %s: %w", dataScope, location.AgentsFile, err)
 	}
 	db, err := storesqlite.OpenDB(path)
 	if err != nil {
-		return dataTranscripts{}, fmt.Errorf("%s: open %s: %w", dataScope, place.AgentsFile, err)
+		return dataTranscripts{}, fmt.Errorf("%s: open %s: %w", dataScope, location.AgentsFile, err)
 	}
 	if !db.Migrator().HasTable(ledgerTable) {
-		return dataTranscripts{}, split.CloseGorm(db, place.AgentsFile)
+		return dataTranscripts{}, location.CloseGorm(db, location.AgentsFile)
 	}
 	return dataTranscripts{db: db}, nil
 }
@@ -75,5 +74,5 @@ func (t dataTranscripts) close() (
 	if t.db == nil {
 		return nil
 	}
-	return split.CloseGorm(t.db, place.AgentsFile)
+	return location.CloseGorm(t.db, location.AgentsFile)
 }

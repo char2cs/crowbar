@@ -11,17 +11,16 @@ import (
 	gormdb "gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/spacefix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/splitfix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/splitfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/terminal"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -93,8 +92,8 @@ func seedTerminalSessions(
 ) {
 	t.Helper()
 	seen := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
-	splitfix.WithDB(t, viewdb.Path(h), func(db *gormdb.DB) {
-		require.NoError(t, db.AutoMigrate(&workspace.Project{}, &terminal.Session{}))
+	splitfix.WithDB(t, location.ViewPath(h), func(db *gormdb.DB) {
+		require.NoError(t, db.AutoMigrate(&legacy.Project{}, &terminal.Session{}))
 		require.NoError(t, db.Create([]terminal.Session{
 			{SessionID: "s2", ChatID: "c2", ProjectID: "p1", RepositoryID: "r1", CWD: "/w2", Shell: "/bin/zsh", ProfileID: "pr", State: "running", CreatedAt: time.Date(2026, 12, 7, 9, 0, 0, 0, time.UTC), LastActiveAt: seen},
 			{SessionID: "s1", ChatID: "c1", ProjectID: "p1", RepositoryID: "r1", CWD: "/w1", Shell: "/bin/bash", State: "running"},
@@ -150,8 +149,8 @@ func TestTerminalImpl_HaltsWhenTheDestinationIsUnavailable(t *testing.T) {
 
 func TestTerminalImpl_AHomeWithoutSessionsOpensNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	splitfix.WithDB(t, viewdb.Path(h), func(db *gormdb.DB) {
-		require.NoError(t, db.AutoMigrate(&workspace.Project{}))
+	splitfix.WithDB(t, location.ViewPath(h), func(db *gormdb.DB) {
+		require.NoError(t, db.AutoMigrate(&legacy.Project{}))
 	})
 	written := &recordedTerminals{openErr: errTerminalOpen}
 

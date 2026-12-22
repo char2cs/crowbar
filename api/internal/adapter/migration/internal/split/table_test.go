@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 	gormdb "gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/splitfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/splitfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/split"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -20,7 +20,7 @@ import (
 func projectsCopy() (
 	c split.Copy,
 ) {
-	return split.Copy{Source: "state/view.db", Table: "projects", Target: place.SpaceFile}
+	return split.Copy{Source: "state/view.db", Table: "projects", Target: location.SpaceFile}
 }
 
 func legacyWithTargetProject(
@@ -32,9 +32,9 @@ func legacyWithTargetProject(
 	t.Helper()
 	h = testutil.FixtureHome(t)
 	seedLegacy(t, h)
-	splitfix.WithDB(t, filepath.Join(h.Store(), place.SpaceFile), func(db *gormdb.DB) {
-		require.NoError(t, db.AutoMigrate(&workspace.Project{}))
-		require.NoError(t, db.Create(&workspace.Project{ID: "p1", Name: name}).Error)
+	splitfix.WithDB(t, filepath.Join(h.Store(), location.SpaceFile), func(db *gormdb.DB) {
+		require.NoError(t, db.AutoMigrate(&legacy.Project{}))
+		require.NoError(t, db.Create(&legacy.Project{ID: "p1", Name: name}).Error)
 	})
 	return h
 }

@@ -12,9 +12,9 @@ import (
 	gormdb "gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/data"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/spacefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"

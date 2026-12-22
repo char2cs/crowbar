@@ -5,17 +5,17 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/handofffix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/handoffscanfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/handofffix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/handoffscanfix"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func TestHandoffImpl_StoresEveryRecordKindTogether(t *testing.T) {
 	run := handofffix.RunHandoff(t, handofffix.HandoffCase{
-		Workspaces: []workspace.Workspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", LockOverride: handofffix.LockHeld()}},
-		Chats:      []chat.Chat{{ID: "c1", Workspace: "w1"}},
+		Workspaces: []legacy.Workspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", LockOverride: handofffix.LockHeld()}},
+		Chats:      []tree.Chat{{ID: "c1", Workspace: "w1"}},
 		Ledgers:    handofffix.LedgerFake{"c1": {handoffscanfix.MoveRow(t, "feat", "abc", "")}},
 		Viewed:     `{"w1":{"a.go":"s"}}`,
 	})
@@ -29,7 +29,7 @@ func TestHandoffImpl_StoresEveryRecordKindTogether(t *testing.T) {
 
 func TestHandoffImpl_FailsWhenTheStoreRefuses(t *testing.T) {
 	run := handofffix.RunHandoff(t, handofffix.HandoffCase{
-		Workspaces: []workspace.Workspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", LockOverride: handofffix.LockHeld()}},
+		Workspaces: []legacy.Workspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", LockOverride: handofffix.LockHeld()}},
 		FailOn:     "locks/repo:/repo/wt:/wt/a",
 	})
 

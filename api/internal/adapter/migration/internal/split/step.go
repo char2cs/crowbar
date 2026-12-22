@@ -3,7 +3,7 @@ package split
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
@@ -29,11 +29,11 @@ func Plan(
 	plan change.Plan,
 	err error,
 ) {
-	present, err := presentSources(env.Home)
+	present, err := location.PresentIn(env.Home, location.Sources())
 	if err != nil || len(present) == 0 {
 		return change.Plan{}, err
 	}
-	released, err := presentIn(env.Home, place.ReleasedSources())
+	released, err := location.PresentIn(env.Home, location.ReleasedSources())
 	if err != nil {
 		return change.Plan{}, err
 	}
@@ -61,7 +61,7 @@ func applySplit(
 			return nil, err
 		}
 	}
-	return RemoveSources(ctx, env, place.ReleasedSources())
+	return location.RemoveSources(ctx, env, location.ReleasedSources())
 }
 
 func copyOnce(

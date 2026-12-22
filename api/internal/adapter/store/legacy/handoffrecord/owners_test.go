@@ -1,0 +1,55 @@
+package handoffrecord_test
+
+import (
+	"testing"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/handofffix"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+)
+
+func TestHandoffImpl_KeysRecordsByOwnerKey(t *testing.T) {
+	locked := legacy.StatusLocked
+	tests := map[string]struct {
+		workspaces []legacy.Workspace
+		want       map[string]string
+		counts     tally.Counts
+	}{
+		"a worktree is keyed by its path": {
+			workspaces: []legacy.Workspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", Status: locked}},
+			want:       map[string]string{"locks/repo:/repo/wt:/wt/a": `{"lockOverride":true}`},
+			counts:     tally.Counts{"lock-overrides": 1},
+		},
+		"a placeholder with no path is keyed by branch": {
+			workspaces: []legacy.Workspace{{ID: "w1", RepositoryID: "r1", RefName: "held", Provisioning: legacy.Placeholder, Status: locked}},
+			want:       map[string]string{"locks/repo:/repo/branch:held": `{"lockOverride":true}`},
+			counts:     tally.Counts{"lock-overrides": 1},
+		},
+		"a workspace with no path is keyed by branch": {
+			workspaces: []legacy.Workspace{{ID: "w1", RepositoryID: "r1", RefName: "fallback", Status: locked}},
+			want:       map[string]string{"locks/repo:/repo/branch:fallback": `{"lockOverride":true}`},
+			counts:     tally.Counts{"lock-overrides": 1},
+		},
+		"the main checkout is the repo folder": {
+			workspaces: []legacy.Workspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/repo", Status: locked}},
+			want:       map[string]string{"locks/repo:/repo": `{"lockOverride":true}`},
+			counts:     tally.Counts{"lock-overrides": 1},
+		},
+		"home, deleted and repo-less workspaces hand nothing": {
+			workspaces: []legacy.Workspace{
+				{ID: "w1", RepositoryID: "r1", Kind: legacy.KindHome, Status: locked},
+				{ID: "w2", RepositoryID: "r1", CheckoutPath: "/wt/d", Status: legacy.StatusDeleted, LockOverride: handofffix.LockHeld()},
+				{ID: "w3", RepositoryID: "gone", CheckoutPath: "/wt/e", LockOverride: handofffix.LockHeld()},
+			},
+			want:   map[string]string{},
+			counts: tally.Counts{},
+		},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			run := handofffix.RunHandoff(t, handofffix.HandoffCase{Workspaces: tc.workspaces})
+
+			handofffix.RequireHandoff(t, run, tc.want, tc.counts)
+		})
+	}
+}

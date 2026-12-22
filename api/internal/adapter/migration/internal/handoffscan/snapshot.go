@@ -3,10 +3,9 @@ package handoffscan
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/node"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 )
 
 type Snapshot struct {
@@ -16,7 +15,7 @@ type Snapshot struct {
 func (s Snapshot) Projects(
 	context.Context,
 ) (
-	projects []workspace.Project,
+	projects []legacy.Project,
 	err error,
 ) {
 	return s.Home.Projects, nil
@@ -25,7 +24,7 @@ func (s Snapshot) Projects(
 func (s Snapshot) Workspaces(
 	context.Context,
 ) (
-	workspaces []workspace.Workspace,
+	workspaces []legacy.Workspace,
 	err error,
 ) {
 	return s.Home.Workspaces, nil
@@ -34,7 +33,7 @@ func (s Snapshot) Workspaces(
 func (s Snapshot) Repos(
 	context.Context,
 ) (
-	repos []workspace.Repository,
+	repos []legacy.Repository,
 	err error,
 ) {
 	return s.Home.Repos, nil
@@ -43,7 +42,7 @@ func (s Snapshot) Repos(
 func (s Snapshot) Chats(
 	context.Context,
 ) (
-	chats []chat.Chat,
+	chats []tree.Chat,
 	unread []string,
 	err error,
 ) {
@@ -53,7 +52,7 @@ func (s Snapshot) Chats(
 func (s Snapshot) Nodes(
 	context.Context,
 ) (
-	nodes []node.Node,
+	nodes []tree.Node,
 	err error,
 ) {
 	return s.Home.Nodes, nil

@@ -8,9 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/dropfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/drop"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/dropfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
@@ -105,7 +105,7 @@ func TestDropImpl_RemovesTheSourcesTheHandOffReadsOnceItIsDone(t *testing.T) {
 
 	require.NoError(t, dropfix.RunDrop(t, h, dropfix.DroppedOperations{}, dropfix.NewRecordedDrop()))
 
-	for _, rel := range place.HandedOffSources() {
-		assert.NoFileExists(t, place.Source(h, rel))
+	for _, rel := range location.HandedOffSources() {
+		assert.NoFileExists(t, location.Source(h, rel))
 	}
 }

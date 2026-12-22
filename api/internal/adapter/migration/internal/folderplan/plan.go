@@ -5,18 +5,15 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/count"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/node"
-	ownershippkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/ownership"
-	parentpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/parent"
-	rowpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
-	snapshotpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/spaceplan"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/entitycount"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/ownership"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot/parent"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
-
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -29,22 +26,22 @@ const (
 
 type Plan struct {
 	home      home.Home
-	Snapshot  snapshotpkg.Snapshot
+	Snapshot  snapshot.Snapshot
 	Owner     folder.Owner
 	Spaces    spaceplan.Folders
-	Repos     map[string]workspace.Repository
-	Works     map[string]workspace.Workspace
-	Checkouts map[string]workspace.Workspace
-	Placed    parentpkg.Folder
-	states    ownershippkg.States
-	threads   ownershippkg.Threads
+	Repos     map[string]legacy.Repository
+	Works     map[string]legacy.Workspace
+	Checkouts map[string]legacy.Workspace
+	Placed    parent.Folder
+	states    ownership.States
+	threads   ownership.Threads
 	SpaceIDs  []string
 }
 
 func Folders(
 	h home.Home,
-	snapshot snapshotpkg.Snapshot,
-	chats []chat.Record,
+	snapshot snapshot.Snapshot,
+	chats []legacy.ChatRecord,
 ) (
 	items []Item,
 	err error,
@@ -58,8 +55,8 @@ func Folders(
 
 func New(
 	h home.Home,
-	snapshot snapshotpkg.Snapshot,
-	chats []chat.Record,
+	snapshot snapshot.Snapshot,
+	chats []legacy.ChatRecord,
 ) (
 	plan Plan,
 	err error,
@@ -72,10 +69,10 @@ func New(
 		home:      h,
 		Snapshot:  snapshot,
 		Owner:     folder.ExtensionOwner(extension),
-		Repos:     map[string]workspace.Repository{},
-		Works:     map[string]workspace.Workspace{},
-		Checkouts: map[string]workspace.Workspace{},
-		threads:   ownershippkg.NewFolderThreads(chats),
+		Repos:     map[string]legacy.Repository{},
+		Works:     map[string]legacy.Workspace{},
+		Checkouts: map[string]legacy.Workspace{},
+		threads:   ownership.NewFolderThreads(chats),
 	}
 	plan.index()
 	plan.assign()
@@ -95,7 +92,7 @@ func (p *Plan) index() {
 }
 
 func (p *Plan) assign() {
-	outside := map[string]workspace.Repository{}
+	outside := map[string]legacy.Repository{}
 	roots := map[string]string{}
 	for _, project := range p.Snapshot.Home.Projects {
 		roots[project.ID] = project.Path
@@ -109,19 +106,19 @@ func (p *Plan) assign() {
 	nodes, folders := treeIndex(p.Snapshot)
 	p.Spaces = spaceplan.Folders{Nodes: nodes, Folders: folders, Outside: outside}
 	owner := p.ownership()
-	parents := parentpkg.NewSpace(p.Snapshot.Home, nodes, map[string]workspace.Repository{}, owner)
-	p.Placed = parentpkg.NewFolder(parents, p.Snapshot, nodes)
-	p.states = ownershippkg.States{CrowbarHome: p.home.Root(), Roots: roots}
+	parents := parent.NewSpace(p.Snapshot.Home, nodes, map[string]legacy.Repository{}, owner)
+	p.Placed = parent.NewFolder(parents, p.Snapshot, nodes)
+	p.states = ownership.States{CrowbarHome: p.home.Root(), Roots: roots}
 }
 
 func treeIndex(
-	snapshot snapshotpkg.Snapshot,
+	snapshot snapshot.Snapshot,
 ) (
-	nodes map[string]node.Node,
-	folders map[string]node.Folder,
+	nodes map[string]tree.Node,
+	folders map[string]tree.Folder,
 ) {
-	nodes = map[string]node.Node{}
-	folders = map[string]node.Folder{}
+	nodes = map[string]tree.Node{}
+	folders = map[string]tree.Folder{}
 	for _, t := range snapshot.Trees {
 		for id, n := range t.Nodes {
 			nodes[id] = n
@@ -150,7 +147,7 @@ func (p *Plan) ownership() (
 
 func (p *Plan) claim(
 	owner map[string]string,
-	row rowpkg.Row,
+	row snapshot.Row,
 ) {
 	if space := p.Spaces.SpaceOf(row.ID, row.ProjectID); slices.Contains(p.SpaceIDs, space) {
 		owner[row.ID] = space
@@ -158,7 +155,7 @@ func (p *Plan) claim(
 }
 
 func (p Plan) foldered(
-	row rowpkg.Row,
+	row snapshot.Row,
 ) (
 	carried bool,
 ) {
@@ -166,30 +163,30 @@ func (p Plan) foldered(
 		return true
 	}
 	w := p.Works[row.ID]
-	return slices.Contains(workspaceClasses(), row.Class) && w.Kind != workspace.KindHome && !mergedCheckout(w)
+	return slices.Contains(workspaceClasses(), row.Class) && w.Kind != legacy.KindHome && !mergedCheckout(w)
 }
 
 func repoClasses() (
-	classes []rowpkg.Class,
+	classes []snapshot.Class,
 ) {
-	return []rowpkg.Class{rowpkg.ClassRepo, rowpkg.ClassRepoInUserFolder, rowpkg.ClassRepoOutsidePath, rowpkg.ClassDeletingRepo}
+	return []snapshot.Class{snapshot.ClassRepo, snapshot.ClassRepoInUserFolder, snapshot.ClassRepoOutsidePath, snapshot.ClassDeletingRepo}
 }
 
 func workspaceClasses() (
-	classes []rowpkg.Class,
+	classes []snapshot.Class,
 ) {
-	return []rowpkg.Class{rowpkg.ClassProvisioned, rowpkg.ClassHeldPlaceholder, rowpkg.ClassUnheldPlaceholder, rowpkg.ClassWorkspaceUnderChat}
+	return []snapshot.Class{snapshot.ClassProvisioned, snapshot.ClassHeldPlaceholder, snapshot.ClassUnheldPlaceholder, snapshot.ClassWorkspaceUnderChat}
 }
 
 func mergedCheckout(
-	w workspace.Workspace,
+	w legacy.Workspace,
 ) (
 	merged bool,
 ) {
-	return w.Kind != workspace.KindHome &&
-		w.Status != workspace.StatusDeleted &&
+	return w.Kind != legacy.KindHome &&
+		w.Status != legacy.StatusDeleted &&
 		w.IsDefault &&
-		w.Provisioning == workspace.Shared
+		w.Provisioning == legacy.Shared
 }
 
 func (p Plan) Items() (
@@ -208,7 +205,7 @@ func (p Plan) Items() (
 		if err != nil {
 			return nil, err
 		}
-		item.Counts = rowpkg.WithRehung(item.Counts, row)
+		item.Counts = snapshot.WithRehung(item.Counts, row)
 		items = append(items, item)
 	}
 	for _, b := range userPlan.Beneath {
@@ -218,7 +215,7 @@ func (p Plan) Items() (
 }
 
 func (p Plan) ItemOf(
-	row rowpkg.Row,
+	row snapshot.Row,
 ) (
 	item Item,
 	err error,
@@ -234,7 +231,7 @@ func (p Plan) ItemOf(
 }
 
 func (p Plan) repoItem(
-	row rowpkg.Row,
+	row snapshot.Row,
 	space string,
 ) (
 	item Item,
@@ -245,7 +242,7 @@ func (p Plan) repoItem(
 	if err != nil {
 		return Item{}, err
 	}
-	f, err := folder.New(r.ID, space, p.Owner, ownershippkg.RepoOwnerKey(r.Path))
+	f, err := folder.New(r.ID, space, p.Owner, ownership.RepoOwnerKey(r.Path))
 	if err != nil {
 		return Item{}, fmt.Errorf("migration: folders: repo %s: %w", r.ID, err)
 	}
@@ -255,12 +252,12 @@ func (p Plan) repoItem(
 	owner, mint := p.repoThreads(r)
 	item = p.ownedItem(f, owner, mint)
 	item.Icon = image
-	item.Counts = CountsOf(item, count.RepoFolders)
+	item.Counts = CountsOf(item, entitycount.RepoFolders)
 	return item, nil
 }
 
 func (p Plan) repoThreads(
-	r workspace.Repository,
+	r legacy.Repository,
 ) (
 	owner thread.ID,
 	mint thread.ID,
@@ -273,7 +270,7 @@ func (p Plan) repoThreads(
 }
 
 func (p Plan) workspaceItem(
-	row rowpkg.Row,
+	row snapshot.Row,
 	space string,
 ) (
 	item Item,
@@ -284,7 +281,7 @@ func (p Plan) workspaceItem(
 	if !known {
 		return skippedOwnedItem(row.ID), nil
 	}
-	f, err := folder.New(w.ID, space, p.Owner, ownershippkg.WorkspaceOwnerKey(r.Path, w))
+	f, err := folder.New(w.ID, space, p.Owner, ownership.WorkspaceOwnerKey(r.Path, w))
 	if err != nil {
 		return Item{}, fmt.Errorf("migration: folders: workspace %s: %w", w.ID, err)
 	}
@@ -293,8 +290,8 @@ func (p Plan) workspaceItem(
 	f.State, f.Detached = p.states.Of(w, space)
 	owner, mint := p.threads.Of(w)
 	item = p.ownedItem(f, owner, mint)
-	item.flattened = row.Class == rowpkg.ClassWorkspaceUnderChat
-	if ownershippkg.HasOwnPath(w) {
+	item.flattened = row.Class == snapshot.ClassWorkspaceUnderChat
+	if ownership.HasOwnPath(w) {
 		item.Folder.Path = w.CheckoutPath
 		item.Allocation = w.CheckoutPath
 	}
@@ -303,13 +300,13 @@ func (p Plan) workspaceItem(
 }
 
 func (p Plan) placement(
-	row rowpkg.Row,
+	row snapshot.Row,
 	space string,
 ) (
 	parent string,
 	order int,
 ) {
-	if row.Class == rowpkg.ClassWorkspaceUnderChat {
+	if row.Class == snapshot.ClassWorkspaceUnderChat {
 		return p.Placed.Flattened(row.ID, space)
 	}
 	return p.Placed.Of(row.ID, space)
@@ -331,9 +328,9 @@ func workspaceFolderCount(
 	kind string,
 ) {
 	if item.Allocation != "" {
-		return count.PathFolders
+		return entitycount.PathFolders
 	}
-	return count.PlaceholderFolders
+	return entitycount.PlaceholderFolders
 }
 
 func CountsOf(
@@ -344,10 +341,10 @@ func CountsOf(
 ) {
 	counts = migratetally.Counts{kind: 1}
 	flags := map[string]bool{
-		count.MintedThreads:   item.Mint != "",
-		count.Allocations:     item.Allocation != "",
-		count.DetachedFolders: item.Folder.Detached,
-		count.Flattened:       item.flattened,
+		entitycount.MintedThreads:   item.Mint != "",
+		entitycount.Allocations:     item.Allocation != "",
+		entitycount.DetachedFolders: item.Folder.Detached,
+		entitycount.Flattened:       item.flattened,
 	}
 	for name, set := range flags {
 		if set {
@@ -362,7 +359,7 @@ func skippedOwnedItem(
 ) (
 	item Item,
 ) {
-	return Item{Key: spaceplan.SkippedKeyPrefix + id, Counts: migratetally.Counts{count.Skipped: 1}}
+	return Item{Key: spaceplan.SkippedKeyPrefix + id, Counts: migratetally.Counts{entitycount.Skipped: 1}}
 }
 
 func orderedOwnedItems(

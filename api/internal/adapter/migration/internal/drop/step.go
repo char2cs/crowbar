@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/count"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/dropplan"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/split"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/entitycount"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/operation"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
@@ -16,12 +16,12 @@ import (
 )
 
 type dropStep struct {
-	source      Source
+	source      operation.Source
 	destination Destination
 }
 
 func Impl(
-	source Source,
+	source operation.Source,
 	destination Destination,
 ) (
 	impl migrateapply.Routine,
@@ -37,7 +37,7 @@ func (s dropStep) apply(
 	total tally.Counts,
 	err error,
 ) {
-	present, err := place.Live(env.Home)
+	present, err := location.Live(env.Home)
 	if err != nil || !present {
 		return nil, err
 	}
@@ -56,7 +56,7 @@ func (s dropStep) apply(
 	if err := dropLegacyState(ctx, session, cp); err != nil {
 		return nil, err
 	}
-	_, err = split.RemoveSources(ctx, env, place.HandedOffSources())
+	_, err = location.RemoveSources(ctx, env, location.HandedOffSources())
 	return nil, err
 }
 
@@ -99,14 +99,14 @@ func dropLegacyState(
 	session Session,
 	cp *savepoint.Checkpoints,
 ) error {
-	if cp.Done(count.DropLegacyKey) {
+	if cp.Done(entitycount.DropLegacyKey) {
 		return nil
 	}
 	if err := session.DropLegacy(ctx); err != nil {
 		return fmt.Errorf("migration: drop: legacy git state: %w", err)
 	}
-	if err := cp.Mark(count.DropLegacyKey, tally.Counts{}); err != nil {
-		return fmt.Errorf("migration: drop: checkpoint %s: %w", count.DropLegacyKey, err)
+	if err := cp.Mark(entitycount.DropLegacyKey, tally.Counts{}); err != nil {
+		return fmt.Errorf("migration: drop: checkpoint %s: %w", entitycount.DropLegacyKey, err)
 	}
 	return nil
 }

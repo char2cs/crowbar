@@ -8,16 +8,16 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/narrow"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	domainstyle "github.com/char2cs/crowbar/api/internal/domain/folder/style"
 )
 
 func repoStyle(
-	r workspace.Repository,
+	r legacy.Repository,
 ) (
-	style domainstyle.Style,
+	styled domainstyle.Style,
 ) {
 	return domainstyle.Style{
 		Icon:      r.AvatarEmoji,
@@ -28,23 +28,23 @@ func repoStyle(
 }
 
 func worktreeStyle(
-	w workspace.Workspace,
+	w legacy.Workspace,
 ) (
-	style domainstyle.Style,
+	styled domainstyle.Style,
 ) {
-	style = domainstyle.Style{TitleFrom: domainstyle.TitleFromThread, Label: cmp.Or(w.RefName, w.ID)}
-	if w.Status == workspace.StatusLocked {
-		style.TitleFrom = domainstyle.TitleFromLabel
-		style.Font = domainstyle.FontMono
+	styled = domainstyle.Style{TitleFrom: domainstyle.TitleFromThread, Label: cmp.Or(w.RefName, w.ID)}
+	if w.Status == legacy.StatusLocked {
+		styled.TitleFrom = domainstyle.TitleFromLabel
+		styled.Font = domainstyle.FontMono
 	}
-	return style
+	return styled
 }
 
 const legacyIconFile = "icon"
 
 func repoImage(
 	h home.Home,
-	r workspace.Repository,
+	r legacy.Repository,
 ) (
 	image []byte,
 	err error,
@@ -52,7 +52,7 @@ func repoImage(
 	if r.AvatarEmoji != "" || !r.AvatarHasIcon {
 		return nil, nil
 	}
-	path := filepath.Join(h.Root(), narrow.ProjectsDir, r.ProjectID, r.ID, legacyIconFile)
+	path := filepath.Join(h.Root(), location.ProjectsDir, r.ProjectID, r.ID, legacyIconFile)
 	image, err = os.ReadFile(filepath.Clean(path))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil

@@ -3,13 +3,13 @@ package handoffscan_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/handofffix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/handofffix"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func TestHandoffImpl_CarriesViewedMarksOfLocalWorkspaces(t *testing.T) {
-	local := []workspace.Workspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a"}}
+	local := []legacy.Workspace{{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a"}}
 	tests := map[string]struct {
 		viewed string
 		want   map[string]string

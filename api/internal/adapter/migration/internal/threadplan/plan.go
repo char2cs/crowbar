@@ -4,42 +4,39 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/count"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folderplan"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/ownership"
-	rowpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
-	snapshotpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/spaceplan"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/entitycount"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/ownership"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
-
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type threadPlan struct {
 	folders folderplan.Plan
-	rows    map[string]rowpkg.Row
-	chats   []chat.Record
+	rows    map[string]snapshot.Row
+	chats   []legacy.ChatRecord
 	kept    map[string]string
 }
 
 func Threads(
 	h home.Home,
-	snapshot snapshotpkg.Snapshot,
-	chats []chat.Record,
+	snap snapshot.Snapshot,
+	chats []legacy.ChatRecord,
 ) (
 	items []Item,
 	err error,
 ) {
-	folders, err := folderplan.New(h, snapshot, chats)
+	folders, err := folderplan.New(h, snap, chats)
 	if err != nil {
 		return nil, err
 	}
-	plan := threadPlan{folders: folders, rows: map[string]rowpkg.Row{}, chats: chats, kept: map[string]string{}}
-	for _, row := range snapshot.Rows {
-		if row.Class == rowpkg.ClassChat {
+	plan := threadPlan{folders: folders, rows: map[string]snapshot.Row{}, chats: chats, kept: map[string]string{}}
+	for _, row := range snap.Rows {
+		if row.Class == snapshot.ClassChat {
 			plan.rows[row.ID] = row
 		}
 	}
@@ -67,29 +64,29 @@ func (p threadPlan) admitAll() (
 }
 
 func (p threadPlan) admit(
-	c chat.Record,
+	c legacy.ChatRecord,
 ) (
 	space string,
 	skipped string,
 ) {
 	row, placed := p.rows[c.ID]
 	switch {
-	case p.folders.Works[c.WorkspaceRef].Status == workspace.StatusDeleted:
-		return "", count.TombstonedChats
-	case row.Fate == rowpkg.FateDroppedOrphan:
-		return "", count.DroppedChats
+	case p.folders.Works[c.WorkspaceRef].Status == legacy.StatusDeleted:
+		return "", entitycount.TombstonedChats
+	case row.Fate == snapshot.FateDroppedOrphan:
+		return "", entitycount.DroppedChats
 	case !placed || !spaceplan.Shown(row.Fate):
-		return "", count.UnplacedChats
+		return "", entitycount.UnplacedChats
 	}
 	space = p.spaceOf(c.ID, row.ProjectID)
 	if !slices.Contains(p.folders.SpaceIDs, space) {
-		return "", count.UnplacedChats
+		return "", entitycount.UnplacedChats
 	}
 	return space, ""
 }
 
 func (p threadPlan) itemOf(
-	c chat.Record,
+	c legacy.ChatRecord,
 	space string,
 ) (
 	item Item,
@@ -109,14 +106,14 @@ func (p threadPlan) itemOf(
 		Surface:                 c.Surface,
 	}
 	return Item{
-		Key:    count.ThreadKeyPrefix + c.ID,
-		Counts: rowpkg.WithRehung(migratetally.Counts{count.Threads: 1, count.Placements: 1}, p.rows[c.ID]),
+		Key:    entitycount.ThreadKeyPrefix + c.ID,
+		Counts: snapshot.WithRehung(migratetally.Counts{entitycount.Threads: 1, entitycount.Placements: 1}, p.rows[c.ID]),
 		Write:  Write{Record: record, Placement: p.placementOf(c.ID, space)},
 	}
 }
 
 func (p threadPlan) cwdOf(
-	c chat.Record,
+	c legacy.ChatRecord,
 ) (
 	cwd string,
 ) {
@@ -157,11 +154,11 @@ func (p threadPlan) ordered(
 }
 
 func skippedThreadItem(
-	row rowpkg.Row,
+	row snapshot.Row,
 	id string,
 	reason string,
 ) (
 	item Item,
 ) {
-	return Item{Key: count.SkippedThreadKeyPrefix + id, Counts: rowpkg.WithRehung(migratetally.Counts{reason: 1}, row)}
+	return Item{Key: entitycount.SkippedThreadKeyPrefix + id, Counts: snapshot.WithRehung(migratetally.Counts{reason: 1}, row)}
 }

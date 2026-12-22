@@ -4,7 +4,7 @@ import (
 	"context"
 
 	steppkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	migratechange "github.com/char2cs/crowbar/api/internal/core/migrate/change"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
@@ -21,7 +21,7 @@ func importStepOf(
 	subject string,
 	backsUp []string,
 ) (
-	step migratestep.Step,
+	built migratestep.Step,
 ) {
 	return importStepWith(number, name, importPlan(subject, backsUp))
 }
@@ -31,7 +31,7 @@ func importStepWith(
 	name string,
 	plan steppkg.PlanFunc,
 ) (
-	step migratestep.Step,
+	built migratestep.Step,
 ) {
 	return migratestep.Step{
 		Number: number,
@@ -56,7 +56,7 @@ func importPlan(
 		migratechange.Plan,
 		error,
 	) {
-		present, err := viewdb.Present(env.Home)
+		present, err := location.Present(env.Home)
 		if err != nil || !present {
 			return migratechange.Plan{}, err
 		}

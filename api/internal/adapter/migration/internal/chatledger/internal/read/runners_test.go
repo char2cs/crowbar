@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	fixturepkg "github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/dialogue"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/legacydb"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/read"
-	fixturepkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 

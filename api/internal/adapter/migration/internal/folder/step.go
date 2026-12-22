@@ -7,9 +7,9 @@ import (
 	"io"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folderplan"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/ownership"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/ownership"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
@@ -19,13 +19,13 @@ import (
 const folderPutSuffix = "#folder"
 
 type folderStep struct {
-	source      space.Source
+	source      snapshot.Source
 	chats       ownership.Chats
 	destination Destination
 }
 
 func Impl(
-	source space.Source,
+	source snapshot.Source,
 	chats ownership.Chats,
 	destination Destination,
 ) (
@@ -42,7 +42,7 @@ func (s folderStep) apply(
 	total tally.Counts,
 	err error,
 ) {
-	present, err := viewdb.Present(env.Home)
+	present, err := location.Present(env.Home)
 	if err != nil || !present {
 		return nil, err
 	}

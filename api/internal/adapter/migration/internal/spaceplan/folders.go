@@ -6,14 +6,12 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/count"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/node"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/parent"
-	rowpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
-	snapshotpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/entitycount"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot/parent"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
-
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -23,14 +21,14 @@ const (
 )
 
 type Folders struct {
-	Nodes   map[string]node.Node
-	Folders map[string]node.Folder
-	Outside map[string]workspace.Repository
+	Nodes   map[string]tree.Node
+	Folders map[string]tree.Folder
+	Outside map[string]legacy.Repository
 }
 
 func FolderItems(
-	snapshot snapshotpkg.Snapshot,
-	outside map[string]workspace.Repository,
+	snapshot snapshot.Snapshot,
+	outside map[string]legacy.Repository,
 	spaces []string,
 ) (
 	items []Item,
@@ -44,14 +42,14 @@ func FolderItems(
 }
 
 func UserFolders(
-	snapshot snapshotpkg.Snapshot,
-	outside map[string]workspace.Repository,
+	snapshot snapshot.Snapshot,
+	outside map[string]legacy.Repository,
 	spaces []string,
 ) (
 	plan userFolderPlan,
 	err error,
 ) {
-	sf := Folders{Nodes: map[string]node.Node{}, Folders: map[string]node.Folder{}, Outside: outside}
+	sf := Folders{Nodes: map[string]tree.Node{}, Folders: map[string]tree.Folder{}, Outside: outside}
 	for _, t := range snapshot.Trees {
 		for id, n := range t.Nodes {
 			sf.Nodes[id] = n
@@ -124,15 +122,15 @@ func hangsFromOwned(
 }
 
 func (sf Folders) Selected(
-	rows []rowpkg.Row,
+	rows []snapshot.Row,
 ) (
-	chosen []rowpkg.Row,
+	chosen []snapshot.Row,
 ) {
 	for _, row := range rows {
 		_, isFolder := sf.Folders[row.ID]
 		_, isNode := sf.Nodes[row.ID]
-		userFolder := row.Class == rowpkg.ClassUserFolder && isFolder
-		unknown := row.Class == rowpkg.ClassUnknown && isNode
+		userFolder := row.Class == snapshot.ClassUserFolder && isFolder
+		unknown := row.Class == snapshot.ClassUnknown && isNode
 		carried := userFolder || unknown
 		if Shown(row.Fate) && carried {
 			chosen = append(chosen, row)
@@ -160,7 +158,7 @@ func (sf Folders) SpaceOf(
 }
 
 func (sf Folders) build(
-	row rowpkg.Row,
+	row snapshot.Row,
 	space string,
 	parents parent.Space,
 ) (
@@ -172,12 +170,12 @@ func (sf Folders) build(
 	if err != nil {
 		return Folder{}, fmt.Errorf("migration: spaces: folder %s: %w", row.ID, err)
 	}
-	if row.Class != rowpkg.ClassUnknown {
+	if row.Class != snapshot.ClassUnknown {
 		f.Parent = parents.Of(n, space)
 	}
 	f.Order = n.Order
 	f.Style.Label = cmp.Or(sf.Folders[row.ID].Name, n.Name, row.ID)
-	return Folder{Folder: f, unknown: row.Class == rowpkg.ClassUnknown, rehung: row.Fate == rowpkg.FateRehungToRoot}, nil
+	return Folder{Folder: f, unknown: row.Class == snapshot.ClassUnknown, rehung: row.Fate == snapshot.FateRehungToRoot}, nil
 }
 
 func orderedFolderItems(
@@ -230,13 +228,13 @@ func FolderItemOf(
 ) (
 	item Item,
 ) {
-	label := count.UserFolders
+	label := entitycount.UserFolders
 	if b.unknown {
-		label = count.UnknownShape
+		label = entitycount.UnknownShape
 	}
 	counts := tally.Counts{label: 1}
 	if b.rehung {
-		counts[rowpkg.CountRehung] = 1
+		counts[snapshot.CountRehung] = 1
 	}
 	return Item{
 		Key:    folderKeyPrefix + b.Folder.ID,
@@ -251,9 +249,9 @@ func FolderItemOf(
 }
 
 func skippedItem(
-	row rowpkg.Row,
+	row snapshot.Row,
 ) (
 	item Item,
 ) {
-	return Item{Key: SkippedKeyPrefix + row.ID, Counts: rowpkg.WithRehung(tally.Counts{count.Skipped: 1}, row)}
+	return Item{Key: SkippedKeyPrefix + row.ID, Counts: snapshot.WithRehung(tally.Counts{entitycount.Skipped: 1}, row)}
 }

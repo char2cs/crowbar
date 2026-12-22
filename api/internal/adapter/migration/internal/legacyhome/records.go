@@ -1,0 +1,82 @@
+package legacyhome
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	gormdb "gorm.io/gorm"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+)
+
+const workspacesTable = "read_workspaces"
+
+type records struct {
+	view       *gormdb.DB
+	workspaces *gormdb.DB
+}
+
+func NewRecords(
+	view *gormdb.DB,
+	workspaces *gormdb.DB,
+) *records {
+	return &records{view: view, workspaces: workspaces}
+}
+
+func (r *records) Projects(
+	ctx context.Context,
+) (
+	projects []legacy.Project,
+	err error,
+) {
+	return readRows[legacy.Project](ctx, r.view, legacy.Project{}.TableName(), "projects")
+}
+
+func (r *records) Repos(
+	ctx context.Context,
+) (
+	repos []legacy.Repository,
+	err error,
+) {
+	return readRows[legacy.Repository](ctx, r.view, legacy.Repository{}.TableName(), "repositories")
+}
+
+func (r *records) Workspaces(
+	ctx context.Context,
+) (
+	workspaces []legacy.Workspace,
+	err error,
+) {
+	rows, err := readRows[Row](ctx, r.workspaces, workspacesTable, "workspaces")
+	if err != nil {
+		return nil, err
+	}
+	workspaces = make([]legacy.Workspace, len(rows))
+	for i, row := range rows {
+		if err = json.Unmarshal(row.Data, &workspaces[i]); err != nil {
+			return nil, fmt.Errorf("migration: read workspaces: row %s: %w", row.ID, err)
+		}
+	}
+	return workspaces, nil
+}
+
+func readRows[T any](
+	ctx context.Context,
+	db *gormdb.DB,
+	table string,
+	what string,
+) (
+	rows []T,
+	err error,
+) {
+	present, err := sqlite.HasTable(ctx, db, table)
+	if err != nil || !present {
+		return nil, err
+	}
+	if err = db.WithContext(ctx).Table(table).Order("id").Find(&rows).Error; err != nil {
+		return nil, fmt.Errorf("migration: read %s: %w", what, err)
+	}
+	return rows, nil
+}

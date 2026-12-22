@@ -14,9 +14,9 @@ import (
 	glebarez "github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/legacychat"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/legacydb"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 

@@ -3,29 +3,27 @@ package spaceplan
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/count"
-	rowpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
-	snapshotpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/entitycount"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
-
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
 const spaceKeyPrefix = "space:"
 
 func Items(
-	snapshot snapshotpkg.Snapshot,
-	repos []workspace.Repository,
+	snap snapshot.Snapshot,
+	repos []legacy.Repository,
 ) (
 	items []Item,
 ) {
-	items = projectItems(snapshot.Home.Projects)
-	return append(items, repoItems(repos, snapshot.Home.Projects)...)
+	items = projectItems(snap.Home.Projects)
+	return append(items, repoItems(repos, snap.Home.Projects)...)
 }
 
 func projectItems(
-	projects []workspace.Project,
+	projects []legacy.Project,
 ) (
 	items []Item,
 ) {
@@ -42,24 +40,24 @@ func projectItems(
 				},
 				Order: p.Order,
 			},
-			migratetally.Counts{count.Spaces: 1},
+			migratetally.Counts{entitycount.Spaces: 1},
 		))
 	}
 	return items
 }
 
 func OutsideRepos(
-	snapshot snapshotpkg.Snapshot,
+	snap snapshot.Snapshot,
 ) (
-	repos []workspace.Repository,
+	repos []legacy.Repository,
 ) {
-	rows := map[string]rowpkg.Row{}
-	for _, row := range snapshot.Rows {
+	rows := map[string]snapshot.Row{}
+	for _, row := range snap.Rows {
 		rows[row.ID] = row
 	}
-	for _, r := range snapshot.Home.Repos {
+	for _, r := range snap.Home.Repos {
 		row := rows[r.ID]
-		if row.Class == rowpkg.ClassRepoOutsidePath && Shown(row.Fate) {
+		if row.Class == snapshot.ClassRepoOutsidePath && Shown(row.Fate) {
 			repos = append(repos, r)
 		}
 	}
@@ -67,8 +65,8 @@ func OutsideRepos(
 }
 
 func repoItems(
-	repos []workspace.Repository,
-	projects []workspace.Project,
+	repos []legacy.Repository,
+	projects []legacy.Project,
 ) (
 	items []Item,
 ) {
@@ -79,18 +77,18 @@ func repoItems(
 	for i, r := range repos {
 		items = append(items, spaceItemOf(
 			space.Space{ID: r.ID, Name: r.Name, Root: r.Path, Order: next + i},
-			migratetally.Counts{count.Spaces: 1, count.RepoSpaces: 1},
+			migratetally.Counts{entitycount.Spaces: 1, entitycount.RepoSpaces: 1},
 		))
 	}
 	return items
 }
 
 func Shown(
-	fate rowpkg.Fate,
+	fate snapshot.Fate,
 ) (
 	visible bool,
 ) {
-	return fate == rowpkg.FatePlaced || fate == rowpkg.FateRehungToRoot
+	return fate == snapshot.FatePlaced || fate == snapshot.FateRehungToRoot
 }
 
 func spaceItemOf(

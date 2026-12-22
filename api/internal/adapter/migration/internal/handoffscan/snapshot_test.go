@@ -6,20 +6,19 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/node"
-	snapshotpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 )
 
 func TestHandoffSnapshot_ServesTheSnapshotItWasMadeFrom(t *testing.T) {
-	legacy := snapshotpkg.Home{
-		Projects:    []workspace.Project{{ID: "p1"}},
-		Workspaces:  []workspace.Workspace{{ID: "w1"}},
-		Repos:       []workspace.Repository{{ID: "r1"}},
-		Chats:       []chat.Chat{{ID: "c1"}},
+	legacy := snapshot.Home{
+		Projects:    []legacy.Project{{ID: "p1"}},
+		Workspaces:  []legacy.Workspace{{ID: "w1"}},
+		Repos:       []legacy.Repository{{ID: "r1"}},
+		Chats:       []tree.Chat{{ID: "c1"}},
 		UnreadChats: []string{"c2"},
-		Nodes:       []node.Node{{ID: "n1"}},
+		Nodes:       []tree.Node{{ID: "n1"}},
 	}
 	snapshot := Snapshot{Home: legacy}
 

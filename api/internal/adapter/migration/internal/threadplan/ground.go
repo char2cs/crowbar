@@ -3,7 +3,7 @@ package threadplan
 import (
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/node"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -48,7 +48,7 @@ func (p threadPlan) placementOf(
 	if nearest >= 0 {
 		placement.ParentThread = thread.ID(above[nearest])
 	}
-	placement.Folder = p.folders.Placed.Parents.Of(node.Node{ParentID: ground}, space)
+	placement.Folder = p.folders.Placed.Parents.Of(tree.Node{ParentID: ground}, space)
 	placement.Order = p.folders.Placed.Chats[id].Order
 	return placement
 }

@@ -3,7 +3,7 @@ package split
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 )
 
 type Copy struct {
@@ -21,5 +21,5 @@ func (c Copy) Key() (
 func (c Copy) fromViewDB() (
 	isView bool,
 ) {
-	return strings.HasSuffix(c.Source, "/"+viewdb.File)
+	return strings.HasSuffix(c.Source, "/"+location.ViewFile)
 }

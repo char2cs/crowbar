@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/folderfix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
 	domainstyle "github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )

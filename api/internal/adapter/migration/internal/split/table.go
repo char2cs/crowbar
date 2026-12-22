@@ -6,12 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
-
 	gormdb "gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
@@ -30,12 +29,12 @@ func CopyTable(
 	rows int64,
 	err error,
 ) {
-	db, err := storesqlite.OpenDB(place.Target(h, c.Target))
+	db, err := storesqlite.OpenDB(location.Target(h, c.Target))
 	if err != nil {
 		return 0, fmt.Errorf("%s: open %s: %w", splitScope, c.Target, err)
 	}
-	defer func() { err = errors.Join(err, CloseGorm(db, c.Target)) }()
-	attach := db.WithContext(ctx).Exec(attachSource, dbfile.ReadOnlyDSN(place.Source(h, c.Source)))
+	defer func() { err = errors.Join(err, location.CloseGorm(db, c.Target)) }()
+	attach := db.WithContext(ctx).Exec(attachSource, dbfile.ReadOnlyDSN(location.Source(h, c.Source)))
 	if attach.Error != nil {
 		return 0, fmt.Errorf("%s: attach %s: %w", splitScope, c.Source, attach.Error)
 	}
@@ -108,20 +107,4 @@ func columnList(
 		names[i] = Quoted(col)
 	}
 	return strings.Join(names, ", ")
-}
-
-func CloseGorm(
-	db *gormdb.DB,
-	what string,
-) (
-	err error,
-) {
-	sqlDB, err := db.DB()
-	if err != nil {
-		return fmt.Errorf("%s: %s handle: %w", splitScope, what, err)
-	}
-	if err := sqlDB.Close(); err != nil {
-		return fmt.Errorf("%s: close %s: %w", splitScope, what, err)
-	}
-	return nil
 }

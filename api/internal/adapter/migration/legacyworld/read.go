@@ -10,9 +10,8 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placements"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/source"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placementlog"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
@@ -35,10 +34,10 @@ func Read(
 		return World{}, errors.Join(err, w.Close())
 	}
 	events := filepath.Join(state, "events")
-	w.trees = placements.NewEvent(filepath.Join(events, "agent_chat.db"), filepath.Join(events, "tree.db"))
-	w.records = source.NewRecords(view, workspaces)
-	w.FolderChats, w.Drop = source.NewFolderChats(), source.NewDrop()
-	if w.snapshot, err = snapshot.Read(ctx, snapshot.Sources{Records: w.records, Placements: w.trees, Folders: w.trees}); err != nil {
+	w.trees = placementlog.NewEvent(filepath.Join(events, "agent_chat.db"), filepath.Join(events, "tree.db"))
+	w.records = legacyhome.NewRecords(view, workspaces)
+	w.chats, w.operations = legacyhome.NewFolderChats(), legacyhome.NewDrop()
+	if w.snapshot, err = legacyhome.NewSpace().Snapshot(ctx, h); err != nil {
 		return World{}, errors.Join(fmt.Errorf("legacyworld: read the legacy snapshot: %w", err), w.Close())
 	}
 	if w.ledgers, err = readLedgers(ctx, &w, filepath.Join(state, "store", "chat_ledger.db")); err != nil {

@@ -13,6 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
@@ -22,17 +23,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
-const (
-	keptNote      = "kept "
-	retireSubject = "legacy files the chat ledger and the project trees replaced"
-	retireScope   = "retire-legacy"
-	chatsDir      = "chats"
-	markersDir    = "upgrades"
-	binDir        = "bin"
-	binFile       = "crowbar"
-	ShmSuffix     = "-shm"
-	WalSuffix     = "-wal"
-)
+const keptNote = "kept "
+
+const retireSubject = "legacy files the chat ledger and the project trees replaced"
+
+const retireScope = "retire-legacy"
+
+const chatsDir = "chats"
+
+const markersDir = "upgrades"
+
+const binDir = "bin"
+
+const binFile = "crowbar"
 
 func retiredLogs() (
 	names []string,
@@ -192,7 +195,7 @@ func logPathsIn(
 	paths []string,
 ) {
 	for _, name := range retiredLogs() {
-		for _, suffix := range []string{"", WalSuffix, ShmSuffix} {
+		for _, suffix := range []string{"", location.WalSuffix, location.ShmSuffix} {
 			paths = append(paths, filepath.Join(dir, name+".db"+suffix))
 		}
 	}
@@ -270,8 +273,8 @@ func retireFileOf(
 ) (
 	file retireFile,
 ) {
-	emptyWal := strings.HasSuffix(rel, WalSuffix) && info.Size() == 0
-	spare := strings.HasSuffix(rel, ShmSuffix) || emptyWal || rel == binDir+"/"+binFile
+	emptyWal := strings.HasSuffix(rel, location.WalSuffix) && info.Size() == 0
+	spare := strings.HasSuffix(rel, location.ShmSuffix) || emptyWal || rel == binDir+"/"+binFile
 	return retireFile{
 		rel:    rel,
 		verify: !spare,

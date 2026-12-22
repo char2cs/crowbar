@@ -14,12 +14,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
-const (
-	groupOtherBits fs.FileMode = 0o077
-	worktreeDir                = "worktree"
-	gitDir                     = ".git"
-	ProjectsDir                = "projects"
-)
+const groupOtherBits fs.FileMode = 0o077
+
+const worktreeDir = "worktree"
+
+const gitDir = ".git"
 
 const narrowSubject = "files and directories others can read → owner-only"
 

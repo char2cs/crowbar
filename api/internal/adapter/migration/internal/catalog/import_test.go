@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 
 	"github.com/char2cs/crowbar/api/internal/testutil"

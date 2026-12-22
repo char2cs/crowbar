@@ -13,23 +13,21 @@ import (
 	gormdb "gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/handofffix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/handoffscanfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/placementsfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/sourcefix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/splitfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffrecord"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/source"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/handofffix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/handoffscanfix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/placementsfix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/sourcefix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/splitfix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/handoffrecord"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
-
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -58,14 +56,14 @@ func writeHandedOffLegacy(
 	t.Helper()
 	fixture.ExecViewDB(t, h, "CREATE TABLE repositories (id TEXT PRIMARY KEY, project_id TEXT, name TEXT, path TEXT, default_branch TEXT);"+
 		"INSERT INTO repositories (id, project_id, name, path) VALUES ('r1','p1','Repo','/repo')")
-	require.NoError(t, os.MkdirAll(h.Store(), place.StoreDirMode))
-	db, err := storesqlite.OpenDB(filepath.Join(h.Store(), source.WorkspaceDBFile))
+	require.NoError(t, os.MkdirAll(h.Store(), location.StoreDirMode))
+	db, err := storesqlite.OpenDB(filepath.Join(h.Store(), legacyhome.WorkspaceDBFile))
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(
 		"CREATE TABLE read_workspaces (id TEXT PRIMARY KEY, data BLOB);"+
 			`INSERT INTO read_workspaces VALUES ('w1', '{"id":"w1","repoId":"r1","branch":"main","lockOverride":true}')`,
 	).Error)
-	require.NoError(t, viewdb.Close(db))
+	require.NoError(t, location.Close(db))
 }
 
 func applyHandoff(
@@ -111,15 +109,15 @@ func writeSplitHandoffLegacy(
 	t.Helper()
 	fixture.ExecViewDB(t, h, "CREATE TABLE repositories (id TEXT PRIMARY KEY, project_id TEXT, name TEXT, path TEXT, default_branch TEXT);"+
 		"INSERT INTO repositories (id, project_id, name, path) VALUES ('r1','p1','Repo','/repo')")
-	require.NoError(t, os.MkdirAll(h.Store(), place.StoreDirMode))
-	db, err := storesqlite.OpenDB(filepath.Join(h.Store(), source.WorkspaceDBFile))
+	require.NoError(t, os.MkdirAll(h.Store(), location.StoreDirMode))
+	db, err := storesqlite.OpenDB(filepath.Join(h.Store(), legacyhome.WorkspaceDBFile))
 	require.NoError(t, err)
 	require.NoError(t, db.Exec(
 		"CREATE TABLE read_workspaces (id TEXT PRIMARY KEY, data BLOB);"+
 			`INSERT INTO read_workspaces VALUES ('w1', '{"id":"w1","repoId":"r1","branch":"a","worktreePath":"/wt/a","lockOverride":true}');`+
 			`INSERT INTO read_workspaces VALUES ('w2', '{"id":"w2","repoId":"r1","branch":"b","worktreePath":"/wt/b","mergeStrategy":"squash"}')`,
 	).Error)
-	require.NoError(t, viewdb.Close(db))
+	require.NoError(t, location.Close(db))
 	handofffix.WriteViewed(t, h, `{"w1":{"a.go":"s"}}`)
 	placementsfix.WriteLogAt(t, filepath.Join(h.Events(), "agent_chat.db"), map[string][]placementsfix.ChatDoc{"c1": {{ID: "c1", Workspace: "w1"}}})
 	ledgerPath := filepath.Join(h.Store(), ledgerstore.FileName)

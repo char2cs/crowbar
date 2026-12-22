@@ -3,22 +3,32 @@ package legacyworld
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placements"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/source"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/operation"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/ownership"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 type World struct {
-	*source.FolderChats
-	*source.Drop
-	snapshot snapshot.Snapshot
-	records  workspace.Records
-	trees    placements.Tree
-	ledgers  map[string][]ledgerrow.Row
-	closers  []func() error
+	chats      ownership.Chats
+	operations operation.Source
+	snapshot   snapshot.Snapshot
+	records    interface {
+		Projects(ctx context.Context) ([]legacy.Project, error)
+		Workspaces(ctx context.Context) ([]legacy.Workspace, error)
+		Repos(ctx context.Context) ([]legacy.Repository, error)
+	}
+	trees interface {
+		Chats(ctx context.Context) (chats []tree.Chat, unread []string, err error)
+		Nodes(ctx context.Context) ([]tree.Node, error)
+		Folders(ctx context.Context) ([]tree.Folder, error)
+	}
+	ledgers map[string][]ledgerrow.Row
+	closers []func() error
 }
 
 func (w World) Snapshot(
@@ -39,4 +49,24 @@ func (w World) Rows(
 	error,
 ) {
 	return w.ledgers[chatID], nil
+}
+
+func (w World) Chats(
+	ctx context.Context,
+	h home.Home,
+) (
+	[]legacy.ChatRecord,
+	error,
+) {
+	return w.chats.Chats(ctx, h)
+}
+
+func (w World) Operations(
+	ctx context.Context,
+	h home.Home,
+) (
+	[]operation.Operation,
+	error,
+) {
+	return w.operations.Operations(ctx, h)
 }

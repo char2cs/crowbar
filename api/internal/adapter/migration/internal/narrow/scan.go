@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 )
 
 type homeScan struct {
@@ -46,7 +48,7 @@ func (s *homeScan) visit(
 		return w.skip(rel, err)
 	}
 	if d.IsDir() && isCheckout(root, rel, d.Name()) {
-		if strings.HasPrefix(rel, ProjectsDir+string(filepath.Separator)) {
+		if strings.HasPrefix(rel, location.ProjectsDir+string(filepath.Separator)) {
 			s.Checkouts = append(s.Checkouts, rel)
 		}
 		return fs.SkipDir

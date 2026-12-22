@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
@@ -29,7 +30,7 @@ func Inventory(
 	if err != nil {
 		return nil, fmt.Errorf("%s: routes: %w", splitScope, err)
 	}
-	for _, rel := range place.Sources() {
+	for _, rel := range location.Sources() {
 		found, err := inventoryOf(ctx, h, rel, viewTargetOf)
 		if err != nil {
 			return nil, err
@@ -48,12 +49,12 @@ func inventoryOf(
 	copies []Copy,
 	err error,
 ) {
-	tables, err := tablesOf(ctx, place.Source(h, rel))
+	tables, err := tablesOf(ctx, location.Source(h, rel))
 	if err != nil {
 		return nil, err
 	}
 	for _, table := range tables {
-		c := Copy{Source: rel, Table: table, Target: place.AgentsFile}
+		c := Copy{Source: rel, Table: table, Target: location.AgentsFile}
 		if c.fromViewDB() {
 			c.Target = viewTargetOf[table]
 		}

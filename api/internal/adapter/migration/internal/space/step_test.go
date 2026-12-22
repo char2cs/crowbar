@@ -8,10 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/spacefix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/node"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
 	spacepkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
@@ -79,24 +79,24 @@ func TestSpacesImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 }
 
 func TestSpacesImpl_LeavesFoldersBeneathOwnedFoldersToTheFoldersStep(t *testing.T) {
-	legacy := spacefix.SpacesHome()
-	legacy.Workspaces = append(legacy.Workspaces,
-		workspace.Workspace{ID: "wk1", RepositoryID: "r1", ProjectID: "p1", RefName: "feat", CheckoutPath: "/code/p1/w1", Provisioning: workspace.Provisioned},
+	old := spacefix.SpacesHome()
+	old.Workspaces = append(old.Workspaces,
+		legacy.Workspace{ID: "wk1", RepositoryID: "r1", ProjectID: "p1", RefName: "feat", CheckoutPath: "/code/p1/w1", Provisioning: legacy.Provisioned},
 	)
-	legacy.Nodes = append(legacy.Nodes,
-		node.Node{ID: "wk1", Kind: node.KindWorkspace, ParentID: "r1", Order: 1},
-		node.Node{ID: "u1", Kind: node.KindFolder, ParentID: "r1", Order: 2},
-		node.Node{ID: "u2", Kind: node.KindFolder, ParentID: "wk1", Order: 0},
-		node.Node{ID: "u3", Kind: node.KindFolder, ParentID: "u1", Order: 0},
+	old.Nodes = append(old.Nodes,
+		tree.Node{ID: "wk1", Kind: tree.KindWorkspace, ParentID: "r1", Order: 1},
+		tree.Node{ID: "u1", Kind: tree.KindFolder, ParentID: "r1", Order: 2},
+		tree.Node{ID: "u2", Kind: tree.KindFolder, ParentID: "wk1", Order: 0},
+		tree.Node{ID: "u3", Kind: tree.KindFolder, ParentID: "u1", Order: 0},
 	)
-	legacy.Folders = append(legacy.Folders,
-		node.Folder{ID: "u1", Name: "Under repo", HomeID: "home1"},
-		node.Folder{ID: "u2", Name: "Under worktree", HomeID: "home1"},
-		node.Folder{ID: "u3", Name: "Under that", HomeID: "home1"},
+	old.Folders = append(old.Folders,
+		tree.Folder{ID: "u1", Name: "Under repo", HomeID: "home1"},
+		tree.Folder{ID: "u2", Name: "Under worktree", HomeID: "home1"},
+		tree.Folder{ID: "u3", Name: "Under that", HomeID: "home1"},
 	)
 	written := spacefix.NewRecordedSpaces()
 
-	require.NoError(t, spacefix.RunSpaces(t, testutil.FixtureHome(t), spacefix.SnapshotSource{Home: legacy}, written))
+	require.NoError(t, spacefix.RunSpaces(t, testutil.FixtureHome(t), spacefix.SnapshotSource{Home: old}, written))
 
 	for _, id := range []string{"u1", "u2", "u3"} {
 		assert.NotContains(t, written.Folders, id)

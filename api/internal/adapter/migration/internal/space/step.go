@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	snapshotpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/spaceplan"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
@@ -16,12 +16,12 @@ import (
 )
 
 type spaceStep struct {
-	source      Source
+	source      snapshot.Source
 	destination Destination
 }
 
 func Impl(
-	source Source,
+	source snapshot.Source,
 	destination Destination,
 ) (
 	impl migrateapply.Routine,
@@ -37,7 +37,7 @@ func (s spaceStep) apply(
 	total tally.Counts,
 	err error,
 ) {
-	present, err := viewdb.Present(env.Home)
+	present, err := location.Present(env.Home)
 	if err != nil || !present {
 		return nil, err
 	}
@@ -101,13 +101,13 @@ func putSpaceItem(
 }
 
 func planSpaces(
-	snapshot snapshotpkg.Snapshot,
+	snapshot snapshot.Snapshot,
 ) (
 	items []spaceplan.Item,
 	err error,
 ) {
 	repos := spaceplan.OutsideRepos(snapshot)
-	outside := map[string]workspace.Repository{}
+	outside := map[string]legacy.Repository{}
 	spaces := []string{}
 	for _, p := range snapshot.Home.Projects {
 		spaces = append(spaces, p.ID)

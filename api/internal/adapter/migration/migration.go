@@ -11,10 +11,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/data"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/drop"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folder"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/narrow"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/pending"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/retire"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/source"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/split"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
@@ -64,7 +64,7 @@ func Impls(
 ) (
 	impls migrateapply.Routines,
 ) {
-	snapshots, chats := source.NewSpace(), source.NewFolderChats()
+	snapshots, chats := legacyhome.NewSpace(), legacyhome.NewFolderChats()
 	impls = PreOpenImpls()
 	impls[step.Spaces] = space.Impl(snapshots, args.Spaces)
 	impls[step.Folders] = chain.Of(
@@ -75,7 +75,7 @@ func Impls(
 	impls[step.SplitViewDB] = chain.Of(split.Impl(), terminal.Impl(args.Terminals))
 	impls[step.ThreadData] = data.Impl()
 	impls[step.HandOff] = handoffStep(snapshots, chats, args)
-	impls[step.Drop] = drop.Impl(source.NewDrop(), args.Drop)
+	impls[step.Drop] = drop.Impl(legacyhome.NewDrop(), args.Drop)
 	return impls
 }
 

@@ -6,15 +6,8 @@ import (
 	"gorm.io/gorm/schema"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/model"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
-)
-
-const (
-	SpaceFile     = "space.db"
-	ClientFile    = "client.db"
-	OperationFile = "operation.db"
-	AgentsFile    = "agents.db"
-	TerminalFile  = "terminal.db"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 )
 
 type splitRoute struct {
@@ -26,13 +19,13 @@ func viewRoutes() (
 	routes []splitRoute,
 ) {
 	return []splitRoute{
-		{workspace.Project{}, SpaceFile},
-		{model.Client{}, ClientFile},
-		{model.TerminalProfile{}, TerminalFile},
-		{model.AgentProviderPreference{}, AgentsFile},
-		{model.AgentPermissionDefault{}, AgentsFile},
-		{model.AgentModelManifestFetch{}, AgentsFile},
-		{model.AgentChatTelemetry{}, AgentsFile},
+		{legacy.Project{}, location.SpaceFile},
+		{model.Client{}, location.ClientFile},
+		{model.TerminalProfile{}, location.TerminalFile},
+		{model.AgentProviderPreference{}, location.AgentsFile},
+		{model.AgentPermissionDefault{}, location.AgentsFile},
+		{model.AgentModelManifestFetch{}, location.AgentsFile},
+		{model.AgentChatTelemetry{}, location.AgentsFile},
 	}
 }
 

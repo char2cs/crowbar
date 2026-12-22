@@ -10,9 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/folderfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/node"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -55,8 +55,8 @@ func TestFoldersImpl_WritesAFolderAfterItsParent(t *testing.T) {
 func TestFoldersImpl_SkipsWhatTheLegacyTreeNeverShowed(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	corpus := folderfix.NewFoldersCorpus(t, h)
-	corpus.Home.Repos = append(corpus.Home.Repos, workspace.Repository{ID: "r9", ProjectID: "ghost", Name: "stray", Path: "/x/stray"})
-	corpus.Home.Nodes = append(corpus.Home.Nodes, node.Node{ID: "r9", Kind: node.KindRepo})
+	corpus.Home.Repos = append(corpus.Home.Repos, legacy.Repository{ID: "r9", ProjectID: "ghost", Name: "stray", Path: "/x/stray"})
+	corpus.Home.Nodes = append(corpus.Home.Nodes, tree.Node{ID: "r9", Kind: tree.KindRepo})
 
 	written := folderfix.WriteFolders(t, h, corpus)
 

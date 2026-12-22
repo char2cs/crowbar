@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	chatpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffrecord"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacymove"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/handoffrecord"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/movestate"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
@@ -16,7 +16,7 @@ func MoveRecords(
 	ctx context.Context,
 	src handoffrecord.Ledger,
 	owners handoffrecord.Owners,
-	chats []chatpkg.Chat,
+	chats []tree.Chat,
 ) (
 	records []handoffrecord.Record,
 	err error,
@@ -46,28 +46,28 @@ func MoveRecords(
 func handoffPendingMove(
 	rows []row.Row,
 ) (
-	pending legacymove.Move,
+	pending movestate.Move,
 	found bool,
 ) {
-	return legacymove.Pending(
+	return movestate.Pending(
 		rows,
 		decodeHandoffMove,
-		func(move legacymove.Move) string { return move.Phase },
-		func(move legacymove.Move) string { return move.RequestID },
+		func(move movestate.Move) string { return move.Phase },
+		func(move movestate.Move) string { return move.RequestID },
 	)
 }
 
 func decodeHandoffMove(
 	body []byte,
 ) (
-	move legacymove.Move,
+	move movestate.Move,
 	ok bool,
 ) {
 	return move, json.Unmarshal(body, &move) == nil
 }
 
 func handoffStartsFolder(
-	move legacymove.Move,
+	move movestate.Move,
 ) (
 	is bool,
 ) {

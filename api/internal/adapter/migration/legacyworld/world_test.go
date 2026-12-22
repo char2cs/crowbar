@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"

@@ -10,10 +10,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/folderfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/spacefix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
 	folderpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folder"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/node"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
@@ -146,14 +146,14 @@ func TestFoldersImpl_WritesUserFoldersBeneathOwnedFoldersAfterTheirParents(t *te
 	h := testutil.FixtureHome(t)
 	corpus := folderfix.NewFoldersCorpus(t, h)
 	corpus.Home.Nodes = append(corpus.Home.Nodes,
-		node.Node{ID: "u1", Kind: node.KindFolder, ParentID: "r1", Order: 20},
-		node.Node{ID: "u2", Kind: node.KindFolder, ParentID: "w1", Order: 0},
-		node.Node{ID: "u3", Kind: node.KindFolder, ParentID: "u1", Order: 0},
+		tree.Node{ID: "u1", Kind: tree.KindFolder, ParentID: "r1", Order: 20},
+		tree.Node{ID: "u2", Kind: tree.KindFolder, ParentID: "w1", Order: 0},
+		tree.Node{ID: "u3", Kind: tree.KindFolder, ParentID: "u1", Order: 0},
 	)
 	corpus.Home.Folders = append(corpus.Home.Folders,
-		node.Folder{ID: "u1", Name: "Under repo", HomeID: "home1"},
-		node.Folder{ID: "u2", Name: "Under worktree", HomeID: "home1"},
-		node.Folder{ID: "u3", Name: "Under that", HomeID: "home1"},
+		tree.Folder{ID: "u1", Name: "Under repo", HomeID: "home1"},
+		tree.Folder{ID: "u2", Name: "Under worktree", HomeID: "home1"},
+		tree.Folder{ID: "u3", Name: "Under that", HomeID: "home1"},
 	)
 	written := folderfix.NewRecordedFolders()
 	written.FailAt, written.FailOnce = "u3", true

@@ -1,13 +1,13 @@
 package dropplan
 
 import (
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/count"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyoperation"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/entitycount"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/operation"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func Drop(
-	legacy []legacyoperation.Operation,
+	legacy []operation.Operation,
 ) (
 	items []Item,
 ) {
@@ -19,14 +19,14 @@ func Drop(
 }
 
 func dropItemOf(
-	row legacyoperation.Operation,
+	row operation.Operation,
 ) (
 	item Item,
 ) {
-	key := count.DropOperationKeyPrefix + row.ID
-	if row.State != legacyoperation.Failed || row.Dismissed {
-		return Item{Key: key, Counts: migratetally.Counts{count.DroppedOperations: 1}}
+	key := entitycount.DropOperationKeyPrefix + row.ID
+	if row.State != operation.Failed || row.Dismissed {
+		return Item{Key: key, Counts: migratetally.Counts{entitycount.DroppedOperations: 1}}
 	}
 	op := carriedOperation(row)
-	return Item{Key: key, Counts: migratetally.Counts{count.CarriedOperations: 1}, Op: &op}
+	return Item{Key: key, Counts: migratetally.Counts{entitycount.CarriedOperations: 1}, Op: &op}
 }

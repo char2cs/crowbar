@@ -6,18 +6,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func TestReportOf_ListsEveryCountTheMigrationWrote(t *testing.T) {
 	before := snapshot.Snapshot{
-		Home: snapshot.Home{Chats: []chat.Chat{{ID: "c1"}, {ID: "c2"}}},
-		Rows: []row.Row{
-			{ID: "c1", Class: row.ClassChat, Fate: row.FatePlaced},
-			{ID: "c2", Class: row.ClassChat, Fate: row.FateRehungToRoot},
+		Home: snapshot.Home{Chats: []tree.Chat{{ID: "c1"}, {ID: "c2"}}},
+		Rows: []snapshot.Row{
+			{ID: "c1", Class: snapshot.ClassChat, Fate: snapshot.FatePlaced},
+			{ID: "c2", Class: snapshot.ClassChat, Fate: snapshot.FateRehungToRoot},
 		},
 	}
 	after := migratetally.Counts{

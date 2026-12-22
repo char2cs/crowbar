@@ -6,20 +6,19 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func reportBefore() snapshot.Snapshot {
 	return snapshot.Snapshot{
-		Home: snapshot.Home{Chats: []chat.Chat{{ID: "c1"}, {ID: "c2"}, {ID: "c3"}, {ID: "c4"}, {ID: "c5"}}},
-		Rows: []row.Row{
-			{ID: "c1", Class: row.ClassChat, Fate: row.FatePlaced},
-			{ID: "c2", Class: row.ClassChat, Fate: row.FateRehungToRoot},
-			{ID: "r1", Class: row.ClassRepoOutsidePath, Fate: row.FateRehungToRoot},
-			{ID: "r2", Class: row.ClassRepoOutsidePath, Fate: row.FateDroppedOrphan},
+		Home: snapshot.Home{Chats: []tree.Chat{{ID: "c1"}, {ID: "c2"}, {ID: "c3"}, {ID: "c4"}, {ID: "c5"}}},
+		Rows: []snapshot.Row{
+			{ID: "c1", Class: snapshot.ClassChat, Fate: snapshot.FatePlaced},
+			{ID: "c2", Class: snapshot.ClassChat, Fate: snapshot.FateRehungToRoot},
+			{ID: "r1", Class: snapshot.ClassRepoOutsidePath, Fate: snapshot.FateRehungToRoot},
+			{ID: "r2", Class: snapshot.ClassRepoOutsidePath, Fate: snapshot.FateDroppedOrphan},
 		},
 	}
 }
@@ -87,16 +86,16 @@ func TestReportOf_NamesEveryMismatchAtOnce(t *testing.T) {
 }
 
 func reHungRow(
-	class row.Class,
+	class snapshot.Class,
 ) snapshot.Snapshot {
-	return snapshot.Snapshot{Rows: []row.Row{
-		{ID: "x", Class: class, Fate: row.FateRehungToRoot},
+	return snapshot.Snapshot{Rows: []snapshot.Row{
+		{ID: "x", Class: class, Fate: snapshot.FateRehungToRoot},
 	}}
 }
 
 func TestReportOf_CountsEveryReHungRowTheMigrationCarries(t *testing.T) {
-	for _, class := range []row.Class{
-		row.ClassChat, row.ClassUserFolder, row.ClassDeletedWorkspace,
+	for _, class := range []snapshot.Class{
+		snapshot.ClassChat, snapshot.ClassUserFolder, snapshot.ClassDeletedWorkspace,
 	} {
 		t.Run(string(class), func(t *testing.T) {
 			_, err := reportCountsOf(migratetally.Counts{"rehung": 1}, reHungRow(class))
@@ -107,7 +106,7 @@ func TestReportOf_CountsEveryReHungRowTheMigrationCarries(t *testing.T) {
 }
 
 func TestReportOf_LeavesOutReHungRowsHiddenByDesign(t *testing.T) {
-	for _, class := range []row.Class{row.ClassHomeWorkspace, row.ClassDefaultCheckout} {
+	for _, class := range []snapshot.Class{snapshot.ClassHomeWorkspace, snapshot.ClassDefaultCheckout} {
 		t.Run(string(class), func(t *testing.T) {
 			_, err := reportCountsOf(migratetally.Counts{"rehung": 1}, reHungRow(class))
 

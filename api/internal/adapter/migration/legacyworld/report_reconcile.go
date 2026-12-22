@@ -3,8 +3,7 @@ package legacyworld
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
@@ -38,7 +37,7 @@ func rehungBefore(
 	rehung int64,
 ) {
 	for _, entry := range before.Rows {
-		if entry.Fate == row.FateRehungToRoot && !hiddenByDesign(entry.Class) {
+		if entry.Fate == snapshot.FateRehungToRoot && !hiddenByDesign(entry.Class) {
 			rehung++
 		}
 	}
@@ -46,9 +45,9 @@ func rehungBefore(
 }
 
 func hiddenByDesign(
-	class row.Class,
+	class snapshot.Class,
 ) bool {
-	return class == row.ClassHomeWorkspace || class == row.ClassDefaultCheckout
+	return class == snapshot.ClassHomeWorkspace || class == snapshot.ClassDefaultCheckout
 }
 
 func shownOutsideRepos(
@@ -57,7 +56,7 @@ func shownOutsideRepos(
 	shownCount int64,
 ) {
 	for _, entry := range before.Rows {
-		if entry.Class == row.ClassRepoOutsidePath && shown(entry.Fate) {
+		if entry.Class == snapshot.ClassRepoOutsidePath && shown(entry.Fate) {
 			shownCount++
 		}
 	}
@@ -65,7 +64,7 @@ func shownOutsideRepos(
 }
 
 func shown(
-	fate row.Fate,
+	fate snapshot.Fate,
 ) bool {
-	return fate == row.FatePlaced || fate == row.FateRehungToRoot
+	return fate == snapshot.FatePlaced || fate == snapshot.FateRehungToRoot
 }

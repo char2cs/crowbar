@@ -5,12 +5,12 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folderplan"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacymove"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/moveplan"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/ownership"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/place"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/threadplan"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/movestate"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/ownership"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
@@ -18,14 +18,14 @@ import (
 )
 
 type moveStep struct {
-	source  space.Source
+	source  snapshot.Source
 	chats   ownership.Chats
 	ledger  Ledger
 	threads Threads
 }
 
 func Impl(
-	source space.Source,
+	source snapshot.Source,
 	chats ownership.Chats,
 	ledger Ledger,
 	threads Threads,
@@ -62,7 +62,7 @@ func (s moveStep) plan(
 	items []moveplan.Entry,
 	err error,
 ) {
-	present, err := place.Live(env.Home)
+	present, err := location.Live(env.Home)
 	if err != nil || !present {
 		return nil, err
 	}
@@ -109,7 +109,7 @@ func (s moveStep) pending(
 		if err != nil {
 			return nil, fmt.Errorf("migration: moves: ledger of thread %s: %w", id, err)
 		}
-		move, found := legacymove.PendingDecoded(rows)
+		move, found := movestate.PendingDecoded(rows)
 		if found && move.IsPlain() {
 			pending = append(pending, moveplan.Pending{Thread: id, Move: move})
 		}

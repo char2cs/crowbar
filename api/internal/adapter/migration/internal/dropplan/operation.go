@@ -3,8 +3,8 @@ package dropplan
 import (
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/count"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyoperation"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/entitycount"
+	legacyoperation "github.com/char2cs/crowbar/api/internal/adapter/store/legacy/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
@@ -20,7 +20,7 @@ func carriedOperation(
 	op operation.Operation,
 ) {
 	return operation.Operation{
-		ID:            uuid.NewSHA1(uuid.NameSpaceURL, []byte(count.DropOperationIDPrefix+legacy.ID)).String(),
+		ID:            uuid.NewSHA1(uuid.NameSpaceURL, []byte(entitycount.DropOperationIDPrefix+legacy.ID)).String(),
 		Kind:          operation.Kind(legacy.Kind),
 		Label:         legacy.Label,
 		Space:         legacy.ProjectID,

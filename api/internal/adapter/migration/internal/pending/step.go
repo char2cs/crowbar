@@ -5,10 +5,10 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folder"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/ownership"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/pendingplan"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/ownership"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
@@ -16,14 +16,14 @@ import (
 )
 
 type pendingStep struct {
-	source      space.Source
+	source      snapshot.Source
 	chats       ownership.Chats
 	destination Destination
 	clock       Clock
 }
 
 func Impl(
-	source space.Source,
+	source snapshot.Source,
 	chats ownership.Chats,
 	destination Destination,
 	clock Clock,
@@ -42,7 +42,7 @@ func (s pendingStep) apply(
 	total tally.Counts,
 	err error,
 ) {
-	present, err := viewdb.Present(env.Home)
+	present, err := location.Present(env.Home)
 	if err != nil || !present {
 		return nil, err
 	}
