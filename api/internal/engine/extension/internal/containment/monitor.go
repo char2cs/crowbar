@@ -2,6 +2,7 @@ package containment
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
@@ -86,7 +87,7 @@ func (c *monitor) run(
 	go guarded(ctx, invoke, done)
 	outcome := <-done
 	c.observe(id, c.now().Sub(started))
-	return c.settle(id, call, outcome)
+	return c.settle(ctx, id, call, outcome)
 }
 
 func (c *monitor) recordLocked(
@@ -118,6 +119,7 @@ func (c *monitor) admit(
 }
 
 func (c *monitor) settle(
+	ctx context.Context,
 	id extension.ID,
 	call crashCall,
 	result crashOutcome,
@@ -130,6 +132,9 @@ func (c *monitor) settle(
 		return result.results, nil
 	}
 	state, moved, err := c.failed(id, call, result.err)
+	if ended := end(ctx, err); ended != nil {
+		err = errors.Join(err, ended)
+	}
 	if moved {
 		c.changed(id, state)
 	}

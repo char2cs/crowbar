@@ -631,3 +631,47 @@ func TestADeadActionLapsesItsOperation(t *testing.T) {
 		})
 	}
 }
+
+func TestTheThirdCrashTellsTheDeadCallWhyItDied(t *testing.T) {
+	tests := []struct {
+		name    string
+		failure error
+		want    string
+	}{
+		{"a trap", &crash.Error{Action: "action", Cause: errors.New("unreachable")}, "failed: action crashed: unreachable"},
+		{"a wall clock stop", &crash.Error{Action: "action", Cause: budget.ErrWallClock}, "timed out"},
+		{"a go panic", nil, "failed: call crashed: panic: boom"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			now := time.Unix(1_000, 0)
+			extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
+			fail := func() {
+				r.guest.failure = tt.failure
+				if tt.failure == nil {
+					r.guest.during = func() { panic("boom") }
+				}
+			}
+			fail()
+			for range ceiling.CrashLimit - 1 {
+				require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
+				now = now.Add(ceiling.CrashBackoffSecond)
+			}
+			dead, err := extension.StartLabelled(t.Context(), t, r.ext, demoID, "op-dead")
+			require.NoError(t, err)
+			idle, err := extension.StartLabelled(t.Context(), t, r.ext, demoID, "op-idle")
+			require.NoError(t, err)
+			call := inSpaceOne()
+			call.Operation = dead
+
+			_, err = r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), call, "{}")
+
+			require.ErrorIs(t, err, fault.ErrFailed)
+			require.Equal(t, map[string]string{dead: tt.want}, r.lease.reasons())
+			require.Empty(t, r.finish.reasonOf(dead))
+			require.Equal(t, "Demo is off", r.finish.reasonOf(idle))
+		})
+	}
+}

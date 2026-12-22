@@ -138,3 +138,17 @@ func StartOperation(
 	t.Helper()
 	return engineOf(t, ext).operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", event.UserOrigin())
 }
+
+func StartLabelled(
+	ctx context.Context,
+	t *testing.T,
+	ext Extension,
+	owner domainextension.ID,
+	label string,
+) (
+	string,
+	error,
+) {
+	t.Helper()
+	return engineOf(t, ext).operations.Start(ctx, owner, "space-1", "demo.job", label, "", "", event.UserOrigin())
+}

@@ -1863,7 +1863,7 @@ func (operationStarter) Start(
 	_ domainextension.ID,
 	_ string,
 	_ operation.Kind,
-	_ string,
+	label string,
 	_ model.FolderKey,
 	_ thread.ID,
 	_ event.Origin,
@@ -1871,7 +1871,10 @@ func (operationStarter) Start(
 	string,
 	error,
 ) {
-	return "op-1", nil
+	if label == "job" {
+		return "op-1", nil
+	}
+	return label, nil
 }
 
 type pathAllocator struct{}
