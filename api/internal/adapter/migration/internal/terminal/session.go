@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 )
 
 type Session struct {
@@ -29,9 +30,9 @@ func (Session) TableName() string {
 }
 
 func (s Session) record() (
-	record Record,
+	record terminal.Record,
 ) {
-	return Record{
+	return terminal.Record{
 		ID:           s.SessionID,
 		ThreadID:     s.ChatID,
 		SpaceID:      s.ProjectID,

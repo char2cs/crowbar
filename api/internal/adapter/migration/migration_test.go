@@ -10,10 +10,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
-
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -23,18 +22,18 @@ func TestImplemented_CoversEveryCatalogStep(t *testing.T) {
 		number int
 		want   bool
 	}{
-		{"ledger layout", step.LedgerLayout, true},
-		{"chat ledger", step.ChatLedger, true},
-		{"retire legacy", step.RetireLegacy, true},
-		{"owner only", step.OwnerOnly, true},
-		{"layout", step.Layout, true},
-		{"spaces", step.Spaces, true},
-		{"folders", step.Folders, true},
-		{"threads", step.Threads, true},
-		{"split view.db", step.SplitViewDB, true},
-		{"thread data", step.ThreadData, true},
-		{"hand-off", step.HandOff, true},
-		{"drop", step.Drop, true},
+		{"ledger layout", catalog.LedgerLayout, true},
+		{"chat ledger", catalog.ChatLedger, true},
+		{"retire legacy", catalog.RetireLegacy, true},
+		{"owner only", catalog.OwnerOnly, true},
+		{"layout", catalog.Layout, true},
+		{"spaces", catalog.Spaces, true},
+		{"folders", catalog.Folders, true},
+		{"threads", catalog.Threads, true},
+		{"split view.db", catalog.SplitViewDB, true},
+		{"thread data", catalog.ThreadData, true},
+		{"hand-off", catalog.HandOff, true},
+		{"drop", catalog.Drop, true},
 		{"an unknown step", 99, false},
 	}
 	for _, tt := range tests {

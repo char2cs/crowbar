@@ -3,15 +3,13 @@ package migration
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoff"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoff/scan"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/thread/move"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/ownership"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
-
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chain"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoff"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffscan"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/move"
-	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
@@ -43,11 +41,11 @@ func handoffStep(
 		}
 		rows := legacyhome.NewRows(env.Home)
 		sources := handoff.Sources{
-			Records:    handoffscan.Snapshot{Home: read.Home},
-			Placements: handoffscan.Snapshot{Home: read.Home},
+			Records:    scan.Snapshot{Home: read.Home},
+			Placements: scan.Snapshot{Home: read.Home},
 			Ledger:     rows,
 			Store:      args.Handoff,
 		}
-		return chain.Of(handoff.Impl(sources), move.Impl(snapshots, chats, rows, args.Moves)).Apply(ctx, env, cp)
+		return Chained(handoff.Impl(sources), move.Impl(snapshots, chats, rows, args.Moves)).Apply(ctx, env, cp)
 	}}
 }

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffscan"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoff/scan"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/handoffrecord"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
@@ -77,13 +77,13 @@ func handoffRecords(
 		return nil, fmt.Errorf("handoff: chats: %w", err)
 	}
 	owners := handoffrecord.NewHandoffOwners(repos, workspaces)
-	records = handoffscan.LockRecords(owners, workspaces)
-	marks, err := handoffscan.ReadHandoffViewed(handoffscan.ShellDir(env.Home))
+	records = scan.LockRecords(owners, workspaces)
+	marks, err := scan.ReadHandoffViewed(scan.ShellDir(env.Home))
 	if err != nil {
 		env.Log.WarnContext(ctx, "handoff: the viewed marks are left behind", "err", err)
 	}
-	records = append(records, handoffscan.ViewedRecords(owners, marks)...)
-	branchOuts, err := handoffscan.MoveRecords(ctx, src.Ledger, owners, chats)
+	records = append(records, scan.ViewedRecords(owners, marks)...)
+	branchOuts, err := scan.MoveRecords(ctx, src.Ledger, owners, chats)
 	if err != nil {
 		return nil, err
 	}

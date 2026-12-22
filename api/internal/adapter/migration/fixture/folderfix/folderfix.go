@@ -13,14 +13,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
-	folderpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folder"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
+	folderplanfolder "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/folder"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/intake"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -32,7 +33,7 @@ func NewRecordedFolders() *RecordedFolders {
 		Folders:     map[string]folder.Folder{},
 		Allocations: map[string]string{},
 		Icons:       map[string][]byte{},
-		Threads:     map[thread.ID]folderpkg.Thread{},
+		Threads:     map[thread.ID]intake.Minted{},
 	}
 }
 
@@ -41,7 +42,7 @@ func RunFolders(
 	h home.Home,
 	legacy snapshot.Home,
 	chats RecordedChats,
-	destination folderpkg.Destination,
+	destination folderplanfolder.Destination,
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
@@ -52,7 +53,7 @@ func RunFolders(
 	for number := range impls {
 		impls[number] = apply.Routine{Apply: spacefix.SkipStep}
 	}
-	impls[step.Folders] = folderpkg.Impl(spacefix.SnapshotSource{Home: legacy}, chats, destination)
+	impls[catalog.Folders] = folderplanfolder.Impl(spacefix.SnapshotSource{Home: legacy}, chats, destination)
 	return fixture.RunAll(context.Background(), sess, impls)
 }
 

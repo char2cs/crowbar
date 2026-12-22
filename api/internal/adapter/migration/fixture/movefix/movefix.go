@@ -14,8 +14,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/handoffscanfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/move"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/thread/move"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/handoffrecord"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
@@ -23,7 +24,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
-
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -41,7 +41,7 @@ func RunMoves(
 	t *testing.T,
 	h home.Home,
 	corpus folderfix.FoldersCorpus,
-	ledgers move.Ledger,
+	ledgers handoffrecord.Ledger,
 	threads move.Threads,
 ) error {
 	t.Helper()
@@ -53,8 +53,8 @@ func RunMoves(
 	for number := range impls {
 		impls[number] = apply.Routine{Apply: spacefix.SkipStep}
 	}
-	impls[step.SplitViewDB] = SplitAway(t, h)
-	impls[step.HandOff] = move.Impl(spacefix.SnapshotSource{Home: corpus.Home}, corpus.Chats, ledgers, threads)
+	impls[catalog.SplitViewDB] = SplitAway(t, h)
+	impls[catalog.HandOff] = move.Impl(spacefix.SnapshotSource{Home: corpus.Home}, corpus.Chats, ledgers, threads)
 	return fixture.RunAll(context.Background(), sess, impls)
 }
 

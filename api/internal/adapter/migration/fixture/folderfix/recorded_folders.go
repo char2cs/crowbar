@@ -3,9 +3,10 @@ package folderfix
 import (
 	"context"
 
-	folderpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/folder"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/intake"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -14,7 +15,7 @@ type RecordedFolders struct {
 	Puts        []string
 	Allocations map[string]string
 	Icons       map[string][]byte
-	Threads     map[domainthread.ID]folderpkg.Thread
+	Threads     map[domainthread.ID]intake.Minted
 	FailAt      string
 	FailOnce    bool
 	FailMint    bool
@@ -24,7 +25,7 @@ func (r *RecordedFolders) Open(
 	context.Context,
 	home.Home,
 ) (
-	folderpkg.Session,
+	folderplan.Session,
 	error,
 ) {
 	return r, nil
@@ -32,7 +33,7 @@ func (r *RecordedFolders) Open(
 
 func (r *RecordedFolders) PutFolder(
 	_ context.Context,
-	write folderpkg.Write,
+	write intake.Write,
 ) error {
 	f := write.Folder
 	if r.FailOnce && r.FailAt == f.ID {
@@ -54,7 +55,7 @@ func (r *RecordedFolders) PutFolder(
 
 func (r *RecordedFolders) MintThread(
 	_ context.Context,
-	thread folderpkg.Thread,
+	thread intake.Minted,
 ) error {
 	if r.FailMint {
 		r.FailMint = false

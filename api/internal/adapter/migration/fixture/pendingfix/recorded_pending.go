@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/pending"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/pendingplan/pending"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 )

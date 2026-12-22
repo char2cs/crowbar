@@ -2,10 +2,14 @@ package terminal
 
 import (
 	"context"
-	"io"
+
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 )
 
-type Writer interface {
-	PutSession(ctx context.Context, record Record) error
-	io.Closer
+type Writer = interface {
+	PutSession(
+		ctx context.Context,
+		record terminal.Record,
+	) error
+	Close() error
 }

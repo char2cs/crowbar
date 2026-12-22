@@ -7,14 +7,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestWorld_ImplsOverridesEveryImportStep(t *testing.T) {
 	impls := World{}.Impls(Sessions{})
 
-	for _, number := range []int{step.Spaces, step.Folders, step.Threads, step.SplitViewDB, step.ThreadData, step.HandOff, step.Drop} {
+	for _, number := range []int{catalog.Spaces, catalog.Folders, catalog.Threads, catalog.SplitViewDB, catalog.ThreadData, catalog.HandOff, catalog.Drop} {
 		assert.NotNil(t, impls[number].Apply, number)
 	}
 }

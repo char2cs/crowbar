@@ -19,7 +19,7 @@ func TestSteps_ImportStepsPlanOnlyWithAViewDB(t *testing.T) {
 		imports[n] = true
 	}
 	var steps []migratestep.Step
-	for _, s := range catalog.Steps() {
+	for _, s := range catalog.Steps(nil, nil, nil, nil) {
 		if imports[s.Number] {
 			steps = append(steps, s)
 		}

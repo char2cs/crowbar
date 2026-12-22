@@ -3,14 +3,14 @@ package threadfix
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/threadplan"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/thread"
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/intake"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type recordedThreads struct {
-	Threads  map[domainthread.ID]threadplan.Write
+	Threads  map[domainthread.ID]intake.ThreadWrite
 	Puts     []string
 	FailAt   domainthread.ID
 	FailOnce bool
@@ -29,7 +29,7 @@ func (r *recordedThreads) Open(
 
 func (r *recordedThreads) PutThread(
 	_ context.Context,
-	write threadplan.Write,
+	write intake.ThreadWrite,
 ) error {
 	id := write.Record.ID
 	if r.FailOnce && r.FailAt == id {

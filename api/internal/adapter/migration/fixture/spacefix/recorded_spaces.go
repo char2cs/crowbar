@@ -3,7 +3,7 @@ package spacefix
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/spaceplan"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
@@ -21,7 +21,7 @@ func (r *recordedSpaces) Open(
 	context.Context,
 	home.Home,
 ) (
-	spaceplan.Session,
+	placement.Session,
 	error,
 ) {
 	return r, nil

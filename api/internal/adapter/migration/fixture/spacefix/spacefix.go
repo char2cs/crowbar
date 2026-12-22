@@ -9,8 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
-	spacepkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/space"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
+	placementspace "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/space"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
@@ -34,7 +34,7 @@ func RunSpaces(
 	t *testing.T,
 	h home.Home,
 	source SnapshotSource,
-	destination spacepkg.Destination,
+	destination placementspace.Destination,
 ) error {
 	t.Helper()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
@@ -45,7 +45,7 @@ func RunSpaces(
 	for number := range impls {
 		impls[number] = apply.Routine{Apply: SkipStep}
 	}
-	impls[step.Spaces] = spacepkg.Impl(source, destination)
+	impls[catalog.Spaces] = placementspace.Impl(source, destination)
 	return fixture.RunAll(context.Background(), sess, impls)
 }
 

@@ -12,8 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/pending"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/pendingplan/pending"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
@@ -75,7 +75,7 @@ func RunPending(
 	for number := range impls {
 		impls[number] = apply.Routine{Apply: spacefix.SkipStep}
 	}
-	impls[step.Folders] = pending.Impl(
+	impls[catalog.Folders] = pending.Impl(
 		spacefix.SnapshotSource{Home: legacy},
 		folderfix.RecordedChats{},
 		destination,

@@ -10,8 +10,7 @@ import (
 	gormdb "gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/split"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/splitviewdb"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
@@ -39,12 +38,12 @@ func RunSplit(
 ) {
 	t.Helper()
 	cat, err := migrate.NewCatalog(
-		migratestep.Step{Number: step.LedgerLayout, Name: "ledger-layout", Phase: migratestep.PreOpen, From: 0, To: step.LegacyLayout, Plan: catalog.PlanLedgerLayout},
-		migratestep.Step{Number: step.SplitViewDB, Name: "split-view-db", Phase: migratestep.PreOpen, From: step.LegacyLayout, To: step.LegacyLayout, Plan: split.Plan},
+		migratestep.Step{Number: catalog.LedgerLayout, Name: "ledger-layout", Phase: migratestep.PreOpen, From: 0, To: catalog.LegacyLayout, Plan: catalog.PlanLedgerLayout},
+		migratestep.Step{Number: catalog.SplitViewDB, Name: "split-view-db", Phase: migratestep.PreOpen, From: catalog.LegacyLayout, To: catalog.LegacyLayout, Plan: splitviewdb.Plan},
 	)
 	require.NoError(t, err)
 	sess, err := migrate.Begin(context.Background(), h, cat, apply.Options{Version: "v-test"})
 	require.NoError(t, err)
-	require.NoError(t, sess.RunPreOpen(context.Background(), apply.Routines{step.LedgerLayout: {Apply: catalog.RecordLayout}, step.SplitViewDB: split.Impl()}))
+	require.NoError(t, sess.RunPreOpen(context.Background(), apply.Routines{catalog.LedgerLayout: {Apply: catalog.RecordLayout}, catalog.SplitViewDB: splitviewdb.Impl()}))
 	require.NoError(t, sess.Close())
 }

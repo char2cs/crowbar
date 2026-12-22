@@ -25,7 +25,7 @@ func TestSteps_BackUpTheFilesTheyRewrite(t *testing.T) {
 		"folders":     {"shell/settings.json", true},
 	}
 	byName := map[string]migratestep.Step{}
-	for _, s := range catalog.Steps() {
+	for _, s := range catalog.Steps(nil, nil, nil, nil) {
 		byName[s.Name] = s
 	}
 	for name, tc := range cases {

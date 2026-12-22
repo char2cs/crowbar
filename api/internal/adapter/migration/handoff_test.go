@@ -19,8 +19,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/placementsfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/sourcefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/splitfix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/handoffrecord"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
@@ -75,7 +75,7 @@ func applyHandoff(
 	error,
 ) {
 	t.Helper()
-	impl := migration.Impls(migration.ImplArgs{Handoff: store})[step.HandOff]
+	impl := migration.Impls(migration.ImplArgs{Handoff: store})[catalog.HandOff]
 	return impl.Apply(t.Context(), migratestep.Env{Home: h, Log: slog.Default()}, nil)
 }
 

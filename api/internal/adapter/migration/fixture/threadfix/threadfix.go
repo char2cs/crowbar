@@ -12,14 +12,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/threadplan"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/thread"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/intake"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -27,7 +27,7 @@ import (
 var ErrThreadRefused = errors.New("destination refused the thread")
 
 func NewRecordedThreads() *recordedThreads {
-	return &recordedThreads{Threads: map[domainthread.ID]threadplan.Write{}}
+	return &recordedThreads{Threads: map[domainthread.ID]intake.ThreadWrite{}}
 }
 
 func RunThreads(
@@ -46,7 +46,7 @@ func RunThreads(
 	for number := range impls {
 		impls[number] = apply.Routine{Apply: spacefix.SkipStep}
 	}
-	impls[step.Threads] = thread.Impl(spacefix.SnapshotSource{Home: legacy}, chats, destination)
+	impls[catalog.Threads] = thread.Impl(spacefix.SnapshotSource{Home: legacy}, chats, destination)
 	return fixture.RunAll(context.Background(), sess, impls)
 }
 

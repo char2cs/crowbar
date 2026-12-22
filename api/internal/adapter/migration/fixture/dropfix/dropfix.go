@@ -12,8 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/movefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/drop"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	legacyoperation "github.com/char2cs/crowbar/api/internal/adapter/store/legacy/operation"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
@@ -73,8 +73,8 @@ func RunDrop(
 	for number := range impls {
 		impls[number] = apply.Routine{Apply: spacefix.SkipStep}
 	}
-	impls[step.SplitViewDB] = movefix.SplitAway(t, h)
-	impls[step.Drop] = drop.Impl(source, destination)
+	impls[catalog.SplitViewDB] = movefix.SplitAway(t, h)
+	impls[catalog.Drop] = drop.Impl(source, destination)
 	return fixture.RunAll(context.Background(), sess, impls)
 }
 
