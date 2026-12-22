@@ -25,14 +25,25 @@ func (r *registry) onFact(
 	ctx context.Context,
 	fact event.Fact,
 ) error {
-	switch fact.Name {
-	case event.FolderCreated, event.FolderChanged, event.FolderDeleted:
-		return r.reissue(ctx, func(space string) bool { return space == fact.Space })
-	case event.ExtensionActivated, event.ExtensionChanged:
-		return r.reissue(ctx, func(string) bool { return true })
-	default:
+	react, known := r.reactions[fact.Name]
+	if !known {
 		return nil
 	}
+	return react(ctx, fact)
+}
+
+func (r *registry) reissueInSpace(
+	ctx context.Context,
+	fact event.Fact,
+) error {
+	return r.reissue(ctx, func(space string) bool { return space == fact.Space })
+}
+
+func (r *registry) reissueEverywhere(
+	ctx context.Context,
+	_ event.Fact,
+) error {
+	return r.reissue(ctx, func(string) bool { return true })
 }
 
 func (r *registry) reissue(

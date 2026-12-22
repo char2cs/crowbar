@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/access/file/internal/disk"
 	"github.com/char2cs/crowbar/api/internal/app/access/file/internal/port"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
 
@@ -18,6 +19,7 @@ type registry struct {
 	subscriber string
 	mu         sync.Mutex
 	open       map[string]Watch
+	reactions  map[event.Name]func(ctx context.Context, fact event.Fact) error
 }
 
 func NewWatches(
@@ -25,12 +27,20 @@ func NewWatches(
 	watcher disk.Watcher,
 	subscriber string,
 ) Watches {
-	return &registry{
+	r := &registry{
 		folders:    folders,
 		watcher:    watcher,
 		subscriber: subscriber,
 		open:       make(map[string]Watch),
 	}
+	r.reactions = map[event.Name]func(ctx context.Context, fact event.Fact) error{
+		event.FolderCreated:      r.reissueInSpace,
+		event.FolderChanged:      r.reissueInSpace,
+		event.FolderDeleted:      r.reissueInSpace,
+		event.ExtensionActivated: r.reissueEverywhere,
+		event.ExtensionChanged:   r.reissueEverywhere,
+	}
+	return r
 }
 
 func (r *registry) Issue(
