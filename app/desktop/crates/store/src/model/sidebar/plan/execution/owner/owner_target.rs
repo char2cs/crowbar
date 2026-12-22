@@ -1,7 +1,7 @@
 use sidebar::RowId;
 
 use crate::extensions::ActionTarget;
-use crate::model::live::{Entities, PlanError, State};
+use crate::model::live::{Entities, HostSlot, PlanError, State};
 use crate::model::sidebar::plan::mutation::edit::locate;
 use crate::model::sidebar::reads::host_of;
 use crate::model::sidebar::reads::owner_of::is_owned;
@@ -12,8 +12,42 @@ pub(crate) fn target_of(
     state: &State,
     row: &RowId,
 ) -> Result<(ActionTarget, String), PlanError> {
-    let (target, host) = locate(state, row.as_str())?;
+    let (target, host) = on_row(state, row)?;
     Ok((ids_of(state, &target)?, host))
+}
+
+pub(crate) fn on_row(
+    state: &State,
+    row: &RowId,
+) -> Result<(Target, String), PlanError> {
+    locate(state, row.as_str()).or_else(|missing| being_made(state, row.as_str()).ok_or(missing))
+}
+
+fn being_made(
+    state: &State,
+    thread: &str,
+) -> Option<(Target, String)> {
+    state
+        .hosts
+        .iter()
+        .find_map(|slot| made_on(state, slot, thread))
+}
+
+fn made_on(
+    state: &State,
+    slot: &HostSlot,
+    thread: &str,
+) -> Option<(Target, String)> {
+    let store = state.intents.view(slot);
+    let folder = keyed_folder(&store, thread)?;
+    let project = store.folders.get(&folder)?.space_id.clone();
+    let target = Target {
+        id: thread.to_owned(),
+        project,
+        folder,
+        kind: Kind::Chat,
+    };
+    Some((target, slot.spec.id.clone()))
 }
 
 pub(crate) fn ids_of(
@@ -76,6 +110,18 @@ mod tests {
         (("user", false), None),
         (("", false), None),
     ];
+
+    #[test]
+    fn a_thread_row_still_being_made_names_its_folder() {
+        let (mut state, _) = state();
+        let folder = json!({"id": "k", "spaceId": "p", "owner": "git", "forThread": "new"});
+        let folder = serde_json::from_value(folder).unwrap();
+        state.hosts[0].store.folders.put("k", 1, folder);
+        let (target, _) = target_of(&state, &RowId::from("new")).unwrap();
+        let named = (target.folder.as_deref(), target.thread.as_deref());
+        assert_eq!(named, (Some("k"), Some("new")));
+        assert!(target_of(&state, &RowId::from("ghost")).is_err());
+    }
 
     #[test]
     fn a_thread_row_names_the_owned_folder_keyed_to_it() {

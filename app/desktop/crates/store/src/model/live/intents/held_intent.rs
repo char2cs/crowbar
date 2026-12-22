@@ -1,3 +1,5 @@
+use std::mem::discriminant;
+
 use crate::model::live::held::Entities;
 use crate::model::live::intents::intent::Intent;
 
@@ -25,6 +27,36 @@ impl HeldIntent {
         }
     }
 
+    pub(super) fn supersedes(
+        &self,
+        other: &Self,
+    ) -> bool {
+        let same_edit = discriminant(&self.intent) == discriminant(&other.intent);
+        self.follows(other) && same_edit
+    }
+
+    pub(super) fn leave_its_frame_to(
+        &self,
+        later: &mut Self,
+        store: &Entities,
+    ) {
+        if !later.follows(self) {
+            return;
+        }
+        let heard = store.heard(self.intent.record());
+        let taken = heard.min(self.heard_when_sent + 1);
+        later.heard_when_sent = later.heard_when_sent.max(taken);
+    }
+
+    fn follows(
+        &self,
+        earlier: &Self,
+    ) -> bool {
+        let same_record =
+            self.host == earlier.host && self.intent.record() == earlier.intent.record();
+        self.ticket > earlier.ticket && same_record
+    }
+
     pub(super) fn answer(&mut self) {
         self.answered = true;
     }
@@ -36,7 +68,7 @@ impl HeldIntent {
         if self.host != host || !self.answered {
             return false;
         }
-        let heard = store.heard(self.intent.record()) != self.heard_when_sent;
+        let heard = store.heard(self.intent.record()) > self.heard_when_sent;
         heard || self.intent.is_recorded(store)
     }
 }

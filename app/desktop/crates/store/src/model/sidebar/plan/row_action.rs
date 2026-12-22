@@ -7,8 +7,7 @@ use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
 use crate::model::sidebar::plan::execution::owner::owner_retry;
-use crate::model::sidebar::plan::execution::owner::owner_target::{ids_of, target_of};
-use crate::model::sidebar::plan::mutation::edit::locate;
+use crate::model::sidebar::plan::execution::owner::owner_target::{ids_of, on_row, target_of};
 use crate::model::sidebar::reads::slot_of;
 use crate::model::sidebar::rows::spaces::target::Target;
 
@@ -111,7 +110,7 @@ pub(crate) fn opening(
     state: &State,
     (row, extension, action): (&RowId, &str, &str),
 ) -> Result<RowOpening, sidebar::Error> {
-    let (target, host) = locate(state, row.as_str()).map_err(sidebar::Error::from)?;
+    let (target, host) = on_row(state, row).map_err(sidebar::Error::from)?;
     let Some(slot) = state.hosts.iter().find(|slot| slot.spec.id == host) else {
         return Ok(RowOpening::Call);
     };

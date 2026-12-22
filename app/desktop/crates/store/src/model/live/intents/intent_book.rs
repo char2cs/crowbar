@@ -44,7 +44,25 @@ impl IntentBook {
         &mut self,
         (host, store): (&str, &Entities),
     ) {
-        self.held.retain(|held| !held.is_over((host, store)));
+        while let Some(at) = self
+            .held
+            .iter()
+            .position(|held| held.is_over((host, store)))
+        {
+            let done = self.held.remove(at);
+            self.follow_on(&done, store);
+        }
+    }
+
+    fn follow_on(
+        &mut self,
+        done: &HeldIntent,
+        store: &Entities,
+    ) {
+        self.held.retain(|held| !done.supersedes(held));
+        self.held
+            .iter_mut()
+            .for_each(|held| done.leave_its_frame_to(held, store));
     }
 
     pub(crate) fn forget_host(
@@ -134,12 +152,12 @@ mod tests {
             "Two",
         ),
         (
-            "an answered one whose record is gone settles",
+            "a settled one takes the earlier edits of its record with it",
             |book, (_, last)| {
                 book.answer(last);
                 book.settle(("local", &store_of(&[])));
             },
-            "One",
+            "Old",
         ),
         (
             "a removed host is forgotten",
@@ -158,6 +176,77 @@ mod tests {
             step(&mut book, (first, last));
             assert_eq!(title(&book, &store), shown, "{name}");
             assert_eq!(store.threads.get("t").unwrap().title, "Old", "{name}");
+        }
+    }
+
+    #[derive(Clone, Copy)]
+    enum Event {
+        Answer(usize),
+        Frame(&'static str, usize),
+    }
+
+    use Event::{Answer, Frame as Heard};
+
+    const TWO_EDITS: [&[(Event, &str)]; 3] = [
+        &[
+            (Answer(0), "Two"),
+            (Heard("One", 2), "Two"),
+            (Answer(1), "Two"),
+            (Heard("Two", 3), "Two"),
+            (Heard("Later", 4), "Later"),
+        ],
+        &[
+            (Answer(0), "Two"),
+            (Answer(1), "Two"),
+            (Heard("One", 2), "Two"),
+            (Heard("Two", 3), "Two"),
+            (Heard("Later", 4), "Later"),
+        ],
+        &[
+            (Heard("Two", 3), "Two"),
+            (Answer(1), "Two"),
+            (Heard("Later", 4), "Later"),
+        ],
+    ];
+
+    fn titled(
+        title: &str,
+        version: usize,
+    ) -> daemonapi::Frame {
+        daemonapi::Frame::decode(&format!(
+            r#"{{"t":"entity","scope":"space:p","kind":"thread","id":"t","v":{version},"data":{{"thread":"t","title":"{title}"}}}}"#
+        ))
+        .unwrap()
+    }
+
+    fn happen(
+        event: Event,
+        (book, store): (&mut IntentBook, &mut Entities),
+        tickets: [u64; 2],
+    ) {
+        match event {
+            Answer(edit) => book.answer(tickets[edit]),
+            Heard(title, version) => {
+                store.apply(titled(title, version));
+            },
+        }
+        book.settle(("local", store));
+    }
+
+    fn play(steps: &[(Event, &str)]) {
+        let mut store = store_of(&[("thread", "t", r#"{"thread":"t","title":"Old"}"#)]);
+        let mut book = IntentBook::default();
+        let tickets = ["One", "Two"].map(|name| book.hold(("local", named(name)), &store));
+        for (at, (event, shown)) in steps.iter().enumerate() {
+            happen(*event, (&mut book, &mut store), tickets);
+            assert_eq!(&title(&book, &store), shown, "step {at}");
+        }
+    }
+
+    #[test]
+    fn a_later_edit_of_a_record_never_shows_the_earlier_one_again() {
+        for steps in TWO_EDITS {
+            play(steps);
         }
     }
 
