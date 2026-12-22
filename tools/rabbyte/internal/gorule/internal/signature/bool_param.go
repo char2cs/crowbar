@@ -29,7 +29,7 @@ func BoolParams(packages []*source.Package) (findings []finding.Finding) {
 
 func boolParamCheck(
 	file *source.File,
-	excused map[token.Position]bool,
+	excused map[token.Position]struct{},
 ) (findings []finding.Finding) {
 	for _, function := range decl.Functions(file.AST) {
 		findings = append(findings, boolParams(file, function.Type, excused)...)
@@ -50,10 +50,10 @@ func interfaceMethods(tree *ast.File) (methods []*ast.FuncType) {
 func boolParams(
 	file *source.File,
 	signature *ast.FuncType,
-	excused map[token.Position]bool,
+	excused map[token.Position]struct{},
 ) (findings []finding.Finding) {
 	for _, paramType := range decl.ParamTypes(signature.Params) {
-		isExcused := excused[dictated.Position(file.Fset, paramType.Pos())]
+		_, isExcused := excused[dictated.Position(file.Fset, paramType.Pos())]
 		if carriesBool(paramType) && !isExcused {
 			findings = append(findings, file.Finding(paramType.Pos(), boolParamRule, boolParamMessage))
 		}

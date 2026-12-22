@@ -90,14 +90,12 @@ func assertExcused(
 		t.Fatal(err)
 	}
 	var got []string
-	for position, isExcused := range dictated.Params(packages) {
+	for position := range dictated.Params(packages) {
 		relative, err := filepath.Rel(root, position.Filename)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if isExcused {
-			got = append(got, filepath.ToSlash(relative)+":"+strconv.Itoa(position.Line))
-		}
+		got = append(got, filepath.ToSlash(relative)+":"+strconv.Itoa(position.Line))
 	}
 	slices.Sort(got)
 	if !slices.Equal(slices.Compact(got), want) {

@@ -37,7 +37,7 @@ func absolute(path string) string {
 }
 
 func candidatesOf(checked []*source.Package) (candidates map[string]candidate) {
-	values := map[string]bool{}
+	values := map[string]struct{}{}
 	var all []candidate
 	for _, pkg := range checked {
 		for _, file := range pkg.Files {
@@ -47,7 +47,7 @@ func candidatesOf(checked []*source.Package) (candidates map[string]candidate) {
 	}
 	candidates = map[string]candidate{}
 	for _, found := range all {
-		if values[found.decl.Name.Name] {
+		if _, isValue := values[found.decl.Name.Name]; isValue {
 			candidates[Position(found.file.Fset, found.decl.Name.Pos()).String()] = found
 		}
 	}
@@ -74,7 +74,7 @@ func isBool(expr ast.Expr) bool {
 
 func collectValueNames(
 	tree *ast.File,
-	names map[string]bool,
+	names map[string]struct{},
 ) {
 	ast.Inspect(tree, func(node ast.Node) bool {
 		for _, value := range valuesOf(node) {
@@ -85,11 +85,11 @@ func collectValueNames(
 }
 
 func addName(
-	names map[string]bool,
+	names map[string]struct{},
 	value ast.Expr,
 ) {
 	if ident := nameOf(value); ident != nil {
-		names[ident.Name] = true
+		names[ident.Name] = struct{}{}
 	}
 }
 
@@ -125,8 +125,8 @@ func nameOf(expr ast.Expr) *ast.Ident {
 func reach(
 	found candidate,
 	checked []*source.Package,
-) (dirs map[string]bool) {
-	dirs = map[string]bool{absolute(found.pkg.Dir): true}
+) (dirs map[string]struct{}) {
+	dirs = map[string]struct{}{absolute(found.pkg.Dir): {}}
 	if found.decl.Name.IsExported() {
 		follow(dirs, found.pkg.ImportPath, checked)
 	}
@@ -134,17 +134,18 @@ func reach(
 }
 
 func follow(
-	dirs map[string]bool,
+	dirs map[string]struct{},
 	path string,
 	checked []*source.Package,
 ) {
 	quoted := strconv.Quote(path)
 	for _, pkg := range checked {
 		dir := absolute(pkg.Dir)
-		if dirs[dir] || !imports(pkg, quoted) {
+		_, isFollowed := dirs[dir]
+		if isFollowed || !imports(pkg, quoted) {
 			continue
 		}
-		dirs[dir] = true
+		dirs[dir] = struct{}{}
 		follow(dirs, pkg.ImportPath, checked)
 	}
 }

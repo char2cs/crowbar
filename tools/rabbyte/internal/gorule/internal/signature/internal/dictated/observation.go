@@ -29,8 +29,8 @@ type observation struct {
 	slots   map[string][]*types.Signature
 }
 
-func Params(checked []*source.Package) (excused map[token.Position]bool) {
-	excused = map[token.Position]bool{}
+func Params(checked []*source.Package) (excused map[token.Position]struct{}) {
+	excused = map[token.Position]struct{}{}
 	candidates := candidatesOf(checked)
 	if len(candidates) == 0 {
 		return excused
@@ -40,14 +40,24 @@ func Params(checked []*source.Package) (excused map[token.Position]bool) {
 		if seen.called[name] || !seen.isHealthy(reach(found, checked)) {
 			continue
 		}
-		for index, param := range decl.ParamTypes(found.decl.Type.Params) {
-			excused[Position(found.file.Fset, param.Pos())] = seen.dictates(name, index)
-		}
+		seen.excuse(excused, name, found)
 	}
 	return excused
 }
 
-func (seen *observation) isHealthy(dirs map[string]bool) bool {
+func (seen *observation) excuse(
+	excused map[token.Position]struct{},
+	name string,
+	found candidate,
+) {
+	for index, param := range decl.ParamTypes(found.decl.Type.Params) {
+		if seen.dictates(name, index) {
+			excused[Position(found.file.Fset, param.Pos())] = struct{}{}
+		}
+	}
+}
+
+func (seen *observation) isHealthy(dirs map[string]struct{}) bool {
 	for dir := range dirs {
 		if !seen.healthy[dir] {
 			return false
