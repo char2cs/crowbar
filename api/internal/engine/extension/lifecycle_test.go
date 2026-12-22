@@ -943,3 +943,17 @@ func TestAccept_FailedMigrateSwapsBack(t *testing.T) {
 	require.Nil(t, held.Staged)
 	require.NoDirExists(t, filepath.Join(r.home, string(demoID), nextVersion))
 }
+
+func TestBoot_RemovesHalfWrittenQueueFiles(t *testing.T) {
+	r := newRig(t)
+	queue := filepath.Join(r.home, "incoming")
+	require.NoError(t, os.MkdirAll(queue, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(queue, ".tmp-1"), []byte("x"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(queue, "a.crowbar-ext"), []byte("x"), 0o600))
+
+	_, err := r.ext.Process.Boot(context.Background())
+
+	require.NoError(t, err)
+	require.NoFileExists(t, filepath.Join(queue, ".tmp-1"))
+	require.FileExists(t, filepath.Join(queue, "a.crowbar-ext"))
+}

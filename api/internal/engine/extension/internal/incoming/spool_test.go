@@ -145,3 +145,37 @@ func TestIncomingRefusesPathsOutsideTheQueue(t *testing.T) {
 	require.ErrorIs(t, inbox.Quarantine(outside), fault.ErrInvalid)
 	require.FileExists(t, outside)
 }
+
+func TestIncomingSweep(t *testing.T) {
+	tests := []struct {
+		name   string
+		queued []string
+		kept   []string
+		gone   []string
+	}{
+		{name: "no directory yet"},
+		{
+			name:   "only half written files directly in the queue are removed",
+			queued: []string{".tmp-1", ".tmp-2", "a.crowbar-ext", "uninstall-a.json", "failed/.tmp-3", "failed/b.crowbar-ext"},
+			kept:   []string{"a.crowbar-ext", "uninstall-a.json", "failed/.tmp-3", "failed/b.crowbar-ext"},
+			gone:   []string{".tmp-1", ".tmp-2"},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			home := t.TempDir()
+			if tt.queued != nil {
+				queued(t, home, tt.queued...)
+			}
+
+			require.NoError(t, incoming.New(home, quiet()).Sweep())
+
+			for _, name := range tt.kept {
+				require.FileExists(t, filepath.Join(home, "incoming", name))
+			}
+			for _, name := range tt.gone {
+				require.NoFileExists(t, filepath.Join(home, "incoming", name))
+			}
+		})
+	}
+}

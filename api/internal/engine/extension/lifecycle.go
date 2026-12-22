@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrator"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -389,8 +390,12 @@ func (e *engine) Boot(
 func (e *engine) sweepLeftovers(
 	ctx context.Context,
 ) {
-	if err := e.unpacker.Removal.Recover(); err != nil {
-		e.logger.WarnContext(ctx, "extension: leftovers not removed", "error", err)
+	swept := errors.Join(
+		e.unpacker.Removal.Recover(),
+		incoming.New(e.home, e.logger).Sweep(),
+	)
+	if swept != nil {
+		e.logger.WarnContext(ctx, "extension: leftovers not removed", "error", swept)
 	}
 }
 
