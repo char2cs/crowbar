@@ -74,7 +74,7 @@ func readLegacySnapshot(
 			filepath.Join(h.Events(), chatEventsFile),
 			filepath.Join(h.Events(), treeEventsFile),
 		)
-		read, err := readHome(ctx, NewRecords(view, workspaces), events)
+		read, err := readHome(ctx, newRecords(view, workspaces), events)
 		if err != nil {
 			return snapshot.Snapshot{}, err
 		}

@@ -41,7 +41,7 @@ func TestLegacyStoreRecords_ReadsEveryRecordKind(t *testing.T) {
 	require.NoError(t, workspaces.Exec(
 		"CREATE TABLE read_workspaces (id TEXT PRIMARY KEY, data BLOB);"+
 			`INSERT INTO read_workspaces VALUES ('w1', '{"id":"w1","projectId":"p1","kind":"home"}')`).Error)
-	records := NewRecords(view, workspaces)
+	records := newRecords(view, workspaces)
 
 	projects, projectErr := records.Projects(context.Background())
 	repos, repoErr := records.Repos(context.Background())
@@ -59,7 +59,7 @@ func TestLegacyStoreRecords_ReadsEveryRecordKind(t *testing.T) {
 }
 
 func TestLegacyStoreRecords_AFreshHomeHoldsNothing(t *testing.T) {
-	records := NewRecords(openView(t), openView(t))
+	records := newRecords(openView(t), openView(t))
 
 	projects, projectErr := records.Projects(context.Background())
 	repos, repoErr := records.Repos(context.Background())
@@ -78,7 +78,7 @@ func TestLegacyStoreRecords_AWorkspaceRowThatDoesNotDecodeFailsNamingIt(t *testi
 	require.NoError(t, workspaces.Exec(
 		"CREATE TABLE read_workspaces (id TEXT PRIMARY KEY, data BLOB);INSERT INTO read_workspaces VALUES ('w9', 'nope')").Error)
 
-	_, err := NewRecords(openView(t), workspaces).Workspaces(context.Background())
+	_, err := newRecords(openView(t), workspaces).Workspaces(context.Background())
 
 	assert.ErrorContains(t, err, "w9")
 }

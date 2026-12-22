@@ -18,7 +18,7 @@ type records struct {
 	workspaces *gormdb.DB
 }
 
-func NewRecords(
+func newRecords(
 	view *gormdb.DB,
 	workspaces *gormdb.DB,
 ) *records {
