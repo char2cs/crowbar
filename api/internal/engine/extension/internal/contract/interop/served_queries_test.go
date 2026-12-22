@@ -28,7 +28,7 @@ func TestInteropAvailable(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			served := interop.NewInterop(tt.directory, approved(), &fakeProviders{})
+			served := interop.NewServed(tt.directory, approved(), &fakeProviders{})
 
 			require.Equal(t, tt.want, served.Available(tt.consumer, tt.iface))
 		})
@@ -46,7 +46,7 @@ func TestInteropCatalogue(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			served := interop.NewInterop(tt.directory, approved(), &fakeProviders{})
+			served := interop.NewServed(tt.directory, approved(), &fakeProviders{})
 
 			got := served.Catalogue()
 
@@ -83,7 +83,7 @@ func TestInteropAdmits(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			grants := fakeGrants{verdicts: map[string]error{"use:" + forge: tt.verdict}}
-			served := interop.NewInterop(tt.directory, grants, &fakeProviders{})
+			served := interop.NewServed(tt.directory, grants, &fakeProviders{})
 
 			got, err := served.Admits(context.Background(), tt.subscriber, tt.event)
 

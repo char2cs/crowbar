@@ -13,7 +13,7 @@ const (
 	interfaceFailure = "interface %s: %w"
 )
 
-func (r *Loader) provides(
+func (r *loader) provides(
 	id extension.ID,
 	refs []string,
 ) (

@@ -44,8 +44,6 @@ type (
 	Entry          = set.Entry
 	Offer          = read.Offer
 	Package        = read.Package
-	Reader         = read.Loader
-	Catalog        = catalog.Collection
 	Snapshot       = catalog.Snapshot
 	Rejection      = check.Rejection
 )

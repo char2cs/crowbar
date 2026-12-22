@@ -10,11 +10,11 @@ import (
 )
 
 type contributionBook struct {
-	catalog *contribution.Catalog
+	catalog contribution.Catalog
 }
 
 func newBook(
-	catalog *contribution.Catalog,
+	catalog contribution.Catalog,
 ) *contributionBook {
 	return &contributionBook{catalog: catalog}
 }
@@ -181,7 +181,7 @@ func (e *contributionBook) WatchIgnore(
 }
 
 func New(
-	catalog *contribution.Catalog,
+	catalog contribution.Catalog,
 ) Contributions {
 	held := newBook(catalog)
 	return Contributions{Actions: held, Footing: held, Subscriptions: held}

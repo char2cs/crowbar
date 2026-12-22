@@ -8,17 +8,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/set"
 )
 
-type Collection struct {
+type collection struct {
 	mu       sync.RWMutex
 	revision uint64
 	entries  []set.Entry
 }
 
-func New() *Collection {
-	return &Collection{}
+func New() interface {
+	Enable(entry set.Entry) error
+	Disable(id string)
+	Snapshot() Snapshot
+} {
+	return &collection{}
 }
 
-func (c *Collection) Enable(entry set.Entry) error {
+func (c *collection) Enable(entry set.Entry) error {
 	if err := check.Fields(check.Field{Key: "id", Value: entry.ID}); err != nil {
 		return err
 	}
@@ -37,7 +41,7 @@ func (c *Collection) Enable(entry set.Entry) error {
 	return nil
 }
 
-func (c *Collection) Disable(id string) {
+func (c *collection) Disable(id string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	before := len(c.entries)
@@ -47,7 +51,7 @@ func (c *Collection) Disable(id string) {
 	}
 }
 
-func (c *Collection) Snapshot() Snapshot {
+func (c *collection) Snapshot() Snapshot {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	return Snapshot{Revision: c.revision, Entries: slices.Clone(c.entries)}

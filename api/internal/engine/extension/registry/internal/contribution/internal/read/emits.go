@@ -13,7 +13,7 @@ const (
 	ownerJoiner  = "."
 )
 
-func (r *Loader) emits(
+func (r *loader) emits(
 	id extension.ID,
 	names []string,
 ) (

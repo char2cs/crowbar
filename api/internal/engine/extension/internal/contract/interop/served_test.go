@@ -281,7 +281,7 @@ func TestInteropCall(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			served := interop.NewInterop(tt.directory, tt.grants, tt.providers)
+			served := interop.NewServed(tt.directory, tt.grants, tt.providers)
 			caller := contextFor(tt.origin)
 			chain := chainOf(t, tt.chain)
 
@@ -296,7 +296,7 @@ func TestInteropCall(t *testing.T) {
 
 func TestInteropCallCarriesTheDerivedKey(t *testing.T) {
 	providers := &fakeProviders{}
-	served := interop.NewInterop(forgeDirectory(), approved(), providers)
+	served := interop.NewServed(forgeDirectory(), approved(), providers)
 	caller := contextFor(origin.User())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`, Ordinal: 2}
 
@@ -308,7 +308,7 @@ func TestInteropCallCarriesTheDerivedKey(t *testing.T) {
 
 func TestInteropCallStopsAtTheDepthCap(t *testing.T) {
 	providers := &fakeProviders{}
-	served := interop.NewInterop(forgeDirectory(), approved(), providers)
+	served := interop.NewServed(forgeDirectory(), approved(), providers)
 	caller := contextFor(origin.User())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
@@ -321,7 +321,7 @@ func TestInteropCallStopsAtTheDepthCap(t *testing.T) {
 func TestInteropCallWrapsGrantStoreFailures(t *testing.T) {
 	broken := errors.New("store down")
 	grants := fakeGrants{verdicts: map[string]error{"use:" + forge: broken}}
-	served := interop.NewInterop(forgeDirectory(), grants, &fakeProviders{})
+	served := interop.NewServed(forgeDirectory(), grants, &fakeProviders{})
 	caller := contextFor(origin.User())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
@@ -385,7 +385,7 @@ func requireServed(
 
 func TestInteropCallHandsTheProviderTheDescendedChain(t *testing.T) {
 	providers := &fakeProviders{}
-	served := interop.NewInterop(forgeDirectory(), approved(), providers)
+	served := interop.NewServed(forgeDirectory(), approved(), providers)
 	caller := contextFor(origin.User())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
@@ -416,7 +416,7 @@ func TestInteropCallServesWithTheCallersScope(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			providers := &fakeProviders{}
 			caller := contextFor(root)
-			imported := interop.NewInterop(forgeDirectory(), approved(), providers)
+			imported := interop.NewServed(forgeDirectory(), approved(), providers)
 			request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`, Ordinal: tt.ordinal}
 
 			_, err := imported.Call(context.Background(), caller, bound.ContextChain{}, request)

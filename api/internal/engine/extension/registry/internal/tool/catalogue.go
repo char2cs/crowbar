@@ -9,16 +9,24 @@ import (
 
 const reservedCoreServers = 1
 
-type Catalogue struct {
+type catalogue struct {
 	mu    sync.RWMutex
 	lists map[string][]Definition
 }
 
-func NewCatalogue() *Catalogue {
-	return &Catalogue{lists: make(map[string][]Definition)}
+func NewCatalogue() interface {
+	Set(
+		extensionID string,
+		definitions []Definition,
+	)
+	Drop(extensionID string)
+	Tools(extensionID string) []Definition
+	Hermes(installOrder []string) (selection Selection)
+} {
+	return &catalogue{lists: make(map[string][]Definition)}
 }
 
-func (c *Catalogue) Set(
+func (c *catalogue) Set(
 	extensionID string,
 	definitions []Definition,
 ) {
@@ -31,19 +39,19 @@ func (c *Catalogue) Set(
 	c.lists[extensionID] = slices.Clone(definitions)
 }
 
-func (c *Catalogue) Drop(extensionID string) {
+func (c *catalogue) Drop(extensionID string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	delete(c.lists, extensionID)
 }
 
-func (c *Catalogue) Tools(extensionID string) []Definition {
+func (c *catalogue) Tools(extensionID string) []Definition {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	return slices.Clone(c.lists[extensionID])
 }
 
-func (c *Catalogue) Hermes(installOrder []string) (selection Selection) {
+func (c *catalogue) Hermes(installOrder []string) (selection Selection) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	slots := ceiling.MaxHermesServers - reservedCoreServers

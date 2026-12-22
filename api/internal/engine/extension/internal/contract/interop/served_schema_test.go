@@ -46,7 +46,7 @@ func TestInteropCallValidatesPayload(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			providers := &fakeProviders{}
-			served := interop.NewInterop(schemaDirectory(tt.input), approved(), providers)
+			served := interop.NewServed(schemaDirectory(tt.input), approved(), providers)
 			caller := contextFor(origin.User())
 			request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: tt.args}
 

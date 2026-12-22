@@ -59,7 +59,9 @@ func idsUpTo(count int) (ids []string) {
 	return ids
 }
 
-func catalogueWith(ids []string) *tool.Catalogue {
+func catalogueWith(ids []string) interface {
+	Hermes(installOrder []string) (selection tool.Selection)
+} {
 	catalogue := tool.NewCatalogue()
 	for _, id := range ids {
 		catalogue.Set(id, definitionsOf("x"))

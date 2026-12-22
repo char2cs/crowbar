@@ -34,10 +34,18 @@ type holdings struct {
 	contributions enabled.Contributions
 	records       record.Repository
 	grants        grant.Approvals
-	catalog       *contribution.Catalog
-	tools         *tool.Catalogue
-	standing      status.Reader
-	writer        sync.Mutex
+	catalog       contribution.Catalog
+	tools         interface {
+		Set(
+			extensionID string,
+			definitions []tool.Definition,
+		)
+		Drop(extensionID string)
+		Tools(extensionID string) []tool.Definition
+		Hermes(installOrder []string) (selection tool.Selection)
+	}
+	standing status.Reader
+	writer   sync.Mutex
 }
 
 func newHoldings(

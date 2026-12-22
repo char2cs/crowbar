@@ -15,13 +15,13 @@ const bundledClient = "engine"
 
 type bundledEnroller struct {
 	registry *holdings
-	reader   *Reader
+	reader   Reader
 	now      func() time.Time
 }
 
 func NewEnroll(
 	registry Registry,
-	reader *Reader,
+	reader Reader,
 	now func() time.Time,
 ) Enroller {
 	return &bundledEnroller{registry: registry.held, reader: reader, now: now}

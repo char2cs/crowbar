@@ -47,7 +47,7 @@ import (
 
 type engine struct {
 	registry    registry.Registry
-	reader      *registry.Reader
+	reader      registry.Reader
 	unpacker    bundle.Unpacker
 	home        string
 	bundled     []byte

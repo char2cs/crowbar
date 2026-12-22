@@ -24,7 +24,7 @@ func ids(snapshot contribution.Snapshot) (found []string) {
 
 type testCatalogCase struct {
 	name         string
-	run          func(catalog *contribution.Catalog) error
+	run          func(catalog contribution.Catalog) error
 	wantErr      error
 	wantRevision uint64
 	wantIDs      []string
@@ -45,30 +45,30 @@ func TestCatalog(t *testing.T) {
 	badView := entry("git")
 	badView.Contributions.Views = []contribution.View{{ID: "board", Entry: "ui/index.html", For: "space"}}
 	tests := []testCatalogCase{
-		{"starts empty", func(*contribution.Catalog) error { return nil }, nil, 0, []string{}, ""},
-		{"enable lists the extension and advances the revision", func(c *contribution.Catalog) error {
+		{"starts empty", func(contribution.Catalog) error { return nil }, nil, 0, []string{}, ""},
+		{"enable lists the extension and advances the revision", func(c contribution.Catalog) error {
 			return errors.Join(c.Enable(entry("git")), c.Enable(entry("flow")))
 		}, nil, 2, []string{"git", "flow"}, "git"},
-		{"enable again replaces in place", func(c *contribution.Catalog) error {
+		{"enable again replaces in place", func(c contribution.Catalog) error {
 			return errors.Join(c.Enable(entry("git")), c.Enable(entry("flow")), c.Enable(updated))
 		}, nil, 3, []string{"git", "flow"}, "Git 2"},
-		{"disable removes the contributions", func(c *contribution.Catalog) error {
+		{"disable removes the contributions", func(c contribution.Catalog) error {
 			err := c.Enable(entry("git"))
 			c.Disable("git")
 			return err
 		}, nil, 2, []string{}, ""},
-		{"disabling an unlisted extension changes nothing", func(c *contribution.Catalog) error {
+		{"disabling an unlisted extension changes nothing", func(c contribution.Catalog) error {
 			err := c.Enable(entry("git"))
 			c.Disable("ghost")
 			return err
 		}, nil, 1, []string{"git"}, "git"},
-		{"lists an extension with only UI", func(c *contribution.Catalog) error {
+		{"lists an extension with only UI", func(c contribution.Catalog) error {
 			return c.Enable(uiOnly)
 		}, nil, 1, []string{"board"}, "Board"},
-		{"refuses a bad view and keeps the revision", func(c *contribution.Catalog) error {
+		{"refuses a bad view and keeps the revision", func(c contribution.Catalog) error {
 			return c.Enable(badView)
 		}, contribution.ErrRejected, 0, []string{}, ""},
-		{"refuses a nameless entry and keeps the revision", func(c *contribution.Catalog) error {
+		{"refuses a nameless entry and keeps the revision", func(c contribution.Catalog) error {
 			return c.Enable(entry(""))
 		}, contribution.ErrRejected, 0, []string{}, ""},
 	}

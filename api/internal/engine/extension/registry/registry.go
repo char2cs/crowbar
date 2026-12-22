@@ -296,7 +296,7 @@ func UseCapability(
 
 func NewReader(
 	packages Package,
-) *Reader {
+) Reader {
 	return contribution.NewReader(packages)
 }
 

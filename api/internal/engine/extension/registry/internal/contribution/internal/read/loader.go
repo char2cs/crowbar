@@ -10,17 +10,26 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest"
 )
 
-type Loader struct {
+type loader struct {
 	packages Package
 }
 
 func NewLoader(
 	packages Package,
-) *Loader {
-	return &Loader{packages: packages}
+) interface {
+	Read(
+		unpacked unpack.Result,
+	) (
+		offer Offer,
+		declared grant.Ask,
+		storage int,
+		err error,
+	)
+} {
+	return &loader{packages: packages}
 }
 
-func (r *Loader) Read(
+func (r *loader) Read(
 	unpacked unpack.Result,
 ) (
 	offer Offer,

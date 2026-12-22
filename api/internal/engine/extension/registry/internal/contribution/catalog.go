@@ -4,6 +4,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/catalog"
 )
 
-func NewCatalog() *Catalog {
+type Catalog interface {
+	Enable(entry Entry) error
+	Disable(id string)
+	Snapshot() Snapshot
+}
+
+func NewCatalog() Catalog {
 	return catalog.New()
 }

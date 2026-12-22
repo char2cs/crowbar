@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
 
-func (r *Loader) toolSources(
+func (r *loader) toolSources(
 	id extension.ID,
 	declared []manifest.Tool,
 ) (
