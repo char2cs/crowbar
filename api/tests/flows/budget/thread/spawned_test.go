@@ -17,6 +17,8 @@ import (
 	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 )
 
+const providerStartup = 5 * time.Millisecond
+
 func providerIn(
 	t *testing.T,
 ) (
@@ -37,7 +39,8 @@ func launch(
 	t.Helper()
 	dir := filepath.Join(claude, "fake-claude-launches")
 	require.NoError(t, os.MkdirAll(dir, 0o700))
-	entry := fmt.Sprintf("argv: -- %s\ncwd: /w\npid: 1\nat: %d\n", prompt, time.Now().UnixNano())
+	at := time.Now()
+	entry := fmt.Sprintf("argv: -- %s\ncwd: /w\npid: 1\nat: %d\nready: %d\n", prompt, at.UnixNano(), at.Add(providerStartup).UnixNano())
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "s"), []byte(entry), 0o600))
 }
 

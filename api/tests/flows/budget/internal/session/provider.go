@@ -24,6 +24,7 @@ const (
 	launchesDir  = "fake-claude-launches"
 	inputsDir    = "fake-claude-inputs"
 	stampPrefix  = "at: "
+	readyPrefix  = "ready: "
 	EchoPrefix   = "you said: "
 	scriptMode   = 0o600
 	providerRoot = "provider"
@@ -43,6 +44,7 @@ type Provider interface {
 		needle string,
 	) (
 		time.Time,
+		time.Duration,
 		bool,
 		error,
 	)
@@ -93,26 +95,36 @@ func (p provider) Launched(
 	found bool,
 	err error,
 ) {
-	return p.recorded(launchesDir, needle)
+	return p.recorded(launchesDir, needle, stampPrefix)
 }
 
 func (p provider) Received(
 	needle string,
 ) (
 	at time.Time,
+	startup time.Duration,
 	found bool,
 	err error,
 ) {
-	at, found, err = p.recorded(inputsDir, needle)
+	typed, found, err := p.recorded(inputsDir, needle, stampPrefix)
 	if found || err != nil {
-		return at, found, err
+		return typed, 0, found, err
 	}
-	return p.recorded(launchesDir, needle)
+	launched, found, err := p.Launched(needle)
+	if !found || err != nil {
+		return time.Time{}, 0, false, err
+	}
+	ready, found, err := p.recorded(launchesDir, needle, readyPrefix)
+	if !found || err != nil {
+		return time.Time{}, 0, false, err
+	}
+	return ready, ready.Sub(launched), true, nil
 }
 
 func (p provider) recorded(
 	kind string,
 	needle string,
+	prefix string,
 ) (
 	at time.Time,
 	found bool,
@@ -130,7 +142,7 @@ func (p provider) recorded(
 		if readErr != nil {
 			return time.Time{}, false, fmt.Errorf("read %s: %w", kind, readErr)
 		}
-		if at, found, err = stampOf(string(written), needle); found || err != nil {
+		if at, found, err = stampOf(string(written), needle, prefix); found || err != nil {
 			return at, found, err
 		}
 	}
@@ -140,6 +152,7 @@ func (p provider) recorded(
 func stampOf(
 	written string,
 	needle string,
+	prefix string,
 ) (
 	at time.Time,
 	found bool,
@@ -149,7 +162,7 @@ func stampOf(
 	if !holds {
 		return time.Time{}, false, nil
 	}
-	_, stamped, holds := strings.Cut(after, "\n"+stampPrefix)
+	_, stamped, holds := strings.Cut(after, "\n"+prefix)
 	line, _, complete := strings.Cut(stamped, "\n")
 	incomplete := !holds || !complete
 	if incomplete {

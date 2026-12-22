@@ -19,6 +19,20 @@ type sidebar struct {
 	baseline int64
 }
 
+func watching(
+	measure func(context.Context, sidebar) (limit.Verdict, error),
+) func(context.Context, sidebar) (limit.Verdict, error) {
+	return func(
+		ctx context.Context,
+		held sidebar,
+	) (
+		limit.Verdict,
+		error,
+	) {
+		return watched(ctx, held, measure)
+	}
+}
+
 func watched(
 	ctx context.Context,
 	held sidebar,

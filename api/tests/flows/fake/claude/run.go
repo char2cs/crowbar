@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
@@ -25,6 +26,7 @@ func Run(
 	ctx context.Context,
 	env host.Environment,
 ) int {
+	started := time.Now()
 	invocation := ParseInvocation(env.Args)
 	screen := terminal.NewScreen(env.Stdout)
 	if invocation.Version {
@@ -35,7 +37,7 @@ func Run(
 		screen.Line(pluginListing)
 		return exitClean
 	}
-	launch, err := OpenLaunch(env, invocation, screen)
+	launch, err := OpenLaunch(env, invocation, screen, started)
 	if errors.Is(err, ErrNoConversation) {
 		if launch.Dialog != "" {
 			awaitDismissal(ctx, env, launch.Dialog, screen)
@@ -66,6 +68,10 @@ func converse(
 	screen *terminal.Screen,
 ) int {
 	screen.Line(readyNotice)
+	if err := launch.Ready(); err != nil {
+		screen.Line(err.Error())
+		return exitFailure
+	}
 	startSession(ctx, launch)
 	if launch.Typing != nil {
 		screen.Paint(terminal.EnableBracketed)

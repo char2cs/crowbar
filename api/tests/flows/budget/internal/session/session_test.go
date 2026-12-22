@@ -127,3 +127,14 @@ func TestResidentOf(t *testing.T) {
 	_, err = residentOf(0)
 	require.Error(t, err)
 }
+
+func TestAttachCallsTheEngineAtTheAddress(t *testing.T) {
+	server := httptest.NewServer(statusHandler(http.StatusOK))
+	t.Cleanup(server.Close)
+	open, err := Attach(server.URL, nil, t.TempDir())
+	require.NoError(t, err)
+	_, err = open.Call(context.Background(), binding.Request{Method: http.MethodGet, Path: "/v1/x"})
+	require.NoError(t, err)
+	_, err = Attach("://", nil, t.TempDir())
+	require.Error(t, err)
+}
