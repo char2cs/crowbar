@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
-import type { ThreadActions } from '@/review/thread/input/thread-actions'
+import type { ReviewThread } from '@/review/thread/review-thread'
+import type { ThreadActions } from '@/review/thread/action/thread-actions'
 import { ConversationThreadHeader } from './conversation-thread-header'
 import { isGeneralThread } from '@/review/annotation/thread-annotation'
 import { ReviewThreadItem } from '@/review/thread/item/review-thread-item'

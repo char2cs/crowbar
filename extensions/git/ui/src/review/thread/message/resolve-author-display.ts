@@ -1,5 +1,5 @@
 import type { IdentityDto } from '@/review/identity/identity-dto'
-import type { ReviewMessage } from '@/review/thread/model/review-message'
+import type { ReviewMessage } from '@/review/thread/review-message'
 import type { AuthorDisplay } from './author-display'
 
 const AGENT_NAME = 'Agent'

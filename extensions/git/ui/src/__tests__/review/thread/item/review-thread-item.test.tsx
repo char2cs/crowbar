@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ReviewThreadItem } from '@/review/thread/item/review-thread-item'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 
 const THREAD: ReviewThread = {
   id: 't1',

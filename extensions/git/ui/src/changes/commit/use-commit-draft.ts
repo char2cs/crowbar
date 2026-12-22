@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { pathsToCommit } from './commit-selection'
-import { toggleMember } from '@/changes/tree/rows/toggle-member'
+import { toggleMember } from '@/changes/tree/toggle-member'
 import type { CommitDraft } from './commit-draft'
 
 export function useCommitDraft(uncommitted: readonly string[]): CommitDraft {

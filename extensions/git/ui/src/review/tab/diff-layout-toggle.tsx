@@ -1,5 +1,5 @@
 import { Columns, Rows } from '@phosphor-icons/react'
-import { Button } from '@/review/control/basic/button'
+import { Button } from '@/review/control/button'
 import type { DiffLayout } from './diff-layout'
 
 const SPLIT: DiffLayout = 'split'

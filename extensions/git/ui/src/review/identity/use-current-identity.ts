@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getIdentity } from '@/review/api/identity-api'
+import { getIdentity } from '@/review/identity/identity-api'
 import { deliverRead } from '@/review/read/deliver-read'
 import { IdentityCache } from './identity-cache'
 import { foundSink } from '@/review/read/loaded-sink'
