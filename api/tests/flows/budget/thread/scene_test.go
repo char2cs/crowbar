@@ -9,6 +9,26 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func secondLook(
+	at time.Time,
+	failure error,
+) func(string) (time.Time, bool, error) {
+	looks := 0
+	return func(
+		string,
+	) (
+		time.Time,
+		bool,
+		error,
+	) {
+		looks++
+		if looks < 2 {
+			return time.Time{}, false, nil
+		}
+		return at, failure == nil, failure
+	}
+}
+
 func TestSceneAwaitsTheProviderRecord(t *testing.T) {
 	boom := errors.New("boom")
 	written := time.Unix(7, 0)
@@ -23,20 +43,7 @@ func TestSceneAwaitsTheProviderRecord(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			looks := 0
-			at, err := scene{}.awaitRecord(context.Background(), "it", "needle", func(
-				string,
-			) (
-				time.Time,
-				bool,
-				error,
-			) {
-				looks++
-				if looks < 2 {
-					return time.Time{}, false, nil
-				}
-				return tc.want, tc.err == nil, tc.err
-			})
+			at, err := scene{}.awaitRecord(context.Background(), "it", "needle", secondLook(tc.want, tc.err))
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.want, at)
 		})
