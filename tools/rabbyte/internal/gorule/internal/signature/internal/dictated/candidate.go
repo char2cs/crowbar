@@ -207,7 +207,8 @@ func importPathOf(dir string) string {
 	root := moduleRoot(dir)
 	module, moduleErr := gomod.Module(root)
 	relative, relativeErr := filepath.Rel(root, dir)
-	if errors.Join(moduleErr, relativeErr) != nil {
+	isBlock := module == "("
+	if isBlock || errors.Join(moduleErr, relativeErr) != nil {
 		return ""
 	}
 	return path.Join(module, filepath.ToSlash(relative))
