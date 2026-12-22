@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -581,6 +582,73 @@ func TestNew_BuildsTheThreadsRoleOverItsPorts(t *testing.T) {
 
 	assert.Equal(t, folderDir, found.Cwd)
 	assert.Equal(t, setting.PermissionLevels()[2], found.PermissionLevel)
+}
+
+func TestNew_WiresEachRoleToItsOwnCollaborator(t *testing.T) {
+	roles := []struct {
+		name   string
+		effect func(t *testing.T, w world)
+	}{
+		{name: "runners count the refused hooks of the dead letter store", effect: func(t *testing.T, w world) {
+			require.NoError(t, w.letters.DeadLetter(t.Context(), deadletter.Letter{Reason: "unknown_runner"}))
+
+			count, err := w.agent.Runners.DeadLetterCount(t.Context())
+
+			require.NoError(t, err)
+			assert.Equal(t, 1, count)
+		}},
+		{name: "providers store the default permission level", effect: func(t *testing.T, w world) {
+			level := setting.PermissionLevels()[0]
+
+			err := w.agent.Providers.SetDefaultPermissionLevel(t.Context(), level)
+
+			require.NoError(t, err)
+			assert.Equal(t, level, w.defaults.rows[setting.PermissionDefaultLevelKey].Level)
+		}},
+		{name: "attachments keep an upload under the engine's home", effect: func(t *testing.T, w world) {
+			stored, err := w.agent.Attachments.Upload("t1", "u1", "note.txt", []byte("kept"))
+
+			require.NoError(t, err)
+			assert.Equal(t, []string{"kept"}, contentsNamed(t, w.home, path.Base(stored.Ref)))
+		}},
+		{name: "the chat reader lists the threads of the records", effect: func(t *testing.T, w world) {
+			w.create(t, "t1")
+
+			found, err := w.agent.ChatReader.List(t.Context(), spaceID)
+
+			require.NoError(t, err)
+			require.Len(t, found, 1)
+			assert.EqualValues(t, "t1", found[0].ID)
+		}},
+	}
+	for _, role := range roles {
+		t.Run(role.name, func(t *testing.T) {
+			role.effect(t, newWorld(t))
+		})
+	}
+}
+
+func contentsNamed(
+	t *testing.T,
+	root string,
+	name string,
+) (
+	contents []string,
+) {
+	t.Helper()
+	require.NoError(t, fs.WalkDir(os.DirFS(root), ".", func(
+		file string,
+		entry fs.DirEntry,
+		err error,
+	) error {
+		if err != nil || entry.IsDir() || entry.Name() != name {
+			return err
+		}
+		data, err := os.ReadFile(filepath.Join(root, file))
+		contents = append(contents, string(data))
+		return err
+	}))
+	return contents
 }
 
 func TestStages_NeverImportTheRoot(t *testing.T) {
