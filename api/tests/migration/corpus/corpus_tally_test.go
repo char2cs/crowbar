@@ -1,7 +1,9 @@
-package migration_test
+package corpus_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 
@@ -10,7 +12,7 @@ import (
 
 func TestTallyReportsEveryRowTableShape(t *testing.T) {
 	t.Parallel()
-	_, counts := smallCorpus(t)
+	_, counts := probe.Small(t)
 	require.Equal(t, plan.Counts{
 		Spaces:             5,
 		DeletingSpaces:     1,
@@ -32,8 +34,8 @@ func TestTallyReportsEveryRowTableShape(t *testing.T) {
 		DroppedOrphans:     1,
 		UnknownShapes:      1,
 		Folders:            counts.Repos + counts.Worktrees + 2 + 2 + 1,
-		Threads:            smallThreads,
-		Placements:         smallThreads,
+		Threads:            probe.SmallThreads,
+		Placements:         probe.SmallThreads,
 		Skipped:            4,
 		Unplaced:           1,
 		NestedChats:        counts.NestedChats,

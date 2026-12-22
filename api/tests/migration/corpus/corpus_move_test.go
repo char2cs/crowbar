@@ -1,15 +1,17 @@
-package migration_test
+package corpus_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestMovesLeaveRequestedAndCompletedRows(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
-	ledger := stateFile(home, "store", "chat_ledger.db")
+	home, counts := probe.Small(t)
+	ledger := probe.StateFile(home, "store", "chat_ledger.db")
 	body := "json_extract(CAST(body AS TEXT), "
 	cases := []struct {
 		name  string
@@ -23,7 +25,7 @@ func TestMovesLeaveRequestedAndCompletedRows(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			require.Equal(t, tc.want, count(t, ledger, tc.query))
+			require.Equal(t, tc.want, probe.Count(t, ledger, tc.query))
 		})
 	}
 }

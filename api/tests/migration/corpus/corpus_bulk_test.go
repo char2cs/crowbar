@@ -1,7 +1,9 @@
-package migration_test
+package corpus_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 
@@ -10,7 +12,7 @@ import (
 
 func TestBulkFillsTheRequestedThreadCount(t *testing.T) {
 	t.Parallel()
-	_, fixed := smallCorpus(t)
+	_, fixed := probe.Small(t)
 	cases := []struct {
 		name    string
 		threads int
@@ -22,7 +24,7 @@ func TestBulkFillsTheRequestedThreadCount(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			_, counts := generated(t, plan.Spec{Seed: 3, Threads: tc.threads})
+			_, counts := probe.Generate(t, plan.Spec{Seed: 3, Threads: tc.threads})
 			require.Equal(t, tc.threads, counts.Threads)
 			require.Equal(t, counts.Threads, counts.Placements)
 		})

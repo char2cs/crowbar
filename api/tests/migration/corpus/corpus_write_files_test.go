@@ -1,16 +1,18 @@
-package migration_test
+package corpus_test
 
 import (
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
+
 	"github.com/stretchr/testify/require"
 )
 
 func TestHomeCarriesTheLayoutMarker(t *testing.T) {
 	t.Parallel()
-	home, _ := smallCorpus(t)
+	home, _ := probe.Small(t)
 	data, err := os.ReadFile(filepath.Join(home, "LAYOUT"))
 	require.NoError(t, err)
 	require.Equal(t, "1\n", string(data))
@@ -18,7 +20,7 @@ func TestHomeCarriesTheLayoutMarker(t *testing.T) {
 
 func TestHomeFilesAreOwnerOnly(t *testing.T) {
 	t.Parallel()
-	home, _ := smallCorpus(t)
+	home, _ := probe.Small(t)
 	err := filepath.WalkDir(home, func(
 		path string,
 		entry os.DirEntry,

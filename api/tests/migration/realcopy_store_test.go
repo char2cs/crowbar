@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/migration"
@@ -23,7 +25,7 @@ func TestOpenRealCopy_RefusesTheLiveHome(t *testing.T) {
 
 func TestOpenRealCopy_CountsTheLegacyStore(t *testing.T) {
 	t.Parallel()
-	source, counts := smallCorpus(t)
+	source, counts := probe.Small(t)
 	copied, err := migration.OpenRealCopy(t.Context(), source, t.TempDir())
 	require.NoError(t, err)
 	require.Equal(t, counts.Threads+counts.Skipped, copied.Before.Threads)

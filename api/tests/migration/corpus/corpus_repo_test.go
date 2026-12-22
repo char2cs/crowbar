@@ -1,4 +1,4 @@
-package migration_test
+package corpus_test
 
 import (
 	"os"
@@ -6,13 +6,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
+
 	"github.com/stretchr/testify/require"
 )
 
 func TestReposCarryTheirShapes(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
-	view := stateFile(home, "view.db")
+	home, counts := probe.Small(t)
+	view := probe.StateFile(home, "view.db")
 	cases := []struct {
 		name  string
 		query string
@@ -26,14 +28,14 @@ func TestReposCarryTheirShapes(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			require.Equal(t, tc.want, count(t, view, tc.query))
+			require.Equal(t, tc.want, probe.Count(t, view, tc.query))
 		})
 	}
 }
 
 func TestRepoIconsSitBesideTheirRepo(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
+	home, counts := probe.Small(t)
 	icons, err := filepath.Glob(filepath.Join(home, "projects", "*", "*", "icon"))
 	require.NoError(t, err)
 	require.Len(t, icons, counts.IconedRepos)
@@ -41,10 +43,10 @@ func TestRepoIconsSitBesideTheirRepo(t *testing.T) {
 
 func TestOutsidePathRepoLivesOutsideItsProject(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
-	view := stateFile(home, "view.db")
-	repos := texts(t, view, "SELECT repositories.path FROM repositories JOIN projects ON projects.id = repositories.project_id")
-	projects := texts(t, view, "SELECT path FROM projects")
+	home, counts := probe.Small(t)
+	view := probe.StateFile(home, "view.db")
+	repos := probe.Texts(t, view, "SELECT repositories.path FROM repositories JOIN projects ON projects.id = repositories.project_id")
+	projects := probe.Texts(t, view, "SELECT path FROM projects")
 	var outside int
 	for _, repo := range repos {
 		if !underAny(repo, projects) {

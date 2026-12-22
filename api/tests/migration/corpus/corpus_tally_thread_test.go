@@ -1,7 +1,9 @@
-package migration_test
+package corpus_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 
@@ -10,18 +12,18 @@ import (
 
 func TestTallyKeepsSkippedChatsOutOfThreads(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
-	stored := count(t, stateFile(home, "store", "agent_chat.db"), "SELECT COUNT(*) FROM agent_chats_read")
+	home, counts := probe.Small(t)
+	stored := probe.Count(t, probe.StateFile(home, "store", "agent_chat.db"), "SELECT COUNT(*) FROM agent_chats_read")
 	require.Equal(t, stored, counts.Threads+counts.Skipped)
 
-	_, more := generated(t, plan.Spec{Seed: 1, Threads: smallThreads + 25})
+	_, more := probe.Generate(t, plan.Spec{Seed: 1, Threads: probe.SmallThreads + 25})
 	require.Equal(t, counts.Skipped, more.Skipped)
 	require.Equal(t, counts.Threads+25, more.Threads)
 }
 
 func TestTallyCountsFilesByKind(t *testing.T) {
 	t.Parallel()
-	_, counts := smallCorpus(t)
+	_, counts := probe.Small(t)
 	cases := []struct {
 		name string
 		got  int

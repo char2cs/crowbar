@@ -1,15 +1,17 @@
-package migration_test
+package corpus_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestThreadsAreStoredAsChatsInTheirWorkspaces(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
-	chats := stateFile(home, "store", "agent_chat.db")
+	home, counts := probe.Small(t)
+	chats := probe.StateFile(home, "store", "agent_chat.db")
 	cases := []struct {
 		name  string
 		query string
@@ -23,15 +25,15 @@ func TestThreadsAreStoredAsChatsInTheirWorkspaces(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			require.Equal(t, tc.want, count(t, chats, tc.query))
+			require.Equal(t, tc.want, probe.Count(t, chats, tc.query))
 		})
 	}
 }
 
 func TestChatEventsCarryParentAndOrder(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
-	events := storedEvents(t, stateFile(home, "events", "agent_chat.db"))
+	home, counts := probe.Small(t)
+	events := probe.StoredEvents(t, probe.StateFile(home, "events", "agent_chat.db"))
 	require.Len(t, events, counts.Threads+counts.Skipped)
 	for _, event := range events {
 		paths := map[string]bool{}

@@ -1,4 +1,4 @@
-package migration_test
+package corpus_test
 
 import (
 	"os"
@@ -6,13 +6,15 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
+
 	"github.com/stretchr/testify/require"
 )
 
 func TestTranscriptsBelongToEveryChat(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
-	ledger := stateFile(home, "store", "chat_ledger.db")
+	home, counts := probe.Small(t)
+	ledger := probe.StateFile(home, "store", "chat_ledger.db")
 	cases := []struct {
 		name  string
 		query string
@@ -26,15 +28,15 @@ func TestTranscriptsBelongToEveryChat(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			require.Equal(t, tc.want, count(t, ledger, tc.query))
+			require.Equal(t, tc.want, probe.Count(t, ledger, tc.query))
 		})
 	}
 }
 
 func TestAttachmentsStayWhereTheirTranscriptNamesThem(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
-	texts := texts(t, stateFile(home, "store", "chat_ledger.db"),
+	home, counts := probe.Small(t)
+	texts := probe.Texts(t, probe.StateFile(home, "store", "chat_ledger.db"),
 		"SELECT json_extract(CAST(body AS TEXT), '$.text') FROM chat_ledger WHERE kind = 'user_message' AND json_extract(CAST(body AS TEXT), '$.text') LIKE 'see chats/%'")
 	require.Len(t, texts, counts.Attachments)
 	for _, text := range texts {
@@ -46,7 +48,7 @@ func TestAttachmentsStayWhereTheirTranscriptNamesThem(t *testing.T) {
 
 func TestRelayAndPromptFilesSitBesideTheirChat(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
+	home, counts := probe.Small(t)
 	for _, kind := range []string{"relay", "prompt-requests"} {
 		files, err := filepath.Glob(filepath.Join(home, "chats", "*", kind, "*"))
 		require.NoError(t, err)

@@ -1,14 +1,16 @@
-package migration_test
+package corpus_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestBuilderMintsUniqueIdentifiers(t *testing.T) {
 	t.Parallel()
-	home, _ := smallCorpus(t)
+	home, _ := probe.Small(t)
 	cases := []struct {
 		name  string
 		path  []string
@@ -23,9 +25,9 @@ func TestBuilderMintsUniqueIdentifiers(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			path := stateFile(home, tc.path...)
-			total := count(t, path, "SELECT COUNT(*) FROM "+tc.table)
-			distinct := count(t, path, "SELECT COUNT(DISTINCT id) FROM "+tc.table)
+			path := probe.StateFile(home, tc.path...)
+			total := probe.Count(t, path, "SELECT COUNT(*) FROM "+tc.table)
+			distinct := probe.Count(t, path, "SELECT COUNT(DISTINCT id) FROM "+tc.table)
 			require.Positive(t, total)
 			require.Equal(t, total, distinct)
 		})

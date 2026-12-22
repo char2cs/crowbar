@@ -1,14 +1,16 @@
-package migration_test
+package database_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestReadTablesCarryTheirKeysAndIndexes(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
+	home, counts := probe.Small(t)
 	workspaces := counts.Spaces - counts.OutsidePathRepos + counts.DefaultCheckouts + counts.Worktrees +
 		counts.HeldPlaceholders + counts.UnheldPlaceholders + counts.Tombstones
 	cases := []struct {
@@ -25,7 +27,7 @@ func TestReadTablesCarryTheirKeysAndIndexes(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			require.Equal(t, tc.want, count(t, stateFile(home, "store", tc.file), tc.query))
+			require.Equal(t, tc.want, probe.Count(t, probe.StateFile(home, "store", tc.file), tc.query))
 		})
 	}
 }

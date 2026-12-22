@@ -3,6 +3,8 @@ package migration_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/migration"
@@ -10,7 +12,7 @@ import (
 
 func TestRealCopy_MigrateKeepsEveryThreadAndNeverWritesTheSource(t *testing.T) {
 	t.Parallel()
-	source, _ := smallCorpus(t)
+	source, _ := probe.Small(t)
 	before, err := migration.StoreChecksums(source)
 	require.NoError(t, err)
 	copied, err := migration.OpenRealCopy(t.Context(), source, t.TempDir())

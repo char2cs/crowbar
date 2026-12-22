@@ -1,14 +1,16 @@
-package migration_test
+package corpus_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestSideSpacesHoldTheirShapes(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
+	home, counts := probe.Small(t)
 	cases := []struct {
 		name string
 		got  int
@@ -24,7 +26,7 @@ func TestSideSpacesHoldTheirShapes(t *testing.T) {
 			require.Equal(t, tc.want, tc.got)
 		})
 	}
-	names := texts(t, stateFile(home, "view.db"), "SELECT name FROM projects ORDER BY name")
+	names := probe.Texts(t, probe.StateFile(home, "view.db"), "SELECT name FROM projects ORDER BY name")
 	require.Contains(t, names, "scratch")
 	require.Contains(t, names, "retiring")
 }

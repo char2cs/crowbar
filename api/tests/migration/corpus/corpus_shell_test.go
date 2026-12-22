@@ -1,4 +1,4 @@
-package migration_test
+package corpus_test
 
 import (
 	"encoding/json"
@@ -6,12 +6,14 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
+
 	"github.com/stretchr/testify/require"
 )
 
 func TestShellFilesAreValidJSON(t *testing.T) {
 	t.Parallel()
-	home, _ := smallCorpus(t)
+	home, _ := probe.Small(t)
 	names := []string{
 		"settings.json", "layout.json", "review-viewed.json", "sidebar.json",
 		"chosen-spaces.json", "editor-drafts.json", "window.json", "hosts.json", "host-notes.json",
@@ -28,7 +30,7 @@ func TestShellFilesAreValidJSON(t *testing.T) {
 
 func TestLayoutHoldsAReviewTabOfAChat(t *testing.T) {
 	t.Parallel()
-	home, _ := smallCorpus(t)
+	home, _ := probe.Small(t)
 	data, err := os.ReadFile(filepath.Join(home, "shell", "layout.json"))
 	require.NoError(t, err)
 	var layout struct {
@@ -42,5 +44,5 @@ func TestLayoutHoldsAReviewTabOfAChat(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, &layout))
 	pane := layout.Tabs[0].Panes["review"]
 	require.Equal(t, "core.review", pane.Type)
-	require.Equal(t, 1, count(t, stateFile(home, "store", "agent_chat.db"), "SELECT COUNT(*) FROM agent_chats_read WHERE id = ?", pane.Params["chatId"]))
+	require.Equal(t, 1, probe.Count(t, probe.StateFile(home, "store", "agent_chat.db"), "SELECT COUNT(*) FROM agent_chats_read WHERE id = ?", pane.Params["chatId"]))
 }

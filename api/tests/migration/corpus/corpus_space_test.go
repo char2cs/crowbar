@@ -1,15 +1,17 @@
-package migration_test
+package corpus_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestSpacesCarryTheirShapes(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
-	view := stateFile(home, "view.db")
+	home, counts := probe.Small(t)
+	view := probe.StateFile(home, "view.db")
 	cases := []struct {
 		name  string
 		query string
@@ -22,17 +24,17 @@ func TestSpacesCarryTheirShapes(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			require.Equal(t, tc.want, count(t, view, tc.query))
+			require.Equal(t, tc.want, probe.Count(t, view, tc.query))
 		})
 	}
 }
 
 func TestSpaceFoldersAreCarriedByTheTrees(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
+	home, counts := probe.Small(t)
 	var folders int
-	for _, event := range storedEvents(t, stateFile(home, "events", "tree.db")) {
-		folders += len(patchedField(t, event, "/folders"))
+	for _, event := range probe.StoredEvents(t, probe.StateFile(home, "events", "tree.db")) {
+		folders += len(probe.PatchedField(t, event, "/folders"))
 	}
 	require.Equal(t, counts.UserFolders, folders)
 }

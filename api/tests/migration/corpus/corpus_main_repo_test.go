@@ -1,14 +1,16 @@
-package migration_test
+package corpus_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestBranchShapesAreAllPresent(t *testing.T) {
 	t.Parallel()
-	_, counts := smallCorpus(t)
+	_, counts := probe.Small(t)
 	cases := []struct {
 		name string
 		got  int

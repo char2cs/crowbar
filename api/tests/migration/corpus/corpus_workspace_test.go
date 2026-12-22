@@ -1,16 +1,18 @@
-package migration_test
+package corpus_test
 
 import (
 	"os"
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestWorkspacesCarryTheirShapes(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
-	workspaces := stateFile(home, "store", "workspace.db")
+	home, counts := probe.Small(t)
+	workspaces := probe.StateFile(home, "store", "workspace.db")
 	data := "CAST(data AS TEXT)"
 	cases := []struct {
 		name  string
@@ -27,15 +29,15 @@ func TestWorkspacesCarryTheirShapes(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			require.Equal(t, tc.want, count(t, workspaces, tc.query))
+			require.Equal(t, tc.want, probe.Count(t, workspaces, tc.query))
 		})
 	}
 }
 
 func TestDetachedWorktreePathIsAbsentOnDisk(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
-	paths := texts(t, stateFile(home, "store", "workspace.db"),
+	home, counts := probe.Small(t)
+	paths := probe.Texts(t, probe.StateFile(home, "store", "workspace.db"),
 		"SELECT json_extract(CAST(data AS TEXT), '$.worktreePath') FROM read_workspaces WHERE json_extract(CAST(data AS TEXT), '$.provisioning') = 'provisioned' AND json_extract(CAST(data AS TEXT), '$.status') IS NOT 'deleted'")
 	var missing int
 	for _, path := range paths {
@@ -48,9 +50,9 @@ func TestDetachedWorktreePathIsAbsentOnDisk(t *testing.T) {
 
 func TestTombstoneKeepsItsCreationAndDeletionEvents(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
+	home, counts := probe.Small(t)
 	deletions := 0
-	for _, event := range storedEvents(t, stateFile(home, "events", "workspace.db")) {
+	for _, event := range probe.StoredEvents(t, probe.StateFile(home, "events", "workspace.db")) {
 		if event.Version == 2 {
 			deletions++
 		}

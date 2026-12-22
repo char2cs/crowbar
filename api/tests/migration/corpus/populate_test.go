@@ -1,7 +1,9 @@
-package migration_test
+package corpus_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus"
 
@@ -30,7 +32,7 @@ func TestPopulateNeedsRoomForEveryShape(t *testing.T) {
 
 func TestPopulateAcceptsTheFixedShapesAlone(t *testing.T) {
 	t.Parallel()
-	_, enough := smallCorpus(t)
-	_, counts := generated(t, plan.Spec{Seed: 1, Threads: enough.Threads - 1})
+	_, enough := probe.Small(t)
+	_, counts := probe.Generate(t, plan.Spec{Seed: 1, Threads: enough.Threads - 1})
 	require.Equal(t, enough.Threads-1, counts.Threads)
 }

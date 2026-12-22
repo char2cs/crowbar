@@ -1,14 +1,16 @@
-package migration_test
+package corpus_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestEventsAreStoredAsAddPatchesByAggregate(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
+	home, counts := probe.Small(t)
 	workspaces := counts.Spaces - counts.OutsidePathRepos + counts.DefaultCheckouts + counts.Worktrees +
 		counts.HeldPlaceholders + counts.UnheldPlaceholders + 2*counts.Tombstones
 	cases := []struct {
@@ -24,7 +26,7 @@ func TestEventsAreStoredAsAddPatchesByAggregate(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			requireCreationEvents(t, stateFile(home, "events", tc.file), tc.schema, tc.events)
+			requireCreationEvents(t, probe.StateFile(home, "events", tc.file), tc.schema, tc.events)
 		})
 	}
 }
@@ -36,7 +38,7 @@ func requireCreationEvents(
 	want int,
 ) {
 	t.Helper()
-	events := storedEvents(t, path)
+	events := probe.StoredEvents(t, path)
 	require.Len(t, events, want)
 	for _, event := range events {
 		require.Equal(t, schema, event.Schema)
@@ -47,7 +49,7 @@ func requireCreationEvents(
 
 func requireAddPatches(
 	t *testing.T,
-	event storedEvent,
+	event probe.StoredEvent,
 ) {
 	t.Helper()
 	for _, patch := range event.Patches {
@@ -57,9 +59,9 @@ func requireAddPatches(
 
 func TestEventAggregatesAreKeyedByEntityID(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
-	path := stateFile(home, "events", "agent_chat.db")
-	require.Equal(t, counts.Threads+counts.Skipped, count(t, path, "SELECT COUNT(DISTINCT aggregate_id) FROM events WHERE aggregate_id LIKE 'events:%'"))
-	require.Equal(t, 0, count(t, path, "SELECT COUNT(*) FROM events WHERE version <> 1"))
-	require.Equal(t, 3, count(t, path, "SELECT COUNT(*) FROM sqlite_master WHERE name IN ('events', 'receipts', 'deliveries')"))
+	home, counts := probe.Small(t)
+	path := probe.StateFile(home, "events", "agent_chat.db")
+	require.Equal(t, counts.Threads+counts.Skipped, probe.Count(t, path, "SELECT COUNT(DISTINCT aggregate_id) FROM events WHERE aggregate_id LIKE 'events:%'"))
+	require.Equal(t, 0, probe.Count(t, path, "SELECT COUNT(*) FROM events WHERE version <> 1"))
+	require.Equal(t, 3, probe.Count(t, path, "SELECT COUNT(*) FROM sqlite_master WHERE name IN ('events', 'receipts', 'deliveries')"))
 }

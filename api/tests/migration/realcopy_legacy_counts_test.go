@@ -3,6 +3,8 @@ package migration_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/migration"
@@ -10,7 +12,7 @@ import (
 
 func TestCountLegacy(t *testing.T) {
 	t.Parallel()
-	home, counts := smallCorpus(t)
+	home, counts := probe.Small(t)
 	got, err := migration.CountLegacy(t.Context(), home)
 	require.NoError(t, err)
 	require.Equal(t, counts.Threads+counts.Skipped, got.Threads)
