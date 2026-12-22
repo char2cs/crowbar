@@ -4,6 +4,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/operation"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
+
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
@@ -12,10 +17,10 @@ func tallyTrees(
 	counts *CorpusCounts,
 	world corpusWorld,
 ) {
-	known := []legacyNodeKind{legacyNodeKindFolder, legacyNodeKindRepo, legacyNodeKindWorkspace, legacyNodeKindChat}
+	known := []tree.NodeKind{tree.KindFolder, tree.KindRepo, tree.KindWorkspace, tree.KindChat}
 	for key, t := range world.trees {
 		counts.UserFolders += len(t.Folders)
-		if key == legacyUnplaced {
+		if key == tree.Unplaced {
 			counts.DroppedOrphans += len(t.Nodes)
 			counts.Unplaced += len(t.Chats)
 			continue
@@ -29,7 +34,7 @@ func tallyTrees(
 
 func tallyPlacements(
 	counts *CorpusCounts,
-	t legacyTree,
+	t tree.Tree,
 ) {
 	for _, p := range t.Chats {
 		if hangsOffNothing(t, p.ParentID) {
@@ -40,9 +45,9 @@ func tallyPlacements(
 
 func tallyNode(
 	counts *CorpusCounts,
-	t legacyTree,
-	n legacyNode,
-	known []legacyNodeKind,
+	t tree.Tree,
+	n tree.Node,
+	known []tree.NodeKind,
 ) {
 	if !slices.Contains(known, n.Kind) {
 		counts.UnknownShapes++
@@ -51,13 +56,13 @@ func tallyNode(
 		counts.Rehung++
 	}
 	_, underChat := t.Chats[n.ParentID]
-	if underChat && n.Kind == legacyNodeKindWorkspace {
+	if underChat && n.Kind == tree.KindWorkspace {
 		counts.Flattened++
 	}
 }
 
 func hangsOffNothing(
-	t legacyTree,
+	t tree.Tree,
 	parent string,
 ) bool {
 	_, node := t.Nodes[parent]
@@ -82,13 +87,13 @@ func tallyThreads(
 			counts.NestedChats++
 		}
 		state, placed := status[chat.WorkspaceID]
-		if !placed || state == legacyStatusDeleted {
+		if !placed || state == legacy.StatusDeleted {
 			counts.Skipped++
 			continue
 		}
 		counts.Threads++
 		counts.Placements++
-		if chat.Surface == legacySurfaceTerminal {
+		if chat.Surface == thread.SurfaceTerminal {
 			counts.TerminalThreads++
 		}
 	}
@@ -165,7 +170,7 @@ func tallyOperations(
 	world corpusWorld,
 ) {
 	for _, op := range world.operations {
-		if op.State == legacyOpFailed && !op.Dismissed {
+		if op.State == operation.Failed && !op.Dismissed {
 			counts.FailedOperations++
 			continue
 		}

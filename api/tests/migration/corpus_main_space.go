@@ -2,17 +2,19 @@ package migration
 
 import (
 	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 )
 
 func addMainSpace(
 	b *corpusBuilder,
 ) {
-	project, home := addProject(b, legacyProject{Name: "main", AvatarEmoji: "rocket"})
+	project, home := addProject(b, legacy.Project{Name: "main", AvatarEmoji: "rocket"})
 	first := addChat(b, corpusChatSpec{Workspace: home})
 	addChat(b, corpusChatSpec{Workspace: home, ParentID: first.ID})
 	notes := addSpaceFolder(b, project, home, "Notes", "")
 	addChat(b, corpusChatSpec{Workspace: home, ParentID: notes})
-	addTerminalThread(b, project, legacyRepository{}, home)
+	addTerminalThread(b, project, legacy.Repository{}, home)
 
 	alpha, checkout := addRepo(b, corpusRepoSpec{
 		Project: project,
@@ -30,8 +32,8 @@ func addMainSpace(
 
 func addNestedRepos(
 	b *corpusBuilder,
-	project legacyProject,
-	home legacyWorkspace,
+	project legacy.Project,
+	home legacy.Workspace,
 ) {
 	folder := addSpaceFolder(b, project, home, "Repos", "")
 	beta, betaCheckout := addRepo(b, corpusRepoSpec{
@@ -60,7 +62,7 @@ func addNestedRepos(
 
 func addOutsideRepo(
 	b *corpusBuilder,
-	project legacyProject,
+	project legacy.Project,
 ) {
 	outside, checkout := addRepo(b, corpusRepoSpec{
 		Project: project,

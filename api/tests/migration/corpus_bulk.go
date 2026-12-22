@@ -2,6 +2,8 @@ package migration
 
 import (
 	"strconv"
+
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 )
 
 const (
@@ -16,9 +18,9 @@ func addBulk(
 	if count == 0 {
 		return
 	}
-	project, _ := addProject(b, legacyProject{Name: "bulk"})
+	project, _ := addProject(b, legacy.Project{Name: "bulk"})
 	repo, checkout := addRepo(b, corpusRepoSpec{Project: project, Name: "bulk-repo"})
-	targets := []legacyWorkspace{checkout}
+	targets := []legacy.Workspace{checkout}
 	parents := map[string]string{checkout.ID: repo.ID}
 	worktrees := count / corpusThreadsPerWorkspace
 	for index := range worktrees {

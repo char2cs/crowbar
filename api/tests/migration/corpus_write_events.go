@@ -9,6 +9,10 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
+
 	"gorm.io/gorm"
 )
 
@@ -115,7 +119,7 @@ func writeWorkspaceStreams(
 	storeDir string,
 	world corpusWorld,
 ) error {
-	read, err := jsonRows(world.workspaces, func(ws legacyWorkspace) []any { return []any{ws.ID} })
+	read, err := jsonRows(world.workspaces, func(ws legacy.Workspace) []any { return []any{ws.ID} })
 	if err != nil {
 		return err
 	}
@@ -131,17 +135,17 @@ func writeWorkspaceStreams(
 }
 
 func workspaceEvents(
-	ws legacyWorkspace,
+	ws legacy.Workspace,
 ) (
 	rows [][]any,
 	err error,
 ) {
 	created := ws
-	if ws.Status == legacyStatusDeleted {
+	if ws.Status == legacy.StatusDeleted {
 		created.Status = ""
 	}
 	first, err := createdRow(ws.ID, "workspace.created."+ws.ID, workspaceSchema, ws.CreatedAt, created)
-	if err != nil || ws.Status != legacyStatusDeleted {
+	if err != nil || ws.Status != legacy.StatusDeleted {
 		return [][]any{first}, err
 	}
 	ops := []map[string]any{{"op": "add", "path": "/status", "value": ws.Status}}
@@ -160,7 +164,7 @@ func chatEvents(
 }
 
 func treeEvents(
-	t legacyTree,
+	t tree.Tree,
 ) (
 	rows [][]any,
 	err error,
@@ -170,7 +174,7 @@ func treeEvents(
 }
 
 func reviewEvents(
-	review legacyReviewThread,
+	review thread.ReviewThread,
 ) (
 	rows [][]any,
 	err error,
@@ -207,7 +211,7 @@ func writeTreeStreams(
 	world corpusWorld,
 ) error {
 	keys := slices.Sorted(maps.Keys(world.trees))
-	trees := make([]legacyTree, 0, len(keys))
+	trees := make([]tree.Tree, 0, len(keys))
 	for _, key := range keys {
 		trees = append(trees, world.trees[key])
 	}
@@ -227,7 +231,7 @@ func writeReviewStreams(
 	storeDir string,
 	world corpusWorld,
 ) error {
-	read, err := jsonRows(world.reviews, func(review legacyReviewThread) []any { return []any{review.ID} })
+	read, err := jsonRows(world.reviews, func(review thread.ReviewThread) []any { return []any{review.ID} })
 	if err != nil {
 		return err
 	}

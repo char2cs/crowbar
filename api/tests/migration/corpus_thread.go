@@ -3,6 +3,9 @@ package migration
 import (
 	"cmp"
 	"fmt"
+
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
 )
 
 const (
@@ -16,13 +19,13 @@ func addChat(
 	b *corpusBuilder,
 	spec corpusChatSpec,
 ) (
-	chat legacyChatRecord,
+	chat thread.ChatRecord,
 ) {
 	id := b.id("chat")
 	number := b.serials["chat"]
-	chat = legacyChatRecord{
+	chat = thread.ChatRecord{
 		ID:                      id,
-		Type:                    cmp.Or(spec.Type, legacyChatTypeChat),
+		Type:                    cmp.Or(spec.Type, thread.ChatTypeChat),
 		WorkspaceID:             spec.Workspace.ID,
 		OwnsWorkspace:           spec.OwnsWorkspace,
 		Title:                   fmt.Sprintf("%s %d", b.pick([]string{"Refactor", "Fix", "Explore", "Review", "Plan"}), number),
@@ -37,8 +40,8 @@ func addChat(
 		ProviderID:              cmp.Or(spec.Provider, corpusProvider),
 	}
 	order := b.order(spec.ParentID)
-	b.world.chats = append(b.world.chats, corpusChat{legacyChatRecord: chat, ParentID: spec.ParentID, Order: order})
-	b.treeFor(cmp.Or(spec.Tree, spec.Workspace.ProjectID)).Chats[id] = legacyPlacement{
+	b.world.chats = append(b.world.chats, corpusChat{ChatRecord: chat, ParentID: spec.ParentID, Order: order})
+	b.treeFor(cmp.Or(spec.Tree, spec.Workspace.ProjectID)).Chats[id] = tree.Placement{
 		ParentID: spec.ParentID,
 		Order:    order,
 	}

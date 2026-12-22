@@ -1,7 +1,11 @@
 package migration
 
+import (
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
+)
+
 type corpusRepoSpec struct {
-	Project    legacyProject
+	Project    legacy.Project
 	Name       string
 	Path       string
 	NodeParent string

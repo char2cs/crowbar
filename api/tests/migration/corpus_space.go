@@ -2,14 +2,17 @@ package migration
 
 import (
 	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
 )
 
 func addProject(
 	b *corpusBuilder,
-	seed legacyProject,
+	seed legacy.Project,
 ) (
-	project legacyProject,
-	home legacyWorkspace,
+	project legacy.Project,
+	home legacy.Workspace,
 ) {
 	project = seed
 	project.ID = b.id("project")
@@ -18,12 +21,12 @@ func addProject(
 	project.Order = b.order("projects")
 	b.world.projects = append(b.world.projects, project)
 	b.mkdir(project.Path)
-	home = legacyWorkspace{
+	home = legacy.Workspace{
 		ID:           b.id("workspace"),
 		ProjectID:    project.ID,
 		WorktreePath: project.Path,
-		Kind:         legacyKindHome,
-		Provisioning: legacyShared,
+		Kind:         legacy.KindHome,
+		Provisioning: legacy.Shared,
 		IsDefault:    true,
 		CreatedAt:    b.clock(),
 		LastActivity: b.clock(),
@@ -34,36 +37,36 @@ func addProject(
 
 func addSpaceFolder(
 	b *corpusBuilder,
-	project legacyProject,
-	home legacyWorkspace,
+	project legacy.Project,
+	home legacy.Workspace,
 	name string,
 	parent string,
 ) string {
-	return putFolder(b, project.ID, legacyTreeFolder{Name: name, HomeID: home.ID}, parent)
+	return putFolder(b, project.ID, tree.TreeFolder{Name: name, HomeID: home.ID}, parent)
 }
 
 func addRepoFolder(
 	b *corpusBuilder,
-	project legacyProject,
-	repo legacyRepository,
+	project legacy.Project,
+	repo legacy.Repository,
 	name string,
 	parent string,
 ) string {
-	return putFolder(b, project.ID, legacyTreeFolder{Name: name, RepositoryID: repo.ID}, parent)
+	return putFolder(b, project.ID, tree.TreeFolder{Name: name, RepositoryID: repo.ID}, parent)
 }
 
 func putFolder(
 	b *corpusBuilder,
 	treeKey string,
-	folder legacyTreeFolder,
+	folder tree.TreeFolder,
 	parent string,
 ) string {
 	folder.ID = b.id("folder")
 	t := b.treeFor(treeKey)
 	t.Folders[folder.ID] = folder
-	t.Nodes[folder.ID] = legacyNode{
+	t.Nodes[folder.ID] = tree.Node{
 		ID:       folder.ID,
-		Kind:     legacyNodeKindFolder,
+		Kind:     tree.KindFolder,
 		ParentID: parent,
 		Order:    b.order(parent),
 		Name:     folder.Name,

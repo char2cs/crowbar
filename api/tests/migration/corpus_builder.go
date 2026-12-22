@@ -6,6 +6,8 @@ import (
 	"math/rand/v2"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
+
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 
 	"github.com/google/uuid"
@@ -33,7 +35,7 @@ func newCorpusBuilder(
 		spec: spec,
 		home: home,
 		world: corpusWorld{
-			trees:  map[string]legacyTree{},
+			trees:  map[string]tree.Tree{},
 			ledger: map[string][]ledgerrow.Row{},
 			absent: map[string]bool{},
 		},
@@ -67,10 +69,10 @@ func (b *corpusBuilder) order(parent string) int {
 	return b.serials[key]
 }
 
-func (b *corpusBuilder) treeFor(key string) legacyTree {
+func (b *corpusBuilder) treeFor(key string) tree.Tree {
 	t, ok := b.world.trees[key]
 	if !ok {
-		t = emptyLegacyTree(key)
+		t = tree.Empty(key)
 		b.world.trees[key] = t
 	}
 	return t

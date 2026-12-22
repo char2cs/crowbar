@@ -3,6 +3,9 @@ package migration
 import (
 	"cmp"
 	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
 )
 
 const (
@@ -15,10 +18,10 @@ func addRepo(
 	b *corpusBuilder,
 	spec corpusRepoSpec,
 ) (
-	repo legacyRepository,
-	checkout legacyWorkspace,
+	repo legacy.Repository,
+	checkout legacy.Workspace,
 ) {
-	repo = legacyRepository{
+	repo = legacy.Repository{
 		ID:            b.id("repo"),
 		ProjectID:     spec.Project.ID,
 		Name:          spec.Name,
@@ -38,21 +41,21 @@ func addRepo(
 	}
 	b.world.repos = append(b.world.repos, repo)
 	b.mkdir(repo.Path)
-	b.treeFor(spec.Project.ID).Nodes[repo.ID] = legacyNode{
+	b.treeFor(spec.Project.ID).Nodes[repo.ID] = tree.Node{
 		ID:       repo.ID,
-		Kind:     legacyNodeKindRepo,
+		Kind:     tree.KindRepo,
 		ParentID: spec.NodeParent,
 		Order:    b.order(spec.NodeParent),
 	}
-	checkout = legacyWorkspace{
+	checkout = legacy.Workspace{
 		ID:           b.id("workspace"),
 		RepoID:       repo.ID,
 		ProjectID:    spec.Project.ID,
 		Branch:       repo.DefaultBranch,
 		WorktreePath: repo.Path,
-		Provisioning: legacyShared,
+		Provisioning: legacy.Shared,
 		IsDefault:    true,
-		Kind:         legacyKindGit,
+		Kind:         legacy.KindGit,
 		CreatedAt:    b.clock(),
 		LastActivity: b.clock(),
 	}

@@ -1,17 +1,21 @@
 package migration
 
+import (
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
+)
+
 func addBranchShapes(
 	b *corpusBuilder,
-	project legacyProject,
-	repo legacyRepository,
+	project legacy.Project,
+	repo legacy.Repository,
 ) {
 	plain := addProvisioned(project, repo, "feature/plain")
-	plain.Strategy = legacyMergeStrategySquash
+	plain.Strategy = legacy.MergeStrategySquash
 	plainWS, plainOwner := addBranch(b, plain)
 	addChat(b, corpusChatSpec{Workspace: plainWS, ParentID: plainOwner.ID})
 
 	rebase := addProvisioned(project, repo, "feature/rebase")
-	rebase.Strategy = legacyMergeStrategyRebase
+	rebase.Strategy = legacy.MergeStrategyRebase
 	addBranch(b, rebase)
 
 	fork := addProvisioned(project, repo, "feature/fork")
@@ -26,11 +30,11 @@ func addBranchShapes(
 
 func addLockShapes(
 	b *corpusBuilder,
-	project legacyProject,
-	repo legacyRepository,
+	project legacy.Project,
+	repo legacy.Repository,
 ) {
 	locked := addProvisioned(project, repo, "release/1.0")
-	locked.Status = legacyStatusLocked
+	locked.Status = legacy.StatusLocked
 	locked.CreatedBranch = false
 	addBranch(b, locked)
 
@@ -41,7 +45,7 @@ func addLockShapes(
 
 	release := false
 	open := addProvisioned(project, repo, "release/3.0")
-	open.Status = legacyStatusLocked
+	open.Status = legacy.StatusLocked
 	open.LockOverride = &release
 	addBranch(b, open)
 
@@ -52,18 +56,18 @@ func addLockShapes(
 
 func addPlaceholderShapes(
 	b *corpusBuilder,
-	project legacyProject,
-	repo legacyRepository,
+	project legacy.Project,
+	repo legacy.Repository,
 ) {
 	shapes := []struct {
 		branch string
 		status string
 		held   string
 	}{
-		{"main-protected", legacyStatusLocked, repo.Path},
-		{"import-fallback", legacyStatusNew, repo.Path},
-		{"develop-protected", legacyStatusLocked, ""},
-		{"import-failed", legacyStatusNew, ""},
+		{"main-protected", legacy.StatusLocked, repo.Path},
+		{"import-fallback", legacy.StatusNew, repo.Path},
+		{"develop-protected", legacy.StatusLocked, ""},
+		{"import-failed", legacy.StatusNew, ""},
 	}
 	for _, shape := range shapes {
 		addBranch(b, corpusWorkspaceSpec{
@@ -71,7 +75,7 @@ func addPlaceholderShapes(
 			Repo:         repo,
 			Branch:       shape.branch,
 			Status:       shape.status,
-			Provisioning: legacyPlaceholder,
+			Provisioning: legacy.Placeholder,
 			HeldByPath:   shape.held,
 		})
 	}
@@ -79,11 +83,11 @@ func addPlaceholderShapes(
 
 func addTombstoneShapes(
 	b *corpusBuilder,
-	project legacyProject,
-	repo legacyRepository,
+	project legacy.Project,
+	repo legacy.Repository,
 ) {
 	provisioned := addProvisioned(project, repo, "feature/purging")
-	provisioned.Status = legacyStatusDeleted
+	provisioned.Status = legacy.StatusDeleted
 	ws, owner := addBranch(b, provisioned)
 	addChat(b, corpusChatSpec{Workspace: ws, ParentID: owner.ID})
 
@@ -91,7 +95,7 @@ func addTombstoneShapes(
 		Project:      project,
 		Repo:         repo,
 		Branch:       "feature/purged",
-		Status:       legacyStatusDeleted,
-		Provisioning: legacyPlaceholder,
+		Status:       legacy.StatusDeleted,
+		Provisioning: legacy.Placeholder,
 	})
 }

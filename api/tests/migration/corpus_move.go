@@ -3,14 +3,17 @@ package migration
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
+
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 func requestBranchOut(
 	b *corpusBuilder,
-	chat legacyChatRecord,
-	from legacyWorkspace,
+	chat thread.ChatRecord,
+	from legacy.Workspace,
 	branch string,
 ) {
 	body := fmt.Sprintf(
@@ -22,9 +25,9 @@ func requestBranchOut(
 
 func requestMove(
 	b *corpusBuilder,
-	chat legacyChatRecord,
-	from legacyWorkspace,
-	to legacyWorkspace,
+	chat thread.ChatRecord,
+	from legacy.Workspace,
+	to legacy.Workspace,
 ) {
 	body := fmt.Sprintf(
 		`{"phase":%q,"requestId":%q,"to":%q,"from":%q,"fromDir":%q,"by":"user"}`,
@@ -35,9 +38,9 @@ func requestMove(
 
 func completeMove(
 	b *corpusBuilder,
-	chat legacyChatRecord,
-	from legacyWorkspace,
-	to legacyWorkspace,
+	chat thread.ChatRecord,
+	from legacy.Workspace,
+	to legacy.Workspace,
 ) {
 	request := b.id("request")
 	requested := fmt.Sprintf(`{"phase":%q,"requestId":%q,"to":%q,"from":%q,"fromDir":%q}`,

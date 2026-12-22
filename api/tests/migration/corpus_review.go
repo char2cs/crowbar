@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 )
 
 const (
@@ -18,7 +21,7 @@ func addReviews(
 ) {
 	var viewed []string
 	for index, ws := range b.world.workspaces {
-		if ws.Provisioning != legacyProvisioned || index%corpusReviewEvery != 0 {
+		if ws.Provisioning != legacy.Provisioned || index%corpusReviewEvery != 0 {
 			continue
 		}
 		addReviewThread(b, ws)
@@ -30,19 +33,19 @@ func addReviews(
 
 func addReviewThread(
 	b *corpusBuilder,
-	ws legacyWorkspace,
+	ws legacy.Workspace,
 ) {
 	created := b.clock()
-	b.world.reviews = append(b.world.reviews, legacyReviewThread{
+	b.world.reviews = append(b.world.reviews, thread.ReviewThread{
 		ID:         b.id("review"),
 		WsID:       ws.ID,
 		FilePath:   "src/main.go",
 		LineNumber: corpusReviewLine,
 		StartLine:  corpusReviewLine,
 		EndLine:    corpusReviewLine,
-		Side:       legacyReviewSideRight,
-		Status:     legacyReviewOpen,
-		Messages: []legacyReviewMessage{
+		Side:       thread.ReviewSideRight,
+		Status:     thread.ReviewOpen,
+		Messages: []thread.ReviewMessage{
 			{ID: b.id("message"), Author: "reviewer", Body: "please check this", CreatedAt: created},
 		},
 		CreatedAt: created,

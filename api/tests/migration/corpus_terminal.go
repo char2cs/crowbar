@@ -2,6 +2,10 @@ package migration
 
 import (
 	"path/filepath"
+
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/terminal"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 )
 
 const corpusTerminalState = "running"
@@ -10,12 +14,12 @@ func addTerminalProfiles(
 	b *corpusBuilder,
 ) {
 	b.world.profiles = append(b.world.profiles,
-		legacyTerminalProfile{
+		terminal.Profile{
 			ID:              b.id("profile"),
 			Name:            "Default",
 			StartupCommands: []string{},
 		},
-		legacyTerminalProfile{
+		terminal.Profile{
 			ID:               b.id("profile"),
 			Name:             "Tools",
 			Shell:            "/bin/zsh",
@@ -29,16 +33,16 @@ func addTerminalProfiles(
 
 func addTerminalThread(
 	b *corpusBuilder,
-	project legacyProject,
-	repo legacyRepository,
-	workspace legacyWorkspace,
+	project legacy.Project,
+	repo legacy.Repository,
+	workspace legacy.Workspace,
 ) {
 	chat := addChat(b, corpusChatSpec{
 		Workspace: workspace,
 		ParentID:  repo.ID,
-		Surface:   legacySurfaceTerminal,
+		Surface:   thread.SurfaceTerminal,
 	})
-	session := legacyTerminalSession{
+	session := terminal.Session{
 		SessionID:    b.id("terminal"),
 		ChatID:       chat.ID,
 		ProjectID:    project.ID,

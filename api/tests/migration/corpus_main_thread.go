@@ -1,10 +1,15 @@
 package migration
 
+import (
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
+)
+
 func addCheckoutThreads(
 	b *corpusBuilder,
-	project legacyProject,
-	repo legacyRepository,
-	checkout legacyWorkspace,
+	project legacy.Project,
+	repo legacy.Repository,
+	checkout legacy.Workspace,
 ) {
 	first := addChat(b, corpusChatSpec{Workspace: checkout, ParentID: repo.ID})
 	addChat(b, corpusChatSpec{Workspace: checkout, ParentID: first.ID})
@@ -31,9 +36,9 @@ func addCheckoutThreads(
 
 func addOrphans(
 	b *corpusBuilder,
-	project legacyProject,
-	repo legacyRepository,
-	checkout legacyWorkspace,
+	project legacy.Project,
+	repo legacy.Repository,
+	checkout legacy.Workspace,
 ) {
 	missingNode := b.id("missing")
 	spec := addProvisioned(project, repo, "feature/orphan")
@@ -41,5 +46,5 @@ func addOrphans(
 	addBranch(b, spec)
 	addChat(b, corpusChatSpec{Workspace: checkout, ParentID: missingNode})
 	unknown := b.id("unknown")
-	b.treeFor(project.ID).Nodes[unknown] = legacyNode{ID: unknown, Kind: legacyNodeKind("widget"), Order: b.order("")}
+	b.treeFor(project.ID).Nodes[unknown] = tree.Node{ID: unknown, Kind: tree.NodeKind("widget"), Order: b.order("")}
 }

@@ -5,6 +5,11 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/agent"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/operation"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/terminal"
+
 	"gorm.io/gorm"
 )
 
@@ -17,9 +22,9 @@ func writeCorpusView(
 ) error {
 	return withCorpusDB(ctx, path, func(db *gorm.DB) error {
 		models := []any{
-			&legacyProject{}, &legacyRepository{}, &legacyClient{}, &legacyTerminalProfile{},
-			&legacyTerminalSession{}, &legacyAgentProviderPreference{}, &legacyAgentPermissionDefault{},
-			&legacyAgentModelManifestFetch{}, &legacyAgentChatTelemetry{}, &legacyOperation{},
+			&legacy.Project{}, &legacy.Repository{}, &legacy.Client{}, &terminal.Profile{},
+			&terminal.Session{}, &agent.ProviderPreference{}, &agent.PermissionDefault{},
+			&agent.ModelManifestFetch{}, &agent.ChatTelemetry{}, &operation.Operation{},
 		}
 		if err := db.AutoMigrate(models...); err != nil {
 			return fmt.Errorf("corpus: migrate view: %w", err)
@@ -33,8 +38,8 @@ func writeCorpusView(
 			createRows(db, world.preferences),
 			createRows(db, world.telemetry),
 			createRows(db, world.operations),
-			createRows(db, []legacyAgentPermissionDefault{{ID: legacyDefaultKey, Level: corpusPermission}}),
-			createRows(db, []legacyAgentModelManifestFetch{{ID: legacyDefaultKey, Enabled: true}}),
+			createRows(db, []agent.PermissionDefault{{ID: agent.DefaultKey, Level: corpusPermission}}),
+			createRows(db, []agent.ModelManifestFetch{{ID: agent.DefaultKey, Enabled: true}}),
 		)
 	})
 }

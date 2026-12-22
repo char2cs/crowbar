@@ -1,7 +1,11 @@
 package migration
 
+import (
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
+)
+
 type corpusChatSpec struct {
-	Workspace     legacyWorkspace
+	Workspace     legacy.Workspace
 	Tree          string
 	ParentID      string
 	Type          string

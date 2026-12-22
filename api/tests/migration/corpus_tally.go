@@ -3,6 +3,8 @@ package migration
 import (
 	"path/filepath"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 )
 
 const marksPerViewedWorkspace = 2
@@ -59,10 +61,10 @@ func tallyWorkspaces(
 ) {
 	for _, ws := range world.workspaces {
 		switch {
-		case ws.Kind == legacyKindHome:
+		case ws.Kind == legacy.KindHome:
 		case ws.IsDefault:
 			counts.DefaultCheckouts++
-		case ws.Status == legacyStatusDeleted:
+		case ws.Status == legacy.StatusDeleted:
 			tallyTombstone(counts, ws)
 		default:
 			tallyLive(counts, world, ws)
@@ -72,10 +74,10 @@ func tallyWorkspaces(
 
 func tallyTombstone(
 	counts *CorpusCounts,
-	ws legacyWorkspace,
+	ws legacy.Workspace,
 ) {
 	counts.Tombstones++
-	if ws.Provisioning == legacyProvisioned {
+	if ws.Provisioning == legacy.Provisioned {
 		counts.HiddenTombstones++
 	}
 }
@@ -83,15 +85,15 @@ func tallyTombstone(
 func tallyLive(
 	counts *CorpusCounts,
 	world corpusWorld,
-	ws legacyWorkspace,
+	ws legacy.Workspace,
 ) {
-	locked := ws.Status == legacyStatusLocked
-	nonDefaultStrategy := ws.MergeStrategy == legacyMergeStrategySquash || ws.MergeStrategy == legacyMergeStrategyRebase
+	locked := ws.Status == legacy.StatusLocked
+	nonDefaultStrategy := ws.MergeStrategy == legacy.MergeStrategySquash || ws.MergeStrategy == legacy.MergeStrategyRebase
 	handedOff := locked || nonDefaultStrategy
 	if handedOff || ws.LockOverride != nil {
 		counts.HandOffs++
 	}
-	if ws.Provisioning == legacyPlaceholder {
+	if ws.Provisioning == legacy.Placeholder {
 		tallyPlaceholder(counts, ws)
 		return
 	}
@@ -106,7 +108,7 @@ func tallyLive(
 
 func tallyPlaceholder(
 	counts *CorpusCounts,
-	ws legacyWorkspace,
+	ws legacy.Workspace,
 ) {
 	if ws.HeldByPath != "" {
 		counts.HeldPlaceholders++
