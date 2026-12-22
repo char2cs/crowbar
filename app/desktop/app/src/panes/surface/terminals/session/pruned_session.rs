@@ -81,7 +81,11 @@ mod tests {
         (("core.editor", THREAD_ID, Some("s1")), None),
     ];
 
-    fn pane((kind, key, session): Saved) -> PaneInstance {
+    fn pane(
+        kind: &str,
+        key: &str,
+        session: Option<&str>,
+    ) -> PaneInstance {
         let state = serde_json::json!({ SESSION_KEY: session });
         PaneInstance {
             pane_id: PaneId::new("t1").unwrap(),
@@ -94,7 +98,7 @@ mod tests {
     #[test]
     fn only_a_saved_terminal_with_an_owner_left_a_session_behind() {
         for (saved, route) in CASES {
-            let found = PrunedSession::of(&pane(saved));
+            let found = PrunedSession::of(&pane(saved.0, saved.1, saved.2));
             let paths = found.as_ref().map(|found| found.paths().unwrap());
             let path = paths.as_ref().map(SessionPaths::create_path);
             assert_eq!(path, route, "{saved:?}");

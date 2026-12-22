@@ -13,6 +13,7 @@ use crate::shell::inbox::request::shell_request::ShellRequest;
 mod editor_target;
 mod load;
 mod save;
+mod seen_target;
 mod view;
 
 pub(crate) use load::follow::chat_reads::ChatReads;

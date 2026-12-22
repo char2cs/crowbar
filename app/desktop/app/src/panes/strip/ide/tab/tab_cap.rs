@@ -119,7 +119,20 @@ mod tests {
     use protocol::{PaneState, PaneTypeId, Params};
 
     use super::*;
+    use crate::panes::strip::ide::tab::listed_pane::ListedPane;
     use crate::panes::surface::kinds::core::core_panes::{EDITOR, chat_params};
+
+    const fn listed(
+        id: &'static str,
+        type_id: &'static str,
+        thread: &'static str,
+    ) -> ListedPane {
+        ListedPane {
+            id,
+            type_id,
+            thread,
+        }
+    }
 
     fn instance(
         id: &str,
@@ -154,7 +167,7 @@ mod tests {
         }
     }
 
-    fn layout_of(panes: &[(&str, &str, &str)]) -> Layout {
+    fn layout_of(panes: &[ListedPane]) -> Layout {
         let mut layout = Layout::default();
         let add = Command::AddTab {
             id: TabId(1),
@@ -162,7 +175,12 @@ mod tests {
             space: layout::SpaceId::default(),
         };
         layout.apply(add).unwrap();
-        for (id, type_id, thread) in panes {
+        for ListedPane {
+            id,
+            type_id,
+            thread,
+        } in panes
+        {
             let opened = open_in_group(&layout, id, type_id, thread);
             layout.apply(opened).unwrap();
         }
@@ -204,11 +222,11 @@ mod tests {
     #[test]
     fn the_first_hidden_clean_tab_of_the_chat_goes_when_the_limit_is_reached() {
         let layout = layout_of(&[
-            ("c", CHAT, "t"),
-            ("e1", EDITOR, "t"),
-            ("e2", EDITOR, "t"),
-            ("e3", EDITOR, "t"),
-            ("e4", EDITOR, "t"),
+            listed("c", CHAT, "t"),
+            listed("e1", EDITOR, "t"),
+            listed("e2", EDITOR, "t"),
+            listed("e3", EDITOR, "t"),
+            listed("e4", EDITOR, "t"),
         ]);
         let flags = DirtyPanes::default();
         let incoming = [open("e5", EDITOR, "t")];
@@ -224,11 +242,11 @@ mod tests {
     #[test]
     fn dirty_terminal_and_other_chats_tabs_are_never_evicted() {
         let layout = layout_of(&[
-            ("c", CHAT, "t"),
-            ("e1", EDITOR, "t"),
-            ("term", TERMINAL, "t"),
-            ("e2", EDITOR, "t"),
-            ("other", EDITOR, "u"),
+            listed("c", CHAT, "t"),
+            listed("e1", EDITOR, "t"),
+            listed("term", TERMINAL, "t"),
+            listed("e2", EDITOR, "t"),
+            listed("other", EDITOR, "u"),
         ]);
         let flags = DirtyPanes::default();
         flags.mark(PaneId::new("e1").unwrap());
@@ -241,10 +259,10 @@ mod tests {
     #[test]
     fn a_pinned_tab_is_never_evicted() {
         let mut layout = layout_of(&[
-            ("c", CHAT, "t"),
-            ("e1", EDITOR, "t"),
-            ("e2", EDITOR, "t"),
-            ("e3", EDITOR, "t"),
+            listed("c", CHAT, "t"),
+            listed("e1", EDITOR, "t"),
+            listed("e2", EDITOR, "t"),
+            listed("e3", EDITOR, "t"),
         ]);
         layout
             .apply(Command::PinPane {
@@ -264,10 +282,10 @@ mod tests {
     #[test]
     fn nothing_of_a_pinned_view_tab_is_evicted() {
         let mut layout = layout_of(&[
-            ("c", CHAT, "t"),
-            ("e1", EDITOR, "t"),
-            ("e2", EDITOR, "t"),
-            ("e3", EDITOR, "t"),
+            listed("c", CHAT, "t"),
+            listed("e1", EDITOR, "t"),
+            listed("e2", EDITOR, "t"),
+            listed("e3", EDITOR, "t"),
         ]);
         layout.apply(Command::PinTab { tab: TabId(1) }).unwrap();
         let incoming = [open("e4", EDITOR, "t")];
@@ -277,7 +295,7 @@ mod tests {
 
     #[test]
     fn opening_a_chat_or_focusing_a_pane_evicts_nothing() {
-        let layout = layout_of(&[("c", CHAT, "t"), ("e1", EDITOR, "t")]);
+        let layout = layout_of(&[listed("c", CHAT, "t"), listed("e1", EDITOR, "t")]);
         let flags = DirtyPanes::default();
         let chat = open("c2", CHAT, "t");
         let focus = Command::FocusPane {

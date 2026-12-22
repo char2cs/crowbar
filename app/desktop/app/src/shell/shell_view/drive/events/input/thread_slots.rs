@@ -147,6 +147,7 @@ mod tests {
     use webview::Call;
 
     use super::*;
+    use crate::shell::shell_view::drive::events::input::two_chats::TwoChats;
     use crate::shell::shell_view::test_support::{Opened, SPACE, listed, register, view_of};
 
     fn told_to_the_page(opened: &Opened) -> Vec<String> {
@@ -220,7 +221,7 @@ mod tests {
         }
     }
 
-    fn two_chat_panes(cx: &mut gpui::TestAppContext) -> (Opened, PaneId, PaneId) {
+    fn two_chat_panes(cx: &mut gpui::TestAppContext) -> TwoChats {
         let mut opened = listed(cx);
         let panes = opened.shell.update(&mut opened.window, |shell, cx| {
             shell.data.list_chat((SPACE, "t1"), "t1");
@@ -236,7 +237,11 @@ mod tests {
         for pane in &panes {
             register(&mut opened, pane);
         }
-        (opened, panes[0].clone(), panes[1].clone())
+        TwoChats {
+            opened,
+            first: panes[0].clone(),
+            second: panes[1].clone(),
+        }
     }
 
     fn attach_frames(
@@ -268,7 +273,11 @@ mod tests {
 
     #[gpui::test]
     fn an_attachment_reaches_only_the_pane_the_action_was_run_for(cx: &mut gpui::TestAppContext) {
-        let (mut opened, first, second) = two_chat_panes(cx);
+        let TwoChats {
+            mut opened,
+            first,
+            second,
+        } = two_chat_panes(cx);
         let (first_view, second_view) =
             (view_of(&mut opened, &first), view_of(&mut opened, &second));
         attach_to(&opened, &first);
@@ -280,7 +289,11 @@ mod tests {
     fn an_attachment_for_a_pane_that_is_no_longer_shown_reaches_no_page(
         cx: &mut gpui::TestAppContext
     ) {
-        let (mut opened, first, second) = two_chat_panes(cx);
+        let TwoChats {
+            mut opened,
+            first,
+            second,
+        } = two_chat_panes(cx);
         let views = (view_of(&mut opened, &first), view_of(&mut opened, &second));
         let closed = PaneId::new("gone").unwrap();
         attach_to(&opened, &closed);
@@ -326,7 +339,7 @@ mod tests {
     fn switching_an_extension_off_takes_its_renderer_from_the_chat_page_without_a_reload(
         cx: &mut gpui::TestAppContext
     ) {
-        let (mut opened, ..) = two_chat_panes(cx);
+        let TwoChats { mut opened, .. } = two_chat_panes(cx);
         switch_drawing(&mut opened, "enabled");
         assert!(renderers_last_told(&opened).contains(r#""lang":"drawing""#));
         let loaded = loads(&opened);

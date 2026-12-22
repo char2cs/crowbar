@@ -1,5 +1,6 @@
 use crate::shell::window::notice::readout::meter::frame_stats::FrameStats;
 use crate::shell::window::notice::readout::meter::readout_net::ReadoutNet;
+use crate::shell::window::notice::readout::view::readout_counts::ReadoutCounts;
 use crate::shell::window::notice::readout::view::readout_snapshot::ReadoutSnapshot;
 
 const SEGMENT_GAP: &str = "  ";
@@ -30,7 +31,11 @@ fn frame_text(frame: FrameStats) -> String {
 
 pub(crate) fn lines_of(snapshot: &ReadoutSnapshot) -> ReadoutLines {
     let frame = frame_text(snapshot.frame);
-    let (pty, ag, ws) = snapshot.counts;
+    let ReadoutCounts {
+        terminals: pty,
+        agents: ag,
+        spaces: ws,
+    } = snapshot.counts;
     let reconnects = match snapshot.reconnects {
         0 => None,
         count => Some(format!("rc{count}")),
@@ -56,6 +61,12 @@ pub(crate) fn lines_of(snapshot: &ReadoutSnapshot) -> ReadoutLines {
 mod tests {
     use super::*;
 
+    const COUNTS: ReadoutCounts = ReadoutCounts {
+        terminals: 2,
+        agents: 1,
+        spaces: 3,
+    };
+
     fn snapshot(
         net: ReadoutNet,
         reconnects: u32,
@@ -66,7 +77,7 @@ mod tests {
             net,
             reconnects,
             frame,
-            counts: (2, 1, 3),
+            counts: COUNTS,
         }
     }
 
