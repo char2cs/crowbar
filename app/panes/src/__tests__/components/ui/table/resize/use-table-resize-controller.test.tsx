@@ -1,7 +1,7 @@
 import { fireEvent, renderHook } from '@testing-library/react'
 import type { PlateEditor } from 'platejs/react'
 import { describe, expect, it } from 'vitest'
-import { renderTable } from '@/__tests__/__fixtures__/table-editor'
+import { renderTable } from '@/__tests__/__fixtures__/plate/table-editor'
 import { useTableResizeContext } from '@/components/ui/table/resize/use-table-resize-controller'
 
 function headerHandles(container: HTMLElement, index: number) {

@@ -8,8 +8,8 @@ import {
   putEntities,
   resetEntities,
   workspaceDTO,
-} from '@/__tests__/__fixtures__/sidebar-entities'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const views = () => viewsFromEntities(entityStore.getState())
 

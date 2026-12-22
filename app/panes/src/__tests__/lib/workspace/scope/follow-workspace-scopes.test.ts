@@ -7,7 +7,7 @@ import {
   putEntities,
   resetEntities,
   workspaceDTO,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 let stop = () => {}
 

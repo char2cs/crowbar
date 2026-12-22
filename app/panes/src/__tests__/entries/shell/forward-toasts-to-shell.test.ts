@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { forwardToastsToShell } from '@/entries/shell/forward-toasts-to-shell'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 
 let stop = () => {}
 

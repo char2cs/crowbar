@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock(
   '@/lib/terminal/terminal-sessions',
-  () => import('@/__tests__/__fixtures__/terminal-bridge'),
+  () => import('@/__tests__/__fixtures__/terminal/terminal-bridge'),
 )
 
-import { bridge } from '@/__tests__/__fixtures__/terminal-bridge'
+import { bridge } from '@/__tests__/__fixtures__/terminal/terminal-bridge'
 import { useTerminalAttachment } from '@/features/terminal/hooks/attachment/use-terminal-attachment'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
@@ -24,7 +24,7 @@ import {
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 import { required } from '@/__tests__/__fixtures__/required'
 

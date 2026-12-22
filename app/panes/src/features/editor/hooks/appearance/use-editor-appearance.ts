@@ -9,7 +9,7 @@ import { defineMonacoTheme } from '../../monaco/theme/define-theme'
 import { toMonacoLanguageId } from '../../monaco/language/language'
 import { getLanguageIdFromPath } from '../../lib/grammar/language-id'
 import { calculateLineHeight } from '../../lib/adapter/line-height'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 import type { EditorOptionInputs } from '@/features/editor/hooks/appearance/editor-option-inputs'
 
 const MIN_PHONE_FONT_SIZE = 16

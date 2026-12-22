@@ -11,7 +11,7 @@ vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
 
 import { createRef, StrictMode } from 'react'
 import { renderHook } from '@testing-library/react'
-import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/editor/documents'
 import { EditorManager } from '@/features/editor/lib/pane/editor-manager'
 import type { IEditorLike } from '@/features/editor/lib/adapter/i-editor-like'
 import type { IModelLike } from '@/features/editor/documents/model/i-model-like'
@@ -23,7 +23,7 @@ import { getEditorHost, loadEditorHost } from '@/features/editor/host/editor-hos
 import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { revealInEditor } from '@/features/editor/lib/buffer/reveal'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { workspaceRef, type DocumentRef, type DocumentTarget } from '@/lib/api/document/documents'
 import { toast } from '@/features/window/stores/notice/toast-store'
 

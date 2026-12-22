@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { useActiveSessionList, viewersLabel } from '@/core/entities/selection/active-sessions'
-import { streamDaemon, streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
-import { chatEntity, resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { streamDaemon, streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
+import { chatEntity, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 
 let v = 0

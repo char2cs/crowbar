@@ -5,7 +5,7 @@ import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
 import * as starts from '@/components/layout/draft/draft-start'
 import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
-import * as reports from '@/__tests__/__fixtures__/reports'
+import * as reports from '@/__tests__/__fixtures__/daemon/reports'
 
 const prompt = { text: 'hello', provider: 'claude', model: '', effort: '' }
 const promote = (sent = prompt) => promoteDraftThread('p1', sent, () => '')

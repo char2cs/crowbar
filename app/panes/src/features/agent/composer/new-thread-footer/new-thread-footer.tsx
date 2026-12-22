@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/decoration/skeleton'
 import { chatSession } from '@/entries/chat-pane/chat-session'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
-import type { SlotUnanswered } from '@/sdk/slot/composer/slot-unanswered'
+import type { SlotUnanswered } from '@/sdk/slot/slot-unanswered'
 import { FieldChip } from '@/features/agent/composer/new-thread-footer/chip/field-chip'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import {

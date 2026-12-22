@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { bindSocket } from '@/lib/ws/channel/channel-handlers'
 import { retryOf } from '@/lib/ws/waiter/open-channel'
-import { fakeChannel, fakeContext, fakeSocket } from '@/__tests__/__fixtures__/ws-context'
+import { fakeChannel, fakeContext, fakeSocket } from '@/__tests__/__fixtures__/daemon/ws-context'
 
 function bound(resumed = false, over: Parameters<typeof fakeChannel>[0] = {}) {
   const socket = fakeSocket(WebSocket.CONNECTING)

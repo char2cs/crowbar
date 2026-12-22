@@ -1,4 +1,4 @@
-import type { PaneClient } from '../pane/pane-client'
+import type { PaneClient } from '../pane/pane-client.js'
 
 export function followBreakpoints(
   client: Pick<PaneClient, 'onBreakpoints'>,

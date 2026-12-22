@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pinView, settlePinnedOrder, unpinView } from '@/features/panes/lib/view/view-pins'
 import type { ViewState } from '@/features/panes/types/view/view-state'
-import { threeViewsState } from '@/__tests__/__fixtures__/view-state'
+import { threeViewsState } from '@/__tests__/__fixtures__/panes/view-state'
 
 const order = (state: Pick<ViewState, 'viewOrder'>) => state.viewOrder
 

@@ -4,8 +4,8 @@ import type { PermissionLevel } from '@/features/agent/api/provider/permission-l
 import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
 import { usePermissionLevel } from '@/features/agent/composer/permission/use-permission-level'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
-import { resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const { setLevelFn, defaultLevelFn } = vi.hoisted(() => ({
   setLevelFn: vi.fn(),

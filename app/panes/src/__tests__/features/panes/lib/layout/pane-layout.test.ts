@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createSplit } from '@/__tests__/__fixtures__/pane-layout'
+import { createSplit } from '@/__tests__/__fixtures__/panes/pane-layout'
 import {
   createLeaf,
   splitLayout,

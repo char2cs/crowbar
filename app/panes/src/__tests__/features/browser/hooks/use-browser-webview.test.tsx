@@ -12,7 +12,7 @@ vi.mock('@/lib/browser/browser-bridge', () => ({ browserApi: api }))
 import { useBrowserWebview } from '@/features/browser/hooks/use-browser-webview'
 import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 vi.stubGlobal(
   'ResizeObserver',

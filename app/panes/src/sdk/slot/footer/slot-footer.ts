@@ -1,4 +1,4 @@
-import type { SlotField } from '../field/slot-field'
+import type { SlotField } from '../field/slot-field.js'
 
 export interface SlotFooter {
   extensionId: string

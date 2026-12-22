@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { tauriInstances } from '@/__tests__/__fixtures__/mock-tauri-websocket'
+import { tauriInstances } from '@/__tests__/__fixtures__/daemon/mock-tauri-websocket'
 
 const isTauri = vi.hoisted(() => vi.fn(() => false))
 vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri }))
 vi.mock('@/lib/ws/socket/tauri-web-socket', async () => ({
-  TauriWebSocket: (await import('@/__tests__/__fixtures__/mock-tauri-websocket'))
+  TauriWebSocket: (await import('@/__tests__/__fixtures__/daemon/mock-tauri-websocket'))
     .MockTauriWebSocket,
 }))
 
@@ -48,7 +48,8 @@ const {
 const { useDaemonHaltStore } = await import('@/features/window/stores/notice/daemon-halt-store')
 const { destroyHostRuntime, getOrCreateHostRuntime } =
   await import('@/features/hosts/stores/host-runtime-registry')
-const { pairRemoteHost, resetHostWorld } = await import('@/__tests__/__fixtures__/remote-host')
+const { pairRemoteHost, resetHostWorld } =
+  await import('@/__tests__/__fixtures__/entities/remote-host')
 
 const status = () => useConnectionStore.getState().status
 const reconnects = () => useConnectionStore.getState().reconnects

@@ -17,22 +17,26 @@ const presetChatLandingPresentation = vi
   .spyOn(chatPresentation, 'presetChatLandingPresentation')
   .mockImplementation(() => {})
 
-import { createThread } from '@/__tests__/__fixtures__/draft-thread'
+import { createThread } from '@/__tests__/__fixtures__/chat/draft-thread'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useSettingsStore } from '@/features/settings/store'
-import { resetOperations } from '@/__tests__/__fixtures__/operations'
+import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import { resetEntities, seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  resetEntities,
+  seedRepos,
+  type Repo,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { enabledProvider } from '@/components/layout/action/thread-create'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 
 const repo = (over: Partial<Repo> = {}): Repo => ({
   id: 'r1',

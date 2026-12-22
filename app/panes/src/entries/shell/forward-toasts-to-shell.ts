@@ -1,4 +1,4 @@
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import type { ToastTone } from '@/sdk/toast/toast-tone'
 

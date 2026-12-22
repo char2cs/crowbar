@@ -1,6 +1,6 @@
 import type { PromptStash } from '@/features/agent/composer/draft/stash/prompt-stash'
 import type { StashRegistry } from '@/features/agent/composer/draft/stash/stash-registry'
-import { IS_MAC } from '@/lib/bridge/platform'
+import { IS_MAC } from '@/lib/shell/platform'
 import { nanoid } from 'nanoid'
 import { readLocal, removeLocal, writeLocal } from '@/lib/persistence/local-storage'
 

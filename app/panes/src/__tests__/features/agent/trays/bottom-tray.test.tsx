@@ -4,11 +4,11 @@ import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { BottomTray } from '@/features/agent/trays/bottom-tray'
-import { ledger } from '@/__tests__/__fixtures__/ledger-rows'
+import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
+vi.mock('@/lib/shell/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

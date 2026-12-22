@@ -10,7 +10,8 @@ class FakeNative {
 vi.stubGlobal('WebSocket', FakeNative)
 
 const { openChannel, retryOf } = await import('@/lib/ws/waiter/open-channel')
-const { fakeChannel, fakeContext, fakePorts } = await import('@/__tests__/__fixtures__/ws-context')
+const { fakeChannel, fakeContext, fakePorts } =
+  await import('@/__tests__/__fixtures__/daemon/ws-context')
 
 describe('openChannel', () => {
   it('dials a dialable endpoint and registers the channel', () => {

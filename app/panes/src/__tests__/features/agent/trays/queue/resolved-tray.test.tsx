@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ResolvedTray } from '@/features/agent/trays/queue/resolved-tray'
-import { askItem } from '@/__tests__/__fixtures__/ledger-rows'
+import { askItem } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const decided = (id: string, kind: string, label: string) =>
   askItem({

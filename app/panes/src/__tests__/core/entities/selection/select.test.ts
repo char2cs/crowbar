@@ -16,7 +16,7 @@ import {
   workspaceDTO,
   putEntities,
   type Chat,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const HOME_CHAT: Chat = { id: 'c-home', title: 'c-home', order: 0 }
 const WORKSPACE = workspaceDTO({ id: 'ws-a', localPath: '/a' })

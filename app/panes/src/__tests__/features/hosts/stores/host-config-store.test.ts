@@ -3,8 +3,8 @@ import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/stores/hos
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { attachFeed } from '@/features/agent/stores/feed/chat-feed'
 import { chatStore } from '@/features/agent/stores/chat-store'
-import { pairRemoteHost } from '@/__tests__/__fixtures__/remote-host'
-import { streamDaemonFor } from '@/__tests__/__fixtures__/stream-daemon'
+import { pairRemoteHost } from '@/__tests__/__fixtures__/entities/remote-host'
+import { streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 
 describe('useHostConfigStore', () => {
   beforeEach(() => {

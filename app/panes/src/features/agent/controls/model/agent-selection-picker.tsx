@@ -9,10 +9,10 @@ import type { PermissionTarget } from '@/features/agent/composer/permission/perm
 import { usePermissionLevel } from '@/features/agent/composer/permission/use-permission-level'
 import { useModelPickerOpen } from '@/features/agent/controls/model/model-picker-open'
 import { UpDownIcon } from '@/features/agent/shared/agent-icons'
-import { isImeKey } from '@/lib/keyboard/is-ime-key'
+import { isImeKey } from '@/lib/interaction/is-ime-key'
 import { cn } from '@/lib/styling/class-names'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 import {
   effortLabel,
   effortLevelsFor,

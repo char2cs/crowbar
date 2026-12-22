@@ -8,8 +8,8 @@ import {
   failFeed,
   openFeed,
 } from '@/features/agent/stores/feed/feed-folds'
-import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
-import { delta, ledger } from '@/__tests__/__fixtures__/ledger-rows'
+import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { delta, ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const feed = (chatId = 'chat-1') => chatStore.getState().feeds[chatId]
 

@@ -8,7 +8,7 @@ import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registr
 import { proxyMarkerError } from '@/lib/api/errors'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { UNREACHED } from '@/lib/errors/report'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const UNEXPLAINED = 'Something went wrong — details are in the log'
 

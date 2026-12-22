@@ -8,8 +8,12 @@ import { fillPane } from '@/features/panes/lib/view/view-ops'
 import { initialViewState } from '@/features/panes/lib/view/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { getDB } from '@/lib/persistence/idb/idb'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
-import { chatEntity, putEntities, resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
+import {
+  chatEntity,
+  putEntities,
+  resetEntities,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const unreachable = async () =>
   new Response(null, { status: 502, headers: { 'x-crowbar-proxy': 'host-unreachable' } })

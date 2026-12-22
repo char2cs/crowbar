@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { editor as monacoEditor, Uri } from 'monaco-editor/esm/vs/editor/editor.api.js'
-import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/editor/documents'
 import { loadEditorHost, type EditorHost } from '@/features/editor/host/editor-host'
 import { activeEditors } from '@/features/editor/lib/active/active-editor-registry'
 import { documentRefOf, documentUri } from '@/features/editor/documents/registry/document-ref'
@@ -10,7 +10,7 @@ import { workspaceRef } from '@/lib/api/document/documents'
 import { applyActiveBuffer } from '@/features/editor/lib/pane/pane-editor-controller'
 import { usePaneEditorSatellites } from '@/features/editor/hooks/controller/use-pane-editor-satellites'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 const PATH = 'main.zig'
 const A = documentUri(workspaceRef('ws-a', PATH))

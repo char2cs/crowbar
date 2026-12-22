@@ -44,6 +44,14 @@ function isIdempotentRead(init?: RequestInit): boolean {
   return method === undefined || method === 'GET'
 }
 
+function namingContentType(init?: RequestInit): RequestInit | undefined {
+  if (init?.method?.toUpperCase() !== 'POST') return init
+  const headers = new Headers(init.headers)
+  if (headers.has('Content-Type')) return init
+  headers.set('Content-Type', 'application/json')
+  return { ...init, headers }
+}
+
 interface RetryPlan {
   maxAttempts: number
   retry: RetryConfig
@@ -114,7 +122,8 @@ export async function apiFetchRaw(
   }
   if (!isIdempotentRead(init)) noteDaemonChange()
   const plan = planFor(init, retry)
-  const res = await fetchWithRetry(`${apiBaseFor(target.hostId)}${target.path}`, init, plan)
+  const url = `${apiBaseFor(target.hostId)}${target.path}`
+  const res = await fetchWithRetry(url, namingContentType(init), plan)
   if (!res.ok) throw await refusalOf(res, target.hostId)
   return res
 }

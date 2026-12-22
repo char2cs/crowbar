@@ -7,7 +7,7 @@ vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
   readDocument: async (ref: DocumentRef) => ({ ref, text: await readDisk(ref) }),
 }))
 
-import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/editor/documents'
 import {
   documentText,
   replaceDocumentText,
@@ -20,7 +20,7 @@ import {
 import { loadEditorHost } from '@/features/editor/host/editor-host'
 import { reloadBufferFromDisk } from '@/features/editor/lib/buffer/reload-buffer'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { ApiError } from '@/lib/errors/problem/api-error'
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyFeed } from '@/features/agent/stores/fold/feed-fold'
 import { shellsOf } from '@/features/agent/stores/fold/part/fold-shells'
-import { applyRows, ledger } from '@/__tests__/__fixtures__/ledger-rows'
+import { applyRows, ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const start = (l: ReturnType<typeof ledger>, shellId = 'sh-1') =>
   l.row(

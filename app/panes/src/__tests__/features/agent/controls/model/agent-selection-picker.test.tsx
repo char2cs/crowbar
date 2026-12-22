@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
 import type { NativeModelPicker } from '@/features/window/native-chrome/types/sheet/native-model-picker'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const chrome = vi.hoisted(() => ({
   on: false,
@@ -20,8 +20,8 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
 }))
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
+vi.mock('@/lib/shell/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

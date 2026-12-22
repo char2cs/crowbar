@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { paneChatWorkspaceId } from '@/features/panes/lib/chat/pane-chat-workspace-id'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 afterEach(() => resetChatStore())
 

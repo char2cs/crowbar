@@ -23,7 +23,7 @@ import {
   refusal,
   UNWORDED,
   watchToasts,
-} from '@/__tests__/__fixtures__/reports'
+} from '@/__tests__/__fixtures__/daemon/reports'
 
 const INLINE_ATTACHMENT_MAX_BYTES = 32 * 1024
 

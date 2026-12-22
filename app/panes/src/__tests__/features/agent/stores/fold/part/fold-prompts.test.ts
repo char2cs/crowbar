@@ -3,7 +3,12 @@ import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { applyLive, applyRow, emptyFeed } from '@/features/agent/stores/fold/feed-fold'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import type { TextItem } from '@/features/agent/stores/item/kind/text-item'
-import { applyRows, delta, ledger, recordedRows } from '@/__tests__/__fixtures__/ledger-rows'
+import {
+  applyRows,
+  delta,
+  ledger,
+  recordedRows,
+} from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const feedAt = (seq: number): ChatFeed => ({ ...emptyFeed(), seq })
 const shown = (f: ChatFeed) => [...f.order, ...f.liveTail]

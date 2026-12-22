@@ -6,13 +6,13 @@ vi.mock('@/features/agent/lib/chat/kill-agent', () => ({ confirmAndKillAgent: vi
 
 import { ActiveSessionsSettings } from '@/features/settings/components/tabs/device/active-sessions-settings'
 import { confirmAndKillAgent } from '@/features/agent/lib/chat/kill-agent'
-import { runChat } from '@/__tests__/__fixtures__/running-chats'
+import { runChat } from '@/__tests__/__fixtures__/chat/running-chats'
 import {
   projectDTO,
   resetEntities,
   seedHomeTree,
   seedProjects,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 beforeEach(() => {
   vi.clearAllMocks()

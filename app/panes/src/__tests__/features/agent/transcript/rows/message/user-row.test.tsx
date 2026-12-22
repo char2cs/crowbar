@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
+import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as feeds from '@/features/agent/stores/feed/chat-feed'
 import { retryPrompt, sendPrompt } from '@/features/agent/stores/outbox/chat-outbox'
@@ -9,7 +9,7 @@ import { applyFeedFrame } from '@/features/agent/stores/feed/feed-folds'
 import { AgentTranscript } from '@/features/agent/transcript/agent-transcript'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import * as errors from '@/lib/errors/report'
-import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
+import { noRowActions } from '@/__tests__/__fixtures__/transcript/row-actions'
 
 const rect = { top: 0, left: 0, right: 768, bottom: 800, width: 768, height: 800, x: 0, y: 0 }
 const originalRect = HTMLElement.prototype.getBoundingClientRect

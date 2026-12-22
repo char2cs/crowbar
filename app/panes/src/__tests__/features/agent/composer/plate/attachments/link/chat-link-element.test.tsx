@@ -6,9 +6,9 @@ vi.mock('@/lib/native/external-open', () => ({ openExternalUrl: vi.fn(async () =
 import { installPreviewOpener } from '@/features/editor/documents/open/open-preview'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { openExternalUrl } from '@/lib/native/external-open'
-import { IS_MAC } from '@/lib/bridge/platform'
+import { IS_MAC } from '@/lib/shell/platform'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
+import { seedRepos, type Repo } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
@@ -18,7 +18,7 @@ import {
   pairRemoteHost,
   projectOn as remoteProject,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 

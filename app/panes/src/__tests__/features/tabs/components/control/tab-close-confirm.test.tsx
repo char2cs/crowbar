@@ -10,7 +10,7 @@ import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 function editorTab(id: string, isDirty = false): EditorContent {
   return {

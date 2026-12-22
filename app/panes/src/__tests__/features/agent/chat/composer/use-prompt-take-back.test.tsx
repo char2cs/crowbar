@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/ledger-rows'
+import { ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import {
   drawChatView as draw,
   grabbed,
@@ -8,8 +8,8 @@ import {
   press,
   submitted,
   type,
-} from '@/__tests__/__fixtures__/agent-chat-view'
-import { slashCatalog } from '@/__tests__/__fixtures__/agent-chat'
+} from '@/__tests__/__fixtures__/chat/agent-chat-view'
+import { slashCatalog } from '@/__tests__/__fixtures__/chat/agent-chat'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as reads from '@/features/agent/api/chat/agent-chat-reads'
 import { loadPromptStashes } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
