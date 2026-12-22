@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
 
@@ -22,9 +21,9 @@ const (
 	entrySeparator    = "#"
 )
 
-func Files(parsed document.Manifest) error {
-	for _, name := range slices.Sorted(maps.Keys(parsed.Files)) {
-		if err := validateListedFile(name, parsed.Files[name]); err != nil {
+func Files(listing Listing) error {
+	for _, name := range slices.Sorted(maps.Keys(listing.Files)) {
+		if err := validateListedFile(name, listing.Files[name]); err != nil {
 			return err
 		}
 	}
@@ -52,30 +51,4 @@ func IsSafePath(name string) bool {
 	clean := path.Clean(name) == name
 	escapes := name == ParentSegment || strings.HasPrefix(name, ParentSegment+"/")
 	return name != "" && clean && !escapes && !path.IsAbs(name) && !strings.Contains(name, "\\")
-}
-
-func RequireFile(
-	parsed document.Manifest,
-	key string,
-	name string,
-) error {
-	if _, listed := parsed.Files[name]; !listed {
-		return refuse.Rejectf(key, reasonNotListed, name)
-	}
-	return nil
-}
-
-func RequireEntry(
-	parsed document.Manifest,
-	key string,
-	entry string,
-) error {
-	if parsed.UI == "" {
-		return refuse.Reject(key, reasonNoUI)
-	}
-	name, _, _ := strings.Cut(entry, entrySeparator)
-	if !strings.HasPrefix(name, parsed.UI) {
-		return refuse.Rejectf(key, reasonEntryUnder, name, parsed.UI)
-	}
-	return RequireFile(parsed, key, name)
 }

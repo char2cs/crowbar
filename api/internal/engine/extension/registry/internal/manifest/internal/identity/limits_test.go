@@ -35,7 +35,7 @@ func (tt testCheckLimitsCase) run(
 	parsed := valid(t)
 	tt.change(&parsed)
 
-	err := identity.CheckLimits(parsed)
+	err := identity.CheckLimits(parsed.Limits)
 
 	if tt.key == "" {
 		require.NoError(t, err)

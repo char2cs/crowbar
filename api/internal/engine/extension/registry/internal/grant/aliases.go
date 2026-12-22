@@ -17,7 +17,6 @@ type (
 	Basis      = entry.Basis
 	Decision   = entry.Decision
 	Unknown    = entry.Unknown
-	Turn       = entry.Turn
 )
 
 const (

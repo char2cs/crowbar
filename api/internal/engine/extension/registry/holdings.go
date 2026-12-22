@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/held"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/status"
 
 	"github.com/google/uuid"
 
@@ -36,7 +36,7 @@ type holdings struct {
 	grants        grant.Approvals
 	catalog       *contribution.Catalog
 	tools         *tool.Catalogue
-	standing      held.Reader
+	standing      status.Reader
 	writer        sync.Mutex
 }
 
@@ -56,7 +56,7 @@ func newHoldings(
 		grants:        approvals,
 		catalog:       catalog,
 		tools:         tool.NewCatalogue(),
-		standing:      held.NewReader(repository.Finding, approvals.Checking, declarations.Looking),
+		standing:      status.NewReader(repository.Finding, approvals.Checking, declarations.Looking),
 	}
 }
 

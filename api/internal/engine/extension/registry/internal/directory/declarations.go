@@ -3,7 +3,6 @@ package directory
 import (
 	"encoding/json"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
@@ -68,7 +67,7 @@ type Declarations struct {
 	}
 	Viewing interface {
 		Template(
-			id extension.ID,
+			id domainextension.ID,
 			name string,
 		) (
 			command launch.Command,
@@ -76,12 +75,12 @@ type Declarations struct {
 		)
 
 		OwnsPanel(
-			id extension.ID,
+			id domainextension.ID,
 			panel string,
 		) bool
 
 		EventSchema(
-			id extension.ID,
+			id domainextension.ID,
 			name string,
 		) (
 			schema json.RawMessage,
@@ -90,30 +89,30 @@ type Declarations struct {
 	}
 	Reading interface {
 		Entry(
-			id extension.ID,
+			id domainextension.ID,
 		) (
 			entry contribution.Entry,
 			declared bool,
 		)
 
 		Settings(
-			id extension.ID,
+			id domainextension.ID,
 		) []contribution.Setting
 
 		Uses(
-			id extension.ID,
+			id domainextension.ID,
 		) []string
 	}
 	Showing interface {
 		Display(
-			id extension.ID,
+			id domainextension.ID,
 		) (
 			name string,
 			enabled bool,
 		)
 
 		On(
-			id extension.ID,
+			id domainextension.ID,
 		) bool
 	}
 }

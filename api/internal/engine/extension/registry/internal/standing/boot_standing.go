@@ -3,17 +3,17 @@ package standing
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/held"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/status"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type bootStanding struct {
-	reader held.Reader
+	reader status.Reader
 }
 
 func NewBootOwners(
-	reader held.Reader,
+	reader status.Reader,
 ) interface {
 	Standing(
 		ctx context.Context,

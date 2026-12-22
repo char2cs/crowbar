@@ -1,7 +1,12 @@
 package wire
 
 import (
+	"context"
+
 	"gorm.io/gorm"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
@@ -22,4 +27,17 @@ func Migrate(
 	db *gorm.DB,
 ) error {
 	return decoration.Migrate(db)
+}
+
+func Handoff(
+	stores Stores,
+	owner extension.ID,
+) interface {
+	Put(
+		ctx context.Context,
+		key string,
+		value []byte,
+	) error
+} {
+	return migration.NewHandoff(stores.Migration, owner)
 }

@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 )
 
@@ -22,14 +21,19 @@ const (
 	reasonCPURange    = "must be between 1 and %d milliseconds"
 )
 
-func CheckLimits(parsed document.Manifest) error {
-	memory := parsed.Limits.MemoryMiB
+type Limits struct {
+	MemoryMiB int            `yaml:"memory-mib"`
+	CPUMs     map[string]int `yaml:"cpu-ms"`
+}
+
+func CheckLimits(limits Limits) error {
+	memory := limits.MemoryMiB
 	maxMemory := ceiling.MaxInstanceMemory / bytesPerMiB
 	if memory < 0 || memory > maxMemory {
 		return refuse.Rejectf(refuse.Member(refuse.KeyLimits, "memory-mib"), reasonMemoryRange, maxMemory)
 	}
-	for _, name := range slices.Sorted(maps.Keys(parsed.Limits.CPUMs)) {
-		if err := validateCPULimit(name, parsed.Limits.CPUMs[name]); err != nil {
+	for _, name := range slices.Sorted(maps.Keys(limits.CPUMs)) {
+		if err := validateCPULimit(name, limits.CPUMs[name]); err != nil {
 			return err
 		}
 	}

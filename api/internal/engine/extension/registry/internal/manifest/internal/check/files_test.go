@@ -60,7 +60,7 @@ func (tt testFilesCase) run(
 	parsed := valid(t)
 	tt.change(&parsed)
 
-	err := check.Files(parsed)
+	err := check.Files(listing(parsed))
 
 	if tt.key == "" {
 		require.NoError(t, err)
@@ -90,43 +90,8 @@ func TestIsSafePath(t *testing.T) {
 	}
 }
 
-func TestRequireFile(t *testing.T) {
-	parsed := valid(t)
-
-	require.NoError(t, check.RequireFile(parsed, "k", "extension.wasm"))
-	requireRejected(t, check.RequireFile(parsed, "k", "missing"), "k")
-}
-
-type testRequireEntryCase struct {
-	name  string
-	ui    string
-	entry string
-	key   string
-}
-
-func TestRequireEntry(t *testing.T) {
-	tests := []testRequireEntryCase{
-		{"an entry under ui", "ui/", "ui/index.html#review", ""},
-		{"no ui declared", "", "ui/index.html", "k"},
-		{"an entry outside ui", "ui/", "other/index.html", "k"},
-		{"an entry that is not listed", "ui/", "ui/missing.html", "k"},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, tt.run)
-	}
-}
-
-func (tt testRequireEntryCase) run(
-	t *testing.T,
-) {
-	parsed := valid(t)
-	parsed.UI = tt.ui
-
-	err := check.RequireEntry(parsed, "k", tt.entry)
-
-	if tt.key == "" {
-		require.NoError(t, err)
-		return
-	}
-	requireRejected(t, err, tt.key)
+func listing(
+	parsed document.Manifest,
+) check.Listing {
+	return check.Listing{UI: parsed.UI, Files: parsed.Files}
 }

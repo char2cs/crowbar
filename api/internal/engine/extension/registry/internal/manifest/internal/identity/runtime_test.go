@@ -5,9 +5,16 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/identity"
 )
+
+func listing(
+	parsed document.Manifest,
+) check.Listing {
+	return check.Listing{UI: parsed.UI, Files: parsed.Files}
+}
 
 type testCheckWorldCase struct {
 	name   string
@@ -34,7 +41,7 @@ func (tt testCheckWorldCase) run(
 	parsed := valid(t)
 	tt.change(&parsed)
 
-	err := identity.CheckWorld(parsed)
+	err := identity.CheckWorld(parsed.World, parsed.Wasm, listing(parsed))
 
 	if tt.key == "" {
 		require.NoError(t, err)

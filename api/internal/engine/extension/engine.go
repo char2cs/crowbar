@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"sync/atomic"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
@@ -64,7 +63,7 @@ type engine struct {
 		Boot(
 			ctx context.Context,
 		) (
-			blamed []extension.ID,
+			blamed []domainextension.ID,
 			err error,
 		)
 	}

@@ -4,28 +4,27 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
 type Contributions struct {
 	Actions interface {
 		RenameAction(
-			owner extension.ID,
+			owner domainextension.ID,
 		) (
 			action string,
 			declared bool,
 		)
 
 		RetryAction(
-			owner extension.ID,
+			owner domainextension.ID,
 		) (
 			action string,
 			declared bool,
 		)
 
 		HeldAction(
-			owner extension.ID,
+			owner domainextension.ID,
 			action string,
 		) bool
 	}
@@ -47,7 +46,7 @@ type Contributions struct {
 
 		DeclaresSubmit(
 			_ context.Context,
-			owner extension.ID,
+			owner domainextension.ID,
 			submit string,
 		) (
 			declared bool,
@@ -56,12 +55,12 @@ type Contributions struct {
 	}
 	Subscriptions interface {
 		Subscribing() (
-			subscribing []extension.ID,
+			subscribing []domainextension.ID,
 		)
 
 		Subscribes(
 			_ context.Context,
-			id extension.ID,
+			id domainextension.ID,
 			name event.Name,
 		) (
 			subscribed bool,
