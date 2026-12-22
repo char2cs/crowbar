@@ -65,6 +65,14 @@ impl ShellView {
         self.show_keyed(key.slug(), (content, key.lifetime()), cx);
     }
 
+    pub(in crate::shell::shell_view::drive::events) fn ask_approval(
+        &mut self,
+        message: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.show_refusal("Needs approval".to_owned(), message, cx);
+    }
+
     pub(crate) fn show_refusal(
         &mut self,
         title: String,

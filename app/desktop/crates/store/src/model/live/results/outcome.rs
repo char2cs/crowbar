@@ -40,6 +40,11 @@ pub enum Outcome {
         reason: String,
     },
     Added(String),
+    NeedsApproval {
+        extension: String,
+        message: String,
+    },
+    RowKept(RowId),
     Footer {
         pane: String,
         space: String,

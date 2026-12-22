@@ -337,6 +337,21 @@ mod tests {
             "spaceId": "p", "label": "Cloning"})
     }
 
+    async fn a_refusal_for_want_of_approval_stays_on_the_row_and_asks_for_it() {
+        let rig = rig().await;
+        let running = rig.send(&sync("f")).await;
+        let body = r#"{"success":false,"error":"not now","code":"needs_approval","data":{"extension":"git"}}"#;
+        rig.daemon.inner().answer(("POST", ACTION), 403, body);
+        rig.daemon.release();
+        running.await.unwrap();
+        assert_eq!(rig.row("f"), (Activity::Idle, Some(failed())));
+        let asked = Outcome::NeedsApproval {
+            extension: "git".into(),
+            message: "not now".into(),
+        };
+        assert_eq!(*rig.heard.lock().unwrap(), [asked]);
+    }
+
     fn operation_on_the_space() -> Frame {
         Frame::Entity {
             scope: "operations".into(),
@@ -358,7 +373,8 @@ mod tests {
 
     type Case = fn() -> std::pin::Pin<Box<dyn Future<Output = ()>>>;
 
-    const CASES: [Case; 7] = [
+    const CASES: [Case; 8] = [
+        || Box::pin(a_refusal_for_want_of_approval_stays_on_the_row_and_asks_for_it()),
         || Box::pin(a_row_action_spins_while_it_runs_and_leaves_nothing_once_done()),
         || Box::pin(a_refused_row_action_stays_failed_until_dismissed()),
         || Box::pin(a_space_item_is_the_headers_operation_until_it_is_dismissed_by_its_id()),

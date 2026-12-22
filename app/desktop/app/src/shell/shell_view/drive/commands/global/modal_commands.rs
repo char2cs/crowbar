@@ -87,6 +87,15 @@ impl ShellView {
             .update(cx, |sidebar, cx| sidebar.hold_then(row, &held, cx));
     }
 
+    pub(crate) fn row_kept(
+        &mut self,
+        row: &RowId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.modal_runner.take(row);
+        self.restore_held_row(row, cx);
+    }
+
     pub(crate) fn removal_refused(
         &mut self,
         row: &RowId,
@@ -312,6 +321,34 @@ mod tests {
         let panel = sidebar::ExtensionPanel::new("git", "changes");
         assert_eq!(sidebar_mode(&opened), sidebar::Mode::Extension(panel));
         assert_eq!(toasts(&opened), before);
+    }
+
+    fn outcome(
+        opened: &mut Opened,
+        outcome: store::Outcome,
+    ) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_data_outcome(outcome, window, cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn an_action_wanting_approval_brings_its_held_row_back_and_says_so(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        seeded(&mut opened, &records("enabled", "running"));
+        click_item(&mut opened, "git.prune");
+        let before = toasts(&opened);
+        outcome(&mut opened, store::Outcome::RowKept(RowId::from("f")));
+        assert_eq!(held_run(&opened), None);
+        assert_eq!(toasts(&opened), before, "nothing said by the row itself");
+        let asked = store::Outcome::NeedsApproval {
+            extension: "git".to_owned(),
+            message: "git may not do that yet".to_owned(),
+        };
+        outcome(&mut opened, asked);
+        assert_eq!(toasts(&opened), before + 1);
     }
 
     #[gpui::test]

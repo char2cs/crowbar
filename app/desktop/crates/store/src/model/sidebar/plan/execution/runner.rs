@@ -12,6 +12,7 @@ use crate::model::live::{Outcome, OutcomeSink};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 
+mod approval;
 mod hold;
 mod host_unanswered;
 
@@ -45,12 +46,11 @@ pub(crate) async fn run(
         (Err(PlanError::HostUnanswered(notice)), _) => {
             host_unanswered::tell(hub, &plan, outcome, notice);
         },
-        (Err(error), Some(row)) => outcome(Outcome::RemovalRefused {
-            row: row.clone(),
-            reason: error.to_string(),
-        }),
-        (Err(_), None) if shown_in_place => {},
-        (Err(reason), None) => fail(hub, &plan, outcome, reason.to_string()),
+        (Err(error), Some(row)) => keep(row, &error, outcome),
+        (Err(error), None) if shown_in_place => approval::asked(&error)
+            .into_iter()
+            .for_each(|asked| outcome(asked)),
+        (Err(error), None) => fail(hub, &plan, outcome, &error),
     }
     if holding {
         hub.edit(|state| hold::release(state, &plan));
@@ -151,14 +151,40 @@ fn finish(
     }
 }
 
+fn keep(
+    row: &RowId,
+    error: &PlanError,
+    outcome: &OutcomeSink,
+) {
+    let Some(asked) = approval::asked(error) else {
+        return outcome(refused_removal(row, error));
+    };
+    outcome(Outcome::RowKept(row.clone()));
+    outcome(asked);
+}
+
+fn refused_removal(
+    row: &RowId,
+    error: &PlanError,
+) -> Outcome {
+    Outcome::RemovalRefused {
+        row: row.clone(),
+        reason: error.to_string(),
+    }
+}
+
 fn fail(
     hub: &Hub,
     plan: &Plan,
     outcome: &OutcomeSink,
-    reason: String,
+    error: &PlanError,
 ) {
+    let reason = error.to_string();
     if let Some(row) = &plan.pending {
         hub.edit(|state| state.fail_local(&row.id, &reason));
+    }
+    if let Some(asked) = approval::asked(error) {
+        return outcome(asked);
     }
     let Some(title) = plan.failure.clone() else {
         return outcome(Outcome::Failed(reason));
@@ -423,9 +449,50 @@ mod tests {
         assert_eq!(*seen.lock().unwrap(), [Outcome::ShowPanel(panel)]);
     }
 
+    const UNAPPROVED: &str = r#"{"success":false,"error":"git may not do that yet","code":"needs_approval","data":{"extension":"git"}}"#;
+
+    async fn refused_as(
+        plan: Plan,
+        body: &str,
+    ) -> Vec<Outcome> {
+        let (state, daemon) = state();
+        daemon.answer(("POST", "/v1/ext/git/action"), 403, body);
+        let (outcome, seen) = sink();
+        run(&Hub::new(state, Arc::new(|| {})), plan, &outcome).await;
+        let seen = seen.lock().unwrap();
+        seen.clone()
+    }
+
+    fn action_plan() -> Plan {
+        let call = Call::post("/v1/ext/git/action");
+        Plan::of("local", vec![call]).failing_as(Some("Failed to run git.sync".into()))
+    }
+
+    fn needs_approval() -> Outcome {
+        Outcome::NeedsApproval {
+            extension: "git".into(),
+            message: "git may not do that yet".into(),
+        }
+    }
+
+    async fn a_refusal_for_want_of_approval_is_told_as_that_after_a_held_row_is_back() {
+        let told = refused_as(action_plan(), UNAPPROVED).await;
+        assert_eq!(told, [needs_approval()]);
+        let held = action_plan().removing(RowId::from("f"));
+        let told = refused_as(held, UNAPPROVED).await;
+        assert_eq!(told, [Outcome::RowKept(RowId::from("f")), needs_approval()]);
+        let other = r#"{"success":false,"error":"not now","code":"forbidden"}"#;
+        let refused = Outcome::Refused {
+            title: "Failed to run git.sync".into(),
+            reason: "not now".into(),
+        };
+        assert_eq!(refused_as(action_plan(), other).await, [refused]);
+    }
+
     type Case = fn() -> std::pin::Pin<Box<dyn Future<Output = ()>>>;
 
-    const CASES: [Case; 11] = [
+    const CASES: [Case; 12] = [
+        || Box::pin(a_refusal_for_want_of_approval_is_told_as_that_after_a_held_row_is_back()),
         || Box::pin(a_plan_that_drops_a_row_and_has_a_call_does_both()),
         || {
             Box::pin(
