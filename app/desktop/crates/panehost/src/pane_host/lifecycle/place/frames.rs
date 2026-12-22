@@ -31,11 +31,11 @@ impl PaneHost {
             PaneFrame::Open(open) => HostEvent::OpenRequested { from: pane, open },
             frame @ (PaneFrame::Request { .. }
             | PaneFrame::Subscribe { .. }
-            | PaneFrame::PanelContext) => return self.refuse_unserved(&pane, frame),
+            | PaneFrame::Unsubscribe { .. }
+            | PaneFrame::PanelContext) => return self.on_page_call(&pane, frame, layout),
             frame @ (PaneFrame::SlotAction { .. } | PaneFrame::NewThreadFooterRetry) => {
                 return Ok(slot_events(pane, frame));
             },
-            PaneFrame::Unsubscribe { .. } => return Ok(Vec::new()),
             frame @ PaneFrame::SettingsSet { .. } => return Ok(setting_event(pane, frame)),
             PaneFrame::RunCommand { command } => HostEvent::CommandRequested { pane, command },
             PaneFrame::OpenExternal { url } => HostEvent::OpenExternal { url },

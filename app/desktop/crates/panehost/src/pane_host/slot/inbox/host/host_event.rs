@@ -2,8 +2,8 @@ use std::path::PathBuf;
 
 use browser::PageUpdate;
 use protocol::{
-    CommandId, DisplayText, ExtensionId, ExternalUrl, FsPath, PaneId, PaneOpen, PaneState,
-    PaneTitle, PaneToast, Params, SettingKey,
+    CommandId, DisplayText, ExtensionId, ExternalUrl, FsPath, MethodName, PaneId, PaneOpen,
+    PaneState, PaneTitle, PaneToast, Params, RequestId, SettingKey,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -114,6 +114,15 @@ pub enum HostEvent {
     ModalBusy {
         pane: PaneId,
         busy: bool,
+    },
+    PageRequested {
+        pane: PaneId,
+        id: RequestId,
+        extension: ExtensionId,
+        method: MethodName,
+        params: Value,
+        thread: Option<String>,
+        folder: Option<String>,
     },
     ModalNeedsApproval {
         pane: PaneId,

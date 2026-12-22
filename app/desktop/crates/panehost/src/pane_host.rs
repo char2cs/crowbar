@@ -6,6 +6,7 @@ mod reconcile;
 pub(crate) mod slot;
 
 pub use page::browser::BrowseAction;
+pub use page::ipc::extension_event::ExtensionEvent;
 pub use page::picture::{FrozenPage, PageNotice, Ticket};
 pub use panel::modal_page::ModalPage;
 pub use panel::sidebar_panel::SidebarPanel;

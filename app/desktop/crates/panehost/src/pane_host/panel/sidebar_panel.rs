@@ -8,8 +8,8 @@ use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::reconcile::VisiblePane;
 
-const THREAD_ID: &str = "threadId";
-const FOLDER_ID: &str = "folderId";
+pub(crate) const THREAD_ID: &str = "threadId";
+pub(crate) const FOLDER_ID: &str = "folderId";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SidebarPanel {

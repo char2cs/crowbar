@@ -6,6 +6,7 @@ use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::phase::stage::Stage;
+use crate::pane_host::page::ipc::page_calls::context_change;
 use crate::pane_host::panel::sidebar_panel::instance_of;
 use crate::pane_host::reconcile::Keyboard;
 
@@ -50,13 +51,12 @@ impl PaneHost {
             return Ok(());
         };
         runtime.stage = stage;
-        let frame = runtime.lifecycle_frame(
-            pane,
-            lifecycle_for(stage),
-            instance_of(&self.panels, layout, pane),
-        );
+        let instance = instance_of(&self.panels, layout, pane);
+        let moved = context_change(runtime, instance)?;
+        let frame = runtime.lifecycle_frame(pane, lifecycle_for(stage), instance);
         let slot = runtime.slot;
         self.send(pane, &frame)?;
+        moved.iter().try_for_each(|moved| self.send(pane, moved))?;
         match (stage, slot.and_then(|id| self.pool.get(id))) {
             (Stage::Active, Some(slot)) if self.keyboard == Keyboard::Pane => {
                 Ok(slot.handle.focus()?)
