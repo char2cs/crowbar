@@ -9,9 +9,7 @@ import (
 )
 
 type extensionFlows struct {
-	life     *extensionlife.Extensionlife
-	queue    *extensionlife.Queue
-	reconcil *extensionlife.Reconciler
+	life     extensionlife.Flows
 	delivery delivery.Follower
 	relay    delivery.Follower
 	presence delivery.Follower
@@ -30,9 +28,23 @@ func newExtensionFlows(
 	events := in.Engines.Bus
 	flows.slots = footer.NewSlotCaller(host.Space, host.Dispatch)
 	incoming := host.Display.Local()
-	flows.life = extensionlife.New(host.Package, extensionlife.NewCanceller(incoming, incoming), host.Power, repos.Space.Reader, repos.Folder, repos.SettingValues, in.Storage, in.Broker.Purger)
-	flows.queue = extensionlife.NewQueue(incoming, incoming, flows.life, in.Registry.Records, in.Registry.Accepting, incoming)
-	flows.reconcil = extensionlife.NewReconciler(in.Broker.Sweeper, events, registry.NewRecordList(in.Registry), host.Power, flows.life)
+	flows.life = extensionlife.New(extensionlife.Deps{
+		Packages: host.Package,
+		Power:    host.Power,
+		Spaces:   repos.Space.Reader,
+		Folders:  repos.Folder,
+		Settings: repos.SettingValues,
+		Storage:  in.Storage,
+		Secrets:  in.Broker.Purger,
+		Files:    incoming,
+		Settler:  incoming,
+		Records:  in.Registry.Records,
+		Failures: in.Registry.Accepting,
+		Changes:  incoming,
+		Sweep:    in.Broker.Sweeper,
+		Events:   events,
+		Listing:  registry.NewRecordList(in.Registry),
+	})
 	flows.delivery = delivery.New(events, bench.File, repos.Space.Reader, repos.Folder, in.Registry.Subscriptions)
 	flows.relay = delivery.NewRelay(events, in.Registry.Subscriptions, host.Dispatch, repos.Space.Reader, repos.Folder)
 	flows.presence = delivery.NewPresence(events, host.Space)

@@ -51,7 +51,7 @@ func (f *Flows) start(
 		return fmt.Errorf("app: start flows: %w", err)
 	}
 	f.running.Go(func() {
-		if watchErr := f.Extension.queue.Watch(background); watchErr != nil {
+		if watchErr := f.Extension.life.Drain.Watch(background); watchErr != nil {
 			slog.Warn("app: extension queue", "err", watchErr)
 		}
 	})

@@ -1,0 +1,90 @@
+package installation
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/apply"
+	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/record"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+)
+
+const uninstallFailure = "extensionlife: uninstall %s: %w"
+
+type install struct {
+	packages apply.CommandPackages
+	cancel   apply.CommandCancel
+	spaces   apply.CommandSpaces
+	folders  apply.CommandFolders
+	settings record.CommandSettings
+	storage  record.CommandStorage
+	secrets  record.CommandSecrets
+}
+
+func New(
+	packages apply.CommandPackages,
+	cancel apply.CommandCancel,
+	spaces apply.CommandSpaces,
+	folders apply.CommandFolders,
+	settings record.CommandSettings,
+	storage record.CommandStorage,
+	secrets record.CommandSecrets,
+) Installer {
+	return &install{
+		packages: packages,
+		cancel:   cancel,
+		spaces:   spaces,
+		folders:  folders,
+		settings: settings,
+		storage:  storage,
+		secrets:  secrets,
+	}
+}
+
+func (l *install) Install(
+	ctx context.Context,
+	path string,
+) (
+	installed *registry.Record,
+	err error,
+) {
+	installed, err = l.packages.Install(ctx, path)
+	if err != nil {
+		return nil, fmt.Errorf("extensionlife: install %s: %w", path, err)
+	}
+	if err = l.cancel.Cancel(ctx, installed.ID); err != nil {
+		return installed, fmt.Errorf("extensionlife: install %s: %w", path, err)
+	}
+	return installed, nil
+}
+
+func (l *install) Uninstall(
+	ctx context.Context,
+	id extension.ID,
+) error {
+	if err := l.packages.BeginRemoval(ctx, id); err != nil {
+		return fmt.Errorf(uninstallFailure, id, err)
+	}
+	cleaned := errors.Join(
+		wrapUninstall(id, l.detachFolders(ctx, id)),
+		wrapUninstall(id, l.deleteSettings(ctx, id)),
+		wrapUninstall(id, l.storage.Purge(ctx, id)),
+		wrapUninstall(id, l.secrets.Purge(ctx, id)),
+	)
+	if cleaned != nil {
+		return cleaned
+	}
+	return wrapUninstall(id, l.packages.Remove(ctx, id))
+}
+
+func wrapUninstall(
+	id extension.ID,
+	err error,
+) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf(uninstallFailure, id, err)
+}

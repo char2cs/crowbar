@@ -34,7 +34,7 @@ func (c *Container) Boot(
 	if err := c.Flows.Reconcile.boot.Run(ctx); err != nil {
 		return fmt.Errorf("app: boot: %w", err)
 	}
-	if err := c.Flows.Extension.reconcil.Reconcile(ctx); err != nil {
+	if err := c.Flows.Extension.life.Sync.Reconcile(ctx); err != nil {
 		return fmt.Errorf("app: boot: extensions: %w", err)
 	}
 	return nil
