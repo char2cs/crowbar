@@ -2,30 +2,40 @@ package grant
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 
+	"github.com/google/uuid"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 )
 
+const factSource = "extension.registry"
+
 type approvalBook struct {
-	books  Books
-	atomic store.Atomic[Book, extension.ID]
+	books   Books
+	atomic  store.Atomic[Book, extension.ID]
+	emitter signal.Emitter
 }
 
 func newApprovals(
 	books Books,
 	atomic store.Atomic[Book, extension.ID],
+	emitter signal.Emitter,
 ) *approvalBook {
-	return &approvalBook{books: books, atomic: atomic}
+	return &approvalBook{books: books, atomic: atomic, emitter: emitter}
 }
 
 func (a *approvalBook) mutate(
 	ctx context.Context,
 	owner extension.ID,
 	change func(book *Book) error,
+	facts ...event.Fact,
 ) error {
 	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, extension.ID]) error {
 		book, err := tx.FindByKey(ctx, owner)
@@ -41,8 +51,48 @@ func (a *approvalBook) mutate(
 		if err = tx.Save(ctx, *book); err != nil {
 			return fmt.Errorf("grant: save %s: %w", owner, err)
 		}
-		return nil
+		return a.announce(ctx, tx, owner, facts)
 	})
+}
+
+func (a *approvalBook) announce(
+	ctx context.Context,
+	tx store.Tx[Book, extension.ID],
+	owner extension.ID,
+	facts []event.Fact,
+) error {
+	for _, fact := range facts {
+		fact.ID = uuid.NewString()
+		fact.Target = owner.String()
+		fact.Source = factSource
+		if err := a.emitter.Emit(ctx, tx.Native(), fact); err != nil {
+			return fmt.Errorf("grant: announce %s of %s: %w", fact.Name, owner, err)
+		}
+	}
+	return nil
+}
+
+func factOf(
+	name event.Name,
+	payload map[string]string,
+) (
+	fact event.Fact,
+	err error,
+) {
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return fact, fmt.Errorf("grant: encode %s: %w", name, err)
+	}
+	return event.Fact{Name: name, Payload: encoded}, nil
+}
+
+func changedFact(
+	owner extension.ID,
+) (
+	fact event.Fact,
+	err error,
+) {
+	return factOf(event.ExtensionChanged, map[string]string{"id": owner.String()})
 }
 
 func (a *approvalBook) Register(
@@ -122,7 +172,15 @@ func (a *approvalBook) Approve(
 	id string,
 	decision Decision,
 ) error {
-	return a.decide(ctx, id, Approved, BasisApprove, decision)
+	owner, capability, err := ParseID(id)
+	if err != nil {
+		return err
+	}
+	granted, err := factOf(event.PermissionGranted, map[string]string{"extension": owner.String(), "grant": string(capability)})
+	if err != nil {
+		return err
+	}
+	return a.decide(ctx, id, Approved, BasisApprove, decision, granted)
 }
 
 func (a *approvalBook) Revoke(
@@ -139,8 +197,13 @@ func (a *approvalBook) decide(
 	state State,
 	basis Basis,
 	decision Decision,
+	preceding ...event.Fact,
 ) error {
 	owner, capability, err := ParseID(id)
+	if err != nil {
+		return err
+	}
+	changed, err := changedFact(owner)
 	if err != nil {
 		return err
 	}
@@ -153,7 +216,7 @@ func (a *approvalBook) decide(
 		book.Grants[index].Basis = basis
 		book.Grants[index].Decision = decision
 		return nil
-	})
+	}, append(preceding, changed)...)
 }
 
 const reasonNotListed = "not in manifest"
@@ -207,10 +270,14 @@ func (a *approvalBook) TurnOn(
 	ctx context.Context,
 	turn Turn,
 ) error {
+	changed, err := changedFact(turn.Extension)
+	if err != nil {
+		return err
+	}
 	return a.mutate(ctx, turn.Extension, func(book *Book) error {
 		book.turnOn(turn)
 		return nil
-	})
+	}, changed)
 }
 
 func (a *approvalBook) Update(
@@ -240,17 +307,22 @@ func (a *approvalBook) Accept(
 	next Ask,
 	decision Decision,
 ) error {
+	changed, err := changedFact(owner)
+	if err != nil {
+		return err
+	}
 	return a.mutate(ctx, owner, func(book *Book) error {
 		book.accept(next, decision)
 		return nil
-	})
+	}, changed)
 }
 
 func New(
 	books Books,
 	atomic store.Atomic[Book, extension.ID],
+	emitter signal.Emitter,
 ) Approvals {
-	held := newApprovals(books, atomic)
+	held := newApprovals(books, atomic, emitter)
 	return held
 }
 

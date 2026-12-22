@@ -47,7 +47,7 @@ func newHoldings(
 	held *holdings,
 ) {
 	repository := record.NewRepository(records, records, emitter, uuid.NewString)
-	approvals := grant.New(grants, grants)
+	approvals := grant.New(grants, grants, emitter)
 	catalog := contribution.NewCatalog()
 	declarations := directory.New()
 	held = &holdings{

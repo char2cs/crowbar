@@ -10,6 +10,7 @@ import (
 	"time"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
@@ -36,6 +37,8 @@ const (
 	scheduleFailure = "extension: schedule of %s: %w"
 	activateWarning = "extension: activation failed"
 	notInstalled    = "extension %s"
+	announceFailure = "extension: announce %s to %s in space %s: %w"
+	spaceSeparator  = "/"
 )
 
 func (e *engine) Enable(
@@ -46,6 +49,9 @@ func (e *engine) Enable(
 		return nil
 	}
 	if err := e.declare(ctx, id); err != nil {
+		return fmt.Errorf(enableFailure, id, err)
+	}
+	if err := e.approveListed(ctx, id); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
 	if err := e.registry.Powering.Enable(ctx, id); err != nil {
@@ -103,6 +109,31 @@ func (e *engine) declare(
 	return e.registry.Installing.Declare(offer)
 }
 
+func (e *engine) approveListed(
+	ctx context.Context,
+	id domainextension.ID,
+) error {
+	return e.registry.Approvals.Grants().TurnOn(ctx, registry.Turn{
+		Extension: id,
+		Decision:  registry.Decision{At: e.clock.Now()},
+		Providers: e.providers(id),
+	})
+}
+
+func (e *engine) providers(
+	id domainextension.ID,
+) (
+	ready []string,
+) {
+	for _, ref := range e.registry.Routing.Uses(id) {
+		provision, err := e.registry.Routing.Route(ref)
+		if err == nil {
+			ready = append(ready, provision.Interface)
+		}
+	}
+	return ready
+}
+
 func (e *engine) register(
 	id domainextension.ID,
 ) error {
@@ -125,15 +156,49 @@ func (e *engine) activate(
 	ctx context.Context,
 	id domainextension.ID,
 ) {
+	if err := e.Announce(ctx, id, "", activatedEvent, signalPayload); err != nil {
+		e.logger.WarnContext(ctx, activateWarning, "extension", id, "error", err)
+	}
+}
+
+func (e *engine) Announce(
+	ctx context.Context,
+	id domainextension.ID,
+	eventID string,
+	name string,
+	payload string,
+) error {
+	if !e.enabled(id) {
+		return nil
+	}
+	var failures []error
 	for _, spaceID := range e.opened.List() {
-		call, err := e.scope(ctx, spaceID)
-		if err == nil {
-			err = e.Event(ctx, id, "", activatedEvent, signalPayload, call)
-		}
-		if err != nil {
-			e.logger.WarnContext(ctx, activateWarning, "extension", id, "space", spaceID, "error", err)
+		if err := e.announceIn(ctx, spaceID, id, eventID, name, payload); err != nil {
+			failures = append(failures, fmt.Errorf(announceFailure, name, id, spaceID, err))
 		}
 	}
+	return errors.Join(failures...)
+}
+
+func (e *engine) announceIn(
+	ctx context.Context,
+	spaceID string,
+	id domainextension.ID,
+	eventID string,
+	name string,
+	payload string,
+) error {
+	call, err := e.scope(ctx, spaceID)
+	if err != nil {
+		return err
+	}
+	if eventID != "" {
+		call.IdempotencyKey, err = idempotency.NewKey(eventID + spaceSeparator + spaceID)
+	}
+	if err != nil {
+		return err
+	}
+	return e.Event(ctx, id, eventID, name, payload, call)
 }
 
 func (e *engine) scope(
@@ -191,6 +256,17 @@ func (e *engine) Grants(
 	err error,
 ) {
 	return e.registry.Approvals.Grants().List(ctx, id)
+}
+
+func (e *engine) Admits(
+	ctx context.Context,
+	subscriber domainextension.ID,
+	name string,
+) (
+	admitted bool,
+	err error,
+) {
+	return e.admissions.Admits(ctx, subscriber, name)
 }
 
 func (e *engine) Approve(

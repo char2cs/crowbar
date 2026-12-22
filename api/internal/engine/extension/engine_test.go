@@ -567,6 +567,7 @@ type rig struct {
 	home    string
 	emits   *txEmitter
 	signals *signaler
+	grants  portsignal.Emitter
 }
 
 func newRig(
@@ -645,7 +646,7 @@ func newRig(
 		Emitter:  emits,
 		Signals:  signals,
 	}
-	r = &rig{ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals}
+	r = &rig{grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals}
 	r.restart(t, nil)
 	return r
 }
@@ -655,7 +656,7 @@ func (r *rig) restart(
 	bundled []byte,
 ) {
 	t.Helper()
-	r.reg = registry.New(r.records, r.books, emitter{})
+	r.reg = registry.New(r.records, r.books, r.grants)
 	ports := r.ports
 	ports.Registry = r.reg
 	ports.Bundled = bundled
@@ -799,16 +800,27 @@ func packageAt(
 	path string,
 ) {
 	t.Helper()
+	return zipped(t, "demo-"+version+".crowbar-ext", releaseFiles(version, edit))
+}
+
+func zipped(
+	t *testing.T,
+	name string,
+	files map[string][]byte,
+) (
+	path string,
+) {
+	t.Helper()
 	var buffer bytes.Buffer
 	writer := zip.NewWriter(&buffer)
-	for name, content := range releaseFiles(version, edit) {
-		member, err := writer.Create(name)
+	for member, content := range files {
+		entry, err := writer.Create(member)
 		require.NoError(t, err)
-		_, err = member.Write(content)
+		_, err = entry.Write(content)
 		require.NoError(t, err)
 	}
 	require.NoError(t, writer.Close())
-	path = filepath.Join(t.TempDir(), "demo-"+version+".crowbar-ext")
+	path = filepath.Join(t.TempDir(), name)
 	require.NoError(t, os.WriteFile(path, buffer.Bytes(), 0o600))
 	return path
 }
