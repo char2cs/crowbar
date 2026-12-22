@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"maps"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
@@ -104,17 +105,25 @@ func TestFacts_ADeletedThreadNamesItsCreatorAndFolder(t *testing.T) {
 			require.NoError(t, tx.Commit())
 
 			require.Len(t, emitted.facts, 1)
-			var payload map[string]any
-			require.NoError(t, json.Unmarshal(emitted.facts[0].Payload, &payload))
-			got := map[string]any{}
-			for _, key := range []string{"createdBy", "folderId"} {
-				if value, held := payload[key]; held {
-					got[key] = value
-				}
-			}
-			encoded, err := json.Marshal(got)
-			require.NoError(t, err)
-			assert.JSONEq(t, tc.want, string(encoded))
+			assert.JSONEq(t, tc.want, addressOf(t, emitted.facts[0]))
 		})
 	}
+}
+
+func addressOf(
+	t *testing.T,
+	fact event.Fact,
+) string {
+	t.Helper()
+	var payload map[string]any
+	require.NoError(t, json.Unmarshal(fact.Payload, &payload))
+	maps.DeleteFunc(payload, func(
+		key string,
+		_ any,
+	) bool {
+		return key != "createdBy" && key != "folderId"
+	})
+	encoded, err := json.Marshal(payload)
+	require.NoError(t, err)
+	return string(encoded)
 }

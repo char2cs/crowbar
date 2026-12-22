@@ -132,6 +132,11 @@ func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 		},
 		{name: "the folder cannot be read", fact: fact, spoil: func(rig deliverRig) { rig.folders.err = boom }},
 		{
+			name:  "a thread fact carries no readable payload",
+			fact:  event.Fact{ID: "t1", Name: event.ThreadMoved, Target: "t1", Space: testSpace, Payload: []byte(`{`)},
+			spoil: func(deliverRig) {},
+		},
+		{
 			name:  "the thread cannot be read",
 			fact:  event.Fact{ID: "t1", Name: event.ThreadMoved, Target: "t1", Space: testSpace},
 			spoil: func(rig deliverRig) { rig.threads.err = boom },

@@ -96,7 +96,6 @@ func TestAddressedThreadFacts(t *testing.T) {
 		{name: "deleted and made by the extension", fact: fact(event.ThreadDeleted, `{"createdBy":"git"}`), to: git},
 		{name: "deleted from below an owned folder", fact: fact(event.ThreadDeleted, `{"folderId":"deep"}`), to: git},
 		{name: "deleted from a folder of the user", fact: fact(event.ThreadDeleted, `{"folderId":"mine"}`)},
-		{name: "deleted with a payload that cannot be read", fact: fact(event.ThreadDeleted, `{`)},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)

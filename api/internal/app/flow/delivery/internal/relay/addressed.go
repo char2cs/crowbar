@@ -60,12 +60,6 @@ func threadFacts() []event.Name {
 	}
 }
 
-type threadPayload struct {
-	CreatedBy extension.ID `json:"createdBy"`
-	FolderID  string       `json:"folderId"`
-	From      string       `json:"from"`
-}
-
 func (r *deliverRelay) ofThread(
 	ctx context.Context,
 	id extension.ID,
@@ -75,31 +69,48 @@ func (r *deliverRelay) ofThread(
 	bool,
 	error,
 ) {
-	var record threadPayload
-	if json.Unmarshal([]byte(payloadOf(fact)), &record) != nil {
-		return fact, false, nil
+	var record struct {
+		CreatedBy extension.ID `json:"createdBy"`
+		FolderID  string       `json:"folderId"`
+		From      string       `json:"from"`
+	}
+	if err := json.Unmarshal([]byte(payloadOf(fact)), &record); err != nil {
+		return fact, false, fmt.Errorf("delivery: read payload of %s: %w", fact.Name, err)
 	}
 	if fact.Name == event.ThreadDeleted {
 		return r.madeOrHeld(ctx, id, fact, record.CreatedBy, record.FolderID)
 	}
 	info, err := r.threads.Get(ctx, thread.ID(fact.Target))
-	gone := problem.CodeOf(err) == problem.NotFound
-	if err != nil && !gone {
+	if problem.CodeOf(err) == problem.NotFound {
+		return r.leftBy(ctx, id, fact, record.From)
+	}
+	if err != nil {
 		return fact, false, fmt.Errorf("delivery: read thread %s: %w", fact.Target, err)
 	}
-	if !gone {
-		if fact.Space == "" {
-			fact.Space = info.SpaceID
-		}
-		_, found, holdErr := r.madeOrHeld(ctx, id, fact, info.CreatedBy, info.FolderID)
-		if holdErr != nil || found {
-			return fact, found, holdErr
-		}
+	if fact.Space == "" {
+		fact.Space = info.SpaceID
 	}
+	fact, mine, err := r.madeOrHeld(ctx, id, fact, info.CreatedBy, info.FolderID)
+	if err != nil || mine {
+		return fact, mine, err
+	}
+	return r.leftBy(ctx, id, fact, record.From)
+}
+
+func (r *deliverRelay) leftBy(
+	ctx context.Context,
+	id extension.ID,
+	fact event.Fact,
+	from string,
+) (
+	event.Fact,
+	bool,
+	error,
+) {
 	if fact.Name != event.ThreadMoved {
 		return fact, false, nil
 	}
-	return r.madeOrHeld(ctx, id, fact, "", record.From)
+	return r.madeOrHeld(ctx, id, fact, "", from)
 }
 
 func (r *deliverRelay) madeOrHeld(
