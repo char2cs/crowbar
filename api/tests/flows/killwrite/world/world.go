@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/tests/extkit"
+	kitsubject "github.com/char2cs/crowbar/api/tests/extkit/subject"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 )
 
@@ -178,7 +178,7 @@ func (w *World) Act(
 
 func (w *World) InstallPackage(
 	ctx context.Context,
-	subject extkit.RerunSubject,
+	subject kitsubject.Subject,
 ) error {
 	body := map[string]string{pathKey: subject.Package}
 	return w.Session.Send(ctx, http.MethodPost, session.ExtensionsPath, body, nil)
@@ -186,7 +186,7 @@ func (w *World) InstallPackage(
 
 func (w *World) ensureOn(
 	ctx context.Context,
-	subject extkit.RerunSubject,
+	subject kitsubject.Subject,
 ) (
 	err error,
 ) {
@@ -204,7 +204,7 @@ func (w *World) ensureOn(
 
 func (w *World) EnsureOff(
 	ctx context.Context,
-	subject extkit.RerunSubject,
+	subject kitsubject.Subject,
 ) (
 	err error,
 ) {
@@ -220,7 +220,7 @@ func (w *World) EnsureOff(
 
 func (w *World) OwnedThread(
 	ctx context.Context,
-	subject extkit.RerunSubject,
+	subject kitsubject.Subject,
 ) (
 	Scenario,
 	error,

@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/extkit"
+	kitsubject "github.com/char2cs/crowbar/api/tests/extkit/subject"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/point"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
 )
@@ -17,9 +17,9 @@ func Judge(
 ) {
 	t.Helper()
 	config := world.Config{
-		Subject: extkit.RerunSubject{ID: "x", Version: "1"},
-		Update:  extkit.RerunSubject{ID: "x", Version: "2"},
-		Migrate: extkit.RerunSubject{ID: "x", Version: "3"},
+		Subject: kitsubject.Subject{ID: "x", Version: "1"},
+		Update:  kitsubject.Subject{ID: "x", Version: "2"},
+		Migrate: kitsubject.Subject{ID: "x", Version: "3"},
 	}
 	var found world.Point
 	for _, candidate := range point.All(config) {

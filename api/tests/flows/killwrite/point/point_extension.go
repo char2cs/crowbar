@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/snapshot"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
 
-	"github.com/char2cs/crowbar/api/tests/extkit"
+	kitsubject "github.com/char2cs/crowbar/api/tests/extkit/subject"
 )
 
 const (
@@ -24,7 +24,7 @@ var (
 )
 
 func atVersion(
-	subject extkit.RerunSubject,
+	subject kitsubject.Subject,
 ) func(world.Scenario, snapshot.Snapshot) bool {
 	return func(
 		_ world.Scenario,
@@ -36,7 +36,7 @@ func atVersion(
 }
 
 func seedOwned(
-	subject extkit.RerunSubject,
+	subject kitsubject.Subject,
 ) func(context.Context, *world.World) (world.Scenario, error) {
 	return func(
 		ctx context.Context,
@@ -50,7 +50,7 @@ func seedOwned(
 }
 
 func seedDisabled(
-	subject extkit.RerunSubject,
+	subject kitsubject.Subject,
 ) func(context.Context, *world.World) (world.Scenario, error) {
 	return func(
 		ctx context.Context,
@@ -172,8 +172,8 @@ func migrate(
 
 func reinstall(
 	name string,
-	subject extkit.RerunSubject,
-	target extkit.RerunSubject,
+	subject kitsubject.Subject,
+	target kitsubject.Subject,
 ) world.Point {
 	return world.Point{
 		Name: name,

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/extkit"
+	kitsubject "github.com/char2cs/crowbar/api/tests/extkit/subject"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 )
 
@@ -20,9 +20,9 @@ var ErrNotConfigured = errors.New("killwrite: environment variable not set")
 
 type Config struct {
 	Binary          daemon.Binary
-	Subject         extkit.RerunSubject
-	Update          extkit.RerunSubject
-	Migrate         extkit.RerunSubject
+	Subject         kitsubject.Subject
+	Update          kitsubject.Subject
+	Migrate         kitsubject.Subject
 	BranchOutScript string
 }
 
@@ -40,7 +40,7 @@ func ConfigFromEnv(
 	}
 	targets := []struct {
 		env     string
-		subject *extkit.RerunSubject
+		subject *kitsubject.Subject
 	}{
 		{EnvPackage, &config.Subject},
 		{EnvUpdate, &config.Update},
@@ -58,12 +58,12 @@ func loadSubject(
 	lookup func(string) string,
 	env string,
 ) (
-	subject extkit.RerunSubject,
+	subject kitsubject.Subject,
 	err error,
 ) {
 	path := lookup(env)
 	if path == "" {
-		return extkit.RerunSubject{}, fmt.Errorf("%s: %w", env, ErrNotConfigured)
+		return kitsubject.Subject{}, fmt.Errorf("%s: %w", env, ErrNotConfigured)
 	}
-	return extkit.LoadSubject(path)
+	return kitsubject.LoadSubject(path)
 }
