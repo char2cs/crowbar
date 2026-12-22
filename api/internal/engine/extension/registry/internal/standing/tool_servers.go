@@ -4,11 +4,41 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domaintool "github.com/char2cs/crowbar/api/internal/domain/tool"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/grant"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/source"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/tool"
 )
+
+type installedLister interface {
+	Installed() []extension.ID
+}
+
+type declarationLookup interface {
+	Lookup(
+		id extension.ID,
+	) (
+		directory.Declaration,
+		bool,
+	)
+}
+
+type grantLister interface {
+	List(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		[]grant.Grant,
+		error,
+	)
+}
+
+type toolLister interface {
+	Tools(
+		id string,
+	) []tool.Definition
+}
 
 type ToolServers interface {
 	Extensions(
@@ -20,17 +50,17 @@ type ToolServers interface {
 }
 
 type toolServers struct {
-	installed    source.Installed
-	declarations source.Declarations
-	grants       source.Grants
-	tools        source.Tools
+	installed    installedLister
+	declarations declarationLookup
+	grants       grantLister
+	tools        toolLister
 }
 
 func NewToolServers(
-	installed source.Installed,
-	declarations source.Declarations,
-	grants source.Grants,
-	tools source.Tools,
+	installed installedLister,
+	declarations declarationLookup,
+	grants grantLister,
+	tools toolLister,
 ) ToolServers {
 	return &toolServers{installed: installed, declarations: declarations, grants: grants, tools: tools}
 }

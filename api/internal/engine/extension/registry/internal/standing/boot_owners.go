@@ -3,9 +3,8 @@ package standing
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/profile"
-
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/profile"
 )
 
 type BootOwners interface {

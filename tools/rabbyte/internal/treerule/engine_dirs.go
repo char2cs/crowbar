@@ -365,7 +365,6 @@ func engineExtensionContractDirs() []string {
 		"internal/engine/extension/registry/internal/record/internal/refusal",
 		"internal/engine/extension/registry/internal/record/internal/release",
 		"internal/engine/extension/registry/internal/standing",
-		"internal/engine/extension/registry/internal/source",
 		"internal/engine/extension/registry/internal/tool/internal/schema",
 		"internal/engine/extension/shape",
 		"internal/engine/extension/submit",
