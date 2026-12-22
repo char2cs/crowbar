@@ -19,14 +19,14 @@ func TestClock(t *testing.T) {
 	}{
 		{
 			name:    "advance moves time without recording a sleep",
-			act:     func(clock *clock.Clock) { clock.Advance(time.Minute) },
+			act:     func(timeSource *clock.Clock) { timeSource.Advance(time.Minute) },
 			wantNow: start.Add(time.Minute),
 		},
 		{
 			name: "sleep moves time instantly and records the pause",
-			act: func(clock *clock.Clock) {
-				clock.Sleep(150 * time.Millisecond)
-				clock.Sleep(150 * time.Millisecond)
+			act: func(timeSource *clock.Clock) {
+				timeSource.Sleep(150 * time.Millisecond)
+				timeSource.Sleep(150 * time.Millisecond)
 			},
 			wantNow:   start.Add(300 * time.Millisecond),
 			wantSlept: []time.Duration{150 * time.Millisecond, 150 * time.Millisecond},
@@ -34,10 +34,10 @@ func TestClock(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			clock := clock.New(start)
-			tc.act(clock)
-			expect.Equal(t, clock.Now(), tc.wantNow)
-			expect.Equal(t, clock.Slept(), tc.wantSlept)
+			timeSource := clock.New(start)
+			tc.act(timeSource)
+			expect.Equal(t, timeSource.Now(), tc.wantNow)
+			expect.Equal(t, timeSource.Slept(), tc.wantSlept)
 		})
 	}
 }

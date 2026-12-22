@@ -20,9 +20,9 @@ type forkBaseRefs struct {
 func NewBaseRefs(
 	calls appsession.Session,
 	folders ChangeFolders,
-	status *status.Reader,
+	worktreeStatus *status.Reader,
 ) BaseRefs {
-	return forkBaseRefs{calls: calls, folders: folders, status: status}
+	return forkBaseRefs{calls: calls, folders: folders, status: worktreeStatus}
 }
 
 func (b forkBaseRefs) Base(call invocation.Call) (

@@ -15,8 +15,8 @@ func newFs() (
 	*fakefs.Fs,
 	*clock.Clock,
 ) {
-	clock := clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
-	return fakefs.NewFs(fault.NewFaults(), clock), clock
+	timeSource := clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
+	return fakefs.NewFs(fault.NewFaults(), timeSource), timeSource
 }
 
 func TestFsReadWindow(t *testing.T) {
@@ -65,9 +65,9 @@ func TestFsMissingPathsAreNotFound(t *testing.T) {
 }
 
 func TestFsListAndStat(t *testing.T) {
-	fs, clock := newFs()
+	fs, timeSource := newFs()
 	expect.NoError(t, fs.Write("/w/.git/index.lock", nil))
-	clock.Advance(11 * time.Second)
+	timeSource.Advance(11 * time.Second)
 	expect.NoError(t, fs.Write("/w/b.txt", []byte("bb")))
 	listed, err := fs.List("/w")
 	expect.NoError(t, err)

@@ -14,9 +14,9 @@ func startOperation(
 	faults *fault.Fake,
 ) *operation.Operation {
 	t.Helper()
-	operation, err := operation.NewOperations(faults).Start("git.merge", "Merging", nil, nil)
+	started, err := operation.NewOperations(faults).Start("git.merge", "Merging", nil, nil)
 	expect.NoError(t, err)
-	return operation
+	return started
 }
 
 func TestOperationsStart(t *testing.T) {

@@ -36,8 +36,8 @@ func serveAddRepo(w *world.World) error {
 }
 
 func serveBranchOut(w *world.World) error {
-	turn := turn.Info{ID: "turn-1"}
-	w.Host.Threads.Seed(fakethread.Info{ID: "t1", SpaceID: world.Space, State: "idle", LastTurn: &turn}, "")
+	turnInfo := turn.Info{ID: "turn-1"}
+	w.Host.Threads.Seed(fakethread.Info{ID: "t1", SpaceID: world.Space, State: "idle", LastTurn: &turnInfo}, "")
 	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), ThreadID: "t1", CWD: w.Repo.Dir()}
 	_, err := w.Router.Tool("branch_out", call, `{"name":"feat-x"}`)
 	return err
@@ -280,8 +280,8 @@ func foreignKey(*world.World) string {
 
 func TestBranchOutQueuesTheMoveOfTheThreadIntoANewWorktree(t *testing.T) {
 	w := world.New(t)
-	turn := turn.Info{ID: "turn-1"}
-	w.Host.Threads.Seed(fakethread.Info{ID: "t1", SpaceID: world.Space, State: "idle", LastTurn: &turn}, "")
+	turnInfo := turn.Info{ID: "turn-1"}
+	w.Host.Threads.Seed(fakethread.Info{ID: "t1", SpaceID: world.Space, State: "idle", LastTurn: &turnInfo}, "")
 	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), ThreadID: "t1", CWD: w.Repo.Dir()}
 	if _, err := w.Router.Tool("branch_out", call, `{"name":"feat-x"}`); err != nil {
 		t.Fatalf("branch_out: %v", err)

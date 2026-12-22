@@ -77,15 +77,15 @@ func (s *importer) rehome(
 	branch string,
 	stored store.Entry,
 ) error {
-	operation, err := s.deps.Operations.Start(operationKind, busyLabel, &call.FolderKey, nil)
+	started, err := s.deps.Operations.Start(operationKind, busyLabel, &call.FolderKey, nil)
 	if err != nil {
 		return fmt.Errorf("branchimport: start operation: %w", err)
 	}
 	if err = s.readd(call, repo, branch, stored); err != nil {
-		s.warn(operation.Fail(err.Error()))
+		s.warn(started.Fail(err.Error()))
 		return err
 	}
-	s.warn(operation.Succeed())
+	s.warn(started.Succeed())
 	return nil
 }
 
@@ -112,7 +112,7 @@ func (s *importer) readd(
 }
 
 func (s *importer) abandon(
-	operation operation.Operation,
+	started operation.Operation,
 	a plan.Attempt,
 	stored store.Entry,
 	cause error,
@@ -127,7 +127,7 @@ func (s *importer) abandon(
 		s.warn(upsertErr)
 		failed = stored
 	}
-	s.warn(operation.Fail(found.Reason))
+	s.warn(started.Fail(found.Reason))
 	return failed, found.Err
 }
 

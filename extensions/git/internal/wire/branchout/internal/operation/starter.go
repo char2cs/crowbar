@@ -14,7 +14,7 @@ func (s starter) Start(
 	folder *string,
 	thread *string,
 ) (
-	operation operation.Operation,
+	started operation.Operation,
 	err error,
 ) {
 	host, err := s.Operations.Start(kind, label, folder, thread)

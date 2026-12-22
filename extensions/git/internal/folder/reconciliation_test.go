@@ -455,11 +455,11 @@ func (w *world) Worktrees(string) (
 	return w.worktrees, nil
 }
 
-func (w *world) Locked(owner string) (
+func (w *world) Locked(ownerKey string) (
 	locked bool,
 	err error,
 ) {
-	return w.locked[owner], nil
+	return w.locked[ownerKey], nil
 }
 
 func (w *world) Exists(target string) (
@@ -635,9 +635,9 @@ func requireOwner(
 	want owner.Owner,
 ) {
 	t.Helper()
-	owner, found := owner.ParseKey(key)
-	if !found || owner != want {
-		t.Fatalf("ParseKey(%q) = %+v, %v; want %+v", key, owner, found, want)
+	ownerKey, found := owner.ParseKey(key)
+	if !found || ownerKey != want {
+		t.Fatalf("ParseKey(%q) = %+v, %v; want %+v", key, ownerKey, found, want)
 	}
 }
 

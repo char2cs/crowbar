@@ -43,14 +43,14 @@ func (r ownedRoots) Roots(spaceID string) (
 func withWorktreeDir(
 	roots []string,
 	spaceRoot string,
-	spec spec.Spec,
+	folderSpec spec.Spec,
 ) []string {
-	owner, owned := folderowner.ParseKey(spec.Key)
+	owner, owned := folderowner.ParseKey(folderSpec.Key)
 	notWorktree := !owned || owner.Kind != folderowner.KindWorktree
-	if notWorktree || spec.Path == nil {
+	if notWorktree || folderSpec.Path == nil {
 		return roots
 	}
-	dir := filepath.Dir(*spec.Path)
+	dir := filepath.Dir(*folderSpec.Path)
 	if folderowner.Inside(spaceRoot, dir) || slices.Contains(roots, dir) {
 		return roots
 	}

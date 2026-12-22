@@ -608,8 +608,8 @@ func TestFilesMergeTheWorkingTree(t *testing.T) {
 const emptyRepoStderr = "fatal: your current branch 'main' does not have any commits yet"
 
 func messages(commits []commit.Commit) (subjects []string) {
-	for _, commit := range commits {
-		subjects = append(subjects, commit.Message)
+	for _, record := range commits {
+		subjects = append(subjects, record.Message)
 	}
 	return subjects
 }
@@ -655,18 +655,18 @@ func TestLogFillsEveryField(t *testing.T) {
 		t.Fatalf("log: %v", err)
 	}
 	hash := repo.Git("rev-parse", "HEAD")
-	commit := commits[0]
-	if commit.Hash != hash {
-		t.Fatalf("hash = %q, want %q", commit.Hash, hash)
+	record := commits[0]
+	if record.Hash != hash {
+		t.Fatalf("hash = %q, want %q", record.Hash, hash)
 	}
-	if commit.ShortHash == "" || !strings.HasPrefix(hash, commit.ShortHash) {
-		t.Fatalf("short hash = %q, want a prefix of %q", commit.ShortHash, hash)
+	if record.ShortHash == "" || !strings.HasPrefix(hash, record.ShortHash) {
+		t.Fatalf("short hash = %q, want a prefix of %q", record.ShortHash, hash)
 	}
-	if commit.Description != "details\nmore" {
-		t.Fatalf("description = %q", commit.Description)
+	if record.Description != "details\nmore" {
+		t.Fatalf("description = %q", record.Description)
 	}
-	if commit.Author == "" || commit.Date.IsZero() {
-		t.Fatalf("commit = %+v", commit)
+	if record.Author == "" || record.Date.IsZero() {
+		t.Fatalf("commit = %+v", record)
 	}
 }
 

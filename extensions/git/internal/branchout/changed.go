@@ -23,14 +23,14 @@ func (s *branchOut) Changed(
 	if !found || notice.Text != branchoutnotice.TextBecoming {
 		return nil
 	}
-	thread, err := s.deps.Threads.Get(call.ThreadID)
+	branchThread, err := s.deps.Threads.Get(call.ThreadID)
 	if err != nil {
 		return fmt.Errorf("branchout: read thread: %w", err)
 	}
-	if thread.PendingMove != "" {
+	if branchThread.PendingMove != "" {
 		return nil
 	}
-	if err = s.deps.Notices.Set(call.ThreadID, settled(notice, thread)); err != nil {
+	if err = s.deps.Notices.Set(call.ThreadID, settled(notice, branchThread)); err != nil {
 		return fmt.Errorf("branchout: set notice: %w", err)
 	}
 	return nil
@@ -38,12 +38,12 @@ func (s *branchOut) Changed(
 
 func settled(
 	notice branchoutnotice.Notice,
-	thread thread.Thread,
+	branchThread thread.Thread,
 ) branchoutnotice.Notice {
-	if thread.MoveFailed == "" {
+	if branchThread.MoveFailed == "" {
 		return branchoutnotice.Cancelled(notice.TurnID)
 	}
-	return branchoutnotice.Failed(branchoutnotice.BranchOf(notice), thread.MoveFailed, notice.TurnID)
+	return branchoutnotice.Failed(branchoutnotice.BranchOf(notice), branchThread.MoveFailed, notice.TurnID)
 }
 
 const threadChangedEvent = "thread.changed"

@@ -36,12 +36,12 @@ type finishCase struct {
 
 func (c finishCase) check(t *testing.T) {
 	r := newRig(t)
-	operation, err := r.deps.Operations.Start("git.worktree-add", "Creating", nil, nil)
+	running, err := r.deps.Operations.Start("git.worktree-add", "Creating", nil, nil)
 	if err != nil {
 		t.Fatalf("start: %v", err)
 	}
-	operation.SaveState("{}")
-	if err = c.run(operation); err != nil {
+	running.SaveState("{}")
+	if err = c.run(running); err != nil {
 		t.Fatalf("finish: %v", err)
 	}
 	started := r.host.Operations.Started()[0]

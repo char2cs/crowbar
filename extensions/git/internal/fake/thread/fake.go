@@ -44,13 +44,13 @@ func NewThreads(
 
 func (t *Fake) Seed(
 	info Info,
-	folder string,
+	placement string,
 ) {
 	if _, known := t.infos[info.ID]; !known {
 		t.order = append(t.order, info.ID)
 	}
 	t.infos[info.ID] = info
-	t.placements[info.ID] = folder
+	t.placements[info.ID] = placement
 }
 
 func (t *Fake) Create(spec Spec) (
@@ -73,7 +73,7 @@ func (t *Fake) Create(spec Spec) (
 	return id, nil
 }
 
-func (t *Fake) List(folder string) (
+func (t *Fake) List(placement string) (
 	listed []Info,
 	err error,
 ) {
@@ -81,7 +81,7 @@ func (t *Fake) List(folder string) (
 		return nil, err
 	}
 	for _, id := range t.order {
-		if t.placements[id] == folder {
+		if t.placements[id] == placement {
 			listed = append(listed, t.resolve(id))
 		}
 	}
@@ -90,7 +90,7 @@ func (t *Fake) List(folder string) (
 
 func (t *Fake) Move(
 	id string,
-	folder string,
+	placement string,
 	prepare *string,
 	prepareValues *string,
 ) error {
@@ -100,8 +100,8 @@ func (t *Fake) Move(
 	if _, known := t.infos[id]; !known {
 		return fault.NewError(fault.KindNotFound, missingThread+id)
 	}
-	t.placements[id] = folder
-	t.moves = append(t.moves, Move{ID: id, Folder: folder, Prepare: prepare, PrepareValues: prepareValues})
+	t.placements[id] = placement
+	t.moves = append(t.moves, Move{ID: id, Folder: placement, Prepare: prepare, PrepareValues: prepareValues})
 	return nil
 }
 
@@ -157,9 +157,9 @@ func (t *Fake) Posts() []Post {
 
 func (t *Fake) resolve(id string) (info Info) {
 	info = t.infos[id]
-	folder, found := t.folders.Find(info.SpaceID, t.placements[id])
+	placement, found := t.folders.Find(info.SpaceID, t.placements[id])
 	if found {
-		info.FolderID = &folder.ID
+		info.FolderID = &placement.ID
 	}
 	return info
 }
@@ -178,8 +178,8 @@ func Table(store *Fake) hostthread.Imports {
 			}
 			return cm.OK[cm.Result[witthreads.ErrorShape, string, types.Error]](id)
 		},
-		List: func(folder types.FolderKey) cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error] {
-			listed, err := store.List(string(folder))
+		List: func(placement types.FolderKey) cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error] {
+			listed, err := store.List(string(placement))
 			if err != nil {
 				return cm.Err[cm.Result[witthreads.ErrorShape, cm.List[types.ThreadInfo], types.Error]](tthreadToBindingError(err))
 			}
@@ -191,7 +191,7 @@ func Table(store *Fake) hostthread.Imports {
 		},
 		Move: func(
 			id string,
-			folder types.FolderKey,
+			placement types.FolderKey,
 			prepare cm.Option[string],
 			prepareValues cm.Option[types.JSON],
 		) cm.Result[types.Error, struct{}, types.Error] {
@@ -200,7 +200,7 @@ func Table(store *Fake) hostthread.Imports {
 				tthreadText := string(*held)
 				values = &tthreadText
 			}
-			return tthreadToUnit(store.Move(id, string(folder), prepare.Some(), values))
+			return tthreadToUnit(store.Move(id, string(placement), prepare.Some(), values))
 		},
 		Get: func(id string) cm.Result[witthreads.ThreadInfoShape, types.ThreadInfo, types.Error] {
 			info, err := store.Get(id)

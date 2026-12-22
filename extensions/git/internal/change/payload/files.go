@@ -18,13 +18,13 @@ const (
 
 func ChangedFiles(summaries []summary.Summary) (files []File) {
 	files = make([]File, 0, len(summaries))
-	for _, summary := range summaries {
+	for _, fileSummary := range summaries {
 		files = append(files, File{
-			Path:      summary.Path,
-			Status:    statusOf(summary.Status),
-			Added:     max(summary.Additions, noCount),
-			Deleted:   max(summary.Deletions, noCount),
-			Signature: signatureOf(summary),
+			Path:      fileSummary.Path,
+			Status:    statusOf(fileSummary.Status),
+			Added:     max(fileSummary.Additions, noCount),
+			Deleted:   max(fileSummary.Deletions, noCount),
+			Signature: signatureOf(fileSummary),
 		})
 	}
 	return files
@@ -37,8 +37,8 @@ func statusOf(status summary.FileStatus) string {
 	return string(status)
 }
 
-func signatureOf(summary summary.Summary) string {
-	return fmt.Sprintf(signatureFormat, kindOf(summary.Status), summary.OldPath, summary.Additions, summary.Deletions)
+func signatureOf(fileSummary summary.Summary) string {
+	return fmt.Sprintf(signatureFormat, kindOf(fileSummary.Status), fileSummary.OldPath, fileSummary.Additions, fileSummary.Deletions)
 }
 
 func kindOf(status summary.FileStatus) string {
@@ -56,9 +56,9 @@ func kindOf(status summary.FileStatus) string {
 
 func UncommittedPaths(summaries []summary.Summary) (paths []string) {
 	paths = []string{}
-	for _, summary := range summaries {
-		if summary.Uncommitted {
-			paths = append(paths, summary.Path)
+	for _, fileSummary := range summaries {
+		if fileSummary.Uncommitted {
+			paths = append(paths, fileSummary.Path)
 		}
 	}
 	return paths

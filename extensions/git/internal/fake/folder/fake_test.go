@@ -35,14 +35,14 @@ func (c upsertCase) run(t *testing.T) {
 	if c.seed {
 		upsertAll(t, folders, expect.RepoSpec("s1", "repo:/a"))
 	}
-	folder, err := folders.Upsert(expect.RepoSpec("s1", "repo:/a"), c.expectedRev)
+	member, err := folders.Upsert(expect.RepoSpec("s1", "repo:/a"), c.expectedRev)
 	if c.wantConflict != 0 {
 		expect.Conflict(t, err, c.wantConflict)
 		return
 	}
 	expect.NoError(t, err)
-	expect.Equal(t, folder.Rev, c.wantRev)
-	expect.Equal(t, folder.ID, "folder-1")
+	expect.Equal(t, member.Rev, c.wantRev)
+	expect.Equal(t, member.ID, "folder-1")
 }
 
 func TestFoldersUpsert(t *testing.T) {
@@ -63,8 +63,8 @@ func TestFoldersListIsPerSpaceAndOrdered(t *testing.T) {
 	listed, err := folders.List("s1")
 	expect.NoError(t, err)
 	var keys []string
-	for _, folder := range listed {
-		keys = append(keys, folder.Spec.Key)
+	for _, member := range listed {
+		keys = append(keys, member.Spec.Key)
 	}
 	expect.Equal(t, keys, []string{"a", "b"})
 }

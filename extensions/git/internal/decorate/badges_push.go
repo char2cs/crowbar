@@ -20,39 +20,39 @@ const (
 	settingOn       = "true"
 )
 
-func (s *decorator) pushBadges(checkout checkout.Checkout) error {
-	previous, err := s.deps.Marked.Badged(checkout.Folder)
+func (s *decorator) pushBadges(current checkout.Checkout) error {
+	previous, err := s.deps.Marked.Badged(current.Folder)
 	if err != nil {
-		return fmt.Errorf("decorate: badged %s: %w", checkout.Folder, err)
+		return fmt.Errorf("decorate: badged %s: %w", current.Folder, err)
 	}
-	pushed, err := s.pushAll(checkout.Space, s.badgesOf(checkout))
+	pushed, err := s.pushAll(current.Space, s.badgesOf(current))
 	if err != nil {
 		return err
 	}
-	if err := s.clearStale(checkout.Space, previous, pushed); err != nil {
+	if err := s.clearStale(current.Space, previous, pushed); err != nil {
 		return err
 	}
-	if err := s.deps.Marked.Record(checkout.Folder, pushed); err != nil {
-		return fmt.Errorf("decorate: record %s: %w", checkout.Folder, err)
+	if err := s.deps.Marked.Record(current.Folder, pushed); err != nil {
+		return fmt.Errorf("decorate: record %s: %w", current.Folder, err)
 	}
 	return nil
 }
 
-func (s *decorator) badgesOf(checkout checkout.Checkout) (badges map[string]view.Badge) {
+func (s *decorator) badgesOf(current checkout.Checkout) (badges map[string]view.Badge) {
 	badges = map[string]view.Badge{}
-	for _, entry := range checkout.Entries {
+	for _, entry := range current.Entries {
 		if entry.Kind == decoratemark.KindIgnored {
-			badges[absolute(checkout, entry.Path)] = view.Badge{Tone: view.ToneMuted}
+			badges[absolute(current, entry.Path)] = view.Badge{Tone: view.ToneMuted}
 		}
 	}
 	if s.setting(settingFileTree) == settingOff {
 		return badges
 	}
 	compact := s.setting(settingCompact) == settingOn
-	for rel, status := range decoratemark.Of(checkout.Entries) {
+	for rel, status := range decoratemark.Of(current.Entries) {
 		badge := status.Badge()
 		badge.Compact = compact
-		badges[absolute(checkout, rel)] = badge
+		badges[absolute(current, rel)] = badge
 	}
 	return badges
 }
@@ -63,10 +63,10 @@ func (s *decorator) setting(key string) string {
 }
 
 func absolute(
-	checkout checkout.Checkout,
+	current checkout.Checkout,
 	rel string,
 ) string {
-	return filepath.Join(checkout.Path, rel)
+	return filepath.Join(current.Path, rel)
 }
 
 func (s *decorator) pushAll(

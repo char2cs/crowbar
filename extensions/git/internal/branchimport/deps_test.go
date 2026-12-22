@@ -168,7 +168,7 @@ func (w *world) Start(
 	folderKey *string,
 	thread *string,
 ) (
-	operation operation.Operation,
+	running operation.Operation,
 	err error,
 ) {
 	if w.startErr != nil {

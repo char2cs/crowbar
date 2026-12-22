@@ -133,25 +133,25 @@ func (s *decorator) Refresh(
 }
 
 func (s *decorator) set(
-	target target.Target,
+	destination target.Target,
 	surface string,
 	items []view.Decoration,
 ) error {
 	if len(items) == 0 {
-		return s.clear(target, surface)
+		return s.clear(destination, surface)
 	}
-	if err := s.deps.Decorations.Set(target, surface, items); err != nil {
-		return fmt.Errorf("decorate: set %s %s: %w", surface, target.ID, err)
+	if err := s.deps.Decorations.Set(destination, surface, items); err != nil {
+		return fmt.Errorf("decorate: set %s %s: %w", surface, destination.ID, err)
 	}
 	return nil
 }
 
 func (s *decorator) clear(
-	target target.Target,
+	destination target.Target,
 	surface string,
 ) error {
-	if err := s.deps.Decorations.Clear(target, surface); err != nil {
-		return fmt.Errorf("decorate: clear %s %s: %w", surface, target.ID, err)
+	if err := s.deps.Decorations.Clear(destination, surface); err != nil {
+		return fmt.Errorf("decorate: clear %s %s: %w", surface, destination.ID, err)
 	}
 	return nil
 }

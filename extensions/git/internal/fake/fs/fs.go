@@ -30,9 +30,9 @@ type Fs struct {
 
 func NewFs(
 	faults *fault.Fake,
-	clock *clock.Clock,
+	timeSource *clock.Clock,
 ) *Fs {
-	return &Fs{faults: faults, clock: clock, nodes: map[string]fsNode{rootPath: {dir: true}}}
+	return &Fs{faults: faults, clock: timeSource, nodes: map[string]fsNode{rootPath: {dir: true}}}
 }
 
 func (f *Fs) Read(
@@ -193,11 +193,11 @@ func Table(source *Fs) hostfs.Imports {
 
 func tfsReadOver(source *Fs) func(string, uint64, uint32) cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error] {
 	return func(
-		path string,
+		location string,
 		offset uint64,
 		length uint32,
 	) cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error] {
-		data, err := source.Read(path, offset, length)
+		data, err := source.Read(location, offset, length)
 		if err != nil {
 			return cm.Err[cm.Result[witfs.ErrorShape, cm.List[uint8], witfs.Error]](tfsWitError(err))
 		}
@@ -206,8 +206,8 @@ func tfsReadOver(source *Fs) func(string, uint64, uint32) cm.Result[witfs.ErrorS
 }
 
 func tfsListOver(source *Fs) func(string) cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error] {
-	return func(path string) cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error] {
-		entries, err := source.List(path)
+	return func(location string) cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error] {
+		entries, err := source.List(location)
 		if err != nil {
 			return cm.Err[cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], witfs.Error]](tfsWitError(err))
 		}
@@ -220,8 +220,8 @@ func tfsListOver(source *Fs) func(string) cm.Result[witfs.ErrorShape, cm.List[wi
 }
 
 func tfsStatOver(source *Fs) func(string) cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error] {
-	return func(path string) cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error] {
-		entry, err := source.Stat(path)
+	return func(location string) cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error] {
+		entry, err := source.Stat(location)
 		if err != nil {
 			return cm.Err[cm.Result[witfs.EntryShape, witfs.Entry, witfs.Error]](tfsWitError(err))
 		}
@@ -231,10 +231,10 @@ func tfsStatOver(source *Fs) func(string) cm.Result[witfs.EntryShape, witfs.Entr
 
 func tfsRemoveOver(source *Fs) func(string, witfs.Depth) cm.Result[witfs.Error, struct{}, witfs.Error] {
 	return func(
-		path string,
+		location string,
 		depth witfs.Depth,
 	) cm.Result[witfs.Error, struct{}, witfs.Error] {
-		if err := source.Remove(path, Depth(depth)); err != nil {
+		if err := source.Remove(location, Depth(depth)); err != nil {
 			return cm.Err[cm.Result[witfs.Error, struct{}, witfs.Error]](tfsWitError(err))
 		}
 		return cm.OK[cm.Result[witfs.Error, struct{}, witfs.Error]](struct{}{})

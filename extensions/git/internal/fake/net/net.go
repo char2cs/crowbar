@@ -91,8 +91,8 @@ func Table(source *Net) hostnet.Imports {
 		) {
 			fetched, err := source.Fetch(tnetFakeRequestOf(req))
 			if err != nil {
-				fault := tnetEncodeFault(err)
-				return witnet.Response{}, &fault
+				failure := tnetEncodeFault(err)
+				return witnet.Response{}, &failure
 			}
 			return tnetWireResponseOf(fetched), nil
 		},

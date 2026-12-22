@@ -18,8 +18,8 @@ func (s *reconciliation) Reconcile(space string) error {
 		return err
 	}
 	var failures []error
-	for _, repo := range membersOf(members, folderowner.KindRepo) {
-		failures = append(failures, s.reconcileRepo(space, repo, treeOf(members, repo)))
+	for _, member := range membersOf(members, folderowner.KindRepo) {
+		failures = append(failures, s.reconcileRepo(space, member, treeOf(members, member)))
 	}
 	return errors.Join(failures...)
 }
@@ -32,9 +32,9 @@ func (s *reconciliation) ReconcileRepo(
 	if err != nil {
 		return err
 	}
-	for _, repo := range membersOf(members, folderowner.KindRepo) {
-		if repo.Spec.Key == key {
-			return s.reconcileRepo(space, repo, treeOf(members, repo))
+	for _, member := range membersOf(members, folderowner.KindRepo) {
+		if member.Spec.Key == key {
+			return s.reconcileRepo(space, member, treeOf(members, member))
 		}
 	}
 	return nil
@@ -42,10 +42,10 @@ func (s *reconciliation) ReconcileRepo(
 
 func (s *reconciliation) reconcileRepo(
 	space string,
-	repo folderowner.Member,
+	member folderowner.Member,
 	tree []folderowner.Member,
 ) error {
-	root, found := pathOf(repo)
+	root, found := pathOf(member)
 	if !found {
 		return nil
 	}
@@ -58,14 +58,14 @@ func (s *reconciliation) reconcileRepo(
 	if verified != nil && !errors.As(verified, &missing) {
 		return fmt.Errorf("folder: verify %s: %w", root, verified)
 	}
-	if err := s.markRepo(space, repo, verified); err != nil || verified != nil {
+	if err := s.markRepo(space, member, verified); err != nil || verified != nil {
 		return err
 	}
 	worktrees, err := s.deps.Git.Worktrees(root)
 	if err != nil {
 		return fmt.Errorf("folder: worktrees %s: %w", root, err)
 	}
-	failures := []error{s.pushIgnores(space, repo)}
+	failures := []error{s.pushIgnores(space, member)}
 	for _, m := range tree {
 		failures = append(failures, s.reconcileMember(space, m, worktrees))
 	}
@@ -130,10 +130,10 @@ func membersOf(
 
 func treeOf(
 	members []folderowner.Member,
-	repo folderowner.Member,
+	member folderowner.Member,
 ) (tree []folderowner.Member) {
 	for _, m := range members {
-		if m.Owner.Kind != folderowner.KindRepo && m.Owner.Root == repo.Owner.Root {
+		if m.Owner.Kind != folderowner.KindRepo && m.Owner.Root == member.Owner.Root {
 			tree = append(tree, m)
 		}
 	}
@@ -147,10 +147,10 @@ func removable(m folderowner.Member) bool {
 
 func (s *reconciliation) markRepo(
 	space string,
-	repo folderowner.Member,
+	member folderowner.Member,
 	verified error,
 ) error {
-	next := repo.Spec
+	next := member.Spec
 	var missing failure.NotRepositoryError
 	switch {
 	case errors.As(verified, &missing):
@@ -158,7 +158,7 @@ func (s *reconciliation) markRepo(
 	case next.State == record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}:
 		next.State = record.State{Phase: record.PhaseReady}
 	}
-	return s.apply(space, repo.Entry, next)
+	return s.apply(space, member.Entry, next)
 }
 
 func (s *reconciliation) Refresh(

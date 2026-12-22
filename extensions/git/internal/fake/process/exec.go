@@ -97,8 +97,8 @@ func outputChunks(
 }
 
 func envPairs(pairs []pair.Pair) (env []string) {
-	for _, pair := range pairs {
-		env = append(env, pair.Key+"="+pair.Value)
+	for _, keyValue := range pairs {
+		env = append(env, keyValue.Key+"="+keyValue.Value)
 	}
 	return env
 }

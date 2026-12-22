@@ -33,9 +33,9 @@ type Fake struct {
 
 func NewCalls(
 	faults *fault.Fake,
-	clock *clock.Clock,
+	timeSource *clock.Clock,
 ) *Fake {
-	return &Fake{faults: faults, clock: clock, waits: map[string]pendingWait{}}
+	return &Fake{faults: faults, clock: timeSource, waits: map[string]pendingWait{}}
 }
 
 func (c *Fake) Pending(

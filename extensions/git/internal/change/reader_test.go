@@ -191,9 +191,9 @@ func requireMerged(
 
 func TestReadWorkIsMergingWhileTheFolderMerges(t *testing.T) {
 	w := newWorld()
-	folder := w.folders[childKey]
-	folder.Merging = true
-	w.folders[childKey] = folder
+	member := w.folders[childKey]
+	member.Merging = true
+	w.folders[childKey] = member
 	if got := read(t, w, childKey).Merge.Work; got != changepayload.WorkMerging {
 		t.Fatalf("work = %q", got)
 	}
@@ -271,12 +271,12 @@ func (w *world) Find(
 	_ string,
 	key string,
 ) (
-	folder folder.Folder,
+	member folder.Folder,
 	found bool,
 	err error,
 ) {
-	folder, found = w.folders[key]
-	return folder, found, w.faults["find"]
+	member, found = w.folders[key]
+	return member, found, w.faults["find"]
 }
 
 func (w *world) OwnedParent(

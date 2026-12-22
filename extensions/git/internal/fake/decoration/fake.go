@@ -21,31 +21,31 @@ type Fake struct {
 
 func (d *Fake) Get(
 	target view.Target,
-	surface string,
+	screen string,
 ) []Decoration {
-	return slices.Clone(d.stored[decorationSlot{target: target, surface: surface}])
+	return slices.Clone(d.stored[decorationSlot{target: target, surface: screen}])
 }
 
 func (d *Fake) Set(
 	target view.Target,
-	surface string,
+	screen string,
 	items []Decoration,
 ) error {
 	if err := d.faults.Trip(fault.CallDecorationsSet); err != nil {
 		return err
 	}
-	d.stored[decorationSlot{target: target, surface: surface}] = slices.Clone(items)
+	d.stored[decorationSlot{target: target, surface: screen}] = slices.Clone(items)
 	return nil
 }
 
 func (d *Fake) Clear(
 	target view.Target,
-	surface string,
+	screen string,
 ) error {
 	if err := d.faults.Trip(fault.CallDecorationsClear); err != nil {
 		return err
 	}
-	delete(d.stored, decorationSlot{target: target, surface: surface})
+	delete(d.stored, decorationSlot{target: target, surface: screen})
 	return nil
 }
 
@@ -167,30 +167,30 @@ func Table(source *Fake) surface.Imports {
 	return surface.Imports{
 		Get: func(
 			target witdecorations.Target,
-			surface string,
+			screen string,
 		) cm.List[witdecorations.Decoration] {
 			var items []types.Decoration
-			for _, item := range source.Get(tdecorationTargetOf(target), surface) {
+			for _, item := range source.Get(tdecorationTargetOf(target), screen) {
 				items = append(items, tdecorationWireOf(item))
 			}
 			return cm.ToList(items)
 		},
 		Set: func(
 			target witdecorations.Target,
-			surface string,
+			screen string,
 			items cm.List[witdecorations.Decoration],
 		) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
 			var mapped []Decoration
 			for _, item := range items.Slice() {
 				mapped = append(mapped, tdecorationFakeOf(item))
 			}
-			return tdecorationSettled(source.Set(tdecorationTargetOf(target), surface, mapped))
+			return tdecorationSettled(source.Set(tdecorationTargetOf(target), screen, mapped))
 		},
 		Clear: func(
 			target witdecorations.Target,
-			surface string,
+			screen string,
 		) cm.Result[witdecorations.Error, struct{}, witdecorations.Error] {
-			return tdecorationSettled(source.Clear(tdecorationTargetOf(target), surface))
+			return tdecorationSettled(source.Clear(tdecorationTargetOf(target), screen))
 		},
 	}
 }

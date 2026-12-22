@@ -124,24 +124,24 @@ func (s *branchOut) schedule(
 	if err != nil {
 		return err
 	}
-	thread, err := s.deps.Threads.Get(call.ThreadID)
+	branchThread, err := s.deps.Threads.Get(call.ThreadID)
 	if err != nil {
 		return fmt.Errorf("branchout: read thread: %w", err)
 	}
-	if thread.PendingMove != "" {
+	if branchThread.PendingMove != "" {
 		return nil
 	}
 	if err = s.requireNoBranch(call); err != nil {
 		return err
 	}
-	return s.request(call, owner, name, thread)
+	return s.request(call, owner, name, branchThread)
 }
 
 func (s *branchOut) request(
 	call invocation.Call,
 	owner branchoutowner.Owner,
 	name string,
-	thread thread.Thread,
+	branchThread thread.Thread,
 ) error {
 	branch, err := s.branchFor(owner.Root, name)
 	if err != nil {
@@ -159,7 +159,7 @@ func (s *branchOut) request(
 	if err = s.deps.Threads.Move(call.ThreadID, target, notice.CutAction, values); err != nil {
 		return fmt.Errorf("branchout: queue move: %w", err)
 	}
-	if err = s.deps.Notices.Set(call.ThreadID, notice.Becoming(branch, thread.LastTurn)); err != nil {
+	if err = s.deps.Notices.Set(call.ThreadID, notice.Becoming(branch, branchThread.LastTurn)); err != nil {
 		return fmt.Errorf("branchout: set notice: %w", err)
 	}
 	return nil

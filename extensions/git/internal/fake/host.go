@@ -50,10 +50,10 @@ type Host struct {
 
 func NewHost(root string) *Host {
 	faults := fault.NewFaults()
-	clock := clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
+	timeSource := clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
 	folders := folder.NewFolders(faults, filepath.Join(root, allocatedDir))
 	return &Host{
-		Clock:       clock,
+		Clock:       timeSource,
 		Faults:      faults,
 		Storage:     storage.NewStorage(faults),
 		Folders:     folders,
@@ -61,10 +61,10 @@ func NewHost(root string) *Host {
 		Constraints: constraint.NewConstraints(faults),
 		Operations:  operation.NewOperations(faults),
 		Threads:     thread.NewThreads(faults, folders),
-		Calls:       call.NewCalls(faults, clock),
+		Calls:       call.NewCalls(faults, timeSource),
 		Scripted:    script.NewScripted(faults),
 		Exec:        process.NewExec(faults, filepath.Join(root, homeDir)),
-		Fs:          fs.NewFs(faults, clock),
+		Fs:          fs.NewFs(faults, timeSource),
 		Net:         net.NewNet(faults),
 		Log:         log.NewLog(),
 		Events:      event.NewEvents(faults),

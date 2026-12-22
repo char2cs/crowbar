@@ -187,10 +187,10 @@ func TestScheduleReportsFailures(t *testing.T) {
 		fault.CallThreadsGet,
 		fault.CallFoldersList,
 	}
-	for _, fault := range tests {
-		t.Run(string(fault), func(t *testing.T) {
+	for _, failure := range tests {
+		t.Run(string(failure), func(t *testing.T) {
 			r := newRig(t)
-			r.fail(fault)
+			r.fail(failure)
 			_, err := r.service.BranchOut(r.call(), `{"name":"x"}`)
 			requireKind(t, problem.AsError(err), problem.KindFailed)
 		})
@@ -241,8 +241,8 @@ func newRig(t *testing.T) (r *rig) {
 	repo := fake.NewRepo(t)
 	host := fake.NewHost(t.TempDir())
 	git := &execGit{exec: repo.Process()}
-	turn := turn.Info{ID: turnID}
-	host.Threads.Seed(thread.Info{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turn}, "")
+	turnInfo := turn.Info{ID: turnID}
+	host.Threads.Seed(thread.Info{ID: threadID, SpaceID: spaceID, State: "idle", LastTurn: &turnInfo}, "")
 	r = &rig{
 		t:         t,
 		repo:      repo,
@@ -325,8 +325,8 @@ func (r *rig) worktree() (
 
 func (r *rig) drawThreadAsFolder() {
 	r.t.Helper()
-	thread := threadID
-	spec := fakefolder.Spec{SpaceID: spaceID, Key: r.repoKey(), ForThread: &thread}
+	branchThread := threadID
+	spec := fakefolder.Spec{SpaceID: spaceID, Key: r.repoKey(), ForThread: &branchThread}
 	if _, err := r.host.Folders.Upsert(spec, nil); err != nil {
 		r.t.Fatalf("seed: %v", err)
 	}

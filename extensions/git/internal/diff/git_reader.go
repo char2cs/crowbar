@@ -42,15 +42,15 @@ func (r *gitReader) Files(
 	if err = arg.CheckRef(ref); err != nil {
 		return nil, err
 	}
-	tree, treeErr := difftree.ReadWorkingTree(r.git, dir)
+	workingTree, treeErr := difftree.ReadWorkingTree(r.git, dir)
 	if treeErr != nil {
 		return r.summarize(dir, ref, nil)
 	}
-	files, err = r.summarize(dir, ref, tree)
+	files, err = r.summarize(dir, ref, workingTree)
 	if err != nil {
 		return nil, err
 	}
-	return tree.Merge(files), nil
+	return workingTree.Merge(files), nil
 }
 
 func (r *gitReader) RangeFiles(
@@ -69,7 +69,7 @@ func (r *gitReader) RangeFiles(
 func (r *gitReader) summarize(
 	dir string,
 	ref string,
-	tree *difftree.WorkingTree,
+	workingTree *difftree.WorkingTree,
 ) (
 	entries []summary.Summary,
 	err error,
@@ -82,7 +82,7 @@ func (r *gitReader) summarize(
 		return nil, err
 	}
 	entries = difftree.ParseNameStatus(out.Stdout)
-	counts, err := r.countLines(dir, ref, entries, tree)
+	counts, err := r.countLines(dir, ref, entries, workingTree)
 	if err != nil {
 		return nil, err
 	}
@@ -98,12 +98,12 @@ func (r *gitReader) countLines(
 	dir string,
 	ref string,
 	entries []summary.Summary,
-	tree *difftree.WorkingTree,
+	workingTree *difftree.WorkingTree,
 ) (
 	counts map[string]summary.Count,
 	err error,
 ) {
-	head, cacheable := r.cacheableHead(dir, ref, tree)
+	head, cacheable := r.cacheableHead(dir, ref, workingTree)
 	if !cacheable {
 		return r.numstat(dir, arg.DiffOp, arg.NumstatFlag, arg.RenameFlag, arg.NulFlag, ref, arg.PathsFollow)
 	}
@@ -111,7 +111,7 @@ func (r *gitReader) countLines(
 	if err != nil {
 		return nil, err
 	}
-	stale := difftree.StaleEntries(entries, tree.Dirty(), committed)
+	stale := difftree.StaleEntries(entries, workingTree.Dirty(), committed)
 	fresh, err := r.pathspecCounts(dir, ref, stale)
 	if err != nil {
 		return nil, err
@@ -146,12 +146,12 @@ func (r *gitReader) numstat(
 func (r *gitReader) cacheableHead(
 	dir string,
 	ref string,
-	tree *difftree.WorkingTree,
+	workingTree *difftree.WorkingTree,
 ) (
 	head string,
 	ok bool,
 ) {
-	if tree == nil || strings.Contains(ref, arg.RangeMarker) {
+	if workingTree == nil || strings.Contains(ref, arg.RangeMarker) {
 		return "", false
 	}
 	return r.Head(dir)
@@ -289,8 +289,8 @@ func (r *gitReader) Outline(
 	if err = arg.CheckRef(ref); err != nil {
 		return nil, err
 	}
-	tree, treeErr := tree.ReadWorkingTree(r.git, dir)
-	if treeErr != nil || tree.HasTracked() {
+	workingTree, treeErr := tree.ReadWorkingTree(r.git, dir)
+	if treeErr != nil || workingTree.HasTracked() {
 		return r.scan(diffcache.Key{Dir: dir, Ref: ref})
 	}
 	head, found := r.Head(dir)

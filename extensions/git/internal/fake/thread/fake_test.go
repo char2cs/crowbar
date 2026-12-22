@@ -23,17 +23,17 @@ func newThreads(t *testing.T) (
 func createIn(
 	t *testing.T,
 	threads *thread.Fake,
-	folder string,
+	member string,
 ) string {
 	t.Helper()
-	id, err := threads.Create(thread.Spec{SpaceID: "s1", Folder: folder})
+	id, err := threads.Create(thread.Spec{SpaceID: "s1", Folder: member})
 	expect.NoError(t, err)
 	return id
 }
 
 func TestThreadsCreateAndGet(t *testing.T) {
 	threads, folders := newThreads(t)
-	folder, err := folders.Upsert(expect.RepoSpec("s1", "wt:/a"), nil)
+	member, err := folders.Upsert(expect.RepoSpec("s1", "wt:/a"), nil)
 	expect.NoError(t, err)
 	prompt, provider := "fix the bug", "claude"
 	id, err := threads.Create(thread.Spec{SpaceID: "s1", Folder: "wt:/a", Prompt: &prompt, Provider: &provider})
@@ -41,13 +41,13 @@ func TestThreadsCreateAndGet(t *testing.T) {
 	expect.Equal(t, id, "thread-1")
 	info, err := threads.Get(id)
 	expect.NoError(t, err)
-	expect.Equal(t, info, thread.Info{ID: id, SpaceID: "s1", FolderID: &folder.ID, Title: prompt, Provider: provider, State: "pending"})
+	expect.Equal(t, info, thread.Info{ID: id, SpaceID: "s1", FolderID: &member.ID, Title: prompt, Provider: provider, State: "pending"})
 }
 
 func TestThreadsListByFolder(t *testing.T) {
 	threads, _ := newThreads(t)
-	for _, folder := range []string{"a", "b", "a"} {
-		createIn(t, threads, folder)
+	for _, member := range []string{"a", "b", "a"} {
+		createIn(t, threads, member)
 	}
 	listed, err := threads.List("a")
 	expect.NoError(t, err)
@@ -99,8 +99,8 @@ func TestThreadsUnknownIDIsNotFound(t *testing.T) {
 
 func TestThreadsSeedKeepsGivenState(t *testing.T) {
 	threads, _ := newThreads(t)
-	turn := turn.Info{ID: "turn-1", Status: "running"}
-	threads.Seed(thread.Info{ID: "t9", SpaceID: "s1", State: "running", LastTurn: &turn}, "a")
+	turnInfo := turn.Info{ID: "turn-1", Status: "running"}
+	threads.Seed(thread.Info{ID: "t9", SpaceID: "s1", State: "running", LastTurn: &turnInfo}, "a")
 	info, err := threads.Get("t9")
 	expect.NoError(t, err)
 	expect.Equal(t, info.State, "running")

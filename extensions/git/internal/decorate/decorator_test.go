@@ -207,7 +207,7 @@ type decorationsAdapter struct {
 }
 
 func (a decorationsAdapter) Set(
-	target target.Target,
+	destination target.Target,
 	surface string,
 	items []view.Decoration,
 ) error {
@@ -215,23 +215,23 @@ func (a decorationsAdapter) Set(
 	for _, item := range items {
 		shown = append(shown, hostDecoration(item))
 	}
-	err := a.decorations.Set(hostTarget(target), surface, shown)
+	err := a.decorations.Set(hostTarget(destination), surface, shown)
 	var failure fault.Error
 	if errors.As(err, &failure) && failure.Kind == fault.KindFull {
-		return decorate.FullError{Target: target}
+		return decorate.FullError{Target: destination}
 	}
 	return err
 }
 
 func (a decorationsAdapter) Clear(
-	target target.Target,
+	destination target.Target,
 	surface string,
 ) error {
-	return a.decorations.Clear(hostTarget(target), surface)
+	return a.decorations.Clear(hostTarget(destination), surface)
 }
 
-func hostTarget(target target.Target) fakeview.Target {
-	return fakeview.Target{Kind: fakeview.TargetKind(target.Kind), ID: target.ID, Path: target.Path}
+func hostTarget(destination target.Target) fakeview.Target {
+	return fakeview.Target{Kind: fakeview.TargetKind(destination.Kind), ID: destination.ID, Path: destination.Path}
 }
 
 func hostDecoration(item view.Decoration) (shown decoration.Decoration) {
@@ -299,8 +299,8 @@ func (r *rig) subtitle() []decoration.Decoration {
 }
 
 func (r *rig) badge(rel string) []decoration.Decoration {
-	target := fakeview.Target{Kind: fakeview.TargetFile, ID: spaceID, Path: checkoutDir + "/" + rel}
-	return r.host.Decorations.Get(target, badgesKey)
+	destination := fakeview.Target{Kind: fakeview.TargetFile, ID: spaceID, Path: checkoutDir + "/" + rel}
+	return r.host.Decorations.Get(destination, badgesKey)
 }
 
 func (r *rig) chips(thread string) []decoration.Decoration {

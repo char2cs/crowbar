@@ -16,8 +16,8 @@ func newCalls() (
 	*call.Fake,
 	*clock.Clock,
 ) {
-	clock := clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
-	return call.NewCalls(fault.NewFaults(), clock), clock
+	timeSource := clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
+	return call.NewCalls(fault.NewFaults(), timeSource), timeSource
 }
 
 func TestCallsListByTopic(t *testing.T) {
@@ -91,10 +91,10 @@ type expireCase struct {
 }
 
 func (c expireCase) run(t *testing.T) {
-	calls, clock := newCalls()
+	calls, timeSource := newCalls()
 	onTimeout := turn.ToolResult{Text: "no new comments"}
 	waitID := calls.Pending(60000, onTimeout, "wt")
-	clock.Advance(c.advance)
+	timeSource.Advance(c.advance)
 	calls.Expire()
 	want := []call.Completion(nil)
 	if c.wantTimed {

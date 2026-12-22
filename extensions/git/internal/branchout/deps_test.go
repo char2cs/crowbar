@@ -191,8 +191,8 @@ func (n hostNotices) Get(thread string) (
 	if stored.TurnID != nil {
 		notice.TurnID = *stored.TurnID
 	}
-	for _, pair := range stored.Params {
-		notice.Params = append(notice.Params, branchoutnotice.Param{Key: pair.Key, Value: pair.Value})
+	for _, keyValue := range stored.Params {
+		notice.Params = append(notice.Params, branchoutnotice.Param{Key: keyValue.Key, Value: keyValue.Value})
 	}
 	return notice, true, nil
 }
@@ -303,7 +303,7 @@ func (o hostOperations) Start(
 	folder *string,
 	thread *string,
 ) (
-	operation branchop.Operation,
+	running branchop.Operation,
 	err error,
 ) {
 	started, err := o.host.Operations.Start(kind, label, folder, thread)

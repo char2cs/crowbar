@@ -131,7 +131,7 @@ func (w *world) Owns(path string) bool {
 }
 
 func (w *world) Assess(query risk.Query) (
-	risk risk.Risk,
+	atRisk risk.Risk,
 	err error,
 ) {
 	w.queries = append(w.queries, query)

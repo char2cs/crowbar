@@ -18,10 +18,10 @@ func seededStorage(
 	faults *fault.Fake,
 ) *storage.Storage {
 	t.Helper()
-	storage := storage.NewStorage(faults)
-	_, err := storage.Set("k", []byte("old"), nil)
+	store := storage.NewStorage(faults)
+	_, err := store.Set("k", []byte("old"), nil)
 	expect.NoError(t, err)
-	return storage
+	return store
 }
 
 type setCase struct {
@@ -33,11 +33,11 @@ type setCase struct {
 }
 
 func (c setCase) run(t *testing.T) {
-	storage := storage.NewStorage(fault.NewFaults())
+	store := storage.NewStorage(fault.NewFaults())
 	if c.seed {
-		storage = seededStorage(t, fault.NewFaults())
+		store = seededStorage(t, fault.NewFaults())
 	}
-	got, err := storage.Set("k", []byte("new"), c.ifRevision)
+	got, err := store.Set("k", []byte("new"), c.ifRevision)
 	if c.wantConflict != 0 {
 		expect.Conflict(t, err, c.wantConflict)
 		return
@@ -60,26 +60,26 @@ func TestStorageSet(t *testing.T) {
 }
 
 func TestStorageGetReturnsACopy(t *testing.T) {
-	storage := seededStorage(t, fault.NewFaults())
-	entry, found, err := storage.Get("k")
+	store := seededStorage(t, fault.NewFaults())
+	entry, found, err := store.Get("k")
 	expect.NoError(t, err)
 	expect.Equal(t, found, true)
 	entry.Value[0] = 'X'
-	again, _, _ := storage.Get("k")
+	again, _, _ := store.Get("k")
 	expect.Equal(t, string(again.Value), "old")
 }
 
 func TestStorageRaceWriteInjectsConflict(t *testing.T) {
-	storage := seededStorage(t, fault.NewFaults())
-	entry, _, err := storage.Get("k")
+	store := seededStorage(t, fault.NewFaults())
+	entry, _, err := store.Get("k")
 	expect.NoError(t, err)
-	storage.RaceWrite("k", []byte("competing"))
-	_, err = storage.Set("k", []byte("mine"), revision(entry.Revision))
+	store.RaceWrite("k", []byte("competing"))
+	_, err = store.Set("k", []byte("mine"), revision(entry.Revision))
 	expect.Conflict(t, err, 2)
-	reread, _, err := storage.Get("k")
+	reread, _, err := store.Get("k")
 	expect.NoError(t, err)
 	expect.Equal(t, string(reread.Value), "competing")
-	_, err = storage.Set("k", []byte("merged"), revision(reread.Revision))
+	_, err = store.Set("k", []byte("merged"), revision(reread.Revision))
 	expect.NoError(t, err)
 }
 
@@ -91,9 +91,9 @@ type deleteCase struct {
 }
 
 func (c deleteCase) run(t *testing.T) {
-	storage := seededStorage(t, fault.NewFaults())
-	err := storage.Delete("k", c.ifRevision)
-	_, found, _ := storage.Get("k")
+	store := seededStorage(t, fault.NewFaults())
+	err := store.Delete("k", c.ifRevision)
+	_, found, _ := store.Get("k")
 	expect.Equal(t, found, c.wantFound)
 	if c.wantConflict != 0 {
 		expect.Conflict(t, err, c.wantConflict)
@@ -121,9 +121,9 @@ type batchCase struct {
 }
 
 func (c batchCase) run(t *testing.T) {
-	storage := seededStorage(t, fault.NewFaults())
-	err := storage.Batch(c.ops)
-	keys, _ := storage.List("")
+	store := seededStorage(t, fault.NewFaults())
+	err := store.Batch(c.ops)
+	keys, _ := store.List("")
 	expect.Equal(t, keys, c.wantKeys)
 	if c.wantConflict != 0 {
 		expect.Conflict(t, err, c.wantConflict)
@@ -152,37 +152,37 @@ func TestStorageBatch(t *testing.T) {
 }
 
 func TestStorageListFiltersByPrefixInOrder(t *testing.T) {
-	storage := storage.NewStorage(fault.NewFaults())
+	store := storage.NewStorage(fault.NewFaults())
 	for _, key := range []string{"review/b", "viewed/a", "review/a"} {
-		_, err := storage.Set(key, nil, nil)
+		_, err := store.Set(key, nil, nil)
 		expect.NoError(t, err)
 	}
-	keys, err := storage.List("review/")
+	keys, err := store.List("review/")
 	expect.NoError(t, err)
 	expect.Equal(t, keys, []string{"review/a", "review/b"})
 }
 
 func TestStorageBlobs(t *testing.T) {
-	storage := storage.NewStorage(fault.NewFaults())
-	expect.NoError(t, storage.BlobPut("logo/a", []byte("png")))
-	data, found, err := storage.BlobGet("logo/a")
+	store := storage.NewStorage(fault.NewFaults())
+	expect.NoError(t, store.BlobPut("logo/a", []byte("png")))
+	data, found, err := store.BlobGet("logo/a")
 	expect.NoError(t, err)
 	expect.Equal(t, string(data), "png")
 	expect.Equal(t, found, true)
-	keys, err := storage.BlobList("logo/")
+	keys, err := store.BlobList("logo/")
 	expect.NoError(t, err)
 	expect.Equal(t, keys, []string{"logo/a"})
-	expect.NoError(t, storage.BlobDelete("logo/a"))
-	_, found, _ = storage.BlobGet("logo/a")
+	expect.NoError(t, store.BlobDelete("logo/a"))
+	_, found, _ = store.BlobGet("logo/a")
 	expect.Equal(t, found, false)
 }
 
 func TestStorageInjectedFaults(t *testing.T) {
 	faults := fault.NewFaults()
-	storage := storage.NewStorage(faults)
+	store := storage.NewStorage(faults)
 	faults.Inject(fault.CallStorageGet, fault.NewError(fault.KindUnavailable, "down"), 1)
-	_, _, err := storage.Get("k")
+	_, _, err := store.Get("k")
 	expect.Kind(t, err, fault.KindUnavailable)
-	_, _, err = storage.Get("k")
+	_, _, err = store.Get("k")
 	expect.NoError(t, err)
 }

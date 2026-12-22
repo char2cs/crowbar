@@ -14,7 +14,7 @@ func (o adapter) Start(
 	folder *string,
 	thread *string,
 ) (
-	operation operation.Operation,
+	running operation.Operation,
 	err error,
 ) {
 	started, err := o.Starter.Start(kind, label, folder, thread)
