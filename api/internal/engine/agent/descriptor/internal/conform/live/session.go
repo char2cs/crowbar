@@ -38,7 +38,8 @@ func New(
 	descriptor *spec.Descriptor,
 	opts Options,
 ) (
-	session *Session, err error,
+	session *Session,
+	err error,
 ) {
 	scratch, err := os.MkdirTemp("", scratchPattern)
 	if err != nil {

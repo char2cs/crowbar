@@ -23,15 +23,15 @@ func Parse(raw []byte) (
 }
 
 func validate(d *spec.Descriptor) error {
-	vocabulary, err := vocabulary.Load()
+	words, err := vocabulary.Load()
 	if err != nil {
 		return err
 	}
-	if err := vocabulary.Validate(d.ID, eventFieldPresence(d)); err != nil {
+	if err := words.Validate(d.ID, eventFieldPresence(d)); err != nil {
 		return wrapDescriptor(err)
 	}
 	for _, name := range slices.Sorted(maps.Keys(d.Events)) {
-		if err := checkEvent(vocabulary, d.ID, name, d.Events[name]); err != nil {
+		if err := checkEvent(words, d.ID, name, d.Events[name]); err != nil {
 			return err
 		}
 	}

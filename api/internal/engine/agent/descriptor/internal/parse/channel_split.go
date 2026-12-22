@@ -80,12 +80,12 @@ func checkByWire(
 	channel wire.Channel,
 	block *wire.ChannelBlock,
 ) error {
-	wire := block.Ask
-	if wire.Empty() {
-		wire = block.In
+	wired := block.Ask
+	if wired.Empty() {
+		wired = block.In
 	}
 	for key := range block.ByWire {
-		if !wire.Has(key) {
+		if !wired.Has(key) {
 			return fmt.Errorf(
 				"descriptor: %s: event %q's %s: block's by_wire: names %q, "+
 					"which is not one of its own in:/ask: wire names",

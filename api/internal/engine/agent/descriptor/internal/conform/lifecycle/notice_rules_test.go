@@ -28,9 +28,9 @@ func minimal(extra string) []byte {
 	return []byte("id: mini\nspawn:\n  cmd: mini\n  interactive_required: true\nruntime:\n  transport: hooks\n  hooks: { format: json, delivery: http }\n" + extra)
 }
 
-func rulesOf(report report.Summary) (rules []string) {
-	rules = make([]string, 0, len(report.Findings))
-	for _, finding := range report.Findings {
+func rulesOf(summary report.Summary) (rules []string) {
+	rules = make([]string, 0, len(summary.Findings))
+	for _, finding := range summary.Findings {
 		rules = append(rules, finding.Rule)
 	}
 	return rules

@@ -17,7 +17,7 @@ import (
 )
 
 type registryWires struct {
-	registry *descriptor.Registry
+	registry descriptor.Registry
 }
 
 func (w registryWires) Get(

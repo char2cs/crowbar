@@ -25,9 +25,9 @@ func TestEventSpec_WireEvent(t *testing.T) {
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			wire, direction := testCase.event.WireEvent()
+			wired, direction := testCase.event.WireEvent()
 
-			assert.Equal(t, testCase.wantWire, wire)
+			assert.Equal(t, testCase.wantWire, wired)
 			assert.Equal(t, testCase.wantDirection, direction)
 		})
 	}

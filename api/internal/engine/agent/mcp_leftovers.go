@@ -10,7 +10,7 @@ import (
 )
 
 type mcpLeftovers struct {
-	registry *descriptor.Registry
+	registry descriptor.Registry
 	accept   func(raw []byte) bool
 	home     string
 }

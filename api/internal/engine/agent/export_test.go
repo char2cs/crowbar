@@ -69,7 +69,7 @@ import (
 )
 
 type Stages struct {
-	Descriptors    *descriptor.Registry
+	Descriptors    descriptor.Registry
 	Levels         permission.Levels
 	Defaults       provider.Level
 	Gate           provider.Descriptors

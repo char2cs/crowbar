@@ -12,9 +12,9 @@ import (
 )
 
 func TestLoadFinding_ALoadRuleIsReportedWithItsRuleAndPath(t *testing.T) {
-	report := validate([]byte("id: bare\nspawn:\n  cmd: bare\n"))
+	summary := validate([]byte("id: bare\nspawn:\n  cmd: bare\n"))
 
-	finding := findingFor(t, report, "load.spawn_command")
+	finding := findingFor(t, summary, "load.spawn_command")
 
 	assert.Equal(t, "spawn", finding.Path)
 	assert.Equal(t, 2, finding.Line)
@@ -32,9 +32,9 @@ func TestLoadFinding_AnEventOutsideTheVocabularyPointsAtTheEvent(t *testing.T) {
 }
 
 func TestLoadFinding_ARuleWithoutAHintSaysToSeeTheMessage(t *testing.T) {
-	report := validate([]byte(websocketProvider + "    serve: [agent-cli, serve]\n"))
+	summary := validate([]byte(websocketProvider + "    serve: [agent-cli, serve]\n"))
 
-	finding := findingFor(t, report, "load.api_transport")
+	finding := findingFor(t, summary, "load.api_transport")
 
 	assert.Equal(t, "see the message", finding.Hint)
 	assert.NotEmpty(t, finding.Message)

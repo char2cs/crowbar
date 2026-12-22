@@ -45,11 +45,11 @@ func (e Spec) AnyWireEvent() (
 	wire.Ref,
 	string,
 ) {
-	if wire, direction := e.WireEvent(); !wire.Empty() {
-		return wire, direction
+	if wired, direction := e.WireEvent(); !wired.Empty() {
+		return wired, direction
 	}
-	if wire, direction := e.WireEventFor(wire.ChannelAPI); !wire.Empty() {
-		return wire, direction
+	if wired, direction := e.WireEventFor(wire.ChannelAPI); !wired.Empty() {
+		return wired, direction
 	}
 	return e.WireEventFor(wire.ChannelHooks)
 }

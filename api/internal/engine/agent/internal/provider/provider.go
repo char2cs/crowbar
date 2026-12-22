@@ -24,7 +24,7 @@ func NewChoices(
 }
 
 func NewDescriptors(
-	descriptors *descriptor.Registry,
+	descriptors descriptor.Registry,
 ) Descriptors {
 	return registry.NewDescriptors(descriptors)
 }

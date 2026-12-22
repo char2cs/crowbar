@@ -4,9 +4,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/providerport"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/report"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/api"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/catalog"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/coerce"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/discover"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/event"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/expr"
@@ -66,10 +67,6 @@ const (
 
 type ChannelBlock = wire.ChannelBlock
 
-func CloneSteps(steps []InjectStep) []InjectStep {
-	return inject.CloneSteps(steps)
-}
-
 type ConnectMap = wire.ConnectMap
 
 type DiffFilesSpec = payload.DiffFilesSpec
@@ -78,6 +75,8 @@ const (
 	DiffAdded   = payload.DiffAdded
 	DiffDeleted = payload.DiffDeleted
 )
+
+type Descriptor = spec.Descriptor
 
 type EffortSpec = modelspec.EffortSpec
 
@@ -88,10 +87,6 @@ type EventSpec = event.Spec
 type EventTable = event.Table
 
 type Expr = expr.Expr
-
-func Paths(paths ...string) Expr {
-	return expr.Paths(paths...)
-}
 
 type ExprAlternative = expr.Alternative
 
@@ -167,10 +162,6 @@ type ModelManifestSpec = modelspec.ManifestSpec
 
 type ModelSpec = modelspec.Spec
 
-func OfferName(offer any) string {
-	return coerce.OfferName(offer)
-}
-
 type PatchSpec = payload.PatchSpec
 
 type PermissionLevelSpec = surface.PermissionLevelSpec
@@ -197,7 +188,11 @@ type Report = report.Summary
 
 type RequestSpec = api.RequestSpec
 
+type Source = report.Source
+
 type RunningTasksSpec = task.RunningTasksSpec
+
+type RuleFailure = registry.RuleFailure
 
 type Runtime = providerport.Runtime
 

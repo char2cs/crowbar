@@ -16,8 +16,8 @@ func TestModelDiscoverSpec_UnsetBoundsFallBackToTheDefaults(t *testing.T) {
 }
 
 func TestModelDiscoverSpec_DeclaredBoundsWin(t *testing.T) {
-	discover := discover.ModelDiscoverSpec{TimeoutMS: 11, MaxStdoutBytes: 12}
+	discoverSpec := discover.ModelDiscoverSpec{TimeoutMS: 11, MaxStdoutBytes: 12}
 
-	assert.Equal(t, 11, discover.EffectiveTimeoutMS())
-	assert.Equal(t, 12, discover.EffectiveMaxStdoutBytes())
+	assert.Equal(t, 11, discoverSpec.EffectiveTimeoutMS())
+	assert.Equal(t, 12, discoverSpec.EffectiveMaxStdoutBytes())
 }

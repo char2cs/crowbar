@@ -23,7 +23,7 @@ func TestDecodeTable_NamesTheKeyOfAFailingEntry(t *testing.T) {
 		{
 			"when map",
 			func(document string) error {
-				_, err := decodeWhenMap(document)
+				err := whenMapError(document)
 				return err
 			},
 			"ok: a\ntool_name: { any_of: [] }",

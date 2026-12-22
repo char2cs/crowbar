@@ -51,12 +51,12 @@ func indexedFields(
 	return fields
 }
 
-func sessionFields(session session.Spec) (fields []ArgvField) {
-	if session.Resume != nil {
-		fields = append(fields, ArgvField{Path: "session.resume.arg", Value: session.Resume.Arg})
+func sessionFields(declared session.Spec) (fields []ArgvField) {
+	if declared.Resume != nil {
+		fields = append(fields, ArgvField{Path: "session.resume.arg", Value: declared.Resume.Arg})
 	}
-	if session.Assign != nil {
-		fields = append(fields, ArgvField{Path: "session.assign.arg", Value: session.Assign.Arg})
+	if declared.Assign != nil {
+		fields = append(fields, ArgvField{Path: "session.assign.arg", Value: declared.Assign.Arg})
 	}
 	return fields
 }

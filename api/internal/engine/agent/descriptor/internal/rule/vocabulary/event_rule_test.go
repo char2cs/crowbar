@@ -9,13 +9,13 @@ import (
 )
 
 func TestEventRule_AFamilyPrefixAdmitsEveryFieldUnderIt(t *testing.T) {
-	vocabulary, err := vocabulary.LoadVocabulary([]byte(testVocabulary))
+	words, err := vocabulary.LoadVocabulary([]byte(testVocabulary))
 	require.NoError(t, err)
 
-	require.NoError(t, vocabulary.Validate("probe", map[string]map[string][]string{
+	require.NoError(t, words.Validate("probe", map[string]map[string][]string{
 		"permission": {"suggestion_label.a.b": {"x"}},
 	}))
-	require.Error(t, vocabulary.Validate("probe", map[string]map[string][]string{
+	require.Error(t, words.Validate("probe", map[string]map[string][]string{
 		"permission": {"suggestion_other": {"x"}},
 	}))
 }

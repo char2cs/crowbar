@@ -147,7 +147,7 @@ func descriptorBytes(
 }
 
 func newRegistry() (
-	*descriptor.Registry,
+	descriptor.Registry,
 	error,
 ) {
 	h, err := home.Resolve()

@@ -38,23 +38,23 @@ func CheckRichMappings(d *spec.Descriptor) error {
 func checkRichEvent(
 	id string,
 	name string,
-	event event.Spec,
+	declaredEvent event.Spec,
 	kinds map[string]struct{},
 	statuses map[string]struct{},
 ) error {
-	if err := checkCanonicalMaps(id, name, event, kinds, statuses); err != nil {
+	if err := checkCanonicalMaps(id, name, declaredEvent, kinds, statuses); err != nil {
 		return err
 	}
-	if err := checkLocations(id, name, event.Locations); err != nil {
+	if err := checkLocations(id, name, declaredEvent.Locations); err != nil {
 		return err
 	}
-	if err := checkDiffFiles(id, name, event.DiffFiles); err != nil {
+	if err := checkDiffFiles(id, name, declaredEvent.DiffFiles); err != nil {
 		return err
 	}
-	if err := checkRunningTasks(id, name, event.RunningTasks); err != nil {
+	if err := checkRunningTasks(id, name, declaredEvent.RunningTasks); err != nil {
 		return err
 	}
-	return checkPatch(id, name, event.Patch)
+	return checkPatch(id, name, declaredEvent.Patch)
 }
 
 func checkLocations(
@@ -144,21 +144,21 @@ func checkDiffFiles(
 func checkCanonicalMaps(
 	id string,
 	name string,
-	event event.Spec,
+	declaredEvent event.Spec,
 	kinds map[string]struct{},
 	statuses map[string]struct{},
 ) error {
-	for _, mapped := range event.KindMap {
+	for _, mapped := range declaredEvent.KindMap {
 		if _, ok := kinds[mapped]; !ok {
 			return text.Invalid(id, "events[%s].kind_map: unknown canonical kind %q", name, mapped)
 		}
 	}
-	for _, mapped := range event.ShellKindMap {
+	for _, mapped := range declaredEvent.ShellKindMap {
 		if mapped != runtimespec.ShellKindShell && mapped != runtimespec.ShellKindMonitor {
 			return text.Invalid(id, "events[%s].shell_kind_map: unknown shell kind %q", name, mapped)
 		}
 	}
-	for _, mapped := range event.StatusMap {
+	for _, mapped := range declaredEvent.StatusMap {
 		if err := checkStatus(id, name, mapped, statuses); err != nil {
 			return err
 		}

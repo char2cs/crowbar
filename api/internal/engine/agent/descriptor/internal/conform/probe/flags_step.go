@@ -60,8 +60,8 @@ func sessionTokens(sessionSpec session.Spec) (tokens []string) {
 func injectedArgs(descriptor *spec.Descriptor) (args []string) {
 	all := template.Injections(descriptor)
 	for _, name := range template.InjectionNames(descriptor) {
-		for _, step := range all[name] {
-			args = append(args, coerce.ArgString(step.Args[injectedArgKey]))
+		for _, outcome := range all[name] {
+			args = append(args, coerce.ArgString(outcome.Args[injectedArgKey]))
 		}
 	}
 	return args

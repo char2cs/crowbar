@@ -18,7 +18,7 @@ func TestDecodeScalar_ADeclaredPathDecodesAsIs(t *testing.T) {
 }
 
 func TestDecodeScalar_RejectsAScalarThatIsNotAString(t *testing.T) {
-	_, err := decodeWhenMap("item.type: [a]")
+	err := whenMapError("item.type: [a]")
 
 	assert.Error(t, err)
 }
@@ -41,10 +41,7 @@ func TestOperatorList_RejectsAnOperatorMappingThatIsNotExactlyOneKnownKey(t *tes
 	}
 }
 
-func decodeWhenMap(document string) (
-	when wire.WhenMap,
-	err error,
-) {
-	err = yaml.Unmarshal([]byte(document), &when)
-	return when, err
+func whenMapError(document string) error {
+	var when wire.WhenMap
+	return yaml.Unmarshal([]byte(document), &when)
 }

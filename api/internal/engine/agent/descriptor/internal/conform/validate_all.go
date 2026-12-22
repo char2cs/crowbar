@@ -20,13 +20,13 @@ func ValidateAll(
 	}
 	reports = make([]report.Summary, 0, len(sources))
 	for _, source := range sources {
-		report := Validate(source.Raw, icons)
-		if report.ID == "" {
-			report.ID = source.ID
+		summary := Validate(source.Raw, icons)
+		if summary.ID == "" {
+			summary.ID = source.ID
 		}
-		report.Source = source.Path
-		report.FellBack = fallsBack(catalog, source, report)
-		reports = append(reports, report)
+		summary.Source = source.Path
+		summary.FellBack = fallsBack(catalog, source, summary)
+		reports = append(reports, summary)
 	}
 	return reports, nil
 }
@@ -34,9 +34,9 @@ func ValidateAll(
 func fallsBack(
 	catalog report.Catalog,
 	source report.Source,
-	report report.Summary,
+	summary report.Summary,
 ) bool {
-	if source.Path == "" || report.OK() {
+	if source.Path == "" || summary.OK() {
 		return false
 	}
 	_, shipped := catalog.EmbeddedSource(source.ID)

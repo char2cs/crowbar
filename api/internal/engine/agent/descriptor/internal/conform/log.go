@@ -18,22 +18,22 @@ func LogAll(
 		slog.WarnContext(ctx, "agent: validate descriptors", "err", err)
 		return
 	}
-	for _, report := range reports {
-		logReport(ctx, report)
+	for _, summary := range reports {
+		logReport(ctx, summary)
 	}
 }
 
 func logReport(
 	ctx context.Context,
-	report report.Summary,
+	summary report.Summary,
 ) {
-	if report.FellBack {
+	if summary.FellBack {
 		slog.WarnContext(ctx, "agent: descriptor override refused; running the shipped descriptor",
-			"provider", report.ID, "source", report.Source)
+			"provider", summary.ID, "source", summary.Source)
 	}
-	for _, finding := range report.Findings {
-		level, message := findingLevel(report, finding)
-		slog.Log(ctx, level, message, "provider", report.ID, "source", report.Source, "rule", finding.Rule,
+	for _, finding := range summary.Findings {
+		level, message := findingLevel(summary, finding)
+		slog.Log(ctx, level, message, "provider", summary.ID, "source", summary.Source, "rule", finding.Rule,
 			"path", finding.Path, "line", finding.Line, "finding", finding.Message, "hint", finding.Hint)
 	}
 }

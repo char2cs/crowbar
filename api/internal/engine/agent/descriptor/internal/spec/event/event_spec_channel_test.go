@@ -37,14 +37,14 @@ events:
 `
 
 func TestEventSpec_ChannelBlocksParse(t *testing.T) {
-	event := decodeDescriptor(t, channelSplitYAML).Events["tool_pre"]
+	declaredEvent := decodeDescriptor(t, channelSplitYAML).Events["tool_pre"]
 
-	require.NotNil(t, event.API)
-	require.NotNil(t, event.Hooks)
-	assert.True(t, event.HasChannelBlocks())
-	assert.Equal(t, wire.Ref{"item/started"}, event.API.In)
-	assert.Equal(t, []string{"commandExecution", "fileChange"}, event.API.When["item.type"])
-	assert.Equal(t, wire.Ref{"PreToolUse"}, event.Hooks.In)
+	require.NotNil(t, declaredEvent.API)
+	require.NotNil(t, declaredEvent.Hooks)
+	assert.True(t, declaredEvent.HasChannelBlocks())
+	assert.Equal(t, wire.Ref{"item/started"}, declaredEvent.API.In)
+	assert.Equal(t, []string{"commandExecution", "fileChange"}, declaredEvent.API.When["item.type"])
+	assert.Equal(t, wire.Ref{"PreToolUse"}, declaredEvent.Hooks.In)
 }
 
 func TestEventSpec_WireEventFor(t *testing.T) {
@@ -69,9 +69,9 @@ func TestEventSpec_WireEventFor(t *testing.T) {
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			wire, direction := testCase.event.WireEventFor(testCase.channel)
+			wired, direction := testCase.event.WireEventFor(testCase.channel)
 
-			assert.Equal(t, testCase.wantWire, wire)
+			assert.Equal(t, testCase.wantWire, wired)
 			assert.Equal(t, testCase.wantDirection, direction)
 		})
 	}
@@ -108,9 +108,9 @@ func TestEventSpec_AnyWireEvent(t *testing.T) {
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			wire, direction := testCase.event.AnyWireEvent()
+			wired, direction := testCase.event.AnyWireEvent()
 
-			assert.Equal(t, testCase.wantWire, wire)
+			assert.Equal(t, testCase.wantWire, wired)
 			assert.Equal(t, testCase.wantDirection, direction)
 		})
 	}

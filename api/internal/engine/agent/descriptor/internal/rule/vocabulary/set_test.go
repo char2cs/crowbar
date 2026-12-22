@@ -23,10 +23,10 @@ events:
 `
 
 func TestVocabulary_ValidateAcceptsEveryDeclaredField(t *testing.T) {
-	vocabulary, err := vocabulary.LoadVocabulary([]byte(testVocabulary))
+	words, err := vocabulary.LoadVocabulary([]byte(testVocabulary))
 	require.NoError(t, err)
 
-	err = vocabulary.Validate("probe", map[string]map[string][]string{
+	err = words.Validate("probe", map[string]map[string][]string{
 		"session_start": {"session_id": {"s1"}, "model": {"m"}},
 		"permission":    {"suggestion_label.allow": {"Allow"}},
 	})
@@ -56,11 +56,11 @@ func TestVocabulary_ValidateRejectsAnEventOutsideTheClosedVocabulary(t *testing.
 			`declares no field "vibes"`,
 		},
 	}
-	vocabulary, err := vocabulary.LoadVocabulary([]byte(testVocabulary))
+	words, err := vocabulary.LoadVocabulary([]byte(testVocabulary))
 	require.NoError(t, err)
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			err := vocabulary.Validate("probe", tc.events)
+			err := words.Validate("probe", tc.events)
 
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tc.wantMsg)

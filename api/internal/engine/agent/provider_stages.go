@@ -15,7 +15,7 @@ type providerStages struct {
 
 func newProviderStages(
 	ports Ports,
-	registry *descriptor.Registry,
+	registry descriptor.Registry,
 	inventory discovery.Inventory,
 	tools provider.ToolSwitch,
 ) providerStages {

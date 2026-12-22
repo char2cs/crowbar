@@ -96,9 +96,9 @@ func findingFor(
 
 const apiProvider = "id: api\nspawn:\n  cmd: api\n  interactive_required: true\nruntime:\n  transport: api\n"
 
-func rulesOf(report report.Summary) (rules []string) {
-	rules = make([]string, 0, len(report.Findings))
-	for _, finding := range report.Findings {
+func rulesOf(summary report.Summary) (rules []string) {
+	rules = make([]string, 0, len(summary.Findings))
+	for _, finding := range summary.Findings {
 		rules = append(rules, finding.Rule)
 	}
 	return rules

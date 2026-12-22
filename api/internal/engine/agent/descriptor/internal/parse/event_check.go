@@ -13,7 +13,7 @@ import (
 const outboundDirection = "out"
 
 func checkEvent(
-	vocabulary vocabulary.Set,
+	words vocabulary.Set,
 	providerID string,
 	name string,
 	e event.Spec,
@@ -21,7 +21,7 @@ func checkEvent(
 	if err := checkChannelSplit(providerID, name, e); err != nil {
 		return err
 	}
-	eventRule := vocabulary.Events[name]
+	eventRule := words.Events[name]
 	if err := checkDirection(providerID, name, e, eventRule); err != nil {
 		return err
 	}

@@ -80,13 +80,13 @@ func TestValidateAll_TheShippedDescriptorsAreCleanAndHaveNoSource(t *testing.T) 
 
 	require.NoError(t, err)
 	require.Len(t, reports, 2)
-	for _, report := range reports {
-		assert.Empty(t, report.Findings, report.ID)
-		assert.True(t, report.OK(), report.ID)
-		assert.Empty(t, report.Source)
-		encoded, marshalErr := json.Marshal(report)
+	for _, summary := range reports {
+		assert.Empty(t, summary.Findings, summary.ID)
+		assert.True(t, summary.OK(), summary.ID)
+		assert.Empty(t, summary.Source)
+		encoded, marshalErr := json.Marshal(summary)
 		require.NoError(t, marshalErr)
-		assert.Contains(t, string(encoded), `"findings":[]`, report.ID)
+		assert.Contains(t, string(encoded), `"findings":[]`, summary.ID)
 	}
 }
 

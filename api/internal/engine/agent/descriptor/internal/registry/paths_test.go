@@ -1,4 +1,4 @@
-package descriptor_test
+package registry_test
 
 import (
 	"testing"
@@ -34,4 +34,14 @@ func TestRegistrySources_SortedWithOverrides(t *testing.T) {
 	require.Equal(t, []string{"claude", "codex", "custom", "hermes"}, ids)
 	require.NotEmpty(t, sources[0].Path)
 	require.Empty(t, sources[1].Path)
+}
+
+func TestEmbeddedDescriptors_ShipThreeProviders(t *testing.T) {
+	reports, err := descriptor.New("").ValidateAll()
+	require.NoError(t, err)
+	ids := make([]string, 0, len(reports))
+	for _, report := range reports {
+		ids = append(ids, report.ID)
+	}
+	require.Equal(t, []string{"claude", "codex", "hermes"}, ids)
 }

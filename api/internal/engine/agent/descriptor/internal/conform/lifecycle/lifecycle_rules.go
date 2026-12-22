@@ -38,7 +38,7 @@ func lifecycleEventFindings(
 	descriptor *spec.Descriptor,
 	name string,
 ) (findings []report.Finding) {
-	event, declared := descriptor.Events[name]
+	declaredEvent, declared := descriptor.Events[name]
 	if !declared {
 		return []report.Finding{doc.ErrorAt("events.lifecycle_missing", "events",
 			fmt.Sprintf("no %s event: a chat's turns would never open, close or resume", name),
@@ -46,7 +46,7 @@ func lifecycleEventFindings(
 	}
 	for _, surface := range slices.Sorted(maps.Keys(descriptor.Surfaces)) {
 		channel := descriptor.Surfaces[surface].Channel
-		if receivable(event, channel) {
+		if receivable(declaredEvent, channel) {
 			continue
 		}
 		findings = append(findings, doc.ErrorAt("events.channel_missing", "events."+name,
@@ -57,17 +57,17 @@ func lifecycleEventFindings(
 }
 
 func receivable(
-	event event.Spec,
+	declaredEvent event.Spec,
 	channel wire.Channel,
 ) bool {
-	if event.API == nil && event.Hooks == nil {
+	if declaredEvent.API == nil && declaredEvent.Hooks == nil {
 		return true
 	}
 	switch channel {
 	case wire.ChannelAPI:
-		return event.API != nil
+		return declaredEvent.API != nil
 	case wire.ChannelHooks:
-		return event.Hooks != nil
+		return declaredEvent.Hooks != nil
 	}
 	return false
 }

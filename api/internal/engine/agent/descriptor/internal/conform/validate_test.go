@@ -75,22 +75,22 @@ func TestValidate_AnUnknownKeyIsAnErrorAtItsPath(t *testing.T) {
 }
 
 func TestValidate_FindingsAreOrderedByLine(t *testing.T) {
-	report := validate(minimal(
+	summary := validate(minimal(
 		"session:\n  resume: { arg: \"--resume\" }\nmcp_injection:\n  - pass_arg: { arg: \"{nope}\" }\n",
 	))
 
-	require.GreaterOrEqual(t, len(report.Findings), 2)
-	for index := 1; index < len(report.Findings); index++ {
-		assert.LessOrEqual(t, report.Findings[index-1].Line, report.Findings[index].Line)
+	require.GreaterOrEqual(t, len(summary.Findings), 2)
+	for index := 1; index < len(summary.Findings); index++ {
+		assert.LessOrEqual(t, summary.Findings[index-1].Line, summary.Findings[index].Line)
 	}
 }
 
 func TestValidate_ACleanReportSerialisesItsFindingsAsAnEmptyArray(t *testing.T) {
 	doc := strings.Replace(string(complete("")), "events:\n", "events:\n  permission: { ask: PermissionRequest, map: { session_id: session_id } }\n", 1)
-	report := validate([]byte(doc))
-	require.Empty(t, report.Findings)
+	summary := validate([]byte(doc))
+	require.Empty(t, summary.Findings)
 
-	encoded, err := json.Marshal(report)
+	encoded, err := json.Marshal(summary)
 
 	require.NoError(t, err)
 	assert.Contains(t, string(encoded), `"findings":[]`)

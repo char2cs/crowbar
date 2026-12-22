@@ -91,7 +91,7 @@ func (fakeAttachments) Materialize(
 }
 
 type shippedDescriptors struct {
-	source *descriptor.Registry
+	source descriptor.Registry
 }
 
 func (s shippedDescriptors) Get(

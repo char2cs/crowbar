@@ -21,7 +21,7 @@ import (
 type stages struct {
 	records      *store.Store
 	following    followingRecords
-	descriptors  *descriptor.Registry
+	descriptors  descriptor.Registry
 	lookup       descriptorLookup
 	agents       hookAgents
 	levels       permission.Levels

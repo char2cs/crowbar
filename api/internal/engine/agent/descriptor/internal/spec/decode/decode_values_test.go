@@ -22,7 +22,7 @@ func TestDecodeValues_Rejects(t *testing.T) {
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, err := decodeWhenMap(testCase.document)
+			err := whenMapError(testCase.document)
 
 			assert.Error(t, err)
 		})
@@ -39,7 +39,7 @@ func TestDecodeValues_RejectsTheAlternationGlyph(t *testing.T) {
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, err := decodeWhenMap(testCase.document)
+			err := whenMapError(testCase.document)
 
 			var glyph *decode.AlternationGlyphError
 			require.ErrorAs(t, err, &glyph)

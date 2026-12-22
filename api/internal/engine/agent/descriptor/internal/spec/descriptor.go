@@ -46,16 +46,16 @@ type Descriptor struct {
 	Surfaces            map[string]surface.Spec     `yaml:"surfaces"`
 }
 
-func (d *Descriptor) TransportFor(event string) string {
-	if declared, ok := d.Events[event]; ok && declared.Transport != "" {
+func (d *Descriptor) TransportFor(declaredEvent string) string {
+	if declared, ok := d.Events[declaredEvent]; ok && declared.Transport != "" {
 		return declared.Transport
 	}
 	return d.Runtime.Transport
 }
 
 func (d *Descriptor) DeclaredEvents() (out []string) {
-	for name, event := range d.Events {
-		if event.Out.Empty() {
+	for name, declaredEvent := range d.Events {
+		if declaredEvent.Out.Empty() {
 			out = append(out, name)
 		}
 	}

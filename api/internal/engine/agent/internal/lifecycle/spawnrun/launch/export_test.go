@@ -280,7 +280,7 @@ func (FakeHooks) Hook(
 }
 
 type shippedDescriptors struct {
-	source *descriptor.Registry
+	source descriptor.Registry
 }
 
 func (s shippedDescriptors) Get(

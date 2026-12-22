@@ -7,7 +7,7 @@ import (
 )
 
 type descriptorLookup struct {
-	registry *descriptor.Registry
+	registry descriptor.Registry
 }
 
 func (d descriptorLookup) Get(

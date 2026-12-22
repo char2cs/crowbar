@@ -1,4 +1,4 @@
-package descriptor_test
+package registry_test
 
 import (
 	"context"

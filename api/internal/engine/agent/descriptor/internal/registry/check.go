@@ -1,19 +1,22 @@
-package descriptor
+package registry
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/parse"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 )
-
-type RuleFailure struct {
-	Rule string
-	Err  error
-}
 
 const parseRuleName = "parse"
 
+func (r *registry) Validate(raw []byte) (
+	*spec.Descriptor,
+	[]RuleFailure,
+) {
+	return check(raw)
+}
+
 func check(raw []byte) (
-	d *Descriptor,
+	d *spec.Descriptor,
 	failures []RuleFailure,
 ) {
 	d, err := parse.Parse(raw)

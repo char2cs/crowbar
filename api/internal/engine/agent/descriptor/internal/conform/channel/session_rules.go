@@ -32,14 +32,14 @@ func SessionRules(
 
 func sessionArgRules(
 	doc document.YAML,
-	session session.Spec,
+	declared session.Spec,
 ) (findings []report.Finding) {
-	if session.Resume != nil && !strings.Contains(session.Resume.Arg, idPlaceholder) {
+	if declared.Resume != nil && !strings.Contains(declared.Resume.Arg, idPlaceholder) {
 		findings = append(findings, doc.ErrorAt("session.resume_id", "session.resume.arg",
 			"session.resume.arg never names the session ({id})",
 			`write the resume argv with {id} where the CLI takes the session, e.g. "<flag> {id}"`))
 	}
-	if session.Assign != nil && !strings.Contains(session.Assign.Arg, idPlaceholder) {
+	if declared.Assign != nil && !strings.Contains(declared.Assign.Arg, idPlaceholder) {
 		findings = append(findings, doc.ErrorAt("session.assign_id", "session.assign.arg",
 			"session.assign.arg never names the session ({id})",
 			`write the assign argv with {id} where the CLI takes the session, e.g. "<flag> {id}"`))
@@ -51,11 +51,11 @@ func unrecognisedRefusalRules(
 	doc document.YAML,
 	descriptor *spec.Descriptor,
 ) (findings []report.Finding) {
-	session := descriptor.Session
-	if session.Refused != nil {
+	declared := descriptor.Session
+	if declared.Refused != nil {
 		return nil
 	}
-	if session.Resume != nil {
+	if declared.Resume != nil {
 		findings = append(findings, doc.Finding(unrecognisedSeverity(descriptor), "session.refusal_unrecognised", "session.resume",
 			"a refused resume is never recognised: a chat keeps a session the CLI cannot load",
 			"declare session.refused (exit_code, needles) with the line the CLI prints when it cannot resume"))
@@ -93,16 +93,16 @@ func connectionResume(descriptor *spec.Descriptor) (
 
 func persistsRules(
 	doc document.YAML,
-	session session.Spec,
+	declared session.Spec,
 ) (findings []report.Finding) {
-	if session.Resume != nil && session.Persists == "" {
+	if declared.Resume != nil && declared.Persists == "" {
 		findings = append(findings, doc.ErrorAt("session.persists_missing", "session.resume",
 			"a resumable session never says when the CLI has written it: a chat may resume one that is not there",
 			`set session.persists to "turn_start" or "turn_end"`))
 	}
-	if session.Persists != "" && !knownPersists(session.Persists) {
+	if declared.Persists != "" && !knownPersists(declared.Persists) {
 		findings = append(findings, doc.ErrorAt("session.persists", "session.persists",
-			"session.persists is "+session.Persists,
+			"session.persists is "+declared.Persists,
 			`write "turn_start" or "turn_end": when the CLI has written a session it can resume`))
 	}
 	return findings

@@ -13,11 +13,11 @@ import (
 )
 
 func TestChannelBlock_AskIsPreferredOverIn(t *testing.T) {
-	event := event.Spec{
+	declaredEvent := event.Spec{
 		API: &wire.ChannelBlock{In: wire.Ref{"in-wire"}, Ask: wire.Ref{"ask-wire"}},
 	}
 
-	wireRef, direction := event.WireEventFor(wire.ChannelAPI)
+	wireRef, direction := declaredEvent.WireEventFor(wire.ChannelAPI)
 
 	assert.Equal(t, wire.Ref{"ask-wire"}, wireRef)
 	assert.Equal(t, "ask", direction)
@@ -42,11 +42,11 @@ events:
 }
 
 func TestChannelBlock_WithoutAWireDeclaresNone(t *testing.T) {
-	event := event.Spec{API: &wire.ChannelBlock{}}
+	declaredEvent := event.Spec{API: &wire.ChannelBlock{}}
 
-	wire, direction := event.WireEventFor(wire.ChannelAPI)
+	wired, direction := declaredEvent.WireEventFor(wire.ChannelAPI)
 
-	assert.Empty(t, wire)
+	assert.Empty(t, wired)
 	assert.Empty(t, direction)
 }
 

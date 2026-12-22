@@ -38,22 +38,22 @@ func TestSafetyRules_AShellWithAFixedScriptIsOnlyAWarning(t *testing.T) {
 }
 
 func TestSafetyRules_AUserValueInACurlHookCommandIsAnError(t *testing.T) {
-	report := validate(complete(
+	summary := validate(complete(
 		"mcp_injection:\n  - pass_arg: { arg: -c, value: 'x=\"{hook_curl} {hook_url}/a?cwd={cwd}\"' }\n",
 	))
 
-	finding := findingFor(t, report, "hooks.unsafe_placeholder")
+	finding := findingFor(t, summary, "hooks.unsafe_placeholder")
 
 	assert.Equal(t, "mcp_injection[0].pass_arg.value", finding.Path)
 	assert.Contains(t, finding.Message, "{cwd}")
 }
 
 func TestSafetyRules_TheCurlHookPlaceholdersAreAccepted(t *testing.T) {
-	report := validate(complete(
+	summary := validate(complete(
 		"mcp_injection:\n  - pass_arg: { arg: -c, value: 'x=\"{hook_curl} {hook_url}/a -H s:{segid}:{provider} {scope_flags}\" y={cwd_json}' }\n",
 	))
 
-	assert.True(t, report.OK(), "%+v", report.Findings)
+	assert.True(t, summary.OK(), "%+v", summary.Findings)
 }
 
 func TestSafetyRules_TheRelayHookWiringIsRefusedWithTheReplacement(t *testing.T) {
@@ -140,9 +140,9 @@ func minimal(extra string) []byte {
 	return []byte("id: mini\nspawn:\n  cmd: mini\n  interactive_required: true\nruntime:\n  transport: hooks\n  hooks: { format: json, delivery: http }\n" + extra)
 }
 
-func rulesOf(report report.Summary) (rules []string) {
-	rules = make([]string, 0, len(report.Findings))
-	for _, finding := range report.Findings {
+func rulesOf(summary report.Summary) (rules []string) {
+	rules = make([]string, 0, len(summary.Findings))
+	for _, finding := range summary.Findings {
 		rules = append(rules, finding.Rule)
 	}
 	return rules

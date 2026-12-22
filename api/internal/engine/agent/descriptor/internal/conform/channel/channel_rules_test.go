@@ -17,19 +17,19 @@ const websocketProvider = apiProvider + "  api:\n" +
 	"    connect_map: { url: url }\n    handshake: { call: hello }\n"
 
 func TestChannelRules_CurlHookWiringOutsideHooksInjectionIsAnError(t *testing.T) {
-	report := validate(minimal(
+	summary := validate(minimal(
 		"config_injection:\n  - pass_arg: { arg: -c, value: \"hooks.Stop={hook_curl} {hook_url}/turn_stop\" }\n",
 	))
 
-	finding := findingFor(t, report, "hooks.in_config_injection")
+	finding := findingFor(t, summary, "hooks.in_config_injection")
 
 	assert.Equal(t, "config_injection[0]", finding.Path)
 }
 
 func TestChannelRules_HookEventsWithNoWiringAreAnError(t *testing.T) {
-	report := validate(minimal("events:\n  session_start:\n    in: SessionStart\n    map: { session_id: session_id }\n"))
+	summary := validate(minimal("events:\n  session_start:\n    in: SessionStart\n    map: { session_id: session_id }\n"))
 
-	finding := findingFor(t, report, "hooks.not_wired")
+	finding := findingFor(t, summary, "hooks.not_wired")
 
 	assert.Equal(t, "hooks_injection", finding.Path)
 	assert.Contains(t, finding.Hint, "{hook_url}")
@@ -37,9 +37,9 @@ func TestChannelRules_HookEventsWithNoWiringAreAnError(t *testing.T) {
 }
 
 func TestChannelRules_AnAPIProviderNeedsAServeArgv(t *testing.T) {
-	report := validate([]byte(apiProvider + "  api: { protocol: jsonrpc2 }\n"))
+	summary := validate([]byte(apiProvider + "  api: { protocol: jsonrpc2 }\n"))
 
-	finding := findingFor(t, report, "runtime.api_serve")
+	finding := findingFor(t, summary, "runtime.api_serve")
 
 	assert.Equal(t, "runtime.api", finding.Path)
 	assert.Equal(t, 7, finding.Line)
@@ -82,9 +82,9 @@ func validate(
 	return conform.Validate(raw, svgicon.NewValidator())
 }
 
-func rulesOf(report report.Summary) (rules []string) {
-	rules = make([]string, 0, len(report.Findings))
-	for _, finding := range report.Findings {
+func rulesOf(summary report.Summary) (rules []string) {
+	rules = make([]string, 0, len(summary.Findings))
+	for _, finding := range summary.Findings {
 		rules = append(rules, finding.Rule)
 	}
 	return rules
