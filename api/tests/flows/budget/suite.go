@@ -11,16 +11,6 @@ import (
 
 var errUnmeasured = errors.New("budget: no probe reported this row")
 
-type Probe interface {
-	Rows() []limit.Row
-	Measure(
-		ctx context.Context,
-	) (
-		[]limit.Verdict,
-		error,
-	)
-}
-
 type Suite interface {
 	Unchecked() (
 		[]string,

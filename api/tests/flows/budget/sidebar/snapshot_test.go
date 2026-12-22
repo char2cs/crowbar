@@ -32,3 +32,18 @@ func TestGrowRefusesASidebarThatStaysShort(t *testing.T) {
 	require.ErrorIs(t, err, errShortSidebar)
 	require.Contains(t, open.asked[1], http.MethodPost)
 }
+
+func TestSnapshotsRefuseAWorktreeWithoutItsSubtitle(t *testing.T) {
+	answer := growing(snapshotRows)
+	open := &fakeSession{answer: func(
+		request binding.Request,
+	) string {
+		if request.Path == "/v1/spaces/s1/decorations" {
+			return subtitles(oneLine, "a")
+		}
+		return answer(request)
+	}}
+	held := sidebar{open: open, where: sessionTarget(), trees: []worktree{{folder: "a"}, {folder: "b"}}}
+	_, err := snapshots(context.Background(), held)
+	require.ErrorIs(t, err, errUndecorated)
+}

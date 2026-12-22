@@ -82,3 +82,11 @@ func TestGitTroubleNamesTheStatus(t *testing.T) {
 	require.ErrorIs(t, err, errNotActive)
 	require.ErrorContains(t, err, "Crashes:1")
 }
+
+func TestGitActiveJudgesTheLargerOfInstanceAndEngineGrowth(t *testing.T) {
+	trees := []worktree{checkout(t, "a")}
+	open := &fakeSession{resident: 9000, answer: gitAnswer(`{"instances":1,"memoryBytes":4096}`, subtitles(oneLine, "a"))}
+	verdict, err := gitActive(context.Background(), sidebar{open: open, where: sessionTarget(), trees: trees, baseline: 1000})
+	require.NoError(t, err)
+	require.Equal(t, int64(8000), verdict.Observed)
+}

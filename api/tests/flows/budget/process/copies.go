@@ -117,11 +117,11 @@ func copyPackage(
 }
 
 func renamedManifest(
-	manifest string,
+	text string,
 	from string,
 	to string,
 ) string {
-	renamed := strings.Replace(manifest, "\nid: "+from+"\n", "\nid: "+to+"\n", 1)
+	renamed := strings.Replace(text, "\nid: "+from+"\n", "\nid: "+to+"\n", 1)
 	return strings.ReplaceAll(renamed, from+".", to+".")
 }
 

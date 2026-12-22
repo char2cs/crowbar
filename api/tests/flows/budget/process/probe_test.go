@@ -20,8 +20,9 @@ import (
 var errNoStream = errors.New("no stream")
 
 type fakeSession struct {
-	answer func(binding.Request) string
-	asked  []string
+	answer   func(binding.Request) string
+	asked    []string
+	resident int64
 }
 
 func (f *fakeSession) Call(
@@ -56,8 +57,11 @@ func (f *fakeSession) Watch(
 	return nil, errNoStream
 }
 
-func (f *fakeSession) PID() int {
-	return 0
+func (f *fakeSession) Resident() (
+	int64,
+	error,
+) {
+	return f.resident, nil
 }
 
 func (f *fakeSession) Close(

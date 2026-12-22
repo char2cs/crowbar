@@ -22,8 +22,9 @@ import (
 var errNoStream = errors.New("no stream")
 
 type fakeSession struct {
-	answer func(binding.Request) string
-	asked  []string
+	answer   func(binding.Request) string
+	asked    []string
+	resident int64
 }
 
 func (f *fakeSession) Call(
@@ -58,8 +59,11 @@ func (f *fakeSession) Watch(
 	return nil, errNoStream
 }
 
-func (f *fakeSession) PID() int {
-	return 0
+func (f *fakeSession) Resident() (
+	int64,
+	error,
+) {
+	return f.resident, nil
 }
 
 func (f *fakeSession) Close(
@@ -115,10 +119,4 @@ func TestProbeCannotPassWithoutAnEngine(t *testing.T) {
 	for _, verdict := range verdicts {
 		require.Error(t, verdict.Err(), verdict.Row.Name)
 	}
-}
-
-func TestWatchedNeedsTheSpaceStream(t *testing.T) {
-	held := sidebar{open: &fakeSession{}, where: sessionTarget()}
-	_, err := watched(context.Background(), held, gitActive)
-	require.ErrorIs(t, err, errNoStream)
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -117,4 +118,12 @@ func TestUntilGivesUpWithItsContext(t *testing.T) {
 		return false, nil
 	})
 	require.ErrorIs(t, err, context.Canceled)
+}
+
+func TestResidentOf(t *testing.T) {
+	bytes, err := residentOf(os.Getpid())
+	require.NoError(t, err)
+	require.Greater(t, bytes, int64(kibibyte*kibibyte))
+	_, err = residentOf(0)
+	require.Error(t, err)
 }

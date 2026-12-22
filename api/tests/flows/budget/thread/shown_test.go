@@ -9,7 +9,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
-	"github.com/char2cs/crowbar/api/tests/flows/budget/internal/session"
 )
 
 func TestShowTimesTheFirstFrameAndWaitsForTheWorktree(t *testing.T) {
@@ -32,7 +31,7 @@ func TestShowTimesTheFirstFrameAndWaitsForTheWorktree(t *testing.T) {
 		}
 		return `{"entries":[{"targetId":"w","surface":"row.subtitle"}]}`
 	}}
-	elapsed, err := sceneOn(open, session.Provider{}).show(context.Background(), seen, "b")
+	elapsed, err := sceneOn(open, nil).show(context.Background(), seen, "b")
 	require.NoError(t, err)
 	require.Positive(t, elapsed)
 	require.Equal(t, "GET /v1/spaces/s1/decorations", open.asked[len(open.asked)-1])

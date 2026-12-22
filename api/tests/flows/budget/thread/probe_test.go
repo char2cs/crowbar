@@ -21,8 +21,9 @@ import (
 var errNoStream = errors.New("no stream")
 
 type fakeSession struct {
-	answer func(binding.Request) string
-	asked  []string
+	answer   func(binding.Request) string
+	asked    []string
+	resident int64
 }
 
 func (f *fakeSession) Call(
@@ -57,8 +58,11 @@ func (f *fakeSession) Watch(
 	return nil, errNoStream
 }
 
-func (f *fakeSession) PID() int {
-	return 0
+func (f *fakeSession) Resident() (
+	int64,
+	error,
+) {
+	return f.resident, nil
 }
 
 func (f *fakeSession) Close(
@@ -85,7 +89,8 @@ func TestMeasureFailsEveryRowItCannotTime(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	open := &fakeSession{answer: func(binding.Request) string { return `{}` }}
-	verdicts, err := measure(ctx, sceneOn(open, session.Provider{}))
+	provider, _ := providerIn(t)
+	verdicts, err := measure(ctx, sceneOn(open, provider))
 	require.ErrorIs(t, err, errNoStream)
 	require.Len(t, verdicts, 3)
 	for _, verdict := range verdicts {

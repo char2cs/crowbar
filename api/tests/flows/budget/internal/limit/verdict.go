@@ -16,12 +16,13 @@ type Verdict struct {
 func Timed(
 	row Row,
 	samples Samples,
+	failure error,
 ) Verdict {
 	observed, found := samples.Percentile(row.Percentile)
 	if !found {
-		return Verdict{Row: row}
+		return Verdict{Row: row, Failure: failure}
 	}
-	return Verdict{Row: row, Observed: int64(observed), Count: len(samples)}
+	return Verdict{Row: row, Observed: int64(observed), Count: len(samples), Failure: failure}
 }
 
 func Sized(

@@ -15,12 +15,12 @@ import (
 
 func record(
 	t *testing.T,
-	provider Provider,
+	held provider,
 	kind string,
 	body string,
 ) {
 	t.Helper()
-	dir := filepath.Join(provider.claude, kind)
+	dir := filepath.Join(held.claude, kind)
 	require.NoError(t, os.MkdirAll(dir, 0o700))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "session"), []byte(body), 0o600))
 }
@@ -40,11 +40,11 @@ func TestProviderReadsWhenItWasReached(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			provider := Provider{claude: t.TempDir()}
-			record(t, provider, launchesDir, tc.launches)
-			record(t, provider, inputsDir, tc.inputs)
-			requireStamp(t, provider.Launched, tc.launched)
-			requireStamp(t, provider.Received, tc.received)
+			held := provider{claude: t.TempDir()}
+			record(t, held, launchesDir, tc.launches)
+			record(t, held, inputsDir, tc.inputs)
+			requireStamp(t, held.Launched, tc.launched)
+			requireStamp(t, held.Received, tc.received)
 		})
 	}
 }
@@ -64,19 +64,20 @@ func requireStamp(
 }
 
 func TestProviderRejectsAnUnreadableTime(t *testing.T) {
-	provider := Provider{claude: t.TempDir()}
-	record(t, provider, launchesDir, "argv: -- token\nat: soon\n")
-	_, _, err := provider.Launched("token")
+	held := provider{claude: t.TempDir()}
+	record(t, held, launchesDir, "argv: -- token\nat: soon\n")
+	_, _, err := held.Launched("token")
 	require.ErrorIs(t, err, ErrNoStamp)
 }
 
 func TestNewSpecPointsTheEngineAtTheFakeProvider(t *testing.T) {
 	dir := t.TempDir()
-	spec, provider, err := NewSpec(context.Background(), daemon.Binary{Path: flowskit.PathsBinary(t)}, "/fakes", dir)
+	spec, reached, err := NewSpec(context.Background(), daemon.Binary{Path: flowskit.PathsBinary(t)}, "/fakes", dir)
 	require.NoError(t, err)
 	require.Equal(t, "/fakes", spec.Fakes)
 	require.Equal(t, daemon.V1, spec.Version)
-	require.Equal(t, provider.claude, spec.Env["CLAUDE_CONFIG_DIR"])
 	require.FileExists(t, spec.Env["CROWBAR_FAKE_SCRIPT"])
-	require.DirExists(t, provider.claude)
+	require.DirExists(t, spec.Env["CLAUDE_CONFIG_DIR"])
+	record(t, provider{claude: spec.Env["CLAUDE_CONFIG_DIR"]}, launchesDir, "argv: -- token\nat: 5\n")
+	requireStamp(t, reached.Launched, 5)
 }

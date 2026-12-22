@@ -18,7 +18,7 @@ const (
 	gitStatusPath = "/v1/ext/git/status"
 	oneLine       = "+1"
 	pushTimeout   = 2 * time.Minute
-	activeDetail  = "instance memory, %d live instances, %d subtitles pushed"
+	activeDetail  = "larger of instance memory %s and engine RSS growth %s; %d live instances, %d subtitles pushed"
 )
 
 var errNotActive = errors.New("budget: git has no live instance, or one failed")
@@ -94,11 +94,16 @@ func gitActive(
 	if err != nil {
 		return verdict, fmt.Errorf("git active: %w", err)
 	}
-	return activeVerdict(peak, len(held.trees))
+	resident, err := held.open.Resident()
+	if err != nil {
+		return verdict, fmt.Errorf("git active: %w", err)
+	}
+	return activeVerdict(peak, resident-held.baseline, len(held.trees))
 }
 
 func activeVerdict(
 	peak gitStatus,
+	growth int64,
 	pushed int,
 ) (
 	verdict limit.Verdict,
@@ -109,7 +114,9 @@ func activeVerdict(
 	if failed || idle {
 		return verdict, fmt.Errorf("git active: %+v: %w", peak, errNotActive)
 	}
-	return limit.Sized(limit.GitActive(), peak.Memory, fmt.Sprintf(activeDetail, peak.Instances, pushed)), nil
+	row := limit.GitActive()
+	detail := fmt.Sprintf(activeDetail, row.Format(peak.Memory), row.Format(growth), peak.Instances, pushed)
+	return limit.Sized(row, max(peak.Memory, growth), detail), nil
 }
 
 func highest(

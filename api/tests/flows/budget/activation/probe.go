@@ -42,9 +42,9 @@ func (p *probe) Measure(
 	cold, slot, footerErr := p.footer(ctx)
 	compile, installErr := p.install(ctx)
 	verdicts = []limit.Verdict{
-		limit.Timed(limit.ColdActivation(), cold),
-		limit.Timed(limit.SlotFooter(), slot),
-		limit.Timed(limit.InstallCompile(), compile),
+		limit.Timed(limit.ColdActivation(), cold, footerErr),
+		limit.Timed(limit.SlotFooter(), slot, footerErr),
+		limit.Timed(limit.InstallCompile(), compile, installErr),
 	}
 	return verdicts, errors.Join(footerErr, installErr)
 }

@@ -83,7 +83,7 @@ func (p *probe) resident(
 	if err = awaitUnloaded(ctx, open); err != nil {
 		return 0, err
 	}
-	return residentBytes(open.PID())
+	return open.Resident()
 }
 
 func unloadGit(

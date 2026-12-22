@@ -31,12 +31,6 @@ type probe struct {
 	root   string
 }
 
-type scene struct {
-	open     session.Session
-	where    session.Target
-	provider session.Provider
-}
-
 func NewProbe(
 	config limit.Config,
 	root string,
@@ -86,9 +80,9 @@ func measure(
 	spawns, spawnErr := at.spawns(ctx)
 	shown, shownErr := at.shown(ctx)
 	verdicts = []limit.Verdict{
-		limit.Timed(limit.ChatShown(), shown),
-		limit.Timed(limit.RunnerSpawned(), spawns),
-		limit.Timed(limit.PromptOverhead(), prompts),
+		limit.Timed(limit.ChatShown(), shown, shownErr),
+		limit.Timed(limit.RunnerSpawned(), spawns, spawnErr),
+		limit.Timed(limit.PromptOverhead(), prompts, promptErr),
 	}
 	return verdicts, errors.Join(shownErr, spawnErr, promptErr)
 }

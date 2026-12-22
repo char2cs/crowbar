@@ -31,7 +31,24 @@ const (
 
 var ErrNoStamp = errors.New("budget: a provider record has no time")
 
-type Provider struct {
+type Provider interface {
+	Launched(
+		needle string,
+	) (
+		time.Time,
+		bool,
+		error,
+	)
+	Received(
+		needle string,
+	) (
+		time.Time,
+		bool,
+		error,
+	)
+}
+
+type provider struct {
 	claude string
 }
 
@@ -42,34 +59,34 @@ func NewSpec(
 	dir string,
 ) (
 	spec engine.Spec,
-	provider Provider,
+	reached Provider,
 	err error,
 ) {
 	home, err := sandbox.NewHome(ctx, dir, binary.Path)
 	if err != nil {
-		return engine.Spec{}, Provider{}, fmt.Errorf("new spec: %w", err)
+		return engine.Spec{}, nil, fmt.Errorf("new spec: %w", err)
 	}
 	root := filepath.Join(dir, providerRoot)
-	provider = Provider{claude: filepath.Join(root, claudeDir)}
-	if err = os.MkdirAll(provider.claude, sandbox.DirMode); err != nil {
-		return engine.Spec{}, Provider{}, fmt.Errorf("new spec: %w", err)
+	made := provider{claude: filepath.Join(root, claudeDir)}
+	if err = os.MkdirAll(made.claude, sandbox.DirMode); err != nil {
+		return engine.Spec{}, nil, fmt.Errorf("new spec: %w", err)
 	}
 	script := filepath.Join(root, scriptName)
 	if err = os.WriteFile(script, []byte(scriptBody), scriptMode); err != nil {
-		return engine.Spec{}, Provider{}, fmt.Errorf("new spec: %w", err)
+		return engine.Spec{}, nil, fmt.Errorf("new spec: %w", err)
 	}
 	spec = engine.Spec{
 		Binary:   binary,
 		Home:     home,
-		Env:      map[string]string{fake.EnvScript: script, sandbox.EnvClaudeConfig: provider.claude},
+		Env:      map[string]string{fake.EnvScript: script, sandbox.EnvClaudeConfig: made.claude},
 		Version:  daemon.V1,
 		Timeouts: engine.DefaultTimeouts(),
 		Fakes:    fakes,
 	}
-	return spec, provider, nil
+	return spec, made, nil
 }
 
-func (p Provider) Launched(
+func (p provider) Launched(
 	needle string,
 ) (
 	at time.Time,
@@ -79,7 +96,7 @@ func (p Provider) Launched(
 	return p.recorded(launchesDir, needle)
 }
 
-func (p Provider) Received(
+func (p provider) Received(
 	needle string,
 ) (
 	at time.Time,
@@ -93,7 +110,7 @@ func (p Provider) Received(
 	return p.recorded(launchesDir, needle)
 }
 
-func (p Provider) recorded(
+func (p provider) recorded(
 	kind string,
 	needle string,
 ) (

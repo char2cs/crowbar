@@ -34,7 +34,7 @@ func fileSubtitles(
 		}
 		samples = append(samples, elapsed)
 	}
-	return limit.Timed(limit.FileSubtitle(), samples), nil
+	return limit.Timed(limit.FileSubtitle(), samples, nil), nil
 }
 
 func writeSubtitle(

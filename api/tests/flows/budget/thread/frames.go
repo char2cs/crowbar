@@ -20,12 +20,7 @@ type sighting struct {
 	thread string
 	state  string
 	at     time.Time
-}
-
-type threadFrame struct {
-	Kind string          `json:"kind"`
-	ID   string          `json:"id"`
-	Data json.RawMessage `json:"data"`
+	err    error
 }
 
 func follow(
@@ -37,7 +32,9 @@ func follow(
 	seen = make(chan sighting, backlog)
 	go func() {
 		defer close(seen)
-		forward(ctx, stream, seen)
+		if err := forward(ctx, stream, seen); err != nil {
+			report(ctx, seen, err)
+		}
 	}()
 	return seen
 }
@@ -46,12 +43,12 @@ func forward(
 	ctx context.Context,
 	stream *client.Stream,
 	seen chan<- sighting,
-) {
+) error {
 	deadline, _ := ctx.Deadline()
 	for {
 		frame, err := stream.Read(ctx, deadline)
 		if err != nil {
-			return
+			return err
 		}
 		held, found := sightingOf(frame.Raw, time.Now())
 		if !found {
@@ -60,8 +57,19 @@ func forward(
 		select {
 		case seen <- held:
 		case <-ctx.Done():
-			return
+			return context.Cause(ctx)
 		}
+	}
+}
+
+func report(
+	ctx context.Context,
+	seen chan<- sighting,
+	err error,
+) {
+	select {
+	case seen <- sighting{err: err}:
+	case <-ctx.Done():
 	}
 }
 
@@ -72,7 +80,11 @@ func sightingOf(
 	held sighting,
 	found bool,
 ) {
-	var frame threadFrame
+	var frame struct {
+		Kind string          `json:"kind"`
+		ID   string          `json:"id"`
+		Data json.RawMessage `json:"data"`
+	}
 	if err := json.Unmarshal(raw, &frame); err != nil || frame.Kind != threadKind {
 		return sighting{}, false
 	}
@@ -117,6 +129,9 @@ func next(
 	case held, open := <-seen:
 		if !open {
 			return sighting{}, errStreamEnded
+		}
+		if held.err != nil {
+			return sighting{}, fmt.Errorf("%w: %w", errStreamEnded, held.err)
 		}
 		return held, nil
 	case <-ctx.Done():

@@ -3,12 +3,10 @@ package sidebar
 import (
 	"context"
 	"errors"
-	"fmt"
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/budget/internal/limit"
 	"github.com/char2cs/crowbar/api/tests/flows/budget/internal/session"
-	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
 )
 
@@ -33,19 +31,6 @@ type probe struct {
 	root   string
 }
 
-type sidebar struct {
-	open  session.Session
-	where session.Target
-	trees []worktree
-}
-
-type measurement struct {
-	row       limit.Row
-	dir       string
-	worktrees int
-	measure   func(context.Context, sidebar) (limit.Verdict, error)
-}
-
 func NewProbe(
 	config limit.Config,
 	root string,
@@ -63,31 +48,38 @@ func (p *probe) Measure(
 	verdicts []limit.Verdict,
 	err error,
 ) {
-	measurements := []measurement{
-		{row: limit.GitActive(), dir: activeDir, worktrees: activeWorktrees, measure: gitActive},
-		{row: limit.FileSubtitle(), dir: subtitleDir, worktrees: writes, measure: fileSubtitles},
-		{row: limit.SidebarSnapshot(), dir: snapshotDir, worktrees: writes, measure: snapshots},
+	active, activeErr := p.take(ctx, activeDir, activeWorktrees, gitActive)
+	subtitle, subtitleErr := p.take(ctx, subtitleDir, writes, fileSubtitles)
+	snapshot, snapshotErr := p.take(ctx, snapshotDir, writes, snapshots)
+	verdicts = []limit.Verdict{
+		judged(limit.GitActive(), active, activeErr),
+		judged(limit.FileSubtitle(), subtitle, subtitleErr),
+		judged(limit.SidebarSnapshot(), snapshot, snapshotErr),
 	}
-	var failures []error
-	for _, taken := range measurements {
-		verdict, takeErr := p.take(ctx, taken)
-		if takeErr != nil {
-			takeErr = fmt.Errorf("sidebar: %s: %w", taken.row.Name, takeErr)
-			verdict = limit.Verdict{Row: taken.row, Failure: takeErr}
-		}
-		verdicts, failures = append(verdicts, verdict), append(failures, takeErr)
+	return verdicts, errors.Join(activeErr, subtitleErr, snapshotErr)
+}
+
+func judged(
+	row limit.Row,
+	verdict limit.Verdict,
+	err error,
+) limit.Verdict {
+	if err != nil {
+		return limit.Verdict{Row: row, Failure: err}
 	}
-	return verdicts, errors.Join(failures...)
+	return verdict
 }
 
 func (p *probe) take(
 	ctx context.Context,
-	taken measurement,
+	name string,
+	count int,
+	measure func(context.Context, sidebar) (limit.Verdict, error),
 ) (
 	verdict limit.Verdict,
 	err error,
 ) {
-	dir := filepath.Join(p.root, taken.dir)
+	dir := filepath.Join(p.root, name)
 	spec, _, err := session.NewSpec(ctx, p.config.Binary, p.config.Fakes, dir)
 	if err != nil {
 		return verdict, err
@@ -105,54 +97,13 @@ func (p *probe) take(
 	if err != nil {
 		return verdict, err
 	}
-	trees, err := build(ctx, open, where, taken.worktrees)
-	if err != nil {
-		return verdict, errors.Join(err, gitTrouble(ctx, open))
-	}
-	return watched(ctx, sidebar{open: open, where: where, trees: trees}, taken.measure)
-}
-
-func watched(
-	ctx context.Context,
-	held sidebar,
-	measure func(context.Context, sidebar) (limit.Verdict, error),
-) (
-	verdict limit.Verdict,
-	err error,
-) {
-	stream, err := held.open.Watch(ctx, held.where.Space)
+	baseline, err := open.Resident()
 	if err != nil {
 		return verdict, err
 	}
-	drained := drain(ctx, stream)
-	defer func() {
-		err = errors.Join(err, stream.Close())
-		<-drained
-	}()
-	return measure(ctx, held)
-}
-
-func drain(
-	ctx context.Context,
-	stream *client.Stream,
-) (
-	drained chan struct{},
-) {
-	drained = make(chan struct{})
-	go func() {
-		defer close(drained)
-		readAll(ctx, stream)
-	}()
-	return drained
-}
-
-func readAll(
-	ctx context.Context,
-	stream *client.Stream,
-) {
-	for {
-		if _, err := stream.Read(ctx, deadline(ctx)); err != nil {
-			return
-		}
+	trees, err := build(ctx, open, where, count)
+	if err != nil {
+		return verdict, errors.Join(err, gitTrouble(ctx, open))
 	}
+	return watched(ctx, sidebar{open: open, where: where, trees: trees, baseline: baseline}, measure)
 }

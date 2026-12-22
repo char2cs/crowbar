@@ -97,9 +97,10 @@ func TestSuiteReportsEveryRow(t *testing.T) {
 
 func TestBudgets(t *testing.T) {
 	config, err := limit.ConfigFromEnv(os.Getenv)
-	if err != nil {
+	if errors.Is(err, limit.ErrNotDedicated) {
 		t.Skipf("budgets run against a built crowbar on a dedicated runner: %v", err)
 	}
+	require.NoError(t, err)
 	ctx, cancel := context.WithTimeout(context.Background(), runDeadline)
 	defer cancel()
 	verdicts, err := budget.NewSuite(limit.Rows(), module, probes(config, t.TempDir())...).Run(ctx)

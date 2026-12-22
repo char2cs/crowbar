@@ -41,6 +41,6 @@ func (p *probe) Measure(
 ) {
 	starts, startErr := p.coldStarts(ctx)
 	idle, idleErr := p.idle(ctx)
-	verdicts = []limit.Verdict{limit.Timed(limit.ColdStart(), starts), idle}
+	verdicts = []limit.Verdict{limit.Timed(limit.ColdStart(), starts, startErr), idle}
 	return verdicts, errors.Join(startErr, idleErr)
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -17,6 +18,8 @@ const (
 	reads          = 50
 	snapshotDetail = "%d rows, %d decoration entries"
 )
+
+var errUndecorated = errors.New("budget: a worktree row lost its subtitle")
 
 func snapshots(
 	ctx context.Context,
@@ -36,11 +39,23 @@ func snapshots(
 		if readErr != nil {
 			return verdict, fmt.Errorf("snapshot: %w", readErr)
 		}
+		if !decorated(read, held.trees) {
+			return verdict, fmt.Errorf("snapshot: %d decoration entries: %w", len(read.Entries), errUndecorated)
+		}
 		samples, entries = append(samples, elapsed), len(read.Entries)
 	}
-	verdict = limit.Timed(limit.SidebarSnapshot(), samples)
+	verdict = limit.Timed(limit.SidebarSnapshot(), samples, nil)
 	verdict.Detail = fmt.Sprintf(snapshotDetail, rows, entries)
 	return verdict, nil
+}
+
+func decorated(
+	read session.Decorations,
+	trees []worktree,
+) bool {
+	return !slices.ContainsFunc(trees, func(tree worktree) bool {
+		return !read.Subtitled(tree.folder)
+	})
 }
 
 func grow(

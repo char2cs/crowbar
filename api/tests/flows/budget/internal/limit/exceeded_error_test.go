@@ -10,7 +10,7 @@ import (
 )
 
 func TestExceededError(t *testing.T) {
-	err := limit.Timed(limit.SlotFooter(), millis(10, 200)).Err()
+	err := limit.Timed(limit.SlotFooter(), millis(10, 200), nil).Err()
 	var exceeded *limit.ExceededError
 	require.ErrorAs(t, err, &exceeded)
 	require.Equal(t, &limit.ExceededError{Row: limit.SlotFooter(), Observed: int64(200 * time.Millisecond)}, exceeded)

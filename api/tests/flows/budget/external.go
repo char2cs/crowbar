@@ -112,6 +112,6 @@ func externalVerdict(
 		Observed: int64(value * float64(unit)),
 		Count:    1,
 		Detail:   fmt.Sprintf(detail, row.Test),
-		Judged:   true,
+		Judged:   !row.Benchmark,
 	}
 }

@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
@@ -17,9 +20,16 @@ const (
 	lookEvery  = 20 * time.Millisecond
 	streamPath = "/v1/stream"
 	spaceScope = "space:"
+
+	statusPathFmt = "/proc/%d/status"
+	residentKey   = "VmRSS:"
+	kibibyte      = 1 << 10
 )
 
-var ErrStatus = errors.New("budget: unexpected response status")
+var (
+	ErrStatus     = errors.New("budget: unexpected response status")
+	errNoResident = errors.New("budget: the process reports no resident size")
+)
 
 type Session interface {
 	Call(
@@ -43,7 +53,10 @@ type Session interface {
 		*client.Stream,
 		error,
 	)
-	PID() int
+	Resident() (
+		int64,
+		error,
+	)
 	Close(
 		ctx context.Context,
 	) error
@@ -76,8 +89,34 @@ func OpenSession(
 	return &session{process: process, api: client.Local(endpoint), logs: spec.Home.Logs}, nil
 }
 
-func (s *session) PID() int {
-	return s.process.PID()
+func (s *session) Resident() (
+	bytes int64,
+	err error,
+) {
+	return residentOf(s.process.PID())
+}
+
+func residentOf(
+	pid int,
+) (
+	bytes int64,
+	err error,
+) {
+	written, err := os.ReadFile(fmt.Sprintf(statusPathFmt, pid))
+	if err != nil {
+		return 0, fmt.Errorf("resident size: %w", err)
+	}
+	_, after, found := strings.Cut(string(written), residentKey)
+	fields := strings.Fields(after)
+	missing := !found || len(fields) == 0
+	if missing {
+		return 0, fmt.Errorf("resident size of %d: %w", pid, errNoResident)
+	}
+	kib, err := strconv.ParseInt(fields[0], 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("resident size of %d: %w", pid, err)
+	}
+	return kib * kibibyte, nil
 }
 
 func (s *session) Watch(
