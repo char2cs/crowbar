@@ -509,9 +509,13 @@ func announcements(
 	for _, call := range calls {
 		wired, ok := call.args[3].(wittypes.Context)
 		require.True(t, ok)
+		eventID, ok := call.args[0].(string)
+		require.True(t, ok)
+		name, ok := call.args[1].(string)
+		require.True(t, ok)
 		held = append(held, announced{
-			event: call.args[0].(string),
-			name:  call.args[1].(string),
+			event: eventID,
+			name:  name,
 			space: wired.SpaceId,
 			key:   scope.Text(wired.IdempotencyKey),
 		})

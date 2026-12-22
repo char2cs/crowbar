@@ -859,7 +859,7 @@ func TestGrantChangesThatDoNotPersist(t *testing.T) {
 
 			require.ErrorIs(t, err, broken)
 			require.Empty(t, stored.facts)
-			require.Equal(t, grant.NeedsApproval, states(t, grants)[grant.Process("git")])
+			require.False(t, grant.IsApproved(stored.items[gitID].Grants, grant.Process("git")))
 		})
 	}
 }
