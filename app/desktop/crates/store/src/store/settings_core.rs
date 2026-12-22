@@ -2,6 +2,7 @@ mod access;
 mod agents;
 mod devices;
 mod extension_sources;
+mod git_carry;
 pub(crate) mod storage;
 
 pub use access::settings_adapter::SettingsAdapter;
@@ -102,6 +103,7 @@ impl SettingsCore {
         });
         core.follow_engine_hosts();
         core.follow_extensions();
+        core.follow_git_carry();
         core.refresh();
         Ok(core)
     }
@@ -189,7 +191,8 @@ impl SettingsCore {
         let level = value.as_text().unwrap_or_default().to_owned();
         let announced = value.clone();
         let target = self.engine_target();
-        let previous = self.store(key, value);
+        let name = key.as_str().to_owned();
+        let previous = self.edit_saved(|values| values.insert(name, value));
         match (key.as_str(), target) {
             (PERMISSION, Some(target)) => self.send_permission(target, previous, level),
             (settings::DEVICE_CONNECTIONS, Some(target)) => self.send_access(target, previous),
@@ -198,19 +201,23 @@ impl SettingsCore {
         }
     }
 
-    fn store(
+    pub(crate) fn edit_saved<R>(
         &self,
-        key: &Key,
-        value: Value,
-    ) -> Option<Value> {
-        let mut values = locked(&self.values);
-        let previous = values.insert(key.as_str().to_owned(), value);
-        if !DAEMON_HELD.contains(&key.as_str()) {
+        edit: impl FnOnce(&mut BTreeMap<String, Value>) -> R,
+    ) -> R {
+        let saved = |values: &BTreeMap<String, Value>| {
             let mut local = values.clone();
             local.retain(|key, _| !DAEMON_HELD.contains(&key.as_str()));
-            self.writer.submit(local);
+            local
+        };
+        let mut values = locked(&self.values);
+        let before = saved(&values);
+        let made = edit(&mut values);
+        let after = saved(&values);
+        if before != after {
+            self.writer.submit(after);
         }
-        previous
+        made
     }
 
     pub(crate) fn flush(&self) {
