@@ -251,6 +251,16 @@ func (verifyingRunners) VerifyRelay(
 	return agent.Caller{}, nil
 }
 
+func (verifyingRunners) ToolsEnabled(
+	context.Context,
+	string,
+) (
+	bool,
+	error,
+) {
+	return true, nil
+}
+
 func (verifyingRunners) VerifyHook(
 	string,
 	string,

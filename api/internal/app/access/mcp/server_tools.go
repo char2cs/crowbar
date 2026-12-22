@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/frame"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
@@ -40,6 +41,13 @@ func (t *serverTools) CallWithImages(
 	images []enginemcp.Image,
 	err error,
 ) {
+	enabled, err := t.access.runners.ToolsEnabled(ctx, t.call.Caller.ProviderID)
+	if err != nil {
+		return "", nil, fmt.Errorf("mcp: tools switch of %s: %w", t.call.Caller.ProviderID, err)
+	}
+	if !enabled {
+		return "", nil, ErrToolsDisabled
+	}
 	if t.call.Server == toolset.CoreServer {
 		return t.access.callCore(ctx, t.call, name, args)
 	}

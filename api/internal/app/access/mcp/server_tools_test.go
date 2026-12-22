@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/extcall"
+	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	extshape "github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -136,4 +137,65 @@ func TestRunner_ToolsCallContext(t *testing.T) {
 	require.Equal(t, thread.ID(threadID), got.call.ThreadID)
 	require.Equal(t, "/spaces/one/wt", got.call.Cwd)
 	require.Equal(t, trace.ID("id-1"), got.call.TraceID)
+}
+
+const toolsOffText = "agenttools: Crowbar's tools are switched off for this provider (Settings → Providers → Tools); no tool call will be served"
+
+func TestCall_ProviderToolsSwitch(t *testing.T) {
+	errLookup := errors.New("preferences unreadable")
+	tests := []struct {
+		name   string
+		server string
+		tool   string
+		relay  bool
+		off    bool
+		err    error
+		text   string
+		served int
+	}{
+		{name: "core off", server: toolset.CoreServer, tool: "set_chat_title", off: true, text: toolsOffText},
+		{name: "extension off", server: "crw_git", tool: "branch_out", off: true, text: toolsOffText},
+		{name: "core off over the relay", server: toolset.CoreServer, tool: "set_chat_title", relay: true, off: true, text: toolsOffText},
+		{name: "extension off over the relay", server: "crw_git", tool: "branch_out", relay: true, off: true, text: toolsOffText},
+		{name: "core lookup fails", server: toolset.CoreServer, tool: "set_chat_title", err: errLookup, text: "preferences unreadable"},
+		{name: "extension lookup fails", server: "crw_git", tool: "branch_out", err: errLookup, text: "preferences unreadable"},
+		{name: "core on", server: toolset.CoreServer, tool: "set_chat_title", text: "core ok", served: 1},
+		{name: "extension on", server: "crw_git", tool: "branch_out", text: "[from extension git]\nhello", served: 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig()
+			r.runners.off = tc.off
+			r.runners.toolsErr = tc.err
+			req := gitRequest(callBody(7, tc.tool))
+			req.Server = tc.server
+			call := r.access.Runner
+			if tc.relay {
+				call = r.access.Relay
+			}
+
+			resp, err := call(context.Background(), req)
+
+			require.NoError(t, err)
+			out := decode(t, resp)
+			require.Equal(t, tc.served == 0, out.Result.IsError)
+			if tc.err != nil {
+				require.Contains(t, out.Result.Content[0].Text, tc.text)
+			} else {
+				require.Equal(t, tc.text, out.Result.Content[0].Text)
+			}
+			require.Equal(t, tc.served, len(r.core.called)+len(r.extensions.calls))
+			require.Equal(t, []string{"claude"}, r.runners.asked)
+		})
+	}
+}
+
+func TestToolsList_IgnoresTheProviderToolsSwitch(t *testing.T) {
+	r := newRig()
+	r.runners.off = true
+
+	resp, err := r.access.Runner(context.Background(), gitRequest(rpc("tools/list", 2, `{}`)))
+
+	require.NoError(t, err)
+	require.Equal(t, "branch_out", decode(t, resp).Result.Tools[0].Name)
 }
