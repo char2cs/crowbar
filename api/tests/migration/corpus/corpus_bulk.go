@@ -3,6 +3,8 @@ package corpus
 import (
 	"strconv"
 
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/space"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
@@ -22,13 +24,13 @@ func addBulk(
 	if count == 0 {
 		return
 	}
-	project, _ := addProject(b, legacy.Project{Name: "bulk"})
-	repo, checkout := addRepo(b, corpusRepoSpec{Project: project, Name: "bulk-repo"})
+	project, _ := space.AddProject(b, legacy.Project{Name: "bulk"})
+	repo, checkout := space.AddRepo(b, space.RepoSpec{Project: project, Name: "bulk-repo"})
 	targets := []legacy.Workspace{checkout}
 	parents := map[string]string{checkout.ID: repo.ID}
 	worktrees := count / corpusThreadsPerWorkspace
 	for index := range worktrees {
-		ws, _ := addBranch(b, addProvisioned(project, repo, "bulk/"+strconv.Itoa(index)))
+		ws, _ := space.AddBranch(b, space.Provisioned(project, repo, "bulk/"+strconv.Itoa(index)))
 		targets = append(targets, ws)
 		parents[ws.ID] = ws.ID
 	}

@@ -1,4 +1,4 @@
-package corpus
+package space
 
 import (
 	"cmp"
@@ -12,7 +12,7 @@ import (
 
 func addWorkspace(
 	b *draft.Builder,
-	spec corpusWorkspaceSpec,
+	spec WorkspaceSpec,
 ) (
 	ws legacy.Workspace,
 ) {
@@ -48,7 +48,7 @@ func addWorkspace(
 
 func worktreePath(
 	b *draft.Builder,
-	spec corpusWorkspaceSpec,
+	spec WorkspaceSpec,
 	workspaceID string,
 ) string {
 	path := filepath.Join(b.Home, "projects", spec.Project.ID, spec.Repo.ID, "branches", workspaceID, "worktree")

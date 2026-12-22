@@ -1,4 +1,4 @@
-package corpus
+package space
 
 import (
 	"path/filepath"
@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
 )
 
-func addProject(
+func AddProject(
 	b *draft.Builder,
 	seed legacy.Project,
 ) (
@@ -37,7 +37,7 @@ func addProject(
 	return project, home
 }
 
-func addSpaceFolder(
+func AddSpaceFolder(
 	b *draft.Builder,
 	project legacy.Project,
 	home legacy.Workspace,
@@ -47,7 +47,7 @@ func addSpaceFolder(
 	return putFolder(b, project.ID, tree.TreeFolder{Name: name, HomeID: home.ID}, parent)
 }
 
-func addRepoFolder(
+func AddRepoFolder(
 	b *draft.Builder,
 	project legacy.Project,
 	repo legacy.Repository,

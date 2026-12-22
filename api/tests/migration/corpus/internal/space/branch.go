@@ -1,4 +1,4 @@
-package corpus
+package space
 
 import (
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
@@ -9,9 +9,9 @@ import (
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 )
 
-func addBranch(
+func AddBranch(
 	b *draft.Builder,
-	spec corpusWorkspaceSpec,
+	spec WorkspaceSpec,
 ) (
 	ws legacy.Workspace,
 	owner thread.ChatRecord,
@@ -26,12 +26,12 @@ func addBranch(
 	return ws, owner
 }
 
-func addProvisioned(
+func Provisioned(
 	project legacy.Project,
 	repo legacy.Repository,
 	branch string,
-) corpusWorkspaceSpec {
-	return corpusWorkspaceSpec{
+) WorkspaceSpec {
+	return WorkspaceSpec{
 		Project:       project,
 		Repo:          repo,
 		Branch:        branch,

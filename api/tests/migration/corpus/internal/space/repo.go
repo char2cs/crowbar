@@ -1,4 +1,4 @@
-package corpus
+package space
 
 import (
 	"cmp"
@@ -16,9 +16,9 @@ const (
 	corpusIconBytes     = "\x89PNG\r\n\x1a\ncorpus-icon"
 )
 
-func addRepo(
+func AddRepo(
 	b *draft.Builder,
-	spec corpusRepoSpec,
+	spec RepoSpec,
 ) (
 	repo legacy.Repository,
 	checkout legacy.Workspace,

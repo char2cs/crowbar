@@ -1,6 +1,8 @@
 package corpus
 
 import (
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/space"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
@@ -13,19 +15,19 @@ func addBranchShapes(
 	project legacy.Project,
 	repo legacy.Repository,
 ) {
-	plain := addProvisioned(project, repo, "feature/plain")
+	plain := space.Provisioned(project, repo, "feature/plain")
 	plain.Strategy = legacy.MergeStrategySquash
-	plainWS, plainOwner := addBranch(b, plain)
+	plainWS, plainOwner := space.AddBranch(b, plain)
 	history.AddChat(b, history.ChatSpec{Workspace: plainWS, ParentID: plainOwner.ID})
 
-	rebase := addProvisioned(project, repo, "feature/rebase")
+	rebase := space.Provisioned(project, repo, "feature/rebase")
 	rebase.Strategy = legacy.MergeStrategyRebase
-	addBranch(b, rebase)
+	space.AddBranch(b, rebase)
 
-	fork := addProvisioned(project, repo, "feature/fork")
+	fork := space.Provisioned(project, repo, "feature/fork")
 	fork.ForkParent = plainWS.ID
 	fork.NodeParent = plainWS.ID
-	addBranch(b, fork)
+	space.AddBranch(b, fork)
 
 	addLockShapes(b, project, repo)
 	addPlaceholderShapes(b, project, repo)
@@ -37,25 +39,25 @@ func addLockShapes(
 	project legacy.Project,
 	repo legacy.Repository,
 ) {
-	locked := addProvisioned(project, repo, "release/1.0")
+	locked := space.Provisioned(project, repo, "release/1.0")
 	locked.Status = legacy.StatusLocked
 	locked.CreatedBranch = false
-	addBranch(b, locked)
+	space.AddBranch(b, locked)
 
 	keep := true
-	pinned := addProvisioned(project, repo, "release/2.0")
+	pinned := space.Provisioned(project, repo, "release/2.0")
 	pinned.LockOverride = &keep
-	addBranch(b, pinned)
+	space.AddBranch(b, pinned)
 
 	release := false
-	open := addProvisioned(project, repo, "release/3.0")
+	open := space.Provisioned(project, repo, "release/3.0")
 	open.Status = legacy.StatusLocked
 	open.LockOverride = &release
-	addBranch(b, open)
+	space.AddBranch(b, open)
 
-	gone := addProvisioned(project, repo, "feature/gone")
+	gone := space.Provisioned(project, repo, "feature/gone")
 	gone.PathMissing = true
-	addBranch(b, gone)
+	space.AddBranch(b, gone)
 }
 
 func addPlaceholderShapes(
@@ -74,7 +76,7 @@ func addPlaceholderShapes(
 		{"import-failed", legacy.StatusNew, ""},
 	}
 	for _, shape := range shapes {
-		addBranch(b, corpusWorkspaceSpec{
+		space.AddBranch(b, space.WorkspaceSpec{
 			Project:      project,
 			Repo:         repo,
 			Branch:       shape.branch,
@@ -90,12 +92,12 @@ func addTombstoneShapes(
 	project legacy.Project,
 	repo legacy.Repository,
 ) {
-	provisioned := addProvisioned(project, repo, "feature/purging")
+	provisioned := space.Provisioned(project, repo, "feature/purging")
 	provisioned.Status = legacy.StatusDeleted
-	ws, owner := addBranch(b, provisioned)
+	ws, owner := space.AddBranch(b, provisioned)
 	history.AddChat(b, history.ChatSpec{Workspace: ws, ParentID: owner.ID})
 
-	addBranch(b, corpusWorkspaceSpec{
+	space.AddBranch(b, space.WorkspaceSpec{
 		Project:      project,
 		Repo:         repo,
 		Branch:       "feature/purged",

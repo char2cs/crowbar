@@ -1,4 +1,4 @@
-package corpus_test
+package space_test
 
 import (
 	"testing"

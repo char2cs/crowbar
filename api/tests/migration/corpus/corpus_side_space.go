@@ -1,6 +1,8 @@
 package corpus
 
 import (
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/space"
+
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
@@ -12,17 +14,17 @@ import (
 func addDeletingSpace(
 	b *draft.Builder,
 ) {
-	project, home := addProject(b, legacy.Project{Name: "retiring", Deleting: true})
+	project, home := space.AddProject(b, legacy.Project{Name: "retiring", Deleting: true})
 	history.AddChat(b, history.ChatSpec{Workspace: home})
-	repo, checkout := addRepo(b, corpusRepoSpec{Project: project, Name: "legacy"})
+	repo, checkout := space.AddRepo(b, space.RepoSpec{Project: project, Name: "legacy"})
 	history.AddChat(b, history.ChatSpec{Workspace: checkout, ParentID: repo.ID})
-	addBranch(b, addProvisioned(project, repo, "feature/retiring"))
+	space.AddBranch(b, space.Provisioned(project, repo, "feature/retiring"))
 }
 
 func addScratchSpace(
 	b *draft.Builder,
 ) {
-	_, home := addProject(b, legacy.Project{Name: "scratch", AvatarHasIcon: true, AvatarVersion: 1})
+	_, home := space.AddProject(b, legacy.Project{Name: "scratch", AvatarHasIcon: true, AvatarVersion: 1})
 	history.AddChat(b, history.ChatSpec{Workspace: home})
 }
 

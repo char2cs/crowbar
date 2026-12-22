@@ -1,10 +1,10 @@
-package corpus
+package space
 
 import (
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 )
 
-type corpusRepoSpec struct {
+type RepoSpec struct {
 	Project    legacy.Project
 	Name       string
 	Path       string
