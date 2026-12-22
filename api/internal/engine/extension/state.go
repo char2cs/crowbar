@@ -77,6 +77,7 @@ func (e *engine) teardown(
 	e.continuations.Closer.Disable(id, name)
 	return errors.Join(stopped, e.gate.Clear(func() error {
 		return errors.Join(
+			e.statusLines.Replace(ctx, id, nil),
 			e.operations.End(ctx, id, name),
 			e.decorations.DeleteExtension(ctx, id),
 			e.constraints.DropExtension(ctx, id.String()),
@@ -273,6 +274,17 @@ func (e *engine) LeftOutOfHermes(
 	err error,
 ) {
 	return registry.NewToolServers(e.registry).LeftOut(ctx, id)
+}
+
+func (e *engine) StatusLines(
+	id domainextension.ID,
+) (
+	lines []domainextension.StatusLine,
+) {
+	for _, line := range e.statusLines.Lines(id) {
+		lines = append(lines, line.Named())
+	}
+	return lines
 }
 
 func (e *engine) Waiting(

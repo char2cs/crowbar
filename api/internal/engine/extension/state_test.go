@@ -1108,3 +1108,22 @@ func TestAnExtensionHermesHasNoRoomForIsNamed(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, left)
 }
+
+func TestStatusLinesAreShownUntilTheExtensionStops(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	said := []witabi.Tuple2[wittypes.Tone, string]{{F0: wittypes.ToneWarning, F1: "Not signed in"}}
+	r.guest.within = func(ctx context.Context) {
+		assert.NoError(t, r.guest.hosts[0].Log.Status(ctx, said))
+	}
+	r.signals.sent = nil
+	require.NoError(t, r.callTimes(t, 2))
+	r.guest.within = nil
+
+	require.Equal(t, []domainextension.StatusLine{{Tone: "warning", Text: "Not signed in"}}, r.ext.Registry.StatusLines(demoID))
+	require.Equal(t, []event.Signal{{Name: event.ExtensionChanged, Target: demoID.String()}}, r.signals.sent)
+
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+
+	require.Empty(t, r.ext.Registry.StatusLines(demoID))
+}

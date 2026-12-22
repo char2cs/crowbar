@@ -178,7 +178,7 @@ func New(
 		handoff:       handoff,
 		migrations:    migrationhost.NewTransaction(handoff),
 		operations:    ledger,
-		statusLines:   loghost.NewLogStatuses(),
+		statusLines:   loghost.NewLogStatuses(ports.Signals),
 		replays:       replays,
 		opened:        space.NewSet(),
 		clock:         timer,

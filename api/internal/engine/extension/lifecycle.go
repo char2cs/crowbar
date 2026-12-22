@@ -106,6 +106,7 @@ func (e *engine) Remove(
 	}
 	return errors.Join(
 		wrapRemoval(id, e.Drain(ctx, id)),
+		wrapRemoval(id, e.statusLines.Replace(ctx, id, nil)),
 		wrapRemoval(id, e.unpacker.Removal.Remove(id)),
 		wrapRemoval(id, e.registry.Approvals.Grants().Remove(ctx, id)),
 	)

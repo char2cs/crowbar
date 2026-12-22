@@ -19,6 +19,11 @@ type Registry interface {
 	On(
 		id extension.ID,
 	) bool
+	StatusLines(
+		id extension.ID,
+	) (
+		lines []extension.StatusLine,
+	)
 	LeftOutOfHermes(
 		ctx context.Context,
 		id extension.ID,

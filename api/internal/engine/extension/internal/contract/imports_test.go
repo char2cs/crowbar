@@ -56,7 +56,7 @@ func newImportsRig(
 	rig *importsRig,
 ) {
 	t.Helper()
-	rig = &importsRig{starter: &countingStarter{}, statuses: loghost.NewLogStatuses(), contract: newContract()}
+	rig = &importsRig{starter: &countingStarter{}, statuses: loghost.NewLogStatuses(silentSignals{}), contract: newContract()}
 	rig.host = rig.contract.Imports(gitOwner, contract.ImportPorts{
 		Operations: operationport.OperationsPorts{Starter: rig.starter},
 		Random:     bytes.NewReader([]byte{1, 0, 0, 0, 0, 0, 0, 0}),
@@ -111,3 +111,10 @@ func (i *inspectingInstance) Call(
 func (i *inspectingInstance) Usage() guest.Usage { return guest.Usage{} }
 
 func (i *inspectingInstance) Close(context.Context) error { return nil }
+
+type silentSignals struct{}
+
+func (silentSignals) Signal(
+	event.Signal,
+) {
+}

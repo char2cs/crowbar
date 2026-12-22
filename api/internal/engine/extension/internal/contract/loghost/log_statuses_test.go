@@ -6,8 +6,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func replaceAll(
@@ -36,7 +38,7 @@ func TestLogStatusesReplace(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			statuses := loghost.NewLogStatuses()
+			statuses := loghost.NewLogStatuses(&signals{})
 			replaceAll(t, statuses, tt.steps)
 
 			require.Equal(t, tt.want, statuses.Lines("git"))
@@ -45,11 +47,48 @@ func TestLogStatusesReplace(t *testing.T) {
 }
 
 func TestLogStatusesKeepOwnersApartAndCopyTheirInput(t *testing.T) {
-	statuses := loghost.NewLogStatuses()
+	statuses := loghost.NewLogStatuses(&signals{})
 	lines := []loghost.LogStatusLine{{Text: "a"}}
 	require.NoError(t, statuses.Replace(context.Background(), extension.ID("git"), lines))
 	lines[0].Text = "changed"
 
 	require.Equal(t, []loghost.LogStatusLine{{Text: "a"}}, statuses.Lines("git"))
 	require.Empty(t, statuses.Lines("deploy"))
+}
+
+type signals struct {
+	sent []event.Signal
+}
+
+func (s *signals) Signal(
+	signal event.Signal,
+) {
+	s.sent = append(s.sent, signal)
+}
+
+func TestLogStatusesSignalOnlyAChange(t *testing.T) {
+	one := []loghost.LogStatusLine{{Text: "a"}}
+	tests := []struct {
+		name  string
+		steps [][]loghost.LogStatusLine
+		want  int
+	}{
+		{name: "new lines", steps: [][]loghost.LogStatusLine{one}, want: 1},
+		{name: "the same lines again", steps: [][]loghost.LogStatusLine{one, one}, want: 1},
+		{name: "another tone", steps: [][]loghost.LogStatusLine{one, {{Tone: wittypes.ToneWarning, Text: "a"}}}, want: 2},
+		{name: "cleared", steps: [][]loghost.LogStatusLine{one, nil}, want: 2},
+		{name: "clearing nothing", steps: [][]loghost.LogStatusLine{nil, {}}, want: 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			sent := &signals{}
+
+			replaceAll(t, loghost.NewLogStatuses(sent), tt.steps)
+
+			require.Len(t, sent.sent, tt.want)
+			for _, signal := range sent.sent {
+				require.Equal(t, event.Signal{Name: event.ExtensionChanged, Target: "git"}, signal)
+			}
+		})
+	}
 }
