@@ -1,10 +1,10 @@
 use gpui::{Hsla, Rgba};
 
 use crate::foundation::design::theme::Theme;
-use crate::foundation::design::theme::color::space_tint::SpaceTint;
-use crate::foundation::design::theme::color::surface::Surface;
 use crate::foundation::design::theme::palette::Palette;
 use crate::foundation::design::theme::scheme::appearance::Appearance;
+use crate::foundation::design::theme::tint::space_tint::SpaceTint;
+use crate::foundation::design::theme::tint::surface::Surface;
 
 const MUTED_INK_ALPHA: f32 = 0.62;
 const HOVER_STEP: f32 = 0.124;
@@ -108,7 +108,7 @@ mod tests {
     use gpui::{Hsla, Rgba};
 
     use super::*;
-    use crate::foundation::design::theme::palette::color::hex;
+    use crate::foundation::design::theme::palette::hex::hex;
     use crate::foundation::design::theme::scheme::theme_mode::ThemeMode;
     use crate::foundation::design::theme::scheme::vibrancy::Vibrancy;
 

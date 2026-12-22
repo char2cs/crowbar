@@ -135,7 +135,7 @@ impl SpaceTint {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::foundation::design::theme::palette::color::hex;
+    use crate::foundation::design::theme::palette::hex::hex;
 
     #[test]
     fn only_a_see_through_window_lets_the_pane_alpha_in() {

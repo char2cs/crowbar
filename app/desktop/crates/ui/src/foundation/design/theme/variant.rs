@@ -1,8 +1,8 @@
 use crate::foundation::design::theme::Theme;
-use crate::foundation::design::theme::color::space_tint::SpaceTint;
 use crate::foundation::design::theme::scheme::appearance::Appearance;
 use crate::foundation::design::theme::scheme::theme_mode::ThemeMode;
 use crate::foundation::design::theme::scheme::vibrancy::Vibrancy;
+use crate::foundation::design::theme::tint::space_tint::SpaceTint;
 
 const DEFAULT_UI_FONT_SIZE: f32 = 15.0;
 const MIN_UI_FONT_SIZE: f32 = 10.0;

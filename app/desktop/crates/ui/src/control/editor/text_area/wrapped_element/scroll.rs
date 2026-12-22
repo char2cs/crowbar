@@ -1,6 +1,6 @@
 use gpui::Pixels;
 
-use crate::control::editor::text_area::wrapped_element::contract::viewport::Viewport;
+use crate::control::editor::text_area::wrapped_element::canvas::viewport::Viewport;
 
 pub(crate) fn clamp(
     offset: Pixels,

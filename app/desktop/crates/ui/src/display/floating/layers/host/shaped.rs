@@ -3,7 +3,7 @@ use gpui::{
     InspectorElementId, IntoElement, LayoutId, Pixels, Window,
 };
 
-use crate::display::floating::layers::port::float_region::FloatRegion;
+use crate::display::floating::layers::host::float_region::FloatRegion;
 use crate::display::floating::layers::registry::Registry;
 use crate::display::floating::portal::cover::painting::Painting;
 use crate::foundation::opaque_debug;

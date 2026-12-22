@@ -4,8 +4,8 @@ use gpui::{
 };
 use raw_window_handle::RawWindowHandle;
 
+use crate::display::floating::layers::host::painted::Painted;
 use crate::display::floating::layers::owner::Owner;
-use crate::display::floating::layers::port::painted::Painted;
 use crate::display::floating::layers::registry::{Registry, covered, raw_handle};
 use crate::display::floating::portal::layer::Layer;
 use crate::foundation::WindowActivity;

@@ -1,5 +1,5 @@
 use super::Palette;
-use crate::foundation::design::theme::palette::color::hex;
+use crate::foundation::design::theme::palette::hex::hex;
 
 pub(super) const PALETTE: Palette = Palette {
     background: hex(0x1c1c_1aff),

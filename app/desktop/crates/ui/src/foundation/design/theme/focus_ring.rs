@@ -23,7 +23,7 @@ pub fn focus_ring(palette: &Palette) -> Vec<BoxShadow> {
 mod tests {
     use super::*;
     use crate::foundation::design::theme::Theme;
-    use crate::foundation::design::theme::color::surface::Surface;
+    use crate::foundation::design::theme::tint::surface::Surface;
 
     #[test]
     fn ring_is_two_pixels_beyond_a_one_pixel_offset() {

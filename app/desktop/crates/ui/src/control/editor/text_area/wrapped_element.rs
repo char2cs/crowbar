@@ -1,11 +1,11 @@
-pub(crate) mod contract;
+pub(crate) mod canvas;
 mod scroll;
 mod shape;
 
-pub(crate) use contract::caret::Caret;
-pub(crate) use contract::sink::Sink;
-pub(crate) use contract::viewport::Viewport;
-pub(crate) use contract::wrapped_surface::WrappedSurface;
+pub(crate) use canvas::caret::Caret;
+pub(crate) use canvas::sink::Sink;
+pub(crate) use canvas::viewport::Viewport;
+pub(crate) use canvas::wrapped_surface::WrappedSurface;
 pub(crate) use scroll::clamp;
 
 use gpui::{
@@ -18,7 +18,7 @@ use crate::control::editor::field::capture_pointer;
 use crate::control::editor::field::native_selection;
 use crate::control::editor::field::{blinks, tend};
 use crate::control::editor::text_area::view::layout::Layout;
-use crate::control::editor::text_area::wrapped_element::contract::frame::Frame;
+use crate::control::editor::text_area::wrapped_element::canvas::frame::Frame;
 use crate::control::editor::text_area::wrapped_element::scroll::reveal;
 use crate::control::editor::text_area::wrapped_element::shape::Shape;
 use crate::control::editor::text_input::CARET_WIDTH;

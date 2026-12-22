@@ -1,6 +1,6 @@
 use raw_window_handle::RawWindowHandle;
 
-use crate::display::floating::layers::port::float_region::FloatRegion;
+use crate::display::floating::layers::host::float_region::FloatRegion;
 
 pub trait FloatHost {
     fn cover(

@@ -1,10 +1,10 @@
 use gpui::{Hsla, Rgba};
 
-use crate::foundation::design::theme::color::color_mix::mix;
 use crate::foundation::design::theme::scheme::appearance::Appearance;
+use crate::foundation::design::theme::tint::color_mix::mix;
 
-pub(crate) mod color;
 mod dark;
+pub(crate) mod hex;
 mod light;
 
 macro_rules! palette {

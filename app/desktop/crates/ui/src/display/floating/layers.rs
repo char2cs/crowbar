@@ -1,14 +1,14 @@
-mod opening;
+pub(crate) mod host;
 mod owner;
 mod owners;
-pub(crate) mod port;
+mod place_float;
 mod registry;
 mod root;
 
-pub use port::float_host::FloatHost;
-pub use port::float_region::FloatRegion;
-pub use port::shaped::Shaped;
+pub use host::float_host::FloatHost;
+pub use host::float_region::FloatRegion;
+pub use host::shaped::Shaped;
 pub use registry::install_float_host;
 
-pub(crate) use opening::place;
 pub(crate) use owners::Owners;
+pub(crate) use place_float::place;

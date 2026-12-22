@@ -4,8 +4,8 @@ use std::rc::Rc;
 use gpui::{App, Global, Window, WindowId};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
-use crate::display::floating::layers::port::float_host::FloatHost;
-use crate::display::floating::layers::port::painted::Painted;
+use crate::display::floating::layers::host::float_host::FloatHost;
+use crate::display::floating::layers::host::painted::Painted;
 
 #[derive(Default)]
 pub(crate) struct Registry {

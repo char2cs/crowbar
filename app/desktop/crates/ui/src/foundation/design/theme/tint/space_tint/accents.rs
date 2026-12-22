@@ -1,11 +1,11 @@
 use gpui::{Hsla, Rgba};
 
 use super::SpaceTint;
-use crate::foundation::design::theme::color::color_mix::mix;
 use crate::foundation::design::theme::palette::Palette;
-use crate::foundation::design::theme::palette::color::hex;
+use crate::foundation::design::theme::palette::hex::hex;
 use crate::foundation::design::theme::scheme::appearance::Appearance;
 use crate::foundation::design::theme::scheme::signals::shifted;
+use crate::foundation::design::theme::tint::color_mix::mix;
 
 const WHITE: u32 = 0xffff_ffff;
 const DARK_WHITEN: f32 = 0.4;

@@ -1,19 +1,19 @@
-pub(crate) mod color;
 mod focus_ring;
 mod palette;
 mod scaled_text;
 pub(crate) mod scheme;
-mod with;
+pub(crate) mod tint;
+mod variant;
 
-pub(crate) use color::color_mix::mix;
-pub use color::space_tint::SpaceTint;
-pub use color::surface::Surface;
 pub use focus_ring::focus_ring;
 pub use palette::Palette;
 pub use scaled_text::ScaledText;
 pub use scheme::appearance::Appearance;
 pub use scheme::theme_mode::ThemeMode;
 pub use scheme::vibrancy::Vibrancy;
+pub(crate) use tint::color_mix::mix;
+pub use tint::space_tint::SpaceTint;
+pub use tint::surface::Surface;
 
 use gpui::{App, Global};
 
