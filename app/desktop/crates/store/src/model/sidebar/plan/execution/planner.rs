@@ -141,6 +141,7 @@ fn edit(
         },
         Command::CommitRemoval(row) => plan_edit::remove(state, row),
         Command::RetryOperation(operation) => plan_retry::retry_operation(state, operation),
+        Command::CancelOperation(operation) => plan_retry::cancel_operation(state, operation),
         Command::SetSpaceIcon { project, icon } => plan_icon::space((state, files), project, icon),
         Command::KillAgent(row) => plan_agent::kill(state, row),
         Command::OwnerAction { .. } => plan_owner::run((state, files), command),

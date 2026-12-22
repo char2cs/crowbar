@@ -32,6 +32,14 @@ impl ShellView {
             Ok(RowOpening::Call) => self.post_row_item(command, cx),
             Ok(RowOpening::Modal(opening)) => self.open_declared_modal(row, &opening, (window, cx)),
             Ok(RowOpening::NewThread(draft)) => self.open_new_thread(&draft, window, cx),
+            Ok(RowOpening::IdeTab(tab)) => {
+                self.run_follow_up(followed_tab(extension, tab), cx);
+            },
+            Ok(RowOpening::Sidebar(panel)) => {
+                let panel = sidebar::ExtensionPanel::new(extension.clone(), panel);
+                self.run_follow_up(store::Outcome::ShowPanel(panel), cx);
+            },
+            Ok(RowOpening::Held) => self.hold_row_item((row, extension, action), cx),
         }
     }
 
@@ -43,6 +51,20 @@ impl ShellView {
         if let Err(error) = self.data.commands().dispatch(command.clone()) {
             self.show_refusal("Failed to run the item".to_owned(), error.to_string(), cx);
         }
+    }
+
+    fn hold_row_item(
+        &mut self,
+        (row, extension, action): (&RowId, &str, &str),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let held = Command::RunHeldRowAction {
+            row: row.clone(),
+            extension: extension.to_owned(),
+            action: action.to_owned(),
+        };
+        self.sidebar
+            .update(cx, |sidebar, cx| sidebar.hold_then(row, &held, cx));
     }
 
     fn open_declared_modal(
@@ -63,6 +85,23 @@ impl ShellView {
         self.modal_runner.wait(waiting);
         self.sidebar
             .update(cx, |sidebar, cx| sidebar.hold_then(row, &held, cx));
+    }
+
+    pub(crate) fn ask_approval(
+        &mut self,
+        message: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.show_refusal("Needs approval".to_owned(), message, cx);
+    }
+
+    pub(crate) fn row_kept(
+        &mut self,
+        row: &RowId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.modal_runner.take(row);
+        self.restore_held_row(row, cx);
     }
 
     pub(crate) fn removal_refused(
@@ -116,6 +155,17 @@ impl ShellView {
     }
 }
 
+fn followed_tab(
+    extension: &str,
+    tab: String,
+) -> store::Outcome {
+    store::Outcome::OpenIdeTab {
+        extension: extension.to_owned(),
+        tab,
+        params: Vec::new(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
@@ -126,7 +176,10 @@ mod tests {
 
     use super::*;
     use crate::shell::dialogs::modal::modal_runner::test_support::opening;
-    use crate::shell::shell_view::test_support::{Opened, SPACE, listed, run, tell_shell};
+    use crate::shell::shell_view::test_support::{
+        Opened, SPACE, listed, panes_of, run, tell_shell,
+    };
+    use crate::system::test_support::GIT_REVIEW;
 
     pub(crate) fn open(
         opened: &mut Opened,
@@ -182,8 +235,11 @@ mod tests {
         r#"{"id":"git.risky","surface":"row","placement":"hover","opens":{"modal":"discard","onClose":"git.discard-done","when":"work-at-risk"}},"#,
         r#"{"id":"git.import","surface":"row","placement":"hover","opens":{"newThread":{"mode":"import"}}},"#,
         r#"{"id":"git.clone","surface":"row","placement":"hover","opens":{"newThread":{"mode":"clone"}}},"#,
-        r#"{"id":"git.plain","surface":"row","placement":"hover"}"#,
-        r#"]}]}"#,
+        r#"{"id":"git.plain","surface":"row","placement":"hover"},"#,
+        r#"{"id":"git.review","surface":"row","placement":"hover","opens":{"ideTab":"review"}},"#,
+        r#"{"id":"git.changes","surface":"row","placement":"hover","opens":{"sidebar":"changes"}},"#,
+        r#"{"id":"git.prune","surface":"row","placement":"hover","hold":true}"#,
+        r#"],"sidebars":[{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}]}]}"#,
     );
 
     pub(super) fn records(
@@ -232,6 +288,91 @@ mod tests {
             click_item(&mut opened, action);
             assert_eq!(open_pane(&opened), None, "{action}");
         }
+    }
+
+    fn sidebar_mode(opened: &Opened) -> sidebar::Mode {
+        opened.shell.read_with(&opened.window, |shell, cx| {
+            shell.sidebar.read(cx).preferences().mode
+        })
+    }
+
+    fn in_a_chat(cx: &mut TestAppContext) -> Opened {
+        let mut opened = listed(cx);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_chat((SPACE, "t1"), "t1");
+            shell.data.sync_projects();
+            crate::system::test_support::open_chat(&mut shell.state, "t1");
+            shell.refresh(cx);
+        });
+        seeded(&mut opened, &records("enabled", "running"));
+        opened.window.run_until_parked();
+        opened
+    }
+
+    #[gpui::test]
+    fn an_item_that_opens_a_tab_opens_it(cx: &mut TestAppContext) {
+        let mut opened = in_a_chat(cx);
+        let before = toasts(&opened);
+        click_item(&mut opened, "git.review");
+        opened.shell.read_with(&opened.window, |shell, _| {
+            assert_eq!(panes_of(shell, GIT_REVIEW).len(), 1);
+        });
+        assert_eq!(toasts(&opened), before);
+    }
+
+    #[gpui::test]
+    fn an_item_that_opens_a_panel_switches_the_sidebar_to_it(cx: &mut TestAppContext) {
+        let mut opened = in_a_chat(cx);
+        let before = toasts(&opened);
+        click_item(&mut opened, "git.changes");
+        let panel = sidebar::ExtensionPanel::new("git", "changes");
+        assert_eq!(sidebar_mode(&opened), sidebar::Mode::Extension(panel));
+        assert_eq!(toasts(&opened), before);
+    }
+
+    fn outcome(
+        opened: &mut Opened,
+        outcome: store::Outcome,
+    ) {
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_data_outcome(outcome, window, cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn an_action_wanting_approval_brings_its_held_row_back_and_says_so(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        seeded(&mut opened, &records("enabled", "running"));
+        click_item(&mut opened, "git.prune");
+        let before = toasts(&opened);
+        outcome(&mut opened, store::Outcome::RowKept(RowId::from("f")));
+        assert_eq!(held_run(&opened), None);
+        assert_eq!(toasts(&opened), before, "nothing said by the row itself");
+        let asked = store::Outcome::NeedsApproval {
+            extension: "git".to_owned(),
+            message: "git may not do that yet".to_owned(),
+        };
+        outcome(&mut opened, asked);
+        assert_eq!(toasts(&opened), before + 1);
+    }
+
+    #[gpui::test]
+    fn a_held_item_waits_as_a_held_run_before_it_runs(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        seeded(&mut opened, &records("enabled", "running"));
+        let before = toasts(&opened);
+        click_item(&mut opened, "git.prune");
+        let held = Command::RunHeldRowAction {
+            row: RowId::from("f"),
+            extension: "git".into(),
+            action: "git.prune".into(),
+        };
+        assert_eq!(held_run(&opened), Some(held));
+        assert_eq!(open_pane(&opened), None);
+        assert_eq!(toasts(&opened), before);
     }
 
     fn refuse(

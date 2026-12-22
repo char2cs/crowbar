@@ -2,9 +2,7 @@ use serde_json::{Value, json};
 use slotview::Action;
 
 use crate::extensions::declaration::declared::command::action_decl::ActionDecl;
-use crate::extensions::declaration::views::entry_view::EntryView;
-
-const ROW_SURFACE: &str = "row";
+use crate::extensions::declaration::views::entry_view::{EntryView, ROW_SURFACE};
 
 pub(crate) fn declared(entries: &[EntryView]) -> Vec<Action> {
     declared_where(entries, |_| true)

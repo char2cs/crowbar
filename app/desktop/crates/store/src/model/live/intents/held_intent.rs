@@ -1,5 +1,3 @@
-use std::mem::discriminant;
-
 use crate::model::live::held::Entities;
 use crate::model::live::intents::intent::Intent;
 
@@ -27,12 +25,11 @@ impl HeldIntent {
         }
     }
 
-    pub(super) fn supersedes(
+    pub(super) fn waits_for(
         &self,
-        other: &Self,
+        earlier: &Self,
     ) -> bool {
-        let same_edit = discriminant(&self.intent) == discriminant(&other.intent);
-        self.follows(other) && same_edit
+        earlier.intent.action().is_none() && self.follows(earlier)
     }
 
     pub(super) fn leave_its_frame_to(
@@ -55,6 +52,13 @@ impl HeldIntent {
         let same_record =
             self.host == earlier.host && self.intent.record() == earlier.intent.record();
         self.ticket > earlier.ticket && same_record
+    }
+
+    pub(super) fn refused_stays(
+        &mut self,
+        reason: &str,
+    ) -> bool {
+        self.intent.refused_stays(reason)
     }
 
     pub(super) fn answer(&mut self) {

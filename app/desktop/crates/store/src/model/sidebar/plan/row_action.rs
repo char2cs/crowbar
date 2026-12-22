@@ -1,6 +1,7 @@
 use sidebar::{Command, ModalClose, RowId};
 
-use crate::extensions::{ActionCall, ActionOrigin, ActionTarget, ModalOpening, RowOpening};
+use crate::extensions::declaration::views::entry_view::{EntryView, ROW_SURFACE, shell_opens};
+use crate::extensions::{ActionCall, ActionTarget, ModalOpening, RowOpening};
 use crate::footer::Mode;
 use crate::model::live::{DraftThread, Intent, PlanError, State};
 use crate::model::sidebar::plan::Plan;
@@ -8,6 +9,7 @@ use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
 use crate::model::sidebar::plan::execution::owner::owner_retry;
 use crate::model::sidebar::plan::execution::owner::owner_target::{ids_of, on_row, target_of};
+use crate::model::sidebar::plan::execution::owner::tracked_action::tracked;
 use crate::model::sidebar::reads::slot_of;
 use crate::model::sidebar::rows::spaces::target::Target;
 
@@ -22,7 +24,7 @@ pub(crate) fn run(
             row,
             extension,
             action,
-        } => planned(state, row, call_of((extension, action), None)),
+        } => run_row(state, row, (extension, action)),
         Command::RunHeldRowAction {
             row,
             extension,
@@ -31,6 +33,23 @@ pub(crate) fn run(
         Command::CloseModal(close) => closed(state, close),
         other => Err(PlanError::NotADataCommand(format!("{other:?}"))),
     }
+}
+
+fn run_row(
+    state: &State,
+    row: &RowId,
+    (extension, action): (&str, &str),
+) -> Result<Plan, PlanError> {
+    let (target, _) = target_of(state, row)?;
+    let call = ActionCall {
+        target,
+        ..call_of((extension, action), None)
+    };
+    let plan = planned(state, row, call.clone())?;
+    if plan.intent.is_some() {
+        return Ok(plan);
+    }
+    Ok(tracked(state, plan, (&call, Some(row.as_str()))))
 }
 
 fn held(
@@ -74,7 +93,6 @@ fn call_of(
         extension: extension.to_owned(),
         action: action.to_owned(),
         values,
-        origin: ActionOrigin::User,
         target: ActionTarget::default(),
         operation: None,
         consent: None,
@@ -119,10 +137,21 @@ pub(crate) fn opening(
         return draft(&target, mode);
     }
     let ids = ids_of(state, &target).map_err(sidebar::Error::from)?;
-    let opening = ModalOpening::declared(&entries, (extension, action), &ids)?;
-    Ok(opening.map_or(RowOpening::Call, |opening| {
-        RowOpening::Modal(Box::new(opening.on(&slot.spec)))
-    }))
+    if let Some(opening) = ModalOpening::declared(&entries, (extension, action), &ids)? {
+        return Ok(RowOpening::Modal(Box::new(opening.on(&slot.spec))));
+    }
+    let opens = shell_opens(&entries, (extension, action), ROW_SURFACE);
+    Ok(opens.map_or_else(|| unopened(&entries, (extension, action)), RowOpening::from))
+}
+
+fn unopened(
+    entries: &[EntryView],
+    named: (&str, &str),
+) -> RowOpening {
+    if RowOpening::holds(entries, named) {
+        return RowOpening::Held;
+    }
+    RowOpening::Call
 }
 
 fn draft(
@@ -403,6 +432,36 @@ mod tests {
             RowOpening::Call
         );
         assert!(opened("ghost", "git.discard", None).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn an_item_that_opens_a_tab_or_a_panel_says_which_and_calls_nothing() {
+        let found = [
+            opened("f", "git.review", None).await.unwrap(),
+            opened("f", "git.changes", None).await.unwrap(),
+            opened("f", "git.space-review", None).await.unwrap(),
+        ];
+        let wanted = [
+            RowOpening::IdeTab("review".into()),
+            RowOpening::Sidebar("changes".into()),
+            RowOpening::Call,
+        ];
+        assert_eq!(found, wanted);
+    }
+
+    #[tokio::test]
+    async fn a_held_item_is_held_unless_it_opens_a_modal_a_thread_a_tab_or_a_panel() {
+        let held = [
+            opened("f", "git.prune", None).await.unwrap(),
+            opened("f", "git.wipe", None).await.unwrap(),
+        ];
+        assert_eq!(held, [RowOpening::Held, RowOpening::Held]);
+        let modal = opened("f", "git.ask", None).await.unwrap();
+        assert!(modal_of(modal).is_some());
+        let drafted = opened("f", "git.bring", None).await.unwrap();
+        assert!(draft_of(drafted).is_some());
+        let tab = opened("f", "git.review", None).await.unwrap();
+        assert_eq!(tab, RowOpening::IdeTab("review".into()));
     }
 
     #[tokio::test]

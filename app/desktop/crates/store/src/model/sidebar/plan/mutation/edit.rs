@@ -4,7 +4,6 @@ use sidebar::{ProjectId, RowId};
 
 use crate::model::live::HostSlot;
 use crate::model::live::Intent;
-use crate::model::live::PendingRow;
 use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
@@ -138,7 +137,7 @@ pub(crate) fn dismiss(
     state
         .hosts
         .iter()
-        .find_map(|slot| dismissal(slot, &state.local_rows, row))
+        .find_map(|slot| dismissal(state, slot, row))
         .or_else(|| local_dismissal(state, row))
         .ok_or(PlanError::NothingToDismiss)
 }
@@ -149,19 +148,15 @@ fn local_dismissal(
 ) -> Option<Plan> {
     let mut plan = Plan::of("", Vec::new());
     plan.dropping = Some(row.to_owned());
-    state
-        .local_rows
-        .iter()
-        .any(|held| held.id == row)
-        .then_some(plan)
+    state.holds_row(row).then_some(plan)
 }
 
 fn dismissal(
+    state: &State,
     slot: &HostSlot,
-    local: &[PendingRow],
     row: &str,
 ) -> Option<Plan> {
-    let operation = pending_rows::drawn(&slot.store, local)
+    let operation = pending_rows::drawn(&slot.store, &state.local_rows)
         .into_iter()
         .find(|held| held.id == row)
         .and_then(|held| held.operation)?;
@@ -170,16 +165,14 @@ fn dismissal(
         vec![Call::delete(format!("/v1/operations/{operation}"))],
     )
     .intending(Intent::Dismissed { operation });
-    plan.dropping = local
-        .iter()
-        .any(|held| held.id == row)
-        .then(|| row.to_owned());
+    plan.dropping = state.holds_row(row).then(|| row.to_owned());
     Some(plan)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::live::PendingRow;
     use crate::test_support::state;
 
     fn sent(plan: &Plan) -> (&str, &str) {

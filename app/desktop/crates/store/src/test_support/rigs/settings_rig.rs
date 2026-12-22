@@ -106,11 +106,24 @@ impl SettingsRig {
         link: LinkState,
         routes: &[Route],
     ) -> Self {
-        let (state, daemon) = state();
+        Self::open_seeded((link, routes), (None, Vec::new()))
+    }
+
+    pub(crate) fn open_seeded(
+        (link, routes): (LinkState, &[Route]),
+        (stored, hosts): (Option<&str>, Vec<HostSlot>),
+    ) -> Self {
+        let (mut state, daemon) = state();
+        for slot in hosts {
+            state.add_host(slot);
+        }
         for (method, path, data) in routes {
             daemon.ok(method, path, data);
         }
         let files: Arc<FakeFiles> = Arc::default();
+        if let Some(text) = stored {
+            files.put(SETTINGS_PATH, text.as_bytes());
+        }
         let (signal, changed) = listener();
         let (outcome, told) = recorder();
         let hub = Hub::new(state, Arc::clone(&signal));

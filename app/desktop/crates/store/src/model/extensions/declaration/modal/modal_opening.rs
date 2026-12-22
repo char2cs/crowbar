@@ -1,7 +1,7 @@
 use crate::extensions::declaration::modal::modal_decl::ModalDecl;
 use crate::extensions::declaration::modal::modal_params::{ModalParams, resolve};
 use crate::extensions::declaration::modal::modal_params_refused::ModalParamsRefused;
-use crate::extensions::declaration::views::entry_view::EntryView;
+use crate::extensions::declaration::views::entry_view::{EntryView, ROW_SURFACE};
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
 use crate::model::live::HostSpec;
 
@@ -41,7 +41,7 @@ impl ModalOpening {
         let opens = entry
             .actions
             .iter()
-            .filter(|decl| decl.id == action && decl.surface == "row")
+            .filter(|decl| decl.id == action && decl.surface == ROW_SURFACE)
             .filter_map(|decl| decl.opens.as_ref())
             .find(|opens| !opens.modal.is_empty());
         let Some(opens) = opens else {

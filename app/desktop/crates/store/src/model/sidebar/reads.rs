@@ -19,6 +19,7 @@ use sidebar::{
 use crate::model::live::{HostSlot, LinkState, State};
 use crate::model::sidebar::reads::file::{file_rows, files};
 use crate::model::sidebar::rows::appearance::decor::Decor;
+use crate::model::sidebar::rows::spaces::held_actions;
 use crate::model::sidebar::rows::spaces::{pending as pending_rows, space_operation, space_rows};
 
 pub(crate) fn sync_on(
@@ -64,14 +65,22 @@ pub(crate) fn tree(
     };
     let store = state.intents.view(slot);
     let pending = pending_rows::drawn(&store, &state.local_rows);
+    let mut rows = space_rows::of(
+        &store,
+        (&pending, &state.intents.placings(&slot.spec.id)),
+        &Decor::of(slot, project.as_str(), &state.icons),
+    );
+    let actions: Vec<_> = state
+        .intents
+        .actions()
+        .filter_map(|(host, action)| (host == slot.spec.id).then_some(action))
+        .collect();
+    held_actions::mark(&mut rows, &actions);
     ProjectTree {
-        rows: space_rows::of(
-            &store,
-            (&pending, &state.intents.placings(&slot.spec.id)),
-            &Decor::of(slot, project.as_str(), &state.icons),
-        ),
+        rows,
         notice: notice(slot, project.as_str()),
-        operation: space_operation::of(&store, project.as_str()),
+        operation: space_operation::of(&store, project.as_str())
+            .or_else(|| held_actions::header(&actions, project.as_str())),
         reach: reach_of(slot),
         sync: sync_of(slot, project.as_str()),
     }
@@ -107,6 +116,9 @@ pub(crate) fn move_targets(
     let Some(at) = rows.iter().position(|candidate| &candidate.id == row) else {
         return Vec::new();
     };
+    if rows.get(at).is_some_and(stays_put) {
+        return Vec::new();
+    }
     let depth = rows.get(at).map_or(0, |moved| moved.depth);
     let inside = rows
         .iter()
@@ -117,12 +129,17 @@ pub(crate) fn move_targets(
         .enumerate()
         .filter(|(index, _)| *index < at || *index > at + inside)
         .filter(|(_, candidate)| candidate.kind == RowKind::Folder || candidate.owner.is_some())
+        .filter(|(_, candidate)| candidate.owner_off.is_none())
         .map(|(_, candidate)| MoveTarget {
             id: candidate.id.clone(),
             label: candidate.label.clone(),
             kind: candidate.kind,
         })
         .collect()
+}
+
+fn stays_put(row: &sidebar::Row) -> bool {
+    row.kind == RowKind::Folder && row.owner_off.is_some()
 }
 
 pub(crate) fn files(state: &State) -> Vec<FileRow> {
@@ -201,6 +218,27 @@ mod tests {
         let ids: Vec<&str> = targets.iter().map(|target| target.id.as_str()).collect();
         assert!(ids.contains(&"f") && ids.contains(&"bo"));
         assert!(!ids.contains(&"t"));
+    }
+
+    async fn targets_while_git_is_off(row: &str) -> Vec<String> {
+        let (state, _) = crate::test_support::rigs::modal_rig::rig("disabled:stopped", None)
+            .await
+            .unwrap();
+        let targets = move_targets(&state, &RowId::from(row));
+        targets
+            .iter()
+            .map(|target| target.id.as_str().to_owned())
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn an_extension_that_is_off_takes_no_row_and_its_folders_stay_put() {
+        let thread = targets_while_git_is_off("hc").await;
+        assert_eq!(thread, ["f"], "no folder of an off extension");
+        let folder = targets_while_git_is_off("rdo").await;
+        assert_eq!(folder, Vec::<String>::new(), "its folder stays put");
+        let inside = targets_while_git_is_off("bo").await;
+        assert_eq!(inside, ["f"], "a thread row inside one still moves");
     }
 
     fn an_unsynced_store_is_pending(state: &mut State) {

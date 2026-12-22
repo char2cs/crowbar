@@ -22,14 +22,18 @@ pub(super) fn answered(
     state: &mut State,
     (host, ticket): (&str, u64),
     answer: &Result<Value, PlanError>,
-) {
-    if answer.is_err() {
-        return state.intents.refuse(ticket);
-    }
-    state.intents.answer(ticket);
+) -> bool {
+    let stays = match answer {
+        Ok(_) => {
+            state.intents.answer(ticket);
+            false
+        },
+        Err(refusal) => state.intents.refuse(ticket, &refusal.to_string()),
+    };
     if let Some(slot) = state.hosts.iter().find(|slot| slot.spec.id == host) {
         state.intents.settle((host, &slot.store));
     }
+    stays
 }
 
 pub(super) fn release(
@@ -88,6 +92,31 @@ mod tests {
         let hub = Hub::new(state, signal);
         hub_of.set(Arc::downgrade(&hub)).unwrap();
         (hub, seen)
+    }
+
+    fn moved_under(parent: &str) -> Plan {
+        let placing = crate::model::live::Placing {
+            row: "t".into(),
+            under: parent.into(),
+            parent: parent.into(),
+            index: 0,
+        };
+        Plan::of("local", Vec::new()).intending(crate::model::live::Intent::ThreadPlaced {
+            thread: "t".into(),
+            placing,
+        })
+    }
+
+    #[test]
+    fn a_move_put_back_is_let_go_once_the_one_before_it_is_refused() {
+        let (mut state, _) = state();
+        let [away, back] = ["f", "bo"].map(moved_under);
+        let first = hold(&mut state, &away).unwrap();
+        let second = hold(&mut state, &back).unwrap();
+        answered(&mut state, ("local", second), &Ok(Value::Null));
+        assert_eq!(state.intents.placings("local").len(), 2, "kept in order");
+        answered(&mut state, ("local", first), &Err(PlanError::NoSpaceOpen));
+        assert_eq!(state.intents.placings("local").len(), 0, "none sticks");
     }
 
     #[tokio::test]

@@ -1,7 +1,8 @@
-use settings::{Line, Record, RecordAction};
+use settings::{Line, Record, RecordAction, Tone};
 
 use crate::extensions::declaration::settings_lists::overview::{identity, switch};
 use crate::extensions::declaration::settings_lists::{REVIEW, UNINSTALL};
+use crate::extensions::declaration::views::keychain::Keychain;
 use crate::extensions::declaration::views::row::Row;
 
 const BUNDLED: &str = "git";
@@ -14,6 +15,9 @@ pub(crate) fn header(row: &Row) -> Vec<Record> {
         .then(|| Line::plain("Update waiting for review"));
     let record = switch.into_iter().fold(record, Record::flag);
     let record = waiting.into_iter().fold(record, Record::update_waiting);
+    let keychain = (row.keychain == Keychain::Needed)
+        .then(|| Line::plain("Needs a keychain").toned(Tone::Warning));
+    let record = keychain.into_iter().fold(record, Record::line);
     vec![with_action(record, row)]
 }
 
@@ -52,7 +56,6 @@ mod tests {
     use crate::extensions::declaration::settings_lists::test_support::row;
     use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
-    #[test]
     fn uninstall_is_absent_for_git_and_disabled_while_an_extension_is_on() {
         let mut off = row("dw", RunState::Off);
         off.desired = crate::extensions::runtime::lifecycle::state::desired::Desired::Disabled;
@@ -68,7 +71,21 @@ mod tests {
         }
     }
 
-    #[test]
+    fn keychain_lines(needs_one: &Row) -> Vec<String> {
+        let record = header(needs_one).remove(0);
+        let lines = record.lines().iter().skip(1);
+        lines.map(|line| line.text().to_owned()).collect()
+    }
+
+    fn an_extension_that_needs_a_keychain_is_warned_about() {
+        let needing = Row {
+            keychain: Keychain::Needed,
+            ..row("dw", RunState::Running)
+        };
+        let found = [needing, row("dw", RunState::Running)].map(|row| keychain_lines(&row));
+        assert_eq!(found, [vec!["Needs a keychain".to_owned()], Vec::new()]);
+    }
+
     fn an_unreviewed_extension_offers_review_and_uninstall_in_place_of_the_switch() {
         let mut waiting = row("dw", RunState::Off);
         waiting.desired = crate::extensions::runtime::lifecycle::state::desired::Desired::Disabled;
@@ -86,5 +103,18 @@ mod tests {
         assert_eq!(offered, ["review", "uninstall"]);
         assert!(!record.offered_actions()[1].is_disabled());
         assert_eq!(record.flags(), []);
+    }
+
+    const CASES: [fn(); 3] = [
+        uninstall_is_absent_for_git_and_disabled_while_an_extension_is_on,
+        an_extension_that_needs_a_keychain_is_warned_about,
+        an_unreviewed_extension_offers_review_and_uninstall_in_place_of_the_switch,
+    ];
+
+    #[test]
+    fn the_header_offers_and_warns_as_the_extension_stands() {
+        for case in CASES {
+            case();
+        }
     }
 }

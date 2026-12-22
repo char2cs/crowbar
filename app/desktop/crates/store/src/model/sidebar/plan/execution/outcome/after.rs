@@ -4,13 +4,23 @@ use crate::model::sidebar::plan::mutation::taken::Taken;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum After {
     Nothing,
-    OpenChat { chat: String, project: String },
+    OpenChat {
+        chat: String,
+        project: String,
+    },
     OpenDraft(crate::model::live::DraftThread),
     ComposeChat(crate::model::live::DraftThread),
     SelectProject(String),
-    NameFolder { id: String, name: String },
+    NameFolder {
+        id: String,
+        name: String,
+    },
     AnnounceTaken(Taken),
     FollowUp(Followed),
+    Open {
+        followed: Followed,
+        opens: keymap::Opens,
+    },
 }
 
 impl After {

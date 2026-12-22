@@ -1,0 +1,139 @@
+use sidebar::{Activity, Operation, OperationId, OperationPhase, Row, SpaceOperation};
+
+use crate::model::live::HeldAction;
+
+pub(crate) fn mark(
+    rows: &mut [Row],
+    actions: &[&HeldAction],
+) {
+    rows.iter_mut()
+        .filter(|row| row.operation.is_none())
+        .for_each(|row| mark_row(row, actions));
+}
+
+pub(crate) fn header(
+    actions: &[&HeldAction],
+    space: &str,
+) -> Option<SpaceOperation> {
+    let action = latest(actions, |held| held.row.is_none() && held.space == space)?;
+    let id = OperationId::from(action.id.as_str());
+    Some(SpaceOperation::new(
+        id,
+        action.label.clone(),
+        phase_of(action),
+    ))
+}
+
+fn mark_row(
+    row: &mut Row,
+    actions: &[&HeldAction],
+) {
+    let named = latest(actions, |held| held.row.as_deref() == Some(row.id.as_str()));
+    let Some(action) = named else {
+        return;
+    };
+    let phase = phase_of(action);
+    if phase == OperationPhase::Running {
+        row.activity = Activity::Working;
+        return;
+    }
+    row.operation = Some(Operation {
+        label: row.label.clone(),
+        phase,
+    });
+}
+
+fn latest<'a>(
+    actions: &[&'a HeldAction],
+    wanted: impl Fn(&HeldAction) -> bool,
+) -> Option<&'a HeldAction> {
+    actions.iter().rev().copied().find(|held| wanted(held))
+}
+
+fn phase_of(action: &HeldAction) -> OperationPhase {
+    let failure = action.failure.clone();
+    failure.map_or(OperationPhase::Running, |reason| OperationPhase::Failed {
+        reason,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use daemonapi::Call;
+    use sidebar::RowKind;
+
+    use super::*;
+
+    fn held(
+        row: Option<&str>,
+        failure: Option<&str>,
+    ) -> HeldAction {
+        HeldAction {
+            id: "a".into(),
+            extension: "git".into(),
+            space: "p".into(),
+            row: row.map(str::to_owned),
+            label: "Import".into(),
+            call: Call::post("/v1/ext/git/action"),
+            failure: failure.map(str::to_owned),
+            keeps_refusal: true,
+        }
+    }
+
+    fn marked(
+        actions: &[&HeldAction],
+        operation: Option<Operation>,
+    ) -> (Activity, Option<OperationPhase>) {
+        let mut rows = [Row::new("f", RowKind::Folder, 0, "Stuff")];
+        rows[0].operation = operation;
+        mark(&mut rows, actions);
+        let [row] = rows;
+        (row.activity, row.operation.map(|shown| shown.phase))
+    }
+
+    #[test]
+    fn a_row_shows_its_latest_action_unless_the_daemon_already_says_something() {
+        let (running, failed) = (held(Some("f"), None), held(Some("f"), Some("no")));
+        let elsewhere = held(Some("g"), None);
+        let refused = OperationPhase::Failed {
+            reason: "no".into(),
+        };
+        let daemon = Operation {
+            label: "Stuff".into(),
+            phase: OperationPhase::Running,
+        };
+        let cases = [
+            (vec![&running], None, (Activity::Working, None)),
+            (vec![&failed], None, (Activity::Idle, Some(refused.clone()))),
+            (
+                vec![&running, &failed],
+                None,
+                (Activity::Idle, Some(refused)),
+            ),
+            (vec![&elsewhere], None, (Activity::Idle, None)),
+            (
+                vec![&failed],
+                Some(daemon),
+                (Activity::Idle, Some(OperationPhase::Running)),
+            ),
+        ];
+        for (actions, operation, wanted) in cases {
+            assert_eq!(marked(&actions, operation), wanted, "{actions:?}");
+        }
+    }
+
+    #[test]
+    fn a_header_shows_only_an_action_of_the_space_itself() {
+        let (own, on_row) = (held(None, None), held(Some("f"), None));
+        let cases = [
+            (vec![&own], "p", Some("a")),
+            (vec![&own], "q", None),
+            (vec![&on_row], "p", None),
+        ];
+        for (actions, space, wanted) in cases {
+            let shown = header(&actions, space);
+            let id = shown.as_ref().map(|held| held.id.as_str());
+            assert_eq!(id, wanted, "{space}");
+        }
+    }
+}

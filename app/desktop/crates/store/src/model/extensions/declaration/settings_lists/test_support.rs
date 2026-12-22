@@ -2,6 +2,7 @@
 
 use crate::extensions::declaration::permissions::grant_state::GrantState;
 use crate::extensions::declaration::permissions::grant_view::GrantView;
+use crate::extensions::declaration::views::keychain::Keychain;
 use crate::extensions::declaration::views::row::Row;
 use crate::extensions::runtime::lifecycle::state::desired::Desired;
 use crate::extensions::runtime::lifecycle::state::run_state::RunState;
@@ -21,6 +22,7 @@ pub(super) fn row(
         unreviewed: false,
         update_waiting: false,
         grants: Vec::new(),
+        keychain: Keychain::Unneeded,
     }
 }
 

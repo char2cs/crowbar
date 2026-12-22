@@ -1,4 +1,4 @@
-use slotview::SpaceAction;
+use slotview::{ActionState, SpaceAction};
 
 use crate::session::switcher::ProjectId;
 
@@ -7,6 +7,13 @@ pub trait SpaceActions {
         &self,
         project: &ProjectId,
     ) -> Vec<SpaceAction>;
+
+    fn space_action_states(
+        &self,
+        _project: &ProjectId,
+    ) -> Vec<(String, ActionState)> {
+        Vec::new()
+    }
 }
 
 #[cfg(test)]
@@ -22,5 +29,6 @@ mod tests {
             .with_git_space_actions()
             .space_actions(&project);
         assert_eq!((bare.len(), git.len()), (0, 1));
+        assert_eq!(DemoShell::reference().space_action_states(&project), []);
     }
 }

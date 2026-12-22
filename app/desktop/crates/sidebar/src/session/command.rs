@@ -49,6 +49,7 @@ pub enum Command {
     },
     RetryChats(ProjectId),
     RetryOperation(OperationId),
+    CancelOperation(OperationId),
     OpenRow(RowId),
     EnterFolder(RowId),
     Rename {
