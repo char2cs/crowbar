@@ -1,54 +1,88 @@
-use daemonapi::Call;
+use daemonapi::{Call, Route};
 use sidebar::OperationId;
 
+use crate::model::live::OperationRecord;
 use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
+use crate::model::sidebar::rows::spaces::pending::THREAD_CREATE;
+
+const SPACE_DELETE: &str = "space.delete";
 
 pub(crate) fn retry_operation(
     state: &State,
     operation: &OperationId,
 ) -> Result<Plan, PlanError> {
-    let host = state
+    let (slot, record) = state
         .hosts
         .iter()
-        .find(|slot| slot.store.operations.get(operation.as_str()).is_some())
-        .map(|slot| slot.spec.id.clone())
+        .find_map(|slot| {
+            let record = slot.store.operations.get(operation.as_str());
+            record.map(|record| (slot, record))
+        })
         .ok_or(PlanError::SpaceNotLoaded)?;
-    let path = format!("/v1/operations/{}/retry", operation.as_str());
-    let call = Call::post(path).idempotent(&daemonapi::Uuid::random().to_string());
-    Ok(Plan::of(&host, vec![call]))
+    let call = retry_of(record).idempotent(&daemonapi::Uuid::random().to_string());
+    Ok(Plan::of(&slot.spec.id, vec![call]))
+}
+
+fn retry_of(record: &OperationRecord) -> Call {
+    match record.kind.as_str() {
+        SPACE_DELETE => Call::delete(Route::space(&record.space_id)),
+        THREAD_CREATE => Call::post(Route::thread_retry(&record.space_id, &record.thread_id)),
+        _ => Call::post(format!("/v1/operations/{}/retry", record.id)),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     use super::*;
     use crate::test_support::state;
 
-    fn sent(plan: &Plan) -> (&str, &str) {
-        (plan.calls[0].method, plan.calls[0].path.as_str())
-    }
-
-    #[test]
-    fn retrying_an_operation_posts_its_retry_route_on_the_host_that_holds_it() {
+    fn held(data: Value) -> State {
         let (mut state, _) = state();
         state.apply(
             "local",
             daemonapi::Frame::Entity {
-                scope: "spaces".into(),
+                scope: "operations".into(),
                 kind: "operation".into(),
                 id: "op".into(),
                 v: 1,
-                data: Some(
-                    json!({"id": "op", "kind": "git.import", "state": "failed", "projectId": "p"}),
-                ),
+                data: Some(data),
                 gone: false,
             },
         );
-        let plan = retry_operation(&state, &OperationId::from("op")).unwrap();
-        assert_eq!(sent(&plan), ("POST", "/v1/operations/op/retry"));
-        assert!(retry_operation(&state, &OperationId::from("ghost")).is_err());
+        state
+    }
+
+    fn sent(data: Value) -> (&'static str, String) {
+        let plan = retry_operation(&held(data), &OperationId::from("op")).unwrap();
+        let call = &plan.calls[0];
+        assert_eq!(call.headers[0].0, "idempotency-key");
+        (call.method, call.path.clone())
+    }
+
+    #[test]
+    fn retrying_an_operation_takes_the_route_its_kind_is_retried_by() {
+        let cases = [
+            (
+                json!({"id": "op", "kind": "space.delete", "spaceId": "p"}),
+                ("DELETE", "/v1/spaces/p"),
+            ),
+            (
+                json!({"id": "op", "kind": "thread.create", "spaceId": "p", "threadId": "t", "folderId": "f"}),
+                ("POST", "/v1/spaces/p/threads/t/retry"),
+            ),
+            (
+                json!({"id": "op", "kind": "git.worktree-add", "spaceId": "p", "folderId": "f"}),
+                ("POST", "/v1/operations/op/retry"),
+            ),
+        ];
+        for (data, (method, path)) in cases {
+            assert_eq!(sent(data.clone()), (method, path.to_owned()), "{data}");
+        }
+        let unknown = retry_operation(&held(json!({})), &OperationId::from("ghost"));
+        assert!(unknown.is_err());
     }
 }

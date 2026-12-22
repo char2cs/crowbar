@@ -20,6 +20,13 @@ impl Route {
         Self::at(format!("{}/{thread}", Self::threads(space)))
     }
 
+    pub fn thread_retry(
+        space: &str,
+        thread: &str,
+    ) -> Self {
+        Self::at(format!("{}/retry", Self::thread(space, thread)))
+    }
+
     pub fn folders(space: &str) -> Self {
         Self::at(format!("{}/folders", Self::space(space)))
     }
@@ -43,6 +50,10 @@ mod tests {
             (Route::space("p"), "/v1/spaces/p"),
             (Route::threads("p"), "/v1/spaces/p/threads"),
             (Route::thread("p", "t"), "/v1/spaces/p/threads/t"),
+            (
+                Route::thread_retry("p", "t"),
+                "/v1/spaces/p/threads/t/retry",
+            ),
             (Route::folders("p"), "/v1/spaces/p/folders"),
             (Route::folder("p", "f"), "/v1/spaces/p/folders/f"),
         ];
