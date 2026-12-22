@@ -413,7 +413,7 @@ mod tests {
         cx: &mut TestAppContext
     ) {
         let (mut opened, daemon) = pruning(cx);
-        let almost = RemovalTray::DRAIN - Duration::from_millis(1);
+        let almost = RemovalTray::DRAIN.saturating_sub(Duration::from_millis(1));
         assert_eq!(RemovalTray::DRAIN, Duration::from_secs(8));
         assert_eq!(posted_after(&mut opened, &daemon, almost).len(), 0);
         assert!(held_run(&opened).is_some(), "the row still offers Keep");
