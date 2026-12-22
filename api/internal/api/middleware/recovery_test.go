@@ -14,7 +14,7 @@ func TestRecovery_PanicReturns500(t *testing.T) {
 	r := gin.New()
 	r.Use(Recovery())
 	r.GET("/panic", func(c *gin.Context) {
-		panic("boom")
+		c.MustGet("boom")
 	})
 
 	w := httptest.NewRecorder()
