@@ -149,22 +149,37 @@ func TestAChangeDuringTheFirstDrainIsDrainedAfterIt(t *testing.T) {
 	assert.Equal(t, []string{"install a1", "discard a1", "install a1", "discard a1"}, setup.journal.steps)
 }
 
-func TestADrainFailureIsReportedAsItHappens(t *testing.T) {
+func TestOpenReportsTheFirstDrainFailureFromFollow(t *testing.T) {
 	t.Parallel()
 	setup := newQueueRig()
 	setup.installer.installs["a1"] = errBoom
 	setup.files.entries = []entry.QueueEntry{packageEntry("a1", "alpha", releaseOne())}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+
 	failures, done := followInBackground(setup.queue().Open(ctx))
 
 	require.ErrorIs(t, received(t, failures), errBoom)
-	setup.changes.signals <- struct{}{}
-	require.ErrorIs(t, received(t, failures), errBoom)
-
 	cancel()
 	received(t, done)
 	assert.Empty(t, failures)
+}
+
+func TestWatchReturnsTheDrainFailuresWhenTheChannelCloses(t *testing.T) {
+	t.Parallel()
+	setup := newQueueRig()
+	setup.installer.installs["a1"] = errBoom
+	setup.files.entries = []entry.QueueEntry{packageEntry("a1", "alpha", releaseOne())}
+	setup.changes.signals = make(chan struct{}, 1)
+	setup.changes.signals <- struct{}{}
+	close(setup.changes.signals)
+
+	reported := followed(setup.queue().Open(context.Background()))
+
+	require.Len(t, reported, 2)
+	for _, failure := range reported {
+		require.ErrorIs(t, failure, errBoom)
+	}
 }
 
 func TestWatchStopsWhenCancelled(t *testing.T) {
