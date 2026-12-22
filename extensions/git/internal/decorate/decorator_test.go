@@ -285,7 +285,7 @@ type rig struct {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
-	host := fake.NewHost(t.TempDir())
+	host := fake.NewHost("/decoratehost")
 	service := decorate.New(decorate.Deps{
 		Decorations: decorationsAdapter{decorations: host.Decorations},
 		Settings:    host.Settings,
