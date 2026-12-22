@@ -26,7 +26,9 @@ func NewWatches(
 	folders port.Folders,
 	watcher disk.Watcher,
 	subscriber string,
-) Watches {
+) (
+	watches Watches,
+) {
 	r := &registry{
 		folders:    folders,
 		watcher:    watcher,
