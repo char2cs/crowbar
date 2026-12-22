@@ -77,8 +77,8 @@ func (w *world) rows() rowaction.Rows {
 	return rowaction.New(w, w, w, w, w)
 }
 
-func ids(names ...string) []rowaction.State {
-	items := []rowaction.State{}
+func ids(names ...string) (items []rowaction.State) {
+	items = []rowaction.State{}
 	for _, name := range names {
 		items = append(items, rowaction.State{ID: name, Enabled: true})
 	}
@@ -108,7 +108,8 @@ func (tc offerCase) run(t *testing.T) {
 	facts := rowaction.Facts{ID: "f1", Key: tc.key, Space: "s1", Branch: "feat", Path: tc.path, Phase: tc.phase, Detail: tc.detail}
 	w.rows().Offer(facts)
 	w.rows().Offer(facts)
-	if len(w.sets) != 2 || !reflect.DeepEqual(w.sets[0], tc.want) || !reflect.DeepEqual(w.sets[1], tc.want) {
+	twice := [][]rowaction.State{tc.want, tc.want}
+	if !reflect.DeepEqual(w.sets, twice) {
 		t.Fatalf("sets = %+v, want twice %+v", w.sets, tc.want)
 	}
 }

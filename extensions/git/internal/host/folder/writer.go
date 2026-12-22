@@ -9,7 +9,3 @@ type Writer interface {
 	Remove(space, key string) error
 	PutIcon(image []byte) (reference string, err error)
 }
-
-type Observer interface {
-	Written(folder spec.Folder)
-}

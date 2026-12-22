@@ -65,12 +65,11 @@ func heldState(
 	space locale.Space,
 	holder checkout.Holder,
 ) record.State {
-	switch holder.Repair(owner.Inside(space.Root, holder.Path)) {
-	case checkout.RepairRetry:
+	switch {
+	case holder.Retryable():
 		return record.State{Phase: record.PhaseFailed, Detail: checkout.ReasonHeldManaged}
-	case checkout.RepairNone:
+	case !holder.Detachable(space.Root):
 		return record.State{Phase: record.PhaseFailed, Detail: checkout.ReasonHeldOutside}
-	case checkout.RepairDetach:
 	}
 	return record.State{Phase: record.PhaseReady}
 }

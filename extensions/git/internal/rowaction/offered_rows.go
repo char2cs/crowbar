@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	"github.com/char2cs/crowbar/extensions/git/internal/rowaction/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
@@ -24,24 +25,18 @@ const (
 
 type offeredRows struct {
 	store   Store
-	locks   Locks
-	holders Holders
-	spaces  Spaces
-	logger  Logger
-}
-
-type holding struct {
-	holder      checkout.Holder
-	insideSpace bool
-	known       bool
+	locks   port.Locks
+	holders port.Holders
+	spaces  port.Spaces
+	logger  port.Logger
 }
 
 func New(
 	store Store,
-	locks Locks,
-	holders Holders,
-	spaces Spaces,
-	logger Logger,
+	locks port.Locks,
+	holders port.Holders,
+	spaces port.Spaces,
+	logger port.Logger,
 ) Rows {
 	return &offeredRows{store: store, locks: locks, holders: holders, spaces: spaces, logger: logger}
 }
@@ -80,10 +75,16 @@ func (r *offeredRows) items(
 	if !locked {
 		items = append(items, offered(discard.ActionDiscard))
 	}
-	if provisioned {
-		items = append(items, offered(toggleOf(locked)))
+	switch {
+	case provisioned && locked:
+		items = append(items, offered(keeper.ActionUnlock))
+	case provisioned:
+		items = append(items, offered(keeper.ActionLock))
 	}
-	return append(items, repairItems(facts, held, provisioned)...), nil
+	if provisioned && facts.Phase == record.PhaseFailed {
+		return append(items, offered(plan.RetryAction)), nil
+	}
+	return append(items, repairItems(facts, held)...), nil
 }
 
 func repoItems(facts Facts) []State {
@@ -130,7 +131,7 @@ func (r *offeredRows) held(
 		r.warn(facts, fmt.Errorf("root of space %s: %w", facts.Space, err))
 		return holding{}
 	}
-	return holding{holder: holder, insideSpace: owner.Inside(root, holder.Path), known: true}
+	return holding{holder: holder, root: root, known: true}
 }
 
 func isProvisioned(
@@ -146,22 +147,18 @@ func isProvisioned(
 func repairItems(
 	facts Facts,
 	held holding,
-	provisioned bool,
 ) []State {
 	switch {
-	case facts.Phase == record.PhaseFailed && provisioned:
-		return []State{offered(plan.RetryAction)}
 	case !held.known:
 		return nil
 	case facts.Phase == record.PhaseReady:
 		return readyItems(facts, held)
 	}
-	switch held.holder.Repair(held.insideSpace) {
-	case checkout.RepairRetry:
+	switch {
+	case held.holder.Retryable():
 		return []State{offered(plan.RetryAction)}
-	case checkout.RepairDetach:
+	case held.holder.Detachable(held.root):
 		return []State{detach(facts.Branch, held.holder.Path)}
-	case checkout.RepairNone:
 	}
 	return nil
 }
@@ -170,17 +167,10 @@ func readyItems(
 	facts Facts,
 	held holding,
 ) []State {
-	if held.holder.Kind != checkout.Free && !held.insideSpace {
+	if held.holder.Kind != checkout.Free && !owner.Inside(held.root, held.holder.Path) {
 		return nil
 	}
 	return []State{detach(facts.Branch, held.holder.Path)}
-}
-
-func toggleOf(locked bool) string {
-	if locked {
-		return keeper.ActionUnlock
-	}
-	return keeper.ActionLock
 }
 
 func offered(id string) State {

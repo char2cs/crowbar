@@ -4,14 +4,14 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
-	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
+	"github.com/char2cs/crowbar/extensions/git/internal/rowaction/port"
 )
 
 type spaceRoots struct {
 	spaces space.Port
 }
 
-func NewSpaces(spaces space.Port) rowaction.Spaces {
+func NewSpaces(spaces space.Port) port.Spaces {
 	return spaceRoots{spaces: spaces}
 }
 

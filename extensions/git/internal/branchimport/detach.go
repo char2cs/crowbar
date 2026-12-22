@@ -57,15 +57,13 @@ func (s *Service) release(
 	if err != nil {
 		return fmt.Errorf("branchimport: resolve holder of %s: %w", branch, err)
 	}
-	if holder.Kind == checkout.Free {
+	switch {
+	case holder.Kind == checkout.Free:
 		return nil
-	}
-	switch holder.Repair(owner.Inside(call.SpaceRoot, holder.Path)) {
-	case checkout.RepairRetry:
+	case holder.Retryable():
 		return problem.Failed(checkout.ReasonHeldManaged)
-	case checkout.RepairNone:
+	case !holder.Detachable(call.SpaceRoot):
 		return problem.Failed(checkout.ReasonHeldOutside)
-	case checkout.RepairDetach:
 	}
 	if err = s.deps.Detacher.Detach(holder.Path); err != nil {
 		return fmt.Errorf("branchimport: detach %s: %w", holder.Path, err)
@@ -157,15 +155,13 @@ func (s *Service) heldFailure(a plan.Attempt) (
 		s.warn(err)
 		return plan.Failure{}, false
 	}
-	if holder.Kind == checkout.Free {
+	switch {
+	case holder.Kind == checkout.Free:
 		return plan.Failure{}, false
-	}
-	switch holder.Repair(owner.Inside(a.SpaceRoot, holder.Path)) {
-	case checkout.RepairRetry:
+	case holder.Retryable():
 		return plan.Refusal(checkout.ReasonHeldManaged), true
-	case checkout.RepairNone:
+	case !holder.Detachable(a.SpaceRoot):
 		return plan.Refusal(checkout.ReasonHeldOutside), true
-	case checkout.RepairDetach:
 	}
 	return plan.Refusal(fmt.Sprintf(checkout.ReasonHeldAt, a.Branch, holder.Path)), true
 }
