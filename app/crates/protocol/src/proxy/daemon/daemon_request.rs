@@ -1,8 +1,8 @@
 use crate::error::{Error, Result};
 use crate::identity::HostId;
 use crate::identity::PaneOrigin;
-use crate::port::http_method::HttpMethod;
-use crate::port::request_target::RequestTarget;
+use crate::proxy::http_method::HttpMethod;
+use crate::proxy::request_target::RequestTarget;
 
 const MAX_HEADERS: usize = 128;
 

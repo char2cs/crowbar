@@ -1,8 +1,8 @@
 use crate::error::Result;
-use crate::port::daemon::daemon_request::DaemonRequest;
-use crate::port::daemon::daemon_response::DaemonResponse;
-use crate::port::relay::relay_endpoint::RelayEndpoint;
-use crate::port::relay::relay_scope::RelayScope;
+use crate::proxy::daemon::daemon_request::DaemonRequest;
+use crate::proxy::daemon::daemon_response::DaemonResponse;
+use crate::proxy::relay::relay_endpoint::RelayEndpoint;
+use crate::proxy::relay::relay_scope::RelayScope;
 
 pub type Responder = Box<dyn FnOnce(Result<DaemonResponse>) + Send + 'static>;
 

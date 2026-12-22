@@ -7,10 +7,10 @@ use tokio::runtime::Handle;
 
 use crate::error::Error;
 use crate::host::hosts::Target;
-use crate::transport::port::daemon_wire::{from_http, refusal, to_http};
-use crate::transport::port::host_limits::HostLimits;
-use crate::transport::port::reply::Reply;
-use crate::transport::port::stream_access::StreamAccess;
+use crate::transport::shell::daemon_wire::{from_http, refusal, to_http};
+use crate::transport::shell::host_limits::HostLimits;
+use crate::transport::shell::reply::Reply;
+use crate::transport::shell::stream_access::StreamAccess;
 use crate::transport::{PROXY_TIMEOUT, Transport};
 
 pub struct ShellTransport {
