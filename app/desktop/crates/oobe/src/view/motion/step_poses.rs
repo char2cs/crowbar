@@ -2,9 +2,9 @@ use std::time::{Duration, Instant};
 
 use ui::{CubicBezier, SPRING, StagePose};
 
-use crate::screen::Screen;
-use crate::view::letter_pose::{LetterPose, eased, leave_pose, staggered};
-use crate::view::step_motion::{DEPARTURE, STEP_OUT, StepMotion};
+use crate::view::motion::letter_pose::{LetterPose, eased, leave_pose, staggered};
+use crate::view::motion::step_motion::{DEPARTURE, STEP_OUT, StepMotion};
+use crate::view::screen::Screen;
 
 const FORWARD: f32 = 1.0;
 const BACKWARD: f32 = -1.0;

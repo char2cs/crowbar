@@ -3,11 +3,11 @@ use std::time::Instant;
 use gpui::{Context, Div, IntoElement, ParentElement as _, Pixels, Styled as _, div, px};
 use ui::{StageAction, Theme, Wordmark};
 
-use super::View;
 use crate::look::{HEADING_LINES, WELCOME_LABEL, mark_color};
-use crate::view::letter_pose::{BUTTON_ORDER, LetterPose, button_pose, mark_pose};
-use crate::view::letter_rise::LetterRise;
-use crate::view::step_motion::StepMotion;
+use crate::view::View;
+use crate::view::motion::letter_pose::{BUTTON_ORDER, LetterPose, button_pose, mark_pose};
+use crate::view::motion::letter_rise::LetterRise;
+use crate::view::motion::step_motion::StepMotion;
 
 const GAP: Pixels = px(30.0);
 const MARK_WIDTH: Pixels = px(132.0);
@@ -42,7 +42,7 @@ fn posed(
 }
 
 impl View {
-    pub(super) fn welcome(
+    pub(in crate::view) fn welcome(
         &self,
         now: Instant,
         cx: &mut Context<'_, Self>,
@@ -71,7 +71,7 @@ impl View {
 mod tests {
     use gpui::TestAppContext;
 
-    use crate::screen::Screen;
+    use crate::view::screen::Screen;
     use crate::view::tests::{open, press, screen_of};
 
     #[gpui::test]

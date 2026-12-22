@@ -5,8 +5,8 @@ use gpui::{
     Point, ShapedGlyph, ShapedLine, Style, Window, point, px,
 };
 
-use crate::view::letter_pose::letter_pose;
-use crate::view::step_motion::StepMotion;
+use crate::view::motion::letter_pose::letter_pose;
+use crate::view::motion::step_motion::StepMotion;
 
 const TRACKING_EM: f32 = -0.01;
 

@@ -2,8 +2,8 @@ use std::time::{Duration, Instant};
 
 use ui::Motion;
 
-use crate::screen::Screen;
-use crate::view::letter_pose::{leave_lasts, rise_lasts};
+use crate::view::motion::letter_pose::{leave_lasts, rise_lasts};
+use crate::view::screen::Screen;
 
 pub(crate) const STEP_OUT: Duration = Duration::from_millis(120);
 const ENTERING: Duration = Duration::from_millis(510);

@@ -10,11 +10,11 @@ use ui::{
     Surface, Theme,
 };
 
-use super::View;
 use crate::chosen_folder::ChosenFolder;
 use crate::look::{
     ADD_SPACE_LABEL, CHANGE_LABEL, CONTINUE_LABEL, SPACE_ABOUT, SPACE_MEMORY, SPACE_TITLE,
 };
+use crate::view::View;
 
 const ROW_WIDTH: Pixels = px(420.0);
 const CORNER: Pixels = px(16.0);
@@ -146,7 +146,7 @@ impl View {
         })
     }
 
-    pub(super) fn add_space(
+    pub(in crate::view) fn add_space(
         &self,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
@@ -174,7 +174,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use crate::event::Event;
-    use crate::screen::Screen;
+    use crate::view::screen::Screen;
     use crate::view::tests::{choose, events, open, press, screen_of};
 
     #[gpui::test]

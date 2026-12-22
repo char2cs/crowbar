@@ -4,8 +4,8 @@ use gpui::{
 };
 use ui::{StageAction, StagePanel, radius};
 
-use super::View;
 use crate::look::{COLORS_CAPTION, COLORS_TITLE, START_LABEL};
+use crate::view::View;
 
 const CARD_WIDTH: Pixels = px(364.0);
 const SHADE: u32 = 0x0000_0073;
@@ -44,7 +44,7 @@ fn failure_line(reason: SharedString) -> Div {
 }
 
 impl View {
-    pub(super) fn pick_colors(
+    pub(in crate::view) fn pick_colors(
         &self,
         cx: &mut Context<'_, Self>,
     ) -> StagePanel {
@@ -74,7 +74,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use crate::event::Event;
-    use crate::screen::Screen;
+    use crate::view::screen::Screen;
     use crate::view::tests::{acme, choose, events, open, open_adding, press};
 
     #[gpui::test]

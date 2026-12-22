@@ -100,8 +100,8 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
         include_str!("../../../../../../../../crates/oobe/src/view.rs"),
     ),
     (
-        "crates/oobe/src/view/add_space.rs",
-        include_str!("../../../../../../../../crates/oobe/src/view/add_space.rs"),
+        "crates/oobe/src/view/page/add_space.rs",
+        include_str!("../../../../../../../../crates/oobe/src/view/page/add_space.rs"),
     ),
     (
         "crates/pairing/src/offer_view.rs",
