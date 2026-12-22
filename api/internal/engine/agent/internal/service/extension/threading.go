@@ -243,7 +243,11 @@ func (e threading) pendingKey(
 	if move.ToKey != "" {
 		return folder.Key(move.ToKey), nil
 	}
-	return e.owned.KeyOf(ctx, move.To)
+	key, err := e.owned.KeyOf(ctx, move.To)
+	if admission.NotFound(err) {
+		return "", nil
+	}
+	return key, err
 }
 
 func toKey(

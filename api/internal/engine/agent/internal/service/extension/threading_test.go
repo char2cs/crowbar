@@ -11,8 +11,12 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/creator"
@@ -172,6 +176,68 @@ func TestThreadingGet_ReportsTheCreator(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, got.CreatedBy)
+		})
+	}
+}
+
+type movingTo string
+
+func (m movingTo) State(
+	_ context.Context,
+	chatID string,
+) (
+	modelledger.State,
+	error,
+) {
+	row, err := modelledger.NewRow(modelledger.KindMove, "", "", runner.Move{
+		Phase: runner.MoveRequested, RequestID: "m1", To: string(m),
+	})
+	if err != nil {
+		return modelledger.State{}, err
+	}
+	return ledger.Fold(chatID, []ledgerrow.Row{row}), nil
+}
+
+type unkeyed struct {
+	rootFolder
+	err error
+}
+
+func (u unkeyed) KeyOf(
+	context.Context,
+	string,
+) (
+	folder.Key,
+	error,
+) {
+	return "", u.err
+}
+
+func TestThreadingGet_AThreadMovingWhereNoKeyNamesIsStillThere(t *testing.T) {
+	broken := errors.New("disk")
+	tests := []struct {
+		name string
+		to   string
+		err  error
+		want error
+	}{
+		{name: "to the space root", err: problem.ErrNotFound},
+		{name: "to a folder that is gone", to: "gone", err: problem.ErrNotFound},
+		{name: "a folder that cannot be read", to: "f1", err: broken, want: broken},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			built := extension.New(extension.Deps{
+				Reader:  madeBy("git"),
+				Folders: rootFolder{},
+				Ledger:  movingTo(tc.to),
+				Owned:   unkeyed{err: tc.err},
+			})
+
+			got, err := built.Get(t.Context(), "t1")
+
+			require.ErrorIs(t, err, tc.want)
+			assert.Empty(t, got.PendingMove)
 		})
 	}
 }
