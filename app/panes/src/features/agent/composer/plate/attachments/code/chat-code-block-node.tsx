@@ -51,7 +51,9 @@ function codeBodyOf(props: CodeBlockProps): ReactNode {
 
 function previewOf(props: CodeBlockProps, renderer: SlotBlockRenderer | undefined): ReactNode {
   const { element } = props
-  if (renderer) return <BlockRendererFrame renderer={renderer} />
+  if (renderer) {
+    return <BlockRendererFrame renderer={renderer} source={codeBlockSource(element)} />
+  }
   if (parseAttachmentLang(element.lang)?.kind === 'text-attachment') {
     return <TextAttachmentPill text={codeBlockSource(element)} />
   }
