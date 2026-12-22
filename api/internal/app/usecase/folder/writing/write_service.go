@@ -7,8 +7,8 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/model/folderargument"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
 )
 
 type writeService struct {
@@ -20,15 +20,15 @@ func (s *writeService) Create(
 	ctx context.Context,
 	in CreateInput,
 ) (
-	created model.FolderView,
+	created folderview.View,
 	err error,
 ) {
 	label, err := folderargument.CleanLabel(in.Label)
 	if err != nil {
-		return model.FolderView{}, err
+		return folderview.View{}, err
 	}
 	if err = folderargument.RequireSpaceAndIndex(in.Space, in.Index); err != nil {
-		return model.FolderView{}, err
+		return folderview.View{}, err
 	}
 	id := in.ID
 	if id == "" {
@@ -42,13 +42,13 @@ func (s *writeService) Create(
 		Index:  in.Index,
 	})
 	if err != nil {
-		return model.FolderView{}, fmt.Errorf("folder: create %s: %w", id, err)
+		return folderview.View{}, fmt.Errorf("folder: create %s: %w", id, err)
 	}
 	stored, found := tree.Folder(id)
 	if !found {
-		return model.FolderView{}, fmt.Errorf("folder: create %s: missing after create", id)
+		return folderview.View{}, fmt.Errorf("folder: create %s: missing after create", id)
 	}
-	return model.FolderViewOf(stored, model.FolderFacts{}), nil
+	return folderview.ViewOf(stored, folderview.Facts{}), nil
 }
 
 func (s *writeService) Rename(

@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	searchroute "github.com/char2cs/crowbar/api/internal/api/route/capability/search"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/searchview"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -23,9 +23,9 @@ const (
 
 type fakeAccess struct {
 	threadID    string
-	searchReq   model.SearchRequestView
-	replaceReq  model.ReplaceRequestView
-	searchResp  model.SearchResultView
+	searchReq   searchview.RequestView
+	replaceReq  searchview.ReplaceRequestView
+	searchResp  searchview.ResultView
 	err         error
 	searchCalls int
 }
@@ -33,9 +33,9 @@ type fakeAccess struct {
 func (f *fakeAccess) Search(
 	_ context.Context,
 	thread string,
-	req model.SearchRequestView,
+	req searchview.RequestView,
 ) (
-	model.SearchResultView,
+	searchview.ResultView,
 	error,
 ) {
 	f.threadID = thread
@@ -47,7 +47,7 @@ func (f *fakeAccess) Search(
 func (f *fakeAccess) Replace(
 	_ context.Context,
 	thread string,
-	req model.ReplaceRequestView,
+	req searchview.ReplaceRequestView,
 ) error {
 	f.threadID = thread
 	f.replaceReq = req
@@ -87,7 +87,7 @@ func TestSearchRoute(t *testing.T) {
 		{
 			name:   "results",
 			body:   `{"query":"fmt"}`,
-			access: fakeAccess{searchResp: model.SearchResultView{Truncated: true}},
+			access: fakeAccess{searchResp: searchview.ResultView{Truncated: true}},
 			status: http.StatusOK,
 			want:   `{"success":true,"data":{"results":null,"truncated":true}}`,
 		},

@@ -10,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/record"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/creation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/structure"
@@ -26,10 +26,10 @@ const (
 var errEngine = errors.New("engine failed")
 
 type fakeThreads struct {
-	created   map[string]model.ThreadView
+	created   map[string]threadview.View
 	creates   int
-	records   map[string]model.ThreadView
-	snapshots map[string]model.ThreadView
+	records   map[string]threadview.View
+	snapshots map[string]threadview.View
 	moved     structure.MoveRequest
 	cancelled [2]string
 	deleted   string
@@ -41,11 +41,11 @@ type fakeThreads struct {
 }
 
 func newFake() *fakeThreads {
-	view := model.ThreadView{ID: threadID, Space: spaceID, Title: "Fix"}
+	view := threadview.View{ID: threadID, Space: spaceID, Title: "Fix"}
 	return &fakeThreads{
-		created:   map[string]model.ThreadView{},
-		records:   map[string]model.ThreadView{threadID: view},
-		snapshots: map[string]model.ThreadView{threadID: view},
+		created:   map[string]threadview.View{},
+		records:   map[string]threadview.View{threadID: view},
+		snapshots: map[string]threadview.View{threadID: view},
 	}
 }
 
@@ -53,17 +53,17 @@ func (f *fakeThreads) Create(
 	_ context.Context,
 	req creation.CreateRequest,
 ) (
-	view model.ThreadView,
+	view threadview.View,
 	err error,
 ) {
 	if f.err != nil {
-		return model.ThreadView{}, f.err
+		return threadview.View{}, f.err
 	}
 	if existing, ok := f.created[req.ID]; ok {
 		return existing, nil
 	}
 	f.creates++
-	view = model.ThreadView{ID: req.ID, Space: req.Space, Surface: req.Surface}
+	view = threadview.View{ID: req.ID, Space: req.Space, Surface: req.Surface}
 	f.created[req.ID] = view
 	return view, nil
 }
@@ -80,11 +80,11 @@ func (f *fakeThreads) Get(
 	_ context.Context,
 	id string,
 ) (
-	view model.ThreadView,
+	view threadview.View,
 	err error,
 ) {
 	if f.err != nil {
-		return model.ThreadView{}, f.err
+		return threadview.View{}, f.err
 	}
 	return f.records[id], nil
 }
@@ -93,7 +93,7 @@ func (f *fakeThreads) List(
 	_ context.Context,
 	_ string,
 ) (
-	views []model.ThreadView,
+	views []threadview.View,
 	err error,
 ) {
 	if f.err != nil {
@@ -109,11 +109,11 @@ func (f *fakeThreads) Snapshot(
 	_ context.Context,
 	id string,
 ) (
-	snapshot model.ThreadView,
+	snapshot threadview.View,
 	err error,
 ) {
 	if f.err != nil {
-		return model.ThreadView{}, f.err
+		return threadview.View{}, f.err
 	}
 	return f.snapshots[id], nil
 }

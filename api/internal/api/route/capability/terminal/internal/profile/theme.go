@@ -6,11 +6,11 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	terminaltheme "github.com/char2cs/crowbar/api/internal/app/access/terminal/theme"
+	"github.com/char2cs/crowbar/api/internal/app/model/terminalview"
 )
 
-func getTheme(theme terminalaccess.Theme) gin.HandlerFunc {
+func getTheme(theme terminaltheme.Theme) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		view, err := theme.Get(c.Request.Context())
 		if err != nil {
@@ -21,9 +21,9 @@ func getTheme(theme terminalaccess.Theme) gin.HandlerFunc {
 	}
 }
 
-func setTheme(theme terminalaccess.Theme) gin.HandlerFunc {
+func setTheme(theme terminaltheme.Theme) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var view model.TerminalThemeView
+		var view terminalview.ThemeView
 		if err := c.ShouldBindJSON(&view); err != nil {
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return

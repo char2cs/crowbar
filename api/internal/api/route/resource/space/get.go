@@ -4,7 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/spaceview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/space/reading"
 )
 
@@ -19,6 +19,6 @@ func get(
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, model.SpaceViewOf(found))
+		response.WriteQueryOK(c, spaceview.ViewOf(found))
 	}
 }

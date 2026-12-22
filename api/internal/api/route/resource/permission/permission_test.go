@@ -12,7 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/permission"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/settingsview"
 )
 
 type decision struct {
@@ -21,7 +21,7 @@ type decision struct {
 }
 
 type fakeApprovals struct {
-	views    []model.GrantView
+	views    []settingsview.GrantView
 	err      error
 	approved []decision
 	revoked  []decision
@@ -30,7 +30,7 @@ type fakeApprovals struct {
 func (f *fakeApprovals) List(
 	_ context.Context,
 ) (
-	[]model.GrantView,
+	[]settingsview.GrantView,
 	error,
 ) {
 	return f.views, f.err

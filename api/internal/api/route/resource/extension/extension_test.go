@@ -11,13 +11,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/extension"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/contributioncatalog"
+	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 type fakeInstalls struct {
-	views        []model.ExtensionView
-	installed    model.ExtensionView
+	views        []extensionview.View
+	installed    extensionview.View
 	err          error
 	installPaths []string
 	uninstalled  []string
@@ -26,7 +27,7 @@ type fakeInstalls struct {
 func (f *fakeInstalls) List(
 	_ context.Context,
 ) (
-	[]model.ExtensionView,
+	[]extensionview.View,
 	error,
 ) {
 	return f.views, f.err
@@ -36,7 +37,7 @@ func (f *fakeInstalls) Install(
 	_ context.Context,
 	path string,
 ) (
-	model.ExtensionView,
+	extensionview.View,
 	error,
 ) {
 	f.installPaths = append(f.installPaths, path)
@@ -82,15 +83,15 @@ func (f *fakePower) Restart(
 }
 
 type fakeReader struct {
-	snapshot model.ContributionsView
-	safeMode model.SafeModeView
+	snapshot contributioncatalog.Catalog
+	safeMode extensionview.SafeModeView
 }
 
-func (f fakeReader) Contributions() model.ContributionsView {
+func (f fakeReader) Contributions() contributioncatalog.Catalog {
 	return f.snapshot
 }
 
-func (f fakeReader) SafeMode() model.SafeModeView {
+func (f fakeReader) SafeMode() extensionview.SafeModeView {
 	return f.safeMode
 }
 

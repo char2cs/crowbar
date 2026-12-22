@@ -710,6 +710,18 @@
       }
     },
     {
+      "name": "files closed refused watch limit",
+      "wire": {
+        "t": "closed",
+        "scope": "files:t1",
+        "reason": "refused",
+        "problem": {
+          "code": "watch_limit",
+          "message": "watch: workspace tree"
+        }
+      }
+    },
+    {
       "name": "files synced",
       "wire": {
         "t": "synced",

@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	terminalreaper "github.com/char2cs/crowbar/api/internal/app/access/terminal/reaper"
 )
 
 const sessionIDParam = "sessionId"
@@ -33,7 +33,7 @@ func createSession(s scope) gin.HandlerFunc {
 	}
 }
 
-func killSession(reaper terminalaccess.Reaper) gin.HandlerFunc {
+func killSession(reaper terminalreaper.Reaper) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		sid := c.Param(sessionIDParam)
 		if err := reaper.Kill(c.Request.Context(), sid); err != nil {

@@ -4,15 +4,24 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/access/search/internal/matcher"
+	"github.com/char2cs/crowbar/api/internal/app/access/search/internal/port"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
+	"github.com/char2cs/crowbar/api/internal/app/model/searchview"
+	folderplace "github.com/char2cs/crowbar/api/internal/domain/folder/place"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/search"
 )
 
+const (
+	ruleOnFileWrite = "file-write"
+	effectDeny      = "deny"
+)
+
 func New(
-	folders Folders,
-	constraints Constraints,
-	matchers Matchers,
-	engine Engine,
+	folders port.Folders,
+	constraints port.Constraints,
+	matchers matcher.Builder,
+	engine port.Engine,
 ) (
 	access Access,
 ) {
@@ -20,27 +29,27 @@ func New(
 }
 
 type service struct {
-	folders     Folders
-	constraints Constraints
-	matchers    Matchers
-	engine      Engine
+	folders     port.Folders
+	constraints port.Constraints
+	matchers    matcher.Builder
+	engine      port.Engine
 }
 
 func (s *service) Search(
 	ctx context.Context,
 	threadID string,
-	req model.SearchRequestView,
+	req searchview.RequestView,
 ) (
-	result model.SearchResultView,
+	result searchview.ResultView,
 	err error,
 ) {
 	place, skip, err := s.scope(ctx, threadID)
 	if err != nil {
-		return model.SearchResultView{}, err
+		return searchview.ResultView{}, err
 	}
 	resp, err := s.engine.Search(ctx, place.Root, searchRequest(req), skip)
 	if err != nil {
-		return model.SearchResultView{}, err
+		return searchview.ResultView{}, err
 	}
 	return resultView(resp), nil
 }
@@ -48,7 +57,7 @@ func (s *service) Search(
 func (s *service) Replace(
 	ctx context.Context,
 	threadID string,
-	req model.ReplaceRequestView,
+	req searchview.ReplaceRequestView,
 ) error {
 	place, skip, err := s.scope(ctx, threadID)
 	if err != nil {
@@ -64,24 +73,24 @@ func (s *service) scope(
 	ctx context.Context,
 	threadID string,
 ) (
-	place Place,
+	place folderplace.Place,
 	skip workbench.Skipper,
 	err error,
 ) {
 	place, err = s.folders.Place(ctx, threadID)
 	if err != nil {
-		return Place{}, nil, fmt.Errorf("search access: place of thread %s: %w", threadID, err)
+		return folderplace.Place{}, nil, fmt.Errorf("search access: place of thread %s: %w", threadID, err)
 	}
 	sources, err := s.folders.IgnoreSources(ctx, place.Space)
 	if err != nil {
-		return Place{}, nil, fmt.Errorf("search access: ignore patterns of space %s: %w", place.Space, err)
+		return folderplace.Place{}, nil, fmt.Errorf("search access: ignore patterns of space %s: %w", place.Space, err)
 	}
-	return place, skipper{matcher: s.matchers.Build(relevant(place.Root, sources))}, nil
+	return place, matcher.New(s.matchers, place.Root, sources), nil
 }
 
 func (s *service) checkWritable(
 	ctx context.Context,
-	place Place,
+	place folderplace.Place,
 ) error {
 	if place.Owner == "" {
 		return nil
@@ -92,14 +101,14 @@ func (s *service) checkWritable(
 	}
 	for _, rule := range rules {
 		if rule.On == ruleOnFileWrite && rule.Effect == effectDeny {
-			return Refused{Extension: place.Owner, Reason: rule.Reason}
+			return fileview.Refused{Extension: place.Owner, Reason: rule.Reason}
 		}
 	}
 	return nil
 }
 
 func searchRequest(
-	req model.SearchRequestView,
+	req searchview.RequestView,
 ) (
 	out workbench.Request,
 ) {
@@ -114,7 +123,7 @@ func searchRequest(
 }
 
 func replaceRequest(
-	req model.ReplaceRequestView,
+	req searchview.ReplaceRequestView,
 ) (
 	out workbench.ReplaceRequest,
 ) {
@@ -131,11 +140,11 @@ func replaceRequest(
 func resultView(
 	resp workbench.Response,
 ) (
-	view model.SearchResultView,
+	view searchview.ResultView,
 ) {
-	view = model.SearchResultView{Results: []model.SearchHitView{}, Truncated: resp.Truncated}
+	view = searchview.ResultView{Results: []searchview.HitView{}, Truncated: resp.Truncated}
 	for _, hit := range resp.Results {
-		view.Results = append(view.Results, model.SearchHitView{
+		view.Results = append(view.Results, searchview.HitView{
 			FilePath:   hit.FilePath,
 			LineNumber: hit.LineNumber,
 			LineText:   hit.LineText,

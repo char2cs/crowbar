@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
@@ -21,7 +21,7 @@ func list(
 			return
 		}
 		if records == nil {
-			records = []model.ThreadView{}
+			records = []threadview.View{}
 		}
 		response.WriteQueryOK(c, records)
 	}

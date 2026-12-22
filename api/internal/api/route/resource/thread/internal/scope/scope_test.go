@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 )
 
 const (
@@ -22,7 +22,7 @@ const (
 var errBoom = errors.New("boom")
 
 type fakeReads struct {
-	record model.ThreadView
+	record threadview.View
 	err    error
 }
 
@@ -30,7 +30,7 @@ func (f fakeReads) Get(
 	_ context.Context,
 	_ string,
 ) (
-	model.ThreadView,
+	threadview.View,
 	error,
 ) {
 	return f.record, f.err
@@ -40,7 +40,7 @@ func (f fakeReads) List(
 	_ context.Context,
 	_ string,
 ) (
-	[]model.ThreadView,
+	[]threadview.View,
 	error,
 ) {
 	return nil, f.err
@@ -50,7 +50,7 @@ func (f fakeReads) Snapshot(
 	_ context.Context,
 	_ string,
 ) (
-	model.ThreadView,
+	threadview.View,
 	error,
 ) {
 	return f.record, f.err
@@ -63,8 +63,8 @@ func TestInSpaceGuardsEveryThreadRoute(t *testing.T) {
 		wantStatus int
 		wantPassed bool
 	}{
-		{"thread of the space passes", fakeReads{record: model.ThreadView{ID: threadID, Space: spaceID}}, http.StatusOK, true},
-		{"thread of another space is not found", fakeReads{record: model.ThreadView{ID: threadID, Space: "other"}}, http.StatusNotFound, false},
+		{"thread of the space passes", fakeReads{record: threadview.View{ID: threadID, Space: spaceID}}, http.StatusOK, true},
+		{"thread of another space is not found", fakeReads{record: threadview.View{ID: threadID, Space: "other"}}, http.StatusNotFound, false},
 		{"lookup failure is reported", fakeReads{err: errBoom}, http.StatusInternalServerError, false},
 	}
 	for _, tt := range tests {

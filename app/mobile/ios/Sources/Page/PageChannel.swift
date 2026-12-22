@@ -47,7 +47,8 @@ final class PageChannel: NSObject, WKScriptMessageHandler {
     _ controller: WKUserContentController,
     didReceive message: WKScriptMessage
   ) {
-    guard let body = message.body as? [String: Any], let type = body["type"] as? String,
+    guard message.frameInfo.isMainFrame,
+      let body = message.body as? [String: Any], let type = body["type"] as? String,
       let page = message.webView
     else { return }
     if let global = feeds[type] {

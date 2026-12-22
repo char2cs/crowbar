@@ -2,7 +2,9 @@ package hub_test
 
 import (
 	"context"
+	"fmt"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -310,4 +312,179 @@ func TestHubSession_ASnapshotThatCannotBeReadEndsTheScopeOrTheConnection(t *test
 		assert.Equal(t, wire.CloseResync, <-client.socket.code)
 		<-client.done
 	})
+}
+
+type slowFiles struct {
+	mu      sync.Mutex
+	refusal error
+	live    int
+	entered chan string
+	gates   map[string]chan struct{}
+	stopped chan string
+}
+
+func newSlowFiles(
+	gated ...string,
+) (
+	f *slowFiles,
+) {
+	f = &slowFiles{
+		entered: make(chan string, 16),
+		gates:   map[string]chan struct{}{},
+		stopped: make(chan string, 16),
+	}
+	for _, key := range gated {
+		f.gates[key] = make(chan struct{})
+	}
+	return f
+}
+
+func (f *slowFiles) Start(
+	_ context.Context,
+	key string,
+) error {
+	f.entered <- key
+	if gate, gated := f.gates[key]; gated {
+		<-gate
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.refusal != nil {
+		return f.refusal
+	}
+	f.live++
+	return nil
+}
+
+func (f *slowFiles) Stop(
+	_ context.Context,
+	key string,
+) {
+	f.mu.Lock()
+	f.live--
+	f.mu.Unlock()
+	f.stopped <- key
+}
+
+func (f *slowFiles) watches() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.live
+}
+
+func (f *slowFiles) recover() {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.refusal = nil
+}
+
+func TestHubSession_AFilesScopeWhoseWatchCannotStartIsRefusedAndRetried(t *testing.T) {
+	files := newSlowFiles()
+	files.refusal = fmt.Errorf("walk: %w", problem.New(problem.WatchLimit, "no watches left"))
+	rig := newHubRig(t, nil, files)
+	client := rig.connect(t)
+
+	client.sub(t, "files:t1")
+	refused := client.socket.frame(t)
+
+	assert.Equal(t, wire.FrameClosed, refused.T)
+	assert.Equal(t, wire.ReasonRefused, refused.Reason)
+	assert.Equal(t, "files:t1", refused.Scope)
+	assert.Equal(t, problem.WatchLimit, refused.Problem.Code)
+	files.recover()
+	client.sub(t, "files:t1")
+	client.synced(t, "files:t1")
+	assert.Equal(t, 1, files.watches())
+	client.leave(t)
+	assert.Zero(t, files.watches())
+}
+
+func TestHubSession_OtherScopesAreAnsweredWhileAFilesScopeStarts(t *testing.T) {
+	files := newSlowFiles("t1")
+	rig := newHubRig(t, nil, files)
+	client := rig.connect(t)
+
+	client.sub(t, "files:t1")
+	client.sub(t, "space:s1")
+	client.synced(t, "space:s1")
+	client.sub(t, "files:t2")
+	client.synced(t, "files:t2")
+	close(files.gates["t1"])
+
+	client.synced(t, "files:t1")
+	client.leave(t)
+	assert.Zero(t, files.watches())
+}
+
+func TestHubSession_AFilesScopeUnsubscribedWhileStartingSaysNothingAndHoldsNothing(t *testing.T) {
+	files := newSlowFiles("t1")
+	rig := newHubRig(t, nil, files)
+	client := rig.connect(t)
+	client.sub(t, "files:t1")
+	<-files.entered
+
+	client.unsub(t, "files:t1")
+	client.sub(t, "space:s1")
+	client.synced(t, "space:s1")
+	close(files.gates["t1"])
+
+	require.Equal(t, "t1", <-files.stopped)
+	client.sub(t, "space:s2")
+	assert.Equal(t, "space:s2", client.socket.frame(t).Scope)
+	client.leave(t)
+	assert.Zero(t, files.watches())
+}
+
+func TestHubSession_ADisconnectDoesNotWaitForAFilesScopeToStart(t *testing.T) {
+	files := newSlowFiles("t1")
+	rig := newHubRig(t, nil, files)
+	client := rig.connect(t)
+	client.sub(t, "files:t1")
+	<-files.entered
+
+	client.leave(t)
+	close(files.gates["t1"])
+
+	require.Equal(t, "t1", <-files.stopped)
+	assert.Zero(t, files.watches())
+}
+
+func TestHubSession_AFilesScopeSubscribedAgainWhileStartingSyncsOnce(t *testing.T) {
+	files := newSlowFiles("t1")
+	rig := newHubRig(t, nil, files)
+	client := rig.connect(t)
+	client.sub(t, "files:t1")
+	<-files.entered
+
+	client.unsub(t, "files:t1")
+	client.sub(t, "files:t1")
+	client.sub(t, "space:s1")
+	client.synced(t, "space:s1")
+	close(files.gates["t1"])
+
+	client.synced(t, "files:t1")
+	assert.Equal(t, 1, files.watches())
+	client.sub(t, "space:s2")
+	assert.Equal(t, "space:s2", client.socket.frame(t).Scope)
+	client.leave(t)
+	assert.Zero(t, files.watches())
+}
+
+func TestHubSession_AnotherClientSyncsWhenTheFirstLeavesDuringTheStart(t *testing.T) {
+	files := newSlowFiles("t1")
+	rig := newHubRig(t, nil, files)
+	first, second := rig.connect(t), rig.connect(t)
+	first.sub(t, "files:t1")
+	<-files.entered
+	second.sub(t, "files:t1")
+	second.sub(t, "space:s1")
+	second.synced(t, "space:s1")
+
+	first.leave(t)
+	close(files.gates["t1"])
+
+	second.synced(t, "files:t1")
+	assert.Equal(t, 1, files.watches())
+	second.leave(t)
+	assert.Zero(t, files.watches())
 }

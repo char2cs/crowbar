@@ -11,13 +11,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	decorationroute "github.com/char2cs/crowbar/api/internal/api/route/capability/decoration"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/decorationview"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type fakeAccess struct {
 	spaceID string
-	view    model.DecorationSnapshotView
+	view    decorationview.SnapshotView
 	err     error
 }
 
@@ -25,7 +25,7 @@ func (f *fakeAccess) Snapshot(
 	_ context.Context,
 	spaceID string,
 ) (
-	model.DecorationSnapshotView,
+	decorationview.SnapshotView,
 	error,
 ) {
 	f.spaceID = spaceID
@@ -59,9 +59,9 @@ func TestSnapshotRoute(t *testing.T) {
 	}{
 		{
 			name: "revision and entries",
-			access: fakeAccess{view: model.DecorationSnapshotView{
+			access: fakeAccess{view: decorationview.SnapshotView{
 				Revision: 7,
-				Entries: []model.DecorationEntryView{{
+				Entries: []decorationview.EntryView{{
 					Owner:      "git",
 					Space:      "s1",
 					TargetKind: "thread",
@@ -76,7 +76,7 @@ func TestSnapshotRoute(t *testing.T) {
 		},
 		{
 			name:   "empty snapshot",
-			access: fakeAccess{view: model.DecorationSnapshotView{Entries: []model.DecorationEntryView{}}},
+			access: fakeAccess{view: decorationview.SnapshotView{Entries: []decorationview.EntryView{}}},
 			status: http.StatusOK,
 			want:   `{"success":true,"data":{"revision":0,"entries":[]}}`,
 		},

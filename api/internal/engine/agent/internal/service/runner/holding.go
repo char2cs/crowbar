@@ -24,6 +24,9 @@ type holding struct {
 	records  interface {
 		Get(ctx context.Context, id string) (record.Record, error)
 	}
+	tools interface {
+		MCPEnabled(ctx context.Context, providerID string) (bool, error)
+	}
 }
 
 func (h holding) Verify(
@@ -71,6 +74,16 @@ func (h holding) VerifyRelay(
 		return agentdomain.Caller{}, fmt.Errorf("agent: verify relay %s: %w", relayID, deadletter.ErrUnknownRunner)
 	}
 	return h.caller(ctx, threadID)
+}
+
+func (h holding) ToolsEnabled(
+	ctx context.Context,
+	providerID string,
+) (
+	bool,
+	error,
+) {
+	return h.tools.MCPEnabled(ctx, providerID)
 }
 
 func (h holding) VerifyHook(

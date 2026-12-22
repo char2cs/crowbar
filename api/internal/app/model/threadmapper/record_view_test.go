@@ -6,8 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -18,7 +18,7 @@ func TestRecordViewMapsTheRecord(t *testing.T) {
 	tests := []struct {
 		name   string
 		record agent.Thread
-		want   model.ThreadView
+		want   threadview.View
 	}{
 		{
 			"record fields",
@@ -26,7 +26,7 @@ func TestRecordViewMapsTheRecord(t *testing.T) {
 				ID: "t1", SpaceID: "s1", Title: "Fix", CreatedAt: created, ProviderID: "claude",
 				Model: "m", Effort: "high", Surface: "chat", PermissionLevel: "ask",
 			},
-			model.ThreadView{
+			threadview.View{
 				ID: "t1", Space: "s1", Title: "Fix", CreatedAt: created, ActiveProviderID: "claude",
 				Model: "m", Effort: "high", Surface: "chat",
 			},
@@ -34,12 +34,12 @@ func TestRecordViewMapsTheRecord(t *testing.T) {
 		{
 			"a failed thread carries its reason",
 			agent.Thread{ID: "t1", SpaceID: "s1", State: "failed", Reason: "no binary"},
-			model.ThreadView{ID: "t1", Space: "s1", State: "failed", Reason: "no binary"},
+			threadview.View{ID: "t1", Space: "s1", State: "failed", Reason: "no binary"},
 		},
 		{
 			"pinned permission level",
 			agent.Thread{ID: "t1", SpaceID: "s1", PermissionLevel: "ask", PermissionLevelExplicit: true},
-			model.ThreadView{ID: "t1", Space: "s1", PermissionLevel: "ask"},
+			threadview.View{ID: "t1", Space: "s1", PermissionLevel: "ask"},
 		},
 	}
 	for _, tc := range tests {

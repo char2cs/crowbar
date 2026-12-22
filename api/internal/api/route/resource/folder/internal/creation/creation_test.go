@@ -14,7 +14,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder/internal/creation"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrangement"
 	domainread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
@@ -80,12 +80,12 @@ func (f *fakeEngine) Create(
 	_ context.Context,
 	in writing.CreateInput,
 ) (
-	created model.FolderView,
+	created folderview.View,
 	err error,
 ) {
 	f.creates++
 	f.created = in
-	return model.FolderView{ID: "made", Space: in.Space, Parent: in.Parent}, f.createErr
+	return folderview.View{ID: "made", Space: in.Space, Parent: in.Parent}, f.createErr
 }
 
 func (f *fakeEngine) Rename(

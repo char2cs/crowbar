@@ -3,7 +3,7 @@ package artifact
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/telemetryview"
 )
 
 type Artifact interface {
@@ -11,7 +11,7 @@ type Artifact interface {
 		ctx context.Context,
 		id string,
 	) (
-		telemetry model.ThreadTelemetryView,
+		telemetry telemetryview.View,
 		found bool,
 	)
 	Handoff(

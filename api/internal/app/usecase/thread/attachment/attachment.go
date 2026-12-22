@@ -1,14 +1,14 @@
 package attachment
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/promptview"
 )
 
 type Attachment interface {
 	Upload(
 		req UploadRequest,
 	) (
-		stored model.ThreadAttachmentView,
+		stored promptview.AttachmentView,
 		err error,
 	)
 	Get(

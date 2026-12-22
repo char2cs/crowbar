@@ -3,7 +3,7 @@ package terminal
 import (
 	"time"
 
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/roster"
 )
 
 type sessionBody struct {
@@ -14,7 +14,7 @@ type sessionBody struct {
 }
 
 func bodiesOf(
-	sessions []terminalaccess.Session,
+	sessions []roster.Session,
 	chatID string,
 	now time.Time,
 ) (

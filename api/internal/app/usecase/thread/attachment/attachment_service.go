@@ -3,7 +3,7 @@ package attachment
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/promptview"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 )
@@ -15,18 +15,18 @@ type attachmentService struct {
 func (s *attachmentService) Upload(
 	req UploadRequest,
 ) (
-	stored model.ThreadAttachmentView,
+	stored promptview.AttachmentView,
 	err error,
 ) {
 	if err = threadargument.RequireThread(req.Thread); err == nil && req.ID == "" {
 		err = threadargument.ErrUploadRequired
 	}
 	if err != nil {
-		return model.ThreadAttachmentView{}, fmt.Errorf("thread: upload attachment: %w", err)
+		return promptview.AttachmentView{}, fmt.Errorf("thread: upload attachment: %w", err)
 	}
 	kept, err := s.storage.Upload(req.Thread, req.ID, req.Name, req.Data)
 	if err != nil {
-		return model.ThreadAttachmentView{}, fmt.Errorf("thread: upload attachment %s: %w", req.Thread, err)
+		return promptview.AttachmentView{}, fmt.Errorf("thread: upload attachment %s: %w", req.Thread, err)
 	}
 	return threadmapper.AttachmentView(kept), nil
 }

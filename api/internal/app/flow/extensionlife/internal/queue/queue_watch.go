@@ -1,23 +1,27 @@
 package queue
 
-import (
-	"context"
-	"errors"
-)
+import "context"
 
 func (q *queue) Open(
 	ctx context.Context,
 ) (
-	follow func() error,
+	follow func(report func(error)),
 ) {
 	changes := q.changes.Changes(ctx)
-	first := q.Drain(ctx)
-	return func() error {
-		failures := []error{first}
+	return func(report func(error)) {
+		q.drainReporting(ctx, report)
 		for q.awaitChange(ctx, changes) {
-			failures = append(failures, q.Drain(ctx))
+			q.drainReporting(ctx, report)
 		}
-		return errors.Join(failures...)
+	}
+}
+
+func (q *queue) drainReporting(
+	ctx context.Context,
+	report func(error),
+) {
+	if err := q.Drain(ctx); err != nil {
+		report(err)
 	}
 }
 

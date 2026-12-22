@@ -4,19 +4,19 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/request"
-	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/server"
 )
 
 const restartPath = "/restart"
 
 func MountLifecycle(
 	rg *gin.RouterGroup,
-	lifecycle lspaccess.Lifecycle,
+	lifecycle server.Lifecycle,
 ) {
 	rg.POST(restartPath, restart(lifecycle))
 }
 
-func restart(lifecycle lspaccess.Lifecycle) gin.HandlerFunc {
+func restart(lifecycle server.Lifecycle) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := request.Bind[request.Path](c)
 		if !ok {

@@ -3,6 +3,8 @@ package app
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/flowset"
+
 	extensionusecase "github.com/char2cs/crowbar/api/internal/app/usecase/extension"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
@@ -54,7 +56,7 @@ type Usecases struct {
 
 func newUsecases(
 	in Inputs,
-	flows *Flows,
+	flows *flowset.Flows,
 ) (
 	cases Usecases,
 	err error,
@@ -73,9 +75,9 @@ func newUsecases(
 		in.Engines.Agents.Providers, in.Engines.Agents.Providers, in.Engines.Agents.Providers)
 	cases.PairCodes, cases.Clients = pairingusecase.New(repos.ClientReader, repos.ClientWriter)
 	cases.Permissions = permissionusecase.New(host.Grant, in.Registry.Records, in.Clock)
-	extensions := extensionusecase.New(flows.Extension.life.Install, flows.Extension.life.Switch, in.Registry.Records, host.Contribution, host.View)
+	extensions := extensionusecase.New(flows.Extension.Life.Install, flows.Extension.Life.Switch, in.Registry.Records, host.Contribution, host.View)
 	cases.ExtensionInstalls, cases.ExtensionPower, cases.ExtensionReader = extensions.Installs, extensions.Power, extensions.Reads
-	cases.Slots = slot.New(flows.Extension.slot)
+	cases.Slots = slot.New(flows.Extension.Slot)
 	if cases.SettingReader, cases.SettingWriter, err = settingusecase.New(repos.SettingValues, host.Registry, host.Contribution, nil); err != nil {
 		return cases, fmt.Errorf("app: setting usecase: %w", err)
 	}
@@ -86,12 +88,12 @@ func newUsecases(
 
 func threadPorts(
 	in Inputs,
-	flows *Flows,
+	flows *flowset.Flows,
 ) threadusecase.Ports {
 	agents := in.Engines.Agents
 	reader, editor, runs, files, feed := agents.ThreadReader, agents.ThreadEditor, agents.Runs, agents.Attachments, agents.Feed
 	return threadusecase.Ports{
-		Creator: flows.Newthread.flows.Create, Submitter: flows.Newthread.provision, Retrier: flows.Newthread.reprovision, Mover: flows.Structure.Move, Deleter: flows.Structure.Delete,
+		Creator: flows.Newthread.Flows.Create, Submitter: flows.Newthread.Provision, Retrier: flows.Newthread.Reprovision, Mover: flows.Structure.Move, Deleter: flows.Structure.Delete,
 		Registry: reader, Settings: editor, SurfaceSetter: editor, MoveCanceller: agents.ThreadRelocator,
 		Prompter: runs, Answerer: runs, Stopper: runs, Resumer: runs,
 		Storage: files, Chunker: files,

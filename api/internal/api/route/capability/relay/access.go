@@ -3,15 +3,15 @@ package relay
 import (
 	"context"
 
-	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
+	"github.com/char2cs/crowbar/api/internal/app/model/mcpview"
 )
 
 type Access interface {
 	Relay(
 		ctx context.Context,
-		req mcpaccess.DispatchRequest,
+		req mcpview.Request,
 	) (
-		mcpaccess.DispatchResponse,
+		mcpview.Response,
 		error,
 	)
 }

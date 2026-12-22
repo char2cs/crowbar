@@ -6,7 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/request"
-	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/navigation"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 )
 
@@ -18,7 +18,7 @@ const (
 
 func MountNavigator(
 	rg *gin.RouterGroup,
-	navigator lspaccess.Navigator,
+	navigator navigation.Navigator,
 ) {
 	rg.POST(definitionPath, positionLocations(navigator.Definition))
 	rg.POST(referencesPath, positionLocations(navigator.References))
@@ -43,7 +43,7 @@ func positionLocations(
 	}
 }
 
-func rename(navigator lspaccess.Navigator) gin.HandlerFunc {
+func rename(navigator navigation.Navigator) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := request.Bind[renameRequest](c)
 		if !ok {

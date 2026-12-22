@@ -2,13 +2,10 @@ package watch
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/domain/document"
 	"github.com/char2cs/crowbar/api/internal/domain/filechange"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/owner"
 )
 
@@ -61,10 +58,7 @@ func (m *Host) Watch(
 		return nil
 	}
 	slog.Warn("watch: host document", "path", path, "err", startErr)
-	if errors.Is(startErr, owner.ErrWatchLimit) {
-		return &problem.Error{Code: problem.WatchLimit, Message: "watch: host document", Err: startErr}
-	}
-	return fmt.Errorf("watch: host document: %w", startErr)
+	return owner.StartFailure("watch: host document", startErr)
 }
 
 func (m *Host) Unwatch(

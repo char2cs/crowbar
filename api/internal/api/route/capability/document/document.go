@@ -6,13 +6,14 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	access "github.com/char2cs/crowbar/api/internal/app/access/document"
+	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
 )
 
 const contentPath = "/documents/content"
 
 const (
 	workspaceQuery = "workspace"
+	spaceQuery     = "space"
 	pathQuery      = "path"
 )
 
@@ -29,12 +30,13 @@ func Register(
 
 func targetOf(
 	threadID string,
+	spaceID string,
 	path string,
-) access.Ref {
-	if threadID == "" {
-		return access.Ref{Path: path}
+) documentview.Ref {
+	if threadID == "" && spaceID == "" {
+		return documentview.Ref{Path: path}
 	}
-	return access.Ref{Authority: access.AuthorityWorkspace, ThreadID: threadID, Path: path}
+	return documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: threadID, SpaceID: spaceID, Path: path}
 }
 
 func requirePath(

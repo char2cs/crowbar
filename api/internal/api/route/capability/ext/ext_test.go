@@ -14,11 +14,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/ext"
-	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
 )
 
 type fakeFiles struct {
-	file extui.File
+	file extuiview.File
 	err  error
 	id   extension.ID
 	rel  string
@@ -28,7 +28,7 @@ func (f *fakeFiles) File(
 	id extension.ID,
 	rel string,
 ) (
-	extui.File,
+	extuiview.File,
 	error,
 ) {
 	f.id = id
@@ -37,17 +37,17 @@ func (f *fakeFiles) File(
 }
 
 type fakeActions struct {
-	result extui.ActionResult
+	result extuiview.ActionResult
 	err    error
-	got    extui.ActionRequest
+	got    extuiview.ActionRequest
 	calls  int
 }
 
 func (f *fakeActions) Action(
 	_ context.Context,
-	req extui.ActionRequest,
+	req extuiview.ActionRequest,
 ) (
-	extui.ActionResult,
+	extuiview.ActionResult,
 	error,
 ) {
 	f.got = req
@@ -107,8 +107,8 @@ func (h harness) send(
 func fileOf(
 	body string,
 	digest string,
-) extui.File {
-	return extui.File{Digest: digest, Size: int64(len(body)), Body: io.NopCloser(strings.NewReader(body))}
+) extuiview.File {
+	return extuiview.File{Digest: digest, Size: int64(len(body)), Body: io.NopCloser(strings.NewReader(body))}
 }
 
 func TestRegisterMountsThreeRoutes(t *testing.T) {
