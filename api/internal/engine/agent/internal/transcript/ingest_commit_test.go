@@ -525,7 +525,8 @@ func (m *chatLedger) Do(
 	error,
 ) {
 	committed, state, err := m.decideAndCommit(chatID, decide)
-	if err == nil && len(committed) > 0 && m.Published != nil {
+	published := err == nil && len(committed) > 0
+	if published && m.Published != nil {
 		m.Published(state)
 	}
 	return committed, state, err
