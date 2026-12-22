@@ -250,7 +250,7 @@ func (r *rig) turnOnEdited(
 	edit func(manifest string) string,
 ) {
 	t.Helper()
-	_, err := r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, edit))
+	_, _, err := r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, edit))
 	require.NoError(t, err)
 	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
 }

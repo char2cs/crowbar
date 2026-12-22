@@ -13,6 +13,7 @@ type CommandPackages interface {
 		path string,
 	) (
 		*registry.Record,
+		extension.InstallResult,
 		error,
 	)
 	BeginRemoval(

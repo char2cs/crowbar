@@ -859,7 +859,7 @@ func (r *rig) install(
 	t *testing.T,
 ) {
 	t.Helper()
-	_, err := r.ext.Package.Install(t.Context(), packageOf(t))
+	_, _, err := r.ext.Package.Install(t.Context(), packageOf(t))
 	require.NoError(t, err)
 }
 

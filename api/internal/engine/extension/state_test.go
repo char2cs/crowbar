@@ -327,10 +327,10 @@ func TestEnableApprovesWhatWasListed(t *testing.T) {
 
 func (c turnOnCase) check(t *testing.T) {
 	r := newRig(t)
-	_, err := r.ext.Package.Install(t.Context(), providerPackage(t))
+	_, _, err := r.ext.Package.Install(t.Context(), providerPackage(t))
 	require.NoError(t, err)
 	require.NoError(t, r.ext.Power.Enable(t.Context(), "forge"))
-	_, err = r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, using))
+	_, _, err = r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, using))
 	require.NoError(t, err)
 	c.revokeFirst(t, r)
 
@@ -516,7 +516,7 @@ func installEdited(
 	if edit == nil {
 		return
 	}
-	_, err := r.ext.Package.Install(context.Background(), packageAt(t, demoVersion, edit))
+	_, _, err := r.ext.Package.Install(context.Background(), packageAt(t, demoVersion, edit))
 	require.NoError(t, err)
 }
 

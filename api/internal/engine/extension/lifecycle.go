@@ -31,27 +31,40 @@ func (e *engine) Install(
 	path string,
 ) (
 	installed *registry.Record,
+	result domainextension.InstallResult,
 	err error,
 ) {
 	unpacked, err := e.unpacker.Stage(ctx, path)
 	if err != nil {
-		return nil, fmt.Errorf(installFailure, err)
+		return nil, "", fmt.Errorf(installFailure, err)
 	}
 	outcome, err := e.registry.Staging.Decide(ctx, candidateOf(unpacked, 0))
 	if err != nil {
-		return nil, errors.Join(fmt.Errorf(installFailure, err), e.unpacker.Removal.Discard(unpacked.ID, unpacked.Version))
+		return nil, "", errors.Join(fmt.Errorf(installFailure, err), e.unpacker.Removal.Discard(unpacked.ID, unpacked.Version))
 	}
+	result, err = e.settleInstall(ctx, outcome, unpacked)
+	if err != nil {
+		return nil, "", fmt.Errorf(installFailure, err)
+	}
+	installed, err = e.registry.Records.Find(ctx, unpacked.ID)
+	return installed, result, err
+}
+
+func (e *engine) settleInstall(
+	ctx context.Context,
+	outcome registry.Outcome,
+	unpacked unpack.Result,
+) (
+	result domainextension.InstallResult,
+	err error,
+) {
 	switch outcome {
 	case registry.OutcomeInstall:
-		err = e.first(ctx, unpacked)
+		return domainextension.Installed, e.first(ctx, unpacked)
 	case registry.OutcomeUpdate:
-		err = e.update(ctx, unpacked)
-	case registry.OutcomeAlreadyInstalled:
+		return e.update(ctx, unpacked)
 	}
-	if err != nil {
-		return nil, fmt.Errorf(installFailure, err)
-	}
-	return e.registry.Records.Find(ctx, unpacked.ID)
+	return domainextension.AlreadyInstalled, nil
 }
 
 func (e *engine) first(
@@ -229,19 +242,25 @@ func (e *engine) redeclare(
 func (e *engine) update(
 	ctx context.Context,
 	unpacked unpack.Result,
-) error {
+) (
+	result domainextension.InstallResult,
+	err error,
+) {
 	_, ask, storage, err := e.offerOf(unpacked)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if err = e.registry.Staging.Stage(ctx, candidateOf(unpacked, storage)); err != nil {
-		return err
+		return "", err
 	}
 	verdict, err := e.registry.Approvals.Grants().Update(ctx, unpacked.ID, ask)
-	if err != nil || verdict == registry.VerdictReviewRequired {
-		return err
+	if err != nil {
+		return "", err
 	}
-	return e.apply(ctx, unpacked)
+	if verdict == registry.VerdictReviewRequired {
+		return domainextension.AwaitingReview, nil
+	}
+	return domainextension.Updated, e.apply(ctx, unpacked)
 }
 
 func (e *engine) offerOf(

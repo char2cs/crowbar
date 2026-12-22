@@ -38,7 +38,7 @@ func TestInstall(t *testing.T) {
 			path string,
 		) {
 			t.Helper()
-			installed, err := r.ext.Package.Install(context.Background(), path)
+			installed, _, err := r.ext.Package.Install(context.Background(), path)
 
 			require.NoError(t, err)
 			require.Equal(t, demoID, installed.ID)
@@ -51,7 +51,7 @@ func TestInstall(t *testing.T) {
 			path string,
 		) {
 			t.Helper()
-			_, err := r.ext.Package.Install(context.Background(), path)
+			_, _, err := r.ext.Package.Install(context.Background(), path)
 			require.NoError(t, err)
 
 			_, err = r.ext.Grant.Grants(context.Background(), demoID)
@@ -64,10 +64,10 @@ func TestInstall(t *testing.T) {
 			path string,
 		) {
 			t.Helper()
-			_, err := r.ext.Package.Install(context.Background(), path)
+			_, _, err := r.ext.Package.Install(context.Background(), path)
 			require.NoError(t, err)
 
-			again, err := r.ext.Package.Install(context.Background(), path)
+			again, _, err := r.ext.Package.Install(context.Background(), path)
 
 			require.NoError(t, err)
 			require.Equal(t, demoVersion, again.Current.Version.String())
@@ -81,7 +81,7 @@ func TestInstall(t *testing.T) {
 			path string,
 		) {
 			t.Helper()
-			_, err := r.ext.Package.Install(context.Background(), path)
+			_, _, err := r.ext.Package.Install(context.Background(), path)
 
 			require.Error(t, err)
 		}},
@@ -289,7 +289,8 @@ func (r *rig) installAt(
 	error,
 ) {
 	t.Helper()
-	return r.ext.Package.Install(context.Background(), packageAt(t, version, edit))
+	installed, _, err := r.ext.Package.Install(context.Background(), packageAt(t, version, edit))
+	return installed, err
 }
 
 func (r *rig) held(
@@ -369,13 +370,13 @@ func TestUpdate_Refusals(t *testing.T) {
 func TestUpdate_ReinstallingTheSamePackageKeepsApprovals(t *testing.T) {
 	r := newRig(t)
 	path := packageOf(t)
-	_, err := r.ext.Package.Install(context.Background(), path)
+	_, _, err := r.ext.Package.Install(context.Background(), path)
 	require.NoError(t, err)
 	require.NoError(t, r.ext.Grant.Approve(context.Background(), firstGrant(t, r), decision()))
 	before, err := r.ext.Grant.Grants(context.Background(), demoID)
 	require.NoError(t, err)
 
-	_, err = r.ext.Package.Install(context.Background(), path)
+	_, _, err = r.ext.Package.Install(context.Background(), path)
 
 	require.NoError(t, err)
 	after, err := r.ext.Grant.Grants(context.Background(), demoID)
@@ -964,4 +965,44 @@ func TestBoot_RemovesHalfWrittenQueueFiles(t *testing.T) {
 	require.NoError(t, err)
 	require.NoFileExists(t, filepath.Join(queue, ".tmp-1"))
 	require.FileExists(t, filepath.Join(queue, "a.crowbar-ext"))
+}
+
+func TestInstallSaysWhatItDid(t *testing.T) {
+	type step struct {
+		version string
+		edit    func(manifest string) string
+		want    domainextension.InstallResult
+	}
+	repeat := step{want: domainextension.AlreadyInstalled}
+	first := step{version: demoVersion, edit: identity, want: domainextension.Installed}
+	tests := []struct {
+		name  string
+		steps []step
+	}{
+		{"a first install", []step{first}},
+		{"the same package again", []step{first, repeat}},
+		{"a higher version that applies", []step{first, {nextVersion, identity, domainextension.Updated}}},
+		{"a higher version that asks for more", []step{first, {nextVersion, widened, domainextension.AwaitingReview}}},
+		{"the staged version again", []step{
+			first,
+			{nextVersion, widened, domainextension.AwaitingReview},
+			{want: domainextension.AwaitingReview},
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			var path string
+			for _, held := range tt.steps {
+				if held.version != "" {
+					path = packageAt(t, held.version, held.edit)
+				}
+				installed, result, err := r.ext.Package.Install(t.Context(), path)
+
+				require.NoError(t, err)
+				require.Equal(t, demoID, installed.ID)
+				require.Equal(t, held.want, result)
+			}
+		})
+	}
 }
