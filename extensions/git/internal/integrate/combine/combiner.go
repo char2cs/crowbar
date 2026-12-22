@@ -5,17 +5,17 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/tree"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/input"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
 type combiner struct {
-	session *lifecycle.Session
+	session run.Session
 }
 
 const (
@@ -75,7 +75,7 @@ func (s *combiner) runMerge(
 }
 
 func mergePair(
-	all tree.Tree,
+	all lifecycle.Tree,
 	key string,
 ) (
 	child kind.Folder,
@@ -165,25 +165,25 @@ func (s *combiner) MergeAction(
 	result answer.ActionResult,
 	err error,
 ) {
-	values, err := value.DecodeValues[value.StrategyValues](raw)
+	values, err := input.DecodeValues[input.StrategyValues](raw)
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
 	merged, err := s.Merge(MergeRequest{
 		Space:    call.SpaceID,
-		Key:      value.OwnedKey(call),
+		Key:      input.OwnedKey(call),
 		Strategy: values.Strategy,
 	})
 	if err != nil {
 		return answer.ActionResult{}, refuse.ActionError(err)
 	}
-	encoded, err := value.EncodeValue(mergeReply{ConflictsPending: merged.ConflictsPending})
+	encoded, err := input.EncodeValue(mergeReply{ConflictsPending: merged.ConflictsPending})
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
 	return answer.ActionResult{Value: encoded}, nil
 }
 
-func New(session *lifecycle.Session) Merger {
+func New(session run.Session) Merger {
 	return &combiner{session: session}
 }

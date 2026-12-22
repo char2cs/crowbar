@@ -3,7 +3,7 @@ package birth
 import (
 	"context"
 
-	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/profile"
+	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
 )
 
 type Profiles interface {

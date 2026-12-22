@@ -54,6 +54,7 @@ func NewSwitchStages(
 		surface string,
 	) error,
 	resumed resume.Provider,
+	records resume.Records,
 ) SwitchStages {
 	orphans := orphan.NewOrphan(history, live)
 	pending := orphan.NewPending(orphans, reader)
@@ -69,7 +70,7 @@ func NewSwitchStages(
 		PlanLaunch:  prepare.PlanLaunch,
 	})
 	return SwitchStages{
-		Provider: provider.NewProvider(holds, phases, live, moveSurface, launch.SwitchLocked),
-		Resume:   resume.NewChat(holds, phases, live, resumed, launch),
+		Provider: provider.NewProvider(holds, phases, live, moveSurface, launch.SwitchLocked, records.Get),
+		Resume:   resume.NewChat(holds, phases, live, resumed, launch.SwitchLocked, records),
 	}
 }

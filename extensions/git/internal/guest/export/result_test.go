@@ -116,7 +116,7 @@ func TestMcpCallOutcomes(t *testing.T) {
 			IsError: true,
 		}}, nil),
 		"wait":   toolReturning(answer.ToolOutcome{WaitID: "wait-1"}, nil),
-		"denied": toolReturning(answer.ToolOutcome{}, problem.NeedsApproval("process:git")),
+		"denied": toolReturning(answer.ToolOutcome{}, problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}),
 	}})
 	outcome := mcpOutcome("done")
 	done := outcome.Done()

@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	alert "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/alert"
+	decorationlock "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/lock"
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
@@ -22,6 +23,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
 	reviewstore "github.com/char2cs/crowbar/extensions/git/internal/host/storage/reviewstore"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
@@ -35,21 +38,21 @@ type Set struct {
 	FolderReader    folder.Reader
 	FolderWriter    folder.Writer
 	FolderReviser   folder.Reviser
-	Spaces          *space.Port
+	Spaces          space.Port
 	ThreadEditor    ThreadEditor
 	ThreadRelocator ThreadRelocator
 	ThreadWriter    thread.Writer
 	ThreadReader    thread.Reader
-	Operations      *operation.Port
+	Operations      operation.Port
 	Decorations     decoration.Decorate
-	Badges          decoration.Badges
-	Actions         decoration.Actions
+	Badges          decorationlock.Badges
+	Actions         decorationlock.Actions
 	ScheduleDecor   decoration.Schedule
 	BranchNotices   alert.BranchOutNotices
 	MigrateNotices  alert.MigrateNotices
 	DecorationTable surface.Imports
-	LockStore       storage.LockStore
-	Marked          storage.Marked
+	LockStore       lockstore.Entries
+	Marked          markstore.Paths
 	MigrateStore    storage.MigrateStore
 	ReviewReader    reviewstore.ReviewReader
 	ReviewWriter    reviewstore.ReviewWriter
@@ -60,22 +63,18 @@ type Set struct {
 	Waits           call.Waits
 	Constraints     constraint.Rules
 	Fetcher         net.Fetcher
-	Names           *random.Names
-	Handoff         *migration.Source
+	Names           random.Names
+	Handoff         migration.Source
+	folderImports   folder.Imports
 }
 
 func New(host Imports) Set {
-	folderReader, folderWriter, folderReviser := folder.New(host.Folder)
 	threadWriter, threadReader, threadMover := thread.New(host.Thread)
 	return Set{
 		Process:         process.New(host.Process),
 		Clock:           clock.New(host.Clock),
 		Files:           fs.New(host.Fs),
-		FolderEditor:    FolderEditor{Reader: folderReader, Writer: folderWriter},
-		FolderMover:     FolderMover{Reader: folderReader, Reviser: folderReviser},
-		FolderReader:    folderReader,
-		FolderWriter:    folderWriter,
-		FolderReviser:   folderReviser,
+		FolderReader:    folder.NewReader(host.Folder),
 		Spaces:          space.New(host.Space),
 		ThreadEditor:    ThreadEditor{Reader: threadReader, Writer: threadWriter},
 		ThreadRelocator: ThreadRelocator{Reader: threadReader, Mover: threadMover},
@@ -83,14 +82,14 @@ func New(host Imports) Set {
 		ThreadReader:    threadReader,
 		Operations:      operation.New(host.Operation),
 		Decorations:     decoration.NewDecorate(host.Decoration),
-		Badges:          decoration.NewBadges(host.Decoration),
-		Actions:         decoration.NewActions(host.Decoration),
+		Badges:          decorationlock.NewBadges(host.Decoration),
+		Actions:         decorationlock.NewActions(host.Decoration),
 		ScheduleDecor:   decoration.NewSchedule(host.Decoration),
 		BranchNotices:   decoration.NewBranchOutNotices(host.Decoration),
 		MigrateNotices:  decoration.NewMigrateNotices(host.Decoration),
 		DecorationTable: host.Decoration,
-		LockStore:       storage.NewLockStore(host.Storage),
-		Marked:          storage.NewMarked(host.Storage),
+		LockStore:       lockstore.New(host.Storage),
+		Marked:          markstore.New(host.Storage),
 		MigrateStore:    storage.NewMigrateStore(host.Storage),
 		ReviewReader:    storage.NewReviewReader(host.Storage),
 		ReviewWriter:    storage.NewReviewWriter(host.Storage),
@@ -103,5 +102,14 @@ func New(host Imports) Set {
 		Fetcher:         net.New(host.Net),
 		Names:           random.New(host.Random),
 		Handoff:         migration.New(host.Migration),
+		folderImports:   host.Folder,
 	}
+}
+
+func (s Set) Observe(observer folder.Observer) Set {
+	reader, writer, reviser := folder.New(s.folderImports, observer)
+	s.FolderReader, s.FolderWriter, s.FolderReviser = reader, writer, reviser
+	s.FolderEditor = FolderEditor{Reader: reader, Writer: writer}
+	s.FolderMover = FolderMover{Reader: reader, Reviser: reviser}
+	return s
 }

@@ -32,7 +32,7 @@ func (n importedBranchOutNotices) Get(thread string) (
 }
 
 func NewBranchOutNotices(imports surface.Imports) BranchOutNotices {
-	return importedBranchOutNotices{store: surface.Client{Imports: imports}}
+	return importedBranchOutNotices{store: surface.New(imports)}
 }
 
 func branchOutNoticeOf(decoded notice) domainnotice.Notice {

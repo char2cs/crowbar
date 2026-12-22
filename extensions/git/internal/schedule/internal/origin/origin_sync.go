@@ -11,7 +11,7 @@ import (
 
 const remotePrefix = "origin/"
 
-func (s *Syncer) roots(
+func (s *originSyncer) roots(
 	space string,
 ) (
 	roots []row.Folder,
@@ -29,7 +29,7 @@ func (s *Syncer) roots(
 	return roots, nil
 }
 
-func (s *Syncer) fetchRoot(root row.Folder) bool {
+func (s *originSyncer) fetchRoot(root row.Folder) bool {
 	if err := s.deps.Git.Fetch(root.Path, root.Branch); err != nil {
 		s.deps.Logger.Debug("schedule: fetch " + root.Branch + ": " + err.Error())
 		return false
@@ -37,7 +37,7 @@ func (s *Syncer) fetchRoot(root row.Folder) bool {
 	return true
 }
 
-func (s *Syncer) FetchOrigin(space string) error {
+func (s *originSyncer) FetchOrigin(space string) error {
 	roots, err := s.roots(space)
 	if err != nil {
 		return err
@@ -48,7 +48,7 @@ func (s *Syncer) FetchOrigin(space string) error {
 	return nil
 }
 
-func (s *Syncer) fetchAndAdvanceOrigin(space string) error {
+func (s *originSyncer) fetchAndAdvanceOrigin(space string) error {
 	roots, err := s.roots(space)
 	if err != nil {
 		return err
@@ -66,7 +66,7 @@ func isIdleLocked(root row.Folder) bool {
 	return root.Locked && !root.Busy
 }
 
-func (s *Syncer) advanceRoot(root row.Folder) {
+func (s *originSyncer) advanceRoot(root row.Folder) {
 	err := s.deps.Git.FastForward(root.Path, remotePrefix+root.Branch)
 	var dirty remote.DirtyTreeError
 	switch {
@@ -78,6 +78,6 @@ func (s *Syncer) advanceRoot(root row.Folder) {
 	}
 }
 
-func (s *Syncer) SpaceOpened(space string) error {
+func (s *originSyncer) SpaceOpened(space string) error {
 	return s.fetchAndAdvanceOrigin(space)
 }

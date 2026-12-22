@@ -9,7 +9,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/api/route/response/upgrade"
 )
 
 type Hello struct {
@@ -38,7 +37,7 @@ func (h *Hello) serve(
 		return
 	}
 	if revision < MinClientRevision {
-		upgrade.Required(c)
+		RejectLegacy(c)
 		return
 	}
 	response.WriteQueryOK(

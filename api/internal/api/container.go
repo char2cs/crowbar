@@ -223,8 +223,8 @@ func pairedClient(
 	client string,
 	ok bool,
 ) {
-	paired, ok := paired.From(ctx)
-	return paired.ID, ok
+	caller, ok := paired.From(ctx)
+	return caller.ID, ok
 }
 
 func rejectEmptyPathParams() gin.HandlerFunc {

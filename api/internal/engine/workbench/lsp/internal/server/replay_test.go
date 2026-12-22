@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/server/internal/protocol"
 )
 
 func TestServer_NotifyTracksDidOpen(t *testing.T) {
@@ -23,7 +23,7 @@ func TestServer_NotifyTracksDidOpen(t *testing.T) {
 	require.NoError(t, err)
 
 	<-fake.gotNotif
-	assert.Equal(t, []string{"file:///main.go"}, srv.OpenDocs().List())
+	assert.Equal(t, []string{"file:///main.go"}, srv.OpenDocs())
 }
 
 func TestServer_ReplayReopensTrackedDocs(t *testing.T) {
@@ -177,7 +177,7 @@ func TestServer_NotifyDidCloseUntracks(t *testing.T) {
 	}))
 	<-fake.gotNotif
 
-	assert.Empty(t, srv.OpenDocs().List())
+	assert.Empty(t, srv.OpenDocs())
 }
 
 func TestServer_ReplayPropagatesSpawnError(t *testing.T) {
@@ -207,7 +207,7 @@ func TestServer_NotifyDidOpenWithoutURIIsIgnored(t *testing.T) {
 		"textDocument": map[string]any{},
 	}))
 	<-fake.gotNotif
-	assert.Empty(t, srv.OpenDocs().List())
+	assert.Empty(t, srv.OpenDocs())
 }
 
 func TestServer_ReplayRepeatsHandshakeAndReopensLatestText(t *testing.T) {

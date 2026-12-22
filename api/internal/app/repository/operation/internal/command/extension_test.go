@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	extensionoperation "github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
 )
 
@@ -177,4 +178,45 @@ func (c extensionFinishCase) check(t *testing.T) {
 		require.NotNil(t, held.Error)
 		assert.Equal(t, c.wantError, held.Error.Message)
 	}
+}
+
+func TestExtensionOperationsProgress(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	repo, extension, id := startedExtension(t)
+	before, err := repo.Get(ctx, id)
+	require.NoError(t, err)
+	percent := uint8(40)
+
+	require.NoError(t, extension.Progress(ctx, id, &percent, "cloning"))
+	first, err := repo.Get(ctx, id)
+	require.NoError(t, err)
+	require.NoError(t, extension.Progress(ctx, id, nil, "checking out"))
+	second, err := repo.Get(ctx, id)
+	require.NoError(t, err)
+
+	assert.Equal(t, domainoperation.Progress{Percent: &percent, Text: "cloning"}, first.Progress)
+	assert.Equal(t, domainoperation.Progress{Text: "checking out"}, second.Progress)
+	assert.True(t, first.Lease.Until.After(before.Lease.Until))
+}
+
+func TestExtensionOperationsLapse(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	repo, extension, id := startedExtension(t)
+	release := extension.Hold(id)
+	defer release()
+
+	require.NoError(t, extension.Lapse(ctx, id, "timed out"))
+	held, err := repo.Get(ctx, id)
+	require.NoError(t, err)
+	progressErr := extension.Progress(ctx, id, nil, "late")
+	again := extension.Lapse(ctx, id, "timed out")
+
+	assert.Equal(t, domainoperation.Lapsed, held.State)
+	assert.Equal(t, "timed out", held.Lease.Reason)
+	assert.Equal(t, problem.InvalidArgument, problem.CodeOf(progressErr))
+	assert.Equal(t, problem.Conflict, problem.CodeOf(again))
 }

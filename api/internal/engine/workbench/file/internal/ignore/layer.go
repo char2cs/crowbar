@@ -1,6 +1,6 @@
 package ignore
 
-type ignoreLayer struct {
+type layer struct {
 	base     string
-	patterns []ignorePattern
+	patterns []pattern
 }

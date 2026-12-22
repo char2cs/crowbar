@@ -28,6 +28,7 @@ type Newthread struct {
 	settler    CreateSettler
 	folders    CreateFolders
 	extensions CreateExtensions
+	failer     CreateFailer
 }
 
 func New(
@@ -52,6 +53,7 @@ func New(
 	settler CreateSettler,
 	folders CreateFolders,
 	extensions CreateExtensions,
+	failer CreateFailer,
 ) *Newthread {
 	return &Newthread{
 		threads:    threads,
@@ -60,5 +62,6 @@ func New(
 		settler:    settler,
 		folders:    folders,
 		extensions: extensions,
+		failer:     failer,
 	}
 }

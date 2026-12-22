@@ -9,6 +9,7 @@ const (
 type Report struct {
 	Data struct {
 		Status string `json:"status"`
+		PID    int    `json:"pid"`
 		Detail struct {
 			Message string `json:"message"`
 		} `json:"detail"`

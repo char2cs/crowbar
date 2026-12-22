@@ -2,13 +2,12 @@ package lock
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	decorationlock "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/lock"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
 )
 
 type Ports struct {
-	Store       storage.LockStore
-	Badges      decoration.Badges
-	Actions     decoration.Actions
+	Store       lockstore.Entries
+	Badges      decorationlock.Badges
 	Constraints constraint.Rules
 }

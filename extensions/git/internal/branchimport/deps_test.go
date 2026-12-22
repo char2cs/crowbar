@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"slices"
 
-	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
@@ -54,7 +53,7 @@ type world struct {
 	defaultName     string
 	locks           []site.Folder
 	lockErr         error
-	actions         map[string][]action.State
+	offered         []store.Entry
 	warnings        []string
 	allocated       []string
 	threadErr       error
@@ -71,7 +70,6 @@ func newWorld() *world {
 		createErr:   map[string]error{},
 		holders:     map[string]checkout.Holder{},
 		tips:        map[string]string{},
-		actions:     map[string][]action.State{},
 		defaultName: main,
 	}
 }
@@ -91,7 +89,7 @@ func (w *world) service() *branchimport.Service {
 		Forge:      w,
 		Defaults:   w,
 		Locks:      w,
-		Actions:    w,
+		Rows:       w,
 		Logger:     w,
 	})
 }
@@ -206,23 +204,11 @@ func (w *world) Lock(locked site.Folder) error {
 	return nil
 }
 
-func (w *world) Get(folderID string) []action.State {
-	return w.actions[folderID]
-}
-
-func (w *world) Set(
-	folderID string,
-	items []action.State,
-) error {
-	w.actions[folderID] = items
-	return nil
-}
-
-func (w *world) pushed(folderKey string) (ids []string) {
-	for _, state := range w.actions[w.folders[folderKey].ID] {
-		ids = append(ids, state.ID)
-	}
-	return ids
+func (w *world) Offer(
+	_ string,
+	stored store.Entry,
+) {
+	w.offered = append(w.offered, stored)
 }
 
 type checkouts struct {

@@ -8,7 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
 	"github.com/char2cs/crowbar/api/internal/app/model"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const (
@@ -16,7 +15,6 @@ const (
 	replacePath      = "/search/replace"
 	threadParam      = "id"
 	queryRequiredMsg = "query is required"
-	searchFailedMsg  = "search failed"
 )
 
 func Register(
@@ -58,18 +56,6 @@ func replaceHandler(access searchaccess.Access) gin.HandlerFunc {
 		}
 		c.Status(http.StatusOK)
 	}
-}
-
-func failSearch(
-	c *gin.Context,
-	err error,
-) {
-	if problem.CodeOf(err) != problem.Internal {
-		response.Fail(c, err)
-		return
-	}
-	response.NoteError(c, err)
-	c.JSON(http.StatusInternalServerError, response.Envelope{Success: false, Error: searchFailedMsg, Code: problem.Internal})
 }
 
 func bindRequest[Req any](c *gin.Context) (

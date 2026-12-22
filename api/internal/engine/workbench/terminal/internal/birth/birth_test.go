@@ -15,16 +15,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/birth"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/persist"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/reap"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
-	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/profile"
-	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/session"
-	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/theme"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/entry"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/persist"
+	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
+	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
+	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/theme"
 )
 
 const awaitTimeout = 20 * time.Second
@@ -102,10 +100,10 @@ func (f fakeThemes) Get(
 
 type rig struct {
 	birth     *birth.Birth
-	reg       *registry.Registry
-	reaps     *reap.Tracker
+	reg       *lifecycle.Registry
+	reaps     *lifecycle.Tracker
 	life      *lifecycle.Lifecycle
-	persister *persist.Persister
+	persister *persist.Archive
 	store     *memStore
 	home      string
 }
@@ -113,19 +111,18 @@ type rig struct {
 func newRig(
 	t *testing.T,
 	profiles fakeProfiles,
-	themes fakeThemes,
 	maxSessions int,
 ) *rig {
 	t.Helper()
 	store := &memStore{rows: map[string]sessionrow.Row{}}
-	reaps := &reap.Tracker{}
-	reg := registry.New()
+	reaps := &lifecycle.Tracker{}
+	reg := lifecycle.NewRegistry()
 	home := t.TempDir()
 	persister := persist.New(store, home, time.Now)
 	life := lifecycle.New(reg, persister, reaps, time.Now)
-	t.Cleanup(func() { life.Shutdown(context.Background()) })
+	t.Cleanup(shutdownOf(life))
 	return &rig{
-		birth:     birth.New(reg, life, persister, reaps, renderer.New(), themes, profiles, maxSessions),
+		birth:     birth.New(reg, life, persister, reaps, renderer.New(), fakeThemes{}, profiles, maxSessions),
 		reg:       reg,
 		reaps:     reaps,
 		life:      life,
@@ -135,11 +132,65 @@ func newRig(
 	}
 }
 
+func shutdownOf(
+	life *lifecycle.Lifecycle,
+) func() {
+	return func() { life.Shutdown(context.Background()) }
+}
+
 func defaultRig(
 	t *testing.T,
 ) *rig {
 	t.Helper()
-	return newRig(t, fakeProfiles{}, fakeThemes{}, 100)
+	return newRig(t, fakeProfiles{}, 100)
+}
+
+func drain(
+	r *rig,
+) {
+	<-r.reaps.Drain()
+}
+
+func untouched(
+	_ *rig,
+) {
+}
+
+func assertBirth(
+	t *testing.T,
+	r *rig,
+	id string,
+	err error,
+	wantErr error,
+	verify func(t *testing.T, ent *entry.Entry),
+) {
+	t.Helper()
+	require.ErrorIs(t, err, wantErr)
+	if wantErr != nil {
+		assert.Empty(t, r.reg.IDs())
+		return
+	}
+	ent, found := r.reg.Lookup(id)
+	require.True(t, found)
+	verify(t, ent)
+}
+
+func verifyShell(
+	t *testing.T,
+	ent *entry.Entry,
+) {
+	t.Helper()
+	assert.Equal(t, entry.Live, ent.State)
+	assert.Equal(t, "t", ent.Owner.ThreadID)
+}
+
+func verifyCommand(
+	t *testing.T,
+	ent *entry.Entry,
+) {
+	t.Helper()
+	assert.True(t, ent.Command)
+	assert.Equal(t, "sp", ent.Owner.SpaceID)
 }
 
 func TestBirth_Create(t *testing.T) {
@@ -147,44 +198,48 @@ func TestBirth_Create(t *testing.T) {
 		name      string
 		profiles  fakeProfiles
 		profileID string
-		drained   bool
+		prepare   func(r *rig)
 		wantErr   error
 	}{
-		{name: "a default shell is born"},
+		{name: "a default shell is born", prepare: untouched},
 		{
 			name:      "a profile is honoured",
 			profiles:  fakeProfiles{rows: map[string]profilerow.Row{"p": {ID: "p", Shell: "/bin/sh"}}},
 			profileID: "p",
+			prepare:   untouched,
 		},
-		{name: "an unknown profile is refused", profileID: "missing", wantErr: catalog.ErrNotFound},
+		{name: "an unknown profile is refused", profileID: "missing", prepare: untouched, wantErr: catalog.ErrNotFound},
 		{
 			name:      "a profile lookup failure is reported",
 			profiles:  fakeProfiles{err: errBackend},
 			profileID: "p",
+			prepare:   untouched,
 			wantErr:   errBackend,
 		},
-		{name: "births are refused once draining", drained: true, wantErr: reap.ErrShuttingDown},
+		{name: "births are refused once draining", prepare: drain, wantErr: lifecycle.ErrShuttingDown},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t, tt.profiles, fakeThemes{}, 100)
-			if tt.drained {
-				<-r.reaps.Drain()
-			}
+			r := newRig(t, tt.profiles, 100)
+			tt.prepare(r)
 
-			id, err := r.birth.Create(context.Background(), entry.Owner{SpaceID: "sp", ThreadID: "t"}, t.TempDir(), tt.profileID)
+			id, err := r.birth.Create(context.Background(), terminal.Owner{SpaceID: "sp", ThreadID: "t"}, t.TempDir(), tt.profileID)
 
-			require.ErrorIs(t, err, tt.wantErr)
-			if tt.wantErr != nil {
-				assert.Empty(t, r.reg.IDs())
-				return
-			}
-			ent, found := r.reg.Lookup(id)
-			require.True(t, found)
-			assert.Equal(t, entry.Live, ent.State)
-			assert.Equal(t, "t", ent.Owner.ThreadID)
+			assertBirth(t, r, id, err, tt.wantErr, verifyShell)
 		})
 	}
+}
+
+func awaitScreenContains(
+	t *testing.T,
+	s *session.Session,
+	want string,
+) {
+	t.Helper()
+	require.Eventually(t, func() bool {
+		text, _, _ := s.ScreenText(0)
+		return strings.Contains(text, want)
+	}, awaitTimeout, 10*time.Millisecond)
 }
 
 func TestBirth_CreateRunsProfileStartupCommands(t *testing.T) {
@@ -198,17 +253,14 @@ func TestBirth_CreateRunsProfileStartupCommands(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			profiles := fakeProfiles{rows: map[string]profilerow.Row{"p": {ID: "p", Shell: "/bin/sh", StartupCommands: tt.commands}}}
-			r := newRig(t, profiles, fakeThemes{}, 100)
+			r := newRig(t, profiles, 100)
 
-			id, err := r.birth.Create(context.Background(), entry.Owner{SpaceID: "sp"}, t.TempDir(), "p")
+			id, err := r.birth.Create(context.Background(), terminal.Owner{SpaceID: "sp"}, t.TempDir(), "p")
 
 			require.NoError(t, err)
 			s := r.reg.LiveSession(id)
 			require.NotNil(t, s)
-			require.Eventually(t, func() bool {
-				text, _, _ := s.ScreenText(0)
-				return strings.Contains(text, tt.want)
-			}, awaitTimeout, 10*time.Millisecond)
+			awaitScreenContains(t, s, tt.want)
 		})
 	}
 }
@@ -217,33 +269,35 @@ func TestBirth_CreateCommand(t *testing.T) {
 	tests := []struct {
 		name    string
 		argv    []string
-		drained bool
+		prepare func(r *rig)
 		wantErr error
 	}{
-		{name: "a command session is born", argv: []string{"/bin/cat"}},
-		{name: "an empty argv is refused", argv: nil, wantErr: session.ErrEmptyCommand},
-		{name: "a missing binary is reported", argv: []string{"crowbar-no-such-binary"}, wantErr: terminal.ErrCommandNotFound},
-		{name: "births are refused once draining", argv: []string{"/bin/cat"}, drained: true, wantErr: reap.ErrShuttingDown},
+		{name: "a command session is born", argv: []string{"/bin/cat"}, prepare: untouched},
+		{name: "an empty argv is refused", argv: nil, prepare: untouched, wantErr: session.ErrEmptyCommand},
+		{name: "a missing binary is reported", argv: []string{"crowbar-no-such-binary"}, prepare: untouched, wantErr: terminal.ErrCommandNotFound},
+		{name: "births are refused once draining", argv: []string{"/bin/cat"}, prepare: drain, wantErr: lifecycle.ErrShuttingDown},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := defaultRig(t)
-			if tt.drained {
-				<-r.reaps.Drain()
-			}
+			tt.prepare(r)
 
 			id, err := r.birth.CreateCommand(context.Background(), "sp", t.TempDir(), tt.argv, os.Environ(), nil)
 
-			require.ErrorIs(t, err, tt.wantErr)
-			if tt.wantErr != nil {
-				assert.Empty(t, r.reg.IDs())
-				return
-			}
-			ent, found := r.reg.Lookup(id)
-			require.True(t, found)
-			assert.True(t, ent.Command)
-			assert.Equal(t, "sp", ent.Owner.SpaceID)
+			assertBirth(t, r, id, err, tt.wantErr, verifyCommand)
 		})
+	}
+}
+
+func awaitReleased(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	select {
+	case <-r.reaps.Drain():
+	case <-time.After(awaitTimeout):
+		require.FailNow(t, "the tracker was never released")
 	}
 }
 
@@ -261,12 +315,36 @@ func TestBirth_AFailedBirthReleasesTheReapTracker(t *testing.T) {
 			_, err := r.birth.CreateCommand(context.Background(), "sp", t.TempDir(), tt.argv, os.Environ(), nil)
 
 			require.Error(t, err)
-			select {
-			case <-r.reaps.Drain():
-			case <-time.After(awaitTimeout):
-				require.FailNow(t, "the tracker was never released")
-			}
+			awaitReleased(t, r)
 		})
+	}
+}
+
+func (r *rig) seed(
+	rows []sessionrow.Row,
+) {
+	for _, row := range rows {
+		r.store.rows[row.ID] = row
+	}
+}
+
+func (r *rig) storedIDs() (
+	ids []string,
+) {
+	for id := range r.store.rows {
+		ids = append(ids, id)
+	}
+	return ids
+}
+
+func (r *rig) assertSuspended(
+	t *testing.T,
+	ids []string,
+) {
+	t.Helper()
+	for _, id := range ids {
+		ent, _ := r.reg.Lookup(id)
+		assert.Equal(t, entry.Suspended, ent.State)
 	}
 }
 
@@ -307,69 +385,75 @@ func TestBirth_RestorePersisted(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t, fakeProfiles{}, fakeThemes{}, tt.maxSessions)
-			for _, row := range tt.rows {
-				r.store.rows[row.ID] = row
-			}
+			r := newRig(t, fakeProfiles{}, tt.maxSessions)
+			r.seed(tt.rows)
 			r.store.listErr = tt.listErr
 
 			err := r.birth.RestorePersisted(context.Background())
 
 			require.ErrorIs(t, err, tt.wantErr)
 			assert.ElementsMatch(t, tt.wantIDs, r.reg.IDs())
-			for _, id := range tt.wantIDs {
-				ent, _ := r.reg.Lookup(id)
-				assert.Equal(t, entry.Suspended, ent.State)
-			}
-			if tt.wantErr == nil {
-				var kept []string
-				for id := range r.store.rows {
-					kept = append(kept, id)
-				}
-				assert.ElementsMatch(t, tt.wantRows, kept)
-			}
+			r.assertSuspended(t, tt.wantIDs)
+			assert.ElementsMatch(t, tt.wantRows, r.storedIDs())
 		})
 	}
 }
 
 func TestBirth_Restore(t *testing.T) {
+	home, err := os.UserHomeDir()
+	require.NoError(t, err)
 	tests := []struct {
-		name    string
-		cwd     func(t *testing.T) string
-		drained bool
-		wantCWD func(t *testing.T, cwd string) string
-		wantErr error
+		name         string
+		cwd          func(t *testing.T) string
+		prepare      func(r *rig)
+		wantCWD      func(cwd string) string
+		wantState    entry.State
+		wantBlob     []byte
+		wantRowState string
+		wantErr      error
 	}{
 		{
-			name:    "a suspended shell respawns in its directory",
-			cwd:     func(t *testing.T) string { return t.TempDir() },
-			wantCWD: func(_ *testing.T, cwd string) string { return cwd },
+			name: "a suspended shell respawns in its directory",
+			cwd: func(t *testing.T) string {
+				t.Helper()
+				return t.TempDir()
+			},
+			prepare:      untouched,
+			wantCWD:      func(cwd string) string { return cwd },
+			wantState:    entry.Live,
+			wantRowState: persist.RowDetached,
 		},
 		{
 			name: "a vanished directory falls back to home",
-			cwd:  func(t *testing.T) string { return filepath.Join(t.TempDir(), "gone") },
-			wantCWD: func(t *testing.T, _ string) string {
-				home, err := os.UserHomeDir()
-				require.NoError(t, err)
-				return home
+			cwd: func(t *testing.T) string {
+				t.Helper()
+				return filepath.Join(t.TempDir(), "gone")
 			},
+			prepare:      untouched,
+			wantCWD:      func(string) string { return home },
+			wantState:    entry.Live,
+			wantRowState: persist.RowDetached,
 		},
 		{
-			name:    "restores are refused once draining",
-			cwd:     func(t *testing.T) string { return t.TempDir() },
-			drained: true,
-			wantErr: reap.ErrShuttingDown,
+			name: "restores are refused once draining",
+			cwd: func(t *testing.T) string {
+				t.Helper()
+				return t.TempDir()
+			},
+			prepare:   drain,
+			wantCWD:   func(cwd string) string { return cwd },
+			wantState: entry.Suspended,
+			wantBlob:  []byte("old"),
+			wantErr:   lifecycle.ErrShuttingDown,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := defaultRig(t)
 			cwd := tt.cwd(t)
-			ent := &entry.Entry{ID: "e", Owner: entry.Owner{SpaceID: "sp"}, State: entry.Suspended, Shell: "/bin/sh", CWD: cwd, Blob: []byte("old")}
+			ent := &entry.Entry{ID: "e", Owner: terminal.Owner{SpaceID: "sp"}, State: entry.Suspended, Shell: "/bin/sh", CWD: cwd, Blob: []byte("old")}
 			r.reg.Register(ent)
-			if tt.drained {
-				<-r.reaps.Drain()
-			}
+			tt.prepare(r)
 
 			ent.Mu.Lock()
 			effects, err := r.birth.Restore(context.Background(), ent)
@@ -377,14 +461,10 @@ func TestBirth_Restore(t *testing.T) {
 			lifecycle.Run(effects)
 
 			require.ErrorIs(t, err, tt.wantErr)
-			if tt.wantErr != nil {
-				assert.Equal(t, entry.Suspended, ent.State)
-				return
-			}
-			assert.Equal(t, entry.Live, ent.State)
-			assert.Equal(t, tt.wantCWD(t, cwd), ent.CWD)
-			assert.Nil(t, ent.Blob)
-			assert.Equal(t, persist.RowDetached, r.store.rows["e"].State)
+			assert.Equal(t, tt.wantState, ent.State)
+			assert.Equal(t, tt.wantCWD(cwd), ent.CWD)
+			assert.Equal(t, tt.wantBlob, ent.Blob)
+			assert.Equal(t, tt.wantRowState, r.store.rows["e"].State)
 		})
 	}
 }

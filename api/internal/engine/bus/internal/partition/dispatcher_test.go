@@ -117,7 +117,12 @@ func start(
 	d := partition.NewDispatcher(
 		tracked,
 		sink,
-		func(_ context.Context, id string) { settled <- id },
+		func(
+			_ context.Context,
+			id string,
+		) {
+			settled <- id
+		},
 		clock.After,
 		signal.NewGauge(),
 	)

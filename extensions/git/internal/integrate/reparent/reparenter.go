@@ -7,20 +7,20 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/tree"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/input"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 	move "github.com/char2cs/crowbar/extensions/git/internal/merge/move"
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
 type reparenter struct {
-	session *lifecycle.Session
+	session run.Session
 }
 
-func New(session *lifecycle.Session) Runner {
+func New(session run.Session) Runner {
 	return &reparenter{session: session}
 }
 
@@ -87,7 +87,7 @@ func (s *reparenter) runReparent(
 }
 
 func (s *reparenter) refuseMove(
-	all tree.Tree,
+	all lifecycle.Tree,
 	child kind.Folder,
 	target kind.Folder,
 ) error {
@@ -203,13 +203,13 @@ func (s *reparenter) ReparentAction(
 	result answer.ActionResult,
 	err error,
 ) {
-	values, err := value.DecodeValues[reparentValues](raw)
+	values, err := input.DecodeValues[reparentValues](raw)
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
 	_, err = s.Reparent(Request{
 		Space:      call.SpaceID,
-		Key:        value.OwnedKey(call),
+		Key:        input.OwnedKey(call),
 		ToOwnedKey: values.ToOwnedKey,
 	})
 	if err != nil {

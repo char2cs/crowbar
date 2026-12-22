@@ -45,7 +45,7 @@ func (c keeperCase) run(
 	case "lapse":
 		_, err = keeper.Lapse(ctx, LeaseID, "timed out")
 	case "all":
-		err = keeper.LapseAllHeld(ctx, "Crowbar restarted")
+		err = keeper.LapseAllOpen(ctx, "Crowbar restarted")
 	default:
 		err = keeper.Expire(ctx, started.Lease.Until.Add(time.Second))
 	}
@@ -62,4 +62,17 @@ func (c keeperCase) check(t *testing.T) {
 	require.NoError(t, c.run(lease.New(ops, clock), started))
 
 	assert.Equal(t, c.wantState, MustFind(t, ops, LeaseID).State)
+}
+
+func TestLease_AHoldDoesNotSurviveARestartSweep(t *testing.T) {
+	t.Parallel()
+
+	ops, _ := NewOps(t)
+	MustStart(t, ops, NewClock(), SpecOf(LeaseID))
+	keeper := lease.New(ops, NewClock())
+	defer keeper.Hold(LeaseID)()
+
+	require.NoError(t, keeper.LapseAllOpen(context.Background(), "Crowbar restarted"))
+
+	assert.Equal(t, domainoperation.Lapsed, MustFind(t, ops, LeaseID).State)
 }

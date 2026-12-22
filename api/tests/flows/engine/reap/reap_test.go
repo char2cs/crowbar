@@ -43,3 +43,14 @@ func TestNewReapTagIsUnique(t *testing.T) {
 	}
 	require.Len(t, tags, 8)
 }
+
+func TestTaggedListsOnlyTheTaggedProcesses(t *testing.T) {
+	tag := reap.NewReapTag()
+	tagged := sleeperWith(t, []string{reap.EnvReapTag + "=" + tag, "PATH=/usr/bin:/bin"})
+	sleeperWith(t, []string{"PATH=/usr/bin:/bin"})
+
+	members, err := reap.Tagged(context.Background(), tag)
+
+	require.NoError(t, err)
+	require.Equal(t, []reap.Member{{PID: tagged.Process.Pid, Command: "sleep"}}, members)
+}

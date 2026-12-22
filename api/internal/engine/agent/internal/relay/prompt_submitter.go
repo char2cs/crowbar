@@ -4,11 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/google/uuid"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/late"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/starter"
 )
 
 type promptSubmitter struct {
@@ -21,20 +18,6 @@ type promptSubmitter struct {
 		submission.Submission,
 		error,
 	)]
-}
-
-func NewPrompts(
-	send *late.Late[func(
-		ctx context.Context,
-		threadID string,
-		text string,
-		requestID string,
-	) (
-		submission.Submission,
-		error,
-	)],
-) starter.Prompts {
-	return promptSubmitter{send: send}
 }
 
 func NewSubmit(
@@ -68,12 +51,4 @@ func (p promptSubmitter) submit(
 	}
 	_, err = send(ctx, threadID, text, requestID)
 	return err
-}
-
-func (p promptSubmitter) Deliver(
-	ctx context.Context,
-	threadID string,
-	text string,
-) error {
-	return p.submit(ctx, threadID, text, uuid.NewString())
 }

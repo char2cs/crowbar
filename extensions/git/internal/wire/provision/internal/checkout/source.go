@@ -31,4 +31,11 @@ type Source interface {
 		added checkout.Added,
 		err error,
 	)
+	ResolveHolder(
+		repo string,
+		branch string,
+	) (
+		holder checkout.Holder,
+		err error,
+	)
 }

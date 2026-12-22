@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/internal/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
@@ -27,10 +28,22 @@ func TestSwitchStages_SwitchingAThreadThatDoesNotExistFails(t *testing.T) {
 		) error {
 			return problem.ErrNotFound
 		},
-		nil,
+		nil, liveRecords{},
 	)
 
 	_, err := stages.Provider.Switch(t.Context(), "gone", "claude", "chat")
 
 	require.ErrorIs(t, err, problem.ErrNotFound)
+}
+
+type liveRecords struct{}
+
+func (liveRecords) Get(
+	_ context.Context,
+	id string,
+) (
+	record.Record,
+	error,
+) {
+	return record.Record{ID: id}, nil
 }

@@ -41,6 +41,7 @@ func TestViewsReadThroughTheFiles(t *testing.T) {
 		t *testing.T,
 		tc viewsReadThroughTheFilesCase,
 	) {
+		t.Helper()
 		content, err := tc.read()
 		if err != nil || string(content) != "data" {
 			t.Fatalf("got %q, %v", content, err)

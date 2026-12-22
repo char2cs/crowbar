@@ -99,7 +99,7 @@ const reviewOwner = "o1"
 
 type rig struct {
 	host    *fake.Host
-	service *review.Service
+	service review.Service
 }
 
 func newRig(t *testing.T) *rig {

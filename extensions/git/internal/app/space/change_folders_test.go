@@ -3,6 +3,12 @@ package space_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
+	wirelock "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
@@ -27,11 +33,11 @@ func newChangeStack(t *testing.T) changeStack {
 	calls := &appsession.Session{}
 	calls.Enter(invocation.Call{SpaceID: world.Space})
 	core := flow.NewCore(p, calls)
-	state := flow.NewState(p, core)
+	locks := lock.New(wirelock.NewDeps(wirelock.Ports{Store: p.LockStore, Badges: p.Badges, Constraints: p.Constraints}), wirefolder.NewListing(p.FolderReader), unoffered{})
 	folders := space.ChangeFolders{
 		Folders:   p.FolderReader,
 		Worktrees: core.Worktrees,
-		Locks:     refusal.NewLocks(state.Lock),
+		Locks:     refusal.NewLocks(locks),
 	}
 	return changeStack{
 		world:   w,
@@ -120,4 +126,12 @@ func TestChangeFoldersOwnedParent(t *testing.T) {
 			verify(t, tc)
 		})
 	}
+}
+
+type unoffered struct{}
+
+func (unoffered) Offer(
+	string,
+	store.Entry,
+) {
 }

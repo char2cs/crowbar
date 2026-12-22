@@ -38,29 +38,48 @@ func TestHub_BroadcastDropsAClientWhoseBufferIsFull(t *testing.T) {
 func TestHub_Detach(t *testing.T) {
 	tests := []struct {
 		name     string
-		known    bool
+		target   func(c *Client) <-chan Output
 		wantLeft int
+		check    func(t *testing.T, c *Client)
 	}{
-		{name: "a known channel is removed and closed", known: true, wantLeft: 0},
-		{name: "an unknown channel is ignored", known: false, wantLeft: 1},
+		{
+			name:     "a known channel is removed and closed",
+			target:   func(c *Client) <-chan Output { return c.Frames() },
+			wantLeft: 0,
+			check:    assertClosed,
+		},
+		{
+			name:     "an unknown channel is ignored",
+			target:   func(*Client) <-chan Output { return NewClient().Frames() },
+			wantLeft: 1,
+			check:    ignoreClient,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			hub := NewHub()
 			c := NewClient()
 			hub.Add(c)
-			target := NewClient().Frames()
-			if tt.known {
-				target = c.Frames()
-			}
-			hub.Detach(target)
+			hub.Detach(tt.target(c))
 			assert.Equal(t, tt.wantLeft, hub.Len())
-			if tt.known {
-				_, open := <-c.Frames()
-				require.False(t, open)
-			}
+			tt.check(t, c)
 		})
 	}
+}
+
+func ignoreClient(
+	_ *testing.T,
+	_ *Client,
+) {
+}
+
+func assertClosed(
+	t *testing.T,
+	c *Client,
+) {
+	t.Helper()
+	_, open := <-c.Frames()
+	require.False(t, open)
 }
 
 func TestHub_CloseAll(t *testing.T) {

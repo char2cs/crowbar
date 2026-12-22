@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
+
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	kv "github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 
@@ -21,7 +23,6 @@ import (
 	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/decorate"
 )
 
@@ -151,7 +152,7 @@ func (tc refreshCase) run(t *testing.T) {
 	deps := wire.NewDeps(wire.Ports{
 		Decorations: decoration.NewDecorate(display.imports()),
 		Settings:    setting.New(settingsOver(tc.settings)),
-		Marked:      storage.NewMarked(storeOver(store)),
+		Marked:      markstore.New(storeOver(store)),
 	})
 	if err := decorate.New(deps).Refresh(checkout(), []string{"t1"}); err != nil {
 		t.Fatalf("refresh: %v", err)
@@ -184,7 +185,7 @@ func TestDepsRecordBadgedFilesInStorage(t *testing.T) {
 	deps := wire.NewDeps(wire.Ports{
 		Decorations: decoration.NewDecorate(display.imports()),
 		Settings:    setting.New(settingsOver(nil)),
-		Marked:      storage.NewMarked(storeOver(store)),
+		Marked:      markstore.New(storeOver(store)),
 	})
 	if err := decorate.New(deps).Refresh(checkout(), nil); err != nil {
 		t.Fatalf("refresh: %v", err)

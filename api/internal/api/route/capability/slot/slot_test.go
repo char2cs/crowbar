@@ -93,10 +93,13 @@ func TestAnswers(t *testing.T) {
 			wantCall:  call{space: "s1", folder: "f1", slot: "other", mode: "new"},
 		},
 		{
-			name:     "missing folder is invalid",
-			target:   "/v1/slots/new-thread.footer?space=s1&mode=new",
-			wantCode: http.StatusBadRequest,
-			wantBody: "folder is required",
+			name:      "Space level: empty folder -> 200 with the views",
+			target:    "/v1/slots/new-thread.footer?space=s1&folder=&mode=new",
+			out:       []model.SlotView{{Extension: "git", Status: "ready"}},
+			wantCode:  http.StatusOK,
+			wantBody:  `"extension":"git"`,
+			wantCalls: 1,
+			wantCall:  call{space: "s1", slot: "new-thread.footer", mode: "new"},
 		},
 		{
 			name:      "missing space is invalid",

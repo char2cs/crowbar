@@ -37,7 +37,7 @@ func linkSubstrate(
 	built.Thread = record.NewThreadStage(
 		built.Records, built.Live.Running, ports.Placement, ports.PlacementOwner, ports.Ledger, ports.FooterDeclarer,
 		ports.PlacementFolders, built.Provider.Defaults, built.Descriptors, built.Levels, built.Provider.Choices,
-		relay.NewPrompts(&built.Send), ports.PlacementTree, record.NewThreadStopper(&built.Stopper), ports.Operations,
+		relay.NewPrompts(&built.Deliver), ports.PlacementTree, record.NewThreadStopper(&built.Stopper), ports.Operations,
 		built.Live.Table, ports.Now,
 	)
 	built.Capabilities = live.NewCapabilityStages(built.Records, built.Lookup)

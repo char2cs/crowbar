@@ -71,6 +71,7 @@ type pulled struct {
 }
 
 type world struct {
+	protector   *protector
 	folders     *folders
 	threads     *threads
 	forge       *forge
@@ -82,7 +83,7 @@ type world struct {
 	logger      *logger
 }
 
-func (w *world) service() *schedule.Service {
+func (w *world) service() schedule.Service {
 	return schedule.New(w.deps())
 }
 
@@ -95,6 +96,7 @@ func (w *world) deps() port.Deps {
 		Chips:       w.chips,
 		Decorations: w.decorations,
 		Marked:      w.marked,
+		Protector:   w.protector,
 		Storage:     w.storage,
 		Logger:      w.logger,
 	}
@@ -144,9 +146,10 @@ func (t *threads) Get(id string) (
 }
 
 type forge struct {
-	pulls map[string]*pr.PullRequest
-	asked []string
-	err   error
+	protected map[string]bool
+	pulls     map[string]*pr.PullRequest
+	asked     []string
+	err       error
 }
 
 func (f *forge) PollOnView(
@@ -154,10 +157,11 @@ func (f *forge) PollOnView(
 	branch string,
 ) (
 	*pr.PullRequest,
+	bool,
 	error,
 ) {
 	f.asked = append(f.asked, cwd+"@"+branch)
-	return f.pulls[branch], f.err
+	return f.pulls[branch], f.protected[branch], f.err
 }
 
 type vcs struct {
@@ -294,4 +298,21 @@ func (l *logger) Warn(message string) {
 type placed struct {
 	folder  string
 	threads []string
+}
+
+type protector struct {
+	unlocked  bool
+	failure   error
+	protected []string
+}
+
+func (l *protector) Protect(
+	_ string,
+	folder row.Folder,
+) (
+	bool,
+	error,
+) {
+	l.protected = append(l.protected, folder.Key)
+	return !l.unlocked, l.failure
 }

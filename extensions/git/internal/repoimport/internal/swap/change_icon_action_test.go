@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
+	"github.com/char2cs/crowbar/extensions/git/tests/importworld"
 )
 
 type changeIconActionCase struct {
@@ -16,17 +16,17 @@ type changeIconActionCase struct {
 }
 
 func (c changeIconActionCase) run(t *testing.T) {
-	w := rig.NewWorld()
+	w := importworld.NewWorld()
 	w.Repo(t, "")
-	err := w.Invoke(t, "git.change-icon", invocation.Call{FolderKey: rig.RepoKey}, c.values)
+	err := w.Invoke(t, "git.change-icon", invocation.Call{FolderKey: importworld.RepoKey}, c.values)
 	if c.kind != "" {
-		rig.RequireGuestKind(t, err, c.kind)
+		importworld.RequireGuestKind(t, err, c.kind)
 		return
 	}
 	if err != nil {
 		t.Fatalf("err = %v", err)
 	}
-	if got := w.Get(rig.RepoKey).Spec.Style.Icon; got != c.icon {
+	if got := w.Get(importworld.RepoKey).Spec.Style.Icon; got != c.icon {
 		t.Fatalf("icon = %q, want %q", got, c.icon)
 	}
 }

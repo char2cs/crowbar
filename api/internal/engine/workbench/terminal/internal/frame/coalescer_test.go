@@ -8,13 +8,15 @@ import (
 
 func feed(
 	frames ...Output,
-) <-chan Output {
-	ch := make(chan Output, len(frames))
+) (
+	ch <-chan Output,
+) {
+	buffered := make(chan Output, len(frames))
 	for _, f := range frames {
-		ch <- f
+		buffered <- f
 	}
-	close(ch)
-	return ch
+	close(buffered)
+	return buffered
 }
 
 func TestCoalescer_Next(t *testing.T) {
@@ -40,17 +42,20 @@ func TestCoalescer_Next(t *testing.T) {
 		},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			c := NewCoalescer(feed(tt.frames...))
-			var got []string
-			for {
-				payload, ok := c.Next()
-				if !ok {
-					break
-				}
-				got = append(got, string(payload))
-			}
-			assert.Equal(t, tt.want, got)
-		})
+		t.Run(tt.name, func(t *testing.T) { assert.Equal(t, tt.want, drain(NewCoalescer(feed(tt.frames...)))) })
+	}
+}
+
+func drain(
+	c *Coalescer,
+) (
+	got []string,
+) {
+	for {
+		payload, ok := c.Next()
+		if !ok {
+			return got
+		}
+		got = append(got, string(payload))
 	}
 }

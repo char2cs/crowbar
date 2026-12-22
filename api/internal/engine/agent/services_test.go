@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -174,6 +175,46 @@ func TestRunsSend_LaunchesARunnerForAThreadWithoutOne(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotEmpty(t, submission.RunnerID)
 	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+}
+
+func TestThreadsStart_DeliversTheQueuedPromptToANewRunner(t *testing.T) {
+	w := newAssembledWorld(t)
+	w.create(t, "t1")
+
+	started, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.Equal(t, "ready", started.State)
+	launched, live := w.built.Live.Table.ByThread("t1")
+	require.True(t, live)
+	assert.Equal(t, claude, launched.ProviderID)
+	require.Len(t, w.terminal.created, 1)
+	assert.Contains(t, strings.Join(w.terminal.created[0], " "), "hello")
+}
+
+func TestRunsSend_ToACLIThatExitsDuringStartupLosesTheSession(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	_, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
+	require.NoError(t, err)
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	conversation, assigned := state.Conversation(claude)
+	require.True(t, assigned)
+	turned, err := modelledger.NewRow(modelledger.KindTurnStarted, "", "turn-1", session.TurnStarted{
+		Provider: claude, SessionID: conversation.SessionID,
+	})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), "t1", turned)
+	require.NoError(t, err)
+	w.terminal.exits["session-1"](0, "")
+	w.terminal.refusal = "No conversation found with session ID: " + conversation.SessionID
+
+	_, err = w.agent.Runs.Send(t.Context(), "t1", "carry on", uuid.NewString(), "", nil)
+
+	require.ErrorIs(t, err, agent.ErrSessionLost)
+	require.Len(t, w.terminal.created, 2)
+	assert.Contains(t, w.terminal.created[1], "--resume")
 }
 
 func TestRunsRetract_RefusesAPromptThatWasNeverSent(t *testing.T) {

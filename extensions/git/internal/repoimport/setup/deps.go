@@ -22,6 +22,7 @@ type Deps struct {
 	Avatars    port.Avatars
 	Files      port.Files
 	Locks      store.Locks
+	Rows       store.Rows
 	Reconciler store.Reconciler
 	Logger     store.Logger
 }

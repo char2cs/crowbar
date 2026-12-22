@@ -9,20 +9,18 @@ import (
 	"os/exec"
 	"slices"
 
+	"github.com/google/uuid"
+
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/env"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/persist"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/reap"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/entry"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/persist"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
-	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/store/session"
-	"github.com/google/uuid"
+	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 )
 
 const (
@@ -32,10 +30,10 @@ const (
 )
 
 type Birth struct {
-	reg         *registry.Registry
+	reg         *lifecycle.Registry
 	life        *lifecycle.Lifecycle
-	store       *persist.Persister
-	reaps       *reap.Tracker
+	store       *persist.Archive
+	reaps       *lifecycle.Tracker
 	renderer    renderer.Renderer
 	themes      Themes
 	profiles    Profiles
@@ -43,11 +41,11 @@ type Birth struct {
 }
 
 func New(
-	reg *registry.Registry,
+	reg *lifecycle.Registry,
 	life *lifecycle.Lifecycle,
-	store *persist.Persister,
-	reaps *reap.Tracker,
-	renderer renderer.Renderer,
+	store *persist.Archive,
+	reaps *lifecycle.Tracker,
+	view renderer.Renderer,
 	themes Themes,
 	profiles Profiles,
 	maxSessions int,
@@ -57,7 +55,7 @@ func New(
 		life:        life,
 		store:       store,
 		reaps:       reaps,
-		renderer:    renderer,
+		renderer:    view,
 		themes:      themes,
 		profiles:    profiles,
 		maxSessions: maxSessions,
@@ -77,7 +75,7 @@ func (b *Birth) adopt(
 
 func (b *Birth) Create(
 	ctx context.Context,
-	owner entry.Owner,
+	owner domainterminal.Owner,
 	cwd string,
 	profileID string,
 ) (
@@ -94,7 +92,7 @@ func (b *Birth) Create(
 	}
 	sessionID = uuid.NewString()
 	s, err := session.New(
-		b.renderer, sessionID, resolved.Shell, resolved.CWD, profileID, env.Pty(), 0, 0, noScrollback, b.birthTheme(ctx),
+		b.renderer, sessionID, resolved.Shell, resolved.CWD, profileID, spec.Pty(), 0, 0, noScrollback, b.birthTheme(ctx),
 	)
 	if err != nil {
 		b.reaps.Abandon()
@@ -140,7 +138,7 @@ func (b *Birth) CreateCommand(
 	}
 	sessionID = uuid.NewString()
 	s, err := session.NewCommand(
-		b.renderer, sessionID, argv, cwd, env.WithDefaults(environ),
+		b.renderer, sessionID, argv, cwd, spec.WithDefaults(environ),
 		commandCols, commandRows, noScrollback, b.birthTheme(ctx),
 	)
 	if err != nil {
@@ -149,7 +147,7 @@ func (b *Birth) CreateCommand(
 	}
 	b.adopt(ctx, &entry.Entry{
 		ID:      sessionID,
-		Owner:   entry.Owner{SpaceID: spaceID},
+		Owner:   domainterminal.Owner{SpaceID: spaceID},
 		Command: true,
 		State:   entry.Live,
 		Shell:   s.Shell(),
@@ -168,14 +166,6 @@ func commandFailure(
 	}
 	return fmt.Errorf("terminal: create command: %w", err)
 }
-
-type outcome uint8
-
-const (
-	outcomeRestored outcome = iota + 1
-	outcomeDropped
-	outcomeEvicted
-)
 
 func (b *Birth) RestorePersisted(
 	ctx context.Context,
@@ -203,7 +193,7 @@ func (b *Birth) restoreRow(
 	ctx context.Context,
 	row sessionrow.Row,
 ) outcome {
-	owner := entry.Owner{SpaceID: row.SpaceID, ThreadID: row.ThreadID, FolderID: row.FolderID}
+	owner := domainterminal.Owner{SpaceID: row.SpaceID, ThreadID: row.ThreadID, FolderID: row.FolderID}
 	if owner.Key() == "" {
 		b.store.DeleteRow(ctx, row.ID)
 		return outcomeDropped
@@ -310,7 +300,7 @@ func (b *Birth) respawnShell(
 	err error,
 ) {
 	s, err = session.NewRestored(
-		b.renderer, ent.ID, ent.Shell, cwd, ent.ProfileID, env.Pty(), ent.Blob, b.birthTheme(ctx),
+		b.renderer, ent.ID, ent.Shell, cwd, ent.ProfileID, spec.Pty(), ent.Blob, b.birthTheme(ctx),
 	)
 	if err != nil {
 		return nil, err

@@ -3,8 +3,8 @@ package folder
 import (
 	"github.com/gin-gonic/gin"
 
-	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder/internal/create"
-	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder/internal/patch"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder/internal/creation"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder/internal/editing"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder/internal/tree"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 )
@@ -24,8 +24,8 @@ func Register(
 	operations Retrier,
 ) {
 	tree.Register(guarded, folders)
-	create.Register(guarded, folders)
-	patch.Register(guarded, folders)
+	creation.Register(guarded, folders)
+	editing.Register(guarded, folders)
 	guarded.DELETE(pathFolder, remove(folders.Arranger))
 	guarded.POST(pathRetry, retry(operations))
 	guarded.GET(pathIcon, serveIcon(folders.Reader))

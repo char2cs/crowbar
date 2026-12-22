@@ -1,13 +1,12 @@
 package tree
 
 import (
-	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/exclude"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/ignore"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/safepath"
 )
@@ -29,7 +28,7 @@ func List(
 	}
 	nodes = make([]model.FileNode, 0, len(entries))
 	for _, entry := range entries {
-		if exclude.Is(entry.Name()) {
+		if ignore.IsExcluded(entry.Name()) {
 			continue
 		}
 		nodes = append(nodes, newNode(dir, entry))
@@ -54,19 +53,4 @@ func nodeTypeOf(entry os.DirEntry) model.FileNodeType {
 		return model.FileNodeTypeDirectory
 	}
 	return model.FileNodeTypeFile
-}
-
-func compareNodes(
-	left model.FileNode,
-	right model.FileNode,
-) int {
-	leftIsDir := left.Type == model.FileNodeTypeDirectory
-	rightIsDir := right.Type == model.FileNodeTypeDirectory
-	switch {
-	case leftIsDir && !rightIsDir:
-		return -1
-	case rightIsDir && !leftIsDir:
-		return 1
-	}
-	return cmp.Compare(left.Name, right.Name)
 }

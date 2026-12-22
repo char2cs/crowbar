@@ -8,14 +8,19 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 )
 
-func (s *Pull) Poll(
+func (s *forgePoller) Poll(
 	space string,
 	all []row.Folder,
 	target row.Folder,
 ) error {
-	request, err := s.deps.Forge.PollOnView(target.Path, target.Branch)
+	request, protected, err := s.deps.Forge.PollOnView(target.Path, target.Branch)
 	if err != nil {
 		return fmt.Errorf("schedule: poll %s: %w", target.Key, err)
+	}
+	if protected {
+		if target.Locked, err = s.deps.Protector.Protect(space, target); err != nil {
+			return fmt.Errorf("schedule: lock %s: %w", target.Key, err)
+		}
 	}
 	return errors.Join(
 		s.pushPull(space, target.Key, pullOf(request)),
@@ -23,7 +28,7 @@ func (s *Pull) Poll(
 	)
 }
 
-func (s *Pull) pushPull(
+func (s *forgePoller) pushPull(
 	space string,
 	key string,
 	pull pr.Pull,
@@ -39,7 +44,7 @@ func pullOf(request *pr.PullRequest) pr.Pull {
 		return pr.PullNone
 	}
 	switch pull := pr.Pull(request.Status); pull {
-	case pr.PullOpen, pr.PullMerged, pr.PullClosed:
+	case pr.PullNone, pr.PullOpen, pr.PullMerged, pr.PullClosed:
 		return pull
 	default:
 		return pr.PullNone

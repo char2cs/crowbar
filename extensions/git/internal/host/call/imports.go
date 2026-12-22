@@ -1,8 +1,9 @@
 package call
 
 import (
-	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
 	"go.bytecodealliance.org/cm"
+
+	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
 )
 
 type Imports struct {

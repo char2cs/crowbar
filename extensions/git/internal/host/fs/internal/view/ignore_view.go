@@ -21,8 +21,8 @@ func (v ignoreView) ReadDir(path string) (
 	err error,
 ) {
 	listed, err := v.files.ReadDir(path)
-	for _, entry := range listed {
-		entries = append(entries, listing.Entry{Name: entry.Name, Dir: entry.Dir})
+	for _, listed := range listed {
+		entries = append(entries, listing.Entry{Name: listed.Name, Dir: listed.Dir})
 	}
 	return entries, err
 }

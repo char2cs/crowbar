@@ -1,0 +1,284 @@
+package creation_test
+
+import (
+	"context"
+	"io/fs"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
+	"github.com/char2cs/crowbar/api/internal/api/route/resource/space/internal/creation"
+	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/space"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainspace "github.com/char2cs/crowbar/api/internal/domain/space"
+)
+
+type world struct {
+	spaces     []domainspace.Space
+	operations []domainoperation.Operation
+	creates    int
+	deleteErr  error
+	snapshot   error
+	leavesNone bool
+}
+
+func (w *world) List(
+	_ context.Context,
+) (
+	[]domainspace.Space,
+	error,
+) {
+	return append([]domainspace.Space(nil), w.spaces...), nil
+}
+
+func (w *world) Get(
+	_ context.Context,
+	id string,
+) (
+	domainspace.Space,
+	error,
+) {
+	at := w.indexOf(id)
+	if at < 0 {
+		return domainspace.Space{}, problem.ErrNotFound
+	}
+	return w.spaces[at], nil
+}
+
+func (w *world) Create(
+	_ context.Context,
+	id string,
+	name string,
+	root string,
+) (
+	created domainspace.Space,
+	err error,
+) {
+	w.creates++
+	created = domainspace.Space{ID: id, Name: name, Root: root, Order: len(w.spaces)}
+	w.spaces = append(w.spaces, created)
+	return created, nil
+}
+
+func (w *world) Rename(
+	_ context.Context,
+	id string,
+	name string,
+) (
+	domainspace.Space,
+	error,
+) {
+	return w.edit(id, func(held *domainspace.Space) { held.Name = name })
+}
+
+func (w *world) Reorder(
+	_ context.Context,
+	id string,
+	order int,
+) (
+	domainspace.Space,
+	error,
+) {
+	return w.edit(id, func(held *domainspace.Space) { held.Order = order })
+}
+
+func (w *world) SetImage(
+	_ context.Context,
+	id string,
+) (
+	domainspace.Space,
+	error,
+) {
+	return w.edit(id, func(held *domainspace.Space) {
+		held.Icon = domainspace.Icon{HasImage: true, ImageVersion: held.Icon.ImageVersion + 1}
+	})
+}
+
+func (w *world) SetEmoji(
+	_ context.Context,
+	id string,
+	emoji string,
+) (
+	domainspace.Space,
+	error,
+) {
+	return w.edit(id, func(held *domainspace.Space) { held.Icon = domainspace.Icon{Emoji: emoji} })
+}
+
+func (w *world) ClearIcon(
+	_ context.Context,
+	id string,
+) (
+	domainspace.Space,
+	error,
+) {
+	return w.edit(id, func(held *domainspace.Space) { held.Icon = domainspace.Icon{} })
+}
+
+func (w *world) Delete(
+	_ context.Context,
+	id string,
+) error {
+	if w.deleteErr != nil {
+		return w.deleteErr
+	}
+	if w.leavesNone {
+		return nil
+	}
+	w.operations = append(w.operations, domainoperation.Operation{
+		ID:        "op-" + id,
+		Kind:      "space.delete",
+		Space:     id,
+		State:     domainoperation.Succeeded,
+		CreatedAt: time.Unix(int64(len(w.operations)+1), 0),
+	})
+	return nil
+}
+
+func (w *world) Snapshot(
+	_ context.Context,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	return append([]domainoperation.Operation(nil), w.operations...), w.snapshot
+}
+
+func (w *world) Stat(
+	_ string,
+) (
+	fs.FileInfo,
+	error,
+) {
+	return nil, nil
+}
+
+func (w *world) edit(
+	id string,
+	change func(held *domainspace.Space),
+) (
+	domainspace.Space,
+	error,
+) {
+	at := w.indexOf(id)
+	if at < 0 {
+		return domainspace.Space{}, problem.ErrNotFound
+	}
+	change(&w.spaces[at])
+	return w.spaces[at], nil
+}
+
+func (w *world) indexOf(
+	id string,
+) int {
+	for at, held := range w.spaces {
+		if held.ID == id {
+			return at
+		}
+	}
+	return -1
+}
+
+type fixture struct {
+	engine *gin.Engine
+	world  *world
+}
+
+func newFixture(
+	t *testing.T,
+	spaces ...domainspace.Space,
+) *fixture {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	w := &world{spaces: spaces}
+	cases := usecase.New(w, w, w, w, w, w, w)
+	engine := gin.New()
+	engine.Use(idempotency.New(newMemoryStore(), singleClient).Handler())
+	creation.Register(engine.Group("/v1"), cases.Creator)
+	return &fixture{engine: engine, world: w}
+}
+
+func singleClient(
+	_ context.Context,
+) (
+	string,
+	bool,
+) {
+	return "client-1", true
+}
+
+func (f *fixture) serveWith(
+	t *testing.T,
+	method string,
+	path string,
+	body string,
+	headers map[string]string,
+) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequestWithContext(t.Context(), method, "/v1"+path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	for name, value := range headers {
+		req.Header.Set(name, value)
+	}
+	rec := httptest.NewRecorder()
+	f.engine.ServeHTTP(rec, req)
+	return rec
+}
+
+type memoryStore struct {
+	mu      sync.Mutex
+	results map[string][]byte
+	started map[string]bool
+}
+
+func newMemoryStore() *memoryStore {
+	return &memoryStore{results: map[string][]byte{}, started: map[string]bool{}}
+}
+
+func (m *memoryStore) Reserve(
+	_ context.Context,
+	client string,
+	key string,
+) (
+	idempotency.Outcome,
+	error,
+) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	scope := client + "/" + key
+	if result, done := m.results[scope]; done {
+		return idempotency.Outcome{State: idempotency.Completed, Result: result}, nil
+	}
+	if m.started[scope] {
+		return idempotency.Outcome{State: idempotency.Pending}, nil
+	}
+	m.started[scope] = true
+	return idempotency.Outcome{State: idempotency.Reserved}, nil
+}
+
+func (m *memoryStore) Complete(
+	_ context.Context,
+	client string,
+	key string,
+	result []byte,
+) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.results[client+"/"+key] = result
+	return nil
+}
+
+func TestRegisterMountsOnlyCreation(t *testing.T) {
+	rec := newFixture(t).serveWith(t, http.MethodPatch, "/spaces/s1", `{"name":"x"}`, nil)
+
+	require.Equal(t, http.StatusNotFound, rec.Code)
+}

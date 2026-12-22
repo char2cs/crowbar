@@ -3,6 +3,7 @@ package newthread
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -96,6 +97,9 @@ func (f *Newthread) begin(
 		return created, err
 	}
 	started, err := f.opener.Start(ctx, req.ID)
+	if err != nil && started.State == failedThread {
+		return f.failUndelivered(ctx, started, err)
+	}
 	if err != nil {
 		return agent.Thread{}, fmt.Errorf("newthread: create %s: start: %w", req.ID, err)
 	}
@@ -103,6 +107,20 @@ func (f *Newthread) begin(
 		return agent.Thread{}, fmt.Errorf("newthread: create %s: finish: %w", req.ID, err)
 	}
 	return started, nil
+}
+
+func (f *Newthread) failUndelivered(
+	ctx context.Context,
+	thread agent.Thread,
+	cause error,
+) (
+	agent.Thread,
+	error,
+) {
+	if err := f.failer.Run(ctx, thread.ID, cause); err != nil {
+		return agent.Thread{}, fmt.Errorf("newthread: create %s: %w", thread.ID, errors.Join(cause, err))
+	}
+	return thread, nil
 }
 
 func (f *Newthread) startsAtOnce(

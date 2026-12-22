@@ -40,6 +40,7 @@ func linkDelivery(
 		deliver.NewPromptInterrupts(built.Stop.Interrupter), deliver.NewReviveCarrier,
 	)
 	built.Send.Bind(built.Prompt.Prompt.Send)
+	built.Deliver.Bind(built.Prompt.Prompt.SendWithSwitch)
 	built.Snapshot = watch.NewSnapshotStages(
 		ports.Now().UnixMicro(), built.Records, ports.LedgerReader, built.Live.Phases, built.Termwait, built.Live.Table,
 		built.Live.Attached, built.Feeds.Publishing.Announce,

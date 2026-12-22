@@ -5,7 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -26,7 +25,7 @@ type sendFunc = func(
 
 const promptRequestID = "6f1c2f6e-3f0a-4c3e-8d0b-1a2b3c4d5e6f"
 
-func TestPromptSubmitter_SubmitAndDeliverNeedALiveRunner(t *testing.T) {
+func TestPromptSubmitter_SubmitNeedsALiveRunner(t *testing.T) {
 	dead := errors.New("no live runner")
 	tests := []struct {
 		name string
@@ -42,7 +41,6 @@ func TestPromptSubmitter_SubmitAndDeliverNeedALiveRunner(t *testing.T) {
 			tc.bind(&send, refusingSend(dead))
 
 			require.ErrorIs(t, relay.NewSubmit(&send)(t.Context(), "t1", "hi", promptRequestID), tc.want)
-			require.ErrorIs(t, relay.NewPrompts(&send).Deliver(t.Context(), "t1", "hi"), tc.want)
 		})
 	}
 }
@@ -64,12 +62,9 @@ func TestPromptSubmitter_SubmitReachesTheRunnersTerminal(t *testing.T) {
 	})
 
 	require.NoError(t, relay.NewSubmit(&send)(t.Context(), "t1", "ship it", promptRequestID))
-	require.NoError(t, relay.NewPrompts(&send).Deliver(t.Context(), "t1", "and test it"))
 
-	require.Len(t, sent, 2)
+	require.Len(t, sent, 1)
 	assert.Equal(t, []string{"t1", "ship it", promptRequestID}, sent[0])
-	assert.Equal(t, "and test it", sent[1][1])
-	assert.NoError(t, uuid.Validate(sent[1][2]))
 }
 
 func refusingSend(

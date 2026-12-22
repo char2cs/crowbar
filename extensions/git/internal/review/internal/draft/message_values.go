@@ -1,10 +1,10 @@
 package draft
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/value"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/input"
 )
 
 type MessageValues struct {
-	value.ThreadValues
+	input.ThreadValues
 	Message string `json:"message"`
 }

@@ -22,7 +22,7 @@ type Ports struct {
 	Remotes    repo.Remotes
 	Forge      repo.Forge
 	Locks      work.Locks
-	Actions    env.Actions
+	Rows       env.Rows
 	Git        branch.Git
 	Logger     env.Logger
 }

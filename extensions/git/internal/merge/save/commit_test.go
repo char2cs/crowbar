@@ -6,15 +6,15 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/check"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/save"
+	"github.com/char2cs/crowbar/extensions/git/tests/mergedisk"
+	"github.com/char2cs/crowbar/extensions/git/tests/mergescript"
 )
 
 type commitCase struct {
 	Name       string
-	setup      func(f fixture.Fixture)
+	setup      func(f mergedisk.Fixture)
 	chosen     []string
 	staged     []string
 	body       string
@@ -24,7 +24,7 @@ type commitCase struct {
 }
 
 func (tc commitCase) Run(t *testing.T) {
-	f := fixture.New(t, fake.NewRepo(t))
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
 	tc.setup(f)
 	err := f.Service().Commit(save.CommitRequest{
 		Dir:     f.Parent(),
@@ -33,7 +33,7 @@ func (tc commitCase) Run(t *testing.T) {
 		Subject: "subject",
 		Body:    tc.body,
 	})
-	if !check.SameError(err, tc.WantErr) {
+	if !mergescript.SameError(err, tc.WantErr) {
 		t.Fatalf("err = %v, want %v", err, tc.WantErr)
 	}
 	if tc.WantErr != nil {
@@ -52,7 +52,7 @@ func (tc commitCase) Run(t *testing.T) {
 
 func requireBody(
 	t *testing.T,
-	f fixture.Fixture,
+	f mergedisk.Fixture,
 	body string,
 ) {
 	t.Helper()
@@ -61,23 +61,23 @@ func requireBody(
 	}
 }
 
-func stageUnchosen(f fixture.Fixture) {
+func stageUnchosen(f mergedisk.Fixture) {
 	f.Write(f.Parent(), "a.txt", "changed\n")
 	f.Write(f.Parent(), "b.txt", "b\n")
 	f.Write(f.Parent(), "c.txt", "c\n")
 	f.In(f.Parent(), "add", "c.txt")
 }
 
-func stageChosen(f fixture.Fixture) {
+func stageChosen(f mergedisk.Fixture) {
 	f.Write(f.Parent(), "b.txt", "b\n")
 	f.In(f.Parent(), "add", "b.txt")
 }
 
-func modifyTracked(f fixture.Fixture) {
+func modifyTracked(f mergedisk.Fixture) {
 	f.Write(f.Parent(), "a.txt", "changed\n")
 }
 
-func leaveClean(fixture.Fixture) {}
+func leaveClean(mergedisk.Fixture) {}
 
 func TestCommit(t *testing.T) {
 	cases := []commitCase{

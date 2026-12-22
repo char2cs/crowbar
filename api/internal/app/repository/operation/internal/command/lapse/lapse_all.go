@@ -10,13 +10,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 )
 
-func AllHeld(
+func AllOpen(
 	ctx context.Context,
 	ops store.Operations,
 	clock fact.Clock,
 	reason string,
 ) error {
-	return Where(ctx, ops, clock.Now(), reason, IsHeld)
+	return Where(ctx, ops, clock.Now(), reason, IsOpen)
 }
 
 func Where(
@@ -60,7 +60,7 @@ func lapseMatching(
 	return nil
 }
 
-func IsHeld(
+func IsOpen(
 	op domainoperation.Operation,
 ) bool {
 	return op.State.Open()

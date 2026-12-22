@@ -14,9 +14,10 @@ import (
 var ErrEmptyScript = errors.New("script: no steps")
 
 type Script struct {
-	Description string          `yaml:"description"`
-	Composer    *Composer       `yaml:"composer"`
-	Steps       []sequence.Step `yaml:"steps"`
+	Description   string          `yaml:"description"`
+	Composer      *Composer       `yaml:"composer"`
+	RefusalDialog string          `yaml:"refusal_dialog"`
+	Steps         []sequence.Step `yaml:"steps"`
 }
 
 func Parse(
