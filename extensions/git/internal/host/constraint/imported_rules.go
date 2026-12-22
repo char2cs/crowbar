@@ -55,9 +55,9 @@ func encodeRules(rules []rule.Rule) (
 	err error,
 ) {
 	encoded = make([]types.Constraint, 0, len(rules))
-	for _, rule := range rules {
+	for _, applied := range rules {
 		var next types.Constraint
-		if next, err = encodeRule(rule); err != nil {
+		if next, err = encodeRule(applied); err != nil {
 			return nil, err
 		}
 		encoded = append(encoded, next)
@@ -65,21 +65,21 @@ func encodeRules(rules []rule.Rule) (
 	return encoded, nil
 }
 
-func encodeRule(rule rule.Rule) (
+func encodeRule(applied rule.Rule) (
 	encoded types.Constraint,
 	err error,
 ) {
-	operation, err := operationOf(rule.On)
+	operation, err := operationOf(applied.On)
 	if err != nil {
 		return types.Constraint{}, err
 	}
-	effect, err := effectOf(rule.Effect)
+	effect, err := effectOf(applied.Effect)
 	if err != nil {
 		return types.Constraint{}, err
 	}
-	encoded = types.Constraint{On: operation, Effect: effect, Reason: rule.Reason, Then: cm.None[string]()}
-	if rule.Then != "" {
-		encoded.Then = cm.Some(rule.Then)
+	encoded = types.Constraint{On: operation, Effect: effect, Reason: applied.Reason, Then: cm.None[string]()}
+	if applied.Then != "" {
+		encoded.Then = cm.Some(applied.Then)
 	}
 	return encoded, nil
 }

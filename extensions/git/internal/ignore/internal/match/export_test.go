@@ -133,12 +133,12 @@ func (w *World) SetIgnorePatterns(
 func (w *World) Set(
 	_ string,
 	key string,
-	badge badge.Badge,
+	shown badge.Badge,
 ) error {
 	if w.BadgeErr != nil {
 		return w.BadgeErr
 	}
-	w.Badges[key] = badge
+	w.Badges[key] = shown
 	return nil
 }
 

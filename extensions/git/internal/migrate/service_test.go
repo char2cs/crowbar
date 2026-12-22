@@ -87,15 +87,15 @@ func (t hostThreads) Get(id string) (
 }
 
 func (t hostThreads) Move(
-	thread string,
+	moved string,
 	folder string,
 	prepare string,
 	values string,
 ) error {
-	if err := t.host.Threads.Move(thread, folder, &prepare, &values); err != nil {
+	if err := t.host.Threads.Move(moved, folder, &prepare, &values); err != nil {
 		return err
 	}
-	t.pending[thread] = folder
+	t.pending[moved] = folder
 	return nil
 }
 
@@ -118,7 +118,7 @@ type hostNotices struct {
 }
 
 func (n hostNotices) Set(
-	thread string,
+	moved string,
 	notice report.Notice,
 ) error {
 	stored := view.Notice{Text: notice.Text, Tone: string(notice.Tone)}
@@ -128,7 +128,7 @@ func (n hostNotices) Set(
 	for _, param := range notice.Params {
 		stored.Params = append(stored.Params, pair.Pair{Key: param.Key, Value: param.Value})
 	}
-	target := view.Target{Kind: view.TargetThread, ID: thread}
+	target := view.Target{Kind: view.TargetThread, ID: moved}
 	return n.host.Decorations.Set(target, noticeLabel, []decoration.Decoration{{Notice: &stored}})
 }
 

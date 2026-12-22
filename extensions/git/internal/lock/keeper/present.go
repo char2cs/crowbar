@@ -41,9 +41,9 @@ func (s *session) presentFor(
 }
 
 func (s *session) presentLocked(folder site.Folder) error {
-	badge := []badge.Badge{{Icon: lockIcon, Lead: true}}
+	shown := []badge.Badge{{Icon: lockIcon, Lead: true}}
 	err := errors.Join(
-		s.badges.Set(folder.ID, badge),
+		s.badges.Set(folder.ID, shown),
 		s.constrain(folder, []rule.Rule{reparentRule(), writeDenyRule()}),
 	)
 	if err != nil {

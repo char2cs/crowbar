@@ -62,7 +62,7 @@ func (p port) ReadDir(path string) (
 }
 
 func (p port) Stat(path string) (
-	entry file.Entry,
+	listed file.Entry,
 	err error,
 ) {
 	result := p.imports.Stat(path)

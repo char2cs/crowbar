@@ -12,6 +12,6 @@ func (s toggler) Actions() map[string]route.ActionFunc {
 	}
 }
 
-func New(keeper Switch) Locker {
-	return toggler{keeper: keeper}
+func New(held Switch) Locker {
+	return toggler{keeper: held}
 }

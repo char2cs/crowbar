@@ -175,13 +175,13 @@ type startCase struct {
 
 func (c startCase) run(t *testing.T) {
 	h := newHarness(t)
-	operation, err := h.port.Start("git.merge", "Merging", c.folder, c.thread)
+	started, err := h.port.Start("git.merge", "Merging", c.folder, c.thread)
 	requireNoError(t, err)
-	started := h.host.Operations.Started()
-	if len(started) != 1 || operation.Identifier() != started[0].ID() {
-		t.Fatalf("started = %+v", started)
+	recorded := h.host.Operations.Started()
+	if len(recorded) != 1 || started.Identifier() != recorded[0].ID() {
+		t.Fatalf("started = %+v", recorded)
 	}
-	got := []any{started[0].Kind(), started[0].Label(), started[0].Folder(), started[0].Thread()}
+	got := []any{recorded[0].Kind(), recorded[0].Label(), recorded[0].Folder(), recorded[0].Thread()}
 	want := []any{"git.merge", "Merging", c.folder, c.thread}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("started = %v, want %v", got, want)

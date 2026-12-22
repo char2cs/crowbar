@@ -19,13 +19,13 @@ func NewSchedule(imports surface.Imports) Schedule {
 
 func (s importedSchedule) Get(
 	target row.Target,
-	surface string,
+	drawn string,
 ) (items []badge.Decoration) {
 	encoded, err := option.EncodeTarget(string(target.Kind), target.ID, target.Path)
 	if err != nil {
 		return nil
 	}
-	for _, item := range s.store.Get(encoded, surface) {
+	for _, item := range s.store.Get(encoded, drawn) {
 		if chip := item.Chip(); chip != nil {
 			items = append(items, badge.Decoration{Chip: decodeChip(*chip)})
 		}
@@ -35,13 +35,13 @@ func (s importedSchedule) Get(
 
 func (s importedSchedule) Clear(
 	target row.Target,
-	surface string,
+	drawn string,
 ) error {
 	encoded, err := option.EncodeTarget(string(target.Kind), target.ID, target.Path)
 	if err != nil {
 		return err
 	}
-	return s.store.Clear(encoded, surface)
+	return s.store.Clear(encoded, drawn)
 }
 
 func decodeChip(chip types.Chip) *pr.Chip {

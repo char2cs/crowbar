@@ -23,9 +23,9 @@ func (tc defaultCase) run(t *testing.T) {
 	if err != nil {
 		t.Fatalf("slot: %v", err)
 	}
-	where := items[0].Footer.Fields[0]
-	RequireEqual(t, *where.Default, tc.wantWhere)
-	RequireEqual(t, where.Kind.Options.Fixed[0].Label, "main · this worktree")
+	placed := items[0].Footer.Fields[0]
+	RequireEqual(t, *placed.Default, tc.wantWhere)
+	RequireEqual(t, placed.Kind.Options.Fixed[0].Label, "main · this worktree")
 }
 
 func TestFooterDefaults(t *testing.T) {

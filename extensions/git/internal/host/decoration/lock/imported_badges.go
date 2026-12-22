@@ -26,14 +26,14 @@ func (b importedBadges) Set(
 ) error {
 	encoded := make([]types.Decoration, 0, len(items))
 	for _, item := range items {
-		badge := types.Badge{
+		shown := types.Badge{
 			Icon:    option.TextOf(item.Icon),
 			Text:    cm.None[string](),
 			Tone:    types.ToneNeutral,
 			Tooltip: cm.None[string](),
 			Lead:    item.Lead,
 		}
-		encoded = append(encoded, types.DecorationBadge(badge))
+		encoded = append(encoded, types.DecorationBadge(shown))
 	}
 	return b.store.Set(types.TargetFolder(folder), surfaceBadges, encoded)
 }

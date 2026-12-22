@@ -64,8 +64,8 @@ func (s *pusher) flag(
 	checkout listing.Checkout,
 	reason string,
 ) error {
-	badge := badge.Badge{Icon: badge.IconWarning, Tone: badge.ToneNegative, Tooltip: reason}
-	if err := s.deps.Badges.Set(space, checkout.BadgeKey, badge); err != nil {
+	shown := badge.Badge{Icon: badge.IconWarning, Tone: badge.ToneNegative, Tooltip: reason}
+	if err := s.deps.Badges.Set(space, checkout.BadgeKey, shown); err != nil {
 		return fmt.Errorf("ignore: badge %s: %w", checkout.BadgeKey, err)
 	}
 	s.flagged[slot{space: space, key: checkout.Key}] = struct{}{}

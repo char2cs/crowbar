@@ -126,11 +126,11 @@ func IsBusy(err error) bool {
 func RequireKind(
 	t Reporter,
 	err error,
-	kind problem.ErrorKind,
+	variety problem.ErrorKind,
 ) {
 	t.Helper()
-	if err == nil || problem.AsError(err).Kind != kind {
-		t.Fatalf("err = %v, want kind %q", err, kind)
+	if err == nil || problem.AsError(err).Kind != variety {
+		t.Fatalf("err = %v, want kind %q", err, variety)
 	}
 }
 
@@ -143,7 +143,7 @@ const (
 )
 
 func (w *World) Start(
-	kind string,
+	variety string,
 	label string,
 	folder string,
 ) (
@@ -154,7 +154,7 @@ func (w *World) Start(
 		return nil, err
 	}
 	w.started++
-	w.operation = &operationRecord{kind: kind, label: label, folder: folder, world: w}
+	w.operation = &operationRecord{kind: variety, label: label, folder: folder, world: w}
 	return w.operation, nil
 }
 

@@ -54,8 +54,8 @@ func (r *fakeRig) Badges() []decoration.Decoration {
 
 func (r *fakeRig) ActionIDs() (ids []string) {
 	for _, shown := range r.host.Decorations.Get(FolderTarget(FolderID), ActionsSurface) {
-		for _, action := range shown.Actions {
-			ids = append(ids, action.ID)
+		for _, chosen := range shown.Actions {
+			ids = append(ids, chosen.ID)
 		}
 	}
 	return ids
@@ -177,10 +177,10 @@ type Host struct {
 
 func NewHost(root string) *Host {
 	faults := fault.NewFaults()
-	clock := clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
+	timer := clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
 	folders := folder.NewFolders(faults, filepath.Join(root, allocatedDir))
 	return &Host{
-		Clock:       clock,
+		Clock:       timer,
 		Faults:      faults,
 		Storage:     storage.NewStorage(faults),
 		Folders:     folders,
@@ -188,10 +188,10 @@ func NewHost(root string) *Host {
 		Constraints: constraint.NewConstraints(faults),
 		Operations:  operation.NewOperations(faults),
 		Threads:     thread.NewThreads(faults, folders),
-		Calls:       call.NewCalls(faults, clock),
+		Calls:       call.NewCalls(faults, timer),
 		Scripted:    script.NewScripted(faults),
 		Exec:        process.NewExec(faults, filepath.Join(root, homeDir)),
-		Fs:          fs.NewFs(faults, clock),
+		Fs:          fs.NewFs(faults, timer),
 		Net:         net.NewNet(faults),
 		Log:         log.NewLog(),
 		Events:      event.NewEvents(faults),
@@ -210,8 +210,8 @@ func NewActions(host *decoration.Fake) action.Store {
 	return actions{decorations: host}
 }
 
-func (a actions) Get(folder string) (states []action.State) {
-	for _, shown := range a.decorations.Get(FolderTarget(folder), ActionsSurface) {
+func (a actions) Get(listed string) (states []action.State) {
+	for _, shown := range a.decorations.Get(FolderTarget(listed), ActionsSurface) {
 		for _, actionValue := range shown.Actions {
 			states = append(states, action.State{ID: actionValue.ID, Enabled: actionValue.Enabled})
 		}
@@ -220,14 +220,14 @@ func (a actions) Get(folder string) (states []action.State) {
 }
 
 func (a actions) Set(
-	folder string,
+	listed string,
 	items []action.State,
 ) error {
 	var states []decoration.ActionState
 	for _, item := range items {
 		states = append(states, decoration.ActionState{ID: item.ID, Enabled: item.Enabled})
 	}
-	return a.decorations.Set(FolderTarget(folder), ActionsSurface, []decoration.Decoration{{Actions: states}})
+	return a.decorations.Set(FolderTarget(listed), ActionsSurface, []decoration.Decoration{{Actions: states}})
 }
 
 const BadgesSurface = "row.badges"
@@ -245,7 +245,7 @@ func FolderTarget(id string) view.Target {
 }
 
 func (a badges) Set(
-	folder string,
+	listed string,
 	items []badge.Badge,
 ) error {
 	var shown []decoration.Decoration
@@ -253,11 +253,11 @@ func (a badges) Set(
 		icon := item.Icon
 		shown = append(shown, decoration.Decoration{Badge: &decoration.Badge{Icon: &icon, Lead: item.Lead}})
 	}
-	return a.decorations.Set(FolderTarget(folder), BadgesSurface, shown)
+	return a.decorations.Set(FolderTarget(listed), BadgesSurface, shown)
 }
 
-func (a badges) Clear(folder string) error {
-	return a.decorations.Clear(FolderTarget(folder), BadgesSurface)
+func (a badges) Clear(listed string) error {
+	return a.decorations.Clear(FolderTarget(listed), BadgesSurface)
 }
 
 type constraints struct {
@@ -269,14 +269,14 @@ func NewConstraints(host *constraint.Fake) rule.Constraints {
 }
 
 func (a constraints) Set(
-	folder string,
+	listed string,
 	rules []rule.Rule,
 ) error {
 	var pushed []constraint.Constraint
 	for _, item := range rules {
 		pushed = append(pushed, hostRule(item))
 	}
-	err := a.constraints.Set(FolderTarget(folder), pushed)
+	err := a.constraints.Set(FolderTarget(listed), pushed)
 	var failure fault.Error
 	if !errors.As(err, &failure) || failure.Kind != fault.KindDeniedRefused {
 		return err

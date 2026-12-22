@@ -52,7 +52,7 @@ const (
 )
 
 func (w *World) Start(
-	kind string,
+	variety string,
 	label string,
 	folder string,
 ) (
@@ -63,7 +63,7 @@ func (w *World) Start(
 		return nil, err
 	}
 	w.started++
-	w.operation = &operationRecord{kind: kind, label: label, folder: folder, world: w}
+	w.operation = &operationRecord{kind: variety, label: label, folder: folder, world: w}
 	return w.operation, nil
 }
 

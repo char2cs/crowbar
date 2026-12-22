@@ -13,32 +13,32 @@ import (
 
 func TestWorkReachesTheOperation(t *testing.T) {
 	h := newHarness(t)
-	operation, err := h.port.Start("git.merge", "Merging", nil, nil)
+	started, err := h.port.Start("git.merge", "Merging", nil, nil)
 	requireNoError(t, err)
 	percent := uint8(40)
-	operation.SaveState("{\"step\":1}")
-	operation.Progress(&percent, "Merging")
-	operation.Progress(nil, "Almost")
-	started := h.host.Operations.Started()[0]
-	state, saved := started.SavedState()
+	started.SaveState("{\"step\":1}")
+	started.Progress(&percent, "Merging")
+	started.Progress(nil, "Almost")
+	recorded := h.host.Operations.Started()[0]
+	state, saved := recorded.SavedState()
 	if !saved || state != "{\"step\":1}" {
 		t.Fatalf("state = %q, saved %v", state, saved)
 	}
 	want := []domainoperation.ProgressUpdate{{Percent: &percent, Text: "Merging"}, {Text: "Almost"}}
-	if updates := started.Updates(); !reflect.DeepEqual(updates, want) {
+	if updates := recorded.Updates(); !reflect.DeepEqual(updates, want) {
 		t.Fatalf("updates = %+v, want %+v", updates, want)
 	}
 }
 
 func TestCancelledFollowsTheHost(t *testing.T) {
 	h := newHarness(t)
-	operation, err := h.port.Start("git.merge", "Merging", nil, nil)
+	started, err := h.port.Start("git.merge", "Merging", nil, nil)
 	requireNoError(t, err)
-	if operation.IsCancelled() {
+	if started.IsCancelled() {
 		t.Fatal("cancelled before the host asked")
 	}
 	h.host.Operations.Started()[0].Cancel()
-	if !operation.IsCancelled() {
+	if !started.IsCancelled() {
 		t.Fatal("host cancel not seen")
 	}
 }
@@ -50,23 +50,23 @@ type finishCase struct {
 
 func (c finishCase) run(t *testing.T) {
 	h := newHarness(t)
-	operation, err := h.port.Start("git.merge", "Merging", nil, nil)
+	started, err := h.port.Start("git.merge", "Merging", nil, nil)
 	requireNoError(t, err)
-	requireNoError(t, c.finish(operation))
+	requireNoError(t, c.finish(started))
 	got, finished := h.host.Operations.Started()[0].Result()
 	if !finished || got != c.want {
 		t.Fatalf("result = %+v finished %v, want %+v", got, finished, c.want)
 	}
-	requireKind(t, operation.Succeed("again"), problem.KindInvalid)
-	requireKind(t, operation.Fail("again"), problem.KindInvalid)
+	requireKind(t, started.Succeed("again"), problem.KindInvalid)
+	requireKind(t, started.Fail("again"), problem.KindInvalid)
 	requireDrops(t, h, 1)
 }
 
-func (c finishCase) finish(operation operation.Operation) error {
+func (c finishCase) finish(started operation.Operation) error {
 	if c.want.Succeeded {
-		return operation.Succeed(c.want.Text)
+		return started.Succeed(c.want.Text)
 	}
-	return operation.Fail(c.want.Text)
+	return started.Fail(c.want.Text)
 }
 
 func requireDrops(
@@ -93,27 +93,27 @@ func TestFinishRecordsTheOutcomeAndDropsOnce(t *testing.T) {
 
 func TestFinishDropsEvenWhenTheHostRefuses(t *testing.T) {
 	h := newHarness(t)
-	operation, err := h.port.Start("git.merge", "Merging", nil, nil)
+	started, err := h.port.Start("git.merge", "Merging", nil, nil)
 	requireNoError(t, err)
 	h.host.Faults.Inject(fault.CallOperationFinish, fault.NewError(fault.KindUnavailable, "down"), 1)
-	requireKind(t, operation.Succeed(""), problem.KindUnavailable)
+	requireKind(t, started.Succeed(""), problem.KindUnavailable)
 	requireDrops(t, h, 1)
 }
 
 func TestFinishedOperationsIgnoreFurtherWork(t *testing.T) {
 	h := newHarness(t)
-	operation, err := h.port.Start("git.merge", "Merging", nil, nil)
+	started, err := h.port.Start("git.merge", "Merging", nil, nil)
 	requireNoError(t, err)
-	started := h.host.Operations.Started()[0]
-	started.Cancel()
-	requireNoError(t, operation.Succeed(""))
-	operation.SaveState("late")
-	operation.Progress(nil, "late")
-	_, saved := started.SavedState()
-	if saved || len(started.Updates()) != 0 {
+	recorded := h.host.Operations.Started()[0]
+	recorded.Cancel()
+	requireNoError(t, started.Succeed(""))
+	started.SaveState("late")
+	started.Progress(nil, "late")
+	_, saved := recorded.SavedState()
+	if saved || len(recorded.Updates()) != 0 {
 		t.Fatal("work reached a finished operation")
 	}
-	if operation.IsCancelled() {
+	if started.IsCancelled() {
 		t.Fatal("finished operation reports a cancel")
 	}
 }

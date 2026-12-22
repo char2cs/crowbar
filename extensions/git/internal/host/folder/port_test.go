@@ -51,13 +51,13 @@ func (c upsertCase) run(t *testing.T) {
 		_, err := writer.Upsert(repoSpec("s1", "repo:/a"), nil)
 		requireNoError(t, err)
 	}
-	folder, err := writer.Upsert(repoSpec("s1", "repo:/a"), c.expected)
+	listed, err := writer.Upsert(repoSpec("s1", "repo:/a"), c.expected)
 	if c.conflict != 0 {
 		requireRevision(t, err, c.conflict)
 		return
 	}
 	requireNoError(t, err)
-	requireStored(t, reader, folder, c.wantRev)
+	requireStored(t, reader, listed, c.wantRev)
 }
 
 func requireRevision(
@@ -74,12 +74,12 @@ func requireRevision(
 func requireStored(
 	t *testing.T,
 	reader folder.Reader,
-	folder hostfolderspec.Folder,
+	stored hostfolderspec.Folder,
 	wantRev uint64,
 ) {
 	t.Helper()
-	if folder.Rev != wantRev || folder.ID == "" {
-		t.Fatalf("folder = %+v, want rev %d with an id", folder, wantRev)
+	if stored.Rev != wantRev || stored.ID == "" {
+		t.Fatalf("folder = %+v, want rev %d with an id", stored, wantRev)
 	}
 	listed, err := reader.List("s1")
 	requireNoError(t, err)

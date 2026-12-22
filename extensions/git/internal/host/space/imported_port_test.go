@@ -51,13 +51,13 @@ type getCase struct {
 }
 
 func (c getCase) run(t *testing.T) {
-	space, err := space.New(tableOver(sampleSpaces(), c.failure)).Get(c.id)
+	opened, err := space.New(tableOver(sampleSpaces(), c.failure)).Get(c.id)
 	if c.wantErr.Kind != "" {
 		requireFailure(t, err, c.wantErr)
 		return
 	}
-	if err != nil || space != c.want {
-		t.Fatalf("space = %+v, err = %v", space, err)
+	if err != nil || opened != c.want {
+		t.Fatalf("space = %+v, err = %v", opened, err)
 	}
 }
 

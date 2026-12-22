@@ -12,13 +12,13 @@ import (
 )
 
 func TestFolderViewListsAndReads(t *testing.T) {
-	view := view.Folder(seeded(t))
-	got, err := view.ReadDir("/repo")
+	shown := view.Folder(seeded(t))
+	got, err := shown.ReadDir("/repo")
 	want := []domainrepo.Entry{{Name: "b.txt"}, {Name: "sub", Dir: true}}
 	if err != nil || !slices.Equal(got, want) {
 		t.Fatalf("got %+v, %v; want %+v", got, err, want)
 	}
-	content, err := view.ReadFile("/repo/b.txt")
+	content, err := shown.ReadFile("/repo/b.txt")
 	if err != nil || string(content) != "data" {
 		t.Fatalf("got %q, %v", content, err)
 	}

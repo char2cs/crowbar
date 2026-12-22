@@ -23,8 +23,8 @@ func (c importedClient) Get(key string) (
 	err error,
 ) {
 	result := c.imports.Get(key)
-	if problem := result.Err(); problem != nil {
-		return record{}, false, host.Error(*problem)
+	if failure := result.Err(); failure != nil {
+		return record{}, false, host.Error(*failure)
 	}
 	entry := result.OK().Some()
 	if entry == nil {
@@ -39,8 +39,8 @@ func (c importedClient) Set(
 	ifRevision cm.Option[uint64],
 ) error {
 	result := c.imports.Set(key, cm.ToList(value), ifRevision)
-	if problem := result.Err(); problem != nil {
-		return host.Error(*problem)
+	if failure := result.Err(); failure != nil {
+		return host.Error(*failure)
 	}
 	return nil
 }
@@ -50,8 +50,8 @@ func (c importedClient) Delete(
 	ifRevision cm.Option[uint64],
 ) error {
 	result := c.imports.Delete(key, ifRevision)
-	if problem := result.Err(); problem != nil {
-		return host.Error(*problem)
+	if failure := result.Err(); failure != nil {
+		return host.Error(*failure)
 	}
 	return nil
 }
@@ -61,8 +61,8 @@ func (c importedClient) List(prefix string) (
 	err error,
 ) {
 	result := c.imports.List(prefix)
-	if problem := result.Err(); problem != nil {
-		return nil, host.Error(*problem)
+	if failure := result.Err(); failure != nil {
+		return nil, host.Error(*failure)
 	}
 	return result.OK().Slice(), nil
 }

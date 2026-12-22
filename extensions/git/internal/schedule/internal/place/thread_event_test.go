@@ -305,9 +305,9 @@ func (c *chips) Set(
 func (c *chips) Pull(
 	_ string,
 	folder string,
-	pull pr.Pull,
+	puller pr.Pull,
 ) error {
-	c.pulls = append(c.pulls, pulled{folder: folder, pull: pull})
+	c.pulls = append(c.pulls, pulled{folder: folder, pull: puller})
 	return c.err
 }
 

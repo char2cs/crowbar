@@ -62,8 +62,8 @@ func targetOf(target witconstraints.Target) view.Target {
 }
 
 func fakeRulesOf(rules []witconstraints.Constraint) (mapped []domainconstraint.Constraint) {
-	for _, rule := range rules {
-		mapped = append(mapped, domainconstraint.Constraint{On: rule.On.String(), Effect: rule.Effect.String(), Reason: rule.Reason, Then: rule.Then.Some()})
+	for _, applied := range rules {
+		mapped = append(mapped, domainconstraint.Constraint{On: applied.On.String(), Effect: applied.Effect.String(), Reason: applied.Reason, Then: applied.Then.Some()})
 	}
 	return mapped
 }

@@ -7,16 +7,16 @@ import (
 )
 
 func TestRepoImportViewStatsAndReads(t *testing.T) {
-	view := view.RepoImport(seeded(t))
-	found, err := view.Stat("/repo/b.txt")
+	shown := view.RepoImport(seeded(t))
+	found, err := shown.Stat("/repo/b.txt")
 	if err != nil || !found {
 		t.Fatalf("got %v, %v", found, err)
 	}
-	found, err = view.Stat("/repo/none.txt")
+	found, err = shown.Stat("/repo/none.txt")
 	if err != nil || found {
 		t.Fatalf("got %v, %v; want absent without error", found, err)
 	}
-	content, err := view.Read("/repo/b.txt")
+	content, err := shown.Read("/repo/b.txt")
 	if err != nil || string(content) != "data" {
 		t.Fatalf("got %q, %v", content, err)
 	}

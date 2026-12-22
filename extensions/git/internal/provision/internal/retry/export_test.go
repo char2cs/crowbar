@@ -160,10 +160,10 @@ func (r *Rig) Folder(key string) domainfolder.Folder {
 	return folder
 }
 
-func (r *Rig) Seed(spec spec.Spec) {
+func (r *Rig) Seed(folderSpec spec.Spec) {
 	r.t.Helper()
-	if err := r.Folders.Upsert(spaceID, spec); err != nil {
-		r.t.Fatalf("seed %s: %v", spec.Key, err)
+	if err := r.Folders.Upsert(spaceID, folderSpec); err != nil {
+		r.t.Fatalf("seed %s: %v", folderSpec.Key, err)
 	}
 }
 
@@ -330,9 +330,9 @@ func (f *Folders) AllocatePath(
 
 func (f *Folders) Upsert(
 	space string,
-	spec spec.Spec,
+	folderSpec spec.Spec,
 ) error {
-	_, err := f.Host.Folders.Upsert(toFake(space, spec), nil)
+	_, err := f.Host.Folders.Upsert(toFake(space, folderSpec), nil)
 	return err
 }
 
@@ -349,23 +349,23 @@ func (f *Folders) List(space string) (
 
 func toFake(
 	space string,
-	spec spec.Spec,
+	folderSpec spec.Spec,
 ) domainfolder.Spec {
 	return domainfolder.Spec{
 		SpaceID: space,
-		Key:     spec.Key,
-		Parent:  spec.Parent,
-		Path:    spec.Path,
+		Key:     folderSpec.Key,
+		Parent:  folderSpec.Parent,
+		Path:    folderSpec.Path,
 		Style: domainfolder.Style{
-			Icon:      spec.Style.Icon,
-			Font:      string(spec.Style.Font),
-			Label:     spec.Style.Label,
-			Subtext:   spec.Style.Subtext,
-			TitleFrom: string(spec.Style.TitleFrom),
-			View:      spec.Style.View,
+			Icon:      folderSpec.Style.Icon,
+			Font:      string(folderSpec.Style.Font),
+			Label:     folderSpec.Style.Label,
+			Subtext:   folderSpec.Style.Subtext,
+			TitleFrom: string(folderSpec.Style.TitleFrom),
+			View:      folderSpec.Style.View,
 		},
-		State:     domainfolder.State{Phase: string(spec.State.Phase), Detail: spec.State.Detail},
-		ForThread: spec.ForThread,
+		State:     domainfolder.State{Phase: string(folderSpec.State.Phase), Detail: folderSpec.State.Detail},
+		ForThread: folderSpec.ForThread,
 	}
 }
 
