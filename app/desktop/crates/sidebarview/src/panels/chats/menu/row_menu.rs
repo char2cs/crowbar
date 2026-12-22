@@ -1,4 +1,4 @@
-use sidebar::{Command, Intent, MenuContext, MoveTarget, Question, Row};
+use sidebar::{Command, Intent, MenuContext, MoveTarget, OperationId, Question, Row};
 
 use crate::chrome::MenuEntry;
 use crate::panels::chats::menu::extension_items;
@@ -9,12 +9,20 @@ pub(crate) fn row_menu(
     row: &Row,
     context: &MenuContext,
 ) -> Vec<MenuEntry> {
+    if let Some(operation) = row.cancellable_operation() {
+        return vec![cancel_entry(operation)];
+    }
     let core = rename_entry(row)
         .into_iter()
         .chain(folder_entry(row))
         .chain(move_entries(row, context))
         .collect();
     extension_items::compose(core, row)
+}
+
+fn cancel_entry(operation: OperationId) -> MenuEntry {
+    let command = Command::CancelOperation(operation);
+    MenuEntry::action("Cancel", Intent::Send(command))
 }
 
 fn rename_entry(row: &Row) -> Option<MenuEntry> {
@@ -214,6 +222,16 @@ mod tests {
         (row, MenuContext::default())
     }
 
+    fn busy_folder() -> (Row, MenuContext) {
+        let (mut row, context) = owned_folder();
+        row.operation = Some(sidebar::Operation {
+            label: "Release".into(),
+            phase: sidebar::OperationPhase::Running,
+            id: Some(OperationId::from("op")),
+        });
+        (row, context)
+    }
+
     fn owned_folder() -> (Row, MenuContext) {
         let mut row = Row::new("f", RowKind::Folder, 0, "Release");
         row.owner = Some("flows".into());
@@ -251,6 +269,7 @@ mod tests {
     }
 
     const CASES: &[Case] = &[
+        ("a busy folder offers only cancel", busy_folder, &["Cancel"]),
         (
             "extension items follow core after a separator",
             extension_items,
@@ -430,6 +449,12 @@ mod tests {
             assert_eq!(&recorder.sent()[sent_before..], [wanted], "{action}");
             assert_eq!(asked.borrow().len() - asked_before, *confirms, "{action}");
         }
+    }
+
+    #[test]
+    fn cancel_stops_the_operation_the_folder_is_busy_with() {
+        let cancel = Command::CancelOperation(OperationId::from("op"));
+        assert_eq!(chosen(&busy_folder(), "Cancel"), Intent::Send(cancel));
     }
 
     #[test]

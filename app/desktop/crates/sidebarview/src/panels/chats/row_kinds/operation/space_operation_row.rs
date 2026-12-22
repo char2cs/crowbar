@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use gpui::{
     AnyElement, App, ClickEvent, InteractiveElement, IntoElement, ParentElement, RenderOnce,
     Styled, Window, div, px,
@@ -29,6 +31,10 @@ impl RenderOnce for SpaceOperationRow {
             },
             OperationPhase::Failed { .. } => failed_mark(&palette),
         };
+        let cancel = self
+            .operation
+            .cancel()
+            .map(|operation| cancel_button(operation, Rc::clone(&self.handler)));
         let dismiss = self
             .operation
             .retry()
@@ -47,6 +53,7 @@ impl RenderOnce for SpaceOperationRow {
             .text_color(palette.muted_foreground())
             .child(lead)
             .child(div().flex_1().child(self.operation.text()))
+            .children(cancel)
             .children(retry)
             .children(dismiss)
     }
@@ -70,19 +77,43 @@ fn dismiss_button(
 fn retry_button(
     operation: OperationId,
     handler: RowHandler,
-) -> impl IntoElement {
+) -> AnyElement {
+    ghost_button(
+        ("space-operation-retry", "Retry"),
+        Command::RetryOperation(operation),
+        handler,
+    )
+}
+
+fn cancel_button(
+    operation: OperationId,
+    handler: RowHandler,
+) -> AnyElement {
+    ghost_button(
+        ("space-operation-cancel", "Cancel"),
+        Command::CancelOperation(operation),
+        handler,
+    )
+}
+
+fn ghost_button(
+    (id, label): (&'static str, &'static str),
+    command: Command,
+    handler: RowHandler,
+) -> AnyElement {
     let send = move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
-        let intent = Intent::Send(Command::RetryOperation(operation.clone()));
+        let intent = Intent::Send(command.clone());
         handler(RowAction::Intent(intent), window, cx);
     };
-    let button = Button::new("space-operation-retry", "Retry")
+    let button = Button::new(id, label)
         .variant(ButtonVariant::Ghost)
         .size(ButtonSize::Xs)
         .on(Surface::Chrome)
         .on_click(send);
     div()
-        .debug_selector(|| "space-operation-retry".into())
+        .debug_selector(move || id.into())
         .child(button)
+        .into_any_element()
 }
 
 fn failed_mark(palette: &Palette) -> gpui::Div {
@@ -95,8 +126,6 @@ fn failed_mark(palette: &Palette) -> gpui::Div {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
     use super::*;
     use crate::test_support::{mount, press, recording_handler};
     use gpui::TestAppContext;
@@ -115,6 +144,39 @@ mod tests {
         assert!(cx.debug_bounds("space-operation").is_some());
         assert!(cx.debug_bounds("row-spinner").is_some());
         assert!(cx.debug_bounds("space-operation-retry").is_none());
+    }
+
+    fn daemon(phase: OperationPhase) -> SpaceOperation {
+        let mut shown = held(phase);
+        shown.operation.id = Some(OperationId::from("op"));
+        shown
+    }
+
+    #[gpui::test]
+    fn a_running_daemon_operation_can_be_cancelled(cx: &mut TestAppContext) {
+        let (handler, seen) = recording_handler();
+        let cx = mount(cx, move |_, _| SpaceOperationRow {
+            operation: daemon(OperationPhase::Running),
+            handler: Rc::clone(&handler),
+        });
+        press(cx, "space-operation-cancel");
+        let cancelled = Intent::Send(Command::CancelOperation(OperationId::from("op")));
+        assert_eq!(*seen.borrow(), [RowAction::Intent(cancelled)]);
+    }
+
+    #[gpui::test]
+    fn nothing_else_offers_cancel(cx: &mut TestAppContext) {
+        let failed = daemon(OperationPhase::Failed {
+            reason: "no".into(),
+        });
+        for operation in [failed, held(OperationPhase::Running)] {
+            let (handler, _) = recording_handler();
+            let cx = mount(&mut *cx, move |_, _| SpaceOperationRow {
+                operation: operation.clone(),
+                handler: Rc::clone(&handler),
+            });
+            assert!(cx.debug_bounds("space-operation-cancel").is_none());
+        }
     }
 
     #[gpui::test]

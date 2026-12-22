@@ -27,6 +27,10 @@ impl SpaceOperation {
         matches!(self.operation.phase, OperationPhase::Failed { .. }).then(|| self.id.clone())
     }
 
+    pub fn cancel(&self) -> Option<OperationId> {
+        self.operation.cancellable()
+    }
+
     pub fn text(&self) -> String {
         match &self.operation.phase {
             OperationPhase::Running => self.operation.label.clone(),
@@ -41,6 +45,14 @@ mod tests {
 
     fn held(phase: OperationPhase) -> SpaceOperation {
         SpaceOperation::new(OperationId::from("op"), "Import".into(), phase)
+    }
+
+    #[test]
+    fn a_running_operation_is_cancelled_by_the_daemons_id_for_it() {
+        let mut shown = held(OperationPhase::Running);
+        assert_eq!(shown.cancel(), None);
+        shown.operation.id = Some(OperationId::from("op"));
+        assert_eq!(shown.cancel(), Some(OperationId::from("op")));
     }
 
     #[test]

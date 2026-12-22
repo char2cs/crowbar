@@ -4,6 +4,7 @@ use slotview::{Action, Badge, Subtitle};
 use crate::session::chats::entry::Mark;
 use crate::session::chats::entry::RowId;
 use crate::session::chats::entry::RowKind;
+use crate::session::chats::operation::OperationId;
 use crate::session::chats::row_display::Font;
 use crate::session::chats::row_display::Nesting;
 use crate::session::chats::row_display::Operation;
@@ -77,6 +78,11 @@ impl Row {
         self.kind == RowKind::Folder
     }
 
+    pub fn cancellable_operation(&self) -> Option<OperationId> {
+        let operation = self.operation.as_ref().filter(|_| self.is_container())?;
+        operation.cancellable()
+    }
+
     pub fn is_folder_of_off_extension(&self) -> bool {
         let owned_folder = self.is_container() && self.owner.is_some();
         owned_folder && self.owner_off.is_some()
@@ -86,6 +92,7 @@ impl Row {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::session::chats::row_display::OperationPhase;
 
     type Ownership = (&'static str, RowKind, Option<&'static str>, bool, bool);
 
@@ -121,6 +128,20 @@ mod tests {
             row.owner = owner.map(str::to_owned);
             row.owner_off = off.then(|| "Git".to_owned());
             assert_eq!(row.is_folder_of_off_extension(), expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn only_a_busy_folder_row_names_an_operation_to_cancel() {
+        let busy = Operation {
+            label: "r".into(),
+            phase: OperationPhase::Running,
+            id: Some(OperationId::from("op")),
+        };
+        for (kind, expected) in [(RowKind::Folder, true), (RowKind::Chat, false)] {
+            let mut row = Row::new("r", kind, 0, "r");
+            row.operation = Some(busy.clone());
+            assert_eq!(row.cancellable_operation().is_some(), expected, "{kind:?}");
         }
     }
 

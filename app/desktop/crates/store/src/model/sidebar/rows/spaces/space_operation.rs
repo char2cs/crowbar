@@ -32,7 +32,9 @@ fn is_space_level(op: &OperationRecord) -> bool {
 fn operation(op: &OperationRecord) -> Option<SpaceOperation> {
     let phase = phase_of(op)?;
     let id = OperationId::from(op.id.as_str());
-    Some(SpaceOperation::new(id, op.label.clone(), phase))
+    let mut shown = SpaceOperation::new(id.clone(), op.label.clone(), phase);
+    shown.operation.id = Some(id);
+    Some(shown)
 }
 
 #[cfg(test)]
@@ -77,6 +79,7 @@ mod tests {
         assert_eq!(running.operation.phase, OperationPhase::Running);
         assert_eq!(running.operation.label, "Import a repo");
         assert_eq!(running.id, OperationId::from("op"));
+        assert_eq!(running.operation.id, Some(OperationId::from("op")));
         let mut failed = op("git.import", "failed");
         failed["error"] = json!({"code": "x", "message": "not a repository"});
         let failed = of(&store_with(&[failed]), "p").unwrap();

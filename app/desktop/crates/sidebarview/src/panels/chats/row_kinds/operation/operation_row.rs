@@ -12,6 +12,7 @@ use crate::panels::chats::row_elements::own_action_buttons;
 use crate::panels::chats::row_elements::report;
 use crate::panels::chats::row_elements::row_shell;
 use crate::panels::chats::row_elements::spinner_of;
+use crate::panels::chats::row_kinds::tree_row::clicks::with_menu;
 use crate::sidebar::{ICON_SMALL, SPACE_SM, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
 
@@ -45,12 +46,24 @@ impl RenderOnce for OperationRow {
                 failure(&self.row, reason, (&self.handler, palette))
             },
         };
-        row_shell(id, self.row.depth, palette)
+        let shell = row_shell(id, self.row.depth, palette);
+        answering_cancel(shell, &self.row, &self.handler)
             .opacity(DISABLED_OPACITY)
             .child(label(operation.label, Theme::of(cx).mono_family(), palette))
             .child(tail)
             .into_any_element()
     }
+}
+
+fn answering_cancel(
+    shell: Stateful<Div>,
+    row: &Row,
+    handler: &RowHandler,
+) -> Stateful<Div> {
+    if row.cancellable_operation().is_none() {
+        return shell;
+    }
+    with_menu(shell, &row.id, handler)
 }
 
 fn label(
@@ -167,12 +180,12 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use sidebar::{Operation, RowId};
+    use sidebar::{Operation, RowId, RowKind};
     use slotview::Action;
 
     use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X};
 
-    use crate::test_support::{chat, measure, mount, press, recording_handler};
+    use crate::test_support::{chat, context_press, measure, mount, press, recording_handler};
 
     const INSIDE: f32 = 7.0;
 
@@ -244,6 +257,32 @@ mod tests {
             press(cx, button);
             let wanted = RowAction::Intent(Intent::Send(command()));
             assert_eq!(*seen.borrow(), [wanted], "{name}");
+        }
+    }
+
+    fn busy(kind: RowKind) -> Row {
+        let mut row = row_with(OperationPhase::Running);
+        row.kind = kind;
+        if let Some(operation) = row.operation.as_mut() {
+            operation.id = Some(OperationId::from("op"));
+        }
+        row
+    }
+
+    #[gpui::test]
+    fn only_a_busy_folder_row_answers_a_right_click(cx: &mut TestAppContext) {
+        let folder = || busy(RowKind::Folder);
+        let thread = || busy(RowKind::Chat);
+        let unnamed = || row_with(OperationPhase::Running);
+        let cases: [(fn() -> Row, usize); 3] = [(folder, 1), (thread, 0), (unnamed, 0)];
+        for (build, menus) in cases {
+            let (handler, seen) = recording_handler();
+            let cx = mount(&mut *cx, move |_, _| OperationRow {
+                row: build(),
+                handler: Rc::clone(&handler),
+            });
+            context_press(cx, "row-label");
+            assert_eq!(seen.borrow().len(), menus);
         }
     }
 
