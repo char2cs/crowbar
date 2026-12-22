@@ -540,7 +540,7 @@ func newAssembledWorld(
 	t.Helper()
 	w, ports := newPorts(t, fakeBin{})
 	parked := due.NewParkedReports(ports.ParkedOperations)
-	records, err := store.New(t.Context(), ports.DB, ports.Events, ports.Snapshots, ports.Emitter, parked.Parked)
+	records, err := store.New(t.Context(), ports.DB, ports.Events, ports.Snapshots, ports.Emitter, parked.Parked, ports.ThreadFolders)
 	require.NoError(t, err)
 	built, err := graph.Build(t.Context(), ports, records)
 	require.NoError(t, err)

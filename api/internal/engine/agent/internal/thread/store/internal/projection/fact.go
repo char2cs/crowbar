@@ -15,11 +15,15 @@ const firstVersion = 1
 
 func factOf(
 	evt asynxModels.Event[record.Record],
+	folderID string,
 ) (
 	event.Fact,
 	error,
 ) {
-	payload, err := json.Marshal(evt.Aggregate)
+	payload, err := json.Marshal(struct {
+		record.Record
+		FolderID string `json:"folderId,omitempty"`
+	}{evt.Aggregate, folderID})
 	if err != nil {
 		return event.Fact{}, fmt.Errorf("thread: fact: encode %s: %w", evt.AggregateID, err)
 	}
