@@ -7,9 +7,11 @@ use crate::model::live::FolderRecord;
 use crate::model::live::FolderStateKind;
 use crate::model::live::HostSlot;
 use crate::model::live::IconCache;
-use crate::slots::{Decoration, DecorationKind, SlotStore, Target};
+use crate::slots::{Decoration, DecorationKind, SlotStore, Target, TargetKind};
 
 const ACTIONS_SURFACE: &str = "row.actions";
+
+const SPACE_ACTIONS_SURFACE: &str = "space.actions";
 
 pub(crate) struct Decor<'a> {
     pub(crate) icons: &'a IconCache,
@@ -83,7 +85,7 @@ impl<'a> Decor<'a> {
         targets: &[Target],
         owner: Option<&str>,
     ) -> Vec<Action> {
-        let states = self.pushed(targets);
+        let states = self.pushed(targets, ACTIONS_SURFACE);
         self.declared
             .iter()
             .filter(|action| !self.is_off(&action.extension))
@@ -120,12 +122,17 @@ impl<'a> Decor<'a> {
         actions.extend(offered);
     }
 
+    pub(crate) fn space_states(&self) -> Vec<(String, ActionState)> {
+        let space = Target::new(TargetKind::Space, self.space);
+        self.pushed(&[space], SPACE_ACTIONS_SURFACE)
+    }
+
     fn has_pushed(
         &self,
         targets: &[Target],
         owner: &str,
     ) -> bool {
-        self.pushed(targets)
+        self.pushed(targets, ACTIONS_SURFACE)
             .iter()
             .any(|(extension, _)| extension == owner)
     }
@@ -133,10 +140,11 @@ impl<'a> Decor<'a> {
     fn pushed(
         &self,
         targets: &[Target],
+        surface: &str,
     ) -> Vec<(String, ActionState)> {
         targets
             .iter()
-            .flat_map(|target| self.items(target, ACTIONS_SURFACE))
+            .flat_map(|target| self.items(target, surface))
             .filter(|decoration| decoration.kind == DecorationKind::Actions)
             .flat_map(|decoration| {
                 let owner = decoration.owner;
@@ -207,7 +215,7 @@ mod tests {
         (target, owner): (&str, Option<&str>),
         off: &[&str],
     ) -> Vec<String> {
-        let targets = [Target::new(crate::slots::TargetKind::Folder, target)];
+        let targets = [Target::new(TargetKind::Folder, target)];
         let off = off
             .iter()
             .map(|extension| (*extension).to_owned())
