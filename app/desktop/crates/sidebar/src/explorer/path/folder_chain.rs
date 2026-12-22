@@ -1,6 +1,4 @@
-mod shifts;
-
-use crate::explorer::path::folder_chain::shifts::Shifts;
+use crate::explorer::path::shifts::Shifts;
 use crate::session::Expansion;
 use crate::session::FileKind;
 use crate::session::FileRow;

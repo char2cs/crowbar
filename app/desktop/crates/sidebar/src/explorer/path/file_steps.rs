@@ -1,6 +1,4 @@
-pub(in crate::explorer) mod file_key;
-
-use crate::explorer::path::file_steps::file_key::FileKey;
+use crate::explorer::path::file_key::FileKey;
 use crate::session::ClipMode;
 use crate::session::Command;
 use crate::session::Expansion;

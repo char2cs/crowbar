@@ -1,6 +1,4 @@
-mod hidden_pattern;
-
-use crate::explorer::path::file_filter::hidden_pattern::matches;
+use crate::explorer::path::hidden_pattern::matches;
 use crate::session::FileKind;
 use crate::session::FileRow;
 use crate::session::FileTreeFlag;
