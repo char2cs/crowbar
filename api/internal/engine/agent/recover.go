@@ -30,7 +30,7 @@ func newRecover(
 		thread:    stage.thread,
 		reconcile: stage.moves.Reconcile,
 		moves:     stage.moves.Watch,
-		prompt:    stage.prompt.prompt,
+		prompt:    stage.prompt.Prompt,
 		records:   stage.records,
 		parked:    parked,
 	}

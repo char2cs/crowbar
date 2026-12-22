@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/deliver"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/dispatch"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
 
@@ -83,7 +86,7 @@ type stages struct {
 	compact      relocate.CompactStages
 	moves        relocate.MoveStages
 	unviewed     unviewed.Unviewing
-	prompt       promptStages
+	prompt       dispatch.PromptStages
 	snapshot     watch.SnapshotStages
 	changes      late.Late[snapshotstore.Changes]
 	send         late.Late[func(
@@ -201,8 +204,16 @@ func newStages(
 		ports.Paths, ports.Home,
 	)
 	root.unviewed = live.NewUnviewedEnd(ports.Ledger, root.live, root.runner.Ending)
-	root.prompt = newPromptStages(ports, root)
-	root.send.Bind(root.prompt.prompt.Send)
+	root.prompt = dispatch.NewPromptStages(
+		root.records, root.following, root.live.Holds, root.live.Parks, ports.Ledger, ports.LedgerSweep, ports.Terminal,
+		root.live.Table, root.live.Phases, root.live.Conns, root.live.Attached, root.lookup, root.agents, ports.Paths,
+		root.runner.Ending, root.runner.Displacing, root.terminal.Screens, root.promptBasics.desk, root.promptBasics.sigils,
+		root.promptBasics.injections, root.feeds.Briefing, root.thread, root.provider.Choices, root.termwait,
+		root.capabilities.Provider.LastActive, deliver.NewPromptHomes(ports.Home),
+		deliver.NewPromptSpawner(root.spawnRunner.Runner), deliver.NewPromptLosses(root.runner.Losses),
+		deliver.NewPromptInterrupts(root.stop.Interrupter), deliver.NewReviveCarrier,
+	)
+	root.send.Bind(root.prompt.Prompt.Send)
 	root.snapshot = watch.NewSnapshotStages(
 		ports.Now().UnixMicro(), root.records, ports.LedgerReader, root.live.Phases, root.termwait, root.live.Table,
 		root.live.Attached, root.feeds.Publishing.Announce,

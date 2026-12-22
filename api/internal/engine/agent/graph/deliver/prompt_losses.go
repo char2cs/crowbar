@@ -1,4 +1,4 @@
-package agent
+package deliver
 
 import (
 	"context"
@@ -10,6 +10,14 @@ import (
 
 type promptLosses struct {
 	losses runnerdep.Losses
+}
+
+func NewPromptLosses(
+	losses runnerdep.Losses,
+) interface {
+	LoseAPISession(ctx context.Context, threadID string, live model.Runner, sessionID string, cause error)
+} {
+	return promptLosses{losses: losses}
 }
 
 func (p promptLosses) LoseAPISession(

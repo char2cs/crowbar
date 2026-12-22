@@ -1,4 +1,4 @@
-package agent
+package dispatch
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"

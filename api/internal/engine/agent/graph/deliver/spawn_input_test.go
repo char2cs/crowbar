@@ -1,4 +1,4 @@
-package agent_test
+package deliver_test
 
 import (
 	"testing"
@@ -14,7 +14,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/deliver"
 )
 
 func TestSpawnInput_ConvertsThePromptInputToTheLifecycleInput(t *testing.T) {
@@ -41,7 +41,7 @@ func TestSpawnInput_ConvertsThePromptInputToTheLifecycleInput(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, agent.SpawnInput(tt.in))
+			assert.Equal(t, tt.want, deliver.SpawnInput(tt.in))
 		})
 	}
 }

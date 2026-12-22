@@ -11,12 +11,16 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -1237,7 +1241,10 @@ func followingWorld(
 	return w
 }
 
-const codex = "codex"
+const (
+	codex           = "codex"
+	promptRequestID = "6f1c2f6e-3f0a-4c3e-8d0b-1a2b3c4d5e6f"
+)
 
 func (w world) liveAPIRunner(
 	t *testing.T,
@@ -1373,8 +1380,78 @@ func TestThreadsSetSurface_RefusesTheNativeViewWhileATurnRuns(t *testing.T) {
 func TestSpawnLifecycle_SpawningForAThreadThatDoesNotExistFails(t *testing.T) {
 	w := newWorld(t)
 
-	_, err := agent.StagesOf(w.agent).Spawner.Spawn(t.Context(), "gone", claude, agent.SpawnInput(delivery.SpawnInput{}))
+	_, err := agent.StagesOf(w.agent).Spawner.Spawn(t.Context(), "gone", claude, step.Input{})
 
 	require.Error(t, err)
 	assert.Empty(t, w.terminal.created)
+}
+
+func TestPromptStages_PromptSentRightAfterConstructionReachesTheTerminal(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	stages := agent.StagesOf(w.agent)
+	require.NoError(t, stages.Live.Table.Add(model.Runner{
+		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
+		LaunchPermissionLevel: permission.Levels()[2],
+	}))
+
+	_, err := stages.Prompt.Send(t.Context(), "t1", "second", promptRequestID)
+
+	require.NoError(t, err)
+	assert.Contains(t, w.terminal.wrote("s1"), "second")
+}
+
+func TestPromptStages_WithoutALiveRunnerThePromptIsRefused(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+
+	_, err := agent.StagesOf(w.agent).Prompt.Send(t.Context(), "t1", "second", promptRequestID)
+
+	require.Error(t, err)
+}
+
+func TestReviveLauncher_ADormantThreadRevivesItsLastProvider(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	record := modelrecord.Record{ID: "t1", ProviderID: claude}
+
+	providerID, launch, err := agent.StagesOf(w.agent).Revive.Target(t.Context(), record, "")
+
+	require.NoError(t, err)
+	assert.True(t, launch)
+	assert.Equal(t, claude, providerID)
+}
+
+func TestReviveLauncher_ALiveThreadWithNoStagedProviderLaunchesNothing(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	stages := agent.StagesOf(w.agent)
+	require.NoError(t, stages.Live.Table.Add(model.Runner{ID: "r1", ProviderID: claude, CurrentChatID: "t1"}))
+
+	_, launch, err := stages.Revive.Target(t.Context(), modelrecord.Record{ID: "t1", ProviderID: claude}, "")
+
+	require.NoError(t, err)
+	assert.False(t, launch)
+}
+
+func TestReviveLauncher_LaunchingADormantThreadSpawnsItsProviderWithTheChosenSelection(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	stages := agent.StagesOf(w.agent)
+	record, err := stages.Records.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	hold, ctx, err := stages.Live.Holds.Acquire(t.Context(), "t1")
+	require.NoError(t, err)
+	defer hold.Release()
+
+	submission, err := stages.Revive.Launch(ctx, hold, record, claude, revive.Request{
+		RequestID: promptRequestID, Text: "carry on", Selection: &selection.Selection{Model: "sonnet", Effort: "high"},
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, "session-1", submission.TerminalSessionID)
+	require.Len(t, w.terminal.created, 1)
+	argv := strings.Join(w.terminal.created[0], " ")
+	assert.Contains(t, argv, "sonnet")
+	assert.Contains(t, argv, "high")
 }

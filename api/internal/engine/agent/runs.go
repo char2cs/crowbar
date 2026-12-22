@@ -36,9 +36,9 @@ func newRuns(
 	stage *stages,
 ) *Runs {
 	return &Runs{
-		prompt:     stage.prompt.prompt,
-		answer:     stage.prompt.answer,
-		waitAnswer: stage.prompt.termwaitAnswer,
+		prompt:     stage.prompt.Prompt,
+		answer:     stage.prompt.Answer,
+		waitAnswer: stage.prompt.TermwaitAnswer,
 		stop:       stage.stop.Thread,
 		kill:       stage.stop.Kill,
 		shellstop:  stage.compact.Shellstop,

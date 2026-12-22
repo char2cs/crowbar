@@ -39,7 +39,7 @@ func newThreads(
 ) *Threads {
 	return &Threads{
 		thread:  stage.thread,
-		prompt:  stage.prompt.prompt,
+		prompt:  stage.prompt.Prompt,
 		records: stage.records,
 		request: stage.moves.Request,
 		cancel:  stage.stop.Moves,

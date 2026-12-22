@@ -1,4 +1,4 @@
-package agent
+package deliver
 
 import (
 	"context"
@@ -10,6 +10,14 @@ import (
 
 type promptSpawner struct {
 	runner spawnrun.Runner
+}
+
+func NewPromptSpawner(
+	runner spawnrun.Runner,
+) interface {
+	Spawn(ctx context.Context, threadID, providerID string, in delivery.SpawnInput) (runnerID string, err error)
+} {
+	return promptSpawner{runner: runner}
 }
 
 func (p promptSpawner) Spawn(

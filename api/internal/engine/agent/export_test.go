@@ -9,8 +9,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
@@ -159,8 +157,8 @@ func StagesOf(
 		Sessions: s.sessions, Spawner: s.spawnRunner.Runner, Switching: s.switching.Provider,
 		Resume: s.switching.Resume, Compact: s.compact.Compact, Shellstop: s.compact.Shellstop,
 		MoveRequest: s.moves.Request, MoveCancel: s.stop.Moves, DueWatch: s.moves.Watch,
-		Reconcile: s.moves.Reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Revive: s.prompt.revive, Answer: s.prompt.answer,
-		WaitAnswer: s.prompt.termwaitAnswer, WaitCommands: s.prompt.termwaitCommands, Snapshot: s.snapshot.Threads, Records: s.records,
+		Reconcile: s.moves.Reconcile, Unviewed: s.unviewed, Prompt: s.prompt.Prompt, Revive: s.prompt.Revive, Answer: s.prompt.Answer,
+		WaitAnswer: s.prompt.TermwaitAnswer, WaitCommands: s.prompt.TermwaitCommands, Snapshot: s.snapshot.Threads, Records: s.records,
 	}
 }
 
@@ -169,46 +167,4 @@ func SlashError(
 	err error,
 ) error {
 	return slashError(ctx, err)
-}
-
-func SpawnInput(
-	in modeldelivery.SpawnInput,
-) step.Input {
-	return spawnInput(in)
-}
-
-func NewDescriptorPlans() descriptorPlans {
-	return newDescriptorPlans()
-}
-
-func NewPromptAPI(a *Agent) promptAPI {
-	return promptAPI{conns: a.stages.live.Conns}
-}
-
-func NewPromptAttached(a *Agent) promptAttached {
-	return promptAttached{attached: a.stages.live.Attached}
-}
-
-func NewPromptDisplacer(a *Agent) promptDisplacer {
-	return promptDisplacer{ender: a.stages.runner.Displacing}
-}
-
-func NewPromptEndings(a *Agent) promptEndings {
-	return promptEndings{ender: a.stages.runner.Ending}
-}
-
-func NewPromptHomes(home string) promptHomes {
-	return promptHomes{home: home}
-}
-
-func NewPromptInterrupts(a *Agent) promptInterrupts {
-	return promptInterrupts{interrupter: a.stages.stop.Interrupter}
-}
-
-func NewPromptLosses(a *Agent) promptLosses {
-	return promptLosses{losses: a.stages.runner.Losses}
-}
-
-func NewPromptSpawner(a *Agent) promptSpawner {
-	return promptSpawner{runner: a.stages.spawnRunner.Runner}
 }

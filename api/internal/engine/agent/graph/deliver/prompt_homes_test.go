@@ -1,4 +1,4 @@
-package agent_test
+package deliver_test
 
 import (
 	"testing"
@@ -6,11 +6,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/deliver"
 )
 
 func TestPromptHomes_HomeIsTheConfiguredCrowbarHome(t *testing.T) {
-	home, err := agent.NewPromptHomes("/crowbar").Home()
+	home, err := deliver.NewPromptHomes("/crowbar").Home()
 
 	require.NoError(t, err)
 	assert.Equal(t, "/crowbar", home)

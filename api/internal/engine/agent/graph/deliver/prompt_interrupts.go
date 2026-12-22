@@ -1,4 +1,4 @@
-package agent
+package deliver
 
 import (
 	"context"
@@ -10,6 +10,14 @@ import (
 
 type promptInterrupts struct {
 	interrupter interrupt.Interrupt
+}
+
+func NewPromptInterrupts(
+	interrupter interrupt.Interrupt,
+) interface {
+	Interrupt(ctx context.Context, runner model.Runner) bool
+} {
+	return promptInterrupts{interrupter: interrupter}
 }
 
 func (p promptInterrupts) Interrupt(

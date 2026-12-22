@@ -1,4 +1,4 @@
-package agent
+package deliver
 
 import (
 	"context"
@@ -18,6 +18,12 @@ import (
 
 type reviveCarrier struct {
 	prompt *prompt.Prompt
+}
+
+func NewReviveCarrier(
+	sending *prompt.Prompt,
+) revive.Carrier[modeldelivery.Plan[*mapping.AliasDescriptor]] {
+	return reviveCarrier{prompt: sending}
 }
 
 func (c reviveCarrier) Plan(
