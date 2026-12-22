@@ -265,6 +265,7 @@ mod tests {
     use platform::MotionPreference;
 
     use super::*;
+    use crate::backend::native::linux::gtk_state::page::page_script::tests::a_page_answers_the_script_asked_of_it_and_an_unknown_view_is_refused;
     use crate::backend::native::linux::surface::desktop_settings::follow_animations;
     use crate::hosted_page::scheme::ProtocolRequest;
     use crate::hosted_page::scheme::ProtocolResponse;
@@ -479,17 +480,53 @@ mod tests {
         assert!(shows(&state, LIGHT), "the background it was given later");
     }
 
+    type Case = (&'static str, fn());
+
+    const CASES: &[Case] = &[
+        (
+            "a parent that is not an X11 window",
+            a_parent_that_is_not_an_x11_window_is_refused,
+        ),
+        (
+            "the background of a view",
+            a_view_shows_the_background_it_is_given,
+        ),
+        (
+            "the body of a page request",
+            a_page_request_body_reaches_the_protocol_handler,
+        ),
+        (
+            "every kind of request body",
+            every_kind_of_body_arrives_byte_for_byte,
+        ),
+        (
+            "layout on focus inside a view",
+            only_focus_inside_the_view_lays_it_out,
+        ),
+        (
+            "the parent of the file chooser",
+            the_chooser_is_transient_for_the_shell_window,
+        ),
+        (
+            "the motion preference",
+            the_motion_preference_follows_the_animations_setting,
+        ),
+        (
+            "a script asked of a page",
+            a_page_answers_the_script_asked_of_it_and_an_unknown_view_is_refused,
+        ),
+    ];
+
     #[test]
     #[ignore = "needs display"]
     fn live_gtk_web_views() {
         gtk::init().unwrap();
-        a_parent_that_is_not_an_x11_window_is_refused();
-        a_view_shows_the_background_it_is_given();
-        a_page_request_body_reaches_the_protocol_handler();
-        every_kind_of_body_arrives_byte_for_byte();
-        only_focus_inside_the_view_lays_it_out();
-        the_chooser_is_transient_for_the_shell_window();
-        the_motion_preference_follows_the_animations_setting();
+        let failed: Vec<&str> = CASES
+            .iter()
+            .filter(|(_, case)| std::panic::catch_unwind(case).is_err())
+            .map(|(name, _)| *name)
+            .collect();
+        assert!(failed.is_empty(), "failed cases: {failed:?}");
     }
 
     fn the_motion_preference_follows_the_animations_setting() {

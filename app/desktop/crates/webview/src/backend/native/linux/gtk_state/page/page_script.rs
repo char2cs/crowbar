@@ -17,7 +17,7 @@ impl GtkState {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::sync::Arc;
     use std::sync::mpsc;
     use std::time::{Duration, Instant};
@@ -96,10 +96,7 @@ mod tests {
         !view.is_loading() && view.estimated_load_progress() >= 1.0
     }
 
-    #[test]
-    #[ignore = "needs display"]
-    fn a_page_answers_the_script_asked_of_it_and_an_unknown_view_is_refused() {
-        gtk::init().unwrap();
+    pub(crate) fn a_page_answers_the_script_asked_of_it_and_an_unknown_view_is_refused() {
         let mut state = state();
         let (_window, parent) = parent_xid();
         state
