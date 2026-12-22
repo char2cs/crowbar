@@ -2,6 +2,7 @@ package retry
 
 import (
 	"fmt"
+	"path/filepath"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
@@ -39,15 +40,10 @@ func (s *repeater) Retry(
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
-	if state == (trial.RetryState{}) {
-		if err = s.refuseHeld(call.SpaceRoot, prepared); err != nil {
-			return answer.ActionResult{}, err
-		}
-	}
 	prepared.Space = call.SpaceID
-	path, err := s.allocator.AllocatePath(call.SpaceID, setup.HintOf(prepared.Branch))
+	path, err := s.pathFor(call, prepared)
 	if err != nil {
-		return answer.ActionResult{}, fmt.Errorf("provision: allocate path: %w", err)
+		return answer.ActionResult{}, err
 	}
 	prepared.Spec.Path = &path
 	if err = s.executor.Execute(prepared); err != nil {
@@ -56,14 +52,44 @@ func (s *repeater) Retry(
 	return where.FolderResult(stored.Key)
 }
 
-func (s *repeater) refuseHeld(
-	spaceRoot string,
+func (s *repeater) pathFor(
+	call invocation.Call,
 	attempt trial.Attempt,
-) error {
+) (
+	path string,
+	err error,
+) {
 	holder, err := s.holders.ResolveHolder(attempt.Repo, attempt.Branch)
 	if err != nil {
-		return fmt.Errorf("provision: resolve holder of %s: %w", attempt.Branch, err)
+		return "", fmt.Errorf("provision: resolve holder of %s: %w", attempt.Branch, err)
 	}
+	if stored := attempt.Spec.Path; stored != nil && sameDir(holder, *stored) {
+		return *stored, nil
+	}
+	if attempt.State == (trial.RetryState{}) {
+		if err = refuseHeld(call.SpaceRoot, attempt.Branch, holder); err != nil {
+			return "", err
+		}
+	}
+	path, err = s.allocator.AllocatePath(call.SpaceID, setup.HintOf(attempt.Branch))
+	if err != nil {
+		return "", fmt.Errorf("provision: allocate path: %w", err)
+	}
+	return path, nil
+}
+
+func sameDir(
+	holder checkout.Holder,
+	path string,
+) bool {
+	return holder.Kind != checkout.Free && filepath.Clean(holder.Path) == filepath.Clean(path)
+}
+
+func refuseHeld(
+	spaceRoot string,
+	branch string,
+	holder checkout.Holder,
+) error {
 	switch {
 	case holder.Kind == checkout.Free:
 		return nil
@@ -72,7 +98,7 @@ func (s *repeater) refuseHeld(
 	case !holder.Detachable(spaceRoot):
 		return problem.Failed(checkout.ReasonHeldOutside)
 	}
-	return problem.Failed(fmt.Sprintf(checkout.ReasonHeldAt, attempt.Branch, holder.Path))
+	return problem.Failed(fmt.Sprintf(checkout.ReasonHeldAt, branch, holder.Path))
 }
 
 func (s *repeater) prepare(
