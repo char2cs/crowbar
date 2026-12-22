@@ -289,4 +289,32 @@ mod tests {
             })
         );
     }
+
+    fn marked(thread: serde_json::Value) -> (bool, Option<String>) {
+        let mut store = Entities::default();
+        let owned = json!({"id": "o", "owner": "git", "style": {"view": "board"}});
+        put(&mut store, ("folder", "o"), owned);
+        put(&mut store, ("thread", "c"), thread);
+        let (slots, icons) = (SlotStore::default(), IconCache::default());
+        let off = BTreeSet::from(["git".to_owned()]);
+        let decor = Decor::new(("p", &slots, &icons), off);
+        let emitter = Emitter {
+            store: &store,
+            pending: &[],
+            owners: &HashMap::new(),
+            decor: &decor,
+        };
+        let row = emitter
+            .rows(&[node("c", ItemKind::Chat, vec![])], 0)
+            .remove(0);
+        (row.greyed, row.owner_off)
+    }
+
+    #[test]
+    fn a_thread_reads_the_off_extension_from_the_folder_it_is_in_not_from_its_parent_thread() {
+        let inside = json!({"thread": "c", "folderId": "o", "parentThreadId": "top"});
+        let outside = json!({"thread": "c", "parentThreadId": "o"});
+        let found = [inside, outside].map(marked);
+        assert_eq!(found, [(true, Some("git".to_owned())), (false, None)]);
+    }
 }
