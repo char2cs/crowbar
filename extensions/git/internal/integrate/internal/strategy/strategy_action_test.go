@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/tests/integration"
 )
 
 type strategyActionCase struct {
@@ -17,17 +18,17 @@ type strategyActionCase struct {
 }
 
 func (tc strategyActionCase) run(t *testing.T) {
-	w := NewWorld()
+	w := integration.NewWorld()
 	if tc.fault {
-		w.Fail("set-strategy", ErrBoom)
+		w.Fail("set-strategy", integration.ErrBoom)
 	}
-	result, err := Invoke(t, w, "git.set-merge-strategy", invocation.Call{FolderKey: AKey}, tc.values)
+	result, err := integration.Invoke(t, w, "git.set-merge-strategy", invocation.Call{FolderKey: integration.AKey}, tc.values)
 	if tc.Kind != "" {
-		RequireKind(t, err, tc.Kind)
+		integration.RequireKind(t, err, tc.Kind)
 		return
 	}
 	if tc.fault {
-		RequireKind(t, err, problem.KindFailed)
+		integration.RequireKind(t, err, problem.KindFailed)
 		return
 	}
 	if err != nil || result.Value != "" {

@@ -9,9 +9,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/combine"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
+	"github.com/char2cs/crowbar/extensions/git/tests/integration"
+
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
@@ -19,18 +21,18 @@ type mergeRefusal struct {
 	name    string
 	key     string
 	Chosen  scope.Strategy
-	setup   func(*World)
+	setup   func(*integration.World)
 	refusal string
 	Busy    bool
 	failure error
 }
 
 func (tc mergeRefusal) run(t *testing.T) {
-	w := NewWorld()
+	w := integration.NewWorld()
 	if tc.setup != nil {
 		tc.setup(w)
 	}
-	_, err := w.Service().Merge(combine.MergeRequest{Space: Space, Key: tc.key, Strategy: tc.Chosen})
+	_, err := w.Service().Merge(combine.MergeRequest{Space: integration.Space, Key: tc.key, Strategy: tc.Chosen})
 	if !tc.matches(err) {
 		t.Fatalf("err = %v, want refusal %q busy %v failure %v", err, tc.refusal, tc.Busy, tc.failure)
 	}
@@ -41,45 +43,45 @@ func (tc mergeRefusal) run(t *testing.T) {
 
 func (tc mergeRefusal) matches(err error) bool {
 	if tc.Busy {
-		return IsBusy(err)
+		return integration.IsBusy(err)
 	}
 	if tc.failure != nil {
 		return errors.Is(err, tc.failure)
 	}
-	return RefusedWith(err, tc.refusal)
+	return integration.RefusedWith(err, tc.refusal)
 }
 
 func TestMergeRefuses(t *testing.T) {
 	cases := []mergeRefusal{
-		{name: "a locked parent", key: UnderLock, refusal: "parent is locked"},
-		{name: "a placeholder parent", key: UnderHold, refusal: "parent branch is not yet provisioned"},
-		{name: "a row with no parent", key: RepoKey, refusal: "This row has no branch of its own."},
+		{name: "a locked parent", key: integration.UnderLock, refusal: "parent is locked"},
+		{name: "a placeholder parent", key: integration.UnderHold, refusal: "parent branch is not yet provisioned"},
+		{name: "a row with no parent", key: integration.RepoKey, refusal: "This row has no branch of its own."},
 		{name: "an unknown row", key: "wt:none", refusal: "This row has no branch of its own."},
-		{name: "a worktree with no parent", key: LostKey, refusal: "This branch has no parent to merge into."},
+		{name: "a worktree with no parent", key: integration.LostKey, refusal: "This branch has no parent to merge into."},
 		{
 			name:    "a rebase of a branch that has children",
-			key:     AKey,
+			key:     integration.AKey,
 			Chosen:  scope.StrategyRebase,
 			refusal: "rebase forbidden for non-leaf child",
 		},
 		{
 			name: "a busy child",
-			key:  AKey,
+			key:  integration.AKey,
 			Busy: true,
-			setup: func(w *World) {
-				w.Edit(AKey, func(f *kind.Folder) { f.Busy = true })
+			setup: func(w *integration.World) {
+				w.Edit(integration.AKey, func(f *kind.Folder) { f.Busy = true })
 			},
 		},
 		{
 			name: "a busy parent",
-			key:  AKey,
+			key:  integration.AKey,
 			Busy: true,
-			setup: func(w *World) {
-				w.Edit(RepoKey, func(f *kind.Folder) { f.Busy = true })
+			setup: func(w *integration.World) {
+				w.Edit(integration.RepoKey, func(f *kind.Folder) { f.Busy = true })
 			},
 		},
-		{name: "a stored strategy that cannot be read", key: AKey, failure: ErrBoom, setup: Fault("strategy")},
-		{name: "folders that cannot be listed", key: AKey, failure: ErrBoom, setup: Fault("list")},
+		{name: "a stored strategy that cannot be read", key: integration.AKey, failure: integration.ErrBoom, setup: integration.Fault("strategy")},
+		{name: "folders that cannot be listed", key: integration.AKey, failure: integration.ErrBoom, setup: integration.Fault("list")},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -98,12 +100,12 @@ type mergeCase struct {
 }
 
 func (tc mergeCase) run(t *testing.T) {
-	w := NewWorld()
+	w := integration.NewWorld()
 	w.SetOutcome(tc.Outcome)
 	if tc.Stored != "" {
 		w.SetChosen(tc.Stored)
 	}
-	result, err := w.Service().Merge(combine.MergeRequest{Space: Space, Key: tc.key, Strategy: tc.Chosen})
+	result, err := w.Service().Merge(combine.MergeRequest{Space: integration.Space, Key: tc.key, Strategy: tc.Chosen})
 	if err != nil {
 		t.Fatalf("merge: %v", err)
 	}
@@ -114,10 +116,10 @@ func (tc mergeCase) run(t *testing.T) {
 	if w.Operation().Kind() != "git.merge" || w.Operation().Folder() != tc.key {
 		t.Fatalf("operation = %+v", w.Operation())
 	}
-	if want := Saved(tc.key, tc.parent); w.Operation().State() != want {
+	if want := integration.Saved(tc.key, tc.parent); w.Operation().State() != want {
 		t.Fatalf("saved state = %s, want %s", w.Operation().State(), want)
 	}
-	RequireFinished(t, w, tc.Note)
+	integration.RequireFinished(t, w, tc.Note)
 	wantStates := []string{tc.key + "=busy:Merging", tc.parent + "=busy:Merging", tc.key + "=ready:", tc.parent + "=ready:"}
 	if !slices.Equal(w.States(), wantStates) {
 		t.Fatalf("states = %v, want %v", w.States(), wantStates)
@@ -131,31 +133,31 @@ func TestMerge(t *testing.T) {
 	cases := []mergeCase{
 		{
 			name:    "uses the stored strategy",
-			key:     AKey,
-			parent:  RepoKey,
+			key:     integration.AKey,
+			parent:  integration.RepoKey,
 			Stored:  scope.StrategyMerge,
 			Outcome: plan.Outcome{ParentTip: "tip"},
 			want:    plan.StrategyMerge,
 		},
 		{
 			name:    "an explicit strategy wins",
-			key:     CKey,
-			parent:  RepoKey,
+			key:     integration.CKey,
+			parent:  integration.RepoKey,
 			Chosen:  scope.StrategyRebase,
 			Outcome: plan.Outcome{ParentTip: "tip"},
 			want:    plan.StrategyRebase,
 		},
 		{
 			name:    "resolves the parent through a user folder",
-			key:     UnderUser,
-			parent:  AKey,
+			key:     integration.UnderUser,
+			parent:  integration.AKey,
 			Outcome: plan.Outcome{ParentTip: "tip"},
 			want:    plan.StrategySquash,
 		},
 		{
 			name:    "a conflict finishes as conflicts pending",
-			key:     AKey,
-			parent:  RepoKey,
+			key:     integration.AKey,
+			parent:  integration.RepoKey,
 			Outcome: plan.Outcome{ConflictsPending: true},
 			want:    plan.StrategySquash,
 			Note:    "conflicts pending",
@@ -167,8 +169,8 @@ func TestMerge(t *testing.T) {
 }
 
 func TestMergeRequestsTheChildAndParentPaths(t *testing.T) {
-	w := NewWorld()
-	if _, err := w.Service().Merge(combine.MergeRequest{Space: Space, Key: AKey}); err != nil {
+	w := integration.NewWorld()
+	if _, err := w.Service().Merge(combine.MergeRequest{Space: integration.Space, Key: integration.AKey}); err != nil {
 		t.Fatalf("merge: %v", err)
 	}
 	want := []plan.Request{{
@@ -185,10 +187,10 @@ func TestMergeRequestsTheChildAndParentPaths(t *testing.T) {
 }
 
 func TestMergeReleasesBothFoldersWhenItFails(t *testing.T) {
-	w := NewWorld()
-	w.Fail("merge", ErrBoom)
-	_, err := w.Service().Merge(combine.MergeRequest{Space: Space, Key: AKey})
-	if !errors.Is(err, ErrBoom) {
+	w := integration.NewWorld()
+	w.Fail("merge", integration.ErrBoom)
+	_, err := w.Service().Merge(combine.MergeRequest{Space: integration.Space, Key: integration.AKey})
+	if !errors.Is(err, integration.ErrBoom) {
 		t.Fatalf("err = %v, want boom", err)
 	}
 	if !w.Operation().Failed() {
@@ -211,11 +213,11 @@ type mergeActionCase struct {
 }
 
 func (tc mergeActionCase) run(t *testing.T) {
-	w := NewWorld()
+	w := integration.NewWorld()
 	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict})
-	result, err := Invoke(t, w, "git.merge", tc.call, tc.values)
+	result, err := integration.Invoke(t, w, "git.merge", tc.call, tc.values)
 	if tc.Kind != "" {
-		RequireKind(t, err, tc.Kind)
+		integration.RequireKind(t, err, tc.Kind)
 		return
 	}
 	if err != nil {
@@ -233,21 +235,21 @@ func TestMergeAction(t *testing.T) {
 	cases := []mergeActionCase{
 		{
 			name:   "the stored strategy when the page sends none",
-			call:   invocation.Call{FolderKey: CKey},
+			call:   invocation.Call{FolderKey: integration.CKey},
 			values: `{"workspace":"f1"}`,
 			reply:  `{"conflictsPending":false}`,
 			Chosen: plan.StrategySquash,
 		},
 		{
 			name:     "a chosen strategy and its conflicts",
-			call:     invocation.Call{FolderKey: CKey, OwnedFolder: CKey},
+			call:     invocation.Call{FolderKey: integration.CKey, OwnedFolder: integration.CKey},
 			values:   `{"workspace":"f1","strategy":"rebase"}`,
 			conflict: true,
 			reply:    `{"conflictsPending":true}`,
 			Chosen:   plan.StrategyRebase,
 		},
-		{name: "a row with no parent", call: invocation.Call{FolderKey: RepoKey}, values: `{"workspace":"f1"}`, Kind: problem.KindRefused},
-		{name: "malformed values", call: invocation.Call{FolderKey: CKey}, values: `{`, Kind: problem.KindInvalid},
+		{name: "a row with no parent", call: invocation.Call{FolderKey: integration.RepoKey}, values: `{"workspace":"f1"}`, Kind: problem.KindRefused},
+		{name: "malformed values", call: invocation.Call{FolderKey: integration.CKey}, values: `{`, Kind: problem.KindInvalid},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

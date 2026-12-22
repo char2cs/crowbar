@@ -5,39 +5,39 @@ import (
 	"reflect"
 	"testing"
 
-	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
+	"github.com/char2cs/crowbar/extensions/git/tests/integration"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/commit"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
+	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 )
 
 type commitCase struct {
 	name    string
 	key     string
-	setup   func(*World)
+	setup   func(*integration.World)
 	refusal string
 	failure error
 }
 
 func (tc commitCase) run(t *testing.T) {
-	w := NewWorld()
+	w := integration.NewWorld()
 	if tc.setup != nil {
 		tc.setup(w)
 	}
 	req := commit.Request{
-		Space:   Space,
+		Space:   integration.Space,
 		Key:     tc.key,
 		Chosen:  []string{"a.txt"},
 		Staged:  []string{"a.txt", "b.txt"},
 		Subject: "subject",
 		Body:    "body",
 	}
-	err := w.Committer().Commit(req)
+	err := newCommitter(w).Commit(req)
 	switch {
 	case tc.refusal != "":
-		if !RefusedWith(err, tc.refusal) {
+		if !integration.RefusedWith(err, tc.refusal) {
 			t.Fatalf("err = %v, want refusal %q", err, tc.refusal)
 		}
 		requireNoCommit(t, w)
@@ -52,7 +52,7 @@ func (tc commitCase) run(t *testing.T) {
 
 func requireNoCommit(
 	t *testing.T,
-	w *World,
+	w *integration.World,
 ) {
 	t.Helper()
 	if len(w.Commits()) != 0 {
@@ -62,7 +62,7 @@ func requireNoCommit(
 
 func requireCommitted(
 	t *testing.T,
-	w *World,
+	w *integration.World,
 	err error,
 ) {
 	t.Helper()
@@ -86,22 +86,22 @@ func requireCommitted(
 
 func TestCommit(t *testing.T) {
 	cases := []commitCase{
-		{name: "stages the chosen files and commits in the worktree", key: AKey},
+		{name: "stages the chosen files and commits in the worktree", key: integration.AKey},
 		{
 			name:    "a locked worktree conflicts",
-			key:     AKey,
+			key:     integration.AKey,
 			failure: refuse.LockedError{Reason: "workspace locked"},
-			setup: func(w *World) {
-				w.Edit(AKey, func(f *kind.Folder) { f.Locked = true })
+			setup: func(w *integration.World) {
+				w.Edit(integration.AKey, func(f *kind.Folder) { f.Locked = true })
 			},
 		},
 		{name: "an unknown row refuses", key: "wt:none", refusal: "This row has no branch of its own."},
-		{name: "a placeholder has no checkout to commit in", key: HolderKey, refusal: "This row has no branch of its own."},
-		{name: "a failed commit is reported", key: AKey, failure: ErrBoom, setup: func(w *World) {
-			w.Fail("commit", ErrBoom)
+		{name: "a placeholder has no checkout to commit in", key: integration.HolderKey, refusal: "This row has no branch of its own."},
+		{name: "a failed commit is reported", key: integration.AKey, failure: integration.ErrBoom, setup: func(w *integration.World) {
+			w.Fail("commit", integration.ErrBoom)
 		}},
-		{name: "folders that cannot be listed", key: AKey, failure: ErrBoom, setup: func(w *World) {
-			w.Fail("list", ErrBoom)
+		{name: "folders that cannot be listed", key: integration.AKey, failure: integration.ErrBoom, setup: func(w *integration.World) {
+			w.Fail("list", integration.ErrBoom)
 		}},
 	}
 	for _, tc := range cases {

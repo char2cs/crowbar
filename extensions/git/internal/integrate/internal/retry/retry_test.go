@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/retry"
+	"github.com/char2cs/crowbar/extensions/git/tests/integration"
 )
 
 type retryCase struct {
@@ -20,11 +21,11 @@ type retryCase struct {
 }
 
 func (tc retryCase) run(t *testing.T) {
-	w := NewWorld()
+	w := integration.NewWorld()
 	for name, fault := range tc.faults {
 		w.Fail(name, fault)
 	}
-	err := w.Retrier().Retry(retry.Request{Space: Space, Key: tc.key, RetryState: tc.state})
+	err := newRetrier(w).Retry(retry.Request{Space: integration.Space, Key: tc.key, RetryState: tc.state})
 	if (err != nil) != tc.failed {
 		t.Fatalf("err = %v, want failure %v", err, tc.failed)
 	}
@@ -49,63 +50,63 @@ func TestRetry(t *testing.T) {
 	cases := []retryCase{
 		{
 			name:      "restores both folders of a lapsed merge and marks them ready",
-			key:       AKey,
-			state:     Saved(AKey, RepoKey),
+			key:       integration.AKey,
+			state:     integration.Saved(integration.AKey, integration.RepoKey),
 			restored:  []string{"/w/a", "/r"},
-			refreshed: []string{AKey, RepoKey},
+			refreshed: []string{integration.AKey, integration.RepoKey},
 			states:    []string{"wt:a=ready:", "repo:/r=ready:"},
 		},
 		{
 			name:      "restores the moved folder of a lapsed reparent",
-			key:       CKey,
-			state:     Saved(CKey),
+			key:       integration.CKey,
+			state:     integration.Saved(integration.CKey),
 			restored:  []string{"/w/c"},
-			refreshed: []string{CKey},
+			refreshed: []string{integration.CKey},
 			states:    []string{"wt:c=ready:"},
 		},
 		{
 			name:      "falls back to the retried folder when no state was saved",
-			key:       CKey,
+			key:       integration.CKey,
 			restored:  []string{"/w/c"},
-			refreshed: []string{CKey},
+			refreshed: []string{integration.CKey},
 			states:    []string{"wt:c=ready:"},
 		},
 		{
 			name:      "skips the restore of a folder that is gone",
-			key:       AKey,
-			state:     Saved(AKey, "wt:gone"),
+			key:       integration.AKey,
+			state:     integration.Saved(integration.AKey, "wt:gone"),
 			restored:  []string{"/w/a"},
-			refreshed: []string{AKey, "wt:gone"},
+			refreshed: []string{integration.AKey, "wt:gone"},
 			states:    []string{"wt:a=ready:", "wt:gone=ready:"},
 		},
 		{
 			name:      "a refresh failure is logged and the folders still become ready",
-			key:       CKey,
-			state:     Saved(CKey),
-			faults:    map[string]error{"refresh": ErrBoom},
+			key:       integration.CKey,
+			state:     integration.Saved(integration.CKey),
+			faults:    map[string]error{"refresh": integration.ErrBoom},
 			restored:  []string{"/w/c"},
-			refreshed: []string{CKey},
+			refreshed: []string{integration.CKey},
 			states:    []string{"wt:c=ready:"},
 			warned:    true,
 		},
 		{
 			name:     "a restore failure leaves the folders failed",
-			key:      CKey,
-			state:    Saved(CKey),
-			faults:   map[string]error{"restore:/w/c": ErrBoom},
+			key:      integration.CKey,
+			state:    integration.Saved(integration.CKey),
+			faults:   map[string]error{"restore:/w/c": integration.ErrBoom},
 			failed:   true,
 			restored: []string{"/w/c"},
 		},
-		{name: "a state that is not JSON", key: CKey, state: "{", failed: true},
-		{name: "folders that cannot be listed", key: CKey, faults: map[string]error{"list": ErrBoom}, failed: true},
+		{name: "a state that is not JSON", key: integration.CKey, state: "{", failed: true},
+		{name: "folders that cannot be listed", key: integration.CKey, faults: map[string]error{"list": integration.ErrBoom}, failed: true},
 		{
 			name:      "folders that cannot be marked ready",
-			key:       CKey,
-			state:     Saved(CKey),
-			faults:    map[string]error{"state:ready": ErrBoom},
+			key:       integration.CKey,
+			state:     integration.Saved(integration.CKey),
+			faults:    map[string]error{"state:ready": integration.ErrBoom},
 			failed:    true,
 			restored:  []string{"/w/c"},
-			refreshed: []string{CKey},
+			refreshed: []string{integration.CKey},
 		},
 	}
 	for _, tc := range cases {

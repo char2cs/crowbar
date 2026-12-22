@@ -4,10 +4,11 @@ import (
 	"reflect"
 	"testing"
 
-	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
+	"github.com/char2cs/crowbar/extensions/git/tests/integration"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 )
 
 type commitActionCase struct {
@@ -19,10 +20,10 @@ type commitActionCase struct {
 }
 
 func (tc commitActionCase) run(t *testing.T) {
-	w := NewWorld()
-	result, err := Invoke(t, w, "git.commit", invocation.Call{FolderKey: tc.key}, tc.values)
+	w := integration.NewWorld()
+	result, err := integration.Invoke(t, w, "git.commit", invocation.Call{FolderKey: tc.key}, tc.values)
 	if tc.Kind != "" {
-		RequireKind(t, err, tc.Kind)
+		integration.RequireKind(t, err, tc.Kind)
 		return
 	}
 	if err != nil || result.Value != "" {
@@ -37,12 +38,12 @@ func TestCommitAction(t *testing.T) {
 	cases := []commitActionCase{
 		{
 			name:   "commits the chosen paths with the message",
-			key:    AKey,
+			key:    integration.AKey,
 			values: `{"workspace":"f1","message":"fix","paths":["a.ts"]}`,
 			want:   []save.CommitRequest{{Dir: "/w/a", Chosen: []string{"a.ts"}, Subject: "fix"}},
 		},
-		{name: "a locked branch", key: LockedKey, values: `{"message":"fix","paths":["a.ts"]}`, Kind: problem.KindConflict},
-		{name: "malformed values", key: AKey, values: `[`, Kind: problem.KindInvalid},
+		{name: "a locked branch", key: integration.LockedKey, values: `{"message":"fix","paths":["a.ts"]}`, Kind: problem.KindConflict},
+		{name: "malformed values", key: integration.AKey, values: `[`, Kind: problem.KindInvalid},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

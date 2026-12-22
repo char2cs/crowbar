@@ -8,10 +8,12 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/reparent"
+	"github.com/char2cs/crowbar/extensions/git/tests/integration"
+
 	move "github.com/char2cs/crowbar/extensions/git/internal/merge/move"
+
 	plan "github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
@@ -19,19 +21,19 @@ type reparentRefusal struct {
 	name    string
 	key     string
 	to      string
-	setup   func(*World)
+	setup   func(*integration.World)
 	refusal string
 	Busy    bool
 	failure error
 }
 
 func (tc reparentRefusal) run(t *testing.T) {
-	w := NewWorld()
+	w := integration.NewWorld()
 	w.Script("/w/a", "tip-a", "rev-parse", "HEAD")
 	if tc.setup != nil {
 		tc.setup(w)
 	}
-	_, err := w.Service().Reparent(reparent.Request{Space: Space, Key: tc.key, ToOwnedKey: tc.to})
+	_, err := w.Service().Reparent(reparent.Request{Space: integration.Space, Key: tc.key, ToOwnedKey: tc.to})
 	if !tc.matches(err) {
 		t.Fatalf("err = %v, want refusal %q busy %v failure %v", err, tc.refusal, tc.Busy, tc.failure)
 	}
@@ -42,65 +44,65 @@ func (tc reparentRefusal) run(t *testing.T) {
 
 func (tc reparentRefusal) matches(err error) bool {
 	if tc.Busy {
-		return IsBusy(err)
+		return integration.IsBusy(err)
 	}
 	if tc.failure != nil {
 		return errors.Is(err, tc.failure)
 	}
-	return RefusedWith(err, tc.refusal)
+	return integration.RefusedWith(err, tc.refusal)
 }
 
 func TestReparentRefuses(t *testing.T) {
 	cases := []reparentRefusal{
-		{name: "a placeholder target", key: CKey, to: HolderKey, refusal: "That branch hasn't been checked out yet — try again once it has"},
-		{name: "another repository", key: CKey, to: OtherKey, refusal: "A row stays in the project home or the repo it belongs to"},
-		{name: "a target outside any owned folder", key: CKey, to: "", refusal: "A row stays in the project home or the repo it belongs to"},
-		{name: "itself", key: CKey, to: CKey, refusal: "cannot reparent a workspace onto itself"},
-		{name: "a branch that has children", key: AKey, to: CKey, refusal: "child has children"},
+		{name: "a placeholder target", key: integration.CKey, to: integration.HolderKey, refusal: "That branch hasn't been checked out yet — try again once it has"},
+		{name: "another repository", key: integration.CKey, to: integration.OtherKey, refusal: "A row stays in the project home or the repo it belongs to"},
+		{name: "a target outside any owned folder", key: integration.CKey, to: "", refusal: "A row stays in the project home or the repo it belongs to"},
+		{name: "itself", key: integration.CKey, to: integration.CKey, refusal: "cannot reparent a workspace onto itself"},
+		{name: "a branch that has children", key: integration.AKey, to: integration.CKey, refusal: "child has children"},
 		{
 			name:    "a locked branch",
-			key:     CKey,
-			to:      AKey,
+			key:     integration.CKey,
+			to:      integration.AKey,
 			refusal: "workspace is locked",
-			setup: func(w *World) {
-				w.Edit(CKey, func(f *kind.Folder) { f.Locked = true })
+			setup: func(w *integration.World) {
+				w.Edit(integration.CKey, func(f *kind.Folder) { f.Locked = true })
 			},
 		},
-		{name: "a row that is not a worktree", key: RepoKey, to: AKey, refusal: "This row cannot be moved."},
+		{name: "a row that is not a worktree", key: integration.RepoKey, to: integration.AKey, refusal: "This row cannot be moved."},
 		{
 			name: "a busy branch",
-			key:  CKey,
-			to:   AKey,
+			key:  integration.CKey,
+			to:   integration.AKey,
 			Busy: true,
-			setup: func(w *World) {
-				w.Edit(CKey, func(f *kind.Folder) { f.Busy = true })
+			setup: func(w *integration.World) {
+				w.Edit(integration.CKey, func(f *kind.Folder) { f.Busy = true })
 			},
 		},
 		{
 			name:    "a branch with a working thread",
-			key:     CKey,
-			to:      AKey,
+			key:     integration.CKey,
+			to:      integration.AKey,
 			refusal: "workspace has a working chat",
-			setup: func(w *World) {
-				w.MarkRunning(CKey)
+			setup: func(w *integration.World) {
+				w.MarkRunning(integration.CKey)
 			},
 		},
 		{
 			name:    "threads that cannot be read",
-			key:     CKey,
-			to:      AKey,
-			failure: ErrBoom,
-			setup: func(w *World) {
-				w.Fail("running", ErrBoom)
+			key:     integration.CKey,
+			to:      integration.AKey,
+			failure: integration.ErrBoom,
+			setup: func(w *integration.World) {
+				w.Fail("running", integration.ErrBoom)
 			},
 		},
 		{
 			name:    "folders that cannot be listed",
-			key:     CKey,
-			to:      AKey,
-			failure: ErrBoom,
-			setup: func(w *World) {
-				w.Fail("list", ErrBoom)
+			key:     integration.CKey,
+			to:      integration.AKey,
+			failure: integration.ErrBoom,
+			setup: func(w *integration.World) {
+				w.Fail("list", integration.ErrBoom)
 			},
 		},
 	}
@@ -113,7 +115,7 @@ type reparentCase struct {
 	name    string
 	key     string
 	to      string
-	setup   func(*World)
+	setup   func(*integration.World)
 	Outcome plan.Outcome
 	moved   bool
 	base    string
@@ -121,7 +123,7 @@ type reparentCase struct {
 }
 
 func (tc reparentCase) run(t *testing.T) {
-	w := NewWorld()
+	w := integration.NewWorld()
 	w.SetOutcome(tc.Outcome)
 	w.Script("/w/a", "tip-a", "rev-parse", "HEAD")
 	w.Script("/w/c", "base-old", "merge-base", "main", "feat/c")
@@ -129,7 +131,7 @@ func (tc reparentCase) run(t *testing.T) {
 	if tc.setup != nil {
 		tc.setup(w)
 	}
-	result, err := w.Service().Reparent(reparent.Request{Space: Space, Key: tc.key, ToOwnedKey: tc.to})
+	result, err := w.Service().Reparent(reparent.Request{Space: integration.Space, Key: tc.key, ToOwnedKey: tc.to})
 	if err != nil {
 		t.Fatalf("reparent: %v", err)
 	}
@@ -146,7 +148,7 @@ func (tc reparentCase) run(t *testing.T) {
 
 func requireIdle(
 	t *testing.T,
-	w *World,
+	w *integration.World,
 ) {
 	t.Helper()
 	if w.DidWork() {
@@ -156,17 +158,17 @@ func requireIdle(
 
 func requireReplayed(
 	t *testing.T,
-	w *World,
+	w *integration.World,
 	tc reparentCase,
 ) {
 	t.Helper()
 	if w.Operation().Kind() != "git.reparent" || w.Operation().Folder() != tc.key {
 		t.Fatalf("operation = %+v", w.Operation())
 	}
-	if want := Saved(tc.key); w.Operation().State() != want {
+	if want := integration.Saved(tc.key); w.Operation().State() != want {
 		t.Fatalf("saved state = %s, want %s", w.Operation().State(), want)
 	}
-	RequireFinished(t, w, tc.Note)
+	integration.RequireFinished(t, w, tc.Note)
 	if want := []string{tc.key + ">" + tc.to}; !slices.Equal(w.Moves(), want) {
 		t.Fatalf("moves = %v, want %v", w.Moves(), want)
 	}
@@ -182,28 +184,28 @@ func requireReplayed(
 
 func TestReparent(t *testing.T) {
 	cases := []reparentCase{
-		{name: "replays onto the new parent from the old parent's fork", key: CKey, to: AKey, moved: true, base: "base-old"},
+		{name: "replays onto the new parent from the old parent's fork", key: integration.CKey, to: integration.AKey, moved: true, base: "base-old"},
 		{
 			name:  "falls back to the new tip when the old parent shares no base",
-			key:   CKey,
-			to:    AKey,
+			key:   integration.CKey,
+			to:    integration.AKey,
 			moved: true,
 			base:  "base-tip",
-			setup: func(w *World) {
+			setup: func(w *integration.World) {
 				w.Unscript("/w/c", "merge-base", "main", "feat/c")
 			},
 		},
 		{
 			name:    "a conflict leaves the move standing and finishes as conflicts pending",
-			key:     CKey,
-			to:      AKey,
+			key:     integration.CKey,
+			to:      integration.AKey,
 			moved:   true,
 			base:    "base-old",
 			Outcome: plan.Outcome{ConflictsPending: true},
 			Note:    "conflicts pending",
 		},
-		{name: "dropping onto the current parent changes nothing", key: CKey, to: RepoKey},
-		{name: "dropping into a user folder of the same owned parent changes nothing", key: UnderUser, to: AKey},
+		{name: "dropping onto the current parent changes nothing", key: integration.CKey, to: integration.RepoKey},
+		{name: "dropping into a user folder of the same owned parent changes nothing", key: integration.UnderUser, to: integration.AKey},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -216,10 +218,10 @@ type reparentFault struct {
 }
 
 func (tc reparentFault) run(t *testing.T) {
-	w := NewWorld()
+	w := integration.NewWorld()
 	w.Script("/w/a", "tip-a", "rev-parse", "HEAD")
 	w.Script("/w/c", "base-old", "merge-base", "main", "feat/c")
-	w.Fail(tc.fault, ErrBoom)
+	w.Fail(tc.fault, integration.ErrBoom)
 	if tc.fault == "tip" {
 		w.Heal(tc.fault)
 		w.Unscript("/w/a", "rev-parse", "HEAD")
@@ -228,7 +230,7 @@ func (tc reparentFault) run(t *testing.T) {
 		w.Heal(tc.fault)
 		w.Unscript("/w/c", "merge-base", "main", "feat/c")
 	}
-	_, err := w.Service().Reparent(reparent.Request{Space: Space, Key: CKey, ToOwnedKey: AKey})
+	_, err := w.Service().Reparent(reparent.Request{Space: integration.Space, Key: integration.CKey, ToOwnedKey: integration.AKey})
 	if err == nil {
 		t.Fatalf("reparent: want a failure")
 	}
@@ -256,12 +258,12 @@ func TestReparentReleasesTheFolderWhenItFails(t *testing.T) {
 }
 
 func TestReparentFailsWhenThePlacementCannotBeStored(t *testing.T) {
-	w := NewWorld()
+	w := integration.NewWorld()
 	w.Script("/w/a", "tip-a", "rev-parse", "HEAD")
 	w.Script("/w/c", "base-old", "merge-base", "main", "feat/c")
-	w.Fail("move", ErrBoom)
-	_, err := w.Service().Reparent(reparent.Request{Space: Space, Key: CKey, ToOwnedKey: AKey})
-	if !errors.Is(err, ErrBoom) || !w.Operation().Failed() {
+	w.Fail("move", integration.ErrBoom)
+	_, err := w.Service().Reparent(reparent.Request{Space: integration.Space, Key: integration.CKey, ToOwnedKey: integration.AKey})
+	if !errors.Is(err, integration.ErrBoom) || !w.Operation().Failed() {
 		t.Fatalf("err = %v, operation = %+v", err, w.Operation())
 	}
 }
@@ -274,12 +276,12 @@ type reparentActionCase struct {
 }
 
 func (tc reparentActionCase) run(t *testing.T) {
-	w := NewWorld()
+	w := integration.NewWorld()
 	w.Script("/w/a", "tip-a", "rev-parse", "HEAD")
 	w.Script("/w/c", "base-old", "merge-base", "main", "feat/c")
-	result, err := Invoke(t, w, "git.reparent", invocation.Call{FolderKey: CKey}, tc.values)
+	result, err := integration.Invoke(t, w, "git.reparent", invocation.Call{FolderKey: integration.CKey}, tc.values)
 	if tc.Kind != "" {
-		RequireKind(t, err, tc.Kind)
+		integration.RequireKind(t, err, tc.Kind)
 		return
 	}
 	if err != nil || result.Value != "" {
