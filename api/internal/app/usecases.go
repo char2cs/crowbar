@@ -75,7 +75,7 @@ func newUsecases(
 		in.Engines.Agents.Providers, in.Engines.Agents.Providers, in.Engines.Agents.Providers)
 	cases.PairCodes, cases.Clients = pairingusecase.New(repos.ClientReader, repos.ClientWriter)
 	cases.Permissions = permissionusecase.New(host.Grant, in.Registry.Records, in.Clock)
-	extensions := extensionusecase.New(flows.Extension.Life.Install, flows.Extension.Life.Switch, in.Registry.Records, host.Contribution, host.View)
+	extensions := extensionusecase.New(flows.Extension.Life.Install, flows.Extension.Life.Switch, in.Registry.Records, host.Contribution, host.View, in.Clock)
 	cases.ExtensionInstalls, cases.ExtensionPower, cases.ExtensionReader = extensions.Installs, extensions.Power, extensions.Reads
 	cases.Slots = slot.New(flows.Extension.Slot)
 	if cases.SettingReader, cases.SettingWriter, err = settingusecase.New(repos.SettingValues, host.Registry, host.Contribution, nil); err != nil {

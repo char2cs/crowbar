@@ -3,6 +3,7 @@ package extension_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -38,8 +39,9 @@ func (f *fakeLife) Uninstall(
 func (f *fakeLife) Enable(
 	_ context.Context,
 	id domainextension.ID,
+	decision registry.Decision,
 ) error {
-	f.steps = append(f.steps, "enable "+id.String())
+	f.steps = append(f.steps, "enable "+id.String()+" by "+decision.Client)
 	return nil
 }
 
@@ -73,6 +75,10 @@ func (f *fakeLife) Entry(
 	return registry.Entry{}, false
 }
 
+func (f *fakeLife) Now() time.Time {
+	return time.Unix(1, 0)
+}
+
 func (f *fakeLife) Contributions() registry.Snapshot {
 	return registry.Snapshot{Revision: 7}
 }
@@ -88,13 +94,13 @@ func (f *fakeLife) SafeMode() shape.SafeMode {
 func TestNewWiresEveryRole(t *testing.T) {
 	t.Parallel()
 	life := &fakeLife{}
-	cases := extension.New(life, life, life, life, life)
+	cases := extension.New(life, life, life, life, life, life)
 
 	_, installErr := cases.Installs.Install(context.Background(), "/tmp/a.crowbar-ext")
-	enableErr := cases.Power.Enable(context.Background(), "demo")
+	enableErr := cases.Power.Enable(context.Background(), "demo", "phone")
 
 	require.NoError(t, installErr)
 	require.NoError(t, enableErr)
-	assert.Equal(t, []string{"install /tmp/a.crowbar-ext", "enable demo"}, life.steps)
+	assert.Equal(t, []string{"install /tmp/a.crowbar-ext", "enable demo by phone"}, life.steps)
 	assert.Equal(t, uint64(7), cases.Reads.Contributions().Cursor)
 }

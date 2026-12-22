@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/extension"
 	"github.com/char2cs/crowbar/api/internal/app/model/contributioncatalog"
 	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
@@ -55,6 +56,7 @@ func (f *fakeInstalls) Uninstall(
 type fakePower struct {
 	err       error
 	enabled   []string
+	clients   []string
 	disabled  []string
 	restarted []string
 }
@@ -62,7 +64,9 @@ type fakePower struct {
 func (f *fakePower) Enable(
 	_ context.Context,
 	id string,
+	client string,
 ) error {
+	f.clients = append(f.clients, client)
 	f.enabled = append(f.enabled, id)
 	return f.err
 }
@@ -103,6 +107,7 @@ type rig struct {
 	installs *fakeInstalls
 	power    *fakePower
 	reader   fakeReader
+	paired   *paired.Client
 }
 
 func newRig() *rig {
@@ -118,7 +123,14 @@ func (r *rig) serve(
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	extension.Register(engine.Group("/v1"), r.installs, r.power, r.reader)
+	group := engine.Group("/v1")
+	group.Use(func(c *gin.Context) {
+		if r.paired != nil {
+			c.Request = c.Request.WithContext(paired.With(c.Request.Context(), *r.paired))
+		}
+		c.Next()
+	})
+	extension.Register(group, r.installs, r.power, r.reader)
 	req := httptest.NewRequestWithContext(t.Context(), method, "/v1"+path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()

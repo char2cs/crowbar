@@ -34,6 +34,7 @@ const (
 func (e *engine) Enable(
 	ctx context.Context,
 	id domainextension.ID,
+	decision registry.Decision,
 ) error {
 	if e.enabled(id) {
 		return nil
@@ -41,7 +42,7 @@ func (e *engine) Enable(
 	if err := e.declare(ctx, id); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
-	if err := e.approveListed(ctx, id); err != nil {
+	if err := e.approveListed(ctx, id, decision); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
 	if err := e.registry.Powering.Enable(ctx, id); err != nil {
@@ -145,10 +146,11 @@ func (e *engine) declare(
 func (e *engine) approveListed(
 	ctx context.Context,
 	id domainextension.ID,
+	decision registry.Decision,
 ) error {
 	return e.registry.Approvals.Grants().TurnOn(ctx, registry.Turn{
 		Extension: id,
-		Decision:  registry.Decision{At: e.clock.Now()},
+		Decision:  decision,
 		Providers: e.providers(id),
 	})
 }

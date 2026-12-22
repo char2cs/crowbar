@@ -1044,7 +1044,7 @@ func (tt waitingCase) check(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 	if tt.on {
-		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 	}
 	none, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
 	require.NoError(t, err)

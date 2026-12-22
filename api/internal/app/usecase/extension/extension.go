@@ -12,10 +12,11 @@ func New(
 	records installation.Records,
 	source contribution.Source,
 	catalogues contribution.Catalogues,
+	clock power.Clock,
 ) Usecase {
 	return Usecase{
 		Installs: installation.New(installer, records),
-		Power:    power.New(switcher),
+		Power:    power.New(switcher, clock),
 		Reads:    contribution.New(source, catalogues),
 	}
 }

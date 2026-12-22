@@ -869,7 +869,7 @@ func (r *rig) turnOn(
 ) {
 	t.Helper()
 	r.install(t)
-	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 }
 
 const (
@@ -910,7 +910,7 @@ func TestLifecycle(t *testing.T) {
 
 	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrUnavailable)
 
-	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 	require.NoError(t, r.callTimes(t, 1))
 	require.Equal(t, 1, r.guest.instances())
 
@@ -1497,7 +1497,7 @@ func (c displayCase) check(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 	if !c.off {
-		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 	}
 
 	name, enabled := r.ext.Display.Display(c.id)

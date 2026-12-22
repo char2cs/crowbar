@@ -68,7 +68,7 @@ func TestEnable(t *testing.T) {
 			r.ext.Space.SpaceOpened(spaceOne)
 			r.ext.Space.SpaceOpened(spaceTwo)
 
-			require.NoError(t, r.ext.Power.Enable(context.Background(), demoID))
+			require.NoError(t, r.ext.Power.Enable(context.Background(), demoID, registry.Decision{Client: "local"}))
 
 			events := r.guest.called("on-event")
 			require.Len(t, events, 2)
@@ -81,7 +81,7 @@ func TestEnable(t *testing.T) {
 			t.Helper()
 			r.install(t)
 
-			require.NoError(t, r.ext.Power.Enable(context.Background(), demoID))
+			require.NoError(t, r.ext.Power.Enable(context.Background(), demoID, registry.Decision{Client: "local"}))
 
 			require.Empty(t, r.guest.called("on-event"))
 			require.Zero(t, r.guest.instances())
@@ -93,14 +93,14 @@ func TestEnable(t *testing.T) {
 			t.Helper()
 			r.turnOn(t)
 
-			require.NoError(t, r.ext.Power.Enable(context.Background(), demoID))
+			require.NoError(t, r.ext.Power.Enable(context.Background(), demoID, registry.Decision{Client: "local"}))
 		}},
 		{"refuses an extension that is not installed", func(
 			t *testing.T,
 			r *rig,
 		) {
 			t.Helper()
-			require.ErrorIs(t, r.ext.Power.Enable(context.Background(), "absent"), fault.ErrNotFound)
+			require.ErrorIs(t, r.ext.Power.Enable(context.Background(), "absent", registry.Decision{Client: "local"}), fault.ErrNotFound)
 		}},
 	}
 	for _, tt := range tests {
@@ -331,16 +331,32 @@ func TestEnableApprovesWhatWasListed(t *testing.T) {
 	}
 }
 
+func TestEnableRecordsWhoApproved(t *testing.T) {
+	r := newRig(t)
+	_, _, err := r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, using))
+	require.NoError(t, err)
+
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, decision()))
+
+	listed, err := r.ext.Grant.Grants(t.Context(), demoID)
+	require.NoError(t, err)
+	approved := map[registry.Capability]string{}
+	for _, item := range listed {
+		approved[item.Capability] = item.Decision.Client
+	}
+	require.Equal(t, decision().Client, approved["net:example.org"])
+}
+
 func (c turnOnCase) check(t *testing.T) {
 	r := newRig(t)
 	_, _, err := r.ext.Package.Install(t.Context(), providerPackage(t))
 	require.NoError(t, err)
-	require.NoError(t, r.ext.Power.Enable(t.Context(), "forge"))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), "forge", registry.Decision{Client: "local"}))
 	_, _, err = r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, using))
 	require.NoError(t, err)
 	c.revokeFirst(t, r)
 
-	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 
 	require.Equal(t, c.want, states(t, r))
 }
@@ -1122,7 +1138,7 @@ func TestTurningACrashedExtensionOffAndOnLeavesItCrashed(t *testing.T) {
 	before := len(r.guest.called("on-event"))
 
 	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
-	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 
 	require.Equal(t, domainhealth.StateCrashed, r.ext.Registry.Health(demoID).State)
 	require.NotContains(t, timers.Events(), "register demo")
@@ -1153,7 +1169,7 @@ func TestAnExtensionHermesHasNoRoomForIsNamed(t *testing.T) {
 		ids = append(ids, id)
 		_, err := r.installAt(t, demoVersion, toolOwner(id.String()))
 		require.NoError(t, err)
-		require.NoError(t, r.ext.Power.Enable(t.Context(), id))
+		require.NoError(t, r.ext.Power.Enable(t.Context(), id, registry.Decision{Client: "local"}))
 	}
 
 	first, err := r.ext.Registry.LeftOutOfHermes(t.Context(), ids[0])
