@@ -107,9 +107,8 @@ mod tests {
             name: "New".into(),
         };
         let mut held = HeldIntent::sent(1, (HOST, intent), &store);
-        heard.into_iter().for_each(|title| {
-            store.apply(thread(title));
-        });
+        let errors = heard.map(|title| store.apply(thread(title)));
+        assert_eq!(errors.map_or(0, |errors| errors.len()), 0);
         answered.then(|| held.answer());
         held.is_over((host, &store))
     }

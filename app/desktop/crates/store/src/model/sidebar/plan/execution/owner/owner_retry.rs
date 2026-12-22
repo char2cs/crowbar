@@ -32,6 +32,26 @@ mod tests {
         r#""safeMode":{"active":false,"blamed":[]}}"#,
     );
 
+    fn assert_routes(
+        extensions: &HostExtensions,
+        (folder, loose): (&ActionTarget, &ActionTarget),
+    ) {
+        let cases = [
+            (
+                ("git", "git.retry"),
+                folder,
+                Some("/v1/spaces/p/folders/f/retry"),
+            ),
+            (("git", "git.plain"), folder, None),
+            (("dw", "git.retry"), folder, None),
+            (("git", "git.retry"), loose, None),
+        ];
+        for (named, target, path) in cases {
+            let sent = call(extensions, named, target).map(|call| call.path);
+            assert_eq!(sent.as_deref(), path, "{named:?}");
+        }
+    }
+
     #[tokio::test]
     async fn only_a_declared_retry_action_on_a_folder_takes_the_retry_route() {
         let extensions = crate::test_support::connected(CONTRIBUTIONS, RECORDS).await;
@@ -44,19 +64,6 @@ mod tests {
             folder: None,
             ..folder.clone()
         };
-        let cases = [
-            (
-                ("git", "git.retry"),
-                &folder,
-                Some("/v1/spaces/p/folders/f/retry"),
-            ),
-            (("git", "git.plain"), &folder, None),
-            (("dw", "git.retry"), &folder, None),
-            (("git", "git.retry"), &loose, None),
-        ];
-        for (named, target, path) in cases {
-            let sent = call(&extensions, named, target).map(|call| call.path);
-            assert_eq!(sent.as_deref(), path, "{named:?}");
-        }
+        assert_routes(&extensions, (&folder, &loose));
     }
 }

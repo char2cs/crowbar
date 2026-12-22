@@ -531,15 +531,6 @@ mod tests {
         assert_eq!(names(rig), expected);
     }
 
-    async fn asked(
-        daemon: &FakeDaemon,
-        path: &str,
-    ) {
-        while daemon.seen().iter().all(|seen| seen.path != path) {
-            tokio::task::yield_now().await;
-        }
-    }
-
     async fn redialled(
         rig: &Rig,
         first: Peer,
@@ -595,11 +586,15 @@ mod tests {
         named(&rig, expected).await;
     }
 
-    #[tokio::test(start_paused = true)]
-    async fn extensions_are_read_on_every_connect_and_one_on_its_change() {
-        for reread in REREADS {
+    async fn reads_again_at_each(rereads: [Reread; 3]) {
+        for reread in rereads {
             reads_again_at(reread).await;
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn extensions_are_read_on_every_connect_and_one_on_its_change() {
+        reads_again_at_each(REREADS).await;
     }
 
     #[tokio::test(start_paused = true)]
@@ -611,7 +606,7 @@ mod tests {
         let rig = start_on(vec![first, second], Arc::clone(&daemon));
         one.frames.send(READY.into()).await.unwrap();
         asked(&daemon, "/v1/extensions").await;
-        assert!(names(&rig).is_empty());
+        assert_eq!(names(&rig).len(), 0);
         serve(&daemon, GIT);
         redialled(&rig, one, &two).await;
         named(&rig, &["Git"]).await;

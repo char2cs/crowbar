@@ -290,12 +290,16 @@ mod tests {
         slots.load("p", serde_json::from_str(&snapshot).unwrap());
     }
 
-    #[tokio::test]
-    async fn a_folder_the_daemon_failed_offers_the_owners_retry() {
-        for (status, folder, pushed, wanted) in RETRIES {
+    async fn assert_offered(cases: &[Offered]) {
+        for &(status, folder, pushed, wanted) in cases {
             let shown = offered(status, folder, pushed).await;
             assert_eq!(shown, wanted, "{status} {folder} {pushed:?}");
         }
+    }
+
+    #[tokio::test]
+    async fn a_folder_the_daemon_failed_offers_the_owners_retry() {
+        assert_offered(&RETRIES).await;
     }
 
     #[test]

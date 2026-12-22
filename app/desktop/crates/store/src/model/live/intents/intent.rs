@@ -143,7 +143,7 @@ impl Intent {
                 .threads
                 .alter(id, |thread| thread.title.clone_from(name)),
             Self::SpaceNamed { name, .. } => {
-                view.spaces.alter(id, |space| space.name.clone_from(name))
+                view.spaces.alter(id, |space| space.name.clone_from(name));
             },
             Self::FolderMade { .. } => self.show_made(view),
             Self::OperationRetried { .. } => show_retried(view, id),
@@ -154,7 +154,7 @@ impl Intent {
                 .operations
                 .alter(id, |operation| operation.dismissed = true),
             Self::MoveCancelled { .. } => {
-                view.threads.alter(id, |thread| thread.pending_move.clear())
+                view.threads.alter(id, |thread| thread.pending_move.clear());
             },
             Self::ThreadPlaced { .. } | Self::FolderPlaced { .. } => {},
         }

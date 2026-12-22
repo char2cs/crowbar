@@ -111,6 +111,15 @@ pub(crate) fn start_dialling(
     }
 }
 
+pub(crate) async fn asked(
+    daemon: &FakeDaemon,
+    path: &str,
+) {
+    while daemon.seen().iter().all(|seen| seen.path != path) {
+        tokio::task::yield_now().await;
+    }
+}
+
 pub(crate) async fn wait_until(
     hub: &Hub,
     changed: &Notify,

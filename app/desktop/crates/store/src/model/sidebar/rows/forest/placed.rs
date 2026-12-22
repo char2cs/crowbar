@@ -137,7 +137,9 @@ mod tests {
         }
     }
 
-    const CASES: [(&str, &str, usize, &str); 7] = [
+    type Moved = (&'static str, &'static str, usize, &'static str);
+
+    const CASES: [Moved; 7] = [
         ("b", "f", 0, "f[b[] a[]] w[c[]]"),
         ("a", "", 9, "f[b[]] w[c[]] a[]"),
         ("a", "owner", 0, "f[b[]] w[a[] c[]]"),

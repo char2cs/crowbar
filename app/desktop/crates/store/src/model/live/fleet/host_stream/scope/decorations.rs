@@ -198,9 +198,7 @@ mod tests {
         let (connection, mut peer) = pair();
         let rig = start_on(vec![connection], Arc::clone(&daemon));
         subscribed(&mut peer).await;
-        while daemon.seen().iter().all(|seen| seen.path != PATH) {
-            tokio::task::yield_now().await;
-        }
+        asked(&daemon, PATH).await;
         daemon.ok("GET", PATH, &entries(3, "A"));
         peer.frames.send(removed(2)).await.unwrap();
         drawn(&rig, &["A"]).await;

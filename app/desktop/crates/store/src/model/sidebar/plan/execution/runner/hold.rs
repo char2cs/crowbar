@@ -448,35 +448,57 @@ mod tests {
     ) {
         let sent = send(case, order).await;
         let hub = Arc::clone(&sent.rig.hub);
-        let path = case.path;
         let shown = hub.read(seen);
-        assert_ne!(
-            shown, sent.before,
-            "{path} {order:?}: shown before the answer"
-        );
+        assert_ne!(shown, sent.before, "{} {order:?}: at once", case.path);
         let frame = (case.confirms)(&sent.id);
         if matches!(order, Order::FrameFirst) {
-            hub.apply("local", frame.clone());
-            assert_eq!(hub.read(seen), shown, "{path}: no flicker on the frame");
+            assert_after(&hub, frame.clone(), (&shown, case.path));
         }
         sent.rig.daemon.release();
         sent.run.await.unwrap();
         if matches!(order, Order::Refused) {
-            assert_eq!(hub.read(seen), sent.before, "{path}: reverted");
-            let said = format!("{:?}", sent.outcomes.lock().unwrap());
-            return assert!(said.contains("not now"), "{path}: {said}");
+            return assert_reverted((&hub, &sent.outcomes), (case.path, &sent.before));
         }
-        assert_eq!(hub.read(seen), shown, "{path} {order:?}: still shown");
+        assert_held(&hub, &shown, (case.path, order));
         if matches!(order, Order::AnswerFirst) {
-            hub.apply("local", frame);
-            assert_eq!(hub.read(seen), shown, "{path}: the record shows it");
+            assert_after(&hub, frame, (&shown, case.path));
         }
+        assert_record_rules(&hub, case, &shown);
+    }
+
+    fn assert_held(
+        hub: &Hub,
+        shown: &str,
+        (path, order): (&str, Order),
+    ) {
+        assert_eq!(hub.read(seen), shown, "{path} {order:?}: held");
+    }
+
+    fn assert_after(
+        hub: &Hub,
+        frame: Frame,
+        (shown, path): (&str, &str),
+    ) {
+        hub.apply("local", frame);
+        assert_eq!(hub.read(seen), shown, "{path}: no flicker");
+    }
+
+    fn assert_record_rules(
+        hub: &Hub,
+        case: &Shown,
+        shown: &str,
+    ) {
         hub.apply("local", later(case));
-        assert_ne!(
-            hub.read(seen),
-            shown,
-            "{path} {order:?}: the record rules again"
-        );
+        assert_ne!(hub.read(seen), shown, "{}: the record", case.path);
+    }
+
+    fn assert_reverted(
+        (hub, outcomes): (&Hub, &Heard),
+        (path, before): (&str, &str),
+    ) {
+        assert_eq!(hub.read(seen), before, "{path}: reverted");
+        let said = format!("{:?}", outcomes.lock().unwrap());
+        assert!(said.contains("not now"), "{path}: {said}");
     }
 
     fn later(case: &Shown) -> Frame {
@@ -498,10 +520,14 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn every_edit_shows_before_the_answer_and_ends_as_the_daemon_says() {
-        for case in &CASES {
+    async fn each_in_every_order(cases: &[Shown]) {
+        for case in cases {
             in_every_order(case).await;
         }
+    }
+
+    #[tokio::test]
+    async fn every_edit_shows_before_the_answer_and_ends_as_the_daemon_says() {
+        each_in_every_order(&CASES).await;
     }
 }

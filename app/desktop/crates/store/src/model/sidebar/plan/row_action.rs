@@ -188,7 +188,14 @@ mod tests {
         body
     }
 
-    const CASES: [(&str, &str, Option<&str>, Option<&str>); 5] = [
+    type Targeted = (
+        &'static str,
+        &'static str,
+        Option<&'static str>,
+        Option<&'static str>,
+    );
+
+    const CASES: [Targeted; 5] = [
         ("a plain folder row", "f", Some("f"), None),
         ("a labelled owned folder row", "rdo", Some("r"), None),
         ("a thread-keyed owned row", "bo", Some("b"), Some("bo")),
@@ -226,11 +233,7 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    async fn a_retry_action_posts_the_folder_retry_route_and_no_action() {
-        let (state, _) = crate::test_support::rigs::modal_rig::rig("enabled:running", None)
-            .await
-            .unwrap();
+    fn assert_posts(state: &State) {
         let cases = [
             ("rdo", "git.retry", "/v1/spaces/p/folders/r/retry"),
             ("bo", "git.retry", "/v1/spaces/p/folders/b/retry"),
@@ -238,10 +241,18 @@ mod tests {
         ];
         for (row, action, path) in cases {
             let command = git_run(row, action);
-            let call = run(&state, &command).unwrap().calls.remove(0);
+            let call = run(state, &command).unwrap().calls.remove(0);
             let sent = (call.method, call.path.as_str());
             assert_eq!(sent, ("POST", path), "{row} {action}");
         }
+    }
+
+    #[tokio::test]
+    async fn a_retry_action_posts_the_folder_retry_route_and_no_action() {
+        let (state, _) = crate::test_support::rigs::modal_rig::rig("enabled:running", None)
+            .await
+            .unwrap();
+        assert_posts(&state);
     }
 
     fn close(
@@ -355,14 +366,22 @@ mod tests {
         assert_eq!(modal.when.as_deref(), Some("work-at-risk"));
     }
 
-    #[tokio::test]
-    async fn a_thread_keyed_rows_modal_is_given_the_folder_of_the_row() {
+    fn assert_modal_folders(state: &State) {
         let cases = [("f", "f"), ("bo", "b"), ("rdo", "r")];
         for (row, folder) in cases {
-            let modal = modal_of(opened(row, "git.discard", None).await.unwrap()).unwrap();
+            let asked = (&RowId::from(row), "git", "git.discard");
+            let modal = modal_of(opening(state, asked).unwrap()).unwrap();
             let wanted = [("folderId".to_owned(), folder.to_owned())];
             assert_eq!(modal.params, wanted, "{row}");
         }
+    }
+
+    #[tokio::test]
+    async fn a_thread_keyed_rows_modal_is_given_the_folder_of_the_row() {
+        let (state, _) = crate::test_support::rigs::modal_rig::rig("enabled:running", None)
+            .await
+            .unwrap();
+        assert_modal_folders(&state);
     }
 
     #[tokio::test]

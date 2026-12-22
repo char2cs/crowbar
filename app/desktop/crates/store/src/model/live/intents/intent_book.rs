@@ -267,6 +267,6 @@ mod tests {
         book.hold(("local", named("One")), &store);
         book.hold(("local", placed), &store);
         assert_eq!(book.placings("local"), [&placing]);
-        assert!(book.placings("elsewhere").is_empty());
+        assert_eq!(book.placings("elsewhere").len(), 0);
     }
 }

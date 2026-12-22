@@ -201,30 +201,33 @@ mod tests {
         assert_eq!(reasons, [Some("no provider")]);
     }
 
-    type Drawn = Option<Option<&'static str>>;
+    type Drawn = &'static [Option<&'static str>];
 
     const STATES: [(&str, Drawn); 6] = [
-        ("accepted", Some(None)),
-        ("running", Some(None)),
-        ("succeeded", None),
-        ("failed", Some(Some("no disk"))),
-        ("lapsed", Some(Some("no disk"))),
-        ("cancelled", None),
+        ("accepted", &[None]),
+        ("running", &[None]),
+        ("succeeded", &[]),
+        ("failed", &[Some("no disk")]),
+        ("lapsed", &[Some("no disk")]),
+        ("cancelled", &[]),
     ];
 
-    fn drawn_as(state: &str) -> Option<Option<String>> {
+    fn drawn_as(state: &str) -> Vec<Option<String>> {
         let mut op = create(state);
         op["error"] = json!({"code": "x", "message": "no disk"});
         of(&store_with(op))
             .into_iter()
-            .next()
             .map(|row| row.failure)
+            .collect()
     }
 
     fn every_state_a_create_can_be_in_is_drawn_or_left_out() {
         for (state, expected) in STATES {
-            let expected = expected.map(|reason| reason.map(str::to_owned));
-            assert_eq!(drawn_as(state), expected, "{state}");
+            let wanted: Vec<_> = expected
+                .iter()
+                .map(|reason| reason.map(str::to_owned))
+                .collect();
+            assert_eq!(drawn_as(state), wanted, "{state}");
         }
     }
 
