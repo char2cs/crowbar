@@ -51,7 +51,6 @@ func SettingsFromEnv(
 	settings = Settings{
 		Repeat:    1,
 		Workers:   defaultWorkers,
-		Version:   daemon.V0,
 		JUnit:     lookup(EnvJUnit),
 		Artifacts: lookup(EnvArtifacts),
 	}

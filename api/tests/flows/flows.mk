@@ -74,10 +74,8 @@ FLOWS_CHAOS_DIR := $(FLOWS_CACHE)/chaos
 
 flows-chaos:
 	@mkdir -p $(FLOWS_CHAOS_DIR)/fakes
-	@bash -c 'source $(FLOWS_RUN)/lib.sh && flows_bundle_lock "$$1"' _ $(FLOWS_CHAOS_DIR)/bundled-extensions.lock
-	@$(MAKE) -C $(FLOWS_REPO)/api bundle-git BUNDLE_LOCK=$(FLOWS_CHAOS_DIR)/bundled-extensions.lock
+	@bash -c 'source $(FLOWS_RUN)/lib.sh && flows_build "$$1"' _ $(FLOWS_CHAOS_DIR)/crowbar
 	@cd $(FLOWS_REPO)/api && \
-		go build -tags testhooks,noEmbed,gitBundle -o $(FLOWS_CHAOS_DIR)/crowbar ./cmd/crowbar && \
 		go build -tags noEmbed -o $(FLOWS_CHAOS_DIR)/fakes/claude ./tests/flows/fake/claude && \
 		go build -tags noEmbed -o $(FLOWS_CHAOS_DIR)/fakes/codex ./tests/flows/fake/codex/cmd && \
 		go build -tags noEmbed -o $(FLOWS_CHAOS_DIR)/fakes/hermes ./tests/flows/fake/hermes/cmd && \

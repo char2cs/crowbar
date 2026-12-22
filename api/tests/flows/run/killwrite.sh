@@ -21,16 +21,10 @@ bump_manifest() {
 	sed -e "s/^version:.*/version: $version/" -e "s/^storage-version:.*/storage-version: $storage/" "$source_dir/crowbar.extension.yaml" >"$dest"
 }
 
-build_engine() {
-	local bin=$1 lock=$2
-	flows_bundle_lock "$lock"
-	(cd "$api_root" && make bundle-git BUNDLE_LOCK="$lock" && go generate ./... && go build -tags testhooks,noEmbed,gitBundle -o "$bin" ./cmd/crowbar)
-}
-
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 bin="$work/crowbar"
-build_engine "$bin" "$work/bundled-extensions.lock"
+flows_build "$bin"
 packages="$work/packages"
 pack_workflow "$source_dir/crowbar.extension.yaml" "$work/base" "$packages/base"
 bump_manifest "$work/update.yaml" 1.0.1 1

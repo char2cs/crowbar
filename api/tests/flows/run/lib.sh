@@ -36,7 +36,7 @@ flows_build() {
 	local bin=$1 lock
 	lock="$(dirname "$bin")/bundled-extensions.lock"
 	flows_bundle_lock "$lock"
-	(cd "$api_root" && make bundle-git BUNDLE_LOCK="$lock" && go build -tags testhooks,noEmbed,gitBundle -o "$bin" ./cmd/crowbar)
+	(cd "$api_root" && make generate bundle-git BUNDLE_LOCK="$lock" && go build -tags testhooks,noEmbed,gitBundle -o "$bin" ./cmd/crowbar)
 }
 
 flows_build_fakes() {
