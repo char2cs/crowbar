@@ -1,4 +1,6 @@
 import { apiFetch } from '@/lib/api/fetch'
+import { isSpaceKey } from '@/core/entities/entity/space-of-key'
+import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'
 import type { DocumentRead } from '@/lib/api/document/document-read'
 import type { DocumentRef } from '@/lib/api/document/document-ref'
 import type { DocumentTarget } from '@/lib/api/document/document-target'
@@ -37,15 +39,31 @@ function toRef(wire: DocumentRef & { workspaceId?: string }): DocumentRef {
     : { authority: HOST, path: wire.path }
 }
 
+interface Wire {
+  workspaceId?: string
+  path: string
+}
+
+const isRootFile = (ref: DocumentRef) => ref.authority === WORKSPACE && isSpaceKey(ref.workspaceId)
+
+function wireOf(ref: DocumentRef): Wire {
+  if (ref.authority === HOST) return { path: ref.path }
+  if (!isRootFile(ref)) return { workspaceId: ref.workspaceId, path: ref.path }
+  const root = workspaceRootPath(ref.workspaceId) ?? ''
+  return { path: `${root.replace(/\/+$/, '')}/${ref.path}` }
+}
+
 function query(target: DocumentTarget): string {
   if ('absolutePath' in target) return `path=${encodeURIComponent(target.absolutePath)}`
-  if (target.authority === HOST) return `path=${encodeURIComponent(target.path)}`
-  return `workspace=${encodeURIComponent(target.workspaceId)}&path=${encodeURIComponent(target.path)}`
+  const { workspaceId, path } = wireOf(target)
+  const at = `path=${encodeURIComponent(path)}`
+  return workspaceId ? `workspace=${encodeURIComponent(workspaceId)}&${at}` : at
 }
 
 export async function readDocument(target: DocumentTarget): Promise<DocumentRead> {
   const doc = await apiFetch<DocumentRef & FileContentPayload>(`${DOCUMENTS}?${query(target)}`)
-  return { ref: toRef(doc), text: decodeFileContent(doc) }
+  const asked = 'absolutePath' in target || !isRootFile(target) ? toRef(doc) : target
+  return { ref: asked, text: decodeFileContent(doc) }
 }
 
 export const PREVIEW_ABSENT: readonly ProblemCode[] = [
@@ -72,11 +90,10 @@ export async function writeDocument(
   content: string,
   opts?: { encoding: 'base64' },
 ): Promise<DocumentRef> {
-  const owner = ref.authority === WORKSPACE ? { workspaceId: ref.workspaceId } : {}
   const written = await apiFetch<DocumentRef>(DOCUMENTS, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...owner, path: ref.path, content, ...opts }),
+    body: JSON.stringify({ ...wireOf(ref), content, ...opts }),
   })
-  return toRef(written)
+  return isRootFile(ref) ? ref : toRef(written)
 }

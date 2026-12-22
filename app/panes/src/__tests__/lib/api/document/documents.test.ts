@@ -1,3 +1,8 @@
+import {
+  projectDTO,
+  resetEntities,
+  seedProjects,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
 
 vi.mock('@/lib/api/fetch', async (importOriginal) => ({
@@ -111,6 +116,34 @@ describe('readDocumentFromDisk for a peek', () => {
     expect(await readDocumentFromDisk(sdkFile, PREVIEW_ABSENT)).toBeNull()
     expect(logged).toHaveBeenCalledTimes(1)
     expect(toastAdd).not.toHaveBeenCalled()
+  })
+})
+
+describe('a file of a Space root, which no thread owns', () => {
+  const ref: DocumentRef = { authority: 'workspace', workspaceId: 's1', path: 'src/a.ts' }
+
+  beforeEach(() => {
+    resetEntities()
+    seedProjects([projectDTO({ id: 's1', root: '/h/s1' })])
+  })
+
+  it('is read by its path on disk alone, and stays the document asked for', async () => {
+    fetchMock.mockResolvedValue({ authority: 'host', path: '/h/s1/src/a.ts', content: 'x' })
+
+    const read = await readDocument(ref)
+
+    expect(fetchMock).toHaveBeenCalledWith('/v1/documents/content?path=%2Fh%2Fs1%2Fsrc%2Fa.ts')
+    expect(read).toEqual({ ref, text: 'x' })
+  })
+
+  it('is written by its path on disk alone', async () => {
+    fetchMock.mockResolvedValue({ authority: 'host', path: '/h/s1/src/a.ts' })
+
+    const written = await writeDocument(ref, 'x')
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(JSON.parse(init.body as string)).toEqual({ path: '/h/s1/src/a.ts', content: 'x' })
+    expect(written).toEqual(ref)
   })
 })
 

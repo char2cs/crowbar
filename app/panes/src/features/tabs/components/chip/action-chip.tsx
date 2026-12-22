@@ -32,7 +32,7 @@ export function ActionChip({
   onRun,
 }: {
   chip: SlotChip & { action: string }
-  onRun: (action: string) => void
+  onRun: (chip: SlotChip & { action: string }) => void
 }) {
   const label = chip.tooltip ?? chipText(chip)
   return (
@@ -42,7 +42,7 @@ export function ActionChip({
       aria-label={label}
       tooltip={chip.tooltip}
       tooltipSide="bottom"
-      onClick={() => onRun(chip.action)}
+      onClick={() => onRun(chip)}
     >
       <ChipIcon name={chip.icon} />
       {renderSegments(chip.segments)}

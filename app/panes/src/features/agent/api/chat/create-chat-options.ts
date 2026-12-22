@@ -5,6 +5,7 @@ export interface CreateChatOptions {
   opId: string
   wsId: string
   provider: string
-  parentId?: string
+  folderId?: string
+  parentThreadId?: string
   surface?: LandingChatPresentation
 }

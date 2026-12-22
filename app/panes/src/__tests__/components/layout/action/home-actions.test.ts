@@ -76,7 +76,6 @@ function handleCreateHomeThread(projectId: string, homeWorkspaceId: string): Pro
     inFlightKey: `thread:${projectId}`,
     projectId,
     workspaceId: homeWorkspaceId,
-    parentId: '',
     presentation: 'chat',
   })
 }
@@ -92,7 +91,7 @@ describe('a project-home thread started on the terminal', () => {
       inFlightKey: 'thread:c1',
       projectId: 'p1',
       workspaceId: 'home-ws-1',
-      parentId: 'c1',
+      parentThreadId: 'c1',
       presentation: 'terminal',
     })
 
@@ -121,7 +120,8 @@ describe('handleCreateHomeThread', () => {
       opId: ANY,
       wsId: 'home-ws-1',
       provider: 'claude',
-      parentId: '',
+      folderId: undefined,
+      parentThreadId: undefined,
       surface: 'chat',
     })
   })
@@ -145,7 +145,8 @@ describe('handleCreateHomeThread', () => {
       opId: ANY,
       wsId: 'home-ws-1',
       provider: 'claude',
-      parentId: '',
+      folderId: undefined,
+      parentThreadId: undefined,
       surface: 'terminal',
     })
     expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBe(mintedChatId())

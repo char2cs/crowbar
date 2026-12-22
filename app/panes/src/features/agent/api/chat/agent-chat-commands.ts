@@ -1,9 +1,6 @@
 import { JSON_HEADERS } from '@/features/agent/api/json-headers'
 import { apiFetch } from '@/lib/api/fetch'
-import { chatBase, mapChat, mapShift } from '@/features/agent/api/chat/agent-chat-reads'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import type { AgentChatFolder } from '@/features/agent/api/folder/agent-chat-folder'
-import type { FolderShift } from '@/features/agent/api/folder/folder-shift'
+import { chatBase } from '@/features/agent/api/chat/agent-chat-reads'
 import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
 import { chatBaseOn } from '@/lib/workspace/capability-url'
@@ -142,15 +139,11 @@ export async function renameChat(wsId: string, id: string, title: string): Promi
 export async function setChatPlacement(
   wsId: string,
   chatId: string,
-  patch: { parentId?: string; order?: number; workspaceId?: string; label?: string },
-): Promise<{ chat: AgentChat; shifted: AgentChatFolder[] }> {
-  const raw = await apiFetch<{ chat: AgentChat } & Partial<FolderShift>>(
-    `${chatBase(wsId)}/${encodeURIComponent(chatId)}/placement`,
-    {
-      method: 'PATCH',
-      headers: JSON_HEADERS,
-      body: JSON.stringify(patch),
-    },
-  )
-  return { chat: mapChat(raw.chat), shifted: mapShift(raw) }
+  move: { parentId: string; index: number; requestId: string },
+): Promise<{ id: string }> {
+  return apiFetch<{ id: string }>(`${chatBase(wsId)}/${encodeURIComponent(chatId)}/placement`, {
+    method: 'PATCH',
+    headers: JSON_HEADERS,
+    body: JSON.stringify(move),
+  })
 }

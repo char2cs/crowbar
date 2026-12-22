@@ -57,7 +57,9 @@ function record(sock: InstanceType<typeof TauriWebSocket>) {
 
 const hostAnswer = (host: { up: unknown }) =>
   host.up
-    ? new Response(JSON.stringify({ success: true, data: {} }), { status: 200 })
+    ? new Response(JSON.stringify({ success: true, data: { 'min-client-revision': 1 } }), {
+        status: 200,
+      })
     : new Response(null, { status: 502, headers: { 'x-crowbar-proxy': 'host-unreachable' } })
 
 function hostThatCanGoDown() {

@@ -12,7 +12,7 @@ import { subscribeHostResolution } from '@/lib/host/host-resolve'
 const SHOWN_CHAT_HOSTS: ProbeScope = {
   wants: (hostId) => {
     const status = hostStatusOf(hostId)
-    if (status === 'down' || status === 'needs-repair') return true
+    if (status === 'down' || status === 'needs-repair' || status === 'update-required') return true
     const held = shownChats().map(feedHostOf)
     return held.includes(hostId) || held.includes(null)
   },

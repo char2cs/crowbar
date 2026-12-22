@@ -18,7 +18,7 @@ interface ChatPaneHeaderProps {
   chatId: string
   wsId: string | null
   chips?: SlotChip[]
-  onChip?: (action: string) => void
+  onChip?: (chip: SlotChip & { action: string }) => void
   onToggleIde?: () => void
 }
 

@@ -1,11 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
-import {
-  PencilSimpleIcon,
-  SmileyIcon,
-  StarIcon,
-  TrashIcon,
-  UploadSimpleIcon,
-} from '@phosphor-icons/react'
+import { PencilSimpleIcon, SmileyIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react'
 import { Popover, PopoverContent } from '@/components/ui/popover/popover'
 import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
 import { Avatar } from '@/components/ui/avatar/avatar'
@@ -15,7 +9,6 @@ import { Button } from '@/components/ui/button/button'
 import { Input } from '@/components/ui/input/input'
 import { RepoAvatarImg } from '../repo-avatar-img'
 import { apiFetch } from '@/lib/api/fetch'
-import { toast } from '@/features/window/stores/notice/toast-store'
 import { putIconFile } from './icon-upload'
 import { openNativeDialog as openDialog } from '@/lib/native/native-dialog'
 import { isTauri } from '@/lib/native/tauri-runtime'
@@ -39,13 +32,6 @@ type Mutate = (task: () => Promise<unknown>, onFailure: (err: unknown) => void) 
 
 function reportFailure(action: string) {
   return (err: unknown) => report(err, { action })
-}
-
-function notifyGithubAvatarFailure() {
-  toast.error(
-    'Could not fetch the GitHub avatar',
-    'Check that the repo has a GitHub origin remote and the gh CLI is installed and authenticated.',
-  )
 }
 
 async function pickDesktopImage(): Promise<string | null> {
@@ -268,27 +254,19 @@ function EmojiRow({
 }
 
 function ActionRow({
-  base,
   mutation,
   emojiEditor,
   upload,
-  github,
 }: {
-  base: string
   mutation: ReturnType<typeof useIconMutation>
   emojiEditor: ReturnType<typeof useEmojiEditor>
   upload: ReturnType<typeof useImageUpload>
-  github: boolean
 }) {
-  const { loading, mutate } = mutation
+  const { loading } = mutation
   const closeEmoji = () => emojiEditor.setOpen(false)
   const pickImage = () => {
     closeEmoji()
     void upload.pick()
-  }
-  const fetchGithub = () => {
-    closeEmoji()
-    void mutate(() => apiFetch(`${base}/icon/github`, { method: PUT }), notifyGithubAvatarFailure)
   }
 
   return (
@@ -306,14 +284,6 @@ function ActionRow({
         disabled={loading}
         onClick={() => emojiEditor.setOpen((v) => !v)}
       />
-      {github && (
-        <ActionButton
-          icon={<StarIcon className={ACTION_ICON_CLASS} />}
-          label="GitHub"
-          disabled={loading}
-          onClick={fetchGithub}
-        />
-      )}
     </div>
   )
 }
@@ -351,7 +321,6 @@ function IconPanel({
   emojiEditor,
   upload,
   preview,
-  github,
   resettable,
 }: {
   base: string
@@ -359,7 +328,6 @@ function IconPanel({
   emojiEditor: ReturnType<typeof useEmojiEditor>
   upload: ReturnType<typeof useImageUpload>
   preview: ReactNode
-  github: boolean
   resettable: boolean
 }) {
   return (
@@ -375,13 +343,7 @@ function IconPanel({
         className="hidden"
         onChange={upload.changeFile}
       />
-      <ActionRow
-        base={base}
-        mutation={mutation}
-        emojiEditor={emojiEditor}
-        upload={upload}
-        github={github}
-      />
+      <ActionRow mutation={mutation} emojiEditor={emojiEditor} upload={upload} />
       {emojiEditor.open && <EmojiRow editor={emojiEditor} loading={mutation.loading} />}
       {resettable && <ResetButton base={base} mutation={mutation} />}
     </div>
@@ -396,7 +358,6 @@ interface IconPopoverProps {
   fallback: ReactNode
   fallbackLarge: ReactNode
   trigger?: (version: number) => ReactNode
-  github?: boolean
 }
 
 function IconPopoverTrigger({ name, children }: { name: string; children: ReactNode }) {
@@ -423,7 +384,6 @@ export function IconPopover({
   fallback,
   fallbackLarge,
   trigger,
-  github = false,
 }: IconPopoverProps) {
   const mutation = useIconMutation()
   const emojiEditor = useEmojiEditor(base, mutation.mutate)
@@ -455,7 +415,6 @@ export function IconPopover({
           emojiEditor={emojiEditor}
           upload={upload}
           preview={preview}
-          github={github}
           resettable={Boolean(emoji || iconUrl)}
         />
       </PopoverContent>

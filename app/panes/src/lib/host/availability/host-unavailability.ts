@@ -14,7 +14,7 @@ function paneUnavailability(key: HostKey): HostUnavailable | null {
   if (final !== null || unplacedProject(key) === null) return final
   const unreached = unreadHosts().every((hostId) => {
     const status = hostSources().statusOf(hostId)
-    return status === 'down' || status === 'needs-repair'
+    return status === 'down' || status === 'needs-repair' || status === 'update-required'
   })
   return unreached ? 'host-unavailable' : null
 }

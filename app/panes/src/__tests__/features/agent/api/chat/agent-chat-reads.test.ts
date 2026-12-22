@@ -89,9 +89,4 @@ describe('agent-chat-reads', () => {
       { attempts: 1, baseDelayMs: 0, maxDelayMs: 0 },
     )
   })
-
-  it('mapChat grounds an absent parent, order, model and effort', () => {
-    const chat = api.mapChat({ id: 'c1', workspaceId: 'w1' } as never)
-    expect(chat).toMatchObject({ parentId: '', order: 0, model: '', effort: '' })
-  })
 })

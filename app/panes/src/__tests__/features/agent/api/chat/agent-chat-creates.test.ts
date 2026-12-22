@@ -11,7 +11,7 @@ vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a
 
 import * as api from '@/features/agent/api/chat/agent-chat-creates'
 
-type Born = { parentId?: string; surface?: 'terminal' }
+type Born = { folderId?: string; parentThreadId?: string; surface?: 'terminal' }
 
 const CREATE = { id: 'c9', opId: 'op1', wsId: 'w1', provider: 'codex' }
 
@@ -32,19 +32,19 @@ describe('agent-chat-creates', () => {
 
   it.each<[string, Born, object]>([
     [
-      'POSTs the provider and the workspaceId in the body, not just the URL',
+      'POSTs the id, provider and no place for a thread at the Space root',
       {},
-      { id: 'c9', provider: 'codex', parentId: '', workspaceId: 'w1' },
+      { id: 'c9', provider: 'codex', folder: '', parentThreadId: '' },
     ],
     [
-      'carries the PARENT, so the edge exists before the runner starts',
-      { parentId: 'parent-chat' },
-      { id: 'c9', provider: 'codex', parentId: 'parent-chat', workspaceId: 'w1' },
+      'carries the folder and parent thread, so the thread is filed before the runner starts',
+      { folderId: 'f1', parentThreadId: 't1' },
+      { id: 'c9', provider: 'codex', folder: 'f1', parentThreadId: 't1' },
     ],
     [
       'carries the SURFACE the chat is born on',
       { surface: 'terminal' },
-      { id: 'c9', provider: 'codex', parentId: '', workspaceId: 'w1', surface: 'terminal' },
+      { id: 'c9', provider: 'codex', folder: '', parentThreadId: '', surface: 'terminal' },
     ],
   ])('createChat %s', async (_name, born, body) => {
     apiFetch.mockResolvedValue({ id: 'c9' })

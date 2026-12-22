@@ -37,17 +37,14 @@ describe('the move marker', () => {
   })
 
   it('sends the move again where its request named', () => {
-    const place = vi.spyOn(chatCommands, 'setChatPlacement').mockResolvedValue({
-      chat: {} as never,
-      shifted: [],
-    })
+    const place = vi.spyOn(chatCommands, 'setChatPlacement').mockResolvedValue({ id: 'chat-1' })
     writeChat({ id: 'chat-1', workspaceId: 'ws-a' })
     render(<MoveMarker chatId="chat-1" move={failed} />)
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(place).toHaveBeenCalledWith('chat-1', 'chat-1', {
       parentId: 'folder-b',
-      workspaceId: 'ws-b',
-      label: 'feature-b',
+      index: 0,
+      requestId: expect.any(String),
     })
   })
 })

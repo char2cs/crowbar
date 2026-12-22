@@ -28,7 +28,8 @@ export interface ThreadCreate {
   inFlightKey: string
   projectId: string
   workspaceId: string
-  parentId: string
+  folderId?: string
+  parentThreadId?: string
   presentation?: LandingChatPresentation
   providerId?: string
   onCreated?: (chatId: string) => void | Promise<void>
@@ -61,7 +62,8 @@ function chatRequest(
     opId: ids.opId,
     wsId: spec.workspaceId,
     provider: provider.id,
-    parentId: spec.parentId,
+    folderId: spec.folderId,
+    parentThreadId: spec.parentThreadId,
     surface,
   }
 }
@@ -79,6 +81,8 @@ function createThreadChat(
       kind: 'thread.create',
       spaceId: spec.projectId,
       threadId: chatId,
+      folderId: spec.folderId,
+      parentThreadId: spec.parentThreadId,
       label: THREAD_LABEL,
       items: [threadItem(chatId, 'accepted')],
     },

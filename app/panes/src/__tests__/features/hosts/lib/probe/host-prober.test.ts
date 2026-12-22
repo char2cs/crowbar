@@ -15,12 +15,15 @@ let fetchMock: ReturnType<typeof vi.fn>
 let stop: (() => void) | undefined
 
 const healthy = async () =>
-  new Response(JSON.stringify({ success: true, data: {} }), { status: 200 })
+  new Response(JSON.stringify({ success: true, data: { 'min-client-revision': 1 } }), {
+    status: 200,
+  })
 const refused = async () => new Response(null, { status: 401 })
 const unreachable = async () =>
   new Response(null, { status: 502, headers: { 'x-crowbar-proxy': 'host-unreachable' } })
 const probesOf = (hostId: string) =>
-  fetchMock.mock.calls.filter(([url]) => url === `crowbar://${hostId}/v1/health`).length
+  fetchMock.mock.calls.filter(([url]) => url === `crowbar://${hostId}/v1/hello?client-revision=1`)
+    .length
 const statusOf = (hostId: string) => getHostRuntime(hostId)?.getState().status
 
 function parked(): { answer: () => Promise<Response>; release: () => void } {

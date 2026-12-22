@@ -1,10 +1,6 @@
 import { apiFetch, apiFetchRaw } from '@/lib/api/fetch'
 import { isNotFoundError } from '@/lib/errors/problem/api-error'
 import { chatBaseOn, threadsBaseForWorkspace } from '@/lib/workspace/capability-url'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import type { AgentChatFolder } from '@/features/agent/api/folder/agent-chat-folder'
-import type { AgentChatFolderWire } from '@/features/agent/api/folder/agent-chat-folder-wire'
-import type { FolderShift } from '@/features/agent/api/folder/folder-shift'
 import type { SlashCatalog } from '@/features/agent/api/slash/slash-catalog'
 
 export function chatBase(wsId: string): string {
@@ -12,47 +8,6 @@ export function chatBase(wsId: string): string {
 }
 
 export const TERMINAL_WAIT_TRUST = 'workspace_trust'
-
-export function mapChat(c: AgentChat): AgentChat {
-  return {
-    id: c.id,
-    workspaceId: c.workspaceId,
-    title: c.title,
-    liveRunnerId: c.liveRunnerId,
-    terminalSessionId: c.terminalSessionId,
-    surface: c.surface,
-    activeProviderId: c.activeProviderId,
-    working: c.working,
-    createdAt: c.createdAt,
-    version: c.version,
-    phase: c.phase,
-    parentId: c.parentId ?? '',
-    order: c.order ?? 0,
-    model: c.model ?? '',
-    effort: c.effort ?? '',
-    launchModel: c.launchModel ?? '',
-    launchEffort: c.launchEffort ?? '',
-    permissionLevel: c.permissionLevel,
-    terminalWait: c.terminalWait
-      ? { kind: c.terminalWait.kind ?? '', answers: c.terminalWait.answers }
-      : undefined,
-    pendingMove: c.pendingMove,
-  }
-}
-
-function mapFolder(f: AgentChatFolderWire): AgentChatFolder {
-  return {
-    id: f.id,
-    workspaceId: f.workspaceId,
-    parentId: f.parentId ?? '',
-    name: f.title,
-    order: f.order ?? 0,
-  }
-}
-
-export function mapShift(raw: Partial<FolderShift> | null): AgentChatFolder[] {
-  return (raw?.shifted ?? []).map(mapFolder)
-}
 
 export async function readBlob(
   hostId: string,

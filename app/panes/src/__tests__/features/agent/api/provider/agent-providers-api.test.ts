@@ -44,6 +44,12 @@ beforeEach(() => {
 describe('agent-providers-api', () => {
   beforeEach(() => apiFetch.mockReset())
 
+  it('listProviders asks the thread’s host for /v1/providers', async () => {
+    apiFetch.mockResolvedValue([])
+    await api.listProviders('w1')
+    expect(apiFetch).toHaveBeenCalledWith('/v1/providers', undefined, undefined, 'local')
+  })
+
   it('listProviders returns [] when the backend responds with no body', async () => {
     apiFetch.mockResolvedValue(undefined)
     const p = await api.listProviders('w1')
