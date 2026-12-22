@@ -14,6 +14,7 @@ import (
 
 const (
 	DirMode      = 0o700
+	LaunchDir    = "/"
 	homeDirName  = "home"
 	logsDirName  = "logs"
 	envHome      = "HOME"
@@ -87,7 +88,7 @@ func resolveCrowbar(
 	err error,
 ) {
 	cmd := exec.CommandContext(ctx, binary, pathsCommand)
-	cmd.Dir = home.Root
+	cmd.Dir = LaunchDir
 	cmd.Env = home.Env(nil)
 	output, err := cmd.Output()
 	if err != nil {

@@ -178,7 +178,7 @@ func (l Live) connect(
 	session stage.Session,
 	err error,
 ) {
-	cli := domaincli.CLI{Binary: l.config.Binary.Path, Dir: home.Root, Env: home.Env(l.specFor(home, placement, job.Scenario).Env)}
+	cli := domaincli.CLI{Binary: l.config.Binary.Path, Dir: sandbox.LaunchDir, Env: home.Env(l.specFor(home, placement, job.Scenario).Env)}
 	locate, drop, err := l.routeLink(ctx, job, host, stack)
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)

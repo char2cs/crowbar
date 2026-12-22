@@ -20,8 +20,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fault/crash"
 )
 
-const ()
-
 var ErrNoAddress = errors.New("storm: the running engine does not report an address")
 
 type Rig struct {

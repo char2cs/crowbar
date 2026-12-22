@@ -198,7 +198,7 @@ func appendLine(
 ) (
 	err error,
 ) {
-	root, err := os.OpenRoot(".")
+	root, err := os.OpenRoot(os.Getenv("HOME"))
 	if err != nil {
 		return err
 	}

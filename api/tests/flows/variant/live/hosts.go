@@ -107,7 +107,7 @@ func (l Live) pairHost(
 	err error,
 ) {
 	home := prepared.Home
-	cli := domaincli.CLI{Binary: prepared.Binary.Path, Dir: home.Root, Env: home.Env(nil)}
+	cli := domaincli.CLI{Binary: prepared.Binary.Path, Dir: sandbox.LaunchDir, Env: home.Env(nil)}
 	code, err := mintFor(ctx, cli, prepared.Url)
 	if err != nil {
 		return endpoint.Host{}, err
