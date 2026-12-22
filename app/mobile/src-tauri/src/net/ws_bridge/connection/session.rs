@@ -177,6 +177,10 @@ mod tests {
 
     #[tokio::test]
     async fn a_writer_that_reported_its_death_closes_and_one_dropped_cancels() {
+        every_writer_end_has_its_verdict().await;
+    }
+
+    async fn every_writer_end_has_its_verdict() {
         const CASES: &[WriterCase] = &[
             (report_death, Step::DaemonClosed),
             (drop::<oneshot::Sender<()>>, Step::Cancelled),
