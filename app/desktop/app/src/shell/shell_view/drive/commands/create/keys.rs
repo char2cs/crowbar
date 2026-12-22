@@ -4,7 +4,7 @@ mod tests {
     use keymap::ShellCommand;
     use protocol::PaneId;
 
-    use super::super::tests::with_modal;
+    use super::super::test_support::with_modal;
     use crate::shell::shell_view::ShellView;
     use gpui::{Context, Window};
 

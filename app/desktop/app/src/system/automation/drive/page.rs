@@ -2,7 +2,7 @@
 mod tests {
     use gpui::TestAppContext;
 
-    use super::super::Driver;
+    use super::super::driver::Driver;
     use crate::system::automation::drive::driven_clock::DrivenClock;
     use crate::system::automation::drive::outcome::Outcome;
     use crate::system::automation::input::keyboard::page_key;

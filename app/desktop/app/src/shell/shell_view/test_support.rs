@@ -17,4 +17,7 @@ pub(super) use pane::{
     shown_and_focused, tabs_of, tell, tell_shell, view_of, visibility_of,
 };
 pub(super) use rig::shell_rig;
-pub(super) use space::{OTHER, SPACE, empty_space, list_tabs, listed, switch_to};
+pub(super) use space::{
+    OTHER, SPACE, drop_row, empty_space, list_tabs, listed, open_chats, strip, switch_to, tab_of,
+    tabs,
+};

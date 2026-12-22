@@ -118,7 +118,7 @@ impl panehost::PaneKinds for ShellPaneSource {
         &self,
         pane: &PaneId,
     ) -> Option<panehost::PaneKind> {
-        self.native.kind_of(pane)
+        self.native.editors().kind_of(pane)
     }
 
     fn read_only_reason(

@@ -8,8 +8,7 @@ use crate::shell::shell_view::panel::settings::pane::pane_settings::{
     follows, value_of, values_of,
 };
 
-mod pane_setting_event;
-use pane_setting_event::PaneSettingEvent;
+use super::pane_setting_event::PaneSettingEvent;
 
 const MAX_OPEN_TABS: &str = "maxOpenTabs";
 const AUTO_SAVE: &str = "autoSave";

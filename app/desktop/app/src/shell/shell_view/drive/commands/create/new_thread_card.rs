@@ -176,8 +176,6 @@ impl ShellView {
     }
 }
 
-mod keys;
-
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
@@ -189,9 +187,10 @@ mod tests {
     use super::*;
     use crate::panes::surface::kinds::core::core_panes::chat_params;
     use crate::shell::dialogs::creation::new_thread_modal::card_bounds;
+    use crate::shell::shell_view::drive::commands::create::test_support::with_modal;
     use crate::shell::shell_view::test_support::{
-        OTHER, composer, empty_space, in_modal, listed, register, run, shown_and_focused,
-        switch_to, tabs_of, tell_shell, view_of, visibility_of,
+        OTHER, composer, empty_space, in_modal, listed, run, shown_and_focused, switch_to, tabs_of,
+        tell_shell, view_of, visibility_of,
     };
     use crate::shell::shell_view::test_support::{Opened, PLACED, SPACE, pictured};
     use crate::shell::window::frame::pixels;
@@ -233,16 +232,6 @@ mod tests {
             .shell
             .read_with(&opened.window, |shell, _| shell.state.layout().pane_count());
         (panes, tabs_of(opened, SPACE))
-    }
-
-    pub(super) fn with_modal(cx: &mut TestAppContext) -> (Opened, PaneId) {
-        let mut opened = listed(cx);
-        let chat = opened.pane.clone();
-        register(&mut opened, &chat);
-        run(&mut opened, ShellCommand::NewTab);
-        let composing = in_modal(&opened).expect("the modal");
-        register(&mut opened, &composing);
-        (opened, composing)
     }
 
     #[gpui::test]

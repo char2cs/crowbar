@@ -10,9 +10,8 @@ use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_view::drive::commands::pane::pane_commands::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;
 
-mod reveal_event;
+use super::reveal_event::RevealEvent;
 use crate::shell::shell_view::drive::commands::global::navigation::reveal_target;
-use reveal_event::RevealEvent;
 
 const A_FILE: &str = "a file";
 const OTHER_WORKSPACE: &str = "That file belongs to a different workspace";

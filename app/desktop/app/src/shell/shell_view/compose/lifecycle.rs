@@ -15,6 +15,7 @@ use gpui::FocusHandle;
 use gpui::Window;
 use keymap::Keymap;
 use std::sync::Arc;
+use store::SettingsAdapter;
 
 impl ShellView {
     pub(crate) fn new(
@@ -105,6 +106,23 @@ impl ShellView {
         self.answer_sidebar_menu(cx);
         self.flush_settings_on_quit(cx);
         self.update_landing(cx);
+    }
+
+    pub(crate) fn settings_backend(&self) -> Option<SettingsAdapter> {
+        self.settings_backend.clone()
+    }
+
+    fn flush_settings_on_quit(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let quit = cx.on_app_quit(|this, _| {
+            this.settings_backend
+                .iter()
+                .for_each(SettingsAdapter::flush);
+            std::future::ready(())
+        });
+        self.subscriptions.push(quit);
     }
 }
 

@@ -1,5 +1,3 @@
-pub(crate) mod hosting;
-
 use gpui::{Entity, Subscription};
 use themepicker::ThemePicker;
 

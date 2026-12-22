@@ -1,3 +1,4 @@
+mod editor_hosting;
 mod hosting;
 #[cfg(test)]
 mod test_support;

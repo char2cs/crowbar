@@ -6,7 +6,9 @@ mod tests {
     use layout::{Command, Tab};
     use protocol::PaneId;
 
-    use super::super::tests::{Menus, menus, offered, open_chats, order, pick, right_click, shown};
+    use super::super::test_support::{
+        Menus, menus, offered, open_chats, order, pick, right_click, shown,
+    };
 
     use crate::panes::surface::content::setting::settings_lookup::SETTINGS;
     use crate::panes::surface::kinds::core::core_panes::CHAT;

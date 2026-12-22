@@ -2,7 +2,7 @@
 mod tests {
     use gpui::TestAppContext;
 
-    use super::super::save_failure;
+    use super::super::child_events::save_failure;
     use crate::panes::strip::tracking::focus::open_chats;
     use crate::panes::surface::kinds::core::core_panes;
     use crate::panes::surface::kinds::host::pane_spec::PaneSpec;

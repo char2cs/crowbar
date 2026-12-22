@@ -5,7 +5,7 @@ mod tests {
 
     use layoutview::LayoutEvent;
 
-    use super::super::tests::{
+    use super::super::test_support::{
         Summon, centre, click_on, open_under_it, page_holds_keys, press_into_the_page, summon,
         terminals, typed_into_search, with_a_page_typing,
     };

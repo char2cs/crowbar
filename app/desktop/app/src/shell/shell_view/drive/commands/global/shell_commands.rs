@@ -7,6 +7,7 @@ use sidebar::{Mode, Sink as _, SpaceList as _};
 use crate::shell::shell_view::ShellView;
 
 mod dialogs;
+mod new_chat_event;
 mod new_chats;
 use crate::panes::strip::tracking::focus::group_focus;
 use crate::shell::shell_view::drive::commands::create::project_slot::project_at;

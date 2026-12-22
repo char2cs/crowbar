@@ -13,8 +13,7 @@ use crate::shell::shell_state::bridge::agent::call::agent_call::AgentCall;
 use crate::shell::shell_state::bridge::agent::call::agent_progress::AgentProgress;
 use crate::shell::shell_state::change::placing::open::navigation_target::NavigationTarget;
 
-mod page_answer_event;
-use page_answer_event::PageAnswerEvent;
+use super::page_answer_event::PageAnswerEvent;
 
 const CHAT_NOT_OPEN: &str =
     "this chat is not open in the Crowbar window, so it has no pane to hold a browser";
