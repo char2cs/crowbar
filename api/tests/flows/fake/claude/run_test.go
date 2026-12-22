@@ -157,6 +157,9 @@ func TestRunReadsFurtherPromptsFromTheTerminal(t *testing.T) {
 	require.Equal(t, 143, <-done)
 	require.NoError(t, writer.Close())
 	require.Equal(t, 2, strings.Count(strings.Join(r.Events(), " "), "UserPromptSubmit"))
+	heard, err := os.ReadFile(filepath.Join(r.root, "home", "fake-claude-inputs", "sess-2"))
+	require.NoError(t, err)
+	require.Regexp(t, `^line: one\nat: \d+\nline: two\nat: \d+\n$`, string(heard))
 }
 
 func TestRunExitsWithTheScriptedCode(t *testing.T) {

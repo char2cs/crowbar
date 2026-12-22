@@ -29,7 +29,7 @@ fn landing_of(state: &State) -> Landing {
 }
 
 fn is_this_computer_with_no_space(slot: &HostSlot) -> bool {
-    slot.spec.endpoint.is_none() && slot.store.projects.values().next().is_none()
+    slot.spec.endpoint.is_none() && slot.store.spaces.values().next().is_none()
 }
 
 #[cfg(test)]
@@ -77,7 +77,7 @@ mod tests {
     }
 
     fn list_a_space(data: &Store) {
-        let space = r#"{"t":"entity","scope":"spaces","kind":"project","id":"p","v":1,"data":{"id":"p","name":"P"}}"#;
+        let space = r#"{"t":"entity","scope":"spaces","kind":"space","id":"p","v":1,"data":{"id":"p","name":"P"}}"#;
         let frame = Frame::decode(space).unwrap();
         data.hub.edit(|state| state.apply("local", frame));
     }

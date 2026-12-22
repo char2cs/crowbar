@@ -235,7 +235,7 @@ mod tests {
     ) {
         for id in spaces {
             let space = format!(
-                r#"{{"t":"entity","scope":"spaces","kind":"project","id":"{id}","v":1,"data":{{"id":"{id}","name":"{id}"}}}}"#
+                r#"{{"t":"entity","scope":"spaces","kind":"space","id":"{id}","v":1,"data":{{"id":"{id}","name":"{id}"}}}}"#
             );
             let frame = Frame::decode(&space).unwrap();
             data.hub.edit(|state| state.apply(host, frame));

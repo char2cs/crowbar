@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
@@ -59,9 +60,20 @@ func TestHomeRecordLaunchAppendsEachLaunchOfASession(t *testing.T) {
 	root := t.TempDir()
 	home, err := OpenHome(flowskit.Environ(map[string]string{"CLAUDE_CONFIG_DIR": root}).Lookup, filepath.Join(root, "script.yaml"))
 	require.NoError(t, err)
-	require.NoError(t, home.RecordLaunch("s1", []string{"--session-id", "s1"}, "/work", 7))
-	require.NoError(t, home.RecordLaunch("s1", []string{"--resume", "s1"}, "/other", 8))
+	require.NoError(t, home.RecordLaunch("s1", []string{"--session-id", "s1"}, "/work", 7, time.Unix(0, 11)))
+	require.NoError(t, home.RecordLaunch("s1", []string{"--resume", "s1"}, "/other", 8, time.Unix(0, 12)))
 	recorded, err := os.ReadFile(filepath.Join(root, "fake-claude-launches", "s1"))
 	require.NoError(t, err)
-	require.Equal(t, "argv: --session-id s1\ncwd: /work\npid: 7\nargv: --resume s1\ncwd: /other\npid: 8\n", string(recorded))
+	require.Equal(t, "argv: --session-id s1\ncwd: /work\npid: 7\nat: 11\nargv: --resume s1\ncwd: /other\npid: 8\nat: 12\n", string(recorded))
+}
+
+func TestHomeRecordInputAppendsEachLineOfASession(t *testing.T) {
+	root := t.TempDir()
+	home, err := OpenHome(flowskit.Environ(map[string]string{"CLAUDE_CONFIG_DIR": root}).Lookup, filepath.Join(root, "script.yaml"))
+	require.NoError(t, err)
+	require.NoError(t, home.RecordInput("s1", "one", time.Unix(0, 11)))
+	require.NoError(t, home.RecordInput("s1", "two", time.Unix(0, 12)))
+	recorded, err := os.ReadFile(filepath.Join(root, "fake-claude-inputs", "s1"))
+	require.NoError(t, err)
+	require.Equal(t, "line: one\nat: 11\nline: two\nat: 12\n", string(recorded))
 }

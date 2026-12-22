@@ -4,13 +4,13 @@ use gpui::{
 };
 use ui::{Button, ButtonVariant, IconName, Palette, Surface, Theme};
 
-use crate::folder_text::{NOT_ABSOLUTE, absolute};
 use crate::import_event::ImportEvent;
-use crate::look::{
+use crate::view::View;
+use crate::view::folder_text::{NOT_ABSOLUTE, absolute};
+use crate::view::look::{
     ADDING, BODY_X, BODY_Y, CANCEL, FOLDER_LABEL, LABEL, LABEL_GAP, NAME_LABEL, NAME_NOTE, NOTE,
     ROW_GAP, SECTION_GAP,
 };
-use crate::view::View;
 
 const REFUSED: &str = "folder-import-refused";
 

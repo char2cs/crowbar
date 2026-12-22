@@ -1,6 +1,6 @@
 use sidebar::{Mark, ProjectId, SpaceIcon};
 
-use crate::model::live::ProjectRecord;
+use crate::model::live::SpaceRecord;
 use crate::model::live::State;
 
 pub(crate) fn of(
@@ -10,7 +10,7 @@ pub(crate) fn of(
     let Some(record) = state
         .hosts
         .iter()
-        .find_map(|slot| slot.store.projects.get(project.as_str()))
+        .find_map(|slot| slot.store.spaces.get(project.as_str()))
     else {
         return SpaceIcon::Default;
     };
@@ -22,7 +22,7 @@ pub(crate) fn of(
 
 pub(crate) fn mark(
     state: &State,
-    record: &ProjectRecord,
+    record: &SpaceRecord,
 ) -> Mark {
     if !record.avatar_emoji.is_empty() {
         return Mark::Emoji(record.avatar_emoji.clone());
@@ -32,7 +32,7 @@ pub(crate) fn mark(
 
 fn image(
     state: &State,
-    record: &ProjectRecord,
+    record: &SpaceRecord,
 ) -> Option<String> {
     state
         .icons
@@ -55,7 +55,7 @@ mod tests {
     fn with_project(data: &str) -> State {
         let (mut state, _) = state();
         let frame = format!(
-            r#"{{"t":"entity","scope":"spaces","kind":"project","id":"p","v":9,"data":{data}}}"#
+            r#"{{"t":"entity","scope":"spaces","kind":"space","id":"p","v":9,"data":{data}}}"#
         );
         state.apply("local", Frame::decode(&frame).unwrap());
         state
@@ -80,11 +80,11 @@ mod tests {
         assert_eq!(of(&image, &p), SpaceIcon::Image("/c/p-1".into()));
         held(&mut plain);
         assert_eq!(of(&plain, &p), SpaceIcon::Default, "no url, no image");
-        let record = image.hosts[0].store.projects.get("p").unwrap().clone();
+        let record = image.hosts[0].store.spaces.get("p").unwrap().clone();
         assert_eq!(mark(&image, &record), Mark::Image("/c/p-1".into()));
-        let record = plain.hosts[0].store.projects.get("p").unwrap().clone();
+        let record = plain.hosts[0].store.spaces.get("p").unwrap().clone();
         assert_eq!(mark(&plain, &record), Mark::Fallback, "the books glyph");
-        let record = emoji.hosts[0].store.projects.get("p").unwrap().clone();
+        let record = emoji.hosts[0].store.spaces.get("p").unwrap().clone();
         assert_eq!(mark(&emoji, &record), Mark::Emoji("🦊".into()));
     }
 }

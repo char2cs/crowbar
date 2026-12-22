@@ -3,6 +3,7 @@ surfaces: [api, shell]
 variants: [steady, engine-kill9-created]
 given:
   - space: main
+  - engine: {owner: app}
   - repo: {name: picked, commits: 1}
 when:
   - id: create

@@ -1,17 +1,18 @@
 mod error;
+#[cfg(feature = "fake")]
+mod fake_daemon;
 mod link;
 mod request;
-#[cfg(feature = "fake")]
-mod test_support;
-mod uuid;
 
 pub use error::{Error, Result};
+#[cfg(feature = "fake")]
+pub use fake_daemon::FakeDaemon;
+#[cfg(feature = "fake")]
+pub use fake_daemon::seen::Seen;
 pub use link::hello::{Handshake, HelloDial};
 pub use link::host_notice::HostNotice;
 pub use link::stream::{CORE_ORIGIN, Connection, Dial, Frame, Opening, RelayDial};
 pub use request::client::{Call, Client, Envelope};
 pub use request::route::Route;
+pub use request::uuid::Uuid;
 pub use request::wire::{EntryKind, Problem, Switch};
-#[cfg(feature = "fake")]
-pub use test_support::{FakeDaemon, Seen};
-pub use uuid::Uuid;

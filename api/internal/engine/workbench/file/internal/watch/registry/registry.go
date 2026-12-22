@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/owner"
 )
 
@@ -55,15 +56,36 @@ func (r *Registry) Watch(
 	ignoreGlobs []string,
 	ignorePatterns []string,
 ) error {
-	spec := Spec{
+	return r.watch(Spec{
 		Key:            key,
 		Root:           path,
 		IgnoreGlobs:    ignoreGlobs,
 		IgnorePatterns: ignorePatterns,
-	}
+		Report:         model.ReportChanges,
+	})
+}
+
+func (r *Registry) WatchFolder(
+	path string,
+	key string,
+	ignoreGlobs []string,
+	ignorePatterns []string,
+) error {
+	return r.watch(Spec{
+		Key:            key,
+		Root:           path,
+		IgnoreGlobs:    ignoreGlobs,
+		IgnorePatterns: ignorePatterns,
+		Report:         model.ReportStale,
+	})
+}
+
+func (r *Registry) watch(
+	spec Spec,
+) error {
 	proc, err := r.build(spec)
 	if err != nil {
-		return fmt.Errorf("watch: build %s: %w", key, err)
+		return fmt.Errorf("watch: build %s: %w", spec.Key, err)
 	}
 	return r.owner.Submit(func(
 		ctx context.Context,

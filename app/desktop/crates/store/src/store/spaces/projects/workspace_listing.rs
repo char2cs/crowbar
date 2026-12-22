@@ -8,7 +8,7 @@ impl Store {
     ) -> bool {
         self.hub.read(|state| {
             let mut hosts = state.hosts.iter();
-            hosts.any(|slot| slot.store.workspaces.get(workspace).is_some())
+            hosts.any(|slot| slot.store.threads.get(workspace).is_some())
         })
     }
 }
@@ -19,9 +19,9 @@ mod tests {
 
     use crate::test_support::local_store;
 
-    const WORKSPACE: &str = r#"{"t":"entity","scope":"spaces","kind":"workspace","id":"w","v":1,"data":{"id":"w","projectId":"p"}}"#;
-    const WORKSPACE_GONE: &str =
-        r#"{"t":"entity","scope":"spaces","kind":"workspace","id":"w","v":2,"gone":true}"#;
+    const THREAD: &str = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"w","v":1,"data":{"thread":"w","spaceId":"p"}}"#;
+    const THREAD_GONE: &str =
+        r#"{"t":"entity","scope":"space:p","kind":"thread","id":"w","v":2,"gone":true}"#;
 
     fn listed_after(
         data: &crate::Store,
@@ -33,9 +33,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_workspace_is_listed_until_the_daemon_removes_it() {
+    async fn a_thread_is_listed_until_the_daemon_removes_it() {
         let data = local_store(1);
-        let seen = [WORKSPACE, WORKSPACE_GONE].map(|text| listed_after(&data, text));
+        let seen = [THREAD, THREAD_GONE].map(|text| listed_after(&data, text));
         assert_eq!(seen, [true, false]);
     }
 }

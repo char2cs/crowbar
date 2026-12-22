@@ -210,6 +210,8 @@ jobs:
           cache-dependency-path: tools/rabbyte/go.mod
       - name: No import by path across api/, app/ and extensions/git/
         run: cd tools/rabbyte && go run . crossfolder ../..
+      - name: The app's copy of the stream wire examples matches the daemon's
+        run: make wire-check
 
   rabbyte-checks:
     needs: changes

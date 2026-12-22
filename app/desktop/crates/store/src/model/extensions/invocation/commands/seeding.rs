@@ -10,15 +10,20 @@ impl Store {
         (project, folder): (&str, &str),
         (contributions, records): (&str, &str),
     ) {
-        let record = FolderRecord {
-            id: folder.to_owned(),
-            project_id: project.to_owned(),
-            name: folder.to_owned(),
-            ..FolderRecord::default()
-        };
+        let record = folder_record((project, folder));
         self.hub
             .edit(|state| put(state, (record.clone(), (contributions, records))));
     }
+}
+
+fn folder_record((space, folder): (&str, &str)) -> FolderRecord {
+    let mut record = FolderRecord {
+        id: folder.to_owned(),
+        space_id: space.to_owned(),
+        ..FolderRecord::default()
+    };
+    folder.clone_into(&mut record.style.label);
+    record
 }
 
 fn put(

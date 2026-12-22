@@ -1,6 +1,6 @@
+use crate::model::live::thread_folder::root_folder;
 use crate::model::live::{Entities, FolderRecord, State};
-
-const MAX_DEPTH: usize = 64;
+use crate::model::sidebar::reads::owner_of::nearest;
 
 pub(crate) fn of(
     state: &State,
@@ -16,13 +16,8 @@ fn denial_in(
     store: &Entities,
     chat: &str,
 ) -> Option<String> {
-    let thread = store.threads.get(chat)?;
-    let first = store.folders.get(&thread.folder_id);
-    let above = std::iter::successors(first, |folder| store.folders.get(&folder.parent_id));
-    let owner = above
-        .take(MAX_DEPTH)
-        .find(|folder| !folder.owner.is_empty());
-    owner.and_then(denial_of)
+    let folder = root_folder(store, chat)?;
+    nearest(store, &folder.id).and_then(denial_of)
 }
 
 fn denial_of(folder: &FolderRecord) -> Option<String> {
@@ -34,38 +29,57 @@ fn denial_of(folder: &FolderRecord) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
+    use serde_json::{Value, json};
 
     use super::*;
     use crate::test_support::state;
 
-    #[test]
-    fn a_chat_is_read_only_with_the_reason_of_its_nearest_owned_folder() {
+    const REASON: &str = "Read-only: this branch is locked";
+
+    fn folders() -> [Value; 6] {
+        [
+            json!({"id": "w", "owner": "ext", "path": "/w", "writeDeny": {"denied": true, "reason": REASON}}),
+            json!({"id": "o", "owner": "ext", "path": "/o"}),
+            json!({"id": "u", "parentId": "w", "path": "/w/u"}),
+            json!({"id": "mine", "owner": "user", "parentId": "w", "path": "/w/mine"}),
+            json!({"id": "l", "parentId": "o"}),
+            json!({"id": "s", "owner": "ext", "parentId": "w", "path": "/s"}),
+        ]
+    }
+
+    fn locked() -> State {
         let (mut state, _) = state();
         let store = &mut state.hosts[0].store;
-        let reason = "Read-only: this branch is locked";
-        let rows = [
-            json!({"id": "w", "owner": "ext", "writeDeny": {"denied": true, "reason": reason}}),
-            json!({"id": "o", "owner": "ext"}),
-            json!({"id": "u", "parentId": "w"}),
-            json!({"id": "l", "parentId": "o"}),
-            json!({"id": "s", "owner": "ext", "parentId": "w"}),
-        ];
-        for row in rows {
+        for row in folders() {
             let id = row["id"].as_str().unwrap().to_owned();
             store
                 .folders
                 .put(&id, 1, serde_json::from_value(row).unwrap());
         }
-        for (chat, at) in [("a", "w"), ("b", "u"), ("c", "o"), ("d", "l"), ("e", "s")] {
+        let threads = [
+            ("a", "w"),
+            ("b", "u"),
+            ("c", "o"),
+            ("d", "l"),
+            ("e", "s"),
+            ("f", "mine"),
+        ];
+        for (chat, at) in threads {
             let row = json!({"thread": chat, "folderId": at});
             store
                 .threads
                 .put(chat, 1, serde_json::from_value(row).unwrap());
         }
+        state
+    }
+
+    #[test]
+    fn a_chat_is_read_only_with_the_reason_of_its_nearest_owned_folder() {
+        let state = locked();
         let cases = [
-            ("on the locked worktree", "a", Some(reason)),
-            ("in a user folder inside it", "b", Some(reason)),
+            ("on the locked worktree", "a", Some(REASON)),
+            ("in a plain folder inside it", "b", Some(REASON)),
+            ("in a user folder inside it", "f", Some(REASON)),
             ("on an open worktree", "c", None),
             ("in a user folder inside an open one", "d", None),
             ("on an owned folder below a locked one", "e", None),

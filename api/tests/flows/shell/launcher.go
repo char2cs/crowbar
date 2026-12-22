@@ -99,7 +99,7 @@ func screenshotsOf(
 	if xwd == "" {
 		return nil
 	}
-	return NewScreenshots(xwd, display)
+	return NewScreenshots(xwd, toolOf(config.Xprop, defaultXprop), display)
 }
 
 func toolOf(

@@ -7,7 +7,8 @@ use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
 use crate::model::sidebar::plan::mutation::edit::locate;
-use crate::model::sidebar::rows::spaces::target::{Kind, Target};
+use crate::model::sidebar::rows::spaces::kind::Kind;
+use crate::model::sidebar::rows::spaces::target::Target;
 
 const KEEP: &str = "keep-work-at-risk";
 
