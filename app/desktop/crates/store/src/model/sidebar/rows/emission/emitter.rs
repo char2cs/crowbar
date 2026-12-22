@@ -62,14 +62,19 @@ impl Emitter<'_> {
         tree: &Tree,
         depth: u8,
     ) -> Row {
-        let label = self.store.folders.get(&tree.id).map(label_of);
+        let held = self.store.folders.get(&tree.id);
+        let label = held.map(label_of);
         let mut row = Row::new(
             tree.id.as_str(),
             RowKind::Folder,
             depth,
             label.unwrap_or_default(),
         );
-        self.decorated(&mut row, &[Target::new(TargetKind::Folder, &tree.id)]);
+        let targets = [Target::new(TargetKind::Folder, &tree.id)];
+        self.decorated(&mut row, &targets);
+        if let Some(folder) = held {
+            self.decor.offer_retry(&mut row.actions, (folder, &targets));
+        }
         row.greyed = self.inside_off_view(&tree.id);
         row
     }

@@ -1,3 +1,4 @@
+use daemonapi::Call;
 use sidebar::{Command, ModalClose, RowId};
 
 use crate::extensions::{ActionCall, ActionOrigin, ActionTarget, ModalOpening, RowOpening};
@@ -6,8 +7,10 @@ use crate::model::live::{DraftThread, PlanError, State};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
+use crate::model::sidebar::plan::execution::owner::owner_retry;
 use crate::model::sidebar::plan::execution::owner::owner_target::{ids_of, target_of};
 use crate::model::sidebar::plan::mutation::edit::locate;
+use crate::model::sidebar::reads::slot_of;
 use crate::model::sidebar::rows::spaces::target::Target;
 
 const KEEP: &str = "keep-work-at-risk";
@@ -89,7 +92,18 @@ fn planned(
     let (target, host) = target_of(state, row)?;
     let followed = Followed::new(&call.extension, target.space.as_deref());
     let call = ActionCall { target, ..call };
-    Ok(Plan::of(&host, vec![call.call()]).then(After::FollowUp(followed)))
+    let sent = retried(state, &host, &call).unwrap_or_else(|| call.call());
+    Ok(Plan::of(&host, vec![sent]).then(After::FollowUp(followed)))
+}
+
+fn retried(
+    state: &State,
+    host: &str,
+    call: &ActionCall,
+) -> Option<Call> {
+    let slot = slot_of(state, host)?;
+    let named = (call.extension.as_str(), call.action.as_str());
+    owner_retry::call(&slot.extensions, named, &call.target)
 }
 
 pub(crate) fn opening(
@@ -191,6 +205,28 @@ mod tests {
         let after = After::FollowUp(Followed::new("git", Some("p")));
         assert_eq!(run_on("f").unwrap().after, after);
         assert!(run_on("ghost").is_err());
+    }
+
+    #[tokio::test]
+    async fn a_retry_action_posts_the_folder_retry_route_and_no_action() {
+        let (state, _) = crate::extensions::test_support::modal_rig::rig("enabled:running", None)
+            .await
+            .unwrap();
+        let cases = [
+            ("rdo", "git.retry", "/v1/spaces/p/folders/r/retry"),
+            ("bo", "git.retry", "/v1/spaces/p/folders/b/retry"),
+            ("rdo", "git.plain", "/v1/ext/git/action"),
+        ];
+        for (row, action, path) in cases {
+            let command = Command::RunRowAction {
+                row: RowId::from(row),
+                extension: "git".into(),
+                action: action.into(),
+            };
+            let call = run(&state, &command).unwrap().calls.remove(0);
+            let sent = (call.method, call.path.as_str());
+            assert_eq!(sent, ("POST", path), "{row} {action}");
+        }
     }
 
     fn close(

@@ -32,6 +32,7 @@ pub use invocation::actions::request::action_origin::ActionOrigin;
 pub use invocation::actions::request::action_target::ActionTarget;
 pub use invocation::actions::request::directory_input::DirectoryInput;
 pub(crate) use invocation::actions::row_actions::declared as declared_row_actions;
+pub(crate) use invocation::actions::row_actions::retries as declared_retry_actions;
 pub use invocation::actions::row_opening::RowOpening;
 pub use invocation::commands::dispatch::command::Command;
 pub use invocation::commands::slot::slot_action::SlotAction;
