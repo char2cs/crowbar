@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/refcount"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence/refcount"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
@@ -22,7 +22,7 @@ type Registry struct {
 	sink    Sink
 
 	mu     sync.Mutex
-	counts map[scope.Scope]int
+	counts map[subscription.Scope]int
 }
 
 func New(
@@ -30,12 +30,12 @@ func New(
 	emitter Emitter,
 	sink Sink,
 ) *Registry {
-	return &Registry{holder: holder, emitter: emitter, sink: sink, counts: map[scope.Scope]int{}}
+	return &Registry{holder: holder, emitter: emitter, sink: sink, counts: map[subscription.Scope]int{}}
 }
 
 func (p *Registry) Join(
 	ctx context.Context,
-	at scope.Scope,
+	at subscription.Scope,
 ) (
 	err error,
 ) {
@@ -51,7 +51,7 @@ func (p *Registry) Join(
 
 func (p *Registry) Leave(
 	ctx context.Context,
-	at scope.Scope,
+	at subscription.Scope,
 ) {
 	if !p.exit(ctx, at) {
 		return
@@ -61,7 +61,7 @@ func (p *Registry) Leave(
 
 func (p *Registry) enter(
 	ctx context.Context,
-	at scope.Scope,
+	at subscription.Scope,
 ) (
 	err error,
 ) {
@@ -80,7 +80,7 @@ func (p *Registry) enter(
 
 func (p *Registry) exit(
 	ctx context.Context,
-	at scope.Scope,
+	at subscription.Scope,
 ) (
 	joined bool,
 ) {
@@ -106,7 +106,7 @@ func (p *Registry) Rows() (
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for at, count := range p.counts {
-		if at.Kind == scope.Chat {
+		if at.Kind == subscription.Chat {
 			rows = append(rows, presenceFrame(at.Key, count))
 		}
 	}
@@ -116,11 +116,11 @@ func (p *Registry) Rows() (
 
 func (p *Registry) opened(
 	ctx context.Context,
-	at scope.Scope,
+	at subscription.Scope,
 ) (
 	err error,
 ) {
-	if at.Kind != scope.Space {
+	if at.Kind != subscription.Space {
 		return nil
 	}
 	fact := event.Fact{ID: uuid.NewString(), Name: event.SpaceOpened, Target: at.Key, Space: at.Key}
@@ -132,9 +132,9 @@ func (p *Registry) opened(
 
 func (p *Registry) closed(
 	ctx context.Context,
-	at scope.Scope,
+	at subscription.Scope,
 ) {
-	if at.Kind != scope.Space {
+	if at.Kind != subscription.Space {
 		return
 	}
 	fact := event.Fact{ID: uuid.NewString(), Name: event.SpaceClosed, Target: at.Key, Space: at.Key}
@@ -144,10 +144,10 @@ func (p *Registry) closed(
 }
 
 func (p *Registry) announce(
-	at scope.Scope,
+	at subscription.Scope,
 	count int,
 ) {
-	if at.Kind != scope.Chat {
+	if at.Kind != subscription.Chat {
 		return
 	}
 	p.sink.Publish(presenceFrame(at.Key, count))
@@ -161,7 +161,7 @@ func presenceFrame(
 ) {
 	frame = wire.Frame{
 		T:     wire.FrameEntity,
-		Scope: string(scope.Spaces),
+		Scope: string(subscription.Spaces),
 		Kind:  string(wire.KindPresence),
 		ID:    threadID,
 	}

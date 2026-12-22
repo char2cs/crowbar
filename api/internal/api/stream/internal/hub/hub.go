@@ -1,10 +1,10 @@
 package hub
 
 import (
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/transport"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/transport/connection"
 )
 
 type Hub interface {
-	Open(c *conn.Link) (session dispatch.Session, err error)
+	Open(c *connection.Link) (session transport.Session, err error)
 }

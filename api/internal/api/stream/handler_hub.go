@@ -1,7 +1,7 @@
 package stream
 
 import (
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/transport"
 )
 
-type HandlerHub = dispatch.HandlerHub
+type HandlerHub = transport.HandlerHub

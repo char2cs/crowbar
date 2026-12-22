@@ -5,13 +5,13 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/filter"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/follow"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription/filter"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription/follow"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription/join"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/transport/connection"
 	"github.com/char2cs/crowbar/api/internal/core/safego"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
@@ -20,7 +20,7 @@ import (
 
 type hubSession struct {
 	hub    *streamHub
-	conn   *conn.Link
+	conn   *connection.Link
 	filter *filter.Filter
 	member *presence.Member
 	tasks  sync.WaitGroup
@@ -32,7 +32,7 @@ type hubSession struct {
 
 func newHubSession(
 	hub *streamHub,
-	conn *conn.Link,
+	conn *connection.Link,
 ) *hubSession {
 	return &hubSession{
 		hub:     hub,
@@ -50,12 +50,12 @@ func (s *hubSession) Sub(
 ) {
 	at, err := s.hub.admission.Admit(ctx, req.Scope, s.filter)
 	if err != nil {
-		s.conn.Push(scope.Refusal(req.Scope, err))
+		s.conn.Push(subscription.Refusal(req.Scope, err))
 		return
 	}
 	name := at.String()
 	if !s.hub.serves(at.Kind) {
-		s.conn.Push(scope.Refusal(name, ErrNoSource))
+		s.conn.Push(subscription.Refusal(name, ErrNoSource))
 		return
 	}
 	if !s.conn.ClaimSnapshot(name) {
@@ -63,11 +63,11 @@ func (s *hubSession) Sub(
 	}
 	if err := s.member.Join(ctx, at); err != nil {
 		s.conn.EndSnapshot(name)
-		s.conn.Push(scope.Refusal(name, err))
+		s.conn.Push(subscription.Refusal(name, err))
 		return
 	}
 	ctx = wire.WithWindowBytes(ctx, req.Bytes)
-	if at.Kind == scope.Chat {
+	if at.Kind == subscription.Chat {
 		s.follow(ctx, at, req.Since)
 		return
 	}
@@ -77,7 +77,7 @@ func (s *hubSession) Sub(
 func (s *hubSession) Unsub(
 	at string,
 ) {
-	parsed, err := scope.Parse(at)
+	parsed, err := subscription.Parse(at)
 	if err != nil {
 		return
 	}
@@ -97,7 +97,7 @@ func (s *hubSession) Close() {
 
 func (s *hubSession) release(
 	ctx context.Context,
-	at scope.Scope,
+	at subscription.Scope,
 ) {
 	name := at.String()
 	s.mu.Lock()
@@ -145,7 +145,7 @@ func (s *hubSession) publish(
 	if join == nil {
 		return
 	}
-	s.offer(join, read.Delta{Frame: f})
+	s.offer(join, topic.Delta{Frame: f})
 }
 
 func (s *hubSession) resync(
@@ -164,7 +164,7 @@ func (s *hubSession) offerFact(
 	fact event.Fact,
 ) {
 	join := s.joinOf(name)
-	scope, err := scope.Parse(name)
+	scope, err := subscription.Parse(name)
 	deltas, listed := s.hub.deltas[scope.Kind]
 	unroutable := join == nil || err != nil
 	if unroutable || !listed {
@@ -183,7 +183,7 @@ func (s *hubSession) offerFact(
 
 func (s *hubSession) offer(
 	join *join.Join,
-	d read.Delta,
+	d topic.Delta,
 ) {
 	if !join.Offer(d) {
 		s.conn.Close(wire.CloseResync, closeReasonResync)
@@ -192,7 +192,7 @@ func (s *hubSession) offer(
 
 func (s *hubSession) follow(
 	ctx context.Context,
-	scope scope.Scope,
+	scope subscription.Scope,
 	since int64,
 ) {
 	name := scope.String()
@@ -211,7 +211,7 @@ func (s *hubSession) follow(
 
 func (s *hubSession) runFollow(
 	ctx context.Context,
-	scope scope.Scope,
+	scope subscription.Scope,
 	since int64,
 ) {
 	err := follow.New(scope, s.conn).Run(ctx, s.hub.chat, since)
@@ -237,7 +237,7 @@ const closeReasonResync = "resync"
 
 func (s *hubSession) read(
 	ctx context.Context,
-	at scope.Scope,
+	at subscription.Scope,
 ) {
 	join := join.NewJoin(at, s.conn)
 	s.mu.Lock()
@@ -251,7 +251,7 @@ func (s *hubSession) read(
 
 func (s *hubSession) failRead(
 	ctx context.Context,
-	at scope.Scope,
+	at subscription.Scope,
 	err error,
 ) {
 	if problem.CodeOf(err) != problem.NotFound {
@@ -259,5 +259,5 @@ func (s *hubSession) failRead(
 		return
 	}
 	s.release(ctx, at)
-	s.conn.Push(scope.Refusal(at.String(), err))
+	s.conn.Push(subscription.Refusal(at.String(), err))
 }

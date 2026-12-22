@@ -4,26 +4,26 @@ import (
 	"context"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
 )
 
 type Member struct {
 	presence *Registry
 
 	mu     sync.Mutex
-	joined map[scope.Scope]bool
+	joined map[subscription.Scope]bool
 	closed bool
 }
 
 func NewMember(
 	presence *Registry,
 ) *Member {
-	return &Member{presence: presence, joined: map[scope.Scope]bool{}}
+	return &Member{presence: presence, joined: map[subscription.Scope]bool{}}
 }
 
 func (m *Member) Join(
 	ctx context.Context,
-	scope scope.Scope,
+	scope subscription.Scope,
 ) (
 	err error,
 ) {
@@ -44,7 +44,7 @@ func (m *Member) Join(
 
 func (m *Member) Leave(
 	ctx context.Context,
-	scope scope.Scope,
+	scope subscription.Scope,
 ) {
 	m.mu.Lock()
 	defer m.mu.Unlock()

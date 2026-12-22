@@ -7,14 +7,14 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/conn"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/filter"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/follow"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription/filter"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription/follow"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription/join"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/transport"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/transport/connection"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
@@ -28,15 +28,15 @@ type streamHub struct {
 	presence  *presence.Registry
 	sessions  *SessionSet
 	read      *join.Reads
-	reads     map[scope.Kind]read.Source
-	deltas    map[scope.Kind]join.Deltas
+	reads     map[subscription.Kind]topic.Source
+	deltas    map[subscription.Kind]join.Deltas
 	chat      follow.Attacher
 }
 
 func (h *streamHub) Open(
-	c *conn.Link,
+	c *connection.Link,
 ) (
-	session dispatch.Session,
+	session transport.Session,
 	err error,
 ) {
 	select {
@@ -53,7 +53,7 @@ func (h *streamHub) Open(
 func (h *streamHub) subscribe(
 	ctx context.Context,
 	bus join.Bus,
-	head read.Head,
+	head topic.Head,
 ) (
 	err error,
 ) {
@@ -80,11 +80,11 @@ func (h *streamHub) deliver(
 }
 
 func (h *streamHub) serves(
-	kind scope.Kind,
+	kind subscription.Kind,
 ) (
 	served bool,
 ) {
-	if kind == scope.Chat {
+	if kind == subscription.Chat {
 		return h.chat != nil
 	}
 	_, served = h.reads[kind]
@@ -94,12 +94,12 @@ func (h *streamHub) serves(
 func New(
 	ctx context.Context,
 	bus join.Bus,
-	head read.Head,
+	head topic.Head,
 	admission *filter.Admission,
 	members *presence.Registry,
 	sessions *SessionSet,
-	reads map[scope.Kind]read.Source,
-	deltas map[scope.Kind]join.Deltas,
+	reads map[subscription.Kind]topic.Source,
+	deltas map[subscription.Kind]join.Deltas,
 	chat follow.Attacher,
 ) (
 	opened Hub,
@@ -116,8 +116,8 @@ func New(
 		deltas:    deltas,
 		chat:      chat,
 	}
-	if spaces, listed := hub.reads[scope.Spaces]; listed {
-		hub.reads[scope.Spaces] = presence.NewReader(spaces, members)
+	if spaces, listed := hub.reads[subscription.Spaces]; listed {
+		hub.reads[subscription.Spaces] = presence.NewReader(spaces, members)
 	}
 	if err := hub.subscribe(ctx, bus, head); err != nil {
 		return nil, err

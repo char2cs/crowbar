@@ -1,13 +1,13 @@
 package stream
 
 import (
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/doc"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/file"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/lsp"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/operation"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/roster"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/space"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/viewer"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence/viewer"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/doc"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/file"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/lsp"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/operation"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/roster"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/space"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 )
 

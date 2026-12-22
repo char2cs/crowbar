@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -42,7 +42,7 @@ func TestHubSession_SubRefusesWhatAdmissionRefuses(t *testing.T) {
 
 func TestHubSession_UnsubLeavesTheScopeAndStopsItsFacts(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.deltas.out = []read.Delta{{Frame: entity("late")}}
+	rig.deltas.out = []topic.Delta{{Frame: entity("late")}}
 	client := rig.connect(t)
 	client.sub(t, "space:s1")
 	client.synced(t, "space:s1")
@@ -72,7 +72,7 @@ func TestHubSession_UnsubOfAnUnknownScopeIsIgnored(t *testing.T) {
 
 func TestHubSession_ASubscribedScopeIsSnapshottedAgain(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.reader.snap = read.Snapshot{Frames: []wire.Frame{entity("a")}}
+	rig.reader.snap = topic.Snapshot{Frames: []wire.Frame{entity("a")}}
 	client := rig.connect(t)
 
 	client.sub(t, "space:s1")
@@ -86,7 +86,7 @@ func TestHubSession_ASubscribedScopeIsSnapshottedAgain(t *testing.T) {
 
 func TestHubSession_AFactReachesOnlyTheClientsHoldingItsScope(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.deltas.out = []read.Delta{{Frame: entity("changed")}}
+	rig.deltas.out = []topic.Delta{{Frame: entity("changed")}}
 	holder, other := rig.connect(t), rig.connect(t)
 	holder.sub(t, "space:s1")
 	holder.synced(t, "space:s1")
@@ -101,16 +101,16 @@ func TestHubSession_AFactReachesOnlyTheClientsHoldingItsScope(t *testing.T) {
 	assert.Equal(t, "entity:changed", frame.T+":"+frame.ID)
 	assert.Equal(t, "space:s1", frame.Scope)
 	assert.Equal(t, "space:s2", otherFrame.Scope)
-	assert.Equal(t, []scope.Scope{
-		{Kind: scope.Space, Key: "s1"},
-		{Kind: scope.Space, Key: "s2"},
+	assert.Equal(t, []subscription.Scope{
+		{Kind: subscription.Space, Key: "s1"},
+		{Kind: subscription.Space, Key: "s2"},
 	}, rig.deltas.scopes)
 }
 
 func TestHubSession_ADeltaTheSnapshotCoversIsDropped(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.reader.snap = read.Snapshot{Cursor: read.Cursor{"folder": 5}}
-	rig.deltas.out = []read.Delta{
+	rig.reader.snap = topic.Snapshot{Cursor: topic.Cursor{"folder": 5}}
+	rig.deltas.out = []topic.Delta{
 		{Source: "folder", Seq: 5, Frame: entity("covered")},
 		{Source: "folder", Seq: 6, Frame: entity("fresh")},
 	}
@@ -126,7 +126,7 @@ func TestHubSession_ADeltaTheSnapshotCoversIsDropped(t *testing.T) {
 
 func TestHubSession_AResyncFactClosesTheSpaceScopeForTheClient(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.deltas.out = []read.Delta{{Frame: entity("after")}}
+	rig.deltas.out = []topic.Delta{{Frame: entity("after")}}
 	client := rig.connect(t)
 	client.sub(t, "space:s1")
 	client.synced(t, "space:s1")
@@ -273,7 +273,7 @@ func TestHubSession_AChatAlreadyFollowedIsNotFollowedTwice(t *testing.T) {
 
 func TestHubSession_SubSendsTheSnapshotUnderTheScopeThenSyncs(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.reader.snap = read.Snapshot{Frames: []wire.Frame{entity("a"), entity("b")}, Unread: []string{"t1"}}
+	rig.reader.snap = topic.Snapshot{Frames: []wire.Frame{entity("a"), entity("b")}, Unread: []string{"t1"}}
 	client := rig.connect(t)
 
 	client.sub(t, "space:s1")

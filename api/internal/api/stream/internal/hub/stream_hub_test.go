@@ -11,16 +11,16 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/filter"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/follow"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/hub"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/refcount"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/viewer"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence/refcount"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence/viewer"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription/filter"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription/follow"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription/join"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/transport"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
@@ -29,7 +29,7 @@ import (
 var (
 	_ join.Bus         = (*bus.Bus)(nil)
 	_ presence.Emitter = (*bus.Bus)(nil)
-	_ read.Head        = (*fakeHubHead)(nil)
+	_ topic.Head       = (*fakeHubHead)(nil)
 )
 
 var errBusDown = errors.New("bus down")
@@ -68,14 +68,14 @@ func (b *fakeHubBus) fire(
 }
 
 type fakeHubHead struct {
-	cursor read.Cursor
+	cursor topic.Cursor
 	err    error
 }
 
 func (h *fakeHubHead) Head(
 	context.Context,
 ) (
-	cursor read.Cursor,
+	cursor topic.Cursor,
 	err error,
 ) {
 	return h.cursor, h.err
@@ -84,16 +84,16 @@ func (h *fakeHubHead) Head(
 type fakeHubDeltas struct {
 	mu     sync.Mutex
 	err    error
-	scopes []scope.Scope
-	out    []read.Delta
+	scopes []subscription.Scope
+	out    []topic.Delta
 }
 
 func (d *fakeHubDeltas) Deltas(
 	_ context.Context,
-	scope scope.Scope,
+	scope subscription.Scope,
 	_ event.Fact,
 ) (
-	deltas []read.Delta,
+	deltas []topic.Delta,
 	err error,
 ) {
 	d.mu.Lock()
@@ -130,7 +130,7 @@ func newHubRig(
 	tb.Cleanup(cancel)
 	rig = &hubRig{
 		bus:     &fakeHubBus{},
-		head:    &fakeHubHead{cursor: read.Cursor{"outbox": 9}},
+		head:    &fakeHubHead{cursor: topic.Cursor{"outbox": 9}},
 		emitter: &fakeEmitter{},
 		runs:    &fakeRuns{},
 		reader:  &fakeReader{},
@@ -139,8 +139,8 @@ func newHubRig(
 		cancel:  cancel,
 	}
 	sessions := hub.NewSessions()
-	holder := refcount.New(map[scope.Kind][]refcount.Resource{
-		scope.Chat: {viewer.New(rig.runs, rig.emitter)},
+	holder := refcount.New(map[subscription.Kind][]refcount.Resource{
+		subscription.Chat: {viewer.New(rig.runs, rig.emitter)},
 	})
 	presence := presence.New(holder, rig.emitter, sessions)
 	hub, err := hub.New(
@@ -150,8 +150,8 @@ func newHubRig(
 		filter.NewAdmission(nil),
 		presence,
 		sessions,
-		map[scope.Kind]read.Source{scope.Space: rig.reader, scope.Spaces: rig.spaces},
-		map[scope.Kind]join.Deltas{scope.Space: rig.deltas},
+		map[subscription.Kind]topic.Source{subscription.Space: rig.reader, subscription.Spaces: rig.spaces},
+		map[subscription.Kind]join.Deltas{subscription.Space: rig.deltas},
 		chat,
 	)
 	require.NoError(tb, err)
@@ -167,7 +167,7 @@ func (r *hubRig) connect(
 	tb.Helper()
 	socket := newFakeSocket()
 	result := make(chan error, 1)
-	go func() { result <- dispatch.Serve(tb.Context(), socket, r.hub) }()
+	go func() { result <- transport.Serve(tb.Context(), socket, r.hub) }()
 	client = &hubClient{socket: socket, done: result}
 	require.Equal(tb, wire.FrameReady, client.socket.frame(tb).T)
 	return client
@@ -398,7 +398,7 @@ func wantedIDs(
 type fakeReader struct {
 	calls   atomic.Int32
 	gate    chan struct{}
-	snap    read.Snapshot
+	snap    topic.Snapshot
 	err     error
 	panicky bool
 }
@@ -407,7 +407,7 @@ func (r *fakeReader) Read(
 	_ context.Context,
 	_ string,
 ) (
-	snap read.Snapshot,
+	snap topic.Snapshot,
 	err error,
 ) {
 	r.calls.Add(1)
@@ -466,8 +466,8 @@ func TestNewHub_Failures(t *testing.T) {
 func TestHub_OpenSaysReadyWithOneEpochForEveryClient(t *testing.T) {
 	rig := newHubRig(t, nil)
 	first, second := newFakeSocket(), newFakeSocket()
-	go func() { _ = dispatch.Serve(t.Context(), first, rig.hub) }()
-	go func() { _ = dispatch.Serve(t.Context(), second, rig.hub) }()
+	go func() { _ = transport.Serve(t.Context(), first, rig.hub) }()
+	go func() { _ = transport.Serve(t.Context(), second, rig.hub) }()
 
 	one, two := first.frame(t), second.frame(t)
 
@@ -479,8 +479,8 @@ func TestHub_OpenSaysReadyWithOneEpochForEveryClient(t *testing.T) {
 func TestHub_AnotherHubSaysReadyWithAnotherEpoch(t *testing.T) {
 	first, second := newHubRig(t, nil), newHubRig(t, nil)
 	one, two := newFakeSocket(), newFakeSocket()
-	go func() { _ = dispatch.Serve(t.Context(), one, first.hub) }()
-	go func() { _ = dispatch.Serve(t.Context(), two, second.hub) }()
+	go func() { _ = transport.Serve(t.Context(), one, first.hub) }()
+	go func() { _ = transport.Serve(t.Context(), two, second.hub) }()
 
 	assert.NotEqual(t, one.frame(t).Epoch, two.frame(t).Epoch)
 }
@@ -489,7 +489,7 @@ func TestHub_OpenRefusesAfterShutdown(t *testing.T) {
 	rig := newHubRig(t, nil)
 	rig.cancel()
 
-	err := dispatch.Serve(t.Context(), newFakeSocket(), rig.hub)
+	err := transport.Serve(t.Context(), newFakeSocket(), rig.hub)
 
 	require.ErrorIs(t, err, hub.ErrClosed)
 }

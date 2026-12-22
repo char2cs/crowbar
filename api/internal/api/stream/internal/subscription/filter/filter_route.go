@@ -1,0 +1,43 @@
+package filter
+
+import (
+	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+)
+
+const threadFactPrefix = "thread."
+
+func (f *Filter) Matching(
+	fact event.Fact,
+) (
+	names []string,
+) {
+	for _, scope := range routes(fact) {
+		if name := scope.String(); f.Holds(name) {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+func routes(
+	fact event.Fact,
+) (
+	scopes []subscription.Scope,
+) {
+	if fact.Space != "" {
+		scopes = append(scopes, subscription.Scope{Kind: subscription.Space, Key: fact.Space})
+	}
+	if fact.Name == event.DecorationsChanged && fact.Space == "" {
+		scopes = append(scopes, subscription.Scope{Kind: subscription.Space, Key: fact.Target})
+	}
+	if strings.HasPrefix(string(fact.Name), threadFactPrefix) && fact.Target != "" {
+		scopes = append(scopes, subscription.Scope{Kind: subscription.Chat, Key: fact.Target})
+	}
+	if fact.Name == event.OperationLapsed || fact.Name == event.OperationChanged {
+		scopes = append(scopes, subscription.Scope{Kind: subscription.Operations})
+	}
+	return scopes
+}

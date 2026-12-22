@@ -11,9 +11,9 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/refcount"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/viewer"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence/refcount"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence/viewer"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 )
@@ -40,14 +40,14 @@ type presenceRig struct {
 
 func newPresenceRig() presenceRig {
 	emitter, runs, sink := &fakeEmitter{}, &fakeRuns{}, &fakeSink{}
-	holder := refcount.New(map[scope.Kind][]refcount.Resource{
-		scope.Chat: {viewer.New(runs, emitter)},
+	holder := refcount.New(map[subscription.Kind][]refcount.Resource{
+		subscription.Chat: {viewer.New(runs, emitter)},
 	})
 	return presenceRig{presence: presence.New(holder, emitter, sink), emitter: emitter, runs: runs, sink: sink}
 }
 
-func spaceOne() scope.Scope {
-	return scope.Scope{Kind: scope.Space, Key: "s1"}
+func spaceOne() subscription.Scope {
+	return subscription.Scope{Kind: subscription.Space, Key: "s1"}
 }
 
 type fakeEmitter struct {
@@ -98,8 +98,8 @@ func (f *fakeRuns) Unviewed(
 	}
 }
 
-func threadScope(key string) scope.Scope {
-	return scope.Scope{Kind: scope.Chat, Key: key}
+func threadScope(key string) subscription.Scope {
+	return subscription.Scope{Kind: subscription.Chat, Key: key}
 }
 
 func TestPresence_SpaceOpensOnTheFirstSubscriberAndClosesOnTheLast(t *testing.T) {
@@ -189,7 +189,7 @@ func TestPresence_FailedJoinsCountNothing(t *testing.T) {
 	boom := errors.New("boom")
 	tests := []struct {
 		name  string
-		scope scope.Scope
+		scope subscription.Scope
 	}{
 		{"space opened cannot be recorded", spaceOne()},
 		{"thread opened cannot be recorded", threadScope("th1")},
@@ -276,7 +276,7 @@ func (g *gatedResource) Stop(
 func TestPresence_LeaveRecordsTheCloseWhenTheClientContextIsGone(t *testing.T) {
 	emitter := &liveEmitter{}
 	presence := presence.New(
-		refcount.New(map[scope.Kind][]refcount.Resource{}),
+		refcount.New(map[subscription.Kind][]refcount.Resource{}),
 		emitter,
 		&fakeSink{},
 	)
@@ -293,7 +293,7 @@ func TestPresence_LeaveRecordsTheCloseWhenTheClientContextIsGone(t *testing.T) {
 func TestPresence_ASlowStartDoesNotBlockOtherScopes(t *testing.T) {
 	gate := &gatedResource{gated: "slow", entered: make(chan struct{}), release: make(chan struct{})}
 	presence := presence.New(
-		refcount.New(map[scope.Kind][]refcount.Resource{scope.Chat: {gate}}),
+		refcount.New(map[subscription.Kind][]refcount.Resource{subscription.Chat: {gate}}),
 		&fakeEmitter{},
 		&fakeSink{},
 	)

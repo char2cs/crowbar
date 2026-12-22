@@ -1,7 +1,7 @@
 package stream
 
 import (
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/handler"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/transport/upgrade"
 )
 
-type Handler = handler.Handler
+type Handler = upgrade.Handler
