@@ -5,14 +5,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slashrow"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 type Section interface {
 	Probe(
 		ctx context.Context,
 		s *descriptor.SlashCatalogSpec,
-		runner port.ProbeRunner,
+		runner process.Probe,
 	) (
 		slashrow.Result,
 		error,

@@ -18,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/carrier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 const (
@@ -156,7 +156,7 @@ func TestCarrierLaunch_ASpawnFailureIsClassifiedBeforeItSettlesThePrompt(t *test
 		want error
 	}{
 		{"the provider refuses the session", submission.ErrSpawnRefused, submission.ErrSessionLost},
-		{"the command is missing", port.ErrTerminalCommandNotFound, port.ErrTerminalCommandNotFound},
+		{"the command is missing", terminal.ErrCommandNotFound, terminal.ErrCommandNotFound},
 		{"an unknown failure", assert.AnError, submission.ErrOutcomeUnknown},
 	}
 	for _, tc := range cases {

@@ -5,12 +5,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 type spawnStages struct {
 	probes      spawn.ProbeExecutor
-	launcher    port.Launcher
+	launcher    process.Launcher
 	injector    mcpinject.Injector
 	attachments attachment.Service
 }

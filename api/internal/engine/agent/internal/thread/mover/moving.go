@@ -3,19 +3,20 @@ package mover
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+	placementport "github.com/char2cs/crowbar/api/internal/engine/agent/port/placement"
 )
 
 type moving struct {
-	ledger    port.Ledger
-	placement port.Placement
+	ledger    ledgerport.Ledger
+	placement placementport.Placer
 	records   Records
 	spaceRoot func(ctx context.Context, spaceID string) (string, error)
 }
 
 func New(
-	ledger port.Ledger,
-	placement port.Placement,
+	ledger ledgerport.Ledger,
+	placement placementport.Placer,
 	records Records,
 	spaceRoot func(ctx context.Context, spaceID string) (string, error),
 ) Mover {

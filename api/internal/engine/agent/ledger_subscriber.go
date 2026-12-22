@@ -19,7 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/snapshot"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	eventport "github.com/char2cs/crowbar/api/internal/engine/agent/port/event"
 )
 
 type ledgerSubscriber struct {
@@ -28,13 +28,13 @@ type ledgerSubscriber struct {
 	unviewed unviewed.Unviewing
 	moves    due.Watch
 	running  presence.Running
-	emitter  port.Emitter
+	emitter  eventport.Emitter
 	db       *sql.DB
 }
 
 func newLedgerSubscriber(
 	stage *stages,
-	emitter port.Emitter,
+	emitter eventport.Emitter,
 	db *sql.DB,
 ) ledgerSubscriber {
 	return ledgerSubscriber{

@@ -7,11 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/core/paths"
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/core/paths"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
 func TestEngine_CreateCommandFailures(t *testing.T) {
@@ -31,7 +32,7 @@ func TestEngine_CreateCommandFailures(t *testing.T) {
 			)
 
 			require.ErrorIs(t, err, tt.wantErr)
-			require.ErrorIs(t, err, agentport.ErrTerminalCommandNotFound)
+			require.ErrorIs(t, err, terminalport.ErrCommandNotFound)
 			assert.Empty(t, engine.ListSessions())
 		})
 	}

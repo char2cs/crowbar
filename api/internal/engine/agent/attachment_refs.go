@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"regexp"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
 const (
@@ -15,7 +15,7 @@ const (
 )
 
 type attachmentRefs struct {
-	paths port.Paths
+	paths env.Paths
 	home  string
 }
 

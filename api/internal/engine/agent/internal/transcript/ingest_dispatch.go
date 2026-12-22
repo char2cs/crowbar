@@ -22,6 +22,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/stop"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
 )
 
 var errChatGone = fmt.Errorf("transcript: hook: the runner's chat is gone: %w", problem.ErrNotFound)
@@ -76,13 +78,13 @@ func (r *ingester) settleSession(
 	topLevelStart := src.Scope == "" && ev.Kind == canonical.HookSessionStart
 	switch {
 	case topLevelStart && !ingest.StartsOn(st, runner.ID):
-		return true, fmt.Errorf("transcript: hook: a past runner's session: %w", port.ErrHookNotRecorded)
+		return true, fmt.Errorf("transcript: hook: a past runner's session: %w", hook.ErrNotRecorded)
 	case topLevelStart:
 		return true, r.deps.Turns.HandleSessionStart(ctx, runner, ev)
 	case acknowledgedOnly(ev, src):
 		return true, nil
 	case !mapper.Records(ev.Kind):
-		return true, fmt.Errorf("transcript: hook: %s: %w", ev.Kind, port.ErrHookNotRecorded)
+		return true, fmt.Errorf("transcript: hook: %s: %w", ev.Kind, hook.ErrNotRecorded)
 	}
 	return false, nil
 }
@@ -105,7 +107,7 @@ func (r *ingester) record(
 		return nil, "", fmt.Errorf("transcript: hook: %s: %w", frame.Ev.Kind, err)
 	}
 	if fx.HoldAsk != "" {
-		r.deps.Answers.Hold(port.AnswerPrompt{
+		r.deps.Answers.Hold(answer.Prompt{
 			ChoiceID: fx.HoldAsk, ChatID: chatID, RunnerID: frame.Runner.ID, Event: frame.Ev.Kind,
 			Raw: slices.Clone(frame.Raw), Keys: capability,
 		})

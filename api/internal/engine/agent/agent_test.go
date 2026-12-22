@@ -30,7 +30,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
 const (
@@ -385,7 +385,7 @@ func newWorld(
 
 func newWorldWith(
 	t *testing.T,
-	bin port.BinPath,
+	bin env.BinPath,
 ) (
 	w world,
 ) {

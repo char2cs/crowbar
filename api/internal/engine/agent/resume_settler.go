@@ -6,11 +6,11 @@ import (
 
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type resumeSettler struct {
-	ledger port.Ledger
+	ledger ledgerport.Ledger
 }
 
 func (r resumeSettler) Settle(

@@ -9,7 +9,8 @@ import (
 
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 const retention = time.Minute
@@ -17,19 +18,19 @@ const retention = time.Minute
 type Desk struct {
 	mu     sync.Mutex
 	slots  map[string]*slot
-	ledger port.Ledger
+	ledger ledgerport.Ledger
 	clock  Clock
 }
 
 func NewDesk(
-	store port.Ledger,
+	store ledgerport.Ledger,
 	clock Clock,
 ) *Desk {
 	return &Desk{slots: map[string]*slot{}, ledger: store, clock: clock}
 }
 
 func (d *Desk) Hold(
-	asked port.AnswerPrompt,
+	asked answer.Prompt,
 ) {
 	fresh := &slot{prompt: asked, done: make(chan struct{})}
 	d.mu.Lock()
@@ -55,18 +56,18 @@ func (d *Desk) Pending(
 	choiceID string,
 	threadID string,
 ) (
-	asked port.AnswerPrompt,
+	asked answer.Prompt,
 	waiting bool,
 ) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	held, ok := d.slots[choiceID]
 	if !ok {
-		return port.AnswerPrompt{}, false
+		return answer.Prompt{}, false
 	}
 	answerable := held.decidedAt.IsZero() && held.prompt.ChatID == threadID
 	if !answerable {
-		return port.AnswerPrompt{}, false
+		return answer.Prompt{}, false
 	}
 	return held.prompt, true
 }

@@ -20,15 +20,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/admission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/placement"
 )
 
 type ExtensionThreads struct {
 	threads *Threads
 	runs    *Runs
-	ledger  port.Ledger
-	folders port.ThreadFolders
-	owned   port.OwnedFolders
+	ledger  ledgerport.Ledger
+	folders placement.Threads
+	owned   placement.Owned
 }
 
 func newExtensionThreads(

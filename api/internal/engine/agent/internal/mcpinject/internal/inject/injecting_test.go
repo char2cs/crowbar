@@ -9,11 +9,11 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mcpspec"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
 type registryWires struct {
@@ -346,7 +346,7 @@ func requireRunnerServers(
 }
 
 func newInjector(
-	servers port.Servers,
+	servers env.Servers,
 	tools fakeSwitch,
 	listener fakeListener,
 	relays *fakeRelays,

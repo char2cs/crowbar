@@ -7,13 +7,13 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
 const serveExitBound = 5 * time.Second
 
 func ForkApiserve(
-	bin port.BinPath,
+	bin env.BinPath,
 	argv []string,
 ) (
 	kill func(),

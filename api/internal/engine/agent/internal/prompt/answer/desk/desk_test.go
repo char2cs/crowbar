@@ -15,10 +15,11 @@ import (
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer/desk"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
-var _ port.AnswerDesk = (*desk.Desk)(nil)
+var _ answerport.Desk = (*desk.Desk)(nil)
 
 const (
 	threadID    = "t1"
@@ -155,13 +156,13 @@ func newDeskWorld(
 
 func wrapNothing(
 	store *memoryLedger,
-) port.Ledger {
+) ledgerport.Ledger {
 	return store
 }
 
 func newDeskWorldOver(
 	t *testing.T,
-	over func(*memoryLedger) port.Ledger,
+	over func(*memoryLedger) ledgerport.Ledger,
 ) (
 	w *deskWorld,
 ) {
@@ -172,7 +173,7 @@ func newDeskWorldOver(
 }
 
 type gatedLedger struct {
-	port.Ledger
+	ledgerport.Ledger
 	entered chan struct{}
 	release chan struct{}
 	once    sync.Once
@@ -184,7 +185,7 @@ func newGatedLedger() *gatedLedger {
 
 func (g *gatedLedger) over(
 	store *memoryLedger,
-) port.Ledger {
+) ledgerport.Ledger {
 	g.Ledger = store
 	return g
 }
@@ -229,7 +230,7 @@ func (w *deskWorld) hold(
 ) {
 	w.t.Helper()
 	w.ask(threadID, choiceID)
-	w.desk.Hold(port.AnswerPrompt{
+	w.desk.Hold(answerport.Prompt{
 		ChoiceID: choiceID,
 		ChatID:   threadID,
 		RunnerID: runnerID,

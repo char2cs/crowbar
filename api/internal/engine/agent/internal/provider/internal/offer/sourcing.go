@@ -9,7 +9,7 @@ import (
 	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
 	"github.com/char2cs/crowbar/api/internal/domain/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
 const (
@@ -22,14 +22,14 @@ type sourcing struct {
 	list    func(ctx context.Context, accept func(raw []byte) bool) ([]*descriptor.Descriptor, error)
 	models  ModelInventory
 	efforts EffortInventory
-	bin     port.BinPath
+	bin     env.BinPath
 }
 
 func NewSource(
 	list func(ctx context.Context, accept func(raw []byte) bool) ([]*descriptor.Descriptor, error),
 	models ModelInventory,
 	efforts EffortInventory,
-	bin port.BinPath,
+	bin env.BinPath,
 ) Source {
 	return &sourcing{list: list, models: models, efforts: efforts, bin: bin}
 }

@@ -26,6 +26,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/intake"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/payload"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
+	deadletterport "github.com/char2cs/crowbar/api/internal/engine/agent/port/deadletter"
 )
 
 func TestConversation_AnotherSessionsEventIsForeignUnlessNested(
@@ -172,7 +174,7 @@ type chatLedger struct {
 	mu      sync.Mutex
 	Chats   map[string]*modelledger.State
 	Rows    map[string][]modelledger.Row
-	letters []port.DeadLetter
+	letters []deadletterport.Letter
 }
 
 func newChatLedger() *chatLedger {
@@ -257,7 +259,7 @@ func (m *chatLedger) State(
 
 func (m *chatLedger) DeadLetter(
 	_ context.Context,
-	letter port.DeadLetter,
+	letter deadletterport.Letter,
 ) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -475,11 +477,11 @@ func (n *namingCounter) Naming() func() {
 }
 
 type heldAnswers struct {
-	Prompts []port.AnswerPrompt
+	Prompts []answerport.Prompt
 }
 
 func (h *heldAnswers) Hold(
-	prompt port.AnswerPrompt,
+	prompt answerport.Prompt,
 ) {
 	h.Prompts = append(h.Prompts, prompt)
 }

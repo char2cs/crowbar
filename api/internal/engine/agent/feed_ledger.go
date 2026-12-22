@@ -5,13 +5,14 @@ import (
 
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+	windowport "github.com/char2cs/crowbar/api/internal/engine/agent/port/window"
 )
 
 type feedLedger struct {
-	ledger port.Ledger
-	reader port.LedgerReader
-	window port.LedgerWindow
+	ledger ledgerport.Ledger
+	reader ledgerport.Reader
+	window windowport.Trimmer
 }
 
 func (f feedLedger) State(

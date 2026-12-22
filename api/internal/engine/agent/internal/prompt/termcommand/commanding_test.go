@@ -14,6 +14,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	promptport "github.com/char2cs/crowbar/api/internal/engine/agent/port/prompt"
 )
 
 const (
@@ -93,7 +95,7 @@ func (l *memoryLedger) appendLocked(
 	return state
 }
 
-type commandTraits struct{ port.PromptTraits }
+type commandTraits struct{ promptport.Traits }
 
 func (commandTraits) PromptIsCommand(
 	text string,

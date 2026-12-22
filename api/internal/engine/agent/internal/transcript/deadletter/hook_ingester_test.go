@@ -23,6 +23,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	deadletterport "github.com/char2cs/crowbar/api/internal/engine/agent/port/deadletter"
+	hookport "github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
 )
 
 const (
@@ -152,7 +154,7 @@ func (t *fakeTurns) Dispatch(
 }
 
 type recordingLetters struct {
-	letters     []port.DeadLetter
+	letters     []deadletterport.Letter
 	failLetters error
 }
 
@@ -173,7 +175,7 @@ func (l *recordingLetters) DeadLetterCount(
 
 func (l *recordingLetters) DeadLetter(
 	_ context.Context,
-	letter port.DeadLetter,
+	letter deadletterport.Letter,
 ) error {
 	if l.failLetters != nil {
 		return l.failLetters
@@ -552,7 +554,7 @@ func TestIngestHook_AnAcknowledgedHookIsDeadLetteredOrRefused(
 			set: func(
 				f hookFixture,
 			) {
-				f.Turns.Err = fmt.Errorf("unhandled: %w", port.ErrHookNotRecorded)
+				f.Turns.Err = fmt.Errorf("unhandled: %w", hookport.ErrNotRecorded)
 			},
 			reason: reasonNotRecorded,
 		},

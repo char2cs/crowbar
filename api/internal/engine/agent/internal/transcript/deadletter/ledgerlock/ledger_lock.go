@@ -5,16 +5,16 @@ import (
 	"fmt"
 
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type ledgerLock struct {
-	ledger port.Ledger
+	ledger ledgerport.Ledger
 	locks  Locker
 }
 
 func NewLockWriter(
-	store port.Ledger,
+	store ledgerport.Ledger,
 	locks Locker,
 ) LockWriter {
 	return ledgerLock{ledger: store, locks: locks}

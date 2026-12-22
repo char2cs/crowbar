@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	threadport "github.com/char2cs/crowbar/api/internal/engine/agent/port/thread"
 )
 
 type Threads struct {
@@ -26,7 +26,7 @@ type Threads struct {
 	stop    halt.Thread
 	native  native.View
 	live    liveStages
-	offset  port.ThreadOffset
+	offset  threadport.Offset
 }
 
 func newThreads(

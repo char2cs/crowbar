@@ -10,11 +10,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type DueMoves struct {
-	ledger  port.Ledger
+	ledger  ledgerport.Ledger
 	records *store.Store
 }
 

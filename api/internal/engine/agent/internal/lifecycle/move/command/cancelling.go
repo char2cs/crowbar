@@ -8,16 +8,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type cancelling struct {
-	store port.Ledger
+	store ledgerport.Ledger
 	touch progress.Snapshots
 }
 
 func NewCancel(
-	store port.Ledger,
+	store ledgerport.Ledger,
 	touch progress.Snapshots,
 ) Cancel {
 	return &cancelling{store: store, touch: touch}

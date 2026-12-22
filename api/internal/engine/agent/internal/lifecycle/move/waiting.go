@@ -4,17 +4,17 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type waiting struct {
-	sweep port.LedgerSweep
-	store port.Ledger
+	sweep ledger.Sweep
+	store ledger.Ledger
 }
 
 func NewWaiter(
-	sweep port.LedgerSweep,
-	store port.Ledger,
+	sweep ledger.Sweep,
+	store ledger.Ledger,
 ) Waiter {
 	return &waiting{sweep: sweep, store: store}
 }

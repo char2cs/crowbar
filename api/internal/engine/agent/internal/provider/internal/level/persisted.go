@@ -7,17 +7,17 @@ import (
 
 	domainpermission "github.com/char2cs/crowbar/api/internal/domain/permission"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/record"
 )
 
 const unsetLevel = "full-auto"
 
 type persisted struct {
-	store port.Store[domainpermission.Default, string]
+	store record.Store[domainpermission.Default, string]
 }
 
 func New(
-	store port.Store[domainpermission.Default, string],
+	store record.Store[domainpermission.Default, string],
 ) Store {
 	return &persisted{store: store}
 }

@@ -7,17 +7,18 @@ import (
 	"strings"
 	"testing"
 
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 )
 
 var (
-	_ agentport.Terminal       = (*terminal.Engine)(nil)
-	_ agentport.TerminalScreen = (*terminal.Engine)(nil)
-	_ agentport.TerminalProbe  = (*terminal.Engine)(nil)
+	_ terminalport.Host         = (*terminal.Engine)(nil)
+	_ terminalport.ScreenReader = (*terminal.Engine)(nil)
+	_ terminalport.Probe        = (*terminal.Engine)(nil)
 )
 
 func TestEngine_UnknownSessionOperations(t *testing.T) {
@@ -43,7 +44,7 @@ func TestEngine_UnknownSessionOperations(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			err := tt.call()
 			require.ErrorIs(t, err, terminal.ErrSessionNotFound)
-			require.ErrorIs(t, err, agentport.ErrTerminalSessionNotFound)
+			require.ErrorIs(t, err, terminalport.ErrSessionNotFound)
 		})
 	}
 }

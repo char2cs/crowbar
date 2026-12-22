@@ -12,17 +12,17 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type planning struct {
-	ledger    port.Ledger
+	ledger    ledgerport.Ledger
 	assignArg func(d *mapping.AliasDescriptor) (string, bool)
 	pinsRelay func(d *mapping.AliasDescriptor) bool
 }
 
 func NewPlanner(
-	ledger port.Ledger,
+	ledger ledgerport.Ledger,
 	assignArg func(d *mapping.AliasDescriptor) (string, bool),
 	pinsRelay func(d *mapping.AliasDescriptor) bool,
 ) Planner {

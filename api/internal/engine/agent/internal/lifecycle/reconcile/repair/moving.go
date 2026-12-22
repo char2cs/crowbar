@@ -6,16 +6,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type moving struct {
-	store   port.Ledger
+	store   ledger.Ledger
 	applier Applier
 }
 
 func NewMoves(
-	store port.Ledger,
+	store ledger.Ledger,
 	applier Applier,
 ) Moves {
 	return &moving{store: store, applier: applier}

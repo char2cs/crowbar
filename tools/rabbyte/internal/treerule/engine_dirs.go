@@ -5,7 +5,7 @@ import (
 )
 
 func engineDirs() []string {
-	return slices.Concat(engineAgentDirs(), engineAgentDescriptorDirs(), engineAgentModelDirs(), engineAgentSnapshotDirs(), engineAgentTranscriptDirs(), engineExtensionDirs(), engineWorkbenchDirs())
+	return slices.Concat(engineAgentDirs(), engineAgentDescriptorDirs(), engineAgentModelDirs(), engineAgentPortDirs(), engineAgentSnapshotDirs(), engineAgentTranscriptDirs(), engineExtensionDirs(), engineWorkbenchDirs())
 }
 
 func engineAgentDirs() []string {
@@ -206,6 +206,28 @@ func engineAgentDescriptorDirs() []string {
 		"internal/engine/agent/descriptor/internal/spec/telemetry",
 		"internal/engine/agent/descriptor/internal/spec/terminal",
 		"internal/engine/agent/descriptor/internal/spec/wire",
+	}
+}
+
+func engineAgentPortDirs() []string {
+	return []string{
+		"internal/engine/agent/port",
+		"internal/engine/agent/port/answer",
+		"internal/engine/agent/port/blob",
+		"internal/engine/agent/port/deadletter",
+		"internal/engine/agent/port/env",
+		"internal/engine/agent/port/event",
+		"internal/engine/agent/port/hook",
+		"internal/engine/agent/port/ledger",
+		"internal/engine/agent/port/placement",
+		"internal/engine/agent/port/process",
+		"internal/engine/agent/port/prompt",
+		"internal/engine/agent/port/record",
+		"internal/engine/agent/port/runner",
+		"internal/engine/agent/port/telemetry",
+		"internal/engine/agent/port/terminal",
+		"internal/engine/agent/port/thread",
+		"internal/engine/agent/port/window",
 	}
 }
 

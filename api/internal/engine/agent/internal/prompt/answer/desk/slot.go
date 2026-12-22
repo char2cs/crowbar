@@ -4,11 +4,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 )
 
 type slot struct {
-	prompt    port.AnswerPrompt
+	prompt    answer.Prompt
 	done      chan struct{}
 	stdout    []byte
 	once      sync.Once

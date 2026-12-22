@@ -19,7 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/deadletter"
 )
 
 var errNotOwned = errors.New("fake: the extension owns no such folder")
@@ -384,12 +384,12 @@ func (fakeLedgerWindow) Window(
 
 type fakeDeadLetters struct {
 	mu      sync.Mutex
-	letters []port.DeadLetter
+	letters []deadletter.Letter
 }
 
 func (d *fakeDeadLetters) DeadLetter(
 	_ context.Context,
-	letter port.DeadLetter,
+	letter deadletter.Letter,
 ) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()

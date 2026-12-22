@@ -27,6 +27,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/intake"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/payload"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/deadletter"
 )
 
 func TestIngestCommit_APromptOpensATurnAndTitlesTheChat(
@@ -260,7 +262,7 @@ func TestIngestPrepare_AnOversizeAPIAskIsRecordedRefusedNotLeftPending(
 ) {
 	f := NewIngestFixture(t)
 	f.Agent.Capable = true
-	raw := []byte(`{"command":"` + strings.Repeat("x", port.MaxAnswerPayload) + `"}`)
+	raw := []byte(`{"command":"` + strings.Repeat("x", answerport.MaxAnswerPayload) + `"}`)
 
 	ask := raiseAsk(t, f, raw, model.ChannelAPI)
 
@@ -446,7 +448,7 @@ type chatLedger struct {
 	mu      sync.Mutex
 	Chats   map[string]*modelledger.State
 	Rows    map[string][]modelledger.Row
-	letters []port.DeadLetter
+	letters []deadletter.Letter
 }
 
 func newChatLedger() *chatLedger {
@@ -531,7 +533,7 @@ func (m *chatLedger) State(
 
 func (m *chatLedger) DeadLetter(
 	_ context.Context,
-	letter port.DeadLetter,
+	letter deadletter.Letter,
 ) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -749,11 +751,11 @@ func (n *namingCounter) Naming() func() {
 }
 
 type heldAnswers struct {
-	Prompts []port.AnswerPrompt
+	Prompts []answerport.Prompt
 }
 
 func (h *heldAnswers) Hold(
-	sentPrompt port.AnswerPrompt,
+	sentPrompt answerport.Prompt,
 ) {
 	h.Prompts = append(h.Prompts, sentPrompt)
 }

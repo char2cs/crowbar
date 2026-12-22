@@ -15,7 +15,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type AttachDeps struct {
@@ -23,9 +25,9 @@ type AttachDeps struct {
 	Attached          binding.Attached[*spawn.AliasDescriptor]
 	Surfaces          presence.Surfaces
 	Running           presence.Running
-	Terminal          port.Terminal
-	Bin               port.BinPath
-	Ledger            port.Ledger
+	Terminal          terminal.Host
+	Bin               env.BinPath
+	Ledger            ledger.Ledger
 	GetRecord         func(ctx context.Context, id string) (record.Record, error)
 	AttachArgv        func(d *spawn.AliasDescriptor, tctx template.Values) []string
 	HandOver          func(runnerID string)

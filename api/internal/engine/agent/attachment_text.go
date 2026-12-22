@@ -2,11 +2,11 @@ package agent
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/reference"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
 type attachmentText struct {
-	paths port.Paths
+	paths env.Paths
 }
 
 func (a attachmentText) Materialize(

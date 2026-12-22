@@ -1,11 +1,11 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
 )
 
 type hookListener struct {
-	url  port.HookURL
+	url  hook.URL
 	home string
 }
 

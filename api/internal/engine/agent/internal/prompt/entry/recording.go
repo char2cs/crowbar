@@ -9,15 +9,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type recording struct {
-	store port.Ledger
+	store ledgerport.Ledger
 }
 
 func NewRecorder(
-	store port.Ledger,
+	store ledgerport.Ledger,
 ) Recorder {
 	return &recording{store: store}
 }

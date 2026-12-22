@@ -18,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -310,7 +310,7 @@ var _ extui.Presence = (*registry.Registry)(nil)
 
 var _ slot.Extensions = (*registry.Registry)(nil)
 
-var _ agentport.FooterDeclarer = (*registry.Registry)(nil)
+var _ env.Footer = (*registry.Registry)(nil)
 
 var _ newthread.CreateExtensions = (*registry.Registry)(nil)
 

@@ -7,7 +7,7 @@ import (
 	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/blob"
 )
 
 const (
@@ -17,11 +17,11 @@ const (
 )
 
 type blobStore struct {
-	blobs port.Blobs
+	blobs blob.Store
 }
 
 func NewStore(
-	blobs port.Blobs,
+	blobs blob.Store,
 ) Store {
 	return &blobStore{blobs: blobs}
 }

@@ -11,7 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/offer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/toolswitch"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/record"
 )
 
 func NewChoices(
@@ -30,7 +31,7 @@ func NewDescriptors(
 }
 
 func NewLevel(
-	store port.Store[permission.Default, string],
+	store record.Store[permission.Default, string],
 ) Level {
 	return level.New(store)
 }
@@ -39,13 +40,13 @@ func NewOffers(
 	list func(ctx context.Context, accept func(raw []byte) bool) ([]*descriptor.Descriptor, error),
 	models offer.ModelInventory,
 	efforts offer.EffortInventory,
-	bin port.BinPath,
+	bin env.BinPath,
 ) Offers {
 	return offer.NewSource(list, models, efforts, bin)
 }
 
 func NewToolSwitch(
-	prefs port.Store[agent.ProviderPreference, string],
+	prefs record.Store[agent.ProviderPreference, string],
 ) ToolSwitch {
 	return toolswitch.NewSwitch(prefs)
 }

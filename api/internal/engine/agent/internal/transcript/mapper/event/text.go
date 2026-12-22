@@ -13,10 +13,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
 )
 
-var errNoTurn = fmt.Errorf("transcript: a message of no turn: %w", port.ErrHookNotRecorded)
+var errNoTurn = fmt.Errorf("transcript: a message of no turn: %w", hook.ErrNotRecorded)
 
 func MapText(
 	st modelledger.State,

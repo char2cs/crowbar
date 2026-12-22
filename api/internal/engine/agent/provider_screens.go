@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type providerScreens struct {
@@ -14,7 +14,7 @@ func (p providerScreens) Screens(
 	ctx context.Context,
 	providerID string,
 ) (
-	port.TerminalScreens,
+	terminal.Screens,
 	bool,
 ) {
 	d, err := p.descriptors.Get(ctx, providerID)

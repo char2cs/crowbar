@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	threadport "github.com/char2cs/crowbar/api/internal/engine/agent/port/thread"
 )
 
 const (
@@ -18,11 +18,11 @@ const (
 )
 
 type ParkedReports struct {
-	operations port.ParkedOperations
+	operations threadport.Parked
 }
 
 func NewParkedReports(
-	operations port.ParkedOperations,
+	operations threadport.Parked,
 ) *ParkedReports {
 	return &ParkedReports{operations: operations}
 }

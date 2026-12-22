@@ -9,12 +9,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type runnerLookup struct {
 	live    table.Table[runnerexit.Exit]
-	owners  port.LedgerOwners
+	owners  ledger.Owners
 	threads threadLookup
 }
 

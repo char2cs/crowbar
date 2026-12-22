@@ -11,7 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type Runners struct {
@@ -19,7 +19,7 @@ type Runners struct {
 	hook     deadletter.IngestHook
 	desk     *answer.Desk
 	lookup   runnerLookup
-	owners   port.LedgerOwners
+	owners   ledger.Owners
 	records  *store.Store
 }
 

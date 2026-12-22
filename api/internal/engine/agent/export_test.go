@@ -65,7 +65,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/payload"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/window"
 )
 
 type Stages struct {
@@ -81,7 +84,7 @@ type Stages struct {
 	Attachments    attachment.Service
 	Injector       mcpinject.Injector
 	Probes         spawn.ProbeExecutor
-	Launcher       port.Launcher
+	Launcher       process.Launcher
 	Writer         ledgerlock.LockWriter
 	Payloads       payload.Store
 	Turns          chatlog.ReadTurns
@@ -197,7 +200,7 @@ func NewOffLockEnder(a *Agent) offLockEnder {
 
 func NewRunnerLookup(
 	a *Agent,
-	owners port.LedgerOwners,
+	owners ledger.Owners,
 ) runnerLookup {
 	return runnerLookup{live: a.stages.live.table, owners: owners, threads: threadLookup{records: a.stages.records}}
 }
@@ -207,16 +210,16 @@ func NewHookAgents(a *Agent) hookAgents {
 }
 
 func NewAttachmentRefs(
-	paths port.Paths,
+	paths env.Paths,
 	home string,
 ) attachmentRefs {
 	return attachmentRefs{paths: paths, home: home}
 }
 
 func NewFeedLedger(
-	l port.Ledger,
-	r port.LedgerReader,
-	w port.LedgerWindow,
+	l ledger.Ledger,
+	r ledger.Reader,
+	w window.Trimmer,
 ) feedLedger {
 	return feedLedger{ledger: l, reader: r, window: w}
 }
@@ -229,7 +232,7 @@ func NewAPITurnHooks(a *Agent) apiTurnHooks {
 	return apiTurnHooks{hook: a.stages.ingest.hook}
 }
 
-func NewAttachmentText(paths port.Paths) attachmentText {
+func NewAttachmentText(paths env.Paths) attachmentText {
 	return attachmentText{paths: paths}
 }
 
@@ -297,7 +300,7 @@ func NewProviderScreens(a *Agent) providerScreens {
 	return providerScreens{descriptors: a.stages.lookup}
 }
 
-func NewResumeSettler(l port.Ledger) resumeSettler {
+func NewResumeSettler(l ledger.Ledger) resumeSettler {
 	return resumeSettler{ledger: l}
 }
 

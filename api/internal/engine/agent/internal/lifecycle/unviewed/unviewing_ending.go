@@ -15,11 +15,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type unviewingEnding struct {
-	store      port.Ledger
+	store      ledgerport.Ledger
 	locks      exclusion.Locks
 	live       table.Table[runnerexit.Exit]
 	ender      RunnerEnder
@@ -28,7 +28,7 @@ type unviewingEnding struct {
 }
 
 func NewUnviewing(
-	store port.Ledger,
+	store ledgerport.Ledger,
 	locks exclusion.Locks,
 	live table.Table[runnerexit.Exit],
 	ender RunnerEnder,
