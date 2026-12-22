@@ -1,4 +1,4 @@
-package transport
+package gateway
 
 import (
 	"context"
@@ -26,7 +26,8 @@ func NewTCP(
 	if id == nil {
 		return nil, fmt.Errorf(
 			"gateway: refusing to bind %s without a TLS identity — the API would be "+
-				"reachable and unauthenticated", addr)
+				"reachable and unauthenticated", addr,
+		)
 	}
 
 	ln, err := listenTCP(addr)

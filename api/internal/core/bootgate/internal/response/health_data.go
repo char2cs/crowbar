@@ -1,4 +1,4 @@
-package respond
+package response
 
 type HealthData struct {
 	Status  string `json:"status"`

@@ -30,7 +30,7 @@ import (
 	reposetting "github.com/char2cs/crowbar/api/internal/app/repository/setting"
 	usesetting "github.com/char2cs/crowbar/api/internal/app/usecase/setting"
 	"github.com/char2cs/crowbar/api/internal/core/bootgate"
-	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
+	"github.com/char2cs/crowbar/api/internal/core/gateway"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
@@ -92,9 +92,9 @@ func TestNew_ReportsTheSocketItBound(t *testing.T) {
 
 	assert.Equal(t, "unix://"+h.Socket(), c.Address())
 	assert.FileExists(t, h.Socket())
-	derived, err := transport.SocketPath("unix://")
+	derived, err := gateway.SocketPath("unix://")
 	require.NoError(t, err)
-	handed, err := transport.SocketPath(c.Address())
+	handed, err := gateway.SocketPath(c.Address())
 	require.NoError(t, err)
 	assert.Equal(t, derived, handed, "a callback handed the address dials the socket it derived before")
 }

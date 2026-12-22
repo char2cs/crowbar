@@ -1,11 +1,11 @@
-package lan
+package network
 
 import (
 	"net"
 	"net/netip"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
+	"github.com/char2cs/crowbar/api/internal/core/gateway"
 )
 
 const Scheme = "tcp://"
@@ -13,7 +13,7 @@ const Scheme = "tcp://"
 func IsExposed(
 	host string,
 ) bool {
-	return transport.IsNetworkExposed(Scheme + net.JoinHostPort(host, "1"))
+	return gateway.IsNetworkExposed(Scheme + net.JoinHostPort(host, "1"))
 }
 
 func Reachable(

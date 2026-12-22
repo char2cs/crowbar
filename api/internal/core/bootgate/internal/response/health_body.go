@@ -1,4 +1,4 @@
-package respond
+package response
 
 type HealthBody struct {
 	Success bool       `json:"success"`

@@ -1,4 +1,4 @@
-package respond
+package response
 
 type Refusal struct {
 	Success bool   `json:"success"`

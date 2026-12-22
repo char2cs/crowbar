@@ -330,7 +330,6 @@ func witbindDirs() []string {
 func Excluded() []string {
 	return append([]string{
 		"tests/flows",
-		"internal/core/gateway/transport",
 		"internal/testutil",
 		"internal/testutil/migratetest",
 	}, Vendored()...)

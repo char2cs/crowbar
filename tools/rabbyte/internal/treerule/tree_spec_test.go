@@ -115,7 +115,7 @@ func TestDirectoriesOmitWhatTheRFCDoesNotName(t *testing.T) {
 }
 
 func TestExcludedHoldsTheFlowsSuiteAndRetiredDirectories(t *testing.T) {
-	if got := treerule.Excluded(); !slices.Equal(got, []string{"tests/flows", "internal/core/gateway/transport", "internal/testutil", "internal/testutil/migratetest", "third_party/x-vt"}) {
+	if got := treerule.Excluded(); !slices.Equal(got, []string{"tests/flows", "internal/testutil", "internal/testutil/migratetest", "third_party/x-vt"}) {
 		t.Errorf("excluded = %v", got)
 	}
 }

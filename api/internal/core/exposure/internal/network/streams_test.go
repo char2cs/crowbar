@@ -1,4 +1,4 @@
-package hijack
+package network
 
 import (
 	"net"
