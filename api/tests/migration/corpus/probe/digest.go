@@ -38,7 +38,7 @@ func recordDigest(
 	path string,
 	sums map[string]string,
 ) error {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return err
 	}

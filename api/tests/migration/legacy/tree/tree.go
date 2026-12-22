@@ -3,10 +3,10 @@ package tree
 const Unplaced = "unplaced"
 
 type Tree struct {
-	ProjectID string                `json:"projectId"`
-	Nodes     map[string]Node       `json:"nodes"`
-	Folders   map[string]TreeFolder `json:"folders"`
-	Chats     map[string]Placement  `json:"chats"`
+	ProjectID string               `json:"projectId"`
+	Nodes     map[string]Node      `json:"nodes"`
+	Folders   map[string]Folder    `json:"folders"`
+	Chats     map[string]Placement `json:"chats"`
 }
 
 func Empty(
@@ -17,7 +17,7 @@ func Empty(
 	return Tree{
 		ProjectID: projectID,
 		Nodes:     map[string]Node{},
-		Folders:   map[string]TreeFolder{},
+		Folders:   map[string]Folder{},
 		Chats:     map[string]Placement{},
 	}
 }

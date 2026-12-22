@@ -44,7 +44,7 @@ func AddSpaceFolder(
 	name string,
 	parent string,
 ) string {
-	return putFolder(b, project.ID, tree.TreeFolder{Name: name, HomeID: home.ID}, parent)
+	return putFolder(b, project.ID, tree.Folder{Name: name, HomeID: home.ID}, parent)
 }
 
 func AddRepoFolder(
@@ -54,13 +54,13 @@ func AddRepoFolder(
 	name string,
 	parent string,
 ) string {
-	return putFolder(b, project.ID, tree.TreeFolder{Name: name, RepositoryID: repo.ID}, parent)
+	return putFolder(b, project.ID, tree.Folder{Name: name, RepositoryID: repo.ID}, parent)
 }
 
 func putFolder(
 	b *draft.Builder,
 	treeKey string,
-	folder tree.TreeFolder,
+	folder tree.Folder,
 	parent string,
 ) string {
 	folder.ID = b.ID("folder")

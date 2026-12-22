@@ -1,6 +1,6 @@
 package store
 
-type corpusLedgerRows struct {
+type ledgerRows struct {
 	rows     [][]any
 	heads    [][]any
 	sessions [][]any

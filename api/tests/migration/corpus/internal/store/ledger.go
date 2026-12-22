@@ -55,18 +55,18 @@ func WriteLedger(
 func ledgerRowsOf(
 	world draft.World,
 ) (
-	loaded corpusLedgerRows,
+	loaded ledgerRows,
 	err error,
 ) {
 	for _, chatID := range slices.Sorted(maps.Keys(world.Ledger)) {
 		if err = loaded.addChat(chatID, world.Ledger[chatID]); err != nil {
-			return corpusLedgerRows{}, err
+			return ledgerRows{}, err
 		}
 	}
 	return loaded, nil
 }
 
-func (r *corpusLedgerRows) addChat(
+func (r *ledgerRows) addChat(
 	chatID string,
 	chatRows []ledgerrow.Row,
 ) error {
@@ -80,7 +80,7 @@ func (r *corpusLedgerRows) addChat(
 	return nil
 }
 
-func (r *corpusLedgerRows) addSession(
+func (r *ledgerRows) addSession(
 	chatID string,
 	row ledgerrow.Row,
 ) error {
@@ -98,7 +98,7 @@ func (r *corpusLedgerRows) addSession(
 	return nil
 }
 
-func (r corpusLedgerRows) insertInto(
+func (r ledgerRows) insertInto(
 	db *gorm.DB,
 ) error {
 	if err := database.Exec(db, ledgerTables()); err != nil {

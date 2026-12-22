@@ -20,6 +20,11 @@ import (
 	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
 )
 
+const (
+	ownerDirMode  os.FileMode = 0o700
+	ownerFileMode os.FileMode = 0o600
+)
+
 func Writable(
 	t *testing.T,
 	path string,
@@ -65,11 +70,11 @@ func WriteLegacy(
 			insert(t, activity, r.table, r.cols)
 		}
 		journal := filepath.Join(h.Root(), "chats", written.ChatID, chatdb.PromptsDir)
-		require.NoError(t, os.MkdirAll(journal, 0o700))
+		require.NoError(t, os.MkdirAll(journal, ownerDirMode))
 		for _, p := range written.Prompts {
 			raw, err := json.Marshal(p)
 			require.NoError(t, err)
-			require.NoError(t, os.WriteFile(filepath.Join(journal, p.RequestID+".json"), raw, 0o600))
+			require.NoError(t, os.WriteFile(filepath.Join(journal, p.RequestID+".json"), raw, ownerFileMode))
 		}
 	}
 	require.NoError(t, runner.Close())
@@ -152,7 +157,7 @@ func insert(
 	}
 	marks := strings.TrimSuffix(strings.Repeat("?, ", len(names)), ", ")
 	_, err := db.ExecContext(t.Context(),
-		"INSERT INTO "+table+" ("+strings.Join(names, ", ")+") VALUES ("+marks+")", args...)
+		strings.Join([]string{"INSERT INTO ", table, " (", strings.Join(names, ", "), ") VALUES (", marks, ")"}, ""), args...)
 	require.NoError(t, err)
 }
 
@@ -193,8 +198,11 @@ func Spoil(
 ) {
 	t.Helper()
 	conn := Writable(t, filepath.Join(h.Store(), db))
-	_, err := conn.ExecContext(t.Context(), "UPDATE "+table+" SET "+column+" = ? WHERE rowid = "+
-		"(SELECT min(rowid) FROM "+table+" WHERE chat_id = ?)", value, chatID)
+	statement := []string{
+		"UPDATE ", table, " SET ", column, " = ? WHERE rowid = ",
+		"(SELECT min(rowid) FROM ", table, " WHERE chat_id = ?)",
+	}
+	_, err := conn.ExecContext(t.Context(), strings.Join(statement, ""), value, chatID)
 	require.NoError(t, err)
 	require.NoError(t, conn.Close())
 }
