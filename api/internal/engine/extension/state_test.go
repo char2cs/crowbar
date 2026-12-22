@@ -967,27 +967,26 @@ func writeEverything(
 	broken error,
 ) {
 	ignored, first := hosts.Folders.SetIgnorePatterns(ctx, spaceOne, "worktree-a", []string{"late"})
-	refused.ignored = unavailableText(ignored.Failed, ignored.Err)
+	refused.ignored = unavailableText(ignored.Err)
 	constrained, second := hosts.Constraints.Set(ctx, wittypes.TargetFolder{Value: "f1"}, []wittypes.Constraint{
 		{On: wittypes.ConstrainedOpMove, Effect: wittypes.EffectDeny, Reason: "late"},
 	})
-	refused.constrained = unavailableText(constrained.Failed, constrained.Err)
+	refused.constrained = unavailableText(constrained.Err)
 	decorated, third := hosts.Decorations.Set(ctx, wittypes.TargetFile{Value: witabi.Tuple2[string, string]{F0: spaceOne, F1: "/spaces/one/wt/a"}}, "row.badges", []wittypes.Decoration{
 		wittypes.DecorationBadge{Value: wittypes.Badge{Tone: wittypes.ToneMuted}},
 	})
-	refused.decorated = unavailableText(decorated.Failed, decorated.Err)
+	refused.decorated = unavailableText(decorated.Err)
 	started, fourth := hosts.Operations.Start(ctx, "demo.job", "late", nil, nil)
-	refused.started = unavailableText(started.Failed, started.Err)
+	refused.started = unavailableText(started.Err)
 	refused.statused = hosts.Log.Status(ctx, []witabi.Tuple2[wittypes.Tone, string]{{F0: wittypes.ToneWarning, F1: "late"}})
 	return refused, errors.Join(first, second, third, fourth)
 }
 
 func unavailableText(
-	failed bool,
 	wired wittypes.Error,
 ) string {
 	unavailable, ok := wired.(wittypes.ErrorUnavailable)
-	if !failed || !ok {
+	if !ok {
 		return fmt.Sprintf("not refused as unavailable: %#v", wired)
 	}
 	return unavailable.Value
