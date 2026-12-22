@@ -1,4 +1,4 @@
-package migration
+package destination
 
 import (
 	"context"

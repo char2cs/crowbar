@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/destination"
+
 	"github.com/stretchr/testify/require"
 
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
@@ -21,15 +23,12 @@ import (
 type Migration struct {
 	Home     home.Home
 	Want     CorpusCounts
-	Recorder *Recorder
+	Recorder *destination.Recorder
 	world    world.World
 }
 
 const (
-	HandoffPrefix = "handoff:"
-	HandoffLocks  = "locks/"
-	HandoffMoves  = "move/"
-	homeToken     = "<home>"
+	homeToken = "<home>"
 )
 
 func NewMigration(
@@ -42,7 +41,7 @@ func NewMigration(
 	require.NoError(t, err)
 	h, err := home.At(root)
 	require.NoError(t, err)
-	return Migration{Home: h, Want: want, Recorder: NewRecorder(), world: ReadWorld(t, h)}
+	return Migration{Home: h, Want: want, Recorder: destination.NewRecorder(), world: ReadWorld(t, h)}
 }
 
 func (u Migration) Run(
@@ -101,10 +100,10 @@ func ReadWorld(
 }
 
 func sessionsOf(
-	r *Recorder,
+	r *destination.Recorder,
 ) world.Sessions {
 	return world.Sessions{
-		Space:     spaceSession{r},
+		Space:     destination.SpaceSession{Recorder: r},
 		Folder:    r,
 		Pending:   r,
 		Thread:    r,
@@ -112,6 +111,6 @@ func sessionsOf(
 		Terminals: r,
 		Handoff:   r,
 		Moves:     r,
-		Clock:     fixedClock{at: time.Date(2026, time.December, 8, 9, 0, 0, 0, time.UTC)},
+		Clock:     destination.FixedClock{At: time.Date(2026, time.December, 8, 9, 0, 0, 0, time.UTC)},
 	}
 }

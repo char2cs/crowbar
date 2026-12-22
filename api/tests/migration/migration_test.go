@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/destination"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
 
 	"github.com/glebarez/sqlite"
@@ -141,16 +143,16 @@ const splitViewDBStep = 17
 
 func lockOverrides(
 	t *testing.T,
-	r *migration.Recorder,
+	r *destination.Recorder,
 ) (
 	locked int,
 ) {
 	t.Helper()
-	for _, key := range r.Keys(migration.HandoffPrefix + migration.HandoffLocks) {
+	for _, key := range r.Keys(destination.HandoffPrefix + destination.HandoffLocks) {
 		var lock struct {
 			LockOverride *bool `json:"lockOverride"`
 		}
-		require.NoError(t, json.Unmarshal(r.Values[strings.TrimPrefix(key, migration.HandoffPrefix)], &lock))
+		require.NoError(t, json.Unmarshal(r.Values[strings.TrimPrefix(key, destination.HandoffPrefix)], &lock))
 		if lock.LockOverride != nil && *lock.LockOverride {
 			locked++
 		}
@@ -164,7 +166,7 @@ func TestMigration_HandsOverWhatOwnersNeed(t *testing.T) {
 	require.NoError(t, u.Run(t.Context(), t))
 
 	assert.GreaterOrEqual(t, lockOverrides(t, u.Recorder), u.Want.ImportLocked)
-	assert.Len(t, u.Recorder.Keys(migration.HandoffPrefix+migration.HandoffMoves), u.Want.PendingBranchOuts)
+	assert.Len(t, u.Recorder.Keys(destination.HandoffPrefix+destination.HandoffMoves), u.Want.PendingBranchOuts)
 	assert.Len(t, u.Recorder.Keys("operation:failed:"), u.Want.FailedOperations)
 	assert.Len(t, u.Recorder.Keys("drop-legacy"), 1)
 }
@@ -190,7 +192,7 @@ func TestMigration_ResumesAfterAKillAtEachWrite(t *testing.T) {
 
 			var halt *migratehalt.Halt
 			require.ErrorAs(t, u.Run(t.Context(), t), &halt)
-			require.ErrorContains(t, halt, migration.ErrKilled.Error())
+			require.ErrorContains(t, halt, destination.ErrKilled.Error())
 			require.NoError(t, u.Run(t.Context(), t))
 
 			assert.Equal(t, clean.Keys(), u.Keys())
@@ -200,12 +202,12 @@ func TestMigration_ResumesAfterAKillAtEachWrite(t *testing.T) {
 }
 
 func writtenTwice(
-	r *migration.Recorder,
+	r *destination.Recorder,
 ) (
 	keys []string,
 ) {
 	for key, n := range r.Puts {
-		if n > 1 && !strings.HasPrefix(key, migration.HandoffPrefix) {
+		if n > 1 && !strings.HasPrefix(key, destination.HandoffPrefix) {
 			keys = append(keys, key)
 		}
 	}

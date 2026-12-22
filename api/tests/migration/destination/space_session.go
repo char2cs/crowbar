@@ -1,4 +1,4 @@
-package migration
+package destination
 
 import (
 	"context"
@@ -7,18 +7,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
-type spaceSession struct {
+type SpaceSession struct {
 	*Recorder
 }
 
-func (s spaceSession) PutSpace(
+func (s SpaceSession) PutSpace(
 	_ context.Context,
 	sp space.Space,
 ) error {
 	return s.put("space:" + sp.ID)
 }
 
-func (s spaceSession) PutFolder(
+func (s SpaceSession) PutFolder(
 	_ context.Context,
 	f folder.Folder,
 ) error {

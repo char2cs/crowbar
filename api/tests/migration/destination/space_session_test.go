@@ -1,4 +1,4 @@
-package migration
+package destination
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 
 func TestSpaceSession_RecordsSpacesAndFoldersThroughTheRecorder(t *testing.T) {
 	r := NewRecorder()
-	session := spaceSession{r}
+	session := SpaceSession{r}
 
 	require.NoError(t, session.PutSpace(context.Background(), space.Space{ID: "s1"}))
 	require.NoError(t, session.PutFolder(context.Background(), folder.Folder{ID: "f1"}))

@@ -1,4 +1,4 @@
-package migration
+package destination
 
 import (
 	"context"
@@ -10,6 +10,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+)
+
+const (
+	HandoffPrefix = "handoff:"
+	HandoffLocks  = "locks/"
+	HandoffMoves  = "move/"
 )
 
 type Recorder struct {
