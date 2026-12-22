@@ -85,7 +85,7 @@ func (s *starting) serve(
 ) {
 	kill, stdio, err := s.fork(argv)
 	if err != nil {
-		slog.WarnContext(ctx, "lifecycle: api transport: starting serve", "err", err, "runner_id", runnerID)
+		slog.WarnContext(ctx, "lifecycle: api transport: start serve", "err", err, "runner_id", runnerID)
 		return nil, nil, err
 	}
 	driver, err := startDriver(ctx, d, stdio, origin)

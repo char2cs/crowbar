@@ -51,7 +51,6 @@ func SettingsFromEnv(
 	settings = Settings{
 		Repeat:    1,
 		Workers:   defaultWorkers,
-		Version:   daemon.V0,
 		JUnit:     lookup(EnvJUnit),
 		Artifacts: lookup(EnvArtifacts),
 	}
@@ -132,7 +131,7 @@ func versionOrDefault(
 	version := daemon.APIVersion(text)
 	switch version {
 	case "":
-		return daemon.V0, nil
+		return daemon.V1, nil
 	case daemon.V0, daemon.V1:
 		return version, nil
 	default:
