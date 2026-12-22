@@ -61,18 +61,20 @@ describe('ReviewEntry', () => {
   it.each([
     {
       name: 'opens the review of the page params, on the saved view, at the requested path',
-      messages: [{ params: { thread: 'ws-1', path: 'src/a.ts' }, state: { diffStyle: 'unified' } }],
+      messages: [
+        { params: { threadId: 'ws-1', path: 'src/a.ts' }, state: { diffStyle: 'unified' } },
+      ],
       shown: 'ws-1 files unified true src/a.ts',
     },
     {
       name: 'reveals another path when the open pane is activated again',
-      messages: [{ params: { thread: 'ws-1' } }, { event: 'activate', params: { path: 'b.ts' } }],
+      messages: [{ params: { threadId: 'ws-1' } }, { event: 'activate', params: { path: 'b.ts' } }],
       shown: 'ws-1 files split true b.ts',
     },
     {
       name: 'goes inactive when parked',
       messages: [
-        { params: { thread: 'ws-1' } },
+        { params: { threadId: 'ws-1' } },
         { event: 'activate', params: { path: 'b.ts' } },
         { event: 'park' },
       ],
@@ -95,7 +97,7 @@ describe('ReviewEntry', () => {
     })
     const { client, send } = fakeClient()
     render(<ReviewEntry client={client} />)
-    send({ params: { thread: 'ws-1' } })
+    send({ params: { threadId: 'ws-1' } })
 
     await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
     expect(request).toHaveBeenCalledWith('git.log', { workspace: 'ws-1', limit: 50, skip: 0 })
@@ -107,7 +109,7 @@ describe('ReviewEntry', () => {
   it('lets the review change its own view', () => {
     const { client, send } = fakeClient()
     render(<ReviewEntry client={client} />)
-    send({ params: { thread: 'ws-1' } })
+    send({ params: { threadId: 'ws-1' } })
 
     fireEvent.click(screen.getByRole('button'))
 

@@ -33,7 +33,7 @@ describe('useReviewSession', () => {
     const { client, send } = fakeClient()
     const { result } = renderHook(() => useReviewSession(client))
 
-    send({ params: { thread: 'ws-1', path: 'a.ts' } })
+    send({ params: { threadId: 'ws-1', path: 'a.ts' } })
     events.forEach((event) => send({ event }))
 
     expect(result.current.session).toMatchObject({ wsId: 'ws-1', view: 'files', active })

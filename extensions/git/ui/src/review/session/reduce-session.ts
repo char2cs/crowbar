@@ -3,7 +3,7 @@ import type { DiffLayout } from '@/review/tab/diff-layout'
 import type { ReviewView } from '@/review/pane/review-view'
 import type { ReviewSession } from './review-session'
 
-const THREAD_PARAM = 'thread'
+const THREAD_PARAM = 'threadId'
 
 const PATH_PARAM = 'path'
 

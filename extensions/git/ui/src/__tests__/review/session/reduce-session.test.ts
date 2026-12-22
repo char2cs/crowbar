@@ -28,13 +28,13 @@ describe('reduceSession', () => {
   it.each([
     {
       name: 'takes the workspace from the page params',
-      message: message({ params: { thread: 'ws-9' } }),
+      message: message({ params: { threadId: 'ws-9' } }),
       expected: { ...INITIAL_SESSION, wsId: 'ws-9' },
     },
     {
       name: 'restores the saved view and layout',
       message: message({
-        params: { thread: 'ws-9' },
+        params: { threadId: 'ws-9' },
         state: { view: 'files', diffStyle: 'unified' },
       }),
       expected: { ...INITIAL_SESSION, wsId: 'ws-9', view: 'files', diffStyle: 'unified' },
@@ -46,7 +46,7 @@ describe('reduceSession', () => {
     },
     {
       name: 'opens the files view on the path of the params',
-      message: message({ params: { thread: 'ws-9', path: 'src/a.ts' } }),
+      message: message({ params: { threadId: 'ws-9', path: 'src/a.ts' } }),
       expected: {
         ...INITIAL_SESSION,
         wsId: 'ws-9',
