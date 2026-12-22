@@ -1,4 +1,4 @@
-package args
+package argument
 
 type GetChatLogArguments struct {
 	ChatID string `json:"chatId"`

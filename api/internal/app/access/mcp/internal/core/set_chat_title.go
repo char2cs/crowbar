@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	internalcaller "github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/caller"
-	coreargs "github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/args"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/argument"
 )
 
 const (
@@ -24,7 +24,7 @@ func (c *core) setChatTitle(
 	string,
 	error,
 ) {
-	var in coreargs.SetChatTitleArguments
+	var in argument.SetChatTitleArguments
 	if err := decodeArguments(args, &in); err != nil {
 		return "", err
 	}
