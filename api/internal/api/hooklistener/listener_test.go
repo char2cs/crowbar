@@ -169,6 +169,7 @@ func postHeld(
 }
 
 func deadlineContext(t *testing.T) (ctx context.Context) {
+	t.Helper()
 	var cancel context.CancelFunc
 	ctx, cancel = context.WithTimeout(t.Context(), drainDeadline)
 	t.Cleanup(cancel)
@@ -176,6 +177,7 @@ func deadlineContext(t *testing.T) (ctx context.Context) {
 }
 
 func canceledContext(t *testing.T) (ctx context.Context) {
+	t.Helper()
 	var cancel context.CancelFunc
 	ctx, cancel = context.WithCancel(t.Context())
 	cancel()
