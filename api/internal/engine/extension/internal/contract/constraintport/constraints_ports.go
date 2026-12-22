@@ -1,4 +1,4 @@
-package constrainthost
+package constraintport
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"

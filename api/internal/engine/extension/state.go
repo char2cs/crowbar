@@ -11,11 +11,11 @@ import (
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
@@ -296,7 +296,7 @@ func (e *engine) importPorts(
 		Threads:     threadImports(ports),
 		Operations:  operationImports(ports, e.operations),
 		Storage:     ports.Storage,
-		Constraints: constrainthost.ConstraintsPorts{Store: e.constraints, Cover: cover},
+		Constraints: constraintport.ConstraintsPorts{Store: e.constraints, Cover: cover},
 		Decorations: decorationhost.DecorationsPorts{Store: e.decorations, Cover: cover, Panels: declared},
 		Broker:      ports.Broker,
 		Random:      rand.Reader,
@@ -351,8 +351,8 @@ func threadImports(
 func operationImports(
 	ports wire.Ports,
 	ledger supplier.Ledger,
-) operationhost.OperationsPorts {
-	return operationhost.OperationsPorts{
+) operationport.OperationsPorts {
+	return operationport.OperationsPorts{
 		Starter:  ledger,
 		Lease:    ports.Operations.Lease,
 		Cancel:   ports.Operations.Cancel,

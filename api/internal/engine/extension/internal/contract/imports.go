@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/confighost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/filesystemhost"
@@ -16,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/networkhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/spacehost"
@@ -61,7 +63,7 @@ func (h *hub) Imports(
 func constraintPorts(
 	ports ImportPorts,
 ) (
-	wired constrainthost.ConstraintsPorts,
+	wired constraintport.ConstraintsPorts,
 ) {
 	wired = ports.Constraints
 	wired.Folders = ports.Folders.Lister
@@ -94,7 +96,7 @@ func operationPorts(
 	ports ImportPorts,
 	states callstate.States,
 ) (
-	wired operationhost.OperationsPorts,
+	wired operationport.OperationsPorts,
 ) {
 	wired = ports.Operations
 	wired.Call = states

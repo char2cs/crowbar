@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -16,7 +17,7 @@ const handleFailure = "contract: operation %s: %s: %w"
 
 type operationHandle struct {
 	id    string
-	ports OperationsPorts
+	ports operationport.OperationsPorts
 }
 
 func (h *operationHandle) Id(

@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -132,7 +133,7 @@ func (r *opsRig) RecordOperation(
 
 func (r *opsRig) api() witoperations.Host {
 	r.writes = keyed.New(r.ledger, callKey)
-	return operationhost.New(gitOwner, operationhost.OperationsPorts{
+	return operationhost.New(gitOwner, operationport.OperationsPorts{
 		Starter: r, Lease: r, Cancel: r, Finisher: r, Call: r,
 	})
 }

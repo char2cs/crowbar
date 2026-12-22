@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	witconstraints "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/constraints"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -93,7 +94,7 @@ func newConstraintRig() (
 		}},
 		cover: &fakeCover{paths: map[string]bool{"/home/u/.crowbar/spaces/s/git/feat": true}},
 	}
-	rig.imports = constrainthost.New(owner, constrainthost.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover})
+	rig.imports = constrainthost.New(owner, constraintport.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover})
 	return rig
 }
 
@@ -252,6 +253,28 @@ func TestConstraintsClear(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, tt.failed, result.Failed)
 			require.Len(t, rig.store.rules, tt.left)
+		})
+	}
+}
+
+func TestConstraintsOwnershipAsksTheOwnersFoldersInTheCallsSpace(t *testing.T) {
+	tests := []struct {
+		name   string
+		target string
+		failed bool
+	}{
+		{name: "an owned folder", target: "repo-1"},
+		{name: "an unknown folder", target: "nope", failed: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newConstraintRig()
+
+			result, err := rig.imports.Clear(callContext(), wittypes.TargetFolder{Value: tt.target})
+
+			require.NoError(t, err)
+			require.Equal(t, tt.failed, result.Failed)
+			require.Equal(t, []string{"git@space-1"}, rig.folders.asked)
 		})
 	}
 }

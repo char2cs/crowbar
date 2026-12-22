@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 )
 
@@ -17,7 +17,7 @@ type folderCover struct {
 
 func NewCover(
 	lister extensionfolder.Lister,
-) constrainthost.ConstraintsCover {
+) constraintport.ConstraintsCover {
 	return &folderCover{lister: lister}
 }
 

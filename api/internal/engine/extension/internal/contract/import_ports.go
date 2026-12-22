@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/eventhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/networkhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
@@ -25,9 +25,9 @@ import (
 type ImportPorts struct {
 	Folders     folderport.FoldersPorts
 	Threads     threadport.ThreadsPorts
-	Operations  operationhost.OperationsPorts
+	Operations  operationport.OperationsPorts
 	Storage     storageport.StoragePorts
-	Constraints constrainthost.ConstraintsPorts
+	Constraints constraintport.ConstraintsPorts
 	Decorations decorationhost.DecorationsPorts
 	Broker      broker.Broker
 	Random      io.Reader

@@ -8,8 +8,6 @@ import (
 	"testing"
 	"time"
 
-	witfolders "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/folders"
-
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -24,6 +22,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constrainthost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
@@ -37,6 +36,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	witconstraints "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/constraints"
 	witdecorations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/decorations"
+	witfolders "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/folders"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -567,7 +567,7 @@ func newConstraintRig() (
 		}},
 		cover: &fakeCover{paths: map[string]bool{"/home/u/.crowbar/spaces/s/git/feat": true}},
 	}
-	rig.imports = constrainthost.New(owner, constrainthost.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover})
+	rig.imports = constrainthost.New(owner, constraintport.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover})
 	return rig
 }
 

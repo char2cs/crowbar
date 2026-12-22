@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -23,12 +24,12 @@ const (
 
 type constraints struct {
 	owner extension.ID
-	ports ConstraintsPorts
+	ports constraintport.ConstraintsPorts
 }
 
 func New(
 	owner extension.ID,
-	ports ConstraintsPorts,
+	ports constraintport.ConstraintsPorts,
 ) witconstraints.Host {
 	return &constraints{owner: owner, ports: ports}
 }
@@ -105,7 +106,7 @@ func (c *constraints) owned(
 	if !inCall {
 		return folder.Folder{}, built, fault.Failed{Reason: bound.NoCallContext}
 	}
-	owned, err = OwnedFolder(ctx, c.ports.Folders, c.owner, built.SpaceID, named.Value)
+	owned, err = constraintport.OwnedFolder(ctx, c.ports.Folders, c.owner, built.SpaceID, named.Value)
 	return owned, built, err
 }
 

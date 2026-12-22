@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -26,12 +26,12 @@ const (
 
 type operations struct {
 	owner extension.ID
-	ports OperationsPorts
+	ports operationport.OperationsPorts
 }
 
 func New(
 	owner extension.ID,
-	ports OperationsPorts,
+	ports operationport.OperationsPorts,
 ) witoperations.Host {
 	return &operations{owner: owner, ports: ports}
 }
@@ -62,7 +62,7 @@ func (o *operations) start(
 	started witoperations.Operation,
 	err error,
 ) {
-	call, err := BoundCall(ctx)
+	call, err := operationport.BoundCall(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -87,19 +87,6 @@ func (o *operations) start(
 	}
 	o.ports.Call.RecordOperation(ctx, string(id))
 	return &operationHandle{id: string(id), ports: o.ports}, nil
-}
-
-func BoundCall(
-	ctx context.Context,
-) (
-	call model.Context,
-	err error,
-) {
-	call, found := bound.Bound(ctx)
-	if !found {
-		return model.Context{}, fault.Failed{Reason: bound.NoCallContext}
-	}
-	return call, nil
 }
 
 func text(

@@ -1,4 +1,4 @@
-package operationhost
+package operationport
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
