@@ -215,21 +215,21 @@ func engineAgentServiceDirs() []string {
 
 func engineAgentGraphDirs() []string {
 	return []string{
-		"internal/engine/agent/graph",
-		"internal/engine/agent/graph/internal",
-		"internal/engine/agent/graph/internal/deliver",
-		"internal/engine/agent/graph/internal/dispatch",
-		"internal/engine/agent/graph/internal/ingest",
-		"internal/engine/agent/graph/internal/launch",
-		"internal/engine/agent/graph/internal/live",
-		"internal/engine/agent/graph/internal/probe",
-		"internal/engine/agent/graph/internal/record",
-		"internal/engine/agent/graph/internal/relocate",
-		"internal/engine/agent/graph/internal/runner",
-		"internal/engine/agent/graph/internal/session",
-		"internal/engine/agent/graph/internal/stream",
-		"internal/engine/agent/graph/internal/substrate",
-		"internal/engine/agent/graph/internal/watch",
+		"internal/engine/agent/internal/graph",
+		"internal/engine/agent/internal/graph/internal",
+		"internal/engine/agent/internal/graph/internal/deliver",
+		"internal/engine/agent/internal/graph/internal/dispatch",
+		"internal/engine/agent/internal/graph/internal/ingest",
+		"internal/engine/agent/internal/graph/internal/launch",
+		"internal/engine/agent/internal/graph/internal/live",
+		"internal/engine/agent/internal/graph/internal/probe",
+		"internal/engine/agent/internal/graph/internal/record",
+		"internal/engine/agent/internal/graph/internal/relocate",
+		"internal/engine/agent/internal/graph/internal/runner",
+		"internal/engine/agent/internal/graph/internal/session",
+		"internal/engine/agent/internal/graph/internal/stream",
+		"internal/engine/agent/internal/graph/internal/substrate",
+		"internal/engine/agent/internal/graph/internal/watch",
 	}
 }
 

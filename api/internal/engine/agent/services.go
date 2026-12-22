@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/attachment"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"

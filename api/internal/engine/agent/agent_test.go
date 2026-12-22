@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"

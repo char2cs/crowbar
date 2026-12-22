@@ -5,7 +5,7 @@ import (
 	"log/slog"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	providers "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/provider"
 )
