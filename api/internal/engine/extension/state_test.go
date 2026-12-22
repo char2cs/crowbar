@@ -1127,3 +1127,16 @@ func TestStatusLinesAreShownUntilTheExtensionStops(t *testing.T) {
 
 	require.Empty(t, r.ext.Registry.StatusLines(demoID))
 }
+
+func TestTheKeychainStateIsAskedAtEachRead(t *testing.T) {
+	r := newRig(t)
+
+	available, err := r.ext.Registry.KeychainAvailable(t.Context())
+
+	require.NoError(t, err)
+	require.True(t, available)
+	gone, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, err = r.ext.Registry.KeychainAvailable(gone)
+	require.ErrorIs(t, err, context.Canceled)
+}

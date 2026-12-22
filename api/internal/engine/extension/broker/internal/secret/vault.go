@@ -16,6 +16,7 @@ import (
 
 const (
 	keyPrefix         = "crowbar.ext."
+	probeKey          = "crowbar.probe"
 	keySeparator      = "."
 	maxNameLength     = 128
 	nameSeparator     = "\n"
@@ -28,6 +29,20 @@ type vault struct {
 	backend Backend
 	log     *slog.Logger
 	guard   sync.Mutex
+}
+
+func (k *vault) Available() (
+	available bool,
+	err error,
+) {
+	_, err = k.backend.Get(probeKey)
+	if err == nil || errors.Is(err, keychain.ErrSecretMissing) {
+		return true, nil
+	}
+	if errors.Is(err, keychain.ErrNoKeychain) {
+		return false, nil
+	}
+	return false, translate("probe", err)
 }
 
 func (k *vault) Get(

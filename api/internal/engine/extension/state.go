@@ -276,6 +276,18 @@ func (e *engine) LeftOutOfHermes(
 	return registry.NewToolServers(e.registry).LeftOut(ctx, id)
 }
 
+func (e *engine) KeychainAvailable(
+	ctx context.Context,
+) (
+	available bool,
+	err error,
+) {
+	if err = ctx.Err(); err != nil {
+		return false, fmt.Errorf("extension: keychain state: %w", err)
+	}
+	return e.broker.Secrets.Available()
+}
+
 func (e *engine) StatusLines(
 	id domainextension.ID,
 ) (

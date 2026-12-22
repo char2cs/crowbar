@@ -24,6 +24,12 @@ type Registry interface {
 	) (
 		lines []extension.StatusLine,
 	)
+	KeychainAvailable(
+		ctx context.Context,
+	) (
+		available bool,
+		err error,
+	)
 	LeftOutOfHermes(
 		ctx context.Context,
 		id extension.ID,
