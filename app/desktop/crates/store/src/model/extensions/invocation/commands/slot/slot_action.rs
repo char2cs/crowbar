@@ -153,9 +153,10 @@ mod tests {
             params: Vec::new(),
         };
         let panel = Outcome::ShowPanel(sidebar::ExtensionPanel::new("git", "changes"));
-        let cases = [("git.compose-review", tab), ("git.compose-changes", panel)];
-        for (action, wanted) in cases {
-            assert_eq!(sent_and_heard(action).await, (0, vec![wanted]), "{action}");
-        }
+        let heard = [
+            sent_and_heard("git.compose-review").await,
+            sent_and_heard("git.compose-changes").await,
+        ];
+        assert_eq!(heard, [(0, vec![tab]), (0, vec![panel])]);
     }
 }

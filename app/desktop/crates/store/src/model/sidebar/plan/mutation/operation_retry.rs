@@ -6,6 +6,7 @@ use crate::model::live::OperationRecord;
 use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
+use crate::model::sidebar::plan::execution::owner::tracked_action;
 use crate::model::sidebar::rows::spaces::pending::THREAD_CREATE;
 
 const SPACE_DELETE: &str = "space.delete";
@@ -14,6 +15,13 @@ pub(crate) fn retry_operation(
     state: &State,
     operation: &OperationId,
 ) -> Result<Plan, PlanError> {
+    let failed = state
+        .intents
+        .actions()
+        .find(|(_, action)| action.id == operation.as_str() && action.failure.is_some());
+    if let Some((host, action)) = failed {
+        return Ok(tracked_action::again(host, action));
+    }
     let (slot, record) = state
         .hosts
         .iter()

@@ -57,6 +57,13 @@ impl HeldIntent {
         self.ticket > earlier.ticket && same_record
     }
 
+    pub(super) fn refused_stays(
+        &mut self,
+        reason: &str,
+    ) -> bool {
+        self.intent.refused_stays(reason)
+    }
+
     pub(super) fn answer(&mut self) {
         self.answered = true;
     }

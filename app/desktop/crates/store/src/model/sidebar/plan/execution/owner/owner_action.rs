@@ -10,6 +10,7 @@ use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
 use crate::model::sidebar::plan::execution::owner::owner_target::target_of;
+use crate::model::sidebar::plan::execution::owner::tracked_action::tracked;
 use crate::model::sidebar::plan::icon;
 use crate::model::sidebar::reads::{host_of, slot_of};
 
@@ -45,14 +46,11 @@ pub(crate) fn run(
         resume_consent: None,
     };
     let plan = Plan::of(&host, vec![call.call()]).then(After::FollowUp(followed));
-    let marking = match (values.as_ref(), folder) {
-        (OwnerValues::Icon(_), Some(row)) => Some(IconTarget::Repo(row.clone())),
-        _ => None,
-    };
-    Ok(match marking {
-        Some(target) => plan.marking(target),
-        None => plan,
-    })
+    if let (OwnerValues::Icon(_), Some(row)) = (values.as_ref(), folder) {
+        return Ok(plan.marking(IconTarget::Repo(row.clone())));
+    }
+    let row = folder.as_ref().map(RowId::as_str);
+    Ok(tracked(state, plan, (&call, row)))
 }
 
 fn opened_instead(
@@ -225,28 +223,39 @@ mod tests {
         assert_eq!(space.calls[0].body, Some(wanted));
     }
 
+    fn planned_space_item(
+        state: &State,
+        action: &str,
+    ) -> (usize, After) {
+        let command = Command::OwnerAction {
+            space: ProjectId::from("p"),
+            folder: None,
+            extension: "git".into(),
+            action: action.into(),
+            values: Box::new(OwnerValues::Given(Value::Null)),
+        };
+        let plan = run((state, &FakeFiles::default()), &command).unwrap();
+        (plan.calls.len(), plan.after)
+    }
+
+    fn opened_without_a_call(opens: Opens) -> (usize, After) {
+        let followed = Followed::new("git", Some("p"));
+        (0, After::Open { followed, opens })
+    }
+
     #[tokio::test]
     async fn a_space_item_that_opens_a_tab_or_a_panel_opens_it_and_calls_nothing() {
         let (state, _) = crate::test_support::rigs::modal_rig::rig("enabled:running", None)
             .await
             .unwrap();
-        let cases = [
-            ("git.space-review", Opens::IdeTab("review".into())),
-            ("git.space-changes", Opens::Sidebar("changes".into())),
-        ];
-        for (action, opens) in cases {
-            let command = Command::OwnerAction {
-                space: ProjectId::from("p"),
-                folder: None,
-                extension: "git".into(),
-                action: action.into(),
-                values: Box::new(OwnerValues::Given(Value::Null)),
-            };
-            let plan = run((&state, &FakeFiles::default()), &command).unwrap();
-            assert_eq!(plan.calls.len(), 0, "{action}");
-            let followed = Followed::new("git", Some("p"));
-            assert_eq!(plan.after, After::Open { followed, opens }, "{action}");
-        }
+        let found = ["git.space-review", "git.space-changes"]
+            .map(|action| planned_space_item(&state, action));
+        let wanted = [
+            Opens::IdeTab("review".into()),
+            Opens::Sidebar("changes".into()),
+        ]
+        .map(opened_without_a_call);
+        assert_eq!(found, wanted);
     }
 
     #[test]

@@ -22,14 +22,15 @@ pub(super) fn answered(
     state: &mut State,
     (host, ticket): (&str, u64),
     answer: &Result<Value, PlanError>,
-) {
-    if answer.is_err() {
-        return state.intents.refuse(ticket);
+) -> bool {
+    if let Err(refusal) = answer {
+        return state.intents.refuse(ticket, &refusal.to_string());
     }
     state.intents.answer(ticket);
     if let Some(slot) = state.hosts.iter().find(|slot| slot.spec.id == host) {
         state.intents.settle((host, &slot.store));
     }
+    false
 }
 
 pub(super) fn release(

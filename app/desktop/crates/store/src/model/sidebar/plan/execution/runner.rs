@@ -34,9 +34,9 @@ pub(crate) async fn run(
         .then(|| hub.edit(|state| hold::hold(state, &plan)))
         .flatten();
     let answer = carry_out(hub, &plan).await;
-    if let Some(ticket) = ticket {
-        hub.edit(|state| hold::answered(state, (&plan.host, ticket), &answer));
-    }
+    let shown_in_place = ticket.is_some_and(|ticket| {
+        hub.edit(|state| hold::answered(state, (&plan.host, ticket), &answer))
+    });
     match (answer, &plan.removal) {
         (Ok(answer), _) => {
             finish(hub, (&plan, &answer), outcome);
@@ -49,6 +49,7 @@ pub(crate) async fn run(
             row: row.clone(),
             reason: error.to_string(),
         }),
+        (Err(_), None) if shown_in_place => {},
         (Err(reason), None) => fail(hub, &plan, outcome, reason.to_string()),
     }
     if holding {

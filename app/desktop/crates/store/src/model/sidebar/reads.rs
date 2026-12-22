@@ -19,6 +19,7 @@ use sidebar::{
 use crate::model::live::{HostSlot, LinkState, State};
 use crate::model::sidebar::reads::file::{file_rows, files};
 use crate::model::sidebar::rows::appearance::decor::Decor;
+use crate::model::sidebar::rows::spaces::held_actions;
 use crate::model::sidebar::rows::spaces::{pending as pending_rows, space_operation, space_rows};
 
 pub(crate) fn sync_on(
@@ -64,14 +65,22 @@ pub(crate) fn tree(
     };
     let store = state.intents.view(slot);
     let pending = pending_rows::drawn(&store, &state.local_rows);
+    let mut rows = space_rows::of(
+        &store,
+        (&pending, &state.intents.placings(&slot.spec.id)),
+        &Decor::of(slot, project.as_str(), &state.icons),
+    );
+    let actions: Vec<_> = state
+        .intents
+        .actions()
+        .filter_map(|(host, action)| (host == slot.spec.id).then_some(action))
+        .collect();
+    held_actions::mark(&mut rows, &actions);
     ProjectTree {
-        rows: space_rows::of(
-            &store,
-            (&pending, &state.intents.placings(&slot.spec.id)),
-            &Decor::of(slot, project.as_str(), &state.icons),
-        ),
+        rows,
         notice: notice(slot, project.as_str()),
-        operation: space_operation::of(&store, project.as_str()),
+        operation: space_operation::of(&store, project.as_str())
+            .or_else(|| held_actions::header(&actions, project.as_str())),
         reach: reach_of(slot),
         sync: sync_of(slot, project.as_str()),
     }

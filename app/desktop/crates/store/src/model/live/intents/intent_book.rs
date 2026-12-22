@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 
 use crate::model::live::held::{Entities, HostSlot};
+use crate::model::live::intents::held_action::HeldAction;
 use crate::model::live::intents::held_intent::HeldIntent;
 use crate::model::live::intents::intent::Intent;
 use crate::model::live::intents::placing::Placing;
@@ -17,6 +18,9 @@ impl IntentBook {
         intended: (&str, Intent),
         store: &Entities,
     ) -> u64 {
+        if let Some(action) = intended.1.action() {
+            self.forget(|host, earlier| host == intended.0 && action.replaces(earlier));
+        }
         self.issued += 1;
         self.held
             .push(HeldIntent::sent(self.issued, intended, store));
@@ -26,14 +30,22 @@ impl IntentBook {
     pub(crate) fn refuse(
         &mut self,
         ticket: u64,
-    ) {
-        self.held.retain(|held| held.ticket != ticket);
+        reason: &str,
+    ) -> bool {
+        let sent = self.held.iter_mut().find(|held| held.ticket == ticket);
+        let stays = sent.is_some_and(|held| held.refused_stays(reason));
+        if !stays {
+            self.held.retain(|held| held.ticket != ticket);
+        }
+        stays
     }
 
     pub(crate) fn answer(
         &mut self,
         ticket: u64,
     ) {
+        self.held
+            .retain(|held| held.ticket != ticket || held.intent.action().is_none());
         self.held
             .iter_mut()
             .filter(|held| held.ticket == ticket)
@@ -65,6 +77,22 @@ impl IntentBook {
             .for_each(|held| done.leave_its_frame_to(held, store));
     }
 
+    pub(crate) fn forget(
+        &mut self,
+        dropped: impl Fn(&str, &HeldAction) -> bool,
+    ) {
+        self.held.retain(|held| {
+            let action = held.intent.action();
+            !action.is_some_and(|action| dropped(&held.host, action))
+        });
+    }
+
+    pub(crate) fn actions(&self) -> impl Iterator<Item = (&str, &HeldAction)> {
+        self.held
+            .iter()
+            .filter_map(|held| Some((held.host.as_str(), held.intent.action()?)))
+    }
+
     pub(crate) fn forget_host(
         &mut self,
         host: &str,
@@ -84,7 +112,7 @@ impl IntentBook {
         (host, store): (&str, &'a Entities),
     ) -> Cow<'a, Entities> {
         let mut view = Cow::Borrowed(store);
-        for intent in self.on(host) {
+        for intent in self.on(host).filter(|intent| intent.action().is_none()) {
             intent.show_on(view.to_mut());
         }
         view
@@ -135,7 +163,9 @@ mod tests {
         ("the last intent wins", |_, _| {}, "Two"),
         (
             "a refused one is gone",
-            |book, (_, last)| book.refuse(last),
+            |book, (_, last)| {
+                book.refuse(last, "no");
+            },
             "One",
         ),
         (

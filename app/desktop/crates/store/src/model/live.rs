@@ -18,7 +18,7 @@ pub(crate) use held::{
     OPERATIONS_SCOPE, OperationRecord, OperationState, PanelState, PendingRow, SettingScope,
     SettingsSlot, SpaceRecord, ThreadRecord,
 };
-pub(crate) use intents::{Intent, Placing};
+pub(crate) use intents::{HeldAction, Intent, Placing};
 pub(crate) use panel_loader::{DocumentBody, FileTarget, ReloadTarget, load_directory, tree_path};
 pub use results::draft_thread::DraftThread;
 pub use results::outcome::{Outcome, OutcomeSink};

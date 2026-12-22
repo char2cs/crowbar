@@ -9,6 +9,7 @@ use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
 use crate::model::sidebar::plan::execution::owner::owner_retry;
 use crate::model::sidebar::plan::execution::owner::owner_target::{ids_of, on_row, target_of};
+use crate::model::sidebar::plan::execution::owner::tracked_action::tracked;
 use crate::model::sidebar::reads::slot_of;
 use crate::model::sidebar::rows::spaces::target::Target;
 
@@ -23,7 +24,7 @@ pub(crate) fn run(
             row,
             extension,
             action,
-        } => planned(state, row, call_of((extension, action), None)),
+        } => run_row(state, row, (extension, action)),
         Command::RunHeldRowAction {
             row,
             extension,
@@ -32,6 +33,23 @@ pub(crate) fn run(
         Command::CloseModal(close) => closed(state, close),
         other => Err(PlanError::NotADataCommand(format!("{other:?}"))),
     }
+}
+
+fn run_row(
+    state: &State,
+    row: &RowId,
+    (extension, action): (&str, &str),
+) -> Result<Plan, PlanError> {
+    let (target, _) = target_of(state, row)?;
+    let call = ActionCall {
+        target,
+        ..call_of((extension, action), None)
+    };
+    let plan = planned(state, row, call.clone())?;
+    if plan.intent.is_some() {
+        return Ok(plan);
+    }
+    Ok(tracked(state, plan, (&call, Some(row.as_str()))))
 }
 
 fn held(
@@ -418,22 +436,26 @@ mod tests {
 
     #[tokio::test]
     async fn an_item_that_opens_a_tab_or_a_panel_says_which_and_calls_nothing() {
-        let cases = [
-            ("git.review", RowOpening::IdeTab("review".into())),
-            ("git.changes", RowOpening::Sidebar("changes".into())),
-            ("git.space-review", RowOpening::Call),
+        let found = [
+            opened("f", "git.review", None).await.unwrap(),
+            opened("f", "git.changes", None).await.unwrap(),
+            opened("f", "git.space-review", None).await.unwrap(),
         ];
-        for (action, wanted) in cases {
-            assert_eq!(opened("f", action, None).await.unwrap(), wanted, "{action}");
-        }
+        let wanted = [
+            RowOpening::IdeTab("review".into()),
+            RowOpening::Sidebar("changes".into()),
+            RowOpening::Call,
+        ];
+        assert_eq!(found, wanted);
     }
 
     #[tokio::test]
     async fn a_held_item_is_held_unless_it_opens_a_modal_a_thread_a_tab_or_a_panel() {
-        for action in ["git.prune", "git.wipe"] {
-            let held = opened("f", action, None).await.unwrap();
-            assert_eq!(held, RowOpening::Held, "{action}");
-        }
+        let held = [
+            opened("f", "git.prune", None).await.unwrap(),
+            opened("f", "git.wipe", None).await.unwrap(),
+        ];
+        assert_eq!(held, [RowOpening::Held, RowOpening::Held]);
         let modal = opened("f", "git.ask", None).await.unwrap();
         assert!(modal_of(modal).is_some());
         let drafted = opened("f", "git.bring", None).await.unwrap();

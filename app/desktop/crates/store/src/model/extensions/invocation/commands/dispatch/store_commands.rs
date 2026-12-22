@@ -213,11 +213,10 @@ mod tests {
         let mut state = with_git().await;
         let space = active_project(&state).map(|project| project.as_str().to_owned());
         state.panels.follow(Some("hc".into()));
-        for command in [SHOW_CHANGES, SYNC] {
-            let plan = plan_for(&state, command).expect("a planned command");
-            let followed = Followed::new(GIT, space.as_deref());
-            assert_eq!(plan.after, After::FollowUp(followed), "{command}");
-        }
+        let after = [SHOW_CHANGES, SYNC]
+            .map(|command| plan_for(&state, command).expect("a planned command").after);
+        let followed = After::FollowUp(Followed::new(GIT, space.as_deref()));
+        assert_eq!(after, [followed.clone(), followed]);
     }
 
     #[tokio::test]
