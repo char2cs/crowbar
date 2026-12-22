@@ -1,4 +1,4 @@
-package agent
+package provider
 
 import (
 	"context"
@@ -6,19 +6,20 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 )
 
 type slashCatalogs struct {
-	records *store.Store
-	lookup  supplier.Descriptors
-	prober  discovery.SlashProber
+	records interface {
+		Get(ctx context.Context, id string) (record.Record, error)
+	}
+	lookup supplier.Descriptors
+	prober discovery.SlashProber
 }
 
 func (s slashCatalogs) Of(

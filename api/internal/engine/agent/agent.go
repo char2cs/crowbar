@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"sync"
 
+	providers "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/provider"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/runner"
 
@@ -23,7 +25,7 @@ type Agent struct {
 	runs        *Runs
 	attachments attachment.Attachment
 	runners     runner.Runner
-	providers   *Providers
+	providers   providers.Provider
 	feed        *Feed
 	recovery    *Recover
 	extension   *ExtensionThreads
@@ -70,7 +72,17 @@ func New(
 			Owners:   ports.LedgerOwners,
 			Records:  stage.Records,
 		}),
-		providers: newProviders(stage),
+		providers: providers.New(providers.Deps{
+			Offers:      stage.Provider.Offers,
+			Choices:     stage.Provider.Choices,
+			Defaults:    stage.Provider.Defaults,
+			Gate:        stage.Provider.Gate,
+			Live:        stage.Discovery.Live,
+			Manifest:    stage.Discovery.Manifest,
+			Records:     stage.Records,
+			Descriptors: stage.Lookup,
+			Slash:       stage.Discovery.Slash,
+		}),
 		feed:      newFeed(stage),
 		recovery:  newRecover(stage, parked),
 		extension: newExtensionThreads(ports, threads, runs),
@@ -98,7 +110,7 @@ func (a *Agent) Runners() runner.Runner {
 	return a.runners
 }
 
-func (a *Agent) Providers() *Providers {
+func (a *Agent) Providers() providers.Provider {
 	return a.providers
 }
 

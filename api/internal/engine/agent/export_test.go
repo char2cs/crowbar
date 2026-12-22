@@ -1,8 +1,6 @@
 package agent
 
 import (
-	"context"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
@@ -160,11 +158,4 @@ func StagesOf(
 		Reconcile: s.Moves.Reconcile, Unviewed: s.Unviewed, Prompt: s.Prompt.Prompt, Revive: s.Prompt.Revive, Answer: s.Prompt.Answer,
 		WaitAnswer: s.Prompt.TermwaitAnswer, WaitCommands: s.Prompt.TermwaitCommands, Snapshot: s.Snapshot.Threads, Records: s.Records,
 	}
-}
-
-func SlashError(
-	ctx context.Context,
-	err error,
-) error {
-	return slashError(ctx, err)
 }
