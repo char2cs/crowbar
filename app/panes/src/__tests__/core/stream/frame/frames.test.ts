@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { decodeFrame, unknownPart } from '@/core/stream/frame/frames'
+import type { Frame } from '@/core/stream/frame/frame'
+import { applyEntityFrame, entityStore } from '@/core/entities/entity/entity-store'
+import type { StoredKind } from '@/core/entities/entity/stored-kind'
 import { FrameError } from '@/core/stream/frame/frame-error'
 
 const wirePath = resolve(process.cwd(), '../testdata/wire.json')
@@ -28,6 +31,18 @@ describe('decodeFrame', () => {
     const frame = decodeFrame(wire)
     expect(frame).toEqual(wire)
     expect(unknownPart(frame)).toBeUndefined()
+  })
+
+  const landing = golden.filter(({ wire }) => wire.t === 'entity' && !wire.gone)
+
+  it.each(landing)('files the golden entity under its kind: $name', ({ wire }) => {
+    const frame = decodeFrame(wire) as Extract<Frame, { t: 'entity' }>
+    entityStore.setState(entityStore.getInitialState(), true)
+
+    applyEntityFrame('local', frame)
+
+    const filed = entityStore.getState().byKind[frame.kind as StoredKind]
+    expect(filed[frame.id]?.data).toMatchObject(frame.data as object)
   })
 
   it('decodes a telemetry frame that carries no version', () => {
