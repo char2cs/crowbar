@@ -3,7 +3,7 @@ use gpui::{App, Entity, Hsla, Pixels, SharedString, TextRun, TextStyle, Window};
 use crate::control::editor::field::runs_for;
 use crate::control::editor::text_area::view::layout::Layout;
 use crate::control::editor::text_area::view::layout::Shaping;
-use crate::control::editor::text_area::view::wrapped_element::contract::wrapped_surface::WrappedSurface;
+use crate::control::editor::text_area::wrapped_element::contract::wrapped_surface::WrappedSurface;
 use crate::control::editor::text_input::PLACEHOLDER_OPACITY;
 
 pub(crate) struct Shape<S: WrappedSurface> {

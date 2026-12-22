@@ -1,5 +1,3 @@
-pub(crate) mod toast_hold;
-
 use std::time::{Duration, Instant};
 
 use gpui::{Context, Task, Window};
@@ -7,7 +5,7 @@ use gpui::{Context, Task, Window};
 use crate::display::toast::toast_queue::ToastQueue;
 use crate::display::toast::toast_queue::record::entry::Entry;
 use crate::display::toast::toast_queue::record::toast_id::ToastId;
-use crate::display::toast::toast_queue::timer::toast_hold::ToastHold;
+use crate::display::toast::toast_queue::toast_hold::ToastHold;
 use crate::foundation::Pose;
 use crate::foundation::WindowActivity;
 
@@ -147,7 +145,7 @@ mod tests {
     use crate::display::toast::test_support::{advance, push, queue};
     use crate::display::toast::toast_queue::record::toast_id::ToastId;
     use crate::display::toast::toast_queue::record::toast_lifetime::ToastLifetime;
-    use crate::display::toast::toast_queue::timer::toast_hold::ToastHold;
+    use crate::display::toast::toast_queue::toast_hold::ToastHold;
     use crate::foundation::design::tokens::timing;
 
     #[gpui::test]

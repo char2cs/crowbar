@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use gpui::{App, Asset, DevicePixels, ImageCacheError, RenderImage, Size};
 
-use crate::foundation::icon::adapters::logo_bytes::logo_bytes;
+use crate::foundation::icon::logo_bytes::logo_bytes;
 use crate::foundation::icon::raster::rasterize::logo_raster;
 
 #[derive(Debug)]

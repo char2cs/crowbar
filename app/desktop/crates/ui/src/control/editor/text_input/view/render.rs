@@ -6,7 +6,7 @@ use gpui::{
 
 use crate::control::editor::field::chrome;
 use crate::control::editor::text_input::TextInput;
-use crate::control::editor::text_input::view::line_element::LineElement;
+use crate::control::editor::text_input::line_element::LineElement;
 use crate::control::editor::text_input::view::text_input_style::TextInputStyle;
 use crate::display::floating::claim_typing;
 use crate::foundation::ControlScale;
@@ -73,7 +73,7 @@ impl TextInput {
     ) -> gpui::Stateful<gpui::Div> {
         div()
             .id("ui-text-input")
-            .key_context(crate::control::editor::text_input::handler::binding::actions::CONTEXT)
+            .key_context(crate::control::editor::text_input::handler::actions::CONTEXT)
             .track_focus(&self.focus_handle)
             .on_mouse_down(MouseButton::Left, cx.listener(Self::on_mouse_down))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::on_mouse_up))

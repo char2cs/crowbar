@@ -1,15 +1,16 @@
 mod fields;
 pub(crate) mod handler;
 mod input_method;
+pub(crate) mod line_element;
 pub(crate) mod text_input_event;
 pub(crate) mod view;
 
-pub(crate) use handler::binding::actions::{
+pub(crate) use handler::actions::{
     Backspace, Cancel, Copy, Cut, Delete, End, Home, Left, Paste, Right, SelectAll, SelectLeft,
     SelectRight, Submit, bindings, word_bindings,
 };
-pub(crate) use view::line_element::PLACEHOLDER_OPACITY;
-pub(crate) use view::line_element::caret_scroll::CARET_WIDTH;
+pub(crate) use line_element::PLACEHOLDER_OPACITY;
+pub(crate) use line_element::caret_scroll::CARET_WIDTH;
 
 use gpui::AppContext as _;
 use gpui::{

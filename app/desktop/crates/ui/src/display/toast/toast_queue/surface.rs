@@ -1,11 +1,9 @@
-pub(crate) mod swipe;
-
 use gpui::{Context, Pixels, Point};
 
 use super::ToastQueue;
 use crate::display::toast::toast_queue::record::toast_id::ToastId;
 use crate::display::toast::toast_queue::record::toast_placement::ToastPlacement;
-use crate::display::toast::toast_queue::surface::swipe::Swipe;
+use crate::display::toast::toast_queue::swipe::Swipe;
 
 impl ToastQueue {
     pub(crate) fn begin_swipe(

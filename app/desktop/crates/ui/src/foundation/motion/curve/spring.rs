@@ -1,10 +1,8 @@
-pub(crate) mod spring_tuning;
-
 use std::time::{Duration, Instant};
 
 use crate::foundation::motion::Motion;
 use crate::foundation::motion::curve::easing::Easing;
-use crate::foundation::motion::curve::spring::spring_tuning::SpringTuning;
+use crate::foundation::motion::curve::spring_tuning::SpringTuning;
 
 const SUB_STEP: Duration = Duration::from_millis(4);
 const LONGEST_FRAME: Duration = Duration::from_millis(64);

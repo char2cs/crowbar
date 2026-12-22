@@ -15,7 +15,7 @@ use gpui::{
 use crate::control::editor::text_area::TextArea;
 use crate::control::editor::text_area::handler::binding::key_context;
 use crate::control::editor::text_area::view::render::chrome::{field_chrome, text_area_chrome};
-use crate::control::editor::text_area::view::wrapped_element::WrappedElement;
+use crate::control::editor::text_area::wrapped_element::WrappedElement;
 use crate::display::floating::claim_typing;
 use crate::foundation::Pose;
 use crate::foundation::Theme;

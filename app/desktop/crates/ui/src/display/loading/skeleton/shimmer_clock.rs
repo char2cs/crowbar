@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use gpui::{App, Global};
 
 use crate::foundation::design::tokens::timing;
-use crate::foundation::motion::adapters::clock as system_clock;
+use crate::foundation::motion::clock as system_clock;
 
 const HEAD_START: f32 = 0.5;
 

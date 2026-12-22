@@ -19,7 +19,7 @@ use crate::foundation::design::tokens::timing;
 use crate::foundation::focus_ring;
 use crate::foundation::interaction::focus::modality::kept_focus::kept_focus;
 use crate::foundation::mix;
-use crate::foundation::motion::adapters::clock;
+use crate::foundation::motion::clock;
 use crate::foundation::motion::state::hover;
 use crate::foundation::opaque_debug;
 

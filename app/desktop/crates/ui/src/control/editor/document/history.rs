@@ -1,10 +1,7 @@
-mod edit;
-
-pub(crate) use edit::Edit;
-
 use std::collections::VecDeque;
 
 use crate::control::editor::document::buffer::Buffer;
+use crate::control::editor::document::edit::Edit;
 
 const DEPTH: usize = 200;
 const BYTE_BUDGET: usize = 4 * 1024 * 1024;

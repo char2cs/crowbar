@@ -1,7 +1,7 @@
-mod adapters;
 mod assets;
 pub(crate) mod brand;
 mod icon_name;
+mod logo_bytes;
 pub(crate) mod material;
 pub(crate) mod raster;
 

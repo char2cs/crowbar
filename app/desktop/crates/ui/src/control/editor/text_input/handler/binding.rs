@@ -1,8 +1,7 @@
-pub(crate) mod actions;
-
 use gpui::{Context, Div, InteractiveElement, Stateful};
 
 use crate::control::editor::text_input::TextInput;
+use crate::control::editor::text_input::handler::actions;
 use crate::control::editor::text_input::text_input_event::TextInputEvent;
 use crate::foundation::Direction;
 

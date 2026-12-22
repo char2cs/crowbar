@@ -10,7 +10,7 @@ use gpui::{Context, Div, InteractiveElement, Stateful};
 use crate::control::editor::text_area::TextArea;
 use crate::control::editor::text_area::handler::binding::actions as area;
 use crate::control::editor::text_area::handler::enter_key::EnterKey;
-use crate::control::editor::text_input::handler::binding::actions as shared;
+use crate::control::editor::text_input::handler::actions as shared;
 use crate::control::editor::text_input::text_input_event::TextInputEvent;
 use crate::foundation::Direction;
 

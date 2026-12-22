@@ -1,6 +1,4 @@
-pub(crate) mod toast_side;
-
-use crate::display::toast::toast_queue::record::toast_placement::toast_side::ToastSide;
+use crate::display::toast::toast_queue::toast_side::ToastSide;
 
 const DOCKED_LIMIT: usize = 3;
 

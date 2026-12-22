@@ -3,7 +3,7 @@ use std::ops::Range;
 use gpui::{ClipboardItem, Context};
 
 use crate::control::editor::document::buffer::Buffer;
-use crate::control::editor::document::history::Edit;
+use crate::control::editor::document::edit::Edit;
 use crate::control::editor::text_area::TextArea;
 use crate::foundation::Direction;
 

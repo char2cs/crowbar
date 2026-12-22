@@ -1,8 +1,6 @@
 use gpui::{Bounds, ContentMask, Pixels, point, px, size};
 
-use crate::control::editor::text_input::view::line_element::caret_scroll::{
-    CARET_WIDTH, CaretScroll,
-};
+use crate::control::editor::text_input::line_element::caret_scroll::{CARET_WIDTH, CaretScroll};
 use crate::display::TrackedLine;
 
 const CLIP_LINES: f32 = 3.0;

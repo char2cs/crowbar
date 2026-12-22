@@ -25,7 +25,7 @@ use crate::foundation::design::tokens::space::layer;
 use crate::foundation::design::tokens::space::radius;
 use crate::foundation::design::tokens::space::spacing;
 use crate::foundation::design::tokens::timing;
-use crate::foundation::motion::adapters::clock as system_clock;
+use crate::foundation::motion::clock as system_clock;
 use crate::foundation::motion::state::hover;
 use crate::foundation::opaque_debug;
 

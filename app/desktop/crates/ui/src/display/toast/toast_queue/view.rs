@@ -18,7 +18,7 @@ use crate::display::toast::Toast;
 use crate::display::toast::toast_queue::ToastQueue;
 use crate::display::toast::toast_queue::record::entry::Entry;
 use crate::display::toast::toast_queue::record::toast_placement::ToastPlacement;
-use crate::display::toast::toast_queue::record::toast_placement::toast_side::ToastSide;
+use crate::display::toast::toast_queue::toast_side::ToastSide;
 use crate::display::toast::toast_queue::view::selection::visible;
 use crate::foundation::design::tokens::space::spacing;
 

@@ -7,7 +7,7 @@ mod toast;
 
 pub use label::badge::{Badge, BadgeSize, BadgeVariant};
 pub use label::kbd::Kbd;
-pub(crate) use label::tracked_text::TrackedLine;
+pub(crate) use label::tracked_line::TrackedLine;
 pub use label::tracked_text::TrackedText;
 pub use loading::flicker_spinner::FlickerSpinner;
 pub(crate) use loading::skeleton::ShimmerClock;

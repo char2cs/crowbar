@@ -4,7 +4,7 @@ use gpui::{
     Bounds, Context, EntityInputHandler, Pixels, Point, UTF16Selection, Window, point, size,
 };
 
-use crate::control::editor::document::history::Edit;
+use crate::control::editor::document::edit::Edit;
 use crate::control::editor::text_area::TextArea;
 use crate::control::editor::text_area::handler::editing::edit_kind;
 use crate::control::editor::text_input::CARET_WIDTH;

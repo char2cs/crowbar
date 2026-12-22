@@ -1,11 +1,8 @@
-mod tracked_line;
-
+use crate::display::label::tracked_line::TrackedLine;
 use gpui::{
     App, AvailableSpace, Bounds, Element, ElementId, GlobalElementId, InspectorElementId, LayoutId,
     Pixels, SharedString, Style, TextStyle, Window, point, size,
 };
-
-pub(crate) use tracked_line::TrackedLine;
 
 const ELLIPSIS: &str = "\u{2026}";
 

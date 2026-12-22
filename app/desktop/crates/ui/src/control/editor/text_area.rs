@@ -2,6 +2,7 @@ mod fields;
 pub(crate) mod handler;
 mod input_method;
 pub(crate) mod view;
+pub(crate) mod wrapped_element;
 
 pub(crate) use handler::binding::bindings;
 pub use view::render::{TextAreaCondition, TextAreaSize};

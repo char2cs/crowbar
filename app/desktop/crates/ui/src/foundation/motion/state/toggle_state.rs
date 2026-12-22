@@ -3,7 +3,7 @@ use std::time::Instant;
 use gpui::Context;
 
 use crate::foundation::motion::Motion;
-use crate::foundation::motion::adapters::clock as system_clock;
+use crate::foundation::motion::clock as system_clock;
 use crate::foundation::motion::curve::tween::Tween;
 use crate::foundation::motion::state::pose::Pose;
 use crate::foundation::motion::state::position::Position;
