@@ -8,7 +8,6 @@ use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
-use crate::model::sidebar::plan::execution::owner::owner_rename as plan_owner_rename;
 use crate::model::sidebar::plan::mutation::taken::Taken;
 use crate::model::sidebar::reads::host_of;
 use crate::model::sidebar::rows::spaces::kind::Kind;
@@ -33,7 +32,9 @@ pub(crate) fn rename(
     let (target, host) = locate(state, row)?;
     let project = &target.project;
     let call = match &target.kind {
-        Kind::Folder => folder_rename(state, &target, name),
+        Kind::Folder => {
+            Call::patch(daemonapi::Route::folder(project, &target.id)).json(named(name))
+        },
         Kind::Chat => Call::post(format!(
             "{}/rename",
             daemonapi::Route::thread(project, target.chat()?)
@@ -41,17 +42,6 @@ pub(crate) fn rename(
         .json(json!({"title": name})),
     };
     Ok(Plan::of(&host, vec![call]))
-}
-
-fn folder_rename(
-    state: &State,
-    target: &Target,
-    name: &str,
-) -> Call {
-    let folder = &target.id;
-    plan_owner_rename::call(state, (&target.project, folder), name).unwrap_or_else(|| {
-        Call::patch(daemonapi::Route::folder(&target.project, folder)).json(named(name))
-    })
 }
 
 pub(crate) fn remove(
@@ -193,15 +183,12 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_owned_folder_is_renamed_through_its_owners_declared_action() {
+    async fn an_owned_folder_is_renamed_under_its_own_route_even_if_its_owner_declares_a_rename() {
         let (state, extensions) = crate::test_support::git_owned_state();
-        let direct = rename(&state, ("f", "new")).unwrap();
-        assert_eq!(sent(&direct), ("PATCH", "/v1/spaces/p/folders/f"));
         extensions.connect().await.unwrap();
-        let handed = rename(&state, ("f", "new")).unwrap();
-        assert_eq!(sent(&handed), ("POST", "/v1/ext/git/action"));
-        let wanted = json!({"id": "git.rename", "origin": "user", "values": {"name": "new"}});
-        assert_eq!(handed.calls[0].body, Some(wanted));
+        let plan = rename(&state, ("f", "new")).unwrap();
+        assert_eq!(sent(&plan), ("PATCH", "/v1/spaces/p/folders/f"));
+        assert_eq!(plan.calls[0].body, Some(serde_json::json!({"name": "new"})));
     }
 
     #[test]
