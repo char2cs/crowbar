@@ -1,4 +1,4 @@
-package file
+package port
 
 type Disk interface {
 	Stat(path string) (entry Entry, err error)

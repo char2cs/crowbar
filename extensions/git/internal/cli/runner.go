@@ -4,8 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/clock"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 )
 
@@ -21,14 +20,14 @@ const (
 
 type Runner struct {
 	process spawn.Process
-	clock   clock.Clock
-	files   file.Disk
+	clock   port.Clock
+	files   port.Disk
 }
 
 func New(
 	process spawn.Process,
-	clock clock.Clock,
-	files file.Disk,
+	clock port.Clock,
+	files port.Disk,
 ) *Runner {
 	return &Runner{process: process, clock: clock, files: files}
 }

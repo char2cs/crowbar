@@ -26,7 +26,7 @@ import (
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	domainfile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
@@ -398,10 +398,10 @@ func (d disk) ReadDir(path string) (
 }
 
 func (d disk) Stat(path string) (
-	item domainfile.Entry,
+	item port.Entry,
 	err error,
 ) {
-	return domainfile.Entry{}, d.failure
+	return port.Entry{}, d.failure
 }
 
 func (d disk) Remove(path string) error {

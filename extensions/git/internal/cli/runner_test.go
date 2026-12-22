@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
@@ -79,11 +79,11 @@ type fakeFiles struct {
 }
 
 func (f fakeFiles) Stat(path string) (
-	entry file.Entry,
+	entry port.Entry,
 	err error,
 ) {
 	found, err := f.fs.Stat(path)
-	return file.Entry{ModifiedMs: found.ModifiedMs}, err
+	return port.Entry{ModifiedMs: found.ModifiedMs}, err
 }
 
 func (f fakeFiles) Remove(path string) error {

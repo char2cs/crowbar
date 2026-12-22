@@ -21,7 +21,7 @@ import (
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	cliport "github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
@@ -210,11 +210,11 @@ func (r worktreeRunner) Run(req port.Request) (
 type diskFiles struct{}
 
 func (diskFiles) Stat(path string) (
-	entry file.Entry,
+	entry cliport.Entry,
 	err error,
 ) {
 	_, err = os.Stat(path)
-	return file.Entry{}, err
+	return cliport.Entry{}, err
 }
 
 type warnings struct {

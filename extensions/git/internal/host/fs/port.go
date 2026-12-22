@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	cliport "github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 )
@@ -62,14 +62,14 @@ func (p port) ReadDir(path string) (
 }
 
 func (p port) Stat(path string) (
-	listed file.Entry,
+	listed cliport.Entry,
 	err error,
 ) {
 	result := p.imports.Stat(path)
 	if witErr := result.Err(); witErr != nil {
-		return file.Entry{}, fmt.Errorf("fs: stat %s: %w", path, host.Error(*witErr))
+		return cliport.Entry{}, fmt.Errorf("fs: stat %s: %w", path, host.Error(*witErr))
 	}
-	return file.Entry{ModifiedMs: result.OK().ModifiedMs}, nil
+	return cliport.Entry{ModifiedMs: result.OK().ModifiedMs}, nil
 }
 
 func (p port) Remove(path string) error {

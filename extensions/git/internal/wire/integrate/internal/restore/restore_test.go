@@ -19,7 +19,7 @@ import (
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	cliport "github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
@@ -61,13 +61,13 @@ type markerFiles struct {
 }
 
 func (f markerFiles) Stat(path string) (
-	entry file.Entry,
+	entry cliport.Entry,
 	err error,
 ) {
 	if slices.Contains(f.present, path) {
-		return file.Entry{}, nil
+		return cliport.Entry{}, nil
 	}
-	return file.Entry{}, errors.New("missing")
+	return cliport.Entry{}, errors.New("missing")
 }
 
 func TestRestorerAbortsWhatWasLeftInProgress(t *testing.T) {
@@ -379,11 +379,11 @@ func (h hostOperations) started(handle witoperations.Operation) *domainoperation
 type diskFiles struct{}
 
 func (diskFiles) Stat(path string) (
-	entry file.Entry,
+	entry cliport.Entry,
 	err error,
 ) {
 	_, err = os.Stat(path)
-	return file.Entry{}, err
+	return cliport.Entry{}, err
 }
 
 type fixedStrategy struct{}

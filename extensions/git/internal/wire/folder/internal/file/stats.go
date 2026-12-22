@@ -1,12 +1,12 @@
 package file
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 )
 
 type Stats interface {
 	Stat(path string) (
-		entry file.Entry,
+		entry port.Entry,
 		err error,
 	)
 }
