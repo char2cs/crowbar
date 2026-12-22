@@ -9,28 +9,173 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-type provisionRuns struct {
-	ran []newthread.CreateRequest
+type flowPorts struct {
+	layout   tree.Tree
+	started  []string
+	finished []string
 }
 
-func (p *provisionRuns) Run(
+func newFlowPorts(
+	t *testing.T,
+) *flowPorts {
+	t.Helper()
+	held, err := domainfolder.New("folder-1", "space-1", domainfolder.UserOwner(), "")
+	require.NoError(t, err)
+	held.Style.Label = "Notes"
+	layout, err := tree.Empty("space-1").InsertFolder(held, 0)
+	require.NoError(t, err)
+	return &flowPorts{layout: layout}
+}
+
+func (p *flowPorts) Tree(
 	_ context.Context,
-	req newthread.CreateRequest,
-) error {
-	p.ran = append(p.ran, req)
-	return nil
+	_ string,
+) (
+	folder.Snapshot,
+	error,
+) {
+	return folder.Snapshot{Tree: p.layout}, nil
+}
+
+func (p *flowPorts) DeclaresFooter(
+	_ context.Context,
+	_ extension.ID,
+) (
+	bool,
+	error,
+) {
+	return false, nil
+}
+
+func (p *flowPorts) DeclaresSubmit(
+	_ context.Context,
+	_ extension.ID,
+	_ string,
+) (
+	bool,
+	error,
+) {
+	return false, nil
+}
+
+func (p *flowPorts) Footers(
+	_ context.Context,
+) (
+	[]extension.ID,
+	error,
+) {
+	return nil, nil
+}
+
+type flowEditor struct {
+	ports *flowPorts
+}
+
+func (e flowEditor) Create(
+	_ context.Context,
+	spec agent.ThreadSpec,
+) (
+	agent.Thread,
+	error,
+) {
+	return agent.Thread{ID: spec.ID}, nil
+}
+
+func (e flowEditor) Start(
+	_ context.Context,
+	id string,
+) (
+	agent.Thread,
+	error,
+) {
+	e.ports.started = append(e.ports.started, id)
+	return agent.Thread{ID: id}, nil
+}
+
+func (e flowEditor) Retry(
+	_ context.Context,
+	id string,
+) (
+	agent.Thread,
+	error,
+) {
+	return agent.Thread{ID: id}, nil
+}
+
+func (e flowEditor) Fail(
+	_ context.Context,
+	id string,
+	_ string,
+) (
+	agent.Thread,
+	error,
+) {
+	return agent.Thread{ID: id}, nil
+}
+
+type flowSettler struct {
+	ports *flowPorts
+}
+
+func (s flowSettler) Finish(
+	_ context.Context,
+	id string,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	s.ports.finished = append(s.ports.finished, id)
+	return domainoperation.Operation{ID: id}, nil
+}
+
+func (s flowSettler) Fail(
+	_ context.Context,
+	id string,
+	_ error,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	return domainoperation.Operation{ID: id}, nil
+}
+
+type flowProgress struct{}
+
+func (flowProgress) Progress(
+	_ context.Context,
+	id string,
+	_ domainoperation.Item,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	return domainoperation.Operation{ID: id}, nil
 }
 
 func TestProvisionAsync_SubmitReturnsBeforeTheFlowRuns(t *testing.T) {
-	runs := &provisionRuns{}
+	ports := newFlowPorts(t)
 	running := &sync.WaitGroup{}
+	flow := newthread.New(newthread.Deps{
+		Editor:   flowEditor{ports: ports},
+		Settler:  flowSettler{ports: ports},
+		Progress: flowProgress{},
+		Folders:  ports,
+		Footing:  ports,
+	}).Provision
 	req := newthread.CreateRequest{ID: "thread-1", Space: "space-1", Folder: "folder-1"}
 
-	err := (&provisionAsync{flow: runs, running: running}).Submit(t.Context(), req)
+	err := (&provisionAsync{flow: flow, running: running}).Submit(t.Context(), req)
 	running.Wait()
 
 	require.NoError(t, err)
-	assert.Equal(t, []newthread.CreateRequest{req}, runs.ran)
+	assert.Equal(t, []string{"thread-1"}, ports.started)
+	assert.Equal(t, []string{"thread-1"}, ports.finished)
 }
