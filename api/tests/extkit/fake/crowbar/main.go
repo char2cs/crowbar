@@ -8,7 +8,9 @@ import (
 	"testing"
 )
 
-func Main(m *testing.M) {
+func Main(
+	m *testing.M,
+) {
 	if os.Getenv(casesEnv) != "" {
 		flag.Parse()
 		os.Exit(runCases(flag.Args()))

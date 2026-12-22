@@ -94,7 +94,7 @@ func EngineBinary(
 	self, err := os.Executable()
 	require.NoError(t, err)
 	script := filepath.Join(crowbar.ShortDir(t), "crowbar")
-	body := fmt.Sprintf("#!/bin/sh\n%s=1 %s=%s exec %q -test.run='^TestFakeEngine$' \"$@\"\n", engineEnv, bugEnv, bug, self)
+	body := fmt.Sprintf("#!/bin/sh\nGOCOVERDIR=%q %s=1 %s=%s exec %q -test.run='^TestFakeEngine$' \"$@\"\n", flag.Lookup("test.gocoverdir").Value.String(), engineEnv, bugEnv, bug, self)
 	require.NoError(t, os.WriteFile(script, []byte(body), scriptMode))
 	return script
 }

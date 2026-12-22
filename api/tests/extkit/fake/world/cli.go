@@ -89,5 +89,9 @@ func readAddress(
 		return nil, fmt.Errorf("read address: %w", err)
 	}
 	defer func() { err = errors.Join(err, root.Close()) }()
-	return root.ReadFile(addressFile)
+	socket, err = root.ReadFile(addressFile)
+	if err != nil {
+		return nil, fmt.Errorf("read address: %w", err)
+	}
+	return socket, nil
 }
