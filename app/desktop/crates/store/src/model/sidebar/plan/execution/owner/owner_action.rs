@@ -57,12 +57,16 @@ fn target_on(
     row: Option<&RowId>,
 ) -> Result<ActionTarget, PlanError> {
     let Some(row) = row else {
-        return Ok(ActionTarget {
-            space: Some(space.to_owned()),
-            ..ActionTarget::default()
-        });
+        return Ok(whole(space));
     };
     target_of(state, row).map(|(target, _)| target)
+}
+
+fn whole(space: &str) -> ActionTarget {
+    ActionTarget {
+        space: Some(space.to_owned()),
+        ..ActionTarget::default()
+    }
 }
 
 fn values_of(
@@ -180,13 +184,16 @@ mod tests {
         ]
     }
 
+    fn sent_for_bo(values: &Value) -> Value {
+        json!({"id": "git.change-icon", "origin": "user", "values": values,
+            "spaceId": "p", "folderId": "b", "threadId": "bo"})
+    }
+
     #[test]
     fn an_icon_choice_on_a_row_posts_its_value_to_that_rows_space_folder_and_thread() {
         for (choice, values) in icon_choices() {
             let plan = run_on_row("bo", choice);
-            let wanted = json!({"id": "git.change-icon", "origin": "user", "values": values,
-                "spaceId": "p", "folderId": "b", "threadId": "bo"});
-            assert_eq!(plan.calls[0].body, Some(wanted));
+            assert_eq!(plan.calls[0].body, Some(sent_for_bo(&values)));
             assert_eq!(plan.marking, Some(IconTarget::Repo(RowId::from("bo"))));
         }
     }

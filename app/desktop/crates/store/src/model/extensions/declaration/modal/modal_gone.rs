@@ -43,7 +43,7 @@ fn stopped(row: &Row) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::extensions::test_support::modal_rig::rig;
+    use crate::test_support::rigs::modal_rig::rig;
 
     type Case<'a> = (&'a str, &'a str, Option<&'a str>);
 

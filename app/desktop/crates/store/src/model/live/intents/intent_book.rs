@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use crate::model::live::held::Entities;
+use crate::model::live::held::{Entities, HostSlot};
 use crate::model::live::intents::held_intent::HeldIntent;
 use crate::model::live::intents::intent::Intent;
 use crate::model::live::intents::placing::Placing;
@@ -56,8 +56,14 @@ impl IntentBook {
 
     pub(crate) fn view<'a>(
         &self,
-        host: &str,
-        store: &'a Entities,
+        slot: &'a HostSlot,
+    ) -> Cow<'a, Entities> {
+        self.over((&slot.spec.id, &slot.store))
+    }
+
+    fn over<'a>(
+        &self,
+        (host, store): (&str, &'a Entities),
     ) -> Cow<'a, Entities> {
         let mut view = Cow::Borrowed(store);
         for intent in self.on(host) {
@@ -101,7 +107,7 @@ mod tests {
         book: &IntentBook,
         store: &Entities,
     ) -> String {
-        let view = book.view("local", store);
+        let view = book.over(("local", store));
         view.threads.get("t").unwrap().title.clone()
     }
 

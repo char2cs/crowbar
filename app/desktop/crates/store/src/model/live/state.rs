@@ -9,10 +9,8 @@ pub use change_signal::ChangeSignal;
 pub(crate) use hub::Hub;
 
 use daemonapi::{Frame, Switch};
-use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::model::live::held::Entities;
 use crate::model::live::held::EntityError;
 use crate::model::live::held::HostSlot;
 use crate::model::live::held::IconCache;
@@ -116,24 +114,10 @@ impl State {
         let errors = self
             .host_mut(host)
             .map_or_else(Vec::new, |slot| slot.store.apply(frame));
-        self.settle_intents(host);
-        errors
-    }
-
-    pub(crate) fn settle_intents(
-        &mut self,
-        host: &str,
-    ) {
         if let Some(slot) = self.hosts.iter().find(|slot| slot.spec.id == host) {
             self.intents.settle((host, &slot.store));
         }
-    }
-
-    pub(crate) fn shown_store<'a>(
-        &self,
-        slot: &'a HostSlot,
-    ) -> Cow<'a, Entities> {
-        self.intents.view(&slot.spec.id, &slot.store)
+        errors
     }
 
     pub(crate) fn set_terminal_threads(

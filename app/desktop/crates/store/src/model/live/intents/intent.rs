@@ -78,16 +78,8 @@ impl Intent {
     ) -> bool {
         let (_, id) = self.record();
         match self {
-            Self::FolderNamed { name, .. } => store
-                .folders
-                .get(id)
-                .is_none_or(|folder| &folder.style.label == name),
-            Self::ThreadNamed { name, .. } => store
-                .threads
-                .get(id)
-                .is_none_or(|thread| &thread.title == name),
-            Self::SpaceNamed { name, .. } => {
-                store.spaces.get(id).is_none_or(|space| &space.name == name)
+            Self::FolderNamed { .. } | Self::ThreadNamed { .. } | Self::SpaceNamed { .. } => {
+                self.is_named(store)
             },
             Self::ThreadPlaced { placing, .. } => store
                 .threads
@@ -114,6 +106,27 @@ impl Intent {
                 .threads
                 .get(id)
                 .is_none_or(|thread| thread.pending_move.is_empty()),
+        }
+    }
+
+    fn is_named(
+        &self,
+        store: &Entities,
+    ) -> bool {
+        let (_, id) = self.record();
+        match self {
+            Self::FolderNamed { name, .. } => store
+                .folders
+                .get(id)
+                .is_none_or(|folder| &folder.style.label == name),
+            Self::ThreadNamed { name, .. } => store
+                .threads
+                .get(id)
+                .is_none_or(|thread| &thread.title == name),
+            Self::SpaceNamed { name, .. } => {
+                store.spaces.get(id).is_none_or(|space| &space.name == name)
+            },
+            _ => false,
         }
     }
 
@@ -219,11 +232,13 @@ fn show_retried(
     let Some(folder) = folder else {
         return;
     };
-    view.folders.alter(&folder, |held| {
-        if held.state.kind == FolderStateKind::Failed {
-            held.state.kind = FolderStateKind::Busy;
-        }
-    });
+    view.folders.alter(&folder, busy_again);
+}
+
+fn busy_again(folder: &mut FolderRecord) {
+    if folder.state.kind == FolderStateKind::Failed {
+        folder.state.kind = FolderStateKind::Busy;
+    }
 }
 
 #[cfg(test)]

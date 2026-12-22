@@ -29,7 +29,7 @@ pub(crate) fn resolve(
     state
         .hosts
         .iter()
-        .find_map(|slot| resolve_in(&state.shown_store(slot), id))
+        .find_map(|slot| resolve_in(&state.intents.view(slot), id))
 }
 
 fn resolve_in(

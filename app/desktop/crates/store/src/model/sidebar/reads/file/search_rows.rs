@@ -20,7 +20,7 @@ fn host_spaces(
     slot: &HostSlot,
 ) -> Vec<SearchSpace> {
     let host = host_of_slot(slot);
-    let store = state.shown_store(slot);
+    let store = state.intents.view(slot);
     let placings = state.intents.placings(&slot.spec.id);
     sorted_projects(&store)
         .into_iter()
@@ -29,7 +29,6 @@ fn host_spaces(
             project: project_of(state, slot, record),
             rows: space_rows::of(
                 &store,
-                &record.id,
                 (&pending_for(state, (slot, &store), &record.id), &placings),
                 &Decor::of(slot, &record.id, &state.icons),
             ),

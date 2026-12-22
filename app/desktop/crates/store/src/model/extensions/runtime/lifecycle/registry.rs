@@ -29,8 +29,12 @@ pub(crate) struct Registry {
 impl Registry {
     pub(crate) fn read_again(&mut self) {
         if matches!(self.stage, Stage::Live) {
-            self.stage = Stage::default();
+            self.stage = Stage::Reading(Vec::new());
         }
+    }
+
+    pub(crate) fn is_unread(&self) -> bool {
+        matches!(self.stage, Stage::Unread(_))
     }
 
     pub(crate) fn load(
@@ -38,7 +42,7 @@ impl Registry {
         snapshot: Snapshot,
     ) -> Vec<String> {
         let held = match std::mem::replace(&mut self.stage, Stage::Live) {
-            Stage::Reading(held) => held,
+            Stage::Unread(held) | Stage::Reading(held) => held,
             Stage::Live => Vec::new(),
         };
         self.entries = snapshot.contributions.extensions;
@@ -59,7 +63,7 @@ impl Registry {
         change: Change,
     ) -> Reception {
         match &mut self.stage {
-            Stage::Reading(held) => {
+            Stage::Unread(held) | Stage::Reading(held) => {
                 held.push(change);
                 Reception::Held
             },

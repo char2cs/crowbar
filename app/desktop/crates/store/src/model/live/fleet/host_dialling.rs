@@ -31,11 +31,7 @@ pub(crate) fn slot_for(
 ) -> Option<HostSlot> {
     let id = addressable(&spec.id)?;
     let client = daemonapi::Client::new(Arc::clone(wiring.transport), id.clone());
-    Some(HostSlot::new(
-        spec,
-        client,
-        wiring.extensions.follow(&id, wiring.handle),
-    ))
+    Some(HostSlot::new(spec, client, wiring.extensions.on(&id)))
 }
 
 #[cfg(test)]
@@ -43,7 +39,6 @@ mod tests {
     use super::*;
     use crate::extensions::HostExtensionSet;
     use crate::test_support::FakeDaemon;
-    use tokio::runtime::Handle;
 
     fn spec(id: &str) -> HostSpec {
         HostSpec {
@@ -58,11 +53,9 @@ mod tests {
         let transport: Arc<dyn DaemonTransport> = FakeDaemon::shared();
         assert!(relay_for(&transport, spec("lab")).is_some());
         let extensions = HostExtensionSet::new(FakeDaemon::shared());
-        let handle = Handle::current();
         let wiring = SlotWiring {
             transport: &transport,
             extensions: &extensions,
-            handle: &handle,
         };
         assert!(slot_for(&wiring, spec("lab")).is_some());
         assert!(relay_for(&transport, spec("Bad Id")).is_none());

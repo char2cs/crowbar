@@ -13,10 +13,10 @@ use crate::model::sidebar::rows::forest::{self, Item, ItemKind};
 
 pub(crate) fn of(
     store: &Entities,
-    space: &str,
     (pending, placings): (&[PendingRow], &[&Placing]),
     decor: &Decor<'_>,
 ) -> Vec<Row> {
+    let space = decor.space();
     let owners = owners_of(store, space);
     let items = items_of(store, space, pending);
     let built = forest::fold_owners(forest::build(&items), &owners);
@@ -140,7 +140,7 @@ mod tests {
         let slots = SlotStore::default();
         let icons = IconCache::default();
         let decor = Decor::new((space, &slots, &icons), BTreeSet::new());
-        of(store, space, (pending, &[]), &decor)
+        of(store, (pending, &[]), &decor)
     }
 
     fn tree_row(
@@ -428,7 +428,7 @@ mod tests {
         let icons = IconCache::default();
         let off = BTreeSet::from(["git".to_owned()]);
         let decor = Decor::new(("p", &slots, &icons), off);
-        let rows = of(&held(frames), "p", (&[], &[]), &decor);
+        let rows = of(&held(frames), (&[], &[]), &decor);
         let repo = &rows[0];
         assert_eq!(repo.owner.as_deref(), Some("git"));
         assert_eq!(repo.mark, Some(sidebar::Mark::Emoji("🦀".into())));

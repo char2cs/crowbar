@@ -62,12 +62,11 @@ pub(crate) fn tree(
     let Some(slot) = host_of(state, project.as_str()) else {
         return ProjectTree::default();
     };
-    let store = state.shown_store(slot);
+    let store = state.intents.view(slot);
     let pending = pending_rows::drawn(&store, &state.local_rows);
     ProjectTree {
         rows: space_rows::of(
             &store,
-            project.as_str(),
             (&pending, &state.intents.placings(&slot.spec.id)),
             &Decor::of(slot, project.as_str(), &state.icons),
         ),

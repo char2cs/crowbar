@@ -79,12 +79,18 @@ fn find<'a>(
     owners: &Owners,
     row: &str,
 ) -> Option<&'a mut Tree> {
-    trees.iter_mut().find_map(|tree| {
-        if is_row(tree, owners, row) {
-            return Some(tree);
-        }
-        find(&mut tree.children, owners, row)
-    })
+    trees.iter_mut().find_map(|tree| find_in(tree, owners, row))
+}
+
+fn find_in<'a>(
+    tree: &'a mut Tree,
+    owners: &Owners,
+    row: &str,
+) -> Option<&'a mut Tree> {
+    if is_row(tree, owners, row) {
+        return Some(tree);
+    }
+    find(&mut tree.children, owners, row)
 }
 
 #[cfg(test)]
@@ -118,6 +124,19 @@ mod tests {
         trees.iter().map(one).collect::<Vec<_>>().join(" ")
     }
 
+    fn placing(
+        row: &str,
+        under: &str,
+        index: usize,
+    ) -> Placing {
+        Placing {
+            row: row.into(),
+            under: under.into(),
+            parent: under.into(),
+            index,
+        }
+    }
+
     const CASES: [(&str, &str, usize, &str); 7] = [
         ("b", "f", 0, "f[b[] a[]] w[c[]]"),
         ("a", "", 9, "f[b[]] w[c[]] a[]"),
@@ -132,12 +151,7 @@ mod tests {
     fn a_placed_row_moves_to_its_index_under_its_parent_and_never_inside_itself() {
         let owners = Owners::from([("w".to_owned(), "owner".to_owned())]);
         for (row, under, index, expected) in CASES {
-            let placing = Placing {
-                row: row.into(),
-                under: under.into(),
-                parent: under.into(),
-                index,
-            };
+            let placing = placing(row, under, index);
             let moved = placed(trees(), &owners, &placing);
             assert_eq!(drawn(&moved), expected, "{row} under {under:?}");
         }

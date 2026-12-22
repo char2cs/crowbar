@@ -16,14 +16,15 @@ pub(super) fn plan(
     let body = json!({"parentId": slot.parent, "index": slot.index});
     let thread = moved.chat()?;
     let path = format!("{}/placement", Route::thread(&moved.project, thread));
+    let placing = Placing {
+        row: thread.to_owned(),
+        under: slot.parent.clone(),
+        parent: slot.parent.clone(),
+        index: slot.index,
+    };
     let intent = Intent::ThreadPlaced {
         thread: thread.to_owned(),
-        placing: Placing {
-            row: thread.to_owned(),
-            under: slot.parent.clone(),
-            parent: slot.parent.clone(),
-            index: slot.index,
-        },
+        placing,
     };
     Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]).intending(intent))
 }

@@ -65,6 +65,10 @@ impl<'a> Decor<'a> {
         self.off.contains(owner)
     }
 
+    pub(crate) fn space(&self) -> &'a str {
+        self.space
+    }
+
     pub(crate) fn owner_name(
         &self,
         owner: &str,
@@ -103,7 +107,8 @@ impl<'a> Decor<'a> {
     ) {
         let failed = folder.state.kind == FolderStateKind::Failed;
         let daemon_failed = failed && !folder.state.operation.is_empty();
-        if !daemon_failed || self.is_off(&folder.owner) || self.has_pushed(targets, &folder.owner) {
+        let owner_speaks = self.is_off(&folder.owner) || self.has_pushed(targets, &folder.owner);
+        if !daemon_failed || owner_speaks {
             return;
         }
         let missing = |retry: &&Action| {
@@ -231,34 +236,26 @@ mod tests {
         }
     }
 
-    type Offered = (&'static str, &'static str, Option<&'static str>, bool);
+    type Offered = (
+        &'static str,
+        &'static str,
+        Option<&'static str>,
+        &'static [&'static str],
+    );
+
+    const DAEMON_FAILED: &str = r#"{"kind":"failed","operation":"op"}"#;
 
     const RETRIES: [Offered; 5] = [
-        (
-            "enabled:running",
-            r#"{"kind":"failed","operation":"op"}"#,
-            None,
-            true,
-        ),
-        ("enabled:running", r#"{"kind":"failed"}"#, None, false),
+        ("enabled:running", DAEMON_FAILED, None, &["git.retry"]),
+        ("enabled:running", r#"{"kind":"failed"}"#, None, &[]),
         (
             "enabled:running",
             r#"{"kind":"busy","operation":"op"}"#,
             None,
-            false,
+            &[],
         ),
-        (
-            "enabled:running",
-            r#"{"kind":"failed","operation":"op"}"#,
-            Some("git.plain"),
-            false,
-        ),
-        (
-            "disabled:off",
-            r#"{"kind":"failed","operation":"op"}"#,
-            None,
-            false,
-        ),
+        ("enabled:running", DAEMON_FAILED, Some("git.plain"), &[]),
+        ("disabled:off", DAEMON_FAILED, None, &[]),
     ];
 
     async fn offered(
@@ -266,7 +263,7 @@ mod tests {
         state_of_folder: &str,
         pushed: Option<&str>,
     ) -> Vec<String> {
-        let (mut state, _) = crate::extensions::test_support::modal_rig::rig(status, None)
+        let (mut state, _) = crate::test_support::rigs::modal_rig::rig(status, None)
             .await
             .unwrap();
         let store = &mut state.hosts[0].store;
@@ -295,9 +292,8 @@ mod tests {
 
     #[tokio::test]
     async fn a_folder_the_daemon_failed_offers_the_owners_retry() {
-        for (status, folder, pushed, retry) in RETRIES {
+        for (status, folder, pushed, wanted) in RETRIES {
             let shown = offered(status, folder, pushed).await;
-            let wanted: &[&str] = if retry { &["git.retry"] } else { &[] };
             assert_eq!(shown, wanted, "{status} {folder} {pushed:?}");
         }
     }

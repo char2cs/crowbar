@@ -177,6 +177,18 @@ mod tests {
         run_in(&state().0, row)
     }
 
+    fn detached_body(
+        folder: Option<&str>,
+        thread: Option<&str>,
+    ) -> serde_json::Value {
+        let mut body = json!({"id": "git.detach", "origin": "user", "spaceId": "p"});
+        let named = [("folderId", folder), ("threadId", thread)];
+        for (key, id) in named.into_iter().filter(|(_, id)| id.is_some()) {
+            body[key] = json!(id);
+        }
+        body
+    }
+
     const CASES: [(&str, &str, Option<&str>, Option<&str>); 5] = [
         ("a plain folder row", "f", Some("f"), None),
         ("a labelled owned folder row", "rdo", Some("r"), None),
@@ -196,11 +208,7 @@ mod tests {
                 ("local", "POST", "/v1/ext/git/action"),
                 "{name}"
             );
-            let mut wanted = json!({"id": "git.detach", "origin": "user", "spaceId": "p"});
-            let named = [("folderId", folder), ("threadId", thread)];
-            for (key, id) in named.into_iter().filter(|(_, id)| id.is_some()) {
-                wanted[key] = json!(id);
-            }
+            let wanted = detached_body(folder, thread);
             assert_eq!(call.body, Some(wanted), "{name}");
         }
         let after = After::FollowUp(Followed::new("git", Some("p")));
@@ -208,9 +216,20 @@ mod tests {
         assert!(run_on("ghost").is_err());
     }
 
+    fn git_run(
+        row: &str,
+        action: &str,
+    ) -> Command {
+        Command::RunRowAction {
+            row: RowId::from(row),
+            extension: "git".into(),
+            action: action.into(),
+        }
+    }
+
     #[tokio::test]
     async fn a_retry_action_posts_the_folder_retry_route_and_no_action() {
-        let (state, _) = crate::extensions::test_support::modal_rig::rig("enabled:running", None)
+        let (state, _) = crate::test_support::rigs::modal_rig::rig("enabled:running", None)
             .await
             .unwrap();
         let cases = [
@@ -219,11 +238,7 @@ mod tests {
             ("rdo", "git.plain", "/v1/ext/git/action"),
         ];
         for (row, action, path) in cases {
-            let command = Command::RunRowAction {
-                row: RowId::from(row),
-                extension: "git".into(),
-                action: action.into(),
-            };
+            let command = git_run(row, action);
             let call = run(&state, &command).unwrap().calls.remove(0);
             let sent = (call.method, call.path.as_str());
             assert_eq!(sent, ("POST", path), "{row} {action}");
@@ -312,10 +327,9 @@ mod tests {
         action: &str,
         endpoint: Option<&str>,
     ) -> Result<RowOpening, sidebar::Error> {
-        let (state, _) =
-            crate::extensions::test_support::modal_rig::rig("enabled:running", endpoint)
-                .await
-                .unwrap();
+        let (state, _) = crate::test_support::rigs::modal_rig::rig("enabled:running", endpoint)
+            .await
+            .unwrap();
         opening(&state, (&RowId::from(row), "git", action))
     }
 
@@ -389,10 +403,9 @@ mod tests {
 
     #[tokio::test]
     async fn an_unknown_new_thread_mode_is_refused_with_its_reason_and_calls_nothing() {
-        let (state, daemon) =
-            crate::extensions::test_support::modal_rig::rig("enabled:running", None)
-                .await
-                .unwrap();
+        let (state, daemon) = crate::test_support::rigs::modal_rig::rig("enabled:running", None)
+            .await
+            .unwrap();
         let seen = daemon.seen().len();
         let refused = opening(&state, (&RowId::from("f"), "git", "git.clone")).unwrap_err();
         assert!(refused.to_string().contains("clone"), "{refused}");

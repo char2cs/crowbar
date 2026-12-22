@@ -27,7 +27,9 @@ pub(super) fn answered(
         return state.intents.refuse(ticket);
     }
     state.intents.answer(ticket);
-    state.settle_intents(host);
+    if let Some(slot) = state.hosts.iter().find(|slot| slot.spec.id == host) {
+        state.intents.settle((host, &slot.store));
+    }
 }
 
 pub(super) fn release(
@@ -126,10 +128,15 @@ mod tests {
     );
 
     fn entity(
-        scope: &str,
-        (kind, id, version): (&str, &str, u64),
+        (kind, id): (&str, &str),
+        version: u64,
         data: Value,
     ) -> Frame {
+        let scope = match kind {
+            "space" => "spaces",
+            "operation" => "operations",
+            _ => "space:p",
+        };
         Frame::Entity {
             scope: scope.into(),
             kind: kind.into(),
@@ -145,7 +152,7 @@ mod tests {
         id: &str,
         data: Value,
     ) -> Frame {
-        entity("space:p", (kind, id, 2), data)
+        entity((kind, id), 2, data)
     }
 
     fn create_op(
@@ -172,16 +179,8 @@ mod tests {
                 json!({"thread": "bo", "spaceId": "p", "folderId": "b",
                 "title": "Idea", "pendingMove": "away"}),
             ),
-            entity(
-                "operations",
-                ("operation", "o1", 1),
-                create_op("o1", "n1", "failed"),
-            ),
-            entity(
-                "operations",
-                ("operation", "o2", 1),
-                create_op("o2", "n2", "failed"),
-            ),
+            entity(("operation", "o1"), 1, create_op("o1", "n1", "failed")),
+            entity(("operation", "o2"), 1, create_op("o2", "n2", "failed")),
         ]
     }
 
@@ -300,8 +299,8 @@ mod tests {
             path: "/v1/spaces/p",
             confirms: |_| {
                 entity(
-                    "spaces",
-                    ("space", "p", 2),
+                    ("space", "p"),
+                    2,
                     json!({"id": "p", "name": "Renamed", "root": "/home/demo"}),
                 )
             },
@@ -345,13 +344,7 @@ mod tests {
         Shown {
             command: || Command::RetryOperation(OperationId::from("o1")),
             path: "/v1/spaces/p/threads/n1/retry",
-            confirms: |_| {
-                entity(
-                    "operations",
-                    ("operation", "o1", 2),
-                    create_op("o1", "n1", "running"),
-                )
-            },
+            confirms: |_| entity(("operation", "o1"), 2, create_op("o1", "n1", "running")),
         },
         Shown {
             command: || Command::RunRowAction {
@@ -368,7 +361,7 @@ mod tests {
             confirms: |_| {
                 let mut dismissed = create_op("o2", "n2", "failed");
                 dismissed["dismissed"] = json!(true);
-                entity("operations", ("operation", "o2", 2), dismissed)
+                entity(("operation", "o2"), 2, dismissed)
             },
         },
         Shown {
@@ -404,19 +397,24 @@ mod tests {
 
     type Heard = Arc<Mutex<Vec<Outcome>>>;
 
+    fn script(
+        rig: &Rig,
+        call: (&'static str, &'static str),
+        order: Order,
+    ) {
+        match order {
+            Order::Refused => rig.daemon.inner().answer(call, 409, REFUSAL),
+            _ => rig.daemon.inner().ok(call.0, call.1, "{}"),
+        }
+    }
+
     async fn send(
         case: &Shown,
         order: Order,
     ) -> Sent {
         let rig = rig(case.path).await;
-        if matches!(order, Order::Refused) {
-            for method in ["PATCH", "POST", "DELETE"] {
-                rig.daemon.inner().answer((method, case.path), 409, REFUSAL);
-            }
-        } else {
-            for method in ["PATCH", "POST", "DELETE"] {
-                rig.daemon.inner().ok(method, case.path, "{}");
-            }
+        for method in ["PATCH", "POST", "DELETE"] {
+            script(&rig, (method, case.path), order);
         }
         let before = rig.hub.read(seen);
         let plan = rig
@@ -483,11 +481,9 @@ mod tests {
 
     fn later(case: &Shown) -> Frame {
         match (case.command)() {
-            Command::RenameProject { .. } => entity(
-                "spaces",
-                ("space", "p", 3),
-                json!({"id": "p", "name": "Later"}),
-            ),
+            Command::RenameProject { .. } => {
+                entity(("space", "p"), 3, json!({"id": "p", "name": "Later"}))
+            },
             _ => row_of(
                 "folder",
                 "later",
@@ -496,12 +492,16 @@ mod tests {
         }
     }
 
+    async fn in_every_order(case: &Shown) {
+        for order in [Order::Refused, Order::AnswerFirst, Order::FrameFirst] {
+            shows_at_once_and_settles(case, order).await;
+        }
+    }
+
     #[tokio::test]
     async fn every_edit_shows_before_the_answer_and_ends_as_the_daemon_says() {
         for case in &CASES {
-            for order in [Order::Refused, Order::AnswerFirst, Order::FrameFirst] {
-                shows_at_once_and_settles(case, order).await;
-            }
+            in_every_order(case).await;
         }
     }
 }

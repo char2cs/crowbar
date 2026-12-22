@@ -20,10 +20,13 @@ pub(crate) fn call(
 
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
-
     use super::*;
 
+    const CONTRIBUTIONS: &str = concat!(
+        r#"{"extensions":[{"id":"git","actions":["#,
+        r#"{"id":"git.retry","surface":"row","placement":"hover","on":"stated","retry":true},"#,
+        r#"{"id":"git.plain","surface":"row","placement":"hover","on":"stated"}]}]}"#,
+    );
     const RECORDS: &str = concat!(
         r#"{"extensions":[{"id":"git","desired":"enabled","state":"running","version":"1"}],"#,
         r#""safeMode":{"active":false,"blamed":[]}}"#,
@@ -31,13 +34,7 @@ mod tests {
 
     #[tokio::test]
     async fn only_a_declared_retry_action_on_a_folder_takes_the_retry_route() {
-        let contributions = json!({"extensions": [{"id": "git", "actions": [
-            {"id": "git.retry", "surface": "row", "placement": "hover", "on": "stated",
-             "retry": true},
-            {"id": "git.plain", "surface": "row", "placement": "hover", "on": "stated"}
-        ]}]})
-        .to_string();
-        let extensions = crate::test_support::connected(&contributions, RECORDS).await;
+        let extensions = crate::test_support::connected(CONTRIBUTIONS, RECORDS).await;
         let folder = ActionTarget {
             space: Some("p".into()),
             folder: Some("f".into()),

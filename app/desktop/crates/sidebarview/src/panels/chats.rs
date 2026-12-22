@@ -155,24 +155,18 @@ impl Sidebar {
         let Some(wanted) = host else {
             return true;
         };
-        if self.shown_sync(wanted) == ScopeSync::Ready {
-            return false;
-        }
-        let hosts = self.data.hosts();
-        let host = hosts.iter().find(|host| &host.id == wanted);
-        host.is_none_or(|host| matches!(host.state.tone(), HostTone::Online | HostTone::Unsettled))
-    }
-
-    fn shown_sync(
-        &mut self,
-        host: &HostId,
-    ) -> ScopeSync {
         let active = self.data.active_project();
         let listed = self.read_spaces();
         let shown = listed
             .iter()
             .find(|(project, _)| Some(&project.id) == active.as_ref());
-        shown.map_or_else(|| self.data.sync_on(host), |(_, tree)| tree.sync)
+        let sync = shown.map_or_else(|| self.data.sync_on(wanted), |(_, tree)| tree.sync);
+        if sync == ScopeSync::Ready {
+            return false;
+        }
+        let hosts = self.data.hosts();
+        let host = hosts.iter().find(|host| &host.id == wanted);
+        host.is_none_or(|host| matches!(host.state.tone(), HostTone::Online | HostTone::Unsettled))
     }
 
     pub(crate) fn space_panel(

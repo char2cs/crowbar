@@ -154,15 +154,12 @@ fn opened_by(
 
 #[cfg(test)]
 mod tests {
-    use std::collections::VecDeque;
     use std::sync::Mutex;
 
-    use daemonapi::{Connection, Dial, Error, Opening};
     use protocol::{
         DaemonRequest, DaemonResponse, DaemonTransport, RelayEndpoint, RelayScope, Responder,
     };
-    use store::extensions::Dials;
-    use tokio::sync::{mpsc, oneshot};
+    use tokio::sync::oneshot;
 
     use super::*;
 
@@ -237,43 +234,6 @@ mod tests {
         }
     }
 
-    struct Streams {
-        queue: Mutex<VecDeque<Connection>>,
-        _peer: (mpsc::Sender<String>, Mutex<mpsc::UnboundedReceiver<String>>),
-    }
-
-    impl Streams {
-        fn open_to_one_connection() -> Arc<Self> {
-            let (frames, incoming) = mpsc::channel(8);
-            let (outgoing, requests) = mpsc::unbounded_channel();
-            Arc::new(Self {
-                queue: Mutex::new(VecDeque::from([Connection { incoming, outgoing }])),
-                _peer: (frames, Mutex::new(requests)),
-            })
-        }
-
-        fn closed() -> Arc<Self> {
-            let (frames, _) = mpsc::channel(1);
-            let (_, requests) = mpsc::unbounded_channel();
-            Arc::new(Self {
-                queue: Mutex::default(),
-                _peer: (frames, Mutex::new(requests)),
-            })
-        }
-    }
-
-    impl Dial for Streams {
-        fn open(&self) -> Opening<'_> {
-            let next = self.queue.lock().unwrap().pop_front();
-            let opened = next.ok_or_else(|| Error::Stream("no stream".into()));
-            Box::pin(std::future::ready(opened))
-        }
-    }
-
-    fn dials(streams: Arc<Streams>) -> Dials {
-        Arc::new(move |_| Arc::clone(&streams) as Arc<dyn Dial>)
-    }
-
     fn owner(
         host: &str,
         extension: &str,
@@ -284,12 +244,9 @@ mod tests {
         )
     }
 
-    async fn looked_up(
-        daemon: &Arc<Daemon>,
-        streams: Arc<Streams>,
-    ) -> (Tables, protocol::Result<Option<String>>) {
+    async fn looked_up(daemon: &Arc<Daemon>) -> (Tables, protocol::Result<Option<String>>) {
         let transport = Arc::clone(daemon) as Arc<dyn DaemonTransport>;
-        let set = HostExtensionSet::with_dials(transport, dials(streams));
+        let set = HostExtensionSet::new(transport);
         let tables = PaneTables::default();
         let digests = ExtensionDigests::new(Arc::new(set), Handle::current(), &tables);
         let (sender, receiver) = oneshot::channel();
@@ -310,8 +267,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_reachable_host_declares_exactly_its_menu_items_when_its_digest_is_looked_up() {
-        let streams = Streams::open_to_one_connection();
-        let (tables, digest) = looked_up(&Daemon::up(), streams).await;
+        let (tables, digest) = looked_up(&Daemon::up()).await;
         let PaneTables {
             menus,
             installs,
@@ -348,7 +304,7 @@ mod tests {
     #[tokio::test]
     async fn an_unreachable_host_has_no_bundle_declares_nothing_and_is_asked_only_about_itself() {
         let daemon = Daemon::down();
-        let (tables, digest) = looked_up(&daemon, Streams::closed()).await;
+        let (tables, digest) = looked_up(&daemon).await;
         let PaneTables {
             menus,
             installs,

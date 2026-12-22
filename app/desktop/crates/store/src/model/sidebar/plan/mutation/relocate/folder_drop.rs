@@ -14,7 +14,7 @@ pub(super) fn plan(
     slot: &Slot,
 ) -> Option<Result<Plan, PlanError>> {
     let held = host_of(state, dropped.project.as_str())?;
-    let store = state.shown_store(held);
+    let store = state.intents.view(held);
     let folder = folder_of(&store, dropped.row)?;
     let mut body = Map::new();
     body.insert("order".into(), json!(slot.index));
@@ -25,14 +25,15 @@ pub(super) fn plan(
     }
     let path = Route::folder(dropped.project.as_str(), &folder.id);
     let call = Call::patch(path).json(Value::Object(body));
+    let placing = Placing {
+        row: dropped.row.to_owned(),
+        under: slot.parent.clone(),
+        parent,
+        index: slot.index,
+    };
     let intent = Intent::FolderPlaced {
         folder: folder.id.clone(),
-        placing: Placing {
-            row: dropped.row.to_owned(),
-            under: slot.parent.clone(),
-            parent,
-            index: slot.index,
-        },
+        placing,
     };
     Some(Ok(Plan::of(&held.spec.id, vec![call]).intending(intent)))
 }

@@ -1,8 +1,6 @@
 pub(crate) mod declaration;
 pub(crate) mod invocation;
 pub(crate) mod runtime;
-#[cfg(test)]
-pub(crate) mod test_support;
 
 pub use declaration::declared::command::action_decl::ActionDecl;
 pub use declaration::declared::command::command_decl::CommandDecl;
@@ -39,7 +37,8 @@ pub use invocation::commands::slot::slot_action::SlotAction;
 pub use invocation::commands::slot::thread_slots::ThreadSlots;
 pub use runtime::follow::change_feed::change::Change;
 pub use runtime::follow::change_feed::changed::Changed;
-pub use runtime::host::host_extension_set::{Dials, HostExtensionSet};
+pub(crate) use runtime::follow::handshake::announcement::Announcement;
+pub use runtime::host::host_extension_set::HostExtensionSet;
 pub use runtime::host::host_extensions::HostExtensions;
 pub use runtime::host::view_target::ViewTarget;
 pub use runtime::lifecycle::state::desired::Desired;

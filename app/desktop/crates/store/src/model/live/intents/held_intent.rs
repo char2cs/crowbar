@@ -68,23 +68,24 @@ mod tests {
         ("elsewhere", true, Some("New"), false),
     ];
 
+    fn over_after((host, answered, heard, _): Step) -> bool {
+        let mut store = store_of(&[("thread", "t", r#"{"thread":"t","title":"Old"}"#)]);
+        let intent = Intent::ThreadNamed {
+            thread: "t".into(),
+            name: "New".into(),
+        };
+        let mut held = HeldIntent::sent(1, (HOST, intent), &store);
+        heard.into_iter().for_each(|title| {
+            store.apply(thread(title));
+        });
+        answered.then(|| held.answer());
+        held.is_over((host, &store))
+    }
+
     #[test]
     fn an_intent_is_over_once_answered_and_its_record_was_heard_or_shows_it() {
-        for (host, answered, heard, over) in CASES {
-            let mut store = store_of(&[("thread", "t", r#"{"thread":"t","title":"Old"}"#)]);
-            let intent = Intent::ThreadNamed {
-                thread: "t".into(),
-                name: "New".into(),
-            };
-            let mut held = HeldIntent::sent(1, (HOST, intent), &store);
-            if let Some(title) = heard {
-                store.apply(thread(title));
-            }
-            if answered {
-                held.answer();
-            }
-            let is_over = held.is_over((host, &store));
-            assert_eq!(is_over, over, "{host} {answered} {heard:?}");
+        for step in CASES {
+            assert_eq!(over_after(step), step.3, "{step:?}");
         }
     }
 }

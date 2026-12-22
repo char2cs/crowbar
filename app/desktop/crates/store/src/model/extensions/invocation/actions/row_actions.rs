@@ -107,10 +107,6 @@ mod tests {
             .map(|(id, owner, name)| ((*id).to_owned(), (*owner).to_owned(), (*name).to_owned()))
             .collect();
         assert_eq!(shown, expected);
-    }
-
-    #[test]
-    fn only_the_row_items_declared_as_retry_are_the_retries() {
         let retried: Vec<String> = retries(&entries())
             .into_iter()
             .map(|action| action.id)
