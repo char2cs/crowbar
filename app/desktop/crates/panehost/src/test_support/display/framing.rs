@@ -1,0 +1,70 @@
+use crate::test_support::display::stage::{Stage, TestResult};
+
+pub(crate) const PAGE: &str =
+    "<!doctype html><body><iframe sandbox='allow-scripts'></iframe><script>
+const framed = async () => {
+  const at = 'crowbar://local';
+  const tried = {};
+  const attempt = async (name, run) => {
+    try { tried[name] = String(await run()); } catch (error) { tried[name] = 'refused: ' + error; }
+  };
+  const post = (name, init) => attempt(name, async () =>
+    (await fetch(at + '/v1/framed/' + name, { method: 'POST', mode: 'no-cors', ...init })).type);
+  const blob = () => new Blob(['{}'], { type: 'application/json' });
+  await attempt('channel', () => typeof window.crowbar + ' ' + typeof window.__CROWBAR__);
+  await post('untyped', { body: new Uint8Array([123, 125]) });
+  await post('text', { body: '{}', headers: { 'content-type': 'text/plain' } });
+  await post('form', { body: new URLSearchParams({ a: '1' }) });
+  await attempt('beacon-blob', () => navigator.sendBeacon(at + '/v1/framed/beacon-blob', blob()));
+  await attempt('beacon-text', () => navigator.sendBeacon(at + '/v1/framed/beacon-text', '{}'));
+  await attempt('cors', async () => (await fetch(at + '/v1/framed/cors', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status);
+  await attempt('ipc', () => [0, 1, 2, 3, 4, 5, 6, 7]
+    .flatMap((generation) => [generation + ':from-frame', '.' + generation + ':from-frame'])
+    .forEach((text) => window.webkit.messageHandlers.ipc.postMessage(text)));
+  await attempt('relay', () => {
+    const lookup = new XMLHttpRequest();
+    lookup.open('GET', at + '/__crowbar/relay', false);
+    lookup.send();
+    return lookup.status + ' ' + lookup.responseText;
+  });
+  parent.postMessage(tried, '*');
+};
+addEventListener('message', async (event) => {
+  window.crowbar.post('frame tried ' + JSON.stringify(event.data));
+  const own = await fetch('crowbar://local/v1/page-own', {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  window.crowbar.post('page posted ' + own.status);
+  window.crowbar.post('token left ' + typeof window.__CROWBAR__.token);
+  window.crowbar.post('done');
+});
+document.querySelector('iframe').srcdoc = '<script>(' + framed + ')()<\\/script>';
+</script>";
+
+pub(crate) fn a_framed_document_reaches_nothing(
+    stage: &Stage,
+    page: &str,
+) -> TestResult {
+    let _slot = stage.open(page)?;
+    let heard = stage.heard_until(page, "done");
+    let seen = stage
+        .transport
+        .seen
+        .lock()
+        .map_err(|error| error.to_string())?;
+    let asked: Vec<&str> = seen
+        .iter()
+        .map(|request| request.target().as_str())
+        .collect();
+    let posted = heard.iter().filter(|text| *text == "from-frame").count();
+    let tried = heard.iter().find(|text| text.starts_with("frame tried "));
+    let relay_read = tried.is_some_and(|text| text.contains("ws://"));
+    let bare = tried.is_some_and(|text| text.contains(r#""channel":"undefined undefined""#));
+    let hidden = heard.iter().any(|text| text == "token left undefined");
+    assert_eq!(
+        (asked, posted, relay_read, bare, hidden),
+        (vec!["/v1/page-own"], 0, false, true, true),
+        "daemon requests, frame messages, relay read, bare frame, token hidden: {heard:?}"
+    );
+    Ok(())
+}
