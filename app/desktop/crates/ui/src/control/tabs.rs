@@ -23,7 +23,7 @@ use crate::foundation::Surface;
 use crate::foundation::Theme;
 use crate::foundation::Tween;
 use crate::foundation::design::tokens::timing;
-use crate::foundation::motion::clock as system_clock;
+use crate::foundation::motion::adapters::clock as system_clock;
 use crate::foundation::opaque_debug;
 
 #[derive(IntoElement)]

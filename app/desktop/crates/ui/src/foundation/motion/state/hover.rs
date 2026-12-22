@@ -4,7 +4,7 @@ use gpui::{App, ElementId, Entity, Hsla, Window};
 
 use crate::foundation::design::theme::mix;
 use crate::foundation::motion::Motion;
-use crate::foundation::motion::clock as system_clock;
+use crate::foundation::motion::adapters::clock as system_clock;
 use crate::foundation::motion::curve::cubic_bezier::CubicBezier;
 use crate::foundation::motion::curve::tween::Tween;
 use crate::foundation::motion::state::pose::Pose;

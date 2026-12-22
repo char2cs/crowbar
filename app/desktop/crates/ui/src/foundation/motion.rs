@@ -1,4 +1,4 @@
-pub(crate) mod clock;
+pub(crate) mod adapters;
 pub(crate) mod curve;
 pub(crate) mod state;
 

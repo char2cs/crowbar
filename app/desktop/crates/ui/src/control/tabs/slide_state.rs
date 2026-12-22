@@ -4,7 +4,7 @@ use gpui::Context;
 
 use crate::foundation::Motion;
 use crate::foundation::Tween;
-use crate::foundation::motion::clock as system_clock;
+use crate::foundation::motion::adapters::clock as system_clock;
 
 #[derive(Debug)]
 pub(crate) struct SlideState {
