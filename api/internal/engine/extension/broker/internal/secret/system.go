@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/godbus/dbus/v5"
 	"github.com/zalando/go-keyring"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/keychain"
@@ -51,20 +52,30 @@ func classify(err error) error {
 	if errors.Is(err, keyring.ErrNotFound) {
 		return keychain.ErrSecretMissing
 	}
-	if errors.Is(err, exec.ErrNotFound) || isNoKeychain(err.Error()) {
+	if errors.Is(err, exec.ErrNotFound) || isUnserved(err) || isNoKeychain(err.Error()) {
 		return keychain.ErrNoKeychain
 	}
 	return err
+}
+
+func isUnserved(err error) bool {
+	var reply dbus.Error
+	if !errors.As(err, &reply) {
+		return false
+	}
+	names := []string{
+		"org.freedesktop.DBus.Error.ServiceUnknown",
+		"org.freedesktop.DBus.Error.NameHasNoOwner",
+		"org.freedesktop.DBus.Error.NoServer",
+		"org.freedesktop.DBus.Error.FileNotFound",
+	}
+	return slices.Contains(names, reply.Name)
 }
 
 func isNoKeychain(message string) bool {
 	markers := []string{
 		"couldn't determine address of session bus",
 		"was not provided by any .service files",
-		"org.freedesktop.DBus.Error.ServiceUnknown",
-		"org.freedesktop.DBus.Error.NameHasNoOwner",
-		"org.freedesktop.DBus.Error.NoServer",
-		"org.freedesktop.DBus.Error.FileNotFound",
 	}
 	return slices.ContainsFunc(markers, func(marker string) bool {
 		return strings.Contains(message, marker)

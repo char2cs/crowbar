@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"testing"
 
+	"github.com/godbus/dbus/v5"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker/internal/secret"
@@ -36,12 +37,14 @@ func TestSystemBackendFailures(t *testing.T) {
 	}{
 		{name: "no dbus-launch and no address", failure: missingLauncher, want: keychain.ErrNoKeychain},
 		{name: "no session bus", failure: errors.New("dbus: couldn't determine address of session bus"), want: keychain.ErrNoKeychain},
-		{name: "no secret service", failure: errors.New("org.freedesktop.DBus.Error.ServiceUnknown"), want: keychain.ErrNoKeychain},
-		{name: "no owner of the service", failure: errors.New("org.freedesktop.DBus.Error.NameHasNoOwner"), want: keychain.ErrNoKeychain},
+		{name: "no secret service", failure: reply("org.freedesktop.DBus.Error.ServiceUnknown", "The name is not activatable"), want: keychain.ErrNoKeychain},
+		{name: "no owner of the service", failure: reply("org.freedesktop.DBus.Error.NameHasNoOwner", "Could not get owner of name"), want: keychain.ErrNoKeychain},
+		{name: "no server", failure: reply("org.freedesktop.DBus.Error.NoServer"), want: keychain.ErrNoKeychain},
+		{name: "no file", failure: reply("org.freedesktop.DBus.Error.FileNotFound", "gone"), want: keychain.ErrNoKeychain},
 		{name: "no service file", failure: errors.New("The name org.freedesktop.secrets was not provided by any .service files"), want: keychain.ErrNoKeychain},
 		{name: "locked", failure: errors.New("failed to unlock correct collection '/org/freedesktop/secrets/aliases/default'")},
-		{name: "access denied", failure: errors.New("org.freedesktop.DBus.Error.AccessDenied")},
-		{name: "timeout", failure: errors.New("org.freedesktop.DBus.Error.NoReply")},
+		{name: "access denied", failure: reply("org.freedesktop.DBus.Error.AccessDenied", "Rejected send message")},
+		{name: "timeout", failure: reply("org.freedesktop.DBus.Error.NoReply", "Did not receive a reply")},
 		{name: "address set to a missing socket", failure: errors.New("dial unix /run/bus: connect: no such file or directory")},
 		{name: "address set to a dead socket", failure: errors.New("dial unix /run/bus: connect: connection refused")},
 		{name: "address set to nonsense", failure: errors.New("dbus: invalid bus address (no transport)")},
@@ -57,6 +60,13 @@ func TestSystemBackendFailures(t *testing.T) {
 			requireClassified(t, tc.want, getErr, setErr, deleteErr)
 		})
 	}
+}
+
+func reply(
+	name string,
+	body ...any,
+) error {
+	return dbus.Error{Name: name, Body: body}
 }
 
 func requireClassified(

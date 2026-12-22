@@ -343,7 +343,7 @@ func (e *engine) Boot(
 	blamed []domainextension.ID,
 	err error,
 ) {
-	swept := e.sweepLeftovers()
+	e.sweepLeftovers(ctx)
 	seeded := e.seedBundled(ctx)
 	identified := e.registry.Accepting.IdentifyAll(ctx)
 	recovered := e.recoverUpdates(ctx)
@@ -351,14 +351,15 @@ func (e *engine) Boot(
 	if err == nil {
 		e.keepBlame(blamed)
 	}
-	return blamed, errors.Join(swept, seeded, identified, recovered, err)
+	return blamed, errors.Join(seeded, identified, recovered, err)
 }
 
-func (e *engine) sweepLeftovers() error {
+func (e *engine) sweepLeftovers(
+	ctx context.Context,
+) {
 	if err := e.unpacker.Removal.Recover(); err != nil {
-		return fmt.Errorf("boot: sweep leftovers: %w", err)
+		e.logger.WarnContext(ctx, "extension: leftovers not removed", "error", err)
 	}
-	return nil
 }
 
 func (e *engine) seedBundled(

@@ -21,6 +21,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 var _ extensionlife.CommandPackages = extension.Extension{}.Package
@@ -704,6 +705,19 @@ func TestBoot_RepairsWhatACutShortStartLeft(t *testing.T) {
 	for _, entry := range entries {
 		require.NotContains(t, entry.Name(), ".unpack-")
 	}
+}
+
+func TestBoot_ALeftoverItCannotRemoveDoesNotFailTheBoot(t *testing.T) {
+	testutil.RequirePermissionEnforcement(t)
+	r := newRig(t)
+	held := filepath.Join(r.home, "stuck")
+	require.NoError(t, os.MkdirAll(filepath.Join(held, ".unpack-x", "half"), 0o700))
+	require.NoError(t, os.Chmod(held, 0o500))
+	t.Cleanup(func() { require.NoError(t, os.Chmod(held, 0o700)) })
+
+	r.bootGit(t, "1.0.0", identity)
+
+	require.DirExists(t, filepath.Join(r.home, string(gitID), "1.0.0"))
 }
 
 func TestBoot_ReinstallsNothingForTheSameVersion(t *testing.T) {
