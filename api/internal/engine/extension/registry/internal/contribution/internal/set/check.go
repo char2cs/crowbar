@@ -33,7 +33,7 @@ func checkFolders(set Contributions) error {
 }
 
 func checkActions(set Contributions) error {
-	return action.Check(set.Actions, declaredIDs(set), targets(set))
+	return action.Check(set.Actions, DeclaredIDs(set), targets(set))
 }
 
 func checkCommands(set Contributions) error {
@@ -49,7 +49,7 @@ func checkModals(set Contributions) error {
 }
 
 func checkReferences(set Contributions) error {
-	declared := declaredIDs(set)
+	declared := DeclaredIDs(set)
 	if err := folder.CheckRefs(set.Folders, declared); err != nil {
 		return err
 	}
@@ -59,7 +59,7 @@ func checkReferences(set Contributions) error {
 	return attachment.CheckOpens(set.AttachmentTypes, declared)
 }
 
-func declaredIDs(set Contributions) (ids []string) {
+func DeclaredIDs(set Contributions) (ids []string) {
 	ids = make([]string, 0, len(set.Actions)+len(set.Handlers)+len(set.Commands))
 	for _, item := range set.Actions {
 		ids = append(ids, item.ID)

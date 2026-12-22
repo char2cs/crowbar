@@ -17,6 +17,7 @@ const (
 	wasmCacheDir     = "cache/wasm"
 	exportCPUBudget  = 2 * time.Second
 	exportWallBudget = 35 * time.Minute
+	exportMigrate    = "migrate"
 )
 
 func OpenWasm(
@@ -33,9 +34,13 @@ func OpenWasm(
 		Version:        e.Version,
 		MemoryBudget:   memory.GlobalLimit,
 		InstanceMemory: memory.DefaultInstanceLimit,
-		Limits:         budget.Limits{CPU: exportCPUBudget, Wall: exportWallBudget},
-		Clock:          e.Budget,
-		Log:            io.Discard,
+		Limits: budget.Limits{
+			CPU:       exportCPUBudget,
+			Wall:      exportWallBudget,
+			PerExport: map[string]time.Duration{exportMigrate: 0},
+		},
+		Clock: e.Budget,
+		Log:   io.Discard,
 	})
 	if err != nil {
 		return stack.Layers{}, nil, fmt.Errorf("runtime: %w", err)

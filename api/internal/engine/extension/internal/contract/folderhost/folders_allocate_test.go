@@ -131,6 +131,40 @@ func TestFoldersUpsertPathRule(t *testing.T) {
 		{name: "outside both", path: "/etc/passwd", want: outside},
 		{name: "a sibling sharing the root prefix", path: "/workshop", want: outside},
 		{name: "dot dot out of the root", path: "/work/../etc", want: outside},
+		{
+			name:    "an allocation under a linked home",
+			path:    allocated + "/sub",
+			arrange: []func(*world){withResolves(map[string]string{crowbarHome: "/data/crowbar"})},
+		},
+		{
+			name:    "an allocation under a linked parent of the home",
+			path:    allocated + "/sub",
+			arrange: []func(*world){withResolves(map[string]string{"/home/u": "/data/u"})},
+		},
+		{
+			name:    "an allocation directory swapped for a link under a linked home",
+			path:    allocated + "/sub",
+			arrange: []func(*world){withResolves(map[string]string{crowbarHome: "/data/crowbar", allocated: "/etc"})},
+			want:    outside,
+		},
+		{
+			name: "an allocation directory swapped for a dangling link",
+			path: allocated + "/sub",
+			arrange: []func(*world){
+				withResolves(map[string]string{crowbarHome: crowbarHome}),
+				withLinks(map[string]string{allocated: "/etc/later"}),
+			},
+			want: outside,
+		},
+		{
+			name: "a sibling of the linked home sharing its name prefix",
+			path: "/data/crowbar-other/wt",
+			arrange: []func(*world){
+				withResolves(map[string]string{crowbarHome: "/data/crowbar"}),
+				withAllocated(crowbarHome + "-other/wt"),
+			},
+			want: outside,
+		},
 		{name: "relative", path: "work/a", want: wittypes.ErrorInvalid{Value: "invalid: folder path must be absolute"}},
 		{
 			name:    "a symlink inside the root pointing out",

@@ -374,6 +374,7 @@ func (f fakeWasm) Instantiate(
 	_ context.Context,
 	_ loader.Module,
 	imports wit.Imports,
+	_ runguest.Limits,
 ) (
 	runguest.Instance,
 	error,
@@ -421,8 +422,9 @@ func (o Set) List(
 }
 
 type ignoreCall struct {
-	space string
-	key   shape.FolderKey
+	space    string
+	key      shape.FolderKey
+	patterns []string
 }
 
 type recordingIgnore struct {
@@ -435,11 +437,11 @@ func (r *recordingIgnore) SetIgnorePatterns(
 	_ domainextension.ID,
 	spaceID string,
 	key shape.FolderKey,
-	_ []string,
+	patterns []string,
 ) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.calls = append(r.calls, ignoreCall{space: spaceID, key: key})
+	r.calls = append(r.calls, ignoreCall{space: spaceID, key: key, patterns: patterns})
 	return nil
 }
 
@@ -510,6 +512,20 @@ func (unusedAllocations) Allocated(
 	return false, nil
 }
 
+type allocatedUnder string
+
+func (a allocatedUnder) Allocated(
+	_ context.Context,
+	_ domainextension.ID,
+	_ string,
+	path string,
+) (
+	bool,
+	error,
+) {
+	return path == string(a), nil
+}
+
 type unusedPaths struct{}
 
 func (unusedPaths) Allocated(
@@ -550,6 +566,7 @@ type rig struct {
 	rules   *memory[record.Constraint, string]
 	home    string
 	emits   *txEmitter
+	signals *signaler
 }
 
 func newRig(
@@ -563,6 +580,7 @@ func newRig(
 	require.NoError(t, decoration.Migrate(db))
 	home := t.TempDir()
 	emits := &txEmitter{}
+	signals := &signaler{}
 	state, err := os.OpenRoot(t.TempDir())
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, state.Close()) })
@@ -584,6 +602,7 @@ func newRig(
 		Broker:   engine,
 		Logger:   logger,
 		Home:     home,
+		UserHome: t.TempDir(),
 		State:    state,
 		Folders: wire.FolderPorts{
 			Lister:      ownedFolders{folders: []folder.Folder{{OwnerKey: "worktree-a"}}},
@@ -624,9 +643,9 @@ func newRig(
 		Spaces:   spaces,
 		Settings: settingReader{},
 		Emitter:  emits,
-		Signals:  signaler{},
+		Signals:  signals,
 	}
-	r = &rig{ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, state: state, records: records, books: books, rules: rules, home: home, emits: emits}
+	r = &rig{ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals}
 	r.restart(t, nil)
 	return r
 }
@@ -1593,11 +1612,32 @@ func (e *txEmitter) transactions() []any {
 	return append([]any(nil), e.txs...)
 }
 
-type signaler struct{}
+type signaler struct {
+	mu   sync.Mutex
+	sent []event.Signal
+}
 
-func (signaler) Signal(
-	_ event.Signal,
+func (s *signaler) Signal(
+	sig event.Signal,
 ) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.sent = append(s.sent, sig)
+}
+
+func (s *signaler) named(
+	name event.Name,
+) (
+	sent []event.Signal,
+) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, sig := range s.sent {
+		if sig.Name == name {
+			sent = append(sent, sig)
+		}
+	}
+	return sent
 }
 
 type entryReader struct{}
@@ -1962,7 +2002,7 @@ var (
 	_ portstorage.BlobReader                  = blobReader{}
 	_ portstorage.BlobWriter                  = blobWriter{}
 	_ portsignal.Emitter                      = emitter{}
-	_ portsignal.Sender                       = signaler{}
+	_ portsignal.Sender                       = (*signaler)(nil)
 	_ portstorage.EntryReader                 = entryReader{}
 	_ portstorage.EntryWriter                 = entryWriter{}
 	_ portfolder.Lister                       = folderLister{}

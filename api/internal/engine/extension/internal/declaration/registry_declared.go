@@ -27,6 +27,27 @@ func (d registryDeclared) Owns(
 	return d.source.OwnsPanel(owner, panel)
 }
 
+func (d registryDeclared) Draws(
+	owner extension.ID,
+	surface string,
+) bool {
+	return d.source.Draws(owner, surface)
+}
+
+func (d registryDeclared) Names(
+	owner extension.ID,
+	name string,
+) bool {
+	return d.source.Names(owner, name)
+}
+
+func (d registryDeclared) Constrains(
+	owner extension.ID,
+	op string,
+) bool {
+	return d.source.Constrains(owner, op)
+}
+
 func New(
 	source Source,
 ) Declared {

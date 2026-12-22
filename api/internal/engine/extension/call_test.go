@@ -203,6 +203,7 @@ func TestCrashIsCountedAndTheExtensionKeepsServing(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), status.Crashes)
 	require.True(t, r.ext.Registry.On(demoID))
+	require.Contains(t, r.signals.named(event.ExtensionChanged), event.Signal{Name: event.ExtensionChanged, Target: demoID.String()})
 	require.NoError(t, r.callTimes(t, 1))
 }
 

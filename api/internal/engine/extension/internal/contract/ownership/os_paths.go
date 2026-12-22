@@ -9,11 +9,12 @@ import (
 
 type osPaths struct {
 	evalSymlinks func(string) (string, error)
+	readlink     func(string) (string, error)
 	stat         func(string) (os.FileInfo, error)
 }
 
 func NewPaths() folderport.FoldersPaths {
-	return &osPaths{evalSymlinks: filepath.EvalSymlinks, stat: os.Stat}
+	return &osPaths{evalSymlinks: filepath.EvalSymlinks, readlink: os.Readlink, stat: os.Stat}
 }
 
 func (p *osPaths) EvalSymlinks(
@@ -23,6 +24,15 @@ func (p *osPaths) EvalSymlinks(
 	err error,
 ) {
 	return p.evalSymlinks(path)
+}
+
+func (p *osPaths) Readlink(
+	path string,
+) (
+	target string,
+	err error,
+) {
+	return p.readlink(path)
 }
 
 func (p *osPaths) Exists(

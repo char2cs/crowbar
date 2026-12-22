@@ -1,12 +1,14 @@
-package decorationhost
+package space
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type DecorationsPanels interface {
-	Owns(
+type Pruner interface {
+	Prune(
+		ctx context.Context,
 		owner extension.ID,
-		panel string,
-	) bool
+	) error
 }

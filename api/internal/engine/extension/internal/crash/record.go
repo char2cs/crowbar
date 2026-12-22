@@ -17,6 +17,12 @@ type Record interface {
 		now time.Time,
 	)
 
+	Succeeded(
+		now time.Time,
+	) (
+		recovered bool,
+	)
+
 	Restart(
 		now time.Time,
 	)

@@ -3,6 +3,7 @@ package constrainthost_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -76,11 +77,21 @@ func (m *memoryConstraints) Clear(
 	return nil
 }
 
+type listedOps []string
+
+func (l listedOps) Constrains(
+	_ extension.ID,
+	op string,
+) bool {
+	return slices.Contains(l, op)
+}
+
 type constraintRig struct {
-	store   *memoryConstraints
-	folders *memoryFolders
-	cover   *fakeCover
-	imports witconstraints.Host
+	store    *memoryConstraints
+	folders  *memoryFolders
+	cover    *fakeCover
+	imports  witconstraints.Host
+	declared listedOps
 }
 
 func newConstraintRig() (
@@ -92,9 +103,10 @@ func newConstraintRig() (
 			{ID: "wt-1", Path: "/home/u/.crowbar/spaces/s/git/feat"},
 			{ID: "repo-1"},
 		}},
-		cover: &fakeCover{paths: map[string]bool{"/home/u/.crowbar/spaces/s/git/feat": true}},
+		cover:    &fakeCover{paths: map[string]bool{"/home/u/.crowbar/spaces/s/git/feat": true}},
+		declared: listedOps{"move", "file-write"},
 	}
-	rig.imports = constrainthost.New(owner, constraintport.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover})
+	rig.imports = constrainthost.New(owner, constraintport.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover, Declared: rig.declared})
 	return rig
 }
 
@@ -171,6 +183,37 @@ func TestConstraintsSet(t *testing.T) {
 			require.Equal(t, tt.want != nil, result.Failed)
 			require.Equal(t, tt.want, result.Err)
 			require.Equal(t, tt.stored, storedRules(rig, tt.target))
+		})
+	}
+}
+
+func TestConstraintsSetRefusesUndeclaredOps(t *testing.T) {
+	refused := func(op string) wittypes.Error {
+		return wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: op + " is not listed in contributes.constraints"}}
+	}
+	move := wittypes.Constraint{On: wittypes.ConstrainedOpMove, Effect: wittypes.EffectDeny, Reason: "locked"}
+	tests := []struct {
+		name     string
+		declared listedOps
+		rules    []wittypes.Constraint
+		want     wittypes.Error
+	}{
+		{name: "an undeclared move", declared: listedOps{"file-write"}, rules: []wittypes.Constraint{move}, want: refused("move")},
+		{name: "an undeclared file write", declared: listedOps{"move"}, rules: []wittypes.Constraint{denyWrite()}, want: refused("file-write")},
+		{name: "one undeclared rule refuses the whole set", declared: listedOps{"move"}, rules: []wittypes.Constraint{move, denyWrite()}, want: refused("file-write")},
+		{name: "a declared move", declared: listedOps{"move"}, rules: []wittypes.Constraint{move}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newConstraintRig()
+			rig.declared = tt.declared
+			rig.imports = constrainthost.New(owner, constraintport.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover, Declared: rig.declared})
+
+			result, err := rig.imports.Set(callContext(), wittypes.TargetFolder{Value: "wt-1"}, tt.rules)
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want, result.Err)
+			require.Equal(t, tt.want == nil, len(rig.store.rules) > 0)
 		})
 	}
 }

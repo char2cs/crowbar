@@ -82,8 +82,11 @@ func declaredUnavailable(
 	return held
 }
 
-func approved(state grant.State) []grant.Grant {
-	return []grant.Grant{{Capability: grant.MCP, State: grant.Approved}, {Capability: grant.Secret, State: state}}
+func held(
+	mcp grant.State,
+	process grant.State,
+) []grant.Grant {
+	return []grant.Grant{{Capability: grant.MCP, State: mcp}, {Capability: grant.Process("git"), State: process}}
 }
 
 var errRead = errors.New("read failed")
@@ -102,8 +105,8 @@ func TestToolServersExtensions(t *testing.T) {
 		{
 			name: "enabled and granted extension carries its tools",
 			grants: fakeGrants{held: map[domainextension.ID][]grant.Grant{
-				"alpha": approved(grant.Approved),
-				"beta":  approved(grant.Revoked),
+				"alpha": held(grant.Approved, grant.Approved),
+				"beta":  held(grant.Revoked, grant.Approved),
 			}},
 			tools: fakeTools{"alpha": {{Name: "status", Description: "reads status", Schema: []byte(`{}`)}}},
 			decls: fakeDeclarations{"alpha": declared("Alpha", ""), "beta": declaredUnavailable("Beta")},
@@ -111,6 +114,20 @@ func TestToolServersExtensions(t *testing.T) {
 				{ID: "alpha", Enabled: true, Granted: true, Tools: []domaintool.Tool{{Name: "status", Description: "reads status", InputSchema: []byte(`{}`)}}},
 				{ID: "beta"},
 			},
+		},
+		{
+			name:   "a revoked process grant keeps the tools",
+			grants: fakeGrants{held: map[domainextension.ID][]grant.Grant{"alpha": held(grant.Approved, grant.Revoked), "beta": held(grant.Revoked, grant.Approved)}},
+			tools:  fakeTools{},
+			decls:  fakeDeclarations{},
+			want:   []domaintool.Server{{ID: "alpha", Granted: true}, {ID: "beta"}},
+		},
+		{
+			name:   "an extension without the mcp grant has no tools",
+			grants: fakeGrants{held: map[domainextension.ID][]grant.Grant{"alpha": {{Capability: grant.Process("git"), State: grant.Approved}}}},
+			tools:  fakeTools{},
+			decls:  fakeDeclarations{},
+			want:   []domaintool.Server{{ID: "alpha"}, {ID: "beta"}},
 		},
 		{
 			name:    "grants cannot be read",

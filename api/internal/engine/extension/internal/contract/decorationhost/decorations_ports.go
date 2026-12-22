@@ -6,8 +6,8 @@ import (
 )
 
 type DecorationsPorts struct {
-	Store   DecorationsStore
-	Folders folder.Lister
-	Cover   constraintport.ConstraintsCover
-	Panels  DecorationsPanels
+	Store    DecorationsStore
+	Folders  folder.Lister
+	Cover    constraintport.ConstraintsCover
+	Declared DecorationsDeclared
 }

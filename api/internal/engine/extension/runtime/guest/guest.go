@@ -2,6 +2,7 @@ package guest
 
 import (
 	"context"
+	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/internal/instance"
@@ -12,6 +13,7 @@ type guest struct {
 	inner   instance.Instance
 	budget  budget.Runner
 	limits  budget.Limits
+	cpu     map[string]time.Duration
 	account memory.Account
 }
 
@@ -19,11 +21,12 @@ func New(
 	inner instance.Instance,
 	meter budget.Runner,
 	limits budget.Limits,
+	cpu map[string]time.Duration,
 	account memory.Account,
 ) (
 	built Instance,
 ) {
-	return &guest{inner: inner, budget: meter, limits: limits, account: account}
+	return &guest{inner: inner, budget: meter, limits: limits, cpu: cpu, account: account}
 }
 
 func (wrapped *guest) Call(
@@ -34,7 +37,7 @@ func (wrapped *guest) Call(
 	results []any,
 	err error,
 ) {
-	err = wrapped.budget.Run(ctx, wrapped.limits, func(callCtx context.Context) (callErr error) {
+	err = wrapped.budget.Run(ctx, wrapped.limitsOf(export), func(callCtx context.Context) (callErr error) {
 		results, callErr = wrapped.inner.Call(callCtx, export, args...)
 		return callErr
 	})
@@ -42,6 +45,18 @@ func (wrapped *guest) Call(
 		return nil, err
 	}
 	return results, nil
+}
+
+func (wrapped *guest) limitsOf(export string) (limits budget.Limits) {
+	limits = wrapped.limits
+	if declared := wrapped.cpu[export]; declared > 0 {
+		limits.CPU = declared
+		return limits
+	}
+	if perExport, found := limits.PerExport[export]; found {
+		limits.CPU = perExport
+	}
+	return limits
 }
 
 func (wrapped *guest) Usage() (usage Usage) {

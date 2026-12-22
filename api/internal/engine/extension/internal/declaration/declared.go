@@ -19,4 +19,19 @@ type Declared interface {
 		owner extension.ID,
 		panel string,
 	) bool
+
+	Draws(
+		owner extension.ID,
+		surface string,
+	) bool
+
+	Names(
+		owner extension.ID,
+		name string,
+	) bool
+
+	Constrains(
+		owner extension.ID,
+		op string,
+	) bool
 }
