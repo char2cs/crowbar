@@ -17,7 +17,7 @@ import (
 
 const (
 	appWindowClass  = "crowbar"
-	clientsProperty = "_NET_CLIENT_LIST_STACKING"
+	clientsProperty = "_NET_CLIENT_LIST"
 	classProperty   = "WM_CLASS"
 	windowSeparator = ","
 )

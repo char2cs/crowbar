@@ -54,8 +54,8 @@ func TestScreenshotsRefusals(t *testing.T) {
 const (
 	wmCheck     = "_NET_SUPPORTING_WM_CHECK(WINDOW): window id # 0x200001"
 	wmAbsent    = "_NET_SUPPORTING_WM_CHECK:  not found."
-	twoWindows  = "_NET_CLIENT_LIST_STACKING(WINDOW): window id # 0x400003, 0x600007"
-	oneStranger = "_NET_CLIENT_LIST_STACKING(WINDOW): window id # 0x600007"
+	twoWindows  = "_NET_CLIENT_LIST(WINDOW): window id # 0x400003, 0x600007"
+	oneStranger = "_NET_CLIENT_LIST(WINDOW): window id # 0x600007"
 )
 
 func windowProbe(
@@ -66,7 +66,7 @@ func windowProbe(
 	t.Helper()
 	return script(t, `case "$*" in
 *_NET_SUPPORTING_WM_CHECK*) echo '`+root+`';;
-*_NET_CLIENT_LIST_STACKING*) echo '`+clients+`';;
+*_NET_CLIENT_LIST*) echo '`+clients+`';;
 *"0x400003 WM_CLASS"*) echo 'WM_CLASS(STRING) = "Crowbar", "Crowbar"';;
 *) echo 'WM_CLASS(STRING) = "xterm", "XTerm"';;
 esac
