@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/svgicon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/report"
 )
 
 const completeLifecycle = `hooks_injection:
@@ -31,21 +32,13 @@ func complete(extra string) []byte {
 
 func findingFor(
 	t *testing.T,
-	report conform.Report,
+	reportValue report.Summary,
 	rule string,
-) conform.Finding {
+) report.Finding {
 	t.Helper()
-	index := slices.IndexFunc(report.Findings, func(finding conform.Finding) bool { return finding.Rule == rule })
-	require.GreaterOrEqual(t, index, 0, "no %s finding in %+v", rule, report.Findings)
-	return report.Findings[index]
-}
-
-func rulesOf(report conform.Report) (rules []string) {
-	rules = make([]string, 0, len(report.Findings))
-	for _, finding := range report.Findings {
-		rules = append(rules, finding.Rule)
-	}
-	return rules
+	index := slices.IndexFunc(reportValue.Findings, func(finding report.Finding) bool { return finding.Rule == rule })
+	require.GreaterOrEqual(t, index, 0, "no %s finding in %+v", rule, reportValue.Findings)
+	return reportValue.Findings[index]
 }
 
 func lineOf(
@@ -64,12 +57,12 @@ func lineOf(
 }
 
 func TestValidate_ASyntaxErrorIsOneFindingWithItsLine(t *testing.T) {
-	report := validate([]byte("id: x\nspawn: [\n"))
+	reportValue := validate([]byte("id: x\nspawn: [\n"))
 
-	finding := findingFor(t, report, "yaml.syntax")
-	assert.Equal(t, conform.SeverityError, finding.Severity)
+	finding := findingFor(t, reportValue, "yaml.syntax")
+	assert.Equal(t, report.SeverityError, finding.Severity)
 	assert.Positive(t, finding.Line)
-	assert.False(t, report.OK())
+	assert.False(t, reportValue.OK())
 }
 
 func TestValidate_AnUnknownKeyIsAnErrorAtItsPath(t *testing.T) {
@@ -105,6 +98,6 @@ func TestValidate_ACleanReportSerialisesItsFindingsAsAnEmptyArray(t *testing.T) 
 
 func validate(
 	raw []byte,
-) conform.Report {
+) report.Summary {
 	return conform.Validate(raw, svgicon.NewValidator())
 }

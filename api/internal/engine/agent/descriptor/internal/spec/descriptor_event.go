@@ -1,7 +1,13 @@
 package spec
 
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/payload"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/task"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/wire"
+)
+
 func (d *Descriptor) EventFields(canonical string) (
-	FieldMap,
+	wire.FieldMap,
 	bool,
 ) {
 	event, ok := d.Events[canonical]
@@ -13,9 +19,9 @@ func (d *Descriptor) EventFields(canonical string) (
 
 func (d *Descriptor) EventFieldsFor(
 	canonical string,
-	channel Channel,
+	channel wire.Channel,
 ) (
-	FieldMap,
+	wire.FieldMap,
 	bool,
 ) {
 	event, ok := d.Events[canonical]
@@ -25,7 +31,7 @@ func (d *Descriptor) EventFieldsFor(
 	if !event.HasChannelBlocks() {
 		return event.Map, true
 	}
-	block := event.blockFor(channel)
+	block := event.BlockFor(channel)
 	if block == nil {
 		return nil, false
 	}
@@ -34,8 +40,8 @@ func (d *Descriptor) EventFieldsFor(
 
 func (d *Descriptor) EventWhenFor(
 	canonical string,
-	channel Channel,
-) WhenMap {
+	channel wire.Channel,
+) wire.WhenMap {
 	event, ok := d.Events[canonical]
 	if !ok {
 		return nil
@@ -45,7 +51,7 @@ func (d *Descriptor) EventWhenFor(
 
 func (d *Descriptor) EventFixtures(
 	canonical string,
-	channel Channel,
+	channel wire.Channel,
 ) []string {
 	event, ok := d.Events[canonical]
 	if !ok {
@@ -54,7 +60,7 @@ func (d *Descriptor) EventFixtures(
 	if !event.HasChannelBlocks() {
 		return event.Fixtures
 	}
-	block := event.blockFor(channel)
+	block := event.BlockFor(channel)
 	if block == nil {
 		return nil
 	}
@@ -69,7 +75,7 @@ func (d *Descriptor) EventSurfaces(canonical string) []string {
 	return d.Events[canonical].Surfaces
 }
 
-func (d *Descriptor) EventSteps(canonical string) *StepsSpec {
+func (d *Descriptor) EventSteps(canonical string) *payload.StepsSpec {
 	return d.Events[canonical].Steps
 }
 
@@ -85,18 +91,18 @@ func (d *Descriptor) EventShellKindMap(canonical string) map[string]string {
 	return d.Events[canonical].ShellKindMap
 }
 
-func (d *Descriptor) EventLocations(canonical string) *LocationsSpec {
+func (d *Descriptor) EventLocations(canonical string) *payload.LocationsSpec {
 	return d.Events[canonical].Locations
 }
 
-func (d *Descriptor) EventDiffFiles(canonical string) *DiffFilesSpec {
+func (d *Descriptor) EventDiffFiles(canonical string) *payload.DiffFilesSpec {
 	return d.Events[canonical].DiffFiles
 }
 
-func (d *Descriptor) EventPatch(canonical string) *PatchSpec {
+func (d *Descriptor) EventPatch(canonical string) *payload.PatchSpec {
 	return d.Events[canonical].Patch
 }
 
-func (d *Descriptor) EventRunningTasks(canonical string) *RunningTasksSpec {
+func (d *Descriptor) EventRunningTasks(canonical string) *task.RunningTasksSpec {
 	return d.Events[canonical].RunningTasks
 }

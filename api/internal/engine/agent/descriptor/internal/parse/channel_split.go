@@ -3,13 +3,14 @@ package parse
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/event"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/wire"
 )
 
 func checkChannelSplit(
 	providerID string,
 	name string,
-	e spec.EventSpec,
+	e event.Spec,
 ) error {
 	if !e.HasChannelBlocks() {
 		return nil
@@ -17,7 +18,7 @@ func checkChannelSplit(
 	if err := checkNoFlatForm(providerID, name, e); err != nil {
 		return err
 	}
-	for _, channel := range []spec.Channel{spec.ChannelAPI, spec.ChannelHooks} {
+	for _, channel := range []wire.Channel{wire.ChannelAPI, wire.ChannelHooks} {
 		if err := checkChannelBlock(providerID, name, channel, blockFor(e, channel)); err != nil {
 			return err
 		}
@@ -28,7 +29,7 @@ func checkChannelSplit(
 func checkNoFlatForm(
 	providerID string,
 	name string,
-	e spec.EventSpec,
+	e event.Spec,
 ) error {
 	if declaresFlatWire(e) {
 		return fmt.Errorf(
@@ -46,10 +47,10 @@ func checkNoFlatForm(
 }
 
 func blockFor(
-	e spec.EventSpec,
-	channel spec.Channel,
-) *spec.ChannelBlock {
-	if channel == spec.ChannelHooks {
+	e event.Spec,
+	channel wire.Channel,
+) *wire.ChannelBlock {
+	if channel == wire.ChannelHooks {
 		return e.Hooks
 	}
 	return e.API
@@ -58,8 +59,8 @@ func blockFor(
 func checkChannelBlock(
 	providerID string,
 	name string,
-	channel spec.Channel,
-	block *spec.ChannelBlock,
+	channel wire.Channel,
+	block *wire.ChannelBlock,
 ) error {
 	if block == nil {
 		return nil
@@ -76,8 +77,8 @@ func checkChannelBlock(
 func checkByWire(
 	providerID string,
 	name string,
-	channel spec.Channel,
-	block *spec.ChannelBlock,
+	channel wire.Channel,
+	block *wire.ChannelBlock,
 ) error {
 	wire := block.Ask
 	if wire.Empty() {
@@ -95,6 +96,6 @@ func checkByWire(
 	return nil
 }
 
-func declaresFlatWire(e spec.EventSpec) bool {
+func declaresFlatWire(e event.Spec) bool {
 	return !e.In.Empty() || !e.Out.Empty() || !e.Ask.Empty()
 }

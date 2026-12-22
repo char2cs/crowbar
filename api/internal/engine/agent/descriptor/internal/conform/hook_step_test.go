@@ -5,42 +5,42 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/step"
 )
 
 func TestHookStep_AHookPayloadTheDescriptorCannotReadFails(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "foreign_payload"})
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "foreign_payload"})
 
-	step := stepNamed(t, report, "hooks")
+	stepValue := StepNamed(t, report, "hooks")
 
-	assert.Equal(t, conform.StatusFail, step.Status)
-	assert.Contains(t, step.Detail, "session_start")
+	assert.Equal(t, step.StatusFail, stepValue.Status)
+	assert.Contains(t, stepValue.Detail, "session_start")
 }
 
 func TestHookStep_WithoutATurnAQuietBootIsSkippedNotFailed(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "quiet_boot"})
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "quiet_boot"})
 
-	got := statuses(report)
+	got := Statuses(report)
 
-	assert.Equal(t, conform.StatusSkip, got["hooks"])
-	assert.Equal(t, conform.StatusSkip, got["turn"])
+	assert.Equal(t, step.StatusSkip, got["hooks"])
+	assert.Equal(t, step.StatusSkip, got["turn"])
 	assert.True(t, report.OK())
 }
 
 func TestHookStep_WithATurnASilentCLIFails(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "quiet_boot", turn: true, turnWindow: shortTurn})
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "quiet_boot", Turn: true, TurnWindow: shortTurn})
 
-	step := stepNamed(t, report, "hooks")
+	stepValue := StepNamed(t, report, "hooks")
 
-	assert.Equal(t, conform.StatusFail, step.Status)
-	assert.Equal(t, "no hook ever reached the relay", step.Detail)
+	assert.Equal(t, step.StatusFail, stepValue.Status)
+	assert.Equal(t, "no hook ever reached the relay", stepValue.Detail)
 }
 
 func TestHookStep_EveryDeliveredHookIsNamedOnce(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "healthy", turn: true})
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "healthy", Turn: true})
 
-	step := stepNamed(t, report, "hooks")
+	stepValue := StepNamed(t, report, "hooks")
 
-	assert.Equal(t, conform.StatusPass, step.Status)
-	assert.Equal(t, "delivered and parsed: session_start, user_prompt, turn_stop", step.Detail)
+	assert.Equal(t, step.StatusPass, stepValue.Status)
+	assert.Equal(t, "delivered and parsed: session_start, user_prompt, turn_stop", stepValue.Detail)
 }

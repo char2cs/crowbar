@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/svgicon"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/parse"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule/text"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 )
 
@@ -18,7 +19,7 @@ type Descriptor = spec.Descriptor
 
 var (
 	ErrUnknown = fmt.Errorf("agents: unknown provider")
-	ErrInvalid = rule.ErrInvalidDescriptor
+	ErrInvalid = text.ErrInvalidDescriptor
 )
 
 func New(homeDir string) *Registry {

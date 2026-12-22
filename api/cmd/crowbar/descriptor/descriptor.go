@@ -222,7 +222,7 @@ func printLiveText(
 	rep descriptor.LiveReport,
 ) error {
 	out := &stickyWriter{w: w}
-	out.report(rep.Report)
+	out.report(rep.Summary)
 	out.steps(rep)
 	if out.err != nil {
 		return fmt.Errorf("descriptor: %w", out.err)

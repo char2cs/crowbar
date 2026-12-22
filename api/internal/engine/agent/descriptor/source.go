@@ -7,10 +7,10 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/report"
 )
 
-type Source = conform.Source
+type Source = report.Source
 
 func listSources(homeDir string) (
 	out []Source,

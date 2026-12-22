@@ -4,7 +4,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule/vocabulary"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 )
 
@@ -12,7 +12,7 @@ func Parse(raw []byte) (
 	*spec.Descriptor,
 	error,
 ) {
-	d, err := decode(raw)
+	d, err := decodeDescriptor(raw)
 	if err != nil {
 		return nil, err
 	}
@@ -23,7 +23,7 @@ func Parse(raw []byte) (
 }
 
 func validate(d *spec.Descriptor) error {
-	vocabulary, err := rule.Load()
+	vocabulary, err := vocabulary.Load()
 	if err != nil {
 		return err
 	}

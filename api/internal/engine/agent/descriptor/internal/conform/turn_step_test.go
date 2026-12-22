@@ -6,35 +6,35 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/step"
 )
 
 const shortTurn = 500 * time.Millisecond
 
 func TestTurnStep_ATurnIsSkippedUnlessRequested(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "healthy"})
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "healthy"})
 
-	step := stepNamed(t, report, "turn")
+	stepValue := StepNamed(t, report, "turn")
 
-	assert.Equal(t, conform.StatusSkip, step.Status)
-	assert.Contains(t, step.Detail, "--turn")
+	assert.Equal(t, step.StatusSkip, stepValue.Status)
+	assert.Contains(t, stepValue.Detail, "--turn")
 }
 
 func TestTurnStep_ATurnThatReportsTurnStopPasses(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "healthy", turn: true})
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "healthy", Turn: true})
 
-	step := stepNamed(t, report, "turn")
+	stepValue := StepNamed(t, report, "turn")
 
-	assert.Equal(t, conform.StatusPass, step.Status)
-	assert.Positive(t, step.Elapsed)
+	assert.Equal(t, step.StatusPass, stepValue.Status)
+	assert.Positive(t, stepValue.Elapsed)
 }
 
 func TestTurnStep_ATurnThatNeverReportsTurnStopFailsAtTheTimeout(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "turn_hooks_missing", turn: true, turnWindow: shortTurn})
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "turn_hooks_missing", Turn: true, TurnWindow: shortTurn})
 
-	step := stepNamed(t, report, "turn")
+	stepValue := StepNamed(t, report, "turn")
 
-	assert.Equal(t, conform.StatusFail, step.Status)
-	assert.Contains(t, step.Detail, "no turn_stop within 500ms")
+	assert.Equal(t, step.StatusFail, stepValue.Status)
+	assert.Contains(t, stepValue.Detail, "no turn_stop within 500ms")
 	assert.False(t, report.OK())
 }

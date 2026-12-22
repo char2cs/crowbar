@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/step"
 )
 
 func dialed(
@@ -43,16 +43,16 @@ func replaceServeLine(
 }
 
 func TestAPIServeStep_TheAppServerMustAnswerInitialize(t *testing.T) {
-	cases := map[string]conform.Status{
-		"serve_answers": conform.StatusPass,
-		"serve_hangs":   conform.StatusFail,
-		"serve_exits":   conform.StatusFail,
+	cases := map[string]step.Status{
+		"serve_answers": step.StatusPass,
+		"serve_hangs":   step.StatusFail,
+		"serve_exits":   step.StatusFail,
 	}
 	for transcript, want := range cases {
 		t.Run(transcript, func(t *testing.T) {
-			report := conformScenario(t, scenario{descriptor: "serve.yaml", transcript: transcript})
+			report := Run(t, Scenario{Descriptor: "serve.yaml", Transcript: transcript})
 
-			step := stepNamed(t, report, "api_serve")
+			step := StepNamed(t, report, "api_serve")
 
 			assert.Equal(t, want, step.Status, step.Detail)
 		})
@@ -60,38 +60,38 @@ func TestAPIServeStep_TheAppServerMustAnswerInitialize(t *testing.T) {
 }
 
 func TestAPIServeStep_ANonAPIProviderIsSkipped(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "healthy"})
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "healthy"})
 
-	step := stepNamed(t, report, "api_serve")
+	stepValue := StepNamed(t, report, "api_serve")
 
-	assert.Equal(t, conform.StatusSkip, step.Status)
-	assert.Equal(t, "not an api-transport provider", step.Detail)
+	assert.Equal(t, step.StatusSkip, stepValue.Status)
+	assert.Equal(t, "not an api-transport provider", stepValue.Detail)
 }
 
 func TestAPIServeStep_ADialedProviderIsCheckedThroughItsConnectCommand(t *testing.T) {
 	cases := map[string]struct {
 		edit   func(string) string
-		status conform.Status
+		status step.Status
 		detail string
 	}{
 		"websocket whose connect command fails": {
 			dialed("websocket", "    connect: [/bin/sh, -c, 'exit 4']\n    connect_map: { url: url }\n"),
-			conform.StatusFail, "connect",
+			step.StatusFail, "connect",
 		},
 		"websocket whose connect command succeeds": {
 			dialed("websocket", "    connect: [/bin/sh, -c, 'exit 0']\n    connect_map: { url: url }\n"),
-			conform.StatusPass, "answered over the endpoint runtime.api.connect names",
+			step.StatusPass, "answered over the endpoint runtime.api.connect names",
 		},
 		"http opens nothing before its first request": {
 			dialed("http", "    connect: [/bin/sh, -c, 'exit 0']\n    connect_map: { url: url }\n    requests:\n      create: { method: POST, path: /runs }\n    stream: { path: /events }\n"),
-			conform.StatusSkip, "http delivery opens no connection before its first request",
+			step.StatusSkip, "http delivery opens no connection before its first request",
 		},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			report := conformScenario(t, scenario{descriptor: "serve.yaml", transcript: "serve_answers", edit: tc.edit})
+			report := Run(t, Scenario{Descriptor: "serve.yaml", Transcript: "serve_answers", Edit: tc.edit})
 
-			step := stepNamed(t, report, "api_serve")
+			step := StepNamed(t, report, "api_serve")
 
 			assert.Equal(t, tc.status, step.Status, step.Detail)
 			assert.Contains(t, step.Detail, tc.detail)

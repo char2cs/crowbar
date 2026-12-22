@@ -6,17 +6,17 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule/vocabulary"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/event"
 )
 
 const outboundDirection = "out"
 
 func checkEvent(
-	vocabulary rule.Vocabulary,
+	vocabulary vocabulary.Set,
 	providerID string,
 	name string,
-	e spec.EventSpec,
+	e event.Spec,
 ) error {
 	if err := checkChannelSplit(providerID, name, e); err != nil {
 		return err
@@ -31,8 +31,8 @@ func checkEvent(
 func checkDirection(
 	providerID string,
 	name string,
-	e spec.EventSpec,
-	eventRule rule.EventRule,
+	e event.Spec,
+	eventRule vocabulary.EventRule,
 ) error {
 	wire, direction := e.AnyWireEvent()
 	if wire.Empty() {
@@ -56,8 +56,8 @@ func checkDirection(
 func checkReplies(
 	providerID string,
 	name string,
-	e spec.EventSpec,
-	eventRule rule.EventRule,
+	e event.Spec,
+	eventRule vocabulary.EventRule,
 ) error {
 	for _, got := range slices.Sorted(maps.Keys(e.Reply)) {
 		if !slices.Contains(eventRule.Replies, got) {

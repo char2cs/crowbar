@@ -5,26 +5,26 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/step"
 )
 
 func TestVersionStep_AVersionOutsideTheDeclaredRangeFails(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "healthy", edit: func(doc string) string {
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "healthy", Edit: func(doc string) string {
 		return doc + "protocol_version: { min: \"2.0.0\" }\n"
 	}})
 
-	step := stepNamed(t, report, "version")
+	stepValue := StepNamed(t, report, "version")
 
-	assert.Equal(t, conform.StatusFail, step.Status)
-	assert.Contains(t, step.Detail, "below 2.0.0")
+	assert.Equal(t, step.StatusFail, stepValue.Status)
+	assert.Contains(t, stepValue.Detail, "below 2.0.0")
 }
 
 func TestVersionStep_ACLIThatPrintsNoVersionNumberIsAWarning(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "no_version"})
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "no_version"})
 
-	step := stepNamed(t, report, "version")
+	stepValue := StepNamed(t, report, "version")
 
-	assert.Equal(t, conform.StatusWarn, step.Status)
-	assert.Contains(t, step.Detail, "no version number in: fakecli dev")
+	assert.Equal(t, step.StatusWarn, stepValue.Status)
+	assert.Contains(t, stepValue.Detail, "no version number in: fakecli dev")
 	assert.True(t, report.OK())
 }

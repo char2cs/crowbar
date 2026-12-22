@@ -7,34 +7,34 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/step"
 )
 
 func TestResumeStep_AResumeOfAnUnknownSessionMustEnd(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "resume_hangs"})
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "resume_hangs"})
 
-	step := stepNamed(t, report, "resume_unknown")
+	stepValue := StepNamed(t, report, "resume_unknown")
 
-	assert.Equal(t, conform.StatusFail, step.Status)
-	assert.Contains(t, step.Detail, "still running")
+	assert.Equal(t, step.StatusFail, stepValue.Status)
+	assert.Contains(t, stepValue.Detail, "still running")
 }
 
 func TestResumeStep_ARefusalTheDescriptorDoesNotRecogniseFails(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "resume_unrecognised"})
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "resume_unrecognised"})
 
-	step := stepNamed(t, report, "resume_unknown")
+	stepValue := StepNamed(t, report, "resume_unknown")
 
-	assert.Equal(t, conform.StatusFail, step.Status)
-	assert.Contains(t, step.Detail, "does not recognise")
+	assert.Equal(t, step.StatusFail, stepValue.Status)
+	assert.Contains(t, stepValue.Detail, "does not recognise")
 }
 
 func TestResumeStep_ARecognisedRefusalPasses(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "healthy"})
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "healthy"})
 
-	step := stepNamed(t, report, "resume_unknown")
+	stepValue := StepNamed(t, report, "resume_unknown")
 
-	assert.Equal(t, conform.StatusPass, step.Status)
-	assert.Contains(t, step.Detail, "exited 1 refusing an unknown session: No conversation found with session ID")
+	assert.Equal(t, step.StatusPass, stepValue.Status)
+	assert.Contains(t, stepValue.Detail, "exited 1 refusing an unknown session: No conversation found with session ID")
 }
 
 func withoutLines(
@@ -60,23 +60,23 @@ func startsWithAny(
 }
 
 func TestResumeStep_ADescriptorWithoutARefusalOnlyWarns(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "healthy", edit: func(doc string) string {
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "healthy", Edit: func(doc string) string {
 		return withoutLines(doc, "refused:")
 	}})
 
-	step := stepNamed(t, report, "resume_unknown")
+	stepValue := StepNamed(t, report, "resume_unknown")
 
-	assert.Equal(t, conform.StatusWarn, step.Status)
-	assert.Contains(t, step.Detail, "declare session.refused")
+	assert.Equal(t, step.StatusWarn, stepValue.Status)
+	assert.Contains(t, stepValue.Detail, "declare session.refused")
 }
 
 func TestResumeStep_ADescriptorWithoutAResumeIsSkipped(t *testing.T) {
-	report := conformScenario(t, scenario{descriptor: "descriptor.yaml", transcript: "healthy", edit: func(doc string) string {
+	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "healthy", Edit: func(doc string) string {
 		return withoutLines(doc, "resume:", "refused:", "persists:")
 	}})
 
-	step := stepNamed(t, report, "resume_unknown")
+	stepValue := StepNamed(t, report, "resume_unknown")
 
-	assert.Equal(t, conform.StatusSkip, step.Status)
-	assert.Equal(t, "the descriptor declares no session.resume", step.Detail)
+	assert.Equal(t, step.StatusSkip, stepValue.Status)
+	assert.Equal(t, "the descriptor declares no session.resume", stepValue.Detail)
 }
