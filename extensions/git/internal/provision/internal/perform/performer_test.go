@@ -99,7 +99,7 @@ func TestNewThreadFailures(t *testing.T) {
 		{
 			name: "a revoked grant is denied and fails the folder",
 			prepare: func(r *rig.Rig) {
-				r.Worktrees.Git = &vcs.Exec{Exec: r.Git.Exec, Failure: problem.NeedsApproval("process:git")}
+				r.Worktrees.Git = &vcs.Exec{Exec: r.Git.Exec, Failure: problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}}
 			},
 			wantKind:   problem.KindNeedsApproval,
 			wantReason: "needs approval",
@@ -120,7 +120,7 @@ func TestNewThreadFailures(t *testing.T) {
 
 func TestNewThreadDeniedBeforeAnyFolderLeavesNothing(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-	r.Git.Failure = problem.NeedsApproval("process:git")
+	r.Git.Failure = problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}
 	_, err := r.NewThread(r.Call(), rig.NewBranchValues)
 	rig.RequireKind(t, err, problem.KindNeedsApproval)
 	rig.RequireEqual(t, len(r.Host.Operations.Started()), 0)

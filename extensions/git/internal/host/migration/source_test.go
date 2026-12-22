@@ -109,7 +109,7 @@ func sameEntries(
 func TestHandoffReportsTheHostFailureWithItsKind(t *testing.T) {
 	cases := []failureCase{
 		{"refused", fault.NewError(fault.KindDeniedRefused, "no"), problem.Refused("no")},
-		{"needs approval", fault.NewError(fault.KindDeniedNeedsApproval, "fs"), problem.NeedsApproval("fs")},
+		{"needs approval", fault.NewError(fault.KindDeniedNeedsApproval, "fs"), problem.Error{Kind: problem.KindNeedsApproval, Message: "fs"}},
 		{"unavailable", fault.NewError(fault.KindUnavailable, "down"), problem.Error{Kind: problem.KindUnavailable, Message: "down"}},
 		{"invalid", fault.NewError(fault.KindInvalid, "bad"), problem.Invalid("bad")},
 		{"not found", fault.NewError(fault.KindNotFound, "gone"), problem.Error{Kind: problem.KindNotFound, Message: "gone"}},

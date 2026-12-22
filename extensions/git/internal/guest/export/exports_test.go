@@ -106,7 +106,7 @@ func TestOnEventOutcomes(t *testing.T) {
 		want    string
 	}{
 		{"success", "fs.changed", nil, "ok"},
-		{"needs approval is acked", "fs.changed", problem.NeedsApproval("process:git"), "ok"},
+		{"needs approval is acked", "fs.changed", problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}, "ok"},
 		{"failure is reported", "fs.changed", problem.Failed("exit 1"), "failed:exit 1"},
 		{"unknown event", "nothing", nil, "invalid:unknown event: nothing"},
 	}

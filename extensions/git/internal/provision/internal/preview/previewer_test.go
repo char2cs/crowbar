@@ -58,7 +58,7 @@ func TestSlotDetachedRowShowsNoBranch(t *testing.T) {
 
 func TestSlotWithoutGitAccessStillOffersTheFooter(t *testing.T) {
 	r := rig.NewRig(t, fake.NewRepo(t), t.TempDir())
-	r.Git.Failure = problem.NeedsApproval("process:git")
+	r.Git.Failure = problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}
 	items, err := r.Slot(invocation.Call{FolderKey: r.RepoKey()})
 	if err != nil {
 		t.Fatalf("slot: %v", err)

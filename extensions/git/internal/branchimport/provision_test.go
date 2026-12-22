@@ -94,7 +94,7 @@ func TestImportFailureShapesTheRow(t *testing.T) {
 		},
 		{
 			name:        "a missing grant",
-			cause:       problem.NeedsApproval("process:git"),
+			cause:       problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"},
 			wantReason:  "needs approval",
 			wantActions: []string{"git.retry"},
 			wantKind:    problem.KindNeedsApproval,

@@ -133,7 +133,7 @@ func footerSlot(call invocation.Call) (
 	err error,
 ) {
 	if call.Params["mode"] == "denied" {
-		return nil, problem.NeedsApproval("process:git")
+		return nil, problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}
 	}
 	return []slot.Item{{Footer: form.Footer{Submit: "Create"}}}, nil
 }
@@ -285,8 +285,8 @@ func TestRouterEventAcksNeedsApproval(t *testing.T) {
 		want    error
 	}{
 		{"success", nil, nil},
-		{"needs approval", problem.NeedsApproval("process:git"), nil},
-		{"wrapped needs approval", fmt.Errorf("status: %w", problem.NeedsApproval("process:git")), nil},
+		{"needs approval", problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}, nil},
+		{"wrapped needs approval", fmt.Errorf("status: %w", problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}), nil},
 		{"refused", refused, refused},
 		{"failed", failed, failed},
 		{"plain", plain, plain},
