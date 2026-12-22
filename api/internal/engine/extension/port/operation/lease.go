@@ -6,9 +6,23 @@ import (
 )
 
 type Lease interface {
-	Renew(
+	Progress(
 		ctx context.Context,
 		id string,
+		percent *uint8,
+		text string,
+	) error
+
+	Hold(
+		id string,
+	) (
+		release func(),
+	)
+
+	Lapse(
+		ctx context.Context,
+		id string,
+		reason string,
 	) error
 
 	SaveState(

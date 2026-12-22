@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"sync"
 	"sync/atomic"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -25,6 +26,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
@@ -61,6 +63,7 @@ type engine struct {
 	broker        broker.Broker
 	contract      contract.Contract
 	containment   containment.Containment
+	crashing      sync.Mutex
 	inflight      inflight.Inflight
 	safemode      safemode.Booter
 	bootBlame     atomic.Pointer[health.SafeMode]
@@ -86,17 +89,51 @@ type engine struct {
 	closed        atomic.Bool
 }
 
-func announceCrashState(
+const crashTeardownFailure = "extension: teardown of crashed extension failed"
+
+func (e *engine) crashObserver(
+	ctx context.Context,
 	signals signal.Sender,
 ) (
 	changed func(id domainextension.ID, state crash.State),
 ) {
 	return func(
 		id domainextension.ID,
-		_ crash.State,
+		state crash.State,
 	) {
+		if state == crash.StateCrashed {
+			e.tearDownCrashed(ctx, id)
+		}
 		signals.Signal(event.Signal{Name: event.ExtensionChanged, Target: id.String()})
 	}
+}
+
+func (e *engine) tearDownCrashed(
+	ctx context.Context,
+	id domainextension.ID,
+) {
+	e.crashing.Lock()
+	defer e.crashing.Unlock()
+	if !e.crashed(id) {
+		return
+	}
+	if err := e.teardown(ctx, id, e.displayName(id), e.stopProcesses); err != nil {
+		e.logger.ErrorContext(ctx, crashTeardownFailure, "extension", id, "error", err)
+	}
+}
+
+func (e *engine) crashed(
+	id domainextension.ID,
+) bool {
+	return e.containment.Status.Status(id).State == crash.StateCrashed
+}
+
+func (e *engine) stopProcesses(
+	ctx context.Context,
+	id domainextension.ID,
+) error {
+	e.broker.Runner.Drain(ctx, launch.StopScope{Owner: id})
+	return nil
 }
 
 func BundledGit() []byte {
@@ -110,6 +147,7 @@ func New(
 	built Extension,
 ) {
 	timer := clock.NewWall()
+	ledger := supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher, ports.Operations.Lease)
 	handoff := migrationhost.NewStore(ports.Stores.Migration)
 	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
@@ -124,8 +162,7 @@ func New(
 		wasm:          ports.Wasm,
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
-		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer)),
-		containment:   containment.New(timer.Now, announceCrashState(ports.Signals)),
+		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer), ledger),
 		inflight:      inflight.New(ports.State),
 		continuations: continuation.New(timer),
 		decorations:   decoration.New(persist.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
@@ -133,7 +170,7 @@ func New(
 		hosts:         host.NewTable(),
 		handoff:       handoff,
 		migrations:    migrationhost.NewTransaction(handoff),
-		operations:    supplier.NewLedger(ports.Operations.Starter, ports.Operations.Finisher),
+		operations:    ledger,
 		opened:        space.NewSet(),
 		clock:         timer,
 		reporter:      report.NewSlog(ports.Logger),
@@ -144,6 +181,7 @@ func New(
 		stopped:       make(chan struct{}),
 	}
 	impl.admissions = interop.NewAdmitter(ports.Registry.Routing, ports.Registry.Approvals.Grants(), supplier.Router(impl.serve))
+	impl.containment = containment.New(timer.Now, impl.crashObserver(context.WithoutCancel(ctx), ports.Signals))
 	cover := coverOf(ports)
 	impl.imports = impl.importPorts(ports, cover)
 	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
@@ -343,11 +381,16 @@ func (e *engine) marked(
 		return nil, fmt.Errorf(inflightFailure, id, err)
 	}
 	results, err = run(ctx, id, invoke)
-	leaveErr := e.inflight.Leave(id)
-	if leaveErr != nil {
-		leaveErr = fmt.Errorf(inflightFailure, id, leaveErr)
+	return results, errors.Join(err, e.leave(id))
+}
+
+func (e *engine) leave(
+	id domainextension.ID,
+) error {
+	if err := e.inflight.Leave(id); err != nil {
+		return fmt.Errorf(inflightFailure, id, err)
 	}
-	return results, errors.Join(err, leaveErr)
+	return nil
 }
 
 func (e *engine) Local() local.Local {
@@ -357,7 +400,7 @@ func (e *engine) Local() local.Local {
 func (e *engine) On(
 	id domainextension.ID,
 ) bool {
-	return e.registry.Reading.On(id) && e.containment.Status.Status(id).State != crash.StateCrashed
+	return e.registry.Reading.On(id) && !e.crashed(id)
 }
 
 func (e *engine) Display(

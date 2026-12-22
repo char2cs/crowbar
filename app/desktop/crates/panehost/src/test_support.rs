@@ -1,3 +1,5 @@
+#[cfg(target_os = "linux")]
+pub(crate) mod display;
 mod double;
 pub(crate) mod fixture;
 pub(crate) mod pane_fixture;

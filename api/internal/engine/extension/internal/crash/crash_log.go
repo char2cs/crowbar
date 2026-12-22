@@ -12,6 +12,7 @@ type crashLog struct {
 	crashed   bool
 	retryAt   time.Time
 	backedOff bool
+	reason    string
 	counters  Counters
 }
 
@@ -30,7 +31,7 @@ func (r *crashLog) State(
 func (r *crashLog) Status(
 	now time.Time,
 ) Status {
-	return Status{State: r.State(now), RetryAt: r.retryAt, Counters: r.counters}
+	return Status{State: r.State(now), Reason: r.reason, RetryAt: r.retryAt, Counters: r.counters}
 }
 
 func (r *crashLog) Called() {
@@ -49,7 +50,9 @@ func (r *crashLog) Limited(
 
 func (r *crashLog) Crash(
 	now time.Time,
+	reason string,
 ) {
+	r.reason = reason
 	r.counters.Crashes++
 	r.crashedAt = slices.DeleteFunc(r.crashedAt, func(at time.Time) bool {
 		return now.Sub(at) >= ceiling.CrashWindow
@@ -82,6 +85,7 @@ func (r *crashLog) Restart(
 	r.retryAt = now
 	r.crashedAt = nil
 	r.backedOff = false
+	r.reason = ""
 }
 
 func backoffFor(

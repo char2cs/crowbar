@@ -10,6 +10,6 @@ type ProcessLeases interface {
 	FailCall(
 		ctx context.Context,
 		trace trace.ID,
-		reason string,
+		cause error,
 	) error
 }

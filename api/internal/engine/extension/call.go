@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
@@ -26,6 +27,8 @@ import (
 )
 
 const (
+	announceFailure = "extension: announce %s to %s in space %s: %w"
+	spaceSeparator  = "/"
 	signalPayload   = "{}"
 	maxWait         = time.Duration(math.MaxInt64)
 	unexpectedTool  = "guest returned an unexpected tool outcome"
@@ -206,7 +209,7 @@ func (e *engine) exports(
 	if err != nil {
 		return nil, err
 	}
-	return e.contract.Exports(host.NewInstance(id, started.Pool, delivery, run)), nil
+	return e.contract.Exports(host.NewInstance(id, started.Pool, delivery, run), e.displayName(id)), nil
 }
 
 func (e *engine) Pending(
@@ -244,7 +247,7 @@ func (e *engine) Crash(
 	if !errors.Is(err, fault.ErrFailed) {
 		return err
 	}
-	e.containment.Runner.Restart(id)
+	e.restart(context.WithoutCancel(ctx), id)
 	return nil
 }
 
@@ -374,4 +377,44 @@ func (e *engine) Constraints(
 
 func (e *engine) Contributions() registry.Snapshot {
 	return e.registry.Cataloguing.Contributions()
+}
+
+func (e *engine) Announce(
+	ctx context.Context,
+	id domainextension.ID,
+	eventID string,
+	name string,
+	payload string,
+) error {
+	if !e.enabled(id) {
+		return nil
+	}
+	var failures []error
+	for _, spaceID := range e.opened.List() {
+		if err := e.announceIn(ctx, spaceID, id, eventID, name, payload); err != nil {
+			failures = append(failures, fmt.Errorf(announceFailure, name, id, spaceID, err))
+		}
+	}
+	return errors.Join(failures...)
+}
+
+func (e *engine) announceIn(
+	ctx context.Context,
+	spaceID string,
+	id domainextension.ID,
+	eventID string,
+	name string,
+	payload string,
+) error {
+	call, err := e.scope(ctx, spaceID)
+	if err != nil {
+		return err
+	}
+	if eventID != "" {
+		call.IdempotencyKey, err = idempotency.NewKey(eventID + spaceSeparator + spaceID)
+	}
+	if err != nil {
+		return err
+	}
+	return e.Event(ctx, id, eventID, name, payload, call)
 }

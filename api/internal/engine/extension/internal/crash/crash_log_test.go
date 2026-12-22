@@ -38,7 +38,7 @@ func (tt testRecord_StateFollowsTheCrashesCase) run(
 ) {
 	record := crash.NewRecord()
 	for range tt.crashes {
-		record.Crash(epoch())
+		record.Crash(epoch(), "trap")
 	}
 
 	require.Equal(t, tt.want, record.State(epoch().Add(tt.advance)))
@@ -47,7 +47,7 @@ func (tt testRecord_StateFollowsTheCrashesCase) run(
 func TestRecord_RestartClearsTheCrashes(t *testing.T) {
 	record := crash.NewRecord()
 	for range ceiling.CrashLimit {
-		record.Crash(epoch())
+		record.Crash(epoch(), "trap")
 	}
 
 	record.Restart(epoch())
@@ -106,7 +106,7 @@ func crashedRecord(
 ) {
 	record = crash.NewRecord()
 	for range crashes {
-		record.Crash(epoch())
+		record.Crash(epoch(), "trap")
 	}
 	return record
 }

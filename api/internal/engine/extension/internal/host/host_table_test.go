@@ -140,7 +140,7 @@ func TestHosts_FailCall(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	err = held.FailCall(context.Background(), "trace-1", "gone")
+	err = held.FailCall(context.Background(), "trace-1", fault.Failed{Reason: "gone"})
 
 	require.ErrorIs(t, err, fault.ErrNotFound)
 }

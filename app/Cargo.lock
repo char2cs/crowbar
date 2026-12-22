@@ -5759,6 +5759,7 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "browser",
+ "getrandom 0.3.4",
  "layout",
  "protocol",
  "serde",
