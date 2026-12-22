@@ -3,12 +3,9 @@ package scenario
 import (
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/space"
-
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
-
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
-
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/space"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 )
 

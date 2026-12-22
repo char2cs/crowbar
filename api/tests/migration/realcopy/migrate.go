@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/migration"
-
 	"github.com/char2cs/crowbar/api/tests/migration/world"
 )
 

@@ -4,11 +4,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/migration/destination"
-
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/tests/migration/destination"
 	"github.com/char2cs/crowbar/api/tests/migration/world"
 )
 

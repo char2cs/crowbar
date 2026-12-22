@@ -11,15 +11,12 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus"
-
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
-
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/session"
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
-
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/session"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 )
 
 const (

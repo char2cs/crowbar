@@ -3,13 +3,11 @@ package history
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
-
-	"github.com/char2cs/crowbar/api/tests/migration/legacy"
-	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
-
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 )
 
 func RequestBranchOut(

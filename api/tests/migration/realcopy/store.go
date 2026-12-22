@@ -6,11 +6,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/tests/migration/realcopy/internal/guard"
-
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
-
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
+	"github.com/char2cs/crowbar/api/tests/migration/realcopy/internal/guard"
 )
 
 type Store struct {

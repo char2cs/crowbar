@@ -9,9 +9,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
-
 	_ "github.com/glebarez/go-sqlite"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
 )
 
 type LegacyCounts struct {

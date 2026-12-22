@@ -3,11 +3,10 @@ package probe
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus"
-
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
-
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 )
 
 const (

@@ -4,13 +4,11 @@ import (
 	"fmt"
 	"path"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
-
-	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
-
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 )
 
 const (

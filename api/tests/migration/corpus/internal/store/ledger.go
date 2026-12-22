@@ -6,14 +6,12 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
-
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
+	"gorm.io/gorm"
 
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
-
-	"gorm.io/gorm"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
 )
 
 func ledgerTables() []string {

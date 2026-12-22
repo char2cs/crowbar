@@ -7,13 +7,11 @@ import (
 	"math/rand/v2"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
-
-	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
+	"github.com/google/uuid"
 
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
-
-	"github.com/google/uuid"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
+	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
 )
 
 const (

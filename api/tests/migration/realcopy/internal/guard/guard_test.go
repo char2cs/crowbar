@@ -5,9 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/migration/realcopy/internal/guard"
-
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/migration/realcopy/internal/guard"
 )
 
 func TestRefuseProtected(t *testing.T) {

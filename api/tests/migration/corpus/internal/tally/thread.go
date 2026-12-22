@@ -4,17 +4,14 @@ import (
 	"slices"
 	"strings"
 
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
-
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
-
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/operation"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
-
-	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
-	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 func tallyTrees(

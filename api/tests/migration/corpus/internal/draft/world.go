@@ -1,14 +1,13 @@
 package draft
 
 import (
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/agent"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/operation"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/terminal"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
-
-	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 type World struct {

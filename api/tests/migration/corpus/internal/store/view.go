@@ -5,16 +5,14 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
-
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/agent"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/operation"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/terminal"
-
-	"gorm.io/gorm"
 )
 
 const corpusBatch = 200

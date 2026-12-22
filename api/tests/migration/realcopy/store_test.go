@@ -5,12 +5,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/migration/realcopy"
-	"github.com/char2cs/crowbar/api/tests/migration/realcopy/internal/guard"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
-
-	"github.com/stretchr/testify/require"
+	"github.com/char2cs/crowbar/api/tests/migration/realcopy"
+	"github.com/char2cs/crowbar/api/tests/migration/realcopy/internal/guard"
 )
 
 func TestOpenRealCopy_RefusesTheLiveHome(t *testing.T) {

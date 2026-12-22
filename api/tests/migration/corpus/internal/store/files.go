@@ -6,9 +6,8 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
-
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
 )
 
 const corpusLayout = 1

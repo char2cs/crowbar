@@ -5,12 +5,9 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/store"
-
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/tally"
-
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
-
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/store"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/tally"
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
 )
 

@@ -4,9 +4,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
-
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 )
 
 func TestWorkspacesCarryTheirShapes(t *testing.T) {

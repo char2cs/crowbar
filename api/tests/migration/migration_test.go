@@ -15,20 +15,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
-
-	corpusplan "github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
-
-	"github.com/char2cs/crowbar/api/tests/migration/destination"
-
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
-
 	"github.com/glebarez/sqlite"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal"
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
@@ -36,6 +29,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 	"github.com/char2cs/crowbar/api/tests/migration"
+	corpusplan "github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
+	"github.com/char2cs/crowbar/api/tests/migration/destination"
 	"github.com/char2cs/crowbar/api/tests/migration/world"
 )
 

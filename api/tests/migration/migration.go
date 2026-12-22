@@ -6,21 +6,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus"
-
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
-
-	"github.com/char2cs/crowbar/api/tests/migration/destination"
-
 	"github.com/stretchr/testify/require"
 
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
-	"github.com/char2cs/crowbar/api/tests/migration/world"
-
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
+	"github.com/char2cs/crowbar/api/tests/migration/destination"
+	"github.com/char2cs/crowbar/api/tests/migration/world"
 )
 
 type Migration struct {

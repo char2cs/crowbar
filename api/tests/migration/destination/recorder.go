@@ -6,9 +6,8 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder/intake"
-	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 

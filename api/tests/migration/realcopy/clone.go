@@ -7,9 +7,8 @@ import (
 	"io/fs"
 	"os"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
-
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
 )
 
 var ErrUnsupportedEntry = problem.New(problem.InvalidArgument, "realcopy: the store holds an entry that is neither a directory nor a regular file")

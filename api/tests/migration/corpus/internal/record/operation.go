@@ -1,12 +1,10 @@
 package record
 
 import (
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
-
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/operation"
-
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func AddOperations(

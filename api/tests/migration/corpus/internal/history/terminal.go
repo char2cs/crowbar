@@ -4,7 +4,6 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
-
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/terminal"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"

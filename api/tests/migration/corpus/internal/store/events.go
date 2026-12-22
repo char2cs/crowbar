@@ -9,15 +9,13 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
+	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/database"
-
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/tree"
-
-	"gorm.io/gorm"
 )
 
 const (

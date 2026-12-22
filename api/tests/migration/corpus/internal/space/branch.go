@@ -1,10 +1,8 @@
 package space
 
 import (
-	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
-
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/draft"
-
+	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/history"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy"
 	"github.com/char2cs/crowbar/api/tests/migration/legacy/thread"
 )
