@@ -43,8 +43,10 @@ func (c *Container) Start(
 	if err := c.Flows.Lifecycle.Start(ctx); err != nil {
 		return err
 	}
-	if err := c.Access.RunnerMCP.Start(ctx); err != nil {
-		return fmt.Errorf("app: start tool notices: %w", err)
+	for _, start := range c.Access.starts {
+		if err := start(ctx); err != nil {
+			return fmt.Errorf("app: start access: %w", err)
+		}
 	}
 	return nil
 }

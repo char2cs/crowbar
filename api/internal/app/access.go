@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+
 	browseraccess "github.com/char2cs/crowbar/api/internal/app/access/browser"
 	decorationaccess "github.com/char2cs/crowbar/api/internal/app/access/decoration"
 	documentaccess "github.com/char2cs/crowbar/api/internal/app/access/document"
@@ -62,6 +64,7 @@ type Access struct {
 	ExtensionStatuses  Statuses
 	Decorations        decorationaccess.Access
 	DocumentAdmitter   documentaccess.Access
+	starts             []func(ctx context.Context) error
 }
 
 func newAccess(
@@ -86,6 +89,11 @@ func (a *Access) addFiles(
 	folders := repos.Folder.Access.Folders
 	threads := fileaccess.New(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	spaces := fileaccess.NewSpace(folders, constraints, bench.File, bench.File, bench.File, bench.File)
+	for _, files := range []fileaccess.Access{threads, spaces} {
+		a.starts = append(a.starts, func(ctx context.Context) error {
+			return files.Start(ctx, in.Engines.Bus)
+		})
+	}
 	a.FileViewer, a.FileMaker, a.FileChanger = threads, threads, threads
 	a.SpaceFileViewer, a.SpaceFileMaker, a.SpaceFileChanger = spaces, spaces, spaces
 	a.Search = searchaccess.New(folders, constraints, file.NewMatchers(), bench.Search)
@@ -120,6 +128,7 @@ func (a *Access) addRunner(
 	dispatch := mcpaccess.New(in.Engines.MCP, agents.Runners, repos.Folder, repos.Space.Reader, in.Toolset, core,
 		registry.NewCallDirectory(in.Registry), in.Engines.Extensions.Tool, in.Identifiers, in.Engines.Bus)
 	a.RunnerMCP, a.Relay = dispatch, dispatch
+	a.starts = append(a.starts, dispatch.Start)
 	hooks := hookaccess.New(agents.Runners, agents.Runners)
 	a.RunnerHooks, a.RunnerAnswers = hooks, hooks
 }

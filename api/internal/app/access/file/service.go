@@ -13,7 +13,8 @@ import (
 )
 
 const (
-	globAnyDepth    = "**/"
+	subscriber      = "access-files"
+	spaceSubscriber = "access-space-files"
 	ruleOnFileWrite = "file-write"
 	effectDeny      = "deny"
 )
@@ -28,7 +29,8 @@ func New(
 ) (
 	access Access,
 ) {
-	return newService(folders, folders.Place, constraints, lister, creator, mover, watcher)
+	open := watching.NewWatches(folders, watcher, subscriber)
+	return newService(folders.Place, constraints, lister, creator, mover, open)
 }
 
 func NewSpace(
@@ -41,40 +43,36 @@ func NewSpace(
 ) (
 	access Access,
 ) {
-	return newService(folders, folders.SpacePlace, constraints, lister, creator, mover, watcher)
+	open := watching.NewWatches(folders, watcher, spaceSubscriber)
+	return newService(folders.SpacePlace, constraints, lister, creator, mover, open)
 }
 
 func newService(
-	folders port.Folders,
 	resolve resolver,
 	constraints port.Constraints,
 	lister disk.Lister,
 	creator disk.Creator,
 	mover disk.Mover,
-	watcher disk.Watcher,
+	open watching.Watches,
 ) (
 	access Access,
 ) {
 	return &service{
-		folders:     folders,
 		resolve:     resolve,
 		constraints: constraints,
 		lister:      lister,
 		creator:     creator,
 		mover:       mover,
-		watcher:     watcher,
-		open:        watching.NewWatches(),
+		open:        open,
 	}
 }
 
 type service struct {
-	folders     port.Folders
 	resolve     resolver
 	constraints port.Constraints
 	lister      disk.Lister
 	creator     disk.Creator
 	mover       disk.Mover
-	watcher     disk.Watcher
 	open        watching.Watches
 }
 
@@ -158,29 +156,20 @@ func (s *service) Watch(
 	if err != nil {
 		return err
 	}
-	return s.issue(ctx, watching.Watch{Key: key, Root: place.Root, Space: place.Space})
+	return s.open.Issue(ctx, watching.Watch{Key: key, Root: place.Root, Space: place.Space})
 }
 
 func (s *service) Unwatch(
 	key string,
 ) {
-	s.watcher.Unwatch(key)
-	s.open.Remove(key)
+	s.open.Close(key)
 }
 
-func (s *service) issue(
+func (s *service) Start(
 	ctx context.Context,
-	entry watching.Watch,
+	bus port.Bus,
 ) error {
-	sources, err := s.folders.IgnoreSources(ctx, entry.Space)
-	if err != nil {
-		return fmt.Errorf("file access: ignore patterns of space %s: %w", entry.Space, err)
-	}
-	if err := s.watcher.Watch(entry.Root, entry.Key, excludeGlobs(), watching.Patterns(entry.Root, sources)); err != nil {
-		return fmt.Errorf("file access: watch %s: %w", entry.Key, err)
-	}
-	s.open.Add(entry)
-	return nil
+	return s.open.Start(ctx, bus)
 }
 
 func (s *service) place(
@@ -233,15 +222,6 @@ func (s *service) checkWritable(
 		}
 	}
 	return nil
-}
-
-func excludeGlobs() (
-	globs []string,
-) {
-	for _, name := range workbench.DefaultExcludeNames() {
-		globs = append(globs, globAnyDepth+name)
-	}
-	return globs
 }
 
 func nodesOf(
