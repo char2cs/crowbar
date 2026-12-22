@@ -145,11 +145,12 @@ window.crowbar.post('pressed');";
         assert!(Frames::echoed(&block), "the block text arrived: {block}");
         assert!(Frames::kept_to_its_folder(&block), "{block}");
         let embedding = framing::assert_reached_nothing(stage, "embedding")?;
-        assert_eq!(
-            embedding.matches("\"channel\":").count(),
-            2,
-            "both ran: {embedding}"
-        );
+        for seen in [
+            "\"channel\":\"undefined undefined\"",
+            "\"ipc\":\"undefined\"",
+        ] {
+            assert_eq!(embedding.matches(seen).count(), 2, "{seen}: {embedding}");
+        }
         assert!(embedding.contains("told by the preview"), "{embedding}");
         assert!(frames.was_never_dialled(), "a frame opened a socket");
         Ok(())
