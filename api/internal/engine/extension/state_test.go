@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -99,7 +99,7 @@ func TestDisable(t *testing.T) {
 			r.turnOn(t)
 			require.NoError(t, r.ext.Power.Disable(context.Background(), demoID))
 
-			_, err := r.ext.Action.Action(context.Background(), demoID, "act", origin.User(), shape.CallContext{}, "{}")
+			_, err := r.ext.Action.Action(context.Background(), demoID, "act", event.UserOrigin(), shape.CallContext{}, "{}")
 
 			require.ErrorIs(t, err, fault.ErrUnavailable)
 			require.ErrorContains(t, err, "demo is off")
@@ -215,14 +215,14 @@ func TestGrants(t *testing.T) {
 		) {
 			t.Helper()
 			r.turnOn(t)
-			_, err := r.ext.Action.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, err := r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 			require.NoError(t, err)
 			grantID := firstGrant(t, r)
 			require.NoError(t, r.ext.Grant.Approve(t.Context(), grantID, decision()))
 
 			require.NoError(t, r.ext.Grant.Revoke(t.Context(), grantID, decision()))
 
-			_, err = r.ext.Action.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, err = r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 			require.NoError(t, err)
 			require.Equal(t, 2, r.guest.instances())
 		}},
@@ -382,7 +382,7 @@ func TestStatus(t *testing.T) {
 func TestStatus_LatencyIsReportedAfterCalls(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
-	_, err := r.ext.Action.Action(context.Background(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+	_, err := r.ext.Action.Action(context.Background(), demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 	require.NoError(t, err)
 
 	status, err := r.ext.Registry.Status(demoID)
@@ -395,7 +395,7 @@ func TestStatus_LatencyIsReportedAfterCalls(t *testing.T) {
 func TestImportPorts_EveryImportIsBound(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
-	_, err := r.ext.Action.Action(context.Background(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+	_, err := r.ext.Action.Action(context.Background(), demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 	require.NoError(t, err)
 	require.Len(t, r.guest.hosts, 1)
 	imports := reflect.ValueOf(r.guest.hosts[0])

@@ -6,14 +6,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 type testThreadsMoveCase struct {
 	name    string
-	origin  func(*testing.T) origin.Origin
+	origin  func(*testing.T) event.Origin
 	thread  thread.ID
 	target  string
 	arrange func(*threadsRig)
@@ -114,7 +114,7 @@ func movedThread(
 func TestThreadsMoveReportsAMissingThread(t *testing.T) {
 	rig := newThreadsRig()
 
-	result, err := rig.api().Move(rig.ctx(origin.User(), ""), string(rigThread), rigFolderKey, nil, nil)
+	result, err := rig.api().Move(rig.ctx(event.UserOrigin(), ""), string(rigThread), rigFolderKey, nil, nil)
 
 	require.NoError(t, err)
 	require.Equal(t, wittypes.ErrorNotFound{Value: "thread " + string(rigThread)}, failedWith(t, result))

@@ -11,6 +11,7 @@ const (
 	InvalidArgument  Code = "invalid_argument"
 	Unauthorized     Code = "unauthorized"
 	Forbidden        Code = "forbidden"
+	NeedsApproval    Code = "needs_approval"
 	NotFound         Code = "not_found"
 	Conflict         Code = "conflict"
 	Locked           Code = "locked"
@@ -68,7 +69,7 @@ func (c Code) Status() int {
 		return http.StatusBadRequest
 	case Unauthorized:
 		return http.StatusUnauthorized
-	case Forbidden, HostDocumentRequiresLocalTransport, DaemonStateDocument:
+	case Forbidden, NeedsApproval, HostDocumentRequiresLocalTransport, DaemonStateDocument:
 		return http.StatusForbidden
 	case NotFound:
 		return http.StatusNotFound

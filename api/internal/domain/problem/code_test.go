@@ -14,6 +14,7 @@ func TestCode_StatusTable(t *testing.T) {
 		problem.InvalidArgument:  http.StatusBadRequest,
 		problem.Unauthorized:     http.StatusUnauthorized,
 		problem.Forbidden:        http.StatusForbidden,
+		problem.NeedsApproval:    http.StatusForbidden,
 		problem.NotFound:         http.StatusNotFound,
 		problem.Conflict:         http.StatusConflict,
 		problem.Locked:           http.StatusConflict,

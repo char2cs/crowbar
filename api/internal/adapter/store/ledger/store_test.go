@@ -16,6 +16,9 @@ import (
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -66,12 +69,12 @@ func newStore(t *testing.T) *ledgerstore.Store {
 
 func mustRow[B any](
 	t *testing.T,
-	kind ledger.Kind,
+	kind ledgerrow.Kind,
 	turnID string,
 	body B,
-) ledger.Row {
+) ledgerrow.Row {
 	t.Helper()
-	r, err := ledger.NewRow(kind, turnID, "", body)
+	r, err := ledgerrow.NewRow(kind, turnID, "", body)
 	require.NoError(t, err)
 	return r
 }
@@ -80,32 +83,32 @@ func prompt(
 	t *testing.T,
 	requestID,
 	text string,
-) ledger.Row {
+) ledgerrow.Row {
 	t.Helper()
-	return mustRow(t, ledger.KindUserMessage, "T-"+requestID, ledger.UserMessage{
-		RequestID: requestID, Text: text, Origin: ledger.OriginCrowbar, Delivery: ledger.DeliveryRestart,
+	return mustRow(t, ledgerrow.KindUserMessage, "T-"+requestID, ledgerprompt.UserMessage{
+		RequestID: requestID, Text: text, Origin: ledgerprompt.OriginCrowbar, Delivery: ledgerprompt.DeliveryRestart,
 	})
 }
 
 func settle(
 	t *testing.T,
 	requestID string,
-) ledger.Row {
+) ledgerrow.Row {
 	t.Helper()
-	return mustRow(t, ledger.KindPromptSettled, "", ledger.PromptSettled{
-		RequestID: requestID, Reason: ledger.ReasonRunnerExited,
+	return mustRow(t, ledgerrow.KindPromptSettled, "", ledgerprompt.Settled{
+		RequestID: requestID, Reason: ledgerprompt.ReasonRunnerExited,
 	})
 }
 
 func started(
 	t *testing.T,
 	requestID string,
-) ledger.Row {
+) ledgerrow.Row {
 	t.Helper()
-	return mustRow(t, ledger.KindTurnStarted, "T-"+requestID, ledger.TurnStarted{RequestID: requestID})
+	return mustRow(t, ledgerrow.KindTurnStarted, "T-"+requestID, ledgerturn.Started{RequestID: requestID})
 }
 
-func seqs(rows []ledger.Row) (out []int64) {
+func seqs(rows []ledgerrow.Row) (out []int64) {
 	for _, r := range rows {
 		out = append(out, r.Seq)
 	}
@@ -143,7 +146,7 @@ func TestStore_ConcurrentAppendsGetContiguousSeqsPublishedInOrder(t *testing.T) 
 	var recorded []int64
 	s.Subscribe(func(
 		chatID string,
-		rows []ledger.Row,
+		rows []ledgerrow.Row,
 		_ ledger.State,
 	) {
 		mu.Lock()
@@ -151,10 +154,10 @@ func TestStore_ConcurrentAppendsGetContiguousSeqsPublishedInOrder(t *testing.T) 
 		recorded = append(recorded, seqs(rows)...)
 	})
 
-	rows := make([]ledger.Row, 50)
+	rows := make([]ledgerrow.Row, 50)
 	for i := range rows {
-		rows[i] = mustRow(t, ledger.KindUserMessage, fmt.Sprintf("T%d", i),
-			ledger.UserMessage{Text: "typed", Origin: ledger.OriginProvider})
+		rows[i] = mustRow(t, ledgerrow.KindUserMessage, fmt.Sprintf("T%d", i),
+			ledgerprompt.UserMessage{Text: "typed", Origin: ledgerprompt.OriginProvider})
 	}
 	var wg sync.WaitGroup
 	errs := make(chan error, len(rows))
@@ -182,18 +185,18 @@ func TestStore_ConcurrentAppendsGetContiguousSeqsPublishedInOrder(t *testing.T) 
 	assert.Len(t, read, 50)
 }
 
-func proposeIfIdle(r ledger.Row) func(ledger.State) (
-	[]ledger.Row,
+func proposeIfIdle(r ledgerrow.Row) func(ledger.State) (
+	[]ledgerrow.Row,
 	error,
 ) {
 	return func(st ledger.State) (
-		[]ledger.Row,
+		[]ledgerrow.Row,
 		error,
 	) {
 		if len(st.PendingPrompts()) > 0 {
 			return nil, nil
 		}
-		return []ledger.Row{r}, nil
+		return []ledgerrow.Row{r}, nil
 	}
 }
 
@@ -202,12 +205,12 @@ func TestStore_DoSeesTheStateItDecidesAgainst(t *testing.T) {
 	ctx := context.Background()
 	start := make(chan struct{})
 	type outcome struct {
-		rows []ledger.Row
+		rows []ledgerrow.Row
 		err  error
 	}
 	results := make(chan outcome, 2)
 	var wg sync.WaitGroup
-	for _, r := range []ledger.Row{prompt(t, "r1", "text"), prompt(t, "r2", "text")} {
+	for _, r := range []ledgerrow.Row{prompt(t, "r1", "text"), prompt(t, "r2", "text")} {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -237,14 +240,14 @@ func TestStore_DoWithNoRowsCommitsNothingAndPublishesNothing(t *testing.T) {
 	published := 0
 	s.Subscribe(func(
 		string,
-		[]ledger.Row,
+		[]ledgerrow.Row,
 		ledger.State,
 	) {
 		published++
 	})
 
 	rows, st, err := s.Do(ctx, "c1", func(ledger.State) (
-		[]ledger.Row,
+		[]ledgerrow.Row,
 		error,
 	) {
 		return nil, nil
@@ -256,7 +259,7 @@ func TestStore_DoWithNoRowsCommitsNothingAndPublishesNothing(t *testing.T) {
 
 	refused := errors.New("refused")
 	_, _, err = s.Do(ctx, "c1", func(ledger.State) (
-		[]ledger.Row,
+		[]ledgerrow.Row,
 		error,
 	) {
 		return nil, refused
@@ -268,10 +271,10 @@ func TestStore_DoWithNoRowsCommitsNothingAndPublishesNothing(t *testing.T) {
 func TestStore_SubscriberRunsAfterCommit(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()
-	readBack := make(chan []ledger.Row, 1)
+	readBack := make(chan []ledgerrow.Row, 1)
 	s.Subscribe(func(
 		chatID string,
-		_ []ledger.Row,
+		_ []ledgerrow.Row,
 		st ledger.State,
 	) {
 		rows, err := s.Read(ctx, chatID, 0, 0)
@@ -312,7 +315,7 @@ func TestStore_StateSurvivesReopenWithManyRows(t *testing.T) {
 	s, err := ledgerstore.Open(t.Context(), db, clock)
 	require.NoError(t, err)
 
-	batch := make([]ledger.Row, 0, 100)
+	batch := make([]ledgerrow.Row, 0, 100)
 	for i := range 2500 {
 		id := fmt.Sprintf("r%d", i)
 		next := settle
@@ -408,7 +411,7 @@ func TestStore_ReportsAClosedDatabase(t *testing.T) {
 	require.Error(t, s.View(ctx, "cold", func(ledger.State) error { return nil }))
 	require.Error(t, s.Import(ctx, "cold", nil))
 	_, _, err = s.Do(ctx, "cold", func(ledger.State) (
-		[]ledger.Row,
+		[]ledgerrow.Row,
 		error,
 	) {
 		return nil, nil
@@ -439,10 +442,10 @@ func TestStore_ViewHoldsTheChatsWriter(t *testing.T) {
 
 func TestStore_AnImportLeavesNoStateHeld(t *testing.T) {
 	s := newStore(t)
-	r := mustRow(t, ledger.KindUserMessage, "T1", ledger.UserMessage{Text: "hi", Origin: ledger.OriginProvider})
+	r := mustRow(t, ledgerrow.KindUserMessage, "T1", ledgerprompt.UserMessage{Text: "hi", Origin: ledgerprompt.OriginProvider})
 	r.ChatID, r.Seq, r.At = "c1", 1, time.Date(2025, 3, 4, 5, 6, 7, 0, time.UTC)
 
-	require.NoError(t, s.Import(t.Context(), "c1", []ledger.Row{r}))
+	require.NoError(t, s.Import(t.Context(), "c1", []ledgerrow.Row{r}))
 
 	assert.False(t, s.HoldsState("c1"), "the import's fold is not kept")
 	st, err := s.State(t.Context(), "c1")

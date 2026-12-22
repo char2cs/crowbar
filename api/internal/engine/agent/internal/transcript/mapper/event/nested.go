@@ -1,7 +1,9 @@
 package event
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgersubagent "github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -47,8 +49,8 @@ func nestedEnd(
 	known, seen := st.SubagentOf(scope)
 	closed := !seen || !known.Status.Live()
 	if ev.Message != "" && closed {
-		row, err := modelledger.NewRow(ledger.KindAssistantText, turnID, scope, ledger.AssistantText{
-			MessageID: ledger.ReplyID(scope), Index: ledger.IndexComplete, Text: ev.Message,
+		row, err := modelledger.NewRow(ledgerrow.KindAssistantText, turnID, scope, message.AssistantText{
+			MessageID: message.ReplyID(scope), Index: message.IndexComplete, Text: ev.Message,
 		})
 		if err != nil {
 			return nil, err
@@ -58,10 +60,10 @@ func nestedEnd(
 	if seen && !known.Status.Live() {
 		return rows, nil
 	}
-	stop := ledger.SubagentBody{Phase: ledger.SubagentStop, Result: ev.Message}
+	stop := ledgersubagent.Body{Phase: ledgersubagent.Stop, Result: ev.Message}
 	if ev.Kind == canonical.HookTurnFailed {
-		stop.Status = string(ledger.SubagentFailed)
+		stop.Status = string(ledgersubagent.Failed)
 	}
-	row, err := modelledger.NewRow(ledger.KindSubagent, turnID, scope, stop)
+	row, err := modelledger.NewRow(ledgerrow.KindSubagent, turnID, scope, stop)
 	return append(rows, row), err
 }

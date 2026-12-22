@@ -10,3 +10,11 @@ type Client struct {
 	LastSeen  time.Time  `json:"lastSeen"`
 	RevokedAt *time.Time `json:"revokedAt,omitempty"`
 }
+
+func (c Client) Admits(
+	tokenHash string,
+) (
+	admitted bool,
+) {
+	return c.TokenHash == tokenHash && c.RevokedAt == nil
+}

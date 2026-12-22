@@ -5,9 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/assert"
@@ -39,7 +38,7 @@ type fakeMoveThreads struct {
 	moveErr   error
 	applyErr  error
 	ready     bool
-	requested map[string]ledger.Move
+	requested map[string]ledgermove.Move
 	applied   []string
 }
 
@@ -60,13 +59,13 @@ func (f *fakeMoveThreads) Get(
 func (f *fakeMoveThreads) Move(
 	_ context.Context,
 	id string,
-	move ledger.Move,
+	move ledgermove.Move,
 ) (
 	bool,
 	error,
 ) {
 	if f.requested == nil {
-		f.requested = map[string]ledger.Move{}
+		f.requested = map[string]ledgermove.Move{}
 	}
 	f.requested[id] = move
 	return f.ready, f.moveErr
@@ -106,8 +105,8 @@ func forThreadFolder(
 	return domainfolder.Restore(ownedFolder(t, id, "/work/"+id, domainfolder.Ready()), domainfolder.ExtensionOwner(extension.ID(gitOwner)), thread.ID(member))
 }
 
-func movedIntoWt() map[string]ledger.Move {
-	return map[string]ledger.Move{"t1": {RequestID: "boot/t1/wt", To: "wt"}}
+func movedIntoWt() map[string]ledgermove.Move {
+	return map[string]ledgermove.Move{"t1": {RequestID: "boot/t1/wt", To: "wt"}}
 }
 
 func threadIn(
@@ -130,7 +129,7 @@ func TestBootMovesRun(t *testing.T) {
 		tree        tree.Tree
 		held        map[string]agent.Thread
 		ready       bool
-		wantMoved   map[string]ledger.Move
+		wantMoved   map[string]ledgermove.Move
 		wantApplied []string
 	}{
 		{

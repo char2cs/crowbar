@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/node"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -62,7 +63,7 @@ func TestFoldersImpl_SkipsWhatTheLegacyTreeNeverShowed(t *testing.T) {
 	assert.NotContains(t, written.Folders, "r9")
 	cat, err := migration.Catalog()
 	require.NoError(t, err)
-	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, migrate.Options{})
+	report, err := migrate.Inspect(context.Background(), h, cat, migration.Implemented, apply.Options{})
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.Equal(t, int64(1), report.Last.Counts["skipped"])

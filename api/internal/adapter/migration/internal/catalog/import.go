@@ -5,7 +5,8 @@ import (
 
 	steppkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratechange "github.com/char2cs/crowbar/api/internal/core/migrate/change"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
 func ImportSteps() (
@@ -20,7 +21,7 @@ func importStepOf(
 	subject string,
 	backsUp []string,
 ) (
-	step migrate.Step,
+	step migratestep.Step,
 ) {
 	return importStepWith(number, name, importPlan(subject, backsUp))
 }
@@ -30,12 +31,12 @@ func importStepWith(
 	name string,
 	plan steppkg.PlanFunc,
 ) (
-	step migrate.Step,
+	step migratestep.Step,
 ) {
-	return migrate.Step{
+	return migratestep.Step{
 		Number: number,
 		Name:   name,
-		Phase:  migrate.PostOpen,
+		Phase:  migratestep.PostOpen,
 		From:   steppkg.CurrentLayout,
 		To:     steppkg.CurrentLayout,
 		Plan:   plan,
@@ -50,17 +51,17 @@ func importPlan(
 ) {
 	return func(
 		_ context.Context,
-		env migrate.Env,
+		env migratestep.Env,
 	) (
-		migrate.Plan,
+		migratechange.Plan,
 		error,
 	) {
 		present, err := viewdb.Present(env.Home)
 		if err != nil || !present {
-			return migrate.Plan{}, err
+			return migratechange.Plan{}, err
 		}
-		return migrate.Plan{
-			Actions:       []migrate.Action{{Kind: migrate.Convert, Subject: subject, Count: migrate.Unknown}},
+		return migratechange.Plan{
+			Actions:       []migratechange.Action{{Kind: migratechange.Convert, Subject: subject, Count: migratechange.Unknown}},
 			RewritesState: true,
 			BacksUp:       backsUp,
 		}, nil

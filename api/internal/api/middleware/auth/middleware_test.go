@@ -17,7 +17,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/api/middleware/auth"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/pairing"
 	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
 )
 
@@ -64,7 +63,7 @@ func pairedStore() *memoryClients {
 	return &memoryClients{clients: []domainclient.Client{{
 		ID:        pairedID,
 		Name:      pairedName,
-		TokenHash: pairing.HashToken(token),
+		TokenHash: domainclient.HashToken(token),
 	}}}
 }
 

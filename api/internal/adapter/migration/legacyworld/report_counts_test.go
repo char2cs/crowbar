@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func TestReportOf_ListsEveryCountTheMigrationWrote(t *testing.T) {
@@ -20,7 +20,7 @@ func TestReportOf_ListsEveryCountTheMigrationWrote(t *testing.T) {
 			{ID: "c2", Class: row.ClassChat, Fate: row.FateRehungToRoot},
 		},
 	}
-	after := migrate.Counts{
+	after := migratetally.Counts{
 		"threads": 2, "rehung": 1, "placements": 2, "repo_folders": 2, "user_folders": 1,
 		"skipped": 3, "flattened": 2, "deleting_projects": 1, "deleting_repos": 2, "discards": 1,
 		"repo_spaces": 0, "pending-moves": 2,
@@ -43,7 +43,7 @@ func TestReportOf_ListsEveryCountTheMigrationWrote(t *testing.T) {
 }
 
 func TestReportOf_AnEmptyHomeReportsZeros(t *testing.T) {
-	got, err := reportCountsOf(migrate.Counts{}, snapshot.Snapshot{})
+	got, err := reportCountsOf(migratetally.Counts{}, snapshot.Snapshot{})
 
 	require.NoError(t, err)
 	assert.Equal(t, ReportCounts{}, got)

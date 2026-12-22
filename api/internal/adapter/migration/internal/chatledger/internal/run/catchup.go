@@ -12,7 +12,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/output"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/plan"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/port"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
@@ -39,9 +41,9 @@ func catchUp(
 		return err
 	}
 	log.InfoContext(ctx, "chatledger: imported what an older build added to a converted chat", "chat_id", chatID, "rows", added)
-	note := migrate.Note{
+	note := tally.Note{
 		Detail: "legacy records added after the conversion were imported",
-		Counts: migrate.Counts{plan.LegacyRecords: n, "imported_rows": added},
+		Counts: tally.Counts{plan.LegacyRecords: n, "imported_rows": added},
 	}
 	if err := cp.Note(plan.ChangedKey(chatID), note); err != nil {
 		return fmt.Errorf("chatledger: chat %s: %w", chatID, err)
@@ -92,9 +94,9 @@ func extend(
 
 func after(
 	st ledger.State,
-	tail []ledger.Row,
+	tail []row.Row,
 ) (
-	rows []ledger.Row,
+	rows []row.Row,
 	err error,
 ) {
 	next := st.Clone()
@@ -102,10 +104,10 @@ func after(
 	if r, ok := st.LiveRunner(); ok {
 		live[r.RunnerID] = true
 	}
-	rows = make([]ledger.Row, 0, len(tail))
+	rows = make([]row.Row, 0, len(tail))
 	for _, r := range tail {
 		r.ChatID, r.Seq = st.ChatID, next.Head()+1
-		if err := ledger.Check(next, r); err != nil {
+		if err := ledger.Check(r); err != nil {
 			return nil, err
 		}
 		next.Apply(r)
@@ -115,10 +117,10 @@ func after(
 }
 
 func beyond(
-	held []ledger.Row,
-	conv []ledger.Row,
+	held []row.Row,
+	conv []row.Row,
 ) (
-	[]ledger.Row,
+	[]row.Row,
 	bool,
 ) {
 	for j := min(len(held), len(conv)); j > 0; j-- {
@@ -144,10 +146,10 @@ func beyond(
 	return conv, true
 }
 
-func conversational(rows []ledger.Row) (out []ledger.Row) {
-	out = make([]ledger.Row, 0, len(rows))
+func conversational(rows []row.Row) (out []row.Row) {
+	out = make([]row.Row, 0, len(rows))
 	for _, r := range rows {
-		if r.Kind != ledger.KindRunnerStarted && r.Kind != ledger.KindRunnerExited {
+		if r.Kind != row.KindRunnerStarted && r.Kind != row.KindRunnerExited {
 			out = append(out, r)
 		}
 	}
@@ -155,8 +157,8 @@ func conversational(rows []ledger.Row) (out []ledger.Row) {
 }
 
 func sameRows(
-	a []ledger.Row,
-	b []ledger.Row,
+	a []row.Row,
+	b []row.Row,
 ) bool {
 	for i := range a {
 		if !sameRow(a[i], b[i]) {
@@ -167,8 +169,8 @@ func sameRows(
 }
 
 func sameRow(
-	x ledger.Row,
-	y ledger.Row,
+	x row.Row,
+	y row.Row,
 ) bool {
 	sameKey := x.Kind == y.Kind && x.TurnID == y.TurnID && x.Scope == y.Scope
 	return sameKey && x.At.Equal(y.At) && bytes.Equal(x.Body, y.Body)

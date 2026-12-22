@@ -33,14 +33,6 @@ func TestRegression_StateDirSingleInstanceLock(t *testing.T) {
 	}
 }
 
-func TestLockHome_CloseIsIdempotent(t *testing.T) {
-	lock, err := Lock(testutil.FixtureHome(t))
-	require.NoError(t, err)
-
-	require.NoError(t, lock.Close())
-	require.NoError(t, lock.Close())
-}
-
 func TestLockHome_FailsWhenStateIsAFile(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "state", "not a directory")

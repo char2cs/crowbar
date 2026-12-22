@@ -14,8 +14,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
@@ -210,7 +210,7 @@ func newHarness(
 		slog.New(slog.NewTextHandler(io.Discard, nil)),
 	)
 	require.NoError(t, err)
-	built := contextFor(origin.User())
+	built := contextFor(event.UserOrigin())
 	built.SpaceRoot = space
 	built.TraceID = importTrace
 	return &harness{
@@ -282,7 +282,7 @@ func needsApprovalWire(
 }
 
 func contextFor(
-	source origin.Origin,
+	source event.Origin,
 ) model.Context {
 	return model.Context{
 		HostID:         "host",

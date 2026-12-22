@@ -16,8 +16,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/move"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/ownership"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -28,7 +31,7 @@ func (failingLedger) Rows(
 	context.Context,
 	string,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return nil, movefix.ErrLedgerUnreadable
@@ -45,8 +48,8 @@ func TestMoveImpl_ReissuesOnlyThePlainMovesWhoseTargetWasMigrated(t *testing.T) 
 		"c8":  movefix.PlainMove(t, "w3"),
 		"c10": movefix.PlainMove(t, ""),
 		"c1": {
-			handoffscanfix.LegacyMoveRow(t, 1, "req", ledger.MoveRequested, "", "", "w1"),
-			handoffscanfix.LegacyMoveRow(t, 2, "req", ledger.MoveDone, "", "", "w1"),
+			handoffscanfix.LegacyMoveRow(t, 1, "req", ledgermove.Requested, "", "", "w1"),
+			handoffscanfix.LegacyMoveRow(t, 2, "req", ledgermove.Done, "", "", "w1"),
 		},
 	}
 
@@ -63,7 +66,7 @@ func TestMoveImpl_ARerunAfterAFailureIssuesNothingTwice(t *testing.T) {
 	ledgers := handofffix.LedgerFake{"c2": movefix.PlainMove(t, "w3"), "c3": movefix.PlainMove(t, "w1"), "c5": movefix.PlainMove(t, "w8")}
 
 	err := movefix.RunMoves(t, h, corpus, ledgers, moves)
-	var halt *migrate.Halt
+	var halt *migratehalt.Halt
 	require.ErrorAs(t, err, &halt)
 	require.ErrorContains(t, err, movefix.ErrMoveRefused.Error())
 
@@ -98,7 +101,7 @@ func TestMoveImpl_ReportsWhatCannotBeRead(t *testing.T) {
 			testutil.WriteFile(t, h, "state/view.db", "rows")
 			impl := move.Impl(spacefix.SnapshotSource{Home: corpus.Home}, tc.chats(corpus), tc.ledgers, moves)
 
-			_, err := impl.Apply(context.Background(), migrate.Env{Home: h}, nil)
+			_, err := impl.Apply(context.Background(), migratestep.Env{Home: h}, nil)
 
 			require.ErrorContains(t, err, tc.want)
 			assert.Empty(t, moves.Calls)
@@ -112,7 +115,7 @@ func TestMoveImpl_AHomeWithoutALegacyStoreIssuesNothing(t *testing.T) {
 	moves := movefix.NewRecordedMoves()
 	impl := move.Impl(spacefix.SnapshotSource{Home: corpus.Home}, corpus.Chats, handofffix.LedgerFake{"c2": movefix.PlainMove(t, "w3")}, moves)
 
-	counts, err := impl.Apply(context.Background(), migrate.Env{Home: h}, nil)
+	counts, err := impl.Apply(context.Background(), migratestep.Env{Home: h}, nil)
 
 	require.NoError(t, err)
 	assert.Empty(t, counts)

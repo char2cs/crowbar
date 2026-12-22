@@ -3,20 +3,23 @@ package chain
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func Of(
-	impls ...migrate.Impl,
+	impls ...apply.Routine,
 ) (
-	chained migrate.Impl,
+	chained apply.Routine,
 ) {
-	return migrate.Impl{Apply: func(
+	return apply.Routine{Apply: func(
 		ctx context.Context,
-		env migrate.Env,
-		cp *migrate.Checkpoints,
+		env step.Env,
+		cp *savepoint.Checkpoints,
 	) (
-		migrate.Counts,
+		tally.Counts,
 		error,
 	) {
 		return applyChain(ctx, env, cp, impls)
@@ -25,14 +28,14 @@ func Of(
 
 func applyChain(
 	ctx context.Context,
-	env migrate.Env,
-	cp *migrate.Checkpoints,
-	impls []migrate.Impl,
+	env step.Env,
+	cp *savepoint.Checkpoints,
+	impls []apply.Routine,
 ) (
-	total migrate.Counts,
+	total tally.Counts,
 	err error,
 ) {
-	total = migrate.Counts{}
+	total = tally.Counts{}
 	for _, impl := range impls {
 		counts, applyErr := impl.Apply(ctx, env, cp)
 		if applyErr != nil {

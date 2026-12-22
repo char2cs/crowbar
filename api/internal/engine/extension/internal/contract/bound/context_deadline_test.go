@@ -6,16 +6,16 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 )
 
 func TestWithinCarriesTheDeadlineToTheCall(t *testing.T) {
 	tests := []struct {
 		name   string
-		origin origin.Origin
+		origin event.Origin
 	}{
-		{name: "user action", origin: origin.User()},
+		{name: "user action", origin: event.UserOrigin()},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

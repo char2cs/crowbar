@@ -1,7 +1,7 @@
 package slot
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 type Lane int
@@ -12,11 +12,11 @@ const (
 )
 
 func LaneOf(
-	source origin.Origin,
+	source event.Origin,
 ) (
 	lane Lane,
 ) {
-	if source.Kind() == origin.KindUser || source.Kind() == origin.KindAgent {
+	if source.Kind() == event.OriginKindUser || source.Kind() == event.OriginKindAgent {
 		return Foreground
 	}
 	return Background

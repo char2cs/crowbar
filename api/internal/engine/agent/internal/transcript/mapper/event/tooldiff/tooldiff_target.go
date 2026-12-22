@@ -4,9 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func ToolStartDiff(
@@ -37,7 +36,7 @@ func diffName(
 func ToolTarget(
 	tool *modeltool.Event,
 ) string {
-	if tool.Kind == ledger.ToolKindRead || tool.Kind == ledger.ToolKindEdit {
+	if tool.Kind == ledgertool.KindRead || tool.Kind == ledgertool.KindEdit {
 		return SessionPath(tool.Target, tool.Cwd)
 	}
 	return tool.Target

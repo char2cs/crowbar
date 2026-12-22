@@ -8,6 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
@@ -31,8 +35,8 @@ func TestMap_AFailureKeepsItsReasonAndItsReply(
 		Failure: &turn.Failure{Reason: "usage_limit", Detail: "out of credit", Kind: "limit"},
 	}, HooksSource())
 
-	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText, modelledger.KindTurnFailed}, Kinds(rows))
-	assert.Equal(t, "I could not", BodyOf[ledger.AssistantText](t, rows[0]).Text)
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindAssistantText, modelledger.KindTurnFailed}, Kinds(rows))
+	assert.Equal(t, "I could not", BodyOf[message.AssistantText](t, rows[0]).Text)
 	failed := BodyOf[session.TurnFailed](t, rows[1])
 	assert.Equal(t, "usage_limit", failed.Reason)
 	assert.Equal(t, "out of credit", failed.Detail)
@@ -43,7 +47,7 @@ func TestMap_AFailureKeepsItsReasonAndItsReply(
 	c2.Typed("go")
 	rows, _ = c2.Mapped(canonical.Event{Kind: canonical.HookTurnFailed, Message: "boom"}, HooksSource())
 	require.Equal(t, []modelledger.Kind{modelledger.KindTurnFailed}, Kinds(rows), "with no detail, the message is the detail")
-	assert.Equal(t, session.TurnFailed{Reason: ledger.ReasonTurnFailed, Detail: "boom"}, BodyOf[session.TurnFailed](t, rows[0]))
+	assert.Equal(t, session.TurnFailed{Reason: ledgerturn.ReasonTurnFailed, Detail: "boom"}, BodyOf[session.TurnFailed](t, rows[0]))
 }
 
 func TestMap_AFailureWithNothingRunningSettlesTheCarriedPrompts(
@@ -52,8 +56,8 @@ func TestMap_AFailureWithNothingRunningSettlesTheCarriedPrompts(
 	c := LiveChatRows(t)
 	c.Commit(CrowbarPrompt(t, "req-2", "hello", prompt.DeliveryRestart))
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookTurnFailed, TurnID: "p-1", Message: "401"}, HooksSource())
-	require.Equal(t, []modelledger.Kind{modelledger.KindTurnFailed, ledger.KindPromptSettled}, Kinds(rows))
-	assert.Equal(t, ledger.ReasonTurnFailed, BodyOf[ledger.PromptSettled](t, rows[1]).Reason)
+	require.Equal(t, []modelledger.Kind{modelledger.KindTurnFailed, ledgerrow.KindPromptSettled}, Kinds(rows))
+	assert.Equal(t, ledgerturn.ReasonTurnFailed, BodyOf[ledgerprompt.Settled](t, rows[1]).Reason)
 
 	late := LiveChatRows(t)
 	late.Typed("go")
@@ -125,7 +129,7 @@ func (c *ChatRows) Typed(
 ) string {
 	c.T.Helper()
 	s := HooksSource()
-	s.Prompt = ingest.Prompt{Text: text, Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: text, Origin: ledgerprompt.OriginProvider}
 	c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 	endedTurn, ok := c.St.RunningTurn()
 	require.True(c.T, ok)

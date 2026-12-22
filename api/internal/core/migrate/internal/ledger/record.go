@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/count"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type Record struct {
@@ -22,7 +22,7 @@ type Record struct {
 	Phase   string       `json:"phase,omitempty"`
 	Key     string       `json:"key,omitempty"`
 	Detail  string       `json:"detail,omitempty"`
-	Counts  count.Counts `json:"counts,omitempty"`
+	Counts  tally.Counts `json:"counts,omitempty"`
 	Outcome string       `json:"outcome,omitempty"`
 	Error   string       `json:"error,omitempty"`
 	Path    string       `json:"path,omitempty"`

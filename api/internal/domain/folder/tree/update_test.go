@@ -103,9 +103,9 @@ func TestUpdate_ForThreadIsWrittenOnce(t *testing.T) {
 
 func withForThread(
 	update tree.Update,
-	thread thread.ID,
+	threadID thread.ID,
 ) tree.Update {
-	update.ForThread = thread
+	update.ForThread = threadID
 	return update
 }
 

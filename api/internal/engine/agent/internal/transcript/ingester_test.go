@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -33,7 +33,7 @@ func TestIngest_AMarkIsAppendedToTheRunnersChat(
 	t *testing.T,
 ) {
 	f := NewIngestFixture(t)
-	marker := Row(t, modelledger.KindMarker, "", "", session.Marker{Kind: ledger.MarkerDeadLetter, Detail: "x"})
+	marker := Row(t, modelledger.KindMarker, "", "", session.Marker{Kind: ledgermarker.DeadLetter, Detail: "x"})
 
 	require.NoError(t, f.Ingest.Mark(t.Context(), f.Runner, marker))
 
@@ -45,7 +45,7 @@ func TestIngest_AMarkOfAChatGoneIsRefused(
 	t *testing.T,
 ) {
 	f := NewIngestFixture(t)
-	marker := Row(t, modelledger.KindMarker, "", "", session.Marker{Kind: ledger.MarkerDeadLetter, Detail: "x"})
+	marker := Row(t, modelledger.KindMarker, "", "", session.Marker{Kind: ledgermarker.DeadLetter, Detail: "x"})
 	f.Runner.CurrentChatID = ""
 
 	err := f.Ingest.Mark(t.Context(), f.Runner, marker)

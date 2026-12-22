@@ -1,11 +1,11 @@
 package feed
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 type feedRowsBody struct {
-	Rows []ledger.Row `json:"rows"`
-	From int64        `json:"from"`
-	More bool         `json:"more"`
+	Rows []ledgerrow.Row `json:"rows"`
+	From int64           `json:"from"`
+	More bool            `json:"more"`
 }

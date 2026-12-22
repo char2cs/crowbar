@@ -3,7 +3,7 @@ package dropplan
 import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/count"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyoperation"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func Drop(
@@ -25,8 +25,8 @@ func dropItemOf(
 ) {
 	key := count.DropOperationKeyPrefix + row.ID
 	if row.State != legacyoperation.Failed || row.Dismissed {
-		return Item{Key: key, Counts: migrate.Counts{count.DroppedOperations: 1}}
+		return Item{Key: key, Counts: migratetally.Counts{count.DroppedOperations: 1}}
 	}
 	op := carriedOperation(row)
-	return Item{Key: key, Counts: migrate.Counts{count.CarriedOperations: 1}, Op: &op}
+	return Item{Key: key, Counts: migratetally.Counts{count.CarriedOperations: 1}, Op: &op}
 }

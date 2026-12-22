@@ -6,17 +6,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/retire"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/split"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/step"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
 func Steps() (
-	catalog []migrate.Step,
+	catalog []migratestep.Step,
 ) {
-	return []migrate.Step{
+	return []migratestep.Step{
 		{
 			Number: step.LedgerLayout,
 			Name:   "ledger-layout",
-			Phase:  migrate.PreOpen,
+			Phase:  migratestep.PreOpen,
 			From:   0,
 			To:     step.LegacyLayout,
 			Plan:   PlanLedgerLayout,
@@ -34,10 +35,10 @@ func Steps() (
 		{
 			Number: step.Layout,
 			Name:   "layout",
-			Phase:  migrate.PreOpen,
+			Phase:  migratestep.PreOpen,
 			From:   step.LegacyLayout,
 			To:     step.CurrentLayout,
-			Plan:   step.Static(migrate.Plan{}),
+			Plan:   step.Static(change.Plan{}),
 		},
 	}
 }

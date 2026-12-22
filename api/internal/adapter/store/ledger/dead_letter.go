@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 const maxDeadLetterPayload = 64 << 10
@@ -14,7 +14,7 @@ const deadLetterRetention = 30 * 24 * time.Hour
 
 const deadLetterCountSQL = `SELECT count(*) FROM ledger_dead_letters WHERE reason IN ?`
 
-type DeadLetter = ledger.DeadLetter
+type DeadLetter = ledgerrow.DeadLetter
 
 func (s *Store) DeadLetter(
 	ctx context.Context,

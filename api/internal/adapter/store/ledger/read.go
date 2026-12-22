@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 )
 
 func (s *Store) Read(
@@ -16,7 +18,7 @@ func (s *Store) Read(
 	afterSeq int64,
 	limit int,
 ) (
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 	err error,
 ) {
 	if limit <= 0 {
@@ -42,17 +44,17 @@ func (s *Store) Read(
 }
 
 func scanRows(cur *sql.Rows) (
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 	err error,
 ) {
-	rows = make([]ledger.Row, 0)
+	rows = make([]ledgerrow.Row, 0)
 	for cur.Next() {
 		var r record
 		if err := cur.Scan(&r.ChatID, &r.Seq, &r.Kind, &r.TurnID, &r.Scope, &r.At, &r.Body); err != nil {
-			return nil, fmt.Errorf("%w: %w", ledger.ErrUnreadableRow, err)
+			return nil, fmt.Errorf("%w: %w", ledgerrow.ErrUnreadable, err)
 		}
-		rows = append(rows, ledger.Row{
-			ChatID: r.ChatID, Seq: r.Seq, Kind: ledger.Kind(r.Kind), TurnID: r.TurnID,
+		rows = append(rows, ledgerrow.Row{
+			ChatID: r.ChatID, Seq: r.Seq, Kind: ledgerrow.Kind(r.Kind), TurnID: r.TurnID,
 			Scope: r.Scope, At: fromMicros(r.At), Body: r.Body,
 		})
 	}
@@ -111,11 +113,11 @@ func (s *Store) BlobRefs(
 	return refs, nil
 }
 
-func toolCallRefs(r ledger.Row) (refs []string) {
-	if r.Kind != ledger.KindToolCall {
+func toolCallRefs(r ledgerrow.Row) (refs []string) {
+	if r.Kind != ledgerrow.KindToolCall {
 		return nil
 	}
-	body, err := ledger.DecodeBody[ledger.ToolCall](r)
+	body, err := ledgerrow.DecodeBody[tool.Call](r)
 	if err != nil {
 		return nil
 	}
@@ -137,7 +139,7 @@ func (s *Store) RefInUse(
 	var n int64
 	err = s.db.WithContext(ctx).Raw(
 		`SELECT COUNT(*) FROM chat_ledger WHERE kind = ? AND instr(body, ?) > 0`,
-		string(ledger.KindToolCall), `"`+ref+`"`,
+		string(ledgerrow.KindToolCall), `"`+ref+`"`,
 	).Scan(&n).Error
 	if err != nil {
 		return false, fmt.Errorf("ledger: ref in use %s: %w", ref, err)
@@ -157,7 +159,7 @@ func (s *Store) RefsInUse(
 		return inUse, nil
 	}
 	cur, err := s.db.WithContext(ctx).Raw(
-		`SELECT body FROM chat_ledger WHERE kind = ?`, string(ledger.KindToolCall),
+		`SELECT body FROM chat_ledger WHERE kind = ?`, string(ledgerrow.KindToolCall),
 	).Rows()
 	if err != nil {
 		return nil, fmt.Errorf("ledger: refs in use: %w", err)
@@ -200,7 +202,7 @@ func usedRefs(
 	if err := cur.Scan(&body); err != nil {
 		return nil
 	}
-	tc, err := ledger.DecodeBody[ledger.ToolCall](ledger.Row{Kind: ledger.KindToolCall, Body: body})
+	tc, err := ledgerrow.DecodeBody[tool.Call](ledgerrow.Row{Kind: ledgerrow.KindToolCall, Body: body})
 	if err != nil {
 		return nil
 	}
@@ -217,29 +219,29 @@ func (s *Store) RunnerStart(
 	runnerID string,
 ) (
 	chatID string,
-	started ledger.RunnerStarted,
+	started runner.Started,
 	ok bool,
 	err error,
 ) {
 	needle, err := json.Marshal(runnerID)
 	if err != nil {
-		return "", ledger.RunnerStarted{}, false, fmt.Errorf("ledger: runner start %s: %w", runnerID, err)
+		return "", runner.Started{}, false, fmt.Errorf("ledger: runner start %s: %w", runnerID, err)
 	}
 	var recs []record
 	err = s.db.WithContext(ctx).Raw(
 		`SELECT chat_id, kind, body FROM chat_ledger WHERE kind = ? AND instr(body, ?) > 0 ORDER BY seq`,
-		string(ledger.KindRunnerStarted), `"runnerId":`+string(needle),
+		string(ledgerrow.KindRunnerStarted), `"runnerId":`+string(needle),
 	).Scan(&recs).Error
 	if err != nil {
-		return "", ledger.RunnerStarted{}, false, fmt.Errorf("ledger: runner start %s: %w", runnerID, err)
+		return "", runner.Started{}, false, fmt.Errorf("ledger: runner start %s: %w", runnerID, err)
 	}
 	for _, r := range recs {
-		body, err := ledger.DecodeBody[ledger.RunnerStarted](ledger.Row{Kind: ledger.Kind(r.Kind), Body: r.Body})
+		body, err := ledgerrow.DecodeBody[runner.Started](ledgerrow.Row{Kind: ledgerrow.Kind(r.Kind), Body: r.Body})
 		if err == nil && body.RunnerID == runnerID {
 			return r.ChatID, body, true, nil
 		}
 	}
-	return "", ledger.RunnerStarted{}, false, nil
+	return "", runner.Started{}, false, nil
 }
 
 func fromMicros(us int64) time.Time { return time.UnixMicro(us).UTC() }

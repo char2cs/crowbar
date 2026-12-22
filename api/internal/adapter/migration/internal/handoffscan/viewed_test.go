@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/handofffix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func TestHandoffImpl_CarriesViewedMarksOfLocalWorkspaces(t *testing.T) {
@@ -13,26 +13,26 @@ func TestHandoffImpl_CarriesViewedMarksOfLocalWorkspaces(t *testing.T) {
 	tests := map[string]struct {
 		viewed string
 		want   map[string]string
-		counts migrate.Counts
+		counts migratetally.Counts
 	}{
 		"marks of a remote host's workspace are dropped": {
 			viewed: `{"w1":{"a.go":"sig1","b.go":"sig2"},"remote-ws":{"c.go":"sig3"}}`,
 			want:   map[string]string{"review/repo:/repo/wt:/wt/a": `{"a.go":"sig1","b.go":"sig2"}`},
-			counts: migrate.Counts{"viewed-marks": 2},
+			counts: migratetally.Counts{"viewed-marks": 2},
 		},
 		"a workspace with no marks hands nothing": {
 			viewed: `{"w1":{}}`,
 			want:   map[string]string{},
-			counts: migrate.Counts{},
+			counts: migratetally.Counts{},
 		},
 		"unreadable marks are left behind": {
 			viewed: `{not json`,
 			want:   map[string]string{},
-			counts: migrate.Counts{},
+			counts: migratetally.Counts{},
 		},
 		"no file hands nothing": {
 			want:   map[string]string{},
-			counts: migrate.Counts{},
+			counts: migratetally.Counts{},
 		},
 	}
 	for name, tc := range tests {

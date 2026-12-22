@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/submit"
+	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/extension/submit"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
@@ -52,7 +52,7 @@ func TestSubmitsSubmit(t *testing.T) {
 			ran := host.actions[0]
 			assert.Equal(t, "demo.new-thread", ran.action)
 			assert.JSONEq(t, `{"branch":"x"}`, ran.values)
-			assert.Equal(t, origin.User(), ran.origin)
+			assert.Equal(t, event.UserOrigin(), ran.origin)
 			assert.Equal(t, "/spaces/one", ran.call.SpaceRoot)
 			assert.Equal(t, "folder-1", ran.call.FolderID)
 			assert.EqualValues(t, "repo:/work", ran.call.FolderKey)
@@ -90,7 +90,7 @@ func TestSubmitsSubmit_Refuses(t *testing.T) {
 type actionCall struct {
 	id     extension.ID
 	action string
-	origin origin.Origin
+	origin event.Origin
 	call   scope.ContextCall
 	values string
 }
@@ -123,7 +123,7 @@ func (h *fakeHost) Action(
 	_ context.Context,
 	id extension.ID,
 	action string,
-	source origin.Origin,
+	source event.Origin,
 	call scope.ContextCall,
 	values string,
 ) (

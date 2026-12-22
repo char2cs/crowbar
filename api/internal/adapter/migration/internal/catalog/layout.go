@@ -3,25 +3,28 @@ package catalog
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratechange "github.com/char2cs/crowbar/api/internal/core/migrate/change"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func PlanLedgerLayout(
 	context.Context,
-	migrate.Env,
+	migratestep.Env,
 ) (
-	migrate.Plan,
+	migratechange.Plan,
 	error,
 ) {
-	return migrate.Plan{Actions: []migrate.Action{{Kind: migrate.Record, Subject: "LAYOUT 0 -> 1", Count: 1}}}, nil
+	return migratechange.Plan{Actions: []migratechange.Action{{Kind: migratechange.Record, Subject: "LAYOUT 0 -> 1", Count: 1}}}, nil
 }
 
 func RecordLayout(
 	context.Context,
-	migrate.Env,
-	*migrate.Checkpoints,
+	migratestep.Env,
+	*savepoint.Checkpoints,
 ) (
-	migrate.Counts,
+	tally.Counts,
 	error,
 ) {
 	return nil, nil

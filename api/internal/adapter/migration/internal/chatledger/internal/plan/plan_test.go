@@ -20,8 +20,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/run"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+
 	"github.com/char2cs/crowbar/api/internal/testutil"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 )
@@ -82,12 +85,12 @@ func TestPlan_LegacyFilesAsTheLastRunLeftThemAreOnlyStatted(t *testing.T) {
 	notes := migratetest.Notes(t, h)[fixture.StepNumber]
 	require.Contains(t, notes, planpkg.StampKey)
 
-	plan, err := planpkg.Plan(t.Context(), migrate.Env{Home: h, Notes: notes})
+	plan, err := planpkg.Plan(t.Context(), migratestep.Env{Home: h, Notes: notes})
 	require.NoError(t, err)
 	assert.True(t, plan.Empty())
 
 	testutil.WriteFile(t, h, "state/store/"+legacydb.ActivityDB, "not a database any more")
-	_, err = planpkg.Plan(t.Context(), migrate.Env{Home: h, Notes: notes})
+	_, err = planpkg.Plan(t.Context(), migratestep.Env{Home: h, Notes: notes})
 	require.Error(t, err, "a changed stamp is counted again")
 }
 
@@ -166,7 +169,7 @@ func TestBoot_AChatWrittenToAfterAKilledRunNeverHaltsALaterOne(t *testing.T) {
 	fixture.Boot(t, h)
 	killAfterStamp(t, h)
 	fixture.Boot(t, h)
-	r, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerStopped})
+	r, err := row.NewRow(row.KindMarker, "", "", marker.Marker{Kind: marker.Stopped})
 	require.NoError(t, err)
 	fixture.AppendTo(t, h, "chat-b", r)
 	later := fixture.ChatB()
@@ -312,7 +315,7 @@ func TestBoot_AChatWrittenToWhileItsImportWaitsSaysItsHistoryWasNotImported(t *t
 	refuse(t, h, "chat-b")
 	fixture.Boot(t, h)
 	allow(t, h)
-	r, err := ledger.NewRow(ledger.KindMarker, "", "", ledger.Marker{Kind: ledger.MarkerStopped})
+	r, err := row.NewRow(row.KindMarker, "", "", marker.Marker{Kind: marker.Stopped})
 	require.NoError(t, err)
 	fixture.AppendTo(t, h, "chat-b", r)
 
@@ -320,7 +323,7 @@ func TestBoot_AChatWrittenToWhileItsImportWaitsSaysItsHistoryWasNotImported(t *t
 
 	rows := fixture.Held(t, h, "chat-b")
 	require.Len(t, rows, 2, "what was written, then the notice")
-	assert.Equal(t, ledger.Marker{Kind: ledger.MarkerUnreadable, Detail: run.HistoryNotImported}, fixture.Body[ledger.Marker](t, rows[1]))
+	assert.Equal(t, marker.Marker{Kind: marker.Unreadable, Detail: run.HistoryNotImported}, fixture.Body[marker.Marker](t, rows[1]))
 	note := migratetest.Notes(t, h)[fixture.StepNumber][planpkg.SkippedKey("chat-b")]
 	assert.Equal(t, int64(planpkg.ConverterVersion), note.Counts["converter"])
 	before := testutil.TreeSnapshot(t, h)
@@ -329,25 +332,25 @@ func TestBoot_AChatWrittenToWhileItsImportWaitsSaysItsHistoryWasNotImported(t *t
 }
 
 func TestSettled_OnlyARunThatLeftNoChatOutsideTheLedger(t *testing.T) {
-	ran := map[string]migrate.Note{planpkg.StampKey: {Detail: "converter 5\n"}}
+	ran := map[string]migratetally.Note{planpkg.StampKey: {Detail: "converter 5\n"}}
 	tests := []struct {
 		name  string
-		marks migrate.Marks
-		notes map[string]migrate.Note
+		marks migratetally.Marks
+		notes map[string]migratetally.Note
 		want  bool
 	}{
 		{name: "never ran", want: false},
 		{name: "ran and owes nothing", notes: ran, want: true},
-		{name: "owes a retry", notes: map[string]migrate.Note{planpkg.StampKey: {Counts: migrate.Counts{planpkg.RetryingChats: 1}}}, want: false},
+		{name: "owes a retry", notes: map[string]migratetally.Note{planpkg.StampKey: {Counts: migratetally.Counts{planpkg.RetryingChats: 1}}}, want: false},
 		{
 			name:  "skipped a chat",
-			notes: map[string]migrate.Note{planpkg.StampKey: {}, planpkg.SkippedKey("c1"): {Detail: "unconvertible"}},
+			notes: map[string]migratetally.Note{planpkg.StampKey: {}, planpkg.SkippedKey("c1"): {Detail: "unconvertible"}},
 			want:  false,
 		},
 		{
 			name:  "skipped a chat a later converter converted",
-			marks: migrate.Marks{"c1": {planpkg.LegacyRecords: 2}},
-			notes: map[string]migrate.Note{planpkg.StampKey: {}, planpkg.SkippedKey("c1"): {Detail: "unconvertible"}},
+			marks: migratetally.Marks{"c1": {planpkg.LegacyRecords: 2}},
+			notes: map[string]migratetally.Note{planpkg.StampKey: {}, planpkg.SkippedKey("c1"): {Detail: "unconvertible"}},
 			want:  true,
 		},
 	}

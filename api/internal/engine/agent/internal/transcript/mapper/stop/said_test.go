@@ -6,7 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
@@ -32,9 +33,9 @@ func TestMap_ATurnStopRecordsEachThoughtWithTheMessageItNames(
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookTurnStop, TurnID: "pt-1", Message: "two"}, s)
 
 	require.Equal(t, []modelledger.Kind{
-		ledger.KindAssistantText, ledger.KindAssistantText, ledger.KindReasoning, ledger.KindReasoning, modelledger.KindTurnEnded,
+		ledgerrow.KindAssistantText, ledgerrow.KindAssistantText, ledgerrow.KindReasoning, ledgerrow.KindReasoning, modelledger.KindTurnEnded,
 	}, Kinds(rows))
-	assert.Equal(t, ledger.Reasoning{MessageID: "a1", Text: "first"}, BodyOf[ledger.Reasoning](t, rows[2]))
-	assert.Equal(t, ledger.Reasoning{MessageID: "a2", Text: "unnamed"}, BodyOf[ledger.Reasoning](t, rows[3]),
+	assert.Equal(t, ledgermessage.Reasoning{MessageID: "a1", Text: "first"}, BodyOf[ledgermessage.Reasoning](t, rows[2]))
+	assert.Equal(t, ledgermessage.Reasoning{MessageID: "a2", Text: "unnamed"}, BodyOf[ledgermessage.Reasoning](t, rows[3]),
 		"a thought naming no message is the last message's, and the newest of them stands")
 }

@@ -12,6 +12,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
@@ -150,7 +153,7 @@ func TestIngestPrepare_AnInjectedPrefixIsStrippedFromWhatIsLeft(
 
 	message := BodyOf[prompt.UserMessage](t, f.Rows()[1])
 	assert.Equal(t, "fix it", message.Text)
-	assert.Equal(t, ledger.OriginProvider, message.Origin)
+	assert.Equal(t, ledgerprompt.OriginProvider, message.Origin)
 }
 
 func TestIngestPrepare_APromptTheHarnessInjectedIsHarnessNotUser(
@@ -165,7 +168,7 @@ func TestIngestPrepare_APromptTheHarnessInjectedIsHarnessNotUser(
 
 	f.DispatchOn(t, model.ChannelHooks, canonical.Event{Kind: canonical.HookUserPrompt, Message: "<harness> note"})
 
-	assert.Equal(t, ledger.OriginHarness, BodyOf[prompt.UserMessage](t, f.Rows()[1]).Origin)
+	assert.Equal(t, ledgerprompt.OriginHarness, BodyOf[prompt.UserMessage](t, f.Rows()[1]).Origin)
 	assert.Empty(t, f.Titles.Titles, "only the user's words title a chat")
 }
 
@@ -315,7 +318,7 @@ func TestIngestPrepare_AnOversizeAPIAskIsRecordedRefusedNotLeftPending(
 	assert.Empty(t, f.State(t).PendingAsks(), "no card waits on an answer its CLI was refused")
 	rows := f.Rows()
 	require.Equal(t, []modelledger.Kind{modelledger.KindAsk, modelledger.KindAskResolved}, Kinds(rows[len(rows)-2:]))
-	assert.Equal(t, ledger.ResolutionRefused, BodyOf[session.AskResolved](t, rows[len(rows)-1]).Resolution)
+	assert.Equal(t, ledgerask.ResolutionRefused, BodyOf[session.AskResolved](t, rows[len(rows)-1]).Resolution)
 	assert.True(t, BodyOf[session.Ask](t, rows[len(rows)-2]).ToolInputTruncated, "its input is cut, not dropped")
 }
 
@@ -1160,6 +1163,6 @@ func SpawnCall(
 	scope string,
 ) canonical.Event {
 	ev := ToolEvent(kind, "call-1", "Agent")
-	ev.Tool.Kind, ev.Tool.SpawnsScope, ev.Tool.Title = ledger.ToolKindSubagent, scope, "Read a.txt"
+	ev.Tool.Kind, ev.Tool.SpawnsScope, ev.Tool.Title = ledgertool.KindSubagent, scope, "Read a.txt"
 	return ev
 }

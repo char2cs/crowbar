@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/cmd/crowbar/client"
 	"github.com/char2cs/crowbar/api/cmd/crowbar/ext/internal/output"
 	"github.com/char2cs/crowbar/api/cmd/crowbar/ext/internal/transport"
-	gatewaytransport "github.com/char2cs/crowbar/api/internal/core/gateway/transport"
+	"github.com/char2cs/crowbar/api/internal/core/gateway"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 )
@@ -29,7 +29,7 @@ func newSession(
 	deps session,
 	err error,
 ) {
-	socket, err := gatewaytransport.SocketPath("unix://")
+	socket, err := gateway.SocketPath("unix://")
 	if err != nil {
 		return session{}, err
 	}

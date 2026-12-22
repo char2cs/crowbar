@@ -1,15 +1,15 @@
 package fixture
 
 import (
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
-type Marks map[string]migrate.Counts
+type Marks map[string]tally.Counts
 
 func (m Marks) Settled(string) bool { return false }
 
 func (m Marks) Marked(key string) (
-	migrate.Counts,
+	tally.Counts,
 	bool,
 ) {
 	n, ok := m[key]
@@ -18,22 +18,22 @@ func (m Marks) Marked(key string) (
 
 func (m Marks) Mark(
 	key string,
-	n migrate.Counts,
+	n tally.Counts,
 ) error {
 	m[key] = n
 	return nil
 }
 
 func (m Marks) Noted(string) (
-	migrate.Note,
+	tally.Note,
 	bool,
 ) {
-	return migrate.Note{}, false
+	return tally.Note{}, false
 }
 
 func (m Marks) Note(
 	string,
-	migrate.Note,
+	tally.Note,
 ) error {
 	return nil
 }

@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
-	domainorigin "github.com/char2cs/crowbar/api/internal/domain/origin"
 )
 
 func TestRowRoundTrip(t *testing.T) {
@@ -66,13 +66,13 @@ func TestRowTableName(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, tableName, row{}.TableName())
-	assert.Equal(t, domainorigin.Origin{}, mustOrigin(t, row{}))
+	assert.Equal(t, event.Origin{}, mustOrigin(t, row{}))
 }
 
 func mustOrigin(
 	t *testing.T,
 	r row,
-) domainorigin.Origin {
+) event.Origin {
 	t.Helper()
 	origin, err := originOf(r)
 	require.NoError(t, err)

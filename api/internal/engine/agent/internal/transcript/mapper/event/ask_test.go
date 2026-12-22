@@ -8,6 +8,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
@@ -327,7 +330,7 @@ func TestMap_AnAPIAskCrowbarDoesNotHoldIsClosedAsRefused(
 			rows, fx := c.Mapped(tc.Ev, tc.src)
 
 			require.Equal(t, []modelledger.Kind{modelledger.KindAsk, modelledger.KindAskResolved}, Kinds(rows))
-			assert.Equal(t, ledger.ResolutionRefused, BodyOf[session.AskResolved](t, rows[1]).Resolution)
+			assert.Equal(t, ledgerask.ResolutionRefused, BodyOf[session.AskResolved](t, rows[1]).Resolution)
 			assert.Empty(t, fx.HoldAsk)
 			assert.Empty(t, c.St.PendingAsks())
 		})
@@ -396,7 +399,7 @@ func (c *ChatRows) Typed(
 ) string {
 	c.T.Helper()
 	s := HooksSource()
-	s.Prompt = ingest.Prompt{Text: text, Origin: ledger.OriginProvider}
+	s.Prompt = ingest.Prompt{Text: text, Origin: ledgerprompt.OriginProvider}
 	c.Mapped(canonical.Event{Kind: canonical.HookUserPrompt, TurnID: "pt-1"}, s)
 	turn, ok := c.St.RunningTurn()
 	require.True(c.T, ok)
@@ -495,7 +498,7 @@ func NestedChat(
 	c := LiveChatRows(t)
 	turnID := c.Typed("delegate")
 	spawn := ToolEvent(canonical.HookToolPost, "spawn-1", "spawn")
-	spawn.Tool.Kind, spawn.Tool.SpawnsScope = ledger.ToolKindSubagent, "child"
+	spawn.Tool.Kind, spawn.Tool.SpawnsScope = ledgertool.KindSubagent, "child"
 	c.Mapped(spawn, HooksSource())
 	require.True(t, c.St.ScopeOpen("child"))
 	return c, turnID

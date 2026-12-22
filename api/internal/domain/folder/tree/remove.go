@@ -2,7 +2,6 @@ package tree
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/refusal"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -18,7 +17,7 @@ func (t Tree) RemoveFolder(
 	stored, found := t.folders[id]
 	operation := "remove folder " + id
 	if !found {
-		return Tree{}, refusal.Missing(operation)
+		return Tree{}, row.Missing(operation)
 	}
 	if err = t.refuseWorking(row.Row{Kind: row.Folder, ID: id}, working, operation); err != nil {
 		return Tree{}, err
@@ -43,7 +42,7 @@ func (t Tree) RemoveThread(
 	stored, found := t.threads[id]
 	operation := "remove thread " + id.String()
 	if !found {
-		return Tree{}, nil, refusal.Missing(operation)
+		return Tree{}, nil, row.Missing(operation)
 	}
 	item := row.Row{Kind: row.Thread, ID: id.String()}
 	if err = t.refuseWorking(item, working, operation); err != nil {
@@ -102,10 +101,10 @@ func (t Tree) Detach(
 	stored, found := t.folders[id]
 	operation := "detach folder " + id
 	if !found {
-		return Tree{}, refusal.Missing(operation)
+		return Tree{}, row.Missing(operation)
 	}
 	if stored.State.Kind != folder.StateReady {
-		return Tree{}, refusal.NotReady(operation)
+		return Tree{}, row.NotReady(operation)
 	}
 	return t.withDetached(stored), nil
 }
@@ -117,7 +116,7 @@ func (t Tree) DetachOwnedBy(
 	err error,
 ) {
 	if owner.IsUser() {
-		return Tree{}, refusal.OwnerOnly("detach folders of " + owner.String())
+		return Tree{}, row.OwnerOnly("detach folders of " + owner.String())
 	}
 	detached = t.clone()
 	for id, stored := range t.folders {

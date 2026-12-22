@@ -4,7 +4,8 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgershell "github.com/char2cs/crowbar/api/internal/domain/ledger/shell"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
 	modeltool "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/tool"
@@ -16,7 +17,7 @@ import (
 func endShell(
 	st modelledger.State,
 	id string,
-	end ledger.ShellEnding,
+	end ledgershell.Ending,
 ) (
 	[]modelledger.Row,
 	error,
@@ -26,7 +27,7 @@ func endShell(
 		return nil, nil
 	}
 	row, err := modelledger.NewRow(modelledger.KindShell, shell.TurnID, shell.Scope, session.ShellBody{
-		Phase: ledger.ShellEnd, ShellID: id, Status: end.Status, ExitCode: end.ExitCode, Tail: end.Tail, Summary: end.Summary,
+		Phase: ledgershell.End, ShellID: id, Status: end.Status, ExitCode: end.ExitCode, Tail: end.Tail, Summary: end.Summary,
 	})
 	return []modelledger.Row{row}, err
 }
@@ -59,10 +60,10 @@ func promptShellRow(
 	if status == "" {
 		return noteShell(st, shell)
 	}
-	if !ledger.ShellStatusEnds(status) {
-		status = ledger.ShellFinished
+	if !ledgershell.StatusEnds(status) {
+		status = ledgershell.Finished
 	}
-	return endShell(st, shell.ID, ledger.ShellEnding{Status: status, ExitCode: shell.ExitCode, Summary: shell.Summary})
+	return endShell(st, shell.ID, ledgershell.Ending{Status: status, ExitCode: shell.ExitCode, Summary: shell.Summary})
 }
 
 func statusOfExit(
@@ -72,9 +73,9 @@ func statusOfExit(
 	case code == nil:
 		return ""
 	case *code == 0:
-		return ledger.ShellFinished
+		return ledgershell.Finished
 	}
-	return ledger.ShellFailed
+	return ledgershell.Failed
 }
 
 func noteShell(
@@ -85,13 +86,13 @@ func noteShell(
 	error,
 ) {
 	known, ok := st.ShellOf(shell.ID)
-	line := ledger.ShellTail(cmp.Or(shell.Note, shell.Summary))
+	line := ledgershell.Tail(cmp.Or(shell.Note, shell.Summary))
 	idle := !ok || !known.Live()
 	if idle || line == "" {
 		return nil, nil
 	}
 	row, err := modelledger.NewRow(modelledger.KindShell, known.TurnID, known.Scope, session.ShellBody{
-		Phase: ledger.ShellNote, ShellID: shell.ID, Tail: line,
+		Phase: ledgershell.Note, ShellID: shell.ID, Tail: line,
 	})
 	return []modelledger.Row{row}, err
 }
@@ -110,7 +111,7 @@ func UnreportedShellRows(
 		if shell, _ := st.ShellOf(id); shell.Scope == "" || slices.Contains(report.Running, id) {
 			continue
 		}
-		ended, err := endShell(st, id, ledger.ShellEnding{Status: ledger.ShellFinished})
+		ended, err := endShell(st, id, ledgershell.Ending{Status: ledgershell.Finished})
 		if err != nil {
 			return nil, err
 		}
@@ -129,21 +130,21 @@ func ToolShellRows(
 	error,
 ) {
 	tool := ev.Tool
-	if id := tool.SpawnsShell; id != "" && tool.Kind == ledger.ToolKindExecute {
+	if id := tool.SpawnsShell; id != "" && tool.Kind == ledgertool.KindExecute {
 		if _, seen := st.ShellOf(id); !seen {
 			row, err := modelledger.NewRow(modelledger.KindShell, turnID, scope, session.ShellBody{
-				Phase: ledger.ShellStart, ShellID: id, Kind: shellKind(tool.ShellKind),
+				Phase: ledgershell.Start, ShellID: id, Kind: shellKind(tool.ShellKind),
 				Command: tool.Target, Label: tool.Title, Cwd: tool.Cwd, Ref: tool.ShellRef,
 				Persistent: tool.ShellPersistent, TimeoutMS: tool.ShellTimeoutMS,
 			})
 			return []modelledger.Row{row}, err
 		}
 	}
-	if tool.StopsShell != "" && tool.Kind == ledger.ToolKindMeta {
-		return endShell(st, tool.StopsShell, ledger.ShellEnding{Status: ledger.ShellStopped})
+	if tool.StopsShell != "" && tool.Kind == ledgertool.KindMeta {
+		return endShell(st, tool.StopsShell, ledgershell.Ending{Status: ledgershell.Stopped})
 	}
-	return endShell(st, tool.ID, ledger.ShellEnding{
-		Status: callEndStatus(ev), ExitCode: tool.ExitCode, Tail: ledger.ShellTail(tool.Output),
+	return endShell(st, tool.ID, ledgershell.Ending{
+		Status: callEndStatus(ev), ExitCode: tool.ExitCode, Tail: ledgershell.Tail(tool.Output),
 	})
 }
 
@@ -159,10 +160,10 @@ func RunOf(
 func shellKind(
 	kind string,
 ) string {
-	if kind == ledger.ShellKindMonitor {
+	if kind == ledgershell.KindMonitor {
 		return kind
 	}
-	return ledger.ShellKindShell
+	return ledgershell.KindShell
 }
 
 func callEndStatus(
@@ -170,11 +171,11 @@ func callEndStatus(
 ) string {
 	switch {
 	case ev.Tool.Interrupted:
-		return ledger.ShellStopped
+		return ledgershell.Stopped
 	case ev.Kind == canonical.HookToolFail, ev.Tool.ExitCode != nil && *ev.Tool.ExitCode != 0:
-		return ledger.ShellFailed
+		return ledgershell.Failed
 	}
-	return ledger.ShellFinished
+	return ledgershell.Finished
 }
 
 func MapTerminalInput(
@@ -199,13 +200,13 @@ func MapTerminalInput(
 		}
 	}
 	kind, command := st.ToolAim("", id)
-	if _, seen := st.ShellOf(id); seen || kind != ledger.ToolKindExecute {
+	if _, seen := st.ShellOf(id); seen || kind != ledgertool.KindExecute {
 		return nil, ingest.Effects{}, nil
 	}
 	turnID, _ := st.ToolTurn("", id)
 	cwd, ref := st.ToolRun("", id)
 	rowValue, err := modelledger.NewRow(modelledger.KindShell, turnID, "", session.ShellBody{
-		Phase: ledger.ShellStart, ShellID: id, Kind: ledger.ShellKindShell,
+		Phase: ledgershell.Start, ShellID: id, Kind: ledgershell.KindShell,
 		Command: command, Cwd: cwd, Ref: cmp.Or(ref, tool.ShellRef),
 	})
 	return []modelledger.Row{rowValue}, ingest.Effects{}, err

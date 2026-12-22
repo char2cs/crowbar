@@ -2,6 +2,8 @@ package runner
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerrunner "github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
 )
 
 func Announce(
@@ -12,7 +14,7 @@ func Announce(
 	relayID string,
 	servers []string,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return ledger.Announce(st, provider, sessionID, owner, relayID, servers)
@@ -23,7 +25,7 @@ func AnnounceCleared(
 	provider string,
 	sessionID string,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return ledger.AnnounceCleared(st, provider, sessionID)
@@ -31,10 +33,10 @@ func AnnounceCleared(
 
 func Exit(
 	st ledger.State,
-	e ledger.RunnerExited,
+	e ledgerrunner.Exited,
 	reason string,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return ledger.Exit(st, e, reason)
@@ -45,7 +47,7 @@ func Leave(
 	runnerID string,
 	command func(text string) bool,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return ledger.Leave(st, runnerID, command)
@@ -58,7 +60,7 @@ func Lose(
 	reason string,
 	runnerID string,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return ledger.Lose(st, provider, sessionID, reason, runnerID)
@@ -71,7 +73,7 @@ func MoveAway(
 	toChat string,
 	runnerID string,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return ledger.MoveAway(st, provider, sessionID, toChat, runnerID)
@@ -82,7 +84,7 @@ func Stop(
 	diff string,
 	interrupted string,
 ) (
-	[]ledger.Row,
+	[]ledgerrow.Row,
 	error,
 ) {
 	return ledger.Stop(st, diff, interrupted)
@@ -91,7 +93,7 @@ func Stop(
 func Stopping(
 	st ledger.State,
 ) (
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 	err error,
 ) {
 	return ledger.Stopping(st)
