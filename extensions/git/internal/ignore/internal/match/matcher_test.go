@@ -2,44 +2,46 @@ package match_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/tests/ignorefile"
 )
 
 func TestIgnoredDirectoriesAreNotEntered(t *testing.T) {
-	tests := []PatternCase{
+	tests := []ignorefile.PatternCase{
 		{
 			Name:     "ignored directories are not entered",
-			Checkout: Repo(),
-			Files:    map[string]string{RepoRoot + "/.gitignore": "build/\n", RepoRoot + "/build/.gitignore": "x\n"},
+			Checkout: ignorefile.Repo(),
+			Files:    map[string]string{ignorefile.RepoRoot + "/.gitignore": "build/\n", ignorefile.RepoRoot + "/build/.gitignore": "x\n"},
 			Want:     []string{"build/", "!/.git/", "!/.git/**"},
 		},
 		{
 			Name:     "nested patterns skip nested directories",
-			Checkout: Repo(),
-			Files:    map[string]string{RepoRoot + "/sub/.gitignore": "build/\n", RepoRoot + "/sub/build/.gitignore": "x\n", RepoRoot + "/sub/deep/build/.gitignore": "y\n"},
+			Checkout: ignorefile.Repo(),
+			Files:    map[string]string{ignorefile.RepoRoot + "/sub/.gitignore": "build/\n", ignorefile.RepoRoot + "/sub/build/.gitignore": "x\n", ignorefile.RepoRoot + "/sub/deep/build/.gitignore": "y\n"},
 			Want:     []string{"/sub/**/build/", "!/.git/", "!/.git/**"},
 		},
 		{
 			Name:     "double star patterns skip directories at any depth",
-			Checkout: Repo(),
-			Files:    map[string]string{RepoRoot + "/.gitignore": "**/target/\n", RepoRoot + "/a/b/target/.gitignore": "x\n"},
+			Checkout: ignorefile.Repo(),
+			Files:    map[string]string{ignorefile.RepoRoot + "/.gitignore": "**/target/\n", ignorefile.RepoRoot + "/a/b/target/.gitignore": "x\n"},
 			Want:     []string{"**/target/", "!/.git/", "!/.git/**"},
 		},
 		{
 			Name:     "trailing double star matches everything below",
-			Checkout: Repo(),
-			Files:    map[string]string{RepoRoot + "/.gitignore": "/gen/**\n", RepoRoot + "/gen/a/.gitignore": "x\n"},
+			Checkout: ignorefile.Repo(),
+			Files:    map[string]string{ignorefile.RepoRoot + "/.gitignore": "/gen/**\n", ignorefile.RepoRoot + "/gen/a/.gitignore": "x\n"},
 			Want:     []string{"/gen/**", "!/.git/", "!/.git/**"},
 		},
 		{
 			Name:     "negation re-includes a directory",
-			Checkout: Repo(),
-			Files:    map[string]string{RepoRoot + "/.gitignore": "out\n!out\n", RepoRoot + "/out/.gitignore": "x\n"},
+			Checkout: ignorefile.Repo(),
+			Files:    map[string]string{ignorefile.RepoRoot + "/.gitignore": "out\n!out\n", ignorefile.RepoRoot + "/out/.gitignore": "x\n"},
 			Want:     []string{"out", "!out", "/out/**/x", "!/.git/", "!/.git/**"},
 		},
 		{
 			Name:     "git directory is not entered",
-			Checkout: Repo(),
-			Files:    map[string]string{RepoRoot + "/.git/.gitignore": "x\n"},
+			Checkout: ignorefile.Repo(),
+			Files:    map[string]string{ignorefile.RepoRoot + "/.git/.gitignore": "x\n"},
 			Want:     []string{"!/.git/", "!/.git/**"},
 		},
 	}

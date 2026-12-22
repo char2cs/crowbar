@@ -2,14 +2,16 @@ package match_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/tests/ignorefile"
 )
 
 func TestNestedPatternsAreRewrittenRelative(t *testing.T) {
-	tests := []PatternCase{
+	tests := []ignorefile.PatternCase{
 		{
 			Name:     "nested gitignore is rewritten",
-			Checkout: Repo(),
-			Files:    map[string]string{RepoRoot + "/web/.gitignore": "dist\n/out\nsrc/gen\n!keep\n"},
+			Checkout: ignorefile.Repo(),
+			Files:    map[string]string{ignorefile.RepoRoot + "/web/.gitignore": "dist\n/out\nsrc/gen\n!keep\n"},
 			Want:     []string{"/web/**/dist", "/web/out", "/web/src/gen", "!/web/**/keep", "!/.git/", "!/.git/**"},
 		},
 	}
