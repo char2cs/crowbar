@@ -7,8 +7,6 @@ const PREFLIGHT_METHOD: &str = "OPTIONS";
 const ALLOWED_METHODS: &str = "GET, POST, PUT, PATCH, DELETE";
 const PANE_HEADERS: &str = "content-type, idempotency-key";
 const PAGE_ORIGIN: &str = "crowbar://local";
-const OPAQUE_ORIGIN: &str = "null";
-const ANY_ORIGIN: &str = "*";
 const PREFLIGHT_MAX_AGE: &str = "600";
 const GRANTS: [&str; 3] = [
     "access-control-allow-origin",
@@ -20,7 +18,6 @@ pub(crate) fn caller_of(request: &ProtocolRequest) -> PageCaller {
     match header(&request.headers, "origin") {
         None => PageCaller::Unstated,
         Some(PAGE_ORIGIN) => PageCaller::ShellPage,
-        Some(OPAQUE_ORIGIN) => PageCaller::Sandboxed,
         Some(_) => PageCaller::Stranger,
     }
 }
@@ -55,22 +52,17 @@ pub(crate) fn readable_by(
     caller: PageCaller,
     mut response: ProtocolResponse,
 ) -> ProtocolResponse {
-    let granted = match caller {
-        PageCaller::ShellPage => vec![
-            ("access-control-allow-origin", PAGE_ORIGIN),
-            ("access-control-expose-headers", "*"),
-            ("vary", "Origin"),
-        ],
-        PageCaller::Sandboxed => vec![("access-control-allow-origin", ANY_ORIGIN)],
-        PageCaller::Unstated | PageCaller::Stranger => return response,
-    };
+    if caller != PageCaller::ShellPage {
+        return response;
+    }
     response
         .headers
         .retain(|(key, _)| !GRANTS.iter().any(|grant| key.eq_ignore_ascii_case(grant)));
-    let granted = granted
-        .into_iter()
-        .map(|(key, value)| (key.into(), value.into()));
-    response.headers.extend(granted);
+    response.headers.extend([
+        ("access-control-allow-origin".into(), PAGE_ORIGIN.into()),
+        ("access-control-expose-headers".into(), "*".into()),
+        ("vary".into(), "Origin".into()),
+    ]);
     response
 }
 
@@ -127,11 +119,6 @@ mod tests {
             Some("*")
         );
         assert_eq!(header_of(&granted, "vary"), Some("Origin"));
-        let sandboxed = readable_by(PageCaller::Sandboxed, answer.clone());
-        assert_eq!(
-            header_of(&sandboxed, "access-control-allow-origin"),
-            Some("*")
-        );
         for caller in [PageCaller::Unstated, PageCaller::Stranger] {
             let ungranted = readable_by(caller, answer.clone());
             assert_eq!(header_of(&ungranted, "access-control-allow-origin"), None);

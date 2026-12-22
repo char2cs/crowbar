@@ -9,7 +9,7 @@ use crate::scheme::dropped::dropped_route;
 use crate::scheme::guard::access::authorized::Authorized;
 use crate::scheme::guard::access::cross_host;
 use crate::scheme::guard::access::page_caller::PageCaller;
-use crate::scheme::guard::access::policy::{allows, asks_with_json, frame_loads};
+use crate::scheme::guard::access::policy::{allows, asks_with_json};
 use crate::scheme::guard::csp;
 use crate::scheme::guard::origin_table::OriginTable;
 use crate::scheme::guard::status;
@@ -145,34 +145,13 @@ impl PaneProtocol {
     }
 }
 
-impl PaneProtocol {
-    fn caller_of(
-        &self,
-        request: &ProtocolRequest,
-    ) -> PageCaller {
-        let caller = cross_host::caller_of(request);
-        if caller != PageCaller::Sandboxed {
-            return caller;
-        }
-        let assignment = self.origins.get(request.web_view);
-        let route = parse(&self.scheme, &request.uri);
-        let loads_a_bundle = assignment
-            .zip(route)
-            .is_some_and(|(assignment, route)| frame_loads(&assignment, &route));
-        if loads_a_bundle {
-            return caller;
-        }
-        PageCaller::Stranger
-    }
-}
-
 impl ProtocolHandler for PaneProtocol {
     fn handle(
         &self,
         request: ProtocolRequest,
         respond: ProtocolResponder,
     ) {
-        let caller = self.caller_of(&request);
+        let caller = cross_host::caller_of(&request);
         if caller == PageCaller::Stranger {
             return respond(status::error(status::FORBIDDEN, "origin not allowed"));
         }
@@ -271,22 +250,6 @@ mod tests {
             Some("content-type, idempotency-key"),
             "a fixed list, never the request's echo"
         );
-    }
-
-    #[test]
-    fn a_sandboxed_frame_of_the_core_page_loads_an_extension_bundle() {
-        let f = fixture();
-        let asked = [("Origin", "null")];
-        let uri = "crowbar://local/panes/ext/git/ui/block.js";
-        let answer = ask_as(&f, f.core, ("GET", uri), &asked);
-        assert_eq!(answer.status, 404, "admitted; the fixture holds no bundle");
-        assert_eq!(header_of(&answer, "access-control-allow-origin"), Some("*"));
-        assert_eq!(
-            header_of(&answer, "content-security-policy"),
-            Some(crate::scheme::guard::csp::EXTENSION_POLICY)
-        );
-        let daemon = ask_as(&f, f.core, ("GET", "crowbar://local/v1/projects"), &asked);
-        assert_eq!(daemon.status, 403, "no core authority");
     }
 
     #[test]
