@@ -56,7 +56,11 @@ func newFixture() (
 	clock *fakeClock,
 ) {
 	clock = &fakeClock{now: time.Unix(1_000, 0)}
-	return containment.New(clock.Now), clock
+	return containment.New(clock.Now, func(
+		extension.ID,
+		crash.State,
+	) {
+	}), clock
 }
 
 func succeed(
@@ -196,4 +200,88 @@ func TestRestartLeavesCrashed(t *testing.T) {
 
 	require.Equal(t, crash.StateHealthy, c.Status.Status(git).State)
 	require.NoError(t, run(c, git, succeed))
+}
+
+type change struct {
+	id    extension.ID
+	state crash.State
+}
+
+type changeStep struct {
+	advance time.Duration
+	invoke  func(ctx context.Context) ([]any, error)
+	restart bool
+	told    []change
+}
+
+func TestStateChangesAreTold(t *testing.T) {
+	backoff := []change{{id: git, state: crash.StateBackoff}}
+	healthy := []change{{id: git, state: crash.StateHealthy}}
+	crashed := []change{{id: git, state: crash.StateCrashed}}
+	tests := []struct {
+		name  string
+		steps []changeStep
+	}{
+		{name: "ordinary success", steps: []changeStep{{invoke: succeed}, {invoke: succeed}}},
+		{name: "a refused argument is not a change", steps: []changeStep{{invoke: rejectArgument}}},
+		{name: "crash into backoff", steps: []changeStep{{invoke: trap, told: backoff}, {invoke: succeed}}},
+		{
+			name: "crash into crashed",
+			steps: []changeStep{
+				{invoke: trap, told: backoff},
+				{advance: ceiling.CrashBackoffFirst, invoke: trap, told: backoff},
+				{advance: ceiling.CrashBackoffSecond, invoke: trap, told: crashed},
+				{invoke: succeed},
+			},
+		},
+		{name: "restart", steps: []changeStep{{invoke: trap, told: backoff}, {restart: true, told: healthy}, {invoke: succeed}}},
+		{
+			name: "first success after a backoff",
+			steps: []changeStep{
+				{invoke: trap, told: backoff},
+				{advance: ceiling.CrashBackoffFirst, invoke: rejectArgument},
+				{invoke: succeed, told: healthy},
+				{invoke: succeed},
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			verifyChanges(t, tt.steps)
+		})
+	}
+}
+
+func verifyChanges(
+	t *testing.T,
+	steps []changeStep,
+) {
+	t.Helper()
+	clock := &fakeClock{now: time.Unix(1_000, 0)}
+	var c containment.Containment
+	var told []change
+	c = containment.New(clock.Now, func(
+		id extension.ID,
+		state crash.State,
+	) {
+		require.Equal(t, state, c.Status.Status(id).State)
+		told = append(told, change{id: id, state: state})
+	})
+	for index, step := range steps {
+		told = nil
+		clock.advance(step.advance)
+		playChange(c, step)
+		require.Equal(t, step.told, told, "step %d", index)
+	}
+}
+
+func playChange(
+	c containment.Containment,
+	step changeStep,
+) {
+	if step.restart {
+		c.Runner.Restart(git)
+		return
+	}
+	_ = run(c, git, step.invoke)
 }

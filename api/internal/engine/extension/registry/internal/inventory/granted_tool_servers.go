@@ -34,7 +34,7 @@ func (s *grantedToolServers) Extensions(
 		servers = append(servers, domaintool.Server{
 			ID:      id.String(),
 			Enabled: held.Available,
-			Granted: grant.AllApproved(grants),
+			Granted: grant.IsApproved(grants, grant.MCP),
 			Tools:   toolsOf(s.registrations.Tools(id)),
 		})
 	}

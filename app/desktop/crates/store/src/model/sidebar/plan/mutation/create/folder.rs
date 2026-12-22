@@ -8,7 +8,7 @@ use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::mutation::create::{PARENT_ID, host_id};
 use crate::model::sidebar::reads::host_of;
-use crate::model::sidebar::rows::spaces::target::Kind;
+use crate::model::sidebar::rows::spaces::kind::Kind;
 use crate::model::sidebar::rows::spaces::target::{Target, resolve};
 
 const NEW_FOLDER: &str = "New folder";

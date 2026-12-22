@@ -8,6 +8,12 @@ type FoldersPaths interface {
 		err error,
 	)
 
+	Readlink(
+		path string,
+	) (
+		target string,
+		err error,
+	)
 	Exists(
 		path string,
 	) bool

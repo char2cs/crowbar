@@ -3,7 +3,7 @@ use store::{Offer, OfferState};
 use ui::Palette;
 
 use crate::look::{FINGERPRINT_PAD, FINGERPRINT_TINT, LABEL_GAP, TEXT};
-use crate::stage_widgets::muted;
+use crate::stage::stage_widgets::muted;
 
 const LEAD: &str = "In Crowbar on the device, add a host with the address, check the fingerprint matches, then enter the code.";
 const MINTING: &str = "Making a code…";

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"slices"
 	"testing"
 
 	witfolders "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/folders"
@@ -67,20 +68,39 @@ func (m *memoryDecorations) Clear(
 	return m.failure
 }
 
-type ownedPanels map[string]bool
+type declaredFake struct {
+	panels   []string
+	surfaces []string
+	ids      []string
+}
 
-func (p ownedPanels) Owns(
+func (d *declaredFake) Owns(
 	_ extension.ID,
 	panel string,
 ) bool {
-	return p[panel]
+	return slices.Contains(d.panels, panel)
+}
+
+func (d *declaredFake) Draws(
+	_ extension.ID,
+	surface string,
+) bool {
+	return slices.Contains(d.surfaces, surface)
+}
+
+func (d *declaredFake) Names(
+	_ extension.ID,
+	id string,
+) bool {
+	return slices.Contains(d.ids, id)
 }
 
 type decorationRig struct {
-	store   *memoryDecorations
-	folders *memoryFolders
-	cover   *fakeCover
-	imports witdecorations.Host
+	store    *memoryDecorations
+	folders  *memoryFolders
+	cover    *fakeCover
+	imports  witdecorations.Host
+	declared *declaredFake
 }
 
 func newDecorationRig() (
@@ -93,12 +113,17 @@ func newDecorationRig() (
 			{ID: "no-path"},
 		}},
 		cover: &fakeCover{paths: map[string]bool{"/src/crowbar": true}},
+		declared: &declaredFake{
+			panels:   []string{"changes"},
+			surfaces: []string{"row.subtitle", "row.badges", "thread-header.chips", "thread.notices"},
+			ids:      []string{"git.openReview"},
+		},
 	}
 	rig.imports = decorationhost.New(owner, decorationhost.DecorationsPorts{
-		Store:   rig.store,
-		Folders: rig.folders,
-		Cover:   rig.cover,
-		Panels:  ownedPanels{"changes": true},
+		Store:    rig.store,
+		Folders:  rig.folders,
+		Cover:    rig.cover,
+		Declared: rig.declared,
 	})
 	return rig
 }
@@ -452,6 +477,15 @@ func (w *world) Move(
 	return w.moveErr
 }
 
+func (w *world) Readlink(
+	string,
+) (
+	string,
+	error,
+) {
+	return "", fs.ErrNotExist
+}
+
 func (w *world) EvalSymlinks(
 	path string,
 ) (
@@ -484,12 +518,16 @@ func (w *world) Allocated(
 	return w.allocatedDirs[path], nil
 }
 
-func (w *world) CoversPath(
+func (w *world) Covers(
 	_ context.Context,
 	_ extension.ID,
+	_ string,
 	path string,
-) bool {
-	return w.granted[path]
+) (
+	bool,
+	error,
+) {
+	return w.granted[path] || w.allocatedDirs[path], nil
 }
 
 func (w *world) Writes(
@@ -541,7 +579,7 @@ func (w *world) apiWithPaths(
 	return folderhost.New(gitOwner, folderport.FoldersPorts{
 		Lister: w, Writer: w, Ignore: w, Icons: w, Allocator: w,
 		Threads: threadReader{world: w}, Mover: w, Spaces: spaceReader{world: w},
-		Paths: paths, Allocations: w, Grants: w, Call: w, Creations: w,
+		Paths: paths, Allocations: w, Cover: w, Call: w, Creations: w,
 	})
 }
 

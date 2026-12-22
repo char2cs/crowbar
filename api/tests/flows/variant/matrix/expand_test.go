@@ -130,3 +130,40 @@ func TestExpandRefusesVariantsThatDoNotApply(t *testing.T) {
 		})
 	}
 }
+
+func TestExpandDropsEngineFaultsWhenTheAppOwnsTheEngine(t *testing.T) {
+	surfaces := []kind.Surface{kind.SurfaceAPI, kind.SurfaceShell, kind.SurfacePane}
+	owned := []arrange.Fixture{{Engine: &arrange.EngineFixture{Owner: arrange.OwnerApp}}}
+	tests := []struct {
+		name  string
+		given []arrange.Fixture
+		want  []string
+	}{
+		{
+			name:  "the app owns the engine",
+			given: owned,
+			want: []string{
+				"api|steady", "api|engine-kill9-x", "api|engine-shutdown-x", "api|provider-hang",
+				"shell|steady", "shell|provider-hang",
+				"pane|steady", "pane|provider-hang",
+			},
+		},
+		{
+			name: "the harness owns the engine",
+			want: []string{
+				"api|steady", "api|engine-kill9-x", "api|engine-shutdown-x", "api|provider-hang",
+				"shell|steady", "shell|engine-kill9-x", "shell|engine-shutdown-x", "shell|provider-hang",
+				"pane|steady", "pane|engine-kill9-x", "pane|engine-shutdown-x", "pane|provider-hang",
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			declared := writer("UF-THR-03", surfaces, "engine-kill9-x", "engine-shutdown-x", condition.VariantProviderHang)
+			declared.Given = tc.given
+			cases, err := matrix.Expand(entryOf("UF-THR-03", entry.DestinationEngine), declared)
+			require.NoError(t, err)
+			require.Equal(t, tc.want, names(cases))
+		})
+	}
+}

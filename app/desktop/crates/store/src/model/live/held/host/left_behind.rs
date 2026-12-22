@@ -1,5 +1,5 @@
 #[derive(Debug, Default)]
 pub(crate) struct LeftBehind {
-    pub(crate) chats: Vec<String>,
-    pub(crate) projects: Vec<String>,
+    pub(crate) threads: Vec<String>,
+    pub(crate) spaces: Vec<String>,
 }

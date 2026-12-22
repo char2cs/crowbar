@@ -298,6 +298,15 @@ func (w *world) Move(
 	return w.moveErr
 }
 
+func (w *world) Readlink(
+	string,
+) (
+	string,
+	error,
+) {
+	return "", fs.ErrNotExist
+}
+
 func (w *world) EvalSymlinks(
 	path string,
 ) (
@@ -330,12 +339,16 @@ func (w *world) Allocated(
 	return w.allocatedDirs[path], nil
 }
 
-func (w *world) CoversPath(
+func (w *world) Covers(
 	_ context.Context,
 	_ extension.ID,
+	_ string,
 	path string,
-) bool {
-	return w.granted[path]
+) (
+	bool,
+	error,
+) {
+	return w.granted[path] || w.allocatedDirs[path], nil
 }
 
 func (w *world) Writes(
@@ -387,7 +400,7 @@ func (w *world) apiWithPaths(
 	return folderhost.New(gitOwner, folderport.FoldersPorts{
 		Lister: w, Writer: w, Ignore: w, Icons: w, Allocator: w,
 		Threads: threadReader{world: w}, Mover: w, Spaces: spaceReader{world: w},
-		Paths: paths, Allocations: w, Grants: w, Call: w, Creations: w,
+		Paths: paths, Allocations: w, Cover: w, Call: w, Creations: w,
 	})
 }
 
@@ -566,7 +579,7 @@ func newConstraintRig() (
 		}},
 		cover: &fakeCover{paths: map[string]bool{"/home/u/.crowbar/spaces/s/git/feat": true}},
 	}
-	rig.imports = constrainthost.New(owner, constraintport.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover})
+	rig.imports = constrainthost.New(owner, constraintport.ConstraintsPorts{Store: rig.store, Folders: rig.folders, Cover: rig.cover, Declared: ownedPanels{}})
 	return rig
 }
 
@@ -649,10 +662,10 @@ func newDecorationRig() (
 		cover: &fakeCover{paths: map[string]bool{"/src/crowbar": true}},
 	}
 	rig.imports = decorationhost.New(owner, decorationhost.DecorationsPorts{
-		Store:   rig.store,
-		Folders: rig.folders,
-		Cover:   rig.cover,
-		Panels:  ownedPanels{"changes": true},
+		Store:    rig.store,
+		Folders:  rig.folders,
+		Cover:    rig.cover,
+		Declared: ownedPanels{"changes": true},
 	})
 	return rig
 }
@@ -703,6 +716,27 @@ func (p ownedPanels) Owns(
 	panel string,
 ) bool {
 	return p[panel]
+}
+
+func (p ownedPanels) Constrains(
+	_ extension.ID,
+	_ string,
+) bool {
+	return true
+}
+
+func (p ownedPanels) Draws(
+	_ extension.ID,
+	_ string,
+) bool {
+	return true
+}
+
+func (p ownedPanels) Names(
+	_ extension.ID,
+	_ string,
+) bool {
+	return true
 }
 
 type fakeSettings struct {

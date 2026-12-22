@@ -10,9 +10,9 @@ import (
 )
 
 func TestExceededError(t *testing.T) {
-	err := limit.Check("slot", millis(10, 200), limit.SlotFooter)
+	err := limit.Timed(limit.SlotFooter(), millis(10, 200), nil).Err()
 	var exceeded *limit.ExceededError
 	require.ErrorAs(t, err, &exceeded)
-	require.Equal(t, &limit.ExceededError{Name: "slot", Observed: 200 * time.Millisecond, Limit: limit.SlotFooter}, exceeded)
-	require.Equal(t, "budget: slot p95 is 200ms, over the 150ms budget", err.Error())
+	require.Equal(t, &limit.ExceededError{Row: limit.SlotFooter(), Observed: int64(200 * time.Millisecond)}, exceeded)
+	require.Equal(t, "budget: new-thread footer slot p95 is 200ms, over the 150ms budget", err.Error())
 }

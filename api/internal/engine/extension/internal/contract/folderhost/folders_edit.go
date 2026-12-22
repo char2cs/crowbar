@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"path/filepath"
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -218,15 +217,11 @@ func (f *folders) checkIgnoreAccess(
 	if path == "" {
 		return verdict.Denied{Denial: verdict.Refuse(ignoreNoPathYet)}
 	}
-	resolved, err := ownership.ResolveExisting(f.ports.Paths, filepath.Clean(path))
-	if err != nil {
-		return fault.Failed{Reason: err.Error()}
-	}
-	allocated, err := f.insideAllocation(ctx, space, resolved)
+	covered, err := f.ports.Cover.Covers(ctx, f.owner, space, path)
 	if err != nil {
 		return err
 	}
-	if !allocated && !f.ports.Grants.CoversPath(ctx, f.owner, resolved) {
+	if !covered {
 		return verdict.Denied{Denial: verdict.Refuse(ignoreNoAccess)}
 	}
 	return nil

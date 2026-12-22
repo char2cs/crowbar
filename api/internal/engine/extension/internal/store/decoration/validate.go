@@ -60,10 +60,10 @@ func validateKinds(
 }
 
 const (
-	surfaceRowSubtitle    = "row.subtitle"
-	surfaceRowBadges      = "row.badges"
-	surfaceThreadChips    = "thread-header.chips"
-	surfaceThreadNotices  = "thread.notices"
+	SurfaceRowSubtitle    = "row.subtitle"
+	SurfaceRowBadges      = "row.badges"
+	SurfaceThreadChips    = "thread-header.chips"
+	SurfaceThreadNotices  = "thread.notices"
 	surfaceRowActions     = "row.actions"
 	surfaceSpaceActions   = "space.actions"
 	surfaceComposerAction = "composer.actions"
@@ -76,13 +76,13 @@ func surfaceKind(
 	bool,
 ) {
 	switch surface {
-	case surfaceRowSubtitle:
+	case SurfaceRowSubtitle:
 		return subject.KindSubtitle, true
-	case surfaceRowBadges:
+	case SurfaceRowBadges:
 		return subject.KindBadge, true
-	case surfaceThreadChips:
+	case SurfaceThreadChips:
 		return subject.KindChip, true
-	case surfaceThreadNotices:
+	case SurfaceThreadNotices:
 		return subject.KindNotice, true
 	case surfaceRowActions, surfaceSpaceActions, surfaceComposerAction:
 		return subject.KindActions, true

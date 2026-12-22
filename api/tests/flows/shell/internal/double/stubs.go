@@ -94,6 +94,12 @@ func answerXTools() {
 	case slices.Contains(os.Args, "_NET_SUPPORTING_WM_CHECK"):
 		fmt.Println("_NET_SUPPORTING_WM_CHECK(WINDOW): window id # 0x400001")
 		os.Exit(0)
+	case slices.Contains(os.Args, "_NET_CLIENT_LIST"):
+		fmt.Println("_NET_CLIENT_LIST(WINDOW): window id # 0x400003")
+		os.Exit(0)
+	case slices.Contains(os.Args, "WM_CLASS"):
+		fmt.Println(`WM_CLASS(STRING) = "Crowbar", "Crowbar"`)
+		os.Exit(0)
 	case slices.Contains(os.Args, "-silent"):
 		if _, err := os.Stdout.Write(stubXWD()); err != nil {
 			os.Exit(1)

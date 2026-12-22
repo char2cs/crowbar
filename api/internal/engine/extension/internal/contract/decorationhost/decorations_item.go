@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -96,9 +97,11 @@ func Restore[T any](
 }
 
 const (
-	foreignPanel  = "panel %s is not one of this extension's panels"
-	leadNeedsOwn  = "a lead badge needs a folder this extension owns"
-	dimNotCovered = "a dimming badge needs a file under an owned folder with an allocated or granted path"
+	foreignPanel     = "panel %s is not one of this extension's panels"
+	undeclared       = "surface %s is not listed in contributes.decorations"
+	undeclaredAction = "action %s is not declared"
+	leadNeedsOwn     = "a lead badge needs a folder this extension owns"
+	dimNotCovered    = "a dimming badge needs a file under an owned folder with an allocated or granted path"
 )
 
 func (d *decorations) Admit(
@@ -108,17 +111,56 @@ func (d *decorations) Admit(
 ) (
 	err error,
 ) {
-	if key.Target.Kind == subject.TargetPanel && !d.ports.Panels.Owns(d.owner, key.Target.ID) {
+	if key.Target.Kind == subject.TargetPanel && !d.ports.Declared.Owns(d.owner, key.Target.ID) {
 		return fault.Invalid{Reason: fmt.Sprintf(foreignPanel, key.Target.ID)}
 	}
+	drawsGated := len(items) > 0 && needsEntry(key.Surface)
+	if drawsGated && !d.ports.Declared.Draws(d.owner, key.Surface) {
+		return verdict.Denied{Denial: verdict.Refuse(fmt.Sprintf(undeclared, key.Surface))}
+	}
 	for _, item := range items {
-		badge, isBadge := item.(wittypes.DecorationBadge)
-		if !isBadge {
-			continue
-		}
-		if err = d.admitBadge(ctx, key, badge.Value); err != nil {
+		if err = d.admitItem(ctx, key, item); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+func needsEntry(
+	surface string,
+) bool {
+	switch surface {
+	case decoration.SurfaceRowSubtitle, decoration.SurfaceRowBadges, decoration.SurfaceThreadChips, decoration.SurfaceThreadNotices:
+		return true
+	}
+	return false
+}
+
+func (d *decorations) admitItem(
+	ctx context.Context,
+	key subject.Key,
+	item wittypes.Decoration,
+) (
+	err error,
+) {
+	switch value := item.(type) {
+	case wittypes.DecorationBadge:
+		return d.admitBadge(ctx, key, value.Value)
+	case wittypes.DecorationChip:
+		return d.admitAction(value.Value.Action)
+	case wittypes.DecorationNotice:
+		return d.admitAction(value.Value.Action)
+	}
+	return nil
+}
+
+func (d *decorations) admitAction(
+	action *string,
+) (
+	err error,
+) {
+	if action != nil && !d.ports.Declared.Names(d.owner, *action) {
+		return fault.Invalid{Reason: fmt.Sprintf(undeclaredAction, *action)}
 	}
 	return nil
 }
@@ -133,11 +175,36 @@ func (d *decorations) admitBadge(
 	if badge.Lead {
 		return d.admitLead(ctx, key)
 	}
-	dimming := badge.Tone == wittypes.ToneMuted && badge.Text == nil && badge.Icon == nil
-	if dimming && key.Target.Kind == subject.TargetFile {
+	if dimsFile(key.Target, badge) {
 		return d.admitDim(ctx, key)
 	}
 	return nil
+}
+
+func Dimming(
+	target subject.Target,
+	item stored.Item,
+) (
+	dimming bool,
+	err error,
+) {
+	if item.Kind != subject.KindBadge {
+		return false, nil
+	}
+	var badge wittypes.Badge
+	if err = json.Unmarshal(item.Data, &badge); err != nil {
+		return false, fmt.Errorf(storedUnreadable, item.Kind, err)
+	}
+	return dimsFile(target, badge), nil
+}
+
+func dimsFile(
+	target subject.Target,
+	badge wittypes.Badge,
+) (
+	dimming bool,
+) {
+	return target.Kind == subject.TargetFile && badge.Tone == wittypes.ToneMuted && badge.Text == nil && badge.Icon == nil
 }
 
 func (d *decorations) admitLead(

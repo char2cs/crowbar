@@ -2,14 +2,22 @@ package extension_test
 
 import (
 	"context"
+	"encoding/json"
 	"io"
+	"os"
+	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -405,4 +413,193 @@ func TestImportPorts_EveryImportIsBound(t *testing.T) {
 			require.False(t, imports.Field(i).IsNil())
 		})
 	}
+}
+
+type sweepCase struct {
+	name       string
+	grants     string
+	revoke     registry.Capability
+	allocation string
+	alsoWrites bool
+	linkedHome bool
+	kept       bool
+}
+
+func TestRevokeSweepsWhatNoLongerReaches(t *testing.T) {
+	tests := []sweepCase{
+		{name: "the only fs grant", grants: "  - fs: read\n", revoke: registry.FSReadCapability},
+		{name: "an allocated folder keeps everything", grants: "  - fs: read\n", revoke: registry.FSReadCapability, allocation: "/spaces/one", kept: true},
+		{name: "another fs grant keeps everything", grants: "  - fs: read\n", revoke: registry.FSReadCapability, alsoWrites: true, kept: true},
+		{name: "an allocated folder under a linked home keeps everything", grants: "  - fs: read\n", revoke: registry.FSReadCapability, allocation: "/spaces/one", linkedHome: true, kept: true},
+		{name: "revoking another grant sweeps nothing", grants: "  - fs: read\n", revoke: registry.Capability("net:example.org"), kept: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func (tt sweepCase) run(
+	t *testing.T,
+) {
+	r := newRig(t)
+	root := "/spaces/one"
+	if tt.linkedHome {
+		r.ports.CrowbarHome = linkedDir(t)
+		root = filepath.Join(r.ports.CrowbarHome, "spaces", "one")
+		r.ports.Spaces = Set{spaces: []space.Space{{ID: spaceOne, Root: root}}}
+	}
+	r.ports.Folders.Lister = ownedFolders{folders: []folder.Folder{
+		{ID: "f1", OwnerKey: "worktree-a", Path: root + "/wt"},
+		{ID: "f2", OwnerKey: "pending"},
+	}}
+	if tt.allocation != "" {
+		r.ports.Folders.Allocations = allocatedUnder(r.ports.CrowbarHome + tt.allocation)
+	}
+	r.restart(t, nil)
+	r.turnOnEdited(t, func(manifest string) string {
+		manifest = strings.Replace(manifest, "grants:\n", "grants:\n"+tt.grants, 1)
+		return strings.Replace(manifest, "contributes:\n", "contributes:\n  constraints: [move, file-write]\n", 1)
+	})
+	approveAll(t, r)
+	if tt.alsoWrites {
+		alsoApprove(t, r, registry.FSReadWriteCapability)
+	}
+	decorate(t, r, root)
+
+	require.NoError(t, r.ext.Grant.Revoke(t.Context(), demoID.String()+":"+string(tt.revoke), decision()))
+
+	require.Equal(t, !tt.kept, unignored(r))
+	if tt.kept {
+		requireLeft(t, r, 2, 2)
+		return
+	}
+	requireLeft(t, r, 1, 1)
+}
+
+func linkedDir(
+	t *testing.T,
+) string {
+	t.Helper()
+	root := t.TempDir()
+	require.NoError(t, os.Mkdir(filepath.Join(root, "real"), 0o700))
+	require.NoError(t, os.Symlink(filepath.Join(root, "real"), filepath.Join(root, "link")))
+	return filepath.Join(root, "link")
+}
+
+func approveAll(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	listed, err := r.ext.Grant.Grants(t.Context(), demoID)
+	require.NoError(t, err)
+	for _, held := range listed {
+		require.NoError(t, r.ext.Grant.Approve(t.Context(), held.ID(), decision()))
+	}
+}
+
+func alsoApprove(
+	t *testing.T,
+	r *rig,
+	capability registry.Capability,
+) {
+	t.Helper()
+	book, err := r.books.FindByKey(t.Context(), demoID)
+	require.NoError(t, err)
+	index := slices.IndexFunc(book.Grants, func(held registry.Grant) bool {
+		return held.Capability == registry.FSReadCapability
+	})
+	require.GreaterOrEqual(t, index, 0)
+	added := book.Grants[index]
+	added.Capability = capability
+	book.Grants = append(book.Grants, added)
+	require.NoError(t, r.books.Save(t.Context(), *book))
+}
+
+func decorate(
+	t *testing.T,
+	r *rig,
+	root string,
+) {
+	t.Helper()
+	call := inSpaceOne()
+	call.SpaceRoot = root
+	r.guest.within = func(ctx context.Context) {
+		hosts := r.guest.hosts[len(r.guest.hosts)-1]
+		ignored, err := hosts.Folders.SetIgnorePatterns(ctx, spaceOne, "worktree-a", []string{"node_modules"})
+		require.NoError(t, err)
+		require.False(t, ignored.Failed, ignored.Err)
+		for _, id := range []string{"f1", "f2"} {
+			denied, err := hosts.Constraints.Set(ctx, wittypes.TargetFolder{Value: id}, []wittypes.Constraint{
+				{On: wittypes.ConstrainedOpFileWrite, Effect: wittypes.EffectDeny, Reason: "locked"},
+				{On: wittypes.ConstrainedOpMove, Effect: wittypes.EffectDeny, Reason: "pinned"},
+			})
+			require.NoError(t, err)
+			require.False(t, denied.Failed, denied.Err)
+		}
+		badged, err := hosts.Decorations.Set(ctx, wittypes.TargetFile{Value: witabi.Tuple2[string, string]{F0: spaceOne, F1: root + "/wt/a"}}, "row.badges", []wittypes.Decoration{
+			wittypes.DecorationBadge{Value: wittypes.Badge{Tone: wittypes.ToneMuted}},
+			wittypes.DecorationBadge{Value: wittypes.Badge{Text: new("M"), Tone: wittypes.ToneWarning}},
+		})
+		require.NoError(t, err)
+		require.False(t, badged.Failed, badged.Err)
+	}
+	_, err := r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), call, "{}")
+	require.NoError(t, err)
+	r.guest.within = nil
+}
+
+func requireLeft(
+	t *testing.T,
+	r *rig,
+	rules int,
+	badges int,
+) {
+	t.Helper()
+	for _, id := range []string{"f1", "f2"} {
+		held, err := r.ext.View.Constraints(t.Context(), demoID, id)
+		require.NoError(t, err)
+		require.Len(t, held, rules, id)
+	}
+	snapshot, err := r.ext.View.Decorations(t.Context(), spaceOne)
+	require.NoError(t, err)
+	require.Len(t, snapshot.Entries, 1)
+	var items []json.RawMessage
+	require.NoError(t, json.Unmarshal(snapshot.Entries[0].Items, &items))
+	require.Len(t, items, badges)
+}
+
+func unignored(
+	r *rig,
+) bool {
+	return slices.ContainsFunc(r.ignore.calls, func(call ignoreCall) bool {
+		return call.key == "worktree-a" && call.patterns == nil
+	})
+}
+
+func TestAFolderMayLieInAnAllocationUnderALinkedHome(t *testing.T) {
+	r := newRig(t)
+	r.ports.CrowbarHome = linkedDir(t)
+	allocation := filepath.Join(r.ports.CrowbarHome, "spaces", "one")
+	r.ports.Folders.Allocations = allocatedUnder(allocation)
+	r.restart(t, nil)
+	r.turnOn(t)
+	var result witabi.Result[wittypes.Folder, wittypes.Error]
+	var failure error
+	r.guest.within = func(ctx context.Context) {
+		path := allocation + "/wt"
+		result, failure = r.guest.hosts[len(r.guest.hosts)-1].Folders.Upsert(ctx, wittypes.FolderSpec{
+			SpaceId: spaceOne,
+			Key:     "worktree-a",
+			Path:    &path,
+			Style:   wittypes.Style{Font: wittypes.FontText, TitleFrom: wittypes.TitleFromLabel, Label: "a"},
+			State:   wittypes.FolderStateReady{},
+		}, nil)
+	}
+
+	_, err := r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
+
+	require.NoError(t, err)
+	require.NoError(t, failure)
+	require.False(t, result.Failed, result.Err)
 }

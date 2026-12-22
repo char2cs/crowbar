@@ -177,12 +177,12 @@ func TestCheck12GlobalMemoryBudgetAdmitsFourInstances(t *testing.T) {
 	for range 4 {
 		admitted = append(admitted, spawn(ctx, t, engine, module, benchHost()))
 	}
-	_, err := engine.Instantiate(ctx, module, benchHost())
+	_, err := engine.Instantiate(ctx, module, benchHost(), guest.Limits{})
 	require.ErrorIs(t, err, memory.ErrUnavailable)
 	_, err = act(ctx, admitted[0], "grow", "")
 	requireCrash(t, err)
 	require.NoError(t, admitted[1].Close(ctx))
-	replacement, err := engine.Instantiate(ctx, module, benchHost())
+	replacement, err := engine.Instantiate(ctx, module, benchHost(), guest.Limits{})
 	require.NoError(t, err)
 	require.NoError(t, replacement.Close(ctx))
 }
@@ -272,7 +272,7 @@ func TestWacogoInstantiateAndClose(t *testing.T) {
 	module, err := engine.Compile(ctx, benchWasm(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, module.Close(ctx)) })
-	live, err := engine.Instantiate(ctx, module, benchHost())
+	live, err := engine.Instantiate(ctx, module, benchHost(), guest.Limits{})
 	require.NoError(t, err)
 	require.NoError(t, live.Close(ctx))
 }
@@ -300,7 +300,7 @@ func liveInstance(
 	module, err := engine.Compile(ctx, benchWasm(t))
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, module.Close(ctx)) })
-	live, err = engine.Instantiate(ctx, module, benchHost())
+	live, err = engine.Instantiate(ctx, module, benchHost(), guest.Limits{})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, live.Close(ctx)) })
 	return live

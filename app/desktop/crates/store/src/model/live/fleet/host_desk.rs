@@ -1,15 +1,14 @@
-mod book_error;
-mod host_book;
+mod book;
 mod host_notes;
 mod note;
-mod pairing_request;
 mod roster;
+mod roster_event;
 
-pub use book_error::BookError;
-pub use host_book::{BookFuture, HostBook};
+pub use book::book_error::BookError;
+pub use book::host_book::{BookFuture, HostBook};
+pub use book::pairing_request::PairingRequest;
 pub use host_notes::HostNotes;
 pub use note::Note;
-pub use pairing_request::PairingRequest;
 pub(crate) use roster::Roster;
 
 use std::sync::Arc;

@@ -1,3 +1,4 @@
+use crate::model::live::thread_folder::owned_folder;
 use crate::model::live::{DraftThread, Entities, FolderRecord, HostSlot, State};
 use crate::model::sidebar::rows::appearance::decor::Decor;
 
@@ -34,7 +35,7 @@ fn in_slot(
     chat: &str,
 ) -> Option<OwnerOf> {
     let thread = slot.store.threads.get(chat)?;
-    let owned = nearest(&slot.store, &thread.folder_id)?;
+    let owned = owned_folder(&slot.store, chat)?;
     Some(OwnerOf::new(&thread.space_id, &owned.id))
 }
 

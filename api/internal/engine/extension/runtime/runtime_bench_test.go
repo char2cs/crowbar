@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/cpu"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witcalls "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/calls"
 	witconstraints "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/constraints"
@@ -223,7 +224,7 @@ func BenchmarkInstantiate(b *testing.B) {
 	host := benchHost()
 	b.ResetTimer()
 	for range b.N {
-		instance, err := engine.Instantiate(ctx, module, host)
+		instance, err := engine.Instantiate(ctx, module, host, guest.Limits{})
 		b.StopTimer()
 		require.NoError(b, err)
 		require.NoError(b, instance.Close(ctx))
@@ -244,7 +245,7 @@ func coldActivation(
 	started := time.Now()
 	module, err := engine.Compile(ctx, wasm)
 	require.NoError(b, err)
-	instance, err := engine.Instantiate(ctx, module, benchHost())
+	instance, err := engine.Instantiate(ctx, module, benchHost(), guest.Limits{})
 	require.NoError(b, err)
 	_, err = instance.Call(ctx, "activate", guestContext(nil))
 	elapsed = time.Since(started)

@@ -34,6 +34,15 @@ func TestFoldersWireCarriesEveryOptionalField(t *testing.T) {
 			},
 		},
 		{
+			name: "a path with dot dot is held in the form that is checked",
+			spec: wittypes.FolderSpec{SpaceId: spaceID, Key: repoKey, Path: ptr("/work/link/../a/"), State: wittypes.FolderStateReady{}},
+			want: model.FolderSpec{
+				SpaceID: spaceID, Key: repoKey, Path: "/work/a",
+				Style: style.Style{Font: style.FontHeading, TitleFrom: style.TitleFromThread},
+				State: folder.Ready(),
+			},
+		},
+		{
 			name: "none set",
 			spec: wittypes.FolderSpec{SpaceId: spaceID, Key: repoKey, State: wittypes.FolderStateReady{}},
 			want: model.FolderSpec{

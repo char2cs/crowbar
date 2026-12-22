@@ -6,11 +6,13 @@ use gpui::{
 };
 use ui::{Dialog, DialogSize, Surface, TextInput, TextInputEvent};
 
-use crate::folder_text::{absolute, base_name};
 use crate::import_event::ImportEvent;
-use crate::look::{FOLDER_PLACEHOLDER, NAME_PLACEHOLDER};
 use crate::prompt::Prompt;
+use crate::view::folder_text::{absolute, base_name};
+use crate::view::look::{FOLDER_PLACEHOLDER, NAME_PLACEHOLDER};
 
+mod folder_text;
+mod look;
 mod parts;
 
 pub type Adding = Rc<dyn Fn(&str) -> bool>;
