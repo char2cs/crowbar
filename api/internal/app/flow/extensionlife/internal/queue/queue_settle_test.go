@@ -54,13 +54,13 @@ func TestSettleLeavesAnEntryQueuedWhenTheDaemonQuits(t *testing.T) {
 		item entry.QueueEntry
 	}{
 		{"install", packageEntry("a1", "alpha", releaseOne())},
-		{"uninstall", uninstallEntry("u1", "alpha", releaseOne())},
+		{"uninstall", uninstallEntry("u1", "beta", releaseOne())},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			setup := newQueueRig()
 			setup.files.entries = []entry.QueueEntry{tc.item}
-			setup.records.held["alpha"] = current
+			setup.records.held["beta"] = current
 			ctx, quit := context.WithCancel(t.Context())
 			drainer := queue.New(setup.files, setup.settler, interruptedInstaller{quit: quit}, setup.records,
 				&fakeQueueFailures{journal: setup.journal}, setup.changes)
