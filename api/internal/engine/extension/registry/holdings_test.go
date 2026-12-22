@@ -14,6 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -130,7 +132,7 @@ func installed(
 ) {
 	t.Helper()
 	require.NoError(t, reg.Installing.Install(ctx, candidate(given.ID)))
-	require.NoError(t, reg.Installing.Declare(given))
+	require.NoError(t, reg.Installing.Declare(ctx, given))
 }
 
 func TestEnableRefusesSecondProviderOfSameMajor(t *testing.T) {
@@ -253,7 +255,7 @@ func TestDeclareRejects(t *testing.T) {
 			installed(ctx, t, reg, offer("alpha", forge10))
 			require.NoError(t, reg.Powering.Enable(ctx, "alpha"))
 
-			assert.Equal(t, tt.code, problem.CodeOf(reg.Installing.Declare(tt.given)))
+			assert.Equal(t, tt.code, problem.CodeOf(reg.Installing.Declare(ctx, tt.given)))
 		})
 	}
 }
@@ -299,4 +301,263 @@ func TestRemoveRefusesWhatIsOn(t *testing.T) {
 	require.NoError(t, reg.Powering.Enable(ctx, "alpha"))
 
 	require.ErrorIs(t, reg.Removing.Remove(ctx, "alpha"), registry.ErrStillOn)
+}
+
+const orderedInterface = "crowbar:order/test"
+
+type ordering struct {
+	*enrolment
+}
+
+func newOrdering(
+	t *testing.T,
+) ordering {
+	t.Helper()
+	return ordering{enrolment: newEnrolment(t)}
+}
+
+func ordered(
+	id extension.ID,
+	major int,
+) registry.Offer {
+	given := offer(id, fmt.Sprintf("%s@%d.0.0", orderedInterface, major))
+	given.Entry.Name = id.String()
+	given.Entry.Contributions.Folders.Owner = true
+	given.Entry.Contributions.Slots = []string{"new-thread.footer"}
+	return given
+}
+
+func (o ordering) withTools(
+	t *testing.T,
+	given registry.Offer,
+) (
+	tooled registry.Offer,
+) {
+	t.Helper()
+	o.pack.version = "1.1.0"
+	bundled, _, _, err := registry.NewReader(o.pack).Read(unpack.Result{ID: gitID, Version: "1.1.0"})
+	require.NoError(t, err)
+	tooled = given
+	tooled.Tools = bundled.Tools
+	return tooled
+}
+
+func (o ordering) add(
+	t *testing.T,
+	given registry.Offer,
+) {
+	t.Helper()
+	ctx := context.Background()
+	if given.ID == gitID {
+		require.NoError(t, o.enroll("1.1.0"))
+		return
+	}
+	require.NoError(t, o.registry.Installing.Install(ctx, candidate(given.ID)))
+	require.NoError(t, o.registry.Installing.Declare(ctx, o.withTools(t, given)))
+	ask := registry.Ask{Capabilities: []registry.Capability{capMCP}}
+	require.NoError(t, o.registry.Approvals.Grants().RegisterBundled(ctx, given.ID, ask, registryDecision()))
+	require.NoError(t, o.registry.Powering.Enable(ctx, given.ID))
+}
+
+func (o ordering) restart(
+	t *testing.T,
+	offers []registry.Offer,
+) {
+	t.Helper()
+	ctx := context.Background()
+	o.boot()
+	require.NoError(t, o.enroll("1.1.0"))
+	require.NoError(t, o.registry.Accepting.IdentifyAll(ctx))
+	for _, given := range offers {
+		require.NoError(t, o.registry.Installing.Declare(ctx, o.withTools(t, given)))
+		require.NoError(t, o.registry.Powering.Enable(ctx, given.ID))
+	}
+}
+
+func (o ordering) lists(
+	t *testing.T,
+) (
+	out map[string][]extension.ID,
+) {
+	t.Helper()
+	ctx := context.Background()
+	out = map[string][]extension.ID{"installed": o.registry.Reading.Installed()}
+	listed, err := o.registry.Records.List(ctx)
+	require.NoError(t, err)
+	for _, held := range listed {
+		out["records"] = append(out["records"], held.ID)
+	}
+	offline, err := registry.NewRecordList(o.registry).List(ctx)
+	require.NoError(t, err)
+	for _, held := range offline {
+		out["record list"] = append(out["record list"], held.ID)
+	}
+	for _, owner := range o.registry.Declared.FolderOwners() {
+		out["folder owners"] = append(out["folder owners"], owner.ID)
+	}
+	for _, entry := range o.registry.Cataloguing.Contributions().Entries {
+		out["contributions"] = append(out["contributions"], extension.ID(entry.ID))
+	}
+	out["subscribing"] = o.registry.Subscriptions.Subscribing()
+	servers, err := registry.NewToolServers(o.registry).Extensions(ctx)
+	require.NoError(t, err)
+	for _, server := range servers {
+		out["tool servers"] = append(out["tool servers"], extension.ID(server.ID))
+	}
+	for _, provided := range o.registry.Routing.Catalogue().Interfaces {
+		if provided.Interface == orderedInterface {
+			out["providers"] = append(out["providers"], provided.Provider)
+		}
+	}
+	return out
+}
+
+func (o ordering) requireOrder(
+	t *testing.T,
+	want ...extension.ID,
+) {
+	t.Helper()
+	lists := o.lists(t)
+	providers := slices.DeleteFunc(slices.Clone(want), func(id extension.ID) bool { return id == gitID })
+	assert.Equal(t, providers, lists["providers"], "providers")
+	delete(lists, "providers")
+	for name, got := range lists {
+		assert.Equal(t, want, got, name)
+	}
+}
+
+type orderCase struct {
+	name string
+	then func(
+		ordering,
+		*testing.T,
+		[]registry.Offer,
+	)
+	want []extension.ID
+}
+
+func (ordering) untouched(
+	*testing.T,
+	[]registry.Offer,
+) {
+}
+
+func (o ordering) updated(
+	t *testing.T,
+	offers []registry.Offer,
+) {
+	t.Helper()
+	ctx := context.Background()
+	next := candidate(offers[1].ID)
+	next.Release = registry.Release{Version: "1.1.0", Digest: "e"}
+	require.NoError(t, o.registry.Staging.Stage(ctx, next))
+	require.NoError(t, o.registry.Accepting.Accept(ctx, next.ID, 0))
+	require.NoError(t, o.registry.Installing.Redeclare(ctx, o.withTools(t, offers[1])))
+}
+
+func (o ordering) restarted(
+	t *testing.T,
+	offers []registry.Offer,
+) {
+	t.Helper()
+	o.restart(t, []registry.Offer{offers[1], offers[3], offers[0]})
+}
+
+func (o ordering) reinstalled(
+	t *testing.T,
+	offers []registry.Offer,
+) {
+	t.Helper()
+	ctx := context.Background()
+	id := offers[0].ID
+	require.NoError(t, o.registry.Powering.Disable(ctx, id))
+	require.NoError(t, o.registry.Removing.Remove(ctx, id))
+	require.NoError(t, o.registry.Approvals.Grants().Remove(ctx, id))
+	o.add(t, offers[0])
+}
+
+func (tt orderCase) run(
+	t *testing.T,
+) {
+	offers := []registry.Offer{ordered("c", 1), ordered("a", 2), ordered(gitID, 0), ordered("b", 3)}
+	o := newOrdering(t)
+	for _, given := range offers {
+		o.add(t, given)
+	}
+
+	tt.then(o, t, offers)
+
+	o.requireOrder(t, tt.want...)
+}
+
+func TestExtensionsKeepInstallOrder(t *testing.T) {
+	kept := []extension.ID{gitID, "c", "a", "b"}
+	tests := []orderCase{
+		{"as installed", ordering.untouched, kept},
+		{"after an update", ordering.updated, kept},
+		{"after a restart", ordering.restarted, kept},
+		{"after a reinstall", ordering.reinstalled, []extension.ID{gitID, "a", "b", "c"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func TestHermesTakesTheEarliestInstalled(t *testing.T) {
+	o := newOrdering(t)
+	ids := make([]extension.ID, 0, 16)
+	for index := 16; index > 0; index-- {
+		ids = append(ids, extension.ID(fmt.Sprintf("t%02d", index)))
+	}
+	for index, id := range ids[:2] {
+		o.add(t, ordered(id, index+1))
+	}
+	o.add(t, ordered(gitID, 0))
+	for index, id := range ids[2:] {
+		o.add(t, ordered(id, index+3))
+	}
+
+	servers, err := registry.NewToolServers(o.registry).Extensions(context.Background())
+
+	require.NoError(t, err)
+	want := []string{gitID.String()}
+	for _, id := range ids[:14] {
+		want = append(want, id.String())
+	}
+	assert.Equal(t, want, chosenForHermes(servers))
+}
+
+func chosenForHermes(
+	servers []tool.Server,
+) (
+	chosen []string,
+) {
+	for _, server := range servers {
+		if server.Hermes {
+			chosen = append(chosen, server.ID)
+		}
+	}
+	return chosen
+}
+
+func TestExtensionsWithoutAPlaceComeInIDOrder(t *testing.T) {
+	ctx := context.Background()
+	o := newOrdering(t)
+	for _, id := range []extension.ID{"zeta", "alpha"} {
+		held := registry.Record{ID: id, Desired: "disabled", State: "off", Current: registry.Release{Version: "1.0.0", Digest: "d"}}
+		require.NoError(t, o.records.Save(ctx, held))
+	}
+	require.NoError(t, o.registry.Accepting.IdentifyAll(ctx))
+	require.NoError(t, o.registry.Installing.Install(ctx, candidate("delta")))
+	require.NoError(t, o.registry.Accepting.Fail(ctx, "bravo", "bad"))
+	require.NoError(t, o.registry.Accepting.Fail(ctx, "aaron", "bad"))
+
+	listed, err := o.registry.Records.List(ctx)
+
+	require.NoError(t, err)
+	var got []extension.ID
+	for _, held := range listed {
+		got = append(got, held.ID)
+	}
+	assert.Equal(t, []extension.ID{"alpha", "zeta", "delta", "aaron", "bravo"}, got)
 }

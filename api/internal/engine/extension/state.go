@@ -139,7 +139,7 @@ func (e *engine) declare(
 	if err != nil {
 		return err
 	}
-	return e.registry.Installing.Declare(offer)
+	return e.registry.Installing.Declare(ctx, offer)
 }
 
 func (e *engine) approveListed(

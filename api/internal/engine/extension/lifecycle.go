@@ -85,7 +85,7 @@ func (e *engine) first(
 	if err = e.registry.Approvals.Grants().Register(ctx, unpacked.ID, ask); err != nil {
 		return err
 	}
-	return e.registry.Installing.Declare(offer)
+	return e.registry.Installing.Declare(ctx, offer)
 }
 
 func (e *engine) BeginRemoval(
@@ -225,14 +225,15 @@ func (e *engine) finish(
 	if err = e.registry.Accepting.Accept(ctx, staged.ID, storage); err != nil {
 		return err
 	}
-	return errors.Join(e.unpacker.Rotation.Settle(staged.ID), e.redeclare(staged.ID, offer))
+	return errors.Join(e.unpacker.Rotation.Settle(staged.ID), e.redeclare(ctx, staged.ID, offer))
 }
 
 func (e *engine) redeclare(
+	ctx context.Context,
 	id domainextension.ID,
 	offer registry.Offer,
 ) error {
-	if err := e.registry.Installing.Redeclare(offer); err != nil {
+	if err := e.registry.Installing.Redeclare(ctx, offer); err != nil {
 		return err
 	}
 	if !e.enabled(id) || e.crashed(id) {

@@ -25,7 +25,7 @@ func TestRefsMatchOnNameAndMajorWithMinorAtLeastRequested(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			held := directory.New()
-			held.Activating.Serve(offering("alpha", tt.provided))
+			held.Activating.Serve(offering("alpha", tt.provided), 0)
 
 			_, err := held.Routing.Route(tt.requested)
 

@@ -147,7 +147,7 @@ func declaredRegistry(
 	given.Entry.Name = "Demo"
 	edit(&given)
 	require.NoError(t, reg.Installing.Install(t.Context(), registry.Candidate{ID: "demo", Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
-	require.NoError(t, reg.Installing.Declare(given))
+	require.NoError(t, reg.Installing.Declare(t.Context(), given))
 	require.NoError(t, reg.Powering.Enable(t.Context(), "demo"))
 	return reg
 }

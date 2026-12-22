@@ -33,15 +33,15 @@ func TestAddHoldsADeclarationThatIsOff(t *testing.T) {
 		avail bool
 	}{
 		{"a new offer", func(directory.Declarations) {}, "", false},
-		{"an offer held off is replaced", func(held directory.Declarations) { held.Registering.Hold(offering("alpha")) }, "", false},
-		{"an offer that is served is refused", func(held directory.Declarations) { held.Activating.Serve(offering("alpha")) }, problem.InvalidArgument, true},
+		{"an offer held off is replaced", func(held directory.Declarations) { held.Registering.Hold(offering("alpha"), 0) }, "", false},
+		{"an offer that is served is refused", func(held directory.Declarations) { held.Activating.Serve(offering("alpha"), 0) }, problem.InvalidArgument, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			held := directory.New()
 			tt.prep(held)
 
-			err := held.Registering.Add(offering("alpha"))
+			err := held.Registering.Add(offering("alpha"), 0)
 
 			requireCode(t, err, tt.code)
 			declared, ok := held.Looking.Lookup("alpha")
@@ -58,19 +58,19 @@ func TestDeclarationLifecycle(t *testing.T) {
 		ok   bool
 		on   bool
 	}{
-		{"hold", func(held directory.Declarations) { held.Registering.Hold(offering("alpha")) }, true, false},
-		{"serve", func(held directory.Declarations) { held.Activating.Serve(offering("alpha")) }, true, true},
+		{"hold", func(held directory.Declarations) { held.Registering.Hold(offering("alpha"), 0) }, true, false},
+		{"serve", func(held directory.Declarations) { held.Activating.Serve(offering("alpha"), 0) }, true, true},
 		{"activate", func(held directory.Declarations) {
-			held.Registering.Hold(offering("alpha"))
+			held.Registering.Hold(offering("alpha"), 0)
 			held.Activating.Activate("alpha")
 		}, true, true},
 		{"deactivate", func(held directory.Declarations) {
-			held.Activating.Serve(offering("alpha"))
+			held.Activating.Serve(offering("alpha"), 0)
 			held.Activating.Deactivate("alpha")
 		}, true, false},
 		{"activate an unknown id", func(held directory.Declarations) { held.Activating.Activate("alpha") }, false, false},
 		{"forget", func(held directory.Declarations) {
-			held.Activating.Serve(offering("alpha"))
+			held.Activating.Serve(offering("alpha"), 0)
 			held.Registering.Forget("alpha")
 		}, false, false},
 	}
@@ -91,12 +91,15 @@ func TestInstalledListsDeclaredIDsSorted(t *testing.T) {
 	held := directory.New()
 	assert.Empty(t, held.Looking.Installed())
 
-	held.Registering.Hold(offering("beta"))
-	held.Registering.Hold(offering("alpha"))
+	held.Registering.Hold(offering("alpha"), 0)
+	held.Registering.Hold(offering("beta"), 2)
+	held.Activating.Serve(offering("zeta"), 1)
+	held.Activating.Serve(offering("git"), 3)
 
-	assert.Equal(t, []domainextension.ID{"alpha", "beta"}, held.Looking.Installed())
-	held.Registering.Forget("alpha")
-	assert.Equal(t, []domainextension.ID{"beta"}, held.Looking.Installed())
+	assert.Equal(t, []domainextension.ID{"git", "zeta", "beta", "alpha"}, held.Looking.Installed())
+	assert.Negative(t, held.Looking.Compare("zeta", "beta"))
+	held.Registering.Forget("zeta")
+	assert.Equal(t, []domainextension.ID{"git", "beta", "alpha"}, held.Looking.Installed())
 }
 
 func requireCode(
@@ -127,7 +130,7 @@ func viewed() directory.Declarations {
 	given.Provides = []contribution.Interface{{Ref: forge12, Events: []contribution.Event{{Name: "forge.pr-changed", Schema: json.RawMessage(`{}`)}}}}
 	given.Templates = map[string]grant.Template{"git": {Program: "git", DenyArgs: []string{"--upload-pack"}, AllowConfig: []string{"core.quotePath=false"}, Env: []string{"GIT_OPTIONAL_LOCKS"}}}
 	held := directory.New()
-	held.Registering.Hold(given)
+	held.Registering.Hold(given, 0)
 	return held
 }
 

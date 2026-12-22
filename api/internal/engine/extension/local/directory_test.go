@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 
 	glebarez "github.com/glebarez/sqlite"
@@ -385,11 +386,24 @@ func TestRecords(t *testing.T) {
 		{name: "no database yet"},
 		{name: "a database without the records table", table: "other"},
 		{name: "every record the engine keeps", table: "registry_records", seeded: []registry.Record{enabled, disabled}, want: []registry.Record{disabled, enabled}},
+		{name: "bundled git first, then install order", table: "registry_records", seeded: placed("c", "a", "git", "b"), want: placed("git", "c", "a", "b")},
 		{name: "a file that is not a database", garbage: true, fails: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
 	}
+}
+
+func placed(
+	ids ...extension.ID,
+) (
+	records []registry.Record,
+) {
+	sequences := map[extension.ID]int{"c": 1, "a": 2, "git": 3, "b": 4}
+	for _, id := range ids {
+		records = append(records, registry.Record{ID: id, Sequence: sequences[id]})
+	}
+	return records
 }
 
 func (c recordsCase) check(t *testing.T) {

@@ -13,12 +13,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/enabled"
 )
 
+func asEnabled(
+	_ string,
+	_ string,
+) int {
+	return 0
+}
+
 func enabling(
 	t *testing.T,
 	entries ...contribution.Entry,
 ) enabled.Contributions {
 	t.Helper()
-	catalog := contribution.NewCatalog()
+	catalog := contribution.NewCatalog(asEnabled)
 	for _, entry := range entries {
 		require.NoError(t, catalog.Enable(entry))
 	}
@@ -26,7 +33,7 @@ func enabling(
 }
 
 func TestContributionsSubscribing(t *testing.T) {
-	catalog := contribution.NewCatalog()
+	catalog := contribution.NewCatalog(asEnabled)
 	held := enabled.New(catalog)
 	tests := []struct {
 		name string

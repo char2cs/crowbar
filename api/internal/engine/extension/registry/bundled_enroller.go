@@ -40,7 +40,7 @@ func (e *bundledEnroller) Enroll(
 	if err != nil {
 		return err
 	}
-	if err = e.registry.Declare(offer); err != nil {
+	if err = e.registry.Declare(ctx, offer); err != nil {
 		return err
 	}
 	decision := grant.Decision{Client: bundledClient, At: e.now()}

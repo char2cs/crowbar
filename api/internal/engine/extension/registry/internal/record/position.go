@@ -1,0 +1,38 @@
+package record
+
+import (
+	"cmp"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+)
+
+const (
+	groupBundled = iota
+	groupPlaced
+	groupUnplaced
+)
+
+type Position struct {
+	ID       extension.ID
+	Sequence int
+}
+
+func (p Position) Compare(
+	other Position,
+) int {
+	return cmp.Or(
+		cmp.Compare(p.group(), other.group()),
+		cmp.Compare(p.Sequence, other.Sequence),
+		cmp.Compare(p.ID, other.ID),
+	)
+}
+
+func (p Position) group() int {
+	if p.ID == ReservedID {
+		return groupBundled
+	}
+	if p.Sequence > 0 {
+		return groupPlaced
+	}
+	return groupUnplaced
+}

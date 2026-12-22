@@ -385,21 +385,23 @@ func TestRepository_IdentifyAll(t *testing.T) {
 	require.NoError(t, repo.IdentifyAll(ctx))
 
 	tests := []struct {
-		id   extension.ID
-		want string
+		id       extension.ID
+		want     string
+		sequence int
 	}{
-		{"legacy", "install-1"},
-		{"kept", "old"},
-		{"failed", ""},
+		{"legacy", "install-1", 2},
+		{"kept", "old", 1},
+		{"failed", "", 0},
 	}
 	for _, tc := range tests {
 		t.Run(string(tc.id), func(t *testing.T) {
 			held, err := repo.Find(ctx, tc.id)
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, held.InstallID)
+			assert.Equal(t, tc.sequence, held.Sequence)
 		})
 	}
-	assert.Len(t, backend.facts, 1)
+	assert.Len(t, backend.facts, 2)
 }
 
 var errListed = errors.New("disk")

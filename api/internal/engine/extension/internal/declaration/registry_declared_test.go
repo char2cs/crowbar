@@ -116,7 +116,7 @@ func declaredRegistry(
 	var entry registry.Entry
 	require.NoError(t, json.Unmarshal([]byte(`{"Contributions":{"Views":[{"ID":"side","Entry":"ui/index.html","For":"folder"}],"Decorations":["row.badges"],"Constraints":["move"],"Actions":[{"ID":"demo.act","Surface":"row","Placement":"menu","Label":"Act","On":"always"}],"Handlers":["demo.rename"],"Commands":[{"ID":"demo.open","Title":"Open","When":"space","Opens":{"Sidebar":"list"}}],"Sidebars":[{"ID":"list","Title":"List","Icon":"list","Entry":"ui/index.html#list"}]}}`), &entry))
 	require.NoError(t, reg.Installing.Install(t.Context(), registry.Candidate{ID: demoID, Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
-	require.NoError(t, reg.Installing.Declare(registry.Offer{
+	require.NoError(t, reg.Installing.Declare(t.Context(), registry.Offer{
 		ID:    demoID,
 		Entry: entry,
 		Emits: []registry.Event{{Name: "demo.changed", Schema: []byte(`{"type":"object"}`)}},

@@ -30,17 +30,17 @@ type testFolderOwnersCase struct {
 func TestFolderOwners(t *testing.T) {
 	tests := []testFolderOwnersCase{
 		{"owners with bundled first", func(held directory.Declarations) {
-			held.Registering.Hold(owning("zeta", ""))
-			held.Activating.Serve(owning("alpha", "alpha.remove"))
-			held.Activating.Serve(owning("git", "git.remove"))
-			held.Activating.Serve(offering("plain"))
+			held.Registering.Hold(owning("zeta", ""), 0)
+			held.Activating.Serve(owning("alpha", "alpha.remove"), 0)
+			held.Activating.Serve(owning("git", "git.remove"), 0)
+			held.Activating.Serve(offering("plain"), 0)
 		}, []directory.FolderOwner{
 			{ID: "git", Name: "git name", Enabled: true, Remove: "git.remove"},
 			{ID: "alpha", Name: "alpha name", Enabled: true, Remove: "alpha.remove"},
 			{ID: "zeta", Name: "zeta name"},
 		}},
 		{"no owners", func(held directory.Declarations) {
-			held.Activating.Serve(offering("plain"))
+			held.Activating.Serve(offering("plain"), 0)
 		}, nil},
 	}
 	for _, tt := range tests {

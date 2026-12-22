@@ -1,9 +1,11 @@
 package record
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -138,6 +140,11 @@ func (r *entryRepository) write(
 	next Entry,
 ) error {
 	next.Identify(r.ids)
+	held, err := tx.FindAll(ctx)
+	if err != nil {
+		return err
+	}
+	next.Place(held)
 	if err := tx.Save(ctx, next); err != nil {
 		return err
 	}
@@ -185,6 +192,7 @@ func (r *entryRepository) identifyEach(
 	if err != nil {
 		return err
 	}
+	slices.SortFunc(all, byID)
 	for _, held := range all {
 		if err = r.identify(ctx, tx, held); err != nil {
 			return err
@@ -193,12 +201,20 @@ func (r *entryRepository) identifyEach(
 	return nil
 }
 
+func byID(
+	a Entry,
+	b Entry,
+) int {
+	return cmp.Compare(a.ID, b.ID)
+}
+
 func (r *entryRepository) identify(
 	ctx context.Context,
 	tx store.Tx[Entry, domainextension.ID],
 	held Entry,
 ) error {
-	if held.InstallID != "" || !held.hasRelease() {
+	complete := held.InstallID != "" && held.Sequence != 0
+	if complete || !held.hasRelease() {
 		return nil
 	}
 	return r.write(ctx, tx, held)
@@ -225,7 +241,15 @@ func (r *entryRepository) List(
 	if err != nil {
 		return nil, fmt.Errorf("record: list: %w", err)
 	}
+	slices.SortFunc(listed, byPosition)
 	return listed, nil
+}
+
+func byPosition(
+	a *Entry,
+	b *Entry,
+) int {
+	return a.Position().Compare(b.Position())
 }
 
 func (r *entryRepository) Fail(
