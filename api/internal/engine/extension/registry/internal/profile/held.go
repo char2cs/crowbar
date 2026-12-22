@@ -5,4 +5,5 @@ type Held struct {
 	Description string
 	On          bool
 	Approved    bool
+	MCP         bool
 }

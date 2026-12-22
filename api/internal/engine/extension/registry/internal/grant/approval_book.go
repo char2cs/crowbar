@@ -261,3 +261,12 @@ func AllApproved(
 		return held.State != Approved
 	})
 }
+
+func IsApproved(
+	grants []Grant,
+	capability Capability,
+) bool {
+	return slices.ContainsFunc(grants, func(held Grant) bool {
+		return held.Capability == capability && held.State == Approved
+	})
+}
