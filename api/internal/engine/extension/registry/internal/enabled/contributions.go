@@ -1,29 +1,73 @@
 package enabled
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type Contributions struct {
-	catalog *contribution.Catalog
-}
+type Contributions interface {
+	RenameAction(
+		owner domainextension.ID,
+	) (
+		action string,
+		declared bool,
+	)
 
-func New(
-	catalog *contribution.Catalog,
-) *Contributions {
-	return &Contributions{catalog: catalog}
-}
+	RetryAction(
+		owner domainextension.ID,
+	) (
+		action string,
+		declared bool,
+	)
 
-func (e *Contributions) find(
-	id string,
-) (
-	held contribution.Entry,
-	found bool,
-) {
-	for _, entry := range e.catalog.Snapshot().Entries {
-		if entry.ID == id {
-			return entry, true
-		}
-	}
-	return held, false
+	HeldAction(
+		owner domainextension.ID,
+		action string,
+	) bool
+
+	DeclaresFooter(
+		_ context.Context,
+		extension domainextension.ID,
+	) (
+		declared bool,
+		err error,
+	)
+
+	Footers(
+		_ context.Context,
+	) (
+		footers []domainextension.ID,
+		err error,
+	)
+
+	DeclaresSubmit(
+		_ context.Context,
+		owner domainextension.ID,
+		submit string,
+	) (
+		declared bool,
+		err error,
+	)
+
+	Subscribing() (
+		subscribing []domainextension.ID,
+	)
+
+	Subscribes(
+		_ context.Context,
+		id domainextension.ID,
+		name event.Name,
+	) (
+		subscribed bool,
+		err error,
+	)
+
+	WatchIgnore(
+		owner string,
+	) (
+		globs []string,
+		subscribed bool,
+	)
 }

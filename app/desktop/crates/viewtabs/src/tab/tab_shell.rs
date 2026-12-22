@@ -5,7 +5,7 @@ use gpui::{
 };
 use ui::{Palette, Surface, Theme, radius};
 
-use crate::strip_facts::strip_metrics::BODY_HEIGHT;
+use crate::strip::strip_metrics::BODY_HEIGHT;
 use crate::tab::member::member_strip::member_strip;
 use crate::tab::member::member_view::MemberView;
 use crate::tab::paint::joined_outline::{CachedOutline, outline_in};

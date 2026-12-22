@@ -13,7 +13,7 @@ type slogReporter struct {
 
 func NewSlog(
 	logger *slog.Logger,
-) Reporter {
+) Sink {
 	return &slogReporter{logger: logger}
 }
 

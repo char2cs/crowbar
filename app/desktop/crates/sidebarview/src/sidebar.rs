@@ -1,9 +1,12 @@
+pub(crate) mod clock;
 mod event;
 pub(crate) mod geometry;
 mod readout_room;
 mod row;
 mod subtitle_ticks;
 
+pub(crate) use clock::Clock;
+use clock::executor_clock;
 pub use event::Event;
 pub(crate) use geometry::scale::{
     FOOT_HEIGHT, HEADER_HEIGHT, ICON_LARGE, ICON_MEDIUM, ICON_SMALL, ICON_TINY, INDENT_STEP,
@@ -15,8 +18,6 @@ use geometry::window_grip::WindowGrip;
 pub(crate) use geometry::window_grip::claim_press;
 pub use readout_room::ReadoutRoom;
 pub(crate) use row::{DragPoint, DragPress, FileGesture, RowAction, RowHandler};
-pub(crate) use subtitle_ticks::clock::Clock;
-use subtitle_ticks::clock::executor_clock;
 
 use std::collections::HashMap;
 use std::rc::Rc;

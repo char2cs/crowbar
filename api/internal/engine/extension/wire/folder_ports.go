@@ -1,7 +1,8 @@
 package wire
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 )
 
@@ -11,6 +12,6 @@ type FolderPorts struct {
 	Ignore      folder.IgnoreSetter
 	Icons       folder.IconStore
 	Allocator   folder.PathAllocator
-	Allocations contract.FoldersAllocations
-	Allocated   contract.ProcessAllocations
+	Allocations folderport.FoldersAllocations
+	Allocated   processport.ProcessAllocations
 }

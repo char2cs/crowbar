@@ -10,7 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/clock"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 type ledger struct {
@@ -52,7 +52,7 @@ func (t *ledger) owned(
 	w, found := t.waits[id]
 	usable := found && w.owner == owner && !w.settled
 	if !usable {
-		return nil, model.Invalid{Reason: "unknown wait " + id}
+		return nil, fault.Invalid{Reason: "unknown wait " + id}
 	}
 	return w, nil
 }
@@ -74,7 +74,7 @@ func (t *ledger) Shutdown() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	for _, w := range t.waits {
-		t.settleLocked(w, outcome{err: model.Unavailable{Reason: "engine restarted, retry the call"}})
+		t.settleLocked(w, outcome{err: fault.Unavailable{Reason: "engine restarted, retry the call"}})
 	}
 }
 
@@ -121,7 +121,7 @@ func (t *ledger) claim(
 	defer t.mu.Unlock()
 	w, found := t.waits[id]
 	if !found {
-		return nil, model.Invalid{Reason: "unknown wait " + id}
+		return nil, fault.Invalid{Reason: "unknown wait " + id}
 	}
 	return w, nil
 }
@@ -147,7 +147,7 @@ func (t *ledger) Fail(
 	id string,
 	reason string,
 ) error {
-	return t.finish(owner, id, outcome{err: model.Failed{Reason: reason}})
+	return t.finish(owner, id, outcome{err: fault.Failed{Reason: reason}})
 }
 
 func (t *ledger) finish(

@@ -8,14 +8,14 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 )
 
 const (
 	PackageKey = "package"
 
 	unpackedMultiple = 4
-	maxUnpackedBytes = unpackedMultiple * model.MaxPackageBytes
+	maxUnpackedBytes = unpackedMultiple * quota.MaxPackageBytes
 	reasonOverLimit  = "larger than %d bytes"
 	reasonUnsafeName = "unsafe file name"
 	reasonDuplicate  = "listed twice in the archive"

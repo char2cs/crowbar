@@ -14,7 +14,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 )
 
@@ -206,7 +207,7 @@ func TestFailCallEndsTheTracedCallWithTheReason(t *testing.T) {
 	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, "needs approval"))
 
 	got := <-done
-	require.ErrorIs(t, got.err, model.ErrFailed)
+	require.ErrorIs(t, got.err, fault.ErrFailed)
 	require.ErrorContains(t, got.err, "needs approval")
 }
 
@@ -219,7 +220,7 @@ func TestFailCallLeavesOtherTracesRunning(t *testing.T) {
 
 	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), traceOne, "denied"))
 
-	require.ErrorIs(t, (<-done).err, model.ErrFailed)
+	require.ErrorIs(t, (<-done).err, fault.ErrFailed)
 	finish(t, otherRec, other)
 }
 
@@ -228,7 +229,7 @@ func TestFailCallNeverCalledTrace(t *testing.T) {
 
 	err := r.pool.Excluder.FailCall(context.Background(), traceOne, "late")
 
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 func TestFailCallFinishedTrace(t *testing.T) {
@@ -237,7 +238,7 @@ func TestFailCallFinishedTrace(t *testing.T) {
 
 	err := r.pool.Excluder.FailCall(context.Background(), traceOne, "late")
 
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 func TestWithTraceNamesTheCallItCarries(t *testing.T) {
@@ -251,10 +252,10 @@ func TestWithTraceNamesTheCallItCarries(t *testing.T) {
 	<-r.opener.started
 
 	wrong := r.pool.Excluder.FailCall(context.Background(), "other", "denied")
-	require.ErrorIs(t, wrong, model.ErrNotFound)
+	require.ErrorIs(t, wrong, fault.ErrNotFound)
 	require.NoError(t, r.pool.Excluder.FailCall(context.Background(), "named", "denied"))
 
-	require.ErrorIs(t, (<-done).err, model.ErrFailed)
+	require.ErrorIs(t, (<-done).err, fault.ErrFailed)
 }
 
 var errOpen = errors.New("open failed")
@@ -388,7 +389,7 @@ func TestIdleInstanceIsDeactivatedThenDropped(t *testing.T) {
 	rec, done := r.hold(pool.User)
 	finish(t, rec, done)
 
-	r.clock.next(t, model.IdleUnload).fire <- time.Time{}
+	r.clock.next(t, ceiling.IdleUnload).fire <- time.Time{}
 
 	require.Equal(t, rec.instance, <-r.opener.deactivated)
 	require.Equal(t, rec.instance, <-r.opener.closed)
@@ -403,8 +404,8 @@ func TestIdleInstanceWithOpenHandlesStays(t *testing.T) {
 	finish(t, rec, done)
 	r.opener.instance(rec.instance).held.Store(true)
 
-	r.clock.next(t, model.IdleUnload).fire <- time.Time{}
-	second := r.clock.next(t, model.IdleUnload)
+	r.clock.next(t, ceiling.IdleUnload).fire <- time.Time{}
+	second := r.clock.next(t, ceiling.IdleUnload)
 	r.opener.instance(rec.instance).held.Store(false)
 	second.fire <- time.Time{}
 
@@ -416,11 +417,11 @@ func TestExtraUserInstanceDropsWhileBackgroundStays(t *testing.T) {
 	r := newRig()
 	background, backgroundDone := r.hold(pool.Background)
 	finish(t, background, backgroundDone)
-	r.clock.next(t, model.IdleUnload)
+	r.clock.next(t, ceiling.IdleUnload)
 	first, firstDone := r.hold(pool.User)
 	second, secondDone := r.holdAfterDelay(t)
 	finish(t, first, firstDone)
-	firstTimer := r.clock.next(t, model.IdleUnload)
+	firstTimer := r.clock.next(t, ceiling.IdleUnload)
 	finish(t, second, secondDone)
 
 	firstTimer.fire <- time.Time{}

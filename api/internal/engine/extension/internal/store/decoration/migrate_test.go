@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persisted"
 )
 
 func TestMigrateCreatesTablesAndIsRepeatable(t *testing.T) {
@@ -16,6 +17,6 @@ func TestMigrateCreatesTablesAndIsRepeatable(t *testing.T) {
 	require.NoError(t, decoration.Migrate(db))
 	require.NoError(t, decoration.Migrate(db))
 
-	require.True(t, db.Migrator().HasTable(&decoration.EntryRecord{}))
-	require.True(t, db.Migrator().HasTable(&decoration.RevisionRecord{}))
+	require.True(t, db.Migrator().HasTable(&persisted.EntryRecord{}))
+	require.True(t, db.Migrator().HasTable(&persisted.RevisionRecord{}))
 }

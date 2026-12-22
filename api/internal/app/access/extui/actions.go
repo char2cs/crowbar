@@ -22,4 +22,8 @@ type Actions interface {
 		result wittypes.ActionResult,
 		err error,
 	)
+	HeldAction(
+		id extension.ID,
+		action string,
+	) bool
 }

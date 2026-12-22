@@ -7,11 +7,11 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/release"
 )
 
 const (
@@ -21,7 +21,11 @@ const (
 )
 
 type packages struct {
-	version.Versions
+	release.Catalog
+	release.Rotation
+	release.Removal
+	release.Reader
+	release.Extraction
 
 	home     string
 	specs    unpack.SpecReader
@@ -212,7 +216,7 @@ func NewUnpacker(
 	specs unpack.SpecReader,
 	compiler unpack.Compiler,
 ) Unpacker {
-	return assemble(&packages{Versions: version.New(home), home: home, specs: specs, compiler: compiler, admit: refuseReserved})
+	return assemble(newPackages(home, specs, compiler, refuseReserved))
 }
 
 func NewBundledUnpacker(
@@ -220,7 +224,27 @@ func NewBundledUnpacker(
 	specs unpack.SpecReader,
 	compiler unpack.Compiler,
 ) Unpacker {
-	return assemble(&packages{Versions: version.New(home), home: home, specs: specs, compiler: compiler, admit: requireReserved})
+	return assemble(newPackages(home, specs, compiler, requireReserved))
+}
+
+func newPackages(
+	home string,
+	specs unpack.SpecReader,
+	compiler unpack.Compiler,
+	admit func(id extension.ID) error,
+) *packages {
+	versions := version.New(home)
+	return &packages{
+		Catalog:    versions.Catalog,
+		Rotation:   versions.Rotation,
+		Removal:    versions.Removal,
+		Reader:     versions.Reader,
+		Extraction: versions.Extraction,
+		home:       home,
+		specs:      specs,
+		compiler:   compiler,
+		admit:      admit,
+	}
 }
 
 func assemble(
@@ -231,9 +255,9 @@ func assemble(
 	return Unpacker{
 		Staging:  opened,
 		Intake:   opened,
-		Catalog:  opened.Versions,
-		Rotation: opened.Versions,
-		Removal:  opened.Versions,
-		Reader:   opened.Versions,
+		Catalog:  opened.Catalog,
+		Rotation: opened.Rotation,
+		Removal:  opened.Removal,
+		Reader:   opened.Reader,
 	}
 }

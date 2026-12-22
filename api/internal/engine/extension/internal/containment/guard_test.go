@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 type crashing struct {
@@ -58,8 +58,8 @@ func TestBackoffGrowsThenCrashes(t *testing.T) {
 		state crash.State
 		delay time.Duration
 	}{
-		{state: crash.StateBackoff, delay: model.CrashBackoffFirst},
-		{state: crash.StateBackoff, delay: model.CrashBackoffSecond},
+		{state: crash.StateBackoff, delay: ceiling.CrashBackoffFirst},
+		{state: crash.StateBackoff, delay: ceiling.CrashBackoffSecond},
 		{state: crash.StateCrashed},
 	}
 	for _, step := range steps {
@@ -69,14 +69,14 @@ func TestBackoffGrowsThenCrashes(t *testing.T) {
 		require.Equal(t, step.delay, retryIn(status, clock.Now(), step.state))
 		clock.advance(step.delay)
 	}
-	require.Equal(t, uint64(model.CrashLimit), c.Status.Status(git).Counters.Crashes)
+	require.Equal(t, uint64(ceiling.CrashLimit), c.Status.Status(git).Counters.Crashes)
 }
 
 func TestCrashesOutsideWindowDoNotAccumulate(t *testing.T) {
 	c, clock := newFixture()
-	for range model.CrashLimit + 2 {
+	for range ceiling.CrashLimit + 2 {
 		require.Error(t, run(c, git, trap))
-		clock.advance(model.CrashWindow)
+		clock.advance(ceiling.CrashWindow)
 	}
 
 	require.Equal(t, crash.StateHealthy, c.Status.Status(git).State)
@@ -153,7 +153,7 @@ func TestTimeoutCounterIncrements(t *testing.T) {
 
 func TestBackoffGrowsPerCrash(t *testing.T) {
 	c, clock := newFixture()
-	for _, want := range []time.Duration{model.CrashBackoffFirst, model.CrashBackoffSecond} {
+	for _, want := range []time.Duration{ceiling.CrashBackoffFirst, ceiling.CrashBackoffSecond} {
 		require.Error(t, run(c, git, trap))
 
 		status := c.Status.Status(git)
@@ -205,8 +205,8 @@ func TestCrashRecordStateTransitions(t *testing.T) {
 		},
 		{
 			name:   "old crash expires",
-			crash:  []time.Duration{0, time.Minute, model.CrashWindow},
-			at:     model.CrashWindow + time.Hour,
+			crash:  []time.Duration{0, time.Minute, ceiling.CrashWindow},
+			at:     ceiling.CrashWindow + time.Hour,
 			expect: crash.StateHealthy,
 		},
 	}
@@ -224,7 +224,7 @@ func TestCrashRecordStateTransitions(t *testing.T) {
 
 func TestCrashRecordRestartClearsHistory(t *testing.T) {
 	c, _ := newFixture()
-	for range model.CrashLimit {
+	for range ceiling.CrashLimit {
 		require.Error(t, run(c, git, trap))
 		c.Runner.Restart(git)
 	}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -17,13 +18,15 @@ const (
 )
 
 type spaceOwners struct {
-	host     Host
-	registry *registry.Registry
+	calls    Calls
+	actions  Actions
+	registry FolderOwners
 }
 
 func NewSpaceOwners(
-	host Host,
-	owners *registry.Registry,
+	calls Calls,
+	actions Actions,
+	owners FolderOwners,
 ) interface {
 	Owners() []owned.Owner
 	Remove(
@@ -35,7 +38,7 @@ func NewSpaceOwners(
 		act owned.Action,
 	) error
 } {
-	return &spaceOwners{host: host, registry: owners}
+	return &spaceOwners{calls: calls, actions: actions, registry: owners}
 }
 
 func (o *spaceOwners) Owners() (
@@ -59,9 +62,9 @@ func (o *spaceOwners) Remove(
 	owners := o.registry.FolderOwners()
 	index := slices.IndexFunc(owners, func(held registry.FolderOwner) bool { return held.ID == removal.Owner })
 	if index < 0 || owners[index].Remove == "" {
-		return model.NotFound{What: "remove action of " + removal.Owner.String()}
+		return fault.NotFound{What: "remove action of " + removal.Owner.String()}
 	}
-	call, err := o.host.CallIn(ctx, removal.Folder.Space)
+	call, err := o.calls.CallIn(ctx, removal.Folder.Space)
 	if err != nil {
 		return err
 	}
@@ -69,7 +72,7 @@ func (o *spaceOwners) Remove(
 	call.FolderKey = model.FolderKey(removal.Folder.OwnerKey)
 	call.IdempotencyKey = removal.Key
 	call.Consent = &removal.Consent
-	if _, err = o.host.Action(ctx, removal.Owner, owners[index].Remove, removal.Origin, call, removeValues); err != nil {
+	if _, err = o.actions.Action(ctx, removal.Owner, owners[index].Remove, removal.Origin, call, removeValues); err != nil {
 		return fmt.Errorf(removeFolderFailure, removal.Folder.ID, removal.Owner, err)
 	}
 	return nil
@@ -79,7 +82,7 @@ func (o *spaceOwners) Act(
 	ctx context.Context,
 	act owned.Action,
 ) error {
-	call, err := o.host.CallIn(ctx, act.Folder.Space)
+	call, err := o.calls.CallIn(ctx, act.Folder.Space)
 	if err != nil {
 		return err
 	}
@@ -93,7 +96,7 @@ func (o *spaceOwners) Act(
 	if values == "" {
 		values = removeValues
 	}
-	if _, err = o.host.Action(ctx, act.Owner, act.Action, act.Origin, call, values); err != nil {
+	if _, err = o.actions.Action(ctx, act.Owner, act.Action, act.Origin, call, values); err != nil {
 		return fmt.Errorf(actFolderFailure, act.Action, act.Folder.ID, act.Owner, err)
 	}
 	return nil

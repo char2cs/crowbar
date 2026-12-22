@@ -44,13 +44,13 @@ func (m *Mover) checkFolder(
 	if _, err := layout.MoveFolder(req.ID, req.Parent, req.Index, m.working); err != nil {
 		return err
 	}
-	if err := requireOwnerOnAt(m.extensions, layout, req.Parent); err != nil {
+	if err := requireOwnerOnAt(m.owners, layout, req.Parent); err != nil {
 		return err
 	}
 	if stored.Owner().IsUser() {
 		return nil
 	}
-	return requireOwnerOn(m.extensions, stored)
+	return requireOwnerOn(m.owners, stored)
 }
 
 func (m *Mover) reorder(

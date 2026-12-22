@@ -30,7 +30,7 @@ func renameWorld() *moveWorld {
 func TestRename_UserFolderIsRenamedByCore(t *testing.T) {
 	w := renameWorld()
 
-	err := structure.NewRenamer(w.repo, w.extensions).Rename(context.Background(), spaceID, "plain", "  Work ")
+	err := structure.NewRenamer(w.repo, w.extensions, w.extensions, w.extensions).Rename(context.Background(), spaceID, "plain", "  Work ")
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"rename:plain"}, w.repo.trace)
@@ -58,7 +58,7 @@ func TestRename_Refusals(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := prepared(renameWorld(), tc.prepare)
 
-			err := structure.NewRenamer(w.repo, w.extensions).Rename(context.Background(), spaceID, tc.id, tc.label)
+			err := structure.NewRenamer(w.repo, w.extensions, w.extensions, w.extensions).Rename(context.Background(), spaceID, tc.id, tc.label)
 
 			require.Error(t, err)
 			assert.Equal(t, tc.wantCode, problem.CodeOf(err))
@@ -72,7 +72,7 @@ func TestRename_TreeErrorSurfaces(t *testing.T) {
 	w := renameWorld()
 	w.repo.err = errors.New("tree unavailable")
 
-	err := structure.NewRenamer(w.repo, w.extensions).Rename(context.Background(), spaceID, "plain", "x")
+	err := structure.NewRenamer(w.repo, w.extensions, w.extensions, w.extensions).Rename(context.Background(), spaceID, "plain", "x")
 
 	require.ErrorIs(t, err, w.repo.err)
 }

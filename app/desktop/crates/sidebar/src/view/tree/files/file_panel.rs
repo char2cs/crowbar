@@ -45,7 +45,7 @@ impl Tree {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::ClipMode;
+    use crate::session::ClipMode;
 
     #[test]
     fn a_selection_and_staged_files_stay_until_cleared_with_none() {

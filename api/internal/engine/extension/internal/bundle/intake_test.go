@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestUnpacker_Wasm(t *testing.T) {
@@ -20,7 +20,7 @@ func TestUnpacker_Wasm(t *testing.T) {
 	require.Equal(t, "wasm-2.0.0", string(got))
 
 	_, err = stage.Wasm("absent")
-	require.ErrorIs(t, err, model.ErrNotFound)
+	require.ErrorIs(t, err, fault.ErrNotFound)
 }
 
 func TestReceive(t *testing.T) {

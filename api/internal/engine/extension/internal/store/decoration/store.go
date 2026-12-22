@@ -1,17 +1,62 @@
 package decoration
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
-type Store struct {
-	atomic  Atomic
-	signals signal.Sender
-}
+type Store interface {
+	Get(
+		ctx context.Context,
+		key subject.Key,
+	) (
+		items []stored.Item,
+		err error,
+	)
 
-func New(
-	atomic Atomic,
-	signals signal.Sender,
-) *Store {
-	return &Store{atomic: atomic, signals: signals}
+	Set(
+		ctx context.Context,
+		key subject.Key,
+		items []stored.Item,
+	) error
+
+	Clear(
+		ctx context.Context,
+		key subject.Key,
+	) error
+
+	Advance(
+		ctx context.Context,
+		space string,
+	) (
+		revision uint64,
+		err error,
+	)
+
+	Snapshot(
+		ctx context.Context,
+		space string,
+	) (
+		snapshot stored.Snapshot,
+		err error,
+	)
+
+	CloseSpace(
+		ctx context.Context,
+		space string,
+	) error
+
+	DeleteTarget(
+		ctx context.Context,
+		space string,
+		target subject.Target,
+	) error
+
+	DeleteExtension(
+		ctx context.Context,
+		owner extension.ID,
+	) error
 }

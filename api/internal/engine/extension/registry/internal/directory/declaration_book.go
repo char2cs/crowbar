@@ -1,0 +1,223 @@
+package directory
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"slices"
+	"sync"
+
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
+)
+
+const reasonEnabled = "extension %s is enabled"
+
+type declarationBook struct {
+	mu       sync.RWMutex
+	declared map[domainextension.ID]Declaration
+}
+
+func newBook() *declarationBook {
+	return &declarationBook{declared: make(map[domainextension.ID]Declaration)}
+}
+
+func (d *declarationBook) Lookup(
+	id domainextension.ID,
+) (
+	held Declaration,
+	ok bool,
+) {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	held, ok = d.declared[id]
+	return held, ok
+}
+
+func (d *declarationBook) Add(
+	offer contribution.Offer,
+) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.declared[offer.ID].Available {
+		return fault.Invalid{Reason: fmt.Sprintf(reasonEnabled, offer.ID)}
+	}
+	d.declared[offer.ID] = Declaration{Offer: offer}
+	return nil
+}
+
+func (d *declarationBook) Hold(
+	offer contribution.Offer,
+) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.declared[offer.ID] = Declaration{Offer: offer}
+}
+
+func (d *declarationBook) Serve(
+	offer contribution.Offer,
+) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.declared[offer.ID] = Declaration{Offer: offer, Available: true}
+}
+
+func (d *declarationBook) Activate(
+	id domainextension.ID,
+) {
+	d.amend(id, func(held Declaration) Declaration {
+		held.Available = true
+		return held
+	})
+}
+
+func (d *declarationBook) Deactivate(
+	id domainextension.ID,
+) {
+	d.amend(id, func(held Declaration) Declaration {
+		held.Available = false
+		return held
+	})
+}
+
+func (d *declarationBook) amend(
+	id domainextension.ID,
+	change func(Declaration) Declaration,
+) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	held, ok := d.declared[id]
+	if !ok {
+		return
+	}
+	d.declared[id] = change(held)
+}
+
+func (d *declarationBook) Forget(
+	id domainextension.ID,
+) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	delete(d.declared, id)
+}
+
+func (d *declarationBook) Installed() []domainextension.ID {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	return slices.Sorted(maps.Keys(d.declared))
+}
+
+func (d *declarationBook) Template(
+	id domainextension.ID,
+	name string,
+) (
+	command launch.Command,
+	declared bool,
+) {
+	held, _ := d.Lookup(id)
+	template, declared := held.Offer.Templates[name]
+	if !declared {
+		return launch.Command{}, false
+	}
+	return launch.Command{
+		Program:     template.Program,
+		DenyArgs:    slices.Clone(template.DenyArgs),
+		AllowConfig: slices.Clone(template.AllowConfig),
+		Env:         slices.Clone(template.Env),
+	}, true
+}
+
+func (d *declarationBook) OwnsPanel(
+	id domainextension.ID,
+	panel string,
+) bool {
+	held, _ := d.Lookup(id)
+	return slices.Contains(panelIDs(held.Offer.Entry.Contributions), panel)
+}
+
+func panelIDs(
+	declared contribution.Set,
+) (
+	ids []string,
+) {
+	for _, item := range declared.Views {
+		ids = append(ids, item.ID)
+	}
+	for _, item := range declared.IDETabs {
+		ids = append(ids, item.ID)
+	}
+	for _, item := range declared.Sidebars {
+		ids = append(ids, item.ID)
+	}
+	return ids
+}
+
+func (d *declarationBook) EventSchema(
+	id domainextension.ID,
+	name string,
+) (
+	schema json.RawMessage,
+	declared bool,
+) {
+	held, _ := d.Lookup(id)
+	events := slices.Clone(held.Offer.Emits)
+	for _, provided := range held.Offer.Provides {
+		events = append(events, provided.Events...)
+	}
+	index := slices.IndexFunc(events, func(item contribution.Event) bool { return item.Name == name })
+	if index < 0 {
+		return nil, false
+	}
+	return slices.Clone(events[index].Schema), true
+}
+
+func (d *declarationBook) Entry(
+	id domainextension.ID,
+) (
+	entry contribution.Entry,
+	declared bool,
+) {
+	held, declared := d.Lookup(id)
+	if !declared {
+		return contribution.Entry{}, false
+	}
+	return held.Offer.Entry, true
+}
+
+func (d *declarationBook) Settings(
+	id domainextension.ID,
+) []contribution.Setting {
+	held, _ := d.Lookup(id)
+	return slices.Clone(held.Offer.Entry.Contributions.Settings)
+}
+
+func (d *declarationBook) Uses(
+	id domainextension.ID,
+) []string {
+	held, _ := d.Lookup(id)
+	return slices.Clone(held.Offer.Uses)
+}
+
+func (d *declarationBook) Display(
+	id domainextension.ID,
+) (
+	name string,
+	enabled bool,
+) {
+	held, _ := d.Lookup(id)
+	return held.Offer.Entry.Name, held.Available
+}
+
+func (d *declarationBook) On(
+	id domainextension.ID,
+) bool {
+	held, declared := d.Lookup(id)
+	return declared && held.Available
+}
+
+func New() Declarations {
+	held := newBook()
+	return Declarations{Registering: held, Activating: held, Looking: held, Routing: held, Viewing: held, Reading: held, Showing: held}
+}

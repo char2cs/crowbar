@@ -20,7 +20,7 @@ impl Tree {
 mod tests {
     use std::time::Instant;
 
-    use crate::shell::{Row, RowKind};
+    use crate::session::{Row, RowKind};
     use crate::view::tree::Tree;
 
     type Change = fn(&mut Tree, &Row);

@@ -1,15 +1,13 @@
 use std::collections::HashSet;
 
-use crate::shell::Nesting;
-use crate::shell::Row;
-use crate::shell::RowId;
+use crate::session::Nesting;
+use crate::session::Row;
+use crate::session::RowId;
 use crate::view::tree::Tree;
 use crate::view::tree::VisibleRow;
 use crate::view::tree::removal::Deadline;
 
-mod lines;
-
-use lines::Lines;
+use crate::view::tree::layout::lines::Lines;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shown(Lines);
@@ -107,7 +105,7 @@ impl Tree {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::RowKind;
+    use crate::session::RowKind;
 
     fn rows(count: usize) -> Vec<Row> {
         let mut repo = Row::new("repo", RowKind::Folder, 0, "demo");
@@ -158,7 +156,7 @@ mod tests {
         assert_eq!((shown.index(1), shown.position(6)), (Some(6), Some(1)));
         assert_eq!(shown.position(3), None, "a hidden row has no line");
         let entry = shown.entry(&tree, &rows, 0).expect("the folded repo");
-        assert_eq!(entry.expansion, crate::shell::Expansion::Collapsed);
+        assert_eq!(entry.expansion, crate::session::Expansion::Collapsed);
         assert_eq!(shown.entry(&tree, &rows, 2), None, "past the lines");
     }
 }

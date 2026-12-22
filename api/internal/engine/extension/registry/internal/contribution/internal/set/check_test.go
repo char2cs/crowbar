@@ -11,14 +11,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution/internal/set"
 )
 
+type testCheckCase struct {
+	name   string
+	change func(*set.Contributions)
+	bad    bool
+}
+
 func TestCheck(t *testing.T) {
-	tests := []struct {
-		name   string
-		change func(*set.Contributions)
-		bad    bool
-	}{
+	tests := []testCheckCase{
 		{"valid", func(*set.Contributions) {}, false},
-		{"unknown folder reference", func(s *set.Contributions) { s.Folders = folder.Folders{Rename: "nothing"} }, true},
+		{"unknown folder reference", func(s *set.Contributions) { s.Folders = folder.Contribution{Rename: "nothing"} }, true},
 		{"repeated modal", func(s *set.Contributions) {
 			item := modal.Declaration{ID: "m", Title: "M", Entry: "m.html", Size: "small"}
 			s.Modals = []modal.Declaration{item, item}
@@ -26,17 +28,21 @@ func TestCheck(t *testing.T) {
 		{"unknown decoration", func(s *set.Contributions) { s.Decorations = []string{"row.nothing"} }, true},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			declared := set.From(gitManifest(t))
-			tt.change(&declared)
-
-			err := set.Check(declared)
-
-			if tt.bad {
-				require.ErrorIs(t, err, check.ErrRejected)
-				return
-			}
-			require.NoError(t, err)
-		})
+		t.Run(tt.name, tt.run)
 	}
+}
+
+func (tt testCheckCase) run(
+	t *testing.T,
+) {
+	declared := set.From(gitManifest(t))
+	tt.change(&declared)
+
+	err := set.Check(declared)
+
+	if tt.bad {
+		require.ErrorIs(t, err, check.ErrRejected)
+		return
+	}
+	require.NoError(t, err)
 }

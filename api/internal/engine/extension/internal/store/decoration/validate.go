@@ -4,12 +4,15 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
 func validate(
-	key Key,
-	items []Item,
+	key subject.Key,
+	items []stored.Item,
 ) (
 	payload json.RawMessage,
 	err error,
@@ -24,34 +27,65 @@ func validate(
 	if err != nil {
 		return nil, fmt.Errorf("decoration: encode items: %w", err)
 	}
-	if len(payload) > model.MaxDecorationBytes {
-		return nil, model.Invalid{Reason: fmt.Sprintf("entry is %d bytes, over %d", len(payload), model.MaxDecorationBytes)}
+	if len(payload) > quota.MaxDecorationBytes {
+		return nil, fault.Invalid{Reason: fmt.Sprintf("entry is %d bytes, over %d", len(payload), quota.MaxDecorationBytes)}
 	}
 	return payload, nil
 }
 
 func validateKey(
-	key Key,
+	key subject.Key,
 ) error {
-	targetComplete := key.Space != "" && key.Target.ID != "" && key.Target.Kind.known()
+	targetComplete := key.Space != "" && key.Target.ID != "" && key.Target.Kind.Known()
 	if !targetComplete {
-		return model.Invalid{Reason: "target is incomplete"}
+		return fault.Invalid{Reason: "target is incomplete"}
 	}
 	if _, ok := surfaceKind(key.Surface); !ok {
-		return model.Invalid{Reason: fmt.Sprintf("unknown surface %q", key.Surface)}
+		return fault.Invalid{Reason: fmt.Sprintf("unknown surface %q", key.Surface)}
 	}
 	return nil
 }
 
 func validateKinds(
 	surface string,
-	items []Item,
+	items []stored.Item,
 ) error {
 	want, _ := surfaceKind(surface)
 	for _, item := range items {
 		if item.Kind != want {
-			return model.Invalid{Reason: fmt.Sprintf("surface %q takes %s items, not %s", surface, want, item.Kind)}
+			return fault.Invalid{Reason: fmt.Sprintf("surface %q takes %s items, not %s", surface, want, item.Kind)}
 		}
 	}
 	return nil
+}
+
+const (
+	surfaceRowSubtitle    = "row.subtitle"
+	surfaceRowBadges      = "row.badges"
+	surfaceThreadChips    = "thread-header.chips"
+	surfaceThreadNotices  = "thread.notices"
+	surfaceRowActions     = "row.actions"
+	surfaceSpaceActions   = "space.actions"
+	surfaceComposerAction = "composer.actions"
+)
+
+func surfaceKind(
+	surface string,
+) (
+	subject.Kind,
+	bool,
+) {
+	switch surface {
+	case surfaceRowSubtitle:
+		return subject.KindSubtitle, true
+	case surfaceRowBadges:
+		return subject.KindBadge, true
+	case surfaceThreadChips:
+		return subject.KindChip, true
+	case surfaceThreadNotices:
+		return subject.KindNotice, true
+	case surfaceRowActions, surfaceSpaceActions, surfaceComposerAction:
+		return subject.KindActions, true
+	}
+	return "", false
 }

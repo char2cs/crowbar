@@ -99,7 +99,7 @@ func (m *Mover) placeInPlace(
 	if _, err := tree.MoveThread(thread, at, at.Order, m.working); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
-	if err := requireOwnerOnAt(m.extensions, tree, at.Folder); err != nil {
+	if err := requireOwnerOnAt(m.owners, tree, at.Folder); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
 	if err := m.places.Place(ctx, req.Space, thread, at, m.working); err != nil {
@@ -146,7 +146,7 @@ func (m *Mover) checkRequested(
 	if _, err := tree.MoveThread(thread, at, at.Order, ruleQuiet(never)); err != nil {
 		return err
 	}
-	if err := requireOwnerOnAt(m.extensions, tree, at.Folder); err != nil {
+	if err := requireOwnerOnAt(m.owners, tree, at.Folder); err != nil {
 		return err
 	}
 	target, isFolder := tree.Folder(at.Folder)

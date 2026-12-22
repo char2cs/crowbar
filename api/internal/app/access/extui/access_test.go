@@ -73,6 +73,7 @@ type fakeActions struct {
 	result wittypes.ActionResult
 	err    error
 	calls  []actionCall
+	held   map[string]bool
 }
 
 func (f *fakeActions) Action(
@@ -93,10 +94,9 @@ func (f *fakeActions) Action(
 type fakePresence struct {
 	names map[extension.ID]string
 	off   map[extension.ID]bool
-	held  map[string]bool
 }
 
-func (f fakePresence) HeldAction(
+func (f *fakeActions) HeldAction(
 	_ extension.ID,
 	action string,
 ) bool {
@@ -172,12 +172,12 @@ func newRig(
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, indexPage), []byte("<html></html>"), 0o600))
 	bundles := &fakeBundles{dir: dir, digests: map[string]string{"ui/" + indexPage: indexDigest}}
-	actions := &fakeActions{result: wittypes.ActionResult{Value: `{"ok":true}`}}
+	actions := &fakeActions{result: wittypes.ActionResult{Value: `{"ok":true}`}, held: map[string]bool{"git.discard": true}}
 	offSet := map[extension.ID]bool{}
 	for _, id := range off {
 		offSet[id] = true
 	}
-	presence := fakePresence{names: map[extension.ID]string{gitID: "Git"}, off: offSet, held: map[string]bool{"git.discard": true}}
+	presence := fakePresence{names: map[extension.ID]string{gitID: "Git"}, off: offSet}
 	holds := &fakeHolds{}
 	return &rig{bundles: bundles, actions: actions, holds: holds, access: extui.New(bundles, actions, presence, fakeSpaces{}, fakeFolders{}, holds)}
 }

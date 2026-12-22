@@ -10,7 +10,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/argument"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/rejection"
 )
 
 func TestWriteCreates(t *testing.T) {
@@ -159,8 +160,8 @@ func TestRemoveRefusals(t *testing.T) {
 		wantErr error
 	}{
 		{name: "single non-empty directory", target: "dir", depth: tree.DepthSingle, wantErr: syscall.ENOTEMPTY},
-		{name: "unknown depth", target: "dir/file", depth: tree.Depth(9), wantErr: model.ErrInvalidDepth},
-		{name: "the root itself", target: ".", depth: tree.DepthTree, wantErr: model.ErrRootItself},
+		{name: "unknown depth", target: "dir/file", depth: tree.Depth(9), wantErr: argument.ErrInvalidDepth},
+		{name: "the root itself", target: ".", depth: tree.DepthTree, wantErr: rejection.ErrRootItself},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -210,10 +211,10 @@ func TestRenameRefusals(t *testing.T) {
 		to      string
 		wantErr error
 	}{
-		{name: "across roots", from: source, to: filepath.Join(allocated, "b"), wantErr: model.ErrCrossRoot},
-		{name: "source outside", from: filepath.Join(fx.home, "x"), to: filepath.Join(fx.space, "y"), wantErr: model.ErrPathOutsideRoots},
-		{name: "destination outside", from: source, to: filepath.Join(fx.home, "y"), wantErr: model.ErrPathOutsideRoots},
-		{name: "relative", from: "b", to: "c", wantErr: model.ErrPathNotAbsolute},
+		{name: "across roots", from: source, to: filepath.Join(allocated, "b"), wantErr: rejection.ErrCrossRoot},
+		{name: "source outside", from: filepath.Join(fx.home, "x"), to: filepath.Join(fx.space, "y"), wantErr: rejection.ErrPathOutsideRoots},
+		{name: "destination outside", from: source, to: filepath.Join(fx.home, "y"), wantErr: rejection.ErrPathOutsideRoots},
+		{name: "relative", from: "b", to: "c", wantErr: rejection.ErrPathNotAbsolute},
 		{name: "missing source", from: filepath.Join(fx.space, "absent"), to: filepath.Join(fx.space, "z"), wantErr: os.ErrNotExist},
 	}
 	for _, tt := range tests {
