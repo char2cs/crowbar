@@ -229,11 +229,13 @@ func TestCreatorCreate_StoresThePromptPlacesTheThreadAndSeedsTheLevel(t *testing
 	w := newWorld()
 	in := spec()
 	in.ParentThread = "parent"
+	in.CreatedBy = ownerID
 
 	got, err := w.creating.Create(t.Context(), in)
 
 	require.NoError(t, err)
 	assert.Equal(t, "hello", got.Prompt)
+	assert.Equal(t, ownerID, got.CreatedBy)
 	assert.Equal(t, "default", got.PermissionLevel)
 	assert.False(t, got.PermissionLevelExplicit)
 	assert.Equal(t, []placed{{

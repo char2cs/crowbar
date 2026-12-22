@@ -9,4 +9,5 @@ type Spec struct {
 	ProviderID   string
 	Surface      string
 	Cwd          string
+	CreatedBy    string
 }

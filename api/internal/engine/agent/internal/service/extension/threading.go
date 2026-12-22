@@ -101,7 +101,14 @@ func (e threading) Create(
 		return "", fmt.Errorf("agent: extension threads: create for %s: %w", owner, err)
 	}
 	id := uuid.NewString()
-	created := creator.Spec{ID: id, SpaceID: spec.SpaceID, Folder: target, Prompt: spec.Prompt, ProviderID: spec.Provider}
+	created := creator.Spec{
+		ID:         id,
+		SpaceID:    spec.SpaceID,
+		Folder:     target,
+		Prompt:     spec.Prompt,
+		ProviderID: spec.Provider,
+		CreatedBy:  owner.String(),
+	}
 	if _, err = e.writer.Create(ctx, created); err != nil {
 		return "", fmt.Errorf("agent: extension threads: create for %s: %w", owner, err)
 	}
@@ -212,6 +219,7 @@ func (e threading) info(
 		FolderID:     folderID,
 		Title:        found.Title,
 		Provider:     found.ProviderID,
+		CreatedBy:    extension.ID(found.CreatedBy),
 		CreatedAt:    found.CreatedAt,
 		LiveRunnerID: live.RunnerID,
 		State:        state(found, held),
@@ -235,7 +243,11 @@ func (e threading) pendingKey(
 	if move.ToKey != "" {
 		return folder.Key(move.ToKey), nil
 	}
-	return e.owned.KeyOf(ctx, move.To)
+	key, err := e.owned.KeyOf(ctx, move.To)
+	if admission.NotFound(err) {
+		return "", nil
+	}
+	return key, err
 }
 
 func toKey(

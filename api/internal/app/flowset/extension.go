@@ -52,7 +52,14 @@ func newExtension(
 		extension.Space
 		extension.Grant
 	}{host.Dispatch, host.Space, host.Grant}
-	flows.relay = delivery.NewRelay(events, in.Registry.Subscriptions, relayed, repos.Space.Reader, repos.Folder)
+	flows.relay = delivery.NewRelay(
+		events,
+		in.Registry.Subscriptions,
+		relayed,
+		repos.Space.Reader,
+		repos.Folder,
+		in.Engines.Agents.ExtensionThreads,
+	)
 	flows.presence = delivery.NewPresence(events, host.Space)
 	flows.Slot = slot.New(repos.Folder, in.Registry.Footing, slots, events, host.Target, in.Clock)
 	return flows

@@ -265,7 +265,7 @@ func TestLapseKeepsTheFolderAsItWasAndFailsItsState(t *testing.T) {
 
 	require.Len(t, r.folders.upserts, 1)
 	got := r.folders.upserts[0]
-	assert.Equal(t, domainfolder.Failed("timed out"), got.Spec.State)
+	assert.Equal(t, domainfolder.State{Kind: domainfolder.StateFailed, Operation: opID, Reason: "timed out"}, got.Spec.State)
 	assert.Equal(t, "/work/wt", got.Spec.Path)
 	assert.Equal(t, uint64(3), got.ExpectedRev)
 	assert.Equal(t, "wt-key", got.Key)

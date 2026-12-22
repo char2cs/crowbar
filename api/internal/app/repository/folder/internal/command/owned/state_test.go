@@ -15,7 +15,7 @@ func TestOwnerState_WhatTheOwnerWritesIsStored(t *testing.T) {
 		{"ready", folder.Ready(), folder.Ready()},
 		{"busy keeps its operation", folder.Busy("op-1"), folder.Busy("op-1")},
 		{"failed keeps its reason", folder.Failed("boom"), folder.Failed("boom")},
-		{"failed clears a stray operation", folder.State{Kind: folder.StateFailed, Operation: "op-1", Reason: "boom"}, folder.Failed("boom")},
+		{"failed keeps its operation", folder.State{Kind: folder.StateFailed, Operation: "op-1", Reason: "boom"}, folder.State{Kind: folder.StateFailed, Operation: "op-1", Reason: "boom"}},
 		{"ready clears a stray operation", folder.State{Kind: folder.StateReady, Operation: "op-1"}, folder.Ready()},
 	}
 

@@ -15,7 +15,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/delivery/internal/relay"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -169,6 +172,28 @@ func (s *deliverSpaces) List(
 	return []space.Space{{ID: testSpace, Root: spaceRoot}}, s.err
 }
 
+type deliverThreads struct {
+	held map[thread.ID]threadview.Info
+	err  error
+}
+
+func (f *deliverThreads) Get(
+	_ context.Context,
+	id thread.ID,
+) (
+	threadview.Info,
+	error,
+) {
+	if f.err != nil {
+		return threadview.Info{}, f.err
+	}
+	info, found := f.held[id]
+	if !found {
+		return threadview.Info{}, problem.ErrNotFound
+	}
+	return info, nil
+}
+
 type deliverFolders struct {
 	err error
 }
@@ -182,9 +207,18 @@ func (f *deliverFolders) Folder(
 	bool,
 	error,
 ) {
-	owners := map[string]folder.Owner{"repo": folder.ExtensionOwner(gitID), "mine": folder.UserOwner()}
+	owners := map[string]folder.Owner{
+		"repo":      folder.ExtensionOwner(gitID),
+		"mine":      folder.UserOwner(),
+		"nested":    folder.UserOwner(),
+		"deep":      folder.UserOwner(),
+		"theirs":    folder.ExtensionOwner(otherID),
+		"elsewhere": folder.UserOwner(),
+	}
+	parents := map[string]string{"nested": "repo", "deep": "nested", "elsewhere": "theirs"}
 	owner, known := owners[id]
-	return folder.Restore(folder.Folder{ID: id, Space: spaceID, OwnerKey: "repo-key", Path: "/work/" + id}, owner, ""), known, f.err
+	held := folder.Folder{ID: id, Space: spaceID, Parent: parents[id], OwnerKey: "repo-key", Path: "/work/" + id}
+	return folder.Restore(held, owner, ""), known, f.err
 }
 
 func (f *deliverFolders) FolderByPath(
@@ -209,6 +243,7 @@ type deliverRig struct {
 	extensions *deliverExtensions
 	spaces     *deliverSpaces
 	folders    *deliverFolders
+	threads    *deliverThreads
 	relay      relay.Relay
 }
 
@@ -227,8 +262,9 @@ func newDeliverRig() (
 		extensions: &deliverExtensions{},
 		spaces:     &deliverSpaces{},
 		folders:    &deliverFolders{},
+		threads:    &deliverThreads{held: map[thread.ID]threadview.Info{}},
 	}
-	rig.relay = relay.New(rig.bus, rig.roster, rig.extensions, rig.spaces, rig.folders)
+	rig.relay = relay.New(rig.bus, rig.roster, rig.extensions, rig.spaces, rig.folders, rig.threads)
 	return rig
 }
 
