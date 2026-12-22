@@ -10,6 +10,7 @@ pub(crate) use entity_kind::EntityKind;
 pub(crate) use records::folder::folder_record::FolderRecord;
 pub(crate) use records::folder::folder_state_kind::FolderStateKind;
 pub(crate) use records::operation::operation_record::OperationRecord;
+pub(crate) use records::operation::operation_state::OperationState;
 pub(crate) use records::space_record::SpaceRecord;
 pub(crate) use records::thread::thread_record::ThreadRecord;
 

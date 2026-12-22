@@ -2,11 +2,10 @@ use sidebar::{Operation, OperationPhase};
 
 use crate::model::live::Entities;
 use crate::model::live::OperationRecord;
+use crate::model::live::OperationState;
 use crate::model::live::PendingRow;
 
 pub(crate) const THREAD_CREATE: &str = "thread.create";
-const RUNNING: &str = "running";
-const FAILED: &str = "failed";
 const PREPARING: &str = "Preparing…";
 pub(crate) const NOT_SAID: &str = "the daemon did not say why";
 
@@ -70,10 +69,9 @@ fn creates(store: &Entities) -> impl Iterator<Item = &OperationRecord> {
 }
 
 fn row(op: &OperationRecord) -> Option<PendingRow> {
-    let failure = match op.state.as_str() {
-        RUNNING => None,
-        FAILED => Some(reason_of(op)),
-        _ => return None,
+    let failure = match phase_of(op)? {
+        OperationPhase::Running => None,
+        OperationPhase::Failed { reason } => Some(reason),
     };
     Some(PendingRow {
         id: op.thread_id.clone(),
@@ -85,7 +83,17 @@ fn row(op: &OperationRecord) -> Option<PendingRow> {
     })
 }
 
-pub(crate) fn reason_of(op: &OperationRecord) -> String {
+pub(crate) fn phase_of(op: &OperationRecord) -> Option<OperationPhase> {
+    match op.state {
+        OperationState::Accepted | OperationState::Running => Some(OperationPhase::Running),
+        OperationState::Failed | OperationState::Lapsed => Some(OperationPhase::Failed {
+            reason: reason_of(op),
+        }),
+        OperationState::Succeeded | OperationState::Cancelled | OperationState::Unknown => None,
+    }
+}
+
+fn reason_of(op: &OperationRecord) -> String {
     op.error
         .as_ref()
         .map_or_else(|| NOT_SAID.to_owned(), |problem| problem.message.clone())
@@ -193,7 +201,35 @@ mod tests {
         assert_eq!(reasons, [Some("no provider")]);
     }
 
-    const CASES: [fn(); 5] = [
+    type Drawn = Option<Option<&'static str>>;
+
+    const STATES: [(&str, Drawn); 6] = [
+        ("accepted", Some(None)),
+        ("running", Some(None)),
+        ("succeeded", None),
+        ("failed", Some(Some("no disk"))),
+        ("lapsed", Some(Some("no disk"))),
+        ("cancelled", None),
+    ];
+
+    fn drawn_as(state: &str) -> Option<Option<String>> {
+        let mut op = create(state);
+        op["error"] = json!({"code": "x", "message": "no disk"});
+        of(&store_with(op))
+            .into_iter()
+            .next()
+            .map(|row| row.failure)
+    }
+
+    fn every_state_a_create_can_be_in_is_drawn_or_left_out() {
+        for (state, expected) in STATES {
+            let expected = expected.map(|reason| reason.map(str::to_owned));
+            assert_eq!(drawn_as(state), expected, "{state}");
+        }
+    }
+
+    const CASES: [fn(); 6] = [
+        every_state_a_create_can_be_in_is_drawn_or_left_out,
         a_refusal_and_a_daemon_record_of_one_thread_draw_one_row,
         a_running_create_is_preparing_at_its_folder,
         a_failed_create_keeps_the_daemons_reason_or_says_none_was_given,

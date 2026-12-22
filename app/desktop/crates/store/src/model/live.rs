@@ -14,8 +14,8 @@ pub(crate) use held::SPACES_SCOPE;
 pub(crate) use held::{DiskFiles, Files, read_text};
 pub(crate) use held::{
     Entities, FileEntry, FolderRecord, FolderStateKind, HostSlot, IconCache, LinkState,
-    OPERATIONS_SCOPE, OperationRecord, PanelState, PendingRow, SettingScope, SettingsSlot,
-    SpaceRecord, ThreadRecord,
+    OPERATIONS_SCOPE, OperationRecord, OperationState, PanelState, PendingRow, SettingScope,
+    SettingsSlot, SpaceRecord, ThreadRecord,
 };
 pub(crate) use panel_loader::{DocumentBody, FileTarget, ReloadTarget, load_directory, tree_path};
 pub use results::draft_thread::DraftThread;
