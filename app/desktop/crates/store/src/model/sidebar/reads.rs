@@ -116,10 +116,7 @@ pub(crate) fn move_targets(
     let Some(at) = rows.iter().position(|candidate| &candidate.id == row) else {
         return Vec::new();
     };
-    if rows
-        .get(at)
-        .is_some_and(sidebar::Row::is_folder_under_off_extension)
-    {
+    if rows.get(at).is_some_and(sidebar::Row::stays_put) {
         return Vec::new();
     }
     let depth = rows.get(at).map_or(0, |moved| moved.depth);
@@ -244,7 +241,11 @@ mod tests {
         let folder = targets_while_git_is_off("rdo").await;
         assert_eq!(folder, Vec::<String>::new(), "its folder stays put");
         let inside = targets_while_git_is_off("bo").await;
-        assert_eq!(inside, ["g"], "a thread row inside one still moves");
+        assert_eq!(
+            inside,
+            Vec::<String>::new(),
+            "its worktree's thread row stays put"
+        );
         let users = targets_while_git_is_off("f").await;
         assert_eq!(
             users,

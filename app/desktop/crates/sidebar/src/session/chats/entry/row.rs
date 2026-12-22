@@ -79,16 +79,16 @@ impl Row {
     }
 
     pub fn cancellable_operation(&self) -> Option<OperationId> {
-        let operation = self.operation.as_ref().filter(|_| self.is_container())?;
-        operation.cancellable()
+        self.operation.as_ref()?.cancellable()
     }
 
-    pub fn is_folder_under_off_extension(&self) -> bool {
-        self.is_container() && self.owner_off.is_some()
+    pub fn stays_put(&self) -> bool {
+        let is_folder_drawn = self.is_container() || self.owner.is_some();
+        is_folder_drawn && self.owner_off.is_some()
     }
 
     pub fn is_folder_of_off_extension(&self) -> bool {
-        self.owner.is_some() && self.is_folder_under_off_extension()
+        self.is_container() && self.owner.is_some() && self.owner_off.is_some()
     }
 }
 
@@ -97,57 +97,84 @@ mod tests {
     use super::*;
     use crate::session::chats::row_display::OperationPhase;
 
-    type Ownership = (&'static str, RowKind, Option<&'static str>, bool, bool);
+    type Ownership = (
+        &'static str,
+        RowKind,
+        Option<&'static str>,
+        bool,
+        (bool, bool),
+    );
 
-    const CASES: [Ownership; 4] = [
+    const CASES: [Ownership; 5] = [
         (
             "an off extension's folder",
             RowKind::Folder,
             Some("git"),
             true,
-            true,
+            (true, true),
         ),
-        ("its thread row", RowKind::Chat, Some("git"), true, false),
+        (
+            "its worktree's thread row",
+            RowKind::Chat,
+            Some("git"),
+            true,
+            (false, true),
+        ),
+        (
+            "a thread inside it",
+            RowKind::Chat,
+            None,
+            true,
+            (false, false),
+        ),
         (
             "a user folder inside it",
             RowKind::Folder,
             None,
             true,
-            false,
+            (false, true),
         ),
         (
             "its folder while on",
             RowKind::Folder,
             Some("git"),
             false,
-            false,
+            (false, false),
         ),
     ];
 
     #[test]
-    fn only_the_off_extensions_own_folder_row_is_its_folder() {
-        for (name, kind, owner, off, expected) in CASES {
+    fn an_off_extensions_folders_stay_put_and_only_its_own_row_is_its_folder() {
+        for (name, kind, owner, off, (own, stays)) in CASES {
             let mut row = Row::new("r", kind, 0, "r");
             row.owner = owner.map(str::to_owned);
             row.owner_off = off.then(|| "Git".to_owned());
-            assert_eq!(row.is_folder_of_off_extension(), expected, "{name}");
-            let under = off && kind == RowKind::Folder;
-            assert_eq!(row.is_folder_under_off_extension(), under, "{name}");
+            assert_eq!(row.is_folder_of_off_extension(), own, "{name}");
+            assert_eq!(row.stays_put(), stays, "{name}");
+        }
+    }
+
+    fn running(id: Option<&str>) -> Operation {
+        Operation {
+            label: "r".into(),
+            phase: OperationPhase::Running,
+            id: id.map(OperationId::from),
+            detail: None,
         }
     }
 
     #[test]
-    fn only_a_busy_folder_row_names_an_operation_to_cancel() {
-        let busy = Operation {
-            label: "r".into(),
-            phase: OperationPhase::Running,
-            id: Some(OperationId::from("op")),
-            detail: None,
-        };
-        for (kind, expected) in [(RowKind::Folder, true), (RowKind::Chat, false)] {
+    fn a_running_row_with_an_operation_id_names_what_to_cancel() {
+        let cases = [
+            ("a busy folder", RowKind::Folder, Some("op")),
+            ("a busy worktree's thread row", RowKind::Chat, Some("op")),
+            ("a thread being created", RowKind::Chat, None),
+        ];
+        for (name, kind, id) in cases {
             let mut row = Row::new("r", kind, 0, "r");
-            row.operation = Some(busy.clone());
-            assert_eq!(row.cancellable_operation().is_some(), expected, "{kind:?}");
+            row.operation = Some(running(id));
+            let named = row.cancellable_operation();
+            assert_eq!(named, id.map(OperationId::from), "{name}");
         }
     }
 

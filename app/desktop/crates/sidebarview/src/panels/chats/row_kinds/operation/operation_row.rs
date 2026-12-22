@@ -298,11 +298,11 @@ mod tests {
     type Menus = (fn() -> Row, usize);
 
     #[gpui::test]
-    fn only_a_busy_folder_row_answers_a_right_click(cx: &mut TestAppContext) {
+    fn only_a_row_with_an_operation_to_cancel_answers_a_right_click(cx: &mut TestAppContext) {
         let folder = || busy(RowKind::Folder);
         let thread = || busy(RowKind::Chat);
         let unnamed = || row_with(OperationPhase::Running);
-        let cases: [Menus; 3] = [(folder, 1), (thread, 0), (unnamed, 0)];
+        let cases: [Menus; 3] = [(folder, 1), (thread, 1), (unnamed, 0)];
         for (build, menus) in cases {
             let (seen, cx) = drawn(&mut *cx, build());
             context_press(cx, "row-label");
