@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -68,7 +68,7 @@ func (i *hookIngester) unmappable(
 	chatID := runner.CurrentChatID
 	refused := fmt.Errorf("%w: %s: %w", ErrUnmappable, call.event, cause)
 	row, err := modelledger.NewRow(modelledger.KindMarker, "", "", session.Marker{
-		Kind: ledger.MarkerDeadLetter, Detail: call.event + ": " + cause.Error(),
+		Kind: ledgermarker.DeadLetter, Detail: call.event + ": " + cause.Error(),
 	})
 	if err != nil {
 		return i.refuse(ctx, call, chatID, reasonUnmappable, refused)

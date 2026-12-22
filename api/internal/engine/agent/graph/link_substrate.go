@@ -1,7 +1,7 @@
 package graph
 
 import (
-	domainpermission "github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/internal/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/internal/probe"
@@ -21,7 +21,7 @@ func linkSubstrate(
 	built.Descriptors = descriptor.New(ports.Home)
 	built.Lookup = lookup.NewDescriptors(built.Descriptors)
 	built.Agents = substrate.NewHookAgents(built.Lookup)
-	built.Levels = permission.NewLevels(domainpermission.Levels())
+	built.Levels = permission.NewLevels(setting.PermissionLevels())
 	built.Live = live.NewLive(relay.NewSnapshotTouch(&built.Changes))
 	tools := provider.NewToolSwitch(ports.ProviderPreferences)
 	built.Spawn = probe.NewSpawnStages(

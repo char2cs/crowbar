@@ -7,14 +7,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
 
 func TestBindCarriesTheCallContextToImports(t *testing.T) {
-	built := contextFor(origin.User())
+	built := contextFor(event.UserOrigin())
 
 	got, found := bound.Bound(bound.Bind(context.Background(), built))
 
@@ -29,7 +29,7 @@ func TestBoundIsAbsentOnAnUnboundContext(t *testing.T) {
 }
 
 func contextFor(
-	source origin.Origin,
+	source event.Origin,
 ) model.Context {
 	return model.Context{
 		HostID:         "host",

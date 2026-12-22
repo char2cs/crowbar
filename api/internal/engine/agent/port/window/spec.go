@@ -1,7 +1,7 @@
 package window
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
-type Spec = ledger.WindowSpec
+type Spec = row.WindowSpec

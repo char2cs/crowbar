@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -29,7 +29,7 @@ func allocateEach(
 	results []witabi.Result[string, wittypes.Error],
 ) {
 	t.Helper()
-	ctx := w.ctx(t, origin.User(), edit)
+	ctx := w.ctx(t, event.UserOrigin(), edit)
 	for _, hint := range hints {
 		result, err := w.api().AllocatePath(ctx, spaceID, hint)
 		require.NoError(t, err)

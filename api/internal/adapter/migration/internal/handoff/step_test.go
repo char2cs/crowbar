@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/handofffix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/handoffscanfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func TestHandoffImpl_StoresEveryRecordKindTogether(t *testing.T) {
@@ -24,7 +24,7 @@ func TestHandoffImpl_StoresEveryRecordKindTogether(t *testing.T) {
 		"locks/repo:/repo/wt:/wt/a":   `{"lockOverride":true}`,
 		"review/repo:/repo/wt:/wt/a":  `{"a.go":"s"}`,
 		"move/repo:/repo/wt:/wt/a/c1": `{"threadId":"c1","branch":"feat","base":"abc"}`,
-	}, migrate.Counts{"lock-overrides": 1, "viewed-marks": 1, "pending-moves": 1})
+	}, migratetally.Counts{"lock-overrides": 1, "viewed-marks": 1, "pending-moves": 1})
 }
 
 func TestHandoffImpl_FailsWhenTheStoreRefuses(t *testing.T) {

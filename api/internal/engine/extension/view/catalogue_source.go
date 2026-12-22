@@ -1,7 +1,7 @@
 package view
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/catalogue"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/catalogue"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 

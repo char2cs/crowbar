@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -13,7 +13,7 @@ import (
 
 type testThreadsCreateCase struct {
 	name    string
-	origin  func(*testing.T) origin.Origin
+	origin  func(*testing.T) event.Origin
 	thread  thread.ID
 	spec    wittypes.ThreadSpec
 	depth   int
@@ -118,7 +118,7 @@ func (tt testThreadsCreateCase) run(t *testing.T) {
 func TestThreadsCreateKeepsTwoCreatesOfOneCall(t *testing.T) {
 	rig := newThreadsRig()
 	api := rig.api()
-	ctx := rig.ctx(origin.User(), "")
+	ctx := rig.ctx(event.UserOrigin(), "")
 	spec := wittypes.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey}
 
 	first, _ := api.Create(ctx, spec)
@@ -131,7 +131,7 @@ func TestThreadsCreateKeepsTwoCreatesOfOneCall(t *testing.T) {
 
 func TestThreadsCreateReplaysARerunWithTheSameKey(t *testing.T) {
 	rig := newThreadsRig()
-	ctx := rig.ctx(origin.User(), "")
+	ctx := rig.ctx(event.UserOrigin(), "")
 	spec := wittypes.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey}
 
 	_, _ = rig.api().Create(ctx, spec)
@@ -144,7 +144,7 @@ func TestThreadsCreateReplaysARerunWithTheSameKey(t *testing.T) {
 
 func TestThreadsCreateWithADivergingReplayIsInvalid(t *testing.T) {
 	rig := newThreadsRig()
-	ctx := rig.ctx(origin.User(), "")
+	ctx := rig.ctx(event.UserOrigin(), "")
 	_, _ = rig.api().Create(ctx, wittypes.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey})
 	prompt := "other"
 

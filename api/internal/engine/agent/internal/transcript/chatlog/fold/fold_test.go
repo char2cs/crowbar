@@ -9,7 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domainchat "github.com/char2cs/crowbar/api/internal/domain/chat"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
@@ -85,7 +88,7 @@ func (b *RowBook) Open(
 	turnID string,
 	text string,
 ) {
-	b.Add(modelledger.KindUserMessage, turnID, "", prompt.UserMessage{Text: text, Origin: ledger.OriginProvider})
+	b.Add(modelledger.KindUserMessage, turnID, "", prompt.UserMessage{Text: text, Origin: ledgerprompt.OriginProvider})
 	b.Add(modelledger.KindTurnStarted, turnID, "", session.TurnStarted{Provider: "p1", RunnerID: "run-1"})
 }
 
@@ -94,7 +97,7 @@ func (b *RowBook) Say(
 	messageID string,
 	text string,
 ) {
-	b.Add(ledger.KindAssistantText, "T1", scope, ledger.AssistantText{MessageID: messageID, Index: -1, Text: text})
+	b.Add(ledgerrow.KindAssistantText, "T1", scope, message.AssistantText{MessageID: messageID, Index: -1, Text: text})
 }
 
 func (b *RowBook) Turns() []domainchat.LedgerTurn {

@@ -22,12 +22,17 @@ import (
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
-func Impl() migrate.Impl {
-	return migrate.Impl{Apply: apply}
+func Impl() migrateapply.Routine {
+	return migrateapply.Routine{Apply: apply}
 }
 
 var ErrNotAsConverted = errors.New("chatledger: the ledger is not what the conversion wrote")
@@ -38,10 +43,10 @@ var ErrUnconvertible = errors.New("chatledger: chat cannot be converted")
 
 func apply(
 	ctx context.Context,
-	env migrate.Env,
-	cp *migrate.Checkpoints,
+	env step.Env,
+	cp *savepoint.Checkpoints,
 ) (
-	total migrate.Counts,
+	total migratetally.Counts,
 	err error,
 ) {
 	stamp, err := plan.LegacyStamp(env.Home)
@@ -71,11 +76,11 @@ func apply(
 	if err != nil {
 		return total, err
 	}
-	owed := migrate.Counts{plan.RetryingChats: total[plan.RetryingChats]}
+	owed := migratetally.Counts{plan.RetryingChats: total[plan.RetryingChats]}
 	note, noted := cp.Noted(plan.StampKey)
 	current := noted && note.Detail == stamp
 	if !current || note.Counts[plan.RetryingChats] != owed[plan.RetryingChats] {
-		err = cp.Note(plan.StampKey, migrate.Note{Detail: stamp, Counts: owed})
+		err = cp.Note(plan.StampKey, migratetally.Note{Detail: stamp, Counts: owed})
 	}
 	return total, err
 }
@@ -136,7 +141,7 @@ func unlessCommittedBefore(
 	ctx context.Context,
 	store port.Store,
 	chatID string,
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 	err error,
 ) error {
 	if !errors.Is(err, ledgerstore.ErrChatNotEmpty) {
@@ -177,7 +182,7 @@ func importSafely(
 	log *slog.Logger,
 	store port.Store,
 	chatID string,
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 ) (err error) {
 	defer func() {
 		if p := recover(); p != nil {

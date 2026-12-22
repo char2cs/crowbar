@@ -1,7 +1,7 @@
 package document
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/constraint"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
 )
 
 const (
@@ -9,4 +9,4 @@ const (
 	effectDeny      = "deny"
 )
 
-type Rule = constraint.Rule
+type Rule = ignore.Rule

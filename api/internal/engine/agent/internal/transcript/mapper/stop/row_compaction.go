@@ -1,7 +1,7 @@
 package stop
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -22,7 +22,7 @@ func compactionEnd(
 		return nil, false, nil
 	}
 	row, err := modelledger.NewRow(modelledger.KindMarker, "", "",
-		session.Marker{Kind: ledger.MarkerCompactionEnded, ProviderTurnID: providerTurnID})
+		session.Marker{Kind: ledgermarker.CompactionEnded, ProviderTurnID: providerTurnID})
 	return []modelledger.Row{row}, true, err
 }
 
@@ -36,7 +36,7 @@ func compactionEndedWith(
 	if !st.CompactionIn(turnID) {
 		return nil, nil
 	}
-	row, err := modelledger.NewRow(modelledger.KindMarker, turnID, "", session.Marker{Kind: ledger.MarkerCompactionEnded})
+	row, err := modelledger.NewRow(modelledger.KindMarker, turnID, "", session.Marker{Kind: ledgermarker.CompactionEnded})
 	return []modelledger.Row{row}, err
 }
 
@@ -79,7 +79,7 @@ func compactionMarker(
 		return nil, nil
 	}
 	row, err := modelledger.NewRow(modelledger.KindMarker, ingest.RunningTurn(st), "",
-		session.Marker{Kind: ledger.MarkerCompactionEnded, Detail: detail})
+		session.Marker{Kind: ledgermarker.CompactionEnded, Detail: detail})
 	return []modelledger.Row{row}, err
 }
 

@@ -3,7 +3,7 @@ package style
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/folder/refusal"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 )
 
 type TitleFrom string
@@ -23,6 +23,6 @@ func ParseTitleFrom(
 	case TitleFromThread, TitleFromLabel:
 		return parsed, nil
 	default:
-		return "", refusal.Invalid("title-from", fmt.Sprintf("title-from %q is not thread or label", raw))
+		return "", row.Invalid("title-from", fmt.Sprintf("title-from %q is not thread or label", raw))
 	}
 }

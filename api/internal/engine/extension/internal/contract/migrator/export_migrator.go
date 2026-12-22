@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
@@ -81,5 +81,5 @@ func (m *exportMigrator) context(
 	err error,
 ) {
 	key := idempotency.Key(fmt.Sprintf(migrateKey, from))
-	return m.naming.Named(scope.ContextCall{IdempotencyKey: key}, origin.KindEvent, scope.MigrateOrigin, ceiling.MigrateWallClock)
+	return m.naming.Named(scope.ContextCall{IdempotencyKey: key}, event.OriginKindEvent, scope.MigrateOrigin, ceiling.MigrateWallClock)
 }

@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
@@ -12,7 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func TestLedgerSubscriber_TheThreadWorksFromATurnStartUntilItEnds(t *testing.T) {
@@ -20,7 +20,7 @@ func TestLedgerSubscriber_TheThreadWorksFromATurnStartUntilItEnds(t *testing.T) 
 	w.create(t, "t1")
 	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
 	require.NoError(t, err)
-	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(prompt.TurnStatusDone)})
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
 	require.NoError(t, err)
 	assert.False(t, w.agent.Threads().IsWorking("t1"))
 
@@ -53,7 +53,7 @@ func TestLedgerSubscriber_ATurnStartAndEndEachAnnounceTheThreadChanged(t *testin
 	w.create(t, "t1")
 	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
 	require.NoError(t, err)
-	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(prompt.TurnStatusDone)})
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
 	require.NoError(t, err)
 
 	before := w.announced(t, "t1")
@@ -75,7 +75,7 @@ func TestLedgerSubscriber_AMoveRequestedWhileTheThreadWorksAppliesWhenTheTurnEnd
 	w.create(t, "t1")
 	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
 	require.NoError(t, err)
-	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(prompt.TurnStatusDone)})
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), "t1", started)
 	require.NoError(t, err)
@@ -95,7 +95,7 @@ func TestLedgerSubscriber_AnAnnouncedChangeAlreadyShowsTheNewWorkingState(t *tes
 	w.create(t, "t1")
 	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{RequestID: requestID})
 	require.NoError(t, err)
-	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(prompt.TurnStatusDone)})
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
 	require.NoError(t, err)
 	var seen []bool
 	hook := func(fact event.Fact) {

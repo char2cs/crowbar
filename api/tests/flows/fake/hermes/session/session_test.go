@@ -26,7 +26,7 @@ func TestSessionStartsOneRelayPerServerFromTheBlockItWasCreatedWith(t *testing.T
 	require.Equal(t, "crw_git", spawned.Name)
 	require.Equal(t, "crowbar", spawned.Command)
 	require.Equal(t, []string{"mcp", "--relay", "relay-1", "--server", "crw_git"}, spawned.Args)
-	require.Equal(t, []peer.EnvVar{{Name: "CROWBAR_HOME", Value: "/home"}}, spawned.Env)
+	require.Equal(t, []peer.EnvVar{{Name: "RELAY_REGION", Value: "south"}}, spawned.Env)
 }
 
 func TestSessionRelayRefusals(t *testing.T) {

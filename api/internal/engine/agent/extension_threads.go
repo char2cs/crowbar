@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
@@ -18,7 +19,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/admission"
 	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/placement"
@@ -260,16 +261,16 @@ func lastTurn(
 }
 
 func turnStatus(
-	status ledger.TurnStatus,
+	status ledgerturn.Status,
 ) threadview.TurnStatus {
 	switch status {
 	case prompt.TurnStatusDone:
 		return threadview.TurnDone
-	case ledger.TurnStatusFailed:
+	case ledgerturn.StatusFailed:
 		return threadview.TurnFailed
 	case prompt.TurnStatusInterrupted:
 		return threadview.TurnCancelled
-	case ledger.TurnStatusPending, ledger.TurnStatusRunning:
+	case ledgerturn.StatusPending, ledgerturn.StatusRunning:
 		return threadview.TurnRunning
 	}
 	return threadview.TurnRunning

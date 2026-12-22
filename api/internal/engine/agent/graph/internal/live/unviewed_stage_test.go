@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/internal/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -78,7 +78,7 @@ func TestUnviewedStage_UnviewedThreadAtRestHasItsRunnerEnded(t *testing.T) {
 	running := live.NewLive(untouched{})
 	require.NoError(t, running.Table.Add(model.Runner{
 		ID: "r1", ProviderID: "claude", TerminalSession: "s1", CurrentChatID: "t1",
-		LaunchPermissionLevel: permission.Levels()[2],
+		LaunchPermissionLevel: setting.PermissionLevels()[2],
 	}))
 	ender := endedRunners{ids: make(chan string, 1)}
 

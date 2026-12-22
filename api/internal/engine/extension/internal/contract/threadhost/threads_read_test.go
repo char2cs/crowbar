@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -16,7 +16,7 @@ import (
 
 type testThreadsGetScopeCase struct {
 	name    string
-	origin  func(*testing.T) origin.Origin
+	origin  func(*testing.T) event.Origin
 	thread  thread.ID
 	arrange func(*threadsRig)
 	want    wittypes.Error
@@ -81,7 +81,7 @@ func TestThreadsGetNeedsNoGrant(t *testing.T) {
 	rig.know(rigThread)
 	rig.created[rigThread] = true
 
-	result, err := rig.api().Get(rig.ctx(origin.User(), ""), string(rigThread))
+	result, err := rig.api().Get(rig.ctx(event.UserOrigin(), ""), string(rigThread))
 
 	require.NoError(t, err)
 	require.False(t, result.Failed)
@@ -134,7 +134,7 @@ func (tt testThreadsListCase) run(t *testing.T) {
 	rig := newThreadsRig()
 	rig.held[rigFolderKey] = tt.held
 
-	result, err := rig.api().List(rig.ctx(origin.User(), ""), tt.folder)
+	result, err := rig.api().List(rig.ctx(event.UserOrigin(), ""), tt.folder)
 
 	require.NoError(t, err)
 	if tt.err != nil {

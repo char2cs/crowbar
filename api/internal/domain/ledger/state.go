@@ -1,32 +1,75 @@
 package ledger
 
 import (
-	"time"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/conversation"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/internal/invocation"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/message/fold"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/plan"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/shell"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
 )
 
 type State struct {
-	ChatID   string
-	head     int64
-	receipts map[string]Prompt
-	pending  []string
+	ChatID string
+	head   int64
 
-	conversations []Conversation
-	current       map[string]int
-	clearedAt     time.Time
+	prompts       prompt.Book
+	conversations conversation.Book
+	runners       runner.Book
+	turns         lifecycle.Fold
+	agents        subagent.Book
+	plan          plan.Book
+	moves         move.Book
+	shells        shell.Book
+	asks          ask.Book
+	messages      fold.Index
+	tools         invocation.Index
+	compaction    marker.Compaction
+}
 
-	live     RunnerStarted
-	hasLive  bool
-	launches map[string]RunnerStarted
-	lastExit RunnerExit
-	hasExit  bool
+func Fold(
+	chatID string,
+	rows []ledgerrow.Row,
+) (s State) {
+	s = State{ChatID: chatID}
+	for _, r := range rows {
+		s.Apply(r)
+	}
+	return s
+}
 
-	turn    turnState
-	hasTurn bool
-	agents  SubagentBook
-	plan    []PlanItem
-	effort  string
-	moves   moves
-	shells  map[string]Shell
+func (s State) Clone() State {
+	s.prompts = s.prompts.Clone()
+	s.conversations = s.conversations.Clone()
+	s.runners = s.runners.Clone()
+	s.turns = s.turns.Clone()
+	s.agents = s.agents.Clone()
+	s.plan = s.plan.Clone()
+	s.moves = s.moves.Clone()
+	s.shells = s.shells.Clone()
+	s.asks = s.asks.Clone()
+	s.messages = s.messages.Clone()
+	s.tools = s.tools.Clone()
+	return s
+}
 
-	keys keys
+func (s State) Head() int64 { return s.head }
+
+func (s State) Busy() bool {
+	_, ok := s.turns.Running()
+	return ok || len(s.Subagents()) > 0
+}
+
+func (s State) HasOpenWork() bool {
+	_, running := s.turns.Running()
+	_, live := s.runners.Live()
+	_, moving := s.moves.Pending()
+	return s.prompts.Waiting() || running || live || len(s.Subagents()) > 0 || moving
 }

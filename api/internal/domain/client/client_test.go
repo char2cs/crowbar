@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/char2cs/crowbar/api/internal/domain/client"
 )
 
@@ -57,6 +59,29 @@ func TestClientJSON(t *testing.T) {
 			t.Parallel()
 
 			requireJSON(t, tc.client, tc.want)
+		})
+	}
+}
+
+func TestClientAdmits(t *testing.T) {
+	t.Parallel()
+
+	revoked := time.Date(2026, time.January, 2, 3, 4, 5, 0, time.UTC)
+	tests := []struct {
+		name   string
+		client client.Client
+		hash   string
+		want   bool
+	}{
+		{name: "active client with the hash", client: client.Client{TokenHash: "h"}, hash: "h", want: true},
+		{name: "another hash", client: client.Client{TokenHash: "h"}, hash: "other"},
+		{name: "revoked client with the hash", client: client.Client{TokenHash: "h", RevokedAt: &revoked}, hash: "h"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tc.want, tc.client.Admits(tc.hash))
 		})
 	}
 }

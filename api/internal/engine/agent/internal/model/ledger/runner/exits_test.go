@@ -3,6 +3,8 @@ package runner_test
 import (
 	"testing"
 
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgerrunner "github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
 	"github.com/stretchr/testify/assert"
@@ -12,9 +14,9 @@ import (
 )
 
 func kinds(
-	rows []ledger.Row,
+	rows []ledgerrow.Row,
 ) (
-	kinds []ledger.Kind,
+	kinds []ledgerrow.Kind,
 ) {
 	for _, row := range rows {
 		kinds = append(kinds, row.Kind)
@@ -24,22 +26,22 @@ func kinds(
 
 func TestExitWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 	var st ledger.State
-	exited := ledger.RunnerExited{RunnerID: "r1", Reason: "exited"}
+	exited := ledgerrunner.Exited{RunnerID: "r1", Reason: "exited"}
 	cases := []struct {
 		name string
-		got  func() ([]ledger.Row, error)
-		want func() ([]ledger.Row, error)
+		got  func() ([]ledgerrow.Row, error)
+		want func() ([]ledgerrow.Row, error)
 	}{
 		{
 			"announce",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return runner.Announce(st, "claude", "s-1", "owner", "relay", nil)
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return ledger.Announce(st, "claude", "s-1", "owner", "relay", nil)
@@ -48,13 +50,13 @@ func TestExitWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 		{
 			"announce cleared",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return runner.AnnounceCleared(st, "claude", "s-1")
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return ledger.AnnounceCleared(st, "claude", "s-1")
@@ -63,13 +65,13 @@ func TestExitWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 		{
 			"exit",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return runner.Exit(st, exited, "exited")
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return ledger.Exit(st, exited, "exited")
@@ -78,13 +80,13 @@ func TestExitWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 		{
 			"leave",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return runner.Leave(st, "r1", func(string) bool { return false })
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return ledger.Leave(st, "r1", func(string) bool { return false })
@@ -93,13 +95,13 @@ func TestExitWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 		{
 			"lose",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return runner.Lose(st, "claude", "s-1", "refused", "r1")
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return ledger.Lose(st, "claude", "s-1", "refused", "r1")
@@ -108,13 +110,13 @@ func TestExitWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 		{
 			"move away",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return runner.MoveAway(st, "claude", "s-1", "t2", "r1")
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return ledger.MoveAway(st, "claude", "s-1", "t2", "r1")
@@ -123,13 +125,13 @@ func TestExitWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 		{
 			"stop",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return runner.Stop(st, "diff", "interrupted")
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return ledger.Stop(st, "diff", "interrupted")
@@ -138,13 +140,13 @@ func TestExitWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 		{
 			"stopping",
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return runner.Stopping(st)
 			},
 			func() (
-				[]ledger.Row,
+				[]ledgerrow.Row,
 				error,
 			) {
 				return ledger.Stopping(st)

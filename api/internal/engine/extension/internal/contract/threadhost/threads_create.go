@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadwire"
@@ -94,7 +94,7 @@ func (t *threads) hops(
 	depth int,
 	err error,
 ) {
-	if call.Origin.Kind() != origin.KindAgent {
+	if call.Origin.Kind() != event.OriginKindAgent {
 		return 0, nil
 	}
 	depth = t.ports.Chain.Depth(ctx, call.ThreadID) + 1

@@ -7,8 +7,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 
-	"github.com/char2cs/crowbar/api/internal/domain/constraint"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -33,7 +33,7 @@ type constraintsCase struct {
 	name    string
 	held    []shape.ConstraintRule
 	failure error
-	want    []constraint.Rule
+	want    []ignore.Rule
 }
 
 func TestFolderConstraintsConstraints(t *testing.T) {
@@ -41,7 +41,7 @@ func TestFolderConstraintsConstraints(t *testing.T) {
 		{
 			name: "a folder with a stored rule",
 			held: []shape.ConstraintRule{{On: "file-write", Effect: "deny", Reason: "locked"}},
-			want: []constraint.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}},
+			want: []ignore.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}},
 		},
 		{name: "a folder without rules"},
 		{name: "a failing store", failure: errors.New("refused")},

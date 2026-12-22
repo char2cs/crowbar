@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
@@ -99,7 +99,7 @@ func (d *defaultLevel) Set(
 	_ context.Context,
 	level string,
 ) error {
-	for _, known := range permission.Levels() {
+	for _, known := range setting.PermissionLevels() {
 		if known == level {
 			d.level = level
 			return nil
@@ -196,7 +196,7 @@ func newService() provider.Provider {
 	return provider.New(provider.Deps{
 		Offers:   offered{},
 		Choices:  providers.Choices{Listing: chosen, Enabling: chosen},
-		Defaults: &defaultLevel{level: permission.Levels()[0]},
+		Defaults: &defaultLevel{level: setting.PermissionLevels()[0]},
 		Gate:     reportedDescriptors{},
 		Live:     discovery.Discovery{ModelLookup: undiscovered{}},
 		Manifest: discovery.ManifestFetch{Toggle: &manifestSwitch{}},
@@ -241,7 +241,7 @@ func TestProvidersModels_ListsNothingBeforeDiscoveryRuns(t *testing.T) {
 
 func TestProvidersDefaultPermissionLevel_ReturnsWhatWasSet(t *testing.T) {
 	offering := newService()
-	level := permission.Levels()[1]
+	level := setting.PermissionLevels()[1]
 
 	require.NoError(t, offering.SetDefaultPermissionLevel(t.Context(), level))
 	got, err := offering.DefaultPermissionLevel(t.Context())
@@ -284,7 +284,7 @@ func TestProvidersDefaultPermissionLevel_StartsAtAShippedLevel(t *testing.T) {
 	got, err := offering.DefaultPermissionLevel(t.Context())
 
 	require.NoError(t, err)
-	assert.Contains(t, permission.Levels(), got)
+	assert.Contains(t, setting.PermissionLevels(), got)
 }
 
 func TestProvidersSetDefaultPermissionLevel_RefusesAnUnknownLevel(t *testing.T) {

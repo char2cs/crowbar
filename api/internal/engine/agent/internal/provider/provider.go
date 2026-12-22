@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/choice"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/level"
@@ -31,7 +31,7 @@ func NewDescriptors(
 }
 
 func NewLevel(
-	store record.Store[permission.Default, string],
+	store record.Store[setting.PermissionDefault, string],
 ) Level {
 	return level.New(store)
 }

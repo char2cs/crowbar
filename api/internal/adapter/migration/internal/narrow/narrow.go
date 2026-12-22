@@ -8,7 +8,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/savepoint"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 const (
@@ -22,33 +25,33 @@ const narrowSubject = "files and directories others can read → owner-only"
 
 func Plan(
 	_ context.Context,
-	env migrate.Env,
+	env migratestep.Env,
 ) (
-	plan migrate.Plan,
+	plan change.Plan,
 	err error,
 ) {
 	walk, err := ownerOnly(env.Home.Root(), countEntry)
 	if err != nil || walk.narrowed == 0 {
-		return migrate.Plan{}, err
+		return change.Plan{}, err
 	}
-	return migrate.Plan{Actions: []migrate.Action{{
-		Kind: migrate.Convert, Subject: narrowSubject, Count: walk.narrowed,
+	return change.Plan{Actions: []change.Action{{
+		Kind: change.Convert, Subject: narrowSubject, Count: walk.narrowed,
 	}}}, nil
 }
 
 func Apply(
 	ctx context.Context,
-	env migrate.Env,
-	_ *migrate.Checkpoints,
+	env migratestep.Env,
+	_ *savepoint.Checkpoints,
 ) (
-	counts migrate.Counts,
+	counts tally.Counts,
 	err error,
 ) {
 	walk, err := ownerOnly(env.Home.Root(), chmodEntry)
 	if err != nil {
 		return nil, err
 	}
-	counts = migrate.Counts{"narrowed": walk.narrowed}
+	counts = tally.Counts{"narrowed": walk.narrowed}
 	if walk.unreachable > 0 {
 		env.Log.WarnContext(ctx, "owner-only: left entries Crowbar may not read or change as they are",
 			"count", walk.unreachable, "first", filepath.Join(env.Home.Root(), walk.firstUnreachable))

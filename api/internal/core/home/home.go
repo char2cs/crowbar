@@ -27,7 +27,7 @@ func Resolve() (
 	home Home,
 	err error,
 ) {
-	override := os.Getenv(EnvVar)
+	override := Override()
 	if override != "" {
 		return At(override)
 	}
@@ -36,6 +36,12 @@ func Resolve() (
 		return Home{}, err
 	}
 	return newHome(root)
+}
+
+func Override() (
+	root string,
+) {
+	return os.Getenv(EnvVar)
 }
 
 func ResolveDir(

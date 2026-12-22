@@ -12,10 +12,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
@@ -368,7 +368,7 @@ func (w *world) apiWithPaths(
 
 func (w *world) ctx(
 	t *testing.T,
-	source origin.Origin,
+	source event.Origin,
 	edit func(*model.Context),
 ) context.Context {
 	t.Helper()
@@ -383,7 +383,7 @@ func (w *world) userCtx(
 	t *testing.T,
 ) context.Context {
 	t.Helper()
-	return w.ctx(t, origin.User(), nil)
+	return w.ctx(t, event.UserOrigin(), nil)
 }
 
 func storedFolder(
@@ -489,23 +489,23 @@ func TestFoldersNeedACallContext(t *testing.T) {
 
 func userOrigin(
 	t *testing.T,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	return origin.User()
+	return event.UserOrigin()
 }
 
 func eventOrigin(
 	t *testing.T,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	return mustOrigin(t, origin.KindEvent, "fs.changed")
+	return mustOrigin(t, event.OriginKindEvent, "fs.changed")
 }
 
 func agentOrigin(
 	t *testing.T,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	return mustOrigin(t, origin.KindAgent, "claude")
+	return mustOrigin(t, event.OriginKindAgent, "claude")
 }
 
 type plainError string
@@ -564,9 +564,9 @@ func mustOrigin(
 	t *testing.T,
 	kind string,
 	name string,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	source, err := origin.New(kind, name)
+	source, err := event.NewOrigin(kind, name)
 	require.NoError(t, err)
 	return source
 }

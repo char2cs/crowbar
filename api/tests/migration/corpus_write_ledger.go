@@ -6,7 +6,8 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
 
 	"gorm.io/gorm"
 )
@@ -63,7 +64,7 @@ func ledgerRowsOf(
 
 func (r *corpusLedgerRows) addChat(
 	chatID string,
-	chatRows []ledger.Row,
+	chatRows []ledgerrow.Row,
 ) error {
 	r.heads = append(r.heads, []any{chatID, len(chatRows), 0})
 	for _, row := range chatRows {
@@ -77,12 +78,12 @@ func (r *corpusLedgerRows) addChat(
 
 func (r *corpusLedgerRows) addSession(
 	chatID string,
-	row ledger.Row,
+	row ledgerrow.Row,
 ) error {
-	if row.Kind != ledger.KindSessionBound {
+	if row.Kind != ledgerrow.KindSessionBound {
 		return nil
 	}
-	bound, err := ledger.DecodeBody[ledger.SessionBound](row)
+	bound, err := ledgerrow.DecodeBody[ledgersession.Bound](row)
 	if err != nil {
 		return fmt.Errorf("corpus: ledger session %s: %w", chatID, err)
 	}

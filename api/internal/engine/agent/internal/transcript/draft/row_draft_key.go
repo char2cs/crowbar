@@ -1,7 +1,8 @@
 package draft
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
@@ -33,10 +34,10 @@ func (k rowDraftKey) recorded(
 ) bool {
 	switch k.kind {
 	case delta.KindAnswer:
-		return st.HasChunk(k.scope, k.id, ledger.IndexComplete)
+		return st.HasChunk(k.scope, k.id, message.IndexComplete)
 	case delta.KindToolOutput:
 		posted := st.HasToolPhase(k.scope, k.id, session.ToolPost)
-		return posted || st.HasToolPhase(k.scope, k.id, ledger.ToolFail)
+		return posted || st.HasToolPhase(k.scope, k.id, tool.Fail)
 	}
 	return false
 }

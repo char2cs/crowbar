@@ -1,7 +1,7 @@
 package substrate
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
@@ -18,7 +18,7 @@ type ProviderStages struct {
 }
 
 func NewProviderStages(
-	defaults record.Store[permission.Default, string],
+	defaults record.Store[setting.PermissionDefault, string],
 	preferences port.ProviderPreferences,
 	bin env.BinPath,
 	registry descriptor.Registry,

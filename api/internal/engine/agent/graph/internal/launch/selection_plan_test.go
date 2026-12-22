@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery"
@@ -18,7 +18,7 @@ import (
 func TestSelectionPlan_StepsAreTheDescriptorsInjectSteps(t *testing.T) {
 	d, err := lookup.NewDescriptors(descriptor.New(t.TempDir())).Get(t.Context(), "claude")
 	require.NoError(t, err)
-	plan := launch.NewSelectionPlan(agentpermission.NewSelectionResolver(lookup.NewSelectionCatalog(), agentpermission.NewLevels(permission.Levels())))
+	plan := launch.NewSelectionPlan(agentpermission.NewSelectionResolver(lookup.NewSelectionCatalog(), agentpermission.NewLevels(setting.PermissionLevels())))
 	selection := modelselection.Selection{Model: "sonnet", Effort: "high"}
 
 	steps := plan.Steps(d, selection)

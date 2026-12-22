@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"net"
 	"strings"
-
-	"github.com/char2cs/crowbar/api/internal/core/gateway/transport"
 )
 
 func New(
@@ -28,7 +26,7 @@ func New(
 }
 
 func Exposed(host string) bool {
-	return strings.HasPrefix(host, "tcp://") && transport.IsNetworkExposed(host)
+	return strings.HasPrefix(host, "tcp://") && IsNetworkExposed(host)
 }
 
 func bind(
@@ -37,7 +35,7 @@ func bind(
 	[]net.Listener,
 	error,
 ) {
-	listen := transport.NewSocket
+	listen := NewSocket
 	if !strings.HasPrefix(addr, "unix://") {
 		listen = tcpNoIdentity
 	}
@@ -54,5 +52,5 @@ func tcpNoIdentity(
 	net.Listener,
 	error,
 ) {
-	return transport.NewTCP(addr, nil)
+	return NewTCP(addr, nil)
 }

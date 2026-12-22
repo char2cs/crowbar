@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"github.com/char2cs/crowbar/api/internal/core/exposure/internal/lan"
+	"github.com/char2cs/crowbar/api/internal/core/exposure/internal/network"
 )
 
 const (
@@ -31,7 +31,7 @@ func load(
 	c choice,
 	err error,
 ) {
-	raw, err := os.ReadFile(filepath.Join(root, choiceFile))
+	raw, err := os.ReadFile(filepath.Clean(filepath.Join(root, choiceFile)))
 	if errors.Is(err, fs.ErrNotExist) {
 		return choice{Address: DefaultAddress}, nil
 	}
@@ -76,7 +76,7 @@ func validate(
 	if !validPort(port) {
 		return fmt.Errorf("exposure: the port in %q must be a number from 1 to %d", address, maxPort)
 	}
-	if !lan.IsExposed(host) {
+	if !network.IsExposed(host) {
 		return fmt.Errorf("exposure: %q binds loopback only; choose an address other devices can reach", address)
 	}
 	return nil

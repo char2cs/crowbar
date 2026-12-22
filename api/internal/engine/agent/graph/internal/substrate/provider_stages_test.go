@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/internal/substrate"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
@@ -115,7 +115,7 @@ func (shellPath) Resolve(
 
 type providerWorld struct {
 	stages      substrate.ProviderStages
-	defaults    *memory[permission.Default]
+	defaults    *memory[setting.PermissionDefault]
 	preferences *memory[domainagent.ProviderPreference]
 }
 
@@ -135,7 +135,7 @@ func newProviderWorld(
 	t.Helper()
 	registry := descriptor.New(t.TempDir())
 	w := providerWorld{
-		defaults:    newMemory(func(d permission.Default) string { return d.ID }),
+		defaults:    newMemory(func(d setting.PermissionDefault) string { return d.ID }),
 		preferences: newMemory(func(p domainagent.ProviderPreference) string { return p.ProviderID }),
 	}
 	w.stages = substrate.NewProviderStages(
@@ -166,12 +166,12 @@ func TestProviderStages_ChoicesListTheEmbeddedProvidersThePreferencesAllow(t *te
 func TestProviderStages_DefaultPermissionLevelRoundTripsThroughItsStore(t *testing.T) {
 	w := newProviderWorld(t)
 
-	require.NoError(t, w.stages.Defaults.Set(t.Context(), permission.Levels()[0]))
+	require.NoError(t, w.stages.Defaults.Set(t.Context(), setting.PermissionLevels()[0]))
 
 	got, err := w.stages.Defaults.Get(t.Context())
 	require.NoError(t, err)
-	assert.Equal(t, permission.Levels()[0], got)
-	assert.Equal(t, permission.Levels()[0], w.defaults.rows[permission.DefaultLevelKey].Level)
+	assert.Equal(t, setting.PermissionLevels()[0], got)
+	assert.Equal(t, setting.PermissionLevels()[0], w.defaults.rows[setting.PermissionDefaultLevelKey].Level)
 }
 
 func TestProviderStages_OffersListTheProvidersOfTheHome(t *testing.T) {

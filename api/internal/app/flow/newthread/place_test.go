@@ -4,8 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/assert"
@@ -42,7 +41,7 @@ func (f placeFolders) Tree(
 }
 
 type placeThreads struct {
-	moves    map[string]ledger.Move
+	moves    map[string]ledgermove.Move
 	applied  []string
 	notReady bool
 	moveErr  error
@@ -52,7 +51,7 @@ type placeThreads struct {
 func (p *placeThreads) Move(
 	_ context.Context,
 	id string,
-	move ledger.Move,
+	move ledgermove.Move,
 ) (
 	bool,
 	error,
@@ -119,7 +118,7 @@ func TestPlaceResolve(t *testing.T) {
 func (c placeCase) check(t *testing.T) {
 	t.Parallel()
 
-	threads := &placeThreads{moves: map[string]ledger.Move{}, notReady: c.notReady, moveErr: c.moveErr, applyErr: c.applyErr}
+	threads := &placeThreads{moves: map[string]ledgermove.Move{}, notReady: c.notReady, moveErr: c.moveErr, applyErr: c.applyErr}
 	place := newthread.NewPlace(placeFolders{tree: placeTree(t, c), err: c.treeErr}, threads)
 
 	got, err := place.Resolve(context.Background(), newthread.PlaceInput{

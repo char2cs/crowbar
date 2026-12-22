@@ -4,13 +4,13 @@ import (
 	"cmp"
 	"fmt"
 
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
@@ -92,7 +92,7 @@ func mapChunk(
 	if err != nil {
 		return nil, ingest.Effects{}, err
 	}
-	rowValue, err := modelledger.NewRow(ledger.KindAssistantText, turnID, scope, ledger.AssistantText{
+	rowValue, err := modelledger.NewRow(ledgerrow.KindAssistantText, turnID, scope, ledgermessage.AssistantText{
 		MessageID: d.MessageID, Index: d.Index, Final: d.Final, Text: d.Text, Reply: reply,
 	})
 	if err != nil {
@@ -136,7 +136,7 @@ func endedReplyOf(
 	if scope != "" || d.Index != 0 {
 		return turnID
 	}
-	if prev, reply, ok := st.ReplyBefore(turnID); ok && ledger.Related(d.Text, reply) {
+	if prev, reply, ok := st.ReplyBefore(turnID); ok && ledgermessage.Related(d.Text, reply) {
 		return prev
 	}
 	return turnID
@@ -149,7 +149,7 @@ func joinedReply(
 	d *canonical.MessageDelta,
 ) string {
 	id, text, has := st.Reply(turnID)
-	continues := d.Index != 0 || ledger.Related(d.Text, text)
+	continues := d.Index != 0 || ledgermessage.Related(d.Text, text)
 	own := has && scope == ""
 	if own && continues {
 		return id
@@ -173,7 +173,7 @@ func mapComplete(
 	if c.Text == "" {
 		return nil, nil
 	}
-	if st.HasChunk(scope, c.MessageID, ledger.IndexComplete) {
+	if st.HasChunk(scope, c.MessageID, ledgermessage.IndexComplete) {
 		return nil, nil
 	}
 	turnID, ok := st.MessageTurn(scope, c.MessageID)
@@ -183,8 +183,8 @@ func mapComplete(
 	if !ok {
 		return nil, errNoTurn
 	}
-	row, err := modelledger.NewRow(ledger.KindAssistantText, turnID, scope, ledger.AssistantText{
-		MessageID: c.MessageID, Index: ledger.IndexComplete, Text: c.Text, Phase: c.Phase,
+	row, err := modelledger.NewRow(ledgerrow.KindAssistantText, turnID, scope, ledgermessage.AssistantText{
+		MessageID: c.MessageID, Index: ledgermessage.IndexComplete, Text: c.Text, Phase: c.Phase,
 	})
 	return []modelledger.Row{row}, err
 }

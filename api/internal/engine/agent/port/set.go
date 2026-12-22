@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 
 	asynxModels "github.com/char2cs/asynx/models"
 
@@ -61,7 +61,7 @@ type Set struct {
 	HTTP                *http.Client
 	ProviderPreferences ProviderPreferences
 	ManifestFetch       record.Store[agent.ModelManifestFetch, string]
-	PermissionDefaults  record.Store[permission.Default, string]
+	PermissionDefaults  record.Store[setting.PermissionDefault, string]
 	ChatTelemetry       telemetry.Chat
 	DaemonHost          string
 	CrowbarBin          string

@@ -289,27 +289,6 @@ func checkRacers(
 
 const tokenBytes = 32
 
-func TestHashTokenIsDeterministicAndDistinct(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name   string
-		left   string
-		right  string
-		wantEq bool
-	}{
-		{name: "same input hashes equal", left: "a", right: "a", wantEq: true},
-		{name: "different inputs hash apart", left: "a", right: "b", wantEq: false},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Equal(t, tc.wantEq, pairing.HashToken(tc.left) == pairing.HashToken(tc.right))
-		})
-	}
-}
-
 func TestRedeemIssuesHexTokensOfThirtyTwoBytes(t *testing.T) {
 	t.Parallel()
 
@@ -403,7 +382,7 @@ func checkRedeemPersists(
 	require.NoError(t, err)
 	assert.NotEmpty(t, token)
 	assert.Equal(t, clientName, c.Name)
-	assert.Equal(t, pairing.HashToken(token), c.TokenHash)
+	assert.Equal(t, domainclient.HashToken(token), c.TokenHash)
 	require.Len(t, store.clients, 1)
 	assert.Equal(t, c.TokenHash, store.clients[0].TokenHash)
 	assert.NotEqual(t, token, store.clients[0].TokenHash)

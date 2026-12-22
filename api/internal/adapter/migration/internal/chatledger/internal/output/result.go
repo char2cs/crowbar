@@ -1,11 +1,11 @@
 package output
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 type Result struct {
-	Rows    []ledger.Row
+	Rows    []ledgerrow.Row
 	Skipped []string
 	LeftOut int
 }

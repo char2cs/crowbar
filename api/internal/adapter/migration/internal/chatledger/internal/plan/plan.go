@@ -12,7 +12,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/legacydb"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/change"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 const ConverterVersion = 6
@@ -48,23 +50,23 @@ func (r Recorded) Owed(
 
 func Plan(
 	ctx context.Context,
-	env migrate.Env,
+	env step.Env,
 ) (
-	plan migrate.Plan,
+	plan change.Plan,
 	err error,
 ) {
 	stamp, err := LegacyStamp(env.Home)
 	if err != nil || stamp == "" {
-		return migrate.Plan{}, err
+		return change.Plan{}, err
 	}
 	note, ok := env.Notes[StampKey]
 	seen := ok && note.Detail == stamp && note.Counts[RetryingChats] == 0
 	if seen {
-		return migrate.Plan{}, nil
+		return change.Plan{}, nil
 	}
 	counts, err := Census(ctx, env.Home)
 	if err != nil {
-		return migrate.Plan{}, err
+		return change.Plan{}, err
 	}
 	r := recordedOf(env)
 	owed := map[Duty]int64{}
@@ -75,24 +77,24 @@ func Plan(
 	plan = owedActions(owed, ranBefore)
 	changedSince := ranBefore && !seen
 	if plan.Empty() && changedSince {
-		plan.Actions = []migrate.Action{{Kind: migrate.Record, Subject: "legacy files changed since the last run", Count: 1}}
+		plan.Actions = []change.Action{{Kind: change.Record, Subject: "legacy files changed since the last run", Count: 1}}
 	}
 	return plan, nil
 }
 
 func recordedOf(
-	env migrate.Env,
+	env step.Env,
 ) Recorded {
 	return Recorded{
 		Marked: func(key string) (
-			migrate.Counts,
+			tally.Counts,
 			bool,
 		) {
 			c, ok := env.Earlier[key]
 			return c, ok
 		},
 		Noted: func(key string) (
-			migrate.Note,
+			tally.Note,
 			bool,
 		) {
 			n, ok := env.Notes[key]
@@ -105,26 +107,26 @@ func owedActions(
 	owed map[Duty]int64,
 	ranBefore bool,
 ) (
-	plan migrate.Plan,
+	plan change.Plan,
 ) {
 	if n := owed[DutyConvert]; n > 0 {
-		plan.Actions = append(plan.Actions, migrate.Action{Kind: migrate.Convert, Subject: "legacy chats → chat ledger", Count: n})
+		plan.Actions = append(plan.Actions, change.Action{Kind: change.Convert, Subject: "legacy chats → chat ledger", Count: n})
 		plan.RewritesState = !ranBefore
 		if plan.RewritesState {
 			plan.BacksUp = []string{"chats/*/" + legacydb.PromptsDir}
 		}
 	}
 	if n := owed[DutyCatchUp]; n > 0 {
-		plan.Actions = append(plan.Actions, migrate.Action{
-			Kind: migrate.Convert, Subject: "converted chats an older build added to", Count: n,
+		plan.Actions = append(plan.Actions, change.Action{
+			Kind: change.Convert, Subject: "converted chats an older build added to", Count: n,
 		})
 	}
 	return plan
 }
 
 func Settled(
-	marks migrate.Marks,
-	notes map[string]migrate.Note,
+	marks tally.Marks,
+	notes map[string]tally.Note,
 ) bool {
 	stamp, ran := notes[StampKey]
 	if !ran || stamp.Counts[RetryingChats] > 0 {

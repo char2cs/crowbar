@@ -53,7 +53,7 @@ func Editor(servers ...string) map[string]any {
 			"name":    name,
 			"command": "crowbar",
 			"args":    []string{"mcp", "--relay", "relay-1", "--server", name},
-			"env":     []map[string]string{{"name": "CROWBAR_HOME", "value": "/home"}},
+			"env":     []map[string]string{{"name": "RELAY_REGION", "value": "south"}},
 		})
 	}
 	return map[string]any{"mcp_servers": listed}

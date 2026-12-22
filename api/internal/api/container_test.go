@@ -43,7 +43,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrangement"
 	folderread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/writing"
-	"github.com/char2cs/crowbar/api/internal/app/usecase/pairing"
 	permissionusecase "github.com/char2cs/crowbar/api/internal/app/usecase/permission"
 	providerusecase "github.com/char2cs/crowbar/api/internal/app/usecase/provider"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/provider/catalog"
@@ -718,7 +717,7 @@ func (f fixture) serve(
 
 func pairedClients() []domainclient.Client {
 	return []domainclient.Client{
-		{ID: "c1", Name: "laptop", TokenHash: pairing.HashToken(clientToken)},
+		{ID: "c1", Name: "laptop", TokenHash: domainclient.HashToken(clientToken)},
 	}
 }
 

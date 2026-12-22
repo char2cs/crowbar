@@ -1,13 +1,14 @@
 package migrate
 
 import (
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/catalog"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/catalog"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
 )
 
 func NewCatalog(
-	steps ...Step,
+	steps ...step.Step,
 ) (
-	*Catalog,
+	*catalog.Catalog,
 	error,
 ) {
 	return catalog.New(steps...)

@@ -8,7 +8,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	messagefold "github.com/char2cs/crowbar/api/internal/domain/ledger/message/fold"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
@@ -25,7 +27,7 @@ func said(
 ) (
 	out []string,
 ) {
-	var fold ledger.MessageFold
+	var fold messagefold.Fold
 	for _, r := range rows {
 		fold.Apply(r)
 	}
@@ -227,8 +229,8 @@ func TestTerminalNotice_ANoticeFailsTheTurnItsRunnerRuns(
 	f.Ingest.FailTurnOnNotice(t.Context(), f.Runner, usageLimitNotice())
 
 	rows := f.Rows()
-	require.Equal(t, []modelledger.Kind{ledger.KindAssistantText, modelledger.KindTurnFailed}, Kinds(rows[len(rows)-2:]))
-	assert.Equal(t, "partly", BodyOf[ledger.AssistantText](t, rows[len(rows)-2]).Text, "what it streamed is kept")
+	require.Equal(t, []modelledger.Kind{ledgerrow.KindAssistantText, modelledger.KindTurnFailed}, Kinds(rows[len(rows)-2:]))
+	assert.Equal(t, "partly", BodyOf[ledgermessage.AssistantText](t, rows[len(rows)-2]).Text, "what it streamed is kept")
 	failed := BodyOf[session.TurnFailed](t, rows[len(rows)-1])
 	assert.Equal(t, provider.TerminalNoticeUsageLimit, failed.Reason)
 	assert.Equal(t, canonical.FailureLimit, failed.Kind)

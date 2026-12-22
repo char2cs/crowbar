@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func TestOpenLegacy_AbsentDatabaseIsNotAnError(t *testing.T) {
@@ -20,7 +20,7 @@ func TestOpenLegacy_AbsentDatabaseIsNotAnError(t *testing.T) {
 }
 
 func TestSettled_NothingRecordedIsNotSettled(t *testing.T) {
-	assert.False(t, chatledger.Settled(migrate.Marks{}, nil))
+	assert.False(t, chatledger.Settled(migratetally.Marks{}, nil))
 }
 
 func TestImpl_IsComplete(t *testing.T) {

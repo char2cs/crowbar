@@ -30,22 +30,21 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
-	"github.com/char2cs/crowbar/api/internal/domain/catalogue"
-	"github.com/char2cs/crowbar/api/internal/domain/constraint"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/catalogue"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/pull"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/slot"
+	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/extension/submit"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
-	"github.com/char2cs/crowbar/api/internal/domain/pull"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
-	"github.com/char2cs/crowbar/api/internal/domain/slot"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/storage"
-	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/submit"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
@@ -814,7 +813,7 @@ func (r *rig) callTimes(
 ) {
 	t.Helper()
 	for range count {
-		_, err = r.ext.Action.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+		_, err = r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 	}
 	return err
 }
@@ -858,7 +857,7 @@ func (r *rig) hold(
 		Args:     []string{"-c", holdScript, "sh", signalled},
 		Dir:      dir,
 		Roots:    []string{dir},
-		Origin:   origin.User(),
+		Origin:   event.UserOrigin(),
 	})
 	require.NoError(t, err)
 	t.Cleanup(proc.Drop)
@@ -1154,7 +1153,7 @@ func TestEventAtomic_EmitReachesTheEmitterInsideAHostTransaction(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	_, err := r.ext.Action.Action(context.Background(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+	_, err := r.ext.Action.Action(context.Background(), demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 
 	require.NoError(t, err)
 	txs := r.emits.transactions()
@@ -1199,7 +1198,7 @@ func TestProviderRouter(t *testing.T) {
 			tt.prepare(t, r)
 
 			result, err := extension.NewProviders(t, r.ext).Serve(
-				context.Background(), demoID, tt.lane, "demo.iface", "fn", "{}", model.Context{Origin: origin.User()}, bound.ContextChain{},
+				context.Background(), demoID, tt.lane, "demo.iface", "fn", "{}", model.Context{Origin: event.UserOrigin()}, bound.ContextChain{},
 			)
 
 			require.ErrorIs(t, err, tt.wantErr)
@@ -1230,7 +1229,7 @@ func TestSafemodeDisabler(t *testing.T) {
 
 			require.NoError(t, err)
 			require.Equal(t, tt.wantBlamed, blamed)
-			_, callErr := r.ext.Action.Action(t.Context(), demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, callErr := r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 			require.ErrorIs(t, callErr, tt.wantCallErr)
 		})
 	}
@@ -1317,7 +1316,7 @@ func TestContaining(t *testing.T) {
 		call func(r *rig) error
 	}{
 		{"an action marks the extension in flight", func(r *rig) error {
-			_, err := r.ext.Action.Action(ctx, demoID, "demo.act", origin.User(), inSpaceOne(), "{}")
+			_, err := r.ext.Action.Action(ctx, demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 			return err
 		}},
 		{"a pulled slot marks the extension in flight", func(r *rig) error {
@@ -1781,7 +1780,7 @@ func (operationStarter) Start(
 	_ string,
 	_ model.FolderKey,
 	_ thread.ID,
-	_ origin.Origin,
+	_ event.Origin,
 ) (
 	string,
 	error,
@@ -2161,7 +2160,7 @@ func TestRetriesSubmit(t *testing.T) {
 				RetryState: []byte(`{"sha":"abc"}`),
 				Key:        "attempt-2",
 				Operation:  "op-1",
-				Origin:     origin.User(),
+				Origin:     event.UserOrigin(),
 				Consent:    tt.consent,
 			})
 
@@ -2186,7 +2185,7 @@ func TestRetriesSubmit_RefusesAGuestFailure(t *testing.T) {
 	r.turnOn(t)
 	r.guest.failure = errors.New("guest failed")
 
-	_, err := submit.NewRetries(r.ext.Space, r.ext.Action).Submit(t.Context(), call.RetryCall{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne, Origin: origin.User()})
+	_, err := submit.NewRetries(r.ext.Space, r.ext.Action).Submit(t.Context(), call.RetryCall{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne, Origin: event.UserOrigin()})
 
 	require.Error(t, err)
 }
@@ -2236,7 +2235,7 @@ func (c removeCase) check(t *testing.T) {
 	removal := owned.Removal{
 		Owner:   demoID,
 		Folder:  folder.Folder{ID: "folder-1", Space: spaceOne, OwnerKey: "repo"},
-		Origin:  origin.User(),
+		Origin:  event.UserOrigin(),
 		Key:     "key/folder-1",
 		Consent: consent.DiscardWorkAtRisk,
 	}
@@ -2267,7 +2266,7 @@ func TestSpaceOwnersActRunsTheDeclaredActionWithTheStoredCall(t *testing.T) {
 		Folder:    folder.Folder{ID: "folder-1", Space: spaceOne, OwnerKey: "repo"},
 		Action:    "demo.discard",
 		Values:    `{"a":1}`,
-		Origin:    origin.User(),
+		Origin:    event.UserOrigin(),
 		Key:       "key/folder-1",
 		Consent:   consent.DiscardWorkAtRisk,
 		Operation: "op-1",
@@ -2305,9 +2304,9 @@ func TestFolderConstraintsConstraints(t *testing.T) {
 	tests := []struct {
 		name   string
 		folder string
-		want   []constraint.Rule
+		want   []ignore.Rule
 	}{
-		{"a folder with a stored rule", "folder-1", []constraint.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}},
+		{"a folder with a stored rule", "folder-1", []ignore.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}},
 		{"a folder without rules", "folder-2", nil},
 	}
 	for _, tt := range tests {

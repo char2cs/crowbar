@@ -23,14 +23,16 @@ import (
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	migratesession "github.com/char2cs/crowbar/api/internal/core/migrate/session"
 )
 
 func Begin(
 	ctx context.Context,
 	h home.Home,
-	opts migrate.Options,
+	opts migrateapply.Options,
 ) (
-	*migrate.Session,
+	*migratesession.Session,
 	error,
 ) {
 	cat, err := Catalog()
@@ -46,9 +48,9 @@ func Begin(
 }
 
 func PreOpenImpls() (
-	impls migrate.Impls,
+	impls migrateapply.Routines,
 ) {
-	return migrate.Impls{
+	return migrateapply.Routines{
 		step.LedgerLayout: {Apply: catalog.RecordLayout},
 		step.ChatLedger:   chatledger.Impl(),
 		step.RetireLegacy: retire.Impl(),
@@ -60,7 +62,7 @@ func PreOpenImpls() (
 func Impls(
 	args ImplArgs,
 ) (
-	impls migrate.Impls,
+	impls migrateapply.Routines,
 ) {
 	snapshots, chats := source.NewSpace(), source.NewFolderChats()
 	impls = PreOpenImpls()

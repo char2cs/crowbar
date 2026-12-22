@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -37,7 +37,7 @@ func TestFolderRetry_Run(t *testing.T) {
 			extensions := newExtensions()
 			extensions.retryAction = tt.action
 			extensions.actionErr = tt.actionErr
-			task := owned.Task{Folder: failedFolder(), Origin: origin.User()}
+			task := owned.Task{Folder: failedFolder(), Origin: event.UserOrigin()}
 
 			err := structure.NewFolderRetry(extensions, extensions).Run(context.Background(), task)
 
@@ -53,7 +53,7 @@ func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
 	task := owned.Task{
 		Operation: operation.Operation{ID: "op"},
 		Folder:    failedFolder(),
-		Origin:    origin.User(),
+		Origin:    event.UserOrigin(),
 		Key:       idempotency.AttemptKey("op", 2),
 		State:     json.RawMessage(`{"step":"rebase"}`),
 	}
@@ -64,7 +64,7 @@ func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
 	call := extensions.calls[0]
 	assert.Equal(t, gitOwner, call.owner)
 	assert.Equal(t, retryAction, call.action)
-	assert.Equal(t, origin.User(), call.origin)
+	assert.Equal(t, event.UserOrigin(), call.origin)
 	assert.Equal(t, spaceID, call.call.SpaceID)
 	assert.Equal(t, "wt", call.call.FolderID)
 	assert.Equal(t, shape.FolderKey("wt:wt"), call.call.RetryOf)

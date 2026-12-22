@@ -22,7 +22,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
@@ -44,7 +44,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -341,7 +341,7 @@ func (fakeSubtrees) Ancestors(
 }
 
 type fakeDefaults struct {
-	rows map[string]permission.Default
+	rows map[string]setting.PermissionDefault
 	err  error
 }
 
@@ -349,7 +349,7 @@ func (d *fakeDefaults) FindByKey(
 	_ context.Context,
 	id string,
 ) (
-	*permission.Default,
+	*setting.PermissionDefault,
 	error,
 ) {
 	if d.err != nil {
@@ -364,7 +364,7 @@ func (d *fakeDefaults) FindByKey(
 
 func (d *fakeDefaults) Save(
 	_ context.Context,
-	item permission.Default,
+	item setting.PermissionDefault,
 ) error {
 	d.rows[item.ID] = item
 	return nil
@@ -440,7 +440,7 @@ func newWorldWith(
 		threadsAt:   &fakeThreadFolders{},
 		owned:       &fakeOwnedFolders{},
 		subtrees:    fakeSubtrees{},
-		defaults:    &fakeDefaults{rows: map[string]permission.Default{}},
+		defaults:    &fakeDefaults{rows: map[string]setting.PermissionDefault{}},
 		onEmit:      &atomic.Pointer[func(fact event.Fact)]{},
 	}
 	w.agent, err = agent.New(t.Context(), agent.Ports{
@@ -509,7 +509,7 @@ func TestNew_BuildsTheThreadsRoleOverItsPorts(t *testing.T) {
 	record := w.create(t, "t1")
 
 	assert.Equal(t, folderDir, record.Cwd)
-	assert.Equal(t, permission.Levels()[2], record.PermissionLevel)
+	assert.Equal(t, setting.PermissionLevels()[2], record.PermissionLevel)
 }
 
 func TestShutdown_ClosesTheThreadRecords(t *testing.T) {
@@ -1289,7 +1289,7 @@ func (w world) seedTurnedSession(
 	w.seedSession(t, threadID)
 	started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-1", "", session.TurnStarted{Provider: codex, SessionID: "S1"})
 	require.NoError(t, err)
-	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledger.TurnEnded{Status: string(prompt.TurnStatusDone)})
+	ended, err := modelledger.NewRow(modelledger.KindTurnEnded, "T-1", "", ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), threadID, started, ended)
 	require.NoError(t, err)
@@ -1392,7 +1392,7 @@ func TestPromptStages_PromptSentRightAfterConstructionReachesTheTerminal(t *test
 	stages := agent.StagesOf(w.agent)
 	require.NoError(t, stages.Live.Table.Add(model.Runner{
 		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
-		LaunchPermissionLevel: permission.Levels()[2],
+		LaunchPermissionLevel: setting.PermissionLevels()[2],
 	}))
 
 	_, err := stages.Prompt.Send(t.Context(), "t1", "second", promptRequestID)

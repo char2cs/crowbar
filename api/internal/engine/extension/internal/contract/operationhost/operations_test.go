@@ -8,10 +8,10 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
@@ -32,7 +32,7 @@ type startedOp struct {
 	label  string
 	folder model.FolderKey
 	thread thread.ID
-	origin origin.Origin
+	origin event.Origin
 }
 
 type opsRig struct {
@@ -64,7 +64,7 @@ func (r *opsRig) Start(
 	label string,
 	folder model.FolderKey,
 	threadID thread.ID,
-	source origin.Origin,
+	source event.Origin,
 ) (
 	string,
 	error,
@@ -139,7 +139,7 @@ func (r *opsRig) api() witoperations.Host {
 }
 
 func (r *opsRig) ctx() context.Context {
-	built := model.Context{SpaceID: spaceID, Origin: origin.User(), IdempotencyKey: callKey}
+	built := model.Context{SpaceID: spaceID, Origin: event.UserOrigin(), IdempotencyKey: callKey}
 	return bound.Bind(context.Background(), built)
 }
 
@@ -170,9 +170,9 @@ func TestOperationsStart(t *testing.T) {
 		{
 			name: "an own kind with a folder and a thread",
 			kind: "git.worktree-add", folder: &folder, thread: &threadID,
-			opened: []startedOp{{space: spaceID, kind: "git.worktree-add", label: "Adding", folder: rigFolderKey, thread: rigThread, origin: origin.User()}},
+			opened: []startedOp{{space: spaceID, kind: "git.worktree-add", label: "Adding", folder: rigFolderKey, thread: rigThread, origin: event.UserOrigin()}},
 		},
-		{name: "an own kind alone", kind: "git.fetch", opened: []startedOp{{space: spaceID, kind: "git.fetch", label: "Adding", origin: origin.User()}}},
+		{name: "an own kind alone", kind: "git.fetch", opened: []startedOp{{space: spaceID, kind: "git.fetch", label: "Adding", origin: event.UserOrigin()}}},
 		{name: "another extension's kind", kind: "other.fetch", want: wittypes.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
 		{name: "a kind with no name", kind: "git.", want: wittypes.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
 		{name: "no prefix", kind: "fetch", want: wittypes.ErrorInvalid{Value: "the kind must be <extension-id>.<name>"}},
@@ -180,7 +180,7 @@ func TestOperationsStart(t *testing.T) {
 			name: "the starter fails",
 			kind: "git.fetch", fail: assertErr("busy"),
 			want:   wittypes.ErrorFailed{Value: "contract: operations start git.fetch: busy"},
-			opened: []startedOp{{space: spaceID, kind: "git.fetch", label: "Adding", origin: origin.User()}},
+			opened: []startedOp{{space: spaceID, kind: "git.fetch", label: "Adding", origin: event.UserOrigin()}},
 		},
 	}
 	for _, tt := range tests {

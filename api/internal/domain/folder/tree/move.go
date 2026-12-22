@@ -2,7 +2,6 @@ package tree
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/refusal"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -20,7 +19,7 @@ func (t Tree) MoveFolder(
 	stored, found := t.folders[id]
 	operation := "move folder " + id + " under " + parent
 	if !found {
-		return Tree{}, refusal.Missing(operation)
+		return Tree{}, row.Missing(operation)
 	}
 	if err = t.checkFolderMove(stored, parent, working, operation); err != nil {
 		return Tree{}, err
@@ -46,7 +45,7 @@ func (t Tree) MoveThread(
 	stored, found := t.threads[id]
 	operation := "move thread " + id.String() + " under " + to.Parent()
 	if !found {
-		return Tree{}, refusal.Missing(operation)
+		return Tree{}, row.Missing(operation)
 	}
 	if err = t.checkThreadMove(id, to, working, operation); err != nil {
 		return Tree{}, err
@@ -68,7 +67,7 @@ func (t Tree) checkFolderMove(
 		return err
 	}
 	if t.inside(stored.ID, parent) {
-		return refusal.Cycle(operation)
+		return row.Cycle(operation)
 	}
 	if err := t.refuseWorking(row.Row{Kind: row.Folder, ID: stored.ID}, working, operation); err != nil {
 		return err
@@ -86,7 +85,7 @@ func (t Tree) checkThreadMove(
 		return err
 	}
 	if to.ParentThread != "" && t.inside(id.String(), to.ParentThread.String()) {
-		return refusal.Cycle(operation)
+		return row.Cycle(operation)
 	}
 	return t.refuseWorking(row.Row{Kind: row.Thread, ID: id.String()}, working, operation)
 }
@@ -110,7 +109,7 @@ func (t Tree) checkUserDrag(
 	before, _ := t.nearestOwned(moved.Parent)
 	after, _ := t.nearestOwned(parent)
 	if before.ID != after.ID {
-		return refusal.CrossOwner(operation)
+		return row.CrossOwner(operation)
 	}
 	return nil
 }
@@ -123,10 +122,10 @@ func (t Tree) checkOwnedDrag(
 	target, owned := t.nearestOwned(parent)
 	_, nested := t.nearestOwned(moved.Parent)
 	if !nested && owned {
-		return refusal.CrossOwner(operation)
+		return row.CrossOwner(operation)
 	}
 	if nested && !t.sameOwnedTree(moved, target, parent) {
-		return refusal.CrossOwner(operation)
+		return row.CrossOwner(operation)
 	}
 	return nil
 }

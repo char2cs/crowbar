@@ -3,10 +3,10 @@ package migratetest
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 )
 
 type postOpenFunc func(
 	ctx context.Context,
-	impls migrate.Impls,
+	impls migrateapply.Routines,
 ) error

@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
@@ -101,7 +101,7 @@ func userContext(
 	t *testing.T,
 ) model.Context {
 	t.Helper()
-	return newContract().Action(sampleCall(), origin.User())
+	return newContract().Action(sampleCall(), event.UserOrigin())
 }
 
 func wiredArg(
@@ -284,7 +284,7 @@ func TestOnEvent(t *testing.T) {
 			require.Equal(t, "on-event", call.export)
 			require.Equal(t, []any{"evt-1", "fs.changed", "{}"}, call.args[:3])
 			require.Equal(t, wittypes.OriginEvent{Value: "fs.changed"}, wiredArg(t, call, 3).Origin)
-			require.Equal(t, origin.KindEvent, call.bound.Origin.Kind())
+			require.Equal(t, event.OriginKindEvent, call.bound.Origin.Kind())
 		})
 	}
 }

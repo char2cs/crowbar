@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 )
 
 func TestStages_DescriptorsAndLevelsAreBuiltFromTheHome(t *testing.T) {
@@ -17,5 +17,5 @@ func TestStages_DescriptorsAndLevelsAreBuiltFromTheHome(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "claude", d.ID)
 	assert.Equal(t, "high", built.Levels.Resolve([]string{"high"}, "high"))
-	assert.NotEmpty(t, permission.Levels())
+	assert.NotEmpty(t, setting.PermissionLevels())
 }

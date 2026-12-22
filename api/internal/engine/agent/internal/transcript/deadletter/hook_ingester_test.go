@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
@@ -302,7 +302,7 @@ func TestIngestHook_UnmappablePayloadRecordsAMarkerAndIsRefused(
 	require.Len(t, f.Turns.marked, 1, "one marker on the runner's chat")
 	marker, decodeErr := modelledger.DecodeBody[session.Marker](f.Turns.marked[0])
 	require.NoError(t, decodeErr)
-	assert.Equal(t, ledger.MarkerDeadLetter, marker.Kind)
+	assert.Equal(t, ledgermarker.DeadLetter, marker.Kind)
 	assert.Equal(t, "user_prompt: "+f.agents.parser.Err.Error(), marker.Detail)
 	assert.Equal(t, []string{reasonUnmappable}, f.reasons())
 	assert.Empty(t, f.Turns.dispatched)

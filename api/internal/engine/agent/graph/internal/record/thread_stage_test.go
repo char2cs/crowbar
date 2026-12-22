@@ -24,7 +24,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/starter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
-	domainpermission "github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 )
 
 const (
@@ -124,7 +124,7 @@ func newThreads(
 	var prompts starter.Prompts
 	return record.NewThreadStage(
 		records, presence.NewRunning(), onePlacement{}, onePlacement{}, nil, nil, nil,
-		storedLevel(level), descriptor.New(t.TempDir()), permission.NewLevels(domainpermission.Levels()), everyProvider{},
+		storedLevel(level), descriptor.New(t.TempDir()), permission.NewLevels(setting.PermissionLevels()), everyProvider{},
 		prompts, nil, nil, nil, nil, time.Now,
 	)
 }

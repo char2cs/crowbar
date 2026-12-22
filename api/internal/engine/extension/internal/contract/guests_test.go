@@ -6,8 +6,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrator"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -47,7 +47,7 @@ func (keptSwap) Restore(
 
 func TestCallingExportsRunTheGuestUnderTheCallContext(t *testing.T) {
 	instance := &namedInstance{results: []any{witabi.Result[witabi.Unit, string]{}}}
-	built := newContract().Action(sampleCall(), origin.User())
+	built := newContract().Action(sampleCall(), event.UserOrigin())
 
 	err := newContract().Exports(instance).Activate(context.Background(), built)
 

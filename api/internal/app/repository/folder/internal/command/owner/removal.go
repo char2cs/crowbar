@@ -1,11 +1,11 @@
 package owner
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 type Removal struct {
-	Origin           origin.Origin
+	Origin           event.Origin
 	InsidePrepare    bool
 	PathExists       bool
 	LeaseHeldByOther bool

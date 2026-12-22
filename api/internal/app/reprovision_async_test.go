@@ -5,6 +5,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/assert"
@@ -55,7 +56,7 @@ func (p *reprovisionPorts) Run(
 func TestReprovisionAsync_RetryReturnsBeforeTheFlowRuns(t *testing.T) {
 	ports := &reprovisionPorts{op: &domainoperation.Operation{
 		ID:     "thread-1",
-		Action: &domainoperation.Action{Values: []byte(`{"folder":"folder-1"}`)},
+		Action: &call.Action{Values: []byte(`{"folder":"folder-1"}`)},
 	}}
 	running := &sync.WaitGroup{}
 	flow := newthread.NewReprovision(ports, ports, ports)

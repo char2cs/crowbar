@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
@@ -15,11 +15,11 @@ func TestActionContext(t *testing.T) {
 	approval := consent.DiscardWorkAtRisk
 	tests := []struct {
 		name   string
-		origin origin.Origin
+		origin event.Origin
 	}{
-		{name: "user action", origin: origin.User()},
-		{name: "page action", origin: mustOrigin(t, origin.KindPage, "tab")},
-		{name: "stored agent origin of a queued move", origin: mustOrigin(t, origin.KindAgent, "claude")},
+		{name: "user action", origin: event.UserOrigin()},
+		{name: "page action", origin: mustOrigin(t, event.OriginKindPage, "tab")},
+		{name: "stored agent origin of a queued move", origin: mustOrigin(t, event.OriginKindAgent, "claude")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -51,9 +51,9 @@ func TestActionContext(t *testing.T) {
 func TestSlotContext(t *testing.T) {
 	tests := []struct {
 		name   string
-		origin origin.Origin
+		origin event.Origin
 	}{
-		{name: "pulled slot is an event origin", origin: mustOrigin(t, origin.KindEvent, "slot")},
+		{name: "pulled slot is an event origin", origin: mustOrigin(t, event.OriginKindEvent, "slot")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -81,7 +81,7 @@ func TestToolContext(t *testing.T) {
 			built, err := newContract().Tool(sampleCall(), tt.provider)
 
 			require.NoError(t, err)
-			require.Equal(t, mustOrigin(t, origin.KindAgent, tt.provider), built.Origin)
+			require.Equal(t, mustOrigin(t, event.OriginKindAgent, tt.provider), built.Origin)
 			require.Equal(t, epoch().Add(ceiling.CallWallClock), built.Deadline)
 		})
 	}
