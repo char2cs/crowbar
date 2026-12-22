@@ -26,11 +26,17 @@ func TestSnapshotsReadTheGrownSidebar(t *testing.T) {
 	require.Equal(t, "2002 rows, 1 decoration entries", verdict.Detail)
 }
 
-func TestGrowRefusesASidebarThatStaysShort(t *testing.T) {
+func TestGrowAddsTheThreadsStillMissing(t *testing.T) {
 	open := &fakeSession{answer: growing(snapshotRows - 3)}
-	_, err := grow(context.Background(), open, sessionTarget())
-	require.ErrorIs(t, err, errShortSidebar)
+	require.NoError(t, grow(context.Background(), sidebar{open: open, where: sessionTarget()}))
+	require.Len(t, open.asked, 2)
 	require.Contains(t, open.asked[1], http.MethodPost)
+}
+
+func TestSnapshotsRefuseAShortSidebar(t *testing.T) {
+	open := &fakeSession{answer: growing(snapshotRows - 3)}
+	_, err := snapshots(context.Background(), sidebar{open: open, where: sessionTarget()})
+	require.ErrorIs(t, err, errShortSidebar)
 }
 
 func TestSnapshotsRefuseAWorktreeWithoutItsSubtitle(t *testing.T) {

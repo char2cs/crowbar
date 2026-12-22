@@ -120,3 +120,9 @@ func TestProbeCannotPassWithoutAnEngine(t *testing.T) {
 		require.Error(t, verdict.Err(), verdict.Row.Name)
 	}
 }
+
+func TestAsBuiltAddsNothing(t *testing.T) {
+	open := &fakeSession{}
+	require.NoError(t, asBuilt(context.Background(), sidebar{open: open}))
+	require.Empty(t, open.asked)
+}

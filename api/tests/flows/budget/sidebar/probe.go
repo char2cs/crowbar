@@ -49,9 +49,9 @@ func (p *probe) Measure(
 	verdicts []limit.Verdict,
 	err error,
 ) {
-	active, activeErr := p.take(ctx, activeDir, activeWorktrees, gitActive)
-	subtitle, subtitleErr := p.take(ctx, subtitleDir, writes, fileSubtitles)
-	snapshot, snapshotErr := p.take(ctx, snapshotDir, writes, snapshots)
+	active, activeErr := p.take(ctx, activeDir, activeWorktrees, asBuilt, gitActive)
+	subtitle, subtitleErr := p.take(ctx, subtitleDir, writes, asBuilt, fileSubtitles)
+	snapshot, snapshotErr := p.take(ctx, snapshotDir, writes, grow, snapshots)
 	verdicts = []limit.Verdict{
 		judged(limit.GitActive(), active, activeErr),
 		judged(limit.FileSubtitle(), subtitle, subtitleErr),
@@ -75,6 +75,7 @@ func (p *probe) take(
 	ctx context.Context,
 	name string,
 	count int,
+	arrange func(context.Context, sidebar) error,
 	measure func(context.Context, sidebar) (limit.Verdict, error),
 ) (
 	verdict limit.Verdict,
@@ -106,5 +107,16 @@ func (p *probe) take(
 	if err != nil {
 		return verdict, errors.Join(err, gitTrouble(ctx, open))
 	}
-	return watched(ctx, sidebar{open: open, where: where, trees: trees, baseline: baseline}, measure)
+	held := sidebar{open: open, where: where, trees: trees, baseline: baseline}
+	if err = arrange(ctx, held); err != nil {
+		return verdict, err
+	}
+	return watched(ctx, held, measure)
+}
+
+func asBuilt(
+	context.Context,
+	sidebar,
+) error {
+	return nil
 }

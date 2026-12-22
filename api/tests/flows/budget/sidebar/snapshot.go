@@ -28,9 +28,12 @@ func snapshots(
 	verdict limit.Verdict,
 	err error,
 ) {
-	rows, err := grow(ctx, held.open, held.where)
+	tree, err := session.ReadTree(ctx, held.open, held.where.Space)
 	if err != nil {
 		return verdict, fmt.Errorf("snapshot: %w", err)
+	}
+	if tree.Rows() < snapshotRows {
+		return verdict, fmt.Errorf("snapshot: %d rows: %w", tree.Rows(), errShortSidebar)
 	}
 	var samples limit.Samples
 	entries := 0
@@ -45,7 +48,7 @@ func snapshots(
 		samples, entries = append(samples, elapsed), len(read.Entries)
 	}
 	verdict = limit.Timed(limit.SidebarSnapshot(), samples, nil)
-	verdict.Detail = fmt.Sprintf(snapshotDetail, rows, entries)
+	verdict.Detail = fmt.Sprintf(snapshotDetail, tree.Rows(), entries)
 	return verdict, nil
 }
 
@@ -60,35 +63,25 @@ func decorated(
 
 func grow(
 	ctx context.Context,
-	open session.Session,
-	where session.Target,
-) (
-	rows int,
-	err error,
-) {
+	held sidebar,
+) error {
 	ctx, cancel := context.WithTimeout(ctx, buildTimeout)
 	defer cancel()
-	tree, err := session.ReadTree(ctx, open, where.Space)
+	tree, err := session.ReadTree(ctx, held.open, held.where.Space)
 	if err != nil {
-		return 0, err
+		return fmt.Errorf("grow sidebar: %w", err)
 	}
 	for range snapshotRows - tree.Rows() {
-		thread := session.Thread{ID: uuid.NewString(), Folder: where.Folder}
-		request, requestErr := thread.Request(where.Space)
+		thread := session.Thread{ID: uuid.NewString(), Folder: held.where.Folder}
+		request, requestErr := thread.Request(held.where.Space)
 		if requestErr != nil {
-			return 0, requestErr
+			return fmt.Errorf("grow sidebar: %w", requestErr)
 		}
-		if _, err = open.Call(ctx, request); err != nil {
-			return 0, err
+		if _, err = held.open.Call(ctx, request); err != nil {
+			return fmt.Errorf("grow sidebar: %w", err)
 		}
 	}
-	if tree, err = session.ReadTree(ctx, open, where.Space); err != nil {
-		return 0, err
-	}
-	if tree.Rows() < snapshotRows {
-		return 0, fmt.Errorf("%d rows: %w", tree.Rows(), errShortSidebar)
-	}
-	return tree.Rows(), nil
+	return nil
 }
 
 func snapshot(
