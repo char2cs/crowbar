@@ -1,12 +1,13 @@
-package file
+package watching
 
 import (
 	"path/filepath"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
 )
 
 const (
-	globAnyDepth   = "**/"
 	anyDirs        = "/**/"
 	patternComment = "#"
 	patternNegate  = "!"
@@ -14,9 +15,9 @@ const (
 	patternTrim    = " \t\r"
 )
 
-func watchPatterns(
+func Patterns(
 	root string,
-	sources []Source,
+	sources []ignore.Source,
 ) (
 	lines []string,
 ) {

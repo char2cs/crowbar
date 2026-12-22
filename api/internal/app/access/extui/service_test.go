@@ -162,7 +162,7 @@ type rig struct {
 	bundles *fakeBundles
 	actions *fakeActions
 	holds   *fakeHolds
-	access  *extui.Access
+	access  extui.Access
 }
 
 func newRig(

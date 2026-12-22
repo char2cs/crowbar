@@ -57,8 +57,8 @@ type Access struct {
 	RunnerHooks        hookaccess.Access
 	RunnerAnswers      hookaccess.Access
 	Relay              mcpaccess.Access
-	ExtensionFiles     *extuiaccess.Access
-	ExtensionActions   *extuiaccess.Access
+	ExtensionFiles     extuiaccess.Access
+	ExtensionActions   extuiaccess.Access
 	ExtensionStatuses  Statuses
 	Decorations        decorationaccess.Access
 	DocumentAdmitter   documentaccess.Access

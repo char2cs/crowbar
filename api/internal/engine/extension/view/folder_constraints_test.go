@@ -23,7 +23,7 @@ import (
 )
 
 var (
-	_ file.Constraints     = view.NewFolderConstraints(nil)
+	_                      = func() file.Access { return file.New(nil, view.NewFolderConstraints(nil), nil, nil, nil, nil) }
 	_ search.Constraints   = view.NewFolderConstraints(nil)
 	_ document.Constraints = view.NewFolderConstraints(nil)
 	_ catalogue.Source     = view.NewCatalogueSource(nilCatalogued{})

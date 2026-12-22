@@ -17,7 +17,7 @@ import (
 )
 
 var (
-	_ file.Folders   = (*access.Folders)(nil)
+	_                = file.New((*access.Folders)(nil), nil, nil, nil, nil, nil)
 	_ search.Folders = (*access.Folders)(nil)
 )
 

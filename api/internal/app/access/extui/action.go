@@ -7,12 +7,15 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
+	"github.com/char2cs/crowbar/api/internal/app/model/followupview"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -27,7 +30,7 @@ const (
 	heldNeedsFolder      = "action %s is stored: folderId and spaceId are required"
 )
 
-func (a *Access) Action(
+func (a *service) Action(
 	ctx context.Context,
 	req extuiview.ActionRequest,
 ) (
@@ -82,7 +85,7 @@ func pageOrigin(
 	return event.NewOrigin(event.OriginKindPage, req.Caller.Page.String())
 }
 
-func (a *Access) callOf(
+func (a *service) callOf(
 	ctx context.Context,
 	req extuiview.ActionRequest,
 ) (
@@ -105,7 +108,7 @@ func (a *Access) callOf(
 	return a.placed(ctx, req, call)
 }
 
-func (a *Access) placed(
+func (a *service) placed(
 	ctx context.Context,
 	req extuiview.ActionRequest,
 	call shape.CallContext,
@@ -130,7 +133,7 @@ func (a *Access) placed(
 	return call, nil
 }
 
-func (a *Access) failure(
+func (a *service) failure(
 	req extuiview.ActionRequest,
 	err error,
 ) error {
@@ -147,13 +150,13 @@ func needsApproval(
 	return problem.CodeOf(err) == problem.Forbidden && strings.Contains(err.Error(), needsApprovalMessage)
 }
 
-func (a *Access) isHeld(
+func (a *service) isHeld(
 	req extuiview.ActionRequest,
 ) bool {
 	return req.Caller.Kind == extuiview.CallerDirect && a.actions.HeldAction(req.Extension, req.Action)
 }
 
-func (a *Access) hold(
+func (a *service) hold(
 	ctx context.Context,
 	req extuiview.ActionRequest,
 ) error {
@@ -164,7 +167,7 @@ func (a *Access) hold(
 	return a.failure(req, err)
 }
 
-func (a *Access) store(
+func (a *service) store(
 	ctx context.Context,
 	req extuiview.ActionRequest,
 ) error {
@@ -188,4 +191,42 @@ func (a *Access) store(
 		Consent:       consent,
 		ResumeConsent: resume,
 	})
+}
+
+func followUpOf(
+	then *wittypes.FollowUp,
+) (
+	view *followupview.View,
+) {
+	if then == nil {
+		return nil
+	}
+	switch f := (*then).(type) {
+	case wittypes.FollowUpOpenIdeTab:
+		return &followupview.View{Kind: followupview.OpenIDETab, Tab: f.Value.F0, Params: paramsOf(f.Value.F1)}
+	case wittypes.FollowUpOpenThread:
+		return &followupview.View{Kind: followupview.OpenThread, Thread: f.Value}
+	case wittypes.FollowUpEnterFolder:
+		return &followupview.View{Kind: followupview.EnterFolder, Folder: f.Value}
+	case wittypes.FollowUpRevealFolder:
+		return &followupview.View{Kind: followupview.RevealFolder, Folder: f.Value}
+	case wittypes.FollowUpShowPanel:
+		return &followupview.View{Kind: followupview.ShowPanel, Panel: f.Value}
+	case wittypes.FollowUpOpenNewThread:
+		return &followupview.View{Kind: followupview.OpenNewThread, Parent: f.Value.Parent, Mode: f.Value.Mode}
+	case wittypes.FollowUpAttach:
+		return &followupview.View{Kind: followupview.Attach, AttachmentType: f.Value.F0, Blob: f.Value.F1}
+	}
+	return nil
+}
+
+func paramsOf(
+	pairs []witabi.Tuple2[string, string],
+) (
+	params []followupview.ParamView,
+) {
+	for _, pair := range pairs {
+		params = append(params, followupview.ParamView{ID: pair.F0, Value: pair.F1})
+	}
+	return params
 }

@@ -1,0 +1,7 @@
+package watching
+
+type Watch struct {
+	Key   string
+	Root  string
+	Space string
+}

@@ -1,6 +1,10 @@
-package file
+package port
 
-import "context"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
+)
 
 type Constraints interface {
 	Constraints(
@@ -8,7 +12,7 @@ type Constraints interface {
 		extension string,
 		folderKey string,
 	) (
-		rules []Rule,
+		rules []ignore.Rule,
 		err error,
 	)
 }
