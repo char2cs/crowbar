@@ -61,6 +61,31 @@ func TestClientJSON(t *testing.T) {
 	}
 }
 
+func TestClientAdmits(t *testing.T) {
+	t.Parallel()
+
+	revoked := time.Date(2026, time.January, 2, 3, 4, 5, 0, time.UTC)
+	tests := []struct {
+		name   string
+		client client.Client
+		hash   string
+		want   bool
+	}{
+		{name: "active client with the hash", client: client.Client{TokenHash: "h"}, hash: "h", want: true},
+		{name: "another hash", client: client.Client{TokenHash: "h"}, hash: "other"},
+		{name: "revoked client with the hash", client: client.Client{TokenHash: "h", RevokedAt: &revoked}, hash: "h"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tc.client.Admits(tc.hash); got != tc.want {
+				t.Fatalf("Admits(%q) = %v, want %v", tc.hash, got, tc.want)
+			}
+		})
+	}
+}
+
 func requireJSON(
 	t *testing.T,
 	c client.Client,

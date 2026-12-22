@@ -23,7 +23,7 @@ func lookup(
 		return nil, fmt.Errorf("auth: list clients: %w", err)
 	}
 	for _, candidate := range all {
-		if candidate.TokenHash == tokenHash && candidate.RevokedAt == nil {
+		if candidate.Admits(tokenHash) {
 			return &candidate, nil
 		}
 	}
