@@ -41,7 +41,7 @@ func newSession(
 	if err != nil {
 		return session{}, usage(err)
 	}
-	installed := local.New(resolved.Root(), filepath.Join(resolved.Store(), extensionDatabase), slog.Default())
+	installed := local.New(resolved.Extensions(), filepath.Join(resolved.Store(), extensionDatabase), slog.Default())
 	deps = session{
 		transport: transport.New(socket, client.Timeout),
 		local:     installed,
