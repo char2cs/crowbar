@@ -168,7 +168,7 @@ fn serve(
     true
 }
 
-fn outlive_webkit() -> ! {
+pub(crate) fn outlive_webkit() -> ! {
     loop {
         thread::park();
     }

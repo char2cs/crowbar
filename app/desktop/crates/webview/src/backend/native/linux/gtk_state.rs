@@ -265,6 +265,7 @@ mod tests {
     use platform::MotionPreference;
 
     use super::*;
+    use crate::backend::native::linux::gtk_platform::outlive_webkit;
     use crate::backend::native::linux::gtk_state::page::page_script::tests::a_page_answers_the_script_asked_of_it_and_an_unknown_view_is_refused;
     use crate::backend::native::linux::surface::desktop_settings::follow_animations;
     use crate::hosted_page::scheme::ProtocolRequest;
@@ -279,6 +280,7 @@ mod tests {
     const SAVE_PAGE: &str =
         "<script>fetch('crowbar://app/save', { method: 'PUT', body: 'payload' })</script>";
     const PAGE_WAIT: Duration = Duration::from_secs(30);
+    const CASES_WAIT: Duration = Duration::from_secs(300);
 
     fn rect(
         x: f64,
@@ -517,15 +519,24 @@ mod tests {
         ),
     ];
 
-    #[test]
-    #[ignore = "needs display"]
-    fn live_gtk_web_views() {
+    fn run_cases() -> Vec<&'static str> {
         gtk::init().unwrap();
-        let failed: Vec<&str> = CASES
+        CASES
             .iter()
             .filter(|(_, case)| std::panic::catch_unwind(case).is_err())
             .map(|(name, _)| *name)
-            .collect();
+            .collect()
+    }
+
+    #[test]
+    #[ignore = "needs display"]
+    fn live_gtk_web_views() {
+        let (sender, report) = mpsc::channel();
+        std::thread::spawn(move || {
+            sender.send(run_cases()).unwrap();
+            outlive_webkit();
+        });
+        let failed = report.recv_timeout(CASES_WAIT).unwrap();
         assert!(failed.is_empty(), "failed cases: {failed:?}");
     }
 
