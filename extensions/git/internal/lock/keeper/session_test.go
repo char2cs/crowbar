@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
@@ -77,4 +78,31 @@ func TestSessionSyncProtectedLocksOnceThenKeepsOverride(t *testing.T) {
 	assertion.RequireNoError(t, r.Service().Unlock(lockhost.Worktree()))
 	assertion.RequireNoError(t, r.Service().SyncProtected(lockhost.Worktree()))
 	assertion.RequireEqual(t, len(r.Badges()), 0)
+}
+
+type handCase struct {
+	name string
+	set  func(lock.Service) error
+}
+
+func (tc handCase) run(t *testing.T) {
+	r := lockhost.New(t)
+	assertion.RequireNoError(t, tc.set(r.Service()))
+	before, _, err := r.Host().Storage.Get("locks/" + lockhost.OwnerKey)
+	assertion.RequireNoError(t, err)
+	assertion.RequireNoError(t, r.Service().SyncProtected(lockhost.Worktree()))
+	after, _, err := r.Host().Storage.Get("locks/" + lockhost.OwnerKey)
+	assertion.RequireNoError(t, err)
+	assertion.RequireEqual(t, after.Revision, before.Revision)
+	assertion.RequireEqual(t, string(after.Value), string(before.Value))
+}
+
+func TestSyncProtectedWritesNothingOverAChoiceMadeByHand(t *testing.T) {
+	cases := []handCase{
+		{name: "locked by hand", set: func(s lock.Service) error { return s.Lock(lockhost.Worktree()) }},
+		{name: "unlocked by hand", set: func(s lock.Service) error { return s.Unlock(lockhost.Worktree()) }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
 }
