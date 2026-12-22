@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 const (
@@ -13,6 +14,7 @@ const (
 	projectsDir      = "projects"
 	refusedDir       = "fake-claude-refused"
 	launchDir        = "fake-claude-launches"
+	inputDir         = "fake-claude-inputs"
 	transcriptSuffix = ".jsonl"
 	transcriptSeed   = "{}\n"
 	DirectoryMode    = 0o750
@@ -94,22 +96,45 @@ func (h Home) RecordLaunch(
 	args []string,
 	cwd string,
 	pid int,
-) (
-	err error,
-) {
-	file := filepath.Join(h.Dir, launchDir, filepath.Base(sessionID))
-	if err = os.MkdirAll(filepath.Dir(file), DirectoryMode); err != nil {
-		return fmt.Errorf("record launch: %w", err)
-	}
-	record, err := os.OpenFile(filepath.Clean(file), os.O_APPEND|os.O_CREATE|os.O_WRONLY, FileMode)
-	if err != nil {
-		return fmt.Errorf("record launch: %w", err)
-	}
-	defer func() { err = errors.Join(err, record.Close()) }()
-	if _, err = fmt.Fprintf(record, "argv: %s\ncwd: %s\npid: %d\n", strings.Join(args, " "), cwd, pid); err != nil {
+	at time.Time,
+) error {
+	entry := fmt.Sprintf("argv: %s\ncwd: %s\npid: %d\nat: %d\n", strings.Join(args, " "), cwd, pid, at.UnixNano())
+	if err := h.record(launchDir, sessionID, entry); err != nil {
 		return fmt.Errorf("record launch: %w", err)
 	}
 	return nil
+}
+
+func (h Home) RecordInput(
+	sessionID string,
+	line string,
+	at time.Time,
+) error {
+	entry := fmt.Sprintf("line: %s\nat: %d\n", line, at.UnixNano())
+	if err := h.record(inputDir, sessionID, entry); err != nil {
+		return fmt.Errorf("record input: %w", err)
+	}
+	return nil
+}
+
+func (h Home) record(
+	kind string,
+	sessionID string,
+	entry string,
+) (
+	err error,
+) {
+	file := filepath.Join(h.Dir, kind, filepath.Base(sessionID))
+	if err = os.MkdirAll(filepath.Dir(file), DirectoryMode); err != nil {
+		return err
+	}
+	record, err := os.OpenFile(filepath.Clean(file), os.O_APPEND|os.O_CREATE|os.O_WRONLY, FileMode)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, record.Close()) }()
+	_, err = record.WriteString(entry)
+	return err
 }
 
 func (h Home) Refuse(
