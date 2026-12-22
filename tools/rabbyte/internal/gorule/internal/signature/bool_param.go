@@ -1,11 +1,14 @@
 package signature
 
 import (
+	"fmt"
 	"go/ast"
+	"path/filepath"
 	"slices"
 
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule/internal/decl"
+	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule/internal/signature/internal/usage"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
 )
 
@@ -15,14 +18,71 @@ const (
 	boolParamMessage = "no boolean flag parameters; split into two functions"
 )
 
-func boolParamCheck(file *source.File) (findings []finding.Finding) {
-	for _, function := range decl.Functions(file.AST) {
-		findings = append(findings, boolParams(file, function.Type)...)
+func BoolParams(packages []*source.Package) (
+	findings []finding.Finding,
+	err error,
+) {
+	flagged := flaggedFiles(packages)
+	dictated, err := usage.Dictated(pathsOf(flagged))
+	if err != nil {
+		return nil, fmt.Errorf("outside signatures: %w", err)
 	}
-	for _, method := range interfaceMethods(file.AST) {
-		findings = append(findings, boolParams(file, method)...)
+	for _, file := range flagged {
+		found, err := undictated(file, dictated)
+		if err != nil {
+			return nil, err
+		}
+		findings = append(findings, found...)
 	}
-	return findings
+	return findings, nil
+}
+
+func flaggedFiles(packages []*source.Package) (flagged []*source.File) {
+	for _, pkg := range packages {
+		flagged = append(flagged, pkg.Files...)
+	}
+	return slices.DeleteFunc(flagged, hasNoBoolParam)
+}
+
+func hasNoBoolParam(file *source.File) bool {
+	return len(boolParamsOf(file.AST)) == 0
+}
+
+func pathsOf(files []*source.File) (paths []string) {
+	for _, file := range files {
+		paths = append(paths, file.Path)
+	}
+	return paths
+}
+
+func undictated(
+	file *source.File,
+	dictated map[usage.Position]struct{},
+) (
+	findings []finding.Finding,
+	err error,
+) {
+	path, err := filepath.Abs(file.Path)
+	if err != nil {
+		return nil, fmt.Errorf("resolve %s: %w", file.Path, err)
+	}
+	for _, param := range boolParamsOf(file.AST) {
+		position := usage.Position{Path: path, Offset: file.Fset.Position(param.Pos()).Offset}
+		if _, outside := dictated[position]; !outside {
+			findings = append(findings, file.Finding(param.Pos(), boolParamRule, boolParamMessage))
+		}
+	}
+	return findings, nil
+}
+
+func boolParamsOf(tree *ast.File) (params []ast.Expr) {
+	for _, function := range decl.Functions(tree) {
+		params = append(params, boolParams(function.Type)...)
+	}
+	for _, method := range interfaceMethods(tree) {
+		params = append(params, boolParams(method)...)
+	}
+	return params
 }
 
 func interfaceMethods(tree *ast.File) (methods []*ast.FuncType) {
@@ -32,16 +92,13 @@ func interfaceMethods(tree *ast.File) (methods []*ast.FuncType) {
 	return methods
 }
 
-func boolParams(
-	file *source.File,
-	signature *ast.FuncType,
-) (findings []finding.Finding) {
+func boolParams(signature *ast.FuncType) (params []ast.Expr) {
 	for _, paramType := range decl.ParamTypes(signature.Params) {
 		if carriesBool(paramType) {
-			findings = append(findings, file.Finding(paramType.Pos(), boolParamRule, boolParamMessage))
+			params = append(params, paramType)
 		}
 	}
-	return findings
+	return params
 }
 
 func carriesBool(expr ast.Expr) bool {

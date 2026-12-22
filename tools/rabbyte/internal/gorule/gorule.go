@@ -1,6 +1,8 @@
 package gorule
 
 import (
+	"fmt"
+
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/finding"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule/internal/design"
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/gorule/internal/flow"
@@ -12,11 +14,18 @@ import (
 	"github.com/char2cs/crowbar/tools/rabbyte/internal/source"
 )
 
-func Run(packages []*source.Package) (findings []finding.Finding) {
+func Run(packages []*source.Package) (
+	findings []finding.Finding,
+	err error,
+) {
+	findings, err = signature.BoolParams(packages)
+	if err != nil {
+		return nil, fmt.Errorf("bool params: %w", err)
+	}
 	for _, pkg := range packages {
 		findings = append(findings, inspect(pkg)...)
 	}
-	return finding.Unique(findings)
+	return finding.Unique(findings), nil
 }
 
 func inspect(pkg *source.Package) (findings []finding.Finding) {
