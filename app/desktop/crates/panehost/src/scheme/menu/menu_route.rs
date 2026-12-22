@@ -1,7 +1,7 @@
 use protocol::PaneOrigin;
 use webview::{ProtocolRequest, ProtocolResponder, ProtocolResponse};
 
-use crate::scheme::guard::origin_table::assignment::Assignment;
+use crate::scheme::guard::assignment::Assignment;
 use crate::scheme::guard::status;
 use crate::scheme::menu::menu_ask::MenuAsk;
 use crate::scheme::menu::menu_body::MenuBody;
@@ -111,7 +111,7 @@ mod tests {
         origins.set(extension, page("p2", git));
         let menus = declared_git_lock();
         let bundles = PaneBundles {
-            core: Arc::new(crate::catalog::DirBundle::new("/nonexistent")),
+            core: Arc::new(crate::scheme::adapters::DirBundle::new("/nonexistent")),
             extensions: crate::test_support::no_extension_bundles(),
         };
         let transport = Arc::new(Revocations::default()) as Arc<dyn DaemonTransport>;

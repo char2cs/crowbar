@@ -1,9 +1,7 @@
-pub(crate) mod assignment;
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use crate::scheme::guard::origin_table::assignment::Assignment;
+use crate::scheme::guard::assignment::Assignment;
 
 #[derive(Debug, Clone, Default)]
 pub struct OriginTable {

@@ -1,7 +1,7 @@
 use protocol::{ExtensionId, HostId, PaneOrigin};
 use webview::ProtocolRequest;
 
-use crate::scheme::guard::origin_table::assignment::Assignment;
+use crate::scheme::guard::assignment::Assignment;
 use crate::scheme::protocol::route::Route;
 
 const ASK_TYPE: &str = "application/json";

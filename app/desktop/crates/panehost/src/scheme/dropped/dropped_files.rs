@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use protocol::PaneId;
 
-use crate::scheme::dropped::adapters::local_disk::LocalDisk;
+use crate::scheme::adapters::local_disk::LocalDisk;
 use crate::scheme::dropped::disk_entry::DiskEntry;
 use crate::scheme::dropped::drop_disk::DropDisk;
 use crate::scheme::dropped::read::follow::Follow;

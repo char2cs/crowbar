@@ -1,5 +1,3 @@
-mod teardown;
-
 use layout::Layout;
 use protocol::{Lifecycle, PaneId};
 use webview::Visibility;
@@ -85,9 +83,18 @@ fn held_off_screen(
     composing || group.is_some_and(|group| group.tucks_away(pane))
 }
 
+impl PaneHost {
+    pub fn close_web_views(&mut self) -> Result<()> {
+        self.panes.clear();
+        self.pool.clear();
+        Ok(self.factory.settle()?)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use protocol::Lifecycle;
+    use webview::Call;
 
     use crate::test_support::{fixture, instance, lifecycle_events, register};
 
@@ -120,5 +127,21 @@ mod tests {
             f.sync(&panes, &[], None);
             assert_eq!(lifecycle_events(&f.mock).last(), Some(expected), "{name}");
         }
+    }
+
+    #[test]
+    fn every_web_view_is_destroyed_before_the_platform_settles() {
+        let mut f = fixture();
+        f.sync(&[instance("p1", "core.chat")], &["p1"], Some("p1"));
+        assert_eq!(f.host.web_view_count(), 1);
+        f.host.close_web_views().unwrap();
+        assert_eq!(f.host.web_view_count(), 0);
+        let calls = f.mock.calls();
+        let destroyed = calls
+            .iter()
+            .position(|call| matches!(call, Call::Destroy { .. }));
+        let settled = calls.iter().position(|call| matches!(call, Call::Settle));
+        assert!(destroyed.is_some(), "destroyed: {calls:?}");
+        assert!(destroyed < settled, "then settled: {calls:?}");
     }
 }

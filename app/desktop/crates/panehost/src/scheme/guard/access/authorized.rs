@@ -1,6 +1,6 @@
 use webview::ProtocolRequest;
 
-use crate::scheme::guard::origin_table::assignment::Assignment;
+use crate::scheme::guard::assignment::Assignment;
 use crate::scheme::protocol::route::Route;
 
 #[derive(Debug)]

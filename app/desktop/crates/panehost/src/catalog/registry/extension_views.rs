@@ -1,12 +1,9 @@
-mod extension_view;
-
-pub use extension_view::{EXTENSION_PARAM, ExtensionView, VIEW_PARAM};
-
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use protocol::{ExtensionId, HostId};
 
+use crate::catalog::registry::extension_view::ExtensionView;
 use crate::catalog::view_scope::ViewScope;
 
 type Held = HashMap<HostId, Vec<ExtensionView>>;

@@ -85,7 +85,7 @@ mod tests {
         let disk = Arc::new(MemoryDisk::default());
         let files = DroppedFiles::new(Arc::<MemoryDisk>::clone(&disk));
         let bundles = PaneBundles {
-            core: Arc::new(crate::catalog::DirBundle::new("/nonexistent")),
+            core: Arc::new(crate::scheme::adapters::DirBundle::new("/nonexistent")),
             extensions: crate::test_support::no_extension_bundles(),
         };
         let transport = Arc::new(Revocations::default()) as Arc<dyn DaemonTransport>;
