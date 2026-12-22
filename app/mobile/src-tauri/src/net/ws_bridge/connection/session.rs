@@ -101,12 +101,11 @@ where
     }
 
     async fn pump(&mut self) -> Step {
-        loop {
-            match self.step().await {
-                Step::Continue => {},
-                step => return step,
-            }
+        let mut verdict = Step::Continue;
+        while verdict == Step::Continue {
+            verdict = self.step().await;
         }
+        verdict
     }
 
     async fn step(&mut self) -> Step {
