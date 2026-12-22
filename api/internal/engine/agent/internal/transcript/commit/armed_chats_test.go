@@ -448,8 +448,12 @@ type heldAnswers struct {
 
 func (h *heldAnswers) Hold(
 	prompt answerport.Prompt,
+) (
+	keep func(),
+	withdraw func(),
 ) {
 	h.Prompts = append(h.Prompts, prompt)
+	return func() {}, func() {}
 }
 
 type memoryTelemetry struct {

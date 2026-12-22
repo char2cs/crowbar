@@ -15,4 +15,5 @@ type slot struct {
 	decidedAt time.Time
 	spent     bool
 	answering *claim
+	displaced *slot
 }

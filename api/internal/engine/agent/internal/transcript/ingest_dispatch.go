@@ -101,16 +101,12 @@ func (r *ingester) record(
 ) {
 	capability := r.prepare(ctx, chatID, frame, &src)
 	release := r.deps.Naming.Naming()
-	fx, err := r.Commit(ctx, chatID, frame.Runner.ID, frame.Ev, src, r.deps.Payloads.Put(ctx, frame.Ev.Tool))
+	fx, err := r.Commit(ctx, chatID, frame.Runner.ID, frame.Ev, src, r.deps.Payloads.Put(ctx, frame.Ev.Tool), answer.Prompt{
+		ChatID: chatID, RunnerID: frame.Runner.ID, Event: frame.Ev.Kind, Raw: frame.Raw, Keys: capability,
+	})
 	release()
 	if err != nil {
 		return nil, "", fmt.Errorf("transcript: hook: %s: %w", frame.Ev.Kind, err)
-	}
-	if fx.HoldAsk != "" {
-		r.deps.Answers.Hold(answer.Prompt{
-			ChoiceID: fx.HoldAsk, ChatID: chatID, RunnerID: frame.Runner.ID, Event: frame.Ev.Kind,
-			Raw: slices.Clone(frame.Raw), Keys: capability,
-		})
 	}
 	return fx.Reply, fx.HoldAsk, nil
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 )
@@ -16,6 +17,7 @@ type Committing interface {
 		ev canonical.Event,
 		src ingest.Source,
 		refs ingest.Refs,
+		asked answer.Prompt,
 	) (
 		ingest.Effects,
 		error,
