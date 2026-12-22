@@ -1,9 +1,11 @@
 package toggle
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 func (s toggler) Actions() map[string]route.ActionFunc {
@@ -13,9 +15,28 @@ func (s toggler) Actions() map[string]route.ActionFunc {
 	}
 }
 
-func New(
-	held Switch,
-	folders store.Listing,
-) Locker {
-	return toggler{keeper: held, folders: folders}
+func (s toggler) LockAction(
+	call invocation.Call,
+	_ string,
+) (
+	result answer.ActionResult,
+	err error,
+) {
+	if err = s.switched(call, s.keeper.Lock); err != nil {
+		return answer.ActionResult{}, veto.ActionError(err)
+	}
+	return answer.ActionResult{}, nil
+}
+
+func (s toggler) UnlockAction(
+	call invocation.Call,
+	_ string,
+) (
+	result answer.ActionResult,
+	err error,
+) {
+	if err = s.switched(call, s.keeper.Unlock); err != nil {
+		return answer.ActionResult{}, veto.ActionError(err)
+	}
+	return answer.ActionResult{}, nil
 }

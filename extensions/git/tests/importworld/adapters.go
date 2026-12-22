@@ -3,6 +3,8 @@ package importworld
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 )
 
@@ -55,4 +57,11 @@ func (w *World) ReconcileRepo(
 
 func (w *World) Warn(message string) {
 	w.Warnings = append(w.Warnings, message)
+}
+
+func (w *World) Offer(
+	space string,
+	stored store.Entry,
+) {
+	w.Offered = append(w.Offered, fmt.Sprintf("%s %s after %d lock", space, stored.Spec.Key, len(w.Locks)))
 }

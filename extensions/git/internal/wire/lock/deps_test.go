@@ -137,7 +137,7 @@ func (h *host) service() lock.Service {
 		Store:       lockstore.New(h.storeImports()),
 		Badges:      decorationlock.NewBadges(h.decorationImports()),
 		Constraints: constraint.New(h.constraintImports()),
-	}), placed{})
+	}), placed{}, placed{})
 }
 
 func worktree() site.Folder {
@@ -199,4 +199,10 @@ func (placed) List(string) (
 	err error,
 ) {
 	return nil, nil
+}
+
+func (placed) Offer(
+	string,
+	store.Entry,
+) {
 }

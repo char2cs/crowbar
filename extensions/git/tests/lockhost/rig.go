@@ -29,7 +29,7 @@ func New(t assertion.Reporter) Rig {
 		Store:       NewStorage(host.Storage),
 		Badges:      NewBadges(host.Decorations),
 		Constraints: NewConstraints(host.Constraints),
-	}, placedRows{})
+	}, placedRows{}, placedRows{})
 	return &fakeRig{host: host, service: service}
 }
 

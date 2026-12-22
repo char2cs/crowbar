@@ -13,36 +13,57 @@ import (
 type toggler struct {
 	keeper  Switch
 	folders store.Listing
+	rows    Rows
 }
 
-func (s toggler) target(call invocation.Call) (
-	target site.Folder,
-	err error,
-) {
-	target, err = site.CallFolder(call)
-	if err != nil || target.Kind == scope.KindRepo {
-		return target, err
-	}
-	placed, err := s.placed(call)
+func New(
+	held Switch,
+	folders store.Listing,
+	rows Rows,
+) Locker {
+	return toggler{keeper: held, folders: folders, rows: rows}
+}
+
+func (s toggler) switched(
+	call invocation.Call,
+	change func(site.Folder) error,
+) error {
+	target, err := site.CallFolder(call)
 	if err != nil {
-		return site.Folder{}, err
+		return err
+	}
+	if target.Kind == scope.KindRepo {
+		return change(target)
+	}
+	stored, listed, err := s.listed(call)
+	if err != nil {
+		return err
 	}
 	target.Kind = scope.KindPlaceholder
-	if placed {
+	if stored.Spec.Path != nil {
 		target.Kind = scope.KindWorktree
 	}
-	return target, nil
+	if err = change(target); err != nil || !listed {
+		return err
+	}
+	s.rows.Offer(call.SpaceID, stored)
+	return nil
 }
 
-func (s toggler) placed(call invocation.Call) (
-	placed bool,
+func (s toggler) listed(call invocation.Call) (
+	stored store.Entry,
+	found bool,
 	err error,
 ) {
-	listed, err := s.folders.List(call.SpaceID)
+	all, err := s.folders.List(call.SpaceID)
 	if err != nil {
-		return false, fmt.Errorf("lock: list %s: %w", call.SpaceID, err)
+		return store.Entry{}, false, fmt.Errorf("lock: list %s: %w", call.SpaceID, err)
 	}
-	return slices.ContainsFunc(listed, func(candidate store.Entry) bool {
-		return candidate.Spec.Key == call.FolderKey && candidate.Spec.Path != nil
-	}), nil
+	index := slices.IndexFunc(all, func(candidate store.Entry) bool {
+		return candidate.Spec.Key == call.FolderKey
+	})
+	if index < 0 {
+		return store.Entry{}, false, nil
+	}
+	return all[index], true, nil
 }

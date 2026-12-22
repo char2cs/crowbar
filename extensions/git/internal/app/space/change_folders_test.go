@@ -3,6 +3,8 @@ package space_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	wirelock "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
@@ -31,7 +33,7 @@ func newChangeStack(t *testing.T) changeStack {
 	calls := &appsession.Session{}
 	calls.Enter(invocation.Call{SpaceID: world.Space})
 	core := flow.NewCore(p, calls)
-	locks := lock.New(wirelock.NewDeps(wirelock.Ports{Store: p.LockStore, Badges: p.Badges, Constraints: p.Constraints}), wirefolder.NewListing(p.FolderReader))
+	locks := lock.New(wirelock.NewDeps(wirelock.Ports{Store: p.LockStore, Badges: p.Badges, Constraints: p.Constraints}), wirefolder.NewListing(p.FolderReader), unoffered{})
 	folders := space.ChangeFolders{
 		Folders:   p.FolderReader,
 		Worktrees: core.Worktrees,
@@ -124,4 +126,12 @@ func TestChangeFoldersOwnedParent(t *testing.T) {
 			verify(t, tc)
 		})
 	}
+}
+
+type unoffered struct{}
+
+func (unoffered) Offer(
+	string,
+	store.Entry,
+) {
 }

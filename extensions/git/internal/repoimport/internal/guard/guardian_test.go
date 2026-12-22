@@ -82,6 +82,17 @@ func TestProtectedWorktreeIsLockedAndOwnsAThread(t *testing.T) {
 	}
 }
 
+func TestProtectedWorktreeIsOfferedAgainOnceLocked(t *testing.T) {
+	w := importworld.NewWorld()
+	w.Protected = []string{"develop"}
+	w.Local["develop"] = true
+	w.Repo(t, "")
+	want := []string{importworld.Space + " " + importworld.DevelopKey + " after 1 lock"}
+	if !slices.Equal(w.Offered, want) {
+		t.Fatalf("offered = %v, want %v", w.Offered, want)
+	}
+}
+
 func TestProtectedWorktreeHintsStayFlat(t *testing.T) {
 	w := importworld.NewWorld()
 	w.Protected = []string{"release/1.0"}

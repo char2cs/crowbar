@@ -63,7 +63,8 @@ func TestNewCoreServesTheRepository(t *testing.T) {
 }
 
 func (s stack) state() flow.State {
-	locks := lock.New(wirelock.NewDeps(wirelock.Ports{Store: s.ports.LockStore, Badges: s.ports.Badges, Constraints: s.ports.Constraints}), wirefolder.NewListing(s.ports.FolderReader))
-	rows := wirerowaction.New(rowaction.New(s.ports.Actions, locks, s.core.Worktrees, wirerowaction.NewSpaces(s.ports.Spaces), s.ports.Logger))
+	deps := wirelock.NewDeps(wirelock.Ports{Store: s.ports.LockStore, Badges: s.ports.Badges, Constraints: s.ports.Constraints})
+	rows := wirerowaction.New(rowaction.New(s.ports.Actions, lock.NewGate(deps), s.core.Worktrees, wirerowaction.NewSpaces(s.ports.Spaces), s.ports.Logger))
+	locks := lock.New(deps, wirefolder.NewListing(s.ports.FolderReader), rows)
 	return flow.NewState(s.ports.Observe(rows), s.core, locks, rows)
 }

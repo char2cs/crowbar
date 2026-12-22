@@ -10,10 +10,15 @@ import (
 )
 
 type protector struct {
-	locks Locks
+	locks   Locks
+	folders row.Folders
+	rows    Rows
 }
 
-func (p protector) Protect(folder schedulerow.Folder) (
+func (p protector) Protect(
+	space string,
+	folder schedulerow.Folder,
+) (
 	locked bool,
 	err error,
 ) {
@@ -21,5 +26,25 @@ func (p protector) Protect(folder schedulerow.Folder) (
 	if err = p.locks.SyncProtected(target); err != nil {
 		return false, fmt.Errorf("schedule: protect %s: %w", folder.Key, err)
 	}
-	return row.Locked(p.locks, folder.Key)
+	locked, err = row.Locked(p.locks, folder.Key)
+	if err != nil || !locked || folder.Locked {
+		return locked, err
+	}
+	return locked, p.offer(space, folder.ID)
+}
+
+func (p protector) offer(
+	space string,
+	id string,
+) error {
+	listed, err := p.folders.List(space)
+	if err != nil {
+		return fmt.Errorf("schedule: list folders of %s: %w", space, err)
+	}
+	for _, shown := range listed {
+		if shown.ID == id {
+			p.rows.Written(shown)
+		}
+	}
+	return nil
 }

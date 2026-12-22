@@ -19,12 +19,14 @@ func Build(host port.Imports) (
 	calls := &appsession.Session{}
 	p := port.New(host)
 	c := flow.NewCore(p, calls)
-	locks := lock.New(wirelock.NewDeps(wirelock.Ports{
+	lockDeps := wirelock.NewDeps(wirelock.Ports{
 		Store:       p.LockStore,
 		Badges:      p.Badges,
 		Constraints: p.Constraints,
-	}), wirefolder.NewListing(p.FolderReader))
-	rows := wirerowaction.New(rowaction.New(p.Actions, locks, c.Worktrees, wirerowaction.NewSpaces(p.Spaces), p.Logger))
+	})
+	offering := rowaction.New(p.Actions, lock.NewGate(lockDeps), c.Worktrees, wirerowaction.NewSpaces(p.Spaces), p.Logger)
+	rows := wirerowaction.New(offering)
+	locks := lock.New(lockDeps, wirefolder.NewListing(p.FolderReader), rows)
 	p = p.Observe(rows)
 	s := flow.NewState(p, c, locks, rows)
 	w := flow.NewWorktreeFlows(p, c, s)

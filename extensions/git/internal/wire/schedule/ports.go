@@ -14,6 +14,7 @@ type Ports struct {
 	Folders     row.Folders
 	Lister      row.Lister
 	Locks       Locks
+	Rows        Rows
 	Threads     thread.Source
 	Forge       pr.Forge
 	Runner      wiregit.Runner

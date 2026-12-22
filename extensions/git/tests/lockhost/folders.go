@@ -46,3 +46,9 @@ func Unlock(service lock.Service) error {
 func OfKind(kind scope.Kind) site.Folder {
 	return site.Folder{ID: FolderID, Owner: OwnerKey, Kind: kind}
 }
+
+func (placedRows) Offer(
+	string,
+	store.Entry,
+) {
+}

@@ -5,7 +5,10 @@ import (
 )
 
 type Protector interface {
-	Protect(folder row.Folder) (
+	Protect(
+		space string,
+		folder row.Folder,
+	) (
 		locked bool,
 		err error,
 	)

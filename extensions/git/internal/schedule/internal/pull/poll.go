@@ -18,7 +18,7 @@ func (s *forgePoller) Poll(
 		return fmt.Errorf("schedule: poll %s: %w", target.Key, err)
 	}
 	if protected {
-		if target.Locked, err = s.deps.Protector.Protect(target); err != nil {
+		if target.Locked, err = s.deps.Protector.Protect(space, target); err != nil {
 			return fmt.Errorf("schedule: lock %s: %w", target.Key, err)
 		}
 	}

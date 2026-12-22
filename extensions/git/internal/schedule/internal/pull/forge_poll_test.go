@@ -306,7 +306,10 @@ type protector struct {
 	protected []string
 }
 
-func (l *protector) Protect(folder row.Folder) (
+func (l *protector) Protect(
+	_ string,
+	folder row.Folder,
+) (
 	bool,
 	error,
 ) {

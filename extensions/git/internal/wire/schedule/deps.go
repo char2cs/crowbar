@@ -20,7 +20,7 @@ func NewDeps(ports Ports) port.Deps {
 		Chips:       newChips(ports, branches, threads),
 		Decorations: ports.Decorations,
 		Marked:      ports.Marked,
-		Protector:   protector{locks: ports.Locks},
+		Protector:   protector{locks: ports.Locks, folders: ports.Folders, rows: ports.Rows},
 		Storage:     ports.Storage,
 		Logger:      ports.Logger,
 	}

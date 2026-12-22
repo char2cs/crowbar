@@ -21,6 +21,6 @@ func newCreator(w *importworld.World) mint.Creator {
 func newFinisher(w *importworld.World) adopt.Finisher {
 	creator := newCreator(w)
 	sources := []emblem.ImageSource{setup.LogoSource(w), w.OwnerImage}
-	protector := guard.New(w, w, w, guard.NewSelector(w, w, w), guard.NewSpecs(w, w), creator)
+	protector := guard.New(w, w, w, w, guard.NewSelector(w, w, w), guard.NewSpecs(w, w), creator)
 	return adopt.NewFinisher(creator, stamp.New(sources, w, w, creator), protector, w)
 }

@@ -297,7 +297,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 		Badges:      decorationlock.NewBadges(screen.decorationImports()),
 		Constraints: constraint.New(screen.constraintImports()),
 	})
-	service := lock.New(locks, wire.NewListing(source))
+	service := lock.New(locks, wire.NewListing(source), unoffered{})
 	run := &recorder{
 		snapshot: porcelain.Snapshot{Branch: "feat", Added: 2, Entries: []porcelain.Entry{{Path: "a.go", Kind: porcelain.KindModified}}},
 		threads:  map[string][]state.Thread{treeKey: {{ID: "t1"}}},
@@ -448,4 +448,12 @@ func (c checker) Check(
 	operation scope.Operation,
 ) error {
 	return c.failure
+}
+
+type unoffered struct{}
+
+func (unoffered) Offer(
+	string,
+	folderstore.Entry,
+) {
 }

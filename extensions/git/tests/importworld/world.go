@@ -36,6 +36,7 @@ type World struct {
 	StatErr        error
 	Stored         [][]byte
 	PutErr         error
+	Offered        []string
 	Locks          []site.Folder
 	Reconciled     []string
 	ReconciledKeys []string
@@ -89,6 +90,7 @@ func (w *World) deps() setup.Deps {
 		Avatars:    w,
 		Files:      w,
 		Locks:      w,
+		Rows:       w,
 		Reconciler: w,
 		Logger:     w,
 	}
