@@ -13,18 +13,18 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
 )
 
-type AppOwned struct {
+type AppBoot struct {
 	launch desk.Launcher
 	shell  desk.Shell
 }
 
-func NewAppOwned(
+func NewAppBoot(
 	launch desk.Launcher,
-) *AppOwned {
-	return &AppOwned{launch: launch}
+) *AppBoot {
+	return &AppBoot{launch: launch}
 }
 
-func (a *AppOwned) Start(
+func (a *AppBoot) Start(
 	ctx context.Context,
 	spec engine.Spec,
 ) (
@@ -49,6 +49,6 @@ func (a *AppOwned) Start(
 	return &appEngine{address: address, monitor: monitor, timeout: spec.Timeouts.Health, stop: stop}, nil
 }
 
-func (a *AppOwned) Shell() desk.Shell {
+func (a *AppBoot) Shell() desk.Shell {
 	return a.shell
 }

@@ -51,10 +51,10 @@ func TestAppEngineWaitsForTheDaemonTheAppStarted(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			app := &stubApp{}
-			owned := boot.NewAppOwned(app.launch)
+			appBoot := boot.NewAppBoot(app.launch)
 			spec := pathsSpec(t, `{"socket":"`+servedSocket(t, tc.body)+`"}`)
 			spec.Timeouts.Health = 200 * time.Millisecond
-			started, err := owned.Start(context.Background(), spec)
+			started, err := appBoot.Start(context.Background(), spec)
 			require.NoError(t, err)
 			require.ErrorIs(t, started.WaitHealthy(context.Background()), tc.wantErr)
 			require.Equal(t, tc.wantPID, started.PID())

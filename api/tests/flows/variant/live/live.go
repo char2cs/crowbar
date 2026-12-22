@@ -111,10 +111,10 @@ func (l Live) assemble(
 		placement.Provider, placement.ClaudeConfig = isolated.Script, isolated.ClaudeConfig
 	}
 	spec := l.specFor(home, placement, job.Scenario)
-	owned := boot.NewAppOwned(l.config.Launch)
+	appBoot := boot.NewAppBoot(l.config.Launch)
 	start := l.config.Start
 	if appOwnsEngine(job) {
-		start = owned.Start
+		start = appBoot.Start
 	}
 	host := domainboot.NewHost(spec, start)
 	if err = host.Boot(ctx); err != nil {
@@ -129,7 +129,7 @@ func (l Live) assemble(
 	if err != nil {
 		return stage.Session{}, err
 	}
-	return l.attachShell(ctx, job, session, home, owned, stack)
+	return l.attachShell(ctx, job, session, home, appBoot, stack)
 }
 
 func (l Live) attachShell(
@@ -137,13 +137,13 @@ func (l Live) attachShell(
 	job verdict.Job,
 	session stage.Session,
 	home sandbox.Home,
-	owned *boot.AppOwned,
+	appBoot *boot.AppBoot,
 	stack *Cleanups,
 ) (
 	attached stage.Session,
 	err error,
 ) {
-	session.Shell, err = l.shellFor(ctx, job, home, owned, stack)
+	session.Shell, err = l.shellFor(ctx, job, home, appBoot, stack)
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
 	}
@@ -155,14 +155,14 @@ func (l Live) shellFor(
 	ctx context.Context,
 	job verdict.Job,
 	home sandbox.Home,
-	owned *boot.AppOwned,
+	appBoot *boot.AppBoot,
 	stack *Cleanups,
 ) (
 	shell desk.Shell,
 	err error,
 ) {
 	if appOwnsEngine(job) {
-		return owned.Shell(), nil
+		return appBoot.Shell(), nil
 	}
 	return l.launchShell(ctx, job, home, stack)
 }

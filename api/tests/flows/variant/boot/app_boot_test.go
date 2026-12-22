@@ -61,7 +61,7 @@ func (a *stubApp) stop(
 
 func requireAttached(
 	t *testing.T,
-	owned *boot.AppOwned,
+	appBoot *boot.AppBoot,
 	started domainboot.Engine,
 	address string,
 ) {
@@ -70,13 +70,13 @@ func requireAttached(
 		require.Nil(t, started)
 		return
 	}
-	require.Equal(t, "shell.log", owned.Shell().Log)
+	require.Equal(t, "shell.log", appBoot.Shell().Log)
 	located, ok := started.(interface{ Address() string })
 	require.True(t, ok)
 	require.Equal(t, address, located.Address())
 }
 
-func TestAppOwnedStart(t *testing.T) {
+func TestAppBootStart(t *testing.T) {
 	errLaunch := errors.New("no window")
 	tests := []struct {
 		name     string
@@ -93,12 +93,12 @@ func TestAppOwnedStart(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			app := &stubApp{err: tc.launch}
-			owned := boot.NewAppOwned(app.launch)
-			started, err := owned.Start(context.Background(), pathsSpec(t, tc.report))
+			appBoot := boot.NewAppBoot(app.launch)
+			started, err := appBoot.Start(context.Background(), pathsSpec(t, tc.report))
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, map[string]string{"KEPT": "yes"}, app.env)
 			require.Equal(t, tc.stops, app.stops)
-			requireAttached(t, owned, started, tc.wantAddr)
+			requireAttached(t, appBoot, started, tc.wantAddr)
 		})
 	}
 }
