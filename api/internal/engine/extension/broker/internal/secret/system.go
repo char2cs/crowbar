@@ -2,6 +2,7 @@ package secret
 
 import (
 	"errors"
+	"os/exec"
 	"slices"
 	"strings"
 
@@ -50,7 +51,7 @@ func classify(err error) error {
 	if errors.Is(err, keyring.ErrNotFound) {
 		return keychain.ErrSecretMissing
 	}
-	if isNoKeychain(err.Error()) {
+	if errors.Is(err, exec.ErrNotFound) || isNoKeychain(err.Error()) {
 		return keychain.ErrNoKeychain
 	}
 	return err
@@ -64,8 +65,6 @@ func isNoKeychain(message string) bool {
 		"org.freedesktop.DBus.Error.NameHasNoOwner",
 		"org.freedesktop.DBus.Error.NoServer",
 		"org.freedesktop.DBus.Error.FileNotFound",
-		"connect: no such file or directory",
-		"connect: connection refused",
 	}
 	return slices.ContainsFunc(markers, func(marker string) bool {
 		return strings.Contains(message, marker)

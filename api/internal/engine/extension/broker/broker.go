@@ -50,7 +50,7 @@ func New(
 	if err != nil {
 		return Broker{}, err
 	}
-	secrets, purger := secret.New(backend)
+	secrets, purger := secret.New(backend, log)
 	return Broker{
 		Runner:  runner,
 		Sweeper: sweeper,

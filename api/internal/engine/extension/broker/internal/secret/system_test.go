@@ -2,6 +2,8 @@ package secret_test
 
 import (
 	"errors"
+	"log/slog"
+	"os/exec"
 	"runtime"
 	"testing"
 
@@ -26,27 +28,24 @@ func TestSystemBackendStores(t *testing.T) {
 }
 
 func TestSystemBackendFailures(t *testing.T) {
+	missingLauncher := &exec.Error{Name: "dbus-launch", Err: exec.ErrNotFound}
 	tests := []struct {
 		name    string
 		failure error
 		want    error
 	}{
-		{
-			name:    "no session bus",
-			failure: errors.New("dbus: couldn't determine address of session bus"),
-			want:    keychain.ErrNoKeychain,
-		},
-		{
-			name:    "no secret service",
-			failure: errors.New("org.freedesktop.DBus.Error.ServiceUnknown"),
-			want:    keychain.ErrNoKeychain,
-		},
-		{
-			name:    "no service file",
-			failure: errors.New("The name org.freedesktop.secrets was not provided by any .service files"),
-			want:    keychain.ErrNoKeychain,
-		},
-		{name: "other", failure: errors.New("locked")},
+		{name: "no dbus-launch and no address", failure: missingLauncher, want: keychain.ErrNoKeychain},
+		{name: "no session bus", failure: errors.New("dbus: couldn't determine address of session bus"), want: keychain.ErrNoKeychain},
+		{name: "no secret service", failure: errors.New("org.freedesktop.DBus.Error.ServiceUnknown"), want: keychain.ErrNoKeychain},
+		{name: "no owner of the service", failure: errors.New("org.freedesktop.DBus.Error.NameHasNoOwner"), want: keychain.ErrNoKeychain},
+		{name: "no service file", failure: errors.New("The name org.freedesktop.secrets was not provided by any .service files"), want: keychain.ErrNoKeychain},
+		{name: "locked", failure: errors.New("failed to unlock correct collection '/org/freedesktop/secrets/aliases/default'")},
+		{name: "access denied", failure: errors.New("org.freedesktop.DBus.Error.AccessDenied")},
+		{name: "timeout", failure: errors.New("org.freedesktop.DBus.Error.NoReply")},
+		{name: "address set to a missing socket", failure: errors.New("dial unix /run/bus: connect: no such file or directory")},
+		{name: "address set to a dead socket", failure: errors.New("dial unix /run/bus: connect: connection refused")},
+		{name: "address set to nonsense", failure: errors.New("dbus: invalid bus address (no transport)")},
+		{name: "dbus-launch that fails", failure: errors.New("exit status 1")},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -81,7 +80,7 @@ func TestVaultOverSystemKeychain(t *testing.T) {
 	if runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
 		t.Skip("keychain exists on macOS and Linux only")
 	}
-	vault, _ := secret.New(secret.System())
+	vault, _ := secret.New(secret.System(), slog.New(slog.DiscardHandler))
 	extension := "secret-real-test"
 	err := vault.Set(extension, "token", "s3cret")
 	if err != nil {
