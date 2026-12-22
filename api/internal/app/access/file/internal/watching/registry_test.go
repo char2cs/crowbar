@@ -3,6 +3,7 @@ package watching_test
 import (
 	"context"
 	"errors"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -219,11 +220,13 @@ func TestRegistry_ACloseDuringAReissueStaysClosed(t *testing.T) {
 	r.watch(t, "k1", spaceOne)
 	r.folders.ignore(spaceOne, "dist")
 	closed := make(chan struct{})
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1))
 	r.folders.reading = func() {
 		go func() {
 			defer close(closed)
 			r.open.Close("k1")
 		}()
+		runtime.Gosched()
 	}
 
 	require.NoError(t, r.deliver(t, event.FolderChanged, spaceOne))
