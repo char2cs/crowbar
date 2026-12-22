@@ -1,34 +1,24 @@
-package agent
+package feed
 
 import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
-
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
 )
 
-type ChatReader struct {
-	records *store.Store
-	log     chatlog.Read
-}
-
-func newChatReader(
-	stage *graph.Built,
-) *ChatReader {
-	return &ChatReader{
-		records: stage.Records,
-		log:     chatlog.NewRead(lookup.NewPresence(stage.Records.Get), stage.Transcript.Turns),
+type chatReading struct {
+	records interface {
+		Get(ctx context.Context, threadID string) (record.Record, error)
+		ListBySpace(ctx context.Context, spaceID string) ([]record.Record, error)
 	}
+	log chatlog.Read
 }
 
-func (c *ChatReader) List(
+func (c chatReading) List(
 	ctx context.Context,
 	space string,
 ) (
@@ -40,13 +30,13 @@ func (c *ChatReader) List(
 		return nil, fmt.Errorf("agent: list threads of %s: %w", space, err)
 	}
 	summaries = make([]domainthread.Summary, 0, len(records))
-	for _, record := range records {
-		summaries = append(summaries, domainthread.Summary{ID: record.ID, Title: record.Title})
+	for _, found := range records {
+		summaries = append(summaries, domainthread.Summary{ID: found.ID, Title: found.Title})
 	}
 	return summaries, nil
 }
 
-func (c *ChatReader) ReadChatLog(
+func (c chatReading) ReadChatLog(
 	ctx context.Context,
 	threadID string,
 ) (

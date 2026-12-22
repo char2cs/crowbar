@@ -10,11 +10,12 @@ import (
 )
 
 func enginePorts(
-	threads *agent.Threads,
-	runs *agent.Runs,
-	files *agent.Attachments,
-	feed *agent.Feed,
+	agents *agent.Agent,
 ) thread.Ports {
+	threads := agents.Threads()
+	runs := agents.Runs()
+	files := agents.Attachments()
+	feed := agents.Feed()
 	return thread.Ports{
 		Registry:      threads,
 		Settings:      threads,
@@ -36,7 +37,7 @@ func enginePorts(
 func TestEngineRolesFillThePorts(t *testing.T) {
 	t.Parallel()
 
-	usecase := thread.New(enginePorts(nil, nil, nil, nil))
+	usecase := thread.New(enginePorts(&agent.Agent{}))
 
 	assert.NotNil(t, usecase.Reads)
 }

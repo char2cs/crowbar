@@ -18,6 +18,8 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/revive"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
@@ -1454,4 +1456,80 @@ func TestReviveLauncher_LaunchingADormantThreadSpawnsItsProviderWithTheChosenSel
 	argv := strings.Join(w.terminal.created[0], " ")
 	assert.Contains(t, argv, "sonnet")
 	assert.Contains(t, argv, "high")
+}
+
+func TestFeedSnapshot_FollowsTheRecordAfterItIsEdited(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	_, err := w.agent.Feed().Snapshot(t.Context(), "t1")
+	require.NoError(t, err)
+
+	require.NoError(t, w.agent.Threads().SetPermissionLevel(t.Context(), "t1", "trusted"))
+
+	snap, err := w.agent.Feed().Snapshot(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, "trusted", snap.Record.PermissionLevel)
+	assert.True(t, snap.Record.PermissionLevelExplicit)
+}
+
+func TestFeedSnapshot_RefusesAThreadAfterItIsDeleted(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	_, err := w.agent.Feed().Snapshot(t.Context(), "t1")
+	require.NoError(t, err)
+
+	_, err = w.agent.Threads().Delete(t.Context(), "t1")
+	require.NoError(t, err)
+
+	_, err = w.agent.Feed().Snapshot(t.Context(), "t1")
+	require.Error(t, err)
+}
+
+func TestFeedSubscribe_ReceivesARowFrameAfterATranscriptWrite(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	frames, err := w.agent.Feed().Subscribe(ctx, "t1", 0, 1000)
+	require.NoError(t, err)
+	for frameValue := range frames {
+		if frameValue.Type == frame.Ready {
+			break
+		}
+	}
+	row, err := ledger.NewRow(ledger.KindMove, "", "", runner.Move{Phase: runner.MoveRequested, RequestID: requestID})
+	require.NoError(t, err)
+
+	_, _, err = w.ledger.Append(ctx, "t1", row)
+
+	require.NoError(t, err)
+	frameValue := <-frames
+	for frameValue.Type == frame.Live {
+		frameValue = <-frames
+	}
+	assert.Equal(t, frame.Row, frameValue.Type)
+	require.NotNil(t, frameValue.Row)
+	assert.Equal(t, ledger.KindMove, frameValue.Row.Kind)
+}
+
+func TestFeedTelemetryOnSurface(t *testing.T) {
+	tests := []struct {
+		name    string
+		surface string
+		want    bool
+	}{
+		{name: "chat surface carries telemetry", surface: agent.SurfaceChat, want: true},
+		{name: "terminal surface carries none", surface: agent.SurfaceTerminal, want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := newWorld(t)
+			_, err := w.agent.Threads().Create(t.Context(), agent.ThreadSpec{
+				ID: "t1", SpaceID: spaceID, Folder: folderKey, Prompt: "hello", ProviderID: "codex", Surface: tt.surface,
+			})
+			require.NoError(t, err)
+
+			assert.Equal(t, tt.want, w.agent.Feed().TelemetryOnSurface(t.Context(), "t1"))
+		})
+	}
 }

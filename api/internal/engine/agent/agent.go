@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/feed"
+
 	providers "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/provider"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
@@ -26,10 +28,10 @@ type Agent struct {
 	attachments attachment.Attachment
 	runners     runner.Runner
 	providers   providers.Provider
-	feed        *Feed
+	feed        feed.Feed
 	recovery    *Recover
 	extension   *ExtensionThreads
-	chats       *ChatReader
+	chats       feed.ChatReader
 	moves       *DueMoves
 	importer    *Importer
 	warm        sync.WaitGroup
@@ -83,10 +85,17 @@ func New(
 			Descriptors: stage.Lookup,
 			Slash:       stage.Discovery.Slash,
 		}),
-		feed:      newFeed(stage),
+		feed: feed.New(feed.Deps{
+			Threads:   stage.Snapshot.Threads,
+			Streaming: stage.Feeds.Streaming,
+			Reading:   stage.Feeds.Reading,
+			Telemetry: stage.Feeds.Telemetry,
+			Handoff:   stage.Feeds.Handoff,
+			Surface:   stage.Capabilities.Telemetry,
+		}),
 		recovery:  newRecover(stage, parked),
 		extension: newExtensionThreads(ports, threads, runs),
-		chats:     newChatReader(stage),
+		chats:     feed.NewChatReader(stage.Records, stage.Transcript.Turns),
 		moves:     newDueMoves(ports, stage),
 		importer:  newImporter(stage),
 		warmStop:  func() {},
@@ -114,7 +123,7 @@ func (a *Agent) Providers() providers.Provider {
 	return a.providers
 }
 
-func (a *Agent) Feed() *Feed {
+func (a *Agent) Feed() feed.Feed {
 	return a.feed
 }
 
@@ -126,7 +135,7 @@ func (a *Agent) ExtensionThreads() *ExtensionThreads {
 	return a.extension
 }
 
-func (a *Agent) ChatReader() *ChatReader {
+func (a *Agent) ChatReader() feed.ChatReader {
 	return a.chats
 }
 
