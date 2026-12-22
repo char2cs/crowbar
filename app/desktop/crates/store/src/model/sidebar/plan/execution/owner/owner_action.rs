@@ -1,6 +1,8 @@
+use keymap::Opens;
 use serde_json::Value;
 use sidebar::{Command, IconTarget, OwnerValues, RowId};
 
+use crate::extensions::declaration::views::entry_view::{SPACE_SURFACE, shell_opens};
 use crate::extensions::{ActionCall, ActionTarget};
 use crate::model::live::State;
 use crate::model::live::{Files, PlanError};
@@ -9,7 +11,7 @@ use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
 use crate::model::sidebar::plan::execution::owner::owner_target::target_of;
 use crate::model::sidebar::plan::icon;
-use crate::model::sidebar::reads::host_of;
+use crate::model::sidebar::reads::{host_of, slot_of};
 
 pub(crate) fn run(
     (state, files): (&State, &dyn Files),
@@ -28,6 +30,10 @@ pub(crate) fn run(
     let host = host_of(state, space.as_str())
         .map(|slot| slot.spec.id.clone())
         .ok_or(PlanError::SpaceNotLoaded)?;
+    let followed = Followed::new(extension, Some(space.as_str()));
+    if let Some(opens) = opened_instead(state, &host, (extension, action)) {
+        return Ok(Plan::of(&host, Vec::new()).then(After::Open { followed, opens }));
+    }
     let sent = values_of(files, (action, values.as_ref()))?;
     let call = ActionCall {
         extension: extension.clone(),
@@ -38,7 +44,6 @@ pub(crate) fn run(
         consent: None,
         resume_consent: None,
     };
-    let followed = Followed::new(extension, Some(space.as_str()));
     let plan = Plan::of(&host, vec![call.call()]).then(After::FollowUp(followed));
     let marking = match (values.as_ref(), folder) {
         (OwnerValues::Icon(_), Some(row)) => Some(IconTarget::Repo(row.clone())),
@@ -48,6 +53,15 @@ pub(crate) fn run(
         Some(target) => plan.marking(target),
         None => plan,
     })
+}
+
+fn opened_instead(
+    state: &State,
+    host: &str,
+    named: (&str, &str),
+) -> Option<Opens> {
+    let slot = slot_of(state, host)?;
+    shell_opens(&slot.extensions.entries(), named, SPACE_SURFACE)
 }
 
 fn target_on(
@@ -87,6 +101,7 @@ pub(crate) fn failure_title(action: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use keymap::Opens;
     use serde_json::{Value, json};
     use sidebar::{IconChoice, IconTarget, OwnerValues, ProjectId, SpaceIcon};
 
@@ -208,6 +223,30 @@ mod tests {
         let space = run_with("p", &OwnerValues::Given(Value::Null)).unwrap();
         let wanted = json!({"id": "git.add-repo", "origin": "user", "spaceId": "p"});
         assert_eq!(space.calls[0].body, Some(wanted));
+    }
+
+    #[tokio::test]
+    async fn a_space_item_that_opens_a_tab_or_a_panel_opens_it_and_calls_nothing() {
+        let (state, _) = crate::test_support::rigs::modal_rig::rig("enabled:running", None)
+            .await
+            .unwrap();
+        let cases = [
+            ("git.space-review", Opens::IdeTab("review".into())),
+            ("git.space-changes", Opens::Sidebar("changes".into())),
+        ];
+        for (action, opens) in cases {
+            let command = Command::OwnerAction {
+                space: ProjectId::from("p"),
+                folder: None,
+                extension: "git".into(),
+                action: action.into(),
+                values: Box::new(OwnerValues::Given(Value::Null)),
+            };
+            let plan = run((&state, &FakeFiles::default()), &command).unwrap();
+            assert_eq!(plan.calls.len(), 0, "{action}");
+            let followed = Followed::new("git", Some("p"));
+            assert_eq!(plan.after, After::Open { followed, opens }, "{action}");
+        }
     }
 
     #[test]

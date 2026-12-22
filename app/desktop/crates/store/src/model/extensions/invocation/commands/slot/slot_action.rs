@@ -3,8 +3,10 @@ use std::sync::Arc;
 
 use serde_json::json;
 
+use crate::extensions::declaration::views::entry_view::shell_opens;
 use crate::extensions::invocation::actions::action_call::ActionCall;
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
+use crate::extensions::invocation::commands::composer_actions::SURFACE;
 use crate::model::live::State;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
@@ -47,6 +49,10 @@ fn plan_of(
     let space = crate::model::live::chat_project::of(state, thread)?;
     let slot = host_of(state, &space)?;
     let followed = Followed::new(&action.extension, Some(&space)).started_by(pane);
+    let named = (action.extension.as_str(), action.action.as_str());
+    if let Some(opens) = shell_opens(&slot.extensions.entries(), named, SURFACE) {
+        return Some(Plan::of(&slot.spec.id, Vec::new()).then(After::Open { followed, opens }));
+    }
     let failure = format!("Failed to run {}", action.action);
     let values = (!action.params.is_empty()).then(|| json!(action.params));
     let call = ActionCall {
@@ -68,7 +74,10 @@ fn plan_of(
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Mutex;
+
     use super::*;
+    use crate::model::live::{Hub, Outcome, OutcomeSink};
     use crate::test_support::state;
 
     fn action(params: &[(&str, &str)]) -> SlotAction {
@@ -115,5 +124,38 @@ mod tests {
     fn a_thread_that_is_not_loaded_plans_nothing() {
         let (state, _) = state();
         assert!(plan_of(&state, ("pane-1", "gone"), &action(&[])).is_none());
+    }
+
+    async fn sent_and_heard(action: &str) -> (usize, Vec<Outcome>) {
+        let (state, daemon) = crate::test_support::rigs::modal_rig::rig("enabled:running", None)
+            .await
+            .unwrap();
+        let asked = SlotAction {
+            extension: "git".into(),
+            action: action.into(),
+            params: BTreeMap::new(),
+        };
+        let plan = plan_of(&state, ("pane-1", "hc"), &asked).expect("a known thread");
+        let heard = Arc::new(Mutex::new(Vec::new()));
+        let keep = Arc::clone(&heard);
+        let sink: OutcomeSink = Arc::new(move |outcome| keep.lock().unwrap().push(outcome));
+        let before = daemon.seen().len();
+        runner::run(&Hub::new(state, Arc::new(|| {})), plan, &sink).await;
+        let outcomes = heard.lock().unwrap().clone();
+        (daemon.seen().len() - before, outcomes)
+    }
+
+    #[tokio::test]
+    async fn a_composer_item_that_opens_a_tab_or_a_panel_opens_it_and_calls_nothing() {
+        let tab = Outcome::OpenIdeTab {
+            extension: "git".into(),
+            tab: "review".into(),
+            params: Vec::new(),
+        };
+        let panel = Outcome::ShowPanel(sidebar::ExtensionPanel::new("git", "changes"));
+        let cases = [("git.compose-review", tab), ("git.compose-changes", panel)];
+        for (action, wanted) in cases {
+            assert_eq!(sent_and_heard(action).await, (0, vec![wanted]), "{action}");
+        }
     }
 }

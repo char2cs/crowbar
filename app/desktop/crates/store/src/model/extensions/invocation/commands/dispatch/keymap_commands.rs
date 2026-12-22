@@ -1,6 +1,7 @@
-use keymap::{ExtensionCommand, Opens};
+use keymap::ExtensionCommand;
 
 use crate::extensions::declaration::declared::command::command_decl::CommandDecl;
+use crate::extensions::declaration::declared::command::opens_decl::OpensDecl;
 use crate::extensions::declaration::views::entry_view::EntryView;
 use crate::extensions::declaration::views::row::Row;
 
@@ -28,20 +29,14 @@ fn command_of(
         extension: extension.to_owned(),
         id: decl.id.clone(),
         chord: decl.keybinding.clone(),
-        opens: opens_of(decl),
+        opens: decl.opens.as_ref().and_then(OpensDecl::shell),
     }
-}
-
-fn opens_of(decl: &CommandDecl) -> Option<Opens> {
-    let opens = decl.opens.as_ref()?;
-    if !opens.ide_tab.is_empty() {
-        return Some(Opens::IdeTab(opens.ide_tab.clone()));
-    }
-    (!opens.sidebar.is_empty()).then(|| Opens::Sidebar(opens.sidebar.clone()))
 }
 
 #[cfg(test)]
 mod tests {
+    use keymap::Opens;
+
     use super::*;
 
     type Listed = (String, String, Option<Opens>);

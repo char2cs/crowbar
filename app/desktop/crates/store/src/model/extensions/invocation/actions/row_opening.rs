@@ -1,5 +1,7 @@
 use crate::extensions::declaration::modal::modal_opening::ModalOpening;
-use crate::extensions::declaration::views::entry_view::EntryView;
+use keymap::Opens;
+
+use crate::extensions::declaration::views::entry_view::{EntryView, ROW_SURFACE};
 use crate::model::live::DraftThread;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -7,6 +9,17 @@ pub enum RowOpening {
     Call,
     Modal(Box<ModalOpening>),
     NewThread(DraftThread),
+    IdeTab(String),
+    Sidebar(String),
+}
+
+impl From<Opens> for RowOpening {
+    fn from(opens: Opens) -> Self {
+        match opens {
+            Opens::IdeTab(tab) => Self::IdeTab(tab),
+            Opens::Sidebar(panel) => Self::Sidebar(panel),
+        }
+    }
 }
 
 impl RowOpening {
@@ -18,7 +31,7 @@ impl RowOpening {
             .iter()
             .filter(|entry| entry.id == extension)
             .flat_map(|entry| &entry.actions)
-            .filter(|decl| decl.id == action && decl.surface == "row")
+            .filter(|decl| decl.id == action && decl.surface == ROW_SURFACE)
             .filter_map(|decl| decl.opens.as_ref()?.new_thread.as_ref())
             .map(|opens| opens.mode.as_str())
             .next()

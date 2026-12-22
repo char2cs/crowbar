@@ -4,6 +4,7 @@ use slotview::SpaceAction;
 
 use crate::extensions::declaration::declared::command::confirm_decl::ConfirmDecl;
 use crate::extensions::declaration::declared::command::opens_decl::OpensDecl;
+use crate::extensions::declaration::views::entry_view::SPACE_SURFACE;
 use crate::extensions::invocation::actions::request::action_input::ActionInput;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -36,8 +37,6 @@ pub struct ActionDecl {
     #[serde(default)]
     pub confirm: Option<ConfirmDecl>,
 }
-
-const SPACE_SURFACE: &str = "space";
 
 impl ActionDecl {
     pub fn space_item(

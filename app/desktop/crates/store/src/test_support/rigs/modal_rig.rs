@@ -16,7 +16,13 @@ const CONTRIBUTIONS: &str = concat!(
     r#"{"id":"git.import","surface":"row","placement":"hover","opens":{"newThread":{"mode":"import"}}},"#,
     r#"{"id":"git.clone","surface":"row","placement":"hover","opens":{"newThread":{"mode":"clone"}}},"#,
     r#"{"id":"git.plain","surface":"row","placement":"hover"},"#,
-    r#"{"id":"git.retry","surface":"row","placement":"hover","on":"stated","label":"Retry","retry":true}"#,
+    r#"{"id":"git.retry","surface":"row","placement":"hover","on":"stated","label":"Retry","retry":true},"#,
+    r#"{"id":"git.review","surface":"row","placement":"hover","opens":{"ideTab":"review"},"hold":true},"#,
+    r#"{"id":"git.changes","surface":"row","placement":"menu","opens":{"sidebar":"changes"}},"#,
+    r#"{"id":"git.space-review","surface":"space","placement":"menu","opens":{"ideTab":"review"}},"#,
+    r#"{"id":"git.space-changes","surface":"space","placement":"menu","opens":{"sidebar":"changes"}},"#,
+    r#"{"id":"git.compose-review","surface":"composer.actions","opens":{"ideTab":"review"}},"#,
+    r#"{"id":"git.compose-changes","surface":"composer.actions","opens":{"sidebar":"changes"}}"#,
     r#"]}]}"#,
 );
 

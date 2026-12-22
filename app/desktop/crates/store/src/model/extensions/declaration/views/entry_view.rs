@@ -1,8 +1,10 @@
+use keymap::Opens;
 use serde::Deserialize;
 use slotview::SpaceAction;
 
 use crate::extensions::declaration::declared::command::action_decl::ActionDecl;
 use crate::extensions::declaration::declared::command::command_decl::CommandDecl;
+use crate::extensions::declaration::declared::command::opens_decl::OpensDecl;
 use crate::extensions::declaration::declared::content::attachment_type_decl::AttachmentTypeDecl;
 use crate::extensions::declaration::declared::content::block_renderer_decl::BlockRendererDecl;
 use crate::extensions::declaration::declared::surface::folders_decl::FoldersDecl;
@@ -12,6 +14,23 @@ use crate::extensions::declaration::declared::surface::view_decl::ViewDecl;
 use crate::extensions::declaration::modal::modal_decl::ModalDecl;
 use crate::extensions::declaration::views::placement::ide_tab::IdeTab;
 use crate::extensions::declaration::views::row::Row;
+
+pub(crate) const ROW_SURFACE: &str = "row";
+
+pub(crate) const SPACE_SURFACE: &str = "space";
+
+pub(crate) fn shell_opens(
+    entries: &[EntryView],
+    (extension, action): (&str, &str),
+    surface: &str,
+) -> Option<Opens> {
+    entries
+        .iter()
+        .filter(|entry| entry.id == extension)
+        .flat_map(|entry| &entry.actions)
+        .filter(|decl| decl.id == action && decl.surface == surface)
+        .find_map(|decl| decl.opens.as_ref().and_then(OpensDecl::shell))
+}
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -146,6 +146,7 @@ fn finish(
             .read(|state| followed.outcome(state, answer))
             .into_iter()
             .for_each(|opened| outcome(opened)),
+        After::Open { followed, opens } => outcome(followed.opening(opens)),
     }
 }
 

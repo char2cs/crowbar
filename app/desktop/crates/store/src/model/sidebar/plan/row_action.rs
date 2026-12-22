@@ -1,5 +1,6 @@
 use sidebar::{Command, ModalClose, RowId};
 
+use crate::extensions::declaration::views::entry_view::{ROW_SURFACE, shell_opens};
 use crate::extensions::{ActionCall, ActionTarget, ModalOpening, RowOpening};
 use crate::footer::Mode;
 use crate::model::live::{DraftThread, Intent, PlanError, State};
@@ -118,10 +119,11 @@ pub(crate) fn opening(
         return draft(&target, mode);
     }
     let ids = ids_of(state, &target).map_err(sidebar::Error::from)?;
-    let opening = ModalOpening::declared(&entries, (extension, action), &ids)?;
-    Ok(opening.map_or(RowOpening::Call, |opening| {
-        RowOpening::Modal(Box::new(opening.on(&slot.spec)))
-    }))
+    if let Some(opening) = ModalOpening::declared(&entries, (extension, action), &ids)? {
+        return Ok(RowOpening::Modal(Box::new(opening.on(&slot.spec))));
+    }
+    let opens = shell_opens(&entries, (extension, action), ROW_SURFACE);
+    Ok(opens.map_or(RowOpening::Call, RowOpening::from))
 }
 
 fn draft(
@@ -402,6 +404,18 @@ mod tests {
             RowOpening::Call
         );
         assert!(opened("ghost", "git.discard", None).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn an_item_that_opens_a_tab_or_a_panel_says_which_and_calls_nothing() {
+        let cases = [
+            ("git.review", RowOpening::IdeTab("review".into())),
+            ("git.changes", RowOpening::Sidebar("changes".into())),
+            ("git.space-review", RowOpening::Call),
+        ];
+        for (action, wanted) in cases {
+            assert_eq!(opened("f", action, None).await.unwrap(), wanted, "{action}");
+        }
     }
 
     #[tokio::test]
