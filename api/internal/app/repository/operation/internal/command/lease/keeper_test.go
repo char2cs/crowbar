@@ -45,7 +45,7 @@ func (c keeperCase) run(
 	case "lapse":
 		_, err = keeper.Lapse(ctx, LeaseID, "timed out")
 	case "all":
-		err = keeper.LapseAllHeld(ctx, "Crowbar restarted")
+		err = keeper.LapseAllOpen(ctx, "Crowbar restarted")
 	default:
 		err = keeper.Expire(ctx, started.Lease.Until.Add(time.Second))
 	}

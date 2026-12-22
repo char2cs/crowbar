@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 )
 
-func AllHeld(
+func AllOpen(
 	ctx context.Context,
 	ops store.Operations,
 	clock fact.Clock,

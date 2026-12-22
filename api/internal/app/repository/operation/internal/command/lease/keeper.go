@@ -77,11 +77,11 @@ func (l *Keeper) Lapse(
 	return lapse.Lapse(ctx, l.rows, l.clock, id, reason)
 }
 
-func (l *Keeper) LapseAllHeld(
+func (l *Keeper) LapseAllOpen(
 	ctx context.Context,
 	reason string,
 ) error {
-	return lapse.AllHeld(ctx, l.rows, l.clock, reason)
+	return lapse.AllOpen(ctx, l.rows, l.clock, reason)
 }
 
 func (l *Keeper) Expire(

@@ -182,7 +182,7 @@ func (c leaseCase) run(
 	case "lapse":
 		_, err = keeper.Lapse(ctx, FirstID, "timed out")
 	default:
-		err = keeper.LapseAllHeld(ctx, "Crowbar restarted")
+		err = keeper.LapseAllOpen(ctx, "Crowbar restarted")
 	}
 	return err
 }
@@ -266,7 +266,7 @@ func TestLease_AHoldDoesNotSurviveARestartSweep(t *testing.T) {
 	repo, keeper, _ := StartedLease(t)
 	defer keeper.Hold(FirstID)()
 
-	require.NoError(t, keeper.LapseAllHeld(context.Background(), "Crowbar restarted"))
+	require.NoError(t, keeper.LapseAllOpen(context.Background(), "Crowbar restarted"))
 
 	assert.Equal(t, domainoperation.Lapsed, stateOf(t, repo).State)
 }
