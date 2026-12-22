@@ -1,4 +1,4 @@
-package ledger
+package index
 
 import (
 	"context"
@@ -9,7 +9,17 @@ import (
 	"gorm.io/gorm"
 )
 
-func (s *Store) RelayOwner(
+type Relay struct {
+	db *gorm.DB
+}
+
+func NewRelay(
+	db *gorm.DB,
+) *Relay {
+	return &Relay{db: db}
+}
+
+func (s *Relay) RelayOwner(
 	ctx context.Context,
 	relayID string,
 ) (

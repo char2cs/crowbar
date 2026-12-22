@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -137,4 +139,36 @@ func TestStore_ImportAfterExtendsTheHeadItWasGiven(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, append(first, more...), got, "seq and time are the import's")
 	require.ErrorIs(t, s.ImportAfter(ctx, "c1", 2, more), ledgerstore.ErrHeadMoved, "a repeat cannot land twice")
+}
+
+func boundS(
+	t *testing.T,
+	provider string,
+) ledgerrow.Row {
+	t.Helper()
+	return mustRow(t, ledgerrow.KindSessionBound, "", ledgersession.Bound{
+		Provider: provider, SessionID: "S", Cause: ledgersession.CauseAnnounced,
+	})
+}
+
+func movedS(
+	t *testing.T,
+	provider,
+	from string,
+) ledgerrow.Row {
+	t.Helper()
+	return mustRow(t, ledgerrow.KindSessionBound, "", ledgersession.Bound{
+		Provider: provider, SessionID: "S", Cause: ledgersession.CauseMoved, From: from,
+	})
+}
+
+func gaveUpS(
+	t *testing.T,
+	provider,
+	to string,
+) ledgerrow.Row {
+	t.Helper()
+	return mustRow(t, ledgerrow.KindSessionLost, "", ledgersession.Lost{
+		Provider: provider, SessionID: "S", Reason: ledgersession.ReasonMovedAway, MovedTo: to,
+	})
 }

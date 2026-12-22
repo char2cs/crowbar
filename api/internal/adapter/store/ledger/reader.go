@@ -7,12 +7,19 @@ import (
 	"fmt"
 	"time"
 
+	"gorm.io/gorm"
+
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 )
 
-func (s *Store) Read(
+type reader struct {
+	db *gorm.DB
+}
+
+func (s *reader) Read(
 	ctx context.Context,
 	chatID string,
 	afterSeq int64,
@@ -61,7 +68,7 @@ func scanRows(cur *sql.Rows) (
 	return rows, cur.Err()
 }
 
-func (s *Store) OpenChats(ctx context.Context) (
+func (s *reader) OpenChats(ctx context.Context) (
 	ids []string,
 	err error,
 ) {
@@ -74,7 +81,7 @@ func (s *Store) OpenChats(ctx context.Context) (
 	return ids, nil
 }
 
-func (s *Store) SessionOwner(
+func (s *reader) SessionOwner(
 	ctx context.Context,
 	provider string,
 	sessionID string,
@@ -96,7 +103,7 @@ func (s *Store) SessionOwner(
 	return owners[0], true, nil
 }
 
-func (s *Store) BlobRefs(
+func (s *reader) BlobRefs(
 	ctx context.Context,
 	chatID string,
 ) (
@@ -129,7 +136,7 @@ func toolCallRefs(r ledgerrow.Row) (refs []string) {
 	return refs
 }
 
-func (s *Store) RefInUse(
+func (s *reader) RefInUse(
 	ctx context.Context,
 	ref string,
 ) (
@@ -147,7 +154,7 @@ func (s *Store) RefInUse(
 	return n > 0, nil
 }
 
-func (s *Store) RefsInUse(
+func (s *reader) RefsInUse(
 	ctx context.Context,
 	refs []string,
 ) (
@@ -214,7 +221,7 @@ func usedRefs(
 	return used
 }
 
-func (s *Store) RunnerStart(
+func (s *reader) RunnerStart(
 	ctx context.Context,
 	runnerID string,
 ) (
@@ -245,3 +252,20 @@ func (s *Store) RunnerStart(
 }
 
 func fromMicros(us int64) time.Time { return time.UnixMicro(us).UTC() }
+
+func (s *reader) CompactingChats(ctx context.Context) (
+	ids []string,
+	err error,
+) {
+	err = s.db.WithContext(ctx).Raw(
+		`SELECT chat_id FROM (
+			SELECT chat_id, body, MAX(seq) FROM chat_ledger
+			WHERE kind = ? AND instr(body, '"kind":"compaction_') > 0 GROUP BY chat_id)
+		 WHERE instr(body, ?) > 0 ORDER BY chat_id`,
+		string(ledgerrow.KindMarker), `"kind":"`+marker.CompactionStarted+`"`,
+	).Scan(&ids).Error
+	if err != nil {
+		return nil, fmt.Errorf("ledger: compacting chats: %w", err)
+	}
+	return ids, nil
+}

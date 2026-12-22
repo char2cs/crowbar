@@ -1,24 +1,36 @@
-package ledger
+package retention
 
 import (
 	"context"
 	"fmt"
 	"time"
 
+	"gorm.io/gorm"
+
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 const maxDeadLetterPayload = 64 << 10
 
-const deadLetterRetention = 30 * 24 * time.Hour
+const MaxAge = 30 * 24 * time.Hour
 
-const deadLetterCountSQL = `SELECT count(*) FROM ledger_dead_letters WHERE reason IN ?`
+const CountSQL = `SELECT count(*) FROM ledger_dead_letters WHERE reason IN ?`
 
-type DeadLetter = ledgerrow.DeadLetter
+type Deadletter struct {
+	db    *gorm.DB
+	clock func() time.Time
+}
 
-func (s *Store) DeadLetter(
+func NewDeadletter(
+	db *gorm.DB,
+	clock func() time.Time,
+) *Deadletter {
+	return &Deadletter{db: db, clock: clock}
+}
+
+func (s *Deadletter) DeadLetter(
 	ctx context.Context,
-	d DeadLetter,
+	d ledgerrow.DeadLetter,
 ) error {
 	payload, truncated := boundedPayload(d.Payload)
 	err := s.db.WithContext(ctx).Exec(
@@ -32,23 +44,27 @@ func (s *Store) DeadLetter(
 	return nil
 }
 
-func (s *Store) DeadLetterCount(
+func (s *Deadletter) DeadLetterCount(
 	ctx context.Context,
 	reasons ...string,
 ) (
 	n int,
 	err error,
 ) {
-	err = s.db.WithContext(ctx).Raw(deadLetterCountSQL, reasons).Scan(&n).Error
+	err = s.db.WithContext(ctx).Raw(CountSQL, reasons).Scan(&n).Error
 	if err != nil {
 		return 0, fmt.Errorf("ledger: dead letter count: %w", err)
 	}
 	return n, nil
 }
 
-func (s *Store) purgeDeadLetters(ctx context.Context) error {
-	cutoff := s.clock().Add(-deadLetterRetention).UnixMicro()
-	if err := s.db.WithContext(ctx).Exec(`DELETE FROM ledger_dead_letters WHERE at < ?`, cutoff).Error; err != nil {
+func Purge(
+	ctx context.Context,
+	db *gorm.DB,
+	clock func() time.Time,
+) error {
+	cutoff := clock().Add(-MaxAge).UnixMicro()
+	if err := db.WithContext(ctx).Exec(`DELETE FROM ledger_dead_letters WHERE at < ?`, cutoff).Error; err != nil {
 		return fmt.Errorf("purge dead letters: %w", err)
 	}
 	return nil

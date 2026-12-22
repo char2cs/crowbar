@@ -1,10 +1,15 @@
-package ledger_test
+package retention_test
 
 import (
 	"fmt"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"gorm.io/gorm"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/store/ledger/internal/retention"
+	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -62,10 +67,10 @@ func TestStore_DeadLettersOlderThanTheRetentionArePurgedAtOpen(t *testing.T) {
 	} {
 		require.NoError(t, s.DeadLetter(t.Context(), d))
 	}
-	now = now.Add(ledgerstore.DeadLetterRetention / 2)
+	now = now.Add(retention.MaxAge / 2)
 	require.NoError(t, s.DeadLetter(t.Context(), ledgerstore.DeadLetter{Reason: "unknown_runner"}))
 
-	now = fixedNow().Add(ledgerstore.DeadLetterRetention + time.Second)
+	now = fixedNow().Add(retention.MaxAge + time.Second)
 	s, err = ledgerstore.Open(t.Context(), db, at)
 	require.NoError(t, err)
 
@@ -81,7 +86,7 @@ func TestStore_AFailedDeadLetterPurgeStillOpens(t *testing.T) {
 	require.NoError(t, s.DeadLetter(t.Context(), ledgerstore.DeadLetter{Reason: "unknown_runner"}))
 	require.NoError(t, db.Exec(`CREATE TRIGGER keep_letters BEFORE DELETE ON ledger_dead_letters
 		BEGIN SELECT RAISE(ABORT, 'kept'); END`).Error)
-	later := func() time.Time { return fixedNow().Add(ledgerstore.DeadLetterRetention + time.Second) }
+	later := func() time.Time { return fixedNow().Add(retention.MaxAge + time.Second) }
 
 	s, err = ledgerstore.Open(t.Context(), db, later)
 
@@ -97,8 +102,35 @@ func TestStore_DeadLetterCountReadsAnIndex(t *testing.T) {
 	require.NoError(t, err)
 
 	var plan []struct{ Detail string }
-	require.NoError(t, db.Raw("EXPLAIN QUERY PLAN "+ledgerstore.DeadLetterCountSQL, []string{"a", "b"}).Scan(&plan).Error)
+	require.NoError(t, db.Raw("EXPLAIN QUERY PLAN "+retention.CountSQL, []string{"a", "b"}).Scan(&plan).Error)
 
 	require.NotEmpty(t, plan)
 	assert.Contains(t, fmt.Sprint(plan), "COVERING INDEX")
+}
+
+func fixedNow() time.Time {
+	return time.Date(2026, 10, 18, 9, 30, 0, 123456000, time.UTC)
+}
+
+func clock() time.Time { return fixedNow() }
+
+func openDB(
+	t *testing.T,
+	path string,
+) *gorm.DB {
+	t.Helper()
+	db, err := storesqlite.OpenDB(path)
+	require.NoError(t, err)
+	t.Cleanup(func() { closeDB(t, db) })
+	return db
+}
+
+func closeDB(
+	t *testing.T,
+	db *gorm.DB,
+) {
+	t.Helper()
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	require.NoError(t, sqlDB.Close())
 }

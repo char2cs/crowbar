@@ -1,9 +1,11 @@
-package ledger
+package retention
 
 import (
 	"context"
 	"fmt"
 	"math"
+
+	"gorm.io/gorm"
 
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
@@ -12,10 +14,20 @@ const rowOverhead = 200
 
 const scanRowLimit = 4096
 
-func (s *Store) Window(
+type Reader struct {
+	db *gorm.DB
+}
+
+func NewReader(
+	db *gorm.DB,
+) *Reader {
+	return &Reader{db: db}
+}
+
+func (s *Reader) Window(
 	ctx context.Context,
 	chatID string,
-	spec WindowSpec,
+	spec ledgerrow.WindowSpec,
 	keep []string,
 ) (
 	after int64,
@@ -35,10 +47,10 @@ func (s *Store) Window(
 	return s.widen(ctx, chatID, after, upto, keep)
 }
 
-func (s *Store) windowHead(
+func (s *Reader) windowHead(
 	ctx context.Context,
 	chatID string,
-	spec WindowSpec,
+	spec ledgerrow.WindowSpec,
 ) (
 	upto int64,
 	err error,
@@ -55,11 +67,11 @@ func (s *Store) windowHead(
 	return upto, nil
 }
 
-func (s *Store) windowFloor(
+func (s *Reader) windowFloor(
 	ctx context.Context,
 	chatID string,
 	upto int64,
-	spec WindowSpec,
+	spec ledgerrow.WindowSpec,
 ) (
 	after int64,
 	err error,
@@ -77,7 +89,7 @@ func (s *Store) windowFloor(
 	return min(after, upto-1), nil
 }
 
-func (s *Store) widen(
+func (s *Reader) widen(
 	ctx context.Context,
 	chatID string,
 	after int64,
@@ -109,7 +121,7 @@ func (s *Store) widen(
 	return max(after, 0), nil
 }
 
-func previewBudget(spec WindowSpec) (
+func previewBudget(spec ledgerrow.WindowSpec) (
 	previewCap int64,
 	kinds []string,
 ) {
@@ -123,11 +135,11 @@ func previewBudget(spec WindowSpec) (
 	return spec.PreviewCap, kinds
 }
 
-func (s *Store) bytesCut(
+func (s *Reader) bytesCut(
 	ctx context.Context,
 	chatID string,
 	upto int64,
-	spec WindowSpec,
+	spec ledgerrow.WindowSpec,
 ) (
 	cut int64,
 	err error,
@@ -151,7 +163,7 @@ func (s *Store) bytesCut(
 	return *oldest - 1, nil
 }
 
-func (s *Store) firstOf(
+func (s *Reader) firstOf(
 	ctx context.Context,
 	chatID string,
 	turnIDs []string,
@@ -172,7 +184,7 @@ func (s *Store) firstOf(
 	return *oldest, nil
 }
 
-func (s *Store) turnsAfter(
+func (s *Reader) turnsAfter(
 	ctx context.Context,
 	chatID string,
 	after int64,

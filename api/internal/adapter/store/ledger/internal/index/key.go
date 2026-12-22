@@ -1,4 +1,4 @@
-package ledger
+package index
 
 import (
 	"errors"
@@ -12,10 +12,10 @@ import (
 
 var ErrSessionClaimed = errors.New("ledger: session is bound to another chat")
 
-type sessionKey struct{ provider, sessionID string }
+type Key struct{ provider, sessionID string }
 
-func movedAway(rows []ledgerrow.Row) (away map[sessionKey]struct{}) {
-	away = map[sessionKey]struct{}{}
+func Moved(rows []ledgerrow.Row) (away map[Key]struct{}) {
+	away = map[Key]struct{}{}
 	for _, r := range rows {
 		if key, moved := movedSession(r); moved {
 			away[key] = struct{}{}
@@ -25,24 +25,24 @@ func movedAway(rows []ledgerrow.Row) (away map[sessionKey]struct{}) {
 }
 
 func movedSession(r ledgerrow.Row) (
-	key sessionKey,
+	key Key,
 	moved bool,
 ) {
 	if r.Kind != ledgerrow.KindSessionLost {
-		return sessionKey{}, false
+		return Key{}, false
 	}
 	body, err := ledgerrow.DecodeBody[ledgersession.Lost](r)
 	if err != nil || body.MovedTo == "" {
-		return sessionKey{}, false
+		return Key{}, false
 	}
-	return sessionKey{body.Provider, body.SessionID}, true
+	return Key{body.Provider, body.SessionID}, true
 }
 
-func indexSession(
+func Session(
 	tx *gorm.DB,
 	chatID string,
 	r ledgerrow.Row,
-	moved map[sessionKey]struct{},
+	moved map[Key]struct{},
 ) error {
 	if r.Kind == ledgerrow.KindSessionLost {
 		return indexLost(tx, chatID, r)
@@ -62,20 +62,20 @@ func indexLost(
 	if err != nil || body.MovedTo == "" {
 		return err
 	}
-	return passSession(tx, sessionKey{body.Provider, body.SessionID}, chatID, body.MovedTo)
+	return passSession(tx, Key{body.Provider, body.SessionID}, chatID, body.MovedTo)
 }
 
 func indexBound(
 	tx *gorm.DB,
 	chatID string,
 	r ledgerrow.Row,
-	moved map[sessionKey]struct{},
+	moved map[Key]struct{},
 ) error {
 	body, err := ledgerrow.DecodeBody[ledgersession.Bound](r)
 	if err != nil {
 		return err
 	}
-	key := sessionKey{body.Provider, body.SessionID}
+	key := Key{body.Provider, body.SessionID}
 	taken := body.Cause == ledgersession.CauseMoved
 	_, away := moved[key]
 	if !taken && away {
@@ -94,7 +94,7 @@ func indexBound(
 
 func passSession(
 	tx *gorm.DB,
-	key sessionKey,
+	key Key,
 	from string,
 	to string,
 ) error {
@@ -109,7 +109,7 @@ func passSession(
 func claimSession(
 	tx *gorm.DB,
 	chatID string,
-	key sessionKey,
+	key Key,
 ) error {
 	claim := tx.Exec(`INSERT INTO chat_ledger_sessions (provider, session_id, chat_id) VALUES (?, ?, ?)
 		ON CONFLICT(provider, session_id) DO NOTHING`, key.provider, key.sessionID, chatID)
