@@ -96,6 +96,19 @@ type deliverExtensions struct {
 	sent      []sentCall
 	announced []announcement
 	err       error
+	refused   map[domainextension.ID][]string
+	admitErr  error
+}
+
+func (e *deliverExtensions) Admits(
+	_ context.Context,
+	id domainextension.ID,
+	name string,
+) (
+	bool,
+	error,
+) {
+	return !slices.Contains(e.refused[id], name), e.admitErr
 }
 
 func (e *deliverExtensions) Announce(

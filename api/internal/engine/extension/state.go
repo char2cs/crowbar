@@ -258,6 +258,17 @@ func (e *engine) Grants(
 	return e.registry.Approvals.Grants().List(ctx, id)
 }
 
+func (e *engine) Admits(
+	ctx context.Context,
+	subscriber domainextension.ID,
+	name string,
+) (
+	admitted bool,
+	err error,
+) {
+	return e.admissions.Admits(ctx, subscriber, name)
+}
+
 func (e *engine) Approve(
 	ctx context.Context,
 	grantID string,

@@ -32,4 +32,12 @@ type DeliverExtensions interface {
 		name string,
 		payload string,
 	) error
+	Admits(
+		ctx context.Context,
+		subscriber extension.ID,
+		name string,
+	) (
+		bool,
+		error,
+	)
 }

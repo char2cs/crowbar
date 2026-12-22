@@ -341,6 +341,29 @@ func (c turnOnCase) revokeFirst(
 	}
 }
 
+func TestAdmits(t *testing.T) {
+	tests := []struct {
+		name  string
+		event string
+		want  bool
+	}{
+		{name: "an engine name", event: "folder.changed", want: true},
+		{name: "its own name", event: "demo.changed", want: true},
+		{name: "another extension's name", event: "forge.changed"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+
+			got, err := r.ext.Grant.Admits(t.Context(), demoID, tt.event)
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
+		})
+	}
+}
+
 var _ extui.Bundles = extension.Extension{}.Decision
 
 func TestBundlesOpen(t *testing.T) {

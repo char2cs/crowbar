@@ -37,7 +37,14 @@ func (r *deliverRelay) deliver(
 	if err != nil {
 		return fmt.Errorf("delivery: %s subscription to %s: %w", id, fact.Name, err)
 	}
-	if !subscribed || !addressed(id, fact) {
+	if !subscribed {
+		return nil
+	}
+	admitted, err := r.extensions.Admits(ctx, id, fact.Name.String())
+	if err != nil {
+		return fmt.Errorf("delivery: %s admission to %s: %w", id, fact.Name, err)
+	}
+	if !admitted || !addressed(id, fact) {
 		return nil
 	}
 	if fact.Name == event.PermissionGranted {

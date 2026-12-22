@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
@@ -64,6 +65,7 @@ type engine struct {
 	safemode      safemode.Booter
 	bootBlame     atomic.Pointer[health.SafeMode]
 	continuations continuation.Table
+	admissions    interop.Admitter
 	timers        schedule.Timers
 	decorations   decoration.Store
 	constraints   constraint.Store
@@ -141,6 +143,7 @@ func New(
 		stop:          stop,
 		stopped:       make(chan struct{}),
 	}
+	impl.admissions = interop.NewAdmitter(ports.Registry.Routing, ports.Registry.Approvals.Grants(), supplier.Router(impl.serve))
 	cover := coverOf(ports)
 	impl.imports = impl.importPorts(ports, cover)
 	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)

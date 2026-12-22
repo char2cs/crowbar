@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 func TestInteropAvailable(t *testing.T) {
@@ -78,6 +79,12 @@ func TestInteropAdmits(t *testing.T) {
 		{name: "non-user of the interface gets nothing", directory: forgeDirectory(), subscriber: "stranger", event: "forge.pr-changed"},
 		{name: "unknown event reaches no one", directory: forgeDirectory(), subscriber: "deploy", event: "git.other"},
 		{name: "provider off delivers nothing", directory: offDirectory(), subscriber: "deploy", event: "forge.pr-changed"},
+		{name: "an engine name reaches anyone", directory: forgeDirectory(), subscriber: "stranger", event: "folder.changed", want: true},
+		{name: "the provider receives its own event", directory: forgeDirectory(), subscriber: "git", event: "forge.pr-changed", verdict: needs, want: true},
+		{name: "an extension receives names under its own id", directory: forgeDirectory(), subscriber: "deploy", event: "deploy.done", want: true},
+		{name: "another extension's prefix is not its own", directory: forgeDirectory(), subscriber: "deploy", event: "git.pushed"},
+		{name: "an id that merely starts the name is not a prefix", directory: forgeDirectory(), subscriber: "dep", event: "deploy.done"},
+		{name: "a declared name needs the grant even under the subscriber's id", directory: prefixedDirectory(), subscriber: "deploy", event: "deploy.done", verdict: needs},
 		{name: "store failure surfaces", directory: forgeDirectory(), subscriber: "deploy", event: "forge.pr-changed", verdict: broken, wantErr: broken},
 	}
 	for _, tt := range tests {
@@ -91,4 +98,10 @@ func TestInteropAdmits(t *testing.T) {
 			require.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func prefixedDirectory() fakeDirectory {
+	declared := forgeDirectory()
+	declared.provisions[0].Events = []registry.Event{{Name: "deploy.done"}}
+	return declared
 }

@@ -26,4 +26,12 @@ type Grant interface {
 		grantID string,
 		decision registry.Decision,
 	) error
+	Admits(
+		ctx context.Context,
+		subscriber extension.ID,
+		name string,
+	) (
+		admitted bool,
+		err error,
+	)
 }

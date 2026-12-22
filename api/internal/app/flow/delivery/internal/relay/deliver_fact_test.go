@@ -107,6 +107,7 @@ func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 				rig.extensions.err = boom
 			},
 		},
+		{name: "the grant cannot be read", fact: fact, spoil: func(rig deliverRig) { rig.extensions.admitErr = boom }},
 		{name: "the roster cannot answer", fact: fact, spoil: func(rig deliverRig) { rig.roster.err = boom }},
 		{name: "the space cannot be read", fact: fact, spoil: func(rig deliverRig) { rig.spaces.err = boom }},
 		{
@@ -165,6 +166,40 @@ func TestDeliverRelayAnnouncesAnApprovalToItsExtensionOnly(t *testing.T) {
 			assert.Empty(t, rig.extensions.sent)
 		})
 	}
+}
+
+type admissionCase struct {
+	name    string
+	fact    event.Fact
+	refused []string
+	sent    int
+}
+
+func TestDeliverRelaySendsOnlyWhatIsAdmitted(t *testing.T) {
+	foreign := event.Fact{ID: "p1", Name: "forge.pr-changed", Target: "x", Trace: "tr1"}
+	granted := event.Fact{ID: "g1", Name: event.PermissionGranted, Target: "git"}
+	signal := event.Fact{Name: event.FsChanged, Target: "repo", Space: testSpace}
+	tests := []admissionCase{
+		{name: "an admitted event is sent", fact: foreign, sent: 1},
+		{name: "an event not admitted is acked and dropped", fact: foreign, refused: []string{"forge.pr-changed"}},
+		{name: "a signal not admitted is dropped", fact: signal, refused: []string{"fs.changed"}},
+		{name: "an approval not admitted is not announced", fact: granted, refused: []string{"permission.granted"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func (c admissionCase) check(t *testing.T) {
+	rig := newDeliverRig()
+	rig.roster.subs[gitID] = []event.Name{c.fact.Name}
+	rig.extensions.refused = map[domainextension.ID][]string{gitID: c.refused}
+	require.NoError(t, rig.relay.Start(t.Context()))
+
+	require.NoError(t, rig.bus.subscriptions[gitName].handler(t.Context(), c.fact))
+
+	assert.Len(t, rig.extensions.sent, c.sent)
+	assert.Empty(t, rig.extensions.announced)
 }
 
 func scoped(

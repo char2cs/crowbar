@@ -50,7 +50,8 @@ func newExtensionFlows(
 	relayed := struct {
 		extension.Dispatch
 		extension.Space
-	}{host.Dispatch, host.Space}
+		extension.Grant
+	}{host.Dispatch, host.Space, host.Grant}
 	flows.relay = delivery.NewRelay(events, in.Registry.Subscriptions, relayed, repos.Space.Reader, repos.Folder)
 	flows.presence = delivery.NewPresence(events, host.Space)
 	flows.slot = slot.New(repos.Folder, in.Registry.Footing, flows.slots, events, host.Target, in.Clock)
