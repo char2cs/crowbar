@@ -18,7 +18,7 @@ func New(
 		Read:   reading.New(deps.Folders, deps.Threads, deps.View, deps.Registry, deps.Intents),
 		Create: creation.New(deps.Folders, deps.Registry),
 		Rename: naming.New(deps.Folders, deps.Hook, deps.Registry, deps.Action),
-		Move: relocation.New(deps.Folders, deps.Folders, deps.Relocator, deps.Threads, deps.Spaces, deps.View, deps.Registry,
+		Move: relocation.New(deps.Folders, deps.Relocator, deps.Threads, deps.Spaces, deps.View, deps.Registry,
 			deps.Action, deps.Threads),
 		Delete: removal.New(deps.Folders, deps.Threads, deps.Editor),
 		Space: space.New(deps.Starter, deps.Settler, deps.Intents, deps.Folders, deps.Threads, deps.Editor, deps.Owners,

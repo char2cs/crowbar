@@ -106,7 +106,7 @@ func (m *treeMover) placeInPlace(
 	if err := rule.RequireOwnerOnAt(m.owners, layout, at.Folder); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
-	if err := m.places.Place(ctx, req.Space, moved, at, m.working); err != nil {
+	if err := m.folders.Place(ctx, req.Space, moved, at, m.working); err != nil {
 		return fmt.Errorf("structure: place thread %s: %w", req.ID, err)
 	}
 	return nil

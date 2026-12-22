@@ -1,10 +1,8 @@
 package structure
 
 import (
-	"context"
-
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/creation"
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/naming"
+	namingport "github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/naming/port"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/obligation"
 	obligationport "github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/obligation/port"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/reading"
@@ -13,21 +11,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/retrial"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/space/operation"
 	spaceport "github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/space/port"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 type Deps struct {
 	Folders interface {
 		reading.Folders
 		creation.Folders
-		naming.Folders
+		namingport.RenameFolders
 		relocationport.MoveFolders
-		relocationport.MovePlaces
 		removalport.DeleteFolders
 		spaceport.SpaceFolders
 		obligationport.DueFolders
@@ -37,27 +29,9 @@ type Deps struct {
 		removalport.DeleteThreads
 		spaceport.SpaceThreads
 		threadview.Working
-		Get(
-			ctx context.Context,
-			id string,
-		) (
-			agent.Thread,
-			error,
-		)
+		relocationport.MoveRecords
 	}
-	Editor interface {
-		Stop(
-			ctx context.Context,
-			id string,
-		) error
-		Delete(
-			ctx context.Context,
-			id string,
-		) (
-			[]string,
-			error,
-		)
-	}
+	Editor    spaceport.SpaceEditor
 	Relocator interface {
 		relocationport.MoveThreads
 		obligationport.DueThreads
@@ -69,22 +43,14 @@ type Deps struct {
 	}
 	Registry creation.Extensions
 	Hook     interface {
-		naming.Extensions
+		namingport.RenameExtensions
 		retrial.Extensions
 	}
 	Action interface {
 		obligationport.DueExtensions
-		Action(
-			ctx context.Context,
-			id extension.ID,
-			action string,
-			origin event.Origin,
-			call shape.CallContext,
-			values string,
-		) (
-			result wittypes.ActionResult,
-			err error,
-		)
+		namingport.RenameActions
+		relocationport.MoveActions
+		retrial.Actions
 	}
 	Intents interface {
 		reading.Operations

@@ -3,7 +3,7 @@ package structure
 import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/creation"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/listing"
-	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/naming"
+	namingport "github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/naming/port"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/obligation"
 	obligationport "github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/obligation/port"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/reading"
@@ -36,7 +36,7 @@ type (
 	MoveExtensions   = relocationport.MoveExtensions
 	ReadExtensions   = reading.Extensions
 	ReadThreads      = reading.Threads
-	RenameExtensions = naming.Extensions
+	RenameExtensions = namingport.RenameExtensions
 	RetryExtensions  = retrial.Extensions
 	SpaceExtensions  = spaceport.SpaceExtensions
 	SpaceRecords     = operation.SpaceRecords

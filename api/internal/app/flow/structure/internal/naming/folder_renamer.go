@@ -5,53 +5,26 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
-
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/naming/port"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/rule"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type folderRenamer struct {
-	folders    Folders
-	extensions Extensions
+	folders    port.RenameFolders
+	extensions port.RenameExtensions
 	owners     rule.Owners
-	actions    interface {
-		Action(
-			ctx context.Context,
-			id extension.ID,
-			action string,
-			origin event.Origin,
-			call shape.CallContext,
-			values string,
-		) (
-			result wittypes.ActionResult,
-			err error,
-		)
-	}
+	actions    port.RenameActions
 }
 
 func New(
-	folders Folders,
-	extensions Extensions,
+	folders port.RenameFolders,
+	extensions port.RenameExtensions,
 	owners rule.Owners,
-	actions interface {
-		Action(
-			ctx context.Context,
-			id extension.ID,
-			action string,
-			origin event.Origin,
-			call shape.CallContext,
-			values string,
-		) (
-			result wittypes.ActionResult,
-			err error,
-		)
-	},
+	actions port.RenameActions,
 ) Renamer {
 	return &folderRenamer{folders: folders, extensions: extensions, owners: owners, actions: actions}
 }

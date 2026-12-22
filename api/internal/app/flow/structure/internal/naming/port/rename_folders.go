@@ -1,4 +1,4 @@
-package naming
+package port
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
-type Folders interface {
+type RenameFolders interface {
 	Tree(
 		ctx context.Context,
 		space string,

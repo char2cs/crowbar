@@ -1,10 +1,10 @@
-package naming
+package port
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 )
 
-type Extensions interface {
+type RenameExtensions interface {
 	RenameAction(
 		owner extension.ID,
 	) (

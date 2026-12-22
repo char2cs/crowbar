@@ -151,6 +151,7 @@ func usecaseDirs() []string {
 		"internal/app/flow/structure/internal/creation",
 		"internal/app/flow/structure/internal/listing",
 		"internal/app/flow/structure/internal/naming",
+		"internal/app/flow/structure/internal/naming/port",
 		"internal/app/flow/structure/internal/obligation",
 		"internal/app/flow/structure/internal/obligation/port",
 		"internal/app/flow/structure/internal/reading",

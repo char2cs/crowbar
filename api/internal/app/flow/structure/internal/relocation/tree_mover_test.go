@@ -266,7 +266,7 @@ func (w *moveWorld) trace(
 }
 
 func (w *moveWorld) mover() relocation.Mover {
-	return relocation.New(w.repo, w.repo, w.threads, w.threads, w.spaces, w.extensions, w.extensions, w.extensions, w.working)
+	return relocation.New(w.repo, w.threads, w.threads, w.spaces, w.extensions, w.extensions, w.extensions, w.working)
 }
 
 func ownedBy(

@@ -1,31 +1,17 @@
 package space
 
 import (
-	"context"
-
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/space/operation"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/space/port"
 )
 
 type space struct {
-	starter operation.SpaceStarter
-	settler operation.SpaceSettler
-	intents operation.SpaceIntents
-	folders port.SpaceFolders
-	threads port.SpaceThreads
-	closer  interface {
-		Stop(
-			ctx context.Context,
-			id string,
-		) error
-		Delete(
-			ctx context.Context,
-			id string,
-		) (
-			[]string,
-			error,
-		)
-	}
+	starter    operation.SpaceStarter
+	settler    operation.SpaceSettler
+	intents    operation.SpaceIntents
+	folders    port.SpaceFolders
+	threads    port.SpaceThreads
+	closer     port.SpaceEditor
 	extensions port.SpaceExtensions
 	records    operation.SpaceRecords
 }
@@ -36,19 +22,7 @@ func New(
 	intents operation.SpaceIntents,
 	folders port.SpaceFolders,
 	threads port.SpaceThreads,
-	closer interface {
-		Stop(
-			ctx context.Context,
-			id string,
-		) error
-		Delete(
-			ctx context.Context,
-			id string,
-		) (
-			[]string,
-			error,
-		)
-	},
+	closer port.SpaceEditor,
 	extensions port.SpaceExtensions,
 	records operation.SpaceRecords,
 ) Remover {
