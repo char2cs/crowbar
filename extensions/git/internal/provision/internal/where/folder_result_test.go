@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/where"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
 )
 
 func TestFolderResultCodec(t *testing.T) {
@@ -11,5 +12,5 @@ func TestFolderResultCodec(t *testing.T) {
 	if err != nil {
 		t.Fatalf("folder result: %v", err)
 	}
-	RequireEqual(t, result.Value, `{"folder":"wt-1"}`)
+	assertion.RequireEqual(t, result.Value, `{"folder":"wt-1"}`)
 }

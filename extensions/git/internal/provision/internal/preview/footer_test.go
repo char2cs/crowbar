@@ -7,8 +7,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/form"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/where"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/provisionrig"
 )
 
 type defaultCase struct {
@@ -18,14 +19,14 @@ type defaultCase struct {
 }
 
 func (tc defaultCase) run(t *testing.T) {
-	r := NewRig(t, fake.NewRepo(t), t.TempDir())
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	items, err := r.Slot(invocation.Call{FolderKey: r.RepoKey(), Params: tc.params})
 	if err != nil {
 		t.Fatalf("slot: %v", err)
 	}
 	placed := items[0].Footer.Fields[0]
-	RequireEqual(t, *placed.Default, tc.wantWhere)
-	RequireEqual(t, placed.Kind.Options.Fixed[0].Label, "main · this worktree")
+	assertion.RequireEqual(t, *placed.Default, tc.wantWhere)
+	assertion.RequireEqual(t, placed.Kind.Options.Fixed[0].Label, "main · this worktree")
 }
 
 func TestFooterDefaults(t *testing.T) {
@@ -39,13 +40,13 @@ func TestFooterDefaults(t *testing.T) {
 }
 
 func TestFooterFields(t *testing.T) {
-	r := NewRig(t, fake.NewRepo(t), t.TempDir())
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	items, err := r.Slot(invocation.Call{FolderKey: r.RepoKey()})
 	if err != nil {
 		t.Fatalf("slot: %v", err)
 	}
 	footer := items[0].Footer
-	RequireEqual(t, footer.Submit, "git.new-thread")
+	assertion.RequireEqual(t, footer.Submit, "git.new-thread")
 	ids := make([]string, 0, len(footer.Fields))
 	for _, field := range footer.Fields {
 		ids = append(ids, field.ID)
@@ -63,16 +64,16 @@ func TestFooterFields(t *testing.T) {
 }
 
 func TestFooterFieldVisibility(t *testing.T) {
-	r := NewRig(t, fake.NewRepo(t), t.TempDir())
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	items, err := r.Slot(invocation.Call{FolderKey: r.RepoKey()})
 	if err != nil {
 		t.Fatalf("slot: %v", err)
 	}
 	fields := items[0].Footer.Fields
-	RequireEqual(t, fields[1].ShowIf.Value, "new-branch")
-	RequireEqual(t, fields[2].ShowIf.Value, "import")
-	RequireEqual(t, fields[2].Kind.Options.FromAction, "git.remote-branches")
-	RequireEqual(t, *fields[2].Placeholder, "Fetching branches from the remote…")
-	RequireEqual(t, fields[3].ShowIf.Value, "import")
-	RequireEqual(t, fields[3].Kind.Type, form.FieldToggle)
+	assertion.RequireEqual(t, fields[1].ShowIf.Value, "new-branch")
+	assertion.RequireEqual(t, fields[2].ShowIf.Value, "import")
+	assertion.RequireEqual(t, fields[2].Kind.Options.FromAction, "git.remote-branches")
+	assertion.RequireEqual(t, *fields[2].Placeholder, "Fetching branches from the remote…")
+	assertion.RequireEqual(t, fields[3].ShowIf.Value, "import")
+	assertion.RequireEqual(t, fields[3].Kind.Type, form.FieldToggle)
 }

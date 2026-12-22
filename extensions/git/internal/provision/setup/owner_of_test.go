@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
+	"github.com/char2cs/crowbar/extensions/git/tests/provisiongit"
 )
 
 type stubKeys struct{}
@@ -13,14 +14,14 @@ func (stubKeys) Parse(key string) (
 	owner lineage.Owner,
 	found bool,
 ) {
-	return NewKeys().Parse(key)
+	return provisiongit.NewKeys().Parse(key)
 }
 
 func (stubKeys) Worktree(
 	root string,
 	path string,
 ) string {
-	return NewKeys().Worktree(root, path)
+	return provisiongit.NewKeys().Worktree(root, path)
 }
 
 type ownerOfCase struct {

@@ -5,8 +5,9 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/internal/where"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/provisionrig"
 )
 
 type valuesCase struct {
@@ -16,16 +17,16 @@ type valuesCase struct {
 }
 
 func (tc valuesCase) run(t *testing.T) {
-	r := NewRig(t, fake.NewRepo(t), t.TempDir())
-	result, err := r.NewThread(r.Call(), tc.raw)
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	result, err := newThread(r, r.Call(), tc.raw)
 	if tc.wantKind != "" {
-		RequireKind(t, err, tc.wantKind)
+		provisionrig.RequireKind(t, err, tc.wantKind)
 		return
 	}
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
-	RequireEqual(t, FolderOf(t, result), r.RepoKey())
+	assertion.RequireEqual(t, provisionrig.FolderOf(t, result), r.RepoKey())
 }
 
 func TestValues(t *testing.T) {
@@ -51,13 +52,13 @@ type codecCase struct {
 func (tc codecCase) run(t *testing.T) {
 	got, err := where.DecodeValues(tc.raw)
 	if tc.kind != "" {
-		RequireKind(t, err, tc.kind)
+		provisionrig.RequireKind(t, err, tc.kind)
 		return
 	}
 	if err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	RequireEqual(t, got, tc.want)
+	assertion.RequireEqual(t, got, tc.want)
 }
 
 func TestValuesCodec(t *testing.T) {
