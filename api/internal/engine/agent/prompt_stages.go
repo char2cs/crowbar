@@ -67,9 +67,9 @@ func newPromptDeps(
 		RestartPlans: plans,
 		Paths:        ports.Paths,
 		Spawner:      promptSpawner{runner: root.spawnRunner.Runner},
-		Displacer:    promptDisplacer{ender: root.runner.displacing},
+		Displacer:    promptDisplacer{ender: root.runner.Displacing},
 		API:          promptAPI{conns: live.conns},
-		Losses:       promptLosses{losses: root.runner.losses},
+		Losses:       promptLosses{losses: root.runner.Losses},
 		Screens:      root.terminal.screens,
 		Attached:     promptAttached{attached: live.attached},
 		Sigils:       root.promptBasics.sigils,
@@ -79,8 +79,8 @@ func newPromptDeps(
 		Providers:    root.provider.Choices,
 		Phases:       live.phases,
 		Replacements: live.table,
-		Interrupts:   promptInterrupts{interrupter: root.stop.interrupter},
-		Endings:      promptEndings{ender: root.runner.ending},
+		Interrupts:   promptInterrupts{interrupter: root.stop.Interrupter},
+		Endings:      promptEndings{ender: root.runner.Ending},
 		Injections:   root.promptBasics.injections,
 	}
 }

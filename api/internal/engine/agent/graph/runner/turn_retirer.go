@@ -1,7 +1,9 @@
-package agent
+package runner
 
 import (
 	"context"
+
+	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 
@@ -10,6 +12,12 @@ import (
 
 type turnRetirer struct {
 	ingest intake.Exiting
+}
+
+func NewTurnRetirer(
+	ingest intake.Exiting,
+) runnerdep.TurnRetirer {
+	return turnRetirer{ingest: ingest}
 }
 
 func (t turnRetirer) Retire(

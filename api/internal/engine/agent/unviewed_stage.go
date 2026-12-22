@@ -13,7 +13,7 @@ func newUnviewedEnd(
 		ports.Ledger,
 		live.locks,
 		live.table,
-		root.runner.ending,
+		root.runner.Ending,
 		live.background,
 		unviewed.NewViewedState(),
 	)

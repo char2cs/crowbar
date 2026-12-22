@@ -157,10 +157,10 @@ func StagesOf(
 		Thread: s.thread, Capabilities: s.capabilities.context, Telemetry: s.feeds.Telemetry,
 		Feed: s.feeds.Streaming, Frames: s.feeds.Frames, Briefing: s.feeds.Briefing, Windowing: s.feeds.Windowing,
 		Handoff: s.feeds.Handoff, Hook: s.ingest.hook, Termwait: s.termwait,
-		Exits: s.runner.exits, Stop: s.stop.thread, Kill: s.stop.kill,
-		Sessions: s.sessions, Spawner: s.spawnRunner.Runner, Switching: s.switching.provider,
-		Resume: s.switching.resume, Compact: s.compact.Compact, Shellstop: s.compact.Shellstop,
-		MoveRequest: s.moves.Request, MoveCancel: s.stop.moves, DueWatch: s.moves.Watch,
+		Exits: s.runner.Exits, Stop: s.stop.Thread, Kill: s.stop.Kill,
+		Sessions: s.sessions, Spawner: s.spawnRunner.Runner, Switching: s.switching.Provider,
+		Resume: s.switching.Resume, Compact: s.compact.Compact, Shellstop: s.compact.Shellstop,
+		MoveRequest: s.moves.Request, MoveCancel: s.stop.Moves, DueWatch: s.moves.Watch,
 		Reconcile: s.moves.Reconcile, Unviewed: s.unviewed, Prompt: s.prompt.prompt, Revive: s.prompt.revive, Answer: s.prompt.answer,
 		WaitAnswer: s.prompt.termwaitAnswer, WaitCommands: s.prompt.termwaitCommands, Snapshot: s.snapshot.Threads, Records: s.records,
 	}
@@ -207,11 +207,11 @@ func NewPromptAttached(a *Agent) promptAttached {
 }
 
 func NewPromptDisplacer(a *Agent) promptDisplacer {
-	return promptDisplacer{ender: a.stages.runner.displacing}
+	return promptDisplacer{ender: a.stages.runner.Displacing}
 }
 
 func NewPromptEndings(a *Agent) promptEndings {
-	return promptEndings{ender: a.stages.runner.ending}
+	return promptEndings{ender: a.stages.runner.Ending}
 }
 
 func NewPromptHomes(home string) promptHomes {
@@ -219,11 +219,11 @@ func NewPromptHomes(home string) promptHomes {
 }
 
 func NewPromptInterrupts(a *Agent) promptInterrupts {
-	return promptInterrupts{interrupter: a.stages.stop.interrupter}
+	return promptInterrupts{interrupter: a.stages.stop.Interrupter}
 }
 
 func NewPromptLosses(a *Agent) promptLosses {
-	return promptLosses{losses: a.stages.runner.losses}
+	return promptLosses{losses: a.stages.runner.Losses}
 }
 
 func NewPromptSpawner(a *Agent) promptSpawner {
@@ -252,8 +252,4 @@ func NewThreadContexts(a *Agent) threadContexts {
 
 func NewThreadTitles(a *Agent) threadTitles {
 	return threadTitles{thread: a.stages.thread}
-}
-
-func NewTurnRetirer(a *Agent) turnRetirer {
-	return turnRetirer{ingest: a.stages.ingest.exiting}
 }

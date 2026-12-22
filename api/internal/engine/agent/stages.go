@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/runner"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/relocate"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/session"
@@ -64,11 +66,11 @@ type stages struct {
 	watching     late.Late[intake.Watching]
 	ingest       ingestStages
 	termwait     modeltermwait.Watcher
-	runner       runnerStages
-	stop         stopStages
+	runner       runner.Runner
+	stop         runner.StopStages
 	sessions     resumesession.ResumeSessions
 	spawnRunner  lifecycle.Spawn
-	switching    switchStages
+	switching    runner.SwitchStages
 	native       native.View
 	compact      relocate.CompactStages
 	moves        relocate.MoveStages
@@ -131,26 +133,39 @@ func newStages(
 		root.live.table, ports.Ledger, ports.TerminalScreen, root.lookup.Get, relay.NewWaitPublisher(&root.changes),
 		root.live.locks, root.ingest.watching,
 	)
-	root.runner = newRunnerStages(ports, root)
-	root.stop = newStopStages(ports, root)
-	root.stopper.Bind(root.stop.thread)
+	root.runner = runner.NewRunner(
+		root.ingest.exiting, ports.Ledger, root.live.table, root.live.conns, root.live.attached, root.live.surfaces,
+		root.live.locks, ports.Terminal, relay.NewInjectionRecords(root.promptBasics.injections),
+		root.promptBasics.desk.ReleaseRunner, relay.NewSnapshotTouch(&root.changes),
+	)
+	root.stop = runner.NewStopStages(
+		ports.Ledger, root.live.table, root.live.conns, root.lookup, ports.Terminal,
+		root.terminal.bracketedPaste.BracketedPaste, root.ingest.watching.LiveDiff, root.runner.Ending,
+		root.live.background, root.live.parks, root.live.locks, root.live.phases,
+		relay.NewSnapshotTouch(&root.changes),
+	)
+	root.stopper.Bind(root.stop.Thread)
 	root.sessions = session.NewResumeSessions(
-		ports.Ledger, ports.LedgerOwners, root.live.table, root.live.background, root.runner.ending, root.runner.retirer,
+		ports.Ledger, ports.LedgerOwners, root.live.table, root.live.background, root.runner.Ending, root.runner.Retirer,
 		root.agents, relay.NewSnapshotTouch(&root.changes),
 	)
 	root.spawnRunner, err = newSpawnLifecycle(ports, root)
 	if err != nil {
 		return nil, fmt.Errorf("agent: spawn lifecycle: %w", err)
 	}
-	root.switching = newSwitchStages(ports, root)
+	root.switching = runner.NewSwitchStages(
+		ports.Ledger, ports.LedgerReader, root.live.table, root.live.holds, root.live.phases, root.stop.Stale.Settle,
+		root.provider.Choices, root.lookup, root.feeds.Windowing, root.runner.Displacing,
+		root.spawnRunner.Runner.Spawn, root.thread.SetSurface, root.capabilities.provider,
+	)
 	root.native = newNativeView(ports, root)
 	root.compact = relocate.NewCompactStages(
 		root.capabilities.context.Of, ports.Ledger, root.live.table, root.live.conns, relay.NewSubmit(&root.send),
 	)
 	root.moves = relocate.NewMoveStages(
 		ports.Ledger, ports.LedgerSweep, root.records, ports.Emitter, ports.DB, root.live.holds, root.live.table,
-		root.live.background, root.runner.closing.Quit, root.thread, relay.NewSnapshotTouch(&root.changes),
-		root.descriptors, lookup.NewOverrideCheck(root.descriptors), root.stop.stale.Settle, root.runner.dirs,
+		root.live.background, root.runner.Closing.Quit, root.thread, relay.NewSnapshotTouch(&root.changes),
+		root.descriptors, lookup.NewOverrideCheck(root.descriptors), root.stop.Stale.Settle, root.runner.Dirs,
 		ports.Paths, ports.Home,
 	)
 	root.unviewed = newUnviewedEnd(ports, root)

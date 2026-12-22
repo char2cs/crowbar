@@ -11,7 +11,7 @@ func newNativeView(
 	root *stages,
 ) native.View {
 	live := root.live
-	handover := root.runner.handover
+	handover := root.runner.Handover
 	spawned := root.spawnRunner
 	attach := attachment.NewAttach(attachment.AttachDeps{
 		Conns:             live.conns,
@@ -37,7 +37,7 @@ func newNativeView(
 		ForSurface:        spawned.Transport.ForSurface,
 		WatchExit:         spawned.Watch,
 		ExitUnlessAnother: handover.ExitUnlessAnother,
-		Exits:             root.runner.exits,
+		Exits:             root.runner.Exits,
 	})
 	return native.NewView(live.holds, live.table, live.attached, live.background, handover.ExitUnlessAnother, attach.Attach, detach.Detach)
 }
