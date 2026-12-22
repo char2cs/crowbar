@@ -89,9 +89,11 @@ when:
       action: thread.row.list
       args: {projectId: "${appSpace}", chatId: 7a130000-0000-4000-8000-000000000004, before: 1000}
       deadline: 60s
-      contains: {/rows: [{kind: assistant_text, body: {text: branched out}}]}
-  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000004, /data/state: running}}
-  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000004, /data/state: ready}}
+      contains: {/rows: [{kind: assistant_text, body: {text: branched out}}, {kind: turn_ended, body: {status: done}}]}
+  - only-in: [steady, ext-off, ext-on-after-off, ext-crash]
+    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000004, /data/state: running}}
+  - only-in: [steady, ext-off, ext-on-after-off, ext-crash]
+    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000004, /data/state: ready}}
   - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-000000000004, /data/state: succeeded}}
 then:
   - get:
