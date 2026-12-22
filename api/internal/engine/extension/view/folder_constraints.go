@@ -6,29 +6,15 @@ import (
 	domainconstraint "github.com/char2cs/crowbar/api/internal/domain/constraint"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/read"
 )
 
 type folderConstraints struct {
-	constraints func(
-		ctx context.Context,
-		owner extension.ID,
-		folder string,
-	) (
-		rules []constraint.Rule,
-		err error,
-	)
+	view read.View
 }
 
 func NewFolderConstraints(
-	constraints func(
-		ctx context.Context,
-		owner extension.ID,
-		folder string,
-	) (
-		rules []constraint.Rule,
-		err error,
-	),
+	view read.View,
 ) interface {
 	Constraints(
 		ctx context.Context,
@@ -39,7 +25,7 @@ func NewFolderConstraints(
 		error,
 	)
 } {
-	return &folderConstraints{constraints: constraints}
+	return &folderConstraints{view: view}
 }
 
 func (c *folderConstraints) Constraints(
@@ -50,7 +36,7 @@ func (c *folderConstraints) Constraints(
 	rules []domainconstraint.Rule,
 	err error,
 ) {
-	held, err := c.constraints(ctx, extension.ID(owner), folderKey)
+	held, err := c.view.Constraints(ctx, extension.ID(owner), folderKey)
 	if err != nil {
 		return nil, err
 	}

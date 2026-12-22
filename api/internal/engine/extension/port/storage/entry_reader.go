@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 )
 
 type EntryReader interface {
@@ -13,7 +13,7 @@ type EntryReader interface {
 		owner extension.ID,
 		key string,
 	) (
-		entry model.Entry,
+		entry storageop.Entry,
 		found bool,
 		err error,
 	)

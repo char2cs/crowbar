@@ -18,7 +18,7 @@ type Pool struct {
 func New(
 	opener instance.Opener,
 	sleeper clock.Sleeper,
-	reporter report.Reporter,
+	reporter report.Sink,
 ) (
 	pool Pool,
 ) {

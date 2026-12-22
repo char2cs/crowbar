@@ -3,8 +3,7 @@ package identity
 import (
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/document"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/file"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/check"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/refuse"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/manifest/internal/world"
 )
@@ -16,18 +15,22 @@ const (
 	reasonUIDir    = "must be a directory path ending in /"
 )
 
-func CheckWorld(parsed document.Manifest) error {
-	declared, ok := world.Declared(parsed.World)
+func CheckWorld(
+	declaredWorld string,
+	wasm string,
+	listing check.Listing,
+) error {
+	declared, ok := world.Declared(declaredWorld)
 	if !ok {
-		return refuse.Rejectf(refuse.KeyWorld, reasonWorld, world.WorldName)
+		return refuse.Rejectf(refuse.KeyWorld, reasonWorld, world.Name)
 	}
 	if world.Compare(declared, world.Supported()) < 0 {
 		return refuse.Reject(refuse.KeyWorld, reasonOldWorld)
 	}
-	if err := file.RequireFile(parsed, refuse.KeyWasm, parsed.Wasm); err != nil {
+	if err := check.RequireFile(listing, refuse.KeyWasm, wasm); err != nil {
 		return err
 	}
-	return validateUIDirectory(parsed.UI)
+	return validateUIDirectory(listing.UI)
 }
 
 func validateUIDirectory(directory string) error {
@@ -35,7 +38,7 @@ func validateUIDirectory(directory string) error {
 		return nil
 	}
 	trimmed, found := strings.CutSuffix(directory, uiSuffix)
-	if !found || !file.IsSafePath(trimmed) {
+	if !found || !check.IsSafePath(trimmed) {
 		return refuse.Reject(refuse.KeyUI, reasonUIDir)
 	}
 	return nil

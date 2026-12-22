@@ -6,7 +6,6 @@ import (
 )
 
 type Declarations interface {
-	Installed() []extension.ID
 	Settings(
 		id extension.ID,
 	) []registry.Setting

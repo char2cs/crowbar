@@ -49,7 +49,7 @@ func TestEnableCancelsAQueuedUninstall(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = state.Close() })
 	host := extension.New(t.Context(), wire.Ports{Registry: reg, Logger: logger, Home: home, State: state})
-	t.Cleanup(func() { _ = host.Shutdown(t.Context()) })
+	t.Cleanup(func() { _ = host.Process.Shutdown(t.Context()) })
 	container, err := app.New(app.Inputs{
 		Repositories: repos,
 		Engines:      &engine.Container{Agents: &agent.Agent{}, Extensions: host, MCP: mcp.New("test")},
@@ -64,7 +64,7 @@ func TestEnableCancelsAQueuedUninstall(t *testing.T) {
 	require.NoError(t, err)
 	local := local.New(home, "", logger)
 	require.NoError(t, local.RequestUninstall("alpha", "1.0.0", "d"))
-	incoming := host.Local()
+	incoming := host.Display.Local()
 	queued, err := incoming.Pending(t.Context())
 	require.NoError(t, err)
 	require.Len(t, queued, 1)

@@ -9,7 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
 
 func TestAwaitReturnsTheCompletedValue(t *testing.T) {
@@ -74,7 +74,7 @@ func TestAwaitEndsWhenTheCallerGoesAway(t *testing.T) {
 func TestAwaitRefusesAnUnknownID(t *testing.T) {
 	table := continuation.New(newFakeClock())
 	_, err := table.Waiter.Await(context.Background(), "git/w-7", timeout)
-	require.ErrorIs(t, err, model.ErrInvalid)
+	require.ErrorIs(t, err, fault.ErrInvalid)
 }
 
 func TestCompleteAndFailRefuseWhatTheCallerDoesNotOwn(t *testing.T) {
@@ -90,10 +90,10 @@ func TestCompleteAndFailRefuseWhatTheCallerDoesNotOwn(t *testing.T) {
 	table.Waiter.Pending(git, timeout, nil, topic)
 	for _, tc := range tests {
 		t.Run(tc.name+" complete", func(t *testing.T) {
-			require.ErrorIs(t, table.Settler.Complete(tc.owner, tc.id, nil), model.ErrInvalid)
+			require.ErrorIs(t, table.Settler.Complete(tc.owner, tc.id, nil), fault.ErrInvalid)
 		})
 		t.Run(tc.name+" fail", func(t *testing.T) {
-			require.ErrorIs(t, table.Settler.Fail(tc.owner, tc.id, "no"), model.ErrInvalid)
+			require.ErrorIs(t, table.Settler.Fail(tc.owner, tc.id, "no"), fault.ErrInvalid)
 		})
 	}
 }
@@ -102,7 +102,7 @@ func TestCompleteSettlesOnlyOnce(t *testing.T) {
 	table := continuation.New(newFakeClock())
 	id := table.Waiter.Pending(git, timeout, nil, topic)
 	require.NoError(t, table.Settler.Complete(git, id, []byte("first")))
-	require.ErrorIs(t, table.Settler.Complete(git, id, []byte("second")), model.ErrInvalid)
+	require.ErrorIs(t, table.Settler.Complete(git, id, []byte("second")), fault.ErrInvalid)
 	value, err := table.Waiter.Await(context.Background(), id, timeout)
 	require.NoError(t, err)
 	require.Equal(t, []byte("first"), value)
@@ -113,7 +113,7 @@ func TestFailEndsTheParkedCallWithAnError(t *testing.T) {
 	id := table.Waiter.Pending(git, timeout, nil, topic)
 	require.NoError(t, table.Settler.Fail(git, id, "worktree removed"))
 	_, err := table.Waiter.Await(context.Background(), id, timeout)
-	require.ErrorIs(t, err, model.ErrFailed)
+	require.ErrorIs(t, err, fault.ErrFailed)
 	require.ErrorContains(t, err, "worktree removed")
 }
 
@@ -221,6 +221,6 @@ func TestShutdownEndsEveryParkedCallWithARetryableError(t *testing.T) {
 	table.Closer.Shutdown()
 	for _, id := range ids {
 		_, err := table.Waiter.Await(context.Background(), id, timeout)
-		require.ErrorIs(t, err, model.ErrUnavailable)
+		require.ErrorIs(t, err, fault.ErrUnavailable)
 	}
 }

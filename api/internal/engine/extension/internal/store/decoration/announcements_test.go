@@ -8,26 +8,27 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
 func TestChangesAreSignalledOnlyAfterTheyCommit(t *testing.T) {
 	tests := []struct {
 		name string
-		run  func(store *decoration.Store) error
+		run  func(store decoration.Store) error
 	}{
-		{"set", func(store *decoration.Store) error {
-			return store.Set(context.Background(), keyOf(other, spaceOne, decoration.TargetFolder, "f9", "row.badges"), itemsOf(decoration.KindBadge, `{}`))
+		{"set", func(store decoration.Store) error {
+			return store.Set(context.Background(), keyOf(other, spaceOne, subject.TargetFolder, "f9", "row.badges"), itemsOf(subject.KindBadge, `{}`))
 		}},
-		{"clear", func(store *decoration.Store) error {
-			return store.Clear(context.Background(), keyOf(gitOwner, spaceOne, decoration.TargetFolder, "f1", "row.badges"))
+		{"clear", func(store decoration.Store) error {
+			return store.Clear(context.Background(), keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges"))
 		}},
-		{"delete target", func(store *decoration.Store) error {
-			return store.DeleteTarget(context.Background(), spaceOne, decoration.Target{Kind: decoration.TargetFolder, ID: "f1"})
+		{"delete target", func(store decoration.Store) error {
+			return store.DeleteTarget(context.Background(), spaceOne, subject.Target{Kind: subject.TargetFolder, ID: "f1"})
 		}},
-		{"close space", func(store *decoration.Store) error {
+		{"close space", func(store decoration.Store) error {
 			return store.CloseSpace(context.Background(), spaceOne)
 		}},
-		{"delete extension", func(store *decoration.Store) error {
+		{"delete extension", func(store decoration.Store) error {
 			return store.DeleteExtension(context.Background(), gitOwner)
 		}},
 	}
@@ -54,11 +55,11 @@ func TestChangesAreSignalsNeverFacts(t *testing.T) {
 	store, backing := newStore()
 	seed(t, store)
 	ctx := context.Background()
-	key := keyOf(gitOwner, spaceOne, decoration.TargetFolder, "f1", "row.badges")
+	key := keyOf(gitOwner, spaceOne, subject.TargetFolder, "f1", "row.badges")
 
-	require.NoError(t, store.Set(ctx, key, itemsOf(decoration.KindBadge, `{"text":"X"}`)))
+	require.NoError(t, store.Set(ctx, key, itemsOf(subject.KindBadge, `{"text":"X"}`)))
 	require.NoError(t, store.Clear(ctx, key))
-	require.NoError(t, store.DeleteTarget(ctx, spaceOne, decoration.Target{Kind: decoration.TargetFolder, ID: "f2"}))
+	require.NoError(t, store.DeleteTarget(ctx, spaceOne, subject.Target{Kind: subject.TargetFolder, ID: "f2"}))
 	require.NoError(t, store.CloseSpace(ctx, spaceTwo))
 	require.NoError(t, store.DeleteExtension(ctx, gitOwner))
 

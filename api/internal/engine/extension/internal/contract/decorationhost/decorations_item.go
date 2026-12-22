@@ -1,0 +1,223 @@
+package decorationhost
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
+)
+
+const (
+	unknownDecoration = "decoration has an unknown shape"
+	storedUnreadable  = "stored decoration %s: %w"
+)
+
+func decorationItem(
+	item wittypes.Decoration,
+) (
+	converted stored.Item,
+	err error,
+) {
+	kind, payload, err := decorationPayload(item)
+	if err != nil {
+		return converted, err
+	}
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return converted, fmt.Errorf("contract: encode %s decoration: %w", kind, err)
+	}
+	return stored.Item{Kind: kind, Data: data}, nil
+}
+
+func decorationPayload(
+	item wittypes.Decoration,
+) (
+	kind subject.Kind,
+	payload any,
+	err error,
+) {
+	switch value := item.(type) {
+	case wittypes.DecorationSubtitle:
+		return subject.KindSubtitle, value.Value, nil
+	case wittypes.DecorationBadge:
+		return subject.KindBadge, value.Value, nil
+	case wittypes.DecorationChip:
+		return subject.KindChip, value.Value, nil
+	case wittypes.DecorationNotice:
+		return subject.KindNotice, value.Value, nil
+	case wittypes.DecorationActions:
+		return subject.KindActions, value.Value, nil
+	}
+	return "", nil, fault.Invalid{Reason: unknownDecoration}
+}
+
+func storedDecoration(
+	item stored.Item,
+) (
+	restored wittypes.Decoration,
+	err error,
+) {
+	switch item.Kind {
+	case subject.KindSubtitle:
+		return Restore[wittypes.Subtitle](item, func(v wittypes.Subtitle) wittypes.Decoration { return wittypes.DecorationSubtitle{Value: v} })
+	case subject.KindBadge:
+		return Restore[wittypes.Badge](item, func(v wittypes.Badge) wittypes.Decoration { return wittypes.DecorationBadge{Value: v} })
+	case subject.KindChip:
+		return Restore[wittypes.Chip](item, func(v wittypes.Chip) wittypes.Decoration { return wittypes.DecorationChip{Value: v} })
+	case subject.KindNotice:
+		return Restore[wittypes.Notice](item, func(v wittypes.Notice) wittypes.Decoration { return wittypes.DecorationNotice{Value: v} })
+	case subject.KindActions:
+		return Restore[[]wittypes.ActionState](item, func(v []wittypes.ActionState) wittypes.Decoration { return wittypes.DecorationActions{Value: v} })
+	}
+	return nil, fmt.Errorf(storedUnreadable, item.Kind, fault.Invalid{Reason: unknownDecoration})
+}
+
+func Restore[T any](
+	item stored.Item,
+	wrap func(T) wittypes.Decoration,
+) (
+	restored wittypes.Decoration,
+	err error,
+) {
+	var value T
+	if err = json.Unmarshal(item.Data, &value); err != nil {
+		return nil, fmt.Errorf(storedUnreadable, item.Kind, err)
+	}
+	return wrap(value), nil
+}
+
+const (
+	foreignPanel  = "panel %s is not one of this extension's panels"
+	leadNeedsOwn  = "a lead badge needs a folder this extension owns"
+	dimNotCovered = "a dimming badge needs a file under an owned folder with an allocated or granted path"
+)
+
+func (d *decorations) Admit(
+	ctx context.Context,
+	key subject.Key,
+	items []wittypes.Decoration,
+) (
+	err error,
+) {
+	if key.Target.Kind == subject.TargetPanel && !d.ports.Panels.Owns(d.owner, key.Target.ID) {
+		return fault.Invalid{Reason: fmt.Sprintf(foreignPanel, key.Target.ID)}
+	}
+	for _, item := range items {
+		badge, isBadge := item.(wittypes.DecorationBadge)
+		if !isBadge {
+			continue
+		}
+		if err = d.admitBadge(ctx, key, badge.Value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (d *decorations) admitBadge(
+	ctx context.Context,
+	key subject.Key,
+	badge wittypes.Badge,
+) (
+	err error,
+) {
+	if badge.Lead {
+		return d.admitLead(ctx, key)
+	}
+	dimming := badge.Tone == wittypes.ToneMuted && badge.Text == nil && badge.Icon == nil
+	if dimming && key.Target.Kind == subject.TargetFile {
+		return d.admitDim(ctx, key)
+	}
+	return nil
+}
+
+func (d *decorations) admitLead(
+	ctx context.Context,
+	key subject.Key,
+) (
+	err error,
+) {
+	if key.Target.Kind != subject.TargetFolder {
+		return fault.Invalid{Reason: leadNeedsOwn}
+	}
+	_, err = constraintport.OwnedFolder(ctx, d.ports.Folders, d.owner, key.Space, key.Target.ID)
+	if errors.Is(err, fault.ErrInvalid) {
+		return fault.Invalid{Reason: leadNeedsOwn}
+	}
+	return err
+}
+
+func (d *decorations) admitDim(
+	ctx context.Context,
+	key subject.Key,
+) (
+	err error,
+) {
+	owned, err := constraintport.OwnedFolders(ctx, d.ports.Folders, d.owner, key.Space)
+	if err != nil {
+		return err
+	}
+	for _, candidate := range owned {
+		if candidate.Path == "" || !Under(key.Target.ID, candidate.Path) {
+			continue
+		}
+		covered, coverErr := d.ports.Cover.Covers(ctx, d.owner, key.Space, candidate.Path)
+		if coverErr != nil {
+			return coverErr
+		}
+		if covered {
+			return nil
+		}
+	}
+	return verdict.Denied{Denial: verdict.Refuse(dimNotCovered)}
+}
+
+func Under(
+	path string,
+	root string,
+) bool {
+	relative, err := filepath.Rel(root, path)
+	if err != nil {
+		return false
+	}
+	return relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
+}
+
+const (
+	foreignSpace  = "file target is in space %s, not %s"
+	unknownTarget = "target has an unknown shape"
+)
+
+func decorationTarget(
+	target wittypes.Target,
+	spaceID string,
+) (
+	converted subject.Target,
+	err error,
+) {
+	switch value := target.(type) {
+	case wittypes.TargetFolder:
+		return subject.Target{Kind: subject.TargetFolder, ID: value.Value}, nil
+	case wittypes.TargetThread:
+		return subject.Target{Kind: subject.TargetThread, ID: value.Value}, nil
+	case wittypes.TargetSpace:
+		return subject.Target{Kind: subject.TargetSpace, ID: value.Value}, nil
+	case wittypes.TargetPanel:
+		return subject.Target{Kind: subject.TargetPanel, ID: value.Value}, nil
+	case wittypes.TargetFile:
+		if value.Value.F0 != spaceID {
+			return converted, fault.Invalid{Reason: fmt.Sprintf(foreignSpace, value.Value.F0, spaceID)}
+		}
+		return subject.Target{Kind: subject.TargetFile, ID: value.Value.F1}, nil
+	}
+	return converted, fault.Invalid{Reason: unknownTarget}
+}

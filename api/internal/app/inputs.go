@@ -11,7 +11,7 @@ import (
 type Inputs struct {
 	Repositories *Repositories
 	Engines      *engine.Container
-	Registry     *registry.Registry
+	Registry     registry.Registry
 	Broker       broker.Broker
 	Storage      *extension.Storage
 	Toolset      *toolset.Lister

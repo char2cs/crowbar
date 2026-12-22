@@ -1,7 +1,7 @@
 package shape
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 )
 
-type DecorationSnapshot = decoration.Snapshot
+type DecorationSnapshot = stored.Snapshot

@@ -12,7 +12,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/fetch"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 )
 
 type exchange struct {
@@ -49,8 +50,8 @@ func (f *exchange) send(
 	res fetch.Response,
 	err error,
 ) {
-	if len(req.Body) > model.FetchBodyMax {
-		return fetch.Response{}, model.Invalid{Reason: "request body too large"}
+	if len(req.Body) > quota.FetchBodyMax {
+		return fetch.Response{}, fault.Invalid{Reason: "request body too large"}
 	}
 	limit, err := deadline(req.Timeout)
 	if err != nil {
@@ -60,7 +61,7 @@ func (f *exchange) send(
 	defer cancel()
 	out, err := http.NewRequestWithContext(ctx, req.Method, target.String(), bytes.NewReader(req.Body))
 	if err != nil {
-		return fetch.Response{}, model.Invalid{Reason: "malformed request"}
+		return fetch.Response{}, fault.Invalid{Reason: "malformed request"}
 	}
 	out.Header = req.Header.Clone()
 	client := *f.client
@@ -80,12 +81,12 @@ func read(
 	res fetch.Response,
 	err error,
 ) {
-	body, err := io.ReadAll(io.LimitReader(reply.Body, model.FetchBodyMax+1))
+	body, err := io.ReadAll(io.LimitReader(reply.Body, quota.FetchBodyMax+1))
 	if err != nil {
 		return fetch.Response{}, classify(ctx, err)
 	}
-	if len(body) > model.FetchBodyMax {
-		return fetch.Response{Status: reply.StatusCode}, model.Invalid{Reason: "response body too large"}
+	if len(body) > quota.FetchBodyMax {
+		return fetch.Response{Status: reply.StatusCode}, fault.Invalid{Reason: "response body too large"}
 	}
 	return fetch.Response{Status: reply.StatusCode, Header: reply.Header, Body: body}, nil
 }
@@ -96,16 +97,16 @@ func classify(
 ) (
 	classified error,
 ) {
-	var invalid model.Invalid
+	var invalid fault.Invalid
 	switch {
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		return model.ErrTimeout
+		return fault.ErrTimeout
 	case errors.As(err, &invalid):
 		return invalid
 	case errors.Is(err, context.Canceled):
 		return fmt.Errorf("net: fetch: %w", err)
 	default:
-		return model.Unavailable{Reason: "request failed"}
+		return fault.Unavailable{Reason: "request failed"}
 	}
 }
 

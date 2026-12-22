@@ -3,7 +3,7 @@ package call
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 )
 
 type Space interface {
@@ -18,7 +18,7 @@ type Space interface {
 		ctx context.Context,
 		spaceID string,
 	) (
-		call contract.ContextCall,
+		call scope.ContextCall,
 		err error,
 	)
 }

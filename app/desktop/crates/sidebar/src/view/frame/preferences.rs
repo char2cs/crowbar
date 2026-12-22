@@ -8,7 +8,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::error::Error;
-use crate::shell::RowId;
+use crate::session::RowId;
 use crate::view::Tree;
 use crate::view::frame::display::Mode;
 use crate::view::frame::display::Panel;

@@ -1,4 +1,4 @@
-use crate::shell::FileKind;
+use crate::session::FileKind;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DropSpot {
@@ -14,7 +14,7 @@ impl DropSpot {
                 path,
                 kind: FileKind::Directory(_),
             } => path,
-            Self::Row { path, .. } => crate::shell::PathText::new(path).parent(),
+            Self::Row { path, .. } => crate::session::PathText::new(path).parent(),
         }
     }
 }
@@ -22,7 +22,7 @@ impl DropSpot {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shell::Expansion;
+    use crate::session::Expansion;
 
     fn row(
         path: &str,

@@ -1,6 +1,4 @@
-mod host_action;
-
-pub(crate) use host_action::HostAction;
+use crate::column::overview::host::host_action::HostAction;
 
 use gpui::{
     App, Div, FontWeight, Hsla, InteractiveElement, ParentElement, SharedString, Stateful, Styled,

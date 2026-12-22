@@ -12,7 +12,8 @@ import (
 	domaintrace "github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool/internal/seat"
 	wasmmemory "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/memory"
 )
@@ -89,7 +90,7 @@ func failedByTrace(
 	if err == nil {
 		return nil
 	}
-	var failed model.Failed
+	var failed fault.Failed
 	if cause := context.Cause(ctx); errors.As(cause, &failed) {
 		return errors.Join(err, cause)
 	}
@@ -178,8 +179,8 @@ func (p *instances) FailCall(
 ) (
 	err error,
 ) {
-	if !p.cancels.Fail(id, model.Failed{Reason: reason}) {
-		return model.NotFound{What: "call " + string(id)}
+	if !p.cancels.Fail(id, fault.Failed{Reason: reason}) {
+		return fault.NotFound{What: "call " + string(id)}
 	}
 	return nil
 }
@@ -317,7 +318,7 @@ func (p *instances) elapsed(
 	select {
 	case <-stop:
 		return false
-	case <-p.clock.After(model.IdleUnload):
+	case <-p.clock.After(ceiling.IdleUnload):
 		return true
 	}
 }

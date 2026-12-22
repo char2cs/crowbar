@@ -16,10 +16,10 @@ pub use reorder::{DragArm, DropModes, EdgeScroll, FolderTarget, RowTree};
 
 use std::collections::{BTreeSet, HashSet};
 
-use crate::shell::Expansion;
-use crate::shell::Nesting;
-use crate::shell::Row;
-use crate::shell::RowId;
+use crate::session::Expansion;
+use crate::session::Nesting;
+use crate::session::Row;
+use crate::session::RowId;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Tree {
@@ -130,7 +130,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use super::*;
-    use crate::shell::RowKind;
+    use crate::session::RowKind;
     use crate::view::tree::removal::RemovalTray;
 
     fn rows() -> Vec<Row> {

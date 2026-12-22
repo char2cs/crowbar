@@ -3,8 +3,8 @@ use std::time::Instant;
 use gpui::{Pixels, Point};
 use ui::{CubicBezier, Glide, Motion, timing};
 
-use crate::strip_facts::span::Span;
-use crate::strip_facts::strip_metrics::{BODY_INSET, body_width};
+use crate::strip::span::Span;
+use crate::strip::strip_metrics::{BODY_INSET, body_width};
 
 const HYSTERESIS: f32 = 6.0;
 

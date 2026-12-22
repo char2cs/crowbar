@@ -24,5 +24,5 @@ func checkWorldNewer(world string) error {
 	if !ok || Compare(declared, Supported()) <= 0 {
 		return nil
 	}
-	return NeedsNewer{Key: refuse.KeyWorld, Reason: fmt.Sprintf("%s is newer than %s@%d.0.0", world, WorldName, supportedMajor)}
+	return NeedsNewer{Key: refuse.KeyWorld, Reason: fmt.Sprintf("%s is newer than %s@%d.0.0", world, Name, supportedMajor)}
 }

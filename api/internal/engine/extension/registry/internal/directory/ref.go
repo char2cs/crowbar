@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
@@ -54,7 +54,7 @@ func ValidateRefs(
 ) error {
 	for _, provided := range offer.Provides {
 		if _, _, ok := splitRef(provided.Ref); !ok {
-			return model.Invalid{Reason: fmt.Sprintf(reasonRef, provided.Ref)}
+			return fault.Invalid{Reason: fmt.Sprintf(reasonRef, provided.Ref)}
 		}
 	}
 	return nil

@@ -1,10 +1,11 @@
 package refuse
 
 const (
-	reasonRequired  = "is required"
-	reasonOneOf     = "must be one of %s"
-	reasonDuplicate = "%q is declared twice"
-	ReasonToken     = "must be letters, digits, dot, dash or underscore"
+	reasonRequired   = "is required"
+	reasonOneOf      = "must be one of %s"
+	reasonDuplicate  = "%q is declared twice"
+	ReasonToken      = "must be letters, digits, dot, dash or underscore"
+	ReasonUnknownRef = "refers to %q, which is not declared"
 )
 
 const (

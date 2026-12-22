@@ -54,12 +54,12 @@ func (m *migrations) Delete(
 	return nil
 }
 
-func TestStoresHandoff_PutKeepsEntriesPerOwner(t *testing.T) {
+func TestHandoff_PutKeepsEntriesPerOwner(t *testing.T) {
 	held := &migrations{items: map[string]record.Migration{}}
 	stores := wire.Stores{Migration: held}
 
-	require.NoError(t, stores.Handoff("git").Put(t.Context(), "locks/", []byte("a")))
-	require.NoError(t, stores.Handoff("other").Put(t.Context(), "locks/", []byte("b")))
+	require.NoError(t, wire.Handoff(stores, "git").Put(t.Context(), "locks/", []byte("a")))
+	require.NoError(t, wire.Handoff(stores, "other").Put(t.Context(), "locks/", []byte("b")))
 
 	for owner, want := range map[string]string{"git": "a", "other": "b"} {
 		stored, err := held.FindByKey(t.Context(), owner)

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 )
 
 func TestSystemBackend(t *testing.T) {
@@ -23,10 +23,10 @@ func TestSystemClock(t *testing.T) {
 
 func TestDefaultLimits(t *testing.T) {
 	limits := broker.DefaultLimits()
-	require.Equal(t, model.ProcessesPerExtension, limits.PerOwner)
-	require.Equal(t, model.ProcessesTotal, limits.Total)
-	require.Equal(t, model.DefaultProcessTimeout, limits.DefaultTimeout)
-	require.Equal(t, model.MaxProcessTimeout, limits.MaxTimeout)
+	require.Equal(t, quota.ProcessesPerExtension, limits.PerOwner)
+	require.Equal(t, quota.ProcessesTotal, limits.Total)
+	require.Equal(t, quota.DefaultProcessTimeout, limits.DefaultTimeout)
+	require.Equal(t, quota.MaxProcessTimeout, limits.MaxTimeout)
 	require.Positive(t, limits.Grace)
 	require.Positive(t, limits.DrainWait)
 }

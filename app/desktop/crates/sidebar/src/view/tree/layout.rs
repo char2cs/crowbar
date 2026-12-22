@@ -1,3 +1,4 @@
+mod lines;
 mod shown;
 mod tree_shape;
 mod visible_row;
