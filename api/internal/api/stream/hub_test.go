@@ -1,10 +1,14 @@
 package stream_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http/httptest"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
@@ -376,4 +380,70 @@ func TestNewHub_ALookAgainFileSignalClosesTheHeldScope(t *testing.T) {
 			c.subscribe(tt.scope)
 		})
 	}
+}
+
+type gatedViewer struct {
+	recordingViewer
+	once    sync.Once
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (v *gatedViewer) Watch(
+	ctx context.Context,
+	id string,
+	key string,
+) error {
+	v.once.Do(func() {
+		close(v.entered)
+		<-v.release
+	})
+	return v.recordingViewer.Watch(ctx, id, key)
+}
+
+func newGatedRig(
+	t *testing.T,
+	threads *gatedViewer,
+) *wireRig {
+	t.Helper()
+	held := newWireBus(t)
+	hub, err := stream.NewHub(t.Context(), stream.Config{
+		Bus:              held,
+		Runs:             fakeRuns{},
+		Tree:             wireTree{},
+		ExtensionThreads: wireInfos{},
+		OperationLister:  wireOperations{},
+		OperationReader:  fakeOperations{},
+		SpaceLister:      wireSpaces{},
+		ThreadDirs:       fakeDirs{"t1": "/w"},
+		SpaceRoots:       fakeRoots{},
+		ThreadFiles:      threads,
+		SpaceFiles:       &recordingViewer{},
+		DocumentAdmitter: fakeAdmitter{},
+		DocumentWatcher:  &recordingDocs{},
+		Diagnostics:      &wireDiagnostics{},
+		Threads:          wireThreads(),
+	})
+	require.NoError(t, err)
+	deadline, cancel := context.WithTimeout(t.Context(), wireDeadline)
+	t.Cleanup(cancel)
+	return &wireRig{t: t, bus: held, hub: hub, done: deadline.Done()}
+}
+
+func TestNewHub_ALookAgainStopsAFileScopeThatIsStillStarting(t *testing.T) {
+	threads := &gatedViewer{entered: make(chan struct{}), release: make(chan struct{})}
+	rig := newGatedRig(t, threads)
+	c := rig.connect()
+	c.next()
+	c.send(wire.OpSub, "files:t1")
+	<-threads.entered
+
+	rig.bus.Signal(event.Signal{Name: event.FsChanged, Target: "t1", Revision: 9})
+	require.Equal(t, wire.Closed("files:t1", wire.ReasonResync, nil), c.frame())
+	close(threads.release)
+
+	require.Eventually(t, func() bool {
+		return slices.Contains(threads.entries(), "unwatch t1")
+	}, wireDeadline, time.Millisecond)
+	c.subscribe("files:t1")
 }

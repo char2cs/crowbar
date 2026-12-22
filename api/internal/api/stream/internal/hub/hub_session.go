@@ -151,7 +151,7 @@ func (s *hubSession) resync(
 	closed wire.Frame,
 ) {
 	s.mu.Lock()
-	delete(s.joins, closed.Scope)
+	s.drop(closed.Scope)
 	s.mu.Unlock()
 	s.conn.Purge(closed.Scope)
 	s.conn.Push(closed)
