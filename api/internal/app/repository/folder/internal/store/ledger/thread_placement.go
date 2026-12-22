@@ -19,7 +19,8 @@ func DiffPlacements(
 	previous := threadsByID(before)
 	for _, record := range after.Threads {
 		was, known := previous[record.Thread]
-		if known && was.Folder == record.Folder && was != record {
+		stayed := known && was.Folder == record.Folder
+		if stayed && was != record {
 			shifted = append(shifted, record)
 		}
 	}

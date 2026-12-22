@@ -23,7 +23,7 @@ import (
 type Extension struct {
 	rows   store.Operations
 	clock  fact.Clock
-	leases LeaseKeeper
+	leases leaseKeeper
 }
 
 func (e *Extension) Start(
@@ -124,7 +124,7 @@ func (e *Extension) Fail(
 func NewExtension(
 	rows store.Operations,
 	clock fact.Clock,
-	leases LeaseKeeper,
+	leases leaseKeeper,
 ) *Extension {
 	return &Extension{rows: rows, clock: clock, leases: leases}
 }

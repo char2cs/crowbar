@@ -208,70 +208,117 @@ type change func(
 	h handle,
 ) error
 
+func createThird(
+	ctx context.Context,
+	h handle,
+) error {
+	_, err := h.Create(ctx, "s3", "Third", "/third")
+	return err
+}
+
+func createKnown(
+	ctx context.Context,
+	h handle,
+) error {
+	_, err := h.Create(ctx, "s1", "Other", "/other")
+	return err
+}
+
+func renameTo(
+	name string,
+) change {
+	return func(
+		ctx context.Context,
+		h handle,
+	) error {
+		_, err := h.Rename(ctx, "s1", name)
+		return err
+	}
+}
+
+func reorderSecondFirst(
+	ctx context.Context,
+	h handle,
+) error {
+	_, err := h.Reorder(ctx, "s2", 0)
+	return err
+}
+
+func setEmoji(
+	ctx context.Context,
+	h handle,
+) error {
+	_, err := h.SetEmoji(ctx, "s1", "R")
+	return err
+}
+
+func setImage(
+	ctx context.Context,
+	h handle,
+) error {
+	_, err := h.SetImage(ctx, "s1")
+	return err
+}
+
+func clearIcon(
+	ctx context.Context,
+	h handle,
+) error {
+	_, err := h.ClearIcon(ctx, "s1")
+	return err
+}
+
+func deleteSpace(
+	id string,
+) change {
+	return func(
+		ctx context.Context,
+		h handle,
+	) error {
+		return h.Delete(ctx, id)
+	}
+}
+
+type factCase struct {
+	name   string
+	act    change
+	refuse problem.Code
+	want   []string
+}
+
 func TestRepository_EveryChangeWritesItsFact(t *testing.T) {
-	tests := []struct {
-		name string
-		act  change
-		want []string
-	}{
-		{"create", func(ctx context.Context, h handle) error {
-			_, err := h.Create(ctx, "s3", "Third", "/third")
-			return err
-		}, []string{`space.changed s3 "Third" 2 ""`}},
-		{"create of a known space", func(ctx context.Context, h handle) error {
-			_, err := h.Create(ctx, "s1", "Other", "/other")
-			return err
-		}, nil},
-		{"rename", func(ctx context.Context, h handle) error {
-			_, err := h.Rename(ctx, "s1", "Home")
-			return err
-		}, []string{`space.changed s1 "Home" 0 ""`}},
-		{"rename to the same name", func(ctx context.Context, h handle) error {
-			_, err := h.Rename(ctx, "s1", "First")
-			return err
-		}, nil},
-		{"reorder", func(ctx context.Context, h handle) error {
-			_, err := h.Reorder(ctx, "s2", 0)
-			return err
-		}, []string{`space.changed s2 "Second" 0 ""`, `space.changed s1 "First" 1 ""`}},
-		{"emoji icon", func(ctx context.Context, h handle) error {
-			_, err := h.SetEmoji(ctx, "s1", "R")
-			return err
-		}, []string{`space.changed s1 "First" 0 "R"`}},
-		{"image icon", func(ctx context.Context, h handle) error {
-			_, err := h.SetImage(ctx, "s1")
-			return err
-		}, []string{`space.changed s1 "First" 0 ""`}},
-		{"cleared icon that was never set", func(ctx context.Context, h handle) error {
-			_, err := h.ClearIcon(ctx, "s1")
-			return err
-		}, nil},
-		{"delete", func(ctx context.Context, h handle) error {
-			return h.Delete(ctx, "s2")
-		}, []string{`space.deleted s2 "Second" 1 ""`}},
-		{"delete of an unknown space", func(ctx context.Context, h handle) error {
-			_ = h.Delete(ctx, "ghost")
-			return nil
-		}, nil},
+	tests := []factCase{
+		{"create", createThird, "", []string{`space.changed s3 "Third" 2 ""`}},
+		{"create of a known space", createKnown, "", nil},
+		{"rename", renameTo("Home"), "", []string{`space.changed s1 "Home" 0 ""`}},
+		{"rename to the same name", renameTo("First"), "", nil},
+		{"reorder", reorderSecondFirst, "", []string{`space.changed s2 "Second" 0 ""`, `space.changed s1 "First" 1 ""`}},
+		{"emoji icon", setEmoji, "", []string{`space.changed s1 "First" 0 "R"`}},
+		{"image icon", setImage, "", []string{`space.changed s1 "First" 0 ""`}},
+		{"cleared icon that was never set", clearIcon, "", nil},
+		{"delete", deleteSpace("s2"), "", []string{`space.deleted s2 "Second" 1 ""`}},
+		{"delete of an unknown space", deleteSpace("ghost"), problem.NotFound, nil},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			ctx := context.Background()
-			path := filepath.Join(t.TempDir(), "space.db")
-			h := open(t, path)
-			_, err := h.Create(ctx, "s1", "First", "/first")
-			require.NoError(t, err)
-			_, err = h.Create(ctx, "s2", "Second", "/second")
-			require.NoError(t, err)
-			box := openBox(t, path)
-			_, seen := factsAfter(t, box, 0)
-
-			require.NoError(t, tc.act(ctx, h))
-
-			got, _ := factsAfter(t, box, seen)
-			assert.Equal(t, tc.want, described(got))
-		})
+		t.Run(tc.name, tc.check)
 	}
+}
+
+func (c factCase) check(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "space.db")
+	h := open(t, path)
+	_, err := h.Create(ctx, "s1", "First", "/first")
+	require.NoError(t, err)
+	_, err = h.Create(ctx, "s2", "Second", "/second")
+	require.NoError(t, err)
+	box := openBox(t, path)
+	_, seen := factsAfter(t, box, 0)
+
+	assert.Equal(t, c.refuse, codeOf(c.act(ctx, h)))
+
+	got, _ := factsAfter(t, box, seen)
+	assert.Equal(t, c.want, described(got))
 }
 
 func openBox(
