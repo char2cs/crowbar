@@ -214,11 +214,3 @@ func (f Fold) Of(
 }
 
 func (f *Fold) ownsTurn(id string) bool { return f.has && f.current.ID == id }
-
-type kept struct{ id, runnerID string }
-
-type state struct {
-	ledgerturn.Turn
-	provider, sessionID, persists string
-	startSeq, closeSeq            int64
-}
