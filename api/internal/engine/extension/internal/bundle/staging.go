@@ -7,7 +7,7 @@ import (
 )
 
 type Staging interface {
-	Install(ctx context.Context, path string) (unpacked unpack.Result, err error)
+	Install(ctx context.Context, pkg []byte) (unpacked unpack.Result, err error)
 	Stage(ctx context.Context, path string) (unpacked unpack.Result, err error)
 	Inspect(ctx context.Context, path string) (unpacked unpack.Result, err error)
 }
