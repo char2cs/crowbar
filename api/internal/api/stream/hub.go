@@ -50,6 +50,7 @@ func NewHub(
 		subscription.Lsp:        lsp.New(cfg.Diagnostics),
 	}
 	deltas := map[subscription.Kind]join.Deltas{
+		subscription.Spaces:     roster.NewDeltas(listed),
 		subscription.Space:      space.NewDeltas(tree, cfg.Tree),
 		subscription.Operations: operation.NewDeltas(operations, cfg.OperationReader),
 	}

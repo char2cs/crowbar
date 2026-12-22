@@ -482,3 +482,44 @@ func (wireReads) Snapshot(
 		PendingMove:  &move.Move{RequestID: "req-1", To: "f-user", Label: "Notes"},
 	}), nil
 }
+
+func TestNewHub_SpacesFollowSpaceAndExtensionFacts(t *testing.T) {
+	tests := []struct {
+		name string
+		fact event.Fact
+		want wire.Frame
+	}{
+		{
+			name: "a changed space",
+			fact: event.Fact{Name: event.SpaceChanged, Target: "s1", Space: "s1", Source: "space", Seq: 100},
+			want: wire.Frame{T: wire.FrameEntity, Scope: "spaces", Kind: "space", ID: "s1", Data: json.RawMessage(`{"id":"s1","name":"Alpha","root":"/h/alpha","order":1,"avatarEmoji":"A"}`)},
+		},
+		{
+			name: "a deleted space",
+			fact: event.Fact{Name: event.SpaceDeleted, Target: "s2", Space: "s2", Source: "space", Seq: 101},
+			want: wire.Frame{T: wire.FrameEntity, Scope: "spaces", Kind: "space", ID: "s2", Gone: true},
+		},
+		{
+			name: "a changed extension",
+			fact: event.Fact{Name: event.ExtensionChanged, Target: "git", Source: "extension", Seq: 1, Payload: []byte(`{"id":"git","state":"disabled","version":"2"}`)},
+			want: wire.Frame{T: wire.FrameSignal, Scope: "spaces", Kind: "extension.changed", ID: "git", Data: json.RawMessage(`{"id":"git","state":"disabled","version":"2"}`)},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newWireRig(t)
+			c := rig.connect()
+			c.next()
+			c.send(wire.OpSub, "spaces")
+			c.next()
+			c.next()
+			c.next()
+
+			rig.inject(tt.fact)
+
+			var got wire.Frame
+			require.NoError(t, json.Unmarshal(c.next(), &got))
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}

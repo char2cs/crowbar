@@ -36,10 +36,21 @@ func routes(
 	if strings.HasPrefix(string(fact.Name), threadFactPrefix) && fact.Target != "" {
 		scopes = append(scopes, subscription.Scope{Kind: subscription.Chat, Key: fact.Target})
 	}
+	if listedByRoster(fact.Name) {
+		scopes = append(scopes, subscription.Scope{Kind: subscription.Spaces})
+	}
 	if fact.Name == event.OperationLapsed || fact.Name == event.OperationChanged {
 		scopes = append(scopes, subscription.Scope{Kind: subscription.Operations})
 	}
 	return scopes
+}
+
+func listedByRoster(
+	name event.Name,
+) (
+	listed bool,
+) {
+	return name == event.SpaceChanged || name == event.SpaceDeleted || name == event.ExtensionChanged
 }
 
 func namesSpaceAsTarget(

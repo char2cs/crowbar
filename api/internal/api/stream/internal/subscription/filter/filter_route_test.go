@@ -26,6 +26,7 @@ func TestFilter_MatchingDeliversAFactOnlyToTheClientsOfItsScopes(t *testing.T) {
 	first := clientHolding(
 		subscription.Scope{Kind: subscription.Space, Key: "s1"},
 		subscription.Scope{Kind: subscription.Chat, Key: "t1"},
+		subscription.Scope{Kind: subscription.Spaces},
 	)
 	second := clientHolding(
 		subscription.Scope{Kind: subscription.Space, Key: "s2"},
@@ -45,6 +46,9 @@ func TestFilter_MatchingDeliversAFactOnlyToTheClientsOfItsScopes(t *testing.T) {
 		{"operation change", event.Fact{Name: event.OperationChanged, Space: "s2", Target: "o1"}, nil, []string{"space:s2", "operations"}},
 		{"decorations signal names its space as target", event.Fact{Name: event.DecorationsChanged, Target: "s1"}, []string{"space:s1"}, nil},
 		{"slot signal names its space as target", event.Fact{Name: event.SlotChanged, Target: "s1"}, []string{"space:s1"}, nil},
+		{"space change reaches the space and the roster", event.Fact{Name: event.SpaceChanged, Space: "s1", Target: "s1"}, []string{"space:s1", "spaces"}, nil},
+		{"space deletion reaches the space and the roster", event.Fact{Name: event.SpaceDeleted, Space: "s2", Target: "s2"}, []string{"spaces"}, []string{"space:s2"}},
+		{"extension change has no space", event.Fact{Name: event.ExtensionChanged, Target: "git"}, []string{"spaces"}, nil},
 		{"fact of no scope", event.Fact{Name: event.SettingChanged}, nil, nil},
 	}
 	for _, tt := range tests {
