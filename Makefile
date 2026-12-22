@@ -2,7 +2,7 @@ export PATH := $(HOME)/.bun/bin:$(HOME)/.cargo/bin:$(HOME)/.rustup/toolchains/st
 export RUSTUP_HOME := $(HOME)/.rustup
 export CARGO_HOME := $(HOME)/.cargo
 
-.PHONY: e2e meter dev dev-api dev-web dev-desktop web-install build artifacts test test-coverage lint pr-checks ci docker-up docker-down ios-device ios-sim ios-doctor
+.PHONY: wire-copy wire-check e2e meter dev dev-api dev-web dev-desktop web-install build artifacts test test-coverage lint pr-checks ci docker-up docker-down ios-device ios-sim ios-doctor
 
 dev dev-api dev-web dev-desktop: export CROWBAR_HOME ?= $(CURDIR)/.crowbar
 
@@ -48,7 +48,16 @@ artifacts:
 	$(MAKE) -C extensions/git pack
 	$(MAKE) -C api bundle-git
 
-test: artifacts
+wire_source := api/internal/api/stream/testdata/wire.json
+wire_copy := app/testdata/wire.json
+
+wire-copy:
+	cp $(wire_source) $(wire_copy)
+
+wire-check:
+	cmp $(wire_source) $(wire_copy)
+
+test: wire-check artifacts
 	@$(MAKE) -C api test
 	@$(MAKE) -C app/panes test
 	@$(MAKE) -C app/mobile test

@@ -1,0 +1,909 @@
+{
+  "frames": [
+    {
+      "name": "ready",
+      "wire": {
+        "t": "ready",
+        "epoch": "epoch-1"
+      }
+    },
+    {
+      "name": "error unknown op",
+      "wire": {
+        "t": "error",
+        "problem": {
+          "code": "invalid_argument",
+          "message": "stream: unknown op"
+        }
+      }
+    },
+    {
+      "name": "closed refused unknown scope",
+      "wire": {
+        "t": "closed",
+        "scope": "nope:x",
+        "reason": "refused",
+        "problem": {
+          "code": "invalid_argument",
+          "message": "stream: unknown scope kind \"nope\""
+        }
+      }
+    },
+    {
+      "name": "operation thread.create failed",
+      "wire": {
+        "t": "entity",
+        "scope": "operations",
+        "kind": "operation",
+        "id": "op-create",
+        "data": {
+          "id": "op-create",
+          "kind": "thread.create",
+          "label": "New chat",
+          "spaceId": "s1",
+          "folderId": "f-user",
+          "threadId": "t-failed",
+          "state": "failed",
+          "items": [],
+          "error": {
+            "code": "unavailable",
+            "message": "the provider did not start"
+          },
+          "leaseUntil": "2026-12-22T12:00:30Z",
+          "dismissed": false,
+          "version": 3,
+          "originKind": "user",
+          "attempt": 1,
+          "createdAt": "2026-12-22T12:00:01Z",
+          "updatedAt": "2026-12-22T12:00:02Z"
+        }
+      }
+    },
+    {
+      "name": "operation space.delete failed",
+      "wire": {
+        "t": "entity",
+        "scope": "operations",
+        "kind": "operation",
+        "id": "op-delete",
+        "data": {
+          "id": "op-delete",
+          "kind": "space.delete",
+          "label": "Delete Beta",
+          "spaceId": "s2",
+          "state": "failed",
+          "items": [],
+          "error": {
+            "code": "unavailable",
+            "message": "the provider did not start"
+          },
+          "leaseUntil": "2026-12-22T12:00:30Z",
+          "dismissed": true,
+          "version": 3,
+          "originKind": "user",
+          "attempt": 1,
+          "createdAt": "2026-12-22T12:00:03Z",
+          "updatedAt": "2026-12-22T12:00:04Z"
+        }
+      }
+    },
+    {
+      "name": "operation git running",
+      "wire": {
+        "t": "entity",
+        "scope": "operations",
+        "kind": "operation",
+        "id": "op-git",
+        "data": {
+          "id": "op-git",
+          "kind": "git.worktree-add",
+          "label": "Add worktree",
+          "spaceId": "s1",
+          "folderId": "f-owned",
+          "state": "running",
+          "items": [
+            {
+              "id": "fetch",
+              "label": "Fetch",
+              "state": "succeeded"
+            },
+            {
+              "id": "checkout",
+              "label": "Check out",
+              "state": "failed",
+              "error": {
+                "code": "unavailable",
+                "message": "the provider did not start"
+              }
+            }
+          ],
+          "leaseUntil": "2026-12-22T12:00:40Z",
+          "dismissed": false,
+          "version": 2,
+          "originKind": "page",
+          "originName": "git",
+          "actionId": "add",
+          "attempt": 2,
+          "createdAt": "2026-12-22T12:00:04Z",
+          "updatedAt": "2026-12-22T12:00:05Z"
+        }
+      }
+    },
+    {
+      "name": "operations synced",
+      "wire": {
+        "t": "synced",
+        "scope": "operations"
+      }
+    },
+    {
+      "name": "lsp signal diagnostics",
+      "wire": {
+        "t": "signal",
+        "scope": "lsp:t1",
+        "kind": "diagnostics",
+        "data": {
+          "wsId": "t1",
+          "diagnostics": [
+            {
+              "filePath": "/w/a.go",
+              "range": {
+                "start": {
+                  "line": 1,
+                  "character": 2
+                },
+                "end": {
+                  "line": 1,
+                  "character": 5
+                }
+              },
+              "severity": "error",
+              "message": "undefined: x",
+              "source": "compiler",
+              "code": "UndeclaredName"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "lsp synced",
+      "wire": {
+        "t": "synced",
+        "scope": "lsp:t1"
+      }
+    },
+    {
+      "name": "lsp diagnostics delta",
+      "wire": {
+        "t": "signal",
+        "scope": "lsp:t1",
+        "kind": "diagnostics",
+        "data": {
+          "wsId": "t1",
+          "diagnostics": [
+            {
+              "filePath": "/w/a.go",
+              "range": {
+                "start": {
+                  "line": 1,
+                  "character": 2
+                },
+                "end": {
+                  "line": 1,
+                  "character": 5
+                }
+              },
+              "severity": "error",
+              "message": "undefined: x",
+              "source": "compiler",
+              "code": "UndeclaredName"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "space with emoji",
+      "wire": {
+        "t": "entity",
+        "scope": "spaces",
+        "kind": "space",
+        "id": "s1",
+        "data": {
+          "id": "s1",
+          "name": "Alpha",
+          "root": "/h/alpha",
+          "order": 1,
+          "avatarEmoji": "A"
+        }
+      }
+    },
+    {
+      "name": "space with image",
+      "wire": {
+        "t": "entity",
+        "scope": "spaces",
+        "kind": "space",
+        "id": "s2",
+        "data": {
+          "id": "s2",
+          "name": "Beta",
+          "root": "/h/beta",
+          "order": 2,
+          "avatarUrl": "/v1/spaces/s2/icon?v=3"
+        }
+      }
+    },
+    {
+      "name": "spaces synced",
+      "wire": {
+        "t": "synced",
+        "scope": "spaces"
+      }
+    },
+    {
+      "name": "presence",
+      "wire": {
+        "t": "entity",
+        "scope": "spaces",
+        "kind": "presence",
+        "id": "c1",
+        "data": {
+          "viewers": 1
+        }
+      }
+    },
+    {
+      "name": "chat telemetry",
+      "wire": {
+        "t": "entity",
+        "scope": "chat:c1",
+        "kind": "telemetry",
+        "id": "c1",
+        "data": {
+          "observedAt": "2026-12-22T12:00:08Z",
+          "source": "claude",
+          "context": {
+            "capacityTokens": 200000,
+            "usedTokens": 5000,
+            "usedPercent": 2.5,
+            "remainingPercent": 97.5
+          },
+          "rateLimits": [
+            {
+              "id": "5h",
+              "label": "5 hours",
+              "usedPercent": 2.5,
+              "resetsAt": "2026-12-22T12:00:50Z"
+            }
+          ],
+          "cost": {
+            "totalUsd": 0.25,
+            "apiDurationMs": 1200
+          },
+          "model": {
+            "id": "m-1",
+            "displayName": "Model One"
+          }
+        }
+      }
+    },
+    {
+      "name": "chat entity",
+      "wire": {
+        "t": "entity",
+        "scope": "chat:c1",
+        "kind": "chat",
+        "id": "c1",
+        "v": 9,
+        "data": {
+          "id": "c1",
+          "spaceId": "s1",
+          "title": "count to ten",
+          "liveRunnerId": "run-1",
+          "terminalSessionId": "term-1",
+          "surface": "chat",
+          "activeProviderId": "claude",
+          "working": true,
+          "model": "m-1",
+          "effort": "high",
+          "permissionLevel": "ask",
+          "launchModel": "m-1",
+          "launchEffort": "high",
+          "createdAt": "2026-12-22T12:00:01Z",
+          "version": 9,
+          "phase": "working",
+          "conversation": {
+            "providerId": "claude",
+            "sessionId": "sess-1",
+            "state": "bound"
+          },
+          "pendingMove": {
+            "requestId": "req-1",
+            "folderId": "f-user",
+            "label": "Notes"
+          }
+        }
+      }
+    },
+    {
+      "name": "chat row",
+      "wire": {
+        "t": "row",
+        "scope": "chat:c1",
+        "row": {
+          "chatId": "c1",
+          "seq": 3,
+          "kind": "user_message",
+          "turnId": "turn-1",
+          "at": "2026-12-22T12:00:06Z",
+          "body": {
+            "text": "count to ten"
+          }
+        }
+      }
+    },
+    {
+      "name": "chat synced",
+      "wire": {
+        "t": "synced",
+        "scope": "chat:c1",
+        "seq": 3
+      }
+    },
+    {
+      "name": "chat delta",
+      "wire": {
+        "t": "delta",
+        "scope": "chat:c1",
+        "delta": {
+          "id": "m1",
+          "turnId": "turn-1",
+          "scope": "sub-1",
+          "stream": "answer",
+          "n": 1,
+          "text": "te",
+          "replace": true
+        }
+      }
+    },
+    {
+      "name": "chat row from",
+      "wire": {
+        "t": "row",
+        "scope": "chat:c1",
+        "from": 2,
+        "row": {
+          "chatId": "c1",
+          "seq": 4,
+          "kind": "assistant_text",
+          "turnId": "turn-1",
+          "scope": "sub-1",
+          "at": "2026-12-22T12:00:07Z",
+          "body": {
+            "text": "ten"
+          },
+          "trimmed": [
+            "text"
+          ]
+        }
+      }
+    },
+    {
+      "name": "chat closed deleted",
+      "wire": {
+        "t": "closed",
+        "scope": "chat:c1",
+        "reason": "deleted"
+      }
+    },
+    {
+      "name": "presence gone",
+      "wire": {
+        "t": "entity",
+        "scope": "spaces",
+        "kind": "presence",
+        "id": "c1",
+        "gone": true
+      }
+    },
+    {
+      "name": "chat closed resync",
+      "wire": {
+        "t": "closed",
+        "scope": "chat:c2",
+        "seq": 2,
+        "reason": "resync"
+      }
+    },
+    {
+      "name": "chat closed refused gone",
+      "wire": {
+        "t": "closed",
+        "scope": "chat:c3",
+        "reason": "refused",
+        "problem": {
+          "code": "not_found",
+          "message": "That chat no longer exists"
+        }
+      }
+    },
+    {
+      "name": "folder user",
+      "wire": {
+        "t": "entity",
+        "scope": "space:s1",
+        "kind": "folder",
+        "id": "f-user",
+        "data": {
+          "id": "f-user",
+          "spaceId": "s1",
+          "order": 1,
+          "owner": "user",
+          "path": "/h/alpha/notes",
+          "style": {
+            "icon": "folder",
+            "label": "Notes",
+            "subtext": "drafts"
+          },
+          "state": {
+            "kind": "ready"
+          },
+          "rev": 1,
+          "enabled": true,
+          "writeDeny": {
+            "denied": false
+          }
+        }
+      }
+    },
+    {
+      "name": "folder extension failed with operation",
+      "wire": {
+        "t": "entity",
+        "scope": "space:s1",
+        "kind": "folder",
+        "id": "f-owned",
+        "data": {
+          "id": "f-owned",
+          "spaceId": "s1",
+          "parentId": "f-user",
+          "order": 2,
+          "owner": "git",
+          "ownerKey": "wt-1",
+          "style": {},
+          "state": {
+            "kind": "failed",
+            "operation": "op-git",
+            "reason": "worktree add failed"
+          },
+          "forThread": "t-ready",
+          "rev": 3,
+          "enabled": true,
+          "writeDeny": {
+            "denied": false
+          }
+        }
+      }
+    },
+    {
+      "name": "folder write denied",
+      "wire": {
+        "t": "entity",
+        "scope": "space:s1",
+        "kind": "folder",
+        "id": "f-denied",
+        "data": {
+          "id": "f-denied",
+          "spaceId": "s1",
+          "order": 3,
+          "owner": "git",
+          "ownerKey": "wt-2",
+          "style": {},
+          "state": {
+            "kind": "busy",
+            "operation": "op-git"
+          },
+          "detached": true,
+          "rev": 2,
+          "enabled": false,
+          "writeDeny": {
+            "denied": true,
+            "reason": "the branch is checked out elsewhere"
+          }
+        }
+      }
+    },
+    {
+      "name": "thread ready",
+      "wire": {
+        "t": "entity",
+        "scope": "space:s1",
+        "kind": "thread",
+        "id": "t-ready",
+        "data": {
+          "thread": "t-ready",
+          "folderId": "f-user",
+          "order": 1,
+          "spaceId": "s1",
+          "title": "count to ten",
+          "provider": "claude",
+          "state": "ready",
+          "liveRunnerId": "run-1",
+          "createdAt": "2026-12-22T12:00:01Z",
+          "lastTurn": {
+            "id": "turn-1",
+            "status": "done",
+            "text": "ten"
+          }
+        }
+      }
+    },
+    {
+      "name": "thread pending with pendingMove",
+      "wire": {
+        "t": "entity",
+        "scope": "space:s1",
+        "kind": "thread",
+        "id": "t-pending",
+        "data": {
+          "thread": "t-pending",
+          "parentThreadId": "t-ready",
+          "order": 2,
+          "spaceId": "s1",
+          "title": "count to ten",
+          "provider": "claude",
+          "state": "pending",
+          "createdAt": "2026-12-22T12:00:01Z",
+          "pendingMove": "wt-1"
+        }
+      }
+    },
+    {
+      "name": "thread failed with moveFailed",
+      "wire": {
+        "t": "entity",
+        "scope": "space:s1",
+        "kind": "thread",
+        "id": "t-failed",
+        "data": {
+          "thread": "t-failed",
+          "order": 3,
+          "spaceId": "s1",
+          "title": "count to ten",
+          "provider": "claude",
+          "state": "failed",
+          "createdAt": "2026-12-22T12:00:01Z",
+          "lastTurn": {
+            "id": "turn-2",
+            "status": "failed"
+          },
+          "moveFailed": "the folder is gone"
+        }
+      }
+    },
+    {
+      "name": "space synced",
+      "wire": {
+        "t": "synced",
+        "scope": "space:s1"
+      }
+    },
+    {
+      "name": "folder gone",
+      "wire": {
+        "t": "entity",
+        "scope": "space:s1",
+        "kind": "folder",
+        "id": "f-user",
+        "gone": true
+      }
+    },
+    {
+      "name": "thread gone",
+      "wire": {
+        "t": "entity",
+        "scope": "space:s1",
+        "kind": "thread",
+        "id": "t-ready",
+        "gone": true
+      }
+    },
+    {
+      "name": "signal decorations.changed",
+      "wire": {
+        "t": "signal",
+        "scope": "space:s1",
+        "kind": "decorations.changed",
+        "id": "s1",
+        "data": {
+          "changed": [
+            {
+              "key": {
+                "owner": "git",
+                "space": "s1",
+                "target": {
+                  "kind": "thread",
+                  "id": "t-ready"
+                },
+                "surface": "row.badges"
+              },
+              "items": [
+                {
+                  "kind": "badge",
+                  "data": {
+                    "text": "M"
+                  }
+                }
+              ]
+            }
+          ],
+          "removed": [
+            {
+              "owner": "git",
+              "space": "s1",
+              "target": {
+                "kind": "folder",
+                "id": "f-owned"
+              },
+              "surface": "row.subtitle"
+            }
+          ],
+          "revision": 4
+        }
+      }
+    },
+    {
+      "name": "signal slot.changed",
+      "wire": {
+        "t": "signal",
+        "scope": "space:s1",
+        "kind": "slot.changed",
+        "id": "s1",
+        "data": {
+          "revision": 5
+        }
+      }
+    },
+    {
+      "name": "thread upsert from thread.placed",
+      "wire": {
+        "t": "entity",
+        "scope": "space:s1",
+        "kind": "thread",
+        "id": "t-pending",
+        "data": {
+          "thread": "t-pending",
+          "parentThreadId": "t-ready",
+          "order": 2,
+          "spaceId": "s1",
+          "title": "count to ten",
+          "provider": "claude",
+          "state": "pending",
+          "createdAt": "2026-12-22T12:00:01Z",
+          "pendingMove": "wt-1"
+        }
+      }
+    },
+    {
+      "name": "signal extension.event",
+      "wire": {
+        "t": "signal",
+        "scope": "space:s1",
+        "kind": "extension.event",
+        "id": "git",
+        "data": {
+          "name": "git.review-changed",
+          "payload": {
+            "thread": "t-ready"
+          }
+        }
+      }
+    },
+    {
+      "name": "space closed resync",
+      "wire": {
+        "t": "closed",
+        "scope": "space:s1",
+        "reason": "resync"
+      }
+    },
+    {
+      "name": "files synced",
+      "wire": {
+        "t": "synced",
+        "scope": "files:t1"
+      }
+    },
+    {
+      "name": "files file_change",
+      "wire": {
+        "t": "signal",
+        "scope": "files:t1",
+        "kind": "file_change",
+        "data": {
+          "type": "renamed",
+          "authority": "workspace",
+          "path": "a.go",
+          "newPath": "b.go",
+          "wsId": "t1"
+        }
+      }
+    },
+    {
+      "name": "doc synced",
+      "wire": {
+        "t": "synced",
+        "scope": "doc:/h/notes.md"
+      }
+    },
+    {
+      "name": "doc file_change",
+      "wire": {
+        "t": "signal",
+        "scope": "doc:/h/notes.md",
+        "kind": "file_change",
+        "data": {
+          "type": "modified",
+          "authority": "host",
+          "path": "/h/notes.md",
+          "wsId": ""
+        }
+      }
+    },
+    {
+      "name": "spaces upsert after subscribe",
+      "wire": {
+        "t": "entity",
+        "scope": "spaces",
+        "kind": "space",
+        "id": "s1",
+        "data": {
+          "id": "s1",
+          "name": "Alpha",
+          "root": "/h/alpha",
+          "order": 1,
+          "avatarEmoji": "A"
+        }
+      }
+    },
+    {
+      "name": "spaces space gone",
+      "wire": {
+        "t": "entity",
+        "scope": "spaces",
+        "kind": "space",
+        "id": "s2",
+        "gone": true
+      }
+    },
+    {
+      "name": "spaces extension.changed",
+      "wire": {
+        "t": "signal",
+        "scope": "spaces",
+        "kind": "extension.changed",
+        "id": "git",
+        "data": {
+          "id": "git",
+          "state": "enabled",
+          "version": "1.2.0"
+        }
+      }
+    }
+  ],
+  "rest": {
+    "decorations": {
+      "success": true,
+      "data": {
+        "revision": 4,
+        "entries": [
+          {
+            "owner": "git",
+            "space": "s1",
+            "targetKind": "thread",
+            "targetId": "t-ready",
+            "surface": "row.badges",
+            "items": [
+              {
+                "kind": "badge",
+                "data": {
+                  "text": "M"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "tree": {
+      "success": true,
+      "data": {
+        "spaceId": "s1",
+        "folders": [
+          {
+            "id": "f-user",
+            "spaceId": "s1",
+            "order": 1,
+            "owner": "user",
+            "path": "/h/alpha/notes",
+            "style": {
+              "icon": "folder",
+              "label": "Notes",
+              "subtext": "drafts"
+            },
+            "state": {
+              "kind": "ready"
+            },
+            "rev": 1,
+            "enabled": true,
+            "writeDeny": {
+              "denied": false
+            }
+          },
+          {
+            "id": "f-owned",
+            "spaceId": "s1",
+            "parentId": "f-user",
+            "order": 2,
+            "owner": "git",
+            "ownerKey": "wt-1",
+            "style": {},
+            "state": {
+              "kind": "failed",
+              "operation": "op-git",
+              "reason": "worktree add failed"
+            },
+            "forThread": "t-ready",
+            "rev": 3,
+            "enabled": true,
+            "writeDeny": {
+              "denied": false
+            }
+          },
+          {
+            "id": "f-denied",
+            "spaceId": "s1",
+            "order": 3,
+            "owner": "git",
+            "ownerKey": "wt-2",
+            "style": {},
+            "state": {
+              "kind": "busy",
+              "operation": "op-git"
+            },
+            "detached": true,
+            "rev": 2,
+            "enabled": false,
+            "writeDeny": {
+              "denied": true,
+              "reason": "the branch is checked out elsewhere"
+            }
+          }
+        ],
+        "threads": [
+          {
+            "thread": "t-ready",
+            "folderId": "f-user",
+            "order": 1
+          },
+          {
+            "thread": "t-pending",
+            "parentThreadId": "t-ready",
+            "order": 2
+          },
+          {
+            "thread": "t-failed",
+            "order": 3
+          }
+        ],
+        "rev": 7,
+        "offsets": {
+          "folders": 5,
+          "threads": 8
+        }
+      }
+    }
+  }
+}
