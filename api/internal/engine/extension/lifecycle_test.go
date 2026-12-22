@@ -722,12 +722,17 @@ func TestBoot_ALeftoverItCannotRemoveDoesNotFailTheBoot(t *testing.T) {
 
 func TestBoot_ReinstallsNothingForTheSameVersion(t *testing.T) {
 	r := newRig(t)
-	r.bootGit(t, "1.0.0", identity)
+	pkg := gitPackage(t, "1.0.0", identity)
+	r.restart(t, pkg)
+	_, err := r.ext.Process.Boot(context.Background())
+	require.NoError(t, err)
 	manifest := filepath.Join(r.home, string(gitID), "1.0.0", "crowbar.extension.yaml")
 	before, err := os.Stat(manifest)
 	require.NoError(t, err)
 
-	r.bootGit(t, "1.0.0", identity)
+	r.restart(t, pkg)
+	_, err = r.ext.Process.Boot(context.Background())
+	require.NoError(t, err)
 
 	after, err := os.Stat(manifest)
 	require.NoError(t, err)
