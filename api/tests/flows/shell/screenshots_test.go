@@ -25,7 +25,7 @@ import (
 
 func TestScreenshotsEncodeTheRootAsPng(t *testing.T) {
 	t.Setenv(double.StubEnv, double.StubXvfb)
-	shots := shell.NewScreenshots(os.Args[0], ":"+double.StubDisplay)
+	shots := shell.NewScreenshots(os.Args[0], "", ":"+double.StubDisplay)
 	encoded, err := shots.Screenshot(context.Background())
 	require.NoError(t, err)
 	decoded, err := png.Decode(bytes.NewReader(encoded))
@@ -46,9 +46,82 @@ func TestScreenshotsRefusals(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			requireRefused(t, shell.NewScreenshots(tc.binary, ""), tc.wantErr)
+			requireRefused(t, shell.NewScreenshots(tc.binary, "", ""), tc.wantErr)
 		})
 	}
+}
+
+const (
+	wmCheck     = "_NET_SUPPORTING_WM_CHECK(WINDOW): window id # 0x200001"
+	wmAbsent    = "_NET_SUPPORTING_WM_CHECK:  not found."
+	twoWindows  = "_NET_CLIENT_LIST_STACKING(WINDOW): window id # 0x400003, 0x600007"
+	oneStranger = "_NET_CLIENT_LIST_STACKING(WINDOW): window id # 0x600007"
+)
+
+func windowProbe(
+	t *testing.T,
+	root string,
+	clients string,
+) string {
+	t.Helper()
+	return script(t, `case "$*" in
+*_NET_SUPPORTING_WM_CHECK*) echo '`+root+`';;
+*_NET_CLIENT_LIST_STACKING*) echo '`+clients+`';;
+*"0x400003 WM_CLASS"*) echo 'WM_CLASS(STRING) = "Crowbar", "Crowbar"';;
+*) echo 'WM_CLASS(STRING) = "xterm", "XTerm"';;
+esac
+`)
+}
+
+func TestScreenshotsCaptureTheAppWindow(t *testing.T) {
+	tests := []struct {
+		name    string
+		root    string
+		clients string
+		want    string
+		wantErr error
+	}{
+		{name: "the app window under a window manager", root: wmCheck, clients: twoWindows, want: "-id 0x400003 -silent -display :99\n"},
+		{name: "the root without a window manager", root: wmAbsent, want: "-root -silent -display :99\n"},
+		{name: "no app window to capture", root: wmCheck, clients: oneStranger, wantErr: shell.ErrNoAppWindow},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(double.StubEnv, double.StubXvfb)
+			seen := filepath.Join(t.TempDir(), "xwd.args")
+			xwd := script(t, `echo "$*" > `+seen+`
+exec `+os.Args[0]+` -silent
+`)
+			shots := shell.NewScreenshots(xwd, windowProbe(t, tc.root, tc.clients), ":"+double.StubDisplay)
+			encoded, err := shots.Screenshot(context.Background())
+			require.ErrorIs(t, err, tc.wantErr)
+			requireCaptured(t, seen, tc.want, encoded)
+		})
+	}
+}
+
+func requireCaptured(
+	t *testing.T,
+	seen string,
+	want string,
+	encoded []byte,
+) {
+	t.Helper()
+	if want == "" {
+		require.NoFileExists(t, seen)
+		return
+	}
+	got, err := os.ReadFile(filepath.Clean(seen))
+	require.NoError(t, err)
+	require.Equal(t, want, string(got))
+	_, err = png.Decode(bytes.NewReader(encoded))
+	require.NoError(t, err)
+}
+
+func TestScreenshotsReportAFailingWindowProbe(t *testing.T) {
+	shots := shell.NewScreenshots("/bin/true", "/bin/false", ":"+double.StubDisplay)
+	_, err := shots.Screenshot(context.Background())
+	require.ErrorContains(t, err, "window manager")
 }
 
 func requireRefused(
