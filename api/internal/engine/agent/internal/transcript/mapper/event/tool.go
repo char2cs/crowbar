@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"strings"
 
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -16,8 +17,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/tool"
 
 	"github.com/google/uuid"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/payload"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper/event/tooldiff"
@@ -36,9 +35,9 @@ func toolPhase(
 	case canonical.HookToolPost:
 		return session.ToolPost
 	case canonical.HookToolFail:
-		return ledger.ToolFail
+		return ledgertool.Fail
 	}
-	return ledger.ToolPre
+	return ledgertool.Pre
 }
 
 func shortOutput(
@@ -78,7 +77,7 @@ func MapTool(
 	}
 	spawned, err := turn.SpawnRows(st, body, turnID)
 	rows := append([]modelledger.Row{row}, spawned...)
-	if err != nil || phase == ledger.ToolPre {
+	if err != nil || phase == ledgertool.Pre {
 		return rows, err
 	}
 	return toolEnded(st, ev, scope, turnID, id, rows)
@@ -91,7 +90,7 @@ func toolID(
 	phase string,
 ) string {
 	id := toolEvent.ID
-	if id == "" && phase != ledger.ToolPre {
+	if id == "" && phase != ledgertool.Pre {
 		id, _, _ = st.OpenTool(scope, toolEvent.Name, "")
 	}
 	if id == "" {
@@ -119,12 +118,12 @@ func toolBody(
 	turn.RunOf(&body, toolEvent)
 	turn.ScopeOf(&body, toolEvent)
 	if !st.HasToolInput(scope, id) {
-		body.InputKey = ledger.InputKey(toolEvent.Input)
+		body.InputKey = ledgertool.InputKey(toolEvent.Input)
 	}
-	if toolEvent.Kind == ledger.ToolKindMCP {
+	if toolEvent.Kind == ledgertool.KindMCP {
 		body.MCPServer, body.MCPTool = toolEvent.MCPServer, toolEvent.MCPTool
 	}
-	if phase == ledger.ToolPre {
+	if phase == ledgertool.Pre {
 		body.Diff = tooldiff.ToolStartDiff(toolEvent)
 		return body
 	}
@@ -161,14 +160,14 @@ func toolEnded(
 func toolLocations(
 	toolEvent *modeltool.Event,
 ) (
-	out []ledger.ToolLocation,
+	out []ledgertool.Location,
 ) {
 	if len(toolEvent.Locations) == 0 {
 		return nil
 	}
-	out = make([]ledger.ToolLocation, 0, len(toolEvent.Locations))
+	out = make([]ledgertool.Location, 0, len(toolEvent.Locations))
 	for _, location := range toolEvent.Locations {
-		out = append(out, ledger.ToolLocation{Path: tooldiff.SessionPath(location.Path, toolEvent.Cwd), Line: location.Line})
+		out = append(out, ledgertool.Location{Path: tooldiff.SessionPath(location.Path, toolEvent.Cwd), Line: location.Line})
 	}
 	return out
 }

@@ -4,16 +4,18 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/session"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/catalog"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/session"
 )
 
 func Begin(
 	ctx context.Context,
 	h home.Home,
-	cat *Catalog,
-	opts Options,
+	cat *catalog.Catalog,
+	opts apply.Options,
 ) (
-	*Session,
+	*session.Session,
 	error,
 ) {
 	return session.Begin(ctx, h, cat, opts)

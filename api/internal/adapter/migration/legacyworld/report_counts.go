@@ -2,7 +2,7 @@ package legacyworld
 
 import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 const (
@@ -39,7 +39,7 @@ type ReportCounts struct {
 }
 
 func reportCountsOf(
-	counts migrate.Counts,
+	counts tally.Counts,
 	before snapshot.Snapshot,
 ) (
 	report ReportCounts,
@@ -60,7 +60,7 @@ func reportCountsOf(
 }
 
 func sumOf(
-	counts migrate.Counts,
+	counts tally.Counts,
 	labels ...string,
 ) (
 	total int64,
@@ -72,7 +72,7 @@ func sumOf(
 }
 
 func (w World) ReportCounts(
-	counts migrate.Counts,
+	counts tally.Counts,
 ) (
 	ReportCounts,
 	error,

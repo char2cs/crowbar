@@ -172,3 +172,25 @@ func TestCodeOf_ASpecificCodeBeatsASameRankCategory(t *testing.T) {
 	assert.Equal(t, problem.ChatBusy, problem.CodeOf(fmt.Errorf("%w: %w", fs.ErrExist, busy)))
 	assert.Equal(t, problem.NotFound, problem.CodeOf(fmt.Errorf("%w: %w", busy, problem.ErrNotFound)))
 }
+
+func TestOf_NamesTheExtensionTheCodedErrorBlames(t *testing.T) {
+	cases := []struct {
+		name string
+		data any
+		want string
+	}{
+		{name: "named", data: map[string]any{problem.ExtensionDataKey: "git"}, want: "git"},
+		{name: "other data", data: map[string]any{"who": "a"}},
+		{name: "not a map", data: "git"},
+		{name: "no data"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			coded := &problem.Error{Code: problem.NeedsApproval, Message: "needs approval", Data: tc.data}
+
+			got := problem.Of(fmt.Errorf("thread: create: %w", coded))
+
+			assert.Equal(t, problem.Problem{Code: problem.NeedsApproval, Message: "needs approval", Extension: tc.want}, got)
+		})
+	}
+}

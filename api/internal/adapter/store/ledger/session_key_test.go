@@ -10,16 +10,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
 )
 
 func boundS(
 	t *testing.T,
 	provider string,
-) ledger.Row {
+) ledgerrow.Row {
 	t.Helper()
-	return mustRow(t, ledger.KindSessionBound, "", ledger.SessionBound{
-		Provider: provider, SessionID: "S", Cause: ledger.CauseAnnounced,
+	return mustRow(t, ledgerrow.KindSessionBound, "", ledgersession.Bound{
+		Provider: provider, SessionID: "S", Cause: ledgersession.CauseAnnounced,
 	})
 }
 
@@ -78,10 +79,10 @@ func movedS(
 	t *testing.T,
 	provider,
 	from string,
-) ledger.Row {
+) ledgerrow.Row {
 	t.Helper()
-	return mustRow(t, ledger.KindSessionBound, "", ledger.SessionBound{
-		Provider: provider, SessionID: "S", Cause: ledger.CauseMoved, From: from,
+	return mustRow(t, ledgerrow.KindSessionBound, "", ledgersession.Bound{
+		Provider: provider, SessionID: "S", Cause: ledgersession.CauseMoved, From: from,
 	})
 }
 
@@ -89,16 +90,16 @@ func gaveUpS(
 	t *testing.T,
 	provider,
 	to string,
-) ledger.Row {
+) ledgerrow.Row {
 	t.Helper()
-	return mustRow(t, ledger.KindSessionLost, "", ledger.SessionLost{
-		Provider: provider, SessionID: "S", Reason: ledger.ReasonMovedAway, MovedTo: to,
+	return mustRow(t, ledgerrow.KindSessionLost, "", ledgersession.Lost{
+		Provider: provider, SessionID: "S", Reason: ledgersession.ReasonMovedAway, MovedTo: to,
 	})
 }
 
 type sessionStep struct {
 	chatID string
-	row    ledger.Row
+	row    ledgerrow.Row
 }
 
 func appendSteps(

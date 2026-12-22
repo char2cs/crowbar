@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
@@ -23,7 +23,7 @@ func movedOutOf(
 ) {
 	t.Helper()
 	moved, err := modelledger.NewRow(modelledger.KindMove, "", "", runner.Move{
-		Phase: ledger.MoveDone, RequestID: "m1", To: "ws-b", FromDir: from, ToDir: to,
+		Phase: move.Done, RequestID: "m1", To: "ws-b", FromDir: from, ToDir: to,
 	})
 	require.NoError(t, err)
 	_, _, err = f.Ledger.Append(t.Context(), TestChat, moved)

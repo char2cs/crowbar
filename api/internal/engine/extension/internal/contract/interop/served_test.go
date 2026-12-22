@@ -8,9 +8,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
@@ -131,10 +131,10 @@ func approved() fakeGrants {
 }
 
 func TestInteropCall(t *testing.T) {
-	root := mustOrigin(t, origin.KindAgent, "claude")
+	root := mustOrigin(t, event.OriginKindAgent, "claude")
 	tests := []struct {
 		name      string
-		origin    origin.Origin
+		origin    event.Origin
 		directory fakeDirectory
 		grants    fakeGrants
 		providers *fakeProviders
@@ -148,7 +148,7 @@ func TestInteropCall(t *testing.T) {
 	}{
 		{
 			name:      "routes to the enabled provider in the user lane",
-			origin:    origin.User(),
+			origin:    event.UserOrigin(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{result: `{"ok":1}`},
@@ -169,7 +169,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "an event origin serves in the background lane",
-			origin:    mustOrigin(t, origin.KindEvent, "thread.opened"),
+			origin:    mustOrigin(t, event.OriginKindEvent, "thread.opened"),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
@@ -179,7 +179,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "a use without approval needs approval",
-			origin:    origin.User(),
+			origin:    event.UserOrigin(),
 			directory: forgeDirectory(),
 			grants: fakeGrants{verdicts: map[string]error{
 				"use:" + forge: verdict.Denied{Denial: verdict.RequireApproval("use:" + forge)},
@@ -190,7 +190,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "an interface the manifest does not use is refused",
-			origin:    origin.User(),
+			origin:    event.UserOrigin(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
@@ -199,7 +199,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "a provider that is off is unavailable",
-			origin:    origin.User(),
+			origin:    event.UserOrigin(),
 			directory: offDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
@@ -209,7 +209,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "an unknown function is not found",
-			origin:    origin.User(),
+			origin:    event.UserOrigin(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
@@ -218,7 +218,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "args that are not JSON are invalid",
-			origin:    origin.User(),
+			origin:    event.UserOrigin(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
@@ -227,7 +227,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "a provider already in the chain is a loop",
-			origin:    origin.User(),
+			origin:    event.UserOrigin(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
@@ -237,7 +237,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:   "a consumer that provides the interface is a loop",
-			origin: origin.User(),
+			origin: event.UserOrigin(),
 			directory: fakeDirectory{
 				provisions: []registry.Provision{forgeProvision()},
 				uses:       map[extension.ID][]string{"git": {forge + "@1.2.0"}},
@@ -249,7 +249,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "a consumer already in the chain is a loop",
-			origin:    origin.User(),
+			origin:    event.UserOrigin(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{},
@@ -259,7 +259,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "a crashed provider fails the call",
-			origin:    origin.User(),
+			origin:    event.UserOrigin(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{err: budget.ErrCPUBudget},
@@ -269,7 +269,7 @@ func TestInteropCall(t *testing.T) {
 		},
 		{
 			name:      "a provider error passes through unchanged",
-			origin:    origin.User(),
+			origin:    event.UserOrigin(),
 			directory: forgeDirectory(),
 			grants:    approved(),
 			providers: &fakeProviders{err: fault.Unavailable{Reason: "busy"}},
@@ -297,7 +297,7 @@ func TestInteropCall(t *testing.T) {
 func TestInteropCallCarriesTheDerivedKey(t *testing.T) {
 	providers := &fakeProviders{}
 	served := interop.NewServed(forgeDirectory(), approved(), providers)
-	caller := contextFor(origin.User())
+	caller := contextFor(event.UserOrigin())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`, Ordinal: 2}
 
 	_, err := served.Call(context.Background(), caller, bound.ContextChain{}, request)
@@ -309,7 +309,7 @@ func TestInteropCallCarriesTheDerivedKey(t *testing.T) {
 func TestInteropCallStopsAtTheDepthCap(t *testing.T) {
 	providers := &fakeProviders{}
 	served := interop.NewServed(forgeDirectory(), approved(), providers)
-	caller := contextFor(origin.User())
+	caller := contextFor(event.UserOrigin())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
 	_, err := served.Call(context.Background(), caller, chainOf(t, []extension.ID{"a", "b", "c", "d"}), request)
@@ -322,7 +322,7 @@ func TestInteropCallWrapsGrantStoreFailures(t *testing.T) {
 	broken := errors.New("store down")
 	grants := fakeGrants{verdicts: map[string]error{"use:" + forge: broken}}
 	served := interop.NewServed(forgeDirectory(), grants, &fakeProviders{})
-	caller := contextFor(origin.User())
+	caller := contextFor(event.UserOrigin())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
 	_, err := served.Call(context.Background(), caller, bound.ContextChain{}, request)
@@ -364,7 +364,7 @@ func requireServed(
 	served int,
 	lane interopport.InteropLane,
 	request interopport.InteropRequest,
-	source origin.Origin,
+	source event.Origin,
 	caller model.Context,
 ) {
 	t.Helper()
@@ -386,7 +386,7 @@ func requireServed(
 func TestInteropCallHandsTheProviderTheDescendedChain(t *testing.T) {
 	providers := &fakeProviders{}
 	served := interop.NewServed(forgeDirectory(), approved(), providers)
-	caller := contextFor(origin.User())
+	caller := contextFor(event.UserOrigin())
 	request := interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`}
 
 	_, err := served.Call(context.Background(), caller, chainOf(t, []extension.ID{"root"}), request)
@@ -403,7 +403,7 @@ func TestInteropCallHandsTheProviderTheDescendedChain(t *testing.T) {
 }
 
 func TestInteropCallServesWithTheCallersScope(t *testing.T) {
-	root := mustOrigin(t, origin.KindAgent, "claude")
+	root := mustOrigin(t, event.OriginKindAgent, "claude")
 	tests := []struct {
 		name    string
 		ordinal int
@@ -442,7 +442,7 @@ func TestInteropCallServesWithTheCallersScope(t *testing.T) {
 }
 
 func contextFor(
-	source origin.Origin,
+	source event.Origin,
 ) model.Context {
 	return model.Context{
 		HostID:         "host",
@@ -464,9 +464,9 @@ func mustOrigin(
 	t *testing.T,
 	kind string,
 	name string,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	source, err := origin.New(kind, name)
+	source, err := event.NewOrigin(kind, name)
 	require.NoError(t, err)
 	return source
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
@@ -12,7 +13,6 @@ import (
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func (o *moving) ApplyMove(
@@ -140,7 +140,7 @@ func (o *moving) finish(
 	applying runner.Move,
 ) error {
 	done := applying
-	done.Phase = ledger.MoveDone
+	done.Phase = ledgermove.Done
 	row, err := modelledger.NewRow(modelledger.KindMove, "", "", done)
 	if err != nil {
 		return fmt.Errorf("thread: apply move %s: %w", id, err)

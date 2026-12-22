@@ -8,8 +8,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	"gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placements"
@@ -17,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/source"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 func Read(
@@ -80,7 +79,7 @@ func readLedgers(
 	w *World,
 	file string,
 ) (
-	rows map[string][]ledger.Row,
+	rows map[string][]ledgerrow.Row,
 	err error,
 ) {
 	db, err := sql.Open("sqlite", file)
@@ -94,7 +93,7 @@ func readLedgers(
 		return nil, fmt.Errorf("legacyworld: query the chat ledger: %w", err)
 	}
 	defer func() { err = errors.Join(err, found.Close()) }()
-	rows = map[string][]ledger.Row{}
+	rows = map[string][]ledgerrow.Row{}
 	for found.Next() {
 		row, scanErr := scanLedger(found)
 		if scanErr != nil {
@@ -108,15 +107,15 @@ func readLedgers(
 func scanLedger(
 	found *sql.Rows,
 ) (
-	row ledger.Row,
+	row ledgerrow.Row,
 	err error,
 ) {
 	var kind string
 	var at int64
 	var body []byte
 	if err = found.Scan(&row.ChatID, &row.Seq, &kind, &row.TurnID, &row.Scope, &at, &body); err != nil {
-		return ledger.Row{}, fmt.Errorf("legacyworld: scan a ledger row: %w", err)
+		return ledgerrow.Row{}, fmt.Errorf("legacyworld: scan a ledger row: %w", err)
 	}
-	row.Kind, row.At, row.Body = ledger.Kind(kind), time.UnixMicro(at).UTC(), body
+	row.Kind, row.At, row.Body = ledgerrow.Kind(kind), time.UnixMicro(at).UTC(), body
 	return row, nil
 }

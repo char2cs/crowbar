@@ -6,8 +6,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
@@ -15,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	domainslash "github.com/char2cs/crowbar/api/internal/app/usecase/provider/slash"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 const (
@@ -97,7 +96,7 @@ func serve(
 
 type fakeFeeds struct {
 	page  model.FeedRowsPageView
-	row   ledger.Row
+	row   ledgerrow.Row
 	asked [2]int64
 	seq   int64
 	err   error
@@ -133,7 +132,7 @@ func (f *fakeFeeds) Row(
 	_ string,
 	seq int64,
 ) (
-	row ledger.Row,
+	row ledgerrow.Row,
 	err error,
 ) {
 	f.seq = seq

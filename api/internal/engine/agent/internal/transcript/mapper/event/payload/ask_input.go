@@ -9,7 +9,7 @@ import (
 
 	modelchoice "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/choice"
 
-	"github.com/char2cs/crowbar/api/internal/domain/activity"
+	"github.com/char2cs/crowbar/api/internal/domain/choice"
 )
 
 const maxAskInput = 16 << 10
@@ -91,11 +91,11 @@ func askInput(
 func choiceQuestions(
 	in []modelchoice.Question,
 ) (
-	out []activity.ChoiceQuestion,
+	out []choice.Question,
 ) {
-	out = make([]activity.ChoiceQuestion, 0, len(in))
+	out = make([]choice.Question, 0, len(in))
 	for _, question := range in {
-		out = append(out, activity.ChoiceQuestion{
+		out = append(out, choice.Question{
 			ID: question.ID, Title: question.Title, Text: question.Text,
 			Multi: question.Multi, Options: choiceOptions(question.Options),
 		})
@@ -106,14 +106,14 @@ func choiceQuestions(
 func choiceOptions(
 	in []modelchoice.Option,
 ) (
-	out []activity.ChoiceOption,
+	out []choice.Option,
 ) {
 	if len(in) == 0 {
 		return nil
 	}
-	out = make([]activity.ChoiceOption, 0, len(in))
+	out = make([]choice.Option, 0, len(in))
 	for _, option := range in {
-		out = append(out, activity.ChoiceOption{
+		out = append(out, choice.Option{
 			ID: option.ID, Kind: option.Kind, Label: option.Label,
 			Description: option.Description, Reason: option.Reason,
 		})

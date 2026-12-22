@@ -12,7 +12,8 @@ import (
 	rowpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
 	snapshotpkg "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -233,7 +234,7 @@ func FolderItemOf(
 	if b.unknown {
 		label = count.UnknownShape
 	}
-	counts := migrate.Counts{label: 1}
+	counts := tally.Counts{label: 1}
 	if b.rehung {
 		counts[rowpkg.CountRehung] = 1
 	}
@@ -254,5 +255,5 @@ func skippedItem(
 ) (
 	item Item,
 ) {
-	return Item{Key: SkippedKeyPrefix + row.ID, Counts: rowpkg.WithRehung(migrate.Counts{count.Skipped: 1}, row)}
+	return Item{Key: SkippedKeyPrefix + row.ID, Counts: rowpkg.WithRehung(tally.Counts{count.Skipped: 1}, row)}
 }

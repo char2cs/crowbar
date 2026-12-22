@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/provider/internal/choice"
@@ -36,7 +36,7 @@ func TestNewToolSwitchReadsStoredPreferences(t *testing.T) {
 }
 
 func TestNewLevelDefaultsToFullAuto(t *testing.T) {
-	store := memory.NewStore(func(p permission.Default) string { return p.ID })
+	store := memory.NewStore(func(p setting.PermissionDefault) string { return p.ID })
 
 	got, err := provider.NewLevel(store).Get(t.Context())
 

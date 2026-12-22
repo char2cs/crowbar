@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
@@ -25,7 +25,7 @@ type hub struct {
 
 func (h *hub) build(
 	call scope.ContextCall,
-	source origin.Origin,
+	source event.Origin,
 	budget time.Duration,
 ) model.Context {
 	return model.Context{
@@ -59,7 +59,7 @@ func (h *hub) Named(
 	built model.Context,
 	err error,
 ) {
-	source, err := origin.New(kind, name)
+	source, err := event.NewOrigin(kind, name)
 	if err != nil {
 		return model.Context{}, fmt.Errorf(originFailure, kind, err)
 	}

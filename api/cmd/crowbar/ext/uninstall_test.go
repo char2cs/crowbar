@@ -116,7 +116,7 @@ func (c uninstallCase) checkQueued(t *testing.T) {
 		assert.Empty(t, incomingNames(t, r.home))
 		return
 	}
-	raw, readErr := os.ReadFile(filepath.Join(r.home, "incoming", "uninstall-quill.json"))
+	raw, readErr := os.ReadFile(filepath.Join(r.home, "extensions", "incoming", "uninstall-quill.json"))
 	require.NoError(t, readErr)
 	assert.JSONEq(t, `{"id":"quill","version":"1.2.0","digest":"q"}`, string(raw))
 }

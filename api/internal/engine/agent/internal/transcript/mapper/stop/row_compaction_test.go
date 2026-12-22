@@ -6,7 +6,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -26,7 +28,7 @@ func TestMap_ACompactionTurnStopEndsTheCompactionNotTheTurn(
 			rows, _ := c.Mapped(canonical.Event{Kind: kind, TurnID: "compact-1", Message: "x"}, HooksSource())
 
 			require.Equal(t, []modelledger.Kind{modelledger.KindMarker}, Kinds(rows))
-			assert.Equal(t, ledger.MarkerCompactionEnded, BodyOf[session.Marker](t, rows[0]).Kind)
+			assert.Equal(t, ledgermarker.CompactionEnded, BodyOf[session.Marker](t, rows[0]).Kind)
 		})
 	}
 }
@@ -50,7 +52,7 @@ func TestMap_ACompactionIsMarkedOnce(
 		Kind:      canonical.HookCompactPost,
 		Interrupt: &canonical.InterruptEvent{Detail: "auto"},
 	}, HooksSource())
-	assert.Equal(t, session.Marker{Kind: ledger.MarkerCompactionEnded, Detail: "auto"}, BodyOf[session.Marker](t, rows[0]))
+	assert.Equal(t, session.Marker{Kind: ledgermarker.CompactionEnded, Detail: "auto"}, BodyOf[session.Marker](t, rows[0]))
 	none, _ := c.Mapped(canonical.Event{Kind: canonical.HookCompactPost}, HooksSource())
 	assert.Empty(t, none, "an end of nothing open repeats one recorded")
 }
@@ -69,9 +71,9 @@ func TestMap_ACompactionSpendsOnlyThePromptThatAskedForIt(
 
 	rows, _ := c.Mapped(canonical.Event{Kind: canonical.HookCompactPre}, s)
 
-	require.Equal(t, []modelledger.Kind{modelledger.KindMarker, ledger.KindPromptSettled}, Kinds(rows))
-	assert.Equal(t, ledger.PromptSettled{RequestID: "asked", Consumed: true, Reason: prompt.ReasonProviderBuiltin},
-		BodyOf[ledger.PromptSettled](t, rows[1]))
+	require.Equal(t, []modelledger.Kind{modelledger.KindMarker, ledgerrow.KindPromptSettled}, Kinds(rows))
+	assert.Equal(t, ledgerprompt.Settled{RequestID: "asked", Consumed: true, Reason: prompt.ReasonProviderBuiltin},
+		BodyOf[ledgerprompt.Settled](t, rows[1]))
 }
 
 func TestMap_ARunnerThatIsNotLiveOpensNoCompaction(

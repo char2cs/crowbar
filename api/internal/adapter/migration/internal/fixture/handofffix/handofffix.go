@@ -14,15 +14,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoff"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 var ErrPut = errors.New("put refused")
 
 type handoffRun struct {
 	records map[string]string
-	counts  migrate.Counts
-	again   migrate.Counts
+	counts  tally.Counts
+	again   tally.Counts
 	Err     error
 }
 
@@ -45,7 +46,7 @@ func RunHandoff(
 		Ledger:     c.Ledgers,
 		Store:      store,
 	})
-	env := migrate.Env{Home: h, Log: slog.New(slog.DiscardHandler)}
+	env := step.Env{Home: h, Log: slog.New(slog.DiscardHandler)}
 	run.counts, run.Err = impl.Apply(context.Background(), env, nil)
 	run.again, _ = impl.Apply(context.Background(), env, nil)
 	run.records = store.records
@@ -56,7 +57,7 @@ func RequireHandoff(
 	t *testing.T,
 	run handoffRun,
 	want map[string]string,
-	counts migrate.Counts,
+	counts tally.Counts,
 ) {
 	t.Helper()
 	require.NoError(t, run.Err)

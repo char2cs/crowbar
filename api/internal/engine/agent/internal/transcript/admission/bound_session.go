@@ -3,13 +3,12 @@ package admission
 import (
 	"slices"
 
+	ledgersubagent "github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
-
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 )
 
 func BoundSession(
@@ -59,7 +58,7 @@ func HandsBackUnbound(
 func StartingSubagent(
 	st modelledger.State,
 ) bool {
-	return slices.ContainsFunc(st.Subagents(), func(subagent ledger.Subagent) bool {
-		return subagent.Status == ledger.SubagentStarting
+	return slices.ContainsFunc(st.Subagents(), func(subagent ledgersubagent.Agent) bool {
+		return subagent.Status == ledgersubagent.Starting
 	})
 }

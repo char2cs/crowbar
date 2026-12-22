@@ -3,11 +3,11 @@ package owned
 import (
 	"encoding/json"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 )
 
 type Action struct {
@@ -15,7 +15,7 @@ type Action struct {
 	Folder    folder.Folder
 	Action    string
 	Values    string
-	Origin    origin.Origin
+	Origin    event.Origin
 	Key       idempotency.Key
 	Consent   consent.DeleteConsent
 	Operation string

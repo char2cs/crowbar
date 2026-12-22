@@ -1,7 +1,7 @@
 package contract
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
@@ -9,7 +9,7 @@ import (
 
 func (h *hub) Action(
 	call scope.ContextCall,
-	source origin.Origin,
+	source event.Origin,
 ) (
 	built model.Context,
 ) {
@@ -23,7 +23,7 @@ func (h *hub) Event(
 	built model.Context,
 	err error,
 ) {
-	return h.Named(call, origin.KindEvent, name, ceiling.CallWallClock)
+	return h.Named(call, event.OriginKindEvent, name, ceiling.CallWallClock)
 }
 
 func (h *hub) Slot(
@@ -32,7 +32,7 @@ func (h *hub) Slot(
 	built model.Context,
 	err error,
 ) {
-	return h.Named(call, origin.KindEvent, slotOrigin, ceiling.SlotHardStop)
+	return h.Named(call, event.OriginKindEvent, slotOrigin, ceiling.SlotHardStop)
 }
 
 func (h *hub) Tool(
@@ -42,5 +42,5 @@ func (h *hub) Tool(
 	built model.Context,
 	err error,
 ) {
-	return h.Named(call, origin.KindAgent, provider, ceiling.CallWallClock)
+	return h.Named(call, event.OriginKindAgent, provider, ceiling.CallWallClock)
 }

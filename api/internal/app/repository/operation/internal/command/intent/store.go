@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -45,8 +46,8 @@ func storing(
 }
 
 func CloneAction(
-	action *domainoperation.Action,
-) *domainoperation.Action {
+	action *call.Action,
+) *call.Action {
 	if action == nil {
 		return nil
 	}

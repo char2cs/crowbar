@@ -1,8 +1,8 @@
 package contract
 
 import (
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrator"
@@ -16,7 +16,7 @@ import (
 type Contract interface {
 	Action(
 		call scope.ContextCall,
-		origin origin.Origin,
+		origin event.Origin,
 	) (
 		built model.Context,
 	)

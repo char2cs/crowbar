@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/domain/agent"
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -47,7 +47,7 @@ func TestProvidersModels_ListsNothingBeforeDiscoveryRuns(t *testing.T) {
 
 func TestProvidersDefaultPermissionLevel_ReturnsWhatWasSet(t *testing.T) {
 	w := newWorld(t)
-	level := permission.Levels()[1]
+	level := setting.PermissionLevels()[1]
 
 	require.NoError(t, w.agent.Providers().SetDefaultPermissionLevel(t.Context(), level))
 	got, err := w.agent.Providers().DefaultPermissionLevel(t.Context())
@@ -90,7 +90,7 @@ func TestProvidersDefaultPermissionLevel_StartsAtAShippedLevel(t *testing.T) {
 	got, err := w.agent.Providers().DefaultPermissionLevel(t.Context())
 
 	require.NoError(t, err)
-	assert.Contains(t, permission.Levels(), got)
+	assert.Contains(t, setting.PermissionLevels(), got)
 }
 
 func TestProvidersSetDefaultPermissionLevel_RefusesAnUnknownLevel(t *testing.T) {

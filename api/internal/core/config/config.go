@@ -26,8 +26,8 @@ func Load() (
 	if err != nil {
 		return nil, err
 	}
-	userBytes, err := readUserConfig()
-	if err != nil {
+	userBytes, found := readUserConfig()
+	if !found {
 		return cfg, nil
 	}
 	if err = yaml.Unmarshal(userBytes, cfg); err != nil {
@@ -48,18 +48,15 @@ func LoadPrompts() (
 }
 
 func readUserConfig() (
-	[]byte,
-	error,
+	data []byte,
+	found bool,
 ) {
 	h, err := home.Resolve()
 	if err != nil {
-		return nil, fmt.Errorf("config: resolve home: %w", err)
+		return nil, false
 	}
-	configBytes, err := os.ReadFile(filepath.Clean(h.Config()))
-	if err != nil {
-		return nil, fmt.Errorf("config: read user config: %w", err)
-	}
-	return configBytes, nil
+	data, err = os.ReadFile(filepath.Clean(h.Config()))
+	return data, err == nil
 }
 
 func defaults() (

@@ -3,7 +3,7 @@ package handoffscan
 import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoffrecord"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/workspace"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func LockRecords(
@@ -30,9 +30,9 @@ func LockRecords(
 func handoffLockCounts(
 	lock handoffrecord.Lock,
 ) (
-	counts migrate.Counts,
+	counts tally.Counts,
 ) {
-	counts = migrate.Counts{}
+	counts = tally.Counts{}
 	if lock.LockOverride != nil {
 		counts[handoffrecord.Locks] = 1
 	}

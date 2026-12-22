@@ -5,8 +5,6 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/internal/plan"
@@ -14,6 +12,9 @@ import (
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/step"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 const StepNumber = 6
@@ -32,11 +33,11 @@ func BootLogging(
 	log *slog.Logger,
 ) error {
 	t.Helper()
-	cat, err := migrate.NewCatalog(migrate.Step{Number: StepNumber, Name: "chat-ledger", Phase: migrate.PreOpen, Plan: plan.Plan, Recurs: true})
+	cat, err := migrate.NewCatalog(step.Step{Number: StepNumber, Name: "chat-ledger", Phase: step.PreOpen, Plan: plan.Plan, Recurs: true})
 	require.NoError(t, err)
-	sess, err := migrate.Begin(context.Background(), h, cat, migrate.Options{Version: "v-test", Log: log})
+	sess, err := migrate.Begin(context.Background(), h, cat, apply.Options{Version: "v-test", Log: log})
 	require.NoError(t, err)
-	err = sess.RunPreOpen(context.Background(), migrate.Impls{StepNumber: runpkg.Impl()})
+	err = sess.RunPreOpen(context.Background(), apply.Routines{StepNumber: runpkg.Impl()})
 	require.NoError(t, sess.Close())
 	return err
 }
@@ -54,7 +55,7 @@ func Held(
 	h home.Home,
 	chatID string,
 ) (
-	rows []ledger.Row,
+	rows []row.Row,
 ) {
 	t.Helper()
 	require.NoError(t, runpkg.WithStore(t.Context(), h, func(s *ledgerstore.Store) (err error) {
@@ -68,7 +69,7 @@ func AppendTo(
 	t *testing.T,
 	h home.Home,
 	chatID string,
-	rows ...ledger.Row,
+	rows ...row.Row,
 ) {
 	t.Helper()
 	require.NoError(t, runpkg.WithStore(t.Context(), h, func(s *ledgerstore.Store) error {

@@ -1,11 +1,11 @@
 package threadplan
 
 import (
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 type Item struct {
 	Key    string
-	Counts migrate.Counts
+	Counts tally.Counts
 	Write  Write
 }

@@ -3,8 +3,8 @@ package view
 import (
 	"context"
 
-	domainconstraint "github.com/char2cs/crowbar/api/internal/domain/constraint"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/read"
 )
@@ -21,7 +21,7 @@ func NewFolderConstraints(
 		owner string,
 		folderKey string,
 	) (
-		[]domainconstraint.Rule,
+		[]ignore.Rule,
 		error,
 	)
 } {
@@ -33,7 +33,7 @@ func (c *folderConstraints) Constraints(
 	owner string,
 	folderKey string,
 ) (
-	rules []domainconstraint.Rule,
+	rules []ignore.Rule,
 	err error,
 ) {
 	held, err := c.view.Constraints(ctx, extension.ID(owner), folderKey)
@@ -41,7 +41,7 @@ func (c *folderConstraints) Constraints(
 		return nil, err
 	}
 	for _, rule := range held {
-		rules = append(rules, domainconstraint.Rule{
+		rules = append(rules, ignore.Rule{
 			On:     string(rule.On),
 			Effect: string(rule.Effect),
 			Reason: rule.Reason,

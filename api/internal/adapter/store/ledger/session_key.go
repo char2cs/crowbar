@@ -4,16 +4,17 @@ import (
 	"errors"
 	"fmt"
 
-	"gorm.io/gorm"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"gorm.io/gorm"
 )
 
 var ErrSessionClaimed = errors.New("ledger: session is bound to another chat")
 
 type sessionKey struct{ provider, sessionID string }
 
-func movedAway(rows []ledger.Row) (away map[sessionKey]struct{}) {
+func movedAway(rows []ledgerrow.Row) (away map[sessionKey]struct{}) {
 	away = map[sessionKey]struct{}{}
 	for _, r := range rows {
 		if key, moved := movedSession(r); moved {
@@ -23,14 +24,14 @@ func movedAway(rows []ledger.Row) (away map[sessionKey]struct{}) {
 	return away
 }
 
-func movedSession(r ledger.Row) (
+func movedSession(r ledgerrow.Row) (
 	key sessionKey,
 	moved bool,
 ) {
-	if r.Kind != ledger.KindSessionLost {
+	if r.Kind != ledgerrow.KindSessionLost {
 		return sessionKey{}, false
 	}
-	body, err := ledger.DecodeBody[ledger.SessionLost](r)
+	body, err := ledgerrow.DecodeBody[ledgersession.Lost](r)
 	if err != nil || body.MovedTo == "" {
 		return sessionKey{}, false
 	}
@@ -40,13 +41,13 @@ func movedSession(r ledger.Row) (
 func indexSession(
 	tx *gorm.DB,
 	chatID string,
-	r ledger.Row,
+	r ledgerrow.Row,
 	moved map[sessionKey]struct{},
 ) error {
-	if r.Kind == ledger.KindSessionLost {
+	if r.Kind == ledgerrow.KindSessionLost {
 		return indexLost(tx, chatID, r)
 	}
-	if r.Kind != ledger.KindSessionBound {
+	if r.Kind != ledgerrow.KindSessionBound {
 		return nil
 	}
 	return indexBound(tx, chatID, r, moved)
@@ -55,9 +56,9 @@ func indexSession(
 func indexLost(
 	tx *gorm.DB,
 	chatID string,
-	r ledger.Row,
+	r ledgerrow.Row,
 ) error {
-	body, err := ledger.DecodeBody[ledger.SessionLost](r)
+	body, err := ledgerrow.DecodeBody[ledgersession.Lost](r)
 	if err != nil || body.MovedTo == "" {
 		return err
 	}
@@ -67,15 +68,15 @@ func indexLost(
 func indexBound(
 	tx *gorm.DB,
 	chatID string,
-	r ledger.Row,
+	r ledgerrow.Row,
 	moved map[sessionKey]struct{},
 ) error {
-	body, err := ledger.DecodeBody[ledger.SessionBound](r)
+	body, err := ledgerrow.DecodeBody[ledgersession.Bound](r)
 	if err != nil {
 		return err
 	}
 	key := sessionKey{body.Provider, body.SessionID}
-	taken := body.Cause == ledger.CauseMoved
+	taken := body.Cause == ledgersession.CauseMoved
 	_, away := moved[key]
 	if !taken && away {
 		return nil

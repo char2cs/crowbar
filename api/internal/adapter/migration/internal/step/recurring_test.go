@@ -3,11 +3,11 @@ package step
 import (
 	"testing"
 
-	"github.com/stretchr/testify/assert"
+	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	"github.com/stretchr/testify/assert"
 )
 
 func TestRecurring(t *testing.T) {
-	assert.True(t, Recurring(migrate.Step{}).Recurs)
+	assert.True(t, Recurring(migratestep.Step{}).Recurs)
 }

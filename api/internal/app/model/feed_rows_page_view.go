@@ -1,10 +1,10 @@
 package model
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 type FeedRowsPageView struct {
-	Rows []ledger.Row `json:"rows"`
-	From int64        `json:"from"`
+	Rows []ledgerrow.Row `json:"rows"`
+	From int64           `json:"from"`
 }

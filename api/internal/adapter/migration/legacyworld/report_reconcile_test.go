@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chat"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/row"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/snapshot"
-	"github.com/char2cs/crowbar/api/internal/core/migrate"
+	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
 func reportBefore() snapshot.Snapshot {
@@ -24,8 +24,8 @@ func reportBefore() snapshot.Snapshot {
 	}
 }
 
-func reportAfter() migrate.Counts {
-	return migrate.Counts{
+func reportAfter() migratetally.Counts {
+	return migratetally.Counts{
 		"threads":             3,
 		"rehung":              2,
 		"placements":          3,
@@ -50,15 +50,15 @@ func reportAfter() migrate.Counts {
 func TestReportOf_RefusesACountThatDoesNotMatchTheLegacyHome(t *testing.T) {
 	tests := []struct {
 		name    string
-		change  func(migrate.Counts)
+		change  func(migratetally.Counts)
 		subject string
 		before  int64
 		after   int64
 	}{
-		{"a chat is unaccounted for", func(c migrate.Counts) { c["dropped_chats"] = 0 }, "chats", 5, 4},
-		{"a re-hung row is lost", func(c migrate.Counts) { c["rehung"] = 1 }, "re-hung", 2, 1},
-		{"a placement is missing", func(c migrate.Counts) { c["placements"] = 2 }, "placements", 3, 2},
-		{"an orphan Space is not written", func(c migrate.Counts) { c["repo_spaces"] = 0 }, "orphan Spaces", 1, 0},
+		{"a chat is unaccounted for", func(c migratetally.Counts) { c["dropped_chats"] = 0 }, "chats", 5, 4},
+		{"a re-hung row is lost", func(c migratetally.Counts) { c["rehung"] = 1 }, "re-hung", 2, 1},
+		{"a placement is missing", func(c migratetally.Counts) { c["placements"] = 2 }, "placements", 3, 2},
+		{"an orphan Space is not written", func(c migratetally.Counts) { c["repo_spaces"] = 0 }, "orphan Spaces", 1, 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -99,7 +99,7 @@ func TestReportOf_CountsEveryReHungRowTheMigrationCarries(t *testing.T) {
 		row.ClassChat, row.ClassUserFolder, row.ClassDeletedWorkspace,
 	} {
 		t.Run(string(class), func(t *testing.T) {
-			_, err := reportCountsOf(migrate.Counts{"rehung": 1}, reHungRow(class))
+			_, err := reportCountsOf(migratetally.Counts{"rehung": 1}, reHungRow(class))
 
 			require.NoError(t, err)
 		})
@@ -109,7 +109,7 @@ func TestReportOf_CountsEveryReHungRowTheMigrationCarries(t *testing.T) {
 func TestReportOf_LeavesOutReHungRowsHiddenByDesign(t *testing.T) {
 	for _, class := range []row.Class{row.ClassHomeWorkspace, row.ClassDefaultCheckout} {
 		t.Run(string(class), func(t *testing.T) {
-			_, err := reportCountsOf(migrate.Counts{"rehung": 1}, reHungRow(class))
+			_, err := reportCountsOf(migratetally.Counts{"rehung": 1}, reHungRow(class))
 
 			var got ReportMismatch
 			require.ErrorAs(t, err, &got)

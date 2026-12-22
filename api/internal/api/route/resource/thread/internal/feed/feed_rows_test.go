@@ -5,11 +5,10 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/model"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
 
 func TestRows(t *testing.T) {
@@ -24,7 +23,7 @@ func TestRows(t *testing.T) {
 	}{
 		{
 			"answers the turns before a row and whether more remain", "?before=9&bytes=100",
-			model.FeedRowsPageView{Rows: []ledger.Row{{Seq: 5}}, From: 5},
+			model.FeedRowsPageView{Rows: []ledgerrow.Row{{Seq: 5}}, From: 5},
 			nil, http.StatusOK,
 			[2]int64{9, 100},
 			`"more":true`,

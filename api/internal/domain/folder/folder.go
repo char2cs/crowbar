@@ -1,7 +1,7 @@
 package folder
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/folder/refusal"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -34,10 +34,10 @@ func New(
 	err error,
 ) {
 	if id == "" || space == "" {
-		return Folder{}, refusal.Invalid("new", "a folder needs an id and a space")
+		return Folder{}, row.Invalid("new", "a folder needs an id and a space")
 	}
 	if !owner.IsUser() && ownerKey == "" {
-		return Folder{}, refusal.Invalid("new "+id, "an owned folder needs its owner's key")
+		return Folder{}, row.Invalid("new "+id, "an owned folder needs its owner's key")
 	}
 	return Folder{ID: id, Space: space, OwnerKey: ownerKey, State: Ready(), owner: owner}, nil
 }

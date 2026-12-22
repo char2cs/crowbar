@@ -1,6 +1,6 @@
-pub(super) mod declared_items;
-pub(super) mod menu_ask;
+pub(crate) mod declared_items;
+pub(crate) mod menu_ask;
 mod menu_body;
-pub(super) mod menu_route;
+pub(crate) mod menu_route;
 mod page_entry;
-pub(super) mod pane_menus;
+pub(crate) mod pane_menus;

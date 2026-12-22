@@ -1,7 +1,7 @@
 package ingest
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -55,7 +55,7 @@ func StartsOn(
 
 func StopStatus(
 	providerStatus string,
-) ledger.TurnStatus {
+) ledgerturn.Status {
 	if providerStatus == "" || providerStatus == "completed" {
 		return prompt.TurnStatusDone
 	}

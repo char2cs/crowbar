@@ -2,9 +2,9 @@ use layout::Layout;
 use protocol::PaneId;
 use webview::ParentWindow;
 
-use crate::pane_host::reconcile::keyboard::Keyboard;
-use crate::pane_host::reconcile::overlays::Overlays;
-use crate::pane_host::reconcile::pane_kinds::PaneKinds;
+use crate::pane_host::reconcile::focus::keyboard::Keyboard;
+use crate::pane_host::reconcile::focus::overlays::Overlays;
+use crate::pane_host::reconcile::report::pane_kinds::PaneKinds;
 use crate::pane_host::reconcile::visible_pane::VisiblePane;
 
 #[derive(Debug, Clone)]

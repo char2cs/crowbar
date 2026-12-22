@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -18,6 +16,8 @@ import (
 	domainfeed "github.com/char2cs/crowbar/api/internal/app/usecase/thread/feed"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -109,8 +109,8 @@ func attachThread(
 }
 
 func TestSourceThread_AttachMapsEveryFeedFrame(t *testing.T) {
-	row := ledger.Row{ChatID: "t1", Seq: 4}
-	delta := ledger.FeedDelta{ID: "m1", N: 1, Text: "he"}
+	row := ledgerrow.Row{ChatID: "t1", Seq: 4}
+	delta := ledger.Delta{ID: "m1", N: 1, Text: "he"}
 	tests := []struct {
 		name string
 		in   model.FeedFrameView
@@ -145,7 +145,7 @@ func liveEntity(
 
 func TestSourceThread_AttachEmitsTheLiveStateBeforeTheRows(t *testing.T) {
 	view := model.ThreadView{ID: "t1", Phase: "live", Version: 3, TerminalWait: &model.ThreadTerminalWaitView{Kind: "workspace_trust"}}
-	row := ledger.Row{ChatID: "t1", Seq: 1}
+	row := ledgerrow.Row{ChatID: "t1", Seq: 1}
 	feeds := &fakeThreadFeeds{frames: []model.FeedFrameView{{Type: "row", Row: &row}}}
 	var got []wire.Frame
 
@@ -169,7 +169,7 @@ func TestSourceThread_AttachOpensTheFeedFromTheCursorWithTheWindow(t *testing.T)
 }
 
 func TestSourceThread_AttachEmitsTheTelemetryBeforeTheRows(t *testing.T) {
-	row := ledger.Row{ChatID: "t1", Seq: 1}
+	row := ledgerrow.Row{ChatID: "t1", Seq: 1}
 	feeds := &fakeThreadFeeds{frames: []model.FeedFrameView{{Type: "row", Row: &row}, {Type: "ready", Seq: 1}}}
 	artifacts := fakeThreadArtifacts{held: map[string]model.ThreadTelemetryView{"t1": observedTelemetry(t, `{
 		"source":"probe",

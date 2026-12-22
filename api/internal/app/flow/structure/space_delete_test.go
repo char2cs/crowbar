@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 )
 
 func gitSpaceWorld() *spaceWorld {
@@ -59,7 +59,7 @@ func TestSpaceDelete_StoresTheConfirmedOperationBeforeAnyOwnerRuns(t *testing.T)
 	requireKeepConsent(t, w.intents[0])
 	assertLog(t, w.log, []string{"remove:git:repo", "forget", "record", "finish"})
 	removal := w.removals[0]
-	if removal.Consent != consent.KeepWorkAtRisk || !removal.Origin.Equal(origin.User()) {
+	if removal.Consent != consent.KeepWorkAtRisk || !removal.Origin.Equal(event.UserOrigin()) {
 		t.Fatalf("removal = %+v", removal)
 	}
 }
