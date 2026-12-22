@@ -1,15 +1,12 @@
 package lapse
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
-
-var ErrStale = fmt.Errorf("%w: %w", problem.New(problem.InvalidArgument, "stale"), problem.ErrConflict)
 
 func UnlessLapsed(
 	apply tx.Change,
@@ -22,7 +19,7 @@ func UnlessLapsed(
 		error,
 	) {
 		if op.State == domainoperation.Lapsed {
-			return op, ErrStale
+			return op, &problem.Error{Code: problem.InvalidArgument, Message: "stale", Err: problem.ErrConflict}
 		}
 		return apply(op, now)
 	}
