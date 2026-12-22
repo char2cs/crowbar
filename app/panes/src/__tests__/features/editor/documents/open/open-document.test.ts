@@ -15,8 +15,8 @@ vi.mock('@/lib/native/tauri-runtime', async (importOriginal) => ({
   isTauri: () => desktop.value,
 }))
 
-import { MONACO_LOAD_MS, WATCH_LIMIT } from '@/__tests__/__fixtures__/documents'
-import { heldScopes, streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
+import { MONACO_LOAD_MS, WATCH_LIMIT } from '@/__tests__/__fixtures__/editor/documents'
+import { heldScopes, streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import {
   HOST_DOCUMENT_TRANSPORT_CODE,
@@ -38,7 +38,7 @@ import {
 import { markDocumentDirty } from '@/features/editor/lib/buffer/buffer-save'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { toast } from '@/features/window/stores/notice/toast-store'
@@ -50,7 +50,7 @@ import {
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 
 const host = (path: string): DocumentRef => ({ authority: 'host', path })
 const NOTES = host('/tmp/s5/notes.md')

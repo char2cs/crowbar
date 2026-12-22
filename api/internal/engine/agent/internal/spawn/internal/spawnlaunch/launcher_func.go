@@ -3,7 +3,7 @@ package spawnlaunch
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 type launcherFunc func(
@@ -12,7 +12,7 @@ type launcherFunc func(
 	env []string,
 	dir string,
 ) (
-	port.Process,
+	process.Handle,
 	error,
 )
 
@@ -22,7 +22,7 @@ func (f launcherFunc) Launch(
 	env []string,
 	dir string,
 ) (
-	port.Process,
+	process.Handle,
 	error,
 ) {
 	return f(ctx, argv, env, dir)

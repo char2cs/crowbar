@@ -13,7 +13,7 @@ import { killChat, stopChat } from '@/features/agent/api/chat/agent-chat-command
 import { getActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { subscribeWorkspaceEviction } from '@/features/workspace/lib/workspace-eviction-request'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const activeWs = vi.mocked(getActiveWorkspaceId)
 

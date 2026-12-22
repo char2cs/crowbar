@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { useChatTitle } from '@/features/agent/hooks/chat/use-chat-title'
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
-import { chatEntity, putEntities, resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  chatEntity,
+  putEntities,
+  resetEntities,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const titleOf = (chatId: string) => renderHook(() => useChatTitle(chatId)).result.current
 

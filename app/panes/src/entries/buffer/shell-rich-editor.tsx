@@ -10,7 +10,7 @@ import { MarkdownViewButton } from '@/features/editor/markdown/plate/view/markdo
 import { toast } from '@/features/window/stores/notice/toast-store'
 import type { DocumentRef } from '@/lib/api/document/documents'
 import type { PaneClient } from '@/sdk/pane/pane-client'
-import { APPLE_KEYBOARD } from '@/lib/bridge/platform'
+import { APPLE_KEYBOARD } from '@/lib/shell/platform'
 import { documentSession } from '../document/document-session'
 
 type Shell = Pick<PaneClient, 'editDocument' | 'showSource' | 'saveDocument'>

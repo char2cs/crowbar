@@ -5,7 +5,7 @@ vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
 }))
 
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import { freshWindowPaneStore } from '@/__tests__/__fixtures__/window-pane-store'
+import { freshWindowPaneStore } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { workspaceRef } from '@/lib/api/document/documents'
 
 describe('pane slice', () => {

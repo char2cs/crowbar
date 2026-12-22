@@ -9,12 +9,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/procenv"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 var ErrEmptyCommand = errors.New("agents: launch needs a command")
 
-func NewLauncher() port.Launcher {
+func NewLauncher() process.Launcher {
 	return launcherFunc(launch)
 }
 
@@ -24,7 +24,7 @@ func launch(
 	env []string,
 	dir string,
 ) (
-	port.Process,
+	process.Handle,
 	error,
 ) {
 	if err := ctx.Err(); err != nil {
@@ -47,7 +47,7 @@ func launch(
 func startProcess(
 	cmd *osexec.Cmd,
 ) (
-	port.Process,
+	process.Handle,
 	error,
 ) {
 	stdin, err := cmd.StdinPipe()

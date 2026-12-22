@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/mapper"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
 )
 
 func TestMap_UnsequencedDeltaWritesNoRow(
@@ -150,12 +150,12 @@ func TestMap_AMessageOfNoTurnIsRefused(
 	c := LiveChatRows(t)
 
 	_, _, err := mapper.Map(c.St, Chunk("m1", "x"), HooksSource(), ingest.Refs{})
-	require.ErrorIs(t, err, port.ErrHookNotRecorded)
+	require.ErrorIs(t, err, hook.ErrNotRecorded)
 	_, _, err = mapper.Map(c.St, canonical.Event{
 		Kind:     canonical.HookMessageComplete,
 		Complete: &canonical.MessageComplete{MessageID: "m1", Text: "x"},
 	}, HooksSource(), ingest.Refs{})
-	require.ErrorIs(t, err, port.ErrHookNotRecorded)
+	require.ErrorIs(t, err, hook.ErrNotRecorded)
 }
 
 func TestMap_AWholeMessageIsRecordedOnceInItsTurn(

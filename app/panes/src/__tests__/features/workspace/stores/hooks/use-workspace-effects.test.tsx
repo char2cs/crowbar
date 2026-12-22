@@ -8,13 +8,13 @@ import {
   type WorkspaceStore,
 } from '@/features/workspace/stores/workspace-store'
 import { recordWorkspaceScope, setWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import { heldScopes, streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
+import { heldScopes, streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 
 const { fetchFileTree } = vi.hoisted(() => ({ fetchFileTree: vi.fn() }))
 

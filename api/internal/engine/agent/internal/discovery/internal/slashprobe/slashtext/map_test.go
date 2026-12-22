@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 
@@ -20,6 +19,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 type mapCase struct {
@@ -183,7 +184,7 @@ func (e *scriptedExecutor) Command(
 	string,
 	spawn.ProbeOptions,
 	int,
-) port.ProbeRunner {
+) process.Probe {
 	return scriptedRunner{exec: e}
 }
 

@@ -1,4 +1,4 @@
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 
 interface ShowOptions {
   message: string

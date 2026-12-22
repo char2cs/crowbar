@@ -10,7 +10,9 @@ import (
 )
 
 type Threads struct {
-	Importer *agent.Importer
+	Importer interface {
+		Put(ctx context.Context, imported agent.ImportedThread) error
+	}
 }
 
 func (m Threads) Open(

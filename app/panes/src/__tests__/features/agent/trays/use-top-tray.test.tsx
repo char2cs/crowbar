@@ -5,7 +5,7 @@ import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 import { useTopTray } from '@/features/agent/trays/use-top-tray'
-import { ledger } from '@/__tests__/__fixtures__/ledger-rows'
+import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
 const item = (requestId: string, state: OutboxItem['state']): OutboxItem => ({

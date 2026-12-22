@@ -12,7 +12,7 @@ import {
   reportChannelOpened,
   useConnectionStore,
 } from '@/lib/ws/connection/connection-store'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const STREAM = 'crowbar://h1/v1/projects'
 const changed = (hostId = 'h1') => proxyMarkerError('host-identity-changed', hostId)!

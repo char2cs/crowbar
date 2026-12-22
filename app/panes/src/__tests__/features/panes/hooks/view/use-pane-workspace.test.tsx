@@ -9,7 +9,7 @@ import {
   getOrCreateWorkspaceStore,
   setActiveWorkspaceId,
 } from '@/features/workspace/stores/registry/workspace-store-registry'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 function setup() {
   const a = getOrCreateWorkspaceStore('ws-a')

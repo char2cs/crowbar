@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { askItem } from '@/__tests__/__fixtures__/ledger-rows'
+import { askItem } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { acceptsTyping, resolveComposerState } from '@/features/agent/composer/draft/composer-state'
 import type { ComposerState } from '@/features/agent/composer/draft/composer-state'
 import type { ComposerInputs } from '@/features/agent/composer/draft/composer-inputs'

@@ -19,7 +19,7 @@ import { ProviderColumnHeader } from '@/features/settings/components/tabs/provid
 import { reorderProviderIds } from '@/features/settings/components/tabs/provider/provider-preferences'
 import { SortableProviderRow } from '@/features/settings/components/tabs/provider-order/sortable-provider-row'
 import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 import type { ProviderToggle } from '@/features/settings/hooks/provider/provider-toggle'
 
 const DRAG_ACTIVATION_DISTANCE = 6

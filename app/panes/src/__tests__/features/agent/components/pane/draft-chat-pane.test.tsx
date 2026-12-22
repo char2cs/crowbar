@@ -7,13 +7,13 @@ import * as drafts from '@/components/layout/draft/draft-thread'
 import * as starts from '@/components/layout/draft/draft-start'
 import * as uploads from '@/features/agent/api/upload/upload-chat-attachment'
 import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
-import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
-import { observeResizes, rect } from '@/__tests__/__fixtures__/transcript-layout'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
+import { observeResizes, rect } from '@/__tests__/__fixtures__/transcript/transcript-layout'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import * as outbox from '@/features/agent/stores/outbox/chat-outbox'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { provider } from '@/__tests__/__fixtures__/agent-chat'
+import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { useDraftFilesStore } from '@/features/agent/composer/draft/persist/draft-file'
 import { useDraftPickStore } from '@/features/agent/composer/draft/persist/draft-pick'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
@@ -28,7 +28,7 @@ const agent = provider('agent-a', 'Agent A', {
 const platform = vi.hoisted(() => ({ mobile: false }))
 const catalog = vi.hoisted(() => ({ providers: [] as unknown[] }))
 
-vi.mock('@/lib/bridge/platform', () => ({
+vi.mock('@/lib/shell/platform', () => ({
   get IS_MOBILE() {
     return platform.mobile
   },

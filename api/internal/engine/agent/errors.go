@@ -1,20 +1,20 @@
 package agent
 
 import (
-	"fmt"
+	providers "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/provider"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/runner"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 )
 
 var (
-	ErrUnauthorized      = fmt.Errorf("agent: token not accepted: %w", problem.ErrUnauthorized)
-	ErrServerNotInjected = fmt.Errorf("agent: server not injected for this token: %w", problem.ErrNotFound)
+	ErrUnauthorized      = runner.ErrUnauthorized
+	ErrServerNotInjected = runner.ErrServerNotInjected
 	ErrUnknownRunner     = deadletter.ErrUnknownRunner
 	ErrBusy              = submission.ErrBusy
 	ErrMoving            = submission.ErrMoving
@@ -31,11 +31,11 @@ var (
 )
 
 var (
-	ErrSlashUnsupported   = problem.New(problem.CatalogUnsupported, "agent: provider does not support deterministic slash catalog discovery")
-	ErrSlashTimeout       = problem.New(problem.CatalogTimeout, "agent: slash catalog discovery timed out")
-	ErrSlashUnavailable   = problem.New(problem.CatalogCommandUnavailable, "agent: provider command for slash catalog discovery is unavailable")
-	ErrSlashOutputLimit   = problem.New(problem.CatalogOutputLimit, "agent: slash catalog command exceeded its safe output limit")
-	ErrSlashCommandFailed = problem.New(problem.CatalogCommandFailed, "agent: slash catalog provider command failed")
-	ErrSlashMalformed     = problem.New(problem.CatalogMalformedOutput, "agent: slash catalog provider output was malformed")
-	ErrSlashSuperseded    = problem.New(problem.CatalogSuperseded, "agent: slash catalog request was superseded by a newer request")
+	ErrSlashUnsupported   = providers.ErrSlashUnsupported
+	ErrSlashTimeout       = providers.ErrSlashTimeout
+	ErrSlashUnavailable   = providers.ErrSlashUnavailable
+	ErrSlashOutputLimit   = providers.ErrSlashOutputLimit
+	ErrSlashCommandFailed = providers.ErrSlashCommandFailed
+	ErrSlashMalformed     = providers.ErrSlashMalformed
+	ErrSlashSuperseded    = providers.ErrSlashSuperseded
 )

@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { seatTab } from '@/__tests__/__fixtures__/view-state'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { seatTab } from '@/__tests__/__fixtures__/panes/view-state'
 
 const BUFFER_A = {
   id: 'buffer-a',

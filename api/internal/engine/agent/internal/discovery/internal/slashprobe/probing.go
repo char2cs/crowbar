@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slash"
 
@@ -15,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/probe"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 const catalogUnavailablePrefix = "Plugin skills could not be listed: "
@@ -59,7 +59,7 @@ func (p *probing) Probe(
 func (p *probing) probeWith(
 	ctx context.Context,
 	d *descriptor.Descriptor,
-	runner port.ProbeRunner,
+	runner process.Probe,
 ) (
 	slash.Catalog,
 	error,

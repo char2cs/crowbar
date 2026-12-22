@@ -5,7 +5,7 @@ import {
   putEntities,
   resetEntities,
   seedProjects,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import {
   getWorkspaceScope,

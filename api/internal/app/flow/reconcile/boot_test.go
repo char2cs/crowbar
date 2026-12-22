@@ -67,7 +67,7 @@ func (w *bootWorld) boot(
 	}
 	return reconcile.NewBoot(
 		reconcile.NewBootLeases(w.leases, w.leases),
-		reconcile.NewBootMoves(w.recovery, fakeSpaces{}, fakeMoveFolders{}, &fakeMoveThreads{}),
+		reconcile.NewBootMoves(w.recovery, fakeSpaces{}, fakeMoveFolders{}, &fakeMoveThreads{}, &fakeMoveThreads{}),
 		newPlacements(w.placements),
 		w.operations.boot(),
 		extensions,

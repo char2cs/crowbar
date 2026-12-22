@@ -29,7 +29,8 @@ const { useConnectionStore } = await import('@/lib/ws/connection/connection-stor
 const { followStreamFailures } = await import('@/features/hosts/lib/failure/host-failures')
 const { destroyHostRuntime, getHostRuntime, getOrCreateHostRuntime } =
   await import('@/features/hosts/stores/host-runtime-registry')
-const { pairRemoteHost, resetHostWorld } = await import('@/__tests__/__fixtures__/remote-host')
+const { pairRemoteHost, resetHostWorld } =
+  await import('@/__tests__/__fixtures__/entities/remote-host')
 const { startHostStatus } = await import('@/features/hosts/lib/probe/host-status')
 
 function gateOpen() {

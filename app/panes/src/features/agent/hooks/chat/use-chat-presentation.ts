@@ -6,7 +6,7 @@ import {
 } from '@/features/settings/lib/chat/chat-presentation'
 import { type LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
 import { chatStore, useChatStore } from '@/features/agent/stores/chat-store'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 import type { PaneViewPresentation } from '@/features/agent/hooks/pane/pane-view-presentation'
 
 const TERMINAL = 'terminal'

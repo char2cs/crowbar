@@ -2,6 +2,8 @@ package bundle
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"os"
 	"path/filepath"
@@ -9,15 +11,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/layout"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/release"
 )
 
 const (
-	keyID          = "id"
-	reasonReserved = "id is reserved for the extension bundled in the Engine: %s"
-	reasonNotGit   = "the bundled package must have id %s, not %s"
+	keyID           = "id"
+	reasonReserved  = "id is reserved for the extension bundled in the Engine: %s"
+	reasonNotGit    = "the bundled package must have id %s, not %s"
+	reasonOverLimit = "larger than %d bytes"
 )
 
 type packages struct {
@@ -35,12 +39,16 @@ type packages struct {
 
 func (u *packages) Install(
 	ctx context.Context,
-	path string,
+	pkg []byte,
 ) (
 	unpacked unpack.Result,
 	err error,
 ) {
-	unpacked, err = u.Stage(ctx, path)
+	if len(pkg) > quota.MaxPackageBytes {
+		return unpack.Result{}, archive.Rejectf(archive.PackageKey, reasonOverLimit, quota.MaxPackageBytes)
+	}
+	sum := sha256.Sum256(pkg)
+	unpacked, err = u.unpackBytes(ctx, pkg, hex.EncodeToString(sum[:]))
 	if err != nil {
 		return unpack.Result{}, err
 	}
@@ -61,6 +69,17 @@ func (u *packages) Stage(
 	if err != nil {
 		return unpack.Result{}, err
 	}
+	return u.unpackBytes(ctx, raw, digest)
+}
+
+func (u *packages) unpackBytes(
+	ctx context.Context,
+	raw []byte,
+	digest string,
+) (
+	unpacked unpack.Result,
+	err error,
+) {
 	files, err := archive.Unzip(raw)
 	if err != nil {
 		return unpack.Result{}, err
@@ -216,7 +235,7 @@ func NewUnpacker(
 	specs unpack.SpecReader,
 	compiler unpack.Compiler,
 ) Unpacker {
-	return assemble(newPackages(home, specs, compiler, refuseReserved))
+	return assemble(newPackages(version.New(home), home, specs, compiler, refuseReserved))
 }
 
 func NewBundledUnpacker(
@@ -224,16 +243,16 @@ func NewBundledUnpacker(
 	specs unpack.SpecReader,
 	compiler unpack.Compiler,
 ) Unpacker {
-	return assemble(newPackages(home, specs, compiler, requireReserved))
+	return assemble(newPackages(version.NewRebuildable(home), home, specs, compiler, requireReserved))
 }
 
 func newPackages(
+	versions version.Set,
 	home string,
 	specs unpack.SpecReader,
 	compiler unpack.Compiler,
 	admit func(id extension.ID) error,
 ) *packages {
-	versions := version.New(home)
 	return &packages{
 		Catalog:    versions.Catalog,
 		Rotation:   versions.Rotation,

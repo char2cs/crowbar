@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SelectChip } from '@/features/agent/composer/new-thread-footer/chip/select-chip'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
-import type { SlotChoice } from '@/sdk/slot/composer/slot-choice'
+import type { SlotChoice } from '@/sdk/slot/slot-choice'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotOptionsSource } from '@/sdk/slot/field/slot-options-source'
 

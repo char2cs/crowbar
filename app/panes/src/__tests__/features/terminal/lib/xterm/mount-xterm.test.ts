@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Terminal } from '@xterm/xterm'
 import { mountXterm } from '@/features/terminal/lib/xterm/mount-xterm'
-import { clearInputTape, dumpInputTape } from '@/__tests__/__fixtures__/input-tape'
+import { clearInputTape, dumpInputTape } from '@/__tests__/__fixtures__/terminal/input-tape'
 
 function mount() {
   const container = document.createElement('div')

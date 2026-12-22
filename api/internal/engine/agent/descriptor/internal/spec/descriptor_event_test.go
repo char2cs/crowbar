@@ -6,7 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/expr"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/wire"
 )
 
 const eventAccessorYAML = `
@@ -32,15 +33,15 @@ func TestDescriptor_EventFieldsFor(t *testing.T) {
 	testCases := []struct {
 		name    string
 		event   string
-		channel spec.Channel
+		channel wire.Channel
 		wantOK  bool
 		wantKey string
-		want    spec.Expr
+		want    expr.Expr
 	}{
-		{"api block", "tool_pre", spec.ChannelAPI, true, "tool_id", spec.Paths("item.id")},
-		{"hooks block", "tool_pre", spec.ChannelHooks, true, "tool_id", spec.Paths("tool_use_id")},
+		{"api block", "tool_pre", wire.ChannelAPI, true, "tool_id", expr.Paths("item.id")},
+		{"hooks block", "tool_pre", wire.ChannelHooks, true, "tool_id", expr.Paths("tool_use_id")},
 		{"undeclared channel is absent", "tool_pre", "oneshot", false, "", nil},
-		{"undeclared event is absent", "never_declared", spec.ChannelAPI, false, "", nil},
+		{"undeclared event is absent", "never_declared", wire.ChannelAPI, false, "", nil},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -55,13 +56,13 @@ func TestDescriptor_EventFieldsFor(t *testing.T) {
 func TestDescriptor_LegacyEventAnswersOnEveryChannel(t *testing.T) {
 	descriptor := decodeDescriptor(t, eventAccessorYAML)
 
-	for _, channel := range []spec.Channel{spec.ChannelAPI, spec.ChannelHooks} {
+	for _, channel := range []wire.Channel{wire.ChannelAPI, wire.ChannelHooks} {
 		fields, ok := descriptor.EventFieldsFor("session_start", channel)
 		require.True(t, ok)
-		assert.Equal(t, spec.Paths("session_id"), fields["session_id"])
+		assert.Equal(t, expr.Paths("session_id"), fields["session_id"])
 		assert.Equal(t, []string{"SessionStart.json"}, descriptor.EventFixtures("session_start", channel))
 	}
-	assert.Empty(t, descriptor.EventFixtures("never_declared", spec.ChannelAPI))
+	assert.Empty(t, descriptor.EventFixtures("never_declared", wire.ChannelAPI))
 }
 
 func TestDescriptor_EventFields(t *testing.T) {
@@ -79,8 +80,8 @@ func TestDescriptor_EventFixturesAndRequiredSelectTheChannelBlock(t *testing.T) 
 	descriptor := decodeDescriptor(t, channelSplitYAML)
 
 	assert.Equal(t, []string{"session_id", "tool_id", "tool_name"}, descriptor.EventRequired("tool_pre"))
-	assert.Equal(t, []string{"item-started.commandExecution.json"}, descriptor.EventFixtures("tool_pre", spec.ChannelAPI))
-	assert.Equal(t, []string{"pre-tool-use.bash.json"}, descriptor.EventFixtures("tool_pre", spec.ChannelHooks))
+	assert.Equal(t, []string{"item-started.commandExecution.json"}, descriptor.EventFixtures("tool_pre", wire.ChannelAPI))
+	assert.Equal(t, []string{"pre-tool-use.bash.json"}, descriptor.EventFixtures("tool_pre", wire.ChannelHooks))
 	assert.Empty(t, descriptor.EventFixtures("tool_pre", "oneshot"))
 	assert.Empty(t, descriptor.EventRequired("never_declared"))
 }
@@ -88,9 +89,9 @@ func TestDescriptor_EventFixturesAndRequiredSelectTheChannelBlock(t *testing.T) 
 func TestDescriptor_EventWhenFor(t *testing.T) {
 	descriptor := decodeDescriptor(t, channelSplitYAML)
 
-	assert.Equal(t, []string{"commandExecution", "fileChange"}, descriptor.EventWhenFor("tool_pre", spec.ChannelAPI)["item.type"])
-	assert.Empty(t, descriptor.EventWhenFor("tool_pre", spec.ChannelHooks))
-	assert.Empty(t, descriptor.EventWhenFor("never_declared", spec.ChannelAPI))
+	assert.Equal(t, []string{"commandExecution", "fileChange"}, descriptor.EventWhenFor("tool_pre", wire.ChannelAPI)["item.type"])
+	assert.Empty(t, descriptor.EventWhenFor("tool_pre", wire.ChannelHooks))
+	assert.Empty(t, descriptor.EventWhenFor("never_declared", wire.ChannelAPI))
 }
 
 func TestDescriptor_EventAccessorsExposeTheDeclaredBlocks(t *testing.T) {
@@ -125,3 +126,18 @@ func TestDescriptor_EventAccessorsOfAnUndeclaredEventAreEmpty(t *testing.T) {
 	assert.Nil(t, descriptor.EventPatch("absent"))
 	assert.Nil(t, descriptor.EventRunningTasks("absent"))
 }
+
+const channelSplitYAML = `
+events:
+  tool_pre:
+    required: [session_id, tool_id, tool_name]
+    api:
+      in: item/started
+      when: { item.type: { any_of: [commandExecution, fileChange] } }
+      map: { session_id: threadId, tool_id: item.id }
+      fixtures: [item-started.commandExecution.json]
+    hooks:
+      in: PreToolUse
+      map: { session_id: session_id, tool_id: tool_use_id }
+      fixtures: [pre-tool-use.bash.json]
+`

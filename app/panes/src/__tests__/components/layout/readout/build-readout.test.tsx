@@ -10,7 +10,7 @@ import {
   reportChannelClosed,
   useConnectionStore,
 } from '@/lib/ws/connection/connection-store'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 let buildBadgeOverride: string = 'auto'
 let buildReadout = true

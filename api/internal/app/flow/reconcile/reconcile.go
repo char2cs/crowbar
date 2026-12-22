@@ -6,16 +6,27 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 const subscriber = "reconcile"
 
 type Reconcile struct {
-	bus              Bus
-	spaces           PathSpaces
-	lapseOperations  LapseOperations
-	lapseFolders     LapseFolders
-	lapseThreads     LapseThreads
+	bus             Bus
+	spaces          PathSpaces
+	lapseOperations LapseOperations
+	lapseFolders    LapseFolders
+	lapseThreads    LapseThreads
+	lapseFailer     interface {
+		Fail(
+			ctx context.Context,
+			id string,
+			reason string,
+		) (
+			agent.Thread,
+			error,
+		)
+	}
 	pathFolders      PathFolders
 	paths            PathStat
 	threadOperations ThreadOperations
@@ -34,6 +45,16 @@ func New(
 	lapseOperations LapseOperations,
 	lapseFolders LapseFolders,
 	lapseThreads LapseThreads,
+	lapseFailer interface {
+		Fail(
+			ctx context.Context,
+			id string,
+			reason string,
+		) (
+			agent.Thread,
+			error,
+		)
+	},
 	pathFolders PathFolders,
 	paths PathStat,
 	threadOperations ThreadOperations,
@@ -51,6 +72,7 @@ func New(
 		lapseOperations:  lapseOperations,
 		lapseFolders:     lapseFolders,
 		lapseThreads:     lapseThreads,
+		lapseFailer:      lapseFailer,
 		pathFolders:      pathFolders,
 		paths:            paths,
 		threadOperations: threadOperations,

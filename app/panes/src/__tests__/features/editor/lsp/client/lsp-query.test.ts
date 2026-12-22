@@ -18,7 +18,7 @@ import {
   migratingRefusal,
   refusal,
   watchToasts,
-} from '@/__tests__/__fixtures__/reports'
+} from '@/__tests__/__fixtures__/daemon/reports'
 
 const modelOf = (doc: DocumentRef) =>
   ({ uri: { toString: () => documentUri(doc) } }) as unknown as Monaco.editor.ITextModel

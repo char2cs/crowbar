@@ -6,7 +6,7 @@ import { useSettingsStore } from '@/features/settings/store'
 import { Button } from '@/components/ui/button/button'
 import { Label } from '@/components/ui/input/label'
 import { cn } from '@/lib/styling/class-names'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 
 const LAYOUT_INLINE = 'inline'
 const INTERACTIVE_SELECTOR =

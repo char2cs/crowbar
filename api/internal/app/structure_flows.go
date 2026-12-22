@@ -23,16 +23,16 @@ func newStructure(
 ) {
 	repos := in.Repositories
 	agents := in.Engines.Agents
-	threads := agents.Threads()
+	reader, editor, relocator := agents.ThreadReader, agents.ThreadEditor, agents.ThreadRelocator
 	host := in.Engines.Extensions
-	flows.read = structure.New(repos.Folder, threads, host.View, host.Registry, repos.Operation.Intents)
+	flows.read = structure.New(repos.Folder, reader, host.View, host.Registry, repos.Operation.Intents)
 	flows.creator = structure.NewCreator(repos.Folder, host.Registry)
-	flows.deleter = structure.NewDelete(repos.Folder, threads)
+	flows.deleter = structure.NewDelete(repos.Folder, reader, editor)
 	flows.renamer = structure.NewRenamer(repos.Folder, host.Hook, host.Registry, host.Action)
-	flows.space = structure.NewSpace(repos.Operation.Starter, repos.Operation.Settler, repos.Operation.Intents, repos.Folder, threads,
+	flows.space = structure.NewSpace(repos.Operation.Starter, repos.Operation.Settler, repos.Operation.Intents, repos.Folder, reader, editor,
 		submit.NewSpaceOwners(host.Space, host.Action, in.Registry.Declared), repos.Space.Remover)
-	flows.mover = structure.NewMover(repos.Folder, repos.Folder, threads, repos.Space.Reader, host.View, host.Registry, host.Action, threads)
+	flows.mover = structure.NewMover(repos.Folder, repos.Folder, relocator, reader, repos.Space.Reader, host.View, host.Registry, host.Action, reader)
 	flows.folderRe = structure.NewFolderRetry(host.Hook, host.Action)
-	flows.due = structure.NewDue(in.Engines.Bus, agents.DueMoves(), threads, host.Action, repos.Folder, repos.Space.Reader)
+	flows.due = structure.NewDue(in.Engines.Bus, agents.DueMoves, relocator, host.Action, repos.Folder, repos.Space.Reader)
 	return flows
 }

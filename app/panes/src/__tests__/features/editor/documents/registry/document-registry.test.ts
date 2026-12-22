@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { editor as monacoEditor, Uri } from 'monaco-editor/esm/vs/editor/editor.api.js'
-import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/editor/documents'
 import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { DocumentRegistry } from '@/features/editor/documents/registry/document-registry'
 import type { DocumentListener } from '@/features/editor/documents/registry/document-listener'
@@ -13,7 +13,7 @@ import {
 } from '@/features/editor/lib/buffer/buffer-save'
 import { EDITOR_CREATE_OPTIONS, realModelApi } from '@/features/editor/lib/adapter/monaco-adapters'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { workspaceRef } from '@/lib/api/document/documents'
 
 const DOC = workspaceRef('ws-reg', 'src/doc.ts')

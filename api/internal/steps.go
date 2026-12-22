@@ -75,9 +75,9 @@ func (c *Container) openHub(
 	threads := in.App.Usecases.Threads
 	c.hub, err = stream.NewHub(ctx, stream.Config{
 		Bus:              in.Bus,
-		Runs:             agents.Runs(),
+		Runs:             agents.Runs,
 		Tree:             in.App.Usecases.Folders.Reader,
-		ExtensionThreads: agents.ExtensionThreads(),
+		ExtensionThreads: agents.ExtensionThreads,
 		OperationLister:  in.App.Usecases.OperationReader,
 		OperationReader:  in.Repos.Operation.Reader,
 		SpaceLister:      in.Repos.Space.Reader,
@@ -107,7 +107,7 @@ func (c *Container) openAPI(
 	c.api = crowbarapi.New(apiUseCases(in.App.Usecases), apiAccess(in.App.Access), c.hub, crowbarapi.Options{
 		Exposure:           e.Exposure,
 		Catalogue:          view.NewCatalogueSource(in.Registry.Routing),
-		DeadLetters:        in.Agent.Runners(),
+		DeadLetters:        in.Agent.Runners,
 		Idempotency:        idempotency,
 		Logs:               e.Config.Logs,
 		Perf:               e.Perf,

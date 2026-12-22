@@ -6,8 +6,8 @@ import { WorkingLine } from '@/features/agent/activity/working-line'
 import type { ToolCallBody } from '@/features/agent/api/row/tool-call-body'
 import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
 import { toolFamily } from '@/features/agent/transcript/lib/tool/tool-family'
-import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
-import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
+import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 function running(body: Partial<ToolCallBody>): ToolItem {
   const full = { toolId: 'c1', phase: 'pre' as const, ...body }

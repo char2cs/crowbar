@@ -4,7 +4,7 @@ import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 import { NativePlusMenuSheet } from '@/features/agent/composer/attach/picker/native-plus-menu-sheet'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 
 const WARN_AT = 85
 const FULL = 100

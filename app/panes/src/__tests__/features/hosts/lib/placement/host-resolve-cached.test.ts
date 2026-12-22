@@ -11,12 +11,12 @@ import {
   isChatRecalled,
   useFeedHost,
 } from '@/features/hosts/lib/placement/host-resolve-cached'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import {
   chatEntity,
   markProjectsSynced,
   putEntities,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 async function coldStartAfter(hostId: string, paired: string[]) {
   const stop = startHostPlacementCache()

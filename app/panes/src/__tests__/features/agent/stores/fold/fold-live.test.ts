@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyDelta, applyReady, fuller } from '@/features/agent/stores/fold/fold-live'
 import { emptyFeed } from '@/features/agent/stores/fold/feed-fold'
-import { delta, ledger, applyRows } from '@/__tests__/__fixtures__/ledger-rows'
+import { delta, ledger, applyRows } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const live = () => applyReady(emptyFeed(), 'epoch-1')
 

@@ -8,7 +8,7 @@ import {
   useChatTelemetry,
   useChatWorking,
 } from '@/features/agent/hooks/chat/use-chat-entity'
-import { resetChatStore, setChatWorking, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore, setChatWorking, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 function telemetry(usedPercent: number): AgentTelemetry {
   return { observedAt: '2026-08-24T12:00:00Z', source: 'callback', context: { usedPercent } }

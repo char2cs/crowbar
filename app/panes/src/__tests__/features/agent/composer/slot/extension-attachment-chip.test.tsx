@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ExtensionAttachmentChip } from '@/features/agent/composer/slot/extension-attachment-chip'
 import { followSlotFeed } from '@/features/agent/composer/slot/slot-feed'
-import { pane, TYPE } from '@/__tests__/__fixtures__/slot-pane'
+import { pane, TYPE } from '@/__tests__/__fixtures__/sdk/slot-pane'
 
 describe('ExtensionAttachmentChip', () => {
   it.each([

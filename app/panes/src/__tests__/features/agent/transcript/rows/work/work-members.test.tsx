@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
+import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { WorkMembers } from '@/features/agent/transcript/rows/work/work-members'

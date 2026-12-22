@@ -574,7 +574,7 @@ func newRig(
 	rules := newMemory(func(item record.Constraint) string { return item.Extension })
 	books := newMemory(func(item registry.Book) domainextension.ID { return item.Extension })
 	spaces := Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
-	ignore := &recordingIgnore{}
+	ignored := &recordingIgnore{}
 	finisher := &operationFinisher{failed: map[string]string{}}
 	taken := &guest{outcome: wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
@@ -588,7 +588,7 @@ func newRig(
 		Folders: wire.FolderPorts{
 			Lister:      ownedFolders{folders: []folder.Folder{{OwnerKey: "worktree-a"}}},
 			Writer:      folderWriter{},
-			Ignore:      ignore,
+			Ignore:      ignored,
 			Icons:       iconStore{},
 			Allocator:   pathAllocator{},
 			Allocations: unusedAllocations{},
@@ -626,7 +626,7 @@ func newRig(
 		Emitter:  emits,
 		Signals:  signaler{},
 	}
-	r = &rig{ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignore, finish: finisher, state: state, records: records, books: books, rules: rules, home: home, emits: emits}
+	r = &rig{ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, state: state, records: records, books: books, rules: rules, home: home, emits: emits}
 	r.restart(t, nil)
 	return r
 }

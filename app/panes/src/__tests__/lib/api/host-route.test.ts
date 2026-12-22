@@ -125,7 +125,8 @@ describe('apiFetch host routing', () => {
   it('routes a write the same way', async () => {
     const fetchMock = vi.fn().mockResolvedValue(envelope({ id: 'x' }))
     vi.stubGlobal('fetch', fetchMock)
-    const init = { method: 'POST', body: '{}' }
+    const headers = { 'Content-Type': 'application/json' }
+    const init = { method: 'POST', headers, body: '{}' }
 
     await apiFetch('crowbar://h1/v1/projects', init, noRetry)
 

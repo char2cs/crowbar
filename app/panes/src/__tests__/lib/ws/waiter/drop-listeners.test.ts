@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { notifyDrop, onDrop } from '@/lib/ws/waiter/drop-listeners'
-import { fakeContext } from '@/__tests__/__fixtures__/ws-context'
+import { fakeContext } from '@/__tests__/__fixtures__/daemon/ws-context'
 
 describe('drop listeners', () => {
   it('tells each listener of the endpoint, and none of another', () => {

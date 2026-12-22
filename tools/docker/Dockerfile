@@ -20,7 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends bash make curl 
 ENV CARGO_HOME=/usr/local/cargo
 ENV PATH=/usr/local/cargo/bin:$PATH
 RUN curl -fsSL https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash \
-    && cargo-binstall --no-confirm --locked --disable-strategies compile "wasm-tools@${WASM_TOOLS_VERSION}" "wasm-pkg-tools@${WKG_VERSION}" "wit-bindgen-cli@${WIT_BINDGEN_VERSION}"
+    && cargo-binstall --no-confirm --locked --disable-strategies compile "wasm-tools@${WASM_TOOLS_VERSION}" "wkg@${WKG_VERSION}" "wit-bindgen-cli@${WIT_BINDGEN_VERSION}"
 COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /src
 COPY tools/scripts/artifact.sh tools/scripts/artifact.sh

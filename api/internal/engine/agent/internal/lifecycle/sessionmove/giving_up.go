@@ -13,18 +13,18 @@ import (
 	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type givingUp struct {
-	store      port.Ledger
+	store      ledgerport.Ledger
 	live       table.Table[runnerexit.Exit]
 	endOffLock func(ctx context.Context, runner model.Runner, cause string)
 	touch      progress.Snapshots
 }
 
 func NewGiveUp(
-	store port.Ledger,
+	store ledgerport.Ledger,
 	live table.Table[runnerexit.Exit],
 	endOffLock func(ctx context.Context, runner model.Runner, cause string),
 	touch progress.Snapshots,

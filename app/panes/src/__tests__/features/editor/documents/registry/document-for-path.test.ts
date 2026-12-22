@@ -3,13 +3,13 @@ import { documentForPath } from '@/features/editor/documents/registry/document-f
 import { workspaceRef } from '@/lib/api/document/documents'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
-import { seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
+import { seedRepos, type Repo } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 
 function workspaceOn(hostId: string) {
   resetHostWorld()

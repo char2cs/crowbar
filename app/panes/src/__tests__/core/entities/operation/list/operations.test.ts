@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { streamOperation, resetOperations } from '@/__tests__/__fixtures__/operations'
+import { streamOperation, resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
 import {
   putLocalOperation,

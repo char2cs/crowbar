@@ -1,10 +1,10 @@
 import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { subagentSessionRows } from '@/__tests__/__fixtures__/ledger-rows'
+import { subagentSessionRows } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { TranscriptRow } from '@/features/agent/transcript/rows/transcript-row'
-import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
+import { noRowActions } from '@/__tests__/__fixtures__/transcript/row-actions'
 
 const actions = noRowActions
 

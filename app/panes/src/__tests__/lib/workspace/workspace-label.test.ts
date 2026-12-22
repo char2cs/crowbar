@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { workspaceLabel } from '@/lib/workspace/workspace-label'
-import { putEntities, resetEntities, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  putEntities,
+  resetEntities,
+  workspaceDTO,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 beforeEach(() => {
   resetEntities()

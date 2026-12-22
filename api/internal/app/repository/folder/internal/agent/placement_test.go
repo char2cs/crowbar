@@ -11,12 +11,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/agent"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	placementport "github.com/char2cs/crowbar/api/internal/engine/agent/port/placement"
 )
 
 var (
-	_ agentport.Placement      = (*agent.Placement)(nil)
-	_ agentport.PlacementOwner = (*agent.Placement)(nil)
+	_ placementport.Placer = (*agent.Placement)(nil)
+	_ placementport.Owner  = (*agent.Placement)(nil)
 )
 
 func TestAgentPlacement_Place(t *testing.T) {

@@ -6,11 +6,12 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule/text"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/decode"
 )
 
-func decode(raw []byte) (
+func decodeDescriptor(raw []byte) (
 	*spec.Descriptor,
 	error,
 ) {
@@ -19,7 +20,7 @@ func decode(raw []byte) (
 		return nil, decodeFailure(raw, err)
 	}
 	if d.ID == "" {
-		return nil, fmt.Errorf("%w: missing id", rule.ErrInvalidDescriptor)
+		return nil, fmt.Errorf("%w: missing id", text.ErrInvalidDescriptor)
 	}
 	return &d, nil
 }
@@ -28,7 +29,7 @@ func decodeFailure(
 	raw []byte,
 	err error,
 ) error {
-	var glyph *spec.AlternationGlyphError
+	var glyph *decode.AlternationGlyphError
 	if !errors.As(err, &glyph) {
 		return fmt.Errorf("descriptor: parse: %w", err)
 	}

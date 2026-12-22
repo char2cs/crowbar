@@ -14,11 +14,4 @@ type RetryThreads interface {
 		agent.Thread,
 		error,
 	)
-	Retry(
-		ctx context.Context,
-		id string,
-	) (
-		agent.Thread,
-		error,
-	)
 }

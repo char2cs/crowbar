@@ -6,7 +6,7 @@ vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
   readDocument,
 }))
 
-import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/editor/documents'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import {
   applyExternalText,
@@ -20,7 +20,7 @@ import {
 } from '@/features/editor/documents/model/document-text'
 import { findDocumentBuffer, openDocument } from '@/features/editor/documents/open/open-document'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 beforeAll(() => loadEditorHost(), MONACO_LOAD_MS)
 

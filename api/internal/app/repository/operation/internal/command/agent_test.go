@@ -11,12 +11,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/thread"
 )
 
 var (
-	_ agentport.Operations       = (*command.Agent)(nil)
-	_ agentport.ParkedOperations = (*command.Agent)(nil)
+	_ thread.Operations = (*command.Agent)(nil)
+	_ thread.Parked     = (*command.Agent)(nil)
 )
 
 func TestAgentOperationsOpenCreates(t *testing.T) {

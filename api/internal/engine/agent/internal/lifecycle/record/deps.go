@@ -11,11 +11,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type Deps struct {
-	Store         port.Ledger
+	Store         ledger.Ledger
 	Live          table.Table[runnerexit.Exit]
 	Records       supplier.Records
 	Retirer       runnerdep.TurnRetirer

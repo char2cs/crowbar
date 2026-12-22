@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { Plate, PlateContent } from 'platejs/react'
 import { usePreservedScroll } from '@/features/editor/hooks/use-preserved-scroll'
-import { LinkWorkspaceContext } from '@/lib/file/markdown-link'
+import { LinkWorkspaceContext } from '@/lib/markdown/markdown-link'
 import { MarkdownAssetContext } from '../asset/markdown-asset'
 import { MarkdownFrontmatterBanner } from './markdown-frontmatter-banner'
 import type { RichMarkdownDocument } from '../source/rich-markdown-document'

@@ -45,7 +45,7 @@ import { startHostStatus } from '@/features/hosts/lib/probe/host-status'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import type { Host } from '@/features/hosts/types/host'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const homelab: Host = {
   id: 'h1',

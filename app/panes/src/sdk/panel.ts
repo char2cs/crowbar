@@ -1,5 +1,5 @@
-import { page } from './page-api'
-import type { PanelContext } from './payload/panel-context'
+import { page } from './page-api.js'
+import type { PanelContext } from './payload/panel-context.js'
 
 export const panel = {
   context(): PanelContext {

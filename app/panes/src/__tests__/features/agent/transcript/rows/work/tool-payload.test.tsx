@@ -4,9 +4,13 @@ import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { TranscriptRow } from '@/features/agent/transcript/rows/transcript-row'
-import { ledger } from '@/__tests__/__fixtures__/ledger-rows'
-import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
-import { chatEntity, putEntities, resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
+import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
+import { noRowActions } from '@/__tests__/__fixtures__/transcript/row-actions'
+import {
+  chatEntity,
+  putEntities,
+  resetEntities,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 function seed(rows: LedgerRow[]) {
   openFeed('chat-1')

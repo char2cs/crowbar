@@ -15,16 +15,16 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 	outputframe "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
 	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 )
 
 var (
-	_ agentport.Terminal       = (*terminal.Engine)(nil)
-	_ agentport.TerminalScreen = (*terminal.Engine)(nil)
-	_ agentport.TerminalProbe  = (*terminal.Engine)(nil)
+	_ terminalport.Host         = (*terminal.Engine)(nil)
+	_ terminalport.ScreenReader = (*terminal.Engine)(nil)
+	_ terminalport.Probe        = (*terminal.Engine)(nil)
 )
 
 func TestEngine_UnknownSessionOperations(t *testing.T) {
@@ -50,7 +50,7 @@ func TestEngine_UnknownSessionOperations(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			err := tt.call()
 			require.ErrorIs(t, err, terminal.ErrSessionNotFound)
-			require.ErrorIs(t, err, agentport.ErrTerminalSessionNotFound)
+			require.ErrorIs(t, err, terminalport.ErrSessionNotFound)
 		})
 	}
 }
@@ -551,7 +551,7 @@ func TestEngine_CreateCommandFailures(t *testing.T) {
 			)
 
 			require.ErrorIs(t, err, tt.wantErr)
-			require.ErrorIs(t, err, agentport.ErrTerminalCommandNotFound)
+			require.ErrorIs(t, err, terminalport.ErrCommandNotFound)
 			assert.Empty(t, engine.ListSessions())
 		})
 	}

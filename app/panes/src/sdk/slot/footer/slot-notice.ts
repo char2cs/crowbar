@@ -1,4 +1,4 @@
-import type { SlotTone } from './slot-tone'
+import type { SlotTone } from './slot-tone.js'
 
 export interface SlotNotice {
   extensionId: string

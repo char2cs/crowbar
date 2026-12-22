@@ -4,7 +4,7 @@ import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { useChatShells } from '@/features/agent/hooks/chat/use-chat-shells'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
-import { ledger } from '@/__tests__/__fixtures__/ledger-rows'
+import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
 

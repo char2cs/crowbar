@@ -1,5 +1,5 @@
 import { CheckIcon } from '@phosphor-icons/react'
-import type { SlotComposerAction } from '@/sdk/slot/composer/slot-composer-action'
+import type { SlotComposerAction } from '@/sdk/slot/slot-composer-action'
 import { slotGlyphOf } from './slot-icon'
 
 const ACTION_ICON_PX = 16

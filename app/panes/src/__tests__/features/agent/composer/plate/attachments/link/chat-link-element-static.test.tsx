@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/image/chat-markdown-asset-provider'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
-import { resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 

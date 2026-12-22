@@ -12,22 +12,23 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type settling struct {
-	store       port.Ledger
+	store       ledgerport.Ledger
 	settleStale func(ctx context.Context, threadID string) error
 	dirs        runnerdep.Dirs
-	paths       port.Paths
+	paths       env.Paths
 	home        string
 }
 
 func NewSettle(
-	store port.Ledger,
+	store ledgerport.Ledger,
 	settleStale func(ctx context.Context, threadID string) error,
 	dirs runnerdep.Dirs,
-	paths port.Paths,
+	paths env.Paths,
 	home string,
 ) Settle {
 	return &settling{store: store, settleStale: settleStale, dirs: dirs, paths: paths, home: home}

@@ -6,7 +6,7 @@ vi.mock('@/lib/browser/browser-bridge', () => ({ browserApi: api }))
 import { ensureWebview } from '@/features/browser/lib/ensure-webview'
 import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 const RECT = { x: 1, y: 2, width: 3, height: 4 }
 

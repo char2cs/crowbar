@@ -19,11 +19,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type terminating struct {
-	terminal port.Terminal
+	terminal terminalport.Host
 	attached binding.Attached[*spawn.AliasDescriptor]
 	conns    registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	live     table.Table[runnerexit.Exit]
@@ -31,7 +31,7 @@ type terminating struct {
 }
 
 func NewEnding(
-	terminal port.Terminal,
+	terminal terminalport.Host,
 	attached binding.Attached[*spawn.AliasDescriptor],
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	live table.Table[runnerexit.Exit],
@@ -55,7 +55,7 @@ func (e *terminating) EndProcesses(
 ) {
 	if runner.TerminalSession != "" {
 		err = e.terminal.TerminateGraceful(ctx, runner.TerminalSession)
-		if err != nil && !errors.Is(err, port.ErrTerminalSessionNotFound) {
+		if err != nil && !errors.Is(err, terminalport.ErrSessionNotFound) {
 			return false, fmt.Errorf("terminate outgoing terminal %s: %w", runner.TerminalSession, err)
 		}
 		ptyExits = err == nil
@@ -75,7 +75,7 @@ func (e *terminating) endNativeView(
 	}
 	e.attached.Drop(runnerID)
 	err := e.terminal.TerminateGraceful(ctx, view.TerminalSessionID)
-	if err != nil && !errors.Is(err, port.ErrTerminalSessionNotFound) {
+	if err != nil && !errors.Is(err, terminalport.ErrSessionNotFound) {
 		slog.WarnContext(ctx, "lifecycle: end runner: terminate native view (best-effort, continuing)",
 			"runner_id", runnerID, "terminal_session_id", view.TerminalSessionID, "err", err)
 	}

@@ -6,7 +6,7 @@ vi.mock('@/features/hosts/lib/transport/local-daemon', () => ({
 }))
 vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri: () => install.tauri }))
 
-import { apiBaseFor, apiFetch } from '@/lib/api/fetch'
+import { apiBaseFor, apiFetch, apiFetchRaw } from '@/lib/api/fetch'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { reportBackground, UNREACHED, userWords } from '@/lib/errors/report'
@@ -353,5 +353,43 @@ describe('apiBaseFor', () => {
   it('throws for an unknown remote hostId even under Tauri', () => {
     install.tauri = true
     expect(() => apiBaseFor('no-such-host')).toThrow(/unknown host/)
+  })
+})
+
+describe('apiFetchRaw content type', () => {
+  async function sent(init: RequestInit): Promise<RequestInit> {
+    const fetchMock = vi.fn().mockResolvedValue(envelope(null))
+    vi.stubGlobal('fetch', fetchMock)
+    await apiFetchRaw('/v1/projects', init, fastRetry(1))
+    return fetchMock.mock.calls[0][1]
+  }
+
+  it.each(['POST', 'post'])('says a bodiless %s is JSON', async (method) => {
+    const init = await sent({ method })
+    expect(new Headers(init.headers).get('content-type')).toBe('application/json')
+  })
+
+  it('keeps the other headers of a POST that names no content type', async () => {
+    const init = await sent({ method: 'POST', headers: [['x-operation', 'op-1']] })
+    expect(Object.fromEntries(new Headers(init.headers))).toEqual({
+      'content-type': 'application/json',
+      'x-operation': 'op-1',
+    })
+  })
+
+  const named: Array<[string, HeadersInit]> = [
+    ['record', { 'content-TYPE': 'application/yaml' }],
+    ['pair list', [['Content-Type', 'application/yaml']]],
+    ['Headers', new Headers({ 'content-type': 'application/yaml' })],
+  ]
+
+  it.each(named)('leaves a POST that names one in a %s untouched', async (_form, headers) => {
+    const given = { method: 'POST', headers }
+    expect(await sent(given)).toBe(given)
+  })
+
+  it.each(['GET', 'PUT', 'PATCH', 'DELETE'])('leaves a %s untouched', async (method) => {
+    const given = { method }
+    expect(await sent(given)).toBe(given)
   })
 })

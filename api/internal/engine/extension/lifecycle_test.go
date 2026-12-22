@@ -21,6 +21,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 var _ extensionlife.CommandPackages = extension.Extension{}.Package
@@ -685,15 +686,58 @@ func TestBoot_AFailingSeedLeavesAnInstalledGitAlone(t *testing.T) {
 	require.Empty(t, held.Reason)
 }
 
+func TestBoot_RepairsWhatACutShortStartLeft(t *testing.T) {
+	r := newRig(t)
+	git := filepath.Join(r.home, string(gitID))
+	served := filepath.Join(git, "1.0.0")
+	require.NoError(t, os.MkdirAll(filepath.Join(git, ".unpack-x"), 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(git, ".unpack-x", "half"), []byte("h"), 0o600))
+	require.NoError(t, os.MkdirAll(served, 0o700))
+	require.NoError(t, os.WriteFile(filepath.Join(served, "crowbar.extension.yaml"), nil, 0o600))
+
+	r.bootGit(t, "1.0.0", identity)
+
+	manifest, err := os.ReadFile(filepath.Join(served, "crowbar.extension.yaml"))
+	require.NoError(t, err)
+	require.Contains(t, string(manifest), "id: git")
+	entries, err := os.ReadDir(git)
+	require.NoError(t, err)
+	for _, entry := range entries {
+		require.NotContains(t, entry.Name(), ".unpack-")
+	}
+}
+
+func TestBoot_ALeftoverItCannotRemoveDoesNotFailTheBoot(t *testing.T) {
+	testutil.RequirePermissionEnforcement(t)
+	r := newRig(t)
+	held := filepath.Join(r.home, "stuck")
+	require.NoError(t, os.MkdirAll(filepath.Join(held, ".unpack-x", "half"), 0o700))
+	require.NoError(t, os.Chmod(held, 0o500))
+	t.Cleanup(func() { require.NoError(t, os.Chmod(held, 0o700)) })
+
+	r.bootGit(t, "1.0.0", identity)
+
+	require.DirExists(t, filepath.Join(r.home, string(gitID), "1.0.0"))
+}
+
 func TestBoot_ReinstallsNothingForTheSameVersion(t *testing.T) {
 	r := newRig(t)
-	r.bootGit(t, "1.0.0", identity)
-	marker := filepath.Join(r.home, string(gitID), "1.0.0", "installed-once")
-	require.NoError(t, os.WriteFile(marker, []byte("x"), 0o600))
+	pkg := gitPackage(t, "1.0.0", identity)
+	r.restart(t, pkg)
+	_, err := r.ext.Process.Boot(context.Background())
+	require.NoError(t, err)
+	manifest := filepath.Join(r.home, string(gitID), "1.0.0", "crowbar.extension.yaml")
+	before, err := os.Stat(manifest)
+	require.NoError(t, err)
 
-	r.bootGit(t, "1.0.0", identity)
+	r.restart(t, pkg)
+	_, err = r.ext.Process.Boot(context.Background())
+	require.NoError(t, err)
 
-	require.FileExists(t, marker)
+	after, err := os.Stat(manifest)
+	require.NoError(t, err)
+	require.True(t, os.SameFile(before, after))
+	require.Equal(t, before.ModTime(), after.ModTime())
 }
 
 func TestDrain(t *testing.T) {

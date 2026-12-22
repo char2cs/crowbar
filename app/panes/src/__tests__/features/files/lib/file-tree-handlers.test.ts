@@ -6,17 +6,17 @@ import {
 } from '@/features/files/lib/file-tree-handlers'
 import * as fileTreeApi from '@/features/files/lib/file-tree-api'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import {
   expectMigratingShown,
   migratingRefusal,
   watchToasts,
-} from '@/__tests__/__fixtures__/reports'
+} from '@/__tests__/__fixtures__/daemon/reports'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
 import { proxyMarkerError } from '@/lib/api/errors'
 import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const UNEXPLAINED = 'Something went wrong — details are in the log'
 

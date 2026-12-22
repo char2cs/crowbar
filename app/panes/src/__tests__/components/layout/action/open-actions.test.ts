@@ -7,7 +7,11 @@ vi.mock('@/features/workspace/lib/home-workspace-resolver', () => ({
 }))
 
 import { openChatRoute } from '@/components/layout/action/open-actions'
-import { chatEntity, putEntities, resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  chatEntity,
+  putEntities,
+  resetEntities,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 beforeEach(() => {
   vi.clearAllMocks()

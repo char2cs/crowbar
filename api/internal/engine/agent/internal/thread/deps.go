@@ -11,15 +11,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/remover"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/renamer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/starter"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/placement"
 )
 
 type Deps struct {
 	Records   *store.Store
 	Running   remover.Running
-	Placement port.Placement
-	Owners    port.PlacementOwner
-	Ledger    port.Ledger
+	Placement placement.Placer
+	Owners    placement.Owner
+	Ledger    ledger.Ledger
 	Footers   interface {
 		DeclaresFooter(ctx context.Context, owner extension.ID) (bool, error)
 	}

@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	deadletterport "github.com/char2cs/crowbar/api/internal/engine/agent/port/deadletter"
 )
 
 type failingCount struct {
@@ -74,7 +74,7 @@ func TestDeadletterReasons_OnlyRefusalsCountAsRefusals(
 		reasonUnknownRun, reasonUnknownChat, reasonUnmappable, reasonNoDescriptor, reasonWriteFailed,
 		reasonForeign, reasonNotRecorded, reasonSenderGone, "unclaimed_scope",
 	} {
-		require.NoError(t, f.letters.DeadLetter(context.Background(), port.DeadLetter{Reason: reason}))
+		require.NoError(t, f.letters.DeadLetter(context.Background(), deadletterport.Letter{Reason: reason}))
 	}
 
 	n, err := f.hook.Refusals(t.Context())
