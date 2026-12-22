@@ -43,12 +43,14 @@ func newHoldings(
 	records store.Backend[Record, extension.ID],
 	grants store.Backend[Book, extension.ID],
 	emitter signal.Emitter,
-) *holdings {
+) (
+	held *holdings,
+) {
 	repository := record.NewRepository(records, records, emitter, uuid.NewString)
 	approvals := grant.New(grants, grants)
 	catalog := contribution.NewCatalog()
 	declarations := directory.New()
-	held := &holdings{
+	held = &holdings{
 		declarations:  declarations,
 		contributions: enabled.New(catalog),
 		records:       repository,
