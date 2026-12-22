@@ -98,7 +98,7 @@ pub(crate) struct GtkState {
     browser_context: WebContext,
     extension_contexts: HashMap<(HostId, ExtensionId, String), WebContext>,
     keyboard: InputFocus,
-    pub(crate) shape: PageShape,
+    shape: PageShape,
     pub(crate) views: HashMap<Id, LiveView>,
 }
 

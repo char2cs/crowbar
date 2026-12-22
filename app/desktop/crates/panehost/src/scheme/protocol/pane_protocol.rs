@@ -329,7 +329,9 @@ mod tests {
         let own_frame = ask_as(&f, f.ext, ("GET", uri), &asked);
         assert_eq!(own_frame.status, 403, "a frame of an extension page");
         for call in REFUSED {
-            assert_eq!(ask_as(&f, f.core, *call, &asked).status, 403, "{call:?}");
+            let refused = ask_as(&f, f.core, *call, &asked);
+            let granted = header_of(&refused, "access-control-allow-origin");
+            assert_eq!((refused.status, granted), (403, None), "{call:?}");
         }
         assert!(
             f.transport.seen.lock().unwrap().is_empty(),
