@@ -4,7 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
 
 	"github.com/char2cs/crowbar/api/internal/domain/terminal"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/capability"
 )
 
 const exitAlternateScreen = "\x1b[?1049l\x1b[?47l\x1b[?1047l"
@@ -42,7 +42,7 @@ func (s *Session) ScreenText(since uint64) (
 	if s.screenGen == since {
 		return "", s.screenGen, false
 	}
-	reader, ok := s.model.Input.(trait.ScreenReader)
+	reader, ok := s.model.Input.(capability.ScreenReader)
 	if !ok {
 		return "", s.screenGen, false
 	}
@@ -55,7 +55,7 @@ func (s *Session) ScreenState() (
 ) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	reader, ok := s.model.Input.(trait.ScreenStateReader)
+	reader, ok := s.model.Input.(capability.ScreenStateReader)
 	if !ok {
 		return terminal.ScreenState{}, false
 	}
@@ -112,7 +112,7 @@ func (s *Session) Health() (
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	parsePanics = s.modelPanics
-	if h, ok := s.model.Input.(trait.Health); ok {
+	if h, ok := s.model.Input.(capability.Health); ok {
 		degraded = h.Degraded()
 		parsePanics += h.ParsePanics()
 	}

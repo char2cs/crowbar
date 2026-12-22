@@ -5,8 +5,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/fake"
 )
 
 type stubTimer struct{ stopped bool }
@@ -18,7 +16,7 @@ func (t *stubTimer) Stop() bool {
 
 func TestHandle_Halt(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
-	proc := &fake.Proc{}
+	proc := &StubProc{}
 	h := &handle{cancel: cancel, proc: proc}
 
 	h.halt()

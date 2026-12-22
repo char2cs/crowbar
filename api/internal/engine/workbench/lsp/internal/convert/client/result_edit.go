@@ -5,7 +5,6 @@ import (
 	"fmt"
 
 	domainedit "github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/wire"
 )
@@ -53,7 +52,7 @@ func relChanges(
 	}
 	byPath := make(map[string]json.RawMessage, len(byURI))
 	for uri, edits := range byURI {
-		byPath[fileuri.WorkspaceRelPath(worktreePath, fileuri.PathFromURI(uri))] = edits
+		byPath[inbound.WorkspaceRelPath(worktreePath, inbound.PathFromURI(uri))] = edits
 	}
 	return marshalOr(byPath, raw)
 }
@@ -84,7 +83,7 @@ func relTextDocument(
 	if err := json.Unmarshal(td["uri"], &uri); err != nil {
 		return
 	}
-	rel, err := json.Marshal(fileuri.WorkspaceRelPath(worktreePath, fileuri.PathFromURI(uri)))
+	rel, err := json.Marshal(inbound.WorkspaceRelPath(worktreePath, inbound.PathFromURI(uri)))
 	if err != nil {
 		return
 	}

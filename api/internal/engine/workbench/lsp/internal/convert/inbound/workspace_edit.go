@@ -2,7 +2,6 @@ package inbound
 
 import (
 	domainedit "github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/wire"
 )
 
@@ -14,7 +13,7 @@ func WorkspaceEditFromLSP(
 	}
 	changes := make(map[string][]domainedit.TextEdit, len(raw.Changes))
 	for uri, edits := range raw.Changes {
-		changes[fileuri.PathFromURI(uri)] = textEditsFromLSP(edits)
+		changes[PathFromURI(uri)] = textEditsFromLSP(edits)
 	}
 	return domainedit.WorkspaceEdit{Changes: changes}
 }

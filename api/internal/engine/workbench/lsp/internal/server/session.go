@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -11,11 +12,10 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/lsp"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/fileuri"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/inbound"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/server/internal/capability"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/server/internal/opendoc"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/server/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/server/internal/transport"
 )
 
@@ -26,6 +26,32 @@ const (
 	rootFolderName      = "root"
 	closeReplacedAction = "close replaced transport"
 )
+
+var ErrClosed = errors.New("server: closed")
+
+var ErrNoSpawn = errors.New("server: no spawn closure")
+
+var ErrReplaced = errors.New("server: transport replaced")
+
+func New(
+	ctx context.Context,
+	command string,
+	args []string,
+	dir string,
+	initOptions map[string]any,
+) (
+	*Session,
+	error,
+) {
+	s := newSession(initOptions)
+	s.spawn = transport.Command(command, args, dir, s.handleProcessExit)
+	conn, err := s.spawn(ctx)
+	if err != nil {
+		return nil, err
+	}
+	s.swapTransport(conn)
+	return s, nil
+}
 
 type Session struct {
 	spawn transport.Spawn
@@ -45,7 +71,7 @@ type Session struct {
 	execMu       sync.Mutex
 
 	writeMu sync.Mutex
-	docs    *opendoc.Set
+	docs    *openDocuments
 	loops   sync.WaitGroup
 }
 
@@ -55,13 +81,13 @@ func newSession(
 	return &Session{
 		waiters:     make(map[int]chan waiterResult),
 		openParams:  make(map[string]json.RawMessage),
-		docs:        opendoc.New(),
+		docs:        newOpenDocuments(),
 		initOptions: initOptions,
 	}
 }
 
-func (s *Session) OpenDocs() *opendoc.Set {
-	return s.docs
+func (s *Session) OpenDocs() []string {
+	return s.docs.List()
 }
 
 func (s *Session) Initialize(
@@ -78,7 +104,7 @@ func (s *Session) handshake(
 	ctx context.Context,
 	rootDir string,
 ) error {
-	rootURI := fileuri.URIFromPath(rootDir)
+	rootURI := inbound.URIFromPath(rootDir)
 	params := map[string]any{
 		"processId":        os.Getpid(),
 		"rootUri":          rootURI,
@@ -224,18 +250,18 @@ func (s *Session) Notify(
 }
 
 func (s *Session) Close() error {
-	transport, waiters, first := s.shutdown()
+	conn, waiters, first := s.shutdown()
 	if !first {
 		return nil
 	}
 	failWaiters(waiters, ErrClosed)
-	err := transport.Close()
+	err := conn.Close()
 	s.loops.Wait()
 	return err
 }
 
 func (s *Session) shutdown() (
-	transport io.ReadWriteCloser,
+	conn io.ReadWriteCloser,
 	waiters map[int]chan waiterResult,
 	first bool,
 ) {
@@ -294,7 +320,7 @@ func (s *Session) write(
 
 	s.mu.Lock()
 	closed := s.closed
-	transport := s.transport
+	conn := s.transport
 	s.mu.Unlock()
 	if closed {
 		return ErrClosed
@@ -302,20 +328,20 @@ func (s *Session) write(
 
 	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
-	if err := protocol.WriteMessage(transport, raw); err != nil {
+	if err := protocol.WriteMessage(conn, raw); err != nil {
 		return fmt.Errorf("write: %w", err)
 	}
 	return nil
 }
 
 func (s *Session) swapTransport(
-	transport io.ReadWriteCloser,
+	conn io.ReadWriteCloser,
 ) {
-	reader := bufio.NewReader(transport)
+	reader := bufio.NewReader(conn)
 
 	s.mu.Lock()
 	old := s.transport
-	s.transport = transport
+	s.transport = conn
 	waiters := s.waiters
 	s.waiters = make(map[int]chan waiterResult)
 	s.mu.Unlock()

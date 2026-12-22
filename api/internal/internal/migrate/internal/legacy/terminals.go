@@ -6,7 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/row"
+	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
 	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 )
 

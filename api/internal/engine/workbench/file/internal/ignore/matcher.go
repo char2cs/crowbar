@@ -5,20 +5,18 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/exclude"
 )
 
 const parentDir = ".."
 
 type Matcher struct {
-	layers []ignoreLayer
+	layers []layer
 }
 
 func New(
 	sources []Source,
 ) *Matcher {
-	layers := make([]ignoreLayer, 0, len(sources))
+	layers := make([]layer, 0, len(sources))
 	for _, source := range sources {
 		layers = append(layers, newIgnoreLayer(source))
 	}
@@ -27,8 +25,8 @@ func New(
 }
 
 func compareLayerDepth(
-	a ignoreLayer,
-	b ignoreLayer,
+	a layer,
+	b layer,
 ) int {
 	return cmp.Compare(pathDepth(a.base), pathDepth(b.base))
 }
@@ -47,7 +45,7 @@ func (m *Matcher) MatchDir(
 
 func (m *Matcher) match(
 	absPath string,
-	kind ignoreEntryKind,
+	kind entryKind,
 ) bool {
 	prefixes := pathPrefixes(filepath.Clean(absPath))
 	last := len(prefixes) - 1
@@ -62,8 +60,8 @@ func (m *Matcher) match(
 func kindAt(
 	index int,
 	last int,
-	leaf ignoreEntryKind,
-) ignoreEntryKind {
+	leaf entryKind,
+) entryKind {
 	if index < last {
 		return ignoreKindDir
 	}
@@ -72,27 +70,27 @@ func kindAt(
 
 func (m *Matcher) ignored(
 	prefix string,
-	kind ignoreEntryKind,
+	kind entryKind,
 ) bool {
-	ignored := exclude.Is(filepath.Base(prefix))
-	for _, layer := range m.layers {
-		if p, found := layer.lastMatch(prefix, kind); found {
+	ignored := IsExcluded(filepath.Base(prefix))
+	for _, held := range m.layers {
+		if p, found := held.lastMatch(prefix, kind); found {
 			ignored = !p.negate
 		}
 	}
 	return ignored
 }
 
-func (l ignoreLayer) lastMatch(
+func (l layer) lastMatch(
 	absPath string,
-	kind ignoreEntryKind,
+	kind entryKind,
 ) (
-	last ignorePattern,
+	last pattern,
 	found bool,
 ) {
 	rel, ok := relativeBelow(l.base, absPath)
 	if !ok {
-		return ignorePattern{}, false
+		return pattern{}, false
 	}
 	rel = filepath.ToSlash(rel)
 	for _, p := range l.patterns {
@@ -121,14 +119,14 @@ func relativeBelow(
 
 func newIgnoreLayer(
 	source Source,
-) ignoreLayer {
-	patterns := make([]ignorePattern, 0, len(source.Lines))
+) layer {
+	patterns := make([]pattern, 0, len(source.Lines))
 	for _, line := range source.Lines {
 		if p, ok := parseIgnorePattern(line); ok {
 			patterns = append(patterns, p)
 		}
 	}
-	return ignoreLayer{base: filepath.Clean(source.Base), patterns: patterns}
+	return layer{base: filepath.Clean(source.Base), patterns: patterns}
 }
 
 func pathDepth(

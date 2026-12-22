@@ -14,7 +14,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/row"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
 )
 
 var errStoreDown = errors.New("store down")
@@ -93,7 +93,7 @@ func (m *memRows[T]) Delete(
 
 func (m *memRows[T]) Atomically(
 	_ context.Context,
-	fn func(tx row.Tx[T]) error,
+	fn func(tx store.Tx[T]) error,
 ) error {
 	return fn(m)
 }

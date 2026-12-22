@@ -14,8 +14,8 @@ import (
 	"time"
 
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
 	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
-	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/row"
 	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/theme"
 

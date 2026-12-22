@@ -11,22 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/mcp/internal/result"
 )
 
-type Identity struct {
-	Server       string
-	Version      string
-	Instructions string
-}
-
-type ToolSet interface {
-	Tools() []listing.Tool
-	Call(ctx context.Context, name string, args json.RawMessage) (string, error)
-}
-
-type imageToolSet interface {
-	ToolSet
-	CallWithImages(ctx context.Context, name string, args json.RawMessage) (string, []image.Image, error)
-}
-
 func Serve(
 	ctx context.Context,
 	identity Identity,

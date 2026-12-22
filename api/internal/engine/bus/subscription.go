@@ -14,8 +14,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/page"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fault"
-
 	"golang.org/x/sync/errgroup"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -31,7 +29,7 @@ const catchUpRetry = time.Second
 type subscription struct {
 	name       string
 	seen       map[string]int64
-	track      track.Tracker
+	track      track.Delivery
 	sources    []string
 	log        *buslog.Log
 	gauge      *signal.Gauge
@@ -43,14 +41,16 @@ type subscription struct {
 func newSubscription(
 	name string,
 	from map[string]int64,
-	tracker track.Tracker,
+	tracker track.Delivery,
 	feed *fanout.Subscriber,
 	b *Bus,
 	handler func(ctx context.Context, fact event.Fact) error,
-) *subscription {
+) (
+	sub *subscription,
+) {
 	seen := make(map[string]int64, len(from))
 	maps.Copy(seen, from)
-	sub := &subscription{
+	sub = &subscription{
 		name:    name,
 		seen:    seen,
 		track:   tracker,
@@ -78,7 +78,7 @@ func (s *subscription) pump(
 ) error {
 	for {
 		err := s.cycle(ctx)
-		if !errors.Is(err, fault.ErrResync) {
+		if !errors.Is(err, fanout.ErrResync) {
 			return err
 		}
 	}
@@ -91,7 +91,7 @@ func (s *subscription) cycle(
 		if waitErr := s.retryLater(ctx, err); waitErr != nil {
 			return waitErr
 		}
-		return fault.ErrResync
+		return fanout.ErrResync
 	}
 	return s.follow(ctx)
 }

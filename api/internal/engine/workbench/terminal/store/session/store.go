@@ -5,16 +5,16 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/row"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
 )
 
 type Store struct {
-	rows  row.AtomicRows[Row]
+	rows  store.AtomicRows[Row]
 	clock func() time.Time
 }
 
 func NewStore(
-	rows row.AtomicRows[Row],
+	rows store.AtomicRows[Row],
 	clock func() time.Time,
 ) *Store {
 	return &Store{rows: rows, clock: clock}
@@ -24,7 +24,7 @@ func (s *Store) Save(
 	ctx context.Context,
 	session Row,
 ) error {
-	err := s.rows.Atomically(ctx, func(tx row.Tx[Row]) error {
+	err := s.rows.Atomically(ctx, func(tx store.Tx[Row]) error {
 		existing, err := tx.FindByKey(ctx, session.ID)
 		if err != nil {
 			return fmt.Errorf("lookup: %w", err)

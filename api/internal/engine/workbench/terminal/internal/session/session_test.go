@@ -17,11 +17,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/diff"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer/diff"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer/serialize"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
 	"github.com/char2cs/crowbar/api/internal/testutil/process"
 )
@@ -591,11 +591,11 @@ func newLiveBareSession(
 func newFakeBareSession(
 	t *testing.T,
 	id string,
-	screen screen.Screen,
+	display screen.Screen,
 ) (s *Session) {
 	t.Helper()
-	s = newBareSession(fixedRenderer{screen: screen, serializer: fakeSerializer{text: "REDRAW"}}, id, "/bin/sh", t.TempDir(), "")
-	s.model = screen
+	s = newBareSession(fixedRenderer{screen: display, serializer: fakeSerializer{text: "REDRAW"}}, id, "/bin/sh", t.TempDir(), "")
+	s.model = display
 	return s
 }
 
@@ -762,11 +762,11 @@ func runShell(
 }
 
 func promptAfter(
-	screen string,
+	output string,
 	token string,
 ) bool {
-	i := strings.LastIndex(screen, token)
-	return i >= 0 && strings.Contains(screen[i+len(token):], shellPrompt)
+	i := strings.LastIndex(output, token)
+	return i >= 0 && strings.Contains(output[i+len(token):], shellPrompt)
 }
 
 func startForeground(

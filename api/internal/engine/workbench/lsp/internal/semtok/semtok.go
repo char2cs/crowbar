@@ -3,7 +3,6 @@ package semtok
 import (
 	"encoding/json"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok/internal/legend"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok/internal/wire"
 )
 
@@ -20,8 +19,8 @@ func FromCapabilities(
 		full:   full,
 		delta:  delta,
 		rng:    enabled(provider.Range),
-		types:  legend.TypeTable(provider.Legend.TokenTypes),
-		modMap: legend.ModifierTable(provider.Legend.TokenModifiers),
+		types:  TypeTable(provider.Legend.TokenTypes),
+		modMap: ModifierTable(provider.Legend.TokenModifiers),
 	}
 }
 
@@ -55,12 +54,4 @@ func parseFull(
 		return true, options.Delta
 	}
 	return true, false
-}
-
-func TokenTypes() []string {
-	return legend.TokenTypes()
-}
-
-func TokenModifiers() []string {
-	return legend.TokenModifiers()
 }

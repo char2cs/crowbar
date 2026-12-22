@@ -12,15 +12,15 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/diff"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer/diff"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer/serialize"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/internal/tty"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/capability"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/tty"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/trait"
 )
 
 const (
@@ -69,7 +69,7 @@ type Session struct {
 }
 
 func newBareSession(
-	renderer renderer.Renderer,
+	view renderer.Renderer,
 	id string,
 	shell string,
 	cwd string,
@@ -77,14 +77,14 @@ func newBareSession(
 ) (s *Session) {
 	s = &Session{
 		id:             id,
-		renderer:       renderer,
+		renderer:       view,
 		hub:            frame.NewHub(),
 		done:           make(chan struct{}),
 		cwd:            cwd,
 		shell:          shell,
 		profileID:      profileID,
 		exitCode:       -1,
-		emitter:        renderer.NewEmitter(),
+		emitter:        view.NewEmitter(),
 		foregroundPgid: tty.ForegroundPgid,
 		pgidOf:         unix.Getpgid,
 		now:            time.Now,
@@ -95,7 +95,7 @@ func newBareSession(
 }
 
 func New(
-	renderer renderer.Renderer,
+	view renderer.Renderer,
 	id string,
 	shell string,
 	cwd string,
@@ -109,12 +109,12 @@ func New(
 	*Session,
 	error,
 ) {
-	s := newBareSession(renderer, id, shell, cwd, profileID)
+	s := newBareSession(view, id, shell, cwd, profileID)
 	return s.launch(shell, nil, env, spec.NewParams(cols, rows, scrollbackLines, opts))
 }
 
 func NewRestored(
-	renderer renderer.Renderer,
+	view renderer.Renderer,
 	id string,
 	shell string,
 	cwd string,
@@ -126,14 +126,14 @@ func NewRestored(
 	*Session,
 	error,
 ) {
-	s := newBareSession(renderer, id, shell, cwd, profileID)
+	s := newBareSession(view, id, shell, cwd, profileID)
 	p := spec.NewParams(0, 0, 0, opts)
 	p.Blob = rawBlob
 	return s.launch(shell, nil, env, p)
 }
 
 func NewCommand(
-	renderer renderer.Renderer,
+	view renderer.Renderer,
 	id string,
 	argv []string,
 	cwd string,
@@ -149,7 +149,7 @@ func NewCommand(
 	if len(argv) == 0 {
 		return nil, ErrEmptyCommand
 	}
-	s := newBareSession(renderer, id, strings.Join(argv, " "), cwd, "")
+	s := newBareSession(view, id, strings.Join(argv, " "), cwd, "")
 	s.command = true
 	return s.launch(argv[0], argv[1:], env, spec.NewParams(cols, rows, scrollbackLines, opts))
 }
@@ -225,7 +225,7 @@ func applyBirthTheme(
 	if !scr.Live() || noTheme {
 		return
 	}
-	if themed, ok := scr.Input.(trait.ThemeAware); ok {
+	if themed, ok := scr.Input.(capability.ThemeAware); ok {
 		themed.SetDefaultColors(p.ThemeBg, p.ThemeFg)
 	}
 }

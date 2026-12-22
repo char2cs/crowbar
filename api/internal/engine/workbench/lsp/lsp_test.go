@@ -7,9 +7,19 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/fixture"
+	"github.com/char2cs/crowbar/api/internal/api/stream"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 )
+
+var _ stream.LspDiagnostics = (*Root)(nil)
+
+type emitterStub struct{}
+
+func (emitterStub) Signal(
+	event.Signal,
+) {
+}
 
 func TestNew_BuildsAnEngine(t *testing.T) {
 	tests := []struct {
@@ -23,7 +33,7 @@ func TestNew_BuildsAnEngine(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.NotNil(t, New(&fixture.Emitter{}, tt.overrides))
+			assert.NotNil(t, New(emitterStub{}, tt.overrides))
 		})
 	}
 }

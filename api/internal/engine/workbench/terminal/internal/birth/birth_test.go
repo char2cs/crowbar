@@ -17,13 +17,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/birth"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/lifecycle"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/persist"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/reap"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/entry"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/persist"
 	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
 	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/theme"
@@ -104,8 +102,8 @@ func (f fakeThemes) Get(
 
 type rig struct {
 	birth     *birth.Birth
-	reg       *registry.Registry
-	reaps     *reap.Tracker
+	reg       *lifecycle.Registry
+	reaps     *lifecycle.Tracker
 	life      *lifecycle.Lifecycle
 	persister *persist.Archive
 	store     *memStore
@@ -120,8 +118,8 @@ func newRig(
 ) *rig {
 	t.Helper()
 	store := &memStore{rows: map[string]sessionrow.Row{}}
-	reaps := &reap.Tracker{}
-	reg := registry.New()
+	reaps := &lifecycle.Tracker{}
+	reg := lifecycle.NewRegistry()
 	home := t.TempDir()
 	persister := persist.New(store, home, time.Now)
 	life := lifecycle.New(reg, persister, reaps, time.Now)
@@ -219,7 +217,7 @@ func TestBirth_Create(t *testing.T) {
 			prepare:   untouched,
 			wantErr:   errBackend,
 		},
-		{name: "births are refused once draining", prepare: drain, wantErr: reap.ErrShuttingDown},
+		{name: "births are refused once draining", prepare: drain, wantErr: lifecycle.ErrShuttingDown},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -278,7 +276,7 @@ func TestBirth_CreateCommand(t *testing.T) {
 		{name: "a command session is born", argv: []string{"/bin/cat"}, prepare: untouched},
 		{name: "an empty argv is refused", argv: nil, prepare: untouched, wantErr: session.ErrEmptyCommand},
 		{name: "a missing binary is reported", argv: []string{"crowbar-no-such-binary"}, prepare: untouched, wantErr: terminal.ErrCommandNotFound},
-		{name: "births are refused once draining", argv: []string{"/bin/cat"}, prepare: drain, wantErr: reap.ErrShuttingDown},
+		{name: "births are refused once draining", argv: []string{"/bin/cat"}, prepare: drain, wantErr: lifecycle.ErrShuttingDown},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -437,7 +435,7 @@ func TestBirth_Restore(t *testing.T) {
 			wantCWD:   func(cwd string) string { return cwd },
 			wantState: entry.Suspended,
 			wantBlob:  []byte("old"),
-			wantErr:   reap.ErrShuttingDown,
+			wantErr:   lifecycle.ErrShuttingDown,
 		},
 	}
 	for _, tt := range tests {

@@ -14,24 +14,23 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/entry"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
 type Stream struct {
-	reg      *registry.Registry
+	reg      *lifecycle.Registry
 	restorer Restorer
 	detacher Detacher
 	themer   Themer
 }
 
 func New(
-	reg *registry.Registry,
+	reg *lifecycle.Registry,
 	restorer Restorer,
 	detacher Detacher,
 	themer Themer,

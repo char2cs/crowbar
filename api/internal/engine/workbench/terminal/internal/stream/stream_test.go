@@ -17,12 +17,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/terminal"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/entry"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/env"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/entry"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/spec"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/stream"
 )
 
@@ -181,7 +181,7 @@ func (f fakeThemer) Set(
 }
 
 type rig struct {
-	reg      *registry.Registry
+	reg      *lifecycle.Registry
 	stream   *stream.Stream
 	detacher fakeDetacher
 	themer   fakeThemer
@@ -190,7 +190,7 @@ type rig struct {
 func newRig(
 	restorer fakeRestorer,
 ) *rig {
-	reg := registry.New()
+	reg := lifecycle.NewRegistry()
 	detacher := fakeDetacher{detached: make(chan struct{})}
 	themer := fakeThemer{set: make(chan palette.Theme, 1)}
 	return &rig{reg: reg, stream: stream.New(reg, restorer, detacher, themer), detacher: detacher, themer: themer}
@@ -203,7 +203,7 @@ func (r *rig) shell(
 	ent *entry.Entry,
 ) {
 	t.Helper()
-	s, err := session.New(renderer.New(), "e", "/bin/sh", t.TempDir(), "", env.Pty(), 80, 24, 100)
+	s, err := session.New(renderer.New(), "e", "/bin/sh", t.TempDir(), "", spec.Pty(), 80, 24, 100)
 	require.NoError(t, err)
 	t.Cleanup(s.Kill)
 	ent = &entry.Entry{ID: "e", Owner: domainterminal.Owner{SpaceID: "sp"}, State: state}

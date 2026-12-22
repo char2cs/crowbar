@@ -4,17 +4,17 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/row"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
 
 	"github.com/google/uuid"
 )
 
 type Store struct {
-	rows row.Table[Row]
+	rows store.Table[Row]
 }
 
 func NewStore(
-	rows row.Table[Row],
+	rows store.Table[Row],
 ) *Store {
 	return &Store{rows: rows}
 }

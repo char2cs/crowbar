@@ -41,7 +41,7 @@ import (
 	extensionstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/row"
+	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
 	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"

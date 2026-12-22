@@ -7,7 +7,7 @@ import (
 	"time"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/manager"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/pool"
 )
 
 const restartTimeout = 30 * time.Second
@@ -34,7 +34,7 @@ func (e *Host[S]) Restart(
 	err error,
 ) {
 	srv, err := e.mgr.RunningServerForFile(cwd, filePath)
-	if errors.Is(err, manager.ErrNoServer) {
+	if errors.Is(err, pool.ErrNoServer) {
 		return e.mgr.Status(cwd, filePath), nil
 	}
 	if err != nil {

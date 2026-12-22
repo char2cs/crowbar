@@ -5,7 +5,7 @@ import (
 	"log/slog"
 )
 
-type Cursor struct {
+type cursor struct {
 	name     string
 	progress *progress
 	store    Store
@@ -15,38 +15,38 @@ func New(
 	name string,
 	from map[string]int64,
 	store Store,
-) *Cursor {
-	return &Cursor{name: name, progress: newProgress(from), store: store}
+) Delivery {
+	return &cursor{name: name, progress: newProgress(from), store: store}
 }
 
-func (t *Cursor) Submit(
+func (t *cursor) Submit(
 	source string,
 	seq int64,
 ) {
 	t.progress.submit(source, seq)
 }
 
-func (t *Cursor) Settle(
+func (t *cursor) Settle(
 	ctx context.Context,
 	source string,
 	seq int64,
 ) {
-	if cursor, moved := t.progress.settle(source, seq); moved {
-		t.persist(ctx, source, cursor)
+	if next, moved := t.progress.settle(source, seq); moved {
+		t.persist(ctx, source, next)
 	}
 }
 
-func (t *Cursor) Skip(
+func (t *cursor) Skip(
 	ctx context.Context,
 	source string,
 	next int64,
 ) {
-	if cursor, moved := t.progress.skip(source, next); moved {
-		t.persist(ctx, source, cursor)
+	if reached, moved := t.progress.skip(source, next); moved {
+		t.persist(ctx, source, reached)
 	}
 }
 
-func (t *Cursor) persist(
+func (t *cursor) persist(
 	ctx context.Context,
 	source string,
 	seq int64,

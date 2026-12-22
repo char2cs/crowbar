@@ -7,20 +7,18 @@ import (
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/birth"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/catalog"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/ceiling"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/lifecycle"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/palette"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/persist"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/reap"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/ceiling"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/persist"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/stream"
 	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
 	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/theme"
 )
 
 type Engine struct {
-	reg     *registry.Registry
+	reg     *lifecycle.Registry
 	life    *lifecycle.Lifecycle
 	birth   *birth.Birth
 	stream  *stream.Stream
@@ -34,8 +32,8 @@ func New(
 	themes *themerow.Store,
 	opts Options,
 ) *Engine {
-	reg := registry.New()
-	reaps := &reap.Tracker{}
+	reg := lifecycle.NewRegistry()
+	reaps := &lifecycle.Tracker{}
 	store := persist.New(opts.Sessions, opts.Home, opts.Clock)
 	life := lifecycle.New(reg, store, reaps, opts.Clock)
 	host := palette.NewHost(themes)
@@ -67,7 +65,7 @@ func maintenanceTicks(
 
 var ErrSessionNotFound = domainterminal.ErrSessionNotFound
 
-var ErrShuttingDown = reap.ErrShuttingDown
+var ErrShuttingDown = lifecycle.ErrShuttingDown
 
 var ErrCommandNotFound = domainterminal.ErrCommandNotFound
 

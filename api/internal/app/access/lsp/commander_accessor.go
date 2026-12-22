@@ -5,11 +5,10 @@ import (
 	"encoding/json"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 )
 
 type commanderAccessor struct {
-	engine  workbench.Commander
+	engine  commanderEngine
 	threads Threads
 }
 

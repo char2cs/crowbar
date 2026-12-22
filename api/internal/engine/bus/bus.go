@@ -154,7 +154,7 @@ func (b *Bus) Subscribe(
 	from map[string]int64,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) error {
-	return b.subscribe(ctx, subscriber, from, track.None{}, handler)
+	return b.subscribe(ctx, subscriber, from, track.Untracked(), handler)
 }
 
 func (b *Bus) Follow(
@@ -180,7 +180,7 @@ func (b *Bus) subscribe(
 	ctx context.Context,
 	subscriber string,
 	from map[string]int64,
-	tracker track.Tracker,
+	tracker track.Delivery,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) error {
 	if subscriber == "" {

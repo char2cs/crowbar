@@ -1,6 +1,6 @@
 package terminal
 
-import "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/ceiling"
+import "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/ceiling"
 
 type Limits = ceiling.Limits
 

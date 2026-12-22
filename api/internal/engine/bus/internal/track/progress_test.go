@@ -42,14 +42,8 @@ func TestProgressSettle(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			p := newProgress(map[string]int64{})
-			for _, seq := range tt.submitted {
-				p.submit("space", seq)
-			}
-			for _, s := range tt.steps {
-				cursor, moved := p.settle("space", s.settle)
-				require.Equal(t, s.moved, moved)
-				require.Equal(t, s.cursor, cursor)
-			}
+			submitAll(p, tt.submitted)
+			requireSteps(t, p, tt.steps)
 			require.Empty(t, p.settled["space"])
 		})
 	}
@@ -70,12 +64,32 @@ func TestProgressSkip(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			p := newProgress(map[string]int64{"space": 3})
-			for _, seq := range tt.pending {
-				p.submit("space", seq)
-			}
+			submitAll(p, tt.pending)
 			cursor, moved := p.skip("space", tt.next)
 			require.Equal(t, tt.moved, moved)
 			require.Equal(t, tt.cursor, cursor)
 		})
+	}
+}
+
+func submitAll(
+	p *progress,
+	seqs []int64,
+) {
+	for _, seq := range seqs {
+		p.submit("space", seq)
+	}
+}
+
+func requireSteps(
+	t *testing.T,
+	p *progress,
+	steps []step,
+) {
+	t.Helper()
+	for _, s := range steps {
+		cursor, moved := p.settle("space", s.settle)
+		require.Equal(t, s.moved, moved)
+		require.Equal(t, s.cursor, cursor)
 	}
 }

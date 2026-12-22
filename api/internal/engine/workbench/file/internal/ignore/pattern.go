@@ -16,7 +16,7 @@ const (
 	patternTrimSet    = " \t\r"
 )
 
-type ignorePattern struct {
+type pattern struct {
 	glob     string
 	anchored bool
 	negate   bool
@@ -26,12 +26,12 @@ type ignorePattern struct {
 func parseIgnorePattern(
 	line string,
 ) (
-	pattern ignorePattern,
+	parsed pattern,
 	ok bool,
 ) {
 	line = strings.TrimRight(line, patternTrimSet)
 	if line == "" || strings.HasPrefix(line, patternComment) {
-		return ignorePattern{}, false
+		return pattern{}, false
 	}
 
 	negate := strings.HasPrefix(line, patternNegate)
@@ -43,9 +43,9 @@ func parseIgnorePattern(
 	trimmed := strings.TrimSuffix(line, patternSlash)
 	glob := strings.TrimPrefix(trimmed, patternSlash)
 	if glob == "" || !doublestar.ValidatePattern(glob) {
-		return ignorePattern{}, false
+		return pattern{}, false
 	}
-	return ignorePattern{
+	return pattern{
 		glob:     glob,
 		anchored: strings.Contains(trimmed, patternSlash),
 		negate:   negate,
@@ -53,9 +53,9 @@ func parseIgnorePattern(
 	}, true
 }
 
-func (p ignorePattern) matches(
+func (p pattern) matches(
 	rel string,
-	kind ignoreEntryKind,
+	kind entryKind,
 ) bool {
 	if p.dirOnly && kind != ignoreKindDir {
 		return false

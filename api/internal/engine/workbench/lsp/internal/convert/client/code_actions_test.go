@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/client"
 )
 
-func TestClientCodeActionsKeepsOnlyWhatTheEditorCanDo(t *testing.T) {
+func TestCodeActionsKeepsOnlyWhatTheEditorCanDo(t *testing.T) {
 	raw := json.RawMessage(`[
 		{"title":"Tidy","command":"gopls.tidy","arguments":[]},
 		{"title":"Client","command":"editor.action.x"},
@@ -17,7 +17,7 @@ func TestClientCodeActionsKeepsOnlyWhatTheEditorCanDo(t *testing.T) {
 		{"title":"Edit+server","edit":{"changes":{}},"command":{"title":"t","command":"gopls.tidy"}},
 		{"title":"Nothing"}
 	]`)
-	got := client.ClientCodeActions("/w", raw, runsOnly("gopls.tidy"))
+	got := client.CodeActions("/w", raw, runsOnly("gopls.tidy"))
 	assert.JSONEq(t, `[
 		{"title":"Tidy","command":"gopls.tidy","arguments":[]},
 		{"title":"Edit+client","edit":{"changes":{"a.go":[]}}},
@@ -25,7 +25,7 @@ func TestClientCodeActionsKeepsOnlyWhatTheEditorCanDo(t *testing.T) {
 	]`, string(got))
 }
 
-func TestClientCodeActionsPassesThroughWhatDoesNotDecode(t *testing.T) {
+func TestCodeActionsPassesThroughWhatDoesNotDecode(t *testing.T) {
 	raw := json.RawMessage(`{"title":"not a list"}`)
-	assert.Equal(t, string(raw), string(client.ClientCodeActions("/w", raw, runsOnly())))
+	assert.Equal(t, string(raw), string(client.CodeActions("/w", raw, runsOnly())))
 }

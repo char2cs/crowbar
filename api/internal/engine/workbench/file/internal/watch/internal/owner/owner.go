@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/failure"
 )
 
 type Owner[S any] struct {
@@ -69,13 +68,13 @@ func (o *Owner[S]) Submit(
 	select {
 	case o.commands <- run:
 	case <-o.stopping:
-		return failure.ErrClosed
+		return ErrClosed
 	}
 	select {
 	case <-finished:
 		return nil
 	case <-o.done:
-		return failure.ErrClosed
+		return ErrClosed
 	}
 }
 

@@ -5,7 +5,7 @@ import (
 	"log/slog"
 )
 
-func ClientCodeActions(
+func CodeActions(
 	worktreePath string,
 	raw json.RawMessage,
 	canRun func(string) bool,

@@ -16,7 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
-	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/row"
+	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
 	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 )
 
