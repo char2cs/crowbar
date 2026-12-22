@@ -125,6 +125,94 @@ func (s *itemStore) DeleteExtension(
 	return s.removeScope(ctx, subject.Scope{Owner: owner})
 }
 
+func (s *itemStore) DeleteItems(
+	ctx context.Context,
+	owner extension.ID,
+	drop func(key subject.Key, item stored.Item) bool,
+) error {
+	if owner == "" {
+		return fault.Invalid{Reason: "owner is empty"}
+	}
+	return s.transact(ctx, func(
+		session persistport.Session,
+		announced *announcements,
+	) error {
+		entries, err := session.Scanner.Scan(ctx, subject.Scope{Owner: owner})
+		if err != nil {
+			return fmt.Errorf("decoration: scan %s: %w", owner, err)
+		}
+		bySpace := groupBySpace(entries)
+		for _, space := range slices.Sorted(maps.Keys(bySpace)) {
+			if err = pruneSpace(ctx, session, announced, space, bySpace[space], drop); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func pruneSpace(
+	ctx context.Context,
+	session persistport.Session,
+	announced *announcements,
+	space string,
+	entries []stored.Entry,
+	drop func(key subject.Key, item stored.Item) bool,
+) error {
+	remaining := map[subject.Key][]stored.Item{}
+	for _, entry := range entries {
+		var items []stored.Item
+		if err := json.Unmarshal(entry.Items, &items); err != nil {
+			return fmt.Errorf("decoration: decode %s: %w", entry.Key, err)
+		}
+		kept := slices.DeleteFunc(slices.Clone(items), func(item stored.Item) bool { return drop(entry.Key, item) })
+		if len(kept) < len(items) {
+			remaining[entry.Key] = kept
+		}
+	}
+	if len(remaining) == 0 {
+		return nil
+	}
+	revision, err := advanceRevision(ctx, session, space)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		kept, changed := remaining[entry.Key]
+		if !changed {
+			continue
+		}
+		if err = replaceItems(ctx, session, entry.Key, kept, revision); err != nil {
+			return err
+		}
+	}
+	announced.add(space, revision)
+	return nil
+}
+
+func replaceItems(
+	ctx context.Context,
+	session persistport.Session,
+	key subject.Key,
+	items []stored.Item,
+	revision uint64,
+) error {
+	if len(items) == 0 {
+		if err := session.Entries.Delete(ctx, key); err != nil {
+			return fmt.Errorf("decoration: delete %s: %w", key, err)
+		}
+		return nil
+	}
+	payload, err := json.Marshal(items)
+	if err != nil {
+		return fmt.Errorf("decoration: encode %s: %w", key, err)
+	}
+	if err = session.Entries.Put(ctx, stored.Entry{Key: key, Items: payload, Revision: revision}); err != nil {
+		return fmt.Errorf("decoration: put %s: %w", key, err)
+	}
+	return nil
+}
+
 func (s *itemStore) Get(
 	ctx context.Context,
 	key subject.Key,

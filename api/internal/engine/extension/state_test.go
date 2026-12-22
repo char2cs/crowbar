@@ -2,14 +2,19 @@ package extension_test
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -405,4 +410,139 @@ func TestImportPorts_EveryImportIsBound(t *testing.T) {
 			require.False(t, imports.Field(i).IsNil())
 		})
 	}
+}
+
+type sweepCase struct {
+	name       string
+	grants     string
+	revoke     registry.Capability
+	allocation string
+	alsoWrites bool
+	kept       bool
+}
+
+func TestRevokeSweepsWhatNoLongerReaches(t *testing.T) {
+	tests := []sweepCase{
+		{name: "the only fs grant", grants: "  - fs: read\n", revoke: registry.FSReadCapability},
+		{name: "an allocated folder keeps everything", grants: "  - fs: read\n", revoke: registry.FSReadCapability, allocation: "/spaces/one", kept: true},
+		{name: "another fs grant keeps everything", grants: "  - fs: read\n", revoke: registry.FSReadCapability, alsoWrites: true, kept: true},
+		{name: "revoking another grant sweeps nothing", grants: "  - fs: read\n", revoke: registry.Capability("net:example.org"), kept: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func (tt sweepCase) run(
+	t *testing.T,
+) {
+	r := newRig(t)
+	r.ports.Folders.Lister = ownedFolders{folders: []folder.Folder{
+		{ID: "f1", OwnerKey: "worktree-a", Path: "/spaces/one/wt"},
+		{ID: "f2", OwnerKey: "pending"},
+	}}
+	if tt.allocation != "" {
+		r.ports.Folders.Allocations = allocatedUnder(tt.allocation)
+	}
+	r.restart(t, nil)
+	r.turnOnEdited(t, func(manifest string) string {
+		return strings.Replace(manifest, "grants:\n", "grants:\n"+tt.grants, 1)
+	})
+	approveAll(t, r)
+	if tt.alsoWrites {
+		alsoApprove(t, r, registry.FSReadWriteCapability)
+	}
+	decorate(t, r)
+
+	require.NoError(t, r.ext.Grant.Revoke(t.Context(), demoID.String()+":"+string(tt.revoke), decision()))
+
+	requireSwept(t, r, tt.kept)
+}
+
+func approveAll(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	listed, err := r.ext.Grant.Grants(t.Context(), demoID)
+	require.NoError(t, err)
+	for _, held := range listed {
+		require.NoError(t, r.ext.Grant.Approve(t.Context(), held.ID(), decision()))
+	}
+}
+
+func alsoApprove(
+	t *testing.T,
+	r *rig,
+	capability registry.Capability,
+) {
+	t.Helper()
+	book, err := r.books.FindByKey(t.Context(), demoID)
+	require.NoError(t, err)
+	index := slices.IndexFunc(book.Grants, func(held registry.Grant) bool {
+		return held.Capability == registry.FSReadCapability
+	})
+	require.GreaterOrEqual(t, index, 0)
+	added := book.Grants[index]
+	added.Capability = capability
+	book.Grants = append(book.Grants, added)
+	require.NoError(t, r.books.Save(t.Context(), *book))
+}
+
+func decorate(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.guest.within = func(ctx context.Context) {
+		hosts := r.guest.hosts[len(r.guest.hosts)-1]
+		ignored, err := hosts.Folders.SetIgnorePatterns(ctx, spaceOne, "worktree-a", []string{"node_modules"})
+		require.NoError(t, err)
+		require.False(t, ignored.Failed, ignored.Err)
+		for _, id := range []string{"f1", "f2"} {
+			denied, err := hosts.Constraints.Set(ctx, wittypes.TargetFolder{Value: id}, []wittypes.Constraint{
+				{On: wittypes.ConstrainedOpFileWrite, Effect: wittypes.EffectDeny, Reason: "locked"},
+				{On: wittypes.ConstrainedOpMove, Effect: wittypes.EffectDeny, Reason: "pinned"},
+			})
+			require.NoError(t, err)
+			require.False(t, denied.Failed, denied.Err)
+		}
+		badged, err := hosts.Decorations.Set(ctx, wittypes.TargetFile{Value: witabi.Tuple2[string, string]{F0: spaceOne, F1: "/spaces/one/wt/a"}}, "row.badges", []wittypes.Decoration{
+			wittypes.DecorationBadge{Value: wittypes.Badge{Tone: wittypes.ToneMuted}},
+			wittypes.DecorationBadge{Value: wittypes.Badge{Text: new("M"), Tone: wittypes.ToneWarning}},
+		})
+		require.NoError(t, err)
+		require.False(t, badged.Failed, badged.Err)
+	}
+	_, err := r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
+	require.NoError(t, err)
+	r.guest.within = nil
+}
+
+func requireSwept(
+	t *testing.T,
+	r *rig,
+	kept bool,
+) {
+	t.Helper()
+	left := 2
+	badges := 2
+	cleared := false
+	if !kept {
+		left, badges, cleared = 1, 1, true
+	}
+	for _, id := range []string{"f1", "f2"} {
+		rules, err := r.ext.View.Constraints(t.Context(), demoID, id)
+		require.NoError(t, err)
+		require.Len(t, rules, left, id)
+	}
+	snapshot, err := r.ext.View.Decorations(t.Context(), spaceOne)
+	require.NoError(t, err)
+	require.Len(t, snapshot.Entries, 1)
+	var items []json.RawMessage
+	require.NoError(t, json.Unmarshal(snapshot.Entries[0].Items, &items))
+	require.Len(t, items, badges)
+	require.Equal(t, cleared, slices.ContainsFunc(r.ignore.calls, func(call ignoreCall) bool {
+		return call.key == "worktree-a" && call.patterns == nil
+	}))
 }

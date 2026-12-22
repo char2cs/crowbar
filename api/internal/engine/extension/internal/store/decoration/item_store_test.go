@@ -612,3 +612,38 @@ func TestSpaceAndPanelTargetsCountWithFoldersAndThreads(t *testing.T) {
 		})
 	}
 }
+
+func TestDeleteItems(t *testing.T) {
+	doomed := itemsOf(subject.KindBadge, `{"tone":"muted"}`)[0]
+	other := itemsOf(subject.KindBadge, `{"text":"M"}`)[0]
+	mixed := keyOf(gitOwner, spaceOne, subject.TargetFile, "/a", "row.badges")
+	emptied := keyOf(gitOwner, spaceOne, subject.TargetFile, "/b", "row.badges")
+	untouched := keyOf(gitOwner, spaceTwo, subject.TargetFile, "/c", "row.badges")
+	store, backing := newStore()
+	require.NoError(t, store.Set(context.Background(), mixed, []stored.Item{doomed, other}))
+	require.NoError(t, store.Set(context.Background(), emptied, []stored.Item{doomed}))
+	require.NoError(t, store.Set(context.Background(), untouched, []stored.Item{other}))
+	before := len(backing.signals)
+
+	err := store.DeleteItems(context.Background(), gitOwner, func(_ subject.Key, item stored.Item) bool {
+		return string(item.Data) == string(doomed.Data)
+	})
+
+	require.NoError(t, err)
+	kept, err := store.Get(context.Background(), mixed)
+	require.NoError(t, err)
+	require.Equal(t, []stored.Item{other}, kept)
+	require.NotContains(t, backing.entries, emptied)
+	require.Equal(t, uint64(3), backing.entries[mixed].Revision)
+	require.Equal(t, uint64(1), backing.entries[untouched].Revision)
+	require.Len(t, backing.signals, before+1)
+	require.Equal(t, spaceOne, backing.signals[before].Target)
+}
+
+func TestDeleteItemsRefusesAnEmptyOwner(t *testing.T) {
+	store, _ := newStore()
+
+	err := store.DeleteItems(context.Background(), "", func(subject.Key, stored.Item) bool { return true })
+
+	require.ErrorIs(t, err, fault.ErrInvalid)
+}

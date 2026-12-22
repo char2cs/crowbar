@@ -77,6 +77,7 @@ type engine struct {
 	reporter      report.Sink
 	logger        *slog.Logger
 	spaces        portspace.Reader
+	reach         space.Pruner
 	ignores       space.Clearer
 	stop          context.CancelFunc
 	stopped       chan struct{}
@@ -137,7 +138,9 @@ func New(
 		stop:          stop,
 		stopped:       make(chan struct{}),
 	}
-	impl.imports = impl.importPorts(ports, coverOf(ports))
+	cover := coverOf(ports)
+	impl.imports = impl.importPorts(ports, cover)
+	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
 	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll)
 	go impl.runTimers(background)

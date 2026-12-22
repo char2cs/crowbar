@@ -133,11 +133,36 @@ func (d *decorations) admitBadge(
 	if badge.Lead {
 		return d.admitLead(ctx, key)
 	}
-	dimming := badge.Tone == wittypes.ToneMuted && badge.Text == nil && badge.Icon == nil
-	if dimming && key.Target.Kind == subject.TargetFile {
+	if dimsFile(key.Target, badge) {
 		return d.admitDim(ctx, key)
 	}
 	return nil
+}
+
+func Dimming(
+	target subject.Target,
+	item stored.Item,
+) (
+	dimming bool,
+	err error,
+) {
+	if item.Kind != subject.KindBadge {
+		return false, nil
+	}
+	var badge wittypes.Badge
+	if err = json.Unmarshal(item.Data, &badge); err != nil {
+		return false, fmt.Errorf(storedUnreadable, item.Kind, err)
+	}
+	return dimsFile(target, badge), nil
+}
+
+func dimsFile(
+	target subject.Target,
+	badge wittypes.Badge,
+) (
+	dimming bool,
+) {
+	return target.Kind == subject.TargetFile && badge.Tone == wittypes.ToneMuted && badge.Text == nil && badge.Icon == nil
 }
 
 func (d *decorations) admitLead(

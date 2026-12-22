@@ -213,7 +213,26 @@ func (e *engine) Revoke(
 	if err = e.registry.Approvals.Grants().Revoke(ctx, grantID, decision); err != nil {
 		return err
 	}
-	return e.Drain(ctx, id)
+	return errors.Join(e.Drain(ctx, id), e.pruneReach(ctx, id, grantID))
+}
+
+func (e *engine) pruneReach(
+	ctx context.Context,
+	id domainextension.ID,
+	grantID string,
+) error {
+	listed, err := e.registry.Approvals.Grants().List(ctx, id)
+	if err != nil {
+		return err
+	}
+	revokedFiles := slices.ContainsFunc(listed, func(held registry.Grant) bool {
+		reads := held.Capability == registry.FSReadCapability || held.Capability == registry.FSReadWriteCapability
+		return reads && held.ID() == grantID
+	})
+	if !revokedFiles {
+		return nil
+	}
+	return e.reach.Prune(ctx, id)
 }
 
 func (e *engine) Open(

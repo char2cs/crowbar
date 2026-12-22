@@ -422,8 +422,9 @@ func (o Set) List(
 }
 
 type ignoreCall struct {
-	space string
-	key   shape.FolderKey
+	space    string
+	key      shape.FolderKey
+	patterns []string
 }
 
 type recordingIgnore struct {
@@ -436,11 +437,11 @@ func (r *recordingIgnore) SetIgnorePatterns(
 	_ domainextension.ID,
 	spaceID string,
 	key shape.FolderKey,
-	_ []string,
+	patterns []string,
 ) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.calls = append(r.calls, ignoreCall{space: spaceID, key: key})
+	r.calls = append(r.calls, ignoreCall{space: spaceID, key: key, patterns: patterns})
 	return nil
 }
 
@@ -509,6 +510,20 @@ func (unusedAllocations) Allocated(
 	error,
 ) {
 	return false, nil
+}
+
+type allocatedUnder string
+
+func (a allocatedUnder) Allocated(
+	_ context.Context,
+	_ domainextension.ID,
+	_ string,
+	path string,
+) (
+	bool,
+	error,
+) {
+	return path == string(a), nil
 }
 
 type unusedPaths struct{}
