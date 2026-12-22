@@ -38,6 +38,7 @@ func cancelledContext(
 func liveContext(
 	t *testing.T,
 ) context.Context {
+	t.Helper()
 	return t.Context()
 }
 
@@ -60,7 +61,7 @@ func TestGathering_CollectStopsEarly(t *testing.T) {
 
 			remaining, err := gathering.Collect(ctx, nil, tc.budget)
 
-			assert.ErrorIs(t, err, tc.wantErr)
+			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, 1, remaining)
 			assert.Equal(t, []collection.Contribution{{Extension: "late", Status: collection.StatusPending}}, gathering.Answered())
 		})

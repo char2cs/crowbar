@@ -11,8 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-const extensionID = extension.ID("flow")
-
 var errBoom = errors.New("boom")
 
 type journal struct {

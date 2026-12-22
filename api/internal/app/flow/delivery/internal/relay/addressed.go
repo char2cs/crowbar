@@ -19,8 +19,9 @@ func addressed(
 		return setting.Key(fact.Target).OwnedBy(id)
 	case event.PermissionGranted:
 		return fact.Target == id.String()
+	default:
+		return true
 	}
-	return true
 }
 
 func ownedFolder(

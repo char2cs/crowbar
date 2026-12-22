@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot/internal/inquiry"
 )
@@ -24,7 +25,7 @@ func TestParseMode(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := inquiry.ParseMode(tc.raw)
 
-			assert.ErrorIs(t, err, tc.wantErr)
+			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.want, got)
 		})
 	}
