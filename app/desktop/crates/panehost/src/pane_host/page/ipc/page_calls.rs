@@ -196,9 +196,9 @@ impl PaneHost {
             payload: event.payload,
         };
         let mut failures = Failures::default();
-        listeners
-            .into_iter()
-            .for_each(|pane| failures.note(self.send(pane, &frame)));
+        for pane in listeners {
+            failures.note(self.send(pane, &frame));
+        }
         failures.into_first().map_or(Ok(()), Err)
     }
 }
