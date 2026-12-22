@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/guard"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
 )
 
 type branchesCase struct {
@@ -16,10 +15,10 @@ type branchesCase struct {
 }
 
 func (tc branchesCase) run(t *testing.T) {
-	w := rig.NewWorld()
+	w := NewWorld()
 	w.Protected = tc.protected
 	w.Verified = tc.verified
-	got := guard.NewSelector(w, w, w).Branches(rig.RepoPath)
+	got := guard.NewSelector(w, w, w).Branches(RepoPath)
 	if !slices.Equal(got, tc.want) {
 		t.Fatalf("Branches = %v, want %v", got, tc.want)
 	}
@@ -43,10 +42,10 @@ type existsCase struct {
 }
 
 func (tc existsCase) run(t *testing.T) {
-	w := rig.NewWorld()
+	w := NewWorld()
 	w.Local["main"] = tc.local
 	w.Tracking["main"] = tc.tracking
-	got, err := guard.NewSelector(w, w, w).Exists(rig.RepoPath, "main")
+	got, err := guard.NewSelector(w, w, w).Exists(RepoPath, "main")
 	if err != nil || got != tc.want {
 		t.Fatalf("Exists = %v, %v", got, err)
 	}

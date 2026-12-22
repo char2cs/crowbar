@@ -5,7 +5,6 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
 )
 
 type renameActionCase struct {
@@ -17,27 +16,27 @@ type renameActionCase struct {
 }
 
 func (c renameActionCase) run(t *testing.T) {
-	w := rig.NewWorld()
+	w := NewWorld()
 	w.Repo(t, "")
 	err := w.Invoke(t, "git.rename", invocation.Call{FolderKey: c.key}, c.values)
 	if c.kind != "" {
-		rig.RequireGuestKind(t, err, c.kind)
+		RequireGuestKind(t, err, c.kind)
 		return
 	}
 	if err != nil {
 		t.Fatalf("err = %v", err)
 	}
-	if got := w.Get(rig.RepoKey).Spec.Style.Label; got != c.label {
+	if got := w.Get(RepoKey).Spec.Style.Label; got != c.label {
 		t.Fatalf("label = %q, want %q", got, c.label)
 	}
 }
 
 func TestRenameAction(t *testing.T) {
 	tests := []renameActionCase{
-		{name: "renames the repo", key: rig.RepoKey, values: `{"name":"Shop"}`, label: "Shop"},
-		{name: "refuses an empty name", key: rig.RepoKey, values: `{"name":" "}`, kind: problem.KindRefused},
+		{name: "renames the repo", key: RepoKey, values: `{"name":"Shop"}`, label: "Shop"},
+		{name: "refuses an empty name", key: RepoKey, values: `{"name":" "}`, kind: problem.KindRefused},
 		{name: "refuses a folder that is no repo", key: "repo:/work/app/wt:/x", values: `{"name":"Shop"}`, kind: problem.KindRefused},
-		{name: "refuses malformed values", key: rig.RepoKey, values: `[`, kind: problem.KindInvalid},
+		{name: "refuses malformed values", key: RepoKey, values: `[`, kind: problem.KindInvalid},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.run)

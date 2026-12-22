@@ -8,10 +8,9 @@ import (
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
 )
 
-const placeholderKey = rig.RepoKey + "/branch:develop"
+const placeholderKey = RepoKey + "/branch:develop"
 
 type heldCase struct {
 	name   string
@@ -20,7 +19,7 @@ type heldCase struct {
 }
 
 func (c heldCase) run(t *testing.T) {
-	w := rig.NewWorld()
+	w := NewWorld()
 	w.Protected = []string{"develop"}
 	w.Local["develop"] = true
 	w.Holders["develop"] = c.holder
@@ -33,7 +32,7 @@ func (c heldCase) run(t *testing.T) {
 	if spec.ForThread == nil {
 		t.Fatalf("spec = %+v", spec)
 	}
-	if spec.Style.Font != record.FontMono || *spec.Parent != rig.RepoKey {
+	if spec.Style.Font != record.FontMono || *spec.Parent != RepoKey {
 		t.Fatalf("spec = %+v", spec)
 	}
 	want := site.Folder{ID: stored.ID, Owner: placeholderKey, Kind: scope.KindPlaceholder}
@@ -50,7 +49,7 @@ func TestHeldBranchesBecomePlaceholders(t *testing.T) {
 	tests := []heldCase{
 		{
 			name:   "held by the main checkout",
-			holder: checkout.Holder{Kind: checkout.HeldByHome, Path: rig.RepoPath},
+			holder: checkout.Holder{Kind: checkout.HeldByHome, Path: RepoPath},
 			state:  ready,
 		},
 		{

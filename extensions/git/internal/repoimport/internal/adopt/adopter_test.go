@@ -5,27 +5,27 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 )
 
 type addFailure struct {
 	name  string
-	setup func(w *rig.World)
+	setup func(w *World)
 }
 
 func (c addFailure) run(t *testing.T) {
-	w := rig.NewWorld()
+	w := NewWorld()
 	c.setup(w)
-	if _, err := w.Add(rig.RepoPath); !errors.Is(err, w.Boom) {
+	if _, err := w.Add(RepoPath); !errors.Is(err, w.Boom) {
 		t.Fatalf("err = %v", err)
 	}
 }
 
 func TestAddFailures(t *testing.T) {
 	tests := []addFailure{
-		{name: "top level", setup: func(w *rig.World) { w.TopErr = w.Boom }},
-		{name: "listing", setup: func(w *rig.World) { w.ListErr = w.Boom }},
+		{name: "top level", setup: func(w *World) { w.TopErr = w.Boom }},
+		{name: "listing", setup: func(w *World) { w.ListErr = w.Boom }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.run)
@@ -33,40 +33,40 @@ func TestAddFailures(t *testing.T) {
 }
 
 func TestAddRefusesANonRepository(t *testing.T) {
-	w := rig.NewWorld()
+	w := NewWorld()
 	_, err := w.Add("/work/plain")
-	rig.RequireRefusal(t, err, "not a git repository")
+	RequireRefusal(t, err, "not a git repository")
 	if len(w.Keys()) != 0 {
 		t.Fatalf("keys = %v", w.Keys())
 	}
 }
 
 func TestAddRefusesATopLevelOutsideTheSpace(t *testing.T) {
-	w := rig.NewWorld()
+	w := NewWorld()
 	w.Tops["/work/sub"] = "/elsewhere"
 	_, err := w.Add("/work/sub")
-	rig.RequireRefusal(t, err, "Not inside this Space")
+	RequireRefusal(t, err, "Not inside this Space")
 }
 
 func TestAddNeedsAKnownSpace(t *testing.T) {
-	w := rig.NewWorld()
-	_, err := w.Adder().Add(locale.Request{Space: "missing", Path: rig.RepoPath})
+	w := NewWorld()
+	_, err := w.Adder().Add(locale.Request{Space: "missing", Path: RepoPath})
 	if err == nil {
 		t.Fatal("expected an error")
 	}
 }
 
 func TestAddReturnsAnExistingRepoUnchanged(t *testing.T) {
-	w := rig.NewWorld()
+	w := NewWorld()
 	w.Repo(t, "first")
 	threads := len(w.Threads)
 	reconciled := len(w.Reconciled)
-	key, err := w.Adder().Add(locale.Request{Space: rig.Space, Path: rig.RepoPath, Name: "second"})
-	if err != nil || key != rig.RepoKey {
+	key, err := w.Adder().Add(locale.Request{Space: Space, Path: RepoPath, Name: "second"})
+	if err != nil || key != RepoKey {
 		t.Fatalf("key = %q, err = %v", key, err)
 	}
-	if w.Get(rig.RepoKey).Spec.Style.Label != "first" {
-		t.Fatalf("label = %q", w.Get(rig.RepoKey).Spec.Style.Label)
+	if w.Get(RepoKey).Spec.Style.Label != "first" {
+		t.Fatalf("label = %q", w.Get(RepoKey).Spec.Style.Label)
 	}
 	if len(w.Threads) != threads || len(w.Reconciled) != reconciled {
 		t.Fatalf("threads = %v reconciled = %v", w.Threads, w.Reconciled)
@@ -74,33 +74,33 @@ func TestAddReturnsAnExistingRepoUnchanged(t *testing.T) {
 }
 
 func TestAddResumesAnInterruptedImport(t *testing.T) {
-	w := rig.NewWorld()
+	w := NewWorld()
 	w.ThreadErr = w.Boom
-	_, err := w.Add(rig.RepoPath)
-	if !errors.Is(err, w.Boom) || w.Get(rig.RepoKey).Spec.ForThread != nil {
-		t.Fatalf("err = %v, spec = %+v", err, w.Get(rig.RepoKey).Spec)
+	_, err := w.Add(RepoPath)
+	if !errors.Is(err, w.Boom) || w.Get(RepoKey).Spec.ForThread != nil {
+		t.Fatalf("err = %v, spec = %+v", err, w.Get(RepoKey).Spec)
 	}
 	w.ThreadErr = nil
 	w.Spaces = append(w.Spaces, locale.Space{ID: "space-2", Name: "Other", Root: "/work"})
-	key, err := w.Add(rig.RepoPath)
-	if err != nil || key != rig.RepoKey {
+	key, err := w.Add(RepoPath)
+	if err != nil || key != RepoKey {
 		t.Fatalf("key = %q, err = %v", key, err)
 	}
-	if w.Get(rig.RepoKey).Spec.ForThread == nil || len(w.Threads) != 1 {
-		t.Fatalf("spec = %+v threads = %v", w.Get(rig.RepoKey).Spec, w.Threads)
+	if w.Get(RepoKey).Spec.ForThread == nil || len(w.Threads) != 1 {
+		t.Fatalf("spec = %+v threads = %v", w.Get(RepoKey).Spec, w.Threads)
 	}
 }
 
 func TestAddAdoptsTheThreadMintedBeforeAKill(t *testing.T) {
-	path := rig.RepoPath
-	w := rig.NewWorld()
-	_, _ = w.Upsert(rig.Space, record.Spec{Key: rig.RepoKey, Path: &path}, 0)
-	w.Threads = []string{rig.RepoKey}
-	key, err := w.Add(rig.RepoPath)
-	if err != nil || key != rig.RepoKey {
+	path := RepoPath
+	w := NewWorld()
+	_, _ = w.Upsert(Space, record.Spec{Key: RepoKey, Path: &path}, 0)
+	w.Threads = []string{RepoKey}
+	key, err := w.Add(RepoPath)
+	if err != nil || key != RepoKey {
 		t.Fatalf("key = %q, err = %v", key, err)
 	}
-	spec := w.Get(rig.RepoKey).Spec
+	spec := w.Get(RepoKey).Spec
 	forThread := spec.ForThread != nil && *spec.ForThread == "thread-1"
 	if !forThread || len(w.Threads) != 1 {
 		t.Fatalf("spec = %+v threads = %v", spec, w.Threads)
@@ -108,9 +108,9 @@ func TestAddAdoptsTheThreadMintedBeforeAKill(t *testing.T) {
 }
 
 func TestAddFailsWhenTheHomeThreadsCannotBeListed(t *testing.T) {
-	w := rig.NewWorld()
+	w := NewWorld()
 	w.ThreadListErr = w.Boom
-	_, err := w.Add(rig.RepoPath)
+	_, err := w.Add(RepoPath)
 	if !errors.Is(err, w.Boom) || len(w.Threads) != 0 {
 		t.Fatalf("err = %v, threads = %v", err, w.Threads)
 	}
@@ -123,11 +123,11 @@ type insideCase struct {
 }
 
 func (c insideCase) run(t *testing.T) {
-	w := rig.NewWorld()
+	w := NewWorld()
 	w.Tops[c.path] = c.path
 	_, err := w.Add(c.path)
 	if c.refused {
-		rig.RequireRefusal(t, err, "Not inside this Space")
+		RequireRefusal(t, err, "Not inside this Space")
 		return
 	}
 	if err != nil {

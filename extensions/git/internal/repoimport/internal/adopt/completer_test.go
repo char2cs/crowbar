@@ -2,20 +2,18 @@ package adopt_test
 
 import (
 	"testing"
-
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rig"
 )
 
 type finishCase struct {
 	name    string
-	prepare func(w *rig.World)
+	prepare func(w *World)
 	wantErr bool
 }
 
 func (tc finishCase) run(t *testing.T) {
-	w := rig.NewWorld()
+	w := NewWorld()
 	tc.prepare(w)
-	if _, err := w.Add(rig.RepoPath); (err != nil) != tc.wantErr {
+	if _, err := w.Add(RepoPath); (err != nil) != tc.wantErr {
 		t.Fatalf("err = %v", err)
 	}
 	if !tc.wantErr && len(w.ReconciledKeys) == 0 {
@@ -25,8 +23,8 @@ func (tc finishCase) run(t *testing.T) {
 
 func TestFinisherMarksProtectsAndReconcilesTheRepo(t *testing.T) {
 	cases := []finishCase{
-		{name: "finishes", prepare: func(w *rig.World) {}},
-		{name: "upsert fails", prepare: func(w *rig.World) { w.ThreadErr = w.Boom }, wantErr: true},
+		{name: "finishes", prepare: func(w *World) {}},
+		{name: "upsert fails", prepare: func(w *World) { w.ThreadErr = w.Boom }, wantErr: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

@@ -1,26 +1,147 @@
-package rig
+package emblem_test
 
 import (
 	"errors"
 	"fmt"
-	"slices"
+	"path/filepath"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
+	"github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/emblem"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/adopt"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/guard"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/locate"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/mint"
-	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/rename"
+	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/reject"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/stamp"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/internal/swap"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/locale"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport/setup"
-	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
+
+func RequireRefusal(
+	t Failer,
+	err error,
+	reason string,
+) {
+	t.Helper()
+	var refused reject.RefusedError
+	if !errors.As(err, &refused) {
+		t.Fatalf("err = %v, want refusal %q", err, reason)
+	}
+	if refused.Reason != reason {
+		t.Fatalf("reason = %q, want %q", refused.Reason, reason)
+	}
+}
+
+type Failer interface {
+	Helper()
+	Fatalf(format string, args ...any)
+}
+
+type spaceView struct {
+	world *World
+}
+
+func (v spaceView) List() []locale.Space {
+	return v.world.Spaces
+}
+
+func (w *World) List(spaceID string) (
+	listed []store.Entry,
+	err error,
+) {
+	if w.ListErr != nil {
+		return nil, w.ListErr
+	}
+	for _, stored := range w.folders[spaceID] {
+		listed = append(listed, stored)
+	}
+	return listed, nil
+}
+
+func (w *World) Upsert(
+	spaceID string,
+	spec record.Spec,
+	rev uint64,
+) (
+	stored store.Entry,
+	err error,
+) {
+	if w.folders[spaceID] == nil {
+		w.folders[spaceID] = map[string]store.Entry{}
+	}
+	current, found := w.folders[spaceID][spec.Key]
+	if rev != 0 && rev != current.Rev {
+		return store.Entry{}, w.Boom
+	}
+	if !found {
+		w.issued++
+		current.ID = fmt.Sprintf("id-%d", w.issued)
+	}
+	current.Rev++
+	current.Spec = spec
+	w.folders[spaceID][spec.Key] = current
+	return current, nil
+}
+
+func (w *World) AllocatePath(
+	spaceID string,
+	hint string,
+) (
+	path string,
+	err error,
+) {
+	path = filepath.Join("/home/u/.crowbar/spaces", spaceID, "git", hint+".1")
+	w.allocated = append(w.allocated, path)
+	return path, nil
+}
+
+func (w *World) Create(
+	spaceID string,
+	folderKey string,
+) (
+	id string,
+	err error,
+) {
+	if w.ThreadErr != nil {
+		return "", w.ThreadErr
+	}
+	w.Threads = append(w.Threads, folderKey)
+	return fmt.Sprintf("thread-%d", len(w.Threads)), nil
+}
+
+type threadView struct {
+	world *World
+}
+
+func (v threadView) Create(
+	space string,
+	folderKey string,
+) (
+	id string,
+	err error,
+) {
+	return v.world.Create(space, folderKey)
+}
+
+func (v threadView) List(folderKey string) (
+	ids []string,
+	err error,
+) {
+	w := v.world
+	if w.ThreadListErr != nil {
+		return nil, w.ThreadListErr
+	}
+	for i, placed := range w.Threads {
+		if placed == folderKey {
+			ids = append(ids, fmt.Sprintf("thread-%d", i+1))
+		}
+	}
+	return ids, nil
+}
 
 const (
 	Space     = "space-1"
@@ -75,16 +196,8 @@ func NewWorld() *World {
 	}
 }
 
-func (w *World) Service() repoimport.Service {
-	return repoimport.New(w.deps())
-}
-
 func (w *World) Adder() adopt.Adder {
 	return adopt.New(w.spaceSource(), w, w.lookup(), w.creator(), w.finisher())
-}
-
-func (w *World) Renamer() rename.Runner {
-	return rename.New(locate.New(w.lookup()), w.creator())
 }
 
 func (w *World) IconChanger() swap.IconChanger {
@@ -110,26 +223,6 @@ func (w *World) finisher() adopt.Finisher {
 	return adopt.NewFinisher(creator, stamp.New(sources, w, w, creator), protector, w)
 }
 
-func (w *World) deps() setup.Deps {
-	return setup.Deps{
-		Spaces:     spaceView{world: w},
-		Listing:    w,
-		Upserts:    w,
-		Allocator:  w,
-		Icons:      w,
-		Threads:    threadView{world: w},
-		Repos:      w,
-		Branches:   w,
-		Checkouts:  w,
-		Forge:      w,
-		Avatars:    w,
-		Files:      w,
-		Locks:      w,
-		Reconciler: w,
-		Logger:     w,
-	}
-}
-
 func (v spaceView) Get(id string) (
 	found locale.Space,
 	err error,
@@ -142,18 +235,6 @@ func (v spaceView) Get(id string) (
 	return locale.Space{}, fmt.Errorf("no space %s", id)
 }
 
-func (w *World) Get(key string) (stored store.Entry) {
-	return w.folders[Space][key]
-}
-
-func (w *World) Keys() (keys []string) {
-	for key := range w.folders[Space] {
-		keys = append(keys, key)
-	}
-	slices.Sort(keys)
-	return keys
-}
-
 func (w *World) Repo(
 	t Failer,
 	name string,
@@ -163,34 +244,6 @@ func (w *World) Repo(
 		t.Fatalf("add: %v", err)
 	}
 }
-
-func (w *World) Add(path string) (
-	key string,
-	err error,
-) {
-	return w.Adder().Add(locale.Request{Space: Space, Path: path})
-}
-
-func (w *World) Invoke(
-	t Failer,
-	id string,
-	call invocation.Call,
-	values string,
-) error {
-	t.Helper()
-	route, found := w.Service().Actions()[id]
-	if !found {
-		t.Fatalf("no route %q", id)
-	}
-	call.SpaceID = Space
-	_, err := route(call, values)
-	return err
-}
-
-const (
-	DevelopPath = "/home/u/.crowbar/spaces/space-1/git/develop.1"
-	DevelopKey  = RepoKey + "/wt:" + DevelopPath
-)
 
 func (w *World) TopLevel(dir string) (
 	top string,
