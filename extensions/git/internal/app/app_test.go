@@ -47,6 +47,7 @@ func requireRepoFolder(
 	t *testing.T,
 	w *world.World,
 ) {
+	t.Helper()
 	listed, err := w.Host.Folders.List(world.Space)
 	stored := slices.ContainsFunc(listed, func(folder fakefolder.Folder) bool {
 		return folder.Spec.Key == w.RepoKey()
@@ -60,6 +61,7 @@ func requireQueuedMove(
 	t *testing.T,
 	w *world.World,
 ) {
+	t.Helper()
 	if moves := w.Host.Threads.Moves(); len(moves) != 1 {
 		t.Fatalf("moves = %v", moves)
 	}
@@ -85,6 +87,7 @@ func changedPaths(
 	t *testing.T,
 	value string,
 ) (paths []string) {
+	t.Helper()
 	var files []struct {
 		Path string `json:"path"`
 	}
@@ -114,6 +117,7 @@ func repositoryWithAScratchFile(
 	t *testing.T,
 	w *world.World,
 ) invocation.Call {
+	t.Helper()
 	w.SeedRepo(t)
 	w.Repo.Write("scratch.txt", "new\n")
 	return invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), CWD: w.Repo.Dir()}
@@ -123,6 +127,7 @@ func worktreeBesideAChangedParent(
 	t *testing.T,
 	w *world.World,
 ) invocation.Call {
+	t.Helper()
 	w.SeedRepo(t)
 	key, _ := w.SeedWorktree(t, "feat")
 	w.Repo.Write("only-in-parent.txt", "parent\n")
@@ -182,6 +187,7 @@ func repositoryFolder(
 	t *testing.T,
 	w *world.World,
 ) string {
+	t.Helper()
 	w.SeedRepo(t)
 	return w.RepoKey()
 }
@@ -190,6 +196,7 @@ func worktreeFolder(
 	t *testing.T,
 	w *world.World,
 ) string {
+	t.Helper()
 	w.SeedRepo(t)
 	key, _ := w.SeedWorktree(t, "feat")
 	return key
@@ -233,17 +240,20 @@ func TestPortsAreBuiltOverTheirOwnHostTables(t *testing.T) {
 		run  func(t *testing.T)
 	}{
 		{"the clock reads the clock table", func(t *testing.T) {
+			t.Helper()
 			if got := app.PortNow(imports); !got.Equal(host.Clock.Now()) {
 				t.Fatalf("now = %v, want %v", got, host.Clock.Now())
 			}
 		}},
 		{"names come from the random table", func(t *testing.T) {
+			t.Helper()
 			first, second := app.PortShortNames(imports)
 			if first == "" || first == second {
 				t.Fatalf("names = %q, %q", first, second)
 			}
 		}},
 		{"the log writer reaches the log table", func(t *testing.T) {
+			t.Helper()
 			app.PortWarn(imports, "careful")
 			if entries := host.Log.Entries(); len(entries) != 1 || entries[0].Message != "careful" {
 				t.Fatalf("entries = %+v", entries)

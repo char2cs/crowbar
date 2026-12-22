@@ -14,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
-	"github.com/char2cs/crowbar/extensions/git/internal/diff/tree"
 	difftree "github.com/char2cs/crowbar/extensions/git/internal/diff/tree"
 )
 
@@ -289,7 +288,7 @@ func (r *gitReader) Outline(
 	if err = arg.CheckRef(ref); err != nil {
 		return nil, err
 	}
-	workingTree, treeErr := tree.ReadWorkingTree(r.git, dir)
+	workingTree, treeErr := difftree.ReadWorkingTree(r.git, dir)
 	if treeErr != nil || workingTree.HasTracked() {
 		return r.scan(diffcache.Key{Dir: dir, Ref: ref})
 	}

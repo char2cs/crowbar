@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -45,7 +46,7 @@ func (c *Fake) Pending(
 ) (waitID string) {
 	c.issued++
 	waitID = fmt.Sprintf("%s%d", waitIDPrefix, c.issued)
-	deadline := c.clock.Now().Add(time.Duration(timeoutMs) * time.Millisecond)
+	deadline := c.clock.Now().Add(time.Duration(min(timeoutMs, math.MaxInt64)) * time.Millisecond)
 	c.waits[waitID] = pendingWait{topic: topic, deadline: deadline, onTimeout: onTimeout}
 	return waitID
 }
@@ -128,10 +129,10 @@ func encodeFault(err error) types.Error {
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
-	switch failure.Kind {
-	case fault.KindNotFound:
+	if failure.Kind == fault.KindNotFound {
 		return types.ErrorNotFound(failure.Message)
-	case fault.KindUnavailable:
+	}
+	if failure.Kind == fault.KindUnavailable {
 		return types.ErrorUnavailable(failure.Message)
 	}
 	return types.ErrorFailed(failure.Message)

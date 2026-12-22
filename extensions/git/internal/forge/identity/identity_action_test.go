@@ -55,6 +55,7 @@ func runIdentityAction(
 	want string,
 	kind problem.ErrorKind,
 ) {
+	t.Helper()
 	r := &identityRig{exec: double.NewExec(), fetcher: double.NewFetcher()}
 	setup(r)
 	identities := identity.NewIdentities(r.exec, avatar.NewSource(r.fetcher))

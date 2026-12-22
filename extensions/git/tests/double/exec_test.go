@@ -45,6 +45,7 @@ func TestExecRun(t *testing.T) {
 		t *testing.T,
 		tc execRunCase,
 	) {
+		t.Helper()
 		exec := double.NewExec()
 		tc.script(exec)
 		out, err := exec.Run(call)

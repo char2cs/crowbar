@@ -1,6 +1,8 @@
 package fake
 
 import (
+	"math"
+
 	"go.bytecodealliance.org/cm"
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
@@ -32,7 +34,7 @@ func (h *operationHarness) imports() operation.Imports {
 			if err != nil {
 				return cm.Err[cm.Result[witoperations.ErrorShape, witoperations.Operation, types.Error]](fakefault.Wire(err))
 			}
-			return cm.OK[cm.Result[witoperations.ErrorShape, witoperations.Operation, types.Error]](witoperations.Operation(len(h.host.Operations.Started())))
+			return cm.OK[cm.Result[witoperations.ErrorShape, witoperations.Operation, types.Error]](witoperations.Operation(min(len(h.host.Operations.Started()), math.MaxUint32)))
 		},
 		ID: func(handle witoperations.Operation) string {
 			return h.operation(handle).ID()

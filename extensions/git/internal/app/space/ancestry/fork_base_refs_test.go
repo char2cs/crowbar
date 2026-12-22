@@ -40,6 +40,7 @@ func TestBaseRefsBase(t *testing.T) {
 		t *testing.T,
 		tc baseRefsBaseCase,
 	) {
+		t.Helper()
 		got, err := stack.status.Base(tc.call)
 		if err != nil {
 			t.Fatal(err)

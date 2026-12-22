@@ -2,6 +2,7 @@ package double
 
 import (
 	"errors"
+	"net/http"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 )
@@ -37,5 +38,5 @@ func (f *Fetcher) Fetch(req avatar.FetchRequest) (
 }
 
 func (f *Fetcher) Image(url string) {
-	f.Responses[url] = avatar.FetchResponse{Status: 200, ContentType: "image/png", Body: []byte("img")}
+	f.Responses[url] = avatar.FetchResponse{Status: http.StatusOK, ContentType: "image/png", Body: []byte("img")}
 }

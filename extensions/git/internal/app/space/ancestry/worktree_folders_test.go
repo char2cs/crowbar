@@ -73,6 +73,7 @@ func TestChangeFoldersFind(t *testing.T) {
 		t *testing.T,
 		tc changeFoldersFindCase,
 	) {
+		t.Helper()
 		got, ok, err := stack.folders.Find(world.Space, tc.key)
 		if err != nil {
 			t.Fatal(err)
@@ -109,6 +110,7 @@ func TestChangeFoldersOwnedParent(t *testing.T) {
 		t *testing.T,
 		tc changeFoldersOwnedParentCase,
 	) {
+		t.Helper()
 		parent, ok, err := stack.folders.OwnedParent(world.Space, tc.key)
 		if err != nil {
 			t.Fatal(err)

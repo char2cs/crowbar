@@ -24,6 +24,7 @@ func TestClockAdvance(t *testing.T) {
 		t *testing.T,
 		tc clockAdvanceCase,
 	) {
+		t.Helper()
 		clock := double.NewClock(start)
 		for _, elapsed := range tc.advances {
 			clock.Advance(elapsed)

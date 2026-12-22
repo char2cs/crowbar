@@ -108,9 +108,9 @@ func pullIcon(pull decoratecheckout.Pull) string {
 		return iconPullClosed
 	case decoratecheckout.PullMerged:
 		return iconPullMerged
-	default:
-		return iconPullRequest
+	case decoratecheckout.PullNone, decoratecheckout.PullOpen:
 	}
+	return iconPullRequest
 }
 
 type decorator struct {

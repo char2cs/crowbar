@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"math"
 	"os/exec"
 	"slices"
 	"time"
@@ -35,7 +36,7 @@ func (e *Exec) Run(cmd Command) (
 	e.commands = append(e.commands, cmd)
 	ctx, cancel := deadlineContext(cmd)
 	defer cancel()
-	proc := exec.CommandContext(ctx, cmd.Template, cmd.Args...)
+	proc := commandOf(ctx, cmd)
 	proc.Dir = cmd.Cwd
 	proc.Env = append(hermeticEnv(e.home), envPairs(cmd.Env)...)
 	proc.Stdin = bytes.NewReader(cmd.Stdin)
@@ -78,9 +79,19 @@ func exitStatus(
 	}
 	var exited *exec.ExitError
 	if errors.As(runErr, &exited) {
-		return int32(exited.ExitCode()), nil
+		return int32(max(min(exited.ExitCode(), math.MaxInt32), math.MinInt32)), nil
 	}
 	return 0, fault.NewError(fault.KindUnavailable, runErr.Error())
+}
+
+func commandOf(
+	ctx context.Context,
+	cmd Command,
+) *exec.Cmd {
+	proc := exec.CommandContext(ctx, "git")
+	proc.Path, proc.Err = exec.LookPath(cmd.Template)
+	proc.Args = append([]string{cmd.Template}, cmd.Args...)
+	return proc
 }
 
 func outputChunks(

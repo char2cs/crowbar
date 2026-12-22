@@ -30,6 +30,7 @@ func Wire(err error) types.Error {
 		return types.ErrorCancelled()
 	case KindFull:
 		return types.ErrorFull()
+	case KindFailed:
 	}
 	return types.ErrorFailed(failure.Message)
 }

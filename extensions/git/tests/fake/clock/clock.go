@@ -1,6 +1,7 @@
 package clock
 
 import (
+	"math"
 	"slices"
 	"time"
 
@@ -38,7 +39,7 @@ func Table(source *Clock) hostclock.Imports {
 	return hostclock.Imports{
 		Now: func() wallclock.DateTime {
 			now := source.Now()
-			return wallclock.DateTime{Seconds: uint64(now.Unix()), Nanoseconds: uint32(now.Nanosecond())}
+			return wallclock.DateTime{Seconds: uint64(max(now.Unix(), 0)), Nanoseconds: uint32(min(max(now.Nanosecond(), 0), math.MaxUint32))}
 		},
 		Sleep: source.Sleep,
 	}

@@ -103,6 +103,7 @@ func requireKind(
 	err error,
 	kind problem.ErrorKind,
 ) {
+	t.Helper()
 	var failure problem.Error
 	if !errors.As(err, &failure) || failure.Kind != kind {
 		t.Fatalf("error = %v, want kind %s", err, kind)

@@ -46,6 +46,7 @@ func TestGetLoadsOnceAndRemembersByKey(t *testing.T) {
 		t *testing.T,
 		tc getLoadsOnceAndRemembersByKeyCase,
 	) {
+		t.Helper()
 		loads := 0
 		load := countingLoad(&loads, tc.loadErr)
 		values := cache.New[string]()

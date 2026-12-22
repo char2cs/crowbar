@@ -112,6 +112,7 @@ func requireWorktree(owner branchoutowner.Owner) error {
 		return nil
 	case branchoutowner.KindPlaceholder:
 		return problem.Refused(unbornReason)
+	case branchoutowner.KindRepo:
 	}
 	return problem.Refused(adoptedReason)
 }

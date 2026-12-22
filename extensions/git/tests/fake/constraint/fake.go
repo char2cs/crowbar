@@ -50,10 +50,10 @@ func encodeFault(err error) types.Error {
 	if !errors.As(err, &failure) {
 		return types.ErrorFailed(err.Error())
 	}
-	switch failure.Kind {
-	case fault.KindDeniedRefused:
+	if failure.Kind == fault.KindDeniedRefused {
 		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fault.KindFull:
+	}
+	if failure.Kind == fault.KindFull {
 		return types.ErrorFull()
 	}
 	return types.ErrorFailed(failure.Message)

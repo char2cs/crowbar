@@ -1,12 +1,9 @@
 package process
 
 import (
-	"errors"
-
 	"go.bytecodealliance.org/cm"
 
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	hostprocess "github.com/char2cs/crowbar/extensions/git/internal/host/process"
 	fakefault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	fakepair "github.com/char2cs/crowbar/extensions/git/tests/fake/pair"
@@ -40,7 +37,7 @@ func (tb *table) imports() hostprocess.Imports {
 func (tb *table) run(cmd witprocess.Command) (result cm.Result[witprocess.ErrorShape, uint32, witprocess.Error]) {
 	started, err := tb.exec.Run(fakeCommand(cmd))
 	if err != nil {
-		result.SetErr(witError(err))
+		result.SetErr(fakefault.Wire(err))
 		return result
 	}
 	tb.next++
@@ -50,7 +47,11 @@ func (tb *table) run(cmd witprocess.Command) (result cm.Result[witprocess.ErrorS
 }
 
 func (tb *table) read(handle uint32) (result cm.Result[witprocess.ErrorShape, cm.Option[witprocess.Chunk], witprocess.Error]) {
-	chunk, found, _ := tb.children[handle].Read()
+	chunk, found, err := tb.children[handle].Read()
+	if err != nil {
+		result.SetErr(fakefault.Wire(err))
+		return result
+	}
 	switch {
 	case !found:
 		result.SetOK(cm.None[witprocess.Chunk]())
@@ -63,7 +64,11 @@ func (tb *table) read(handle uint32) (result cm.Result[witprocess.ErrorShape, cm
 }
 
 func (tb *table) wait(handle uint32) (result cm.Result[witprocess.ErrorShape, int32, witprocess.Error]) {
-	exit, _ := tb.children[handle].Wait()
+	exit, err := tb.children[handle].Wait()
+	if err != nil {
+		result.SetErr(fakefault.Wire(err))
+		return result
+	}
 	result.SetOK(exit)
 	return result
 }
@@ -80,32 +85,4 @@ func fakeCommand(cmd witprocess.Command) (converted Command) {
 		converted.Env = append(converted.Env, fakepair.Pair{Key: pair[0], Value: pair[1]})
 	}
 	return converted
-}
-
-func witError(err error) types.Error {
-	var failure fakefault.Error
-	if !errors.As(err, &failure) {
-		return types.ErrorFailed(err.Error())
-	}
-	switch failure.Kind {
-	case fakefault.KindDeniedRefused:
-		return types.ErrorDenied(types.DenialRefused(failure.Message))
-	case fakefault.KindDeniedNeedsApproval:
-		return types.ErrorDenied(types.DenialNeedsApproval(failure.Message))
-	case fakefault.KindUnavailable:
-		return types.ErrorUnavailable(failure.Message)
-	case fakefault.KindInvalid:
-		return types.ErrorInvalid(failure.Message)
-	case fakefault.KindNotFound:
-		return types.ErrorNotFound(failure.Message)
-	case fakefault.KindConflict:
-		return types.ErrorConflict(failure.Revision)
-	case fakefault.KindTimeout:
-		return types.ErrorTimeout()
-	case fakefault.KindCancelled:
-		return types.ErrorCancelled()
-	case fakefault.KindFull:
-		return types.ErrorFull()
-	}
-	return types.ErrorFailed(failure.Message)
 }

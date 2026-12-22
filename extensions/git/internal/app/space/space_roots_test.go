@@ -29,6 +29,7 @@ func TestRootsAreTheRootOfTheSpaceAskedFor(t *testing.T) {
 		t *testing.T,
 		tc rootsAreTheRootOfTheSpaceAskedForCase,
 	) {
+		t.Helper()
 		got, err := roots.Roots(tc.space)
 		if (err != nil) != tc.wantErr || !slices.Equal(got, tc.want) {
 			t.Fatalf("Roots = %v, %v", got, err)

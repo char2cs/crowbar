@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -73,8 +74,7 @@ func (r *execRunner) removeStaleLock(path string) bool {
 	if err != nil {
 		return false
 	}
-	age := r.clock.Now().Sub(time.UnixMilli(int64(entry.ModifiedMs)))
-	if age < staleLockMaxAge {
+	if entry.ModifiedMs <= math.MaxInt64 && r.clock.Now().Sub(time.UnixMilli(int64(entry.ModifiedMs))) < staleLockMaxAge {
 		return false
 	}
 	return r.files.Remove(path) == nil

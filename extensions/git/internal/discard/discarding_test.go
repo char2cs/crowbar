@@ -74,6 +74,7 @@ func requireWorkAtRisk(
 		t *testing.T,
 		err error,
 	) {
+		t.Helper()
 		if got := requireError[fault.WorkAtRiskError](t, err).Total().Summary(); got != want {
 			t.Fatalf("risk = %q, want %q", got, want)
 		}
@@ -84,6 +85,7 @@ func requireType[E error](
 	t *testing.T,
 	err error,
 ) {
+	t.Helper()
 	requireError[E](t, err)
 }
 
@@ -96,6 +98,7 @@ func requireIs(
 		t *testing.T,
 		err error,
 	) {
+		t.Helper()
 		if !errors.Is(err, want) {
 			t.Fatalf("error = %v, want %v", err, want)
 		}

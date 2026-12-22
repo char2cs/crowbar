@@ -1,7 +1,6 @@
 package decorate
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	decoratecheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 )
 
@@ -12,7 +11,7 @@ type Service interface {
 	) error
 	Release(thread string) error
 	Refresh(
-		checkout checkout.Checkout,
+		checkout decoratecheckout.Checkout,
 		threads []string,
 	) error
 }

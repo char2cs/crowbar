@@ -45,6 +45,7 @@ func isRenameCandidate(entry summary.Summary) bool {
 	switch entry.Status {
 	case summary.StatusAdded, summary.StatusDeleted, summary.StatusRenamed:
 		return true
+	case summary.StatusModified, summary.StatusUntracked:
 	}
 	return false
 }

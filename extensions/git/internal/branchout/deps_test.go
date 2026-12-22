@@ -64,7 +64,7 @@ func (w *gitWorktrees) AddBranch(
 	if err != nil {
 		return "", err
 	}
-	if _, err = w.run(repo, "worktree", "add", path, "-b", branch, start); err != nil {
+	if err = w.run(repo, "worktree", "add", path, "-b", branch, start); err != nil {
 		return "", err
 	}
 	return strings.TrimSpace(resolved.Stdout), nil
@@ -75,21 +75,18 @@ func (w *gitWorktrees) Remove(
 	path string,
 ) {
 	w.removed = append(w.removed, path)
-	_, _ = w.run(repo, "worktree", "remove", "--force", path)
+	_ = w.run(repo, "worktree", "remove", "--force", path)
 }
 
 func (w *gitWorktrees) run(
 	repo string,
 	args ...string,
-) (
-	result cli.Result,
-	err error,
-) {
-	result, err = w.git.Run(repo, args...)
+) error {
+	result, err := w.git.Run(repo, args...)
 	if err != nil {
-		return cli.Result{}, err
+		return err
 	}
-	return result, cli.RequireSuccess(args[0], result)
+	return cli.RequireSuccess(args[0], result)
 }
 
 type testKeys struct{}

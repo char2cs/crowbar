@@ -49,9 +49,9 @@ func kindOf(status summary.FileStatus) string {
 		return kindDeleted
 	case summary.StatusRenamed:
 		return kindRenamed
-	default:
-		return kindModified
+	case summary.StatusModified:
 	}
+	return kindModified
 }
 
 func UncommittedPaths(summaries []summary.Summary) (paths []string) {
