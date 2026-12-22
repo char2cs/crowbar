@@ -1,12 +1,12 @@
 mod context;
 mod lifecycle;
-mod media;
+mod page;
 mod panel;
 mod reconcile;
 pub(crate) mod slot;
 
-pub use media::browser::BrowseAction;
-pub use media::picture::{FrozenPage, PageNotice, Ticket};
+pub use page::browser::BrowseAction;
+pub use page::picture::{FrozenPage, PageNotice, Ticket};
 pub use panel::modal_page::ModalPage;
 pub use panel::sidebar_panel::SidebarPanel;
 pub use reconcile::{
@@ -24,7 +24,7 @@ use crate::catalog::{ExtensionViews, IdeTabs, Installs, PaneKind, PaneRegistry};
 use crate::error::Result;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
-use crate::pane_host::media::picture::pictures::Pictures;
+use crate::pane_host::page::picture::pictures::Pictures;
 use crate::pane_host::reconcile::report::failures::Failures;
 use crate::pane_host::slot::{Config, Factory, Gate, Inbound, Pool};
 use crate::scheme::{DroppedFiles, OriginTable, PaneMenus, PaneTables};
@@ -228,7 +228,7 @@ mod tests {
     use super::*;
     use crate::catalog::PaneLifecycle;
     use crate::error::Error;
-    use crate::pane_host::media::browser::BrowseAction;
+    use crate::pane_host::page::browser::BrowseAction;
     use crate::pane_host::slot::HostEvent;
     use crate::test_support::*;
 

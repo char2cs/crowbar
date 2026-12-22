@@ -1,7 +1,7 @@
 use protocol::PaneId;
 use webview::Snapshot;
 
-use crate::pane_host::media::picture::ticket::Ticket;
+use crate::pane_host::page::picture::ticket::Ticket;
 
 #[derive(Debug)]
 pub enum PageNotice {

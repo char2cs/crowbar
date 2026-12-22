@@ -1,7 +1,7 @@
 use std::io::{self, Read};
 use std::path::Path;
 
-use crate::scheme::dropped::disk::disk_entry::DiskEntry;
+use crate::scheme::dropped::disk_entry::DiskEntry;
 
 pub(crate) type Opened = (DiskEntry, Box<dyn Read + Send>);
 

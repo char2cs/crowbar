@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use crate::catalog::pages::asset::bundle_source::BundleSource;
-use crate::catalog::pages::origin::extension_bundles::ExtensionBundles;
+use crate::catalog::bundle::asset::bundle_source::BundleSource;
+use crate::catalog::bundle::origin::extension_bundles::ExtensionBundles;
 
 #[derive(Clone)]
 pub struct PaneBundles {
@@ -23,7 +23,7 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
-    use crate::catalog::pages::asset::bundle_asset::BundleAsset;
+    use crate::catalog::bundle::asset::bundle_asset::BundleAsset;
 
     struct Core;
 

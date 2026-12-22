@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use protocol::{ExtensionId, HostId};
 
-use crate::catalog::pages::asset::bundle_asset::BundleAsset;
+use crate::catalog::bundle::asset::bundle_asset::BundleAsset;
 
 type Owner = (HostId, ExtensionId);
 type Files = HashMap<String, BundleAsset>;

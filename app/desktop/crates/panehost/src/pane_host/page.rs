@@ -1,3 +1,3 @@
 pub(crate) mod browser;
-pub(crate) mod frames;
+pub(crate) mod ipc;
 pub(crate) mod picture;

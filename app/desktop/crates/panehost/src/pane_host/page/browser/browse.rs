@@ -2,7 +2,7 @@ use protocol::PaneId;
 
 use crate::error::{Error, Result};
 use crate::pane_host::PaneHost;
-use crate::pane_host::media::browser::browse_action::BrowseAction;
+use crate::pane_host::page::browser::browse_action::BrowseAction;
 use crate::pane_host::slot::Slot;
 use crate::pane_host::slot::is_browser;
 

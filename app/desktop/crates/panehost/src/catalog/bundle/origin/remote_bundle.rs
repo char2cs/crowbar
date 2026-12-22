@@ -6,9 +6,9 @@ use protocol::{
 };
 use sha2::{Digest, Sha256};
 
-use crate::catalog::pages::asset::bundle_asset::BundleAsset;
-use crate::catalog::pages::asset::bundle_cache::BundleCache;
-use crate::catalog::pages::asset::mime::mime_for;
+use crate::catalog::bundle::asset::bundle_asset::BundleAsset;
+use crate::catalog::bundle::asset::bundle_cache::BundleCache;
+use crate::catalog::bundle::asset::mime::mime_for;
 
 pub(crate) type Scope = (HostId, ExtensionId, String);
 pub(crate) type Fetched = Box<dyn FnOnce(protocol::Result<Option<BundleAsset>>) + Send + 'static>;

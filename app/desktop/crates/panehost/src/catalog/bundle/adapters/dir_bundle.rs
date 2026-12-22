@@ -1,8 +1,8 @@
 use std::path::{Component, Path, PathBuf};
 
-use crate::catalog::pages::asset::bundle_asset::BundleAsset;
-use crate::catalog::pages::asset::bundle_source::BundleSource;
-use crate::catalog::pages::asset::mime::mime_for;
+use crate::catalog::bundle::asset::bundle_asset::BundleAsset;
+use crate::catalog::bundle::asset::bundle_source::BundleSource;
+use crate::catalog::bundle::asset::mime::mime_for;
 
 #[derive(Debug, Clone)]
 pub struct DirBundle {

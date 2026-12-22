@@ -2,9 +2,9 @@ use std::sync::Arc;
 
 use protocol::{DaemonTransport, ExtensionId, HostId};
 
-use crate::catalog::pages::asset::bundle_cache::BundleCache;
-use crate::catalog::pages::asset::ui_digests::UiDigests;
-use crate::catalog::pages::origin::remote_bundle::{Fetched, RemoteBundle};
+use crate::catalog::bundle::asset::bundle_cache::BundleCache;
+use crate::catalog::bundle::asset::ui_digests::UiDigests;
+use crate::catalog::bundle::origin::remote_bundle::{Fetched, RemoteBundle};
 
 type Owner = (HostId, ExtensionId);
 
@@ -60,8 +60,8 @@ mod tests {
     use sha2::{Digest, Sha256};
 
     use super::*;
-    use crate::catalog::pages::asset::bundle_asset::BundleAsset;
-    use crate::catalog::pages::asset::ui_digests::Found;
+    use crate::catalog::bundle::asset::bundle_asset::BundleAsset;
+    use crate::catalog::bundle::asset::ui_digests::Found;
 
     const BODY: &[u8] = b"<p>review</p>";
     const DOWN: &str = "unreachable";

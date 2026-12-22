@@ -3,10 +3,10 @@ use protocol::PaneId;
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
-use crate::pane_host::media::picture::freeze::Freeze;
-use crate::pane_host::media::picture::frozen_page::FrozenPage;
-use crate::pane_host::media::picture::page_notice::PageNotice;
-use crate::pane_host::media::picture::ticket::Ticket;
+use crate::pane_host::page::picture::freeze::Freeze;
+use crate::pane_host::page::picture::frozen_page::FrozenPage;
+use crate::pane_host::page::picture::page_notice::PageNotice;
+use crate::pane_host::page::picture::ticket::Ticket;
 use crate::pane_host::reconcile::{Overlays, VisiblePane};
 
 fn frozen_page(runtime: &PaneRuntime) -> Option<FrozenPage> {

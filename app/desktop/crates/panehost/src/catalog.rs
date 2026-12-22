@@ -1,13 +1,13 @@
+mod bundle;
 pub(crate) mod install;
-mod pages;
 mod registry;
 mod view_scope;
 
-pub use install::installs::Installs;
-pub use install::offer::Offer;
-pub use pages::{
+pub use bundle::{
     BundleAsset, BundleSource, DirBundle, ExtensionBundles, Found, PaneBundles, UiDigests,
 };
+pub use install::installs::Installs;
+pub use install::offer::Offer;
 pub use registry::extension_views::{EXTENSION_PARAM, ExtensionView, ExtensionViews, VIEW_PARAM};
 pub use registry::ide_tabs::{IdeTab, IdeTabs};
 pub use registry::pane_registry::PaneRegistry;

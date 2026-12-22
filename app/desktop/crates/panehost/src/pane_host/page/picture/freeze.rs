@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use webview::Snapshot;
 
-use crate::pane_host::media::picture::page_notice::PageNotice;
-use crate::pane_host::media::picture::ticket::Ticket;
+use crate::pane_host::page::picture::page_notice::PageNotice;
+use crate::pane_host::page::picture::ticket::Ticket;
 
 pub(crate) type Picture = (Ticket, Arc<Snapshot>);
 

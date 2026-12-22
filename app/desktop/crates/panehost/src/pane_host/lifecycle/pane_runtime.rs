@@ -5,7 +5,7 @@ use webview::Bounds;
 use crate::catalog::{PaneKind, Surface};
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::phase::stage::Stage;
-use crate::pane_host::media::picture::freeze::Freeze;
+use crate::pane_host::page::picture::freeze::Freeze;
 use crate::pane_host::reconcile::VisiblePane;
 use crate::pane_host::slot::Id;
 

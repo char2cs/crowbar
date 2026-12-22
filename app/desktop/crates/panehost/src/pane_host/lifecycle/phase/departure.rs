@@ -8,7 +8,7 @@ use crate::catalog::PaneLifecycle;
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::phase::stage::Stage;
-use crate::pane_host::media::picture::freeze::Freeze;
+use crate::pane_host::page::picture::freeze::Freeze;
 use crate::pane_host::slot::HostEvent;
 
 impl PaneHost {

@@ -1,4 +1,4 @@
-use crate::catalog::pages::asset::bundle_asset::BundleAsset;
+use crate::catalog::bundle::asset::bundle_asset::BundleAsset;
 
 pub trait BundleSource: Send + Sync + 'static {
     fn read(

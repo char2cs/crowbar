@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use crate::scheme::dropped::disk::disk_entry::DiskEntry;
-use crate::scheme::dropped::disk::drop_disk::{DropDisk, Opened};
+use crate::scheme::dropped::disk_entry::DiskEntry;
+use crate::scheme::dropped::drop_disk::{DropDisk, Opened};
 
 #[derive(Debug, Clone)]
 enum Node {

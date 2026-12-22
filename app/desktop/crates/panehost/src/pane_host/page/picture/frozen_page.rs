@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use webview::{Bounds, Snapshot};
 
-use crate::pane_host::media::picture::ticket::Ticket;
+use crate::pane_host::page::picture::ticket::Ticket;
 use crate::pane_host::reconcile::VisiblePane;
 
 #[derive(Debug, Clone, PartialEq)]

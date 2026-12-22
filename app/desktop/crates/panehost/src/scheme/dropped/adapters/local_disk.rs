@@ -2,8 +2,8 @@ use std::fs::{File, Metadata};
 use std::io;
 use std::path::Path;
 
-use crate::scheme::dropped::disk::disk_entry::DiskEntry;
-use crate::scheme::dropped::disk::drop_disk::{DropDisk, Opened};
+use crate::scheme::dropped::disk_entry::DiskEntry;
+use crate::scheme::dropped::drop_disk::{DropDisk, Opened};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct LocalDisk(());
