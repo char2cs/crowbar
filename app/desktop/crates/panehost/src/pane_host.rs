@@ -1,23 +1,18 @@
-mod browser;
 mod context;
-mod desktop;
-mod extension_types;
-mod frames;
 mod lifecycle;
-mod modal_page;
-mod picture;
-mod probe;
-mod read_only;
+mod page;
+mod panel;
 mod reconcile;
-mod sidebar_panel;
+pub(crate) mod slot;
 
-pub use browser::BrowseAction;
-pub use modal_page::ModalPage;
-pub use picture::{FrozenPage, PageNotice, Ticket};
+pub use page::browser::BrowseAction;
+pub use page::ipc::extension_event::ExtensionEvent;
+pub use page::picture::{FrozenPage, PageNotice, Ticket};
+pub use panel::modal_page::ModalPage;
+pub use panel::sidebar_panel::SidebarPanel;
 pub use reconcile::{
     Covered, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneKinds, SyncReport, VisiblePane,
 };
-pub use sidebar_panel::SidebarPanel;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -28,12 +23,12 @@ use protocol::{
 
 use crate::catalog::{ExtensionViews, IdeTabs, Installs, PaneKind, PaneRegistry};
 use crate::error::Result;
-use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
-use crate::pane_host::picture::pictures::Pictures;
-use crate::pane_host::reconcile::failures::Failures;
+use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
+use crate::pane_host::page::picture::pictures::Pictures;
+use crate::pane_host::reconcile::report::failures::Failures;
+use crate::pane_host::slot::{Config, Factory, Gate, Inbound, Pool};
 use crate::scheme::{DroppedFiles, OriginTable, PaneMenus, PaneTables};
-use crate::slot::{Config, Factory, Gate, Inbound, Pool};
 
 pub struct PaneHost {
     pub(crate) registry: PaneRegistry,
@@ -234,8 +229,8 @@ mod tests {
     use super::*;
     use crate::catalog::PaneLifecycle;
     use crate::error::Error;
-    use crate::pane_host::browser::BrowseAction;
-    use crate::slot::HostEvent;
+    use crate::pane_host::page::browser::BrowseAction;
+    use crate::pane_host::slot::HostEvent;
     use crate::test_support::*;
 
     fn is_mount(frame: &ShellFrame) -> bool {

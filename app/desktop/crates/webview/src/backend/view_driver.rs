@@ -1,7 +1,7 @@
-mod view_operations;
-pub(super) use view_operations::browsing_data;
-pub(super) use view_operations::page_control;
-pub(super) use view_operations::view_capture;
+mod operations;
+pub(super) use operations::browsing_data;
+pub(super) use operations::page_control;
+pub(super) use operations::view_capture;
 mod placement;
 pub(super) use placement::view_cutout;
 pub(super) use placement::view_focus;

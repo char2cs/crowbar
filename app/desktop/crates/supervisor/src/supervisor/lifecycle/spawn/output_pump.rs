@@ -3,8 +3,8 @@ use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::process::Child;
 
+use crate::supervisor::daemon::{DaemonLog, MAX_LINE_BYTES};
 use crate::supervisor::lifecycle::spawn::fill::{Fill, fill_buffer};
-use crate::supervisor::supervision::{DaemonLog, MAX_LINE_BYTES};
 
 fn cut_full_pieces(
     pending: &mut Vec<u8>,

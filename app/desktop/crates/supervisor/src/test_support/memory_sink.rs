@@ -1,7 +1,7 @@
 use std::io;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use crate::supervisor::supervision::log::sink::Sink;
+use crate::supervisor::daemon::log::sink::Sink;
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct MemorySink {

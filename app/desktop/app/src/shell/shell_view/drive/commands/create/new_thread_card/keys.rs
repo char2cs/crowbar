@@ -5,8 +5,8 @@ mod tests {
     use protocol::PaneId;
 
     use super::super::tests::with_modal;
-    use gpui::{Context, Window};
     use crate::shell::shell_view::ShellView;
+    use gpui::{Context, Window};
 
     use crate::shell::shell_view::test_support::{Opened, PLACED, SPACE};
     use crate::shell::shell_view::test_support::{in_modal, listed, run, tabs_of};
