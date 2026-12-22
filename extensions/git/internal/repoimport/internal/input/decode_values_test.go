@@ -5,11 +5,12 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/tests/importworld"
 )
 
 func TestEmptyValuesAreAcceptedWhereNothingIsRequired(t *testing.T) {
-	w := NewWorld()
+	w := importworld.NewWorld()
 	w.Repo(t, "")
-	err := w.Invoke(t, "git.rename", invocation.Call{FolderKey: RepoKey}, "")
-	RequireGuestKind(t, err, problem.KindRefused)
+	err := w.Invoke(t, "git.rename", invocation.Call{FolderKey: importworld.RepoKey}, "")
+	importworld.RequireGuestKind(t, err, problem.KindRefused)
 }

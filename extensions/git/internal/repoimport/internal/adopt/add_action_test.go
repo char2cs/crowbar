@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/tests/importworld"
 )
 
 type addActionCase struct {
@@ -15,16 +16,16 @@ type addActionCase struct {
 }
 
 func (c addActionCase) run(t *testing.T) {
-	w := NewWorld()
+	w := importworld.NewWorld()
 	err := w.Invoke(t, "git.add-repo", invocation.Call{}, c.values)
 	if c.kind != "" {
-		RequireGuestKind(t, err, c.kind)
+		importworld.RequireGuestKind(t, err, c.kind)
 		return
 	}
 	if err != nil {
 		t.Fatalf("err = %v", err)
 	}
-	if got := w.Get(RepoKey).Spec.Style.Label; got != c.label {
+	if got := w.Get(importworld.RepoKey).Spec.Style.Label; got != c.label {
 		t.Fatalf("label = %q, want %q", got, c.label)
 	}
 }

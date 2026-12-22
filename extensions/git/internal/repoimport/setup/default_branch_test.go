@@ -3,16 +3,18 @@ package setup_test
 import (
 	"slices"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/tests/importworld"
 )
 
 type defaultCase struct {
 	name  string
-	setup func(w *World)
+	setup func(w *importworld.World)
 	key   string
 }
 
 func (c defaultCase) run(t *testing.T) {
-	w := NewWorld()
+	w := importworld.NewWorld()
 	w.Local["main"] = true
 	w.Local["develop"] = true
 	w.Local["trunk"] = true
@@ -27,18 +29,18 @@ func TestDefaultBranchWhenTheForgeListsNone(t *testing.T) {
 	tests := []defaultCase{
 		{
 			name:  "the first verified candidate",
-			setup: func(w *World) { w.Verified["develop"] = true; w.Verified["master"] = true },
-			key:   DevelopKey,
+			setup: func(w *importworld.World) { w.Verified["develop"] = true; w.Verified["master"] = true },
+			key:   importworld.DevelopKey,
 		},
 		{
 			name:  "the checked out branch",
-			setup: func(w *World) { w.Head = "refs/heads/trunk" },
-			key:   RepoKey + "/wt:/home/u/.crowbar/spaces/space-1/git/trunk.1",
+			setup: func(w *importworld.World) { w.Head = "refs/heads/trunk" },
+			key:   importworld.RepoKey + "/wt:/home/u/.crowbar/spaces/space-1/git/trunk.1",
 		},
 		{
 			name:  "main when nothing is known",
-			setup: func(_ *World) {},
-			key:   RepoKey + "/wt:/home/u/.crowbar/spaces/space-1/git/main.1",
+			setup: func(_ *importworld.World) {},
+			key:   importworld.RepoKey + "/wt:/home/u/.crowbar/spaces/space-1/git/main.1",
 		},
 	}
 	for _, tc := range tests {

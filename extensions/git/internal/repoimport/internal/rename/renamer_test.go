@@ -2,6 +2,8 @@ package rename_test
 
 import (
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/tests/importworld"
 )
 
 type renameCase struct {
@@ -12,16 +14,16 @@ type renameCase struct {
 }
 
 func (c renameCase) run(t *testing.T) {
-	w := NewWorld()
+	w := importworld.NewWorld()
 	w.Repo(t, "")
-	err := w.Renamer().Rename(Space, RepoKey, c.to)
+	err := newRenamer(w).Rename(importworld.Space, importworld.RepoKey, c.to)
 	if c.reason != "" {
 		RequireRefusal(t, err, c.reason)
 	}
 	if c.reason == "" && err != nil {
 		t.Fatalf("err = %v", err)
 	}
-	if got := w.Get(RepoKey).Spec.Style.Label; got != c.label {
+	if got := w.Get(importworld.RepoKey).Spec.Style.Label; got != c.label {
 		t.Fatalf("label = %q, want %q", got, c.label)
 	}
 }
@@ -37,13 +39,13 @@ func TestRename(t *testing.T) {
 }
 
 func TestRenameKeepsTheRestOfTheStyle(t *testing.T) {
-	w := NewWorld()
+	w := importworld.NewWorld()
 	w.Files["/work/app/logo.png"] = []byte("png")
 	w.Repo(t, "")
-	if err := w.Renamer().Rename(Space, RepoKey, "Shop"); err != nil {
+	if err := newRenamer(w).Rename(importworld.Space, importworld.RepoKey, "Shop"); err != nil {
 		t.Fatalf("rename: %v", err)
 	}
-	spec := w.Get(RepoKey).Spec
+	spec := w.Get(importworld.RepoKey).Spec
 	if spec.Style.Icon != "image:1" || spec.Style.Label != "Shop" {
 		t.Fatalf("spec = %+v", spec)
 	}

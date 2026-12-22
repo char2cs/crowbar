@@ -5,18 +5,22 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	"github.com/char2cs/crowbar/extensions/git/tests/importworld"
+
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
+
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/rowaction"
 
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+
 	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
-	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
-const placeholderKey = RepoKey + "/branch:develop"
+const placeholderKey = importworld.RepoKey + "/branch:develop"
 
 type heldCase struct {
 	name   string
@@ -26,7 +30,7 @@ type heldCase struct {
 }
 
 func (c heldCase) run(t *testing.T) {
-	w := NewWorld()
+	w := importworld.NewWorld()
 	w.Protected = []string{"develop"}
 	w.Local["develop"] = true
 	w.Holders["develop"] = c.holder
@@ -39,7 +43,7 @@ func (c heldCase) run(t *testing.T) {
 	if spec.ForThread == nil {
 		t.Fatalf("spec = %+v", spec)
 	}
-	if spec.Style.Font != record.FontMono || *spec.Parent != RepoKey {
+	if spec.Style.Font != record.FontMono || *spec.Parent != importworld.RepoKey {
 		t.Fatalf("spec = %+v", spec)
 	}
 	want := site.Folder{ID: stored.ID, Owner: placeholderKey, Kind: scope.KindPlaceholder}
@@ -77,17 +81,17 @@ func (r *recorded) Root(string) (
 	string,
 	error,
 ) {
-	return spaceRoot, nil
+	return importworld.SpaceRoot, nil
 }
 
 func (r *recorded) Warn(string) {}
 
 func offeredTo(
-	w *World,
+	w *importworld.World,
 	stored store.Entry,
 ) []rowaction.State {
 	row := &recorded{}
-	wire.New(rowaction.New(row, row, w, row, row)).Offer(Space, stored)
+	wire.New(rowaction.New(row, row, w, row, row)).Offer(importworld.Space, stored)
 	return row.items
 }
 
@@ -97,9 +101,9 @@ func TestHeldBranchesBecomePlaceholders(t *testing.T) {
 	tests := []heldCase{
 		{
 			name:   "held by the main checkout",
-			holder: checkout.Holder{Kind: checkout.HeldByHome, Path: RepoPath},
+			holder: checkout.Holder{Kind: checkout.HeldByHome, Path: importworld.RepoPath},
 			state:  ready,
-			items:  detachOf(RepoPath),
+			items:  detachOf(importworld.RepoPath),
 		},
 		{
 			name:   "held inside the space",
