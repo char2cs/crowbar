@@ -108,7 +108,8 @@ describe('starting a thread on a real workspace', () => {
       opId: ANY,
       wsId: 'ws-a',
       provider: 'claude',
-      parentId: 'ws-a',
+      folderId: undefined,
+      parentThreadId: undefined,
       surface: 'chat',
     })
   })
@@ -165,7 +166,8 @@ describe('starting a thread on a real workspace', () => {
       opId: ANY,
       wsId: 'ws-a',
       provider: 'claude',
-      parentId: 'ws-a',
+      folderId: undefined,
+      parentThreadId: undefined,
       surface: 'chat',
     })
     await vi.waitFor(() =>
