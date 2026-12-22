@@ -8,7 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/drop"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/owneronly"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/folder"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/pendingplan/pending"
@@ -62,18 +61,27 @@ func Impls(
 ) (
 	impls migrateapply.Routines,
 ) {
-	snapshots, chats := legacyhome.NewSpace(), legacyhome.NewFolderChats()
+	return ImplsOver(args, NewLegacySources())
+}
+
+func ImplsOver(
+	args ImplArgs,
+	legacy LegacySources,
+) (
+	impls migrateapply.Routines,
+) {
+	snapshots, chats := legacy.Snapshots, legacy.Chats
 	impls = PreOpenImpls()
 	impls[catalog.Spaces] = space.Impl(snapshots, args.Spaces)
-	impls[catalog.Folders] = Chained(
+	impls[catalog.Folders] = chained(
 		folder.Impl(snapshots, chats, args.Folders),
 		pending.Impl(snapshots, chats, args.Pending, args.Clock),
 	)
 	impls[catalog.Threads] = thread.Impl(snapshots, chats, args.Threads)
-	impls[catalog.SplitViewDB] = Chained(splitviewdb.Impl(), terminal.Impl(args.Terminals))
+	impls[catalog.SplitViewDB] = chained(splitviewdb.Impl(), terminal.Impl(args.Terminals))
 	impls[catalog.ThreadData] = threaddata.Impl()
-	impls[catalog.HandOff] = handoffStep(snapshots, chats, args)
-	impls[catalog.Drop] = drop.Impl(legacyhome.NewDrop(), args.Drop)
+	impls[catalog.HandOff] = handoffStep(legacy, args)
+	impls[catalog.Drop] = drop.Impl(legacy.Operations, args.Drop)
 	return impls
 }
 

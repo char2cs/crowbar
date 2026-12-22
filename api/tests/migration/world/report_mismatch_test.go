@@ -1,4 +1,4 @@
-package legacyworld
+package world
 
 import (
 	"testing"

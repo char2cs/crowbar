@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
-func Chained(
+func chained(
 	impls ...apply.Routine,
 ) (
 	chained apply.Routine,

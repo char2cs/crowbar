@@ -34,7 +34,7 @@ func countingImpl(
 
 func TestChainImpls_SumsTheCountsOfEveryImpl(t *testing.T) {
 	var ran int
-	chained := Chained(
+	chained := chained(
 		countingImpl(migratetally.Counts{"a": 1, "b": 2}, nil, &ran),
 		countingImpl(migratetally.Counts{"a": 3}, nil, &ran),
 	)
@@ -49,7 +49,7 @@ func TestChainImpls_SumsTheCountsOfEveryImpl(t *testing.T) {
 func TestChainImpls_StopsAtTheFirstFailure(t *testing.T) {
 	var ran int
 	failure := errors.New("boom")
-	chained := Chained(
+	chained := chained(
 		countingImpl(nil, failure, &ran),
 		countingImpl(migratetally.Counts{"a": 1}, nil, &ran),
 	)

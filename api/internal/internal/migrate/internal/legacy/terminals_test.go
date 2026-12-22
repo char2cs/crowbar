@@ -4,10 +4,11 @@ import (
 	"testing"
 	"time"
 
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
 	"github.com/char2cs/crowbar/api/internal/testutil/memory"
@@ -21,7 +22,7 @@ func TestTerminals_SessionsLandInTheOwnersStore(t *testing.T) {
 	writer, err := Terminals{Sessions: rows}.Open(t.Context(), h)
 	require.NoError(t, err)
 
-	require.NoError(t, writer.PutSession(t.Context(), migration.TerminalRecord{
+	require.NoError(t, writer.PutSession(t.Context(), domainterminal.Record{
 		ID: "imported-session", ThreadID: "imported-thread", SpaceID: "imported-space", CWD: "/work", Shell: "/bin/zsh", CreatedAt: created,
 	}))
 

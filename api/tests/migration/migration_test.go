@@ -23,7 +23,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal"
 	legacy "github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/legacyworld"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
@@ -31,6 +30,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil/migratetest"
 	"github.com/char2cs/crowbar/api/tests/migration"
+	"github.com/char2cs/crowbar/api/tests/migration/world"
 )
 
 const (
@@ -64,7 +64,7 @@ func expected(
 }
 
 func talliesOf(
-	c legacyworld.ReportCounts,
+	c world.ReportCounts,
 ) tallies {
 	return tallies{c.Threads, c.Folders, c.Placements, c.Rehung, c.Skipped, c.Flattened}
 }
