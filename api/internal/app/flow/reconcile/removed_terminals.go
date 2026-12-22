@@ -3,13 +3,13 @@ package reconcile
 import (
 	"context"
 
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
 )
 
 type RemovedTerminals interface {
 	SessionsOfFolder(
 		folderID string,
-	) []workbench.FolderSession
+	) []domainterminal.FolderSession
 	Kill(
 		ctx context.Context,
 		sessionID string,

@@ -18,13 +18,13 @@ const (
 
 func Register(
 	guarded *gin.RouterGroup,
-	actions Actions,
+	actions Performer,
 ) {
 	guarded.POST(pathAction, handler(actions))
 }
 
 func handler(
-	actions Actions,
+	actions Performer,
 ) (
 	handler gin.HandlerFunc,
 ) {

@@ -9,14 +9,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/convert/client"
 )
 
-func TestClientLensesPassesThroughWhatDoesNotDecode(t *testing.T) {
+func TestLensesPassesThroughWhatDoesNotDecode(t *testing.T) {
 	for _, raw := range []string{`null`, `"x"`, `42`} {
-		assert.Equal(t, raw, string(client.ClientLenses(json.RawMessage(raw), runsOnly())))
+		assert.Equal(t, raw, string(client.Lenses(json.RawMessage(raw), runsOnly())))
 	}
 }
 
-func TestClientLensesReplacesAnUnrunnableCommandWithItsTitle(t *testing.T) {
+func TestLensesReplacesAnUnrunnableCommandWithItsTitle(t *testing.T) {
 	raw := json.RawMessage(`{"range":{},"command":{"title":"Run","command":"editor.run"}}`)
-	got := client.ClientLenses(raw, runsOnly())
+	got := client.Lenses(raw, runsOnly())
 	assert.JSONEq(t, `{"range":{},"command":{"title":"Run","command":""}}`, string(got))
 }

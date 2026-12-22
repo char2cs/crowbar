@@ -4,8 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fault"
-
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
@@ -39,7 +37,7 @@ func TestOverflowDropsQueueAndReportsResyncOnce(
 			require.NoError(t, err)
 			fill(registry, tt.published)
 			_, err = s.Next(context.Background())
-			require.ErrorIs(t, err, fault.ErrResync)
+			require.ErrorIs(t, err, fanout.ErrResync)
 			registry.Publish(fanout.Event{ID: "after"})
 			require.Equal(t, "after", next(t, s).ID)
 		})
@@ -89,5 +87,5 @@ func TestCloseWakesABlockedNext(
 		errs <- err
 	}()
 	s.Close()
-	require.ErrorIs(t, <-errs, fault.ErrClosed)
+	require.ErrorIs(t, <-errs, fanout.ErrClosed)
 }

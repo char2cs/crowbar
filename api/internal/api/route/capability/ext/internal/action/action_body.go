@@ -32,7 +32,7 @@ type actionBody struct {
 }
 
 func (b actionBody) request(
-	extension extension.ID,
+	extensionID extension.ID,
 ) (
 	req extui.ActionRequest,
 	err error,
@@ -40,7 +40,7 @@ func (b actionBody) request(
 	if b.ID == "" {
 		return req, problem.New(problem.InvalidArgument, missingAction)
 	}
-	caller, err := b.caller(extension)
+	caller, err := b.caller(extensionID)
 	if err != nil {
 		return req, err
 	}
@@ -53,7 +53,7 @@ func (b actionBody) request(
 		return req, err
 	}
 	return extui.ActionRequest{
-		Extension:     extension,
+		Extension:     extensionID,
 		Action:        b.ID,
 		Values:        string(b.Values),
 		Caller:        caller,
@@ -66,14 +66,14 @@ func (b actionBody) request(
 }
 
 func (b actionBody) caller(
-	extension extension.ID,
+	extensionID extension.ID,
 ) (
 	caller extui.Caller,
 	err error,
 ) {
 	switch b.Origin {
 	case originPage:
-		return extui.Caller{Kind: extui.CallerPage, Page: extension}, nil
+		return extui.Caller{Kind: extui.CallerPage, Page: extensionID}, nil
 	case originUser:
 		return extui.Caller{Kind: extui.CallerDirect}, nil
 	}

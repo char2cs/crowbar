@@ -6,7 +6,6 @@ func FileRules() []rule.FileRule {
 	return []rule.FileRule{
 		paramsCheck,
 		namedReturnCheck,
-		boolParamCheck,
 		contextCheck,
 	}
 }

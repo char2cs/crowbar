@@ -9,8 +9,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/safego"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/internal/cwd"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/internal/tty"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen/sequence"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/tty"
 )
 
 const (
@@ -22,7 +22,7 @@ const (
 )
 
 func (s *Session) pumpStep(chunk []byte) {
-	path, ok := cwd.LastOSC7(chunk)
+	path, ok := sequence.LastOSC7(chunk)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if ok {

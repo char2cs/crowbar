@@ -22,7 +22,7 @@ func TestFrame_EveryTypeMarshalsAsTheGoldenFile(t *testing.T) {
 		{T: wire.FrameEntity, Scope: "projects", Kind: string(wire.KindOperation), ID: "op1", V: 7, Data: json.RawMessage(`{"id":"op1"}`)},
 		{T: wire.FrameEntity, Scope: "projects", Kind: string(wire.KindOperation), ID: "op1", V: 8, Gone: true},
 		wire.Synced("projects"),
-		{T: wire.FrameEntity, Scope: "ws:w1", Kind: string(wire.KindReviewThread), ID: "th1", V: 9, Data: json.RawMessage(`{"id":"th1"}`)},
+		{T: wire.FrameEntity, Scope: "ws:w1", Kind: "review_thread", ID: "th1", V: 9, Data: json.RawMessage(`{"id":"th1"}`)},
 		{T: wire.FrameSignal, Scope: "git:w1", Kind: "file_change", Data: json.RawMessage(`{"branch":"main"}`)},
 		wire.Closed("nope:x", wire.ReasonRefused, &refused),
 		wire.Closed("projects", wire.ReasonResync, nil),

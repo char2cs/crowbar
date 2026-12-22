@@ -3,13 +3,18 @@ package threadmapper
 import (
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 func RecordView(
 	record agent.Thread,
 ) model.ThreadView {
-	return model.ThreadViewOf(recordChat(record), model.ThreadFacts{Space: record.SpaceID})
+	view := model.ThreadViewOf(recordChat(record), model.ThreadFacts{Space: record.SpaceID})
+	if record.State == string(threadview.Failed) {
+		view.State, view.Reason = record.State, record.Reason
+	}
+	return view
 }
 
 func recordChat(

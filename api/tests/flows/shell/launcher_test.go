@@ -26,7 +26,7 @@ func TestMain(m *testing.M) {
 func TestLauncherSkipsWhenNoShellBinaryIsConfigured(t *testing.T) {
 	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
-	_, stop, err := shell.NewLauncher(shell.Config{})(context.Background(), "unix:///x", home)
+	_, stop, err := shell.NewLauncher(shell.Config{})(context.Background(), nil, home)
 	require.ErrorIs(t, err, verdict.ErrSkipped)
 	require.ErrorIs(t, err, desk.ErrNoShell)
 	require.Nil(t, stop)
@@ -83,7 +83,7 @@ func TestLauncherReportsAShellThatExitsBeforeItIsReady(t *testing.T) {
 	require.NoError(t, err)
 	config := double.StubConfig()
 	config.Binary = "/bin/true"
-	_, _, err = shell.NewLauncher(config)(context.Background(), "unix:///x", home)
+	_, _, err = shell.NewLauncher(config)(context.Background(), nil, home)
 	require.ErrorIs(t, err, shell.ErrExitedEarly)
 }
 
@@ -104,7 +104,7 @@ func TestLauncherReportsAVirtualDisplayThatCannotStart(t *testing.T) {
 	require.NoError(t, err)
 	config := double.StubConfig()
 	config.Xvfb = filepath.Join(t.TempDir(), "missing")
-	_, _, err = shell.NewLauncher(config)(context.Background(), "unix:///x", home)
+	_, _, err = shell.NewLauncher(config)(context.Background(), nil, home)
 	require.Error(t, err)
 }
 
@@ -146,7 +146,7 @@ func TestLauncherReportsAWindowManagerThatCannotStart(t *testing.T) {
 	config := double.StubConfig()
 	config.Xvfb = os.Args[0]
 	config.WM = filepath.Join(t.TempDir(), "missing")
-	_, _, err = shell.NewLauncher(config)(context.Background(), "unix:///x", home)
+	_, _, err = shell.NewLauncher(config)(context.Background(), nil, home)
 	require.Error(t, err)
 }
 
@@ -186,7 +186,7 @@ func TestLauncherReportsASessionBusThatCannotStart(t *testing.T) {
 	require.NoError(t, err)
 	config := double.StubConfig()
 	config.DBus = filepath.Join(t.TempDir(), "missing")
-	_, _, err = shell.NewLauncher(config)(context.Background(), "unix:///x", home)
+	_, _, err = shell.NewLauncher(config)(context.Background(), nil, home)
 	require.Error(t, err)
 }
 
@@ -196,7 +196,7 @@ func TestLauncherRefusesToStartTheShellWithoutASessionBus(t *testing.T) {
 	require.NoError(t, err)
 	config := double.StubConfig()
 	config.DBus = ""
-	_, _, err = shell.NewLauncher(config)(context.Background(), "unix:///x", home)
+	_, _, err = shell.NewLauncher(config)(context.Background(), nil, home)
 	require.ErrorIs(t, err, shell.ErrNoBus)
 	require.ErrorIs(t, err, verdict.ErrSkipped)
 }

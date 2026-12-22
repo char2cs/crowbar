@@ -6,19 +6,17 @@ import (
 	"os/exec"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/host"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/manager"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/server"
 )
-
-type Root = host.Host[*server.Session]
 
 func New(
 	emitter Emitter,
 	overrides map[string]registry.ServerSpec,
 ) *Root {
 	reg := registry.New(overrides)
-	return host.New(emitter, reg, manager.New(reg, spawnProcess, exec.LookPath))
+	return host.New(emitter, reg, pool.New(reg, spawnProcess, exec.LookPath))
 }
 
 func spawnProcess(

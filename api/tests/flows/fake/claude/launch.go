@@ -29,6 +29,7 @@ type Launch struct {
 	Resumed bool
 	Prompt  string
 	Typing  *fake.Composer
+	Dialog  string
 }
 
 func OpenLaunch(
@@ -64,7 +65,7 @@ func OpenLaunch(
 		return Launch{}, err
 	}
 	if invocation.Resume != "" && !home.Resumable(env.Cwd, invocation.Resume) {
-		return Launch{}, fmt.Errorf("%w: %s", ErrNoConversation, invocation.Resume)
+		return Launch{Dialog: selected.RefusalDialog}, fmt.Errorf("%w: %s", ErrNoConversation, invocation.Resume)
 	}
 	input, err := openInput(env, selected, screen)
 	if err != nil {

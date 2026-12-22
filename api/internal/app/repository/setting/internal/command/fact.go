@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 )
 
@@ -24,11 +25,11 @@ func encodeChanged(
 	if err != nil {
 		return nil, fmt.Errorf("encode payload: %w", err)
 	}
-	fact, err = json.Marshal(changedFact{
+	fact, err = json.Marshal(journal.Envelope{
 		ID:      uuid.NewString(),
 		Name:    event.SettingChanged,
 		Target:  value.Key.String(),
-		Space:   value.Space,
+		Space:   journal.SpaceUnlessEmpty(value.Space),
 		Payload: payload,
 	})
 	if err != nil {

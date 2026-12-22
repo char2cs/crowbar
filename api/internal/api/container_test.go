@@ -28,8 +28,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/slot"
 	operationroute "github.com/char2cs/crowbar/api/internal/api/route/resource/operation"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/pair"
-	"github.com/char2cs/crowbar/api/internal/api/route/response/upgrade"
 	"github.com/char2cs/crowbar/api/internal/api/route/system/catalogue"
+	"github.com/char2cs/crowbar/api/internal/api/route/system/hello"
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	browseraccess "github.com/char2cs/crowbar/api/internal/app/access/browser"
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
@@ -294,15 +294,8 @@ func (fakeDeadLetters) DeadLetterCount(
 	return 0, nil
 }
 
-type fakeHub struct{}
-
-func (fakeHub) Open(
-	stream.Connection,
-) (
-	stream.DispatchSession,
-	error,
-) {
-	return nil, nil
+type fakeHub struct {
+	stream.HandlerHub
 }
 
 const (
@@ -841,7 +834,7 @@ func TestNew_LegacyV0Is426(t *testing.T) {
 			rec := f.serve(t, call{method: tt.method, path: tt.path, secure: tt.secure})
 
 			assert.Equal(t, http.StatusUpgradeRequired, rec.Code)
-			assert.Contains(t, rec.Body.String(), upgrade.Message)
+			assert.Contains(t, rec.Body.String(), hello.Message)
 		})
 	}
 }

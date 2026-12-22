@@ -10,6 +10,7 @@ import (
 
 	accessterminal "github.com/char2cs/crowbar/api/internal/app/access/terminal"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	wire "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
 type fakeStream struct {
@@ -28,8 +29,8 @@ func (s *fakeStream) SessionExists(
 func (s *fakeStream) Attach(
 	_ context.Context,
 	sessionID string,
-	_ workbench.InputReader,
-	_ workbench.OutputWriter,
+	_ wire.Reader,
+	_ wire.Writer,
 ) error {
 	s.attached = append(s.attached, sessionID)
 	return s.err

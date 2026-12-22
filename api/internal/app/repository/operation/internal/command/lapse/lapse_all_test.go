@@ -13,7 +13,7 @@ import (
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
-func TestLapseAllHeld(t *testing.T) {
+func TestLapseAllOpen(t *testing.T) {
 	t.Parallel()
 
 	const (
@@ -33,7 +33,7 @@ func TestLapseAllHeld(t *testing.T) {
 	_, err := dismiss.Cancel(context.Background(), ops, clock, settled)
 	require.NoError(t, err)
 
-	require.NoError(t, lapse.AllHeld(context.Background(), ops, clock, "Crowbar restarted"))
+	require.NoError(t, lapse.AllOpen(context.Background(), ops, clock, "Crowbar restarted"))
 
 	assert.Equal(t, domainoperation.Lapsed, MustFind(t, ops, first).State)
 	assert.Equal(t, domainoperation.Lapsed, MustFind(t, ops, second).State)

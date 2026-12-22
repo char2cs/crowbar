@@ -46,7 +46,8 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("repository/operation: %w", err)
 	}
-	stop, err := lease.Start(ctx, rows, ticker, report)
+	leases := lease.New(rows, ticker)
+	stop, err := lease.Start(ctx, leases, ticker, report)
 	if err != nil {
 		return nil, err
 	}
@@ -59,10 +60,10 @@ func New(
 		Dismisser:  operations,
 		Pending:    query.NewPending(rows),
 		Agent:      command.NewAgent(rows, ticker),
-		Extension:  command.NewExtension(rows, ticker),
+		Extension:  command.NewExtension(rows, ticker, leases),
 		Importer:   command.NewImporter(rows),
 		Intents:    intent.New(rows, ticker),
-		Lease:      lease.New(rows, ticker),
+		Lease:      leases,
 		stop:       stop,
 	}, nil
 }

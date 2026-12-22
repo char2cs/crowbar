@@ -5,7 +5,7 @@ import (
 	"log/slog"
 )
 
-type Cursor struct {
+type cursor struct {
 	name     string
 	progress *progress
 	store    Store
@@ -15,43 +15,43 @@ func New(
 	name string,
 	from map[string]int64,
 	store Store,
-) *Cursor {
-	return &Cursor{name: name, progress: newProgress(from), store: store}
+) Delivery {
+	return &cursor{name: name, progress: newProgress(from), store: store}
 }
 
-func (t *Cursor) Submit(
+func (c *cursor) Submit(
 	source string,
 	seq int64,
 ) {
-	t.progress.submit(source, seq)
+	c.progress.submit(source, seq)
 }
 
-func (t *Cursor) Settle(
+func (c *cursor) Settle(
 	ctx context.Context,
 	source string,
 	seq int64,
 ) {
-	if cursor, moved := t.progress.settle(source, seq); moved {
-		t.persist(ctx, source, cursor)
+	if next, moved := c.progress.settle(source, seq); moved {
+		c.persist(ctx, source, next)
 	}
 }
 
-func (t *Cursor) Skip(
+func (c *cursor) Skip(
 	ctx context.Context,
 	source string,
 	next int64,
 ) {
-	if cursor, moved := t.progress.skip(source, next); moved {
-		t.persist(ctx, source, cursor)
+	if reached, moved := c.progress.skip(source, next); moved {
+		c.persist(ctx, source, reached)
 	}
 }
 
-func (t *Cursor) persist(
+func (c *cursor) persist(
 	ctx context.Context,
 	source string,
 	seq int64,
 ) {
-	if err := t.store.Advance(ctx, t.name, source, seq); err != nil {
-		slog.ErrorContext(ctx, "bus: advance cursor", "subscriber", t.name, "source", source, "err", err)
+	if err := c.store.Advance(ctx, c.name, source, seq); err != nil {
+		slog.ErrorContext(ctx, "bus: advance cursor", "subscriber", c.name, "source", source, "err", err)
 	}
 }

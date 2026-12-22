@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok/internal/legend"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp/internal/semtok/internal/shape"
 )
 
@@ -125,7 +124,7 @@ func (s Support) mapType(
 	if int(serverType) < len(s.types) {
 		return s.types[serverType]
 	}
-	return legend.Unstyled
+	return unstyled
 }
 
 func (s Support) mapModifiers(

@@ -543,17 +543,17 @@ func BenchmarkPublishToDeliveryStaysWithinBudget(
 	b *testing.B,
 ) {
 	r := newRig()
-	bus := r.open(b)
+	eng := r.open(b)
 	in := newInbox()
-	if err := bus.Subscribe(context.Background(), "bench", nil, in.handle); err != nil {
+	if err := eng.Subscribe(context.Background(), "bench", nil, in.handle); err != nil {
 		b.Fatalf("subscribe: %v", err)
 	}
 	latencies := make([]time.Duration, 0, b.N)
 	b.ResetTimer()
 	for range b.N {
 		started := time.Now()
-		publishAll(b, bus, "fact")
-		if err := bus.Drain(context.Background()); err != nil {
+		publishAll(b, eng, "fact")
+		if err := eng.Drain(context.Background()); err != nil {
 			b.Fatalf("drain: %v", err)
 		}
 		in.next(b)

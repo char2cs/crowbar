@@ -13,7 +13,7 @@ import (
 )
 
 func TestNoLauncherSkipsTheCaseBecauseThereIsNoShell(t *testing.T) {
-	_, stop, err := liverig.NoLauncher(context.Background(), "", sandbox.Home{})
+	_, stop, err := liverig.NoLauncher(context.Background(), nil, sandbox.Home{})
 	require.ErrorIs(t, err, verdict.ErrSkipped)
 	require.ErrorIs(t, err, desk.ErrNoShell)
 	require.Nil(t, stop)

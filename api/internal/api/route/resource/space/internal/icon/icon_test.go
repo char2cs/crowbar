@@ -279,7 +279,7 @@ func newFixture(
 	icon.Register(
 		engine.Group("/v1"),
 		cases.Reader, cases.Icons,
-		picture.Pictures{Files: pics, Uploads: pics, Emojis: pics, Home: crowbarHome},
+		picture.Library{Files: pics, Uploads: pics, Emojis: pics, Home: crowbarHome},
 	)
 	return &fixture{engine: engine, world: w, pictures: pics}
 }

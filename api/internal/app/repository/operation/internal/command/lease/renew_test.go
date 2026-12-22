@@ -20,7 +20,7 @@ func TestRenew(t *testing.T) {
 	tests := []renewCase{
 		{name: "moves the lease forward"},
 		{name: "lapsed lease is stale", lapsed: true, wantCode: problem.InvalidArgument},
-		{name: "settled operation conflicts", cancelled: true, wantCode: problem.Conflict},
+		{name: "settled operation conflicts", cancelled: true, wantCode: problem.Conflict, wantText: "cannot renew while cancelled"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
@@ -32,6 +32,7 @@ type renewCase struct {
 	lapsed    bool
 	cancelled bool
 	wantCode  problem.Code
+	wantText  string
 }
 
 func (c renewCase) check(t *testing.T) {
@@ -52,6 +53,9 @@ func (c renewCase) check(t *testing.T) {
 	renewed, err := lease.Renew(context.Background(), ops, clock, LeaseID)
 
 	assert.Equal(t, c.wantCode, CodeOf(err))
+	if c.wantText != "" {
+		require.ErrorContains(t, err, c.wantText)
+	}
 	if c.wantCode != "" {
 		return
 	}

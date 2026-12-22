@@ -9,6 +9,8 @@ const (
 	blobHeaderScan   = "CRWB1 %d %d %d %d"
 	blobHeaderLine   = blobHeaderScan + "\n"
 	blobHeaderFields = 4
+	mainScreenBit    = 0
+	altScreenBit     = 1
 )
 
 func ParseBlob(
@@ -32,12 +34,24 @@ func ParseBlob(
 func Header(
 	cols int,
 	rows int,
-	alt bool,
 	scrollbackLines int,
 ) string {
-	var altBit int
-	if alt {
-		altBit = 1
-	}
+	return headerLine(cols, rows, mainScreenBit, scrollbackLines)
+}
+
+func AltHeader(
+	cols int,
+	rows int,
+	scrollbackLines int,
+) string {
+	return headerLine(cols, rows, altScreenBit, scrollbackLines)
+}
+
+func headerLine(
+	cols int,
+	rows int,
+	altBit int,
+	scrollbackLines int,
+) string {
 	return fmt.Sprintf(blobHeaderLine, cols, rows, altBit, scrollbackLines)
 }

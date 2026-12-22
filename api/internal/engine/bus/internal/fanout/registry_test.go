@@ -4,8 +4,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fault"
-
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fanout"
@@ -45,9 +43,9 @@ func TestSubscribeRejectsInvalidArguments(
 		capacity int
 		want     error
 	}{
-		{"no filter", nil, 1, fault.ErrNoFilter},
-		{"zero capacity", everything, 0, fault.ErrCapacity},
-		{"negative capacity", everything, -1, fault.ErrCapacity},
+		{"no filter", nil, 1, fanout.ErrNoFilter},
+		{"zero capacity", everything, 0, fanout.ErrCapacity},
+		{"negative capacity", everything, -1, fanout.ErrCapacity},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -115,7 +113,7 @@ func TestPublishNeverBlocksOnAStuckSubscriber(
 	}()
 	<-published
 	_, err = stuck.Next(context.Background())
-	require.ErrorIs(t, err, fault.ErrResync)
+	require.ErrorIs(t, err, fanout.ErrResync)
 	for range 50 {
 		require.Equal(t, "x", next(t, healthy).ID)
 	}
@@ -131,5 +129,5 @@ func TestClosedSubscriberReceivesNothing(
 	s.Close()
 	registry.Publish(fanout.Event{ID: "1"})
 	_, err = s.Next(context.Background())
-	require.ErrorIs(t, err, fault.ErrClosed)
+	require.ErrorIs(t, err, fanout.ErrClosed)
 }

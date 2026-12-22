@@ -20,7 +20,7 @@ func TestProgress(t *testing.T) {
 	tests := []progressCase{
 		{name: "adds an item", id: id, item: domainoperation.Item{ID: "c", Label: "C"}, wantItems: 3},
 		{name: "replaces an item by id", id: id, item: domainoperation.Item{ID: "a", Label: "A", State: domainoperation.Succeeded}, wantItems: 2},
-		{name: "refused once settled", id: id, item: domainoperation.Item{ID: "c"}, settled: true, wantCode: problem.Conflict, wantItems: 2},
+		{name: "refused once settled", id: id, item: domainoperation.Item{ID: "c"}, settled: true, wantCode: problem.Conflict, wantText: "cannot progress while cancelled", wantItems: 2},
 		{name: "unknown operation", id: OtherID, item: domainoperation.Item{ID: "c"}, wantCode: problem.NotFound, wantItems: 2},
 	}
 	for _, tc := range tests {
@@ -34,6 +34,7 @@ type progressCase struct {
 	item      domainoperation.Item
 	settled   bool
 	wantCode  problem.Code
+	wantText  string
 	wantItems int
 }
 
@@ -52,6 +53,9 @@ func (c progressCase) check(t *testing.T) {
 	op, err := finish.Progress(context.Background(), ops, clock, c.id, c.item)
 
 	assert.Equal(t, c.wantCode, CodeOf(err))
+	if c.wantText != "" {
+		require.ErrorContains(t, err, c.wantText)
+	}
 	assert.Len(t, MustFind(t, ops, running).Items, c.wantItems)
 	if err != nil {
 		return

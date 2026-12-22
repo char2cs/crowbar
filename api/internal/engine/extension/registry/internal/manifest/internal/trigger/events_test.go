@@ -53,6 +53,7 @@ func TestCheckEvents(t *testing.T) {
 	tests := []testCheckEventsCase{
 		{"valid", func(*document.Manifest) {}, ""},
 		{"empty subscribe entry", func(m *document.Manifest) { m.Events.Subscribe = []string{" "} }, "events.subscribe"},
+		{"the internal placement fact", func(m *document.Manifest) { m.Events.Subscribe = []string{"thread.placed"} }, "events.subscribe"},
 		{"repeated watch-ignore", func(m *document.Manifest) { m.Events.WatchIgnore = []string{"a", "a"} }, "events.watch-ignore"},
 		{"emit outside the namespace", func(m *document.Manifest) { m.Events.Emit = []string{"other.changed"} }, "events.emit"},
 		{"repeated emit", func(m *document.Manifest) { m.Events.Emit = []string{"git.a", "git.a"} }, "events.emit"},

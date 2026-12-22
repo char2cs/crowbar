@@ -10,8 +10,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/track"
-
 	"golang.org/x/sync/errgroup"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -23,6 +21,7 @@ import (
 	buslog "github.com/char2cs/crowbar/api/internal/engine/bus/internal/log"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/outbox"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
+	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/track"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
 )
 
@@ -153,7 +152,7 @@ func (b *Bus) Subscribe(
 	from map[string]int64,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) error {
-	return b.subscribe(ctx, subscriber, from, track.None{}, handler)
+	return b.subscribe(ctx, subscriber, from, track.Untracked(), handler)
 }
 
 func (b *Bus) Follow(
@@ -179,7 +178,7 @@ func (b *Bus) subscribe(
 	ctx context.Context,
 	subscriber string,
 	from map[string]int64,
-	tracker track.Tracker,
+	tracker track.Delivery,
 	handler func(ctx context.Context, fact event.Fact) error,
 ) error {
 	if subscriber == "" {

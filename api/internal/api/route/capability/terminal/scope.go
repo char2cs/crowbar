@@ -8,7 +8,7 @@ import (
 )
 
 type scope struct {
-	create func(ctx context.Context, id string, profileID string) (string, error)
+	create func(ctx context.Context, id, profileID string) (string, error)
 	list   func(id string, now time.Time) []sessionBody
 }
 
