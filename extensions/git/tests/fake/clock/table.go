@@ -11,7 +11,7 @@ func Table(source *Clock) hostclock.Imports {
 	return hostclock.Imports{
 		Now: func() wallclock.DateTime {
 			now := source.Now()
-			return wallclock.DateTime{Seconds: uint64(max(now.Unix(), 0)), Nanoseconds: uint32(min(max(now.Nanosecond(), 0), math.MaxUint32))}
+			return wallclock.DateTime{Seconds: uint64(max(now.Unix(), 0)), Nanoseconds: uint32(min(max(now.Nanosecond(), 0), math.MaxInt32))}
 		},
 		Sleep: source.Sleep,
 	}
