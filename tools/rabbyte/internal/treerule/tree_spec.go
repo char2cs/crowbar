@@ -23,41 +23,6 @@ func named() []string {
 	)
 }
 
-func foundationDirs() []string {
-	return []string{
-		"cmd/crowbar",
-		"internal",
-		"internal/domain",
-		"internal/domain/space",
-		"internal/domain/folder",
-		"internal/domain/client",
-		"internal/domain/setting",
-		"internal/domain/operation",
-		"internal/domain/event",
-		"internal/domain/problem",
-		"internal/domain/ledger",
-		"internal/domain/lsp",
-		"internal/core/config",
-		"internal/core/paths",
-		"internal/core/hookurl",
-		"internal/core/home",
-		"internal/core/logring",
-		"internal/core/perf",
-		"internal/core/metadata",
-		"internal/core/gateway",
-		"internal/core/ipc",
-		"internal/core/shellenv",
-		"internal/core/binpath",
-		"internal/core/bootgate",
-		"internal/core/exposure",
-		"internal/core/tlsid",
-		"internal/core/migrate",
-		"internal/core/readonce",
-		"internal/core/safego",
-		"internal/core/svgicon",
-	}
-}
-
 func storageDirs() []string {
 	return slices.Concat(adapterDirs(), repositoryDirs(), usecaseDirs(), accessDirs())
 }
