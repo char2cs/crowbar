@@ -10,7 +10,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/emitter"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/refcount"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -19,7 +18,7 @@ import (
 
 type Registry struct {
 	holder  *refcount.Holder
-	emitter emitter.Presence
+	emitter Emitter
 	sink    Sink
 
 	mu     sync.Mutex
@@ -28,7 +27,7 @@ type Registry struct {
 
 func New(
 	holder *refcount.Holder,
-	emitter emitter.Presence,
+	emitter Emitter,
 	sink Sink,
 ) *Registry {
 	return &Registry{holder: holder, emitter: emitter, sink: sink, counts: map[scope.Scope]int{}}

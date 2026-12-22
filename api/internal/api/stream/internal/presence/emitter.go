@@ -1,4 +1,4 @@
-package emitter
+package presence
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
-type Presence interface {
+type Emitter interface {
 	Append(
 		ctx context.Context,
 		fact event.Fact,

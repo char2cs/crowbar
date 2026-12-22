@@ -15,12 +15,12 @@ const EntityKind = "space"
 
 type Source struct {
 	spaces Lister
-	head   Head
+	head   read.Head
 }
 
 func NewSource(
 	spaces Lister,
-	head Head,
+	head read.Head,
 ) *Source {
 	return &Source{spaces: spaces, head: head}
 }

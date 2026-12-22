@@ -6,19 +6,19 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/emitter"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/refcount"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 type viewers struct {
 	runs    Runs
-	emitter emitter.Presence
+	emitter presence.Emitter
 }
 
 func New(
 	runs Runs,
-	emitter emitter.Presence,
+	emitter presence.Emitter,
 ) refcount.Resource {
 	return &viewers{runs: runs, emitter: emitter}
 }

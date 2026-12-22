@@ -14,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/roster"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
@@ -54,7 +53,7 @@ func (h *streamHub) Open(
 func (h *streamHub) subscribe(
 	ctx context.Context,
 	bus join.Bus,
-	head roster.Head,
+	head read.Head,
 ) (
 	err error,
 ) {
@@ -95,7 +94,7 @@ func (h *streamHub) serves(
 func New(
 	ctx context.Context,
 	bus join.Bus,
-	head roster.Head,
+	head read.Head,
 	admission *filter.Admission,
 	members *presence.Registry,
 	sessions *SessionSet,

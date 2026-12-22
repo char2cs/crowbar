@@ -1,15 +1,13 @@
 package stream
 
 import (
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/emitter"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/operation"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/roster"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 )
 
 type Bus interface {
-	emitter.Presence
+	presence.Emitter
 	join.Bus
-	roster.Head
-	operation.Head
+	read.Head
 }

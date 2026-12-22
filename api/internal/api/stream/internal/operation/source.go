@@ -13,12 +13,12 @@ import (
 
 type Source struct {
 	operations Lister
-	head       Head
+	head       read.Head
 }
 
 func NewSource(
 	operations Lister,
-	head Head,
+	head read.Head,
 ) *Source {
 	return &Source{operations: operations, head: head}
 }

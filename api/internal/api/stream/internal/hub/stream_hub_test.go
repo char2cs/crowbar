@@ -12,16 +12,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/dispatch"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/emitter"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/filter"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/follow"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/hub"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/join"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/operation"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/presence"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/refcount"
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/roster"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/viewer"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -31,9 +28,8 @@ import (
 
 var (
 	_ join.Bus         = (*bus.Bus)(nil)
-	_ emitter.Presence = (*bus.Bus)(nil)
-	_ roster.Head      = (*fakeHubHead)(nil)
-	_ operation.Head   = (*fakeHubHead)(nil)
+	_ presence.Emitter = (*bus.Bus)(nil)
+	_ read.Head        = (*fakeHubHead)(nil)
 )
 
 var errBusDown = errors.New("bus down")
