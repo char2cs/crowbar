@@ -13,6 +13,7 @@ import (
 
 type monitor struct {
 	now       func() time.Time
+	changed   func(id extension.ID, state crash.State)
 	mu        sync.Mutex
 	records   map[extension.ID]crash.Record
 	latencies map[extension.ID]*latencyRing
@@ -43,9 +44,19 @@ func (c *monitor) RunPulled(
 func (c *monitor) Restart(
 	id extension.ID,
 ) {
+	c.changed(id, c.restarted(id))
+}
+
+func (c *monitor) restarted(
+	id extension.ID,
+) (
+	state crash.State,
+) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.recordLocked(id).Restart(c.now())
+	rec := c.recordLocked(id)
+	rec.Restart(c.now())
+	return rec.State(c.now())
 }
 
 func (c *monitor) Status(
@@ -114,31 +125,71 @@ func (c *monitor) settle(
 	err error,
 ) {
 	if result.err == nil {
+		c.succeeded(id)
 		return result.results, nil
 	}
+	state, moved, err := c.failed(id, call, result.err)
+	if moved {
+		c.changed(id, state)
+	}
+	return nil, err
+}
+
+func (c *monitor) succeeded(
+	id extension.ID,
+) {
+	if c.recovered(id) {
+		c.changed(id, crash.StateHealthy)
+	}
+}
+
+func (c *monitor) recovered(
+	id extension.ID,
+) (
+	recovered bool,
+) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.recordLocked(id).Succeeded(c.now())
+}
+
+func (c *monitor) failed(
+	id extension.ID,
+	call crashCall,
+	cause error,
+) (
+	state crash.State,
+	moved bool,
+	err error,
+) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	rec := c.recordLocked(id)
-	if limit := limitHit(result.err); limit != crash.LimitNone {
+	if limit := limitHit(cause); limit != crash.LimitNone {
 		rec.Limited(limit)
 	}
-	if isTimeout(result.err) {
+	if isTimeout(cause) {
 		rec.TimedOut()
 	}
-	if !isCrash(result.err, call) {
-		return nil, result.err
+	if !isCrash(cause, call) {
+		return "", false, cause
 	}
-	rec.Crash(c.now())
-	return nil, fault.Failed{Reason: result.err.Error()}
+	now := c.now()
+	before := rec.State(now)
+	rec.Crash(now)
+	state = rec.State(now)
+	return state, state != before, fault.Failed{Reason: cause.Error()}
 }
 
 func New(
 	now func() time.Time,
+	changed func(id extension.ID, state crash.State),
 ) (
 	containment Containment,
 ) {
 	opened := &monitor{
 		now:       now,
+		changed:   changed,
 		records:   map[extension.ID]crash.Record{},
 		latencies: map[extension.ID]*latencyRing{},
 	}

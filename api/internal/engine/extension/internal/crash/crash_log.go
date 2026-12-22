@@ -11,6 +11,7 @@ type crashLog struct {
 	crashedAt []time.Time
 	crashed   bool
 	retryAt   time.Time
+	backedOff bool
 	counters  Counters
 }
 
@@ -58,7 +59,20 @@ func (r *crashLog) Crash(
 		r.crashed = true
 		return
 	}
+	r.backedOff = true
 	r.retryAt = now.Add(backoffFor(len(r.crashedAt)))
+}
+
+func (r *crashLog) Succeeded(
+	now time.Time,
+) (
+	recovered bool,
+) {
+	if !r.backedOff || r.State(now) != StateHealthy {
+		return false
+	}
+	r.backedOff = false
+	return true
 }
 
 func (r *crashLog) Restart(
@@ -67,6 +81,7 @@ func (r *crashLog) Restart(
 	r.crashed = false
 	r.retryAt = now
 	r.crashedAt = nil
+	r.backedOff = false
 }
 
 func backoffFor(

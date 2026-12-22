@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"sync/atomic"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
@@ -39,6 +40,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	portspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
@@ -81,6 +83,16 @@ type engine struct {
 	closed        atomic.Bool
 }
 
+func announceCrashState(
+	signals signal.Sender,
+) (
+	changed func(id domainextension.ID, state crash.State),
+) {
+	return func(id domainextension.ID, _ crash.State) {
+		signals.Signal(event.Signal{Name: event.ExtensionChanged, Target: id.String()})
+	}
+}
+
 func BundledGit() []byte {
 	return seed.EmbeddedGit()
 }
@@ -107,7 +119,7 @@ func New(
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
 		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer)),
-		containment:   containment.New(timer.Now),
+		containment:   containment.New(timer.Now, announceCrashState(ports.Signals)),
 		inflight:      inflight.New(ports.State),
 		continuations: continuation.New(timer),
 		decorations:   decoration.New(persist.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
