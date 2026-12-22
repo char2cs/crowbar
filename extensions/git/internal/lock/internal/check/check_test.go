@@ -5,15 +5,17 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/lockhost"
 )
 
 func TestCheckPassesWhileUnlocked(t *testing.T) {
-	r := New(t)
+	r := lockhost.New(t)
 	for _, operation := range []scope.Operation{scope.Commit, scope.MergeInto, scope.Reparent, scope.Rename, scope.Remove} {
-		RequireNoError(t, r.Service().Check(OwnerKey, operation))
+		assertion.RequireNoError(t, r.Service().Check(lockhost.OwnerKey, operation))
 	}
-	RequireNoError(t, r.Service().Unlock(Worktree()))
-	RequireNoError(t, r.Service().Check(OwnerKey, scope.Commit))
+	assertion.RequireNoError(t, r.Service().Unlock(lockhost.Worktree()))
+	assertion.RequireNoError(t, r.Service().Check(lockhost.OwnerKey, scope.Commit))
 }
 
 func TestCheckRefusesEveryOperationOnALockedBranch(t *testing.T) {
@@ -29,24 +31,24 @@ func TestCheckRefusesEveryOperationOnALockedBranch(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(string(tc.operation), func(t *testing.T) {
-			r := New(t)
-			RequireNoError(t, r.Service().Lock(Worktree()))
-			refused := RequireAs[veto.RefusedError](t, r.Service().Check(OwnerKey, tc.operation))
-			RequireEqual(t, refused, veto.RefusedError{Operation: tc.operation, Reason: tc.reason})
-			RequireEqual(t, refused.Error(), tc.reason)
+			r := lockhost.New(t)
+			assertion.RequireNoError(t, r.Service().Lock(lockhost.Worktree()))
+			refused := assertion.RequireAs[veto.RefusedError](t, r.Service().Check(lockhost.OwnerKey, tc.operation))
+			assertion.RequireEqual(t, refused, veto.RefusedError{Operation: tc.operation, Reason: tc.reason})
+			assertion.RequireEqual(t, refused.Error(), tc.reason)
 		})
 	}
 }
 
 func TestCheckOnlyRefusesTheLockedOwner(t *testing.T) {
-	r := New(t)
-	RequireNoError(t, r.Service().Lock(Worktree()))
-	RequireNoError(t, r.Service().Check("owner-2", scope.Commit))
+	r := lockhost.New(t)
+	assertion.RequireNoError(t, r.Service().Lock(lockhost.Worktree()))
+	assertion.RequireNoError(t, r.Service().Check("owner-2", scope.Commit))
 }
 
 func TestCheckStillRefusesAfterProtectionIsLifted(t *testing.T) {
-	r := New(t)
-	RequireNoError(t, r.Service().SyncProtected(Worktree()))
-	RequireNoError(t, r.Service().SyncUnprotected(Worktree()))
-	RequireEqual(t, RequireAs[veto.RefusedError](t, r.Service().Check(OwnerKey, scope.Remove)).Operation, scope.Remove)
+	r := lockhost.New(t)
+	assertion.RequireNoError(t, r.Service().SyncProtected(lockhost.Worktree()))
+	assertion.RequireNoError(t, r.Service().SyncUnprotected(lockhost.Worktree()))
+	assertion.RequireEqual(t, assertion.RequireAs[veto.RefusedError](t, r.Service().Check(lockhost.OwnerKey, scope.Remove)).Operation, scope.Remove)
 }

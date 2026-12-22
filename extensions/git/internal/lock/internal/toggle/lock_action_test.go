@@ -5,8 +5,9 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/lockhost"
 )
 
 type actionCase struct {
@@ -18,15 +19,15 @@ type actionCase struct {
 }
 
 func (c actionCase) run(t *testing.T) {
-	r := New(t)
-	err := Invoke(t, r, c.id, invocation.Call{FolderID: FolderID, FolderKey: c.key})
+	r := lockhost.New(t)
+	err := lockhost.Invoke(t, r, c.id, invocation.Call{FolderID: lockhost.FolderID, FolderKey: c.key})
 	if c.kind != "" {
 		if err == nil || problem.AsError(err).Kind != c.kind {
 			t.Fatalf("err = %v, want kind %q", err, c.kind)
 		}
 		return
 	}
-	RequireNoError(t, err)
+	assertion.RequireNoError(t, err)
 	got := len(r.Badges()) == 1
 	if got != c.Locked {
 		t.Fatalf("locked = %v, want %v", got, c.Locked)
@@ -39,10 +40,10 @@ func (c actionCase) run(t *testing.T) {
 
 func TestLockAndUnlockActions(t *testing.T) {
 	tests := []actionCase{
-		{name: "locks the worktree from its folder key", id: keeper.ActionLock, key: WorktreeKey, Locked: true},
-		{name: "unlocks the worktree", id: keeper.ActionUnlock, key: WorktreeKey, Locked: false},
-		{name: "refuses the repo home", id: keeper.ActionLock, key: RepoFolderKey, kind: problem.KindRefused},
-		{name: "refuses a branch placeholder", id: keeper.ActionUnlock, key: BranchFolder, kind: problem.KindRefused},
+		{name: "locks the worktree from its folder key", id: keeper.ActionLock, key: lockhost.WorktreeKey, Locked: true},
+		{name: "unlocks the worktree", id: keeper.ActionUnlock, key: lockhost.WorktreeKey, Locked: false},
+		{name: "refuses the repo home", id: keeper.ActionLock, key: lockhost.RepoFolderKey, kind: problem.KindRefused},
+		{name: "refuses a branch placeholder", id: keeper.ActionUnlock, key: lockhost.BranchFolder, kind: problem.KindRefused},
 		{name: "rejects a folder git does not own", id: keeper.ActionLock, key: "", kind: problem.KindInvalid},
 	}
 	for _, tc := range tests {

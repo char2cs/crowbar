@@ -5,13 +5,15 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/lockhost"
 )
 
 func TestStrategyDefaultsToMerge(t *testing.T) {
-	r := New(t)
-	got, err := r.Service().Strategy(OwnerKey)
-	RequireNoError(t, err)
-	RequireEqual(t, got, scope.StrategyMerge)
+	r := lockhost.New(t)
+	got, err := r.Service().Strategy(lockhost.OwnerKey)
+	assertion.RequireNoError(t, err)
+	assertion.RequireEqual(t, got, scope.StrategyMerge)
 }
 
 func TestSetStrategyKeepsOnlyNonDefaultValues(t *testing.T) {
@@ -26,27 +28,27 @@ func TestSetStrategyKeepsOnlyNonDefaultValues(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			r := New(t)
-			RequireNoError(t, r.Service().SetStrategy(OwnerKey, tc.Strategy))
-			RequireEqual(t, r.Stored(), tc.wantStored)
-			got, err := r.Service().Strategy(OwnerKey)
-			RequireNoError(t, err)
-			RequireEqual(t, got, tc.Strategy)
+			r := lockhost.New(t)
+			assertion.RequireNoError(t, r.Service().SetStrategy(lockhost.OwnerKey, tc.Strategy))
+			assertion.RequireEqual(t, r.Stored(), tc.wantStored)
+			got, err := r.Service().Strategy(lockhost.OwnerKey)
+			assertion.RequireNoError(t, err)
+			assertion.RequireEqual(t, got, tc.Strategy)
 		})
 	}
 }
 
 func TestSetStrategyRejectsUnknownValues(t *testing.T) {
-	r := New(t)
-	invalid := RequireAs[veto.InvalidStrategyError](t, r.Service().SetStrategy(OwnerKey, "ff-only"))
-	RequireEqual(t, invalid.Error(), "lock: unknown merge strategy: ff-only")
-	RequireEqual(t, r.Stored(), "")
+	r := lockhost.New(t)
+	invalid := assertion.RequireAs[veto.InvalidStrategyError](t, r.Service().SetStrategy(lockhost.OwnerKey, "ff-only"))
+	assertion.RequireEqual(t, invalid.Error(), "lock: unknown merge strategy: ff-only")
+	assertion.RequireEqual(t, r.Stored(), "")
 }
 
 func TestStrategyAndLockOverrideDoNotDisturbEachOther(t *testing.T) {
-	r := New(t)
-	RequireNoError(t, r.Service().Lock(Worktree()))
-	RequireNoError(t, r.Service().SetStrategy(OwnerKey, scope.StrategySquash))
-	RequireNoError(t, r.Service().Unlock(Worktree()))
-	RequireEqual(t, r.Stored(), `{"lockOverride":false,"mergeStrategy":"squash"}`)
+	r := lockhost.New(t)
+	assertion.RequireNoError(t, r.Service().Lock(lockhost.Worktree()))
+	assertion.RequireNoError(t, r.Service().SetStrategy(lockhost.OwnerKey, scope.StrategySquash))
+	assertion.RequireNoError(t, r.Service().Unlock(lockhost.Worktree()))
+	assertion.RequireEqual(t, r.Stored(), `{"lockOverride":false,"mergeStrategy":"squash"}`)
 }

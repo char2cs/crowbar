@@ -4,13 +4,15 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/lockhost"
 )
 
 func TestRecordsLiveUnderTheLocksNamespaceOfTheirOwner(t *testing.T) {
-	r := New(t)
-	RequireNoError(t, r.Service().Lock(Worktree()))
-	_, found, err := r.Host().Storage.Get("locks/" + OwnerKey)
-	RequireNoError(t, err)
-	RequireEqual(t, found, true)
-	RequireNoError(t, r.Service().Check("owner-2", scope.Commit))
+	r := lockhost.New(t)
+	assertion.RequireNoError(t, r.Service().Lock(lockhost.Worktree()))
+	_, found, err := r.Host().Storage.Get("locks/" + lockhost.OwnerKey)
+	assertion.RequireNoError(t, err)
+	assertion.RequireEqual(t, found, true)
+	assertion.RequireNoError(t, r.Service().Check("owner-2", scope.Commit))
 }

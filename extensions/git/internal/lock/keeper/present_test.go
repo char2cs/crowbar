@@ -5,38 +5,39 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/lockhost"
 )
 
 func TestLockPublishesBadgeAndRules(t *testing.T) {
-	r := New(t)
-	RequireNoError(t, r.Service().Lock(Worktree()))
-	RequireEqual(t, r.Badges(), LockBadge())
-	RequireEqual(t, r.Rules(), []constraint.Constraint{ReparentRule(), DenyRule()})
+	r := lockhost.New(t)
+	assertion.RequireNoError(t, r.Service().Lock(lockhost.Worktree()))
+	assertion.RequireEqual(t, r.Badges(), lockhost.LockBadge())
+	assertion.RequireEqual(t, r.Rules(), []constraint.Constraint{lockhost.ReparentRule(), lockhost.DenyRule()})
 }
 
 func TestUnlockClearsBadgeAndRestoresReparentRuleOnly(t *testing.T) {
-	r := New(t)
-	RequireNoError(t, r.Service().Lock(Worktree()))
-	RequireNoError(t, r.Service().Unlock(Worktree()))
-	RequireEqual(t, len(r.Badges()), 0)
-	RequireEqual(t, r.Rules(), []constraint.Constraint{ReparentRule()})
+	r := lockhost.New(t)
+	assertion.RequireNoError(t, r.Service().Lock(lockhost.Worktree()))
+	assertion.RequireNoError(t, r.Service().Unlock(lockhost.Worktree()))
+	assertion.RequireEqual(t, len(r.Badges()), 0)
+	assertion.RequireEqual(t, r.Rules(), []constraint.Constraint{lockhost.ReparentRule()})
 }
 
 func TestSyncDecoratesPlaceholders(t *testing.T) {
-	r := New(t)
-	RequireNoError(t, r.Service().SyncProtected(OfKind(scope.KindPlaceholder)))
-	RequireEqual(t, r.Badges(), LockBadge())
-	RequireEqual(t, r.Rules(), []constraint.Constraint{ReparentRule(), DenyRule()})
+	r := lockhost.New(t)
+	assertion.RequireNoError(t, r.Service().SyncProtected(lockhost.OfKind(scope.KindPlaceholder)))
+	assertion.RequireEqual(t, r.Badges(), lockhost.LockBadge())
+	assertion.RequireEqual(t, r.Rules(), []constraint.Constraint{lockhost.ReparentRule(), lockhost.DenyRule()})
 }
 
 func TestRefusedWriteConstraintLeavesTheReparentRuleAlone(t *testing.T) {
-	r := New(t)
+	r := lockhost.New(t)
 	r.Host().Faults.Inject(fault.CallConstraintsSet, fault.NewError(fault.KindDeniedRefused, "fs grant"), 1)
-	RequireNoError(t, r.Service().Lock(Worktree()))
-	RequireEqual(t, r.Rules(), []constraint.Constraint{ReparentRule()})
-	RequireEqual(t, r.Badges(), LockBadge())
+	assertion.RequireNoError(t, r.Service().Lock(lockhost.Worktree()))
+	assertion.RequireEqual(t, r.Rules(), []constraint.Constraint{lockhost.ReparentRule()})
+	assertion.RequireEqual(t, r.Badges(), lockhost.LockBadge())
 }
 
 type failureCase struct {
@@ -44,9 +45,9 @@ type failureCase struct {
 }
 
 func (c failureCase) run(t *testing.T) {
-	r := New(t)
+	r := lockhost.New(t)
 	r.Host().Faults.Inject(c.call, fault.NewError(fault.KindFailed, "boom"), 1)
-	if err := r.Service().Lock(Worktree()); err == nil {
+	if err := r.Service().Lock(lockhost.Worktree()); err == nil {
 		t.Fatal("expected the host failure to surface")
 	}
 }

@@ -5,10 +5,11 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
+	"github.com/char2cs/crowbar/extensions/git/tests/lockhost"
 )
 
 func TestActionsExposeTheirIds(t *testing.T) {
-	routes := New(t).Service().Actions()
+	routes := lockhost.New(t).Service().Actions()
 	ids := make([]string, 0, len(routes))
 	for id := range routes {
 		ids = append(ids, id)
