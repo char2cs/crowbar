@@ -170,7 +170,22 @@ type rig struct {
 	threads    *fakeThreads
 	operations *fakeOperations
 	extensions *fakeExtensions
+	failer     *recordedFailer
 	order      *[]string
+}
+
+type recordedFailer struct {
+	causes []error
+	err    error
+}
+
+func (f *recordedFailer) Run(
+	_ context.Context,
+	_ string,
+	cause error,
+) error {
+	f.causes = append(f.causes, cause)
+	return f.err
 }
 
 func newRig(
@@ -198,7 +213,8 @@ func newRig(
 		},
 		order: order,
 	}
-	r.flow = newthread.New(r.threads, r.operations, r.operations, fakeFolders{tree: tree}, r.extensions)
+	r.failer = &recordedFailer{}
+	r.flow = newthread.New(r.threads, r.operations, r.operations, fakeFolders{tree: tree}, r.extensions, r.failer)
 	return r
 }
 
