@@ -14,7 +14,7 @@ func (e *Engine) ListProfiles(
 	[]Profile,
 	error,
 ) {
-	return e.catalog.List(ctx)
+	return e.catalog.Profiles(ctx)
 }
 
 func (e *Engine) GetProfile(
@@ -24,7 +24,7 @@ func (e *Engine) GetProfile(
 	Profile,
 	error,
 ) {
-	return e.catalog.Get(ctx, id)
+	return e.catalog.Profile(ctx, id)
 }
 
 func (e *Engine) CreateProfile(

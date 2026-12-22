@@ -49,7 +49,7 @@ func rowOf(
 	}
 }
 
-func (c *Catalog) List(
+func (c *Catalog) Profiles(
 	ctx context.Context,
 ) (
 	profiles []Profile,
@@ -66,7 +66,7 @@ func (c *Catalog) List(
 	return profiles, nil
 }
 
-func (c *Catalog) Get(
+func (c *Catalog) Profile(
 	ctx context.Context,
 	id string,
 ) (

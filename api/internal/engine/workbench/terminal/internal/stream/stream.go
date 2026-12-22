@@ -161,7 +161,7 @@ func (st *Stream) applyTheme(
 	s *session.Session,
 	message wire.Input,
 ) error {
-	hostErr := st.themer.Set(ctx, palette.Theme{Background: message.Bg, Foreground: message.Fg})
+	hostErr := st.themer.SetTheme(ctx, palette.Theme{Background: message.Bg, Foreground: message.Fg})
 	sessionErr := s.SetTheme(palette.ParseHex(message.Bg), palette.ParseHex(message.Fg), modeOf(message))
 	return errors.Join(hostErr, sessionErr)
 }

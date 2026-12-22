@@ -170,7 +170,7 @@ type fakeThemer struct {
 	set chan palette.Theme
 }
 
-func (f fakeThemer) Set(
+func (f fakeThemer) SetTheme(
 	_ context.Context,
 	theme palette.Theme,
 ) error {

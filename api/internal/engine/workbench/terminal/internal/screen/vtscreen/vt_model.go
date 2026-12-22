@@ -78,9 +78,9 @@ func (m *vtModel) buildEmu(
 
 func (m *vtModel) callbacks() vt.Callbacks {
 	return vt.Callbacks{
-		AltScreen:        m.observeAltScreen,
-		CursorVisibility: m.observeCursorVisibility,
-		CursorStyle:      m.observeCursorStyle,
+		AltScreen:        observeInto(&m.shadow.AltScreen),
+		CursorVisibility: observeInto(&m.shadow.CursorVisible),
+		CursorStyle:      observeStyleInto(&m.shadow.CursorShape, &m.shadow.CursorBlink, &m.shadow.CursorShapeSet, true),
 		EnableMode:       m.observeEnable,
 		DisableMode:      m.observeDisable,
 		ForegroundColor:  func(c color.Color) { m.observeDefaultColor(decmode.ColorSlotForeground, c) },
@@ -89,24 +89,28 @@ func (m *vtModel) callbacks() vt.Callbacks {
 	}
 }
 
-func (m *vtModel) observeAltScreen(
-	on bool,
-) {
-	m.shadow.AltScreen = on
+func observeInto[T any](
+	dst *T,
+) func(T) {
+	return func(
+		value T,
+	) {
+		*dst = value
+	}
 }
 
-func (m *vtModel) observeCursorVisibility(
-	visible bool,
-) {
-	m.shadow.CursorVisible = visible
-}
-
-func (m *vtModel) observeCursorStyle(
-	style vt.CursorStyle,
-	blink bool,
-) {
-	m.shadow.CursorShape, m.shadow.CursorBlink = style, blink
-	m.shadow.CursorShapeSet = true
+func observeStyleInto[S, B, M any](
+	shape *S,
+	blink *B,
+	marker *M,
+	marked M,
+) func(S, B) {
+	return func(
+		style S,
+		blinking B,
+	) {
+		*shape, *blink, *marker = style, blinking, marked
+	}
 }
 
 func (m *vtModel) observeEnable(

@@ -54,10 +54,10 @@ type Rig struct {
 
 func NewRig(
 	server *Server,
-) *Rig {
+) (rg *Rig) {
 	reg := registry.New(nil)
-	mgr := pool.New(reg, spawnOf(server), foundOnPath)
-	rg := &Rig{
+	mgr := pool.New(reg, server.spawn, foundOnPath)
+	rg = &Rig{
 		Requests: request.New(reg, mgr, TestTimeout),
 		Diag:     diagnostic.New(),
 	}
@@ -74,14 +74,6 @@ func foundOnPath(
 	return "/usr/bin/" + command, nil
 }
 
-func spawnOf(
-	server *Server,
-) func(context.Context, registry.ServerSpec, string) (*Server, error) {
-	return func(context.Context, registry.ServerSpec, string) (*Server, error) {
-		return server, nil
-	}
-}
-
 type Server struct {
 	mu     sync.Mutex
 	result json.RawMessage
@@ -92,6 +84,17 @@ func NewServer(
 	result string,
 ) *Server {
 	return &Server{result: json.RawMessage(result)}
+}
+
+func (f *Server) spawn(
+	_ context.Context,
+	_ registry.ServerSpec,
+	_ string,
+) (
+	srv *Server,
+	err error,
+) {
+	return f, nil
 }
 
 func (f *Server) Request(

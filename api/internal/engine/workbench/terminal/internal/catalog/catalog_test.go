@@ -113,21 +113,21 @@ type outcome struct {
 func listProfiles(
 	c *catalog.Catalog,
 ) outcome {
-	value, err := c.List(context.Background())
+	value, err := c.Profiles(context.Background())
 	return outcome{value: value, err: err}
 }
 
 func getKnown(
 	c *catalog.Catalog,
 ) outcome {
-	value, err := c.Get(context.Background(), "p")
+	value, err := c.Profile(context.Background(), "p")
 	return outcome{value: value, err: err}
 }
 
 func getMissing(
 	c *catalog.Catalog,
 ) outcome {
-	value, err := c.Get(context.Background(), "missing")
+	value, err := c.Profile(context.Background(), "missing")
 	return outcome{value: value, err: err}
 }
 

@@ -14,12 +14,12 @@ func (e *Engine) HostTheme(
 	Theme,
 	error,
 ) {
-	return e.host.Get(ctx)
+	return e.host.Theme(ctx)
 }
 
 func (e *Engine) SetHostTheme(
 	ctx context.Context,
 	theme Theme,
 ) error {
-	return e.host.Set(ctx, theme)
+	return e.host.SetTheme(ctx, theme)
 }

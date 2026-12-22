@@ -42,7 +42,7 @@ func (f *fakeSource) Set(
 	return nil
 }
 
-func TestHost_Get(t *testing.T) {
+func TestHost_Theme(t *testing.T) {
 	tests := []struct {
 		name    string
 		source  *fakeSource
@@ -59,7 +59,7 @@ func TestHost_Get(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := palette.NewHost(tt.source).Get(context.Background())
+			got, err := palette.NewHost(tt.source).Theme(context.Background())
 
 			require.ErrorIs(t, err, tt.wantErr)
 			assert.Equal(t, tt.want, got)
@@ -67,7 +67,7 @@ func TestHost_Get(t *testing.T) {
 	}
 }
 
-func TestHost_Set(t *testing.T) {
+func TestHost_SetTheme(t *testing.T) {
 	tests := []struct {
 		name    string
 		source  *fakeSource
@@ -114,7 +114,7 @@ func TestHost_Set(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := palette.NewHost(tt.source).Set(context.Background(), tt.theme)
+			err := palette.NewHost(tt.source).SetTheme(context.Background(), tt.theme)
 
 			require.ErrorIs(t, err, tt.wantErr)
 			assert.Equal(t, tt.want, tt.source.written)

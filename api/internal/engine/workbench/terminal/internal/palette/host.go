@@ -22,7 +22,7 @@ func NewHost(
 	return &Host{themes: themes}
 }
 
-func (h *Host) Get(
+func (h *Host) Theme(
 	ctx context.Context,
 ) (
 	theme Theme,
@@ -35,7 +35,7 @@ func (h *Host) Get(
 	return Theme{Background: row.Background, Foreground: row.Foreground}, nil
 }
 
-func (h *Host) Set(
+func (h *Host) SetTheme(
 	ctx context.Context,
 	theme Theme,
 ) error {
