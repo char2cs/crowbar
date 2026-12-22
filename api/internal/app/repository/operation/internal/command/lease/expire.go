@@ -58,7 +58,7 @@ func renewMatching(
 		if !expiredOpen(op, now) || !held(op.ID) {
 			continue
 		}
-		if _, err := tx.MutateIn(ctx, rows, op.ID, now, renewing); err != nil {
+		if _, err := tx.MutateIn(ctx, rows, op.ID, now, renewing()); err != nil {
 			return err
 		}
 	}
