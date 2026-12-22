@@ -6,13 +6,15 @@ import (
 
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 const movePrefix = "migrate-move-"
 
 type Moves struct {
-	Threads *agent.Threads
+	Threads interface {
+		Move(ctx context.Context, id string, move ledgermove.Move) (bool, error)
+		ApplyMove(ctx context.Context, id, requestID, note string) error
+	}
 }
 
 func (m Moves) Move(

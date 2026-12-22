@@ -13,7 +13,7 @@ import (
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
@@ -62,10 +62,10 @@ type world struct {
 type noFiles struct{}
 
 func (noFiles) Stat(path string) (
-	item file.Entry,
+	item port.Entry,
 	err error,
 ) {
-	return file.Entry{}, problem.Error{Kind: problem.KindNotFound, Message: path}
+	return port.Entry{}, problem.Error{Kind: problem.KindNotFound, Message: path}
 }
 
 func (noFiles) Remove(path string) error {

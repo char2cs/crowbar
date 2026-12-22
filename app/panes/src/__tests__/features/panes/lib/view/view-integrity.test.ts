@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { viewIntegrityViolations } from '@/features/panes/lib/view/view-integrity'
 import { makePane } from '@/features/panes/lib/view/view-state'
 import type { ViewState } from '@/features/panes/types/view/view-state'
-import { twoViewsState } from '@/__tests__/__fixtures__/view-state'
+import { twoViewsState } from '@/__tests__/__fixtures__/panes/view-state'
 
 const BREAKS: { name: string; break: (state: ViewState) => void }[] = [
   { name: 'a view order naming no view', break: (s) => void (s.viewOrder = ['v1', 'v2', 'nope']) },

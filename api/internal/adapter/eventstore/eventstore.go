@@ -4,9 +4,12 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/asynx/models"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/dbfile"
+
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
+
+	"github.com/char2cs/asynx/models"
 
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 )
@@ -25,7 +28,7 @@ func NewEventStore(
 	store models.Store,
 	err error,
 ) {
-	if err = storesqlite.OwnerOnly(path); err != nil {
+	if err = dbfile.OwnerOnly(path); err != nil {
 		return nil, fmt.Errorf("eventstore: %w", err)
 	}
 	dialector, err := storesqlite.Dialector(eventStoreDSN(path), opts...)
@@ -88,7 +91,7 @@ func v1Tables() []string {
 func eventStoreDSN(
 	path string,
 ) string {
-	return storesqlite.DSN(path) + eventStoreDSNExtra
+	return dbfile.DSN(path) + eventStoreDSNExtra
 }
 
 func maxConns(

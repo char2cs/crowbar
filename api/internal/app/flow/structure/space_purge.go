@@ -19,12 +19,12 @@ func (s *Space) purgeThreads(
 		if record.State != stateRunning {
 			continue
 		}
-		if err = s.threads.Stop(ctx, record.ID); !goneOrNil(err) {
+		if err = s.closer.Stop(ctx, record.ID); !goneOrNil(err) {
 			return fmt.Errorf("stop thread %s: %w", record.ID, err)
 		}
 	}
 	for _, record := range records {
-		if _, err = s.threads.Delete(ctx, record.ID); !goneOrNil(err) {
+		if _, err = s.closer.Delete(ctx, record.ID); !goneOrNil(err) {
 			return fmt.Errorf("delete thread %s: %w", record.ID, err)
 		}
 	}

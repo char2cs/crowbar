@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, type RefObject } from 'react'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 
 const TAKES_KEYS =
   'input, textarea, select, button, a[href], [role], [contenteditable="true"], [contenteditable="true"] *'

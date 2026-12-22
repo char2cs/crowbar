@@ -4,13 +4,13 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	hostspace "github.com/char2cs/crowbar/extensions/git/internal/host/space"
+	fakefault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/world"
 )
 
 func worktreeSpec(
@@ -42,10 +42,10 @@ func (tc ownedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRootCase) run(t *
 		}
 	}
 	reader := hostfolder.NewReader(fakefolder.Table(folders))
-	roots := space.OwnedRoots{
-		Space:   space.Roots{Spaces: hostspace.New(world.SpaceTable(known, types.ErrorNotFound("s3")))},
-		Folders: reader,
-	}
+	roots := space.NewOwnedRoots(
+		space.NewRoots(hostspace.New(world.SpaceTable(known, types.ErrorNotFound("s3")))),
+		reader,
+	)
 	got, err := roots.Roots(tc.space)
 	if (err != nil) != tc.wantErr || !slices.Equal(got, tc.want) {
 		t.Fatalf("roots = %v, err = %v", got, err)

@@ -6,9 +6,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/source"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/viewdb"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/domain/terminal"
 )
 
 type Session struct {
@@ -29,9 +30,9 @@ func (Session) TableName() string {
 }
 
 func (s Session) record() (
-	record Record,
+	record terminal.Record,
 ) {
-	return Record{
+	return terminal.Record{
 		ID:           s.SessionID,
 		ThreadID:     s.ChatID,
 		SpaceID:      s.ProjectID,
@@ -55,12 +56,12 @@ func readLegacyTerminalSessions(
 	sessions []Session,
 	err error,
 ) {
-	db, err := viewdb.OpenExisting(viewdb.Path(h))
+	db, err := sqlite.OpenExisting(location.ViewPath(h))
 	if err != nil || db == nil {
 		return nil, err
 	}
-	defer func() { err = errors.Join(err, viewdb.CloseExisting(db)) }()
-	present, err := source.HasTable(ctx, db, terminalSessionsTable)
+	defer func() { err = errors.Join(err, location.CloseExisting(db)) }()
+	present, err := sqlite.HasTable(ctx, db, terminalSessionsTable)
 	if err != nil || !present {
 		return nil, err
 	}

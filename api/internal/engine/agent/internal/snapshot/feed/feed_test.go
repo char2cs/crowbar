@@ -14,13 +14,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/snapshot"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/window"
 )
 
 var _ frame.FeedLedger = struct {
-	port.Ledger
-	port.LedgerReader
-	port.LedgerWindow
+	ledgerport.Ledger
+	ledgerport.Reader
+	window.Trimmer
 }{}
 
 func TestFeedSubscribeReplaysAfterSinceThenReadyThenLive(t *testing.T) {

@@ -483,7 +483,7 @@ when:
       action: home.thread.stop
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000413}
       expect: {status: 204}
-  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000413, /data/state: ready}}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 60s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000413, /data/state: ready, /data/lastTurn/status: done}}
   - get-until:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000413, before: 80}

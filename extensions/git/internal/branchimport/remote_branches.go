@@ -25,7 +25,7 @@ const (
 	iconImported     = "check"
 )
 
-func (s *Service) RemoteBranches(
+func (s *importer) RemoteBranches(
 	call invocation.Call,
 	_ string,
 ) (
@@ -47,7 +47,7 @@ func (s *Service) RemoteBranches(
 	return answer.ActionResult{Value: string(encoded)}, nil
 }
 
-func (s *Service) choicesFor(
+func (s *importer) choicesFor(
 	repo string,
 	known plan.Roster,
 ) (choices []plan.Choice) {
@@ -113,7 +113,7 @@ func pointer(value string) *string {
 
 const remoteBranchesAction = "git.remote-branches"
 
-func (s *Service) Actions() map[string]route.ActionFunc {
+func (s *importer) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
 		plan.DetachAction:    s.Detach,
 		remoteBranchesAction: s.RemoteBranches,

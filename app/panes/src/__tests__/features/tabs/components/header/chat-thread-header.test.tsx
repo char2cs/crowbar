@@ -7,13 +7,13 @@ import { ChatThreadHeader } from '@/features/tabs/components/header/chat-thread-
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import type { Project } from '@/lib/project/project'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 import {
   resetEntities,
   seedHomeTree,
   seedProjects,
   type Chat,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 vi.mock('@/components/sidebar/row/row-actions', () => ({
   performRenameChat: vi.fn().mockResolvedValue(undefined),

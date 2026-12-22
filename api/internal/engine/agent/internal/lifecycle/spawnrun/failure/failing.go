@@ -19,11 +19,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type failing struct {
-	store    port.Ledger
+	store    ledgerport.Ledger
 	live     table.Table[runnerexit.Exit]
 	claimEnd func(runnerID string) (claim table.Claim[runnerexit.Exit], ok bool)
 	losses   runnerdep.Losses
@@ -31,7 +31,7 @@ type failing struct {
 }
 
 func NewFailure(
-	store port.Ledger,
+	store ledgerport.Ledger,
 	live table.Table[runnerexit.Exit],
 	claimEnd func(runnerID string) (claim table.Claim[runnerexit.Exit], ok bool),
 	losses runnerdep.Losses,

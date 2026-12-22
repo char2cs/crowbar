@@ -18,7 +18,7 @@ import {
   MONACO_LOAD_MS,
   WATCH_LIMIT,
   WATCH_REFUSED,
-} from '@/__tests__/__fixtures__/documents'
+} from '@/__tests__/__fixtures__/editor/documents'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import {
   HOST_DOCUMENT_TRANSPORT_CODE,
@@ -38,7 +38,7 @@ import { getEditorHost, releaseWithDocument } from '@/features/editor/host/edito
 import { restoreDocuments } from '@/features/editor/documents/open/restore-documents'
 import { saveActiveBuffer } from '@/features/editor/lib/buffer/buffer-save'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import { toast } from '@/features/window/stores/notice/toast-store'

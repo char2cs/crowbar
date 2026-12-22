@@ -2,9 +2,9 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as commandsApi from '@/features/agent/api/chat/agent-chat-commands'
 import { usePaneAttachment } from '@/features/agent/components/state/use-pane-attachment'
-import { resetChatStore, seedChats } from '@/__tests__/__fixtures__/agent-chat'
-import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { resetChatStore, seedChats } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import {
   destroyHostRuntime,
   getOrCreateHostRuntime,

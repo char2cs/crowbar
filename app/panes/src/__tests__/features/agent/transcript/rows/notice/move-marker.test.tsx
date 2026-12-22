@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MoveBody } from '@/features/agent/api/folder/move-body'
 import * as chatCommands from '@/features/agent/api/chat/agent-chat-commands'
 import { MoveMarker, moveLabel } from '@/features/agent/transcript/rows/notice/move-marker'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const failed: MoveBody = {
   phase: 'failed',

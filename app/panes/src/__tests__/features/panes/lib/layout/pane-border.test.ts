@@ -6,7 +6,7 @@ import {
   buildPaneContentStyle,
 } from '@/features/panes/lib/layout/pane-border'
 import type { PanePosition } from '@/features/panes/types/pane/pane-position'
-vi.mock('@/lib/bridge/platform', () => ({ IS_MAC: true, IS_MOBILE: false, APPLE_KEYBOARD: true }))
+vi.mock('@/lib/shell/platform', () => ({ IS_MAC: true, IS_MOBILE: false, APPLE_KEYBOARD: true }))
 
 const full: PanePosition = { atLeft: true, atTop: true, atRight: true, atBottom: true }
 const notAtEdge: PanePosition = { atLeft: false, atTop: false, atRight: false, atBottom: false }

@@ -3,7 +3,7 @@ import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import { getPaneScopeForPaneId } from '@/features/panes/lib/action/pane-routing'
 import { createLeaf } from '@/features/panes/lib/layout/pane-layout'
-import { createSplit } from '@/__tests__/__fixtures__/pane-layout'
+import { createSplit } from '@/__tests__/__fixtures__/panes/pane-layout'
 
 function makeGroup(id: string, overrides: Partial<PaneGroup> = {}): PaneGroup {
   return {

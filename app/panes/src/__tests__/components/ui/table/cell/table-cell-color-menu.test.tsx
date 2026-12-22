@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import type { PlateEditor } from 'platejs/react'
 import { describe, expect, it } from 'vitest'
-import { renderTable } from '@/__tests__/__fixtures__/table-editor'
+import { renderTable } from '@/__tests__/__fixtures__/plate/table-editor'
 import { TABLE_CELL_COLORS } from '@/components/ui/table/cell/table-cell-colors'
 import { Toolbar } from '@/components/ui/toolbar/toolbar'
 import { TableCellColorMenu } from '@/components/ui/table/cell/table-cell-color-menu'

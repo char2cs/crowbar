@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import type { Value } from 'platejs'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
-import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/editor/documents'
 import { getEditorHost, loadEditorHost } from '@/features/editor/host/editor-host'
 import {
   applyExternalText,
@@ -15,7 +15,7 @@ import { MarkdownEditorPane } from '@/features/editor/markdown/plate/view/markdo
 import { parseMarkdown } from '@/features/editor/markdown/plate/source/markdown-serialization'
 import { useMarkdownViewStore } from '@/features/editor/markdown/plate/view/markdown-view-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
@@ -25,7 +25,7 @@ import {
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 import { bufferSession } from '@/entries/buffer/buffer-session'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 

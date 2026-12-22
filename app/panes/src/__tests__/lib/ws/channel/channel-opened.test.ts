@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { openedOn } from '@/lib/ws/channel/channel-opened'
-import { fakeChannel, fakeContext, fakeSocket } from '@/__tests__/__fixtures__/ws-context'
+import { fakeChannel, fakeContext, fakeSocket } from '@/__tests__/__fixtures__/daemon/ws-context'
 
 describe('openedOn', () => {
   it('rejects for an endpoint with no channel', async () => {

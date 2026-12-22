@@ -7,9 +7,16 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/extkit/fake/world/model"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/extkit"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
+	"github.com/char2cs/crowbar/api/tests/extkit/session"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
+	"github.com/char2cs/crowbar/api/tests/extkit/tree"
 )
 
 func TestRerun(t *testing.T) {
@@ -20,26 +27,26 @@ func TestRerun(t *testing.T) {
 		wantErr error
 	}{
 		{name: "an extension that checks state before acting"},
-		{name: "a duplicate effect after a partial failure", bug: dupBug, wantErr: extkit.ErrChanged},
-		{name: "an action the state refuses the same way on a replayed key", actions: []string{staleAction}},
-		{name: "an action that refuses differently on a replayed key", bug: driftBug, actions: []string{staleAction}, wantErr: extkit.ErrChanged},
-		{name: "an action refused when clean but accepted after a crash", actions: []string{flakyAction}, wantErr: extkit.ErrCall},
-		{name: "an armed fact that never fires leaves the shutdown clean", bug: shutdownBug, actions: []string{staleAction}},
-		{name: "an engine that dies at the armed fact after the grace", bug: lateKillBug, actions: []string{staleAction}},
+		{name: "a duplicate effect after a partial failure", bug: model.DupBug, wantErr: tree.ErrChanged},
+		{name: "an action the state refuses the same way on a replayed key", actions: []string{model.StaleAction}},
+		{name: "an action that refuses differently on a replayed key", bug: model.DriftBug, actions: []string{model.StaleAction}, wantErr: tree.ErrChanged},
+		{name: "an action refused when clean but accepted after a crash", actions: []string{model.FlakyAction}, wantErr: client.ErrCall},
+		{name: "an armed fact that never fires leaves the shutdown clean", bug: model.ShutdownBug, actions: []string{model.StaleAction}},
+		{name: "an engine that dies at the armed fact after the grace", bug: model.LateKillBug, actions: []string{model.StaleAction}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx, session, subject := fakeSubject(t, tt.bug)
-			subject.Actions = actionsOr(tt.actions, subject.Actions)
-			require.ErrorIs(t, session.Rerun(ctx, subject), tt.wantErr)
+			ctx, sess, subj := fake.Subject(t, tt.bug)
+			subj.Actions = actionsOr(tt.actions, subj.Actions)
+			require.ErrorIs(t, extkit.Rerun(ctx, sess, subj), tt.wantErr)
 		})
 	}
 }
 
 func TestRerunLeavesNoSpaceOpen(t *testing.T) {
-	ctx, session, subject := fakeSubject(t, "")
-	require.NoError(t, session.Rerun(ctx, subject))
-	require.Empty(t, readWorld(t, session).Spaces)
+	ctx, sess, subj := fake.Subject(t, "")
+	require.NoError(t, extkit.Rerun(ctx, sess, subj))
+	require.Empty(t, model.ReadState(t, sess).Spaces)
 }
 
 func actionsOr(
@@ -56,58 +63,61 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 	tests := []struct {
 		name   string
 		action string
-		mutate func(*extkit.RerunSubject)
-		check  func(*testing.T, fakeWorld)
+		mutate func(*manifest.Subject)
+		check  func(*testing.T, model.State)
 	}{
 		{
 			name:   "setup seeds only the space of its own action",
 			action: "sample.noop",
 			mutate: func(
-				subject *extkit.RerunSubject,
+				subj *manifest.Subject,
 			) {
-				subject.Setup = map[string][]extkit.HarnessAction{
-					"sample.noop": {{ID: "sample.make", Values: json.RawMessage(`{"name":"prepared"}`), Origin: extkit.OriginUser}},
+				subj.Setup = map[string][]session.Action{
+					"sample.noop": {{ID: "sample.make", Values: json.RawMessage(`{"name":"prepared"}`), Origin: session.OriginUser}},
 				}
 			},
 			check: func(
 				t *testing.T,
-				world fakeWorld,
+				state model.State,
 			) {
-				require.Contains(t, ownerKeys(world), "board-prepared")
+				t.Helper()
+				require.Contains(t, model.OwnerKeys(state), "board-prepared")
 			},
 		},
 		{
 			name:   "setup of another action leaves the space as seeded",
 			action: "sample.noop",
 			mutate: func(
-				subject *extkit.RerunSubject,
+				subj *manifest.Subject,
 			) {
-				subject.Setup = map[string][]extkit.HarnessAction{
-					"sample.make": {{ID: "sample.make", Values: json.RawMessage(`{"name":"prepared"}`), Origin: extkit.OriginUser}},
+				subj.Setup = map[string][]session.Action{
+					"sample.make": {{ID: "sample.make", Values: json.RawMessage(`{"name":"prepared"}`), Origin: session.OriginUser}},
 				}
 			},
 			check: func(
 				t *testing.T,
-				world fakeWorld,
+				state model.State,
 			) {
-				require.NotContains(t, ownerKeys(world), "board-prepared")
+				t.Helper()
+				require.NotContains(t, model.OwnerKeys(state), "board-prepared")
 			},
 		},
 		{
 			name:   "a call resolves its tokens against the seeded space",
 			action: "sample.make",
 			mutate: func(
-				subject *extkit.RerunSubject,
+				subj *manifest.Subject,
 			) {
-				subject.Calls = map[string]extkit.HarnessAction{
+				subj.Calls = map[string]session.Action{
 					"sample.make": {ID: "sample.make", Values: json.RawMessage(`{"name":"{space.id}"}`)},
 				}
 			},
 			check: func(
 				t *testing.T,
-				world fakeWorld,
+				state model.State,
 			) {
-				require.True(t, slices.ContainsFunc(ownerKeys(world), func(key string) bool {
+				t.Helper()
+				require.True(t, slices.ContainsFunc(model.OwnerKeys(state), func(key string) bool {
 					number, found := strings.CutPrefix(key, "board-s")
 					_, numbered := strconv.Atoi(number)
 					return found && numbered == nil
@@ -118,60 +128,63 @@ func TestRerunPreparesAndAimsTheActionsOfTheSubject(t *testing.T) {
 			name:   "an action that opens a core target without a call is left to the shell",
 			action: "sample.make",
 			mutate: func(
-				subject *extkit.RerunSubject,
+				subj *manifest.Subject,
 			) {
-				subject.Opening = []string{"sample.make"}
-				subject.Inputs = map[string]json.RawMessage{"sample.make": json.RawMessage(`{"name":"ran"}`)}
+				subj.Opening = []string{"sample.make"}
+				subj.Inputs = map[string]json.RawMessage{"sample.make": json.RawMessage(`{"name":"ran"}`)}
 			},
 			check: func(
 				t *testing.T,
-				world fakeWorld,
+				state model.State,
 			) {
-				require.NotContains(t, ownerKeys(world), "board-ran")
+				t.Helper()
+				require.NotContains(t, model.OwnerKeys(state), "board-ran")
 			},
 		},
 		{
 			name:   "an action that opens a core target and has a call is rerun",
 			action: "sample.make",
 			mutate: func(
-				subject *extkit.RerunSubject,
+				subj *manifest.Subject,
 			) {
-				subject.Opening = []string{"sample.make"}
-				subject.Calls = map[string]extkit.HarnessAction{"sample.make": {ID: "sample.make", Values: json.RawMessage(`{"name":"ran"}`)}}
+				subj.Opening = []string{"sample.make"}
+				subj.Calls = map[string]session.Action{"sample.make": {ID: "sample.make", Values: json.RawMessage(`{"name":"ran"}`)}}
 			},
 			check: func(
 				t *testing.T,
-				world fakeWorld,
+				state model.State,
 			) {
-				require.Contains(t, ownerKeys(world), "board-ran")
+				t.Helper()
+				require.Contains(t, model.OwnerKeys(state), "board-ran")
 			},
 		},
 		{
 			name:   "a retry action goes through the thread's retry",
 			action: "sample.retry",
 			mutate: func(
-				subject *extkit.RerunSubject,
+				subj *manifest.Subject,
 			) {
-				subject.Pending = []string{"hello"}
-				subject.Calls = map[string]extkit.HarnessAction{"sample.retry": {ID: "sample.retry", ThreadID: "{thread.id}"}}
+				subj.Pending = []string{"hello"}
+				subj.Calls = map[string]session.Action{"sample.retry": {ID: "sample.retry", ThreadID: "{thread.id}"}}
 			},
 			check: func(
 				t *testing.T,
-				world fakeWorld,
+				state model.State,
 			) {
-				require.NotEmpty(t, world.Retried)
+				t.Helper()
+				require.NotEmpty(t, state.Retried)
 			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx, session, subject := fakeSubject(t, "")
-			subject.Actions = []string{tt.action}
-			tt.mutate(&subject)
+			ctx, sess, subj := fake.Subject(t, "")
+			subj.Actions = []string{tt.action}
+			tt.mutate(&subj)
 
-			require.NoError(t, session.Rerun(ctx, subject))
+			require.NoError(t, extkit.Rerun(ctx, sess, subj))
 
-			tt.check(t, readWorld(t, session))
+			tt.check(t, model.ReadState(t, sess))
 		})
 	}
 }

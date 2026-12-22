@@ -8,10 +8,14 @@ import {
   hydrateHostPlacements,
   startHostPlacementCache,
 } from '@/features/hosts/lib/placement/host-placements'
-import { chatEntity, putEntities, resetEntities } from '@/__tests__/__fixtures__/sidebar-entities'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
-import { seedChats } from '@/__tests__/__fixtures__/agent-chat'
-import { heldScopes, streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
+import {
+  chatEntity,
+  putEntities,
+  resetEntities,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
+import { seedChats } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { heldScopes, streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 
 const pane = (id: string, viewId: string, chatId: string) => ({
   ...Object.values(windowPaneStore.getState().panes)[0],

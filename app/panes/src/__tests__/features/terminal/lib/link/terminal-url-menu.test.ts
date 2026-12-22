@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ContextMenuItem } from '@/lib/menu/context-menu-item'
+import type { ContextMenuItem } from '@/lib/interaction/context-menu-item'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
 import { showTerminalUrlMenu } from '@/features/terminal/lib/link/terminal-url-menu'
@@ -10,7 +10,7 @@ import {
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const shown = vi.hoisted(() => ({

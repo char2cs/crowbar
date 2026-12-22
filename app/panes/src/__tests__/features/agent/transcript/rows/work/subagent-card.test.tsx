@@ -5,7 +5,7 @@ import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { workedSeconds } from '@/features/agent/transcript/lib/row/work-groups'
 import { SubagentCard } from '@/features/agent/transcript/rows/work/subagent-card'
-import { ledger, subagentSessionRows } from '@/__tests__/__fixtures__/ledger-rows'
+import { ledger, subagentSessionRows } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 vi.mock('@/features/agent/transcript/lib/row/work-groups', async (importOriginal) => {
   const actual =

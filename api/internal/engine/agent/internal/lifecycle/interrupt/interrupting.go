@@ -14,7 +14,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 const interruptEvent = "interrupt"
@@ -23,7 +23,7 @@ type interrupting struct {
 	conns          registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	descriptors    supplier.Descriptors
 	outboundCall   func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool)
-	terminal       port.Terminal
+	terminal       terminalport.Host
 	bracketedPaste func(sessionID string) (bool, error)
 }
 
@@ -31,7 +31,7 @@ func NewInterrupt(
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	descriptors supplier.Descriptors,
 	outboundCall func(d *spawn.AliasDescriptor, kind string, values map[string]string) (wire string, payload map[string]string, ok bool),
-	terminal port.Terminal,
+	terminal terminalport.Host,
 	bracketedPaste func(sessionID string) (bool, error),
 ) Interrupt {
 	return &interrupting{conns: conns, descriptors: descriptors, outboundCall: outboundCall, terminal: terminal, bracketedPaste: bracketedPaste}

@@ -14,12 +14,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 var errStoreDown = errors.New("store is down")
 
-type failingLedger struct{ port.Ledger }
+type failingLedger struct{ ledgerport.Ledger }
 
 func (failingLedger) Do(
 	context.Context,
@@ -35,7 +36,7 @@ func (failingLedger) Do(
 
 func wrapFailing(
 	store *memoryLedger,
-) port.Ledger {
+) ledgerport.Ledger {
 	return failingLedger{Ledger: store}
 }
 
@@ -127,7 +128,7 @@ func TestAnswerDeskAnswerGoesToThePromptHeldAfterAReopen(t *testing.T) {
 			answering <- w.answerOne()
 		}()
 		gate.waitEntered()
-		w.desk.Hold(port.AnswerPrompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne})
+		w.desk.Hold(answerport.Prompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne})
 		waiting := w.await(t.Context())
 		synctest.Wait()
 

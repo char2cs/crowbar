@@ -6,6 +6,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/install"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
+	"github.com/char2cs/crowbar/api/tests/extkit/session"
+	"github.com/char2cs/crowbar/api/tests/extkit/session/client"
 )
 
 const (
@@ -23,42 +28,44 @@ var (
 	ErrNoClearResult = errors.New("extkit: a call without its grant did not fail with needs approval")
 )
 
-func (s *HarnessSession) Approvals(
+func Approvals(
 	ctx context.Context,
-	subject RerunSubject,
+	s *session.Session,
+	subj manifest.Subject,
 	grant string,
-	probe HarnessAction,
+	probe session.Action,
 ) (
 	err error,
 ) {
-	if err = s.ensureOn(ctx, subject); err != nil {
+	if err = install.EnsureOn(ctx, s, subj); err != nil {
 		return fmt.Errorf("approvals: %w", err)
 	}
-	if err = s.callWhileApproved(ctx, subject.ID, grant, probe); err != nil {
+	if err = callWhileApproved(ctx, s, subj.ID, grant, probe); err != nil {
 		return fmt.Errorf("approvals: approved: %w", err)
 	}
-	if err = s.revoke(ctx, subject.ID, grant); err != nil {
+	if err = revoke(ctx, s, subj.ID, grant); err != nil {
 		return fmt.Errorf("approvals: %w", err)
 	}
-	if err = s.denyWhileRevoked(ctx, subject.ID, grant, probe); err != nil {
+	if err = denyWhileRevoked(ctx, s, subj.ID, grant, probe); err != nil {
 		return fmt.Errorf("approvals: revoked: %w", err)
 	}
-	if err = s.approve(ctx, subject.ID, grant); err != nil {
+	if err = approve(ctx, s, subj.ID, grant); err != nil {
 		return fmt.Errorf("approvals: %w", err)
 	}
-	if err = s.callWhileApproved(ctx, subject.ID, grant, probe); err != nil {
+	if err = callWhileApproved(ctx, s, subj.ID, grant, probe); err != nil {
 		return fmt.Errorf("approvals: approved again: %w", err)
 	}
 	return nil
 }
 
-func (s *HarnessSession) callWhileApproved(
+func callWhileApproved(
 	ctx context.Context,
+	s *session.Session,
 	extension string,
 	grant string,
-	probe HarnessAction,
+	probe session.Action,
 ) error {
-	if err := s.requireGrantState(ctx, extension, grant, grantApproved); err != nil {
+	if err := requireGrantState(ctx, s, extension, grant, grantApproved); err != nil {
 		return err
 	}
 	if _, err := s.Act(ctx, extension, probe); err != nil {
@@ -67,22 +74,23 @@ func (s *HarnessSession) callWhileApproved(
 	return nil
 }
 
-func (s *HarnessSession) denyWhileRevoked(
+func denyWhileRevoked(
 	ctx context.Context,
+	s *session.Session,
 	extension string,
 	grant string,
-	probe HarnessAction,
+	probe session.Action,
 ) (
 	err error,
 ) {
-	if err = s.requireGrantState(ctx, extension, grant, grantNeedsApproval); err != nil {
+	if err = requireGrantState(ctx, s, extension, grant, grantNeedsApproval); err != nil {
 		return err
 	}
 	_, err = s.Act(ctx, extension, probe)
 	if err == nil {
 		return ErrStillCallable
 	}
-	var refused *HarnessCallError
+	var refused *client.CallError
 	forbidden := errors.As(err, &refused) && refused.Status == http.StatusForbidden
 	if !forbidden || !strings.Contains(refused.Message, needsApprovalText) {
 		return errors.Join(ErrNoClearResult, err)
@@ -90,8 +98,9 @@ func (s *HarnessSession) denyWhileRevoked(
 	return nil
 }
 
-func (s *HarnessSession) requireGrantState(
+func requireGrantState(
 	ctx context.Context,
+	s *session.Session,
 	extension string,
 	grant string,
 	want string,
@@ -101,7 +110,7 @@ func (s *HarnessSession) requireGrantState(
 		Capability string `json:"capability"`
 		State      string `json:"state"`
 	}
-	if err := s.client.Call(ctx, http.MethodGet, permissionsPath, nil, &listed); err != nil {
+	if err := s.Client().Call(ctx, http.MethodGet, permissionsPath, nil, &listed); err != nil {
 		return fmt.Errorf("list permissions: %w", err)
 	}
 	for _, view := range listed {
@@ -116,25 +125,27 @@ func (s *HarnessSession) requireGrantState(
 	return fmt.Errorf("%s%s%s: %w", extension, grantSeparator, grant, ErrGrantUnknown)
 }
 
-func (s *HarnessSession) revoke(
+func revoke(
 	ctx context.Context,
+	s *session.Session,
 	extension string,
 	grant string,
 ) error {
 	path := permissionsPath + "/" + extension + grantSeparator + grant
-	if err := s.client.Call(ctx, http.MethodDelete, path, nil, nil); err != nil {
+	if err := s.Client().Call(ctx, http.MethodDelete, path, nil, nil); err != nil {
 		return fmt.Errorf("revoke %s%s%s: %w", extension, grantSeparator, grant, err)
 	}
 	return nil
 }
 
-func (s *HarnessSession) approve(
+func approve(
 	ctx context.Context,
+	s *session.Session,
 	extension string,
 	grant string,
 ) error {
 	body := map[string]string{"extension": extension, "grant": grant}
-	if err := s.client.Call(ctx, http.MethodPost, permissionsPath, body, nil); err != nil {
+	if err := s.Client().Call(ctx, http.MethodPost, permissionsPath, body, nil); err != nil {
 		return fmt.Errorf("approve %s%s%s: %w", extension, grantSeparator, grant, err)
 	}
 	return nil

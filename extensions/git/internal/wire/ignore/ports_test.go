@@ -13,7 +13,7 @@ import (
 
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	domainfile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
@@ -113,10 +113,10 @@ func (d disk) ReadDir(path string) (
 }
 
 func (d disk) Stat(path string) (
-	item domainfile.Entry,
+	item port.Entry,
 	err error,
 ) {
-	return domainfile.Entry{}, d.failure
+	return port.Entry{}, d.failure
 }
 
 func (d disk) Remove(path string) error {

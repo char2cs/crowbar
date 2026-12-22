@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
-import { ledger, seedFeed } from '@/__tests__/__fixtures__/ledger-rows'
+import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { useDisplayRows } from '@/features/agent/hooks/chat/use-chat-feed'
 import { workRows } from '@/features/agent/transcript/lib/row/work-groups'
 

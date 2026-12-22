@@ -31,7 +31,7 @@ func newWorld() *world {
 	}
 }
 
-func (w *world) service() *discard.Service {
+func (w *world) service() discard.Service {
 	return discard.New(discard.Deps{
 		Folders:    foldersFake{world: w},
 		Threads:    threadsFake{world: w},
@@ -131,7 +131,7 @@ func (w *world) Owns(path string) bool {
 }
 
 func (w *world) Assess(query risk.Query) (
-	risk risk.Risk,
+	atRisk risk.Risk,
 	err error,
 ) {
 	w.queries = append(w.queries, query)

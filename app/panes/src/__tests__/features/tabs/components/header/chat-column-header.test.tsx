@@ -5,13 +5,13 @@ import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { ChatColumnHeader } from '@/features/tabs/components/header/chat-column-header'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 import {
   resetEntities,
   seedRepos,
   type Repo,
   type Workspace,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 function makeChat(overrides: Partial<AgentChat> = {}): AgentChat {
   return {

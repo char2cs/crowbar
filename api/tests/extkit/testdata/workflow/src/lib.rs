@@ -5,21 +5,14 @@ wit_bindgen::generate!({
 });
 
 mod actions;
-mod attach;
-mod board;
-mod constrain;
-mod decorate;
-mod handler;
-mod host;
-mod keys;
-mod revision;
-mod secrets;
-mod slot;
-mod stamp;
-mod survey;
-mod tasks;
-mod tools;
-mod wire;
+mod codec;
+mod guard;
+mod state;
+mod task;
+
+pub(crate) use guard::{constrain, decorate};
+pub(crate) use state::{attach, host, revision, secrets, stamp};
+pub(crate) use task::{board, handler, slot, survey, tasks, tools};
 
 use crowbar::extension::migration;
 use crowbar::extension::types::{ActionResult, Context, Error, ToolOutcome};
@@ -37,7 +30,7 @@ impl Guest for Component {
     fn migrate(_from_version: u32) -> Result<(), String> {
         migration::handoff()
             .map(|_| ())
-            .map_err(|error| wire::describe(&error))
+            .map_err(|error| codec::wire::describe(&error))
     }
 
     fn on_event(_id: String, name: String, payload: String, ctx: Context) -> Result<(), Error> {

@@ -10,7 +10,7 @@ import {
   resetEntities,
   seedHome,
   seedProjects,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 beforeEach(() => resetEntities())
 

@@ -35,7 +35,7 @@ func openDB(
 
 func openLog(
 	t *testing.T,
-) *buslog.Log {
+) buslog.Log {
 	t.Helper()
 	l, err := buslog.New(openDB(t, filepath.Join(t.TempDir(), "bus.db")))
 	require.NoError(t, err)
@@ -59,7 +59,7 @@ func fact(
 
 func appendAll(
 	t *testing.T,
-	l *buslog.Log,
+	l buslog.Log,
 	source string,
 	order []int64,
 ) {
@@ -97,4 +97,24 @@ func TestNewPersistsAcrossReopen(t *testing.T) {
 	seq, err := second.Cursor(ctx, "git", "space")
 	require.NoError(t, err)
 	require.Equal(t, int64(1), seq)
+}
+
+func schemaNames(
+	t *testing.T,
+	db *gorm.DB,
+) (
+	names []string,
+) {
+	t.Helper()
+	require.NoError(t, db.Raw("SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name").Scan(&names).Error)
+	return names
+}
+
+func TestNewKeepsTheStoredSchemaNames(t *testing.T) {
+	db := openDB(t, filepath.Join(t.TempDir(), "bus.db"))
+
+	_, err := buslog.New(db)
+
+	require.NoError(t, err)
+	require.Equal(t, []string{"idx_log_facts_created", "log_cursors", "log_dead_letters", "log_facts", "log_floors"}, schemaNames(t, db))
 }

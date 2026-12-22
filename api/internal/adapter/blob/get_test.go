@@ -47,7 +47,7 @@ func TestGet_RefusesATraversalDisguisedAsARef(t *testing.T) {
 func unreadableBlob(
 	t *testing.T,
 ) (
-	*blob.Store,
+	blob.Store,
 	string,
 ) {
 	t.Helper()

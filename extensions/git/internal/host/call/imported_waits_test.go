@@ -12,13 +12,13 @@ import (
 
 	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	domaincall "github.com/char2cs/crowbar/extensions/git/internal/fake/call"
-	domainclock "github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	call "github.com/char2cs/crowbar/extensions/git/internal/host/call"
+	domaincall "github.com/char2cs/crowbar/extensions/git/tests/fake/call"
+	domainclock "github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
 )
 
 type completeResult = cm.Result[witcalls.Error, struct{}, witcalls.Error]

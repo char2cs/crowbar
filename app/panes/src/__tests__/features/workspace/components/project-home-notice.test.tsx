@@ -9,7 +9,7 @@ import {
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 
 vi.mock('@tanstack/react-router', () => ({
   useParams: () => ({ projectId: 'p1' }),

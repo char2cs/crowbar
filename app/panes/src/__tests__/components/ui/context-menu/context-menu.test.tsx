@@ -2,13 +2,13 @@ import { StrictMode, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { ContextMenu } from '@/components/ui/context-menu/context-menu'
-import { type ContextMenuItem } from '@/lib/menu/context-menu-item'
+import { type ContextMenuItem } from '@/lib/interaction/context-menu-item'
 
 const MENU_RID = 7
 
 const platform = vi.hoisted(() => ({ mobile: false }))
-vi.mock('@/lib/bridge/platform', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/bridge/platform')>()),
+vi.mock('@/lib/shell/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
   get IS_MOBILE() {
     return platform.mobile
   },

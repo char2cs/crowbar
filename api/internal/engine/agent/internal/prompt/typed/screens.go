@@ -2,13 +2,13 @@ package typed
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed/internal/composer"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type Screens = composer.Reader
 
 func NewScreens(
-	terminal port.TerminalScreen,
+	terminal terminalport.ScreenReader,
 ) Screens {
 	return composer.NewReader(terminal)
 }

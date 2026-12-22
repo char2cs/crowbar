@@ -13,11 +13,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/thread"
 )
 
 type assembler struct {
-	threads       port.ThreadPresence
+	threads       thread.Presence
 	turnSource    TurnReader
 	states        LedgerStates
 	freshWrapper  string
@@ -25,7 +25,7 @@ type assembler struct {
 }
 
 func NewAssembler(
-	threads port.ThreadPresence,
+	threads thread.Presence,
 	turns TurnReader,
 	states LedgerStates,
 	freshWrapper string,

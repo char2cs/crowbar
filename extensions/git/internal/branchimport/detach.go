@@ -6,8 +6,8 @@ import (
 
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/work"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -22,7 +22,7 @@ const (
 	reasonAddFailed = "worktree add: %v"
 )
 
-func (s *Service) Detach(
+func (s *importer) Detach(
 	call invocation.Call,
 	_ string,
 ) (
@@ -48,7 +48,7 @@ func (s *Service) Detach(
 	return answer.ActionResult{}, s.rehome(call, held.Root, branch, stored)
 }
 
-func (s *Service) release(
+func (s *importer) release(
 	call invocation.Call,
 	repo string,
 	branch string,
@@ -71,25 +71,25 @@ func (s *Service) release(
 	return nil
 }
 
-func (s *Service) rehome(
+func (s *importer) rehome(
 	call invocation.Call,
 	repo string,
 	branch string,
 	stored store.Entry,
 ) error {
-	operation, err := s.deps.Operations.Start(operationKind, busyLabel, &call.FolderKey, nil)
+	started, err := s.deps.Operations.Start(operationKind, busyLabel, &call.FolderKey, nil)
 	if err != nil {
 		return fmt.Errorf("branchimport: start operation: %w", err)
 	}
 	if err = s.readd(call, repo, branch, stored); err != nil {
-		s.warn(operation.Fail(err.Error()))
+		s.warn(started.Fail(err.Error()))
 		return err
 	}
-	s.warn(operation.Succeed())
+	s.warn(started.Succeed())
 	return nil
 }
 
-func (s *Service) readd(
+func (s *importer) readd(
 	call invocation.Call,
 	repo string,
 	branch string,
@@ -111,8 +111,8 @@ func (s *Service) readd(
 	return nil
 }
 
-func (s *Service) abandon(
-	operation work.Operation,
+func (s *importer) abandon(
+	started operation.Operation,
 	a plan.Attempt,
 	stored store.Entry,
 	cause error,
@@ -127,11 +127,11 @@ func (s *Service) abandon(
 		s.warn(upsertErr)
 		failed = stored
 	}
-	s.warn(operation.Fail(found.Reason))
+	s.warn(started.Fail(found.Reason))
 	return failed, found.Err
 }
 
-func (s *Service) failureOf(
+func (s *importer) failureOf(
 	a plan.Attempt,
 	cause error,
 ) plan.Failure {
@@ -146,7 +146,7 @@ func (s *Service) failureOf(
 	return plan.Failure{Reason: reason, Err: problem.Failed(reason)}
 }
 
-func (s *Service) heldFailure(a plan.Attempt) (
+func (s *importer) heldFailure(a plan.Attempt) (
 	held plan.Failure,
 	found bool,
 ) {

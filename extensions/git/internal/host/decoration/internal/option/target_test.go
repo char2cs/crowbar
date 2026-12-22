@@ -6,12 +6,11 @@ import (
 
 	domaintarget "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	domainviewx "github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
-	domaindecoration "github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	decorationfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/decoration"
-	domainview "github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	domaindecoration "github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainview "github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 func TestDecorateSetAddressesEveryTargetKind(t *testing.T) {
@@ -28,7 +27,7 @@ func TestDecorateSetAddressesEveryTargetKind(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			source := domaindecoration.NewDecorations(fault.NewFaults())
-			decorations := decoration.NewDecorate(decorationfake.TableOf(source))
+			decorations := decoration.NewDecorate(domaindecoration.Table(source))
 			badge := []domainviewx.Decoration{{Badge: &domainviewx.Badge{Tone: domainviewx.ToneMuted}}}
 			requireEqual(t, decorations.Set(tc.target, "row.badges", badge), nil)
 			requireEqual(t, len(source.Get(tc.want, "row.badges")), 1)
@@ -39,7 +38,7 @@ func TestDecorateSetAddressesEveryTargetKind(t *testing.T) {
 }
 
 func TestDecorateRejectsAnUnknownTargetKind(t *testing.T) {
-	decorations := decoration.NewDecorate(decorationfake.TableOf(domaindecoration.NewDecorations(fault.NewFaults())))
+	decorations := decoration.NewDecorate(domaindecoration.Table(domaindecoration.NewDecorations(fault.NewFaults())))
 	target := domaintarget.Target{Kind: "panel", ID: "p"}
 	for _, err := range []error{decorations.Set(target, "row.badges", nil), decorations.Clear(target, "row.badges")} {
 		var failure problem.Error

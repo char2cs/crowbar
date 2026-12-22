@@ -2,7 +2,7 @@ import { openHomeChat } from './open-actions'
 import type { NavigateFn } from './navigate-fn'
 import { newDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 import { createSurfaceFor } from '@/features/agent/api/provider/agent-providers-api'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 import { startThread, startingProvider } from './thread-create'
 
 export function handleCreateHomeThread(

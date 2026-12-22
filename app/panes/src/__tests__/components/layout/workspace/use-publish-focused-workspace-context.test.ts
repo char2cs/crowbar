@@ -7,14 +7,18 @@ vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
 
 import { useIdeShellWorkspaceRetention } from '@/components/layout/workspace/use-ide-shell-workspace-retention'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { destroyWorkspaceStore } from '@/features/workspace/stores/registry/workspace-store-registry'
 import {
   useFocusedWorkspaceContextStore,
   publishFocusedWorkspaceContext,
 } from '@/features/window/stores/focus/focused-workspace-context-store'
-import { nextVersion, writeChat } from '@/__tests__/__fixtures__/agent-chat'
-import { resetEntities, seedRepos, type Repo } from '@/__tests__/__fixtures__/sidebar-entities'
+import { nextVersion, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
+import {
+  resetEntities,
+  seedRepos,
+  type Repo,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const HOME_PATH = '/projects/p1'
 

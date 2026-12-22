@@ -1,12 +1,12 @@
 package lockhost
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/constraint"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 )
 
 type Rig interface {

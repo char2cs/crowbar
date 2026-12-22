@@ -1,5 +1,5 @@
 import { useOwningChatId } from '@/lib/workspace/scope/workspace-scope'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 import React, {
   useCallback,
   useEffect,

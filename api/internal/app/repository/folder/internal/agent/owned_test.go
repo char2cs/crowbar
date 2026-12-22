@@ -12,10 +12,10 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainowned "github.com/char2cs/crowbar/api/internal/domain/folder/owned"
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/placement"
 )
 
-var _ agentport.OwnedFolders = (*agent.Owned)(nil)
+var _ placement.Owned = (*agent.Owned)(nil)
 
 func TestOwnedFolders_FolderID(t *testing.T) {
 	tests := []struct {

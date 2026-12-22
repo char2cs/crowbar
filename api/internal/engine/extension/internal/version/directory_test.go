@@ -238,8 +238,13 @@ func TestDirectoryRecover(t *testing.T) {
 	releaseOf(t, versions, "1.0.0", map[string][]byte{layout.ManifestName: []byte("1")})
 	partial := filepath.Join(home, "demo", ".unpack-123")
 	require.NoError(t, os.MkdirAll(partial, layout.DirMode))
+	inFlight := filepath.Join(home, layout.IncomingDir, ".tmp-copy")
+	require.NoError(t, os.MkdirAll(filepath.Dir(inFlight), layout.DirMode))
+	require.NoError(t, os.WriteFile(inFlight, []byte("half"), layout.FileMode))
 
 	require.NoError(t, versions.Removal.Recover())
+
+	assert.FileExists(t, inFlight)
 
 	assert.NoDirExists(t, partial)
 	assert.DirExists(t, versions.Extraction.VersionDir("demo", "1.0.0"))

@@ -11,15 +11,15 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	fakeconstraint "github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
-	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	fakeconstraint "github.com/char2cs/crowbar/extensions/git/tests/fake/constraint"
+	fakefault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+	"github.com/char2cs/crowbar/extensions/git/tests/world"
 )
 
 const (
@@ -154,6 +154,7 @@ func listThreadsText(
 	w *world.World,
 	call invocation.Call,
 ) string {
+	t.Helper()
 	outcome, err := w.Router.Tool("list_review_threads", call, "{}")
 	if err != nil {
 		t.Fatalf("list_review_threads: %v", err)
@@ -191,6 +192,7 @@ func listedThreads(
 	t *testing.T,
 	w *world.World,
 ) int {
+	t.Helper()
 	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey()}
 	result, err := w.Router.Action("git.review-list", call, `{"workspace":"o1"}`)
 	if err != nil {
@@ -310,6 +312,7 @@ func aheadOfOrigin(
 	w *world.World,
 	branch string,
 ) (head string) {
+	t.Helper()
 	bare := t.TempDir()
 	other := t.TempDir()
 	w.Repo.Git("clone", "--quiet", "--bare", w.Repo.Dir(), bare)
@@ -370,6 +373,7 @@ func newSide(
 	t *testing.T,
 	value string,
 ) string {
+	t.Helper()
 	var texts struct {
 		New *string `json:"new"`
 	}

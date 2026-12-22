@@ -11,9 +11,9 @@ import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/work
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfaces'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
+import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 import { hostIdForWorkspace } from '@/lib/host/host-resolve'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { getDB } from '@/lib/persistence/idb/idb'
@@ -22,13 +22,17 @@ import {
   hydrateHostPlacements,
   startHostPlacementCache,
 } from '@/features/hosts/lib/placement/host-placements'
-import { chatEntity, putEntities, workspaceDTO } from '@/__tests__/__fixtures__/sidebar-entities'
+import {
+  chatEntity,
+  putEntities,
+  workspaceDTO,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
-} from '@/__tests__/__fixtures__/remote-host'
+} from '@/__tests__/__fixtures__/entities/remote-host'
 
 const probe = vi.hoisted(() => ({
   mounts: 0,

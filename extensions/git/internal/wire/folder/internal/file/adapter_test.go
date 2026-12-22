@@ -8,7 +8,7 @@ import (
 
 	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 
-	clifile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/file"
@@ -46,10 +46,10 @@ func (d disk) ReadDir(path string) (
 }
 
 func (d disk) Stat(path string) (
-	item clifile.Entry,
+	item port.Entry,
 	err error,
 ) {
-	return clifile.Entry{}, d.failure
+	return port.Entry{}, d.failure
 }
 
 func (d disk) Remove(path string) error {

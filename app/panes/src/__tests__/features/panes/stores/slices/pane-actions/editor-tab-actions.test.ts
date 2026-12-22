@@ -5,7 +5,7 @@ import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { workspaceRef } from '@/lib/api/document/documents'
 import { showingLayout } from '@/features/panes/lib/view/view-state'
 import { getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
-import { editorTab, makePaneOnlyStore } from '@/__tests__/__fixtures__/view-state'
+import { editorTab, makePaneOnlyStore } from '@/__tests__/__fixtures__/panes/view-state'
 
 type Buf = { id: string; type: string; workspaceId: string; [k: string]: unknown }
 const withBuffers = (buffers: Buf[]) => {

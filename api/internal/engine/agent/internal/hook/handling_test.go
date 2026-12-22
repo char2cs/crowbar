@@ -13,7 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/hook"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	hookport "github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
 )
 
 type ingestCall struct {
@@ -55,7 +55,7 @@ func TestHandlerHandle(t *testing.T) {
 		{name: "reply body", reply: deadletter.IngestReply{Body: []byte(`{"ok":true}`)}, channel: model.ChannelHooks},
 		{name: "reply ask", reply: deadletter.IngestReply{Ask: "ask-1"}, channel: model.ChannelAPI},
 		{name: "empty reply", channel: model.ChannelHooks},
-		{name: "not recorded", err: port.ErrHookNotRecorded, channel: model.ChannelHooks},
+		{name: "not recorded", err: hookport.ErrNotRecorded, channel: model.ChannelHooks},
 		{name: "other failure", err: errors.New("boom"), channel: model.ChannelHooks},
 	}
 	for _, tc := range cases {

@@ -15,13 +15,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type launching struct {
 	providers   supplier.Providers
 	descriptors supplier.Descriptors
-	store       port.Ledger
+	store       ledgerport.Ledger
 	clear       func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error)
 	handoffOf   func(ctx context.Context, threadID, providerID, sessionID string) (handover handoff.Conversation, err error)
 	displace    func(ctx context.Context, hold lease.Hold, threadID string) (retry bool, err error)

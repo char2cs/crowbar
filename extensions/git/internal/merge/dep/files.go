@@ -1,9 +1,9 @@
 package dep
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 )
 
 type Files interface {
-	Stat(path string) (entry file.Entry, err error)
+	Stat(path string) (entry port.Entry, err error)
 }

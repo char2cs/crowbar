@@ -16,10 +16,10 @@ import (
 type State struct {
 	Lock      lock.Service
 	Rows      wirerowaction.Bridge
-	decorate  *decorate.Service
+	decorate  decorate.Service
 	ignore    ignore.Syncer
 	refresher wirefolder.Refresher
-	Folder    *folder.Service
+	Folder    folder.Service
 }
 
 func NewState(

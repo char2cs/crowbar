@@ -4,7 +4,7 @@ import type { AgentProvider } from '@/features/agent/api/provider/agent-provider
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { ChatTabItem } from '@/features/tabs/components/item/chat-tab-item'
-import { resetChatStore, setChatWorking, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore, setChatWorking, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 function renderChatTab(overrides: { isActive?: boolean; onSelect?: () => void } = {}) {
   return render(

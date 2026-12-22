@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { closeSocketQuietly } from '@/lib/ws/socket/close-socket-quietly'
-import { fakeSocket } from '@/__tests__/__fixtures__/ws-context'
+import { fakeSocket } from '@/__tests__/__fixtures__/daemon/ws-context'
 
 describe('closeSocketQuietly', () => {
   it.each([[WebSocket.OPEN], [WebSocket.CLOSED]])(

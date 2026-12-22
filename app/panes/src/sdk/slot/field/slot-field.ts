@@ -1,4 +1,4 @@
-import type { SlotFieldKind } from './slot-field-kind'
+import type { SlotFieldKind } from './slot-field-kind.js'
 
 export interface SlotField {
   id: string

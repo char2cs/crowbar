@@ -37,6 +37,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
 func NewSpawnHarness(
@@ -116,7 +117,7 @@ func (h *spawnHarness) serveFork() func(
 	protocol.JSONRPCStdio,
 	error,
 ) {
-	var bin port.BinPath = FakeBinPath{}
+	var bin env.BinPath = FakeBinPath{}
 	if h.ApiTransport {
 		bin = SelfBinPath{}
 	}
@@ -189,7 +190,7 @@ func (FakeHooks) Hook(
 }
 
 type shippedDescriptors struct {
-	source *descriptor.Registry
+	source descriptor.Registry
 }
 
 func (s shippedDescriptors) Get(

@@ -27,7 +27,7 @@ func newClient(
 	case kind.GitLab:
 		reader := provider.NewGitLab(cli)
 		return client{repo: reader, pulls: reader}, true
-	default:
-		return client{}, false
+	case kind.None:
 	}
+	return client{}, false
 }

@@ -3,11 +3,8 @@ package version
 import (
 	"errors"
 	"fmt"
-	"maps"
 	"os"
-	"path"
 	"path/filepath"
-	"slices"
 	"strings"
 	"sync"
 
@@ -349,15 +346,9 @@ func (v *directory) Extract(
 	if err != nil || kept {
 		return "", err
 	}
-	if err = os.MkdirAll(v.idDir(id), layout.DirMode); err != nil {
-		return "", err
-	}
-	partial, err := os.MkdirTemp(v.idDir(id), partialPrefix+"*")
+	partial, err := v.partial(id, archive, layout.WriteDurable)
 	if err != nil {
 		return "", err
-	}
-	if err = fillPartial(partial, archive); err != nil {
-		return "", errors.Join(err, os.RemoveAll(partial))
 	}
 	if err = os.Rename(partial, target); err != nil {
 		return "", errors.Join(err, os.RemoveAll(partial))
@@ -365,35 +356,25 @@ func (v *directory) Extract(
 	return target, layout.SyncDir(v.idDir(id))
 }
 
-func fillPartial(
-	partial string,
+func (v *directory) partial(
+	id extension.ID,
 	archive map[string][]byte,
-) error {
-	root, err := os.OpenRoot(partial)
+	write func(dir string, files map[string][]byte) error,
+) (
+	partial string,
+	err error,
+) {
+	if err = os.MkdirAll(v.idDir(id), layout.DirMode); err != nil {
+		return "", err
+	}
+	partial, err = os.MkdirTemp(v.idDir(id), partialPrefix+"*")
 	if err != nil {
-		return err
+		return "", err
 	}
-	for _, name := range slices.Sorted(maps.Keys(archive)) {
-		if err = writeMember(root, name, archive[name]); err != nil {
-			return errors.Join(err, root.Close())
-		}
+	if err = write(partial, archive); err != nil {
+		return "", errors.Join(err, os.RemoveAll(partial))
 	}
-	return errors.Join(root.Close(), layout.SyncDir(partial))
-}
-
-func writeMember(
-	root *os.Root,
-	name string,
-	content []byte,
-) error {
-	if err := root.MkdirAll(path.Dir(name), layout.DirMode); err != nil {
-		return err
-	}
-	file, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, layout.FileMode)
-	if err != nil {
-		return err
-	}
-	return layout.FillAndSync(file, content)
+	return partial, nil
 }
 
 func (v *directory) Recover() error {
@@ -406,7 +387,7 @@ func (v *directory) Recover() error {
 	}
 	var failures []error
 	for _, entry := range entries {
-		if entry.IsDir() {
+		if entry.IsDir() && entry.Name() != layout.IncomingDir {
 			failures = append(failures, sweep(filepath.Join(v.home, entry.Name())))
 		}
 	}

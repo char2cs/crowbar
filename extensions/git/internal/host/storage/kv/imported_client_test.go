@@ -5,13 +5,12 @@ import (
 	"slices"
 	"testing"
 
-	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
-	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 )
 
 func TestClientListsKeysByPrefixThroughTheImportTable(t *testing.T) {
-	reader := storage.NewReviewReader(storagefake.TableOf(seeded(t, "review/a/2", "review/a/1", "review/b/1")))
+	reader := storage.NewReviewReader(domainstorage.Table(seeded(t, "review/a/2", "review/a/1", "review/b/1")))
 	cases := []struct {
 		name   string
 		prefix string
@@ -56,7 +55,7 @@ func seeded(
 	keys ...string,
 ) *domainstorage.Storage {
 	t.Helper()
-	store, err := storagefake.Seeded(keys...)
+	store, err := domainstorage.Seeded(keys...)
 	requireNoError(t, err)
 	return store
 }

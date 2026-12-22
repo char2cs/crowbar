@@ -1,4 +1,4 @@
-import type { PaneClient } from '../pane/pane-client'
+import type { PaneClient } from '../pane/pane-client.js'
 
 const CROSSFADE = 'data-theme-crossfade'
 const THEME_TYPE = 'theme-type'

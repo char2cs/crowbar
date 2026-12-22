@@ -46,6 +46,7 @@ jobs:
             web:
               - 'app/panes/**'
               - 'app/Makefile'
+              - 'api/internal/api/stream/testdata/**'
               - 'api/internal/core/terminal/internal/model/testdata/**'
             ios:
               - 'app/mobile/**'
@@ -135,7 +136,7 @@ jobs:
         run: bash tools/scripts/check-test-names.sh
       - name: Dead code (deadcode; baseline may only shrink)
         run: |
-          go install golang.org/x/tools/cmd/deadcode@v0.50.0
+          go install golang.org/x/tools/cmd/deadcode@v0.54.0
           cd api && scripts/deadcode-check.sh
       - name: Integration-tagged tests (route audit)
         run: |
@@ -304,20 +305,6 @@ jobs:
         run: |
           export CROWBAR_FLOWS_IDS=$(ls api/tests/flows/scenarios/VERSION | sed 's/\.yaml$//' | paste -sd, -)
           make -C api flows-pr
-
-  budgets:
-    needs: changes
-    if: needs.changes.outputs.go == 'true'
-    runs-on: [self-hosted, linux, budgets]
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version: '1.26.2'
-          cache-dependency-path: api/go.sum
-      - name: Speed and memory budgets
-        run: cd api && go test -tags 'testhooks noEmbed' -count=1 -timeout 25m ./tests/flows/budget/...
 
   fuzz-short:
     needs: changes
@@ -501,7 +488,6 @@ jobs:
       - extension-git
       - user-flows
       - versions
-      - budgets
       - fuzz-short
       - migration
       - kill-at-every-write

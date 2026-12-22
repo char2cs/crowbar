@@ -19,7 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/provider"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
 )
 
 func said(
@@ -130,7 +130,7 @@ func TestIngestDispatch_SessionEventsAreTheRunnersNotTheLedgers(
 	assert.Len(t, f.Rows(), 1)
 
 	_, _, err = f.Dispatch(t, canonical.Event{Kind: canonical.HookTelemetry})
-	require.ErrorIs(t, err, port.ErrHookNotRecorded)
+	require.ErrorIs(t, err, hook.ErrNotRecorded)
 }
 
 func TestIngestDispatch_AnExitedRunnersLastWordsAreItsTurns(
@@ -147,7 +147,7 @@ func TestIngestDispatch_AnExitedRunnersLastWordsAreItsTurns(
 	require.NoError(t, err)
 	_, _, err = f.Dispatch(t, canonical.Event{Kind: canonical.HookSessionStart, SessionID: "s-late"})
 
-	require.ErrorIs(t, err, port.ErrHookNotRecorded)
+	require.ErrorIs(t, err, hook.ErrNotRecorded)
 	assert.Empty(t, f.Turns.Started)
 	assert.Equal(t, []string{"the last word"}, said(f.Rows()))
 }
@@ -159,7 +159,7 @@ func TestIngestDispatch_AnEventTheLedgerNeverRecordsIsAcknowledgedAsNotRecorded(
 
 	_, _, err := f.Dispatch(t, canonical.Event{Kind: "no_such_event"})
 
-	require.ErrorIs(t, err, port.ErrHookNotRecorded)
+	require.ErrorIs(t, err, hook.ErrNotRecorded)
 	assert.Len(t, f.Rows(), 1)
 }
 

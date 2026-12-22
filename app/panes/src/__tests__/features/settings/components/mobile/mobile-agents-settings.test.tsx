@@ -5,7 +5,7 @@ const bridge = vi.hoisted(() => ({
   post: vi.fn(),
   deliver: null as null | ((snapshot: unknown) => void),
 }))
-vi.mock('@/lib/bridge/shell-page-bridge', () => ({
+vi.mock('@/lib/shell/shell-page-bridge', () => ({
   postToShell: bridge.post,
   receiveShellSnapshots: (_channel: string, callback: (snapshot: unknown) => void) => {
     bridge.deliver = callback

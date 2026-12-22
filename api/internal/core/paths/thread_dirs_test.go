@@ -6,10 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/core/paths"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
-var _ port.Paths = paths.NewThreadDirs()
+var _ env.Paths = paths.NewThreadDirs()
 
 func TestThreadDirs_MatchThePackageFunctions(t *testing.T) {
 	const home = "/h"

@@ -13,7 +13,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	eventport "github.com/char2cs/crowbar/api/internal/engine/agent/port/event"
 )
 
 type fakeEmitter struct {
@@ -32,7 +32,7 @@ func (e *fakeEmitter) Emit(
 	return e.Err
 }
 
-var _ port.Emitter = (*fakeEmitter)(nil)
+var _ eventport.Emitter = (*fakeEmitter)(nil)
 
 func TestDueFactsMoveDue(t *testing.T) {
 	tests := []struct {

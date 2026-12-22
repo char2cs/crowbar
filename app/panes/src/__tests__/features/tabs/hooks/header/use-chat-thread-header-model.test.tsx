@@ -1,12 +1,12 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 import {
   projectDTO,
   resetEntities,
   seedHomeTree,
   seedProjects,
-} from '@/__tests__/__fixtures__/sidebar-entities'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { useChatThreadHeaderModel } from '@/features/tabs/hooks/header/use-chat-thread-header-model'
 

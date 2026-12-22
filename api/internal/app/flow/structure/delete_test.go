@@ -119,7 +119,7 @@ func runDeleteCase(
 		deleteErr: tt.deleteErr,
 	}
 	threads := &deleteThreads{states: tt.states, stateErr: tt.stateErr, deleteErr: tt.threadErr}
-	err := structure.NewDelete(held, threads).Folder(context.Background(), spaceID, tt.target)
+	err := structure.NewDelete(held, threads, threads).Folder(context.Background(), spaceID, tt.target)
 	if !errors.Is(err, tt.wantErr) {
 		t.Fatalf("err = %v, want %v", err, tt.wantErr)
 	}

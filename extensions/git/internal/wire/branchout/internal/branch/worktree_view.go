@@ -1,7 +1,7 @@
 package branch
 
 import (
-	work "github.com/char2cs/crowbar/extensions/git/internal/branchout/work"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/port"
 )
 
 type worktreeView struct {
@@ -33,7 +33,7 @@ func (v worktreeView) Remove(
 
 func New(
 	worktrees Worktrees,
-) work.Tree {
+) port.Tree {
 	return worktreeView{
 		Worktrees: worktrees,
 	}

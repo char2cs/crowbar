@@ -6,11 +6,6 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/call"
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
@@ -20,6 +15,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/review/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/render"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/call"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
 )
 
 func TestActionErrorsMapToGuestKinds(t *testing.T) {

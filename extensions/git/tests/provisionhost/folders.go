@@ -1,10 +1,10 @@
 package provisionhost
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/style"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 )
 
 type Folders struct {

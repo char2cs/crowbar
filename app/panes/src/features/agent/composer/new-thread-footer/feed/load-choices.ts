@@ -1,7 +1,7 @@
 import { apiFetch } from '@/lib/api/fetch'
 import { qualify } from '@/lib/host/host-path'
 import { hostIdForProject } from '@/lib/host/host-resolve'
-import type { SlotChoice } from '@/sdk/slot/composer/slot-choice'
+import type { SlotChoice } from '@/sdk/slot/slot-choice'
 
 interface ChoiceSource {
   extensionId: string

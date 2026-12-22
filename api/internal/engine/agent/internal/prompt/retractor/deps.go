@@ -7,12 +7,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type Deps struct {
 	Holds      lease.Holds
-	Ledger     port.Ledger
+	Ledger     ledger.Ledger
 	View       func(threadID string) (view table.View, ok bool)
 	Connected  func(runnerID string) bool
 	Interrupt  func(ctx context.Context, runner model.Runner) bool

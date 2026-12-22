@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COMMENT_TABLE, renderCommentValue } from '@/__tests__/__fixtures__/comment-plate'
+import { COMMENT_TABLE, renderCommentValue } from '@/__tests__/__fixtures__/plate/comment-plate'
 
 describe('CommentTableRowElement', () => {
   it('renders each table row as a tr holding its cells', () => {

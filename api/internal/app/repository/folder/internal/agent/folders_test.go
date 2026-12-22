@@ -12,10 +12,10 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/placement"
 )
 
-var _ agentport.ThreadFolders = (*agent.Folders)(nil)
+var _ placement.Threads = (*agent.Folders)(nil)
 
 func TestThreadFolders_FolderOf(t *testing.T) {
 	tests := []struct {

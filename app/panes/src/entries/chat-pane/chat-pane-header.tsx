@@ -10,7 +10,7 @@ import { ActionChip } from '@/features/tabs/components/chip/action-chip'
 import { isActionChip } from '@/features/tabs/components/chip/is-action-chip'
 import { useChatThreadHeaderModel } from '@/features/tabs/hooks/header/use-chat-thread-header-model'
 import type { PaneClient } from '@/sdk/pane/pane-client'
-import type { SlotChip } from '@/sdk/slot/composer/slot-chip'
+import type { SlotChip } from '@/sdk/slot/slot-chip'
 import { cn } from '@/lib/styling/class-names'
 import '@/features/agent/styles/chat-header.css'
 

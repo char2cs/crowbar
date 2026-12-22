@@ -15,7 +15,7 @@ vi.mock('@/features/workspace/stores/registry/workspace-store-registry', async (
 
 const { formatDocumentWithLsp } = vi.hoisted(() => ({ formatDocumentWithLsp: vi.fn() }))
 vi.mock('@/features/editor/lsp/edit/format-buffer', () => ({ formatDocumentWithLsp }))
-import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/documents'
+import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/editor/documents'
 import { apiFetch } from '@/lib/api/fetch'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
 import {
@@ -33,9 +33,9 @@ import {
 import { useSettingsStore } from '@/features/settings/store'
 import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import * as reports from '@/__tests__/__fixtures__/reports'
+import * as reports from '@/__tests__/__fixtures__/daemon/reports'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { useFileWatcherStore } from '@/features/file-system/controllers/file-watcher-store'

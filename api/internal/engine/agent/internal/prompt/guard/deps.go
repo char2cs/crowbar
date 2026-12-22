@@ -7,11 +7,11 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type Deps struct {
-	Ledger   port.Ledger
+	Ledger   ledgerport.Ledger
 	ByThread func(threadID string) (model.Runner, bool)
 	ByRunner func(runnerID string) (model.Runner, bool)
 	Orphaned func(ctx context.Context, threadID string) (ledger.State, error)

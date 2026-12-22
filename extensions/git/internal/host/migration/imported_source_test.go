@@ -10,11 +10,11 @@ import (
 
 	binding "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainmigration "github.com/char2cs/crowbar/extensions/git/internal/fake/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/migration"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainmigration "github.com/char2cs/crowbar/extensions/git/tests/fake/migration"
 )
 
 var _ record.Handoff = migration.Source(nil)

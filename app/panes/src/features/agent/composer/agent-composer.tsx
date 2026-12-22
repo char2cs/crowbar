@@ -25,7 +25,7 @@ import { AgentEmptyDocument } from '@/features/agent/chat/empty/agent-empty-docu
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 import { isAttachShortcut } from '@/features/agent/composer/attach/picker/plus-menu'
 import { isMultiline } from '@/features/agent/composer/handle/handle-geometry'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 import { useAttachmentUpload } from '@/features/agent/composer/attach/upload/use-attachment-upload'
 import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
 import { useKeyboardTarget } from '@/features/agent/composer/field/use-keyboard-target'

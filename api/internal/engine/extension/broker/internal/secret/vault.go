@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync"
@@ -20,10 +21,12 @@ const (
 	nameSeparator     = "\n"
 	noKeychainMessage = "no keychain on this host"
 	invalidNameReason = "secret name must be 1 to 128 characters of letters, digits, - and _"
+	uncheckedWarning  = "secret: keychain could not be checked, a secret of the extension may remain"
 )
 
 type vault struct {
 	backend Backend
+	log     *slog.Logger
 	guard   sync.Mutex
 }
 
@@ -132,30 +135,34 @@ func (k *vault) Purge(
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := k.purge(id.String()); err != nil {
+	if err := k.purge(ctx, id.String()); err != nil {
 		return fmt.Errorf("broker: purge secrets of %s: %w", id, err)
 	}
 	return nil
 }
 
 func (k *vault) purge(
+	ctx context.Context,
 	owner string,
 ) error {
 	k.guard.Lock()
 	defer k.guard.Unlock()
 	names, err := k.names(owner)
 	if errors.Is(err, fault.ErrUnavailable) {
+		k.log.WarnContext(ctx, uncheckedWarning, slog.String("extension", owner))
 		return nil
 	}
 	if err != nil {
 		return err
 	}
-	failures := make([]error, 0, len(names)+1)
+	failures := make([]error, 0, len(names))
 	for _, name := range names {
 		failures = append(failures, k.discard(keyPrefix+owner+keySeparator+name))
 	}
-	failures = append(failures, k.discard(indexKey(owner)))
-	return errors.Join(failures...)
+	if err = errors.Join(failures...); err != nil {
+		return err
+	}
+	return k.discard(indexKey(owner))
 }
 
 func (k *vault) discard(

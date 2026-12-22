@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { sendOn } from '@/lib/ws/channel/channel-send'
-import { fakeChannel, fakeContext, fakeSocket } from '@/__tests__/__fixtures__/ws-context'
+import { fakeChannel, fakeContext, fakeSocket } from '@/__tests__/__fixtures__/daemon/ws-context'
 
 function contextWith(readyState: number | null) {
   const ch = fakeChannel({ socket: readyState === null ? null : fakeSocket(readyState) })

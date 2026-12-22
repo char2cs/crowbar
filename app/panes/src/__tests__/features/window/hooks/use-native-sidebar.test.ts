@@ -5,19 +5,19 @@ import type { NativeSidebar } from '@/features/window/native-chrome/types/screen
 import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui/ui-state-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import type { Project } from '@/lib/project/project'
 import { entityStore } from '@/core/entities/entity/entity-store'
-import { streamDaemon } from '@/__tests__/__fixtures__/stream-daemon'
+import { streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import { useSettingsStore } from '@/features/settings/store'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import {
   projectDTO,
   seedHome,
   seedHomeTree,
   seedProjects,
-} from '@/__tests__/__fixtures__/sidebar-entities'
-import { resetOperations } from '@/__tests__/__fixtures__/operations'
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
 
 const chrome = vi.hoisted(() => ({
   pushed: [] as NativeSidebar[],

@@ -4,7 +4,7 @@ import type { AgentProvider } from '@/features/agent/api/provider/agent-provider
 import { toastSpawnFailure } from '@/features/agent/lib/chat/spawn-error'
 import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 
 interface EscortOptions {
   wsId: string

@@ -18,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/modelshape"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/probe"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 func codexFixture(t *testing.T) string {
@@ -144,7 +144,7 @@ func (e *fakeExecutor) Command(
 	string,
 	spawn.ProbeOptions,
 	int,
-) port.ProbeRunner {
+) process.Probe {
 	return fakeRunner{exec: e}
 }
 

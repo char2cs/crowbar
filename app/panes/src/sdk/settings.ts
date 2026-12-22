@@ -1,5 +1,5 @@
-import { page } from './page-api'
-import type { SettingValues } from './payload/setting-values'
+import { page } from './page-api.js'
+import type { SettingValues } from './payload/setting-values.js'
 
 export const settings = {
   get(): SettingValues {

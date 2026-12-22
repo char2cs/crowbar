@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
-func (s *Service) Changed(
+func (s *branchOut) Changed(
 	call invocation.Call,
 	_ invocation.Event,
 ) error {
@@ -23,14 +23,14 @@ func (s *Service) Changed(
 	if !found || notice.Text != branchoutnotice.TextBecoming {
 		return nil
 	}
-	thread, err := s.deps.Threads.Get(call.ThreadID)
+	branchThread, err := s.deps.Threads.Get(call.ThreadID)
 	if err != nil {
 		return fmt.Errorf("branchout: read thread: %w", err)
 	}
-	if thread.PendingMove != "" {
+	if branchThread.PendingMove != "" {
 		return nil
 	}
-	if err = s.deps.Notices.Set(call.ThreadID, settled(notice, thread)); err != nil {
+	if err = s.deps.Notices.Set(call.ThreadID, settled(notice, branchThread)); err != nil {
 		return fmt.Errorf("branchout: set notice: %w", err)
 	}
 	return nil
@@ -38,24 +38,24 @@ func (s *Service) Changed(
 
 func settled(
 	notice branchoutnotice.Notice,
-	thread thread.Thread,
+	branchThread thread.Thread,
 ) branchoutnotice.Notice {
-	if thread.MoveFailed == "" {
+	if branchThread.MoveFailed == "" {
 		return branchoutnotice.Cancelled(notice.TurnID)
 	}
-	return branchoutnotice.Failed(branchoutnotice.BranchOf(notice), thread.MoveFailed, notice.TurnID)
+	return branchoutnotice.Failed(branchoutnotice.BranchOf(notice), branchThread.MoveFailed, notice.TurnID)
 }
 
 const threadChangedEvent = "thread.changed"
 
-func (s *Service) Actions() map[string]route.ActionFunc {
+func (s *branchOut) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
 		branchoutnotice.CutAction:   s.Cut,
 		branchoutnotice.RetryAction: s.Retry,
 	}
 }
 
-func (s *Service) Events() map[string]route.EventFunc {
+func (s *branchOut) Events() map[string]route.EventFunc {
 	return map[string]route.EventFunc{
 		threadChangedEvent: s.Changed,
 	}

@@ -24,11 +24,11 @@ const (
 )
 
 type registered struct {
-	registry *descriptor.Registry
+	registry descriptor.Registry
 }
 
 func NewDescriptors(
-	registry *descriptor.Registry,
+	registry descriptor.Registry,
 ) Descriptors {
 	return &registered{registry: registry}
 }

@@ -11,18 +11,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type commanding struct {
 	byThread func(threadID string) (runner model.Runner, ok bool)
 	agents   port.HookAgents
-	ledger   port.Ledger
+	ledger   ledgerport.Ledger
 }
 
 func NewCommands(
 	byThread func(threadID string) (runner model.Runner, ok bool),
 	agents port.HookAgents,
-	store port.Ledger,
+	store ledgerport.Ledger,
 ) Commands {
 	return &commanding{byThread: byThread, agents: agents, ledger: store}
 }

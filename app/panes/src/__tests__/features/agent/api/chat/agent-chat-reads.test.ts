@@ -18,8 +18,8 @@ vi.mock('@/lib/workspace/scope/workspace-scope', () => ({
 }))
 
 import * as api from '@/features/agent/api/chat/agent-chat-reads'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
-import { chatEntity, putEntities } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { chatEntity, putEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 describe('agent-chat-reads: chatBase URL shape', () => {
   it.each([

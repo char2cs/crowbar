@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type BootMoves struct {
@@ -16,6 +17,15 @@ type BootMoves struct {
 	spaces   BootMoveSpaces
 	folders  BootMoveFolders
 	threads  BootMoveThreads
+	records  interface {
+		Get(
+			ctx context.Context,
+			id string,
+		) (
+			agent.Thread,
+			error,
+		)
+	}
 }
 
 func NewBootMoves(
@@ -23,10 +33,19 @@ func NewBootMoves(
 	spaces BootMoveSpaces,
 	folders BootMoveFolders,
 	threads BootMoveThreads,
+	records interface {
+		Get(
+			ctx context.Context,
+			id string,
+		) (
+			agent.Thread,
+			error,
+		)
+	},
 ) (
 	m *BootMoves,
 ) {
-	return &BootMoves{recovery: recovery, spaces: spaces, folders: folders, threads: threads}
+	return &BootMoves{recovery: recovery, spaces: spaces, folders: folders, threads: threads, records: records}
 }
 
 func (m *BootMoves) Run(
@@ -87,7 +106,7 @@ func (m *BootMoves) reissueFor(
 	owned domainfolder.Folder,
 ) error {
 	id := owned.ForThread().String()
-	held, err := m.threads.Get(ctx, id)
+	held, err := m.records.Get(ctx, id)
 	if problem.CodeOf(err) == problem.NotFound {
 		return nil
 	}

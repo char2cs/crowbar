@@ -12,7 +12,7 @@ import {
   SPLIT_MIN_STACKED_PX,
 } from '@/features/agent/hooks/chat/use-chat-presentation'
 import { PaneSash } from '@/features/panes/components/split/pane-sash'
-import { CHROME_ROW_HEIGHT_PX } from '@/lib/bridge/chrome-metrics'
+import { CHROME_ROW_HEIGHT_PX } from '@/lib/shell/chrome-metrics'
 import { cn } from '@/lib/styling/class-names'
 
 interface PaneSplitAreaProps {

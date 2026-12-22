@@ -19,16 +19,21 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type Deps struct {
 	Config        environment.Config
-	BinPath       port.BinPath
-	Ledger        port.Ledger
-	Paths         port.Paths
-	Terminal      port.Terminal
-	HookURL       port.HookURL
-	PromptTexts   port.PromptTexts
+	BinPath       env.BinPath
+	Ledger        ledger.Ledger
+	Paths         env.Paths
+	Terminal      terminal.Host
+	HookURL       hook.URL
+	PromptTexts   prompt.Texts
 	Agents        port.HookAgents
 	Conns         registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	Live          table.Table[runnerexit.Exit]

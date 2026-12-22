@@ -2,15 +2,15 @@ package composer
 
 import (
 	modelterminal "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type reading struct {
-	terminal port.TerminalScreen
+	terminal terminalport.ScreenReader
 }
 
 func NewReader(
-	terminal port.TerminalScreen,
+	terminal terminalport.ScreenReader,
 ) Reader {
 	return &reading{terminal: terminal}
 }

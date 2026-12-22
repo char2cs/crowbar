@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { layOut, observeResizes, rect } from '@/__tests__/__fixtures__/transcript-layout'
+import { layOut, observeResizes, rect } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { useDraftFit } from '@/features/agent/hooks/input/use-draft-fit'
 
 const boxed = (height: number, bottom = height) => {

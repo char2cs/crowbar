@@ -8,10 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/agent"
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/placement"
 )
 
-var _ agentport.PlacementFolders = (*agent.Roots)(nil)
+var _ placement.Folders = (*agent.Roots)(nil)
 
 func TestPlacementFolders_Root(t *testing.T) {
 	tests := []struct {

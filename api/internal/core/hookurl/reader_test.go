@@ -7,10 +7,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/core/hookurl"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
 )
 
-var _ port.HookURL = hookurl.NewReader()
+var _ hook.URL = hookurl.NewReader()
 
 func TestReader_Read(t *testing.T) {
 	published := t.TempDir()
