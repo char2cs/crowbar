@@ -127,7 +127,7 @@ func (s *hubSession) deliver(
 	fact event.Fact,
 ) {
 	for _, closed := range s.filter.Resync(fact) {
-		s.resync(closed)
+		s.resync(ctx, closed)
 	}
 	for _, name := range s.filter.Matching(fact) {
 		s.offerFact(ctx, name, fact)
@@ -148,11 +148,21 @@ func (s *hubSession) publish(
 }
 
 func (s *hubSession) resync(
+	ctx context.Context,
 	closed wire.Frame,
 ) {
+	at, err := subscription.Parse(closed.Scope)
+	if err != nil {
+		slog.WarnContext(ctx, "stream: resync", "scope", closed.Scope, "err", err)
+		s.conn.Close(wire.CloseResync, closeReasonResync)
+		return
+	}
 	s.mu.Lock()
 	s.drop(closed.Scope)
 	s.mu.Unlock()
+	if at.Kind != subscription.Space {
+		s.member.Leave(ctx, at)
+	}
 	s.conn.Purge(closed.Scope)
 	s.conn.Push(closed)
 }

@@ -360,12 +360,13 @@ func TestNewHub_AnExtensionEventReachesItsSpaceOnly(t *testing.T) {
 
 func TestNewHub_ALookAgainFileSignalClosesTheHeldScope(t *testing.T) {
 	tests := []struct {
-		name   string
-		scope  string
-		target string
+		name     string
+		scope    string
+		target   string
+		released func(rig *wireRig) []string
 	}{
-		{"the files of a thread", "files:t1", "t1"},
-		{"an open document", "doc:/h/notes.md", "/h/notes.md"},
+		{"the files of a thread", "files:t1", "t1", func(rig *wireRig) []string { return rig.threads.entries() }},
+		{"an open document", "doc:/h/notes.md", "/h/notes.md", func(rig *wireRig) []string { return rig.docs.entries() }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -377,6 +378,7 @@ func TestNewHub_ALookAgainFileSignalClosesTheHeldScope(t *testing.T) {
 			rig.bus.Signal(event.Signal{Name: event.FsChanged, Target: tt.target, Revision: 9})
 
 			assert.Equal(t, wire.Closed(tt.scope, wire.ReasonResync, nil), c.frame())
+			assert.Contains(t, tt.released(rig), "unwatch "+tt.target)
 			c.subscribe(tt.scope)
 		})
 	}
