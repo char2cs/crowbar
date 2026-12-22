@@ -1,4 +1,4 @@
-//go:build !darwin
+//go:build linux
 
 package notify
 
@@ -6,11 +6,13 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/owner"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/stream"
 )
 
@@ -125,4 +127,16 @@ func TestFsnotifyBackend_FileSpecWatchesOnlyTheParentDirectory(t *testing.T) {
 	trackerOf(t, be).Created(t.Context(), filepath.Join(dir, "later"))
 
 	assert.Equal(t, []string{dir}, watchList(t, be))
+}
+
+func TestFsnotifyBackend_AnExhaustedLimitRefusesATreeAsTheWatchLimit(t *testing.T) {
+	spec := stream.Spec{Tree: t.TempDir(), Skip: func(string) bool { return false }}
+	var held syscall.Rlimit
+	require.NoError(t, syscall.Getrlimit(syscall.RLIMIT_NOFILE, &held))
+	t.Cleanup(func() { require.NoError(t, syscall.Setrlimit(syscall.RLIMIT_NOFILE, &held)) })
+	require.NoError(t, syscall.Setrlimit(syscall.RLIMIT_NOFILE, &syscall.Rlimit{Cur: 0, Max: held.Max}))
+
+	_, err := NewTree(t.Context(), spec)
+
+	require.ErrorIs(t, err, owner.ErrWatchLimit)
 }
