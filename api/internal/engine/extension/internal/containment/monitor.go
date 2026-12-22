@@ -177,7 +177,7 @@ func (c *monitor) failed(
 	}
 	now := c.now()
 	before := rec.State(now)
-	rec.Crash(now)
+	rec.Crash(now, cause.Error())
 	state = rec.State(now)
 	return state, state != before, fault.Failed{Reason: cause.Error(), Cause: typedCause(cause)}
 }

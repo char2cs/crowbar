@@ -11,7 +11,6 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
 )
@@ -32,11 +31,8 @@ func UseContainmentClock(
 	now func() time.Time,
 ) {
 	t.Helper()
-	engineOf(t, ext).containment = containment.New(now, func(
-		domainextension.ID,
-		crash.State,
-	) {
-	})
+	impl := engineOf(t, ext)
+	impl.containment = containment.New(now, impl.observer)
 }
 
 func NewDispatcher(

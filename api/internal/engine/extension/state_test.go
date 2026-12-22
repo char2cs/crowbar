@@ -3,6 +3,7 @@ package extension_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -26,9 +28,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -602,4 +606,74 @@ func TestAFolderMayLieInAnAllocationUnderALinkedHome(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, failure)
 	require.False(t, result.Failed, result.Err)
+}
+
+type crashCase struct {
+	name     string
+	crashes  int
+	want     domainhealth.State
+	reason   string
+	tornDown bool
+}
+
+func TestACrashedExtensionIsLikeOneThatIsOff(t *testing.T) {
+	tests := []crashCase{
+		{name: "backing off changes only the health", crashes: 1, want: domainhealth.StateBackoff, reason: "action crashed: unreachable"},
+		{name: "the third crash tears it down", crashes: 3, want: domainhealth.StateCrashed, reason: "action crashed: unreachable", tornDown: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (tt crashCase) check(
+	t *testing.T,
+) {
+	r := newRig(t)
+	r.ports.Folders.Lister = ownedFolders{folders: []folder.Folder{
+		{ID: "f1", OwnerKey: "worktree-a", Path: "/spaces/one/wt"},
+		{ID: "f2", OwnerKey: "pending"},
+	}}
+	r.restart(t, nil)
+	r.turnOnEdited(t, func(manifest string) string {
+		manifest = strings.Replace(manifest, "grants:\n", "grants:\n  - fs: read\n", 1)
+		return strings.Replace(manifest, "contributes:\n", "contributes:\n  constraints: [move, file-write]\n", 1)
+	})
+	approveAll(t, r)
+	r.ext.Space.SpaceOpened(spaceOne)
+	r.ext.Space.SpaceOpened(spaceTwo)
+	decorate(t, r, "/spaces/one")
+	opID, err := extension.StartOperation(t.Context(), t, r.ext, demoID)
+	require.NoError(t, err)
+	now := time.Unix(1_000, 0)
+	extension.UseContainmentClock(t, r.ext, func() time.Time { return now })
+
+	for range tt.crashes {
+		now = now.Add(ceiling.CrashBackoffSecond)
+		r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("unreachable")}
+		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
+	}
+
+	held := r.ext.Registry.Health(demoID)
+	require.Equal(t, tt.want, held.State)
+	require.Contains(t, held.Reason, tt.reason)
+	require.Equal(t, tt.tornDown, unignored(r))
+	require.Equal(t, tt.tornDown, r.finish.failed[opID] == "Demo is off")
+	rules, err := r.ext.View.Constraints(t.Context(), demoID, "f1")
+	require.NoError(t, err)
+	require.Equal(t, tt.tornDown, len(rules) == 0)
+	snapshot, err := r.ext.View.Decorations(t.Context(), spaceOne)
+	require.NoError(t, err)
+	require.Equal(t, tt.tornDown, len(snapshot.Entries) == 0)
+	if !tt.tornDown {
+		require.Equal(t, now.Add(ceiling.CrashBackoffFirst), held.RetryAt)
+		return
+	}
+	r.guest.failure = nil
+	before := len(r.guest.called("on-event"))
+
+	r.ext.Power.Restart(demoID)
+
+	require.Len(t, r.guest.called("on-event")[before:], 2)
+	require.Equal(t, domainhealth.Health{State: domainhealth.StateHealthy}, r.ext.Registry.Health(demoID))
 }

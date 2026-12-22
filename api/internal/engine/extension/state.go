@@ -10,6 +10,7 @@ import (
 	"time"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
@@ -19,6 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
@@ -66,11 +68,20 @@ func (e *engine) Disable(
 	if err := e.registry.Powering.Disable(ctx, id); err != nil {
 		return fmt.Errorf(disableFailure, id, err)
 	}
+	return e.teardown(ctx, id, name, e.Drain)
+}
+
+func (e *engine) teardown(
+	ctx context.Context,
+	id domainextension.ID,
+	name string,
+	stop func(context.Context, domainextension.ID) error,
+) error {
 	e.timers.Registrar.Unregister(id)
-	drained := e.Drain(ctx, id)
+	stopped := stop(ctx, id)
 	e.continuations.Closer.Disable(id, name)
 	return errors.Join(
-		drained,
+		stopped,
 		e.operations.End(ctx, id, name),
 		e.decorations.DeleteExtension(ctx, id),
 		e.constraints.DropExtension(ctx, id.String()),
@@ -81,7 +92,16 @@ func (e *engine) Disable(
 func (e *engine) Restart(
 	id domainextension.ID,
 ) {
+	crashed := e.containment.Status.Status(id).State == crash.StateCrashed
 	e.containment.Runner.Restart(id)
+	if !crashed || !e.enabled(id) {
+		return
+	}
+	ctx := context.Background()
+	if err := e.register(id); err != nil {
+		e.logger.WarnContext(ctx, activateWarning, "extension", id, "error", err)
+	}
+	e.activate(ctx, id)
 }
 
 func (e *engine) declare(
@@ -171,6 +191,21 @@ func (e *engine) enabled(
 ) bool {
 	_, enabled := e.entry(id)
 	return enabled
+}
+
+func (e *engine) Health(
+	id domainextension.ID,
+) domainhealth.Health {
+	status := e.containment.Status.Status(id)
+	held := domainhealth.Health{State: domainhealth.State(status.State)}
+	if status.State == crash.StateHealthy {
+		return held
+	}
+	held.Reason = status.Reason
+	if status.State == crash.StateBackoff {
+		held.RetryAt = status.RetryAt
+	}
+	return held
 }
 
 func (e *engine) displayName(

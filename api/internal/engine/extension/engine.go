@@ -24,6 +24,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
@@ -60,6 +61,7 @@ type engine struct {
 	broker        broker.Broker
 	contract      contract.Contract
 	containment   containment.Containment
+	observer      func(id domainextension.ID, state crash.State)
 	inflight      inflight.Inflight
 	safemode      safemode.Booter
 	bootBlame     atomic.Pointer[health.SafeMode]
@@ -84,17 +86,40 @@ type engine struct {
 	closed        atomic.Bool
 }
 
-func announceCrashState(
+const crashTeardownFailure = "extension: teardown of crashed extension failed"
+
+func (e *engine) crashObserver(
+	ctx context.Context,
 	signals signal.Sender,
 ) (
 	changed func(id domainextension.ID, state crash.State),
 ) {
 	return func(
 		id domainextension.ID,
-		_ crash.State,
+		state crash.State,
 	) {
+		if state == crash.StateCrashed {
+			e.tearDownCrashed(ctx, id)
+		}
 		signals.Signal(event.Signal{Name: event.ExtensionChanged, Target: id.String()})
 	}
+}
+
+func (e *engine) tearDownCrashed(
+	ctx context.Context,
+	id domainextension.ID,
+) {
+	if err := e.teardown(ctx, id, e.displayName(id), e.stopProcesses); err != nil {
+		e.logger.ErrorContext(ctx, crashTeardownFailure, "extension", id, "error", err)
+	}
+}
+
+func (e *engine) stopProcesses(
+	ctx context.Context,
+	id domainextension.ID,
+) error {
+	e.broker.Runner.Drain(ctx, launch.StopScope{Owner: id})
+	return nil
 }
 
 func BundledGit() []byte {
@@ -123,7 +148,6 @@ func New(
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
 		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer), ports.Operations.Lease),
-		containment:   containment.New(timer.Now, announceCrashState(ports.Signals)),
 		inflight:      inflight.New(ports.State),
 		continuations: continuation.New(timer),
 		decorations:   decoration.New(persist.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
@@ -141,6 +165,8 @@ func New(
 		stop:          stop,
 		stopped:       make(chan struct{}),
 	}
+	impl.observer = impl.crashObserver(context.WithoutCancel(ctx), ports.Signals)
+	impl.containment = containment.New(timer.Now, impl.observer)
 	cover := coverOf(ports)
 	impl.imports = impl.importPorts(ports, cover)
 	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
