@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic/thread"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 )
 
 func TestSpaceThreadOf(t *testing.T) {
-	view := model.TreeThreadView{Thread: "t1", Folder: "f1"}
+	view := folderview.ThreadView{Thread: "t1", Folder: "f1"}
 	created := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
 	tests := []struct {
 		name string

@@ -3,7 +3,8 @@ package profile
 import (
 	"github.com/gin-gonic/gin"
 
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/profile"
+	terminaltheme "github.com/char2cs/crowbar/api/internal/app/access/terminal/theme"
 )
 
 const (
@@ -15,9 +16,9 @@ const (
 
 func Register(
 	host *gin.RouterGroup,
-	theme terminalaccess.Theme,
-	profiles terminalaccess.Profiles,
-	editor terminalaccess.ProfileEditor,
+	theme terminaltheme.Theme,
+	profiles profile.Lister,
+	editor profile.Editor,
 ) {
 	host.GET(themePath, getTheme(theme))
 	host.PUT(themePath, setTheme(theme))

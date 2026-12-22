@@ -2,16 +2,16 @@ package slot
 
 import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/slotview"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 func slotViewOf(
 	contribution slot.Contribution,
 ) (
-	view model.SlotView,
+	view slotview.View,
 ) {
-	view = model.SlotView{
+	view = slotview.View{
 		Extension: string(contribution.Extension),
 		Status:    string(contribution.Status),
 	}
@@ -25,10 +25,10 @@ func slotViewOf(
 func footerViewOf(
 	footer wittypes.Footer,
 ) (
-	view model.SlotFooterView,
+	view slotview.FooterView,
 ) {
-	view = model.SlotFooterView{
-		Fields: make([]model.SlotFieldView, 0, len(footer.Fields)),
+	view = slotview.FooterView{
+		Fields: make([]slotview.FieldView, 0, len(footer.Fields)),
 		Submit: footer.Submit,
 	}
 	for _, field := range footer.Fields {
@@ -40,9 +40,9 @@ func footerViewOf(
 func fieldViewOf(
 	field wittypes.Field,
 ) (
-	view model.SlotFieldView,
+	view slotview.FieldView,
 ) {
-	view = model.SlotFieldView{
+	view = slotview.FieldView{
 		ID:          field.Id,
 		Label:       field.Label,
 		Kind:        "text",
@@ -52,7 +52,7 @@ func fieldViewOf(
 		Pattern:     field.Pattern,
 	}
 	if field.ShowIf != nil {
-		view.ShowIf = &model.SlotShowIfView{Field: field.ShowIf.F0, Value: field.ShowIf.F1}
+		view.ShowIf = &slotview.ShowIfView{Field: field.ShowIf.F0, Value: field.ShowIf.F1}
 	}
 	switch kind := field.Kind.(type) {
 	case wittypes.FieldKindToggle:
@@ -71,14 +71,14 @@ func fieldViewOf(
 func optionsViewOf(
 	source wittypes.OptionsSource,
 ) (
-	options []model.SlotChoiceView,
+	options []slotview.ChoiceView,
 	action *string,
 ) {
 	switch source := source.(type) {
 	case wittypes.OptionsSourceFixed:
-		options = make([]model.SlotChoiceView, 0, len(source.Value))
+		options = make([]slotview.ChoiceView, 0, len(source.Value))
 		for _, choice := range source.Value {
-			options = append(options, model.SlotChoiceView{
+			options = append(options, slotview.ChoiceView{
 				Value:   choice.Value,
 				Label:   choice.Label,
 				Icon:    choice.Icon,

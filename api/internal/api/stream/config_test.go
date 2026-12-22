@@ -8,8 +8,13 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/decorationview"
+	"github.com/char2cs/crowbar/api/internal/app/model/feedview"
+	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
+	"github.com/char2cs/crowbar/api/internal/app/model/spaceview"
+	"github.com/char2cs/crowbar/api/internal/app/model/telemetryview"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
+	modelthreadview "github.com/char2cs/crowbar/api/internal/app/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
@@ -81,7 +86,7 @@ func (fakeTree) Tree(
 	snapshot reading.Snapshot,
 	err error,
 ) {
-	return reading.Snapshot{Tree: model.TreeView{Space: spaceID, Folders: []model.FolderView{{ID: "f1", Space: spaceID}}}}, nil
+	return reading.Snapshot{Tree: spaceview.Tree{Space: spaceID, Folders: []folderview.View{{ID: "f1", Space: spaceID}}}}, nil
 }
 
 type fakeThreads struct{}
@@ -268,21 +273,21 @@ func (wireTree) Tree(
 	owned := folder.Folder{ID: "f-owned", Space: spaceID, Parent: "f-user", Order: 2, OwnerKey: "wt-1", Rev: 3}
 	owned.State = folder.State{Kind: folder.StateFailed, Operation: "op-git", Reason: "worktree add failed"}
 	denied := folder.Folder{ID: "f-denied", Space: spaceID, Order: 3, OwnerKey: "wt-2", State: folder.Busy("op-git"), Detached: true, Rev: 2}
-	deny := model.FolderWriteDenyView{Denied: true, Reason: "the branch is checked out elsewhere"}
+	deny := folderview.WriteDenyView{Denied: true, Reason: "the branch is checked out elsewhere"}
 	return reading.Snapshot{
 		Rev:     7,
 		Offsets: structure.ReadOffsets{Folders: 5, Threads: 8},
-		Tree: model.TreeView{
+		Tree: spaceview.Tree{
 			Space: spaceID,
-			Folders: []model.FolderView{
-				model.FolderViewOf(folder.Restore(user, folder.UserOwner(), ""), model.FolderFacts{}),
-				model.FolderViewOf(folder.Restore(owned, folder.ExtensionOwner("git"), "t-ready"), model.FolderFacts{Enabled: true}),
-				model.FolderViewOf(folder.Restore(denied, folder.ExtensionOwner("git"), ""), model.FolderFacts{WriteDeny: deny}),
+			Folders: []folderview.View{
+				folderview.ViewOf(folder.Restore(user, folder.UserOwner(), ""), folderview.Facts{}),
+				folderview.ViewOf(folder.Restore(owned, folder.ExtensionOwner("git"), "t-ready"), folderview.Facts{Enabled: true}),
+				folderview.ViewOf(folder.Restore(denied, folder.ExtensionOwner("git"), ""), folderview.Facts{WriteDeny: deny}),
 			},
-			Threads: []model.TreeThreadView{
-				model.TreeThreadViewOf("t-ready", folder.Placement{Folder: "f-user", Order: 1}),
-				model.TreeThreadViewOf("t-pending", folder.Placement{ParentThread: "t-ready", Order: 2}),
-				model.TreeThreadViewOf("t-failed", folder.Placement{Order: 3}),
+			Threads: []folderview.ThreadView{
+				folderview.ThreadViewOf("t-ready", folder.Placement{Folder: "f-user", Order: 1}),
+				folderview.ThreadViewOf("t-pending", folder.Placement{ParentThread: "t-ready", Order: 2}),
+				folderview.ThreadViewOf("t-failed", folder.Placement{Order: 3}),
 			},
 		},
 	}, nil
@@ -368,14 +373,14 @@ func (wireFeeds) Subscribe(
 	_ int64,
 	_ int64,
 ) (
-	frames <-chan model.FeedFrameView,
+	frames <-chan feedview.Frame,
 	err error,
 ) {
 	if id == "c3" {
 		return nil, problem.ErrNotFound
 	}
 	held := wireFeed(id)
-	queued := make(chan model.FeedFrameView, len(held))
+	queued := make(chan feedview.Frame, len(held))
 	for _, frame := range held {
 		queued <- frame
 	}
@@ -385,16 +390,16 @@ func (wireFeeds) Subscribe(
 
 func wireFeed(
 	id string,
-) []model.FeedFrameView {
+) []feedview.Frame {
 	if id == "c2" {
-		return []model.FeedFrameView{{Type: "overflow", Seq: 2}}
+		return []feedview.Frame{{Type: "overflow", Seq: 2}}
 	}
 	if id != "c1" {
 		return nil
 	}
 	said := &row.Row{ChatID: id, Seq: 3, Kind: row.KindUserMessage, TurnID: "turn-1", At: wireAt(6), Body: []byte(`{"text":"count to ten"}`)}
 	answered := &row.Row{ChatID: id, Seq: 4, Kind: row.KindAssistantText, TurnID: "turn-1", Scope: "sub-1", At: wireAt(7), Body: []byte(`{"text":"ten"}`), Trimmed: []string{"text"}}
-	return []model.FeedFrameView{
+	return []feedview.Frame{
 		{Row: said},
 		{Type: "ready", Seq: 3},
 		{Delta: &ledger.Delta{ID: "m1", TurnID: "turn-1", Scope: "sub-1", Stream: "answer", N: 1, Text: "te", Replace: true}},
@@ -415,7 +420,7 @@ func (wireArtifacts) Telemetry(
 	_ context.Context,
 	id string,
 ) (
-	view model.ThreadTelemetryView,
+	view telemetryview.View,
 	found bool,
 ) {
 	report := agent.Telemetry{ObservedAt: wireAt(8)}
@@ -431,7 +436,7 @@ func (wireReads) Snapshot(
 	_ context.Context,
 	id string,
 ) (
-	view model.ThreadView,
+	view modelthreadview.View,
 	err error,
 ) {
 	if id != "c1" {
@@ -439,12 +444,12 @@ func (wireReads) Snapshot(
 	}
 	held := chat.Chat{ID: id, Title: "count to ten", Model: "m-1", Effort: "high", Surface: "chat", ProviderID: "claude", CreatedAt: wireAt(1)}
 	held.PermissionLevel, held.PermissionLevelExplicit = "ask", true
-	return model.ThreadViewOf(held, model.ThreadFacts{
+	return modelthreadview.ViewOf(held, modelthreadview.Facts{
 		Space:        "s1",
 		Working:      true,
 		Version:      9,
 		Phase:        "working",
-		LiveRunner:   &model.ThreadRunnerFacts{ID: "run-1", ProviderID: "claude", TerminalSession: "term-1", LaunchModel: "m-1", LaunchEffort: "high"},
+		LiveRunner:   &modelthreadview.RunnerFacts{ID: "run-1", ProviderID: "claude", TerminalSession: "term-1", LaunchModel: "m-1", LaunchEffort: "high"},
 		Conversation: ledgerconversation.Conversation{Provider: "claude", SessionID: "sess-1", State: "bound"},
 		PendingMove:  &move.Move{RequestID: "req-1", To: "f-user", Label: "Notes"},
 	}), nil
@@ -481,10 +486,10 @@ func (wireDecorations) Snapshot(
 	_ context.Context,
 	spaceID string,
 ) (
-	view model.DecorationSnapshotView,
+	view decorationview.SnapshotView,
 	err error,
 ) {
-	return model.DecorationSnapshotView{Revision: 4, Entries: []model.DecorationEntryView{{
+	return decorationview.SnapshotView{Revision: 4, Entries: []decorationview.EntryView{{
 		Owner: "git", Space: spaceID, TargetKind: "thread", TargetID: "t-ready", Surface: "row.badges",
 		Items: []byte(`[{"kind":"badge","data":{"text":"M"}}]`),
 	}}}, nil

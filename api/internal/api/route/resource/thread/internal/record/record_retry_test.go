@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 )
 
 func TestRetry(t *testing.T) {
@@ -24,7 +24,7 @@ func TestRetry(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fake := newFake()
-			fake.records[threadID] = model.ThreadView{ID: threadID, Space: tt.space}
+			fake.records[threadID] = threadview.View{ID: threadID, Space: tt.space}
 			fake.retryErr = tt.err
 
 			rec := serve(t, newEngine(t, fake), http.MethodPost, "/"+threadID+"/retry", "")

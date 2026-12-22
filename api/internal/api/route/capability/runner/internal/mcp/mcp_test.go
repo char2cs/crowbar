@@ -10,7 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	mcproute "github.com/char2cs/crowbar/api/internal/api/route/capability/runner/internal/mcp"
-	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
+	"github.com/char2cs/crowbar/api/internal/app/model/mcpview"
 )
 
 const (
@@ -20,33 +20,33 @@ const (
 )
 
 type fakeMCP struct {
-	resp    mcpaccess.DispatchResponse
+	resp    mcpview.Response
 	err     error
 	notices chan []byte
 	entered chan struct{}
 	park    bool
-	got     []mcpaccess.DispatchRequest
+	got     []mcpview.Request
 }
 
 func (f *fakeMCP) Runner(
 	ctx context.Context,
-	req mcpaccess.DispatchRequest,
+	req mcpview.Request,
 ) (
-	mcpaccess.DispatchResponse,
+	mcpview.Response,
 	error,
 ) {
 	f.got = append(f.got, req)
 	if f.park {
 		close(f.entered)
 		<-ctx.Done()
-		return mcpaccess.DispatchResponse{}, ctx.Err()
+		return mcpview.Response{}, ctx.Err()
 	}
 	return f.resp, f.err
 }
 
 func (f *fakeMCP) Stream(
 	_ context.Context,
-	req mcpaccess.DispatchRequest,
+	req mcpview.Request,
 ) (
 	<-chan []byte,
 	error,

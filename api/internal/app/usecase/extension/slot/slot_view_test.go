@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/slot"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/slotview"
 	extensionslot "github.com/char2cs/crowbar/api/internal/app/usecase/extension/slot"
 )
 
@@ -24,26 +24,26 @@ func TestSlotsCarryFieldKindAndOptions(t *testing.T) {
 	tests := []struct {
 		name  string
 		field wittypes.Field
-		want  model.SlotFieldView
+		want  slotview.FieldView
 	}{
 		{
 			name:  "toggle default",
 			field: wittypes.Field{Id: "f", Kind: wittypes.FieldKindToggle{Value: true}},
-			want:  model.SlotFieldView{ID: "f", Kind: "toggle", Toggle: &on},
+			want:  slotview.FieldView{ID: "f", Kind: "toggle", Toggle: &on},
 		},
 		{
 			name: "select fixed",
 			field: wittypes.Field{Id: "f", Kind: wittypes.FieldKindSelect{
 				Value: wittypes.OptionsSourceFixed{Value: []wittypes.Choice{{Value: "a", Label: "A", Icon: &icon, Enabled: true}}},
 			}},
-			want: model.SlotFieldView{ID: "f", Kind: "select", Options: []model.SlotChoiceView{{Value: "a", Label: "A", Icon: &icon, Enabled: true}}},
+			want: slotview.FieldView{ID: "f", Kind: "select", Options: []slotview.ChoiceView{{Value: "a", Label: "A", Icon: &icon, Enabled: true}}},
 		},
 		{
 			name: "multiselect from action",
 			field: wittypes.Field{Id: "f", Kind: wittypes.FieldKindMultiselect{
 				Value: wittypes.OptionsSourceFromAction{Value: action},
 			}},
-			want: model.SlotFieldView{ID: "f", Kind: "multiselect", OptionsAction: &action},
+			want: slotview.FieldView{ID: "f", Kind: "multiselect", OptionsAction: &action},
 		},
 	}
 	for _, tc := range tests {
@@ -55,7 +55,7 @@ func TestSlotsCarryFieldKindAndOptions(t *testing.T) {
 			views, err := extensionslot.New(puller).Slots(context.Background(), "s1", "", "new-thread.footer", "new")
 
 			require.NoError(t, err)
-			assert.Equal(t, []model.SlotFieldView{tc.want}, views[0].Footer.Fields)
+			assert.Equal(t, []slotview.FieldView{tc.want}, views[0].Footer.Fields)
 		})
 	}
 }
@@ -73,18 +73,18 @@ func TestSlotsShowFooterOnlyWhenReady(t *testing.T) {
 	tests := []struct {
 		name   string
 		answer slot.Contribution
-		want   model.SlotView
+		want   slotview.View
 	}{
 		{
 			name:   "ready",
 			answer: slot.Contribution{Extension: "git", Status: slot.StatusReady, Footer: footer},
-			want: model.SlotView{Extension: "git", Status: "ready", Footer: &model.SlotFooterView{
+			want: slotview.View{Extension: "git", Status: "ready", Footer: &slotview.FooterView{
 				Submit: "create",
-				Fields: []model.SlotFieldView{{ID: "b", Label: "Branch", Kind: "text", Required: true, Placeholder: &hint, ShowIf: &model.SlotShowIfView{Field: "k", Value: "v"}}},
+				Fields: []slotview.FieldView{{ID: "b", Label: "Branch", Kind: "text", Required: true, Placeholder: &hint, ShowIf: &slotview.ShowIfView{Field: "k", Value: "v"}}},
 			}},
 		},
-		{name: "timed out", answer: slot.Contribution{Extension: "git", Status: slot.StatusTimedOut, Footer: footer}, want: model.SlotView{Extension: "git", Status: "timed-out"}},
-		{name: "failed", answer: slot.Contribution{Extension: "git", Status: slot.StatusFailed}, want: model.SlotView{Extension: "git", Status: "failed"}},
+		{name: "timed out", answer: slot.Contribution{Extension: "git", Status: slot.StatusTimedOut, Footer: footer}, want: slotview.View{Extension: "git", Status: "timed-out"}},
+		{name: "failed", answer: slot.Contribution{Extension: "git", Status: slot.StatusFailed}, want: slotview.View{Extension: "git", Status: "failed"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -94,7 +94,7 @@ func TestSlotsShowFooterOnlyWhenReady(t *testing.T) {
 			views, err := extensionslot.New(puller).Slots(context.Background(), "s1", "", "new-thread.footer", "import")
 
 			require.NoError(t, err)
-			assert.Equal(t, []model.SlotView{tc.want}, views)
+			assert.Equal(t, []slotview.View{tc.want}, views)
 		})
 	}
 }

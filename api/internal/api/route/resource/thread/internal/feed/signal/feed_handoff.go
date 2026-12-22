@@ -5,7 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/promptview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/artifact"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
@@ -23,6 +23,6 @@ func handoff(
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, model.ThreadHandoffView{Handoff: assembled})
+		response.WriteQueryOK(c, promptview.HandoffView{Handoff: assembled})
 	}
 }

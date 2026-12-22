@@ -6,17 +6,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/document/internal/view"
-	access "github.com/char2cs/crowbar/api/internal/app/access/document"
+	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
 )
 
 func TestOf(t *testing.T) {
 	tests := []struct {
 		name string
-		ref  access.Ref
+		ref  documentview.Ref
 		want view.Ref
 	}{
-		{"workspace ref", access.Ref{Authority: access.AuthorityWorkspace, ThreadID: "t1", Path: "a.txt"}, view.Ref{Authority: string(access.AuthorityWorkspace), ThreadID: "t1", Path: "a.txt"}},
-		{"bare path", access.Ref{Path: "a.txt"}, view.Ref{Path: "a.txt"}},
+		{"workspace ref", documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: "t1", Path: "a.txt"}, view.Ref{Authority: string(documentview.AuthorityWorkspace), ThreadID: "t1", Path: "a.txt"}},
+		{"bare path", documentview.Ref{Path: "a.txt"}, view.Ref{Path: "a.txt"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

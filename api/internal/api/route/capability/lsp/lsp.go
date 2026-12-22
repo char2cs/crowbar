@@ -6,19 +6,22 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/command"
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/navigation"
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/session"
-	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/assistance"
+	lspnavigation "github.com/char2cs/crowbar/api/internal/app/access/lsp/navigation"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/server"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/tracking"
 )
 
 func Register(
 	rg *gin.RouterGroup,
-	assistant lspaccess.Assistant,
-	navigator lspaccess.Navigator,
-	actions lspaccess.Actions,
-	outline lspaccess.Outline,
-	commander lspaccess.Commander,
-	opener lspaccess.Opener,
-	observer lspaccess.Observer,
-	lifecycle lspaccess.Lifecycle,
+	assistant assistance.Assistant,
+	navigator lspnavigation.Navigator,
+	actions assistance.Actions,
+	outline lspnavigation.Outline,
+	commander server.Commander,
+	opener tracking.Opener,
+	observer tracking.Observer,
+	lifecycle server.Lifecycle,
 ) {
 	navigation.MountAssistant(rg, assistant)
 	navigation.MountNavigator(rg, navigator)

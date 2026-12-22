@@ -9,9 +9,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	browseraccess "github.com/char2cs/crowbar/api/internal/app/access/browser"
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
-	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/assistance"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/navigation"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/server"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/tracking"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/attachment"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/launcher"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/profile"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/reaper"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/roster"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/theme"
 )
 
 type Access struct {
@@ -22,22 +30,22 @@ type Access struct {
 	SpaceFileMaker     fileaccess.Maker
 	SpaceFileChanger   fileaccess.Changer
 	Search             searchaccess.Access
-	TerminalLauncher   terminalaccess.Launcher
-	TerminalRoster     terminalaccess.Roster
-	TerminalReaper     terminalaccess.Reaper
-	TerminalAttachment terminalaccess.Attachment
-	TerminalTheme      terminalaccess.Theme
-	TerminalProfiles   terminalaccess.Profiles
-	TerminalEditor     terminalaccess.ProfileEditor
+	TerminalLauncher   launcher.Launcher
+	TerminalRoster     roster.Roster
+	TerminalReaper     reaper.Reaper
+	TerminalAttachment attachment.Attachment
+	TerminalTheme      theme.Theme
+	TerminalProfiles   profile.Lister
+	TerminalEditor     profile.Editor
 	Browser            browseraccess.Access
-	LSPAssistant       lspaccess.Assistant
-	LSPNavigator       lspaccess.Navigator
-	LSPActions         lspaccess.Actions
-	LSPOutline         lspaccess.Outline
-	LSPCommander       lspaccess.Commander
-	LSPOpener          lspaccess.Opener
-	LSPObserver        lspaccess.Observer
-	LSPLifecycle       lspaccess.Lifecycle
+	LSPAssistant       assistance.Assistant
+	LSPNavigator       navigation.Navigator
+	LSPActions         assistance.Actions
+	LSPOutline         navigation.Outline
+	LSPCommander       server.Commander
+	LSPOpener          tracking.Opener
+	LSPObserver        tracking.Observer
+	LSPLifecycle       server.Lifecycle
 	DocumentReader     document.Reader
 	DocumentWriter     document.Writer
 	RunnerMCP          runner.MCP

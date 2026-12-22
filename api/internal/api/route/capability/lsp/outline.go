@@ -4,7 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/request"
-	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/navigation"
 )
 
 const (
@@ -15,14 +15,14 @@ const (
 
 func mountOutline(
 	rg *gin.RouterGroup,
-	outline lspaccess.Outline,
+	outline navigation.Outline,
 ) {
 	rg.POST(highlightPath, semanticTokens(outline))
 	rg.POST(highlightRangePath, semanticTokensRange(outline))
 	rg.POST(documentSymbolPath, documentSymbol(outline))
 }
 
-func semanticTokens(outline lspaccess.Outline) gin.HandlerFunc {
+func semanticTokens(outline navigation.Outline) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := request.Bind[semanticTokensRequest](c)
 		if !ok {
@@ -33,7 +33,7 @@ func semanticTokens(outline lspaccess.Outline) gin.HandlerFunc {
 	}
 }
 
-func semanticTokensRange(outline lspaccess.Outline) gin.HandlerFunc {
+func semanticTokensRange(outline navigation.Outline) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := request.Bind[request.Range](c)
 		if !ok {
@@ -44,7 +44,7 @@ func semanticTokensRange(outline lspaccess.Outline) gin.HandlerFunc {
 	}
 }
 
-func documentSymbol(outline lspaccess.Outline) gin.HandlerFunc {
+func documentSymbol(outline navigation.Outline) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := request.Bind[request.Path](c)
 		if !ok {

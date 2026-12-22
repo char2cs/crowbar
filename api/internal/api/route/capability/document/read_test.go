@@ -4,7 +4,8 @@ import (
 	"net/http"
 	"testing"
 
-	access "github.com/char2cs/crowbar/api/internal/app/access/document"
+	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 )
 
 func TestReadRoute(t *testing.T) {
@@ -13,8 +14,8 @@ func TestReadRoute(t *testing.T) {
 		{
 			name:   "workspace document",
 			target: contentURL + "?workspace=t1&path=src%2Fa.ts",
-			fake: fakeAccess{doc: access.Document{
-				Ref:      access.Ref{Authority: access.AuthorityWorkspace, ThreadID: "t1", Path: "src/a.ts"},
+			fake: fakeAccess{doc: documentview.Document{
+				Ref:      documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: "t1", Path: "src/a.ts"},
 				Content:  "hi",
 				Encoding: "utf-8",
 			}},
@@ -25,8 +26,8 @@ func TestReadRoute(t *testing.T) {
 		{
 			name:   "host document omits workspace and empty encoding",
 			target: contentURL + "?path=%2Ftmp%2Fx.md",
-			fake: fakeAccess{doc: access.Document{
-				Ref:     access.Ref{Authority: access.AuthorityHost, Path: "/tmp/x.md"},
+			fake: fakeAccess{doc: documentview.Document{
+				Ref:     documentview.Ref{Authority: documentview.AuthorityHost, Path: "/tmp/x.md"},
 				Content: "x",
 			}},
 			status: http.StatusOK,
@@ -42,7 +43,7 @@ func TestReadRoute(t *testing.T) {
 		{
 			name:   "refusal names the extension",
 			target: contentURL + "?workspace=t1&path=a",
-			fake:   fakeAccess{err: access.Refused{Extension: "lint", Reason: "locked"}},
+			fake:   fakeAccess{err: fileview.Refused{Extension: "lint", Reason: "locked"}},
 			status: http.StatusForbidden,
 			want:   refusedBody,
 			calls:  []string{"read workspace t1 a"},

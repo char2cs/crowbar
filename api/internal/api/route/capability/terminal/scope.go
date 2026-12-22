@@ -4,7 +4,8 @@ import (
 	"context"
 	"time"
 
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	terminallauncher "github.com/char2cs/crowbar/api/internal/app/access/terminal/launcher"
+	terminalroster "github.com/char2cs/crowbar/api/internal/app/access/terminal/roster"
 )
 
 type scope struct {
@@ -13,8 +14,8 @@ type scope struct {
 }
 
 func threadScope(
-	launcher terminalaccess.Launcher,
-	roster terminalaccess.Roster,
+	launcher terminallauncher.Launcher,
+	roster terminalroster.Roster,
 ) scope {
 	return scope{
 		create: launcher.CreateForThread,
@@ -28,8 +29,8 @@ func threadScope(
 }
 
 func spaceScope(
-	launcher terminalaccess.Launcher,
-	roster terminalaccess.Roster,
+	launcher terminallauncher.Launcher,
+	roster terminalroster.Roster,
 ) scope {
 	return scope{
 		create: launcher.CreateForSpace,

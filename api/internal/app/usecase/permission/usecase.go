@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/settingsview"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -17,14 +17,14 @@ type usecase struct {
 func (u *usecase) List(
 	ctx context.Context,
 ) (
-	views []model.GrantView,
+	views []settingsview.GrantView,
 	err error,
 ) {
 	held, err := u.records.List(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("permission: list: %w", err)
 	}
-	views = make([]model.GrantView, 0, len(held))
+	views = make([]settingsview.GrantView, 0, len(held))
 	for _, record := range held {
 		grants, err := u.grants.Grants(ctx, record.ID)
 		if err != nil {
@@ -80,8 +80,8 @@ const (
 
 func viewOf(
 	grant registry.Grant,
-) model.GrantView {
-	return model.GrantView{
+) settingsview.GrantView {
+	return settingsview.GrantView{
 		Extension:  grant.Extension.String(),
 		Capability: string(grant.Capability),
 		State:      stateOf(grant),

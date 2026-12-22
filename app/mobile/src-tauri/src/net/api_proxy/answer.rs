@@ -52,6 +52,25 @@ pub(crate) fn readable_by(
     resp
 }
 
+pub(crate) fn readable_by_the_frame(mut resp: http::Response<Vec<u8>>) -> http::Response<Vec<u8>> {
+    resp.headers_mut().insert(
+        http::header::ACCESS_CONTROL_ALLOW_ORIGIN,
+        http::HeaderValue::from_static("null"),
+    );
+    resp
+}
+
+pub(crate) fn sealed(
+    policy: Option<http::HeaderValue>,
+    mut resp: http::Response<Vec<u8>>,
+) -> http::Response<Vec<u8>> {
+    if let Some(policy) = policy {
+        resp.headers_mut()
+            .insert(http::header::CONTENT_SECURITY_POLICY, policy);
+    }
+    resp
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -106,5 +125,22 @@ mod tests {
         assert_eq!(header("access-control-expose-headers"), Some(PROXY_HEADER));
         assert_eq!(header("vary"), Some("Origin"));
         assert_eq!(resp.body().as_slice(), b"down");
+    }
+
+    #[test]
+    fn a_frame_answer_and_its_policy_replace_whatever_was_sent() {
+        let sent = http::Response::builder()
+            .header("access-control-allow-origin", "*")
+            .header("content-security-policy", "default-src *")
+            .header("content-security-policy", "script-src *")
+            .body(Vec::new())
+            .unwrap();
+
+        let policy = http::HeaderValue::from_static("default-src 'none'");
+        let resp = sealed(Some(policy), readable_by_the_frame(sent));
+
+        let all = |name| resp.headers().get_all(name).iter().collect::<Vec<_>>();
+        assert_eq!(all("access-control-allow-origin"), ["null"]);
+        assert_eq!(all("content-security-policy"), ["default-src 'none'"]);
     }
 }

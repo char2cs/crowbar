@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
+	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/caller"
 )
 
 type coreTabs struct{}
@@ -33,7 +34,7 @@ func (coreTabs) Do(
 }
 
 func TestCoreTools_Call_RoutesBetweenBrowserAndCoreTools(t *testing.T) {
-	tools := mcp.NewCoreTools(mcp.NewBrowserTools(coreTabs{}), mcp.NewCore(nil, nil, nil, nil, mcp.NewCoreMetrics()))
+	tools := mcp.NewCoreTools(coreTabs{}, nil, nil, nil, nil)
 	cases := []struct {
 		name    string
 		tool    string
@@ -45,7 +46,7 @@ func TestCoreTools_Call_RoutesBetweenBrowserAndCoreTools(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			text, _, err := tools.Call(t.Context(), mcp.DispatchCaller{ThreadID: "t1"}, tc.tool, nil)
+			text, _, err := tools.Call(t.Context(), caller.Caller{ThreadID: "t1"}, tc.tool, nil)
 
 			require.Equal(t, tc.wantErr, err != nil)
 			require.Equal(t, tc.want, text)

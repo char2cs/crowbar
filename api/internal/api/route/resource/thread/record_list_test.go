@@ -6,18 +6,18 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 )
 
 func TestList(t *testing.T) {
 	tests := []struct {
 		name       string
-		records    map[string]model.ThreadView
+		records    map[string]threadview.View
 		err        error
 		wantStatus int
 		wantBody   string
 	}{
-		{"serves the threads of the space", map[string]model.ThreadView{threadID: {ID: threadID, Space: spaceID, Title: "Fix"}}, nil, http.StatusOK, `"title":"Fix"`},
+		{"serves the threads of the space", map[string]threadview.View{threadID: {ID: threadID, Space: spaceID, Title: "Fix"}}, nil, http.StatusOK, `"title":"Fix"`},
 		{"serves an empty array when there are none", nil, nil, http.StatusOK, `"data":[]`},
 		{"failure is reported", nil, errEngine, http.StatusInternalServerError, "internal"},
 	}

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/telemetryview"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 )
@@ -18,18 +18,18 @@ func (s *artifactService) Telemetry(
 	ctx context.Context,
 	id string,
 ) (
-	telemetry model.ThreadTelemetryView,
+	telemetry telemetryview.View,
 	found bool,
 ) {
 	if threadargument.RequireThread(id) != nil {
-		return model.ThreadTelemetryView{}, false
+		return telemetryview.View{}, false
 	}
 	if !s.surface.TelemetryOnSurface(ctx, id) {
-		return model.ThreadTelemetryView{}, false
+		return telemetryview.View{}, false
 	}
 	report, found := s.evidence.Telemetry(id)
 	if !found {
-		return model.ThreadTelemetryView{}, false
+		return telemetryview.View{}, false
 	}
 	return threadmapper.TelemetryView(report), true
 }

@@ -6,8 +6,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
+	"github.com/char2cs/crowbar/api/internal/app/model/waitview"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 
 	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
@@ -40,22 +41,22 @@ func TestSnapshotViewMapsTheFacts(t *testing.T) {
 	tests := []struct {
 		name     string
 		snapshot agent.ThreadSnapshot
-		want     model.ThreadView
+		want     threadview.View
 	}{
-		{"idle", idle, model.ThreadView{ID: "t1", Space: "s1", Version: 3}},
+		{"idle", idle, threadview.View{ID: "t1", Space: "s1", Version: 3}},
 		{
 			"busy with a pending move and a terminal wait",
 			busy,
-			model.ThreadView{
+			threadview.View{
 				ID: "t1", Space: "s1", Version: 3, Working: true,
-				TerminalWait: &model.ThreadTerminalWaitView{Kind: "choice"},
-				PendingMove:  &model.ThreadPendingMoveView{RequestID: "m1", Folder: "f1"},
+				TerminalWait: &waitview.View{Kind: "choice"},
+				PendingMove:  &threadview.PendingMoveView{RequestID: "m1", Folder: "f1"},
 			},
 		},
 		{
 			"live runner",
 			live,
-			model.ThreadView{
+			threadview.View{
 				ID: "t1", Space: "s1", Version: 3, LiveRunnerID: "r1", ActiveProviderID: "codex",
 				LaunchModel: "lm", LaunchEffort: "max",
 			},

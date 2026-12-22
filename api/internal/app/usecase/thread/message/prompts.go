@@ -3,7 +3,7 @@ package message
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/promptview"
 )
 
 type Prompts interface {
@@ -11,7 +11,7 @@ type Prompts interface {
 		ctx context.Context,
 		req SendRequest,
 	) (
-		submission model.ThreadPromptSubmissionView,
+		submission promptview.SubmissionView,
 		err error,
 	)
 	Retract(
@@ -19,7 +19,7 @@ type Prompts interface {
 		id string,
 		requestID string,
 	) (
-		result model.ThreadRetractView,
+		result promptview.RetractView,
 		err error,
 	)
 }

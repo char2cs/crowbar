@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -55,7 +55,7 @@ func TestUIFailuresMapToProblems(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			h := newHarness(t)
 			h.files.err = tt.err
-			h.files.file = extui.File{}
+			h.files.file = extuiview.File{}
 			rec := h.send(t, http.MethodGet, tt.target, "")
 			require.Equal(t, tt.wantStatus, rec.Code)
 			require.Contains(t, rec.Body.String(), tt.wantBody)

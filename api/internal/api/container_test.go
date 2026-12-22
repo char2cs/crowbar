@@ -33,9 +33,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	browseraccess "github.com/char2cs/crowbar/api/internal/app/access/browser"
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
-	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/assistance"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/navigation"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/server"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/tracking"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
-	terminalaccess "github.com/char2cs/crowbar/api/internal/app/access/terminal"
+	terminalattachment "github.com/char2cs/crowbar/api/internal/app/access/terminal/attachment"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/launcher"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/profile"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/reaper"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/roster"
+	"github.com/char2cs/crowbar/api/internal/app/access/terminal/theme"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
@@ -96,14 +104,14 @@ type (
 	stubfolderusecaseArranger      struct{ arrangement.Arranger }
 	stubfolderusecaseReader        struct{ folderread.Reader }
 	stubfolderusecaseWriter        struct{ writing.Writer }
-	stublspaccessActions           struct{ lspaccess.Actions }
-	stublspaccessAssistant         struct{ lspaccess.Assistant }
-	stublspaccessCommander         struct{ lspaccess.Commander }
-	stublspaccessLifecycle         struct{ lspaccess.Lifecycle }
-	stublspaccessNavigator         struct{ lspaccess.Navigator }
-	stublspaccessObserver          struct{ lspaccess.Observer }
-	stublspaccessOpener            struct{ lspaccess.Opener }
-	stublspaccessOutline           struct{ lspaccess.Outline }
+	stublspaccessActions           struct{ assistance.Actions }
+	stublspaccessAssistant         struct{ assistance.Assistant }
+	stublspaccessCommander         struct{ server.Commander }
+	stublspaccessLifecycle         struct{ server.Lifecycle }
+	stublspaccessNavigator         struct{ navigation.Navigator }
+	stublspaccessObserver          struct{ tracking.Observer }
+	stublspaccessOpener            struct{ tracking.Opener }
+	stublspaccessOutline           struct{ navigation.Outline }
 	stuboperationrouteDismisser    struct{ operationroute.Dismisser }
 	stuboperationrouteReader       struct{ operationroute.Reader }
 	stubpairCodes                  struct{ pair.Codes }
@@ -149,13 +157,13 @@ type (
 	stubspaceusecaseIcons           struct{ icon.Icon }
 	stubspaceusecaseReader          struct{ spaceread.Reader }
 	stubspaceusecaseRemover         struct{ removal.Remover }
-	stubterminalaccessAttachment    struct{ terminalaccess.Attachment }
-	stubterminalaccessLauncher      struct{ terminalaccess.Launcher }
-	stubterminalaccessProfileEditor struct{ terminalaccess.ProfileEditor }
-	stubterminalaccessProfiles      struct{ terminalaccess.Profiles }
-	stubterminalaccessReaper        struct{ terminalaccess.Reaper }
-	stubterminalaccessRoster        struct{ terminalaccess.Roster }
-	stubterminalaccessTheme         struct{ terminalaccess.Theme }
+	stubterminalaccessAttachment    struct{ terminalattachment.Attachment }
+	stubterminalaccessLauncher      struct{ launcher.Launcher }
+	stubterminalaccessProfileEditor struct{ profile.Editor }
+	stubterminalaccessProfiles      struct{ profile.Lister }
+	stubterminalaccessReaper        struct{ reaper.Reaper }
+	stubterminalaccessRoster        struct{ roster.Roster }
+	stubterminalaccessTheme         struct{ theme.Theme }
 	stubthreadusecaseAnswers        struct{ reply.Answers }
 	stubthreadusecaseArtifacts      struct{ artifact.Artifact }
 	stubthreadusecaseAttachments    struct{ attachment.Attachment }

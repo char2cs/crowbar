@@ -4,7 +4,8 @@ import (
 	"net/http"
 	"testing"
 
-	access "github.com/char2cs/crowbar/api/internal/app/access/document"
+	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 )
 
 func TestWriteRoute(t *testing.T) {
@@ -14,7 +15,7 @@ func TestWriteRoute(t *testing.T) {
 			name:   "workspace document",
 			target: contentURL,
 			body:   `{"workspaceId":"t1","path":"a.txt","content":"hi","encoding":"utf-8"}`,
-			fake:   fakeAccess{ref: access.Ref{Authority: access.AuthorityWorkspace, ThreadID: "t1", Path: "a.txt"}},
+			fake:   fakeAccess{ref: documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: "t1", Path: "a.txt"}},
 			status: http.StatusOK,
 			want:   `{"success":true,"data":{"authority":"workspace","workspaceId":"t1","path":"a.txt"}}`,
 			calls:  []string{"write workspace t1 a.txt hi utf-8"},
@@ -23,7 +24,7 @@ func TestWriteRoute(t *testing.T) {
 			name:   "host document",
 			target: contentURL,
 			body:   `{"path":"/tmp/x.md","content":"x"}`,
-			fake:   fakeAccess{ref: access.Ref{Authority: access.AuthorityHost, Path: "/tmp/x.md"}},
+			fake:   fakeAccess{ref: documentview.Ref{Authority: documentview.AuthorityHost, Path: "/tmp/x.md"}},
 			status: http.StatusOK,
 			want:   `{"success":true,"data":{"authority":"host","path":"/tmp/x.md"}}`,
 			calls:  []string{"write   /tmp/x.md x "},
@@ -45,7 +46,7 @@ func TestWriteRoute(t *testing.T) {
 			name:   "refusal names the extension",
 			target: contentURL,
 			body:   `{"workspaceId":"t1","path":"a"}`,
-			fake:   fakeAccess{err: access.Refused{Extension: "lint", Reason: "locked"}},
+			fake:   fakeAccess{err: fileview.Refused{Extension: "lint", Reason: "locked"}},
 			status: http.StatusForbidden,
 			want:   refusedBody,
 			calls:  []string{"write workspace t1 a  "},

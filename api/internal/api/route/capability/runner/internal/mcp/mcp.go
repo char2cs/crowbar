@@ -5,7 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
+	"github.com/char2cs/crowbar/api/internal/app/model/mcpview"
 )
 
 const (
@@ -24,14 +24,14 @@ func Register(
 type MCP interface {
 	Runner(
 		ctx context.Context,
-		req mcpaccess.DispatchRequest,
+		req mcpview.Request,
 	) (
-		mcpaccess.DispatchResponse,
+		mcpview.Response,
 		error,
 	)
 	Stream(
 		ctx context.Context,
-		req mcpaccess.DispatchRequest,
+		req mcpview.Request,
 	) (
 		<-chan []byte,
 		error,

@@ -2,16 +2,18 @@ package app
 
 import (
 	"context"
-	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/adapter"
+	"github.com/char2cs/crowbar/api/internal/app/dependency"
+
+	"github.com/char2cs/crowbar/api/internal/app/flowset"
 )
 
 type Container struct {
 	Repositories *Repositories
-	Flows        *Flows
+	Flows        *flowset.Flows
 	Usecases     Usecases
 	Access       Access
-
-	inputs Inputs
 }
 
 func New(
@@ -20,32 +22,37 @@ func New(
 	container *Container,
 	err error,
 ) {
-	flows := newFlows(in)
+	flows := flowset.New(in)
 	cases, err := newUsecases(in, flows)
 	if err != nil {
 		return nil, err
 	}
-	return &Container{Repositories: in.Repositories, Flows: flows, Usecases: cases, Access: newAccess(in, flows.Reconcile.Removals), inputs: in}, nil
+	return &Container{Repositories: in.Repositories, Flows: flows, Usecases: cases, Access: newAccess(in, flows)}, nil
 }
 
 func (c *Container) Boot(
 	ctx context.Context,
 ) error {
-	if err := c.Flows.Reconcile.Boot.Run(ctx); err != nil {
-		return fmt.Errorf("app: boot: %w", err)
-	}
-	if err := c.Flows.Extension.life.Sync.Reconcile(ctx); err != nil {
-		return fmt.Errorf("app: boot: extensions: %w", err)
-	}
-	return nil
+	return c.Flows.Lifecycle.Boot(ctx)
 }
 
 func (c *Container) Start(
 	ctx context.Context,
 ) error {
-	return c.Flows.start(ctx, c.inputs)
+	return c.Flows.Lifecycle.Start(ctx)
 }
 
 func (c *Container) Close() {
-	c.Flows.close()
+	c.Flows.Lifecycle.Close()
+}
+
+func NewRepositories(
+	ctx context.Context,
+	adapters adapter.Container,
+	clock dependency.Clock,
+) (
+	repos *Repositories,
+	err error,
+) {
+	return dependency.NewRepositories(ctx, adapters, clock)
 }

@@ -7,9 +7,9 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
+	modelthreadview "github.com/char2cs/crowbar/api/internal/app/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 )
 
@@ -22,20 +22,20 @@ func (s *creationService) Create(
 	ctx context.Context,
 	req CreateRequest,
 ) (
-	view model.ThreadView,
+	view modelthreadview.View,
 	err error,
 ) {
 	if err = checkCreate(req); err != nil {
-		return model.ThreadView{}, fmt.Errorf("thread: create: %w", err)
+		return modelthreadview.View{}, fmt.Errorf("thread: create: %w", err)
 	}
 	input := createInput(req)
 	record, err := s.creator.Create(ctx, input)
 	if err != nil {
-		return model.ThreadView{}, fmt.Errorf("thread: create %s: %w", req.ID, err)
+		return modelthreadview.View{}, fmt.Errorf("thread: create %s: %w", req.ID, err)
 	}
 	if record.State == string(threadview.Pending) {
 		if err = s.submitter.Submit(ctx, input); err != nil {
-			return model.ThreadView{}, fmt.Errorf("thread: create %s: submit: %w", req.ID, err)
+			return modelthreadview.View{}, fmt.Errorf("thread: create %s: submit: %w", req.ID, err)
 		}
 	}
 	return threadmapper.RecordView(record), nil

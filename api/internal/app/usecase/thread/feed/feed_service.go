@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/feedview"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
@@ -20,7 +20,7 @@ func (s *feedService) Subscribe(
 	since int64,
 	windowBytes int64,
 ) (
-	frames <-chan model.FeedFrameView,
+	frames <-chan feedview.Frame,
 	err error,
 ) {
 	if err = threadargument.RequireThread(id); err != nil {
@@ -39,15 +39,15 @@ func (s *feedService) Rows(
 	before int64,
 	bytes int64,
 ) (
-	page model.FeedRowsPageView,
+	page feedview.RowsPage,
 	err error,
 ) {
 	if err = threadargument.RequireThread(id); err != nil {
-		return model.FeedRowsPageView{}, fmt.Errorf("thread: rows: %w", err)
+		return feedview.RowsPage{}, fmt.Errorf("thread: rows: %w", err)
 	}
 	source, err := s.pages.Rows(ctx, id, before, bytes)
 	if err != nil {
-		return model.FeedRowsPageView{}, fmt.Errorf("thread: rows %s: %w", id, err)
+		return feedview.RowsPage{}, fmt.Errorf("thread: rows %s: %w", id, err)
 	}
 	return threadmapper.FeedRowsPageView(source), nil
 }

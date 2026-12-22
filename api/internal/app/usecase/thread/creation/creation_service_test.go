@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
-	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
+	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/creation"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -90,7 +90,7 @@ func TestCreateReturnsTheThread(t *testing.T) {
 	got, err := usecase.Create(t.Context(), creation.CreateRequest{ID: validID, Space: "space"})
 
 	require.NoError(t, err)
-	assert.Equal(t, model.ThreadView{ID: validID, Title: "made"}, got)
+	assert.Equal(t, threadview.View{ID: validID, Title: "made"}, got)
 }
 
 func TestCreateRejectsInvalidRequests(t *testing.T) {

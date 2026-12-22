@@ -4,7 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/lsp/internal/request"
-	lspaccess "github.com/char2cs/crowbar/api/internal/app/access/lsp"
+	"github.com/char2cs/crowbar/api/internal/app/access/lsp/assistance"
 )
 
 const (
@@ -15,14 +15,14 @@ const (
 
 func mountActions(
 	rg *gin.RouterGroup,
-	actions lspaccess.Actions,
+	actions assistance.Actions,
 ) {
 	rg.POST(codeActionPath, codeAction(actions))
 	rg.POST(codeLensPath, codeLens(actions))
 	rg.POST(codeLensResolvePath, codeLensResolve(actions))
 }
 
-func codeAction(actions lspaccess.Actions) gin.HandlerFunc {
+func codeAction(actions assistance.Actions) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := request.Bind[request.Range](c)
 		if !ok {
@@ -33,7 +33,7 @@ func codeAction(actions lspaccess.Actions) gin.HandlerFunc {
 	}
 }
 
-func codeLens(actions lspaccess.Actions) gin.HandlerFunc {
+func codeLens(actions assistance.Actions) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := request.Bind[request.Path](c)
 		if !ok {
@@ -44,7 +44,7 @@ func codeLens(actions lspaccess.Actions) gin.HandlerFunc {
 	}
 }
 
-func codeLensResolve(actions lspaccess.Actions) gin.HandlerFunc {
+func codeLensResolve(actions assistance.Actions) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		req, ok := request.Bind[codeLensResolveRequest](c)
 		if !ok {

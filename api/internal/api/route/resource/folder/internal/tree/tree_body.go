@@ -1,11 +1,11 @@
 package tree
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/spaceview"
 )
 
 type treeBody struct {
-	model.TreeView
+	spaceview.Tree
 	Rev     int64       `json:"rev"`
 	Offsets offsetsBody `json:"offsets"`
 }

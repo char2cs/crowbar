@@ -1,7 +1,7 @@
 package threadmapper
 
 import (
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	modelthreadview "github.com/char2cs/crowbar/api/internal/app/model/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -9,8 +9,8 @@ import (
 
 func RecordView(
 	record agent.Thread,
-) model.ThreadView {
-	view := model.ThreadViewOf(recordChat(record), model.ThreadFacts{Space: record.SpaceID})
+) modelthreadview.View {
+	view := modelthreadview.ViewOf(recordChat(record), modelthreadview.Facts{Space: record.SpaceID})
 	if record.State == string(threadview.Failed) {
 		view.State, view.Reason = record.State, record.Reason
 	}

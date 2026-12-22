@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	searchaccess "github.com/char2cs/crowbar/api/internal/app/access/search"
-	"github.com/char2cs/crowbar/api/internal/app/model"
+	"github.com/char2cs/crowbar/api/internal/app/model/searchview"
 )
 
 const (
@@ -27,7 +27,7 @@ func Register(
 
 func searchHandler(access searchaccess.Access) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		req, ok := bindRequest[model.SearchRequestView](c)
+		req, ok := bindRequest[searchview.RequestView](c)
 		if !ok {
 			return
 		}
@@ -46,7 +46,7 @@ func searchHandler(access searchaccess.Access) gin.HandlerFunc {
 
 func replaceHandler(access searchaccess.Access) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		req, ok := bindRequest[model.ReplaceRequestView](c)
+		req, ok := bindRequest[searchview.ReplaceRequestView](c)
 		if !ok {
 			return
 		}

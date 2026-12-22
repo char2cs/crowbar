@@ -5,13 +5,13 @@ import (
 	"net/http"
 	"testing"
 
-	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func TestTreeRoute(t *testing.T) {
 	t.Parallel()
-	nodes := []fileaccess.Node{{Name: "a.go", Path: "a.go", Type: "file"}}
+	nodes := []fileview.Node{{Name: "a.go", Path: "a.go", Type: "file"}}
 	runCases(t, http.MethodGet, []routeCase{
 		{
 			name:   "thread tree defaults to the root",
