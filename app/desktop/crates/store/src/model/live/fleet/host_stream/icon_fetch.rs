@@ -1,5 +1,3 @@
-mod icon_fetch_event;
-
 use daemonapi::Call;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -7,7 +5,7 @@ use std::sync::Arc;
 use crate::journal_sink::emit;
 use crate::model::live::Entities;
 use crate::model::live::fleet::host_stream::icon_ask::IconAsk;
-use crate::model::live::fleet::host_stream::icon_fetch::icon_fetch_event::IconFetchEvent;
+use crate::model::live::fleet::host_stream::icon_fetch_event::IconFetchEvent;
 use crate::model::live::state::Hub;
 use crate::model::live::state::State;
 

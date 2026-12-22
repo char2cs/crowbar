@@ -30,7 +30,7 @@ mod tests {
     use protocol::HostId;
 
     use super::*;
-    use crate::test_support::FakeDaemon;
+    use crate::fake_daemon::FakeDaemon;
 
     async fn readable(body: &str) -> bool {
         let daemon = FakeDaemon::shared();

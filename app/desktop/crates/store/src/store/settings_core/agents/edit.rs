@@ -11,8 +11,8 @@ use crate::store::settings_core::agents::{
     records as agent_records,
     records::{ENABLED, TOOLS},
 };
-use crate::store::settings_core::engine_target::EngineTarget;
-use crate::store::settings_core::loadable::Loadable;
+use crate::store::settings_core::devices::engine_target::EngineTarget;
+use crate::store::settings_core::storage::loadable::Loadable;
 use crate::store::settings_core::{AGENTS, SettingsCore, locked};
 
 const PROVIDERS_PATH: &str = "/v1/providers";
@@ -154,7 +154,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::store::settings_core::agents::descriptors;
+    use crate::store::settings_core::agents::descriptor::descriptors;
     use crate::test_support::{AGENTS, AGENTS_PUT, SettingsRig, agents_ready};
     use settings::Change;
 

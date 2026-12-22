@@ -1,11 +1,9 @@
-mod files;
 pub(crate) mod fleet;
 mod held;
 pub(crate) mod panel_loader;
 pub(crate) mod results;
 mod state;
 
-pub(crate) use files::{DiskFiles, Files, read_text};
 pub use fleet::{BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, PairingRequest};
 pub(crate) use fleet::{
     Dialled, Fleet, Provider, Roster, SlotWiring, StreamControl, Surface, relay_for, slot_for,
@@ -18,6 +16,7 @@ pub(crate) use held::{
     LinkState, OperationRecord, PanelState, PendingRow, ProjectRecord, SettingScope, SettingsSlot,
     ThreadRecord, WorkspaceRecord,
 };
+pub(crate) use held::{DiskFiles, Files, read_text};
 pub(crate) use panel_loader::{DocumentBody, FileTarget, ReloadTarget, load_directory, tree_path};
 pub use results::draft_thread::DraftThread;
 pub use results::outcome::{Outcome, OutcomeSink};

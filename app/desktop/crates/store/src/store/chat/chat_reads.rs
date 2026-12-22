@@ -1,5 +1,3 @@
-mod departed;
-
 use crate::Store;
 use crate::model::sidebar::reads::owner_of::OwnerOf;
 use crate::model::sidebar::rows::emission::chat_member;

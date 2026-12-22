@@ -1,5 +1,3 @@
-mod decode;
-
 const CONTENT: &str = "/v1/documents/content";
 
 use std::sync::Arc;
@@ -10,6 +8,7 @@ use tokio::runtime::Handle;
 
 use crate::Store;
 use crate::error::Error;
+use crate::model::editing::decode;
 use crate::model::live::DocumentBody;
 use crate::model::live::Hub;
 use crate::model::live::State;

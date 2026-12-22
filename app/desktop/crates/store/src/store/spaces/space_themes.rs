@@ -1,12 +1,10 @@
-mod stored_theme;
-
 use std::collections::BTreeMap;
 
 use gradient::SpaceTheme;
 use settings::{Error, Key, Read, Value, Write};
 use tracing::warn;
 
-pub use stored_theme::StoredTheme;
+pub use crate::store::spaces::stored_theme::StoredTheme;
 
 const SPACE_THEMES: &str = "spaceThemes";
 const LAST_SPACE: &str = "lastSpace";

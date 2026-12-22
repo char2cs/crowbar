@@ -1,12 +1,9 @@
-mod kind;
-
-pub(crate) use kind::Kind;
-
 use crate::model::live::Entities;
 use crate::model::live::FolderRecord;
 use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::sidebar::rows::emission::owned_row::is_labelled;
+use crate::model::sidebar::rows::spaces::kind::Kind;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Target {

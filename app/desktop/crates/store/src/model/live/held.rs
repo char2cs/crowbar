@@ -5,6 +5,8 @@ mod icon_cache;
 mod panel_state;
 mod pending_row;
 
+pub(crate) use chosen::adapters::DiskFiles;
+pub(crate) use chosen::files::{Files, read_text};
 pub(crate) use chosen::setting_scope::SettingScope;
 pub(crate) use chosen::settings_slot::SettingsSlot;
 pub(crate) use chosen::space_choices::SpaceChoices;

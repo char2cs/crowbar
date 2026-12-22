@@ -58,7 +58,7 @@ mod tests {
     use protocol::HostId;
 
     use super::*;
-    use crate::test_support::FakeDaemon;
+    use crate::fake_daemon::FakeDaemon;
 
     const HELLO: (&str, &str) = (
         "GET",

@@ -5,7 +5,7 @@ use serde::Deserialize;
 use settings::{Change, DEVICE_ADDRESS, DEVICE_CONNECTIONS, DEVICE_LISTENING, Key, Value};
 
 use crate::model::live::Outcome;
-use crate::store::settings_core::engine_target::EngineTarget;
+use crate::store::settings_core::devices::engine_target::EngineTarget;
 use crate::store::settings_core::{SettingsCore, locked};
 
 const ACCESS_PATH: &str = "/v1/access";

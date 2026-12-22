@@ -1,6 +1,7 @@
 mod host_stream_event;
 mod icon_ask;
 mod icon_fetch;
+mod icon_fetch_event;
 pub(crate) mod link;
 pub(crate) mod scope;
 
@@ -200,7 +201,7 @@ mod tests {
     use super::*;
     use crate::model::live::state::State;
     use crate::test_support::FakeDaemon;
-    use crate::test_support::stream_rig::*;
+    use crate::test_support::rigs::stream_rig::*;
 
     #[tokio::test(start_paused = true)]
     async fn ready_subscribes_and_the_snapshot_syncs_the_host() {

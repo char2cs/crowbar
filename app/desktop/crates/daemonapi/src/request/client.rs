@@ -145,7 +145,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::test_support::FakeDaemon;
+    use crate::fake_daemon::FakeDaemon;
 
     #[tokio::test]
     async fn a_call_reaches_the_route_with_its_body_and_headers() {

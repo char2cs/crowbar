@@ -8,15 +8,11 @@ use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::owner::owner_rename as plan_owner_rename;
-use crate::model::sidebar::plan::mutation::removal::Taken;
+use crate::model::sidebar::plan::mutation::taken::Taken;
 use crate::model::sidebar::reads::host_of;
+use crate::model::sidebar::rows::spaces::kind::Kind;
 use crate::model::sidebar::rows::spaces::pending as pending_rows;
-use crate::model::sidebar::rows::spaces::target::Kind;
 use crate::model::sidebar::rows::spaces::target::{Target, resolve};
-
-mod operation_retry;
-
-pub(crate) use operation_retry::retry_operation;
 
 pub(crate) fn locate(
     state: &State,
