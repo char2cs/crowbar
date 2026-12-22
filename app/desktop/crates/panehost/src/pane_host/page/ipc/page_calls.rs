@@ -1,7 +1,7 @@
 use layout::{Layout, PaneInstance};
 use protocol::{
-    DisplayText, ErrorCode, ExtensionId, MethodName, PaneFrame, PaneId, PanelContext, Params,
-    RequestId, RpcError, RpcOutcome, RpcResponse, ShellFrame,
+    DisplayText, ErrorCode, PaneFrame, PaneId, PanelContext, Params, RequestId, RpcError,
+    RpcOutcome, RpcResponse, ShellFrame,
 };
 use serde_json::Value;
 
@@ -33,23 +33,6 @@ fn panel_context(params: Option<&Params>) -> Result<PanelContext> {
     })
 }
 
-fn requested(
-    (pane, extension): (&PaneId, ExtensionId),
-    request: (RequestId, MethodName, Value),
-    context: PanelContext,
-) -> HostEvent {
-    let (id, method, params) = request;
-    HostEvent::PageRequested {
-        pane: pane.clone(),
-        id,
-        extension,
-        method,
-        params,
-        thread: context.thread_id.map(|id| id.to_string()),
-        folder: context.folder_id.map(|id| id.to_string()),
-    }
-}
-
 pub(crate) fn context_change(
     runtime: &PaneRuntime,
     instance: Option<&PaneInstance>,
@@ -70,9 +53,34 @@ impl PaneHost {
         layout: &Layout,
     ) -> Result<Vec<HostEvent>> {
         let owner = self.panes.get(pane).and_then(|r| r.type_id.extension());
-        match owner {
-            Some(extension) => self.on_extension_call((pane, extension), frame, layout),
-            None => self.refuse_core_call(pane, frame),
+        let Some(extension) = owner else {
+            return self.refuse_core_call(pane, frame);
+        };
+        match frame {
+            PaneFrame::Request { id, method, .. } if self.is_halted(pane) => {
+                self.refuse_request(pane, id, &method)
+            },
+            PaneFrame::Request { id, method, params } => {
+                let context = self.context_in(pane, layout)?;
+                Ok(vec![HostEvent::PageRequested {
+                    pane: pane.clone(),
+                    id,
+                    extension,
+                    method,
+                    params,
+                    thread: context.thread_id.map(|thread| thread.to_string()),
+                    folder: context.folder_id.map(|folder| folder.to_string()),
+                }])
+            },
+            PaneFrame::PanelContext => {
+                let context = self.context_in(pane, layout)?;
+                self.send(pane, &ShellFrame::PanelContext(context))?;
+                Ok(Vec::new())
+            },
+            frame => {
+                self.keep_subscription(pane, frame);
+                Ok(Vec::new())
+            },
         }
     }
 
@@ -88,33 +96,6 @@ impl PaneHost {
             },
             PaneFrame::Unsubscribe { .. } => Ok(Vec::new()),
             _ => self.refuse(pane, "no extension serves this frame".to_owned()),
-        }
-    }
-
-    fn on_extension_call(
-        &mut self,
-        (pane, extension): (&PaneId, ExtensionId),
-        frame: PaneFrame,
-        layout: &Layout,
-    ) -> Result<Vec<HostEvent>> {
-        match frame {
-            PaneFrame::Request { id, method, .. } if self.is_halted(pane) => {
-                self.refuse_request(pane, id, &method)
-            },
-            PaneFrame::Request { id, method, params } => {
-                let context = self.context_in(pane, layout)?;
-                let request = (id, method, params);
-                Ok(vec![requested((pane, extension), request, context)])
-            },
-            PaneFrame::PanelContext => {
-                let context = self.context_in(pane, layout)?;
-                self.send(pane, &ShellFrame::PanelContext(context))?;
-                Ok(Vec::new())
-            },
-            frame => {
-                self.keep_subscription(pane, frame);
-                Ok(Vec::new())
-            },
         }
     }
 
@@ -205,7 +186,7 @@ impl PaneHost {
 
 #[cfg(test)]
 mod tests {
-    use protocol::{EventName, encode};
+    use protocol::{EventName, ExtensionId, MethodName, encode};
     use serde_json::json;
 
     use super::*;

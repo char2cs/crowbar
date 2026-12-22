@@ -62,16 +62,16 @@ pub(in super::super) const SOURCES: [(&str, &str); 99] = [
         include_str!("../../../../../../../../crates/ideshell/src/tabbar/drag/carried_tab.rs"),
     ),
     (
+        "crates/ideshell/src/tabbar/strip/row_button.rs",
+        include_str!("../../../../../../../../crates/ideshell/src/tabbar/strip/row_button.rs"),
+    ),
+    (
         "crates/ideshell/src/tabbar/tab/end/close_button.rs",
         include_str!("../../../../../../../../crates/ideshell/src/tabbar/tab/end/close_button.rs"),
     ),
     (
         "crates/ideshell/src/tabbar/tab/strip_tab.rs",
         include_str!("../../../../../../../../crates/ideshell/src/tabbar/tab/strip_tab.rs"),
-    ),
-    (
-        "crates/ideshell/src/toprow/row_button.rs",
-        include_str!("../../../../../../../../crates/ideshell/src/toprow/row_button.rs"),
     ),
     (
         "crates/layoutview/src/layout_view/layout_render.rs",
