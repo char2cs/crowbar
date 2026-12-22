@@ -1,7 +1,9 @@
-package gate
+package gated
 
 import (
 	"context"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gate"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
@@ -9,12 +11,12 @@ import (
 )
 
 type constraints struct {
-	gate  Gate
+	gate  gate.Gate
 	store constraintport.ConstraintsStore
 }
 
 func NewConstraints(
-	through Gate,
+	through gate.Gate,
 	store constraintport.ConstraintsStore,
 ) constraintport.ConstraintsStore {
 	return &constraints{gate: through, store: store}

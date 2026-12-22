@@ -634,48 +634,53 @@ func TestADeadActionLapsesItsOperation(t *testing.T) {
 	}
 }
 
+type deathCase struct {
+	name    string
+	failure error
+	during  func()
+	want    string
+}
+
+func goPanic() {
+	var none []int
+	_ = none[len(none)]
+}
+
 func TestTheThirdCrashTellsTheDeadCallWhyItDied(t *testing.T) {
-	tests := []struct {
-		name    string
-		failure error
-		want    string
-	}{
-		{"a trap", &crash.Error{Action: "action", Cause: errors.New("unreachable")}, "failed: action crashed: unreachable"},
-		{"a wall clock stop", &crash.Error{Action: "action", Cause: budget.ErrWallClock}, "timed out"},
-		{"a go panic", nil, "failed: call crashed: panic: boom"},
+	tests := []deathCase{
+		{name: "a trap", failure: &crash.Error{Action: "action", Cause: errors.New("unreachable")}, want: "failed: action crashed: unreachable"},
+		{name: "a wall clock stop", failure: &crash.Error{Action: "action", Cause: budget.ErrWallClock}, want: "timed out"},
+		{name: "a go panic", during: goPanic, want: "failed: call crashed: panic: runtime error: index out of range [0] with length 0"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t)
-			r.turnOn(t)
-			now := time.Unix(1_000, 0)
-			extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
-			fail := func() {
-				r.guest.failure = tt.failure
-				if tt.failure == nil {
-					r.guest.during = func() { panic("boom") }
-				}
-			}
-			fail()
-			for range ceiling.CrashLimit - 1 {
-				require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
-				now = now.Add(ceiling.CrashBackoffSecond)
-			}
-			dead, err := extension.StartLabelled(t.Context(), t, r.ext, demoID, "op-dead")
-			require.NoError(t, err)
-			idle, err := extension.StartLabelled(t.Context(), t, r.ext, demoID, "op-idle")
-			require.NoError(t, err)
-			call := inSpaceOne()
-			call.Operation = dead
-
-			_, err = r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), call, "{}")
-
-			require.ErrorIs(t, err, fault.ErrFailed)
-			require.Equal(t, map[string]string{dead: tt.want}, r.lease.reasons())
-			require.Empty(t, r.finish.reasonOf(dead))
-			require.Equal(t, "Demo is off", r.finish.reasonOf(idle))
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+func (tt deathCase) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	now := time.Unix(1_000, 0)
+	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
+	r.guest.failure = tt.failure
+	r.guest.during = tt.during
+	for range ceiling.CrashLimit - 1 {
+		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
+		now = now.Add(ceiling.CrashBackoffSecond)
+	}
+	dead, err := extension.StartLabelled(t.Context(), t, r.ext, demoID, "op-dead")
+	require.NoError(t, err)
+	idle, err := extension.StartLabelled(t.Context(), t, r.ext, demoID, "op-idle")
+	require.NoError(t, err)
+	call := inSpaceOne()
+	call.Operation = dead
+
+	_, err = r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), call, "{}")
+
+	require.ErrorIs(t, err, fault.ErrFailed)
+	require.Equal(t, map[string]string{dead: tt.want}, r.lease.reasons())
+	require.Empty(t, r.finish.reasonOf(dead))
+	require.Equal(t, "Demo is off", r.finish.reasonOf(idle))
 }
 
 type toolAnswer struct {
@@ -708,6 +713,17 @@ func done(
 	return wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: text}}
 }
 
+func requireAnswered(
+	t *testing.T,
+	answered chan toolAnswer,
+	text string,
+) {
+	t.Helper()
+	held := <-answered
+	require.NoError(t, held.err)
+	require.Equal(t, text, held.result.Text)
+}
+
 func TestARepeatedToolCallRunsOnce(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)
@@ -723,11 +739,8 @@ func TestARepeatedToolCallRunsOnce(t *testing.T) {
 	two := callTool(t.Context(), r, demoID, "claude", "session-1/1")
 	close(release)
 
-	for _, answered := range []chan toolAnswer{one, two} {
-		held := <-answered
-		require.NoError(t, held.err)
-		require.Equal(t, "first", held.result.Text)
-	}
+	requireAnswered(t, one, "first")
+	requireAnswered(t, two, "first")
 	r.guest.within = nil
 	r.guest.outcome = done("second")
 	repeat := <-callTool(t.Context(), r, demoID, "claude", "session-1/1")
@@ -736,92 +749,118 @@ func TestARepeatedToolCallRunsOnce(t *testing.T) {
 	require.Len(t, r.guest.called("mcp-call"), 1)
 }
 
+type secondCall struct {
+	name  string
+	first idempotency.Key
+	next  idempotency.Key
+	other bool
+}
+
 func TestToolCallsThatAreNotRepeatsRun(t *testing.T) {
-	tests := []struct {
-		name  string
-		first idempotency.Key
-		next  idempotency.Key
-		other bool
-	}{
+	tests := []secondCall{
 		{name: "another key", first: "s/1", next: "s/2"},
 		{name: "no key"},
 		{name: "another extension with the same key", first: "s/1", next: "s/1", other: true},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t)
-			r.turnOn(t)
-			second := demoID
-			if tt.other {
-				second = "other"
-				_, err := r.installAt(t, demoVersion, func(manifest string) string {
-					manifest = strings.Replace(manifest, "id: demo\nname: Demo\n", "id: other\nname: Other\n", 1)
-					return strings.Replace(manifest, "emit: [demo.changed]", "emit: [other.changed]", 1)
-				})
-				require.NoError(t, err)
-				require.NoError(t, r.ext.Power.Enable(t.Context(), second))
-			}
-			require.NoError(t, (<-callTool(t.Context(), r, demoID, "claude", tt.first)).err)
-
-			require.NoError(t, (<-callTool(t.Context(), r, second, "claude", tt.next)).err)
-
-			require.Len(t, r.guest.called("mcp-call"), 2)
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+func renamedToOther(
+	manifest string,
+) string {
+	manifest = strings.Replace(manifest, "id: demo\nname: Demo\n", "id: other\nname: Other\n", 1)
+	return strings.Replace(manifest, "emit: [demo.changed]", "emit: [other.changed]", 1)
+}
+
+func (tt secondCall) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	second := demoID
+	if tt.other {
+		second = "other"
+		_, err := r.installAt(t, demoVersion, renamedToOther)
+		require.NoError(t, err)
+		require.NoError(t, r.ext.Power.Enable(t.Context(), second))
+	}
+	require.NoError(t, (<-callTool(t.Context(), r, demoID, "claude", tt.first)).err)
+
+	require.NoError(t, (<-callTool(t.Context(), r, second, "claude", tt.next)).err)
+
+	require.Len(t, r.guest.called("mcp-call"), 2)
+}
+
+type parkedCall struct {
+	name string
+	end  func(t *testing.T, r *rig)
+}
+
+func turnDemoOff(
+	t *testing.T,
+	r *rig,
+) {
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+}
+
+func shutEngineDown(
+	t *testing.T,
+	r *rig,
+) {
+	require.NoError(t, r.ext.Process.Shutdown(t.Context()))
 }
 
 func TestAParkedToolCallStillEnds(t *testing.T) {
-	tests := []struct {
-		name string
-		end  func(t *testing.T, r *rig)
-	}{
-		{name: "when the extension is turned off", end: func(t *testing.T, r *rig) {
-			require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
-		}},
-		{name: "when the engine shuts down", end: func(t *testing.T, r *rig) {
-			require.NoError(t, r.ext.Process.Shutdown(t.Context()))
-		}},
+	tests := []parkedCall{
+		{name: "when the extension is turned off", end: turnDemoOff},
+		{name: "when the engine shuts down", end: shutEngineDown},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t)
-			r.turnOn(t)
-			clock := newFakeClock()
-			extension.UseContinuationClock(t, r.ext, clock)
-			r.guest.outcome = wittypes.ToolOutcomePending{Value: r.ext.Wait.Pending(demoID, time.Hour, []byte(`{}`), "review")}
-			answered := callTool(t.Context(), r, demoID, "claude", "s/1")
-			clock.awaitArmed(t, time.Hour)
-
-			tt.end(t, r)
-
-			require.Error(t, (<-answered).err)
-		})
+		t.Run(tt.name, tt.check)
 	}
 }
 
+func (tt parkedCall) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	clock := newFakeClock()
+	extension.UseContinuationClock(t, r.ext, clock)
+	r.guest.outcome = wittypes.ToolOutcomePending{Value: r.ext.Wait.Pending(demoID, time.Hour, []byte(`{}`), "review")}
+	answered := callTool(t.Context(), r, demoID, "claude", "s/1")
+	clock.awaitArmed(t, time.Hour)
+
+	tt.end(t, r)
+
+	require.Error(t, (<-answered).err)
+}
+
+type waitCase struct {
+	provider string
+	armed    time.Duration
+}
+
 func TestAWaitIsCappedForHermes(t *testing.T) {
-	tests := []struct {
-		provider string
-		armed    time.Duration
-	}{
+	tests := []waitCase{
 		{provider: "hermes", armed: 25 * time.Second},
 		{provider: "claude", armed: 50 * time.Second},
 	}
 	for _, tt := range tests {
-		t.Run(tt.provider, func(t *testing.T) {
-			r := newRig(t)
-			r.turnOn(t)
-			clock := newFakeClock()
-			extension.UseContinuationClock(t, r.ext, clock)
-			r.guest.outcome = wittypes.ToolOutcomePending{Value: r.ext.Wait.Pending(demoID, 50*time.Second, []byte(`{"Text":"late"}`), "review")}
-			answered := callTool(t.Context(), r, demoID, tt.provider, "")
-
-			require.Equal(t, tt.armed, clock.nextArmed(t))
-			clock.advance(tt.armed)
-
-			held := <-answered
-			require.NoError(t, held.err)
-			require.Equal(t, "late", held.result.Text)
-		})
+		t.Run(tt.provider, tt.check)
 	}
+}
+
+func (tt waitCase) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	clock := newFakeClock()
+	extension.UseContinuationClock(t, r.ext, clock)
+	r.guest.outcome = wittypes.ToolOutcomePending{Value: r.ext.Wait.Pending(demoID, 50*time.Second, []byte(`{"Text":"late"}`), "review")}
+	answered := callTool(t.Context(), r, demoID, tt.provider, "")
+
+	require.Equal(t, tt.armed, clock.nextArmed(t))
+	clock.advance(tt.armed)
+
+	held := <-answered
+	require.NoError(t, held.err)
+	require.Equal(t, "late", held.result.Text)
 }

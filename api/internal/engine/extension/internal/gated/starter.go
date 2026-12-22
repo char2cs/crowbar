@@ -1,7 +1,9 @@
-package gate
+package gated
 
 import (
 	"context"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gate"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -12,12 +14,12 @@ import (
 )
 
 type starter struct {
-	gate  Gate
+	gate  gate.Gate
 	start portoperation.Starter
 }
 
 func NewStarter(
-	through Gate,
+	through gate.Gate,
 	start portoperation.Starter,
 ) portoperation.Starter {
 	return &starter{gate: through, start: start}

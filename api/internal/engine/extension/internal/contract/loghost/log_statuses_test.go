@@ -86,9 +86,17 @@ func TestLogStatusesSignalOnlyAChange(t *testing.T) {
 			replaceAll(t, loghost.NewLogStatuses(sent), tt.steps)
 
 			require.Len(t, sent.sent, tt.want)
-			for _, signal := range sent.sent {
-				require.Equal(t, event.Signal{Name: event.ExtensionChanged, Target: "git"}, signal)
-			}
+			requireChanged(t, sent.sent)
 		})
+	}
+}
+
+func requireChanged(
+	t *testing.T,
+	sent []event.Signal,
+) {
+	t.Helper()
+	for _, signal := range sent {
+		require.Equal(t, event.Signal{Name: event.ExtensionChanged, Target: "git"}, signal)
 	}
 }

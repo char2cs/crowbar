@@ -1,4 +1,4 @@
-package gate_test
+package gated_test
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gated"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 )
 
@@ -46,7 +46,7 @@ func TestConstraints(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			held := &constraintStore{}
-			through := gate.NewConstraints(gateFor("demo"), held)
+			through := gated.NewConstraints(gateFor("demo"), held)
 
 			require.ErrorIs(t, through.Set(t.Context(), tt.owner, "f1", nil), tt.want)
 			require.ErrorIs(t, through.Clear(t.Context(), tt.owner, "f1"), tt.want)

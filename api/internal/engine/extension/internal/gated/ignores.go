@@ -1,7 +1,9 @@
-package gate
+package gated
 
 import (
 	"context"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gate"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -9,12 +11,12 @@ import (
 )
 
 type ignores struct {
-	gate   Gate
+	gate   gate.Gate
 	setter folder.IgnoreSetter
 }
 
 func NewIgnores(
-	through Gate,
+	through gate.Gate,
 	setter folder.IgnoreSetter,
 ) folder.IgnoreSetter {
 	return &ignores{gate: through, setter: setter}

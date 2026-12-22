@@ -19,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gated"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
@@ -48,18 +49,18 @@ func Imports(
 ) {
 	declared := declaration.New(ports.Registry.Declared)
 	folders := folderImports(ports, cover)
-	folders.Ignore = gate.NewIgnores(parts.Gate, folders.Ignore)
+	folders.Ignore = gated.NewIgnores(parts.Gate, folders.Ignore)
 	return contract.ImportPorts{
 		Folders:     folders,
 		Threads:     threadImports(ports),
 		Operations:  operationImports(ports, parts),
 		Storage:     ports.Storage,
-		Constraints: constraintport.ConstraintsPorts{Store: gate.NewConstraints(parts.Gate, parts.Constraints), Cover: cover, Declared: declared},
-		Decorations: decorationhost.DecorationsPorts{Store: gate.NewDecorations(parts.Gate, parts.Decorations), Cover: cover, Declared: declared},
+		Constraints: constraintport.ConstraintsPorts{Store: gated.NewConstraints(parts.Gate, parts.Constraints), Cover: cover, Declared: declared},
+		Decorations: decorationhost.DecorationsPorts{Store: gated.NewDecorations(parts.Gate, parts.Decorations), Cover: cover, Declared: declared},
 		Broker:      ports.Broker,
 		Random:      rand.Reader,
 		Logger:      ports.Logger,
-		Status:      gate.NewStatuses(parts.Gate, parts.Status),
+		Status:      gated.NewStatuses(parts.Gate, parts.Status),
 		Handoff:     parts.Handoff,
 		Hosts:       ports.Registry.Contributing,
 		Settings:    ports.Settings,
@@ -114,7 +115,7 @@ func operationImports(
 	parts Parts,
 ) operationport.OperationsPorts {
 	return operationport.OperationsPorts{
-		Starter:  gate.NewStarter(parts.Gate, parts.Operations),
+		Starter:  gated.NewStarter(parts.Gate, parts.Operations),
 		Lease:    ports.Operations.Lease,
 		Cancel:   ports.Operations.Cancel,
 		Finisher: parts.Operations,

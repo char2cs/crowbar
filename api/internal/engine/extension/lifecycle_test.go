@@ -967,43 +967,48 @@ func TestBoot_RemovesHalfWrittenQueueFiles(t *testing.T) {
 	require.FileExists(t, filepath.Join(queue, "a.crowbar-ext"))
 }
 
+type installStep struct {
+	version string
+	edit    func(manifest string) string
+	want    domainextension.InstallResult
+}
+
+type installCase struct {
+	name  string
+	steps []installStep
+}
+
 func TestInstallSaysWhatItDid(t *testing.T) {
-	type step struct {
-		version string
-		edit    func(manifest string) string
-		want    domainextension.InstallResult
-	}
-	repeat := step{want: domainextension.AlreadyInstalled}
-	first := step{version: demoVersion, edit: identity, want: domainextension.Installed}
-	tests := []struct {
-		name  string
-		steps []step
-	}{
-		{"a first install", []step{first}},
-		{"the same package again", []step{first, repeat}},
-		{"a higher version that applies", []step{first, {nextVersion, identity, domainextension.Updated}}},
-		{"a higher version that asks for more", []step{first, {nextVersion, widened, domainextension.AwaitingReview}}},
-		{"the staged version again", []step{
+	first := installStep{version: demoVersion, edit: identity, want: domainextension.Installed}
+	repeat := installStep{want: domainextension.AlreadyInstalled}
+	tests := []installCase{
+		{"a first install", []installStep{first}},
+		{"the same package again", []installStep{first, repeat}},
+		{"a higher version that applies", []installStep{first, {nextVersion, identity, domainextension.Updated}}},
+		{"a higher version that asks for more", []installStep{first, {nextVersion, widened, domainextension.AwaitingReview}}},
+		{"the staged version again", []installStep{
 			first,
 			{nextVersion, widened, domainextension.AwaitingReview},
 			{want: domainextension.AwaitingReview},
 		}},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t)
-			var path string
-			for _, held := range tt.steps {
-				if held.version != "" {
-					path = packageAt(t, held.version, held.edit)
-				}
-				installed, result, err := r.ext.Package.Install(t.Context(), path)
+		t.Run(tt.name, tt.check)
+	}
+}
 
-				require.NoError(t, err)
-				require.Equal(t, demoID, installed.ID)
-				require.Equal(t, held.want, result)
-			}
-		})
+func (tt installCase) check(t *testing.T) {
+	r := newRig(t)
+	var path string
+	for _, held := range tt.steps {
+		if held.version != "" {
+			path = packageAt(t, held.version, held.edit)
+		}
+		installed, result, err := r.ext.Package.Install(t.Context(), path)
+
+		require.NoError(t, err)
+		require.Equal(t, demoID, installed.ID)
+		require.Equal(t, held.want, result)
 	}
 }
 
@@ -1014,47 +1019,55 @@ func asksForMore(
 	return strings.Replace(manifest, "contributes:\n", "contributes:\n  tools:\n    - { name: tidy_up, description: \"Tidies.\", schema: tools/tidy_up.schema.json }\n", 1)
 }
 
+type waitingCase struct {
+	name string
+	on   bool
+}
+
 func TestWaitingListsOnlyWhatIsNew(t *testing.T) {
-	tests := []struct {
-		name string
-		on   bool
-	}{
+	tests := []waitingCase{
 		{name: "for an extension that is off"},
 		{name: "for one that is on", on: true},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t)
-			r.install(t)
-			if tt.on {
-				require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
-			}
-			none, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
-			require.NoError(t, err)
-			require.False(t, found)
-			require.Empty(t, none)
-			_, err = r.installAt(t, nextVersion, func(manifest string) string {
-				return renamed(asksForMore(manifest))
-			})
-			require.NoError(t, err)
-
-			waiting, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
-
-			require.NoError(t, err)
-			require.True(t, found)
-			require.Equal(t, nextVersion, waiting.Version)
-			require.Equal(t, demoID.String(), waiting.Entry.ID)
-			require.Equal(t, "Demo Two", waiting.Entry.Name)
-			require.ElementsMatch(t, []string{"net:other.org", "process:tidy", "mcp"}, waiting.Grants)
-			require.Equal(t, []string{"tidy"}, waiting.Commands)
-			require.Equal(t, []string{"tidy_up"}, waiting.Tools)
-
-			require.NoError(t, r.ext.Decision.Accept(t.Context(), demoID, decision()))
-
-			_, found, err = r.ext.Decision.Waiting(t.Context(), demoID)
-			require.NoError(t, err)
-			require.False(t, found)
-			require.Equal(t, tt.on, r.ext.Registry.On(demoID))
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+func renamedAskingForMore(
+	manifest string,
+) string {
+	return renamed(asksForMore(manifest))
+}
+
+func (tt waitingCase) check(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	if tt.on {
+		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+	}
+	none, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+	require.NoError(t, err)
+	require.False(t, found)
+	require.Empty(t, none)
+	_, err = r.installAt(t, nextVersion, renamedAskingForMore)
+	require.NoError(t, err)
+
+	waiting, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, nextVersion, waiting.Version)
+	require.Equal(t, demoID.String(), waiting.Entry.ID)
+	require.Equal(t, "Demo Two", waiting.Entry.Name)
+	require.ElementsMatch(t, []string{"net:other.org", "process:tidy", "mcp"}, waiting.Grants)
+	require.Equal(t, []string{"tidy"}, waiting.Commands)
+	require.Equal(t, []string{"tidy_up"}, waiting.Tools)
+
+	require.NoError(t, r.ext.Decision.Accept(t.Context(), demoID, decision()))
+
+	_, found, err = r.ext.Decision.Waiting(t.Context(), demoID)
+	require.NoError(t, err)
+	require.False(t, found)
+	require.Equal(t, tt.on, r.ext.Registry.On(demoID))
 }

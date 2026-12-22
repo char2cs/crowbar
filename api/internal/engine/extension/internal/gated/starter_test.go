@@ -1,4 +1,4 @@
-package gate_test
+package gated_test
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gated"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -50,7 +50,7 @@ func TestStarter(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			held := &startingLog{}
 
-			id, err := gate.NewStarter(gateFor("demo"), held).Start(t.Context(), tt.owner, "space", "demo.job", "job", "", "", event.UserOrigin())
+			id, err := gated.NewStarter(gateFor("demo"), held).Start(t.Context(), tt.owner, "space", "demo.job", "job", "", "", event.UserOrigin())
 
 			require.ErrorIs(t, err, tt.want)
 			require.Equal(t, tt.id, id)

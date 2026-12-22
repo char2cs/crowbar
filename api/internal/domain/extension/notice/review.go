@@ -1,4 +1,4 @@
-package extension
+package notice
 
 type Review[E any] struct {
 	Version  string   `json:"version"`

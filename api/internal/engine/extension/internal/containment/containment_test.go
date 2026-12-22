@@ -10,38 +10,58 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/ending"
 	wasmcrash "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 )
 
+type endingCase struct {
+	name   string
+	ending error
+}
+
 func TestADeadCallEndsBeforeItsStateChangeIsTold(t *testing.T) {
-	errEnding := errors.New("ending failed")
-	tests := []struct {
-		name   string
-		ending error
-	}{
+	tests := []endingCase{
 		{name: "the ending succeeds"},
-		{name: "the ending's failure is reported", ending: errEnding},
+		{name: "the ending's failure is reported", ending: errors.New("ending failed")},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var order []string
-			c := containment.New((&fakeClock{}).Now, func(extension.ID, crash.State) {
-				order = append(order, "told")
-			})
-			ctx := containment.WithEnding(context.Background(), func(error) error {
-				order = append(order, "ended")
-				return tt.ending
-			})
+		t.Run(tt.name, tt.check)
+	}
+}
 
-			_, err := c.Runner.Run(ctx, git, func(context.Context) ([]any, error) {
-				return nil, &wasmcrash.Error{Action: "call", Cause: errors.New("unreachable")}
-			})
+type orderLog struct {
+	steps []string
+}
 
-			require.Equal(t, []string{"ended", "told"}, order)
-			require.ErrorContains(t, err, "unreachable")
-			if tt.ending != nil {
-				require.ErrorIs(t, err, tt.ending)
-			}
-		})
+func (l *orderLog) told(
+	extension.ID,
+	crash.State,
+) {
+	l.steps = append(l.steps, "told")
+}
+
+func unreachableCall(
+	context.Context,
+) (
+	[]any,
+	error,
+) {
+	return nil, &wasmcrash.Error{Action: "call", Cause: errors.New("unreachable")}
+}
+
+func (tt endingCase) check(t *testing.T) {
+	log := &orderLog{}
+	c := containment.New((&fakeClock{}).Now, log.told)
+	ctx := ending.With(context.Background(), func(error) error {
+		log.steps = append(log.steps, "ended")
+		return tt.ending
+	})
+
+	_, err := c.Runner.Run(ctx, git, unreachableCall)
+
+	require.Equal(t, []string{"ended", "told"}, log.steps)
+	require.ErrorContains(t, err, "unreachable")
+	if tt.ending != nil {
+		require.ErrorIs(t, err, tt.ending)
 	}
 }

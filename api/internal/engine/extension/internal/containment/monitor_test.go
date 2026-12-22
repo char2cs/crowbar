@@ -287,35 +287,46 @@ func playChange(
 	_ = run(c, git, step.invoke)
 }
 
+type unapprovedCase struct {
+	name  string
+	cause error
+}
+
 func TestAMissingGrantIsNotACrash(
 	t *testing.T,
 ) {
-	tests := []struct {
-		name  string
-		cause error
-	}{
+	tests := []unapprovedCase{
 		{"a trap with a missing grant", &wasmcrash.Error{Action: "call", Cause: verdict.Unapproved{Reason: "needs approval: net:example.org"}}},
 		{"a joined trap and missing grant", errors.Join(&wasmcrash.Error{Action: "call", Cause: errors.New("closed")}, verdict.Unapproved{Reason: "needs approval: secret"})},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			c, _ := newFixture()
-
-			for range ceiling.CrashLimit + 2 {
-				_, err := c.Runner.Run(context.Background(), git, func(context.Context) ([]any, error) {
-					return nil, tt.cause
-				})
-
-				require.ErrorIs(t, err, fault.ErrFailed)
-				var unapproved verdict.Unapproved
-				require.ErrorAs(t, err, &unapproved)
-			}
-
-			held := c.Status.Status(git)
-			require.Equal(t, crash.StateHealthy, held.State)
-			require.Zero(t, held.Counters.Crashes)
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+func (tt unapprovedCase) fail(
+	context.Context,
+) (
+	[]any,
+	error,
+) {
+	return nil, tt.cause
+}
+
+func (tt unapprovedCase) check(t *testing.T) {
+	c, _ := newFixture()
+
+	for range ceiling.CrashLimit + 2 {
+		_, err := c.Runner.Run(context.Background(), git, tt.fail)
+
+		require.ErrorIs(t, err, fault.ErrFailed)
+		var unapproved verdict.Unapproved
+		require.ErrorAs(t, err, &unapproved)
+	}
+
+	held := c.Status.Status(git)
+	require.Equal(t, crash.StateHealthy, held.State)
+	require.Zero(t, held.Counters.Crashes)
 }
 
 func TestDeniedGrantsAreCounted(t *testing.T) {

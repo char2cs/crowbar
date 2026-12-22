@@ -8,6 +8,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
+
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
@@ -291,7 +293,7 @@ func (e *engine) KeychainAvailable(
 func (e *engine) StatusLines(
 	id domainextension.ID,
 ) (
-	lines []domainextension.StatusLine,
+	lines []notice.StatusLine,
 ) {
 	for _, line := range e.statusLines.Lines(id) {
 		lines = append(lines, line.Named())
@@ -303,7 +305,7 @@ func (e *engine) Waiting(
 	ctx context.Context,
 	id domainextension.ID,
 ) (
-	review domainextension.Review[registry.Entry],
+	review notice.Review[registry.Entry],
 	found bool,
 	err error,
 ) {
@@ -323,7 +325,7 @@ func (e *engine) Waiting(
 	if err != nil {
 		return review, false, fmt.Errorf(waitingFailure, id, err)
 	}
-	review = domainextension.Review[registry.Entry]{Version: staged.Version, Entry: offer.Entry, Commands: change.Templates, Tools: change.Tools}
+	review = notice.Review[registry.Entry]{Version: staged.Version, Entry: offer.Entry, Commands: change.Templates, Tools: change.Tools}
 	review.Entry.ID = id.String()
 	for _, capability := range change.Grants {
 		review.Grants = append(review.Grants, string(capability))

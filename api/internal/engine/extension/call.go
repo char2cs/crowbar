@@ -119,7 +119,12 @@ func (e *engine) Tool(
 	if err != nil {
 		return result, err
 	}
-	run := func(ctx context.Context) (wittypes.ToolResult, error) {
+	run := func(
+		ctx context.Context,
+	) (
+		wittypes.ToolResult,
+		error,
+	) {
 		outcome, err := exports.McpCall(ctx, name, args, built)
 		if err != nil {
 			return wittypes.ToolResult{}, err
@@ -141,7 +146,12 @@ func (e *engine) once(
 	result wittypes.ToolResult,
 	err error,
 ) {
-	stored, err := e.replays.Call(ctx, key, func(ctx context.Context) ([]byte, error) {
+	kept, err := e.replays.Call(ctx, key, func(
+		ctx context.Context,
+	) (
+		[]byte,
+		error,
+	) {
 		ran, err := run(ctx)
 		if err != nil {
 			return nil, err
@@ -155,7 +165,7 @@ func (e *engine) once(
 	if err != nil {
 		return result, err
 	}
-	if err = json.Unmarshal(stored, &result); err != nil {
+	if err = json.Unmarshal(kept, &result); err != nil {
 		return result, fmt.Errorf(decodeWaitError, err)
 	}
 	return result, nil

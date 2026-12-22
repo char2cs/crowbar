@@ -1,4 +1,4 @@
-package gate_test
+package gated_test
 
 import (
 	"context"
@@ -7,24 +7,26 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gated"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
-type statusBook struct {
+type ignoreSetter struct {
 	writes int
 }
 
-func (s *statusBook) Replace(
+func (s *ignoreSetter) SetIgnorePatterns(
 	context.Context,
 	extension.ID,
-	[]loghost.LogStatusLine,
+	string,
+	model.FolderKey,
+	[]string,
 ) error {
 	s.writes++
 	return nil
 }
 
-func TestStatuses(t *testing.T) {
+func TestIgnores(t *testing.T) {
 	tests := []struct {
 		name  string
 		owner extension.ID
@@ -36,9 +38,9 @@ func TestStatuses(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			held := &statusBook{}
+			held := &ignoreSetter{}
 
-			err := gate.NewStatuses(gateFor("demo"), held).Replace(t.Context(), tt.owner, nil)
+			err := gated.NewIgnores(gateFor("demo"), held).SetIgnorePatterns(t.Context(), tt.owner, "space", "key", nil)
 
 			require.ErrorIs(t, err, tt.want)
 			require.Equal(t, tt.made, held.writes)

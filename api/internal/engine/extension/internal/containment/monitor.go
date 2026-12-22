@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/ending"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 )
@@ -140,7 +141,7 @@ func (c *monitor) settle(
 		return result.results, nil
 	}
 	state, moved, err := c.failed(id, call, result.err)
-	if ended := end(ctx, err); ended != nil {
+	if ended := ending.Run(ctx, err); ended != nil {
 		err = errors.Join(err, ended)
 	}
 	if moved {

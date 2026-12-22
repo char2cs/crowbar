@@ -1,7 +1,9 @@
-package gate
+package gated
 
 import (
 	"context"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gate"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
@@ -10,11 +12,11 @@ import (
 
 type decorations struct {
 	decorationhost.DecorationsStore
-	gate Gate
+	gate gate.Gate
 }
 
 func NewDecorations(
-	through Gate,
+	through gate.Gate,
 	store decorationhost.DecorationsStore,
 ) decorationhost.DecorationsStore {
 	return &decorations{DecorationsStore: store, gate: through}

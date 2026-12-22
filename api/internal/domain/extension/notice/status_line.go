@@ -1,4 +1,4 @@
-package extension
+package notice
 
 type StatusLine struct {
 	Tone string `json:"tone"`

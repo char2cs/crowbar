@@ -1,7 +1,7 @@
 package loghost
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
@@ -10,8 +10,8 @@ type LogStatusLine struct {
 	Text string
 }
 
-func (l LogStatusLine) Named() extension.StatusLine {
-	return extension.StatusLine{Tone: toneName(l.Tone), Text: l.Text}
+func (l LogStatusLine) Named() notice.StatusLine {
+	return notice.StatusLine{Tone: toneName(l.Tone), Text: l.Text}
 }
 
 func toneName(

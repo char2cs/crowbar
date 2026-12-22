@@ -297,26 +297,41 @@ func contextFor(
 	}
 }
 
+type countCase struct {
+	name   string
+	grants grantBook
+	want   int
+}
+
 func TestGateCountsARefusedCallOnce(t *testing.T) {
-	tests := []struct {
-		name   string
-		grants grantBook
-		want   int
-	}{
+	tests := []countCase{
 		{name: "not listed", grants: grantBook{}, want: 1},
 		{name: "not approved", grants: grantBook{"fs:read": needsApproval("fs:read")}, want: 1},
 		{name: "the second capability is approved", grants: grantBook{"fs:read-write": nil}},
 		{name: "a check that fails is no denial", grants: grantBook{"fs:read": errors.New("disk")}},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			h := newHarness(t, http.DefaultClient)
-			counted := 0
-			gate := processgate.NewGate(importOwner, tt.grants, h.leases, func(extension.ID) { counted++ })
-
-			_, _ = gate.Require(h.ctx(), registry.Capability("fs:read"), registry.Capability("fs:read-write"))
-
-			require.Equal(t, tt.want, counted)
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+type denialCount struct {
+	counted int
+}
+
+func (c *denialCount) add(
+	extension.ID,
+) {
+	c.counted++
+}
+
+func (tt countCase) check(t *testing.T) {
+	h := newHarness(t, http.DefaultClient)
+	denials := &denialCount{}
+	gate := processgate.NewGate(importOwner, tt.grants, h.leases, denials.add)
+
+	_, err := gate.Require(h.ctx(), registry.Capability("fs:read"), registry.Capability("fs:read-write"))
+
+	require.Equal(t, tt.want > 0, errors.Is(err, verdict.ErrDenied))
+	require.Equal(t, tt.want, denials.counted)
 }

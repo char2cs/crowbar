@@ -1,15 +1,29 @@
-package gate_test
+package gated_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gated"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
+
+var errOff = errors.New("off")
+
+func gateFor(
+	on extension.ID,
+) gate.Gate {
+	return gate.New(
+		func(id extension.ID) bool { return id == on },
+		func(extension.ID) error { return errOff },
+	)
+}
 
 type decorationStore struct {
 	writes []string
@@ -55,7 +69,7 @@ func TestDecorations(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			held := &decorationStore{}
-			through := gate.NewDecorations(gateFor("demo"), held)
+			through := gated.NewDecorations(gateFor("demo"), held)
 
 			require.ErrorIs(t, through.Set(t.Context(), tt.key, nil), tt.want)
 			require.ErrorIs(t, through.Clear(t.Context(), tt.key), tt.want)

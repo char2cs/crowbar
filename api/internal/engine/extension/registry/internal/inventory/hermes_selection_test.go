@@ -42,40 +42,43 @@ func crowd(
 	})
 }
 
+type selectionCase struct {
+	name    string
+	revoked domainextension.ID
+	left    []domainextension.ID
+}
+
 func TestHermesSelection(t *testing.T) {
-	tests := []struct {
-		name    string
-		revoked domainextension.ID
-		left    []domainextension.ID
-	}{
+	tests := []selectionCase{
 		{name: "bundled git first, then by id", left: []domainextension.ID{"e15", "zed"}},
 		{name: "a revoked mcp grant takes no slot", revoked: "e01", left: []domainextension.ID{"zed"}},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			servers := crowd(tt.revoked)
-
-			listed, err := servers.Extensions(context.Background())
-			require.NoError(t, err)
-
-			var included int
-			var left []domainextension.ID
-			for _, server := range listed {
-				id := domainextension.ID(server.ID)
-				out, err := servers.LeftOut(context.Background(), id)
-				require.NoError(t, err)
-				if out {
-					left = append(left, id)
-				}
-				if server.Hermes {
-					included++
-					assert.False(t, out, server.ID)
-				}
-			}
-			assert.Equal(t, 15, included)
-			assert.ElementsMatch(t, tt.left, left)
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+func (tt selectionCase) check(t *testing.T) {
+	servers := crowd(tt.revoked)
+	listed, err := servers.Extensions(context.Background())
+	require.NoError(t, err)
+
+	var included int
+	var left []domainextension.ID
+	for _, server := range listed {
+		id := domainextension.ID(server.ID)
+		out, err := servers.LeftOut(context.Background(), id)
+		require.NoError(t, err)
+		assert.False(t, out && server.Hermes, server.ID)
+		if out {
+			left = append(left, id)
+		}
+		if server.Hermes {
+			included++
+		}
+	}
+	assert.Equal(t, 15, included)
+	assert.ElementsMatch(t, tt.left, left)
 }
 
 func TestLeftOutReportsGrantsItCannotRead(t *testing.T) {

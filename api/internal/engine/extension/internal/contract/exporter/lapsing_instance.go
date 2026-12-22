@@ -6,8 +6,8 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/ending"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
@@ -34,10 +34,10 @@ func (i lapsingInstance) Call(
 	results []any,
 	err error,
 ) {
-	ending := containment.WithEnding(ctx, func(cause error) error {
+	hooked := ending.With(ctx, func(cause error) error {
 		return i.lapse(ctx, cause)
 	})
-	results, err = i.Instance.Call(ending, export, args...)
+	results, err = i.Instance.Call(hooked, export, args...)
 	if err == nil {
 		return results, nil
 	}

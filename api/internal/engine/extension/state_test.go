@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
+
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
@@ -965,30 +967,32 @@ func writeEverything(
 ) {
 	ignored, err := hosts.Folders.SetIgnorePatterns(ctx, spaceOne, "worktree-a", []string{"late"})
 	assert.NoError(t, err)
-	refused.ignored = unavailableText(t, ignored.Failed, ignored.Err)
+	assert.True(t, ignored.Failed)
+	refused.ignored = unavailableText(t, ignored.Err)
 	constrained, err := hosts.Constraints.Set(ctx, wittypes.TargetFolder{Value: "f1"}, []wittypes.Constraint{
 		{On: wittypes.ConstrainedOpMove, Effect: wittypes.EffectDeny, Reason: "late"},
 	})
 	assert.NoError(t, err)
-	refused.constrained = unavailableText(t, constrained.Failed, constrained.Err)
+	assert.True(t, constrained.Failed)
+	refused.constrained = unavailableText(t, constrained.Err)
 	decorated, err := hosts.Decorations.Set(ctx, wittypes.TargetFile{Value: witabi.Tuple2[string, string]{F0: spaceOne, F1: "/spaces/one/wt/a"}}, "row.badges", []wittypes.Decoration{
 		wittypes.DecorationBadge{Value: wittypes.Badge{Tone: wittypes.ToneMuted}},
 	})
 	assert.NoError(t, err)
-	refused.decorated = unavailableText(t, decorated.Failed, decorated.Err)
+	assert.True(t, decorated.Failed)
+	refused.decorated = unavailableText(t, decorated.Err)
 	started, err := hosts.Operations.Start(ctx, "demo.job", "late", nil, nil)
 	assert.NoError(t, err)
-	refused.started = unavailableText(t, started.Failed, started.Err)
+	assert.True(t, started.Failed)
+	refused.started = unavailableText(t, started.Err)
 	refused.statused = hosts.Log.Status(ctx, []witabi.Tuple2[wittypes.Tone, string]{{F0: wittypes.ToneWarning, F1: "late"}})
 	return refused
 }
 
 func unavailableText(
 	t *testing.T,
-	failed bool,
 	wired wittypes.Error,
 ) string {
-	assert.True(t, failed)
 	unavailable, ok := wired.(wittypes.ErrorUnavailable)
 	assert.True(t, ok, "%#v", wired)
 	return unavailable.Value
@@ -1015,64 +1019,84 @@ func crashDemo(
 	r.guest.failure = nil
 }
 
+type lateWriteCase struct {
+	name string
+	stop func(t *testing.T, r *rig, now *time.Time)
+	want string
+}
+
 func TestAnExtensionThatIsNotOnCannotWrite(t *testing.T) {
-	tests := []struct {
-		name string
-		stop func(t *testing.T, r *rig, now *time.Time)
-		want string
-	}{
+	tests := []lateWriteCase{
 		{"off", disableDemo, "demo is off"},
 		{"crashed", crashDemo, "Demo is off"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t)
-			r.ports.Folders.Lister = ownedFolders{folders: []folder.Folder{{ID: "f1", OwnerKey: "worktree-a", Path: "/spaces/one/wt"}}}
-			r.restart(t, nil)
-			r.turnOnEdited(t, func(manifest string) string {
-				manifest = strings.Replace(manifest, "grants:\n", "grants:\n  - fs: read\n", 1)
-				return strings.Replace(manifest, "contributes:\n", "contributes:\n  constraints: [move]\n", 1)
-			})
-			approveAll(t, r)
-			r.ext.Space.SpaceOpened(spaceOne)
-			now := time.Unix(1_000, 0)
-			extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
-			parked, release := make(chan struct{}), make(chan struct{})
-			var refused lateWrites
-			var park sync.Once
-			r.guest.within = func(ctx context.Context) {
-				first := false
-				park.Do(func() { first = true })
-				if !first {
-					return
-				}
-				hosts := r.guest.hosts[0]
-				close(parked)
-				<-release
-				refused = writeEverything(ctx, t, hosts)
-			}
-			done := make(chan error, 1)
-			go func() { done <- r.callTimes(t, 1) }()
-			<-parked
-
-			tt.stop(t, r, &now)
-			r.ignore.calls = nil
-			close(release)
-			require.NoError(t, <-done)
-
-			require.ErrorContains(t, errors.New(refused.ignored), tt.want)
-			refused.ignored = tt.want
-			require.Equal(t, lateWrites{ignored: tt.want, constrained: tt.want, decorated: tt.want, started: tt.want, statused: refused.statused}, refused)
-			require.ErrorIs(t, refused.statused, fault.ErrUnavailable)
-			require.Empty(t, r.ignore.calls)
-			rules, err := r.ext.View.Constraints(t.Context(), demoID, "f1")
-			require.NoError(t, err)
-			require.Empty(t, rules)
-			snapshot, err := r.ext.View.Decorations(t.Context(), spaceOne)
-			require.NoError(t, err)
-			require.Empty(t, snapshot.Entries)
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+type parkedWriter struct {
+	parked  chan struct{}
+	release chan struct{}
+	once    sync.Once
+	refused lateWrites
+}
+
+func (p *parkedWriter) park(
+	ctx context.Context,
+	t *testing.T,
+	g *guest,
+) {
+	first := false
+	p.once.Do(func() { first = true })
+	if !first {
+		return
+	}
+	hosts := g.hosts[0]
+	close(p.parked)
+	<-p.release
+	p.refused = writeEverything(ctx, t, hosts)
+}
+
+func (tt lateWriteCase) check(t *testing.T) {
+	r := newRig(t)
+	r.ports.Folders.Lister = ownedFolders{folders: []folder.Folder{{ID: "f1", OwnerKey: "worktree-a", Path: "/spaces/one/wt"}}}
+	r.restart(t, nil)
+	r.turnOnEdited(t, readsAndConstrainsMoves)
+	approveAll(t, r)
+	r.ext.Space.SpaceOpened(spaceOne)
+	now := time.Unix(1_000, 0)
+	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
+	writer := &parkedWriter{parked: make(chan struct{}), release: make(chan struct{})}
+	r.guest.within = func(ctx context.Context) { writer.park(ctx, t, r.guest) }
+	done := make(chan error, 1)
+	go func() { done <- r.callTimes(t, 1) }()
+	<-writer.parked
+
+	tt.stop(t, r, &now)
+	r.ignore.calls = nil
+	close(writer.release)
+	require.NoError(t, <-done)
+
+	refused := writer.refused
+	require.ErrorContains(t, errors.New(refused.ignored), tt.want)
+	refused.ignored = tt.want
+	require.Equal(t, lateWrites{ignored: tt.want, constrained: tt.want, decorated: tt.want, started: tt.want, statused: refused.statused}, refused)
+	require.ErrorIs(t, refused.statused, fault.ErrUnavailable)
+	require.Empty(t, r.ignore.calls)
+	rules, err := r.ext.View.Constraints(t.Context(), demoID, "f1")
+	require.NoError(t, err)
+	require.Empty(t, rules)
+	snapshot, err := r.ext.View.Decorations(t.Context(), spaceOne)
+	require.NoError(t, err)
+	require.Empty(t, snapshot.Entries)
+}
+
+func readsAndConstrainsMoves(
+	manifest string,
+) string {
+	manifest = strings.Replace(manifest, "grants:\n", "grants:\n  - fs: read\n", 1)
+	return strings.Replace(manifest, "contributes:\n", "contributes:\n  constraints: [move]\n", 1)
 }
 
 func TestTurningACrashedExtensionOffAndOnLeavesItCrashed(t *testing.T) {
@@ -1120,7 +1144,7 @@ func TestStatusLinesAreShownUntilTheExtensionStops(t *testing.T) {
 	require.NoError(t, r.callTimes(t, 2))
 	r.guest.within = nil
 
-	require.Equal(t, []domainextension.StatusLine{{Tone: "warning", Text: "Not signed in"}}, r.ext.Registry.StatusLines(demoID))
+	require.Equal(t, []notice.StatusLine{{Tone: "warning", Text: "Not signed in"}}, r.ext.Registry.StatusLines(demoID))
 	require.Equal(t, []event.Signal{{Name: event.ExtensionChanged, Target: demoID.String()}}, r.signals.sent)
 
 	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
@@ -1141,33 +1165,43 @@ func TestTheKeychainStateIsAskedAtEachRead(t *testing.T) {
 	require.ErrorIs(t, err, context.Canceled)
 }
 
+type deniedCase struct {
+	name   string
+	grants string
+	want   int
+}
+
 func TestDeniedGrantsAreCounted(t *testing.T) {
-	tests := []struct {
-		name   string
-		grants string
-		want   int
-	}{
+	tests := []deniedCase{
 		{name: "two refused imports", want: 2},
 		{name: "an allowed one", grants: "  - secret\n"},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t)
-			r.turnOnEdited(t, func(manifest string) string {
-				return strings.Replace(manifest, "grants:\n", "grants:\n"+tt.grants, 1)
-			})
-			r.guest.within = func(ctx context.Context) {
-				for range 2 {
-					_, err := r.guest.hosts[0].Secret.Get(ctx, "token")
-					assert.NoError(t, err)
-				}
-			}
-
-			require.NoError(t, r.callTimes(t, 1))
-
-			status, err := r.ext.Registry.Status(demoID)
-			require.NoError(t, err)
-			require.Equal(t, tt.want, status.DeniedGrants)
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+func readSecretTwice(
+	ctx context.Context,
+	t *testing.T,
+	g *guest,
+) {
+	for range 2 {
+		_, err := g.hosts[0].Secret.Get(ctx, "token")
+		assert.NoError(t, err)
+	}
+}
+
+func (tt deniedCase) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOnEdited(t, func(manifest string) string {
+		return strings.Replace(manifest, "grants:\n", "grants:\n"+tt.grants, 1)
+	})
+	r.guest.within = func(ctx context.Context) { readSecretTwice(ctx, t, r.guest) }
+
+	require.NoError(t, r.callTimes(t, 1))
+
+	status, err := r.ext.Registry.Status(demoID)
+	require.NoError(t, err)
+	require.Equal(t, tt.want, status.DeniedGrants)
 }
