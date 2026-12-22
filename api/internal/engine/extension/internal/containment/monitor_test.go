@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	wasmcrash "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 )
 
@@ -284,4 +285,35 @@ func playChange(
 		return
 	}
 	_ = run(c, git, step.invoke)
+}
+
+func TestAMissingGrantIsNotACrash(
+	t *testing.T,
+) {
+	tests := []struct {
+		name  string
+		cause error
+	}{
+		{"a trap with a missing grant", &wasmcrash.Error{Action: "call", Cause: verdict.Unapproved{Reason: "needs approval: net:example.org"}}},
+		{"a joined trap and missing grant", errors.Join(&wasmcrash.Error{Action: "call", Cause: errors.New("closed")}, verdict.Unapproved{Reason: "needs approval: secret"})},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, _ := newFixture()
+
+			for range ceiling.CrashLimit + 2 {
+				_, err := c.Runner.Run(context.Background(), git, func(context.Context) ([]any, error) {
+					return nil, tt.cause
+				})
+
+				require.ErrorIs(t, err, fault.ErrFailed)
+				var unapproved verdict.Unapproved
+				require.ErrorAs(t, err, &unapproved)
+			}
+
+			held := c.Status.Status(git)
+			require.Equal(t, crash.StateHealthy, held.State)
+			require.Zero(t, held.Counters.Crashes)
+		})
+	}
 }

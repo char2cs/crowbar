@@ -175,11 +175,15 @@ func (c *monitor) failed(
 	if !isCrash(cause, call) {
 		return "", false, cause
 	}
+	failure := fault.Failed{Reason: cause.Error(), Cause: typedCause(cause)}
+	if unapproved(cause) {
+		return "", false, failure
+	}
 	now := c.now()
 	before := rec.State(now)
 	rec.Crash(now, cause.Error())
 	state = rec.State(now)
-	return state, state != before, fault.Failed{Reason: cause.Error(), Cause: typedCause(cause)}
+	return state, state != before, failure
 }
 
 func New(

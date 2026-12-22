@@ -45,6 +45,13 @@ func isCrash(
 	return !pulledTimeout
 }
 
+func unapproved(
+	err error,
+) bool {
+	var missing verdict.Unapproved
+	return errors.As(err, &missing)
+}
+
 func typedCause(
 	err error,
 ) error {
