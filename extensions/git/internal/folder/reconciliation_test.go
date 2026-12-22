@@ -812,3 +812,24 @@ func requireForeign(
 func TestRefusedErrorCarriesTheReason(t *testing.T) {
 	requireText(t, failure.RefusedError{Reason: "outside grant"}.Error(), "folder: refused: outside grant")
 }
+
+func TestRefreshWritesTheRevisionLeftByWhatRanDuringIt(t *testing.T) {
+	w := newWorld()
+	w.addRepo()
+	key := w.addWorktree(wtPath, "old").Spec.Key
+	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
+	w.locked[key] = true
+	w.syncs = func(synced string) {
+		stored := w.folders[synced]
+		subtext := "written meanwhile"
+		stored.Spec.Style.Subtext = &subtext
+		stored.Rev++
+		w.folders[synced] = stored
+	}
+	requireNoError(t, w.service().Refresh(space, key))
+	got := w.folders[key].Spec.Style
+	kept := got.Subtext != nil && *got.Subtext == "written meanwhile"
+	if got.Font != record.FontMono || got.Label != "feat" || !kept {
+		t.Fatalf("style = %+v", got)
+	}
+}

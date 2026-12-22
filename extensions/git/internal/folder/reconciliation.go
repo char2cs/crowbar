@@ -219,19 +219,34 @@ func (s *reconciliation) refreshOne(
 	m folderowner.Member,
 	worktrees []repo.Worktree,
 ) error {
-	_, placed := pathOf(m)
-	var failures []error
-	if placed {
-		failures = append(failures, s.pushIgnores(space, m), s.deps.Refresher.Refresh(space, m.Entry))
-	}
-	shown := m.Entry
-	if !placed || m.Owner.Kind != folderowner.KindRepo {
+	if _, placed := pathOf(m); !placed {
 		restyled, err := s.restyle(space, m, worktrees)
-		shown = restyled
-		failures = append(failures, err)
+		s.deps.Rows.OfferListed(space, restyled, worktrees)
+		return err
+	}
+	failures := []error{s.pushIgnores(space, m), s.deps.Refresher.Refresh(space, m.Entry)}
+	return errors.Join(append(failures, s.showRefreshed(space, m.Spec.Key, worktrees))...)
+}
+
+func (s *reconciliation) showRefreshed(
+	space string,
+	key string,
+	worktrees []repo.Worktree,
+) error {
+	members, err := s.members(space)
+	if err != nil {
+		return err
+	}
+	current, found := find(members, key)
+	if !found {
+		return nil
+	}
+	shown := current.Entry
+	if current.Owner.Kind != folderowner.KindRepo {
+		shown, err = s.restyle(space, current, worktrees)
 	}
 	s.deps.Rows.OfferListed(space, shown, worktrees)
-	return errors.Join(failures...)
+	return err
 }
 
 func find(
