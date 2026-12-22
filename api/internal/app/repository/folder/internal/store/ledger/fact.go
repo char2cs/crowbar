@@ -5,11 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
-
 	"github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
 func AppendFacts(

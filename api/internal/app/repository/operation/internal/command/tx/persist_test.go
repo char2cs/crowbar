@@ -8,14 +8,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/tx"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 

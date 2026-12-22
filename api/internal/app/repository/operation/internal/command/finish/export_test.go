@@ -6,8 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
-
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 
@@ -15,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	startpkg "github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/start"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	factpkg "github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
