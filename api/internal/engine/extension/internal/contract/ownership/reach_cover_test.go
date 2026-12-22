@@ -226,6 +226,18 @@ func linkedHomeIn(
 	require.NoError(t, os.Symlink(made.real, made.linked))
 	require.NoError(t, os.Symlink(filepath.Join(root, "real"), filepath.Join(root, "parent")))
 	require.NoError(t, os.Symlink(filepath.Join(root, "outside"), filepath.Join(made.real, "spaces", "swapped")))
+	links := map[string]string{
+		"dangling": filepath.Join(root, "outside", "later"),
+		"relative": "../../outside/later",
+		"chained":  "dangling",
+		"inside":   "wt/later",
+		"detour":   "swapped/../wt",
+		"looped":   "looped/later",
+		"rewound":  "missing/../rewound",
+	}
+	for name, target := range links {
+		require.NoError(t, os.Symlink(target, filepath.Join(made.real, "spaces", name)))
+	}
 	return made
 }
 
@@ -243,6 +255,11 @@ func TestCoverOfAnAllocationUnderTheCrowbarHome(t *testing.T) {
 		{name: "asked by the resolved path", home: made.linked, allocated: made.linked + "/spaces/wt", path: made.real + "/spaces/wt", want: true},
 		{name: "parent of the home is a link", home: made.parent, allocated: made.parent + "/spaces/wt", path: made.parent + "/spaces/wt/a", want: true},
 		{name: "allocation swapped for a link outside", home: made.linked, allocated: made.linked + "/spaces/swapped", path: made.linked + "/spaces/swapped/a"},
+		{name: "allocation swapped for a dangling link outside", home: made.linked, allocated: made.linked + "/spaces/dangling", path: made.linked + "/spaces/dangling/a"},
+		{name: "a relative dangling link outside", home: made.real, allocated: made.real + "/spaces/relative", path: made.real + "/spaces/relative"},
+		{name: "a chain of dangling links outside", home: made.real, allocated: made.real + "/spaces/chained", path: made.real + "/spaces/chained"},
+		{name: "a dangling link stepping out of a linked directory", home: made.real, allocated: made.real + "/spaces/detour", path: made.real + "/spaces/detour"},
+		{name: "a dangling link staying inside an allocation", home: made.real, allocated: made.real + "/spaces/wt", path: made.real + "/spaces/inside", want: true},
 		{name: "sibling of the home sharing its name prefix", home: made.linked, allocated: made.linked + "-other/wt", path: made.real + "-other/wt"},
 	}
 	for _, tt := range tests {
@@ -260,6 +277,21 @@ func TestCoverOfAnAllocationUnderTheCrowbarHome(t *testing.T) {
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestCoverRefusesAPathItCannotResolve(t *testing.T) {
+	made := linkedHomeIn(t)
+	for _, name := range []string{"looped", "rewound"} {
+		t.Run(name, func(t *testing.T) {
+			path := made.real + "/spaces/" + name
+			cover := coverWith(allocatedPaths{paths: []string{path}}, heldGrants{}, rootedSpaces{})
+
+			got, err := cover.Covers(context.Background(), coverOwner, coverSpace, path)
+
+			require.Error(t, err)
+			require.False(t, got)
 		})
 	}
 }

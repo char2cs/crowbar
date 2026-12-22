@@ -224,7 +224,7 @@ func openBus(
 	return opened
 }
 
-func TestACrashSignalThroughTheBusStopsTheWatchesOfTheExtension(t *testing.T) {
+func TestACrashSignalThroughTheBusResyncsTheWatchesOfItsOwner(t *testing.T) {
 	live := openBus(t)
 	owners := fakeOwners{gitOwner: nil}
 	files := announcingFiles{fakeFiles: &fakeFiles{}, unwatched: make(chan string, 1)}

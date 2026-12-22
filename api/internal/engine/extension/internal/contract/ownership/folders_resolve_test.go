@@ -40,6 +40,15 @@ func (p brokenPaths) EvalSymlinks(
 	return "", errors.New("permission denied")
 }
 
+func (p brokenPaths) Readlink(
+	path string,
+) (
+	string,
+	error,
+) {
+	return p.world.Readlink(path)
+}
+
 func (p brokenPaths) Exists(
 	path string,
 ) bool {
@@ -234,6 +243,15 @@ func (w *world) Move(
 ) error {
 	w.moves = append(w.moves, moveCall{thread: id, key: key})
 	return w.moveErr
+}
+
+func (w *world) Readlink(
+	string,
+) (
+	string,
+	error,
+) {
+	return "", fs.ErrNotExist
 }
 
 func (w *world) EvalSymlinks(

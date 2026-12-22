@@ -148,6 +148,15 @@ func TestFoldersUpsertPathRule(t *testing.T) {
 			want:    outside,
 		},
 		{
+			name: "an allocation directory swapped for a dangling link",
+			path: allocated + "/sub",
+			arrange: []func(*world){
+				withResolves(map[string]string{crowbarHome: crowbarHome}),
+				withLinks(map[string]string{allocated: "/etc/later"}),
+			},
+			want: outside,
+		},
+		{
 			name: "a sibling of the linked home sharing its name prefix",
 			path: "/data/crowbar-other/wt",
 			arrange: []func(*world){

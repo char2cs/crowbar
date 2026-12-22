@@ -61,6 +61,7 @@ type allocateCall struct {
 }
 
 type world struct {
+	links          map[string]string
 	folders        []folder.Folder
 	listErr        error
 	upserts        []model.FolderSpec
@@ -228,6 +229,19 @@ func (w *world) Move(
 ) error {
 	w.moves = append(w.moves, moveCall{thread: id, key: key})
 	return w.moveErr
+}
+
+func (w *world) Readlink(
+	path string,
+) (
+	string,
+	error,
+) {
+	target, found := w.links[path]
+	if !found {
+		return "", fs.ErrNotExist
+	}
+	return target, nil
 }
 
 func (w *world) EvalSymlinks(
@@ -449,6 +463,12 @@ func withResolves(
 	resolves map[string]string,
 ) func(*world) {
 	return func(w *world) { maps.Copy(w.resolves, resolves) }
+}
+
+func withLinks(
+	links map[string]string,
+) func(*world) {
+	return func(w *world) { w.links = links }
 }
 
 func withAllocated(

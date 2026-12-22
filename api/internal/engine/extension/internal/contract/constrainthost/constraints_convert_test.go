@@ -253,6 +253,15 @@ func (w *world) Move(
 	return w.moveErr
 }
 
+func (w *world) Readlink(
+	string,
+) (
+	string,
+	error,
+) {
+	return "", fs.ErrNotExist
+}
+
 func (w *world) EvalSymlinks(
 	path string,
 ) (
