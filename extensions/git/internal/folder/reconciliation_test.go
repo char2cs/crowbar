@@ -331,12 +331,12 @@ func (w *world) rename(
 
 func requireRenameKept(
 	t *testing.T,
-	fromRepo bool,
+	sourceKey string,
 ) {
 	t.Helper()
 	const otherPath = "/trees/other"
 	w := newWorld()
-	repo := w.addRepo()
+	w.addRepo()
 	first := w.addWorktree(wtPath, "feature/tools")
 	second := w.addWorktree(otherPath, "side")
 	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feature/tools"}, {Path: otherPath, Branch: "side"}}
@@ -345,23 +345,20 @@ func requireRenameKept(
 			w.rename(first.Spec.Key, wtPath, "flows/renamed")
 		}
 	}
-	source := first.Spec.Key
-	if fromRepo {
-		source = repo.Spec.Key
-	}
-	requireNoError(t, w.service().Refresh(space, source))
+	requireNoError(t, w.service().Refresh(space, sourceKey))
 	if label := w.folders[first.Spec.Key].Spec.Style.Label; label != "flows/renamed" {
-		t.Fatalf("from repo %v: label = %q", fromRepo, label)
+		t.Fatalf("from %s: label = %q", sourceKey, label)
 	}
 	if label := w.folders[second.Spec.Key].Spec.Style.Label; label != "side" {
-		t.Fatalf("from repo %v: untouched label = %q", fromRepo, label)
+		t.Fatalf("from %s: untouched label = %q", sourceKey, label)
 	}
 }
 
 func TestRefreshKeepsARenameThatLandsWhileItIsStillReading(t *testing.T) {
-	for name, fromRepo := range map[string]bool{"the renamed worktree": false, "its repository": true} {
+	sources := map[string]string{"the renamed worktree": owner.WorktreeKey(repoRoot, wtPath), "its repository": owner.RepoKey(repoRoot)}
+	for name, source := range sources {
 		t.Run(name, func(t *testing.T) {
-			requireRenameKept(t, fromRepo)
+			requireRenameKept(t, source)
 		})
 	}
 }
