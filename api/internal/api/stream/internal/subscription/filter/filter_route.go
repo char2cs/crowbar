@@ -30,7 +30,7 @@ func routes(
 	if fact.Space != "" {
 		scopes = append(scopes, subscription.Scope{Kind: subscription.Space, Key: fact.Space})
 	}
-	if fact.Name == event.DecorationsChanged && fact.Space == "" {
+	if namesSpaceAsTarget(fact.Name) && fact.Space == "" {
 		scopes = append(scopes, subscription.Scope{Kind: subscription.Space, Key: fact.Target})
 	}
 	if strings.HasPrefix(string(fact.Name), threadFactPrefix) && fact.Target != "" {
@@ -40,4 +40,12 @@ func routes(
 		scopes = append(scopes, subscription.Scope{Kind: subscription.Operations})
 	}
 	return scopes
+}
+
+func namesSpaceAsTarget(
+	name event.Name,
+) (
+	named bool,
+) {
+	return name == event.DecorationsChanged || name == event.SlotChanged
 }

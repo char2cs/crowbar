@@ -337,7 +337,7 @@ func (r *wireRig) spaceFrames() {
 	c.record("thread gone")
 	r.bus.Signal(event.Signal{Name: event.DecorationsChanged, Target: "s1", Revision: 4})
 	c.record("signal decorations.changed")
-	r.inject(event.Fact{Name: event.SlotChanged, Target: "s1", Space: "s1", Payload: []byte(`{"revision":5}`)})
+	r.bus.Signal(event.Signal{Name: event.SlotChanged, Target: "s1", Revision: 5})
 	c.record("signal slot.changed")
 	r.inject(event.Fact{Name: event.FsChanged, Target: "/w", Space: "s1", Payload: []byte(`{"revision":6}`)})
 	c.record("signal fs.changed")
