@@ -58,7 +58,7 @@ func (c lapseCase) check(
 			callstate.NewCallStates().RecordOperation(ctx, id)
 		}
 	}
-	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, lease, "Demo")
+	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, lease, "git", "Demo")
 	built := userContext(t)
 	built.Operation = c.entry
 	ctx, cancel := context.WithCancel(context.Background())
@@ -113,7 +113,7 @@ func (c exportCase) check(
 ) {
 	lease := &recordingLease{lapsed: map[string]string{}}
 	instance := &fakeInstance{err: fault.ErrFailed}
-	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, lease, "Demo")
+	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, lease, "git", "Demo")
 	built := userContext(t)
 	built.Operation = "op-1"
 

@@ -64,7 +64,7 @@ func TestInteropCatalogue(t *testing.T) {
 
 func TestInteropAdmits(t *testing.T) {
 	broken := errors.New("store down")
-	needs := verdict.Denied{Denial: verdict.RequireApproval("use:" + forge)}
+	needs := verdict.Denied{Denial: verdict.RequireApproval("git", "use:" + forge)}
 	tests := []struct {
 		name       string
 		directory  fakeDirectory

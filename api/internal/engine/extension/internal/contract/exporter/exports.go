@@ -3,6 +3,8 @@ package exporter
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -85,8 +87,9 @@ func New(
 	clock scope.ContextClock,
 	states stateSource,
 	leases lapser,
+	owner extension.ID,
 	name string,
 ) Exports {
 	lapsing := lapsingInstance{Instance: instance, calls: callstate.NewCallStates(), leases: leases, name: name}
-	return &invoker{states: states, instance: lapsing, clock: clock}
+	return &invoker{owner: owner.String(), states: states, instance: lapsing, clock: clock}
 }

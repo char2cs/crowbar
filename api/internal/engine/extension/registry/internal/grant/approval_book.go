@@ -246,7 +246,7 @@ func (a *approvalBook) Check(
 		return verdict.Denied{Denial: verdict.Refuse(reasonNotListed)}
 	}
 	if book.Grants[index].State != Approved {
-		return verdict.Denied{Denial: verdict.RequireApproval(string(capability))}
+		return verdict.Denied{Denial: verdict.RequireApproval(owner.String(), string(capability))}
 	}
 	return nil
 }

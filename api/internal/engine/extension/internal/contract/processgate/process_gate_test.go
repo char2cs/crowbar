@@ -53,7 +53,7 @@ func (b grantBook) Check(
 func needsApproval(
 	capability string,
 ) error {
-	return verdict.Denied{Denial: verdict.RequireApproval(capability)}
+	return verdict.Denied{Denial: verdict.RequireApproval("git", capability)}
 }
 
 type failedCalls struct {

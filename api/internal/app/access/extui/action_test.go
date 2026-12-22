@@ -22,7 +22,7 @@ import (
 
 func needsApprovalError() error {
 	denied := problem.New(problem.Forbidden, "denied")
-	needs := fmt.Errorf("needs approval: process:git: %w", problem.New(problem.Forbidden, "needs approval"))
+	needs := fmt.Errorf("run git: %w", problem.New(problem.NeedsApproval, "grant missing"))
 	return errors.Join(denied, needs)
 }
 
@@ -33,6 +33,7 @@ type actionCase struct {
 	actionErr  error
 	wantErr    string
 	wantCode   problem.Code
+	wantOwner  string
 	wantOrigin event.Origin
 	wantCalls  int
 }
@@ -83,7 +84,8 @@ func TestAction(t *testing.T) {
 			req:       extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: pageOfGit},
 			actionErr: needsApprovalError(),
 			wantErr:   "Git needs approval in Settings › Extensions",
-			wantCode:  problem.Forbidden,
+			wantCode:  problem.NeedsApproval,
+			wantOwner: "git",
 			wantCalls: 1,
 		},
 		{
@@ -111,6 +113,7 @@ func runActionCase(
 	require.Len(t, r.actions.calls, tc.wantCalls)
 	if tc.wantErr != "" {
 		requireProblem(t, err, tc.wantErr, tc.wantCode)
+		assert.Equal(t, tc.wantOwner, problem.Of(err).Extension)
 		return
 	}
 	require.NoError(t, err)

@@ -96,7 +96,7 @@ func newContract() contract.Contract {
 func newExports(
 	instance *fakeInstance,
 ) exporter.Exports {
-	return newContract().Exports(instance, "Demo")
+	return newContract().Exports(instance, "git", "Demo")
 }
 
 func userContext(
@@ -242,7 +242,7 @@ func TestExportsKeepTheDenialDetail(t *testing.T) {
 		{
 			name:   "needed grant",
 			wired:  wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "process:git"}},
-			denial: verdict.RequireApproval("process:git"),
+			denial: verdict.RequireApproval("git", "process:git"),
 		},
 	}
 	for _, tt := range tests {
@@ -566,7 +566,7 @@ func TestAnExportHoldsItsOperationWhileItRuns(t *testing.T) {
 	var events []string
 	instance := &fakeInstance{results: []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{}}}
 	instance.inspect = func(context.Context) { events = append(events, "call") }
-	exports := exporter.New(instance, fixedClock{now: epoch()}, heldSource{events: &events}, idleLease{}, "Demo")
+	exports := exporter.New(instance, fixedClock{now: epoch()}, heldSource{events: &events}, idleLease{}, "git", "Demo")
 	built := userContext(t)
 	built.Operation = "op-1"
 

@@ -360,13 +360,13 @@ func TestCheckDenied(t *testing.T) {
 			prepare: func(grants grant.Approvals) error {
 				return grants.Register(context.Background(), gitID, gitAsk())
 			},
-			denial: verdict.RequireApproval("process:git"),
+			denial: verdict.RequireApproval("git", "process:git"),
 		},
 		{
 			name:       "revoked reads as needing approval",
 			capability: grant.FSReadWrite,
 			prepare:    registerThenRevoke,
-			denial:     verdict.RequireApproval("fs:read-write"),
+			denial:     verdict.RequireApproval("git", "fs:read-write"),
 		},
 		{
 			name:       "not in the manifest",

@@ -182,7 +182,7 @@ func TestInteropCall(t *testing.T) {
 			origin:    event.UserOrigin(),
 			directory: forgeDirectory(),
 			grants: fakeGrants{verdicts: map[string]error{
-				"use:" + forge: verdict.Denied{Denial: verdict.RequireApproval("use:" + forge)},
+				"use:" + forge: verdict.Denied{Denial: verdict.RequireApproval("git", "use:" + forge)},
 			}},
 			providers: &fakeProviders{},
 			request:   interopport.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: `{}`},
