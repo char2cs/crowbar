@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
+	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	wirelock "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
 	wirerowaction "github.com/char2cs/crowbar/extensions/git/internal/wire/rowaction"
 
@@ -62,7 +63,7 @@ func TestNewCoreServesTheRepository(t *testing.T) {
 }
 
 func (s stack) state() flow.State {
-	locks := lock.New(wirelock.NewDeps(wirelock.Ports{Store: s.ports.LockStore, Badges: s.ports.Badges, Constraints: s.ports.Constraints}))
+	locks := lock.New(wirelock.NewDeps(wirelock.Ports{Store: s.ports.LockStore, Badges: s.ports.Badges, Constraints: s.ports.Constraints}), wirefolder.NewListing(s.ports.FolderReader))
 	rows := wirerowaction.New(rowaction.New(s.ports.Actions, locks, s.core.Worktrees, wirerowaction.NewSpaces(s.ports.Spaces), s.ports.Logger))
 	return flow.NewState(s.ports.Observe(rows), s.core, locks, rows)
 }

@@ -6,6 +6,9 @@ import (
 	"reflect"
 	"time"
 
+	folderrecord "github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/call"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
@@ -119,7 +122,7 @@ func New(t Reporter) Rig {
 		Store:       NewStorage(host.Storage),
 		Badges:      NewBadges(host.Decorations),
 		Constraints: NewConstraints(host.Constraints),
-	})
+	}, placedRows{})
 	return &fakeRig{host: host, service: service}
 }
 
@@ -294,4 +297,17 @@ type Shown interface {
 type Wiring interface {
 	Host() *Host
 	Service() lock.Service
+}
+
+type placedRows struct{}
+
+func (placedRows) List(string) (
+	listed []store.Entry,
+	err error,
+) {
+	path := "/work/app-wt"
+	for _, key := range []string{"repo:/work/app/wt:/work/app-wt", "repo:/work/app/branch:detached"} {
+		listed = append(listed, store.Entry{Spec: folderrecord.Spec{Key: key, Path: &path}})
+	}
+	return append(listed, store.Entry{Spec: folderrecord.Spec{Key: "repo:/work/app/branch:feature"}}), nil
 }

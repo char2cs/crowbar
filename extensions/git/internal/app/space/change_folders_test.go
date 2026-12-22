@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
+	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	wirelock "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
@@ -30,7 +31,7 @@ func newChangeStack(t *testing.T) changeStack {
 	calls := &appsession.Session{}
 	calls.Enter(invocation.Call{SpaceID: world.Space})
 	core := flow.NewCore(p, calls)
-	locks := lock.New(wirelock.NewDeps(wirelock.Ports{Store: p.LockStore, Badges: p.Badges, Constraints: p.Constraints}))
+	locks := lock.New(wirelock.NewDeps(wirelock.Ports{Store: p.LockStore, Badges: p.Badges, Constraints: p.Constraints}), wirefolder.NewListing(p.FolderReader))
 	folders := space.ChangeFolders{
 		Folders:   p.FolderReader,
 		Worktrees: core.Worktrees,

@@ -43,9 +43,12 @@ func TestLockAndUnlockActions(t *testing.T) {
 		{name: "unlocks the worktree", id: keeper.ActionUnlock, key: WorktreeKey, Locked: false},
 		{name: "refuses the repo home", id: keeper.ActionLock, key: RepoFolderKey, kind: problem.KindRefused},
 		{name: "refuses a branch placeholder", id: keeper.ActionUnlock, key: BranchFolder, kind: problem.KindRefused},
+		{name: "locks a detached branch that has a path", id: keeper.ActionLock, key: DetachedFolder, Locked: true},
 		{name: "rejects a folder git does not own", id: keeper.ActionLock, key: "", kind: problem.KindInvalid},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.run)
 	}
 }
+
+const DetachedFolder = "repo:/work/app/branch:detached"

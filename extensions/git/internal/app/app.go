@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
+	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	wirelock "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
 	wirerowaction "github.com/char2cs/crowbar/extensions/git/internal/wire/rowaction"
 )
@@ -22,7 +23,7 @@ func Build(host port.Imports) (
 		Store:       p.LockStore,
 		Badges:      p.Badges,
 		Constraints: p.Constraints,
-	}))
+	}), wirefolder.NewListing(p.FolderReader))
 	rows := wirerowaction.New(rowaction.New(p.Actions, locks, c.Worktrees, wirerowaction.NewSpaces(p.Spaces), p.Logger))
 	p = p.Observe(rows)
 	s := flow.NewState(p, c, locks, rows)

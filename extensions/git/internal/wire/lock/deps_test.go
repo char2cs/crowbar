@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
 
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
@@ -135,7 +137,7 @@ func (h *host) service() lock.Service {
 		Store:       lockstore.New(h.storeImports()),
 		Badges:      decorationlock.NewBadges(h.decorationImports()),
 		Constraints: constraint.New(h.constraintImports()),
-	}))
+	}), placed{})
 }
 
 func worktree() site.Folder {
@@ -188,4 +190,13 @@ func TestDepsPersistTheMergeStrategyInStorage(t *testing.T) {
 	if err != nil || strategy != scope.StrategySquash {
 		t.Fatalf("strategy = %q err = %v", strategy, err)
 	}
+}
+
+type placed struct{}
+
+func (placed) List(string) (
+	listed []store.Entry,
+	err error,
+) {
+	return nil, nil
 }

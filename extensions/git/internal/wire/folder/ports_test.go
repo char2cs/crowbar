@@ -297,7 +297,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 		Badges:      decorationlock.NewBadges(screen.decorationImports()),
 		Constraints: constraint.New(screen.constraintImports()),
 	})
-	service := lock.New(locks)
+	service := lock.New(locks, wire.NewListing(source))
 	run := &recorder{
 		snapshot: porcelain.Snapshot{Branch: "feat", Added: 2, Entries: []porcelain.Entry{{Path: "a.go", Kind: porcelain.KindModified}}},
 		threads:  map[string][]state.Thread{treeKey: {{ID: "t1"}}},
