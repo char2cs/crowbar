@@ -23,8 +23,8 @@ func CheckReferences(contributes Contributes) error {
 
 func declaredActionIDs(contributes Contributes) (ids []string) {
 	ids = make([]string, 0, len(contributes.Actions)+len(contributes.Handlers)+len(contributes.Commands))
-	for _, action := range contributes.Actions {
-		ids = append(ids, action.ID)
+	for _, invoked := range contributes.Actions {
+		ids = append(ids, invoked.ID)
 	}
 	ids = append(ids, contributes.Handlers...)
 	for _, command := range contributes.Commands {
@@ -46,11 +46,11 @@ func handlerReferences(contributes Contributes) []refuse.Required {
 
 func closeReferences(actions []action.Declaration) (references []refuse.Required) {
 	key := refuse.Member(refuse.KeyContrib, "actions")
-	for index, action := range actions {
-		if action.Opens != nil {
+	for index, invoked := range actions {
+		if invoked.Opens != nil {
 			references = append(references, refuse.Required{
 				Key:   refuse.Member(refuse.Indexed(key, index, "opens"), "on-close"),
-				Value: action.Opens.OnClose,
+				Value: invoked.Opens.OnClose,
 			})
 		}
 	}

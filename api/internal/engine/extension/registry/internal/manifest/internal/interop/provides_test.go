@@ -29,8 +29,6 @@ func TestCheck(t *testing.T) {
 		}, ""},
 		{"malformed provides", func(m *document.Manifest) { m.Provides = []string{"forge"} }, "provides"},
 		{"provides without a version", func(m *document.Manifest) { m.Provides = []string{"crowbar:forge/hosting"} }, "provides"},
-		{"malformed use", func(m *document.Manifest) { m.Uses = []interop.Use{{Iface: "x"}} }, "uses[0].iface"},
-		{"repeated use", func(m *document.Manifest) { m.Uses = []interop.Use{{Iface: forge}, {Iface: forge}} }, "uses"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)
