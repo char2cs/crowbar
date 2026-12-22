@@ -13,7 +13,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	enginebus "github.com/char2cs/crowbar/api/internal/engine/bus"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
@@ -114,6 +117,18 @@ func (anyFolder) FolderByPath(
 	return domainfolder.Folder{}, false, nil
 }
 
+type noThreads struct{}
+
+func (noThreads) Get(
+	context.Context,
+	thread.ID,
+) (
+	threadview.Info,
+	error,
+) {
+	return threadview.Info{}, problem.ErrNotFound
+}
+
 type lookAgain struct {
 	target   string
 	revision int
@@ -207,7 +222,7 @@ func changed(
 func TestRelayAsksAStuckExtensionToLookAgainOnce(t *testing.T) {
 	live := openBus(t)
 	ext := stuckExtension{calls: make(chan lookAgain, burstChanges+1), release: make(chan struct{})}
-	relayed := delivery.NewRelay(live, watchingRoster{}, ext, oneSpace{}, anyFolder{}, nil)
+	relayed := delivery.NewRelay(live, watchingRoster{}, ext, oneSpace{}, anyFolder{}, noThreads{})
 	require.NoError(t, relayed.Start(t.Context()))
 
 	changed(live, ownedFolderID, 1)
