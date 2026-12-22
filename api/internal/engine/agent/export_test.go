@@ -147,8 +147,8 @@ func StagesOf(
 	return Stages{
 		Descriptors: s.descriptors, Levels: s.levels, Defaults: s.provider.Defaults, Gate: s.provider.Gate,
 		Offers: s.provider.Offers, Choices: s.provider.Choices, Inventory: s.discovery.Inventory,
-		Discovery: s.discovery.Live, Slash: s.discovery.Slash, Attachments: s.spawn.attachments,
-		Injector: s.spawn.injector, Probes: s.spawn.probes, Launcher: s.spawn.launcher,
+		Discovery: s.discovery.Live, Slash: s.discovery.Slash, Attachments: s.spawn.Attachments,
+		Injector: s.spawn.Injector, Probes: s.spawn.Probes, Launcher: s.spawn.Launcher,
 		Writer: s.transcript.Writer, Payloads: s.transcript.Payloads, Turns: s.transcript.Turns,
 		BracketedPaste: s.terminal.bracketedPaste, Screens: s.terminal.screens,
 		Live: Live{
@@ -173,16 +173,6 @@ func SlashError(
 	err error,
 ) error {
 	return slashError(ctx, err)
-}
-
-func ProbeSlotLimit() int {
-	return maxProbeProcesses
-}
-
-func NewProbeSlots() interface {
-	Acquire(ctx context.Context) (release func(), err error)
-} {
-	return newProbeSlots()
 }
 
 func SpawnInput(
@@ -283,7 +273,7 @@ func NewSelectionPlan(a *Agent) selectionPlan {
 }
 
 func NewSpawnTokens(a *Agent) spawnTokens {
-	return spawnTokens{injector: a.stages.spawn.injector}
+	return spawnTokens{injector: a.stages.spawn.Injector}
 }
 
 func NewTerminalWaits(a *Agent) terminalWaits {

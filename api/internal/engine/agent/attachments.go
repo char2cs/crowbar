@@ -13,7 +13,7 @@ type Attachments struct {
 func newAttachments(
 	stage *stages,
 ) *Attachments {
-	return &Attachments{service: stage.spawn.attachments}
+	return &Attachments{service: stage.spawn.Attachments}
 }
 
 func (a *Attachments) Upload(

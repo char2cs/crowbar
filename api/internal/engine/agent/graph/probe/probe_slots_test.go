@@ -1,4 +1,4 @@
-package agent_test
+package probe_test
 
 import (
 	"context"
@@ -7,13 +7,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/probe"
 )
 
 func TestProbeSlots_LimitConcurrentProbesUntilOneIsReleased(t *testing.T) {
-	slots := agent.NewProbeSlots()
-	releases := make([]func(), 0, agent.ProbeSlotLimit())
-	for range agent.ProbeSlotLimit() {
+	slots := probe.NewProbeSlots()
+	releases := make([]func(), 0, probe.ProbeSlotLimit)
+	for range probe.ProbeSlotLimit {
 		release, err := slots.Acquire(t.Context())
 		require.NoError(t, err)
 		releases = append(releases, release)

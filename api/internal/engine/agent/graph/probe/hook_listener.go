@@ -1,4 +1,4 @@
-package agent
+package probe
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"

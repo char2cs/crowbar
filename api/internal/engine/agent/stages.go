@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/probe"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph/substrate"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
@@ -36,7 +38,7 @@ type stages struct {
 	agents       port.HookAgents
 	levels       permission.Levels
 	live         liveStages
-	spawn        spawnStages
+	spawn        probe.SpawnStages
 	discovery    substrate.DiscoveryStages
 	provider     substrate.ProviderStages
 	transcript   substrate.TranscriptStages
@@ -85,8 +87,10 @@ func newStages(
 	root.levels = permission.NewLevels(domainpermission.Levels())
 	root.live = newLiveStages(relay.NewSnapshotTouch(&root.changes))
 	tools := provider.NewToolSwitch(ports.ProviderPreferences)
-	root.spawn = newSpawnStages(ports, root.lookup, tools)
-	root.discovery = substrate.NewDiscoveryStages(ports.ManifestFetch, ports.HTTP, ports.Home, root.spawn.probes, root.descriptors.ModelManifest())
+	root.spawn = probe.NewSpawnStages(
+		ports.BinPath, ports.Servers, ports.HookURL, ports.Home, ports.Paths, root.lookup, tools,
+	)
+	root.discovery = substrate.NewDiscoveryStages(ports.ManifestFetch, ports.HTTP, ports.Home, root.spawn.Probes, root.descriptors.ModelManifest())
 	root.provider = substrate.NewProviderStages(
 		ports.PermissionDefaults, ports.ProviderPreferences, ports.BinPath, root.descriptors, root.discovery.Inventory, tools,
 	)
