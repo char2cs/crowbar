@@ -86,6 +86,22 @@ func TestRelayRoute(t *testing.T) {
 			calls:  call("tok", `{"id":1}`),
 		},
 		{
+			name:   "the assigned session is handed back",
+			body:   `{"token":"tok","rpc":{"id":1}}`,
+			resp:   mcpview.Response{Body: []byte(`{"id":1}`), Send: true, SessionID: "s-1"},
+			status: http.StatusOK,
+			want:   `{"success":true,"data":{"rpc":{"id":1},"session":"s-1"}}`,
+			calls:  call("tok", `{"id":1}`),
+		},
+		{
+			name:   "the callers session is passed on",
+			body:   `{"token":"tok","session":"s-1","rpc":{"id":1}}`,
+			resp:   mcpview.Response{Body: []byte(`{"id":1}`), Send: true},
+			status: http.StatusOK,
+			want:   `{"success":true,"data":{"rpc":{"id":1}}}`,
+			calls:  []mcpview.Request{{Token: "tok", Server: "crw_git", SessionID: "s-1", Body: []byte(`{"id":1}`)}},
+		},
+		{
 			name:   "notification answers no content",
 			body:   `{"token":"tok","rpc":{"method":"notifications/initialized"}}`,
 			status: http.StatusNoContent,

@@ -16,11 +16,12 @@ const (
 )
 
 type pipe struct {
-	path   string
-	token  func() (string, error)
-	post   post
-	writer *bufio.Writer
-	broken sync.Once
+	path    string
+	session string
+	token   func() (string, error)
+	post    post
+	writer  *bufio.Writer
+	broken  sync.Once
 }
 
 func runMCPRelay(
@@ -61,7 +62,7 @@ func (p *pipe) relayLine(
 		p.writeTransportError(line, err)
 		return
 	}
-	status, raw, err := p.post(p.path, map[string]any{"token": tok, "rpc": json.RawMessage(line)})
+	status, raw, err := p.post(p.path, map[string]any{"token": tok, "session": p.session, "rpc": json.RawMessage(line)})
 	if err != nil {
 		p.writeTransportError(line, err)
 		return
@@ -72,11 +73,15 @@ func (p *pipe) relayLine(
 	}
 	var envelope struct {
 		Data struct {
-			RPC json.RawMessage `json:"rpc"`
+			RPC     json.RawMessage `json:"rpc"`
+			Session string          `json:"session"`
 		} `json:"data"`
 	}
 	if json.Unmarshal(raw, &envelope) != nil || len(envelope.Data.RPC) == 0 {
 		return
+	}
+	if envelope.Data.Session != "" {
+		p.session = envelope.Data.Session
 	}
 	p.writeLine(envelope.Data.RPC)
 }

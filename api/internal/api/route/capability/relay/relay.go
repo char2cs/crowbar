@@ -37,9 +37,10 @@ func serve(access Access) gin.HandlerFunc {
 			return
 		}
 		out, err := access.Relay(c.Request.Context(), mcpview.Request{
-			Token:  in.Token,
-			Server: c.Param(serverParam),
-			Body:   in.RPC,
+			Token:     in.Token,
+			Server:    c.Param(serverParam),
+			SessionID: in.Session,
+			Body:      in.RPC,
 		})
 		if errors.Is(err, mcpaccess.ErrUnauthorized) {
 			response.WriteErr(c, http.StatusUnauthorized, badToken)
@@ -53,6 +54,6 @@ func serve(access Access) gin.HandlerFunc {
 			response.WriteNoContent(c)
 			return
 		}
-		response.WriteQueryOK(c, reply{RPC: out.Body})
+		response.WriteQueryOK(c, reply{RPC: out.Body, Session: out.SessionID})
 	}
 }

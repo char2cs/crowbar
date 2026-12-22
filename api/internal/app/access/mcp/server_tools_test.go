@@ -118,6 +118,21 @@ func TestRunner_ToolsCallOnExtension(t *testing.T) {
 	}
 }
 
+func TestRunner_ACallWithoutASessionIsNeverARepeat(t *testing.T) {
+	r := newRig()
+	req := gitRequest(callBody(7, "branch_out"))
+	req.SessionID = ""
+
+	first, err := r.access.Runner(context.Background(), req)
+	require.NoError(t, err)
+	_, err = r.access.Runner(context.Background(), req)
+	require.NoError(t, err)
+
+	require.Empty(t, first.SessionID)
+	require.Len(t, r.extensions.calls, 2)
+	require.NotEqual(t, r.extensions.calls[0].call.IdempotencyKey, r.extensions.calls[1].call.IdempotencyKey)
+}
+
 func TestRunner_ToolsCallContext(t *testing.T) {
 	r := newRig()
 

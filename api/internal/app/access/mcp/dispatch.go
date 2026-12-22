@@ -74,8 +74,10 @@ func (d *dispatch) dispatch(
 	}
 	session := req.SessionID
 	instructions := ""
-	if head.Method == methodInitialize {
+	if head.Method == methodInitialize || session == "" {
 		session = d.identifiers.New()
+	}
+	if head.Method == methodInitialize {
 		resp.SessionID = session
 		if instructions, err = d.extensions.Instructions(ctx, req.Server); err != nil {
 			return mcpview.Response{}, err
