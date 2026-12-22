@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 )
 
 func treeHandler(viewer fileaccess.Viewer) gin.HandlerFunc {
@@ -15,7 +16,7 @@ func treeHandler(viewer fileaccess.Viewer) gin.HandlerFunc {
 			return
 		}
 		if nodes == nil {
-			nodes = []fileaccess.Node{}
+			nodes = []fileview.Node{}
 		}
 		response.WriteQueryOK(c, nodes)
 	}

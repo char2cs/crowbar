@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp"
+	"github.com/char2cs/crowbar/api/internal/app/model/mcpview"
 	repofolder "github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -252,7 +253,7 @@ type reply struct {
 
 func decode(
 	t *testing.T,
-	resp mcp.DispatchResponse,
+	resp mcpview.Response,
 ) (
 	out reply,
 ) {
@@ -264,9 +265,9 @@ func decode(
 func gitRequest(
 	body []byte,
 ) (
-	req mcp.DispatchRequest,
+	req mcpview.Request,
 ) {
-	req = mcp.DispatchRequest{Token: token, Owner: runnerID, Server: "crw_git", SessionID: "sess-9", Body: body}
+	req = mcpview.Request{Token: token, Owner: runnerID, Server: "crw_git", SessionID: "sess-9", Body: body}
 	return req
 }
 

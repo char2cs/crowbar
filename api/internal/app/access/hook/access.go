@@ -22,7 +22,7 @@ func New(
 
 func (a *Access) Handle(
 	ctx context.Context,
-	req Request,
+	req hookview.Request,
 ) (
 	reply hookview.ReplyView,
 	err error,

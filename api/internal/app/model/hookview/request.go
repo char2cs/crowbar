@@ -1,4 +1,4 @@
-package hook
+package hookview
 
 type Request struct {
 	Token    string

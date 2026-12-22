@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
+	"github.com/char2cs/crowbar/api/internal/app/model/mcpview"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
@@ -16,7 +17,7 @@ const (
 
 func (d *Dispatch) Stream(
 	ctx context.Context,
-	req DispatchRequest,
+	req mcpview.Request,
 ) (
 	notices <-chan []byte,
 	err error,

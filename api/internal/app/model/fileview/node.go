@@ -1,4 +1,4 @@
-package file
+package fileview
 
 type Node struct {
 	Name     string `json:"name"`

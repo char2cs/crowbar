@@ -1,6 +1,6 @@
-package mcp
+package mcpview
 
-type DispatchResponse struct {
+type Response struct {
 	Body      []byte
 	SessionID string
 	Send      bool

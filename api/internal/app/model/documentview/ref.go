@@ -1,4 +1,4 @@
-package document
+package documentview
 
 type Ref struct {
 	Authority Authority

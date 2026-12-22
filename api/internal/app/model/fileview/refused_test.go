@@ -1,4 +1,4 @@
-package search_test
+package fileview_test
 
 import (
 	"testing"
@@ -6,16 +6,16 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	access "github.com/char2cs/crowbar/api/internal/app/access/search"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func TestRefused(
 	t *testing.T,
 ) {
-	err := error(access.Refused{Extension: "git", Reason: "locked"})
+	err := error(fileview.Refused{Extension: "git", Reason: "locked"})
 
-	require.ErrorIs(t, err, access.ErrRefused)
+	require.ErrorIs(t, err, fileview.ErrRefused)
 	assert.Equal(t, problem.Forbidden, problem.CodeOf(err))
 	assert.Contains(t, err.Error(), "git: locked")
 }

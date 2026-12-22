@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
 	"github.com/char2cs/crowbar/api/internal/app/model/followupview"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -49,7 +49,7 @@ func TestActionCarriesTheFollowUp(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
 			r.actions.result = wittypes.ActionResult{Value: `{"ok":true}`, Then: tt.then}
-			req := extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: extui.Caller{Kind: extui.CallerDirect}}
+			req := extuiview.ActionRequest{Extension: gitID, Action: "git.status", Caller: extuiview.Caller{Kind: extuiview.CallerDirect}}
 			got, err := r.access.Action(t.Context(), req)
 			require.NoError(t, err)
 			assert.Equal(t, `{"ok":true}`, got.Value)

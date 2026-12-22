@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
@@ -250,7 +251,7 @@ func requireProblem(
 
 func requireIndexFile(
 	t *testing.T,
-	file extui.File,
+	file extuiview.File,
 	err error,
 ) {
 	t.Helper()

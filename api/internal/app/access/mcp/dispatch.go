@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
+	"github.com/char2cs/crowbar/api/internal/app/model/mcpview"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	enginemcp "github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
@@ -30,38 +31,38 @@ type Dispatch struct {
 
 func (d *Dispatch) Runner(
 	ctx context.Context,
-	req DispatchRequest,
+	req mcpview.Request,
 ) (
-	DispatchResponse,
+	mcpview.Response,
 	error,
 ) {
 	verified, err := d.runners.Verify(ctx, req.Token, req.Server)
 	if err != nil {
-		return DispatchResponse{}, fmt.Errorf("mcp: verify runner: %w", err)
+		return mcpview.Response{}, fmt.Errorf("mcp: verify runner: %w", err)
 	}
 	return d.dispatch(ctx, req, verified)
 }
 
 func (d *Dispatch) Relay(
 	ctx context.Context,
-	req DispatchRequest,
+	req mcpview.Request,
 ) (
-	DispatchResponse,
+	mcpview.Response,
 	error,
 ) {
 	verified, err := d.runners.VerifyRelay(ctx, req.Token, req.Server)
 	if err != nil {
-		return DispatchResponse{}, fmt.Errorf("mcp: verify relay: %w", err)
+		return mcpview.Response{}, fmt.Errorf("mcp: verify relay: %w", err)
 	}
 	return d.dispatch(ctx, req, verified)
 }
 
 func (d *Dispatch) dispatch(
 	ctx context.Context,
-	req DispatchRequest,
+	req mcpview.Request,
 	verified DispatchVerified,
 ) (
-	resp DispatchResponse,
+	resp mcpview.Response,
 	err error,
 ) {
 	var head dispatchFrame
@@ -70,7 +71,7 @@ func (d *Dispatch) dispatch(
 	}
 	tools, err := d.listing(ctx, verified.ProviderID, req.Server)
 	if err != nil {
-		return DispatchResponse{}, err
+		return mcpview.Response{}, err
 	}
 	session := req.SessionID
 	instructions := ""
@@ -78,7 +79,7 @@ func (d *Dispatch) dispatch(
 		session = d.identifiers.New()
 		resp.SessionID = session
 		if instructions, err = d.instructions(ctx, req.Server); err != nil {
-			return DispatchResponse{}, err
+			return mcpview.Response{}, err
 		}
 	}
 	set := &dispatchServerTools{

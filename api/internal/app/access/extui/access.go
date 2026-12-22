@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -42,7 +43,7 @@ func (a *Access) File(
 	id extension.ID,
 	rel string,
 ) (
-	file File,
+	file extuiview.File,
 	err error,
 ) {
 	if err = a.requireOn(id); err != nil {
@@ -64,7 +65,7 @@ func (a *Access) File(
 	if err != nil {
 		return file, errors.Join(fmt.Errorf(statFailure, id, rel, err), opened.Close())
 	}
-	return File{Digest: digest, Size: info.Size(), Body: opened}, nil
+	return extuiview.File{Digest: digest, Size: info.Size(), Body: opened}, nil
 }
 
 func (a *Access) requireOn(

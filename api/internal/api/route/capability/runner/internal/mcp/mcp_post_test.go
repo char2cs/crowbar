@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
+	"github.com/char2cs/crowbar/api/internal/app/model/mcpview"
 )
 
 func TestPostMCP_AnswersPerResponse(t *testing.T) {
@@ -26,7 +26,7 @@ func TestPostMCP_AnswersPerResponse(t *testing.T) {
 		{
 			name:        "initialize assigns the session",
 			body:        `{"method":"initialize"}`,
-			access:      &fakeMCP{resp: mcpaccess.DispatchResponse{Body: []byte(`{"id":1}`), SessionID: "sess-1", Send: true}},
+			access:      &fakeMCP{resp: mcpview.Response{Body: []byte(`{"id":1}`), SessionID: "sess-1", Send: true}},
 			wantStatus:  http.StatusOK,
 			wantBody:    `{"id":1}`,
 			wantSession: "sess-1",

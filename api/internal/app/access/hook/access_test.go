@@ -74,7 +74,7 @@ func (f *fakeRunners) Await(
 }
 
 func TestHandle(t *testing.T) {
-	req := hook.Request{
+	req := hookview.Request{
 		Token:    "tok",
 		RunnerID: "r1",
 		Provider: "claude",

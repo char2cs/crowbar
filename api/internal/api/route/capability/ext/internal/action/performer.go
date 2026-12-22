@@ -3,15 +3,15 @@ package action
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
 )
 
 type Performer interface {
 	Action(
 		ctx context.Context,
-		req extui.ActionRequest,
+		req extuiview.ActionRequest,
 	) (
-		extui.ActionResult,
+		extuiview.ActionResult,
 		error,
 	)
 }

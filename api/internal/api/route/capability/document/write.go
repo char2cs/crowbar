@@ -7,7 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/capability/document/internal/view"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	access "github.com/char2cs/crowbar/api/internal/app/access/document"
+	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
 )
 
 func writeHandler(writer Writer) gin.HandlerFunc {
@@ -21,7 +21,7 @@ func writeHandler(writer Writer) gin.HandlerFunc {
 			return
 		}
 		target := targetOf(body.ThreadID, body.Path)
-		ref, err := writer.Write(c.Request.Context(), target, body.Content, body.Encoding, access.TransportOf(c.Request.Context()))
+		ref, err := writer.Write(c.Request.Context(), target, body.Content, body.Encoding, documentview.TransportOf(c.Request.Context()))
 		if err != nil {
 			response.Fail(c, err)
 			return

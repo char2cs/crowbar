@@ -7,7 +7,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	hookaccess "github.com/char2cs/crowbar/api/internal/app/access/hook"
 	"github.com/char2cs/crowbar/api/internal/app/model/hookview"
 )
 
@@ -38,7 +37,7 @@ func serveHook(
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return
 		}
-		reply, err := hooks.Handle(c.Request.Context(), hookaccess.Request{
+		reply, err := hooks.Handle(c.Request.Context(), hookview.Request{
 			Token:    token,
 			RunnerID: c.Param(runnerParam),
 			Provider: c.Param(providerKey),

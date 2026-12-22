@@ -11,6 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	access "github.com/char2cs/crowbar/api/internal/app/access/document"
+	"github.com/char2cs/crowbar/api/internal/app/model/documentview"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
@@ -141,11 +143,11 @@ func TestService_ReadWorkspace(
 ) {
 	r := newRig(t, ownedPlace(), nil)
 
-	doc, err := r.service.Read(context.Background(), access.Ref{ThreadID: threadID, Path: rel}, access.TransportRemote)
+	doc, err := r.service.Read(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, documentview.TransportRemote)
 
 	require.NoError(t, err)
-	assert.Equal(t, access.Document{
-		Ref:      access.Ref{Authority: access.AuthorityWorkspace, ThreadID: threadID, Path: rel},
+	assert.Equal(t, documentview.Document{
+		Ref:      documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: threadID, Path: rel},
 		Content:  text,
 		Encoding: encoding,
 	}, doc)
@@ -157,19 +159,19 @@ func TestService_ReadFailures(
 ) {
 	t.Run("place error", func(t *testing.T) {
 		r := newRig(t, access.Place{}, errBoom)
-		_, err := r.service.Read(context.Background(), access.Ref{ThreadID: threadID, Path: rel}, access.TransportRemote)
+		_, err := r.service.Read(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, documentview.TransportRemote)
 		require.ErrorIs(t, err, errBoom)
 	})
 	t.Run("read error", func(t *testing.T) {
 		r := newRig(t, ownedPlace(), nil)
 		r.store.readErr = errBoom
-		_, err := r.service.Read(context.Background(), access.Ref{ThreadID: threadID, Path: rel}, access.TransportRemote)
+		_, err := r.service.Read(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, documentview.TransportRemote)
 		require.ErrorIs(t, err, errBoom)
 	})
 	t.Run("host read error", func(t *testing.T) {
 		r := newRig(t, ownedPlace(), nil)
 		r.store.readErr = errBoom
-		_, err := r.service.Read(context.Background(), access.Ref{Path: filepath.Join(r.dir, "f.txt")}, access.TransportLocal)
+		_, err := r.service.Read(context.Background(), documentview.Ref{Path: filepath.Join(r.dir, "f.txt")}, documentview.TransportLocal)
 		require.ErrorIs(t, err, errBoom)
 	})
 }
@@ -180,10 +182,10 @@ func TestService_ReadHost(
 	r := newRig(t, ownedPlace(), nil)
 	path := filepath.Join(r.dir, "f.txt")
 
-	doc, err := r.service.Read(context.Background(), access.Ref{Path: path}, access.TransportLocal)
+	doc, err := r.service.Read(context.Background(), documentview.Ref{Path: path}, documentview.TransportLocal)
 
 	require.NoError(t, err)
-	assert.Equal(t, access.AuthorityHost, doc.Ref.Authority)
+	assert.Equal(t, documentview.AuthorityHost, doc.Ref.Authority)
 	assert.Equal(t, text, doc.Content)
 	require.Len(t, r.store.reads, 1)
 	assert.Equal(t, "host|"+doc.Ref.Path, r.store.reads[0])
@@ -195,14 +197,14 @@ func TestService_ResolveRefusals(
 	r := newRig(t, ownedPlace(), nil)
 	tests := []struct {
 		name      string
-		ref       access.Ref
-		transport access.Transport
+		ref       documentview.Ref
+		transport documentview.Transport
 		want      error
 	}{
-		{"relative without thread", access.Ref{Path: rel}, access.TransportLocal, problem.ErrInvalidArgument},
-		{"remote host path", access.Ref{Path: filepath.Join(r.dir, "f.txt")}, access.TransportRemote, access.ErrHostNeedsLocalTransport},
-		{"daemon state", access.Ref{Path: filepath.Join(r.state, "db")}, access.TransportLocal, access.ErrDaemonState},
-		{"daemon state over remote", access.Ref{Path: filepath.Join(r.state, "db")}, access.TransportRemote, access.ErrDaemonState},
+		{"relative without thread", documentview.Ref{Path: rel}, documentview.TransportLocal, problem.ErrInvalidArgument},
+		{"remote host path", documentview.Ref{Path: filepath.Join(r.dir, "f.txt")}, documentview.TransportRemote, access.ErrHostNeedsLocalTransport},
+		{"daemon state", documentview.Ref{Path: filepath.Join(r.state, "db")}, documentview.TransportLocal, access.ErrDaemonState},
+		{"daemon state over remote", documentview.Ref{Path: filepath.Join(r.state, "db")}, documentview.TransportRemote, access.ErrDaemonState},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -236,10 +238,10 @@ func TestService_WriteWorkspace(
 			r := newRig(t, tt.place, nil)
 			r.constraints.rules = tt.rules
 
-			ref, err := r.service.Write(context.Background(), access.Ref{ThreadID: threadID, Path: rel}, text, encoding, access.TransportRemote)
+			ref, err := r.service.Write(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, text, encoding, documentview.TransportRemote)
 
 			require.NoError(t, err)
-			assert.Equal(t, access.Ref{Authority: access.AuthorityWorkspace, ThreadID: threadID, Path: rel}, ref)
+			assert.Equal(t, documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: threadID, Path: rel}, ref)
 			assert.Equal(t, []string{root + "|" + rel + "|" + text + "|" + encoding}, r.store.writes)
 		})
 	}
@@ -256,7 +258,7 @@ func TestService_WriteWorkspaceFailures(
 		want     error
 		written  int
 	}{
-		{name: "file-write deny", rules: []access.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}, want: access.ErrRefused},
+		{name: "file-write deny", rules: []access.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}, want: fileview.ErrRefused},
 		{name: "constraints error", ruleErr: errBoom, want: errBoom},
 		{name: "store error", writeErr: errBoom, want: errBoom, written: 1},
 	}
@@ -267,10 +269,10 @@ func TestService_WriteWorkspaceFailures(
 			r.constraints.err = tt.ruleErr
 			r.store.writeErr = tt.writeErr
 
-			ref, err := r.service.Write(context.Background(), access.Ref{ThreadID: threadID, Path: rel}, text, encoding, access.TransportRemote)
+			ref, err := r.service.Write(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, text, encoding, documentview.TransportRemote)
 
 			require.ErrorIs(t, err, tt.want)
-			assert.Equal(t, access.Ref{}, ref)
+			assert.Equal(t, documentview.Ref{}, ref)
 			assert.Len(t, r.store.writes, tt.written)
 		})
 	}
@@ -281,7 +283,7 @@ func TestService_WritePlaceError(
 ) {
 	r := newRig(t, access.Place{}, errBoom)
 
-	_, err := r.service.Write(context.Background(), access.Ref{ThreadID: threadID, Path: rel}, text, encoding, access.TransportRemote)
+	_, err := r.service.Write(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, text, encoding, documentview.TransportRemote)
 
 	require.ErrorIs(t, err, errBoom)
 	assert.Empty(t, r.store.writes)
@@ -294,15 +296,15 @@ func TestService_WriteHostIgnoresConstraints(
 	r.constraints.rules = []access.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}
 	path := filepath.Join(r.dir, "f.txt")
 
-	ref, err := r.service.Write(context.Background(), access.Ref{Path: path}, text, encoding, access.TransportLocal)
+	ref, err := r.service.Write(context.Background(), documentview.Ref{Path: path}, text, encoding, documentview.TransportLocal)
 
 	require.NoError(t, err)
-	assert.Equal(t, access.AuthorityHost, ref.Authority)
+	assert.Equal(t, documentview.AuthorityHost, ref.Authority)
 	assert.Empty(t, r.constraints.asked)
 	assert.Equal(t, []string{"host|" + ref.Path + "|" + text + "|" + encoding}, r.store.writes)
 
 	r.store.writeErr = errBoom
-	_, err = r.service.Write(context.Background(), access.Ref{Path: path}, text, encoding, access.TransportLocal)
+	_, err = r.service.Write(context.Background(), documentview.Ref{Path: path}, text, encoding, documentview.TransportLocal)
 	require.ErrorIs(t, err, errBoom)
 }
 
@@ -315,10 +317,10 @@ func TestService_Host(
 	canon, err := filepath.EvalSymlinks(target)
 	require.NoError(t, err)
 
-	ref, err := r.service.Host(canon, access.TransportLocal)
+	ref, err := r.service.Host(canon, documentview.TransportLocal)
 
 	require.NoError(t, err)
-	assert.Equal(t, access.Ref{Authority: access.AuthorityHost, Path: canon}, ref)
+	assert.Equal(t, documentview.Ref{Authority: documentview.AuthorityHost, Path: canon}, ref)
 }
 
 func TestService_HostRefusals(
@@ -334,13 +336,13 @@ func TestService_HostRefusals(
 	tests := []struct {
 		name      string
 		path      string
-		transport access.Transport
+		transport documentview.Transport
 		want      error
 	}{
-		{"symlinked path is not canonical", link, access.TransportLocal, problem.ErrInvalidArgument},
-		{"relative path", rel, access.TransportLocal, problem.ErrInvalidArgument},
-		{"remote", canon, access.TransportRemote, access.ErrHostNeedsLocalTransport},
-		{"daemon state", filepath.Join(r.state, "x"), access.TransportLocal, access.ErrDaemonState},
+		{"symlinked path is not canonical", link, documentview.TransportLocal, problem.ErrInvalidArgument},
+		{"relative path", rel, documentview.TransportLocal, problem.ErrInvalidArgument},
+		{"remote", canon, documentview.TransportRemote, access.ErrHostNeedsLocalTransport},
+		{"daemon state", filepath.Join(r.state, "x"), documentview.TransportLocal, access.ErrDaemonState},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

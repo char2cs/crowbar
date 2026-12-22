@@ -1,4 +1,4 @@
-package document
+package fileview
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"

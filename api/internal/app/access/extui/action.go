@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
@@ -28,9 +29,9 @@ const (
 
 func (a *Access) Action(
 	ctx context.Context,
-	req ActionRequest,
+	req extuiview.ActionRequest,
 ) (
-	result ActionResult,
+	result extuiview.ActionResult,
 	err error,
 ) {
 	origin, err := originOf(req)
@@ -51,26 +52,26 @@ func (a *Access) Action(
 	if err != nil {
 		return result, a.failure(req, err)
 	}
-	return ActionResult{Value: ran.Value, Then: followUpOf(ran.Then)}, nil
+	return extuiview.ActionResult{Value: ran.Value, Then: followUpOf(ran.Then)}, nil
 }
 
 func originOf(
-	req ActionRequest,
+	req extuiview.ActionRequest,
 ) (
 	source event.Origin,
 	err error,
 ) {
 	switch req.Caller.Kind {
-	case CallerDirect:
+	case extuiview.CallerDirect:
 		return event.UserOrigin(), nil
-	case CallerPage:
+	case extuiview.CallerPage:
 		return pageOrigin(req)
 	}
 	return source, problem.New(problem.InvalidArgument, fmt.Sprintf(unknownCaller, req.Caller.Kind))
 }
 
 func pageOrigin(
-	req ActionRequest,
+	req extuiview.ActionRequest,
 ) (
 	source event.Origin,
 	err error,
@@ -83,7 +84,7 @@ func pageOrigin(
 
 func (a *Access) callOf(
 	ctx context.Context,
-	req ActionRequest,
+	req extuiview.ActionRequest,
 ) (
 	call shape.CallContext,
 	err error,
@@ -106,7 +107,7 @@ func (a *Access) callOf(
 
 func (a *Access) placed(
 	ctx context.Context,
-	req ActionRequest,
+	req extuiview.ActionRequest,
 	call shape.CallContext,
 ) (
 	placed shape.CallContext,
@@ -130,7 +131,7 @@ func (a *Access) placed(
 }
 
 func (a *Access) failure(
-	req ActionRequest,
+	req extuiview.ActionRequest,
 	err error,
 ) error {
 	if !needsApproval(err) {
@@ -147,14 +148,14 @@ func needsApproval(
 }
 
 func (a *Access) isHeld(
-	req ActionRequest,
+	req extuiview.ActionRequest,
 ) bool {
-	return req.Caller.Kind == CallerDirect && a.actions.HeldAction(req.Extension, req.Action)
+	return req.Caller.Kind == extuiview.CallerDirect && a.actions.HeldAction(req.Extension, req.Action)
 }
 
 func (a *Access) hold(
 	ctx context.Context,
-	req ActionRequest,
+	req extuiview.ActionRequest,
 ) error {
 	err := a.store(ctx, req)
 	if err == nil {
@@ -165,7 +166,7 @@ func (a *Access) hold(
 
 func (a *Access) store(
 	ctx context.Context,
-	req ActionRequest,
+	req extuiview.ActionRequest,
 ) error {
 	if req.FolderID == "" || req.SpaceID == "" {
 		return problem.New(problem.InvalidArgument, fmt.Sprintf(heldNeedsFolder, req.Action))

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 	"github.com/char2cs/crowbar/api/internal/app/model/searchview"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/search"
 )
@@ -92,7 +93,7 @@ func (s *service) checkWritable(
 	}
 	for _, rule := range rules {
 		if rule.On == ruleOnFileWrite && rule.Effect == effectDeny {
-			return Refused{Extension: place.Owner, Reason: rule.Reason}
+			return fileview.Refused{Extension: place.Owner, Reason: rule.Reason}
 		}
 	}
 	return nil

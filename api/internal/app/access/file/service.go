@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
 
@@ -73,7 +74,7 @@ func (s *Service) Tree(
 	id string,
 	dir string,
 ) (
-	nodes []Node,
+	nodes []fileview.Node,
 	err error,
 ) {
 	place, err := s.place(ctx, id)
@@ -230,7 +231,7 @@ func (s *Service) checkWritable(
 	}
 	for _, rule := range rules {
 		if rule.On == ruleOnFileWrite && rule.Effect == effectDeny {
-			return Refused{Extension: place.Owner, Reason: rule.Reason}
+			return fileview.Refused{Extension: place.Owner, Reason: rule.Reason}
 		}
 	}
 	return nil
@@ -248,10 +249,10 @@ func excludeGlobs() (
 func nodesOf(
 	found []workbench.Node,
 ) (
-	nodes []Node,
+	nodes []fileview.Node,
 ) {
 	for _, n := range found {
-		nodes = append(nodes, Node{
+		nodes = append(nodes, fileview.Node{
 			Name:     n.Name,
 			Path:     n.Path,
 			Type:     string(n.Type),

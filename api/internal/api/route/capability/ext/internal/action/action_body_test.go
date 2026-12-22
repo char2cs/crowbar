@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 )
 
@@ -15,12 +15,12 @@ func TestActionOriginComesFromTheBodyAsCallerKind(t *testing.T) {
 		name       string
 		body       string
 		wantStatus int
-		want       extui.Caller
+		want       extuiview.Caller
 	}{
-		{name: "page names its own extension", body: `{"id":"a","origin":"page"}`, wantStatus: http.StatusOK, want: extui.Caller{Kind: extui.CallerPage, Page: "git"}},
-		{name: "user is direct", body: `{"id":"a","origin":"user"}`, wantStatus: http.StatusOK, want: extui.Caller{Kind: extui.CallerDirect}},
+		{name: "page names its own extension", body: `{"id":"a","origin":"page"}`, wantStatus: http.StatusOK, want: extuiview.Caller{Kind: extuiview.CallerPage, Page: "git"}},
+		{name: "user is direct", body: `{"id":"a","origin":"user"}`, wantStatus: http.StatusOK, want: extuiview.Caller{Kind: extuiview.CallerDirect}},
 		{name: "agent is refused", body: `{"id":"a","origin":"agent"}`, wantStatus: http.StatusBadRequest},
-		{name: "page cannot name another extension", body: `{"id":"a","origin":"page","page":"other"}`, wantStatus: http.StatusOK, want: extui.Caller{Kind: extui.CallerPage, Page: "git"}},
+		{name: "page cannot name another extension", body: `{"id":"a","origin":"page","page":"other"}`, wantStatus: http.StatusOK, want: extuiview.Caller{Kind: extuiview.CallerPage, Page: "git"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

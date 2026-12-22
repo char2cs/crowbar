@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	access "github.com/char2cs/crowbar/api/internal/app/access/file"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
@@ -259,7 +260,7 @@ func TestWrites(
 		{"unowned thread writes", access.Place{Space: spaceID}, fakeConstraints{rules: []access.Rule{denyWrite}}, nil, ""},
 		{"owned without rules writes", owned, fakeConstraints{}, nil, ""},
 		{"move constraint does not refuse", owned, fakeConstraints{rules: []access.Rule{denyMove}}, nil, ""},
-		{"file-write deny refuses naming the extension", owned, fakeConstraints{rules: []access.Rule{denyMove, denyWrite}}, access.ErrRefused, "refused: git: Read-only: this branch is locked"},
+		{"file-write deny refuses naming the extension", owned, fakeConstraints{rules: []access.Rule{denyMove, denyWrite}}, fileview.ErrRefused, "refused: git: Read-only: this branch is locked"},
 		{"constraint lookup failure", owned, fakeConstraints{err: constraintErr}, constraintErr, "store down"},
 	}
 	for _, sc := range scenarios {
@@ -317,7 +318,7 @@ func TestWrites_SpaceRouteChecksSpaceRootPlace(
 
 	err := newRig(t).space(folders, deny).Delete(context.Background(), spaceID, "a.txt")
 
-	require.ErrorIs(t, err, access.ErrRefused)
+	require.ErrorIs(t, err, fileview.ErrRefused)
 	assert.True(t, exists(filepath.Join(root, "a.txt")))
 }
 

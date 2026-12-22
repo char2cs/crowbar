@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	access "github.com/char2cs/crowbar/api/internal/app/access/search"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 	"github.com/char2cs/crowbar/api/internal/app/model/searchview"
 	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/search"
 )
@@ -268,7 +269,7 @@ func TestReplace(
 		{"unowned thread replaces", access.Place{Space: space}, fakeConstraints{rules: []access.Rule{denyWrite}}, nil, "done\n", ""},
 		{"owned without rules replaces", owned, fakeConstraints{}, nil, "done\n", ""},
 		{"move constraint does not refuse", owned, fakeConstraints{rules: []access.Rule{denyMove}}, nil, "done\n", ""},
-		{"file-write deny refuses naming the extension", owned, fakeConstraints{rules: []access.Rule{denyMove, denyWrite}}, access.ErrRefused, "needle\n", "refused: git: Read-only: this branch is locked"},
+		{"file-write deny refuses naming the extension", owned, fakeConstraints{rules: []access.Rule{denyMove, denyWrite}}, fileview.ErrRefused, "needle\n", "refused: git: Read-only: this branch is locked"},
 		{"constraint lookup failure", owned, fakeConstraints{err: constraintErr}, constraintErr, "needle\n", "store down"},
 	}
 	for _, tc := range tests {

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	fileaccess "github.com/char2cs/crowbar/api/internal/app/access/file"
+	"github.com/char2cs/crowbar/api/internal/app/model/fileview"
 )
 
 func TestDeleteRoute(t *testing.T) {
@@ -41,7 +41,7 @@ func TestDeleteRoute(t *testing.T) {
 			name:   "refusal",
 			target: threadURL,
 			body:   `{"path":"a"}`,
-			access: fakeAccess{err: fileaccess.Refused{Extension: "lint", Reason: "locked"}},
+			access: fakeAccess{err: fileview.Refused{Extension: "lint", Reason: "locked"}},
 			status: http.StatusForbidden,
 			want:   refusedBody,
 			calls:  []string{"delete t1 a"},

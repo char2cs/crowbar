@@ -7,7 +7,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
-	mcpaccess "github.com/char2cs/crowbar/api/internal/app/access/mcp"
+	"github.com/char2cs/crowbar/api/internal/app/model/mcpview"
 )
 
 const (
@@ -19,7 +19,7 @@ const (
 )
 
 func newRequest(c *gin.Context) (
-	req mcpaccess.DispatchRequest,
+	req mcpview.Request,
 	ok bool,
 ) {
 	token, bearer := strings.CutPrefix(c.GetHeader(authorizationHeader), bearerPrefix)
@@ -27,7 +27,7 @@ func newRequest(c *gin.Context) (
 		response.WriteErr(c, http.StatusUnauthorized, tokenRefusedMessage)
 		return req, false
 	}
-	return mcpaccess.DispatchRequest{
+	return mcpview.Request{
 		Token:     token,
 		Owner:     c.Param(runnerParam),
 		Server:    c.Param(serverParam),

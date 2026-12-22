@@ -11,7 +11,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	hookaccess "github.com/char2cs/crowbar/api/internal/app/access/hook"
 	"github.com/char2cs/crowbar/api/internal/app/model/hookview"
 )
 
@@ -104,7 +103,7 @@ func TestServeHook_MissingTokenNeverReachesAccess(t *testing.T) {
 	rec := send(t, router, http.MethodPost, hookURL, `{}`, nil)
 
 	assert.Equal(t, http.StatusUnauthorized, rec.Code)
-	assert.Equal(t, []hookaccess.Request(nil), hooks.got)
+	assert.Equal(t, []hookview.Request(nil), hooks.got)
 }
 
 type blockingAnswers struct {

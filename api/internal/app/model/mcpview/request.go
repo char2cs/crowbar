@@ -1,6 +1,6 @@
-package mcp
+package mcpview
 
-type DispatchRequest struct {
+type Request struct {
 	Token     string
 	Owner     string
 	Server    string

@@ -1,4 +1,4 @@
-package extui
+package extuiview
 
 import "io"
 
