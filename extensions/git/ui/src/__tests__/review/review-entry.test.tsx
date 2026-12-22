@@ -1,11 +1,15 @@
-import { followTheme } from '@crowbar/pane-sdk'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { events, followTheme, request } from '@crowbar/pane-sdk'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LifecycleMessage } from '@/review/session/lifecycle-message'
 import { ReviewEntry } from '@/review/review-entry'
 import type { ReviewClient } from '@/review/review-client'
 
-vi.mock('@crowbar/pane-sdk', () => ({ followTheme: vi.fn() }))
+vi.mock('@crowbar/pane-sdk', () => ({
+  followTheme: vi.fn(),
+  request: vi.fn(),
+  events: { on: vi.fn() },
+}))
 vi.mock('@/review/pane/branch-review-pane', () => ({
   BranchReviewPane: (props: {
     wsId: string
@@ -39,6 +43,9 @@ function fakeClient() {
 
 beforeEach(() => {
   vi.mocked(followTheme).mockReset()
+  vi.mocked(request).mockReset()
+  vi.mocked(request).mockResolvedValue([])
+  vi.mocked(events.on).mockReturnValue(vi.fn())
 })
 
 describe('ReviewEntry', () => {
@@ -78,6 +85,23 @@ describe('ReviewEntry', () => {
     messages.forEach((message) => send(message))
 
     expect(screen.getByRole('button').textContent).toBe(shown)
+  })
+
+  it('asks git.log on load and again when the review changes', async () => {
+    const changed: (() => void)[] = []
+    vi.mocked(events.on).mockImplementation((_name, handler) => {
+      changed.push(() => handler(undefined))
+      return vi.fn()
+    })
+    const { client, send } = fakeClient()
+    render(<ReviewEntry client={client} />)
+    send({ params: { thread: 'ws-1' } })
+
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(1))
+    expect(request).toHaveBeenCalledWith('git.log', { workspace: 'ws-1', limit: 50, skip: 0 })
+    act(() => changed.forEach((handler) => handler()))
+
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2))
   })
 
   it('lets the review change its own view', () => {

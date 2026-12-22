@@ -28,6 +28,7 @@ describe('callGit', () => {
 describe('GIT_ACTION', () => {
   it.each([
     ['diff', 'git.diff'],
+    ['log', 'git.log'],
     ['identity', 'git.identity'],
     ['viewed', 'git.viewed'],
     ['reviewList', 'git.review-list'],

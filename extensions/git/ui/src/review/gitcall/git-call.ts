@@ -2,6 +2,7 @@ import { request } from '@crowbar/pane-sdk'
 
 export const GIT_ACTION = {
   diff: 'git.diff',
+  log: 'git.log',
   identity: 'git.identity',
   viewed: 'git.viewed',
   reviewList: 'git.review-list',
