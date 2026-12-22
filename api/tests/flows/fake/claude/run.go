@@ -90,6 +90,9 @@ func serve(
 	launch Launch,
 	screen *terminal.Screen,
 ) error {
+	if launch.Refused != nil {
+		return launch.Refused
+	}
 	if launch.Prompt != "" {
 		if err := launch.Session.Prompt(ctx, launch.Prompt); err != nil {
 			return err

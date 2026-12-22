@@ -104,6 +104,15 @@ func TestRunAnswersTheCliQueries(t *testing.T) {
 	}
 }
 
+func TestRunRefusesAPromptOnlyOnceItsSessionStartWasAnswered(t *testing.T) {
+	r := newRig(t, "steps:\n  - {do: refuse-launch, on: no CLI}\n", []string{"--", "no CLI will see this"}, strings.NewReader(""))
+
+	require.Equal(t, 2, Run(context.Background(), r.env))
+
+	require.Equal(t, []string{"SessionStart"}, r.Events())
+	require.Contains(t, r.out.String(), "launch refused")
+}
+
 func TestRunFailsWithoutAScript(t *testing.T) {
 	r := newRig(t, "steps:\n  - {do: sleep, ms: 1}\n", nil, strings.NewReader(""))
 	r.env.Lookup = flowskit.Environ(map[string]string{}).Lookup
