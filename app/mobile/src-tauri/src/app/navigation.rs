@@ -60,45 +60,46 @@ mod tests {
 
     const DEV: &str = "http://localhost:5173";
 
+    const SORTED: &[(&str, bool, NavigationDecision)] = &[
+        (
+            "tauri://localhost/index.html",
+            false,
+            NavigationDecision::Allow,
+        ),
+        ("http://tauri.localhost/", false, NavigationDecision::Allow),
+        ("crowbar://localhost/v0/x", false, NavigationDecision::Allow),
+        ("http://localhost:5173/#/a", true, NavigationDecision::Allow),
+        ("about:srcdoc", false, NavigationDecision::Allow),
+        ("about:blank", false, NavigationDecision::Allow),
+        (
+            "https://example.com/a",
+            true,
+            NavigationDecision::OpenExternally,
+        ),
+        (
+            "http://localhost:3000/",
+            true,
+            NavigationDecision::OpenExternally,
+        ),
+        ("mailto:a@b.c", false, NavigationDecision::OpenExternally),
+        (
+            "data:text/html,<script>alert(1)</script>",
+            false,
+            NavigationDecision::Block,
+        ),
+        (
+            "blob:tauri://localhost/0b1c6a52-4f0e-4f43-9d8e-1f2a3b4c5d6e",
+            false,
+            NavigationDecision::Block,
+        ),
+        ("file:///etc/passwd", false, NavigationDecision::Block),
+        ("javascript:alert(1)", false, NavigationDecision::Block),
+    ];
+
     #[test]
     fn classify_sorts_every_origin_into_stay_leave_or_block() {
-        const CASES: &[(&str, bool, NavigationDecision)] = &[
-            (
-                "tauri://localhost/index.html",
-                false,
-                NavigationDecision::Allow,
-            ),
-            ("http://tauri.localhost/", false, NavigationDecision::Allow),
-            ("crowbar://localhost/v0/x", false, NavigationDecision::Allow),
-            ("http://localhost:5173/#/a", true, NavigationDecision::Allow),
-            ("about:srcdoc", false, NavigationDecision::Allow),
-            ("about:blank", false, NavigationDecision::Allow),
-            (
-                "https://example.com/a",
-                true,
-                NavigationDecision::OpenExternally,
-            ),
-            (
-                "http://localhost:3000/",
-                true,
-                NavigationDecision::OpenExternally,
-            ),
-            ("mailto:a@b.c", false, NavigationDecision::OpenExternally),
-            (
-                "data:text/html,<script>alert(1)</script>",
-                false,
-                NavigationDecision::Block,
-            ),
-            (
-                "blob:tauri://localhost/0b1c6a52-4f0e-4f43-9d8e-1f2a3b4c5d6e",
-                false,
-                NavigationDecision::Block,
-            ),
-            ("file:///etc/passwd", false, NavigationDecision::Block),
-            ("javascript:alert(1)", false, NavigationDecision::Block),
-        ];
         let dev = Url::parse(DEV).unwrap();
-        for (target, with_dev, expected) in CASES {
+        for (target, with_dev, expected) in SORTED {
             let url = Url::parse(target).unwrap();
             let actual = classify(&url, with_dev.then_some(&dev));
             assert_eq!(&actual, expected, "{target}");

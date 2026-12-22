@@ -169,18 +169,22 @@ mod tests {
         }
     }
 
+    fn report_death(reporter: oneshot::Sender<()>) {
+        reporter.send(()).unwrap();
+    }
+
+    type WriterCase = (fn(oneshot::Sender<()>), Step);
+
     #[tokio::test]
     async fn a_writer_that_reported_its_death_closes_and_one_dropped_cancels() {
-        const CASES: &[(Option<()>, Step)] =
-            &[(Some(()), Step::DaemonClosed), (None, Step::Cancelled)];
-        for (report, verdict) in CASES {
+        const CASES: &[WriterCase] = &[
+            (report_death, Step::DaemonClosed),
+            (drop::<oneshot::Sender<()>>, Step::Cancelled),
+        ];
+        for (end, verdict) in CASES {
             let (reporter, writer_dead) = oneshot::channel();
-            if let Some(()) = report {
-                reporter.send(()).unwrap();
-            } else {
-                drop(reporter);
-            }
-            assert_eq!(writer_ended(writer_dead.await), *verdict, "{report:?}");
+            end(reporter);
+            assert_eq!(writer_ended(writer_dead.await), *verdict);
         }
     }
 }
