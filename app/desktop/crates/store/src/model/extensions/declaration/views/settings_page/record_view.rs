@@ -25,6 +25,8 @@ pub(crate) struct RecordView {
     pub adds: Vec<AddView>,
     #[serde(default)]
     pub tools: Vec<ToolView>,
+    #[serde(default)]
+    pub needs_keychain: bool,
 }
 
 #[cfg(test)]

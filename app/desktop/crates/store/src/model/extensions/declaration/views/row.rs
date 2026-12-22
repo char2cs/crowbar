@@ -1,5 +1,6 @@
 use crate::extensions::declaration::permissions::grant_state::GrantState;
 use crate::extensions::declaration::permissions::grant_view::GrantView;
+use crate::extensions::declaration::views::keychain::Keychain;
 use crate::extensions::declaration::views::settings_page::record_view::RecordView;
 use crate::extensions::runtime::lifecycle::state::desired::Desired;
 use crate::extensions::runtime::lifecycle::state::run_state::RunState;
@@ -16,6 +17,7 @@ pub struct Row {
     pub unreviewed: bool,
     pub update_waiting: bool,
     pub grants: Vec<GrantView>,
+    pub keychain: Keychain,
 }
 
 impl Row {
@@ -41,6 +43,7 @@ impl Row {
             unreviewed: !enabled && asks,
             update_waiting: !record.staged_version.is_empty(),
             grants,
+            keychain: Keychain::of(record),
         }
     }
 
