@@ -85,6 +85,30 @@ func TestQueueCoalescesPerTarget(t *testing.T) {
 				{Kind: "fs.changed", Space: "s2", Target: "/a"},
 			},
 		},
+		{
+			name: "every fs.changed with a payload names another change and is kept in order",
+			push: []signal.Signal{
+				{Kind: "fs.changed", Target: "t1", Revision: 1, Payload: []byte(`{"path":"a"}`)},
+				{Kind: "fs.changed", Target: "t1", Revision: 2},
+				{Kind: "fs.changed", Target: "t1", Revision: 3, Payload: []byte(`{"path":"b"}`)},
+				{Kind: "fs.changed", Target: "t1", Revision: 4},
+				{Kind: "fs.changed", Target: "t1", Revision: 5, Payload: []byte(`{"path":"a"}`)},
+			},
+			want: []signal.Signal{
+				{Kind: "fs.changed", Target: "t1", Revision: 1, Payload: []byte(`{"path":"a"}`)},
+				{Kind: "fs.changed", Target: "t1", Revision: 4},
+				{Kind: "fs.changed", Target: "t1", Revision: 3, Payload: []byte(`{"path":"b"}`)},
+				{Kind: "fs.changed", Target: "t1", Revision: 5, Payload: []byte(`{"path":"a"}`)},
+			},
+		},
+		{
+			name: "another kind with a payload still delivers only the latest",
+			push: []signal.Signal{
+				{Kind: "decorations.changed", Target: "s1", Revision: 1, Payload: []byte(`{"a":1}`)},
+				{Kind: "decorations.changed", Target: "s1", Revision: 2, Payload: []byte(`{"a":2}`)},
+			},
+			want: []signal.Signal{{Kind: "decorations.changed", Target: "s1", Revision: 2, Payload: []byte(`{"a":2}`)}},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -472,18 +472,51 @@ func TestAppendDeliversPresenceFactsInOrder(
 func TestSignalReachesSubscribersWithoutTheLogAndFailureIsNotDeadLettered(
 	t *testing.T,
 ) {
-	r := newRig()
-	b := r.open(t)
-	in := newInbox()
-	require.NoError(t, b.Subscribe(context.Background(), "watcher", nil, in.refuse))
-	b.Signal(event.Signal{Name: event.FsChanged, Target: "folder-a", Revision: 3})
+	signal := func(revision uint64, payload string) event.Signal {
+		return event.Signal{Name: event.FsChanged, Target: "folder-a", Revision: revision, Payload: []byte(payload)}
+	}
+	tests := []struct {
+		name  string
+		sent  []event.Signal
+		wants []string
+	}{
+		{name: "no payload is only the revision", sent: []event.Signal{signal(3, "")}, wants: []string{`{"revision":3}`}},
+		{
+			name:  "an object payload keeps its fields beside the revision",
+			sent:  []event.Signal{signal(3, `{"path":"/a","type":"created","big":9007199254740993}`)},
+			wants: []string{`{"big":9007199254740993,"path":"/a","revision":3,"type":"created"}`},
+		},
+		{
+			name:  "every file change arrives in order",
+			sent:  []event.Signal{signal(1, `{"path":"/a"}`), signal(2, `{"path":"/b"}`)},
+			wants: []string{`{"path":"/a","revision":1}`, `{"path":"/b","revision":2}`},
+		},
+		{
+			name:  "a payload that is not an object is dropped",
+			sent:  []event.Signal{signal(1, `[1]`), signal(2, `null`), signal(3, `{`), signal(4, `{}`)},
+			wants: []string{`{"revision":4}`},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig()
+			b := r.open(t)
+			in := newInbox()
+			require.NoError(t, b.Subscribe(context.Background(), "watcher", nil, in.refuse))
+			for _, sent := range tt.sent {
+				b.Signal(sent)
+			}
 
-	got := in.next(t)
-	require.Equal(t, event.FsChanged, got.Name)
-	require.Equal(t, "folder-a", got.Target)
-	require.JSONEq(t, `{"revision":3}`, string(got.Payload))
-	require.Empty(t, r.store.facts)
-	require.Empty(t, r.store.letters)
+			for _, want := range tt.wants {
+				got := in.next(t)
+				require.Equal(t, event.FsChanged, got.Name)
+				require.Equal(t, "folder-a", got.Target)
+				require.Equal(t, want, string(got.Payload))
+			}
+			require.Empty(t, r.store.facts)
+			require.Empty(t, r.store.letters)
+		})
+	}
 }
 
 func TestSubscribeFromCursorSkipsFactsAlreadySeen(

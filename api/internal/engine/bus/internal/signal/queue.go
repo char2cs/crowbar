@@ -4,24 +4,26 @@ import (
 	"context"
 	"fmt"
 	"sync"
+
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 type Queue struct {
-	gauge   *Gauge
-	mu      sync.Mutex
-	order   [][3]string
-	pending map[[3]string]Signal
-	ready   chan struct{}
-	closed  bool
+	gauge  *Gauge
+	mu     sync.Mutex
+	order  []*Signal
+	latest map[[3]string]*Signal
+	ready  chan struct{}
+	closed bool
 }
 
 func NewQueue(
 	gauge *Gauge,
 ) *Queue {
 	return &Queue{
-		gauge:   gauge,
-		pending: make(map[[3]string]Signal),
-		ready:   make(chan struct{}, 1),
+		gauge:  gauge,
+		latest: make(map[[3]string]*Signal),
+		ready:  make(chan struct{}, 1),
 	}
 }
 
@@ -34,12 +36,17 @@ func (q *Queue) Push(
 	if q.closed {
 		return
 	}
-	if _, queued := q.pending[k]; !queued {
-		q.gauge.Begin()
-		q.order = append(q.order, k)
+	defer q.wake()
+	held, queued := q.latest[k]
+	if queued && coalesces(s) {
+		*held = s
+		return
 	}
-	q.pending[k] = s
-	q.wake()
+	q.gauge.Begin()
+	q.order = append(q.order, &s)
+	if coalesces(s) {
+		q.latest[k] = &s
+	}
 }
 
 func (q *Queue) Close() {
@@ -48,7 +55,7 @@ func (q *Queue) Close() {
 	q.closed = true
 	q.gauge.End(len(q.order))
 	q.order = nil
-	q.pending = make(map[[3]string]Signal)
+	q.latest = make(map[[3]string]*Signal)
 }
 
 func (q *Queue) Next(
@@ -78,14 +85,22 @@ func (q *Queue) pop() (
 	if len(q.order) == 0 {
 		return Signal{}, false
 	}
-	k := q.order[0]
+	head := q.order[0]
+	q.order[0] = nil
 	q.order = q.order[1:]
-	s := q.pending[k]
-	delete(q.pending, k)
+	if k := targetOf(*head); q.latest[k] == head {
+		delete(q.latest, k)
+	}
 	if len(q.order) > 0 {
 		q.wake()
 	}
-	return s, true
+	return *head, true
+}
+
+func coalesces(
+	s Signal,
+) bool {
+	return s.Kind != string(event.FsChanged) || len(s.Payload) == 0
 }
 
 func targetOf(
