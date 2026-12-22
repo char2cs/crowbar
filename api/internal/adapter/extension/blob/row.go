@@ -1,7 +1,5 @@
 package blob
 
-const Table = "extension_blobs"
-
 type Row struct {
 	Owner string `gorm:"column:owner;primaryKey"`
 	Name  string `gorm:"column:name;primaryKey"`
@@ -10,5 +8,5 @@ type Row struct {
 }
 
 func (Row) TableName() string {
-	return Table
+	return "extension_blobs"
 }

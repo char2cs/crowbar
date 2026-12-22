@@ -38,7 +38,7 @@ func (c *fakeClock) advance(
 	c.now = c.now.Add(d)
 }
 
-var _ middleware.Store = (*idempotency.Store)(nil)
+var _ middleware.Store = idempotency.Store(nil)
 
 type beginCase struct {
 	name      string
@@ -55,14 +55,14 @@ type beginCase struct {
 func newIdempotency(
 	t *testing.T,
 ) (
-	records *idempotency.Store,
+	records idempotency.Store,
 	clock *fakeClock,
 ) {
 	t.Helper()
 	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "idem.db"))
 	require.NoError(t, err)
 	clock = &fakeClock{now: time.Unix(1_700_000_000, 0)}
-	records, err = idempotency.New(db, clock)
+	records, err = idempotency.New(db, clock.Now)
 	require.NoError(t, err)
 	return records, clock
 }
@@ -156,7 +156,7 @@ func TestIdempotencyBegin(t *testing.T) {
 }
 
 func beginAndTally(
-	records *idempotency.Store,
+	records idempotency.Store,
 	reserved *atomic.Int32,
 	pending *atomic.Int32,
 ) {
@@ -216,7 +216,7 @@ func TestNewIdempotencyStoreKeepsTheStoredSchemaNames(t *testing.T) {
 	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "idem.db"))
 	require.NoError(t, err)
 
-	_, err = idempotency.New(db, &fakeClock{})
+	_, err = idempotency.New(db, (&fakeClock{}).Now)
 
 	require.NoError(t, err)
 	var names []string

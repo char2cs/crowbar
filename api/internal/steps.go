@@ -100,7 +100,7 @@ func (c *Container) openAPI(
 	shut stack.Closer,
 	err error,
 ) {
-	idempotency, err := idempotencystore.New(in.Adapters.Store(adapter.Client), e.Clock)
+	idempotency, err := idempotencystore.New(in.Adapters.Store(adapter.Client), e.Clock.Now)
 	if err != nil {
 		return stack.Layers{}, nil, fmt.Errorf("idempotency: %w", err)
 	}

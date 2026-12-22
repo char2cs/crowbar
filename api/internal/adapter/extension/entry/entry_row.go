@@ -1,7 +1,5 @@
 package entry
 
-const Table = "extension_entries"
-
 type entryRow struct {
 	Owner    string `gorm:"column:owner;primaryKey"`
 	Name     string `gorm:"column:name;primaryKey"`
@@ -11,5 +9,5 @@ type entryRow struct {
 }
 
 func (entryRow) TableName() string {
-	return Table
+	return "extension_entries"
 }

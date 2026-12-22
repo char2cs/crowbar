@@ -204,3 +204,20 @@ func conflicts(
 	}
 	return !row.Deleted || *ifRevision != 0
 }
+
+func Sum(
+	db *gorm.DB,
+) func(context.Context, extension.ID) (uint64, error) {
+	return func(
+		ctx context.Context,
+		owner extension.ID,
+	) (
+		bytes uint64,
+		err error,
+	) {
+		err = db.WithContext(ctx).Model(&entryRow{}).
+			Where("owner = ?", string(owner)).
+			Select("COALESCE(SUM(LENGTH(value)), 0)").Scan(&bytes).Error
+		return bytes, err
+	}
+}

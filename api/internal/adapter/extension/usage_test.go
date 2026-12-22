@@ -66,7 +66,7 @@ type storageUsage interface {
 	Used(ctx context.Context, owner domainextension.ID) (bytes uint64, err error)
 }
 
-var _ storageUsage = (*extension.Usage)(nil)
+var _ storageUsage = extension.Usage(nil)
 
 func TestUsage_CountsEntryValuesAndBlobsPerOwner(t *testing.T) {
 	ctx := context.Background()

@@ -284,3 +284,18 @@ func TestNewEntriesKeepsTheStoredSchemaNames(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []string{"extension_entries"}, schemaNames(t, db))
 }
+
+func TestSum_AddsOneOwnersValueBytes(t *testing.T) {
+	db := openDB(t)
+	entries, err := entry.New(db)
+	require.NoError(t, err)
+	_, err = entries.Set(t.Context(), git, "a", []byte("12345"), nil)
+	require.NoError(t, err)
+	_, err = entries.Set(t.Context(), flow, "a", []byte("123"), nil)
+	require.NoError(t, err)
+
+	got, err := entry.Sum(db)(t.Context(), git)
+
+	require.NoError(t, err)
+	assert.Equal(t, uint64(5), got)
+}
