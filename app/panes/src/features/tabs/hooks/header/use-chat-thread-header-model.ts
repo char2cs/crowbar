@@ -1,6 +1,6 @@
 import { useChatTitle } from '@/features/agent/hooks/chat/use-chat-title'
 import { useChatWorking } from '@/features/agent/hooks/chat/use-chat-entity'
-import { selectHomeTrees, selectProjects, useSelect } from '@/core/entities/selection/select'
+import { selectHomeTrees, selectSpaces, useSelect } from '@/core/entities/selection/select'
 import type { HomeTree } from '@/core/entities/sidebar/home-tree'
 import { PROJECT_KIND, type ChatHeaderModel } from '@/features/tabs/hooks/header/chat-header-model'
 import { type ChatHeaderProject } from '@/features/tabs/hooks/header/chat-header-project'
@@ -27,7 +27,7 @@ function projectOf(projects: ChatHeaderProject[], id: string | null): ChatHeader
 
 export function useChatPlace(chatId: string): ChatPlace {
   const homeProjectId = useSelect((s) => homeProjectIdOf(selectHomeTrees(s), chatId))
-  const project = useSelect((s) => projectOf(selectProjects(s), homeProjectId))
+  const project = useSelect((s) => projectOf(selectSpaces(s), homeProjectId))
   return project ? placeOf(project) : NO_PLACE
 }
 

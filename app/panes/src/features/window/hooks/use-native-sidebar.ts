@@ -29,12 +29,12 @@ import type { NativeChromeIntent } from '@/features/window/native-chrome/types/c
 import type { NativeSidebar } from '@/features/window/native-chrome/types/screen/native-sidebar'
 import { useActiveSessionList } from '@/core/entities/selection/active-sessions'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/wire/space'
 import { useIconDataUris } from '@/lib/shell/icon-data-uri'
 
 interface NativeSidebarProps {
   activeProjectId: string | undefined
-  projects: Project[]
+  projects: HostedSpace[]
   onSelectProject: (projectId: string) => void
 }
 
@@ -85,13 +85,13 @@ function homeRows(
   return [...folders, ...chats]
 }
 
-function useProjectIconsAsData(projects: readonly Project[]) {
+function useProjectIconsAsData(projects: readonly HostedSpace[]) {
   const urls = projects.flatMap((p) => {
     const url = projectIconUrl(p)
     return isImageUrl(url) ? [url] : []
   })
   const icons = useIconDataUris(urls)
-  return (project: Project): Project => {
+  return (project: HostedSpace): HostedSpace => {
     const url = projectIconUrl(project)
     return url ? { ...project, avatarUrl: icons.get(url) ?? undefined } : project
   }
@@ -153,8 +153,8 @@ function hostEntries(
 interface SnapshotInput {
   focusedChatId: string | null
   projectId: string | null
-  shownProjects: Project[]
-  toProject: (project: Project) => Project
+  shownProjects: HostedSpace[]
+  toProject: (project: HostedSpace) => HostedSpace
   hostIds: readonly string[]
   hostConfigs: readonly Host[]
   hostStreams: HostStreams
@@ -240,7 +240,7 @@ function useRunningChatIds(): ReadonlySet<string> {
   return useMemo(() => new Set(sessions.map((s) => s.chatId)), [sessions])
 }
 
-function useHostInputs(projects: readonly Project[]) {
+function useHostInputs(projects: readonly HostedSpace[]) {
   const hostConfigs = useHostConfigStore((s) => s.hosts)
   return {
     hostConfigs,

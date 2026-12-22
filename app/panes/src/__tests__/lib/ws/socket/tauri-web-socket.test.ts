@@ -313,12 +313,12 @@ describe('TauriWebSocket', () => {
 
       gate.resolve()
       await opened(sock)
-      channels[0].onmessage?.('{"t":"synced","scope":"projects"}')
+      channels[0].onmessage?.('{"t":"synced","scope":"spaces"}')
 
       expect(events).toEqual([
         'open@1',
         'msg {"t":"ready","epoch":"e1"}@1',
-        'msg {"t":"synced","scope":"projects"}@1',
+        'msg {"t":"synced","scope":"spaces"}@1',
       ])
     })
 
@@ -403,14 +403,14 @@ describe('the stream over the desktop transport', () => {
       .map(([, args]) => JSON.parse(args.data) as unknown)
 
   const SUBS = [
-    { op: 'sub', scope: 'projects' },
+    { op: 'sub', scope: 'spaces' },
     { op: 'sub', scope: 'ws:w1' },
     { op: 'sub', scope: 'operations' },
   ]
 
   const operationEntity = JSON.stringify({
     t: 'entity',
-    scope: 'projects',
+    scope: 'spaces',
     kind: 'operation',
     id: 'op1',
     v: 1,
@@ -446,13 +446,13 @@ describe('the stream over the desktop transport', () => {
     const stream = await import('@/core/stream/stream')
     const frames: string[] = []
     const releases = [
-      stream.registerScopeKind('projects', { frame: (_h, f) => void frames.push(f.t) }),
+      stream.registerScopeKind('spaces', { frame: (_h, f) => void frames.push(f.t) }),
       stream.registerScopeKind('ws', { frame: () => {} }),
-      stream.holdScope('local', 'projects'),
+      stream.holdScope('local', 'spaces'),
       stream.holdScope('local', 'ws:w1'),
     ]
     const synced = vi.fn()
-    releases.push(stream.watchScope('local', 'projects', { synced }))
+    releases.push(stream.watchScope('local', 'spaces', { synced }))
 
     const first = gateOpen()
     releases.push(stream.startStream())
@@ -462,7 +462,7 @@ describe('the stream over the desktop transport', () => {
     expect(sent()).toEqual(SUBS)
 
     channels[0].onmessage?.(operationEntity)
-    channels[0].onmessage?.('{"t":"synced","scope":"projects"}')
+    channels[0].onmessage?.('{"t":"synced","scope":"spaces"}')
     expect(frames).toEqual(['entity', 'synced'])
     expect(synced).toHaveBeenCalledTimes(1)
 

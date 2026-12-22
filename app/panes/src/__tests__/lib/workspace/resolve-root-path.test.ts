@@ -19,7 +19,7 @@ beforeEach(() => {
 
 function seedHomeWorkspace() {
   recordWorkspaceScope({ projectId: 'p1', repoId: '', wsId: 'ws-home' })
-  seedProjects([{ id: 'p1', path: '/disk/project' }] as never)
+  seedProjects([{ id: 'p1', root: '/disk/project', hostId: 'local' }] as never)
 }
 
 function seedPathlessWorkspace() {

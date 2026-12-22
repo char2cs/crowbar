@@ -6,7 +6,7 @@ import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
 import { ChatThreadHeader } from '@/features/tabs/components/header/chat-thread-header'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/wire/space'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 import {
   resetEntities,
@@ -145,7 +145,7 @@ describe('ChatThreadHeader', () => {
       projects: unknown[] = [{ id: 'proj-1', name: 'Crowbar Seed', path: '/p' }],
     ) {
       seedHomeTree('proj-1', { chats: [makeSidebarChat()] })
-      seedProjects(projects as Project[])
+      seedProjects(projects as HostedSpace[])
     }
     afterEach(resetEntities)
 

@@ -12,6 +12,7 @@ import {
 } from '@/lib/host/host-resolve'
 import {
   chatEntity,
+  markProjectsSynced,
   putEntities,
   resetEntities,
   seedProjects,
@@ -20,15 +21,13 @@ import {
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
-import { entityStore } from '@/core/entities/entity/entity-store'
-import { hostScope } from '@/core/stream/scope/host-scope'
 import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'
 import {
   destroyHostRuntime,
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
 import type { Host } from '@/features/hosts/types/host'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/wire/space'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const host = (id: string): Host => ({
@@ -39,11 +38,11 @@ const host = (id: string): Host => ({
   clientId: `client-${id}`,
 })
 
-const project = (id: string, hostId: string): Project => ({
+const project = (id: string, hostId: string): HostedSpace => ({
   id,
   name: id,
-  path: `/work/${id}`,
-  lastActivity: new Date(0),
+  root: `/work/${id}`,
+  order: 0,
   hostId,
 })
 
@@ -54,7 +53,7 @@ function configureHosts(...ids: string[]): void {
   }))
 }
 
-function loadProjects(...projects: Project[]): void {
+function loadProjects(...projects: HostedSpace[]): void {
   seedProjects(projects)
 }
 
@@ -367,11 +366,9 @@ describe('useResolvedHost', () => {
 
 describe('the owner of a held row', () => {
   const hostUp = (hostId: string) => getOrCreateHostRuntime(hostId).getState().setStatus('up')
-  const synced = (hostId: string, ...projects: Project[]) => {
-    putEntities('project', projects, hostId)
-    entityStore.setState((s) => ({
-      loaded: { ...s.loaded, [hostScope(hostId, 'projects')]: true },
-    }))
+  const synced = (hostId: string, ...projects: HostedSpace[]) => {
+    putEntities('space', projects, hostId)
+    markProjectsSynced(hostId)
   }
 
   it('a workspace streamed by host-1 resolves to host-1 with no workspace scope recorded', () => {

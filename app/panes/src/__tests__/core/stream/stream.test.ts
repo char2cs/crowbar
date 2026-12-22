@@ -89,7 +89,7 @@ const failures = () => ({
   logged: vi.spyOn(console, 'error').mockImplementation(() => {}),
 })
 
-const HOST_SCOPES = ['projects', 'operations']
+const HOST_SCOPES = ['spaces', 'operations']
 const sentBesidesProjects = () =>
   socket.sent.filter((m) => !HOST_SCOPES.includes((m as { scope: string }).scope))
 
@@ -203,28 +203,28 @@ describe('the one stream', () => {
 
   it('an undecodable projects frame is logged and the projects asked for again, never let go', () => {
     const { toasts, logged } = failures()
-    socket.deliver({ t: 'synced', scope: 'projects' })
-    socket.deliver({ t: 'synced', scope: 'projects', seq: 'x' })
+    socket.deliver({ t: 'synced', scope: 'spaces' })
+    socket.deliver({ t: 'synced', scope: 'spaces', seq: 'x' })
     expect(logged).toHaveBeenCalledTimes(1)
     expect(toasts).not.toHaveBeenCalled()
     expect(socket.sent).toEqual([
-      { op: 'unsub', scope: 'projects' },
-      { op: 'sub', scope: 'projects' },
+      { op: 'unsub', scope: 'spaces' },
+      { op: 'sub', scope: 'spaces' },
     ])
-    expect(holding(L, 'projects')).toBe(true)
+    expect(holding(L, 'spaces')).toBe(true)
   })
 
   it('a snapshot that keeps failing tells its watch how often, until one lands', () => {
     const failed = vi.fn()
-    cleanups.push(watchScope(L, 'projects', { failed }))
-    socket.deliver({ t: 'synced', scope: 'projects' })
+    cleanups.push(watchScope(L, 'spaces', { failed }))
+    socket.deliver({ t: 'synced', scope: 'spaces' })
     reconnect()
     expect(failed).not.toHaveBeenCalled()
     reconnect()
     expect(failed).toHaveBeenLastCalledWith(1)
     reconnect()
     expect(failed).toHaveBeenLastCalledWith(2)
-    socket.deliver({ t: 'synced', scope: 'projects' })
+    socket.deliver({ t: 'synced', scope: 'spaces' })
     reconnect()
     reconnect()
     expect(failed).toHaveBeenLastCalledWith(1)
@@ -233,19 +233,19 @@ describe('the one stream', () => {
   it('holds the host scopes from boot, across every reconnect', () => {
     reconnect()
     expect(socket.sent).toEqual([
-      { op: 'sub', scope: 'projects' },
+      { op: 'sub', scope: 'spaces' },
       { op: 'sub', scope: 'operations' },
     ])
   })
 
   it('a socket closed for resync resubscribes every held scope on its next ready', () => {
-    hold('projects')
+    hold('spaces')
     socket.sent.length = 0
 
     reconnect()
 
     expect(socket.sent).toEqual([
-      { op: 'sub', scope: 'projects' },
+      { op: 'sub', scope: 'spaces' },
       { op: 'sub', scope: 'operations' },
     ])
   })
@@ -397,7 +397,7 @@ describe('one stream per host', () => {
     expect(host1.subscribed).toBe(true)
     host1.deliver({ t: 'ready', epoch: 'h1' })
     expect(host1.sent).toEqual([
-      { op: 'sub', scope: 'projects' },
+      { op: 'sub', scope: 'spaces' },
       { op: 'sub', scope: 'operations' },
     ])
   })
@@ -437,7 +437,7 @@ describe('one stream per host', () => {
     host1.deliver({ t: 'ready', epoch: 'h1' })
 
     expect(host1.sent).toEqual([
-      { op: 'sub', scope: 'projects' },
+      { op: 'sub', scope: 'spaces' },
       { op: 'sub', scope: 'operations' },
       { op: 'sub', scope: 'ws:w1' },
     ])

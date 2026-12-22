@@ -11,7 +11,7 @@ interface StreamDaemon {
 }
 
 const synced = (req: Request) => (req.op === 'sub' ? [{ t: 'synced', scope: req.scope }] : [])
-const syncedButProjects = (req: Request) => (req.scope === 'projects' ? [] : synced(req))
+const syncedButProjects = (req: Request) => (req.scope === 'spaces' ? [] : synced(req))
 const answerOf = (hostId: string) => (hostId === 'local' ? synced : syncedButProjects)
 
 const daemons = new Map<string, StreamDaemon>()

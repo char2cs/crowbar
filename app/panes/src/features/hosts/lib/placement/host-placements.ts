@@ -1,5 +1,6 @@
 import { entityStore, type EntityState } from '@/core/entities/entity/entity-store'
 import { entityKey, splitHostKey } from '@/core/stream/scope/host-scope'
+import { isHostSynced } from '@/core/entities/selection/host-synced'
 import { onHostRemoved } from '@/features/hosts/stores/host-config-store'
 import { commit, getDB } from '@/lib/persistence/idb/idb'
 import type { PlacementRecord } from '@/lib/persistence/layout/placement-record'
@@ -8,7 +9,6 @@ import { WriteQueue } from '@/lib/persistence/idb/write-queue'
 type Placed = PlacementRecord['kind']
 const KINDS: readonly Placed[] = ['workspace', 'chat']
 const STORE = 'host-placements'
-const HOSTS_LIST = 'projects'
 const SEP = '\u0000'
 
 interface Change {
@@ -34,11 +34,9 @@ function onlyIn(s: EntityState, other: EntityState, kind: Placed): PlacementReco
 }
 
 function landedHosts(s: EntityState, prev: EntityState): string[] {
-  if (s.loaded === prev.loaded) return []
-  return Object.keys(s.loaded).flatMap((scope) => {
-    const { hostId, id } = splitHostKey(scope)
-    return !prev.loaded[scope] && id === HOSTS_LIST ? [hostId] : []
-  })
+  if (s.loaded === prev.loaded && s.byKind.space === prev.byKind.space) return []
+  const hostIds = new Set(Object.keys(s.loaded).map((scope) => splitHostKey(scope).hostId))
+  return [...hostIds].filter((h) => isHostSynced(s, h) && !isHostSynced(prev, h))
 }
 
 async function writeChange({ put, del }: Change): Promise<void> {

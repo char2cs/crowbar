@@ -11,7 +11,7 @@ import {
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
 import type { Host } from '@/features/hosts/types/host'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/wire/space'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const host = (id: string): Host => ({
@@ -22,11 +22,11 @@ const host = (id: string): Host => ({
   clientId: `client-${id}`,
 })
 
-const project = (id: string, hostId: string): Project => ({
+const project = (id: string, hostId: string): HostedSpace => ({
   id,
   name: id,
-  path: `/work/${id}`,
-  lastActivity: new Date(0),
+  root: `/work/${id}`,
+  order: 0,
   hostId,
 })
 
@@ -37,7 +37,7 @@ function configureHosts(...ids: string[]): void {
   }))
 }
 
-function loadProjects(...projects: Project[]): void {
+function loadProjects(...projects: HostedSpace[]): void {
   seedProjects(projects)
 }
 

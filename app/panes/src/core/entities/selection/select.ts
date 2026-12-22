@@ -4,7 +4,7 @@ import { viewsFromEntities } from '@/core/entities/sidebar/views-from-entities'
 import type { HomeTree } from '@/core/entities/sidebar/home-tree'
 import type { SelectState } from '@/core/entities/selection/select-state'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/wire/space'
 import type { WorkspaceDto } from '@/lib/dto/workspace/workspace-dto'
 
 function selectState(): SelectState {
@@ -31,12 +31,12 @@ export function selectHomeTrees(s: SelectState): Record<string, HomeTree> {
   return s.homeTrees
 }
 
-export function selectProjectsSynced(s: SelectState): boolean {
+export function selectSpacesSynced(s: SelectState): boolean {
   return s.synced
 }
 
-export function selectProjects(s: SelectState): Project[] {
-  return s.projects
+export function selectSpaces(s: SelectState): HostedSpace[] {
+  return s.spaces
 }
 
 export function selectAgentChat(s: SelectState, chatId: string): AgentChat | undefined {

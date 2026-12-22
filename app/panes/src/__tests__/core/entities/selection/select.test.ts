@@ -4,7 +4,7 @@ import { entityStore } from '@/core/entities/entity/entity-store'
 import {
   readSelect,
   selectHomeTrees,
-  selectProjectsSynced,
+  selectSpacesSynced,
   selectWorkspaces,
   useSelect,
 } from '@/core/entities/selection/select'
@@ -41,10 +41,10 @@ describe('sidebar selectors over the entity store', () => {
     expect(trees.p3).toEqual({ chats: [], folders: [] })
   })
 
-  it('selectProjectsSynced holds once the projects scope lands, and only then', () => {
-    expect(readSelect(selectProjectsSynced)).toBe(true)
+  it('selectSpacesSynced holds once the projects scope lands, and only then', () => {
+    expect(readSelect(selectSpacesSynced)).toBe(true)
     resetEntities()
-    expect(readSelect(selectProjectsSynced)).toBe(false)
+    expect(readSelect(selectSpacesSynced)).toBe(false)
   })
 
   it('useSelect re-renders only when its answer changes identity', () => {

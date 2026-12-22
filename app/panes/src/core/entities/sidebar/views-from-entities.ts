@@ -6,7 +6,9 @@ import type { SidebarViews } from '@/core/entities/sidebar/sidebar-views'
 import { mapChat } from '@/features/agent/api/chat/agent-chat-reads'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { sortByPlacement, toSidebarChat, toSidebarFolder } from '@/lib/store/sidebar-rows'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace, Space } from '@/core/entities/wire/space'
+import { splitHostKey } from '@/core/stream/scope/host-scope'
+import { isHostSynced } from '@/core/entities/selection/host-synced'
 import type { WorkspaceDto } from '@/lib/dto/workspace/workspace-dto'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
@@ -17,12 +19,23 @@ function hostRank(hostId: string): number {
   return index === -1 ? Number.MAX_SAFE_INTEGER : index
 }
 
-function byOrder(a: Project, b: Project): number {
+function byOrder(a: HostedSpace, b: HostedSpace): number {
   const h = hostRank(a.hostId) - hostRank(b.hostId)
   if (h !== 0) return h
-  const d = (a.order ?? 0) - (b.order ?? 0)
+  const d = a.order - b.order
   if (d !== 0) return d
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+}
+
+const hostedSpaces = new WeakMap<Space, HostedSpace>()
+
+function hostedSpaceOf([key, { data }]: [string, { data: Space }]): HostedSpace {
+  let hosted = hostedSpaces.get(data)
+  if (!hosted) {
+    hosted = { ...data, hostId: splitHostKey(key).hostId }
+    hostedSpaces.set(data, hosted)
+  }
+  return hosted
 }
 
 function sidebarChat(chat: ChatEntity): Chat {
@@ -86,7 +99,7 @@ function reconcile(previous: SidebarViews | undefined, next: SidebarViews): Side
   }
   return {
     ...next,
-    projects: reconcileRows(previous.projects, next.projects),
+    spaces: reconcileRows(previous.spaces, next.spaces),
     workspaces: reconcileWorkspaces(previous.workspaces, next.workspaces),
     homeTrees,
   }
@@ -112,29 +125,29 @@ function derive(s: EntityState): SidebarViews {
     home(data.projectId).chats.push(sidebarChat(data))
   }
   const seen = new Set<string>()
-  const projects = Object.values(k.project)
-    .map((r) => r.data)
+  const spaces = Object.entries(k.space)
+    .map(hostedSpaceOf)
     .sort(byOrder)
-    .filter((p) => !seen.has(p.id) && !!seen.add(p.id))
-  for (const p of projects) home(p.id)
+    .filter((space) => !seen.has(space.id) && !!seen.add(space.id))
+  for (const space of spaces) home(space.id)
   return {
-    projects,
+    spaces,
     workspaces: Object.fromEntries(workspaces.map((w) => [w.id, w])),
     homeTrees,
     chats,
     byRunner,
-    synced: !!s.loaded.projects,
+    synced: isHostSynced(s, LOCAL_HOST.id),
   }
 }
 
 function viewKey(s: EntityState): unknown[] {
   const k = s.byKind
   return [
-    k.project,
+    k.space,
     k.workspace,
     k.chat,
     k.folder,
-    !!s.loaded.projects,
+    isHostSynced(s, LOCAL_HOST.id),
     useHostConfigStore.getState().hosts,
   ]
 }

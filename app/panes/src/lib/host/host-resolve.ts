@@ -6,8 +6,8 @@ import type { HostUnavailable } from '@/lib/host/availability/host-unavailable'
 import type { HostKey } from '@/lib/host/host-key'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import type { EntityState } from '@/core/entities/entity/entity-state'
-import { entityKey, hostScope, splitHostKey } from '@/core/stream/scope/host-scope'
-import type { Project } from '@/lib/project/project'
+import { entityKey, splitHostKey } from '@/core/stream/scope/host-scope'
+import { isHostSynced } from '@/core/entities/selection/host-synced'
 import {
   getWorkspaceIdOwnedByChat,
   getWorkspaceScope,
@@ -20,7 +20,7 @@ type Resolution = { hostId: string } | { reason: string; projectId?: string }
 
 const unresolved = (reason: string, projectId?: string): Resolution => ({ reason, projectId })
 
-const listed = (s: EntityState, hostId: string) => !!s.loaded[hostScope(hostId, 'projects')]
+const listed = isHostSynced
 
 export function unreadHosts(): string[] {
   const s = entityStore.getState()
@@ -39,17 +39,15 @@ function listsLoaded(s: EntityState): boolean {
   return localDaemon || hosts.some((hostId) => listed(s, hostId))
 }
 
-function heldProjects(): Project[] {
-  return Object.values(entityStore.getState().byKind.project).map((r) => r.data)
-}
-
 const loaded = () => listsLoaded(entityStore.getState())
 
 const WORKSPACE = 'workspace'
+const SPACE = 'space'
 const PROJECT = 'project'
 const HOST_ID = 'hostId'
 
 type Placed = typeof WORKSPACE | 'chat'
+type Held = Placed | typeof SPACE
 const holders = new WeakMap<object, Map<string, string[]>>()
 
 function indexHolders(records: object): Map<string, string[]> {
@@ -61,7 +59,7 @@ function indexHolders(records: object): Map<string, string[]> {
   return byId
 }
 
-function hostsHolding(s: EntityState, kind: Placed, id: string): string[] {
+function hostsHolding(s: EntityState, kind: Held, id: string): string[] {
   const records = s.byKind[kind]
   const byId = holders.get(records) ?? indexHolders(records)
   holders.set(records, byId)
@@ -70,7 +68,8 @@ function hostsHolding(s: EntityState, kind: Placed, id: string): string[] {
 
 function noRemoteEntityCanExist(): boolean {
   if (hostSources().hasPairedRemote()) return false
-  return !heldProjects().some((p) => p.hostId !== LOCAL_HOST_ID)
+  const spaces = Object.keys(entityStore.getState().byKind.space)
+  return !spaces.some((key) => splitHostKey(key).hostId !== LOCAL_HOST_ID)
 }
 
 function absentEntity(reason: string, projectId?: string): Resolution {
@@ -91,13 +90,13 @@ function ownerOf(entity: string, hostIds: readonly string[], projectId?: string)
 }
 
 function resolveProjectHost(projectId: string): Resolution {
-  const rows = heldProjects().filter((p) => p.id === projectId)
-  if (rows.length === 0) {
+  const hostIds = hostsHolding(entityStore.getState(), SPACE, projectId)
+  if (hostIds.length === 0) {
     return absentEntity(
       loaded() ? 'the project is not in the project list' : 'the project list is not loaded',
     )
   }
-  return ownerOf(PROJECT, [...new Set(rows.map((p) => p.hostId))])
+  return ownerOf(PROJECT, hostIds)
 }
 
 function heldOwner(kind: Placed, id: string): Resolution | null {
@@ -208,7 +207,7 @@ export function unplacedProject(key: HostKey): string | null {
 }
 
 function heldProject(projectId: string): boolean {
-  return heldProjects().some((p) => p.id === projectId)
+  return hostsHolding(entityStore.getState(), SPACE, projectId).length > 0
 }
 
 export function isProjectGone(projectId: string): boolean {

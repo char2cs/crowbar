@@ -1,12 +1,12 @@
 import { entityStore } from '@/core/entities/entity/entity-store'
 import type { EntityState } from '@/core/entities/entity/entity-state'
 import type { StoredKind } from '@/core/entities/entity/stored-kind'
-import { entityKey, hostScope } from '@/core/stream/scope/host-scope'
+import { entityKey, hostScope, splitHostKey } from '@/core/stream/scope/host-scope'
 import type { ChatEntity } from '@/core/entities/chat/chat-entity'
 import type { ChatType } from '@/lib/dto/chat/chat-type'
 import type { RepoDto } from '@/lib/dto/repo-dto'
 import type { FolderDto } from '@/lib/dto/folder-dto'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/wire/space'
 import type { WorkspaceDto } from '@/lib/dto/workspace/workspace-dto'
 
 type WorkspaceStatus =
@@ -104,15 +104,21 @@ export function forgetEntities(kind: StoredKind, keys: readonly string[]): void 
 }
 
 export function markProjectsSynced(hostId = 'local'): void {
-  const scope = hostScope(hostId, 'projects')
+  const held = Object.keys(entityStore.getState().byKind.space)
+    .map(splitHostKey)
+    .filter((space) => space.hostId === hostId)
+  const scopes = ['spaces', ...held.map((space) => `space:${space.id}`)].map((scope) =>
+    hostScope(hostId, scope),
+  )
+  const flags = Object.fromEntries(scopes.map((scope) => [scope, true as const]))
   entityStore.setState((s) => ({
-    synced: { ...s.synced, [scope]: true },
-    loaded: { ...s.loaded, [scope]: true },
+    synced: { ...s.synced, ...flags },
+    loaded: { ...s.loaded, ...flags },
   }))
 }
 
-export function projectDTO(over: Partial<Project> & { id: string }): Project {
-  return { name: over.id, path: `/${over.id}`, lastActivity: new Date(0), hostId: 'local', ...over }
+export function projectDTO(over: Partial<HostedSpace> & { id: string }): HostedSpace {
+  return { name: over.id, root: `/${over.id}`, order: 0, hostId: 'local', ...over }
 }
 
 export function workspaceDTO(over: Partial<WorkspaceDto> & { id: string }): WorkspaceDto {
@@ -260,17 +266,14 @@ function replaceEntities(drop: Rows, rows: { [K in StoredKind]?: readonly Entity
       const next = { ...byKind[kind] } as Record<string, { v: number; data: unknown }>
       for (const row of (rows[kind] ?? []) as unknown as readonly Row[]) {
         const hostId = row.hostId ?? 'local'
-        const data = kind === 'project' ? { ...row, hostId } : row
+        const data = row
         next[entityKey(hostId, row.id)] = { v: ++v, data }
       }
       byKind[kind] = next as never
     }
-    return {
-      byKind,
-      synced: { ...s.synced, projects: true },
-      loaded: { ...s.loaded, projects: true },
-    }
+    return { byKind }
   })
+  markProjectsSynced()
 }
 
 export function seedRepos(repos: readonly Repo[]): void {
@@ -321,6 +324,6 @@ export function seedHome(projectId: string, wsId: string, over: Partial<Workspac
   )
 }
 
-export function seedProjects(projects: readonly Project[]): void {
-  replaceEntities({ project: () => true }, { project: projects })
+export function seedProjects(projects: readonly HostedSpace[]): void {
+  replaceEntities({ space: () => true }, { space: projects })
 }

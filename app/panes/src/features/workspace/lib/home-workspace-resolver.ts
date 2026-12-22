@@ -45,7 +45,7 @@ function stateOf(s: EntityState, projectId: string | null): HomeWorkspaceState {
   if (!projectId) return UNRESOLVED
   const home = homesOf(s).get(projectId)
   if (home) return home
-  return s.loaded.projects && projectId in s.byKind.project ? MISSING : UNRESOLVED
+  return s.loaded.spaces && projectId in s.byKind.space ? MISSING : UNRESOLVED
 }
 
 const read = (projectId: string) => stateOf(entityStore.getState(), projectId)

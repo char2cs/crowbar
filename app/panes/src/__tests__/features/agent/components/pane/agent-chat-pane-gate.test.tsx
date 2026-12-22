@@ -1,3 +1,4 @@
+import { isHostSynced } from '@/core/entities/selection/host-synced'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { createElement, useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -335,7 +336,7 @@ describe('AgentChatPaneGate before any host has listed', () => {
     mount('w1')
 
     expect(await screen.findByTestId('chat-view')).toBeInTheDocument()
-    expect(entityStore.getState().loaded).toEqual({})
+    expect(isHostSynced(entityStore.getState(), 'host-1')).toBe(false)
   })
 
   it('waits as before when nothing could be read back', async () => {

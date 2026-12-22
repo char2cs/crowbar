@@ -1,6 +1,5 @@
 import type { DBSchema } from 'idb'
 import type { ChatDto } from '@/lib/dto/chat/chat-dto'
-import type { ProjectDto } from '@/lib/dto/project-dto'
 import type { RepoDto } from '@/lib/dto/repo-dto'
 import type { FolderDto } from '@/lib/dto/folder-dto'
 import type { WorkspaceDto } from '@/lib/dto/workspace/workspace-dto'
@@ -29,7 +28,7 @@ export interface CrowbarDb extends DBSchema {
   'workspaces-data': { key: string; value: CachedRecord<unknown> }
   'chat-history': { key: string; value: CachedRecord<unknown> }
   'projects-data': { key: string; value: CachedRecord<unknown> }
-  crowbar_projects: { key: string; value: ProjectDto }
+  crowbar_projects: { key: string; value: unknown }
   crowbar_repos: { key: string; value: RepoDto }
   crowbar_workspaces: { key: string; value: WorkspaceDto }
   crowbar_folders: { key: string; value: FolderDto }

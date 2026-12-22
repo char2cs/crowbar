@@ -1,5 +1,7 @@
 import { entityStore, type EntityState } from '@/core/entities/entity/entity-store'
 import { splitHostKey } from '@/core/stream/scope/host-scope'
+import { isHostSynced } from '@/core/entities/selection/host-synced'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import type { ChatEntity } from '@/core/entities/chat/chat-entity'
 import { clearScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-positions'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
@@ -65,7 +67,7 @@ function followChats(next: Chats, prev: Chats, adopt: (chat: ChatEntity) => void
 export function followChatLifecycle(): () => void {
   return entityStore.subscribe((s, prev) => {
     if (s.byKind.chat === prev.byKind.chat) return
-    const adopt = prev.loaded.projects ? adoptIfViewless : leaveAlone
+    const adopt = isHostSynced(prev, LOCAL_HOST.id) ? adoptIfViewless : leaveAlone
     followChats(s.byKind.chat, prev.byKind.chat, adopt)
   })
 }

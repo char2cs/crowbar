@@ -11,9 +11,9 @@ import { UserFacingError } from '@/lib/errors/user-facing-error'
 
 type SignalFrame = Extract<Frame, { t: 'signal' }>
 
-const PROJECTS = 'projects'
+const SPACES = 'spaces'
 const OPERATIONS = 'operations'
-const HOST_SCOPES = [PROJECTS, OPERATIONS]
+const HOST_SCOPES = [SPACES, OPERATIONS]
 const SUB = 'sub'
 const UNSUB = 'unsub'
 

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { selectProjectsSynced, selectWorkspaces, useSelect } from '@/core/entities/selection/select'
+import { selectSpacesSynced, selectWorkspaces, useSelect } from '@/core/entities/selection/select'
 import { shouldRedirectUnknownWorkspace } from '@/lib/store/workspace-route-guard'
 
 export const Route = createFileRoute('/_shell/ide/$projectId/$repoId/$wsId')({
@@ -11,7 +11,7 @@ function WorkspaceRouteGuard() {
   const { projectId, repoId, wsId } = Route.useParams()
   const navigate = useNavigate()
   const workspaces = useSelect(selectWorkspaces)
-  const synced = useSelect(selectProjectsSynced)
+  const synced = useSelect(selectSpacesSynced)
 
   const redirect = shouldRedirectUnknownWorkspace(
     { projectId, repoId, wsId },

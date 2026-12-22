@@ -16,6 +16,7 @@ import { startHostStatus } from '@/features/hosts/lib/probe/host-status'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
 import { installGlobalReporting } from '@/lib/errors/report'
 import { startStream } from '@/core/stream/stream'
+import { followSpaces } from '@/core/stream/scope/follow-spaces'
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import { followWorkspaceScopes } from '@/lib/workspace/scope/follow-workspace-scopes'
 import '@/core/entities/entity/entity-store'
@@ -29,6 +30,7 @@ installRemoteLoopbackNotice()
 disposeOnHotReload(import.meta.hot, installGlobalReporting())
 
 disposeOnHotReload(import.meta.hot, startStream())
+disposeOnHotReload(import.meta.hot, followSpaces())
 disposeOnHotReload(import.meta.hot, followChatLifecycle())
 disposeOnHotReload(import.meta.hot, followWorkspaceScopes())
 

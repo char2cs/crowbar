@@ -1,5 +1,5 @@
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/wire/space'
 import {
   markProjectsSynced,
   resetEntities,
@@ -21,11 +21,11 @@ export function pairRemoteHost(hostId = 'host-1', name = hostId): void {
   })
 }
 
-export function projectOn(id: string, hostId: string): Project {
-  return { id, name: id, path: `/work/${id}`, lastActivity: new Date(0), hostId }
+export function projectOn(id: string, hostId: string): HostedSpace {
+  return { id, name: id, root: `/work/${id}`, order: 0, hostId }
 }
 
-export function loadProjects(...projects: Project[]): void {
+export function loadProjects(...projects: HostedSpace[]): void {
   seedProjects(projects)
   markProjectsSynced()
   for (const hostId of new Set(projects.map((p) => p.hostId))) markProjectsSynced(hostId)

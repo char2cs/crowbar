@@ -5,7 +5,7 @@ import { getWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 
 function projectPath(projectId: string): string | undefined {
   const hostId = resolvedHostOf({ projectId })
-  return hostId ? entityOf(entityStore.getState(), 'project', hostId, projectId)?.path : undefined
+  return hostId ? entityOf(entityStore.getState(), 'space', hostId, projectId)?.root : undefined
 }
 
 export function workspaceRootPath(wsId: string): string | undefined {

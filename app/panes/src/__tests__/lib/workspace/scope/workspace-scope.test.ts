@@ -5,7 +5,7 @@ import { useHostResolved } from '@/lib/host/host-resolve'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/wire/space'
 import {
   setWorkspaceScope,
   recordWorkspaceScopeFromPath,
@@ -149,11 +149,11 @@ describe('a write that records nothing new', () => {
 })
 
 describe('re-recording the routed scope while the host answer moves', () => {
-  const project = (id: string, hostId: string): Project => ({
+  const project = (id: string, hostId: string): HostedSpace => ({
     id,
     name: id,
-    path: `/work/${id}`,
-    lastActivity: new Date(0),
+    root: `/work/${id}`,
+    order: 0,
     hostId,
   })
   const host = (id: string) => ({

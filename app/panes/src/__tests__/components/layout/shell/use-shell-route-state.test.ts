@@ -5,7 +5,7 @@ import { useProjectStore } from '@/core/entities/selection/active-project'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/wire/space'
 
 const router = vi.hoisted(() => ({ pathname: '', navigate: vi.fn() }))
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -17,7 +17,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   },
 }))
 
-const project = { id: 'p1', name: 'crowbar', path: '/c', hostId: 'h1' } as unknown as Project
+const project = { id: 'p1', name: 'crowbar', path: '/c', hostId: 'h1' } as unknown as HostedSpace
 
 beforeEach(() => {
   vi.clearAllMocks()

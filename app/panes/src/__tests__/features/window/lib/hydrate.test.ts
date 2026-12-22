@@ -11,7 +11,6 @@ import {
 } from '@/features/window/lib/hydrate'
 import { loadDrafts } from '@/features/editor/documents/registry/draft-store'
 import { getDB } from '@/lib/persistence/idb/idb'
-import { entityStore } from '@/core/entities/entity/entity-store'
 import {
   WINDOW_LAYOUT_VERSION,
   loadWindowPaneLayout,
@@ -104,11 +103,8 @@ describe('hydrateWindowPaneLayout', () => {
     const views = () => windowPaneStore.getState().viewOrder
     expect(views()).toEqual(['view-a', 'view-x'])
     expect([placed()['pane-a'].workspaceId, placed()['pane-x'].workspaceId]).toEqual([null, null])
-    entityStore.setState({ unread: { projects: ['r-unread'] } })
     syncChats([{ id: 'chat-a', workspaceId: 'ws-a' }])
     expect(placed()['pane-a'].workspaceId).toBe('ws-a')
-    expect(views()).toEqual(['view-a', 'view-x'])
-    entityStore.setState({ unread: { projects: [] } })
     expect(views()).toEqual(['view-a'])
   })
 

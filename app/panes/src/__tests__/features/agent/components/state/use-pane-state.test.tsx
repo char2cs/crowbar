@@ -176,7 +176,7 @@ describe('a pane on a remote host', () => {
     await settle()
     expect(listGlobalProvidersFn).not.toHaveBeenCalled()
 
-    await act(async () => streamDaemonFor('host-1').deliver({ t: 'synced', scope: 'projects' }))
+    await act(async () => streamDaemonFor('host-1').deliver({ t: 'synced', scope: 'spaces' }))
     await settle()
 
     expect(listGlobalProvidersFn).toHaveBeenCalledExactlyOnceWith('host-1')

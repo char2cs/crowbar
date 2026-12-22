@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useProjectStore } from '@/core/entities/selection/active-project'
-import { selectProjects, useSelect } from '@/core/entities/selection/select'
+import { selectSpaces, useSelect } from '@/core/entities/selection/select'
 import {
   recordWorkspaceScopeFromPath,
   setWorkspaceScope,
@@ -68,8 +68,8 @@ export function useShellRouteState() {
   const navigate = useNavigate()
   const { activeProjectId, activeWorkspaceId, isHomeRoute } = useRouteIds()
   const home = useHomeScope(activeProjectId, isHomeRoute ? activeProjectId : undefined)
-  const allProjects = useSelect(selectProjects)
-  const projectPath = allProjects.find((p) => p.id === activeProjectId)?.path ?? ''
+  const allProjects = useSelect(selectSpaces)
+  const projectPath = allProjects.find((p) => p.id === activeProjectId)?.root ?? ''
   const retention = useIdeShellWorkspaceRetention({
     activeWorkspaceId,
     homeWorkspaceId: home.wsId,

@@ -7,7 +7,7 @@ import { recordWorkspaceScope, type WorkspaceScope } from '@/lib/workspace/scope
 import * as api from '@/lib/project/api'
 import { apiUrl } from '@/lib/api/fetch'
 import type { Host } from '@/features/hosts/types/host'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/wire/space'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const P = 'p1'
@@ -23,16 +23,16 @@ const host = (id: string): Host => ({
   pairedFingerprint: 'SHA256:aaaa',
   clientId: `client-${id}`,
 })
-const project = (id: string, hostId: string): Project => ({
+const project = (id: string, hostId: string): HostedSpace => ({
   id,
   name: id,
-  path: `/work/${id}`,
-  lastActivity: new Date(0),
+  root: `/work/${id}`,
+  order: 0,
   hostId,
 })
 const pair = (...ids: string[]) =>
   ids.forEach((id) => useHostConfigStore.getState().addHost(host(id)))
-const loadProjects = (...rows: Project[]) => seedProjects(rows)
+const loadProjects = (...rows: HostedSpace[]) => seedProjects(rows)
 
 function resolution(call: () => unknown): HostNotResolvedError {
   try {

@@ -15,7 +15,7 @@ const views = () => viewsFromEntities(entityStore.getState())
 
 beforeEach(() => {
   resetEntities()
-  putEntities('project', [projectDTO({ id: 'p1', order: 1 }), projectDTO({ id: 'p0', order: 0 })])
+  putEntities('space', [projectDTO({ id: 'p1', order: 1 }), projectDTO({ id: 'p0', order: 0 })])
   putEntities('workspace', [
     workspaceDTO({ id: 'ws-main', repoId: 'r1', isDefault: true, localPath: '/r1' }),
     workspaceDTO({ id: 'ws-home', owningChatId: 'c-home' }),
@@ -34,7 +34,7 @@ describe('the sidebar views of the entity store', () => {
   it.each([
     {
       title: 'draws projects in order',
-      read: () => views().projects.map((p) => p.id),
+      read: () => views().spaces.map((p) => p.id),
       expected: ['p0', 'p1'],
     },
     {
@@ -95,10 +95,10 @@ describe('projects of several hosts', () => {
   afterEach(() => resetHostWorld())
 
   it('lists local first, then each host in pairing order', () => {
-    putEntities('project', [projectDTO({ id: 'pa', order: 0, hostId: 'host-a' })], 'host-a')
-    putEntities('project', [projectDTO({ id: 'pb', order: 0, hostId: 'host-b' })], 'host-b')
-    putEntities('project', [projectDTO({ id: 'pl', order: 3 })])
-    expect(views().projects.map((p) => [p.hostId, p.id])).toEqual([
+    putEntities('space', [projectDTO({ id: 'pa', order: 0, hostId: 'host-a' })], 'host-a')
+    putEntities('space', [projectDTO({ id: 'pb', order: 0, hostId: 'host-b' })], 'host-b')
+    putEntities('space', [projectDTO({ id: 'pl', order: 3 })])
+    expect(views().spaces.map((p) => [p.hostId, p.id])).toEqual([
       ['local', 'pl'],
       ['host-b', 'pb'],
       ['host-a', 'pa'],
@@ -106,8 +106,8 @@ describe('projects of several hosts', () => {
   })
 
   it('a twin shows once', () => {
-    putEntities('project', [projectDTO({ id: 'p1', hostId: 'host-a' })], 'host-a')
-    putEntities('project', [projectDTO({ id: 'p1' })])
-    expect(views().projects.filter((p) => p.id === 'p1')).toHaveLength(1)
+    putEntities('space', [projectDTO({ id: 'p1', hostId: 'host-a' })], 'host-a')
+    putEntities('space', [projectDTO({ id: 'p1' })])
+    expect(views().spaces.filter((p) => p.id === 'p1')).toHaveLength(1)
   })
 })
