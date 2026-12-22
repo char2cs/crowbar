@@ -33,6 +33,9 @@ const (
 	maxWait         = time.Duration(math.MaxInt64)
 	unexpectedTool  = "guest returned an unexpected tool outcome"
 	decodeWaitError = "extension: decode awaited result: %w"
+
+	encodeResultError = "extension: encode tool result: %w"
+	keySeparator      = "/"
 )
 
 func (e *engine) Action(
@@ -114,11 +117,46 @@ func (e *engine) Tool(
 	if err != nil {
 		return result, err
 	}
-	outcome, err := exports.McpCall(ctx, name, args, built)
+	run := func(ctx context.Context) (wittypes.ToolResult, error) {
+		outcome, err := exports.McpCall(ctx, name, args, built)
+		if err != nil {
+			return wittypes.ToolResult{}, err
+		}
+		return e.settleTool(ctx, outcome)
+	}
+	if call.IdempotencyKey == "" {
+		return run(ctx)
+	}
+	key := idempotency.Key(id.String() + keySeparator + name + keySeparator + call.IdempotencyKey.String())
+	return e.once(ctx, key, run)
+}
+
+func (e *engine) once(
+	ctx context.Context,
+	key idempotency.Key,
+	run func(ctx context.Context) (wittypes.ToolResult, error),
+) (
+	result wittypes.ToolResult,
+	err error,
+) {
+	stored, err := e.replays.Call(ctx, key, func(ctx context.Context) ([]byte, error) {
+		ran, err := run(ctx)
+		if err != nil {
+			return nil, err
+		}
+		encoded, err := json.Marshal(ran)
+		if err != nil {
+			return nil, fmt.Errorf(encodeResultError, err)
+		}
+		return encoded, nil
+	})
 	if err != nil {
 		return result, err
 	}
-	return e.settleTool(ctx, outcome)
+	if err = json.Unmarshal(stored, &result); err != nil {
+		return result, fmt.Errorf(decodeWaitError, err)
+	}
+	return result, nil
 }
 
 func (e *engine) Event(

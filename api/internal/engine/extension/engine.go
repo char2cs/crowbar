@@ -80,6 +80,7 @@ type engine struct {
 	migrations    migratorport.ExportMigrateStorage
 	operations    supplier.Ledger
 	gate          gate.Gate
+	replays       idempotency.Store
 	statusLines   loghost.LogStatusBook
 	opened        space.Set
 	imports       contract.ImportPorts
@@ -156,6 +157,7 @@ func New(
 	handoff := migrationhost.NewStore(ports.Stores.Migration)
 	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
+	replays := idempotency.New(ports.Stores.Idempotency, timer)
 	impl := &engine{
 		registry:      ports.Registry,
 		reader:        registry.NewReader(unpacker.Reader),
@@ -167,7 +169,7 @@ func New(
 		wasm:          ports.Wasm,
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
-		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer), ledger),
+		contract:      contract.New(timer, replays, ledger),
 		inflight:      inflight.New(ports.State),
 		continuations: continuation.New(timer),
 		decorations:   decoration.New(persist.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
@@ -177,6 +179,7 @@ func New(
 		migrations:    migrationhost.NewTransaction(handoff),
 		operations:    ledger,
 		statusLines:   loghost.NewLogStatuses(),
+		replays:       replays,
 		opened:        space.NewSet(),
 		clock:         timer,
 		reporter:      report.NewSlog(ports.Logger),

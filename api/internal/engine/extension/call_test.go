@@ -15,6 +15,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
@@ -672,6 +674,127 @@ func TestTheThirdCrashTellsTheDeadCallWhyItDied(t *testing.T) {
 			require.Equal(t, map[string]string{dead: tt.want}, r.lease.reasons())
 			require.Empty(t, r.finish.reasonOf(dead))
 			require.Equal(t, "Demo is off", r.finish.reasonOf(idle))
+		})
+	}
+}
+
+type toolAnswer struct {
+	result wittypes.ToolResult
+	err    error
+}
+
+func callTool(
+	ctx context.Context,
+	r *rig,
+	id domainextension.ID,
+	provider string,
+	key idempotency.Key,
+) (
+	answered chan toolAnswer,
+) {
+	answered = make(chan toolAnswer, 1)
+	call := inSpaceOne()
+	call.IdempotencyKey = key
+	go func() {
+		result, err := r.ext.Tool.Tool(ctx, id, "demo_tool", "{}", provider, call)
+		answered <- toolAnswer{result: result, err: err}
+	}()
+	return answered
+}
+
+func done(
+	text string,
+) wittypes.ToolOutcome {
+	return wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: text}}
+}
+
+func TestARepeatedToolCallRunsOnce(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.guest.outcome = done("first")
+	started, release := make(chan struct{}, 8), make(chan struct{})
+	r.guest.within = func(context.Context) {
+		started <- struct{}{}
+		<-release
+	}
+
+	one := callTool(t.Context(), r, demoID, "claude", "session-1/1")
+	<-started
+	two := callTool(t.Context(), r, demoID, "claude", "session-1/1")
+	close(release)
+
+	for _, answered := range []chan toolAnswer{one, two} {
+		held := <-answered
+		require.NoError(t, held.err)
+		require.Equal(t, "first", held.result.Text)
+	}
+	r.guest.within = nil
+	r.guest.outcome = done("second")
+	repeat := <-callTool(t.Context(), r, demoID, "claude", "session-1/1")
+	require.NoError(t, repeat.err)
+	require.Equal(t, "first", repeat.result.Text)
+	require.Len(t, r.guest.called("mcp-call"), 1)
+}
+
+func TestToolCallsThatAreNotRepeatsRun(t *testing.T) {
+	tests := []struct {
+		name  string
+		first idempotency.Key
+		next  idempotency.Key
+		other bool
+	}{
+		{name: "another key", first: "s/1", next: "s/2"},
+		{name: "no key"},
+		{name: "another extension with the same key", first: "s/1", next: "s/1", other: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			second := demoID
+			if tt.other {
+				second = "other"
+				_, err := r.installAt(t, demoVersion, func(manifest string) string {
+					manifest = strings.Replace(manifest, "id: demo\nname: Demo\n", "id: other\nname: Other\n", 1)
+					return strings.Replace(manifest, "emit: [demo.changed]", "emit: [other.changed]", 1)
+				})
+				require.NoError(t, err)
+				require.NoError(t, r.ext.Power.Enable(t.Context(), second))
+			}
+			require.NoError(t, (<-callTool(t.Context(), r, demoID, "claude", tt.first)).err)
+
+			require.NoError(t, (<-callTool(t.Context(), r, second, "claude", tt.next)).err)
+
+			require.Len(t, r.guest.called("mcp-call"), 2)
+		})
+	}
+}
+
+func TestAParkedToolCallStillEnds(t *testing.T) {
+	tests := []struct {
+		name string
+		end  func(t *testing.T, r *rig)
+	}{
+		{name: "when the extension is turned off", end: func(t *testing.T, r *rig) {
+			require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+		}},
+		{name: "when the engine shuts down", end: func(t *testing.T, r *rig) {
+			require.NoError(t, r.ext.Process.Shutdown(t.Context()))
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			clock := newFakeClock()
+			extension.UseContinuationClock(t, r.ext, clock)
+			r.guest.outcome = wittypes.ToolOutcomePending{Value: r.ext.Wait.Pending(demoID, time.Hour, []byte(`{}`), "review")}
+			answered := callTool(t.Context(), r, demoID, "claude", "s/1")
+			clock.awaitArmed(t, time.Hour)
+
+			tt.end(t, r)
+
+			require.Error(t, (<-answered).err)
 		})
 	}
 }
