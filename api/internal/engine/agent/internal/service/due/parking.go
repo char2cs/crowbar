@@ -1,4 +1,4 @@
-package agent
+package due
 
 import (
 	"context"
@@ -17,17 +17,11 @@ const (
 	parkedReason = "Crowbar stopped saving this chat's changes until it restarts"
 )
 
-type ParkedReports struct {
+type parking struct {
 	operations threadport.Parked
 }
 
-func NewParkedReports(
-	operations threadport.Parked,
-) *ParkedReports {
-	return &ParkedReports{operations: operations}
-}
-
-func (p *ParkedReports) Parked(
+func (p parking) Parked(
 	ctx context.Context,
 	threadID string,
 	cause error,
@@ -43,7 +37,7 @@ func (p *ParkedReports) Parked(
 	}
 }
 
-func (p *ParkedReports) Restarted(
+func (p parking) Restarted(
 	ctx context.Context,
 	threadID string,
 ) error {

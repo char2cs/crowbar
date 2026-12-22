@@ -1,33 +1,31 @@
-package agent
+package due
 
 import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
-
-	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
-
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 )
 
-type DueMoves struct {
-	ledger  ledgerport.Ledger
-	records *store.Store
+type moving struct {
+	ledger interface {
+		Do(
+			ctx context.Context,
+			chatID string,
+			decide func(modelledger.State) ([]modelledger.Row, error),
+		) ([]modelledger.Row, modelledger.State, error)
+		State(ctx context.Context, chatID string) (modelledger.State, error)
+	}
+	records interface {
+		ListBySpace(ctx context.Context, spaceID string) ([]record.Record, error)
+	}
 }
 
-func newDueMoves(
-	ports Ports,
-	stage *graph.Built,
-) *DueMoves {
-	return &DueMoves{ledger: ports.Ledger, records: stage.Records}
-}
-
-func (d *DueMoves) Find(
+func (m moving) Find(
 	ctx context.Context,
 	threadID string,
 	requestID string,
@@ -36,7 +34,7 @@ func (d *DueMoves) Find(
 	open bool,
 	err error,
 ) {
-	state, err := d.ledger.State(ctx, threadID)
+	state, err := m.ledger.State(ctx, threadID)
 	if err != nil {
 		return extension.DueMove{}, false, fmt.Errorf("agent: due moves: find %s of %s: %w", requestID, threadID, err)
 	}
@@ -51,7 +49,7 @@ func (d *DueMoves) Find(
 	return move, true, nil
 }
 
-func (d *DueMoves) Park(
+func (m moving) Park(
 	ctx context.Context,
 	threadID string,
 	requestID string,
@@ -65,13 +63,13 @@ func (d *DueMoves) Park(
 	) {
 		return parkRows(state, requestID, note)
 	}
-	if _, _, err := d.ledger.Do(ctx, threadID, decide); err != nil {
+	if _, _, err := m.ledger.Do(ctx, threadID, decide); err != nil {
 		return fmt.Errorf("agent: due moves: park %s of %s: %w", requestID, threadID, err)
 	}
 	return nil
 }
 
-func (d *DueMoves) Waiting(
+func (m moving) Waiting(
 	ctx context.Context,
 	space string,
 	folder string,
@@ -79,23 +77,23 @@ func (d *DueMoves) Waiting(
 	waiting []extension.DueMove,
 	err error,
 ) {
-	records, err := d.records.ListBySpace(ctx, space)
+	records, err := m.records.ListBySpace(ctx, space)
 	if err != nil {
 		return nil, fmt.Errorf("agent: due moves: waiting in %s: %w", space, err)
 	}
-	for _, record := range records {
-		move, found, err := d.parkedFor(ctx, record.ID, folder)
+	for _, found := range records {
+		move, parked, err := m.parkedFor(ctx, found.ID, folder)
 		if err != nil {
 			return nil, err
 		}
-		if found {
+		if parked {
 			waiting = append(waiting, move)
 		}
 	}
 	return waiting, nil
 }
 
-func (d *DueMoves) parkedFor(
+func (m moving) parkedFor(
 	ctx context.Context,
 	threadID string,
 	folder string,
@@ -104,7 +102,7 @@ func (d *DueMoves) parkedFor(
 	found bool,
 	err error,
 ) {
-	state, err := d.ledger.State(ctx, threadID)
+	state, err := m.ledger.State(ctx, threadID)
 	if err != nil {
 		return extension.DueMove{}, false, fmt.Errorf("agent: due moves: state of %s: %w", threadID, err)
 	}

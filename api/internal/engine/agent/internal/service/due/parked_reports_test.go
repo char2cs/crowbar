@@ -1,4 +1,4 @@
-package agent_test
+package due_test
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
 )
 
 type recordedFail struct {
@@ -66,7 +66,7 @@ func (c parkedCase) run(
 	cause := errors.New("read model down")
 	ops := &fakeParkedOperations{}
 
-	agent.NewParkedReports(ops).Parked(t.Context(), c.threadID, cause)
+	due.NewParkedReports(ops).Parked(t.Context(), c.threadID, cause)
 
 	require.Len(t, ops.fails, c.wantFails)
 	if c.wantFails == 0 {
@@ -106,7 +106,7 @@ func TestParkedReports_Restarted(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ops := &fakeParkedOperations{dismissErr: tt.dismissErr}
 
-			err := agent.NewParkedReports(ops).Restarted(t.Context(), "t1")
+			err := due.NewParkedReports(ops).Restarted(t.Context(), "t1")
 
 			assert.Equal(t, tt.wantErr, err != nil)
 			assert.Equal(t, []recordedDismiss{{kind: "thread.save", thread: "t1"}}, ops.dismisses)

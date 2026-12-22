@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/feed"
@@ -34,7 +36,7 @@ type Agent struct {
 	recovery    *Recover
 	extension   *ExtensionThreads
 	chats       feed.ChatReader
-	moves       *DueMoves
+	moves       due.Moves
 	importer    *Importer
 	warm        sync.WaitGroup
 	warmStop    context.CancelFunc
@@ -48,7 +50,7 @@ func New(
 	agent *Agent,
 	err error,
 ) {
-	parked := NewParkedReports(ports.ParkedOperations)
+	parked := due.NewParkedReports(ports.ParkedOperations)
 	records, err := store.New(ctx, ports.DB, ports.Events, ports.Snapshots, ports.Emitter, parked.Parked)
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
@@ -110,7 +112,7 @@ func New(
 		recovery:  newRecover(stage, parked),
 		extension: newExtensionThreads(ports, threads, runs),
 		chats:     feed.NewChatReader(stage.Records, stage.Transcript.Turns),
-		moves:     newDueMoves(ports, stage),
+		moves:     due.New(due.Deps{Ledger: ports.Ledger, Records: stage.Records}),
 		importer:  newImporter(stage),
 		warmStop:  func() {},
 		stop:      stop,
@@ -153,7 +155,7 @@ func (a *Agent) ChatReader() feed.ChatReader {
 	return a.chats
 }
 
-func (a *Agent) DueMoves() *DueMoves {
+func (a *Agent) DueMoves() due.Moves {
 	return a.moves
 }
 

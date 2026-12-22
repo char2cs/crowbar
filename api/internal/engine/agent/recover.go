@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	duemoves "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/graph"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
@@ -21,12 +23,12 @@ type Recover struct {
 	moves     due.Watch
 	prompt    *prompt.Prompt
 	records   *store.Store
-	parked    *ParkedReports
+	parked    duemoves.ParkedReports
 }
 
 func newRecover(
 	stage *graph.Built,
-	parked *ParkedReports,
+	parked duemoves.ParkedReports,
 ) *Recover {
 	return &Recover{
 		thread:    stage.Thread,

@@ -29,6 +29,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
+	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -1703,4 +1704,71 @@ func TestRunsRetract_TakesBackAPromptBeforeTheCLIReceivesIt(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, agent.RetractResult{State: "retracted", Text: "one"}, got)
+}
+
+func (w world) requestPreparedMove(
+	t *testing.T,
+	id string,
+) {
+	t.Helper()
+	row, err := ledger.NewRow(ledger.KindMove, "", "", runner.Move{
+		Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, Prepare: "git.cut",
+		PrepareValues: `{"a":1}`, Owner: "git",
+	})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), id, row)
+	require.NoError(t, err)
+}
+
+func TestDueMovesPark_AppliesWithTheNoteOnceTheFolderIsReady(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.requestPreparedMove(t, "t1")
+	require.NoError(t, w.agent.DueMoves().Park(t.Context(), "t1", requestID, "kept"))
+
+	require.NoError(t, w.agent.Threads().ApplyMove(t.Context(), "t1", requestID, "kept"))
+
+	state, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	_, open := state.PendingMove()
+	assert.False(t, open)
+	assert.Contains(t, state.MoveNote(), "kept")
+}
+
+type recordedFail struct {
+	kind   operation.Kind
+	label  string
+	thread thread.ID
+	cause  error
+}
+
+type recordedDismiss struct {
+	kind   operation.Kind
+	thread thread.ID
+}
+
+type fakeParkedOperations struct {
+	fails      []recordedFail
+	dismisses  []recordedDismiss
+	dismissErr error
+}
+
+func (f *fakeParkedOperations) Fail(
+	_ context.Context,
+	kind operation.Kind,
+	label string,
+	threadID thread.ID,
+	cause error,
+) error {
+	f.fails = append(f.fails, recordedFail{kind: kind, label: label, thread: threadID, cause: cause})
+	return nil
+}
+
+func (f *fakeParkedOperations) Dismiss(
+	_ context.Context,
+	kind operation.Kind,
+	threadID thread.ID,
+) error {
+	f.dismisses = append(f.dismisses, recordedDismiss{kind: kind, thread: threadID})
+	return f.dismissErr
 }
