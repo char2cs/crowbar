@@ -64,7 +64,6 @@ type Access struct {
 	ExtensionStatuses  Statuses
 	Decorations        decorationaccess.Access
 	DocumentAdmitter   documentaccess.Access
-	starts             []func(ctx context.Context) error
 }
 
 func newAccess(
@@ -72,16 +71,19 @@ func newAccess(
 	flows *flowset.Flows,
 ) (
 	access Access,
+	starts []func(ctx context.Context) error,
 ) {
-	access.addFiles(in)
+	files := access.addFiles(in)
 	access.addWorkbench(in)
-	access.addRunner(in)
+	notices := access.addRunner(in)
 	access.addExtensions(in, flows)
-	return access
+	return access, append([]func(ctx context.Context) error{notices}, files...)
 }
 
 func (a *Access) addFiles(
 	in Inputs,
+) (
+	starts []func(ctx context.Context) error,
 ) {
 	repos := in.Repositories
 	bench := in.Engines.Workbench
@@ -90,7 +92,7 @@ func (a *Access) addFiles(
 	threads := fileaccess.New(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	spaces := fileaccess.NewSpace(folders, constraints, bench.File, bench.File, bench.File, bench.File)
 	for _, files := range []fileaccess.Access{threads, spaces} {
-		a.starts = append(a.starts, func(ctx context.Context) error {
+		starts = append(starts, func(ctx context.Context) error {
 			return files.Start(ctx, in.Engines.Bus)
 		})
 	}
@@ -99,6 +101,7 @@ func (a *Access) addFiles(
 	a.Search = searchaccess.New(folders, constraints, file.NewMatchers(), bench.Search)
 	documents := documentaccess.New(repos.Folder.Access.Documents, constraints, bench.File, bench.File, repos.Space.Reader, in.StateRoot)
 	a.DocumentReader, a.DocumentWriter, a.DocumentAdmitter = documents, documents, documents
+	return starts
 }
 
 func (a *Access) addWorkbench(
@@ -121,6 +124,8 @@ func (a *Access) addWorkbench(
 
 func (a *Access) addRunner(
 	in Inputs,
+) (
+	start func(ctx context.Context) error,
 ) {
 	agents := in.Engines.Agents
 	repos := in.Repositories
@@ -128,9 +133,9 @@ func (a *Access) addRunner(
 	dispatch := mcpaccess.New(in.Engines.MCP, agents.Runners, repos.Folder, repos.Space.Reader, in.Toolset, core,
 		registry.NewCallDirectory(in.Registry), in.Engines.Extensions.Tool, in.Identifiers, in.Engines.Bus)
 	a.RunnerMCP, a.Relay = dispatch, dispatch
-	a.starts = append(a.starts, dispatch.Start)
 	hooks := hookaccess.New(agents.Runners, agents.Runners)
 	a.RunnerHooks, a.RunnerAnswers = hooks, hooks
+	return dispatch.Start
 }
 
 func (a *Access) addExtensions(
