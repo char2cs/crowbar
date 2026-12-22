@@ -90,22 +90,22 @@ func (l Lookup) OwnedFolder(
 func (l Lookup) PlacedIn(
 	ctx context.Context,
 	space string,
-	folder string,
+	folderID string,
 ) (
 	[]domainthread.ID,
 	error,
 ) {
-	return l.rows.PlacedIn(ctx, space, folder)
+	return l.rows.PlacedIn(ctx, space, folderID)
 }
 
 func (l Lookup) IgnorePatternsOf(
 	ctx context.Context,
-	folder string,
+	folderID string,
 ) (
 	[]string,
 	error,
 ) {
-	return l.rows.IgnorePatternsOf(ctx, folder)
+	return l.rows.IgnorePatternsOf(ctx, folderID)
 }
 
 func (l Lookup) OfThread(

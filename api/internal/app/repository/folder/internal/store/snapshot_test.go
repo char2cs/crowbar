@@ -106,8 +106,9 @@ func TestStore_OwnedFolderFindsOnlyTheOwnersKey(t *testing.T) {
 		owner extension.ID
 		key   folder.Key
 		found bool
+		want  string
 	}{
-		{name: "its key", owner: "git", key: "key-1", found: true},
+		{name: "its key", owner: "git", key: "key-1", found: true, want: "w1"},
 		{name: "another owner", owner: "flow", key: "key-1"},
 		{name: "an unknown key", owner: "git", key: "key-2"},
 	}
@@ -117,9 +118,7 @@ func TestStore_OwnedFolderFindsOnlyTheOwnersKey(t *testing.T) {
 
 			require.NoError(t, err)
 			require.Equal(t, tc.found, found)
-			if found {
-				assert.Equal(t, "w1", got.ID)
-			}
+			assert.Equal(t, tc.want, got.ID)
 		})
 	}
 }

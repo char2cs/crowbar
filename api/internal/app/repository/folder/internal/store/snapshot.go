@@ -91,30 +91,30 @@ func (s Store) OwnedFolder(
 func (s Store) PlacedIn(
 	ctx context.Context,
 	space string,
-	folder string,
+	folderID string,
 ) (
 	threads []domainthread.ID,
 	err error,
 ) {
 	err = s.db.WithContext(ctx).Table(record.PlacementsTable).
-		Where("space = ? AND folder = ?", space, folder).Order("ord, thread").Pluck("thread", &threads).Error
+		Where("space = ? AND folder = ?", space, folderID).Order("ord, thread").Pluck("thread", &threads).Error
 	if err != nil {
-		return nil, fmt.Errorf("folder store: threads in %s: %w", folder, err)
+		return nil, fmt.Errorf("folder store: threads in %s: %w", folderID, err)
 	}
 	return threads, nil
 }
 
 func (s Store) IgnorePatternsOf(
 	ctx context.Context,
-	folder string,
+	folderID string,
 ) (
 	patterns []string,
 	err error,
 ) {
 	err = s.db.WithContext(ctx).Table(record.IgnoreTable).
-		Where("folder = ?", folder).Order("position").Pluck("pattern", &patterns).Error
+		Where("folder = ?", folderID).Order("position").Pluck("pattern", &patterns).Error
 	if err != nil {
-		return nil, fmt.Errorf("folder store: ignore patterns of %s: %w", folder, err)
+		return nil, fmt.Errorf("folder store: ignore patterns of %s: %w", folderID, err)
 	}
 	return patterns, nil
 }
