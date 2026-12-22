@@ -5,37 +5,36 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/check"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
 type mergeCase struct {
 	Name     string
 	strategy plan.Strategy
-	setup    func(f fixture.Fixture)
+	setup    func(f Fixture)
 	pending  bool
 	WantErr  error
 	verify   func(
 		t *testing.T,
-		f fixture.Fixture,
+		f Fixture,
 	)
 }
 
 func (tc mergeCase) Run(t *testing.T) {
-	f := fixture.New(t, fake.NewRepo(t))
+	f := NewFixture(t, fake.NewRepo(t))
 	if tc.setup != nil {
 		tc.setup(f)
 	}
 	outcome, err := f.Service().Merge(plan.Request{
 		Strategy:     tc.strategy,
 		ParentPath:   f.Parent(),
-		ParentBranch: fixture.MainBranch,
+		ParentBranch: MainBranch,
 		ChildPath:    f.Child(),
-		ChildBranch:  fixture.FeatBranch,
-		Subject:      fixture.SquashSubject,
+		ChildBranch:  FeatBranch,
+		Subject:      SquashSubject,
 	})
-	if !check.SameError(err, tc.WantErr) {
+	if !SameError(err, tc.WantErr) {
 		t.Fatalf("err = %v, want %v", err, tc.WantErr)
 	}
 	if outcome.ConflictsPending != tc.pending {
@@ -51,7 +50,7 @@ func (tc mergeCase) Run(t *testing.T) {
 
 func requireParentTip(
 	t *testing.T,
-	f fixture.Fixture,
+	f Fixture,
 	outcome plan.Outcome,
 ) {
 	t.Helper()
@@ -60,14 +59,14 @@ func requireParentTip(
 	}
 }
 
-func diverge(f fixture.Fixture) {
+func diverge(f Fixture) {
 	f.Commit(f.Parent(), "a.txt", "parent edit\n")
 	f.Commit(f.Child(), "a.txt", "child edit\n")
 }
 
 func requireParentClean(
 	t *testing.T,
-	f fixture.Fixture,
+	f Fixture,
 ) {
 	t.Helper()
 	f.RequireClean(f.Parent())
@@ -77,7 +76,7 @@ func TestMergeDefaultsToAMergeCommit(t *testing.T) {
 	tc := mergeCase{
 		Name:     "unknown strategy",
 		strategy: plan.Strategy("other"),
-		setup:    fixture.ChildWork,
+		setup:    ChildWork,
 		verify:   requireMergeCommit,
 	}
 	tc.Run(t)
@@ -85,7 +84,7 @@ func TestMergeDefaultsToAMergeCommit(t *testing.T) {
 
 func requireMergeCommit(
 	t *testing.T,
-	f fixture.Fixture,
+	f Fixture,
 ) {
 	t.Helper()
 	if parents := strings.Fields(f.In(f.Parent(), "rev-list", "--parents", "-n1", "HEAD")); len(parents) != 3 {
@@ -96,14 +95,14 @@ func requireMergeCommit(
 	}
 }
 
-func detachParent(f fixture.Fixture) {
+func detachParent(f Fixture) {
 	f.In(f.Parent(), "checkout", "-q", "--detach")
-	fixture.ChildWork(f)
+	ChildWork(f)
 }
 
 func TestMergeCommit(t *testing.T) {
 	cases := []mergeCase{
-		{Name: "clean merge", strategy: plan.StrategyMerge, setup: fixture.ChildWork, verify: requireMergeCommit},
+		{Name: "clean merge", strategy: plan.StrategyMerge, setup: ChildWork, verify: requireMergeCommit},
 		{Name: "detached parent", strategy: plan.StrategyMerge, setup: detachParent, verify: requireMergeCommit},
 		{Name: "conflict is aborted", strategy: plan.StrategyMerge, setup: diverge, pending: true, verify: requireParentClean},
 	}
@@ -112,14 +111,14 @@ func TestMergeCommit(t *testing.T) {
 	}
 }
 
-func divergeWithoutConflict(f fixture.Fixture) {
+func divergeWithoutConflict(f Fixture) {
 	f.Commit(f.Parent(), "c.txt", "c\n")
 	f.Commit(f.Child(), "b.txt", "b\n")
 }
 
 func requireLinearHistory(
 	t *testing.T,
-	f fixture.Fixture,
+	f Fixture,
 ) {
 	t.Helper()
 	if merges := f.In(f.Parent(), "rev-list", "--merges", "--count", "HEAD"); merges != "0" {
@@ -132,11 +131,11 @@ func requireLinearHistory(
 
 func requireChildAbortedClean(
 	t *testing.T,
-	f fixture.Fixture,
+	f Fixture,
 ) {
 	t.Helper()
 	f.RequireClean(f.Child())
-	if branch := f.In(f.Child(), "symbolic-ref", "--short", "HEAD"); branch != fixture.FeatBranch {
+	if branch := f.In(f.Child(), "symbolic-ref", "--short", "HEAD"); branch != FeatBranch {
 		t.Fatalf("child on %q", branch)
 	}
 }
@@ -153,20 +152,20 @@ func TestMergeRebase(t *testing.T) {
 
 func requireSquashCommit(
 	t *testing.T,
-	f fixture.Fixture,
+	f Fixture,
 ) {
 	t.Helper()
 	if parents := strings.Fields(f.In(f.Parent(), "rev-list", "--parents", "-n1", "HEAD")); len(parents) != 2 {
 		t.Fatalf("head is not a squash commit: %v", parents)
 	}
-	if subject := f.In(f.Parent(), "log", "-1", "--format=%s"); subject != fixture.SquashSubject {
+	if subject := f.In(f.Parent(), "log", "-1", "--format=%s"); subject != SquashSubject {
 		t.Fatalf("subject = %q", subject)
 	}
 }
 
 func TestMergeSquash(t *testing.T) {
 	cases := []mergeCase{
-		{Name: "clean squash", strategy: plan.StrategySquash, setup: fixture.ChildWork, verify: requireSquashCommit},
+		{Name: "clean squash", strategy: plan.StrategySquash, setup: ChildWork, verify: requireSquashCommit},
 		{Name: "nothing to squash", strategy: plan.StrategySquash, verify: requireParentClean},
 		{Name: "conflict is aborted", strategy: plan.StrategySquash, setup: diverge, pending: true, verify: requireParentClean},
 	}

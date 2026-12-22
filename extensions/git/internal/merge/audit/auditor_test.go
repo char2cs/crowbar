@@ -5,20 +5,19 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
 )
 
 type riskCase struct {
 	Name     string
-	setup    func(f fixture.Fixture)
-	worktree func(f fixture.Fixture) string
+	setup    func(f Fixture)
+	worktree func(f Fixture) string
 	removal  audit.Removal
 	drop     string
 	want     audit.Risk
 }
 
 func (tc riskCase) Run(t *testing.T) {
-	f := fixture.New(t, fake.NewRepo(t))
+	f := NewFixture(t, fake.NewRepo(t))
 	tc.setup(f)
 	risk, err := f.Service().WorkAtRisk(audit.RiskRequest{
 		Repo:       f.Parent(),
@@ -34,31 +33,31 @@ func (tc riskCase) Run(t *testing.T) {
 	}
 }
 
-func childPath(f fixture.Fixture) string {
+func childPath(f Fixture) string {
 	return f.Child()
 }
 
-func emptyDirectory(f fixture.Fixture) string {
+func emptyDirectory(f Fixture) string {
 	return f.TempDir()
 }
 
-func noWorktree(fixture.Fixture) string {
+func noWorktree(Fixture) string {
 	return ""
 }
 
-func dirtyChild(f fixture.Fixture) {
+func dirtyChild(f Fixture) {
 	f.Write(f.Child(), "a.txt", "changed\n")
 	f.Write(f.Child(), "new.txt", "n\n")
 }
 
-func detachedCommit(f fixture.Fixture) {
+func detachedCommit(f Fixture) {
 	f.In(f.Child(), "checkout", "-q", "--detach")
-	fixture.ChildWork(f)
+	ChildWork(f)
 }
 
-func taggedChildWork(f fixture.Fixture) {
-	fixture.ChildWork(f)
-	f.In(f.Parent(), "tag", "kept", fixture.FeatBranch)
+func taggedChildWork(f Fixture) {
+	ChildWork(f)
+	f.In(f.Parent(), "tag", "kept", FeatBranch)
 }
 
 func TestWorkAtRisk(t *testing.T) {
@@ -85,16 +84,16 @@ func TestWorkAtRisk(t *testing.T) {
 		},
 		{
 			Name:     "keep-branch counts nothing for a commit a branch holds",
-			setup:    fixture.ChildWork,
+			setup:    ChildWork,
 			worktree: childPath,
 			removal:  audit.RemovalForced,
 		},
 		{
 			Name:     "drop-branch counts commits only the branch holds",
-			setup:    fixture.ChildWork,
+			setup:    ChildWork,
 			worktree: childPath,
 			removal:  audit.RemovalForced,
-			drop:     fixture.FeatBranch,
+			drop:     FeatBranch,
 			want:     audit.Risk{UnmergedCommits: 1},
 		},
 		{
@@ -102,14 +101,14 @@ func TestWorkAtRisk(t *testing.T) {
 			setup:    taggedChildWork,
 			worktree: childPath,
 			removal:  audit.RemovalForced,
-			drop:     fixture.FeatBranch,
+			drop:     FeatBranch,
 		},
 		{
 			Name:     "a path without a checkout counts the branch tip in the repo",
-			setup:    fixture.ChildWork,
+			setup:    ChildWork,
 			worktree: emptyDirectory,
 			removal:  audit.RemovalForced,
-			drop:     fixture.FeatBranch,
+			drop:     FeatBranch,
 			want:     audit.Risk{UnmergedCommits: 1},
 		},
 		{
@@ -126,10 +125,10 @@ func TestWorkAtRisk(t *testing.T) {
 		},
 		{
 			Name:     "a checkout left in place still counts a dropped tip",
-			setup:    fixture.ChildWork,
+			setup:    ChildWork,
 			worktree: noWorktree,
 			removal:  audit.RemovalPlain,
-			drop:     fixture.FeatBranch,
+			drop:     FeatBranch,
 			want:     audit.Risk{UnmergedCommits: 1},
 		},
 	}
@@ -139,11 +138,11 @@ func TestWorkAtRisk(t *testing.T) {
 }
 
 func TestWorkAtRiskFailsOutsideARepository(t *testing.T) {
-	f := fixture.New(t, fake.NewRepo(t))
+	f := NewFixture(t, fake.NewRepo(t))
 	_, err := f.Service().WorkAtRisk(audit.RiskRequest{
 		Repo:       f.TempDir(),
 		Removal:    audit.RemovalPlain,
-		DropBranch: fixture.FeatBranch,
+		DropBranch: FeatBranch,
 	})
 	if err == nil {
 		t.Fatal("expected an error outside a repository")

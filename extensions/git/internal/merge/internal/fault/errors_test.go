@@ -5,9 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/check"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/logger"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/script"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 )
@@ -19,17 +17,17 @@ type classifyCase struct {
 }
 
 func (tc classifyCase) Run(t *testing.T) {
-	git := script.New(script.Script{})
+	git := NewScript(Script{})
 	scripted := &replyGit{Git: git, reply: tc.result}
-	service := merge.New(scripted, git, logger.New())
-	err := service.Commit(save.CommitRequest{Dir: script.Dir, Subject: "s"})
-	if !check.SameError(err, tc.WantErr) {
+	service := merge.New(scripted, git, NewRecorder())
+	err := service.Commit(save.CommitRequest{Dir: Dir, Subject: "s"})
+	if !SameError(err, tc.WantErr) {
 		t.Fatalf("err = %v, want %v", err, tc.WantErr)
 	}
 }
 
 type replyGit struct {
-	script.Git
+	Git
 	reply cli.Result
 }
 

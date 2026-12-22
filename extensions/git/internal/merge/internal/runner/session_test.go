@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/runner"
 )
 
@@ -16,7 +16,7 @@ type sessionGitDirResolvesPerCheckoutCase struct {
 }
 
 func TestSessionGitDirResolvesPerCheckout(t *testing.T) {
-	f := fixture.New(t, fake.NewRepo(t))
+	f := NewFixture(t, fake.NewRepo(t))
 	cases := []sessionGitDirResolvesPerCheckoutCase{
 		{name: "main checkout", dir: f.Parent(), want: filepath.Join(f.Parent(), ".git")},
 		{name: "plain directory", dir: t.TempDir(), want: ""},

@@ -5,29 +5,28 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/check"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 )
 
 type refusalCase struct {
 	Name    string
-	setup   func(f fixture.Fixture)
+	setup   func(f Fixture)
 	message string
 }
 
 func (tc refusalCase) Run(t *testing.T) {
-	f := fixture.New(t, fake.NewRepo(t))
+	f := NewFixture(t, fake.NewRepo(t))
 	tc.setup(f)
 	_, err := f.Service().Merge(plan.Request{
 		Strategy:    plan.StrategySquash,
 		ParentPath:  f.Parent(),
 		ChildPath:   f.Child(),
-		ChildBranch: fixture.FeatBranch,
-		Subject:     fixture.SquashSubject,
+		ChildBranch: FeatBranch,
+		Subject:     SquashSubject,
 	})
-	if !check.SameError(err, fault.ErrDirtyTree) {
+	if !SameError(err, fault.ErrDirtyTree) {
 		t.Fatalf("err = %v, want %v", err, fault.ErrDirtyTree)
 	}
 	if !strings.Contains(err.Error(), tc.message) {
@@ -38,19 +37,19 @@ func (tc refusalCase) Run(t *testing.T) {
 	}
 }
 
-func stageInParent(f fixture.Fixture) {
-	fixture.ChildWork(f)
+func stageInParent(f Fixture) {
+	ChildWork(f)
 	f.Write(f.Parent(), "a.txt", "staged\n")
 	f.In(f.Parent(), "add", "a.txt")
 }
 
-func leavePendingSquash(f fixture.Fixture) {
-	fixture.ChildWork(f)
+func leavePendingSquash(f Fixture) {
+	ChildWork(f)
 	f.Write(f.Parent(), ".git/SQUASH_MSG", "pending\n")
 }
 
-func unbornParent(f fixture.Fixture) {
-	fixture.ChildWork(f)
+func unbornParent(f Fixture) {
+	ChildWork(f)
 	f.In(f.Parent(), "checkout", "-q", "--orphan", "unborn")
 	f.In(f.Parent(), "rm", "-rfq", ".")
 }
