@@ -30,18 +30,58 @@ func NewDesk(
 
 func (d *Desk) Hold(
 	asked port.AnswerPrompt,
+) (
+	keep func(),
+	withdraw func(),
 ) {
 	fresh := &slot{prompt: asked, done: make(chan struct{})}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.dropExpiredLocked()
-	stale, held := d.slots[asked.ChoiceID]
-	if held {
-		d.forgetLocked(stale)
-		settle(stale, nil)
+	stale := d.slots[asked.ChoiceID]
+	if stale != nil {
 		handOverClaim(stale, fresh)
 	}
 	d.slots[asked.ChoiceID] = fresh
+	return func() { d.retire(stale) }, func() { d.withdraw(fresh, stale) }
+}
+
+func (d *Desk) retire(
+	stale *slot,
+) {
+	if stale == nil {
+		return
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.releaseLocked(stale)
+}
+
+func (d *Desk) withdraw(
+	fresh *slot,
+	stale *slot,
+) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	current := d.slots[fresh.prompt.ChoiceID] == fresh
+	d.releaseLocked(fresh)
+	if stale == nil {
+		return
+	}
+	restorable := current && !stale.spent
+	if !restorable {
+		d.releaseLocked(stale)
+		return
+	}
+	handOverClaim(fresh, stale)
+	d.slots[stale.prompt.ChoiceID] = stale
+}
+
+func (d *Desk) releaseLocked(
+	held *slot,
+) {
+	d.forgetLocked(held)
+	settle(held, nil)
 }
 
 func (d *Desk) Holds(
@@ -80,8 +120,7 @@ func (d *Desk) ReleaseRunner(
 		if held.prompt.RunnerID != runnerID {
 			continue
 		}
-		d.forgetLocked(held)
-		settle(held, nil)
+		d.releaseLocked(held)
 	}
 }
 
@@ -118,8 +157,7 @@ func (d *Desk) discard(
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	decided := d.claimableLocked(held)
-	d.forgetLocked(held)
-	settle(held, nil)
+	d.releaseLocked(held)
 	return decided
 }
 
@@ -317,8 +355,7 @@ func (d *Desk) lapse(
 	case held.spent:
 		return nil, nil, false
 	}
-	d.forgetLocked(held)
-	settle(held, nil)
+	d.releaseLocked(held)
 	return nil, nil, true
 }
 

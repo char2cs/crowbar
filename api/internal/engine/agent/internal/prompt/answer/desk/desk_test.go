@@ -229,13 +229,14 @@ func (w *deskWorld) hold(
 ) {
 	w.t.Helper()
 	w.ask(threadID, choiceID)
-	w.desk.Hold(port.AnswerPrompt{
+	keep, _ := w.desk.Hold(port.AnswerPrompt{
 		ChoiceID: choiceID,
 		ChatID:   threadID,
 		RunnerID: runnerID,
 		Event:    canonical.HookPermission,
 		Keys:     answer.Capability{Wait: time.Minute, Keys: []string{allowKey}},
 	})
+	keep()
 }
 
 func (w *deskWorld) unresolved() bool {
@@ -352,6 +353,60 @@ func TestAnswerDeskReleaseRunnerFreesOnlyThatRunnersPrompts(t *testing.T) {
 		assert.False(t, w.desk.Holds(choiceOne))
 		assert.True(t, w.desk.Holds(choiceTwo))
 		assert.True(t, w.unresolved(), "a dead runner's release writes nothing")
+	})
+}
+
+type withdrawCase struct {
+	name     string
+	earlier  bool
+	released bool
+	wantHeld bool
+}
+
+func (tc withdrawCase) check(
+	t *testing.T,
+) {
+	w := newDeskWorld(t)
+	if tc.earlier {
+		w.hold(threadID, choiceOne, runnerOne)
+	}
+	_, withdraw := w.desk.Hold(port.AnswerPrompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerTwo})
+	if tc.released {
+		w.desk.ReleaseRunner(runnerTwo)
+	}
+
+	withdraw()
+
+	held, waiting := w.desk.Pending(choiceOne, threadID)
+	assert.Equal(t, tc.wantHeld, waiting)
+	assert.Equal(t, tc.wantHeld, held.RunnerID == runnerOne)
+}
+
+func TestAnswerDeskWithdrawingAHoldLeavesThePromptAsItWas(t *testing.T) {
+	cases := []withdrawCase{
+		{name: "a first hold leaves nothing"},
+		{name: "a replaced hold comes back", earlier: true, wantHeld: true},
+		{name: "a hold released meanwhile stays released", earlier: true, released: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+func TestAnswerDeskWithdrawingAHoldKeepsTheEarlierRelayWaiting(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		w := newDeskWorld(t)
+		w.hold(threadID, choiceOne, runnerOne)
+		waiting := w.await(t.Context())
+		synctest.Wait()
+		_, withdraw := w.desk.Hold(port.AnswerPrompt{ChoiceID: choiceOne, ChatID: threadID, RunnerID: runnerOne})
+
+		withdraw()
+		require.NoError(t, w.answerOne())
+
+		got := <-waiting
+		require.NoError(t, got.err)
+		assert.Equal(t, answered, string(got.stdout))
 	})
 }
 
