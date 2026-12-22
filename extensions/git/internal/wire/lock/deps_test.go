@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
+
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	kv "github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 	keeper "github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
@@ -19,8 +21,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	decorationlock "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
 )
@@ -132,9 +133,9 @@ func (h *host) storeImports() kv.Imports {
 
 func (h *host) service() lock.Service {
 	return lock.New(wire.NewDeps(wire.Ports{
-		Store:       storage.NewLockStore(h.storeImports()),
-		Badges:      decoration.NewBadges(h.decorationImports()),
-		Actions:     decoration.NewActions(h.decorationImports()),
+		Store:       lockstore.New(h.storeImports()),
+		Badges:      decorationlock.NewBadges(h.decorationImports()),
+		Actions:     decorationlock.NewActions(h.decorationImports()),
 		Constraints: constraint.New(h.constraintImports()),
 	}))
 }

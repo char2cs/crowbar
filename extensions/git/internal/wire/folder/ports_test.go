@@ -4,6 +4,9 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
+
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
@@ -33,9 +36,9 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
+	decorationlock "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/lock"
 	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	decorewire "github.com/char2cs/crowbar/extensions/git/internal/wire/decorate"
@@ -290,9 +293,9 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	backing := fakestorage.NewStorage(fault.NewFaults())
 	var files entry.Files = disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: ".gitignore"}}}
 	locks := lockwire.NewDeps(lockwire.Ports{
-		Store:       storage.NewLockStore(storeOver(backing)),
-		Badges:      decoration.NewBadges(screen.decorationImports()),
-		Actions:     decoration.NewActions(screen.decorationImports()),
+		Store:       lockstore.New(storeOver(backing)),
+		Badges:      decorationlock.NewBadges(screen.decorationImports()),
+		Actions:     decorationlock.NewActions(screen.decorationImports()),
 		Constraints: constraint.New(screen.constraintImports()),
 	})
 	service := lock.New(locks)
@@ -308,7 +311,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 		Decorations: decorate.New(decorewire.NewDeps(decorewire.Ports{
 			Decorations: decoration.NewDecorate(screen.decorationImports()),
 			Settings:    setting.New(noSettings()),
-			Marked:      storage.NewMarked(storeOver(backing)),
+			Marked:      markstore.New(storeOver(backing)),
 		})),
 		Ignores: ignore.New(ignorewire.NewDeps(ignorewire.Ports{
 			Index:       source,

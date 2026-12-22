@@ -1,4 +1,4 @@
-package adapter
+package lock
 
 import (
 	"go.bytecodealliance.org/cm"
@@ -11,12 +11,16 @@ import (
 
 const surfaceActions = "row.actions"
 
-type Actions struct {
-	Store surface.Client
+type importedActions struct {
+	store surface.Client
 }
 
-func (a Actions) Get(folder string) (states []action.State) {
-	for _, item := range a.Store.Get(types.TargetFolder(folder), surfaceActions) {
+func NewActions(imports surface.Imports) Actions {
+	return importedActions{store: surface.New(imports)}
+}
+
+func (a importedActions) Get(folder string) (states []action.State) {
+	for _, item := range a.store.Get(types.TargetFolder(folder), surfaceActions) {
 		if wire := item.Actions(); wire != nil {
 			states = append(states, decodeStates(wire.Slice())...)
 		}
@@ -24,7 +28,7 @@ func (a Actions) Get(folder string) (states []action.State) {
 	return states
 }
 
-func (a Actions) Set(
+func (a importedActions) Set(
 	folder string,
 	items []action.State,
 ) error {
@@ -38,7 +42,7 @@ func (a Actions) Set(
 			Tooltip: cm.None[string](),
 		})
 	}
-	return a.Store.Set(types.TargetFolder(folder), surfaceActions, []types.Decoration{types.DecorationActions(cm.ToList(encoded))})
+	return a.store.Set(types.TargetFolder(folder), surfaceActions, []types.Decoration{types.DecorationActions(cm.ToList(encoded))})
 }
 
 func decodeStates(states []types.ActionState) (decoded []action.State) {

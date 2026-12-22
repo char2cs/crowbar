@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 	alert "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/alert"
+	decorationlock "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/lock"
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/event"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
@@ -22,6 +23,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/setting"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/space"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
 	reviewstore "github.com/char2cs/crowbar/extensions/git/internal/host/storage/reviewstore"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread"
 )
@@ -42,14 +45,14 @@ type Set struct {
 	ThreadReader    thread.Reader
 	Operations      operation.Port
 	Decorations     decoration.Decorate
-	Badges          decoration.Badges
-	Actions         decoration.Actions
+	Badges          decorationlock.Badges
+	Actions         decorationlock.Actions
 	ScheduleDecor   decoration.Schedule
 	BranchNotices   alert.BranchOutNotices
 	MigrateNotices  alert.MigrateNotices
 	DecorationTable surface.Imports
-	LockStore       storage.LockStore
-	Marked          storage.Marked
+	LockStore       lockstore.Entries
+	Marked          markstore.Paths
 	MigrateStore    storage.MigrateStore
 	ReviewReader    reviewstore.ReviewReader
 	ReviewWriter    reviewstore.ReviewWriter
@@ -83,14 +86,14 @@ func New(host Imports) Set {
 		ThreadReader:    threadReader,
 		Operations:      operation.New(host.Operation),
 		Decorations:     decoration.NewDecorate(host.Decoration),
-		Badges:          decoration.NewBadges(host.Decoration),
-		Actions:         decoration.NewActions(host.Decoration),
+		Badges:          decorationlock.NewBadges(host.Decoration),
+		Actions:         decorationlock.NewActions(host.Decoration),
 		ScheduleDecor:   decoration.NewSchedule(host.Decoration),
 		BranchNotices:   decoration.NewBranchOutNotices(host.Decoration),
 		MigrateNotices:  decoration.NewMigrateNotices(host.Decoration),
 		DecorationTable: host.Decoration,
-		LockStore:       storage.NewLockStore(host.Storage),
-		Marked:          storage.NewMarked(host.Storage),
+		LockStore:       lockstore.New(host.Storage),
+		Marked:          markstore.New(host.Storage),
 		MigrateStore:    storage.NewMigrateStore(host.Storage),
 		ReviewReader:    storage.NewReviewReader(host.Storage),
 		ReviewWriter:    storage.NewReviewWriter(host.Storage),

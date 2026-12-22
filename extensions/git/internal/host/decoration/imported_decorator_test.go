@@ -1,7 +1,8 @@
-package adapter_test
+package decoration_test
 
 import (
 	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
@@ -11,13 +12,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	decorationfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/decoration"
 	domainviewx "github.com/char2cs/crowbar/extensions/git/internal/fake/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/internal/adapter"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
 )
 
 func TestDecorateSetExpressesSubtitleBadgeAndChip(t *testing.T) {
 	source := domaindecoration.NewDecorations(fault.NewFaults())
-	decorations := adapter.Decorator{Store: surface.New(decorationfake.TableOf(source))}
+	decorations := decoration.NewDecorate(decorationfake.TableOf(source))
 	text := "M"
 	icon := "git-pull-request"
 	action := "git.openReview"
@@ -38,10 +38,26 @@ func TestDecorateSetExpressesSubtitleBadgeAndChip(t *testing.T) {
 func TestDecorateFullResultMapsToFullError(t *testing.T) {
 	faults := fault.NewFaults()
 	faults.Inject(fault.CallDecorationsSet, fault.NewError(fault.KindFull, "cap"), 1)
-	decorations := adapter.Decorator{Store: surface.New(decorationfake.TableOf(domaindecoration.NewDecorations(faults)))}
+	decorations := decoration.NewDecorate(decorationfake.TableOf(domaindecoration.NewDecorations(faults)))
 	target := domaintarget.Target{Kind: domaintarget.File, ID: "space-1", Path: "a.go"}
 	err := decorations.Set(target, "row.badges", nil)
 	var full decorate.FullError
 	requireEqual(t, errors.As(err, &full), true)
 	requireEqual(t, full.Target, target)
+}
+
+func TestNewDecorateClearsASurface(t *testing.T) {
+	decorations := decoration.NewDecorate(decorationfake.TableOf(domaindecoration.NewDecorations(fault.NewFaults())))
+	requireEqual(t, decorations.Clear(domaintarget.Target{Kind: domaintarget.Thread, ID: "t1"}, "s"), nil)
+}
+
+func requireEqual[T any](
+	t *testing.T,
+	got T,
+	want T,
+) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
 }

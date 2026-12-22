@@ -1,4 +1,4 @@
-package adapter
+package decoration
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
@@ -9,11 +9,15 @@ import (
 	row "github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 )
 
-type Schedule struct {
-	Store surface.Client
+type importedSchedule struct {
+	store surface.Client
 }
 
-func (s Schedule) Get(
+func NewSchedule(imports surface.Imports) Schedule {
+	return importedSchedule{store: surface.New(imports)}
+}
+
+func (s importedSchedule) Get(
 	target row.Target,
 	surface string,
 ) (items []badge.Decoration) {
@@ -21,7 +25,7 @@ func (s Schedule) Get(
 	if err != nil {
 		return nil
 	}
-	for _, item := range s.Store.Get(encoded, surface) {
+	for _, item := range s.store.Get(encoded, surface) {
 		if chip := item.Chip(); chip != nil {
 			items = append(items, badge.Decoration{Chip: decodeChip(*chip)})
 		}
@@ -29,7 +33,7 @@ func (s Schedule) Get(
 	return items
 }
 
-func (s Schedule) Clear(
+func (s importedSchedule) Clear(
 	target row.Target,
 	surface string,
 ) error {
@@ -37,7 +41,7 @@ func (s Schedule) Clear(
 	if err != nil {
 		return err
 	}
-	return s.Store.Clear(encoded, surface)
+	return s.store.Clear(encoded, surface)
 }
 
 func decodeChip(chip types.Chip) *pr.Chip {

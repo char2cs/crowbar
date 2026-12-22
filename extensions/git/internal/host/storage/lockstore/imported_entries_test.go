@@ -1,22 +1,19 @@
-package store_test
+package lockstore_test
 
 import (
 	"errors"
 	"reflect"
 	"testing"
 
-	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
-
 	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
 	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
+	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
-func TestLockStoreGet(t *testing.T) {
+func TestLockEntriesGet(t *testing.T) {
 	cases := []struct {
 		name      string
 		key       string
@@ -29,7 +26,7 @@ func TestLockStoreGet(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			locks := store.Lock{Store: kv.New(storagefake.TableOf(domainstorage.NewStorage(domainfault.NewFaults())))}
+			locks := lockstore.New(storagefake.TableOf(domainstorage.NewStorage(domainfault.NewFaults())))
 			requireNoError(t, locks.Set("locks/a", []byte("one"), 0))
 			entry, found, err := locks.Get(tc.key)
 			requireNoError(t, err)
@@ -49,7 +46,7 @@ func lockConflictOf(err error) (
 	return conflict.Revision, conflicted
 }
 
-func TestLockStoreSetGuardsByRevision(t *testing.T) {
+func TestLockEntriesSetGuardsByRevision(t *testing.T) {
 	cases := []struct {
 		name         string
 		seed         []string
@@ -64,7 +61,7 @@ func TestLockStoreSetGuardsByRevision(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			locks := store.Lock{Store: kv.New(storagefake.TableOf(seeded(t, tc.seed...)))}
+			locks := lockstore.New(storagefake.TableOf(seeded(t, tc.seed...)))
 			err := locks.Set("locks/a", []byte("two"), tc.Revision)
 			revision, conflicted := lockConflictOf(err)
 			requireEqual(t, conflicted, tc.wantConflict)
@@ -74,19 +71,19 @@ func TestLockStoreSetGuardsByRevision(t *testing.T) {
 	}
 }
 
-func TestLockStorePropagatesFaults(t *testing.T) {
+func TestLockEntriesPropagatesFaults(t *testing.T) {
 	cases := []struct {
 		name string
 		call domainfault.CallName
 		kind domainfault.ErrorKind
 		want problem.ErrorKind
-		run  func(storage.LockStore) error
+		run  func(lockstore.Entries) error
 	}{
-		{"get unavailable", domainfault.CallStorageGet, domainfault.KindUnavailable, problem.KindUnavailable, func(l storage.LockStore) error {
+		{"get unavailable", domainfault.CallStorageGet, domainfault.KindUnavailable, problem.KindUnavailable, func(l lockstore.Entries) error {
 			_, _, err := l.Get("locks/a")
 			return err
 		}},
-		{"set full", domainfault.CallStorageSet, domainfault.KindFull, problem.KindFull, func(l storage.LockStore) error {
+		{"set full", domainfault.CallStorageSet, domainfault.KindFull, problem.KindFull, func(l lockstore.Entries) error {
 			return l.Set("locks/a", nil, 0)
 		}},
 	}
@@ -94,7 +91,7 @@ func TestLockStorePropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := domainfault.NewFaults()
 			faults.Inject(tc.call, domainfault.NewError(tc.kind, "fault"), 1)
-			locks := store.Lock{Store: kv.New(storagefake.TableOf(domainstorage.NewStorage(faults)))}
+			locks := lockstore.New(storagefake.TableOf(domainstorage.NewStorage(faults)))
 			requireKind(t, tc.run(locks), tc.want)
 		})
 	}
@@ -152,4 +149,13 @@ func seeded(
 	backing, err := storagefake.Seeded(keys...)
 	requireNoError(t, err)
 	return backing
+}
+
+func TestNewLockEntriesRoundTripsAnEntry(t *testing.T) {
+	locks := lockstore.New(storagefake.TableOf(domainstorage.NewStorage(domainfault.NewFaults())))
+	requireNoError(t, locks.Set("locks/a", []byte("one"), 0))
+	entry, found, err := locks.Get("locks/a")
+	requireNoError(t, err)
+	requireEqual(t, found, true)
+	requireEqual(t, string(entry.Value), "one")
 }

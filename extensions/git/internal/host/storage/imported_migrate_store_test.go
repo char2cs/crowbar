@@ -1,6 +1,8 @@
-package store_test
+package storage_test
 
 import (
+	"errors"
+	"reflect"
 	"testing"
 
 	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
@@ -8,8 +10,6 @@ import (
 	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/internal/store"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
 )
 
 func writeAll(
@@ -36,7 +36,7 @@ func TestMigrateStoreOverwritesWithoutARevision(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			backing := domainstorage.NewStorage(domainfault.NewFaults())
-			migrated := store.Migrate{Store: kv.New(storagefake.TableOf(backing))}
+			migrated := storage.NewMigrateStore(storagefake.TableOf(backing))
 			writeAll(t, migrated, tc.writes)
 			entry, found, err := backing.Get("locks/a")
 			requireNoError(t, err)
@@ -60,8 +60,51 @@ func TestMigrateStorePropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := domainfault.NewFaults()
 			faults.Inject(domainfault.CallStorageSet, domainfault.NewError(tc.kind, "fault"), 1)
-			migrated := store.Migrate{Store: kv.New(storagefake.TableOf(domainstorage.NewStorage(faults)))}
+			migrated := storage.NewMigrateStore(storagefake.TableOf(domainstorage.NewStorage(faults)))
 			requireKind(t, migrated.Set("locks/a", nil), tc.want)
 		})
 	}
+}
+
+func TestNewMigrateStoreWritesTheValue(t *testing.T) {
+	backing := domainstorage.NewStorage(domainfault.NewFaults())
+	requireNoError(t, storage.NewMigrateStore(storagefake.TableOf(backing)).Set("locks/a", []byte("one")))
+	entry, found, err := backing.Get("locks/a")
+	requireNoError(t, err)
+	requireEqual(t, found, true)
+	requireEqual(t, string(entry.Value), "one")
+}
+
+func requireEqual[T any](
+	t *testing.T,
+	got T,
+	want T,
+) {
+	t.Helper()
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
+}
+
+func requireNoError(
+	t *testing.T,
+	err error,
+) {
+	t.Helper()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func requireKind(
+	t *testing.T,
+	err error,
+	want problem.ErrorKind,
+) {
+	t.Helper()
+	var failure problem.Error
+	if !errors.As(err, &failure) {
+		t.Fatalf("got %v, want a guest error of kind %q", err, want)
+	}
+	requireEqual(t, failure.Kind, want)
 }

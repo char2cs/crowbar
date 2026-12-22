@@ -1,4 +1,4 @@
-package adapter
+package decoration
 
 import (
 	"errors"
@@ -14,11 +14,15 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 )
 
-type Decorator struct {
-	Store surface.Client
+type importedDecorator struct {
+	store surface.Client
 }
 
-func (d Decorator) Set(
+func NewDecorate(imports surface.Imports) Decorate {
+	return importedDecorator{store: surface.New(imports)}
+}
+
+func (d importedDecorator) Set(
 	target domaintarget.Target,
 	name string,
 	items []view.Decoration,
@@ -27,7 +31,7 @@ func (d Decorator) Set(
 	if err != nil {
 		return err
 	}
-	err = d.Store.Set(encoded, name, encodeDecorations(items))
+	err = d.store.Set(encoded, name, encodeDecorations(items))
 	var failure problem.Error
 	if errors.As(err, &failure) && failure.Kind == problem.KindFull {
 		return decorate.FullError{Target: target}
@@ -35,7 +39,7 @@ func (d Decorator) Set(
 	return err
 }
 
-func (d Decorator) Clear(
+func (d importedDecorator) Clear(
 	target domaintarget.Target,
 	name string,
 ) error {
@@ -43,7 +47,7 @@ func (d Decorator) Clear(
 	if err != nil {
 		return err
 	}
-	return d.Store.Clear(encoded, name)
+	return d.store.Clear(encoded, name)
 }
 
 func encodeDecorations(items []view.Decoration) (encoded []types.Decoration) {

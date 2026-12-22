@@ -1,4 +1,4 @@
-package adapter
+package lock
 
 import (
 	"go.bytecodealliance.org/cm"
@@ -12,11 +12,15 @@ import (
 
 const surfaceBadges = "row.badges"
 
-type Badges struct {
-	Store surface.Client
+type importedBadges struct {
+	store surface.Client
 }
 
-func (b Badges) Set(
+func NewBadges(imports surface.Imports) Badges {
+	return importedBadges{store: surface.New(imports)}
+}
+
+func (b importedBadges) Set(
 	folder string,
 	items []badge.Badge,
 ) error {
@@ -31,9 +35,9 @@ func (b Badges) Set(
 		}
 		encoded = append(encoded, types.DecorationBadge(badge))
 	}
-	return b.Store.Set(types.TargetFolder(folder), surfaceBadges, encoded)
+	return b.store.Set(types.TargetFolder(folder), surfaceBadges, encoded)
 }
 
-func (b Badges) Clear(folder string) error {
-	return b.Store.Clear(types.TargetFolder(folder), surfaceBadges)
+func (b importedBadges) Clear(folder string) error {
+	return b.store.Clear(types.TargetFolder(folder), surfaceBadges)
 }
