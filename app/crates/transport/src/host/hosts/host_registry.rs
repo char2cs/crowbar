@@ -6,8 +6,8 @@ use protocol::HostId;
 
 use crate::error::Error;
 use crate::host::hosts::endpoint::Endpoint;
+use crate::host::hosts::store::adapters::FileStorage;
 use crate::host::hosts::store::document::Document;
-use crate::host::hosts::store::file_storage::FileStorage;
 use crate::host::hosts::store::storage::Storage;
 use crate::host::hosts::target::check_registrable;
 use crate::proxy::blocking::run_blocking;

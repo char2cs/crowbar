@@ -4,7 +4,7 @@ use rustix::process::geteuid;
 use tokio::net::UnixStream;
 
 use crate::error::Error;
-use crate::transport::local::file_owner::file_owner;
+use crate::transport::local::adapters::file_owner;
 
 fn untrusted(why: String) -> Error {
     Error::UntrustedSocket(why)

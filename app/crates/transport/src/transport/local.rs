@@ -1,4 +1,4 @@
-mod file_owner;
+mod adapters;
 mod get;
 mod local_event;
 pub(crate) mod socket_locator;
