@@ -18,7 +18,7 @@ type providerSwitching struct {
 	live         table.Table[runnerexit.Exit]
 	moveSurface  func(ctx context.Context, threadID, surface string) error
 	switchLocked func(ctx context.Context, hold lease.Hold, threadID, providerID string) (runnerID string, err error)
-	record       func(ctx context.Context, threadID string) (modelrecord.Record, error)
+	readRecord   func(ctx context.Context, threadID string) (modelrecord.Record, error)
 }
 
 func NewProvider(
@@ -27,10 +27,10 @@ func NewProvider(
 	live table.Table[runnerexit.Exit],
 	moveSurface func(ctx context.Context, threadID, surface string) error,
 	switchLocked func(ctx context.Context, hold lease.Hold, threadID, providerID string) (runnerID string, err error),
-	record func(ctx context.Context, threadID string) (modelrecord.Record, error),
+	readRecord func(ctx context.Context, threadID string) (modelrecord.Record, error),
 ) Provider {
 	return &providerSwitching{
-		holds: holds, phases: phases, live: live, moveSurface: moveSurface, switchLocked: switchLocked, record: record,
+		holds: holds, phases: phases, live: live, moveSurface: moveSurface, switchLocked: switchLocked, readRecord: readRecord,
 	}
 }
 
@@ -64,7 +64,7 @@ func (s *providerSwitching) requireNotFailed(
 	ctx context.Context,
 	threadID string,
 ) error {
-	record, err := s.record(ctx, threadID)
+	record, err := s.readRecord(ctx, threadID)
 	if err != nil {
 		return fmt.Errorf("thread: %w", err)
 	}
