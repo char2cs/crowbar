@@ -201,3 +201,33 @@ func TestFolderCoverSurfacesAListFailure(t *testing.T) {
 		})
 	}
 }
+
+func TestCoverFollowsLinksOnBothSidesOfAnAllocation(t *testing.T) {
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "real", "wt"), 0o700))
+	require.NoError(t, os.Mkdir(filepath.Join(root, "outside"), 0o700))
+	require.NoError(t, os.Symlink(filepath.Join(root, "real"), filepath.Join(root, "home")))
+	require.NoError(t, os.Symlink(filepath.Join(root, "outside"), filepath.Join(root, "real", "wt", "out")))
+	allocated := filepath.Join(root, "home", "wt")
+	tests := []struct {
+		name string
+		path string
+		want bool
+	}{
+		{name: "the allocation made through a link", path: allocated, want: true},
+		{name: "a path inside it", path: filepath.Join(allocated, "src", "a.go"), want: true},
+		{name: "a link inside it leading outside", path: filepath.Join(allocated, "out", "a")},
+		{name: "a sibling reached through the same link", path: filepath.Join(root, "home", "other")},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cover := coverWith(allocatedPaths{paths: []string{allocated}}, heldGrants{}, rootedSpaces{})
+
+			got, err := cover.Covers(context.Background(), coverOwner, coverSpace, tt.path)
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
+		})
+	}
+}

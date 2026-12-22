@@ -39,7 +39,7 @@ func (c *reachCover) Covers(
 	if err != nil {
 		return false, err
 	}
-	allocated, err := Allocated(ctx, c.ports.Allocations, owner, spaceID, resolved)
+	allocated, err := c.allocated(ctx, owner, spaceID, filepath.Clean(path), resolved)
 	if err != nil {
 		return false, fmt.Errorf(coverFailure, "allocations", err)
 	}
@@ -51,6 +51,52 @@ func (c *reachCover) Covers(
 		return false, err
 	}
 	return c.insideSpace(ctx, spaceID, resolved)
+}
+
+func (c *reachCover) allocated(
+	ctx context.Context,
+	owner extension.ID,
+	spaceID string,
+	named string,
+	resolved string,
+) (
+	allocated bool,
+	err error,
+) {
+	allocated, err = Allocated(ctx, c.ports.Allocations, owner, spaceID, resolved)
+	if err != nil || allocated {
+		return allocated, err
+	}
+	for dir := named; ; dir = filepath.Dir(dir) {
+		allocated, err = c.holds(ctx, owner, spaceID, dir, resolved)
+		if err != nil || allocated {
+			return allocated, err
+		}
+		if filepath.Dir(dir) == dir {
+			return false, nil
+		}
+	}
+}
+
+func (c *reachCover) holds(
+	ctx context.Context,
+	owner extension.ID,
+	spaceID string,
+	dir string,
+	resolved string,
+) (
+	holding bool,
+	err error,
+) {
+	allocated, err := c.ports.Allocations.Allocated(ctx, owner, spaceID, dir)
+	if err != nil || !allocated {
+		return false, err
+	}
+	base, err := c.resolve(dir)
+	if err != nil {
+		return false, err
+	}
+	return Within(base, resolved), nil
 }
 
 func (c *reachCover) resolve(
