@@ -6,7 +6,6 @@ import (
 	"errors"
 	"math"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"time"
 
@@ -37,7 +36,10 @@ func (e *Exec) Run(cmd Command) (
 	e.commands = append(e.commands, cmd)
 	ctx, cancel := deadlineContext(cmd)
 	defer cancel()
-	proc := commandOf(ctx, cmd)
+	proc, err := commandOf(ctx, cmd)
+	if err != nil {
+		return nil, err
+	}
 	proc.Dir = cmd.Cwd
 	proc.Env = append(hermeticEnv(e.home), envPairs(cmd.Env)...)
 	proc.Stdin = bytes.NewReader(cmd.Stdin)
@@ -88,14 +90,20 @@ func exitStatus(
 func commandOf(
 	ctx context.Context,
 	cmd Command,
-) *exec.Cmd {
-	proc := exec.CommandContext(ctx, "git")
-	proc.Path, proc.Err = cmd.Template, nil
-	if filepath.Base(cmd.Template) == cmd.Template {
-		proc.Path, proc.Err = exec.LookPath(cmd.Template)
+) (
+	proc *exec.Cmd,
+	err error,
+) {
+	switch cmd.Template {
+	case "git":
+		proc = exec.CommandContext(ctx, "git")
+	case "sh":
+		proc = exec.CommandContext(ctx, "sh")
+	default:
+		return nil, fault.NewError(fault.KindUnavailable, "no program for "+cmd.Template)
 	}
-	proc.Args = append([]string{cmd.Template}, cmd.Args...)
-	return proc
+	proc.Args = append(proc.Args, cmd.Args...)
+	return proc, nil
 }
 
 func outputChunks(
