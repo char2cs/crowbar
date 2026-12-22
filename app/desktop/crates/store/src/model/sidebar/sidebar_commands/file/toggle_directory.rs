@@ -10,7 +10,7 @@ impl SidebarCommands {
     ) {
         let (open, listed, chat, client) = self.hub.edit_view(|state| {
             let workspace =
-                crate::model::sidebar::reads::file::files::followed_workspace_id(state).to_owned();
+                crate::model::sidebar::reads::file::files::followed_thread(state).to_owned();
             let open = state.panels.expansions.toggle(&workspace, path);
             let chat = state.panels.chat.clone();
             let client = chat.as_deref().and_then(|chat| state.client_of_chat(chat));

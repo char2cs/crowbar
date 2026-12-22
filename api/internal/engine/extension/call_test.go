@@ -3,6 +3,7 @@ package extension_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -14,10 +15,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/contribution"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
@@ -487,4 +491,143 @@ func TestAdvance_CountsRevisionsPerSpace(t *testing.T) {
 	other := r.ext.Target.Advance(spaceTwo)
 
 	assert.Equal(t, []uint64{1, 2, 1}, []uint64{first, second, other})
+}
+
+const grantedEvent = "permission.granted"
+
+type announced struct {
+	event string
+	name  string
+	space string
+	key   string
+}
+
+func announcements(
+	t *testing.T,
+	calls []guestCall,
+) (
+	held []announced,
+) {
+	t.Helper()
+	for _, call := range calls {
+		wired, ok := call.args[3].(wittypes.Context)
+		require.True(t, ok)
+		eventID, ok := call.args[0].(string)
+		require.True(t, ok)
+		name, ok := call.args[1].(string)
+		require.True(t, ok)
+		held = append(held, announced{
+			event: eventID,
+			name:  name,
+			space: wired.SpaceId,
+			key:   scope.Text(wired.IdempotencyKey),
+		})
+	}
+	return held
+}
+
+type announceCase struct {
+	name    string
+	on      bool
+	spaces  []string
+	eventID string
+	want    []announced
+}
+
+func TestAnnounce(t *testing.T) {
+	tests := []announceCase{
+		{name: "once per open space", on: true, spaces: []string{spaceOne, spaceTwo}, eventID: "evt-1", want: []announced{
+			{event: "evt-1", name: grantedEvent, space: spaceOne, key: "evt-1/" + spaceOne},
+			{event: "evt-1", name: grantedEvent, space: spaceTwo, key: "evt-1/" + spaceTwo},
+		}},
+		{name: "no key without an event id", on: true, spaces: []string{spaceOne}, want: []announced{
+			{name: grantedEvent, space: spaceOne},
+		}},
+		{name: "no space is open", on: true, eventID: "evt-1"},
+		{name: "the extension is off", spaces: []string{spaceOne}, eventID: "evt-1"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (c announceCase) check(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	c.turnOn(t, r)
+	for _, id := range c.spaces {
+		r.ext.Space.SpaceOpened(id)
+	}
+
+	require.NoError(t, r.ext.Space.Announce(t.Context(), demoID, c.eventID, grantedEvent, "{}"))
+
+	require.Equal(t, c.want, announcements(t, r.guest.called("on-event")))
+}
+
+func (c announceCase) turnOn(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	if c.on {
+		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+	}
+}
+
+type unreadableSpaces struct {
+	Set
+}
+
+func (s unreadableSpaces) Get(
+	ctx context.Context,
+	id string,
+) (
+	space.Space,
+	error,
+) {
+	if strings.HasPrefix(id, "gone") {
+		return space.Space{}, fault.NotFound{What: id}
+	}
+	return s.Set.Get(ctx, id)
+}
+
+func TestAnnounceReportsEverySpaceItCannotReach(t *testing.T) {
+	r := newRig(t)
+	r.ports.Spaces = unreadableSpaces{Set: Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}}}}
+	r.restart(t, nil)
+	r.turnOn(t)
+	r.ext.Space.SpaceOpened("gone-1")
+	r.ext.Space.SpaceOpened("gone-2")
+	r.ext.Space.SpaceOpened(spaceOne)
+
+	err := r.ext.Space.Announce(t.Context(), demoID, "evt-1", grantedEvent, "{}")
+
+	require.ErrorContains(t, err, "gone-1")
+	require.ErrorContains(t, err, "gone-2")
+	require.Len(t, r.guest.called("on-event"), 1)
+}
+
+func TestADeadActionLapsesItsOperation(t *testing.T) {
+	tests := []struct {
+		name    string
+		failure error
+		want    string
+	}{
+		{"a wall clock trap", &crash.Error{Action: "action", Cause: budget.ErrWallClock}, "timed out"},
+		{"a plain trap", &crash.Error{Action: "action", Cause: errors.New("unreachable")}, "failed: action crashed: unreachable"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.guest.failure = tt.failure
+			call := inSpaceOne()
+			call.Operation = "op-1"
+
+			_, err := r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), call, "{}")
+
+			require.ErrorIs(t, err, fault.ErrFailed)
+			require.Equal(t, map[string]string{"op-1": tt.want}, r.lease.reasons())
+		})
+	}
 }

@@ -26,9 +26,9 @@ pub(crate) fn of(
 }
 
 fn letter_of(folder: &FolderRecord) -> Mark {
-    let letter = [label_of(folder), folder.name.clone()]
-        .iter()
-        .find_map(|text| text.chars().next())
+    let letter = label_of(folder)
+        .chars()
+        .next()
         .map_or(FALLBACK_LETTER, |first| first.to_ascii_uppercase());
     Mark::Letter {
         letter,

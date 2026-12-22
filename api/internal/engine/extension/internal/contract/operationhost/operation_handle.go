@@ -45,13 +45,13 @@ func (h *operationHandle) SaveState(
 
 func (h *operationHandle) Progress(
 	ctx context.Context,
-	_ *uint8,
-	_ string,
+	percent *uint8,
+	text string,
 ) error {
 	if err := h.live(ctx); err != nil {
 		return fmt.Errorf(handleFailure, h.id, "progress", err)
 	}
-	if err := h.ports.Lease.Renew(ctx, h.id); err != nil {
+	if err := h.ports.Lease.Progress(ctx, h.id, percent, text); err != nil {
 		return fmt.Errorf(handleFailure, h.id, "progress", err)
 	}
 	return nil

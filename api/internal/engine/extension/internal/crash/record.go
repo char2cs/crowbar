@@ -15,6 +15,7 @@ type Record interface {
 
 	Crash(
 		now time.Time,
+		reason string,
 	)
 
 	Succeeded(

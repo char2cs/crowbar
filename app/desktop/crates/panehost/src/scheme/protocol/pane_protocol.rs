@@ -9,7 +9,7 @@ use crate::scheme::dropped::dropped_route;
 use crate::scheme::guard::access::authorized::Authorized;
 use crate::scheme::guard::access::cross_host;
 use crate::scheme::guard::access::page_caller::PageCaller;
-use crate::scheme::guard::access::policy::{allows, asks_with_json};
+use crate::scheme::guard::access::policy::{allows, names_a_body_type};
 use crate::scheme::guard::csp;
 use crate::scheme::guard::origin_table::OriginTable;
 use crate::scheme::guard::status;
@@ -163,7 +163,7 @@ impl ProtocolHandler for PaneProtocol {
         let Some(route) = parse(&self.scheme, &request.uri) else {
             return respond(status::error(status::BAD_REQUEST, "malformed crowbar url"));
         };
-        if !allows(&assignment, &route) || !asks_with_json(&request, &route) {
+        if !allows(&assignment, &route) || !names_a_body_type(&request, &route) {
             return respond(status::error(
                 status::FORBIDDEN,
                 "not allowed for this pane",
@@ -249,6 +249,30 @@ mod tests {
             header_of(&preflight, "access-control-allow-headers"),
             Some("content-type, idempotency-key"),
             "a fixed list, never the request's echo"
+        );
+    }
+
+    #[test]
+    fn a_post_from_an_unnamed_origin_needs_a_named_body_type() {
+        const CASES: &[Option<&str>] = &[
+            None,
+            Some("text/plain"),
+            Some("application/x-www-form-urlencoded"),
+            Some("multipart/form-data; boundary=b"),
+        ];
+        let f = fixture();
+        for content_type in CASES {
+            let headers: Vec<(&str, &str)> = content_type
+                .map(|value| ("content-type", value))
+                .into_iter()
+                .collect();
+            let call = ("POST", "crowbar://local/v1/projects");
+            let answer = ask_as(&f, f.core, call, &headers);
+            assert_eq!(answer.status, 403, "{content_type:?}");
+        }
+        assert!(
+            f.transport.seen.lock().unwrap().is_empty(),
+            "nothing reached the daemon"
         );
     }
 

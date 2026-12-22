@@ -1,7 +1,8 @@
 use sidebar::{Command, IconChoice, OwnerValues};
 
 use crate::model::live::State;
-use crate::model::sidebar::rows::spaces::target::{Kind, resolve};
+use crate::model::sidebar::rows::spaces::kind::Kind;
+use crate::model::sidebar::rows::spaces::target::resolve;
 
 pub(crate) fn failure_title(
     state: &State,

@@ -119,6 +119,15 @@ func (e *Engine) Watch(
 	return e.registry.Watch(path, key, ignoreGlobs, ignorePatterns)
 }
 
+func (e *Engine) WatchFolder(
+	path string,
+	key string,
+	ignoreGlobs []string,
+	ignorePatterns []string,
+) error {
+	return e.registry.WatchFolder(path, key, ignoreGlobs, ignorePatterns)
+}
+
 func (e *Engine) Unwatch(
 	key string,
 ) {

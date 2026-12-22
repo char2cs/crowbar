@@ -74,15 +74,7 @@ fn owner_of(
     state: &State,
     chat: &str,
 ) -> Option<(daemonapi::Client, String)> {
-    let workspace = state.hosts.iter().find_map(|slot| {
-        let record = slot.store.chats.get(chat)?;
-        slot.store.workspaces.get(&record.workspace_id)
-    })?;
-    if workspace.repo_id.is_empty() || workspace.owning_chat_id.is_empty() {
-        return None;
-    }
-    let owner = workspace.owning_chat_id.clone();
-    Some((state.client_of_chat(chat)?, owner))
+    Some((state.client_of_chat(chat)?, chat.to_owned()))
 }
 
 #[cfg(test)]
@@ -118,7 +110,7 @@ mod tests {
         receiver.recv().unwrap()
     }
 
-    const HOVER: &str = "/v1/threads/bo/lsp/hover";
+    const HOVER: &str = "/v1/threads/t/lsp/hover";
 
     const ANSWER: &str = r#"{"success":true,"data":{"contents":"x"}}"#;
     const REFUSAL: &str = r#"{"success":false}"#;
@@ -144,12 +136,12 @@ mod tests {
     }
 
     #[test]
-    fn a_pane_asks_the_servers_of_the_chat_that_owns_its_workspace() {
+    fn a_pane_asks_the_servers_of_any_held_thread() {
         let runtime = tokio::runtime::Runtime::new().unwrap();
         let cases: [Case; 3] = [
             ("t", (200, ANSWER), Ok(json!({"contents": "x"})), &[HOVER]),
-            ("hc", (200, ANSWER), Ok(Value::Null), &[]),
-            ("bo", (500, REFUSAL), Err(()), &[HOVER]),
+            ("gone", (200, ANSWER), Ok(Value::Null), &[]),
+            ("t", (500, REFUSAL), Err(()), &[HOVER]),
         ];
         for (chat, daemon_answer, expected, asked) in cases {
             let (answer, seen) = runtime.block_on(hovered(chat, daemon_answer));
@@ -159,9 +151,9 @@ mod tests {
     }
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn the_status_of_a_file_s_server_is_read_from_the_owning_chat() {
+    async fn the_status_of_a_file_s_server_is_read_from_its_thread() {
         let (servers, daemon) = servers();
-        let path = "/v1/threads/bo/lsp/status?path=src/a%20b.ts";
+        let path = "/v1/threads/t/lsp/status?path=src/a%20b.ts";
         daemon.ok("GET", path, r#"{"state":"running"}"#);
         let status = ask(servers, |s, done| s.status(("t", "src/a b.ts"), done)).await;
         assert_eq!(status, Ok(json!({"state": "running"})));

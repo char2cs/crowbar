@@ -10,6 +10,7 @@ import (
 type Ledger interface {
 	portoperation.Starter
 	portoperation.Finisher
+	portoperation.Lease
 
 	End(
 		ctx context.Context,

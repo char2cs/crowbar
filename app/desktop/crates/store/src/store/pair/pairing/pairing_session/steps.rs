@@ -1,16 +1,14 @@
-mod pairing_event;
-
 use crate::error::Error;
 use crate::journal_sink::emit;
 use crate::model::live::HostSpec;
 use crate::model::live::Note;
 use crate::model::live::PairingRequest;
 use crate::store::pair::pairing::pairing_session::PairingSession;
-use crate::store::pair::pairing::pairing_session::pairing_pending::PairingPending;
-use crate::store::pair::pairing::pairing_session::pairing_stage::PairingStage;
-use crate::store::pair::pairing::pairing_session::steps::pairing_event::PairingEvent;
-use crate::store::pair::pairing::pairing_session::words::Words;
-use crate::store::pair::pairing::pairing_session::words::{
+use crate::store::pair::pairing::pairing_session::pairing_event::PairingEvent;
+use crate::store::pair::pairing::pairing_session::state::pairing_pending::PairingPending;
+use crate::store::pair::pairing::pairing_session::state::pairing_stage::PairingStage;
+use crate::store::pair::pairing::pairing_session::text::words::Words;
+use crate::store::pair::pairing::pairing_session::text::words::{
     already_paired, failure as pairing_failure,
 };
 

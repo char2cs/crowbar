@@ -11,40 +11,49 @@ import (
 type callState struct {
 	writes  keyed.Writer
 	prepare bool
+	holder  Holder
 
-	mu      sync.Mutex
-	opened  string
-	threads map[thread.ID]struct{}
-	folders map[model.FolderKey]struct{}
-	ordinal int
+	mu       sync.Mutex
+	opened   string
+	threads  map[thread.ID]struct{}
+	folders  map[model.FolderKey]struct{}
+	releases []func()
+	ordinal  int
 }
 
 func New(
+	holder Holder,
 	writes keyed.Writer,
 	operation string,
 ) State {
-	return newState(writes, operation)
+	return newState(holder, writes, operation)
 }
 
 func NewPrepare(
+	holder Holder,
 	writes keyed.Writer,
 	operation string,
 ) State {
-	state := newState(writes, operation)
+	state := newState(holder, writes, operation)
 	state.prepare = true
 	return state
 }
 
 func newState(
+	holder Holder,
 	writes keyed.Writer,
 	operation string,
-) *callState {
-	return &callState{
+) (
+	state *callState,
+) {
+	state = &callState{
 		writes:  writes,
-		opened:  operation,
+		holder:  holder,
 		threads: map[thread.ID]struct{}{},
 		folders: map[model.FolderKey]struct{}{},
 	}
+	state.recordOperation(operation)
+	return state
 }
 
 func (s *callState) recordThread(
@@ -101,6 +110,27 @@ func (s *callState) recordOperation(
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.opened = id
+	if id != "" {
+		s.releases = append(s.releases, s.holder.Hold(id))
+	}
+}
+
+func (s *callState) Release() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, release := range s.releases {
+		release()
+	}
+	s.releases = nil
+}
+
+func (s *callState) holdOpen() (release func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.opened == "" {
+		return nil
+	}
+	return s.holder.Hold(s.opened)
 }
 
 func (s *callState) prepared() bool {

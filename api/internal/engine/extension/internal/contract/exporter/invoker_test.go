@@ -2,6 +2,7 @@ package exporter_test
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
@@ -88,13 +90,13 @@ func (discardLedger) Remember(
 }
 
 func newContract() contract.Contract {
-	return contract.New(fixedClock{now: epoch()}, discardLedger{})
+	return contract.New(fixedClock{now: epoch()}, discardLedger{}, idleLease{})
 }
 
 func newExports(
 	instance *fakeInstance,
 ) exporter.Exports {
-	return newContract().Exports(instance)
+	return newContract().Exports(instance, "Demo")
 }
 
 func userContext(
@@ -500,4 +502,76 @@ func sampleCall() scope.ContextCall {
 		},
 		IdempotencyKey: "key-1",
 	}
+}
+
+type idleLease struct{}
+
+func (idleLease) Progress(
+	context.Context,
+	string,
+	*uint8,
+	string,
+) error {
+	return nil
+}
+
+func (idleLease) SaveState(
+	context.Context,
+	string,
+	json.RawMessage,
+) error {
+	return nil
+}
+
+func (idleLease) Lapse(
+	context.Context,
+	string,
+	string,
+) error {
+	return nil
+}
+
+func (idleLease) Hold(
+	string,
+) func() {
+	return func() {}
+}
+
+type heldSource struct {
+	events *[]string
+}
+
+func (s heldSource) Hold(
+	id string,
+) (
+	release func(),
+) {
+	*s.events = append(*s.events, "hold "+id)
+	return func() { *s.events = append(*s.events, "release "+id) }
+}
+
+func (s heldSource) CallState(
+	built model.Context,
+) callstate.State {
+	return callstate.New(s, nil, built.Operation)
+}
+
+func (s heldSource) PrepareState(
+	built model.Context,
+) callstate.State {
+	return callstate.NewPrepare(s, nil, built.Operation)
+}
+
+func TestAnExportHoldsItsOperationWhileItRuns(t *testing.T) {
+	var events []string
+	instance := &fakeInstance{results: []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{}}}
+	instance.inspect = func(context.Context) { events = append(events, "call") }
+	exports := exporter.New(instance, fixedClock{now: epoch()}, heldSource{events: &events}, idleLease{}, "Demo")
+	built := userContext(t)
+	built.Operation = "op-1"
+
+	_, err := exports.Action(context.Background(), "a", built, "{}")
+
+	require.NoError(t, err)
+	require.Equal(t, []string{"hold op-1", "call", "release op-1"}, events)
 }

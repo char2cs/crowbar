@@ -428,8 +428,9 @@ type ignoreCall struct {
 }
 
 type recordingIgnore struct {
-	mu    sync.Mutex
-	calls []ignoreCall
+	mu     sync.Mutex
+	calls  []ignoreCall
+	during func()
 }
 
 func (r *recordingIgnore) SetIgnorePatterns(
@@ -439,6 +440,9 @@ func (r *recordingIgnore) SetIgnorePatterns(
 	key shape.FolderKey,
 	patterns []string,
 ) error {
+	if r.during != nil {
+		r.during()
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.calls = append(r.calls, ignoreCall{space: spaceID, key: key, patterns: patterns})
@@ -560,6 +564,7 @@ type rig struct {
 	guest   *guest
 	ignore  *recordingIgnore
 	finish  *operationFinisher
+	lease   *operationLease
 	state   *os.Root
 	records *memory[registry.Record, domainextension.ID]
 	books   *memory[registry.Book, domainextension.ID]
@@ -567,6 +572,7 @@ type rig struct {
 	home    string
 	emits   *txEmitter
 	signals *signaler
+	grants  portsignal.Emitter
 }
 
 func newRig(
@@ -594,6 +600,7 @@ func newRig(
 	spaces := Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 	ignored := &recordingIgnore{}
 	finisher := &operationFinisher{failed: map[string]string{}}
+	lease := &operationLease{lapsed: map[string]string{}}
 	taken := &guest{outcome: wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
 	ports := wire.Ports{
@@ -622,7 +629,7 @@ func newRig(
 		},
 		Operations: port.OperationPorts{
 			Starter:  operationStarter{},
-			Lease:    operationLease{},
+			Lease:    lease,
 			Cancel:   operationCancel{},
 			Finisher: finisher,
 		},
@@ -645,7 +652,7 @@ func newRig(
 		Emitter:  emits,
 		Signals:  signals,
 	}
-	r = &rig{ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals}
+	r = &rig{grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, lease: lease, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals}
 	r.restart(t, nil)
 	return r
 }
@@ -655,7 +662,7 @@ func (r *rig) restart(
 	bundled []byte,
 ) {
 	t.Helper()
-	r.reg = registry.New(r.records, r.books, emitter{})
+	r.reg = registry.New(r.records, r.books, r.grants)
 	ports := r.ports
 	ports.Registry = r.reg
 	ports.Bundled = bundled
@@ -799,16 +806,27 @@ func packageAt(
 	path string,
 ) {
 	t.Helper()
+	return zipped(t, "demo-"+version+".crowbar-ext", releaseFiles(version, edit))
+}
+
+func zipped(
+	t *testing.T,
+	name string,
+	files map[string][]byte,
+) (
+	path string,
+) {
+	t.Helper()
 	var buffer bytes.Buffer
 	writer := zip.NewWriter(&buffer)
-	for name, content := range releaseFiles(version, edit) {
-		member, err := writer.Create(name)
+	for member, content := range files {
+		entry, err := writer.Create(member)
 		require.NoError(t, err)
-		_, err = member.Write(content)
+		_, err = entry.Write(content)
 		require.NoError(t, err)
 	}
 	require.NoError(t, writer.Close())
-	path = filepath.Join(t.TempDir(), "demo-"+version+".crowbar-ext")
+	path = filepath.Join(t.TempDir(), name)
 	require.NoError(t, os.WriteFile(path, buffer.Bytes(), 0o600))
 	return path
 }
@@ -1445,7 +1463,7 @@ func TestOn(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			extension.UseContainmentClock(t, r.ext, r.clock.Now)
+			extension.UseContainmentClock(t, r.ext, r.clock.Now, r.signals)
 			tt.run(t, r)
 
 			require.Equal(t, tt.want, r.ext.Registry.On(demoID))
@@ -1793,16 +1811,44 @@ func (f *operationFinisher) reasonOf(
 	return f.failed[id]
 }
 
-type operationLease struct{}
+type operationLease struct {
+	mu     sync.Mutex
+	lapsed map[string]string
+}
 
-func (operationLease) Renew(
+func (*operationLease) Hold(
+	string,
+) func() {
+	return func() {}
+}
+
+func (l *operationLease) Lapse(
 	_ context.Context,
+	id string,
+	reason string,
+) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.lapsed[id] = reason
+	return nil
+}
+
+func (l *operationLease) reasons() map[string]string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return maps.Clone(l.lapsed)
+}
+
+func (*operationLease) Progress(
+	_ context.Context,
+	_ string,
+	_ *uint8,
 	_ string,
 ) error {
 	return nil
 }
 
-func (operationLease) SaveState(
+func (*operationLease) SaveState(
 	_ context.Context,
 	_ string,
 	_ json.RawMessage,
@@ -2011,7 +2057,7 @@ var (
 	_ portfolder.IgnoreSetter                 = ignoreSetter{}
 	_ portoperation.Canceller                 = operationCancel{}
 	_ portoperation.Finisher                  = (*operationFinisher)(nil)
-	_ portoperation.Lease                     = operationLease{}
+	_ portoperation.Lease                     = &operationLease{}
 	_ portoperation.Starter                   = operationStarter{}
 	_ portfolder.PathAllocator                = pathAllocator{}
 	_ portspace.SettingReader                 = settingReader{}

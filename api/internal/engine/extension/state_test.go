@@ -2,7 +2,10 @@ package extension_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -14,6 +17,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -23,12 +27,16 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/access/extui"
+	"github.com/char2cs/crowbar/api/internal/app/flow/delivery"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	extensionuse "github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -238,6 +246,218 @@ func TestGrants(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.run(t, newRig(t))
+		})
+	}
+}
+
+const (
+	hostingRef = "crowbar:forge/hosting@1.0.0"
+	absentRef  = "crowbar:review/threads@1.0.0"
+	hostingUse = "use:crowbar:forge/hosting"
+	absentUse  = "use:crowbar:review/threads"
+)
+
+func providerPackage(
+	t *testing.T,
+) (
+	path string,
+) {
+	t.Helper()
+	const document = "interfaces/hosting.json"
+	body := []byte(`{"functions":[{"name":"pull-request-for"}],"events":[{"name":"forge.pr-changed","schema":{}}]}`)
+	digest := sha256.Sum256(body)
+	files := releaseFiles(demoVersion, identity)
+	manifest := string(files["crowbar.extension.yaml"])
+	manifest = strings.ReplaceAll(manifest, "demo", "forge")
+	manifest = strings.Replace(manifest, "files:\n", "files:\n  "+document+": "+hex.EncodeToString(digest[:])+"\n", 1)
+	manifest = strings.Replace(manifest, "storage-version: 1", "storage-version: 1\nprovides: ["+hostingRef+"]", 1)
+	files["crowbar.extension.yaml"] = []byte(manifest)
+	files[document] = body
+	return zipped(t, "forge.crowbar-ext", files)
+}
+
+func using(
+	manifest string,
+) string {
+	uses := "uses: [{ iface: " + hostingRef + " }, { iface: " + absentRef + " }]\n"
+	return strings.Replace(manifest, "grants:\n", uses+"grants:\n", 1)
+}
+
+func states(
+	t *testing.T,
+	r *rig,
+) (
+	held map[registry.Capability]string,
+) {
+	t.Helper()
+	listed, err := r.ext.Grant.Grants(t.Context(), demoID)
+	require.NoError(t, err)
+	held = map[registry.Capability]string{}
+	for _, item := range listed {
+		held[item.Capability] = string(item.State)
+	}
+	return held
+}
+
+type turnOnCase struct {
+	name   string
+	revoke string
+	want   map[registry.Capability]string
+}
+
+func TestEnableApprovesWhatWasListed(t *testing.T) {
+	tests := []turnOnCase{
+		{name: "listed grants and a provided use", want: map[registry.Capability]string{
+			"net:example.org": "approved",
+			hostingUse:        "approved",
+			absentUse:         "needs-approval",
+		}},
+		{name: "a revoked grant stays revoked", revoke: "demo:net:example.org", want: map[registry.Capability]string{
+			"net:example.org": "revoked",
+			hostingUse:        "approved",
+			absentUse:         "needs-approval",
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (c turnOnCase) check(t *testing.T) {
+	r := newRig(t)
+	_, err := r.ext.Package.Install(t.Context(), providerPackage(t))
+	require.NoError(t, err)
+	require.NoError(t, r.ext.Power.Enable(t.Context(), "forge"))
+	_, err = r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, using))
+	require.NoError(t, err)
+	c.revokeFirst(t, r)
+
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+
+	require.Equal(t, c.want, states(t, r))
+}
+
+func (c turnOnCase) revokeFirst(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	if c.revoke != "" {
+		require.NoError(t, r.ext.Grant.Revoke(t.Context(), c.revoke, decision()))
+	}
+}
+
+type factLog struct {
+	facts []event.Fact
+}
+
+func (l *factLog) Emit(
+	_ context.Context,
+	_ any,
+	fact event.Fact,
+) error {
+	l.facts = append(l.facts, fact)
+	return nil
+}
+
+func (l *factLog) named(
+	name event.Name,
+) (
+	held []event.Fact,
+) {
+	for _, fact := range l.facts {
+		if fact.Name == name {
+			held = append(held, fact)
+		}
+	}
+	return held
+}
+
+type followers map[string]func(ctx context.Context, fact event.Fact) error
+
+func (f followers) Follow(
+	_ context.Context,
+	subscriber string,
+	handler func(ctx context.Context, fact event.Fact) error,
+) error {
+	f[subscriber] = handler
+	return nil
+}
+
+type noFolders struct{}
+
+func (noFolders) Folder(
+	context.Context,
+	string,
+	string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	return folder.Folder{}, false, nil
+}
+
+func (noFolders) FolderByPath(
+	context.Context,
+	string,
+	string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	return folder.Folder{}, false, nil
+}
+
+func TestAnApprovalReachesEveryOpenSpace(t *testing.T) {
+	r := newRig(t)
+	log := &factLog{}
+	r.grants = log
+	r.restart(t, nil)
+	r.turnOn(t)
+	r.ext.Space.SpaceOpened(spaceOne)
+	r.ext.Space.SpaceOpened(spaceTwo)
+	bus := followers{}
+	relayed := struct {
+		extension.Dispatch
+		extension.Space
+		extension.Grant
+	}{r.ext.Dispatch, r.ext.Space, r.ext.Grant}
+	require.NoError(t, delivery.NewRelay(bus, r.reg.Subscriptions, relayed, r.ports.Spaces, noFolders{}).Start(t.Context()))
+	grantID := firstGrant(t, r)
+	require.NoError(t, r.ext.Grant.Revoke(t.Context(), grantID, decision()))
+
+	require.NoError(t, r.ext.Grant.Approve(t.Context(), grantID, decision()))
+	granted := log.named(event.PermissionGranted)
+	require.Len(t, granted, 1)
+	require.NoError(t, bus["delivery/demo"](t.Context(), granted[0]))
+
+	require.Equal(t, []announced{
+		{event: granted[0].ID, name: grantedEvent, space: spaceOne, key: granted[0].ID + "/" + spaceOne},
+		{event: granted[0].ID, name: grantedEvent, space: spaceTwo, key: granted[0].ID + "/" + spaceTwo},
+	}, announcements(t, r.guest.called("on-event")))
+}
+
+func TestAdmits(t *testing.T) {
+	tests := []struct {
+		name  string
+		event string
+		want  bool
+	}{
+		{name: "an engine name", event: "folder.changed", want: true},
+		{name: "its own name", event: "demo.changed", want: true},
+		{name: "another extension's name", event: "forge.changed"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+
+			got, err := r.ext.Grant.Admits(t.Context(), demoID, tt.event)
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
 		})
 	}
 }
@@ -602,4 +822,126 @@ func TestAFolderMayLieInAnAllocationUnderALinkedHome(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, failure)
 	require.False(t, result.Failed, result.Err)
+}
+
+type crashCase struct {
+	name     string
+	crashes  int
+	want     domainhealth.State
+	reason   string
+	tornDown bool
+}
+
+func TestACrashedExtensionIsLikeOneThatIsOff(t *testing.T) {
+	tests := []crashCase{
+		{name: "backing off changes only the health", crashes: 1, want: domainhealth.StateBackoff, reason: "action crashed: unreachable"},
+		{name: "the third crash tears it down", crashes: 3, want: domainhealth.StateCrashed, reason: "action crashed: unreachable", tornDown: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (tt crashCase) check(
+	t *testing.T,
+) {
+	r := newRig(t)
+	r.ports.Folders.Lister = ownedFolders{folders: []folder.Folder{
+		{ID: "f1", OwnerKey: "worktree-a", Path: "/spaces/one/wt"},
+		{ID: "f2", OwnerKey: "pending"},
+	}}
+	r.restart(t, nil)
+	r.turnOnEdited(t, func(manifest string) string {
+		manifest = strings.Replace(manifest, "grants:\n", "grants:\n  - fs: read\n", 1)
+		return strings.Replace(manifest, "contributes:\n", "contributes:\n  constraints: [move, file-write]\n", 1)
+	})
+	approveAll(t, r)
+	r.ext.Space.SpaceOpened(spaceOne)
+	r.ext.Space.SpaceOpened(spaceTwo)
+	decorate(t, r, "/spaces/one")
+	opID, err := extension.StartOperation(t.Context(), t, r.ext, demoID)
+	require.NoError(t, err)
+	now := time.Unix(1_000, 0)
+	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
+	timers := extension.RecordTimers(t, r.ext)
+	waitID := r.ext.Wait.Pending(demoID, 1<<40, []byte(`{}`), "topic")
+	var locked []bool
+	r.ignore.during = func() { locked = append(locked, extension.CrashTeardownLocked(t, r.ext)) }
+
+	for range tt.crashes {
+		now = now.Add(ceiling.CrashBackoffSecond)
+		r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("unreachable")}
+		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
+	}
+
+	held := r.ext.Registry.Health(demoID)
+	require.Equal(t, tt.want, held.State)
+	require.Contains(t, held.Reason, tt.reason)
+	require.Equal(t, tt.tornDown, unignored(r))
+	require.Equal(t, tt.tornDown, len(locked) > 0)
+	require.NotContains(t, locked, false)
+	require.Equal(t, tt.tornDown, slices.Contains(timers.Events(), "unregister demo"))
+	require.Equal(t, tt.tornDown, r.ext.Wait.Complete(demoID, waitID, []byte(`{}`)) != nil)
+	require.Equal(t, tt.tornDown, r.finish.failed[opID] == "Demo is off")
+	rules, err := r.ext.View.Constraints(t.Context(), demoID, "f1")
+	require.NoError(t, err)
+	require.Equal(t, tt.tornDown, len(rules) == 0)
+	snapshot, err := r.ext.View.Decorations(t.Context(), spaceOne)
+	require.NoError(t, err)
+	require.Equal(t, tt.tornDown, len(snapshot.Entries) == 0)
+	if !tt.tornDown {
+		require.Equal(t, now.Add(ceiling.CrashBackoffFirst), held.RetryAt)
+		return
+	}
+	r.guest.failure = nil
+	_, err = r.installAt(t, nextVersion, identity)
+	require.NoError(t, err)
+	require.NotContains(t, timers.Events(), "register demo")
+	before := len(r.guest.called("on-event"))
+	locked = nil
+	timers.During = func() { locked = append(locked, extension.CrashTeardownLocked(t, r.ext)) }
+
+	r.ext.Power.Restart(demoID)
+
+	require.Equal(t, []bool{true}, locked)
+	require.Contains(t, timers.Events(), "register demo")
+	require.Len(t, r.guest.called("on-event")[before:], 2)
+	require.Equal(t, domainhealth.Health{State: domainhealth.StateHealthy}, r.ext.Registry.Health(demoID))
+}
+
+func TestARestartedExtensionIsNotTornDownByAnOlderCrash(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	timers := extension.RecordTimers(t, r.ext)
+
+	extension.TearDownCrashed(t, r.ext, demoID)
+
+	require.Empty(t, timers.Events())
+	require.Empty(t, r.ignore.calls)
+}
+
+func TestTheThirdCrashStopsItsProcesses(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	now := time.Unix(1_000, 0)
+	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
+	r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("unreachable")}
+	for range ceiling.CrashLimit - 1 {
+		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
+		now = now.Add(ceiling.CrashBackoffSecond)
+	}
+	proc, _ := r.hold(t)
+	r.clock.forget()
+	third := make(chan error, 1)
+	go func() { third <- r.callTimes(t, 1) }()
+
+	limits := broker.DefaultLimits()
+	r.clock.awaitArmed(t, limits.DrainWait)
+	r.clock.advance(limits.DrainWait)
+	r.clock.awaitArmed(t, limits.Grace)
+	r.clock.advance(limits.Grace)
+
+	_, err := proc.Wait(t.Context())
+	require.ErrorIs(t, err, fault.ErrCancelled)
+	require.ErrorIs(t, <-third, fault.ErrFailed)
 }

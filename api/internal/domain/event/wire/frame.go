@@ -20,8 +20,9 @@ const (
 )
 
 const (
-	SignalFileChange  = "file_change"
-	SignalDiagnostics = "diagnostics"
+	SignalFileChange     = "file_change"
+	SignalDiagnostics    = "diagnostics"
+	SignalExtensionEvent = "extension.event"
 )
 
 const (

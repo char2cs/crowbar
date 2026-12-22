@@ -100,7 +100,7 @@ impl FileSession {
         path: &str,
         text: &str,
     ) -> Result<()> {
-        let body = json!({"workspaceId": self.target.workspace, PATH_KEY: path, "content": text});
+        let body = json!({"workspaceId": self.target.chat, PATH_KEY: path, "content": text});
         self.write(body).await
     }
 
@@ -112,7 +112,7 @@ impl FileSession {
         use base64::Engine as _;
         let content = base64::engine::general_purpose::STANDARD.encode(bytes);
         let body = json!({
-            "workspaceId": self.target.workspace,
+            "workspaceId": self.target.chat,
             PATH_KEY: path,
             "content": content,
             "encoding": BASE64
@@ -134,7 +134,7 @@ impl FileSession {
         &self,
         path: &str,
     ) -> daemonapi::Route {
-        daemonapi::Route::document_content(&self.target.workspace, path)
+        daemonapi::Route::document_content(&self.target.chat, path)
     }
 }
 
@@ -175,7 +175,7 @@ mod tests {
         let (session, daemon) = session();
         daemon.ok(
             "GET",
-            "/v1/documents/content?workspace=hw&path=a.txt",
+            "/v1/documents/content?workspace=hc&path=a.txt",
             r#"{"content":"x"}"#,
         );
         assert!(session.exists("a.txt").await.unwrap());

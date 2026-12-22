@@ -1,12 +1,7 @@
 use std::path::PathBuf;
 
 use crate::model::live::state::State;
-
-fn non_empty(path: &str) -> Option<PathBuf> {
-    Some(path)
-        .filter(|path| !path.is_empty())
-        .map(PathBuf::from)
-}
+use crate::model::live::state::lookup::thread_folder::root_of;
 
 pub(crate) fn of(state: &State) -> Option<PathBuf> {
     let chat_id = state.panels.chat.as_deref()?;
@@ -21,17 +16,7 @@ pub(crate) fn of_chat(
     state: &State,
     chat_id: &str,
 ) -> Option<PathBuf> {
-    let slot = host_of(state, chat_id)?;
-    let chat = slot.store.chats.get(chat_id)?;
-    let own = slot
-        .store
-        .workspaces
-        .get(&chat.workspace_id)
-        .and_then(|workspace| non_empty(&workspace.local_path));
-    own.or_else(|| {
-        let project = slot.store.projects.get(&chat.project_id)?;
-        non_empty(&project.path)
-    })
+    root_of(&host_of(state, chat_id)?.store, chat_id)
 }
 
 pub(crate) fn remote_host_of(
@@ -56,7 +41,7 @@ fn host_of<'a>(
     state
         .hosts
         .iter()
-        .find(|slot| slot.store.chats.get(chat_id).is_some())
+        .find(|slot| slot.store.threads.get(chat_id).is_some())
 }
 
 #[cfg(test)]
@@ -64,43 +49,42 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::model::live::held::SpaceRecord;
     use crate::test_support::state;
 
-    fn workspace(local_path: &str) -> crate::model::live::held::WorkspaceRecord {
-        serde_json::from_value(json!({"id": "hw", "projectId": "p", "localPath": local_path}))
-            .unwrap()
+    fn worktree(
+        state: &mut State,
+        path: &str,
+    ) {
+        let folder = json!({"id": "w", "forThread": "hc", "path": path});
+        state.hosts[0]
+            .store
+            .folders
+            .put("w", 99, serde_json::from_value(folder).unwrap());
     }
 
     #[test]
-    fn the_root_is_the_followed_workspaces_checkout_else_its_space_folder() {
+    fn the_root_is_the_followed_threads_folder_else_its_space_folder() {
         let (mut state, _) = state();
         assert_eq!(of(&state), None, "no chat is followed");
         state.panels.follow(Some("hc".into()));
-        state.hosts[0]
-            .store
-            .workspaces
-            .put("hw", 99, workspace("/work/tree"));
+        assert_eq!(of(&state), Some(PathBuf::from("/home/demo")));
+        worktree(&mut state, "/work/tree");
         assert_eq!(of(&state), Some(PathBuf::from("/work/tree")));
-        state.hosts[0]
-            .store
-            .workspaces
-            .put("hw", 100, workspace(""));
-        state.hosts[0].store.projects.put(
-            "p",
-            100,
-            serde_json::from_value(json!({"id": "p", "path": "/home/me/space"})).unwrap(),
-        );
-        assert_eq!(of(&state), Some(PathBuf::from("/home/me/space")));
+        let space = SpaceRecord {
+            id: "p".into(),
+            ..SpaceRecord::default()
+        };
+        worktree(&mut state, "");
+        state.hosts[0].store.spaces.put("p", 100, space);
+        assert_eq!(of(&state), None, "nothing names a folder");
     }
 
     #[test]
     fn a_chat_on_another_computer_has_no_root_here_but_keeps_its_own_and_names_its_host() {
         let (mut state, _) = state();
         state.panels.follow(Some("hc".into()));
-        state.hosts[0]
-            .store
-            .workspaces
-            .put("hw", 99, workspace("/far/tree"));
+        worktree(&mut state, "/far/tree");
         assert_eq!(remote_host_of(&state, "hc"), None, "this computer");
         assert_eq!(host_id_of(&state, "hc").as_deref(), Some("local"));
         state.hosts[0].spec.endpoint = Some("far:1".into());

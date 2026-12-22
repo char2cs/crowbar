@@ -26,6 +26,7 @@ func domainDirs() []string {
 		"internal/domain/event/wire",
 		"internal/domain/extension",
 		"internal/domain/extension/catalogue",
+		"internal/domain/extension/health",
 		"internal/domain/extension/pull",
 		"internal/domain/extension/slot",
 		"internal/domain/extension/submit",

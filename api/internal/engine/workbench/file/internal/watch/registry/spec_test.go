@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
 )
 
 func TestSpec_Same(t *testing.T) {
@@ -18,6 +20,7 @@ func TestSpec_Same(t *testing.T) {
 		{name: "root differs", other: Spec{Root: "/q", IgnoreGlobs: []string{"a"}, IgnorePatterns: []string{"b"}}},
 		{name: "globs differ", other: Spec{Root: "/p", IgnoreGlobs: []string{"c"}, IgnorePatterns: []string{"b"}}},
 		{name: "patterns differ", other: Spec{Root: "/p", IgnoreGlobs: []string{"a"}}},
+		{name: "report differs", other: Spec{Root: "/p", IgnoreGlobs: []string{"a"}, IgnorePatterns: []string{"b"}, Report: model.ReportStale}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

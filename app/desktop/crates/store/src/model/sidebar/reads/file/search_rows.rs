@@ -77,21 +77,21 @@ mod tests {
         let mut remote = crate::test_support::slot_on(spec, state.hosts[0].client.clone());
         remote.store = store_of(&[
             (
-                "project",
+                "space",
                 "p",
                 r#"{"id":"p","name":"Copy of Demo","order":0}"#,
             ),
-            ("project", "q", r#"{"id":"q","name":"Second","order":1}"#),
-            ("project", "s", r#"{"id":"s","name":"Third","order":2}"#),
+            ("space", "q", r#"{"id":"q","name":"Second","order":1}"#),
+            ("space", "s", r#"{"id":"s","name":"Third","order":2}"#),
             (
                 "folder",
                 "r",
-                r#"{"id":"r","spaceId":"p","projectId":"p","name":"crowbar"}"#,
+                r#"{"id":"r","spaceId":"p","style":{"label":"crowbar"}}"#,
             ),
             (
-                "chat",
+                "thread",
                 "far",
-                r#"{"id":"far","projectId":"q","repoId":"","title":"Remote talk"}"#,
+                r#"{"thread":"far","spaceId":"q","title":"Remote talk"}"#,
             ),
         ]);
         state.add_host(remote);

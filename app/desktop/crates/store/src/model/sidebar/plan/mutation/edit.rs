@@ -3,20 +3,17 @@ use serde_json::{Value, json};
 use sidebar::{ProjectId, RowId};
 
 use crate::model::live::HostSlot;
+use crate::model::live::PendingRow;
 use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::owner::owner_rename as plan_owner_rename;
-use crate::model::sidebar::plan::mutation::removal::Taken;
+use crate::model::sidebar::plan::mutation::taken::Taken;
 use crate::model::sidebar::reads::host_of;
+use crate::model::sidebar::rows::spaces::kind::Kind;
 use crate::model::sidebar::rows::spaces::pending as pending_rows;
-use crate::model::sidebar::rows::spaces::target::Kind;
 use crate::model::sidebar::rows::spaces::target::{Target, resolve};
-
-mod operation_retry;
-
-pub(crate) use operation_retry::retry_operation;
 
 pub(crate) fn locate(
     state: &State,
@@ -127,23 +124,33 @@ pub(crate) fn dismiss(
     state: &State,
     row: &str,
 ) -> Result<Plan, PlanError> {
-    if state.local_rows.iter().any(|held| held.id == row) {
-        let mut plan = Plan::of("", Vec::new());
-        plan.dropping = Some(row.to_owned());
-        return Ok(plan);
-    }
     state
         .hosts
         .iter()
-        .find_map(|slot| dismissal(slot, row))
+        .find_map(|slot| dismissal(slot, &state.local_rows, row))
+        .or_else(|| local_dismissal(state, row))
         .ok_or(PlanError::NothingToDismiss)
+}
+
+fn local_dismissal(
+    state: &State,
+    row: &str,
+) -> Option<Plan> {
+    let mut plan = Plan::of("", Vec::new());
+    plan.dropping = Some(row.to_owned());
+    state
+        .local_rows
+        .iter()
+        .any(|held| held.id == row)
+        .then_some(plan)
 }
 
 fn dismissal(
     slot: &HostSlot,
+    local: &[PendingRow],
     row: &str,
 ) -> Option<Plan> {
-    let operation = pending_rows::of(&slot.store)
+    let operation = pending_rows::drawn(&slot.store, local)
         .into_iter()
         .find(|held| held.id == row)
         .and_then(|held| held.operation)?;
@@ -156,7 +163,6 @@ fn dismissal(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::live::PendingRow;
     use crate::test_support::state;
 
     fn sent(plan: &Plan) -> (&str, &str) {

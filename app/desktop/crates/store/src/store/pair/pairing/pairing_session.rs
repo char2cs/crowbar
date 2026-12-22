@@ -1,15 +1,11 @@
-mod endpoint_text;
-mod held;
-mod host_id_text;
-mod pairing_pending;
-mod pairing_stage;
-mod pairing_state;
+mod pairing_event;
+mod state;
 mod steps;
-mod words;
+mod text;
 
-pub use pairing_pending::PairingPending;
-pub use pairing_stage::PairingStage;
-pub use pairing_state::PairingState;
+pub use state::pairing_pending::PairingPending;
+pub use state::pairing_stage::PairingStage;
+pub use state::pairing_state::PairingState;
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -17,7 +13,8 @@ use crate::model::live::ChangeSignal;
 
 use crate::model::live::Fleet;
 use crate::model::live::HostDesk;
-use crate::store::pair::pairing::pairing_session::held::Held;
+use crate::store::pair::pairing::pairing_session::state::held::Held;
+use crate::store::pair::pairing::pairing_session::text::endpoint_text;
 
 const CODE_SHAPE_NOTICE: &str = "A pairing code is exactly 6 digits.";
 

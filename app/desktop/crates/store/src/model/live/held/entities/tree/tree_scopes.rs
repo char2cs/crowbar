@@ -1,11 +1,18 @@
 use std::collections::{HashMap, HashSet};
 
-const TREE_SCOPE_PREFIX: &str = "space:";
+use crate::model::live::held::entities::entity_kind::EntityKind;
 
-pub(crate) type RowKey = (String, String);
+const TREE_SCOPE_PREFIX: &str = "space:";
+pub(crate) const OPERATIONS_SCOPE: &str = "operations";
+
+pub(crate) type RowKey = (EntityKind, String);
+
+pub(crate) fn tree_scope(space: &str) -> String {
+    format!("{TREE_SCOPE_PREFIX}{space}")
+}
 
 pub(crate) fn is_tree_scope(scope: &str) -> bool {
-    scope.starts_with(TREE_SCOPE_PREFIX)
+    scope.starts_with(TREE_SCOPE_PREFIX) || scope == OPERATIONS_SCOPE
 }
 
 #[derive(Debug, Clone, Default)]
@@ -21,7 +28,8 @@ impl TreeScopes {
         scope: &str,
         key: RowKey,
     ) {
-        if !self.synced.contains(scope) {
+        let collecting = !self.synced.contains(scope) || self.landing.contains_key(scope);
+        if collecting {
             self.landing
                 .entry(scope.to_owned())
                 .or_default()
@@ -52,12 +60,36 @@ impl TreeScopes {
         stale
     }
 
-    pub(crate) fn reopen(
+    pub(crate) fn has_landed(
+        &self,
+        scope: &str,
+    ) -> bool {
+        self.synced.contains(scope)
+    }
+
+    pub(crate) fn forget(
         &mut self,
         scope: &str,
     ) {
         self.synced.remove(scope);
         self.landing.remove(scope);
+        self.held.remove(scope);
+    }
+
+    pub(crate) fn reopen_all(&mut self) {
+        let open = self.synced.iter().chain(self.landing.keys());
+        let open: Vec<String> = open.cloned().collect();
+        self.landing = open
+            .into_iter()
+            .map(|scope| (scope, HashSet::new()))
+            .collect();
+    }
+
+    pub(crate) fn reopen(
+        &mut self,
+        scope: &str,
+    ) {
+        self.landing.insert(scope.to_owned(), HashSet::new());
     }
 }
 
@@ -69,13 +101,14 @@ mod tests {
         Hold(&'static str, &'static str),
         Release(&'static str, &'static str),
         Reopen(&'static str),
+        ReopenAll,
         Land(&'static str),
     }
 
-    use Step::{Hold, Land, Release, Reopen};
+    use Step::{Hold, Land, Release, Reopen, ReopenAll};
 
     fn key(id: &str) -> RowKey {
-        ("folder".to_owned(), id.to_owned())
+        (EntityKind::Folder, id.to_owned())
     }
 
     fn last_stale(steps: &[Step]) -> Vec<RowKey> {
@@ -86,6 +119,7 @@ mod tests {
                 Hold(scope, id) => scopes.hold(scope, key(id)),
                 Release(scope, id) => scopes.release(scope, &key(id)),
                 Reopen(scope) => scopes.reopen(scope),
+                ReopenAll => scopes.reopen_all(),
                 Land(scope) => stale = scopes.land(scope),
             }
         }
@@ -94,8 +128,24 @@ mod tests {
 
     type Case = (&'static str, Vec<Step>, Vec<RowKey>);
 
-    fn cases() -> [Case; 3] {
+    fn lost_link() -> Case {
+        (
+            "a lost link keeps what is held for the next snapshot to prune",
+            vec![
+                Hold("space:s", "a"),
+                Hold("space:s", "b"),
+                Land("space:s"),
+                ReopenAll,
+                Hold("space:s", "a"),
+                Land("space:s"),
+            ],
+            vec![key("b")],
+        )
+    }
+
+    fn cases() -> [Case; 4] {
         [
+            lost_link(),
             (
                 "a second snapshot drops the row it omits",
                 vec![
@@ -141,10 +191,11 @@ mod tests {
     }
 
     #[test]
-    fn only_a_spaces_scope_carries_a_tree() {
+    fn a_spaces_tree_and_the_operations_land_with_their_own_sync() {
         let cases = [
             ("space:s", true),
             ("spaces", false),
+            ("operations", true),
             ("files:w", false),
             ("", false),
         ];

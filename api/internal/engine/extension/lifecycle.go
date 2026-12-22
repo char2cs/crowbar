@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrator"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -218,7 +220,7 @@ func (e *engine) redeclare(
 	if err := e.registry.Installing.Redeclare(offer); err != nil {
 		return err
 	}
-	if !e.enabled(id) {
+	if !e.enabled(id) || e.crashed(id) {
 		return nil
 	}
 	return e.register(id)
@@ -255,6 +257,7 @@ func (e *engine) offerOf(
 
 func (e *engine) recoverUpdates(
 	ctx context.Context,
+	blamed []domainextension.ID,
 ) error {
 	ids, err := e.unpacker.Catalog.Installed()
 	if err != nil {
@@ -262,7 +265,7 @@ func (e *engine) recoverUpdates(
 	}
 	failures := make([]error, 0, len(ids))
 	for _, id := range ids {
-		failures = append(failures, e.recoverUpdate(ctx, id))
+		failures = append(failures, e.recoverUpdate(ctx, id, blamed))
 	}
 	return errors.Join(failures...)
 }
@@ -270,6 +273,7 @@ func (e *engine) recoverUpdates(
 func (e *engine) recoverUpdate(
 	ctx context.Context,
 	id domainextension.ID,
+	blamed []domainextension.ID,
 ) error {
 	held, err := e.registry.Records.Find(ctx, id)
 	if err != nil {
@@ -282,7 +286,30 @@ func (e *engine) recoverUpdate(
 	if err != nil || current != held.Staged.Version.String() {
 		return err
 	}
-	return e.finish(ctx, unpack.Result{ID: id, Version: current, Digest: held.Staged.Digest})
+	staged := unpack.Result{ID: id, Version: current, Digest: held.Staged.Digest}
+	if !slices.Contains(blamed, id) {
+		return e.finish(ctx, staged)
+	}
+	return e.finishBlamed(ctx, staged, held.StorageVersion)
+}
+
+const rolledBack = "extension: update rolled back, its migration stopped the engine"
+
+func (e *engine) finishBlamed(
+	ctx context.Context,
+	staged unpack.Result,
+	stored int,
+) error {
+	_, _, storage, err := e.offerOf(staged)
+	if err != nil {
+		return err
+	}
+	if storage <= stored {
+		return e.finish(ctx, staged)
+	}
+	e.logger.WarnContext(ctx, rolledBack, "extension", staged.ID, "version", staged.Version)
+	_, err = migration.NewSwap(e.unpacker, e.registry.Staging).Restore(ctx, staged.ID)
+	return err
 }
 
 func hasStagedUpdate(
@@ -300,6 +327,12 @@ func (e *engine) migrate(
 ) (
 	err error,
 ) {
+	if err = e.inflight.Enter(id); err != nil {
+		return fmt.Errorf(inflightFailure, id, err)
+	}
+	defer func() {
+		err = errors.Join(err, e.leave(id))
+	}()
 	opener, err := e.opener(ctx, id)
 	if err != nil {
 		return err
@@ -346,19 +379,23 @@ func (e *engine) Boot(
 	e.sweepLeftovers(ctx)
 	seeded := e.seedBundled(ctx)
 	identified := e.registry.Accepting.IdentifyAll(ctx)
-	recovered := e.recoverUpdates(ctx)
 	blamed, err = e.safemode.Boot(ctx)
 	if err == nil {
 		e.keepBlame(blamed)
 	}
+	recovered := e.recoverUpdates(ctx, blamed)
 	return blamed, errors.Join(seeded, identified, recovered, err)
 }
 
 func (e *engine) sweepLeftovers(
 	ctx context.Context,
 ) {
-	if err := e.unpacker.Removal.Recover(); err != nil {
-		e.logger.WarnContext(ctx, "extension: leftovers not removed", "error", err)
+	swept := errors.Join(
+		e.unpacker.Removal.Recover(),
+		incoming.New(e.home, e.logger).Sweep(),
+	)
+	if swept != nil {
+		e.logger.WarnContext(ctx, "extension: leftovers not removed", "error", swept)
 	}
 }
 
