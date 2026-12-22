@@ -63,3 +63,16 @@ func (c keeperCase) check(t *testing.T) {
 
 	assert.Equal(t, c.wantState, MustFind(t, ops, LeaseID).State)
 }
+
+func TestLease_AHoldDoesNotSurviveARestartSweep(t *testing.T) {
+	t.Parallel()
+
+	ops, _ := NewOps(t)
+	MustStart(t, ops, NewClock(), SpecOf(LeaseID))
+	keeper := lease.New(ops, NewClock())
+	defer keeper.Hold(LeaseID)()
+
+	require.NoError(t, keeper.LapseAllOpen(context.Background(), "Crowbar restarted"))
+
+	assert.Equal(t, domainoperation.Lapsed, MustFind(t, ops, LeaseID).State)
+}

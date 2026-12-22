@@ -236,41 +236,6 @@ func stateOf(
 	return *got
 }
 
-func TestLease_AHeldOperationIsRenewedInsteadOfLapsing(t *testing.T) {
-	t.Parallel()
-
-	ctx := context.Background()
-	repo, keeper, _ := StartedLease(t)
-	first := keeper.Hold(FirstID)
-	second := keeper.Hold(FirstID)
-	past := LeaseEpoch().Add(domainoperation.DefaultLeaseTerm + time.Minute)
-
-	require.NoError(t, keeper.Expire(ctx, past))
-	renewed := stateOf(t, repo)
-	first()
-	first()
-	require.NoError(t, keeper.Expire(ctx, renewed.Lease.Until))
-	stillHeld := stateOf(t, repo)
-	second()
-	require.NoError(t, keeper.Expire(ctx, stillHeld.Lease.Until))
-
-	assert.Equal(t, domainoperation.Running, renewed.State)
-	assert.Equal(t, past.Add(domainoperation.DefaultLeaseTerm), renewed.Lease.Until.UTC())
-	assert.Equal(t, domainoperation.Running, stillHeld.State)
-	assert.Equal(t, domainoperation.Lapsed, stateOf(t, repo).State)
-}
-
-func TestLease_AHoldDoesNotSurviveARestartSweep(t *testing.T) {
-	t.Parallel()
-
-	repo, keeper, _ := StartedLease(t)
-	defer keeper.Hold(FirstID)()
-
-	require.NoError(t, keeper.LapseAllOpen(context.Background(), "Crowbar restarted"))
-
-	assert.Equal(t, domainoperation.Lapsed, stateOf(t, repo).State)
-}
-
 func TestRepository_TheExpiryTimerKeepsAHeldLeaseAlive(t *testing.T) {
 	t.Parallel()
 

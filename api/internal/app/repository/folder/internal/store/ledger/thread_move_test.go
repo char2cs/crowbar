@@ -2,7 +2,6 @@ package ledger_test
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 
 	"github.com/char2cs/asynx/models"
@@ -84,26 +83,4 @@ func (c moveBytesCase) check(t *testing.T) {
 	}))
 
 	assert.Equal(t, []string{c.want}, f.Facts(t))
-}
-
-func TestProject_AMovedThreadWritesItsFact(t *testing.T) {
-	f := Open(t)
-
-	require.NoError(t, f.Project(t, holding(placed("t1", "a", "", 0)), holding(placed("t1", "", "", 0)), 7))
-
-	facts := f.Facts(t)
-	require.Len(t, facts, 1)
-	var got struct {
-		ID      string
-		Name    string
-		Target  string
-		Space   string
-		Payload map[string]string
-	}
-	require.NoError(t, json.Unmarshal([]byte(facts[0]), &got))
-	assert.Equal(t, "space-1/7/t1", got.ID)
-	assert.Equal(t, "thread.moved", got.Name)
-	assert.Equal(t, "t1", got.Target)
-	assert.Equal(t, TestSpace, got.Space)
-	assert.Equal(t, map[string]string{"thread": "t1", "from": "a", "to": ""}, got.Payload)
 }
