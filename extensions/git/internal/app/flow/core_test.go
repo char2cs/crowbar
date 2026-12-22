@@ -19,14 +19,14 @@ import (
 type stack struct {
 	world *world.World
 	ports port.Set
-	calls *appsession.Session
+	calls appsession.Session
 	core  flow.Core
 }
 
 func newStack(t *testing.T) stack {
 	t.Helper()
 	w := world.New(t)
-	calls := &appsession.Session{}
+	calls := appsession.New()
 	calls.Enter(invocation.Call{SpaceID: world.Space})
 	p := port.New(world.ImportsOver(w.Host, w.Repo))
 	return stack{world: w, ports: p, calls: calls, core: flow.NewCore(p, calls)}

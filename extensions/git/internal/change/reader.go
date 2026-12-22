@@ -16,7 +16,7 @@ const (
 	noWorktreeRefusal = "This row has no worktree of its own."
 )
 
-func (s *Service) Read(req Request) (
+func (s *reader) Read(req Request) (
 	payload changepayload.Payload,
 	err error,
 ) {
@@ -38,7 +38,7 @@ func (s *Service) Read(req Request) (
 	return payload, nil
 }
 
-func (s *Service) parentOf(
+func (s *reader) parentOf(
 	req Request,
 	folder changefolder.Folder,
 ) (
@@ -55,7 +55,7 @@ func (s *Service) parentOf(
 	return changefolder.Ancestor{Folder: found, Found: ok}, nil
 }
 
-func (s *Service) compose(
+func (s *reader) compose(
 	folder changefolder.Folder,
 	parent changefolder.Ancestor,
 ) (
@@ -84,7 +84,7 @@ func (s *Service) compose(
 	return payload, nil
 }
 
-func (s *Service) gather(
+func (s *reader) gather(
 	folder changefolder.Folder,
 	parent changefolder.Ancestor,
 ) (
@@ -111,7 +111,7 @@ func (s *Service) gather(
 	return read, nil
 }
 
-func (s *Service) mergeBox(
+func (s *reader) mergeBox(
 	folder changefolder.Folder,
 	parent changefolder.Ancestor,
 	read blocker.Facts,
@@ -142,7 +142,7 @@ func (s *Service) mergeBox(
 	}, nil
 }
 
-func (s *Service) merged(folder changefolder.Folder) bool {
+func (s *reader) merged(folder changefolder.Folder) bool {
 	state, err := s.deps.Pulls.PollOnView(folder.Path, folder.Branch)
 	if err != nil {
 		s.deps.Logger.Warn(fmt.Sprintf("changes: pull request of %s (continuing): %v", folder.Key, err))
@@ -173,4 +173,12 @@ func unreadable(
 		Threads: map[string]int{},
 		Error:   &reason,
 	}
+}
+
+type reader struct {
+	deps Deps
+}
+
+func New(deps Deps) Service {
+	return &reader{deps: deps}
 }

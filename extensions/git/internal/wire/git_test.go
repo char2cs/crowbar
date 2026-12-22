@@ -153,7 +153,7 @@ func filesOver(origin *fakefs.Fs) fs.Imports {
 
 type world struct {
 	host   *fake.Host
-	runner *cli.Runner
+	runner cli.Runner
 	files  entry.Files
 }
 

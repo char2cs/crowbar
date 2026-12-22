@@ -57,7 +57,7 @@ func runIdentityAction(
 ) {
 	r := &identityRig{exec: double.NewExec(), fetcher: double.NewFetcher()}
 	setup(r)
-	identities := identity.NewIdentities(r.exec, avatar.NewAvatars(r.fetcher))
+	identities := identity.NewIdentities(r.exec, avatar.NewSource(r.fetcher))
 	result, err := identities.Actions()[identity.ActionIdentity](invocation.Call{CWD: cwd}, `{"workspace":"w1"}`)
 	if kind != "" {
 		var failure problem.Error

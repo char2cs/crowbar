@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
-func (s *Service) Changed(
+func (s *branchOut) Changed(
 	call invocation.Call,
 	_ invocation.Event,
 ) error {
@@ -48,14 +48,14 @@ func settled(
 
 const threadChangedEvent = "thread.changed"
 
-func (s *Service) Actions() map[string]route.ActionFunc {
+func (s *branchOut) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
 		branchoutnotice.CutAction:   s.Cut,
 		branchoutnotice.RetryAction: s.Retry,
 	}
 }
 
-func (s *Service) Events() map[string]route.EventFunc {
+func (s *branchOut) Events() map[string]route.EventFunc {
 	return map[string]route.EventFunc{
 		threadChangedEvent: s.Changed,
 	}

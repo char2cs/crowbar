@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
-func (s *Service) statusAction(
+func (s *reader) statusAction(
 	call invocation.Call,
 	_ string,
 ) (

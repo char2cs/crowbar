@@ -74,7 +74,7 @@ func newWorld() *world {
 	}
 }
 
-func (w *world) service() *branchimport.Service {
+func (w *world) service() branchimport.Service {
 	return branchimport.New(branchimport.Deps{
 		Listing:    w,
 		Upserts:    w,

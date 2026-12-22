@@ -42,5 +42,5 @@ func CoreGit(
 	result cli.Result,
 	err error,
 ) {
-	return flow.NewCore(port.New(imports), &appsession.Session{}).Git.Run(dir, args...)
+	return flow.NewCore(port.New(imports), appsession.New()).Git.Run(dir, args...)
 }

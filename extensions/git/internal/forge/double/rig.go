@@ -26,7 +26,7 @@ type Rig struct {
 	Exec  *Exec
 	Clock *Clock
 	Debug *Debug
-	Forge *forge.Forge
+	Forge forge.Forge
 }
 
 func NewRig() *Rig {

@@ -2,6 +2,7 @@ package decorate
 
 import (
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -21,7 +22,7 @@ const (
 	thousandSuffix  = "k"
 )
 
-func (s *Service) Chips(
+func (s *decorator) Chips(
 	checkout decoratecheckout.Checkout,
 	threads []string,
 ) error {
@@ -33,7 +34,7 @@ func (s *Service) Chips(
 	return errors.Join(failures...)
 }
 
-func (s *Service) Release(thread string) error {
+func (s *decorator) Release(thread string) error {
 	return s.clear(threadTarget(thread), target.SurfaceChips)
 }
 
@@ -110,4 +111,47 @@ func pullIcon(pull decoratecheckout.Pull) string {
 	default:
 		return iconPullRequest
 	}
+}
+
+type decorator struct {
+	deps Deps
+}
+
+func New(deps Deps) Service {
+	return &decorator{deps: deps}
+}
+
+func (s *decorator) Refresh(
+	checkout decoratecheckout.Checkout,
+	threads []string,
+) error {
+	return errors.Join(
+		s.pushSubtitle(checkout),
+		s.pushBadges(checkout),
+		s.Chips(checkout, threads),
+	)
+}
+
+func (s *decorator) set(
+	target target.Target,
+	surface string,
+	items []view.Decoration,
+) error {
+	if len(items) == 0 {
+		return s.clear(target, surface)
+	}
+	if err := s.deps.Decorations.Set(target, surface, items); err != nil {
+		return fmt.Errorf("decorate: set %s %s: %w", surface, target.ID, err)
+	}
+	return nil
+}
+
+func (s *decorator) clear(
+	target target.Target,
+	surface string,
+) error {
+	if err := s.deps.Decorations.Clear(target, surface); err != nil {
+		return fmt.Errorf("decorate: clear %s %s: %w", surface, target.ID, err)
+	}
+	return nil
 }

@@ -19,7 +19,7 @@ const (
 	busyLabel     = "Creating worktree"
 )
 
-func (s *Service) provisionBranch(a plan.Attempt) (
+func (s *importer) provisionBranch(a plan.Attempt) (
 	stored store.Entry,
 	err error,
 ) {
@@ -40,7 +40,7 @@ func (s *Service) provisionBranch(a plan.Attempt) (
 	return s.settled(operation, a, busy)
 }
 
-func (s *Service) settled(
+func (s *importer) settled(
 	operation work.Operation,
 	a plan.Attempt,
 	busy store.Entry,
@@ -56,7 +56,7 @@ func (s *Service) settled(
 	return stored, nil
 }
 
-func (s *Service) save(
+func (s *importer) save(
 	operation work.Operation,
 	a plan.Attempt,
 ) error {
@@ -72,7 +72,7 @@ func (s *Service) save(
 	return nil
 }
 
-func (s *Service) mint(
+func (s *importer) mint(
 	space string,
 	stored store.Entry,
 ) error {
@@ -86,7 +86,7 @@ func (s *Service) mint(
 	return err
 }
 
-func (s *Service) upsert(
+func (s *importer) upsert(
 	space string,
 	spec record.Spec,
 	rev uint64,

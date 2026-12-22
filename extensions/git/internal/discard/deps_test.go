@@ -31,7 +31,7 @@ func newWorld() *world {
 	}
 }
 
-func (w *world) service() *discard.Service {
+func (w *world) service() discard.Service {
 	return discard.New(discard.Deps{
 		Folders:    foldersFake{world: w},
 		Threads:    threadsFake{world: w},

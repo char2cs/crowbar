@@ -4,16 +4,15 @@ import (
 	"fmt"
 	"strings"
 
-	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
-	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
-	intake "github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+	intake "github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 )
 
 const (
@@ -23,7 +22,7 @@ const (
 	reasonImported        = "%s is already imported"
 )
 
-func (s *Service) Import(
+func (s *importer) Import(
 	call invocation.Call,
 	request intake.ImportRequest,
 ) (
@@ -46,7 +45,7 @@ func (s *Service) Import(
 	return t.Key, nil
 }
 
-func (s *Service) targetOf(
+func (s *importer) targetOf(
 	call invocation.Call,
 	branch string,
 ) (
@@ -87,7 +86,7 @@ func (s *Service) targetOf(
 	return t, nil
 }
 
-func (s *Service) settle(t plan.Target) (
+func (s *importer) settle(t plan.Target) (
 	stored store.Entry,
 	err error,
 ) {
@@ -100,7 +99,7 @@ func (s *Service) settle(t plan.Target) (
 	return s.provisionBranch(t.Attempt(t.Branch, t.Path, nested.ParentOf(t.Branch), &thread))
 }
 
-func (s *Service) lockRequested(
+func (s *importer) lockRequested(
 	space string,
 	request intake.ImportRequest,
 	stored store.Entry,
@@ -116,7 +115,7 @@ func (s *Service) lockRequested(
 	return nil
 }
 
-func (s *Service) allocate(
+func (s *importer) allocate(
 	space string,
 	branch string,
 ) (
@@ -134,14 +133,14 @@ func hintOf(branch string) string {
 	return strings.ReplaceAll(branch, "/", "-")
 }
 
-func (s *Service) warn(err error) {
+func (s *importer) warn(err error) {
 	if err == nil {
 		return
 	}
 	s.deps.Logger.Warn("branchimport: " + err.Error())
 }
 
-func (s *Service) rosterOf(
+func (s *importer) rosterOf(
 	space string,
 	repo string,
 ) (
@@ -162,7 +161,7 @@ func (s *Service) rosterOf(
 	return found, nil
 }
 
-func (s *Service) nest(t plan.Target) (nested plan.Nesting) {
+func (s *importer) nest(t plan.Target) (nested plan.Nesting) {
 	nested = plan.Nesting{
 		Base:     s.pullBases(t.Repo),
 		Roster:   t.Roster,
@@ -181,7 +180,7 @@ func (s *Service) nest(t plan.Target) (nested plan.Nesting) {
 	return nested
 }
 
-func (s *Service) importAncestor(
+func (s *importer) importAncestor(
 	t plan.Target,
 	nested plan.Nesting,
 	branch string,
@@ -200,7 +199,7 @@ func (s *Service) importAncestor(
 	return stored.Spec.Key
 }
 
-func (s *Service) pullBases(repo string) (base map[string]string) {
+func (s *importer) pullBases(repo string) (base map[string]string) {
 	base = map[string]string{}
 	for _, link := range s.deps.Forge.OpenPullRequests(repo) {
 		if link.Head != "" && link.Base != "" {
@@ -208,4 +207,12 @@ func (s *Service) pullBases(repo string) (base map[string]string) {
 		}
 	}
 	return base
+}
+
+type importer struct {
+	deps Deps
+}
+
+func New(deps Deps) Service {
+	return &importer{deps: deps}
 }

@@ -98,7 +98,7 @@ type rig struct {
 	host    *fake.Host
 	locks   *recordingLocks
 	log     *recorder
-	service *branchimport.Service
+	service branchimport.Service
 	deps    branchimport.Deps
 }
 

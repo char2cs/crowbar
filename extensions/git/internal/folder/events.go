@@ -16,7 +16,7 @@ const (
 	eventFsChanged         = "fs.changed"
 )
 
-func (s *Service) Events() map[string]route.EventFunc {
+func (s *reconciliation) Events() map[string]route.EventFunc {
 	return map[string]route.EventFunc{
 		eventSpaceOpened:       s.reopened,
 		eventExtensionActive:   s.reopened,
@@ -25,7 +25,7 @@ func (s *Service) Events() map[string]route.EventFunc {
 	}
 }
 
-func (s *Service) reopened(
+func (s *reconciliation) reopened(
 	call invocation.Call,
 	_ invocation.Event,
 ) error {
@@ -35,7 +35,7 @@ func (s *Service) reopened(
 	return errors.Join(s.Reconcile(call.SpaceID), s.refreshRepos(call.SpaceID))
 }
 
-func (s *Service) signalled(
+func (s *reconciliation) signalled(
 	call invocation.Call,
 	_ invocation.Event,
 ) error {
@@ -45,7 +45,7 @@ func (s *Service) signalled(
 	return s.Refresh(call.SpaceID, call.FolderKey)
 }
 
-func (s *Service) refreshRepos(space string) error {
+func (s *reconciliation) refreshRepos(space string) error {
 	members, err := s.members(space)
 	if err != nil {
 		return err

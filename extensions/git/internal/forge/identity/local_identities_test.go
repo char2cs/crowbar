@@ -100,7 +100,7 @@ func TestCurrentIdentity(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			r := &identityRig{exec: double.NewExec(), fetcher: double.NewFetcher()}
 			tc.setup(r)
-			identities := identity.NewIdentities(r.exec, avatar.NewAvatars(r.fetcher))
+			identities := identity.NewIdentities(r.exec, avatar.NewSource(r.fetcher))
 			expect.Equal(t, identities.Current(double.Repo), tc.want)
 		})
 	}

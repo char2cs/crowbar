@@ -238,7 +238,7 @@ func TestFailuresMapToGuestKinds(t *testing.T) {
 }
 
 func readFiles(
-	reader *diff.Reader,
+	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
@@ -247,7 +247,7 @@ func readFiles(
 }
 
 func readRangeFiles(
-	reader *diff.Reader,
+	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
@@ -256,7 +256,7 @@ func readRangeFiles(
 }
 
 func readOutline(
-	reader *diff.Reader,
+	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
@@ -265,7 +265,7 @@ func readOutline(
 }
 
 func readRangeOutline(
-	reader *diff.Reader,
+	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
@@ -274,7 +274,7 @@ func readRangeOutline(
 }
 
 func readPatch(
-	reader *diff.Reader,
+	reader diff.Reader,
 	dir string,
 	ref string,
 ) error {
@@ -283,7 +283,7 @@ func readPatch(
 }
 
 type read func(
-	reader *diff.Reader,
+	reader diff.Reader,
 	dir string,
 	ref string,
 ) error

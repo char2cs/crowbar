@@ -11,13 +11,13 @@ import (
 )
 
 type Instance struct {
-	forge      *forge.Forge
-	avatars    *avatar.Source
-	identities *identity.Identities
+	forge      forge.Forge
+	avatars    avatar.Source
+	identities identity.Identities
 }
 
 func New(deps Deps) *Instance {
-	avatars := avatar.NewAvatars(deps.Fetcher)
+	avatars := avatar.NewSource(deps.Fetcher)
 	exec := runnerExec{runner: deps.Exec}
 	return &Instance{
 		forge:      forge.New(forge.Deps{Exec: exec, Clock: deps.Clock, Debug: deps.Debug}),
@@ -46,10 +46,10 @@ func (i *Instance) RepoAvatars() port.Avatars {
 	return repoAvatars{forge: i.forge, avatars: i.avatars}
 }
 
-func (i *Instance) Pulls() *forge.Forge {
+func (i *Instance) Pulls() forge.Forge {
 	return i.forge
 }
 
-func (i *Instance) Identities() *identity.Identities {
+func (i *Instance) Identities() identity.Identities {
 	return i.identities
 }

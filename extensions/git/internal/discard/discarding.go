@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/fault"
 	discardplan "github.com/char2cs/crowbar/extensions/git/internal/discard/plan"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard/request"
@@ -19,7 +20,7 @@ const (
 	operationLabel = "Discard worktree"
 )
 
-func (s *Service) Discard(req request.Request) error {
+func (s *discarding) Discard(req request.Request) error {
 	all, err := s.listAll(req.Space)
 	if err != nil {
 		return err
@@ -44,7 +45,7 @@ func (s *Service) Discard(req request.Request) error {
 	return s.checkedDiscard(req, p, tds)
 }
 
-func (s *Service) checkedDiscard(
+func (s *discarding) checkedDiscard(
 	req request.Request,
 	p discardplan.Plan,
 	tds []discardplan.Teardown,
@@ -64,7 +65,7 @@ func (s *Service) checkedDiscard(
 	return cause
 }
 
-func (s *Service) execute(
+func (s *discarding) execute(
 	space string,
 	p discardplan.Plan,
 	tds []discardplan.Teardown,
@@ -80,7 +81,7 @@ func (s *Service) execute(
 	return nil
 }
 
-func (s *Service) teardownOf(
+func (s *discarding) teardownOf(
 	folder tree.Folder,
 	dropKey string,
 ) (
@@ -111,7 +112,7 @@ func (s *Service) teardownOf(
 	return td, nil
 }
 
-func (s *Service) teardowns(
+func (s *discarding) teardowns(
 	doomed []tree.Folder,
 	dropKey string,
 ) (
@@ -128,7 +129,7 @@ func (s *Service) teardowns(
 	return tds, nil
 }
 
-func (s *Service) discardAction(
+func (s *discarding) discardAction(
 	call invocation.Call,
 	raw string,
 ) (
@@ -154,7 +155,7 @@ func (s *Service) discardAction(
 
 const retryNeedsFolder = "retry needs the folder to repair"
 
-func (s *Service) Retry(
+func (s *discarding) Retry(
 	call invocation.Call,
 	raw string,
 ) (
@@ -181,7 +182,7 @@ func (s *Service) Retry(
 	return answer.ActionResult{}, nil
 }
 
-func (s *Service) refuseWorking(scope []tree.Folder) error {
+func (s *discarding) refuseWorking(scope []tree.Folder) error {
 	for _, folder := range scope {
 		if folder.Kind == tree.KindUser {
 			continue
@@ -208,4 +209,94 @@ func refuseBusy(scope []tree.Folder) error {
 		}
 	}
 	return nil
+}
+
+type discarding struct {
+	deps Deps
+}
+
+func New(deps Deps) Service {
+	return &discarding{deps: deps}
+}
+
+const (
+	branchCommand = "branch"
+	forceDelete   = "-D"
+)
+
+func (s *discarding) tearDown(
+	space string,
+	td discardplan.Teardown,
+) error {
+	if err := s.deleteThreads(td.Folder.Key); err != nil {
+		return err
+	}
+	if err := s.deps.Folders.Remove(space, td.Folder.Key); err != nil {
+		return fmt.Errorf("discard: remove %s: %w", td.Folder.Key, err)
+	}
+	s.removeCheckout(td)
+	return nil
+}
+
+func (s *discarding) deleteThreads(folder string) error {
+	threads, err := s.deps.Threads.List(folder)
+	if err != nil {
+		return fmt.Errorf("discard: list threads of %s: %w", folder, err)
+	}
+	for _, thread := range threads {
+		if err = s.deps.Threads.Delete(thread.ID); err != nil {
+			return fmt.Errorf("discard: delete thread %s: %w", thread.ID, err)
+		}
+	}
+	return nil
+}
+
+func (s *discarding) removeCheckout(td discardplan.Teardown) {
+	root, path := td.Folder.Root, td.Folder.Path
+	if path == "" {
+		return
+	}
+	s.removeWorktree(td, root, path)
+	if td.Reattach != "" {
+		s.deps.Worktrees.ReattachMain(root, td.Reattach)
+	}
+	if td.Drop != "" {
+		s.dropBranch(root, td.Drop)
+	}
+}
+
+func (s *discarding) dropBranch(
+	repo string,
+	branch string,
+) {
+	result, err := s.deps.Git.Run(repo, branchCommand, forceDelete, branch)
+	if err == nil {
+		err = cli.RequireSuccess("branch -D", result)
+	}
+	if err != nil {
+		s.deps.Logger.Warn("discard: branch delete failed (continuing): " + err.Error())
+	}
+}
+
+func (s *discarding) removeWorktree(
+	td discardplan.Teardown,
+	root string,
+	path string,
+) {
+	if td.Forced {
+		s.deps.Worktrees.ForceRemove(root, path)
+		return
+	}
+	s.deps.Worktrees.Remove(root, path)
+}
+
+func (s *discarding) listAll(space string) (
+	all []tree.Folder,
+	err error,
+) {
+	all, err = s.deps.Folders.List(space)
+	if err != nil {
+		return nil, fmt.Errorf("discard: list folders: %w", err)
+	}
+	return all, nil
 }

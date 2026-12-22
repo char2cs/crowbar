@@ -20,7 +20,7 @@ const (
 	settingOn       = "true"
 )
 
-func (s *Service) pushBadges(checkout checkout.Checkout) error {
+func (s *decorator) pushBadges(checkout checkout.Checkout) error {
 	previous, err := s.deps.Marked.Badged(checkout.Folder)
 	if err != nil {
 		return fmt.Errorf("decorate: badged %s: %w", checkout.Folder, err)
@@ -38,7 +38,7 @@ func (s *Service) pushBadges(checkout checkout.Checkout) error {
 	return nil
 }
 
-func (s *Service) badgesOf(checkout checkout.Checkout) (badges map[string]view.Badge) {
+func (s *decorator) badgesOf(checkout checkout.Checkout) (badges map[string]view.Badge) {
 	badges = map[string]view.Badge{}
 	for _, entry := range checkout.Entries {
 		if entry.Kind == decoratemark.KindIgnored {
@@ -57,7 +57,7 @@ func (s *Service) badgesOf(checkout checkout.Checkout) (badges map[string]view.B
 	return badges
 }
 
-func (s *Service) setting(key string) string {
+func (s *decorator) setting(key string) string {
 	value, _ := s.deps.Settings.Get(key)
 	return value
 }
@@ -69,7 +69,7 @@ func absolute(
 	return filepath.Join(checkout.Path, rel)
 }
 
-func (s *Service) pushAll(
+func (s *decorator) pushAll(
 	space string,
 	badges map[string]view.Badge,
 ) (
@@ -91,7 +91,7 @@ func (s *Service) pushAll(
 	return pushed, nil
 }
 
-func (s *Service) clearStale(
+func (s *decorator) clearStale(
 	space string,
 	previous []string,
 	pushed []string,

@@ -21,7 +21,7 @@ import (
 
 type changeStack struct {
 	world   *world.World
-	calls   *appsession.Session
+	calls   appsession.Session
 	folders ancestry.ChangeFolders
 	status  ancestry.BaseRefs
 }
@@ -30,7 +30,7 @@ func newChangeStack(t *testing.T) changeStack {
 	t.Helper()
 	w := world.New(t)
 	p := port.New(world.ImportsOver(w.Host, w.Repo))
-	calls := &appsession.Session{}
+	calls := appsession.New()
 	calls.Enter(invocation.Call{SpaceID: world.Space})
 	core := flow.NewCore(p, calls)
 	locks := lock.New(wirelock.NewDeps(wirelock.Ports{Store: p.LockStore, Badges: p.Badges, Constraints: p.Constraints}), wirefolder.NewListing(p.FolderReader), unoffered{})

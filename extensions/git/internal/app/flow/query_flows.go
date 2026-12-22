@@ -13,16 +13,16 @@ import (
 
 type QueryFlows struct {
 	Refs       ancestry.BaseRefs
-	Change     *change.Service
+	Change     change.Service
 	Tool       tool.Tool
-	Identities *identity.Identities
+	Identities identity.Identities
 }
 
 func NewQueryFlows(
 	p port.Set,
 	c Core,
 	s State,
-	calls *appsession.Session,
+	calls appsession.Session,
 	w WorktreeFlows,
 	r RecordFlows,
 ) QueryFlows {

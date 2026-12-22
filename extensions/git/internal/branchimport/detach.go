@@ -22,7 +22,7 @@ const (
 	reasonAddFailed = "worktree add: %v"
 )
 
-func (s *Service) Detach(
+func (s *importer) Detach(
 	call invocation.Call,
 	_ string,
 ) (
@@ -48,7 +48,7 @@ func (s *Service) Detach(
 	return answer.ActionResult{}, s.rehome(call, held.Root, branch, stored)
 }
 
-func (s *Service) release(
+func (s *importer) release(
 	call invocation.Call,
 	repo string,
 	branch string,
@@ -71,7 +71,7 @@ func (s *Service) release(
 	return nil
 }
 
-func (s *Service) rehome(
+func (s *importer) rehome(
 	call invocation.Call,
 	repo string,
 	branch string,
@@ -89,7 +89,7 @@ func (s *Service) rehome(
 	return nil
 }
 
-func (s *Service) readd(
+func (s *importer) readd(
 	call invocation.Call,
 	repo string,
 	branch string,
@@ -111,7 +111,7 @@ func (s *Service) readd(
 	return nil
 }
 
-func (s *Service) abandon(
+func (s *importer) abandon(
 	operation work.Operation,
 	a plan.Attempt,
 	stored store.Entry,
@@ -131,7 +131,7 @@ func (s *Service) abandon(
 	return failed, found.Err
 }
 
-func (s *Service) failureOf(
+func (s *importer) failureOf(
 	a plan.Attempt,
 	cause error,
 ) plan.Failure {
@@ -146,7 +146,7 @@ func (s *Service) failureOf(
 	return plan.Failure{Reason: reason, Err: problem.Failed(reason)}
 }
 
-func (s *Service) heldFailure(a plan.Attempt) (
+func (s *importer) heldFailure(a plan.Attempt) (
 	held plan.Failure,
 	found bool,
 ) {

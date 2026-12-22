@@ -19,7 +19,7 @@ import (
 )
 
 type Core struct {
-	runner    *cli.Runner
+	runner    cli.Runner
 	removable worktreeport.Roots
 	removals  *worktree.Service
 	Git       gitport.Shell
@@ -27,14 +27,14 @@ type Core struct {
 	merge     merge.Service
 	forge     *wireforge.Instance
 	Status    *status.Reader
-	Diff      *diff.Reader
+	Diff      diff.Reader
 	Search    *search.Reader
 	Sides     *side.Reader
 }
 
 func NewCore(
 	p port.Set,
-	calls *appsession.Session,
+	calls appsession.Session,
 ) Core {
 	runner := cli.New(p.Process, p.Clock, p.Files)
 	git := wiregit.NewGit(runner)

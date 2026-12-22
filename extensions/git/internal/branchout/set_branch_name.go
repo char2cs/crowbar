@@ -25,7 +25,7 @@ const (
 	missingExit   = 1
 )
 
-func (s *Service) SetBranchName(
+func (s *branchOut) SetBranchName(
 	call invocation.Call,
 	args string,
 ) (
@@ -49,7 +49,7 @@ func (s *Service) SetBranchName(
 	return answer.ToolOutcome{Result: answer.ToolResult{Text: renamedText + name}}, nil
 }
 
-func (s *Service) rename(
+func (s *branchOut) rename(
 	target rename.Renaming,
 	name string,
 ) error {
@@ -74,7 +74,7 @@ func (s *Service) rename(
 	return nil
 }
 
-func (s *Service) locate(call invocation.Call) (
+func (s *branchOut) locate(call invocation.Call) (
 	target rename.Renaming,
 	err error,
 ) {
@@ -116,7 +116,7 @@ func requireWorktree(owner branchoutowner.Owner) error {
 	return problem.Refused(adoptedReason)
 }
 
-func (s *Service) currentBranch(path string) (
+func (s *branchOut) currentBranch(path string) (
 	branch string,
 	err error,
 ) {
@@ -133,7 +133,7 @@ func (s *Service) currentBranch(path string) (
 	return strings.TrimSpace(result.Stdout), nil
 }
 
-func (s *Service) requireFree(
+func (s *branchOut) requireFree(
 	root string,
 	name string,
 ) error {
@@ -150,7 +150,7 @@ func (s *Service) requireFree(
 	return nil
 }
 
-func (s *Service) moveBranch(
+func (s *branchOut) moveBranch(
 	root string,
 	current string,
 	name string,

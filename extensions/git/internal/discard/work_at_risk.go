@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 )
 
-func (s *Service) WorkAtRisk(req request.CountRequest) (
+func (s *discarding) WorkAtRisk(req request.CountRequest) (
 	total discardrisk.Risk,
 	err error,
 ) {
@@ -28,7 +28,7 @@ func (s *Service) WorkAtRisk(req request.CountRequest) (
 	return s.riskOf(all, target, req)
 }
 
-func (s *Service) riskOf(
+func (s *discarding) riskOf(
 	all []tree.Folder,
 	target tree.Folder,
 	req request.CountRequest,
@@ -47,7 +47,7 @@ func (s *Service) riskOf(
 	return fault.WorkAtRiskError{Risks: risks}.Total(), nil
 }
 
-func (s *Service) countedTeardowns(
+func (s *discarding) countedTeardowns(
 	all []tree.Folder,
 	target tree.Folder,
 	req request.CountRequest,
@@ -66,7 +66,7 @@ func (s *Service) countedTeardowns(
 	return s.teardowns(p.Doomed, request.Request{Key: req.Key, DropBranch: req.DropBranch}.DropKey())
 }
 
-func (s *Service) Answer(req request.CountRequest) (
+func (s *discarding) Answer(req request.CountRequest) (
 	answer discardrisk.Answer,
 	err error,
 ) {
@@ -95,7 +95,7 @@ func (s *Service) Answer(req request.CountRequest) (
 	}, nil
 }
 
-func (s *Service) isDefaultBranch(folder tree.Folder) (
+func (s *discarding) isDefaultBranch(folder tree.Folder) (
 	isDefault bool,
 	err error,
 ) {
@@ -109,7 +109,7 @@ func (s *Service) isDefaultBranch(folder tree.Folder) (
 	return folder.Branch == defaultBranch, nil
 }
 
-func (s *Service) assess(tds []discardplan.Teardown) (
+func (s *discarding) assess(tds []discardplan.Teardown) (
 	risks []discardrisk.BranchRisk,
 	err error,
 ) {
@@ -125,7 +125,7 @@ func (s *Service) assess(tds []discardplan.Teardown) (
 	return risks, nil
 }
 
-func (s *Service) assessOne(td discardplan.Teardown) (
+func (s *discarding) assessOne(td discardplan.Teardown) (
 	risk discardrisk.Risk,
 	err error,
 ) {
@@ -144,7 +144,7 @@ func (s *Service) assessOne(td discardplan.Teardown) (
 	return risk, nil
 }
 
-func (s *Service) refuseLoss(tds []discardplan.Teardown) error {
+func (s *discarding) refuseLoss(tds []discardplan.Teardown) error {
 	risks, err := s.assess(tds)
 	if err != nil {
 		return err
@@ -155,7 +155,7 @@ func (s *Service) refuseLoss(tds []discardplan.Teardown) error {
 	return nil
 }
 
-func (s *Service) workAtRiskAction(
+func (s *discarding) workAtRiskAction(
 	call invocation.Call,
 	raw string,
 ) (
@@ -177,7 +177,7 @@ func (s *Service) workAtRiskAction(
 	return encoded(answer)
 }
 
-func (s *Service) folderLabelAction(
+func (s *discarding) folderLabelAction(
 	call invocation.Call,
 	raw string,
 ) (
@@ -206,7 +206,7 @@ func encoded(value any) (
 	return domainanswer.ActionResult{Value: reply}, nil
 }
 
-func (s *Service) Label(
+func (s *discarding) Label(
 	space string,
 	key string,
 ) (

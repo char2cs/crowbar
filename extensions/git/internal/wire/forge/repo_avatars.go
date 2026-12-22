@@ -12,8 +12,8 @@ import (
 const base64Marker = ";base64,"
 
 type repoAvatars struct {
-	forge   *forge.Forge
-	avatars *avatar.Source
+	forge   forge.Forge
+	avatars avatar.Source
 }
 
 func (a repoAvatars) OwnerImage(repo string) (

@@ -3,26 +3,28 @@ package folder
 import (
 	"errors"
 	"fmt"
+	"reflect"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
-	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 )
 
-func (s *Service) Reconcile(space string) error {
+func (s *reconciliation) Reconcile(space string) error {
 	members, err := s.members(space)
 	if err != nil {
 		return err
 	}
 	var failures []error
-	for _, repo := range membersOf(members, owner.KindRepo) {
+	for _, repo := range membersOf(members, folderowner.KindRepo) {
 		failures = append(failures, s.reconcileRepo(space, repo, treeOf(members, repo)))
 	}
 	return errors.Join(failures...)
 }
 
-func (s *Service) ReconcileRepo(
+func (s *reconciliation) ReconcileRepo(
 	space string,
 	key string,
 ) error {
@@ -30,7 +32,7 @@ func (s *Service) ReconcileRepo(
 	if err != nil {
 		return err
 	}
-	for _, repo := range membersOf(members, owner.KindRepo) {
+	for _, repo := range membersOf(members, folderowner.KindRepo) {
 		if repo.Spec.Key == key {
 			return s.reconcileRepo(space, repo, treeOf(members, repo))
 		}
@@ -38,10 +40,10 @@ func (s *Service) ReconcileRepo(
 	return nil
 }
 
-func (s *Service) reconcileRepo(
+func (s *reconciliation) reconcileRepo(
 	space string,
-	repo owner.Member,
-	tree []owner.Member,
+	repo folderowner.Member,
+	tree []folderowner.Member,
 ) error {
 	root, found := pathOf(repo)
 	if !found {
@@ -70,9 +72,9 @@ func (s *Service) reconcileRepo(
 	return errors.Join(failures...)
 }
 
-func (s *Service) reconcileMember(
+func (s *reconciliation) reconcileMember(
 	space string,
-	m owner.Member,
+	m folderowner.Member,
 	worktrees []repo.Worktree,
 ) error {
 	gone, err := s.gone(m)
@@ -89,7 +91,7 @@ func (s *Service) reconcileMember(
 	return errors.Join(s.restyle(space, m, worktrees), s.pushIgnores(space, m))
 }
 
-func (s *Service) gone(m owner.Member) (
+func (s *reconciliation) gone(m folderowner.Member) (
 	gone bool,
 	err error,
 ) {
@@ -104,9 +106,9 @@ func (s *Service) gone(m owner.Member) (
 	return !exists, nil
 }
 
-func (s *Service) remove(
+func (s *reconciliation) remove(
 	space string,
-	m owner.Member,
+	m folderowner.Member,
 ) error {
 	if err := s.deps.Removals.Remove(space, m.Spec.Key); err != nil {
 		return fmt.Errorf("folder: remove %s: %w", m.Spec.Key, err)
@@ -115,9 +117,9 @@ func (s *Service) remove(
 }
 
 func membersOf(
-	members []owner.Member,
-	kind owner.Kind,
-) (matched []owner.Member) {
+	members []folderowner.Member,
+	kind folderowner.Kind,
+) (matched []folderowner.Member) {
 	for _, m := range members {
 		if m.Owner.Kind == kind {
 			matched = append(matched, m)
@@ -127,25 +129,25 @@ func membersOf(
 }
 
 func treeOf(
-	members []owner.Member,
-	repo owner.Member,
-) (tree []owner.Member) {
+	members []folderowner.Member,
+	repo folderowner.Member,
+) (tree []folderowner.Member) {
 	for _, m := range members {
-		if m.Owner.Kind != owner.KindRepo && m.Owner.Root == repo.Owner.Root {
+		if m.Owner.Kind != folderowner.KindRepo && m.Owner.Root == repo.Owner.Root {
 			tree = append(tree, m)
 		}
 	}
 	return tree
 }
 
-func removable(m owner.Member) bool {
+func removable(m folderowner.Member) bool {
 	settled := m.Detached || m.Spec.State.Phase == record.PhaseReady
-	return settled && m.Owner.Kind == owner.KindWorktree
+	return settled && m.Owner.Kind == folderowner.KindWorktree
 }
 
-func (s *Service) markRepo(
+func (s *reconciliation) markRepo(
 	space string,
-	repo owner.Member,
+	repo folderowner.Member,
 	verified error,
 ) error {
 	next := repo.Spec
@@ -159,7 +161,7 @@ func (s *Service) markRepo(
 	return s.apply(space, repo.Entry, next)
 }
 
-func (s *Service) Refresh(
+func (s *reconciliation) Refresh(
 	space string,
 	key string,
 ) error {
@@ -175,8 +177,8 @@ func (s *Service) Refresh(
 	if err != nil {
 		return fmt.Errorf("folder: worktrees %s: %w", source.Owner.Root, err)
 	}
-	targets := []owner.Member{source}
-	if source.Owner.Kind == owner.KindRepo {
+	targets := []folderowner.Member{source}
+	if source.Owner.Kind == folderowner.KindRepo {
 		targets = append(targets, treeOf(members, source)...)
 	}
 	var failures []error
@@ -186,16 +188,16 @@ func (s *Service) Refresh(
 	return errors.Join(failures...)
 }
 
-func (s *Service) refreshOne(
+func (s *reconciliation) refreshOne(
 	space string,
-	m owner.Member,
+	m folderowner.Member,
 	worktrees []repo.Worktree,
 ) error {
 	if _, found := pathOf(m); !found {
 		return s.restyle(space, m, worktrees)
 	}
 	failures := []error{s.pushIgnores(space, m)}
-	if m.Owner.Kind != owner.KindRepo {
+	if m.Owner.Kind != folderowner.KindRepo {
 		failures = append(failures, s.restyle(space, m, worktrees))
 	}
 	failures = append(failures, s.deps.Refresher.Refresh(space, m.Entry))
@@ -203,10 +205,10 @@ func (s *Service) refreshOne(
 }
 
 func find(
-	members []owner.Member,
+	members []folderowner.Member,
 	key string,
 ) (
-	found owner.Member,
+	found folderowner.Member,
 	ok bool,
 ) {
 	for _, m := range members {
@@ -214,5 +216,80 @@ func find(
 			return m, true
 		}
 	}
-	return owner.Member{}, false
+	return folderowner.Member{}, false
+}
+
+type reconciliation struct {
+	deps Deps
+}
+
+func New(deps Deps) Service {
+	return &reconciliation{deps: deps}
+}
+
+func (s *reconciliation) members(space string) (
+	members []folderowner.Member,
+	err error,
+) {
+	listed, err := s.deps.Listing.List(space)
+	if err != nil {
+		return nil, fmt.Errorf("folder: list: %w", err)
+	}
+	for _, folder := range listed {
+		owner, found := folderowner.ParseKey(folder.Spec.Key)
+		if found {
+			members = append(members, folderowner.Member{Entry: folder, Owner: owner})
+		}
+	}
+	return members, nil
+}
+
+func (s *reconciliation) apply(
+	space string,
+	current store.Entry,
+	next record.Spec,
+) error {
+	if reflect.DeepEqual(current.Spec, next) {
+		return nil
+	}
+	if _, err := s.deps.Upserts.Upsert(space, next, current.Rev); err != nil {
+		return fmt.Errorf("folder: upsert %s: %w", next.Key, err)
+	}
+	return nil
+}
+
+func (s *reconciliation) pushIgnores(
+	space string,
+	m folderowner.Member,
+) error {
+	root, found := pathOf(m)
+	if !found || m.Owner.Kind == folderowner.KindPlaceholder {
+		return nil
+	}
+	patterns, err := s.patternsOf(m, root)
+	if err != nil {
+		return fmt.Errorf("folder: ignore files %s: %w", root, err)
+	}
+	err = s.deps.Patterns.SetIgnorePatterns(space, m.Spec.Key, patterns)
+	var refused failure.RefusedError
+	if errors.As(err, &refused) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("folder: ignore patterns %s: %w", m.Spec.Key, err)
+	}
+	return nil
+}
+
+func (s *reconciliation) patternsOf(
+	m folderowner.Member,
+	root string,
+) (
+	patterns []string,
+	err error,
+) {
+	if m.Owner.Kind == folderowner.KindRepo {
+		return repo.CollectRepo(s.deps.Files, root)
+	}
+	return repo.CollectCheckout(s.deps.Files, root)
 }

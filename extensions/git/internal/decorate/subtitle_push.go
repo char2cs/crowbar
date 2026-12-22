@@ -8,7 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
 )
 
-func (s *Service) pushSubtitle(checkout checkout.Checkout) error {
+func (s *decorator) pushSubtitle(checkout checkout.Checkout) error {
 	target := decoratetarget.Target{Kind: decoratetarget.Folder, ID: checkout.Folder}
 	return s.set(target, decoratetarget.SurfaceSubtitle, subtitleOf(checkout))
 }

@@ -23,7 +23,7 @@ const (
 		"generated name. Rename it with set_branch_name to a short descriptive one."
 )
 
-func (s *Service) BranchOut(
+func (s *branchOut) BranchOut(
 	call invocation.Call,
 	args string,
 ) (
@@ -52,7 +52,7 @@ const (
 	namePrefix      = "chat-"
 )
 
-func (s *Service) branchFor(
+func (s *branchOut) branchFor(
 	repo string,
 	requested string,
 ) (
@@ -75,7 +75,7 @@ func (s *Service) branchFor(
 	return "", problem.Failed(fmt.Sprintf("no free branch name after %d attempts", maxNameAttempts))
 }
 
-func (s *Service) branches(repo string) (
+func (s *branchOut) branches(repo string) (
 	names []string,
 	err error,
 ) {
@@ -113,7 +113,7 @@ const (
 	needsThread     = "a branch needs a thread"
 )
 
-func (s *Service) schedule(
+func (s *branchOut) schedule(
 	call invocation.Call,
 	name string,
 ) error {
@@ -137,7 +137,7 @@ func (s *Service) schedule(
 	return s.request(call, owner, name, thread)
 }
 
-func (s *Service) request(
+func (s *branchOut) request(
 	call invocation.Call,
 	owner branchoutowner.Owner,
 	name string,
@@ -165,7 +165,7 @@ func (s *Service) request(
 	return nil
 }
 
-func (s *Service) repository(call invocation.Call) (
+func (s *branchOut) repository(call invocation.Call) (
 	owner branchoutowner.Owner,
 	err error,
 ) {
@@ -176,7 +176,7 @@ func (s *Service) repository(call invocation.Call) (
 	return owner, nil
 }
 
-func (s *Service) requireNoBranch(call invocation.Call) error {
+func (s *branchOut) requireNoBranch(call invocation.Call) error {
 	specs, err := s.deps.Folders.List(call.SpaceID)
 	if err != nil {
 		return fmt.Errorf("branchout: list folders: %w", err)
@@ -195,4 +195,12 @@ func ownedKey(call invocation.Call) string {
 		return call.OwnedFolder
 	}
 	return call.FolderKey
+}
+
+type branchOut struct {
+	deps Deps
+}
+
+func New(deps Deps) Service {
+	return &branchOut{deps: deps}
 }

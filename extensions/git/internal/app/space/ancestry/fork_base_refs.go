@@ -12,13 +12,13 @@ import (
 const headRef = "HEAD"
 
 type forkBaseRefs struct {
-	calls   *appsession.Session
+	calls   appsession.Session
 	folders ChangeFolders
 	status  *status.Reader
 }
 
 func NewBaseRefs(
-	calls *appsession.Session,
+	calls appsession.Session,
 	folders ChangeFolders,
 	status *status.Reader,
 ) BaseRefs {

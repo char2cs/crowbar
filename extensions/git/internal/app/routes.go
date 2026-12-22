@@ -28,7 +28,7 @@ func opened(
 }
 
 func assemble(
-	calls *appsession.Session,
+	calls appsession.Session,
 	c flow.Core,
 	s flow.State,
 	w flow.WorktreeFlows,
