@@ -5,11 +5,12 @@ import (
 	"os"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	migrateapply "github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratehalt "github.com/char2cs/crowbar/api/internal/core/migrate/halt"
@@ -49,7 +50,7 @@ func TestBegin_AHomeWithoutLegacyDataMigratesToTheCurrentLayout(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
-	require.NoError(t, fixture.RunAll(context.Background(), sess, migration.Impls(migration.ImplArgs{})))
+	require.NoError(t, viewhome.RunAll(context.Background(), sess, migration.Impls(migration.ImplArgs{})))
 
 	layout, err := os.ReadFile(h.LayoutFile())
 	require.NoError(t, err)

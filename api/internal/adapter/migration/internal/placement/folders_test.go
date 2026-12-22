@@ -4,17 +4,23 @@ import (
 	"slices"
 	"testing"
 
+	placementspace "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/space"
+
+	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/tests/migration/spacecorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestSpacesImpl_WritesUserFoldersWithTheirPlace(t *testing.T) {
-	written := spacefix.NewRecordedSpaces()
+	written := spacecorpus.NewRecordedSpaces()
 
-	err := spacefix.RunSpaces(t, testutil.FixtureHome(t), spacefix.SnapshotSource{Home: spacefix.SpacesHome()}, written)
+	err := RunSpaces(t, testutil.FixtureHome(t), spacecorpus.SnapshotSource{Home: spacecorpus.SpacesHome()}, written)
 	require.NoError(t, err)
 
 	tests := []struct {
@@ -43,4 +49,16 @@ func TestSpacesImpl_WritesUserFoldersWithTheirPlace(t *testing.T) {
 	}
 	assert.NotContains(t, written.Folders, "r1")
 	assert.Less(t, slices.Index(written.Puts, "folder:f1"), slices.Index(written.Puts, "folder:f2"))
+}
+
+func RunSpaces(
+	t *testing.T,
+	h home.Home,
+	source spacecorpus.SnapshotSource,
+	destination placementspace.Destination,
+) error {
+	t.Helper()
+	return viewhome.RunSteps(t, h, apply.Routines{
+		viewhome.SpacesStep: placementspace.Impl(source, destination),
+	})
 }

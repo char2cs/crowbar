@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/threadcorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/thread"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
@@ -28,7 +28,7 @@ import (
 
 func TestThreadsImpl_CarriesEveryGenericChatField(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	written := threadfix.WriteThreads(t, h, threadfix.NewThreadsCorpus(t, h))
+	written := WriteThreads(t, h, threadcorpus.NewThreadsCorpus(t, h))
 
 	assert.Equal(t, domainthread.Record{
 		ID:                      "c1",
@@ -49,8 +49,8 @@ func TestThreadsImpl_CarriesEveryGenericChatField(t *testing.T) {
 
 func TestThreadsImpl_UsesTheWorkspacePathAsTheWorkingDirectory(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	corpus := threadfix.NewThreadsCorpus(t, h)
-	written := threadfix.WriteThreads(t, h, corpus)
+	corpus := threadcorpus.NewThreadsCorpus(t, h)
+	written := WriteThreads(t, h, corpus)
 
 	tests := []struct {
 		name string
@@ -73,7 +73,7 @@ func TestThreadsImpl_UsesTheWorkspacePathAsTheWorkingDirectory(t *testing.T) {
 
 func TestThreadsImpl_PlacesEachThreadInTheSpaceOfItsFolder(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	written := threadfix.WriteThreads(t, h, threadfix.NewThreadsCorpus(t, h))
+	written := WriteThreads(t, h, threadcorpus.NewThreadsCorpus(t, h))
 
 	tests := []struct {
 		name  string
@@ -94,7 +94,7 @@ func TestThreadsImpl_PlacesEachThreadInTheSpaceOfItsFolder(t *testing.T) {
 
 func TestThreadsImpl_SkipsChatsTheTreeNeverShowed(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	written := threadfix.WriteThreads(t, h, threadfix.NewThreadsCorpus(t, h))
+	written := WriteThreads(t, h, threadcorpus.NewThreadsCorpus(t, h))
 
 	tests := []struct {
 		name string
@@ -113,11 +113,11 @@ func TestThreadsImpl_SkipsChatsTheTreeNeverShowed(t *testing.T) {
 
 func TestThreadsImpl_SkipsChatsOfTheUnplacedTree(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	corpus := threadfix.NewThreadsCorpus(t, h)
+	corpus := threadcorpus.NewThreadsCorpus(t, h)
 	corpus.Home.Chats = append(corpus.Home.Chats, tree.Chat{ID: "c14", Workspace: "ghost"})
 	corpus.Chats.Records = append(corpus.Chats.Records, legacy.ChatRecord{ID: "c14", WorkspaceRef: "ghost"})
 
-	written := threadfix.WriteThreads(t, h, corpus)
+	written := WriteThreads(t, h, corpus)
 
 	assert.NotContains(t, written.Threads, domainthread.ID("c14"))
 }
@@ -145,18 +145,18 @@ func (s droppingSource) Snapshot(
 
 func TestThreadsImpl_SkipsAndCountsAChatTheSnapshotDropped(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	corpus := threadfix.NewThreadsCorpus(t, h)
-	written := threadfix.NewRecordedThreads()
+	corpus := threadcorpus.NewThreadsCorpus(t, h)
+	written := threadcorpus.NewRecordedThreads()
 	testutil.WriteFile(t, h, "state/view.db", "rows")
 	sess, err := migration.Begin(context.Background(), h, apply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = apply.Routine{Apply: spacefix.SkipStep}
+		impls[number] = apply.Routine{Apply: viewhome.SkipStep}
 	}
 	impls[catalog.Threads] = thread.Impl(droppingSource{home: corpus.Home, drop: "c3"}, corpus.Chats, written)
-	require.NoError(t, fixture.RunAll(context.Background(), sess, impls))
+	require.NoError(t, viewhome.RunAll(context.Background(), sess, impls))
 
 	cat, err := migration.Catalog()
 	require.NoError(t, err)

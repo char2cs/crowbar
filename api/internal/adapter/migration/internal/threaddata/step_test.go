@@ -7,13 +7,13 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	gormdb "gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/threaddata"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
@@ -42,10 +42,10 @@ func runThreadData(
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = migrateapply.Routine{Apply: spacefix.SkipStep}
+		impls[number] = migrateapply.Routine{Apply: viewhome.SkipStep}
 	}
 	impls[catalog.ThreadData] = impl
-	return fixture.RunAll(context.Background(), sess, impls)
+	return viewhome.RunAll(context.Background(), sess, impls)
 }
 
 func crashingAfter(

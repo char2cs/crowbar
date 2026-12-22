@@ -3,12 +3,12 @@ package move_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/handoffcorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/threadcorpus"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/handofffix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/movefix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -29,9 +29,9 @@ func TestMoveImpl_ResolvesTheTargetFolderOfAMove(t *testing.T) {
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
 			h := testutil.FixtureHome(t)
-			moves := movefix.NewRecordedMoves()
+			moves := threadcorpus.NewRecordedMoves()
 
-			require.NoError(t, movefix.RunMoves(t, h, threadfix.NewThreadsCorpus(t, h), handofffix.LedgerFake{"c2": movefix.PlainMove(t, tc.to)}, moves))
+			require.NoError(t, RunMoves(t, h, threadcorpus.NewThreadsCorpus(t, h), handoffcorpus.LedgerFake{"c2": threadcorpus.PlainMove(t, tc.to)}, moves))
 
 			assert.Equal(t, tc.want, moves.Moves)
 		})

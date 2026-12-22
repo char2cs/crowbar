@@ -11,10 +11,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/ledgercorpus"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	fixture "github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/chatledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/convert"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/read"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/run"
@@ -38,80 +39,80 @@ import (
 
 func TestApply_ConvertsEachChatOnceAndResumesFromItsCheckpoints(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	fixture.WriteLegacy(t, h, fixture.ChatA(), fixture.ChatB())
-	earlier := fixture.Convert(t, fixture.ChatB(), fixture.Nobody).Rows
-	fixture.AppendTo(t, h, "chat-b", earlier...)
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA(), ledgercorpus.ChatB())
+	earlier := Convert(t, ledgercorpus.ChatB(), ledgercorpus.Nobody).Rows
+	AppendTo(t, h, "chat-b", earlier...)
 	testutil.WriteFile(t, h, "migrate/ledger.jsonl",
 		`{"v":1,"kind":"run.start","run":"r1","pending":[6]}`+"\n"+
 			`{"v":1,"kind":"checkpoint","run":"r1","step":6,"name":"chat-ledger","key":"chat-b","counts":{"rows":`+
 			strconv.Itoa(len(earlier))+`}}`+"\n")
 
-	fixture.Boot(t, h)
+	Boot(t, h)
 
-	want := fixture.Convert(t, fixture.ChatA(), fixture.Nobody)
-	assert.Equal(t, want.Rows, fixture.Held(t, h, "chat-a"))
-	assert.Len(t, fixture.Held(t, h, "chat-b"), len(earlier), "a chat an earlier attempt marked done is not converted again")
-	applied := migratetest.Applied(t, h)[fixture.StepNumber]
+	want := Convert(t, ledgercorpus.ChatA(), ledgercorpus.Nobody)
+	assert.Equal(t, want.Rows, Held(t, h, "chat-a"))
+	assert.Len(t, Held(t, h, "chat-b"), len(earlier), "a chat an earlier attempt marked done is not converted again")
+	applied := migratetest.Applied(t, h)[StepNumber]
 	require.Len(t, applied, 1)
 	assert.Equal(t, migratetally.Counts{
-		"rows": int64(len(want.Rows) + len(earlier)), "skipped_rows": int64(len(want.Skipped)), "legacy_records": fixture.Records(fixture.ChatA()),
+		"rows": int64(len(want.Rows) + len(earlier)), "skipped_rows": int64(len(want.Skipped)), "legacy_records": ledgercorpus.Records(ledgercorpus.ChatA()),
 	}, applied[0])
 
 	before := testutil.TreeSnapshot(t, h)
-	fixture.Boot(t, h)
+	Boot(t, h)
 	assert.Equal(t, before, testutil.TreeSnapshot(t, h), "a second boot converts nothing")
 }
 
 func TestApply_AnImportAStoppedAttemptCommittedIsConverted(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	fixture.WriteLegacy(t, h, fixture.ChatA())
-	want := fixture.Convert(t, fixture.ChatA(), fixture.Nobody)
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA())
+	want := Convert(t, ledgercorpus.ChatA(), ledgercorpus.Nobody)
 	require.NoError(t, run.WithStore(t.Context(), h, func(s *ledgerstore.Store) error {
 		return s.Import(context.Background(), "chat-a", want.Rows)
 	}))
 
-	fixture.Boot(t, h)
+	Boot(t, h)
 
-	assert.Equal(t, want.Rows, fixture.Held(t, h, "chat-a"))
+	assert.Equal(t, want.Rows, Held(t, h, "chat-a"))
 	assert.Equal(t, []migratetally.Counts{{
-		"rows": int64(len(want.Rows)), "skipped_rows": int64(len(want.Skipped)), "legacy_records": fixture.Records(fixture.ChatA()),
+		"rows": int64(len(want.Rows)), "skipped_rows": int64(len(want.Skipped)), "legacy_records": ledgercorpus.Records(ledgercorpus.ChatA()),
 	}},
-		migratetest.Applied(t, h)[fixture.StepNumber])
+		migratetest.Applied(t, h)[StepNumber])
 }
 
 func TestApply_AChatAlreadyInTheLedgerIsSkippedAndCounted(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	fixture.WriteLegacy(t, h, fixture.ChatA(), fixture.ChatB())
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA(), ledgercorpus.ChatB())
 	marker, err := ledgerrow.NewRow(ledgerrow.KindMarker, "", "", ledgermarker.Marker{Kind: ledgermarker.Stopped})
 	require.NoError(t, err)
-	fixture.AppendTo(t, h, "chat-a", marker)
+	AppendTo(t, h, "chat-a", marker)
 
-	fixture.Boot(t, h)
+	Boot(t, h)
 
-	rows := fixture.Held(t, h, "chat-a")
+	rows := Held(t, h, "chat-a")
 	require.Len(t, rows, 2, "a chat an intermediate build wrote keeps its rows, and says what it lacks")
-	assert.Equal(t, ledgermarker.Marker{Kind: ledgermarker.Unreadable, Detail: run.HistoryNotImported}, fixture.Body[ledgermarker.Marker](t, rows[1]))
-	assert.Equal(t, fixture.Convert(t, fixture.ChatB(), fixture.Nobody).Rows, fixture.Held(t, h, "chat-b"))
-	applied := migratetest.Applied(t, h)[fixture.StepNumber]
+	assert.Equal(t, ledgermarker.Marker{Kind: ledgermarker.Unreadable, Detail: run.HistoryNotImported}, ledgercorpus.Body[ledgermarker.Marker](t, rows[1]))
+	assert.Equal(t, Convert(t, ledgercorpus.ChatB(), ledgercorpus.Nobody).Rows, Held(t, h, "chat-b"))
+	applied := migratetest.Applied(t, h)[StepNumber]
 	require.Len(t, applied, 1)
 	assert.Equal(t, int64(1), applied[0]["skipped_chats"])
 }
 
 func TestApply_TheEarlierChatKeepsASessionTwoChatsName(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	later := fixture.ChatB()
+	later := ledgercorpus.ChatB()
 	later.Conversations[0].ProviderID, later.Conversations[0].SessionID = "claude", "S-old"
-	later.Conversations[0].FirstSeenAt = fixture.At(11, 0, 0)
+	later.Conversations[0].FirstSeenAt = ledgercorpus.At(11, 0, 0)
 	for i := range later.Turns {
 		later.Turns[i].StartedAt = later.Turns[i].StartedAt.Add(3 * 60 * 60 * 1e9)
 	}
-	fixture.WriteLegacy(t, h, fixture.ChatA(), later)
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA(), later)
 
-	fixture.Boot(t, h)
+	Boot(t, h)
 
 	var conflict bool
-	for _, r := range fixture.Held(t, h, "chat-b") {
-		conflict = conflict || r.Kind == ledgerrow.KindMarker && fixture.Body[ledgermarker.Marker](t, r).Kind == ledgermarker.SessionConflict
+	for _, r := range Held(t, h, "chat-b") {
+		conflict = conflict || r.Kind == ledgerrow.KindMarker && ledgercorpus.Body[ledgermarker.Marker](t, r).Kind == ledgermarker.SessionConflict
 		assert.NotEqual(t, ledgerrow.KindSessionBound, r.Kind)
 	}
 	assert.True(t, conflict)
@@ -120,10 +121,10 @@ func TestApply_TheEarlierChatKeepsASessionTwoChatsName(t *testing.T) {
 func TestApply_AHomeWithoutLegacyRecordsCreatesNoLedger(t *testing.T) {
 	h := testutil.FixtureHome(t)
 
-	fixture.Boot(t, h)
+	Boot(t, h)
 
 	assert.NoFileExists(t, filepath.Join(h.Store(), ledgerstore.FileName))
-	assert.Equal(t, []migratetally.Counts{nil}, migratetest.Applied(t, h)[fixture.StepNumber])
+	assert.Equal(t, []migratetally.Counts{nil}, migratetest.Applied(t, h)[StepNumber])
 }
 
 func landed(
@@ -147,17 +148,17 @@ func TestLandedAsWritten_FailsUnlessTheChatHoldsWhatItWroteAtRest(t *testing.T) 
 	h := testutil.FixtureHome(t)
 	open, err := ledgerrow.NewRow(ledgerrow.KindUserMessage, "T-1", "", prompt.UserMessage{RequestID: "r1", Origin: prompt.OriginCrowbar})
 	require.NoError(t, err)
-	fixture.AppendTo(t, h, "chat-x", open)
+	AppendTo(t, h, "chat-x", open)
 	live, err := ledgerrow.NewRow(ledgerrow.KindRunnerStarted, "", "", ledgerrunner.Started{RunnerID: "run-1", Provider: "p"})
 	require.NoError(t, err)
-	fixture.AppendTo(t, h, "chat-y", live)
+	AppendTo(t, h, "chat-y", live)
 
 	require.ErrorIs(t, landed(t, h, "chat-x", 1), convert.ErrNotAtRest)
 	require.ErrorIs(t, landed(t, h, "chat-y", 1), convert.ErrNotAtRest)
 	require.NoError(t, landed(t, h, "chat-y", 1, dialogue.Runner{ID: "run-1"}), "a runner the old daemon left is the boot reconcile's to end")
 	marker, err := ledgerrow.NewRow(ledgerrow.KindMarker, "", "", ledgermarker.Marker{Kind: ledgermarker.Stopped})
 	require.NoError(t, err)
-	fixture.AppendTo(t, h, "chat-z", marker, marker)
+	AppendTo(t, h, "chat-z", marker, marker)
 	require.ErrorIs(t, landed(t, h, "chat-z", 1), run.ErrNotAsConverted)
 	require.ErrorIs(t, landed(t, h, "chat-z", 3), run.ErrNotAsConverted)
 	require.NoError(t, landed(t, h, "chat-z", 2))
@@ -165,15 +166,15 @@ func TestLandedAsWritten_FailsUnlessTheChatHoldsWhatItWroteAtRest(t *testing.T) 
 
 func TestApply_LogsWhatItSkippedAndWhy(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	a := fixture.ChatA()
-	a.Interruptions = append(a.Interruptions, turn.Interruption{ID: "i-9", ChatID: a.ChatID, Kind: "weather", At: fixture.At(10, 9, 0)})
-	fixture.WriteLegacy(t, h, a, fixture.ChatB())
+	a := ledgercorpus.ChatA()
+	a.Interruptions = append(a.Interruptions, turn.Interruption{ID: "i-9", ChatID: a.ChatID, Kind: "weather", At: ledgercorpus.At(10, 9, 0)})
+	ledgercorpus.WriteLegacy(t, h, a, ledgercorpus.ChatB())
 	marker, err := ledgerrow.NewRow(ledgerrow.KindMarker, "", "", ledgermarker.Marker{Kind: ledgermarker.Stopped})
 	require.NoError(t, err)
-	fixture.AppendTo(t, h, "chat-b", marker)
-	log, recs := fixture.Capture(testutil.AtLeast(slog.LevelWarn))
+	AppendTo(t, h, "chat-b", marker)
+	log, recs := ledgercorpus.Capture(testutil.AtLeast(slog.LevelWarn))
 
-	require.NoError(t, fixture.BootLogging(t, h, log))
+	require.NoError(t, BootLogging(t, h, log))
 
 	got := *recs
 	require.Len(t, got, 2)
@@ -186,28 +187,28 @@ func TestApply_LogsWhatItSkippedAndWhy(t *testing.T) {
 
 func TestApply_AChatThatCannotBeConvertedIsSkippedNotAHalt(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	broken := fixture.ChatB()
+	broken := ledgercorpus.ChatB()
 	broken.Runners = []dialogue.Runner{{ID: "", ChatID: broken.ChatID, ProviderID: "codex"}}
-	fixture.WriteLegacy(t, h, fixture.ChatA(), broken)
-	before := fixture.Files(t, h.Store())
-	log, got := fixture.Capture(testutil.Message("chatledger: skipped a chat that cannot be converted"))
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA(), broken)
+	before := ledgercorpus.Files(t, h.Store())
+	log, got := ledgercorpus.Capture(testutil.Message("chatledger: skipped a chat that cannot be converted"))
 
-	require.NoError(t, fixture.BootLogging(t, h, log))
+	require.NoError(t, BootLogging(t, h, log))
 
-	assert.Empty(t, fixture.Held(t, h, "chat-b"))
-	assert.Equal(t, fixture.Convert(t, fixture.ChatA(), fixture.Nobody).Rows, fixture.Held(t, h, "chat-a"), "the other chats still convert")
+	assert.Empty(t, Held(t, h, "chat-b"))
+	assert.Equal(t, Convert(t, ledgercorpus.ChatA(), ledgercorpus.Nobody).Rows, Held(t, h, "chat-a"), "the other chats still convert")
 	require.Len(t, *got, 1)
 	assert.Equal(t, "chat-b", testutil.Attrs((*got)[0])["chat_id"].String())
-	applied := migratetest.Applied(t, h)[fixture.StepNumber]
+	applied := migratetest.Applied(t, h)[StepNumber]
 	require.Len(t, applied, 1)
 	assert.Equal(t, int64(1), applied[0]["skipped_chats"])
-	assert.Equal(t, int64(len(fixture.Convert(t, fixture.ChatA(), fixture.Nobody).Skipped)), applied[0]["skipped_rows"])
-	note := migratetest.Notes(t, h)[fixture.StepNumber][chatimport.SkippedKey("chat-b")]
+	assert.Equal(t, int64(len(Convert(t, ledgercorpus.ChatA(), ledgercorpus.Nobody).Skipped)), applied[0]["skipped_rows"])
+	note := migratetest.Notes(t, h)[StepNumber][chatimport.SkippedKey("chat-b")]
 	assert.Contains(t, note.Detail, "runner")
-	assert.Equal(t, migratetally.Counts{chatimport.LegacyRecords: fixture.Records(broken), "converter": chatimport.ConverterVersion}, note.Counts)
+	assert.Equal(t, migratetally.Counts{chatimport.LegacyRecords: ledgercorpus.Records(broken), "converter": chatimport.ConverterVersion}, note.Counts)
 	for path, stamp := range before {
 		if filepath.Base(path) != ledgerstore.FileName && !strings.HasPrefix(filepath.Base(path), ledgerstore.FileName) {
-			assert.Equal(t, stamp, fixture.Files(t, h.Store())[path], path)
+			assert.Equal(t, stamp, ledgercorpus.Files(t, h.Store())[path], path)
 		}
 	}
 }
@@ -225,20 +226,20 @@ func TestApply_ARowItCannotReadIsLeftOutOfItsChatAndShown(t *testing.T) {
 	} {
 		t.Run(tc.table, func(t *testing.T) {
 			h := testutil.FixtureHome(t)
-			fixture.WriteLegacy(t, h, fixture.ChatA(), fixture.ChatB())
-			fixture.Spoil(t, h, tc.db, tc.table, tc.column, "chat-a", "garbled")
-			log, got := fixture.Capture(testutil.AtLeast(slog.LevelWarn))
+			ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA(), ledgercorpus.ChatB())
+			ledgercorpus.Spoil(t, h, tc.db, tc.table, tc.column, "chat-a", "garbled")
+			log, got := ledgercorpus.Capture(testutil.AtLeast(slog.LevelWarn))
 
-			require.NoError(t, fixture.BootLogging(t, h, log))
+			require.NoError(t, BootLogging(t, h, log))
 
-			assert.Equal(t, fixture.Convert(t, fixture.ChatB(), fixture.Nobody).Rows, fixture.Held(t, h, "chat-b"), "the other chat converts")
+			assert.Equal(t, Convert(t, ledgercorpus.ChatB(), ledgercorpus.Nobody).Rows, Held(t, h, "chat-b"), "the other chat converts")
 			require.NotEmpty(t, *got)
 			attrs := testutil.Attrs((*got)[0])
 			assert.Equal(t, "chat-a", attrs["chat_id"].String())
 			logged := fmt.Sprint(attrs["err"].Any(), attrs["skipped"].Any())
 			assert.Contains(t, logged, tc.table)
 			assert.Contains(t, logged, tc.column+` "garbled"`)
-			shown := fixture.Body[ledgermarker.Marker](t, lastLedgerRow(t, fixture.Held(t, h, "chat-a")))
+			shown := ledgercorpus.Body[ledgermarker.Marker](t, lastLedgerRow(t, Held(t, h, "chat-a")))
 			assert.Equal(t, ledgermarker.Unreadable, shown.Kind)
 			assert.Equal(t, tc.shown, shown.Detail)
 			assert.NotEmpty(t, shown.Records, "the marker names what it counts")
@@ -261,23 +262,23 @@ func lastLedgerRow(
 
 func TestApply_AChatWithNothingReadableIsSkipped(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	only := chat.Chat{ChatID: "chat-z", Turns: fixture.ChatB().Turns[:1]}
+	only := chat.Chat{ChatID: "chat-z", Turns: ledgercorpus.ChatB().Turns[:1]}
 	only.Turns[0].ChatID = "chat-z"
-	fixture.WriteLegacy(t, h, only, fixture.ChatB())
-	fixture.Spoil(t, h, chatdb.ActivityDB, "agent_turns", "seq", "chat-z", "garbled")
+	ledgercorpus.WriteLegacy(t, h, only, ledgercorpus.ChatB())
+	ledgercorpus.Spoil(t, h, chatdb.ActivityDB, "agent_turns", "seq", "chat-z", "garbled")
 
-	fixture.Boot(t, h)
+	Boot(t, h)
 
-	assert.Empty(t, fixture.Held(t, h, "chat-z"))
-	assert.Contains(t, migratetest.Notes(t, h)[fixture.StepNumber][chatimport.SkippedKey("chat-z")].Detail, `seq "garbled"`)
-	assert.Equal(t, fixture.Convert(t, fixture.ChatB(), fixture.Nobody).Rows, fixture.Held(t, h, "chat-b"))
+	assert.Empty(t, Held(t, h, "chat-z"))
+	assert.Contains(t, migratetest.Notes(t, h)[StepNumber][chatimport.SkippedKey("chat-z")].Detail, `seq "garbled"`)
+	assert.Equal(t, Convert(t, ledgercorpus.ChatB(), ledgercorpus.Nobody).Rows, Held(t, h, "chat-b"))
 }
 
 func TestApply_ALegacyDatabaseThatCannotBeReadHalts(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	testutil.WriteFile(t, h, "state/store/"+chatdb.ActivityDB, "this is not a sqlite database, not even a little")
 
-	err := fixture.BootLogging(t, h, slog.Default())
+	err := BootLogging(t, h, slog.Default())
 
 	var halt *migratehalt.Halt
 	require.ErrorAs(t, err, &halt)
@@ -289,7 +290,7 @@ func TestApply_ALegacyDatabaseThatCannotBeReadHalts(t *testing.T) {
 
 func TestApply_AHomeAnOlderBuildLastWroteConverts(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	fixture.WriteLegacy(t, h, fixture.ChatA())
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA())
 	older := map[string][]string{
 		chatdb.ActivityDB: {
 			"agent_turns.status", "agent_turns.diff", "agent_turns.plan", "agent_turns.plan_updated_at",
@@ -299,7 +300,7 @@ func TestApply_AHomeAnOlderBuildLastWroteConverts(t *testing.T) {
 		chatdb.RunnerDB: {"agent_chat_conversations.last_active_at"},
 	}
 	for db, cols := range older {
-		conn := fixture.Writable(t, filepath.Join(h.Store(), db))
+		conn := ledgercorpus.Writable(t, filepath.Join(h.Store(), db))
 		for _, c := range cols {
 			table, col, _ := strings.Cut(c, ".")
 			_, err := conn.ExecContext(t.Context(), "ALTER TABLE "+table+" DROP COLUMN "+col)
@@ -307,7 +308,7 @@ func TestApply_AHomeAnOlderBuildLastWroteConverts(t *testing.T) {
 		}
 		require.NoError(t, conn.Close())
 	}
-	want := fixture.ChatA()
+	want := ledgercorpus.ChatA()
 	for i := range want.Turns {
 		want.Turns[i].Status, want.Turns[i].Diff, want.Turns[i].Plan = "", "", ""
 	}
@@ -324,9 +325,9 @@ func TestApply_AHomeAnOlderBuildLastWroteConverts(t *testing.T) {
 		want.Conversations[i].LastActiveAt = time.Time{}
 	}
 
-	fixture.Boot(t, h)
+	Boot(t, h)
 
-	assert.Equal(t, fixture.Convert(t, want, fixture.Nobody).Rows, fixture.Held(t, h, "chat-a"))
+	assert.Equal(t, Convert(t, want, ledgercorpus.Nobody).Rows, Held(t, h, "chat-a"))
 }
 
 func testDeps() run.Deps {

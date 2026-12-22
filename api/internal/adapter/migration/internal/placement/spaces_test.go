@@ -3,18 +3,19 @@ package placement_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/spacecorpus"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestSpacesImpl_WritesProjectsAsSpaces(t *testing.T) {
-	written := spacefix.NewRecordedSpaces()
+	written := spacecorpus.NewRecordedSpaces()
 
-	err := spacefix.RunSpaces(t, testutil.FixtureHome(t), spacefix.SnapshotSource{Home: spacefix.SpacesHome()}, written)
+	err := RunSpaces(t, testutil.FixtureHome(t), spacecorpus.SnapshotSource{Home: spacecorpus.SpacesHome()}, written)
 	require.NoError(t, err)
 
 	tests := []struct {

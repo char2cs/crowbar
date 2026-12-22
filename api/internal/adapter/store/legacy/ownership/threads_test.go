@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/intake"
 	"github.com/char2cs/crowbar/api/internal/testutil"
+	"github.com/char2cs/crowbar/api/tests/migration/foldercorpus"
 
 	"github.com/stretchr/testify/assert"
 
@@ -75,7 +75,7 @@ func TestThreadsOf(t *testing.T) {
 
 func TestFoldersImpl_MakesTheOwningChatTheThreadAFolderWasMadeFor(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	written := folderfix.WriteFolders(t, h, folderfix.NewFoldersCorpus(t, h))
+	written := WriteFolders(t, h, foldercorpus.NewFoldersCorpus(t, h))
 
 	tests := []struct {
 		name   string
@@ -130,10 +130,10 @@ func TestFoldersImpl_MintsAThreadOnlyWhenNoChatQualifies(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := testutil.FixtureHome(t)
-			corpus := folderfix.NewFoldersCorpus(t, h)
-			corpus.Chats = folderfix.RecordedChats{Records: tt.chats}
+			corpus := foldercorpus.NewFoldersCorpus(t, h)
+			corpus.Chats = foldercorpus.RecordedChats{Records: tt.chats}
 
-			written := folderfix.WriteFolders(t, h, corpus)
+			written := WriteFolders(t, h, corpus)
 
 			assert.Equal(t, tt.thread, written.Folders["w1"].ForThread())
 			_, mintedThread := written.Threads[tt.thread]
@@ -144,8 +144,8 @@ func TestFoldersImpl_MintsAThreadOnlyWhenNoChatQualifies(t *testing.T) {
 
 func TestFoldersImpl_PlacesAMintedThreadInItsFolderAtTheFolderPath(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	corpus := folderfix.NewFoldersCorpus(t, h)
-	written := folderfix.WriteFolders(t, h, corpus)
+	corpus := foldercorpus.NewFoldersCorpus(t, h)
+	written := WriteFolders(t, h, corpus)
 
 	assert.Equal(t, intake.Minted{ID: "owner-w2", Space: "p1", Folder: "w2", Cwd: corpus.Missing}, written.Threads["owner-w2"])
 	assert.Equal(t, intake.Minted{ID: "owner-dw2", Space: "r2", Folder: "r2", Cwd: "/srv/elsewhere"}, written.Threads["owner-dw2"])

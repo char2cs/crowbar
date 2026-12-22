@@ -5,10 +5,11 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/ledgercorpus"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	fixture "github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/chatledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 )
@@ -34,7 +35,7 @@ func dirListing(
 func TestOpenLegacy_ReadsWithoutWriting(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, chatdb.RunnerDB)
-	w := fixture.Writable(t, path, chatdb.PlacementsDDL)
+	w := ledgercorpus.Writable(t, path, chatdb.PlacementsDDL)
 	_, err := w.ExecContext(t.Context(), "INSERT INTO agent_chat_placements (chat_id, provider_id) VALUES ('c1', 'claude')")
 	require.NoError(t, err)
 	require.NoError(t, w.Close())
@@ -56,7 +57,7 @@ func TestOpenLegacy_ReadsWithoutWriting(t *testing.T) {
 
 func TestOpenLegacy_ReadsRowsStillInTheWAL(t *testing.T) {
 	path := filepath.Join(t.TempDir(), chatdb.RunnerDB)
-	w := fixture.Writable(t, path, chatdb.PlacementsDDL)
+	w := ledgercorpus.Writable(t, path, chatdb.PlacementsDDL)
 	t.Cleanup(func() { require.NoError(t, w.Close()) })
 	_, err := w.ExecContext(t.Context(), "PRAGMA wal_autocheckpoint=0")
 	require.NoError(t, err)

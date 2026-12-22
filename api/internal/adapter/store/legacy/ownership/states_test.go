@@ -3,16 +3,17 @@ package ownership_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/foldercorpus"
+
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestFoldersImpl_StatesAFolderByWhatHoldsItsBranch(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	written := folderfix.WriteFolders(t, h, folderfix.NewFoldersCorpus(t, h))
+	written := WriteFolders(t, h, foldercorpus.NewFoldersCorpus(t, h))
 
 	tests := []struct {
 		name     string

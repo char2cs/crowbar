@@ -1,11 +1,16 @@
 package scan_test
 
 import (
+	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/handofffix"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/handoff"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/handoffrecord"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+	"github.com/char2cs/crowbar/api/tests/migration/handoffcorpus"
 )
 
 func TestHandoffImpl_CarriesLocksAndStrategies(t *testing.T) {
@@ -21,8 +26,8 @@ func TestHandoffImpl_CarriesLocksAndStrategies(t *testing.T) {
 		},
 		"explicit overrides are carried either way": {
 			workspaces: []legacy.Workspace{
-				{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", LockOverride: handofffix.Released()},
-				{ID: "w2", RepositoryID: "r1", CheckoutPath: "/wt/b", LockOverride: handofffix.LockHeld(), Status: legacy.StatusLocked},
+				{ID: "w1", RepositoryID: "r1", CheckoutPath: "/wt/a", LockOverride: handoffcorpus.Released()},
+				{ID: "w2", RepositoryID: "r1", CheckoutPath: "/wt/b", LockOverride: handoffcorpus.LockHeld(), Status: legacy.StatusLocked},
 			},
 			want: map[string]string{
 				"locks/repo:/repo/wt:/wt/a": `{"lockOverride":false}`,
@@ -54,9 +59,37 @@ func TestHandoffImpl_CarriesLocksAndStrategies(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			run := handofffix.RunHandoff(t, handofffix.HandoffCase{Workspaces: tc.workspaces})
+			run := RunHandoff(t, handoffcorpus.HandoffCase{Workspaces: tc.workspaces})
 
-			handofffix.RequireHandoff(t, run, tc.want, tc.counts)
+			handoffcorpus.RequireHandoff(t, run, tc.want, tc.counts)
 		})
 	}
+}
+
+func handoffRoutine(
+	records interface {
+		Workspaces(ctx context.Context) ([]legacy.Workspace, error)
+		Repos(ctx context.Context) ([]legacy.Repository, error)
+	},
+	placements interface {
+		Chats(ctx context.Context) ([]tree.Chat, []string, error)
+	},
+	ledger handoffrecord.Ledger,
+	store interface {
+		Put(
+			ctx context.Context,
+			key string,
+			value []byte,
+		) error
+	},
+) apply.Routine {
+	return handoff.Impl(handoff.Sources{Records: records, Placements: placements, Ledger: ledger, Store: store})
+}
+
+func RunHandoff(
+	t *testing.T,
+	c handoffcorpus.HandoffCase,
+) handoffcorpus.HandoffRun {
+	t.Helper()
+	return handoffcorpus.RunHandoff(t, c, handoffRoutine)
 }

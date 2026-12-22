@@ -3,10 +3,11 @@ package convert_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/ledgercorpus"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	fixture "github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/chatledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb/chat/dialogue"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/conversation"
 	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
@@ -16,7 +17,7 @@ import (
 )
 
 func TestConvertChat_BindsTheNewestSessionThatHasTurns(t *testing.T) {
-	res := fixture.Convert(t, fixture.ChatA(), fixture.Nobody)
+	res := Convert(t, ledgercorpus.ChatA(), ledgercorpus.Nobody)
 
 	assert.Equal(t, []ledgersession.Bound{
 		{Provider: "claude", SessionID: "S-old", Cause: ledgersession.CauseAnnounced},
@@ -32,12 +33,12 @@ func TestConvertChat_BindsTheNewestSessionThatHasTurns(t *testing.T) {
 }
 
 func TestConvertChat_FallsBackToTheLastActiveConversation(t *testing.T) {
-	in := fixture.ChatB()
+	in := ledgercorpus.ChatB()
 	in.Conversations = append(in.Conversations, dialogue.Conversation{
-		ChatID: in.ChatID, ProviderID: "codex", SessionID: "S-b0", FirstSeenAt: fixture.At(8, 0, 0), LastActiveAt: fixture.At(9, 45, 0),
+		ChatID: in.ChatID, ProviderID: "codex", SessionID: "S-b0", FirstSeenAt: ledgercorpus.At(8, 0, 0), LastActiveAt: ledgercorpus.At(9, 45, 0),
 	})
 
-	st := fold(fixture.Convert(t, in, fixture.Nobody))
+	st := fold(Convert(t, in, ledgercorpus.Nobody))
 
 	current, ok := st.Conversation("codex")
 	require.True(t, ok)
@@ -56,9 +57,9 @@ func TestConvertChat_ASessionAnotherChatOwnsIsAConflictMarker(t *testing.T) {
 		return "chat-other", provider == "codex" && sessionID == "S-b"
 	}
 
-	res := fixture.Convert(t, fixture.ChatB(), owner)
+	res := Convert(t, ledgercorpus.ChatB(), owner)
 
-	assert.Empty(t, fixture.RowsOf(res, ledgerrow.KindSessionBound), "a conflict never reaches the session index")
+	assert.Empty(t, ledgercorpus.RowsOf(res, ledgerrow.KindSessionBound), "a conflict never reaches the session index")
 	assert.Contains(t, bodies[ledgermarker.Marker](t, res, ledgerrow.KindMarker),
 		ledgermarker.Marker{Kind: ledgermarker.SessionConflict, Detail: "S-b"})
 	_, bound := fold(res).Conversation("codex")
@@ -79,9 +80,9 @@ func TestConvertChat_ASessionThisChatOwnsStaysBound(t *testing.T) {
 		return "chat-b", true
 	}
 
-	res := fixture.Convert(t, fixture.ChatB(), owner)
+	res := Convert(t, ledgercorpus.ChatB(), owner)
 
-	assert.Len(t, fixture.RowsOf(res, ledgerrow.KindSessionBound), 1)
+	assert.Len(t, ledgercorpus.RowsOf(res, ledgerrow.KindSessionBound), 1)
 }
 
 func sessionsOf(convs []conversation.Conversation) (

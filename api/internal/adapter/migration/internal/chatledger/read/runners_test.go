@@ -6,11 +6,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/ledgercorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	fixturepkg "github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
-	fixture "github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/chatledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/read"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb/chat/dialogue"
@@ -19,7 +20,7 @@ import (
 
 func TestLiveRunners_ListsTheRunnersStillOnAChat(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	db := fixture.Writable(t, filepath.Join(fixturepkg.StoreDir(t, h), chatdb.RunnerDB), chatdb.RunnersDDL)
+	db := ledgercorpus.Writable(t, filepath.Join(viewhome.StoreDir(t, h), chatdb.RunnerDB), chatdb.RunnersDDL)
 	at := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
 	for _, r := range []struct {
 		id, chat, provider string

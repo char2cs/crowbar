@@ -10,6 +10,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/handoffcorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
+
 	"github.com/char2cs/asynx"
 	asynxstore "github.com/char2cs/asynx/store"
 	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
@@ -23,9 +26,6 @@ import (
 	gormdb "gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/handofffix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/handoffscanfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
@@ -61,7 +61,7 @@ func writeHandedOffLegacy(
 	h home.Home,
 ) {
 	t.Helper()
-	fixture.ExecViewDB(t, h, "CREATE TABLE repositories (id TEXT PRIMARY KEY, project_id TEXT, name TEXT, path TEXT, default_branch TEXT);"+
+	viewhome.ExecViewDB(t, h, "CREATE TABLE repositories (id TEXT PRIMARY KEY, project_id TEXT, name TEXT, path TEXT, default_branch TEXT);"+
 		"INSERT INTO repositories (id, project_id, name, path) VALUES ('r1','p1','Repo','/repo')")
 	require.NoError(t, os.MkdirAll(h.Store(), location.StoreDirMode))
 	db, err := storesqlite.OpenDB(filepath.Join(h.Store(), legacyhome.WorkspaceDBFile))
@@ -114,7 +114,7 @@ func writeSplitHandoffLegacy(
 	h home.Home,
 ) {
 	t.Helper()
-	fixture.ExecViewDB(t, h, "CREATE TABLE repositories (id TEXT PRIMARY KEY, project_id TEXT, name TEXT, path TEXT, default_branch TEXT);"+
+	viewhome.ExecViewDB(t, h, "CREATE TABLE repositories (id TEXT PRIMARY KEY, project_id TEXT, name TEXT, path TEXT, default_branch TEXT);"+
 		"INSERT INTO repositories (id, project_id, name, path) VALUES ('r1','p1','Repo','/repo')")
 	require.NoError(t, os.MkdirAll(h.Store(), location.StoreDirMode))
 	db, err := storesqlite.OpenDB(filepath.Join(h.Store(), legacyhome.WorkspaceDBFile))
@@ -125,12 +125,12 @@ func writeSplitHandoffLegacy(
 			`INSERT INTO read_workspaces VALUES ('w2', '{"id":"w2","repoId":"r1","branch":"b","worktreePath":"/wt/b","mergeStrategy":"squash"}')`,
 	).Error)
 	require.NoError(t, location.Close(db))
-	handofffix.WriteViewed(t, h, `{"w1":{"a.go":"s"}}`)
+	handoffcorpus.WriteViewed(t, h, `{"w1":{"a.go":"s"}}`)
 	WriteLogAt(t, filepath.Join(h.Events(), "agent_chat.db"), map[string][]ChatDoc{"c1": {{ID: "c1", Workspace: "w1"}}})
 	ledgerPath := filepath.Join(h.Store(), ledgerstore.FileName)
-	WriteLedgerRows(t, ledgerPath, handoffscanfix.MoveRow(t, "feat", "abc", "elsewhere"))
+	WriteLedgerRows(t, ledgerPath, handoffcorpus.MoveRow(t, "feat", "abc", "elsewhere"))
 	WithDB(t, ledgerPath, func(db *gormdb.DB) {
-		require.NoError(t, db.Exec("UPDATE chat_ledger SET body = ?", handoffscanfix.MoveRow(t, "feat", "abc", "").Body).Error)
+		require.NoError(t, db.Exec("UPDATE chat_ledger SET body = ?", handoffcorpus.MoveRow(t, "feat", "abc", "").Body).Error)
 	})
 }
 

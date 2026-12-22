@@ -4,9 +4,19 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/thread"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
+	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/tests/migration/foldercorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/spacecorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/threadcorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
+
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -14,7 +24,7 @@ import (
 
 func TestThreadsImpl_KeepsEachThreadsFolderParentAndOrder(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	written := threadfix.WriteThreads(t, h, threadfix.NewThreadsCorpus(t, h))
+	written := WriteThreads(t, h, threadcorpus.NewThreadsCorpus(t, h))
 
 	tests := []struct {
 		name      string
@@ -41,7 +51,7 @@ func TestThreadsImpl_KeepsEachThreadsFolderParentAndOrder(t *testing.T) {
 
 func TestThreadsImpl_WritesAThreadAfterTheThreadItIsNestedUnder(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	written := threadfix.WriteThreads(t, h, threadfix.NewThreadsCorpus(t, h))
+	written := WriteThreads(t, h, threadcorpus.NewThreadsCorpus(t, h))
 
 	tests := []struct {
 		name   string
@@ -56,4 +66,28 @@ func TestThreadsImpl_WritesAThreadAfterTheThreadItIsNestedUnder(t *testing.T) {
 			assert.Less(t, slices.Index(written.Puts, tt.parent), slices.Index(written.Puts, tt.child))
 		})
 	}
+}
+
+func RunThreads(
+	t *testing.T,
+	h home.Home,
+	legacyFacts snapshot.Home,
+	chats foldercorpus.RecordedChats,
+	destination thread.Destination,
+) error {
+	t.Helper()
+	return viewhome.RunSteps(t, h, apply.Routines{
+		viewhome.ThreadsStep: thread.Impl(spacecorpus.SnapshotSource{Home: legacyFacts}, chats, destination),
+	})
+}
+
+func WriteThreads(
+	t *testing.T,
+	h home.Home,
+	corpus foldercorpus.FoldersCorpus,
+) *threadcorpus.RecordedThreads {
+	t.Helper()
+	written := threadcorpus.NewRecordedThreads()
+	require.NoError(t, RunThreads(t, h, corpus.Home, corpus.Chats, written))
+	return written
 }

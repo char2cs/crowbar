@@ -1,14 +1,18 @@
 package owneronly_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
+	"github.com/char2cs/crowbar/api/internal/core/migrate/session"
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -61,7 +65,7 @@ func TestOwnerOnly_NarrowsWhatAnOlderBuildLeftOpenButNotTheWayToACheckout(t *tes
 		chmod(t, root, dir, 0o755)
 	}
 
-	fixture.FinishLegacy(t, fixture.BootLegacy(t, h))
+	FinishLegacy(t, viewhome.BootLegacy(t, h))
 
 	assert.Equal(t, os.FileMode(0o600), mode(t, root, "model-manifest-cache/m.json"))
 	assert.Equal(t, os.FileMode(0o700), mode(t, root, "model-manifest-cache"))
@@ -85,9 +89,9 @@ func TestOwnerOnly_LeavesWhatItCannotReachAndStillBoots(t *testing.T) {
 	chmod(t, root, "model-manifest-cache/locked", 0o000)
 	t.Cleanup(func() { chmod(t, root, "model-manifest-cache/locked", 0o700) })
 
-	sess := fixture.BootLegacy(t, h)
+	sess := viewhome.BootLegacy(t, h)
 	require.Nil(t, sess.Halt(), "a directory Crowbar cannot read must not stop the boot")
-	fixture.FinishLegacy(t, sess)
+	FinishLegacy(t, sess)
 
 	assert.Equal(t, os.FileMode(0o600), mode(t, root, "model-manifest-cache/m.json"))
 	assert.Equal(t, []migratetally.Counts{{"narrowed": 1, "unreachable": 1}}, migratetest.Applied(t, h)[catalog.OwnerOnly])
@@ -96,7 +100,21 @@ func TestOwnerOnly_LeavesWhatItCannotReachAndStillBoots(t *testing.T) {
 func TestOwnerOnly_HasNothingToDoOnAHomeThatIsOwnerOnly(t *testing.T) {
 	h := testutil.FixtureHome(t)
 
-	fixture.FinishLegacy(t, fixture.BootLegacy(t, h))
+	FinishLegacy(t, viewhome.BootLegacy(t, h))
 
 	assert.Equal(t, []migratetally.Counts{{"narrowed": 0}}, migratetest.Applied(t, h)[catalog.OwnerOnly])
+}
+
+func FinishLegacy(
+	t *testing.T,
+	sess *session.Session,
+) {
+	t.Helper()
+	noop := apply.Routine{Apply: catalog.RecordLayout}
+	impls := apply.Routines{}
+	for _, number := range catalog.ImportSteps() {
+		impls[number] = noop
+	}
+	require.NoError(t, sess.RunPostOpen(context.Background(), impls))
+	require.NoError(t, sess.Close())
 }

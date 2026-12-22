@@ -6,10 +6,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/ledgercorpus"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	fixture "github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/chatledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb/chat"
 )
 
@@ -18,7 +19,7 @@ func rowOf(
 	values ...any,
 ) *sql.Rows {
 	t.Helper()
-	db := fixture.Writable(t, filepath.Join(t.TempDir(), "cells.db"), "CREATE TABLE t (a, b, c, d)")
+	db := ledgercorpus.Writable(t, filepath.Join(t.TempDir(), "cells.db"), "CREATE TABLE t (a, b, c, d)")
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
 	_, err := db.ExecContext(t.Context(), "INSERT INTO t VALUES (?, ?, ?, ?)", values...)
 	require.NoError(t, err)

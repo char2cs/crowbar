@@ -4,11 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/tests/migration/spacecorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/space"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
@@ -23,7 +26,7 @@ import (
 func TestSpacesImpl_CountsWhatItWrote(t *testing.T) {
 	h := testutil.FixtureHome(t)
 
-	require.NoError(t, spacefix.RunSpaces(t, h, spacefix.SnapshotSource{Home: spacefix.SpacesHome()}, spacefix.NewRecordedSpaces()))
+	require.NoError(t, RunSpaces(t, h, spacecorpus.SnapshotSource{Home: spacecorpus.SpacesHome()}, spacecorpus.NewRecordedSpaces()))
 
 	cat, err := migration.Catalog()
 	require.NoError(t, err)
@@ -41,15 +44,15 @@ func TestSpacesImpl_CountsWhatItWrote(t *testing.T) {
 
 func TestSpacesImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	written := spacefix.NewRecordedSpaces()
+	written := spacecorpus.NewRecordedSpaces()
 	written.FailAt, written.FailOnce = "f2", true
 
-	err := spacefix.RunSpaces(t, h, spacefix.SnapshotSource{Home: spacefix.SpacesHome()}, written)
+	err := RunSpaces(t, h, spacecorpus.SnapshotSource{Home: spacecorpus.SpacesHome()}, written)
 	var halt *migratehalt.Halt
 	require.ErrorAs(t, err, &halt)
 	first := len(written.Puts)
 
-	err = spacefix.RunSpaces(t, h, spacefix.SnapshotSource{Home: spacefix.SpacesHome()}, written)
+	err = RunSpaces(t, h, spacecorpus.SnapshotSource{Home: spacecorpus.SpacesHome()}, written)
 	require.NoError(t, err)
 
 	seen := map[string]int{}
@@ -65,12 +68,12 @@ func TestSpacesImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 
 func TestSpacesImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	written := spacefix.NewRecordedSpaces()
+	written := spacecorpus.NewRecordedSpaces()
 	sess, err := migration.Begin(context.Background(), h, apply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
-	impl := space.Impl(spacefix.SnapshotSource{Home: spacefix.SpacesHome()}, written)
+	impl := space.Impl(spacecorpus.SnapshotSource{Home: spacecorpus.SpacesHome()}, written)
 	counts, err := impl.Apply(context.Background(), migratestep.Env{Home: h}, nil)
 
 	require.NoError(t, err)
@@ -79,7 +82,7 @@ func TestSpacesImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 }
 
 func TestSpacesImpl_LeavesFoldersBeneathOwnedFoldersToTheFoldersStep(t *testing.T) {
-	old := spacefix.SpacesHome()
+	old := spacecorpus.SpacesHome()
 	old.Workspaces = append(old.Workspaces,
 		legacy.Workspace{ID: "wk1", RepositoryID: "r1", ProjectID: "p1", RefName: "feat", CheckoutPath: "/code/p1/w1", Provisioning: legacy.Provisioned},
 	)
@@ -94,9 +97,9 @@ func TestSpacesImpl_LeavesFoldersBeneathOwnedFoldersToTheFoldersStep(t *testing.
 		tree.Folder{ID: "u2", Name: "Under worktree", HomeID: "home1"},
 		tree.Folder{ID: "u3", Name: "Under that", HomeID: "home1"},
 	)
-	written := spacefix.NewRecordedSpaces()
+	written := spacecorpus.NewRecordedSpaces()
 
-	require.NoError(t, spacefix.RunSpaces(t, testutil.FixtureHome(t), spacefix.SnapshotSource{Home: old}, written))
+	require.NoError(t, RunSpaces(t, testutil.FixtureHome(t), spacecorpus.SnapshotSource{Home: old}, written))
 
 	for _, id := range []string{"u1", "u2", "u3"} {
 		assert.NotContains(t, written.Folders, id)
@@ -106,4 +109,16 @@ func TestSpacesImpl_LeavesFoldersBeneathOwnedFoldersToTheFoldersStep(t *testing.
 			assert.Contains(t, written.Folders, f.Parent, id)
 		}
 	}
+}
+
+func RunSpaces(
+	t *testing.T,
+	h home.Home,
+	source spacecorpus.SnapshotSource,
+	destination space.Destination,
+) error {
+	t.Helper()
+	return viewhome.RunSteps(t, h, apply.Routines{
+		viewhome.SpacesStep: space.Impl(source, destination),
+	})
 }

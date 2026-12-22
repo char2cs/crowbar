@@ -5,13 +5,14 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/foldercorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/spacecorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/threadcorpus"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/threadfix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/thread"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
@@ -24,7 +25,7 @@ import (
 
 func TestThreadsImpl_CountsWhatItWroteAndWhatItSkipped(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	threadfix.WriteThreads(t, h, threadfix.NewThreadsCorpus(t, h))
+	WriteThreads(t, h, threadcorpus.NewThreadsCorpus(t, h))
 
 	cat, err := migration.Catalog()
 	require.NoError(t, err)
@@ -42,17 +43,17 @@ func TestThreadsImpl_CountsWhatItWroteAndWhatItSkipped(t *testing.T) {
 
 func TestThreadsImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	corpus := threadfix.NewThreadsCorpus(t, h)
-	written := threadfix.NewRecordedThreads()
+	corpus := threadcorpus.NewThreadsCorpus(t, h)
+	written := threadcorpus.NewRecordedThreads()
 	written.FailAt, written.FailOnce = "c3", true
 
-	err := threadfix.RunThreads(t, h, corpus.Home, corpus.Chats, written)
+	err := RunThreads(t, h, corpus.Home, corpus.Chats, written)
 	var halt *migratehalt.Halt
 	require.ErrorAs(t, err, &halt)
-	require.ErrorContains(t, err, threadfix.ErrThreadRefused.Error())
+	require.ErrorContains(t, err, threadcorpus.ErrThreadRefused.Error())
 	first := len(written.Puts)
 
-	require.NoError(t, threadfix.RunThreads(t, h, corpus.Home, corpus.Chats, written))
+	require.NoError(t, RunThreads(t, h, corpus.Home, corpus.Chats, written))
 
 	seen := map[string]int{}
 	for _, put := range written.Puts {
@@ -69,10 +70,10 @@ func TestThreadsImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 func TestThreadsImpl_ReportsWhatCannotBeRead(t *testing.T) {
 	errChats := errors.New("ledger unreadable")
 	h := testutil.FixtureHome(t)
-	corpus := threadfix.NewThreadsCorpus(t, h)
-	written := threadfix.NewRecordedThreads()
+	corpus := threadcorpus.NewThreadsCorpus(t, h)
+	written := threadcorpus.NewRecordedThreads()
 
-	err := threadfix.RunThreads(t, h, corpus.Home, folderfix.RecordedChats{Err: errChats}, written)
+	err := RunThreads(t, h, corpus.Home, foldercorpus.RecordedChats{Err: errChats}, written)
 
 	var halt *migratehalt.Halt
 	require.ErrorAs(t, err, &halt)
@@ -82,13 +83,13 @@ func TestThreadsImpl_ReportsWhatCannotBeRead(t *testing.T) {
 
 func TestThreadsImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	corpus := threadfix.NewThreadsCorpus(t, h)
-	written := threadfix.NewRecordedThreads()
+	corpus := threadcorpus.NewThreadsCorpus(t, h)
+	written := threadcorpus.NewRecordedThreads()
 	sess, err := migration.Begin(context.Background(), h, apply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
-	impl := thread.Impl(spacefix.SnapshotSource{Home: corpus.Home}, corpus.Chats, written)
+	impl := thread.Impl(spacecorpus.SnapshotSource{Home: corpus.Home}, corpus.Chats, written)
 	counts, err := impl.Apply(context.Background(), migratestep.Env{Home: h}, nil)
 
 	require.NoError(t, err)

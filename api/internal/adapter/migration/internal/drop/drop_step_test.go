@@ -6,14 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/movefix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	legacyoperation "github.com/char2cs/crowbar/api/internal/adapter/store/legacy/operation"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/tests/migration/threadcorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -169,11 +168,11 @@ func RunDrop(
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = apply.Routine{Apply: spacefix.SkipStep}
+		impls[number] = apply.Routine{Apply: viewhome.SkipStep}
 	}
-	impls[catalog.SplitViewDB] = movefix.SplitAway(t, h)
+	impls[catalog.SplitViewDB] = threadcorpus.SplitAway(t, h)
 	impls[catalog.Drop] = drop.Impl(source, destination)
-	return fixture.RunAll(context.Background(), sess, impls)
+	return viewhome.RunAll(context.Background(), sess, impls)
 }
 
 func CarriedBy(

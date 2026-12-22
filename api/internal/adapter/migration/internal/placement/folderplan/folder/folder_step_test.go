@@ -6,12 +6,16 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
+	"github.com/char2cs/crowbar/api/internal/core/home"
+	"github.com/char2cs/crowbar/api/tests/migration/foldercorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/spacecorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/folder"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
@@ -24,7 +28,7 @@ import (
 
 func TestFoldersImpl_WritesEveryRepoAndWorkspaceAsAGitFolder(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	written := folderfix.WriteFolders(t, h, folderfix.NewFoldersCorpus(t, h))
+	written := WriteFolders(t, h, foldercorpus.NewFoldersCorpus(t, h))
 
 	for _, id := range []string{"r1", "r2", "r3", "w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8", "w10", "w11"} {
 		got, ok := written.Folders[id]
@@ -39,7 +43,7 @@ func TestFoldersImpl_WritesEveryRepoAndWorkspaceAsAGitFolder(t *testing.T) {
 
 func TestFoldersImpl_CountsWhatItWrote(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	folderfix.WriteFolders(t, h, folderfix.NewFoldersCorpus(t, h))
+	WriteFolders(t, h, foldercorpus.NewFoldersCorpus(t, h))
 
 	cat, err := migration.Catalog()
 	require.NoError(t, err)
@@ -60,16 +64,16 @@ func TestFoldersImpl_CountsWhatItWrote(t *testing.T) {
 
 func TestFoldersImpl_ARerunAfterAFailureWritesNothingTwice(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	corpus := folderfix.NewFoldersCorpus(t, h)
-	written := folderfix.NewRecordedFolders()
+	corpus := foldercorpus.NewFoldersCorpus(t, h)
+	written := foldercorpus.NewRecordedFolders()
 	written.FailAt, written.FailOnce = "w3", true
 
-	err := folderfix.RunFolders(t, h, corpus.Home, corpus.Chats, written)
+	err := RunFolders(t, h, corpus.Home, corpus.Chats, written)
 	var halt *migratehalt.Halt
 	require.ErrorAs(t, err, &halt)
 	first := len(written.Puts)
 
-	require.NoError(t, folderfix.RunFolders(t, h, corpus.Home, corpus.Chats, written))
+	require.NoError(t, RunFolders(t, h, corpus.Home, corpus.Chats, written))
 
 	seen := map[string]int{}
 	for _, put := range written.Puts {
@@ -86,17 +90,19 @@ func TestFoldersImpl_ReportsWhatCannotBeRead(t *testing.T) {
 	errChats := errors.New("ledger unreadable")
 	tests := []struct {
 		name  string
-		chats func(folderfix.FoldersCorpus) folderfix.RecordedChats
+		chats func(foldercorpus.FoldersCorpus) foldercorpus.RecordedChats
 	}{
-		{"a chat source that fails halts the step", func(folderfix.FoldersCorpus) folderfix.RecordedChats { return folderfix.RecordedChats{Err: errChats} }},
+		{"a chat source that fails halts the step", func(foldercorpus.FoldersCorpus) foldercorpus.RecordedChats {
+			return foldercorpus.RecordedChats{Err: errChats}
+		}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h := testutil.FixtureHome(t)
-			corpus := folderfix.NewFoldersCorpus(t, h)
-			written := folderfix.NewRecordedFolders()
+			corpus := foldercorpus.NewFoldersCorpus(t, h)
+			written := foldercorpus.NewRecordedFolders()
 
-			err := folderfix.RunFolders(t, h, corpus.Home, tt.chats(corpus), written)
+			err := RunFolders(t, h, corpus.Home, tt.chats(corpus), written)
 
 			var halt *migratehalt.Halt
 			require.ErrorAs(t, err, &halt)
@@ -108,13 +114,13 @@ func TestFoldersImpl_ReportsWhatCannotBeRead(t *testing.T) {
 
 func TestFoldersImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	corpus := folderfix.NewFoldersCorpus(t, h)
-	written := folderfix.NewRecordedFolders()
+	corpus := foldercorpus.NewFoldersCorpus(t, h)
+	written := foldercorpus.NewRecordedFolders()
 	sess, err := migration.Begin(context.Background(), h, apply.Options{Version: "v-test"})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, sess.Close()) })
 
-	impl := folder.Impl(spacefix.SnapshotSource{Home: corpus.Home}, corpus.Chats, written)
+	impl := folder.Impl(spacecorpus.SnapshotSource{Home: corpus.Home}, corpus.Chats, written)
 	counts, err := impl.Apply(context.Background(), migratestep.Env{Home: h}, nil)
 
 	require.NoError(t, err)
@@ -124,14 +130,14 @@ func TestFoldersImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 
 func TestFoldersImpl_ARerunAfterAFailureBetweenAFolderAndItsThreadWritesNothingTwice(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	corpus := folderfix.NewFoldersCorpus(t, h)
-	written := folderfix.NewRecordedFolders()
+	corpus := foldercorpus.NewFoldersCorpus(t, h)
+	written := foldercorpus.NewRecordedFolders()
 	written.FailMint = true
 
 	var halt *migratehalt.Halt
-	require.ErrorAs(t, folderfix.RunFolders(t, h, corpus.Home, corpus.Chats, written), &halt)
+	require.ErrorAs(t, RunFolders(t, h, corpus.Home, corpus.Chats, written), &halt)
 
-	require.NoError(t, folderfix.RunFolders(t, h, corpus.Home, corpus.Chats, written))
+	require.NoError(t, RunFolders(t, h, corpus.Home, corpus.Chats, written))
 
 	seen := map[string]int{}
 	for _, put := range written.Puts {
@@ -144,7 +150,7 @@ func TestFoldersImpl_ARerunAfterAFailureBetweenAFolderAndItsThreadWritesNothingT
 
 func TestFoldersImpl_WritesUserFoldersBeneathOwnedFoldersAfterTheirParents(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	corpus := folderfix.NewFoldersCorpus(t, h)
+	corpus := foldercorpus.NewFoldersCorpus(t, h)
 	corpus.Home.Nodes = append(corpus.Home.Nodes,
 		tree.Node{ID: "u1", Kind: tree.KindFolder, ParentID: "r1", Order: 20},
 		tree.Node{ID: "u2", Kind: tree.KindFolder, ParentID: "w1", Order: 0},
@@ -155,12 +161,12 @@ func TestFoldersImpl_WritesUserFoldersBeneathOwnedFoldersAfterTheirParents(t *te
 		tree.Folder{ID: "u2", Name: "Under worktree", HomeID: "home1"},
 		tree.Folder{ID: "u3", Name: "Under that", HomeID: "home1"},
 	)
-	written := folderfix.NewRecordedFolders()
+	written := foldercorpus.NewRecordedFolders()
 	written.FailAt, written.FailOnce = "u3", true
 
 	var halt *migratehalt.Halt
-	require.ErrorAs(t, folderfix.RunFolders(t, h, corpus.Home, corpus.Chats, written), &halt)
-	require.NoError(t, folderfix.RunFolders(t, h, corpus.Home, corpus.Chats, written))
+	require.ErrorAs(t, RunFolders(t, h, corpus.Home, corpus.Chats, written), &halt)
+	require.NoError(t, RunFolders(t, h, corpus.Home, corpus.Chats, written))
 
 	seen := map[string]int{}
 	for _, put := range written.Puts {
@@ -182,4 +188,28 @@ func TestFoldersImpl_WritesUserFoldersBeneathOwnedFoldersAfterTheirParents(t *te
 	assert.Equal(t, "w1", written.Folders["u2"].Parent)
 	assert.Equal(t, "u1", written.Folders["u3"].Parent)
 	assert.Equal(t, "f1", written.Folders["r1"].Parent)
+}
+
+func RunFolders(
+	t *testing.T,
+	h home.Home,
+	legacyFacts snapshot.Home,
+	chats foldercorpus.RecordedChats,
+	destination folder.Destination,
+) error {
+	t.Helper()
+	return viewhome.RunSteps(t, h, apply.Routines{
+		viewhome.FoldersStep: folder.Impl(spacecorpus.SnapshotSource{Home: legacyFacts}, chats, destination),
+	})
+}
+
+func WriteFolders(
+	t *testing.T,
+	h home.Home,
+	corpus foldercorpus.FoldersCorpus,
+) *foldercorpus.RecordedFolders {
+	t.Helper()
+	written := foldercorpus.NewRecordedFolders()
+	require.NoError(t, RunFolders(t, h, corpus.Home, corpus.Chats, written))
+	return written
 }

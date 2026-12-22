@@ -11,10 +11,11 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/ledgercorpus"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	fixture "github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/chatledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/convert"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/read"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb"
@@ -42,21 +43,21 @@ func isUnreadableMarker(
 	r row.Row,
 ) bool {
 	t.Helper()
-	return r.Kind == row.KindMarker && fixture.Body[ledgermarker.Marker](t, r).Kind == ledgermarker.Unreadable
+	return r.Kind == row.KindMarker && ledgercorpus.Body[ledgermarker.Marker](t, r).Kind == ledgermarker.Unreadable
 }
 
 func TestReadLegacy_ReadsWithoutWriting(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	want := fixture.ChatA()
+	want := ledgercorpus.ChatA()
 	want.Runners = []dialogue.Runner{{ID: "run-1", ChatID: want.ChatID, ProviderID: "claude"}}
-	fixture.WriteLegacy(t, h, want)
-	before := fixture.Files(t, h.Root())
+	ledgercorpus.WriteLegacy(t, h, want)
+	before := ledgercorpus.Files(t, h.Root())
 
 	got, err := readLegacy(context.Background(), h)
 
 	require.NoError(t, err)
 	assert.Equal(t, []chat.Chat{want}, got)
-	assert.Equal(t, before, fixture.Files(t, h.Root()), "reading created, removed or changed no file")
+	assert.Equal(t, before, ledgercorpus.Files(t, h.Root()), "reading created, removed or changed no file")
 	assert.NoFileExists(t, filepath.Join(h.Store(), chatdb.ActivityDB+"-wal"))
 	assert.NoFileExists(t, filepath.Join(h.Store(), chatdb.ActivityDB+"-shm"))
 }
@@ -84,24 +85,24 @@ func TestReadLegacy_AnUnreadablePromptIsNamedNotFatal(t *testing.T) {
 	assert.Empty(t, got[0].Prompts)
 	require.Len(t, got[0].Unreadable, 1)
 	assert.Contains(t, got[0].Unreadable[0], "prompt bad.json: unreadable")
-	_, err = convert.Chat(got[0], fixture.Nobody)
+	_, err = convert.Chat(got[0], ledgercorpus.Nobody)
 	require.ErrorIs(t, err, convert.ErrUnreadable)
 	assert.Contains(t, err.Error(), got[0].Unreadable[0])
 }
 
 func TestReadLegacy_ARowItCannotReadIsNamedOnItsChatOnly(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	fixture.WriteLegacy(t, h, fixture.ChatA(), fixture.ChatB())
-	fixture.Spoil(t, h, chatdb.ActivityDB, "agent_turns", "started_at", "chat-b", "not-a-date")
-	fixture.Spoil(t, h, chatdb.ActivityDB, "agent_interruptions", "seq", "chat-b", "four")
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA(), ledgercorpus.ChatB())
+	ledgercorpus.Spoil(t, h, chatdb.ActivityDB, "agent_turns", "started_at", "chat-b", "not-a-date")
+	ledgercorpus.Spoil(t, h, chatdb.ActivityDB, "agent_interruptions", "seq", "chat-b", "four")
 
 	got, err := readLegacy(context.Background(), h)
 
 	require.NoError(t, err)
 	require.Len(t, got, 2)
-	assert.Equal(t, fixture.ChatA(), got[0], "the other chat reads as written")
+	assert.Equal(t, ledgercorpus.ChatA(), got[0], "the other chat reads as written")
 	assert.Equal(t, "chat-b", got[1].ChatID)
-	assert.Len(t, got[1].Turns, len(fixture.ChatB().Turns)-1)
+	assert.Len(t, got[1].Turns, len(ledgercorpus.ChatB().Turns)-1)
 	assert.Empty(t, got[1].Interruptions)
 	require.Len(t, got[1].Unreadable, 2)
 	assert.Contains(t, got[1].Unreadable[0], "agent_turns u-b1: started_at")
@@ -121,13 +122,13 @@ func checkLostBinding(
 ) {
 	t.Helper()
 	h := testutil.FixtureHome(t)
-	fixture.WriteLegacy(t, h, fixture.ChatA(), fixture.ChatB())
-	fixture.Spoil(t, h, chatdb.RunnerDB, "agent_chat_conversations", column, "chat-b", "")
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA(), ledgercorpus.ChatB())
+	ledgercorpus.Spoil(t, h, chatdb.RunnerDB, "agent_chat_conversations", column, "chat-b", "")
 
 	got, err := readLegacy(context.Background(), h)
 
 	require.NoError(t, err)
-	res, err := convert.Chat(got[1], fixture.Nobody)
+	res, err := convert.Chat(got[1], ledgercorpus.Nobody)
 	require.NoError(t, err)
 	assert.Equal(t, 1, res.LeftOut)
 	kinds := kindsOf(res.Rows)
@@ -135,33 +136,33 @@ func checkLostBinding(
 	assert.Contains(t, kinds, row.KindTurnStarted, "the history is kept")
 	last := slices.IndexFunc(res.Rows, func(r row.Row) bool { return isUnreadableMarker(t, r) })
 	require.GreaterOrEqual(t, last, 0, "the lost binding is shown")
-	assert.Equal(t, "1 legacy record could not be converted", fixture.Body[ledgermarker.Marker](t, res.Rows[last]).Detail)
+	assert.Equal(t, "1 legacy record could not be converted", ledgercorpus.Body[ledgermarker.Marker](t, res.Rows[last]).Detail)
 }
 
 func TestReadLegacy_AConversationWithAnUnreadableTimeKeepsItsBinding(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	fixture.WriteLegacy(t, h, fixture.ChatA(), fixture.ChatB())
-	fixture.Spoil(t, h, chatdb.RunnerDB, "agent_chat_conversations", "first_seen_at", "chat-b", "garbled")
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA(), ledgercorpus.ChatB())
+	ledgercorpus.Spoil(t, h, chatdb.RunnerDB, "agent_chat_conversations", "first_seen_at", "chat-b", "garbled")
 
 	got, err := readLegacy(context.Background(), h)
 
 	require.NoError(t, err)
-	res, err := convert.Chat(got[1], fixture.Nobody)
+	res, err := convert.Chat(got[1], ledgercorpus.Nobody)
 	require.NoError(t, err)
 	assert.Equal(t, 1, res.LeftOut)
-	marker := fixture.RowsOf(res, row.KindMarker)
-	assert.Equal(t, "1 legacy record was converted only in part", fixture.Body[ledgermarker.Marker](t, marker[len(marker)-1]).Detail)
-	bound := fixture.RowsOf(res, row.KindSessionBound)
+	marker := ledgercorpus.RowsOf(res, row.KindMarker)
+	assert.Equal(t, "1 legacy record was converted only in part", ledgercorpus.Body[ledgermarker.Marker](t, marker[len(marker)-1]).Detail)
+	bound := ledgercorpus.RowsOf(res, row.KindSessionBound)
 	require.Len(t, bound, 1)
-	assert.Equal(t, "S-b", fixture.Body[session.Bound](t, bound[0]).SessionID)
-	assert.Len(t, res.Rows, len(fixture.Convert(t, fixture.ChatB(), fixture.Nobody).Rows)+1, "the history and a marker")
+	assert.Equal(t, "S-b", ledgercorpus.Body[session.Bound](t, bound[0]).SessionID)
+	assert.Len(t, res.Rows, len(Convert(t, ledgercorpus.ChatB(), ledgercorpus.Nobody).Rows)+1, "the history and a marker")
 }
 
 func TestReadLegacy_AConversationWithNoTimeIsDatedByTheLegacyFiles(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	fixture.WriteLegacy(t, h, fixture.ChatA(), chat.Chat{ChatID: "chat-c", Conversations: []dialogue.Conversation{{ChatID: "chat-c", ProviderID: "codex", SessionID: "S-c"}}})
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA(), chat.Chat{ChatID: "chat-c", Conversations: []dialogue.Conversation{{ChatID: "chat-c", ProviderID: "codex", SessionID: "S-c"}}})
 	for _, column := range []string{"first_seen_at", "last_active_at"} {
-		fixture.Spoil(t, h, chatdb.RunnerDB, "agent_chat_conversations", column, "chat-c", nil)
+		ledgercorpus.Spoil(t, h, chatdb.RunnerDB, "agent_chat_conversations", column, "chat-c", nil)
 	}
 	info, err := os.Stat(filepath.Join(h.Store(), chatdb.RunnerDB))
 	require.NoError(t, err)
@@ -169,7 +170,7 @@ func TestReadLegacy_AConversationWithNoTimeIsDatedByTheLegacyFiles(t *testing.T)
 	got, err := readLegacy(context.Background(), h)
 
 	require.NoError(t, err)
-	res := fixture.Convert(t, got[1], fixture.Nobody)
+	res := Convert(t, got[1], ledgercorpus.Nobody)
 	require.NotEmpty(t, res.Rows)
 	for _, r := range res.Rows {
 		assert.Equal(t, convert.Micros(info.ModTime()), r.At, "%s", r.Kind)
@@ -186,12 +187,12 @@ func readByVersion(version int) string {
 
 func TestReadLegacy_AChangedReaderRaisesTheConverterVersion(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	fixture.WriteLegacy(t, h, fixture.ChatA(), fixture.ChatB())
-	fixture.Spoil(t, h, chatdb.RunnerDB, "agent_chat_conversations", "session_id", "chat-b", "")
-	fixture.Spoil(t, h, chatdb.RunnerDB, "agent_chat_conversations", "first_seen_at", "chat-a", "garbled")
-	fixture.Spoil(t, h, chatdb.ActivityDB, "agent_turns", "seq", "chat-a", "four")
-	fixture.Spoil(t, h, chatdb.ActivityDB, "agent_tool_calls", "duration_ms", "chat-a", "long")
-	fixture.Spoil(t, h, chatdb.ActivityDB, "agent_choices", "multi", "chat-a", "maybe")
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA(), ledgercorpus.ChatB())
+	ledgercorpus.Spoil(t, h, chatdb.RunnerDB, "agent_chat_conversations", "session_id", "chat-b", "")
+	ledgercorpus.Spoil(t, h, chatdb.RunnerDB, "agent_chat_conversations", "first_seen_at", "chat-a", "garbled")
+	ledgercorpus.Spoil(t, h, chatdb.ActivityDB, "agent_turns", "seq", "chat-a", "four")
+	ledgercorpus.Spoil(t, h, chatdb.ActivityDB, "agent_tool_calls", "duration_ms", "chat-a", "long")
+	ledgercorpus.Spoil(t, h, chatdb.ActivityDB, "agent_choices", "multi", "chat-a", "maybe")
 
 	got, err := readLegacy(context.Background(), h)
 	require.NoError(t, err)
@@ -204,14 +205,14 @@ func TestReadLegacy_AChangedReaderRaisesTheConverterVersion(t *testing.T) {
 
 func TestReadLegacy_NoSingleDamagedCellPanicsOrReachesAnotherChat(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	fixture.WriteLegacy(t, h, fixture.ChatA(), fixture.ChatB())
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA(), ledgercorpus.ChatB())
 	pristine := map[string][]byte{}
 	for _, db := range []string{chatdb.ActivityDB, chatdb.RunnerDB} {
 		raw, err := os.ReadFile(filepath.Join(h.Store(), db))
 		require.NoError(t, err)
 		pristine[db] = raw
 	}
-	cleanB := fixture.Convert(t, fixture.ChatB(), fixture.Nobody).Rows
+	cleanB := Convert(t, ledgercorpus.ChatB(), ledgercorpus.Nobody).Rows
 	values := []string{
 		"NULL", "''", "'abc'", "9223372036854775807", "99999999999999999999", "-1", "1.5", "x'fffe41'",
 		"'a'||char(0)||'b'", `'{"a":1}garbage'`, "'0000-00-00 00:00:00'", "'2026/09/01 10:00'", "dup",
@@ -284,7 +285,7 @@ func columnsOf(
 	out []string,
 ) {
 	t.Helper()
-	conn := fixture.Writable(t, path)
+	conn := ledgercorpus.Writable(t, path)
 	defer func() { require.NoError(t, conn.Close()) }()
 	rows, err := conn.QueryContext(t.Context(), "SELECT name FROM pragma_table_info(?)", table)
 	require.NoError(t, err)
@@ -310,7 +311,7 @@ func damage(
 	if v == "dup" {
 		v = "(SELECT " + column + " FROM " + table + " WHERE chat_id = 'chat-a' ORDER BY rowid DESC LIMIT 1)"
 	}
-	conn := fixture.Writable(t, path)
+	conn := ledgercorpus.Writable(t, path)
 	defer func() { require.NoError(t, conn.Close()) }()
 	_, err := conn.ExecContext(t.Context(), "PRAGMA synchronous=OFF")
 	require.NoError(t, err)
@@ -333,7 +334,7 @@ func convertNoPanic(
 			t.Fatalf("%s: chat %s: the conversion panicked: %v", damaged, legacyChat.ChatID, p)
 		}
 	}()
-	return convert.Chat(legacyChat, fixture.Nobody)
+	return convert.Chat(legacyChat, ledgercorpus.Nobody)
 }
 
 func readLegacy(
@@ -361,4 +362,15 @@ func readLegacy(
 		out = append(out, legacyChat)
 	}
 	return out, nil
+}
+
+func Convert(
+	t *testing.T,
+	in chat.Chat,
+	owner chatimport.Owner,
+) chatimport.Result {
+	t.Helper()
+	res, err := convert.Chat(in, owner)
+	require.NoError(t, err)
+	return res
 }

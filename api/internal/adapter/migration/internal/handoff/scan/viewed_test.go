@@ -3,9 +3,9 @@ package scan_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/handofffix"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	migratetally "github.com/char2cs/crowbar/api/internal/core/migrate/tally"
+	"github.com/char2cs/crowbar/api/tests/migration/handoffcorpus"
 )
 
 func TestHandoffImpl_CarriesViewedMarksOfLocalWorkspaces(t *testing.T) {
@@ -37,9 +37,9 @@ func TestHandoffImpl_CarriesViewedMarksOfLocalWorkspaces(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			run := handofffix.RunHandoff(t, handofffix.HandoffCase{Workspaces: local, Viewed: tc.viewed})
+			run := RunHandoff(t, handoffcorpus.HandoffCase{Workspaces: local, Viewed: tc.viewed})
 
-			handofffix.RequireHandoff(t, run, tc.want, tc.counts)
+			handoffcorpus.RequireHandoff(t, run, tc.want, tc.counts)
 		})
 	}
 }

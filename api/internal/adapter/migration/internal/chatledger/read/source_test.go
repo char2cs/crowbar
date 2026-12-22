@@ -5,10 +5,11 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/ledgercorpus"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	fixture "github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/chatledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/read"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -16,7 +17,7 @@ import (
 
 func TestSource_ReadsOneChatAtATimeOldestFirst(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	fixture.WriteLegacy(t, h, fixture.ChatA(), fixture.ChatB())
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA(), ledgercorpus.ChatB())
 	all, err := readLegacy(context.Background(), h)
 	require.NoError(t, err)
 	src, err := read.OpenSource(context.Background(), h)
@@ -37,10 +38,10 @@ func TestSource_ReadsOneChatAtATimeOldestFirst(t *testing.T) {
 
 func TestSource_ARowKeyedOtherwiseIsStillReadWithItsChat(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	fixture.WriteLegacy(t, h, fixture.ChatA(), fixture.ChatB())
+	ledgercorpus.WriteLegacy(t, h, ledgercorpus.ChatA(), ledgercorpus.ChatB())
 	want, err := readLegacy(context.Background(), h)
 	require.NoError(t, err)
-	conn := fixture.Writable(t, filepath.Join(h.Store(), chatdb.ActivityDB))
+	conn := ledgercorpus.Writable(t, filepath.Join(h.Store(), chatdb.ActivityDB))
 	_, err = conn.ExecContext(t.Context(), "UPDATE agent_turns SET key = 'stray-' || id WHERE rowid = "+
 		"(SELECT min(rowid) FROM agent_turns WHERE chat_id = 'chat-a')")
 	require.NoError(t, err)

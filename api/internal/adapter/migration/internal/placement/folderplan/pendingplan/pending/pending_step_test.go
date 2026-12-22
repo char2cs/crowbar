@@ -7,13 +7,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/foldercorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/spacecorpus"
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/pendingplan/pending"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
@@ -73,8 +74,8 @@ func TestPendingImpl_ReportsWhatCannotBeRead(t *testing.T) {
 	testutil.WriteFile(t, h, "state/view.db", "rows")
 	written := NewRecordedPending()
 	impl := pending.Impl(
-		spacefix.SnapshotSource{Home: PendingLegacyHome(t.TempDir())},
-		folderfix.RecordedChats{Err: errChats},
+		spacecorpus.SnapshotSource{Home: PendingLegacyHome(t.TempDir())},
+		foldercorpus.RecordedChats{Err: errChats},
 		written,
 		FixedClock{},
 	)
@@ -89,8 +90,8 @@ func TestPendingImpl_AHomeWithoutALegacyStoreWritesNothing(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	written := NewRecordedPending()
 	impl := pending.Impl(
-		spacefix.SnapshotSource{Home: PendingLegacyHome(t.TempDir())},
-		folderfix.RecordedChats{},
+		spacecorpus.SnapshotSource{Home: PendingLegacyHome(t.TempDir())},
+		foldercorpus.RecordedChats{},
 		written,
 		FixedClock{},
 	)
@@ -111,7 +112,7 @@ func (FixedClock) Now() time.Time {
 var ErrOperationRefused = errors.New("destination refused the operation")
 
 func NewRecordedPending() *recordedPending {
-	return &recordedPending{RecordedFolders: folderfix.NewRecordedFolders(), Operations: map[string]operation.Operation{}}
+	return &recordedPending{RecordedFolders: foldercorpus.NewRecordedFolders(), Operations: map[string]operation.Operation{}}
 }
 
 func PendingLegacyHome(
@@ -158,15 +159,15 @@ func RunPending(
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = apply.Routine{Apply: spacefix.SkipStep}
+		impls[number] = apply.Routine{Apply: viewhome.SkipStep}
 	}
 	impls[catalog.Folders] = pending.Impl(
-		spacefix.SnapshotSource{Home: facts},
-		folderfix.RecordedChats{},
+		spacecorpus.SnapshotSource{Home: facts},
+		foldercorpus.RecordedChats{},
 		destination,
 		FixedClock{},
 	)
-	return fixture.RunAll(context.Background(), sess, impls)
+	return viewhome.RunAll(context.Background(), sess, impls)
 }
 
 func WritePending(
@@ -196,7 +197,7 @@ func OperationOn(
 }
 
 type recordedPending struct {
-	*folderfix.RecordedFolders
+	*foldercorpus.RecordedFolders
 	Operations map[string]operation.Operation
 	FailOnce   bool
 }

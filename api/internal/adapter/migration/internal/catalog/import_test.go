@@ -3,12 +3,13 @@ package catalog_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
+
 	"github.com/char2cs/crowbar/api/internal/core/home"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	migratestep "github.com/char2cs/crowbar/api/internal/core/migrate/step"
 
@@ -55,7 +56,7 @@ func withViewDB(
 	h home.Home,
 ) {
 	t.Helper()
-	fixture.ExecViewDB(t, h, "CREATE TABLE t (id TEXT)")
+	viewhome.ExecViewDB(t, h, "CREATE TABLE t (id TEXT)")
 }
 
 func assertPostOpenPlans(

@@ -7,10 +7,11 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/ledgercorpus"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	fixture "github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/chatledger"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/chatledger/convert"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb/chat"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/chatdb/chat/dialogue"
@@ -34,19 +35,19 @@ func bodies[B any](
 	out []B,
 ) {
 	t.Helper()
-	for _, r := range fixture.RowsOf(res, kind) {
-		out = append(out, fixture.Body[B](t, r))
+	for _, r := range ledgercorpus.RowsOf(res, kind) {
+		out = append(out, ledgercorpus.Body[B](t, r))
 	}
 	return out
 }
 
 func TestConvertChat_IsDeterministic(t *testing.T) {
-	for _, in := range []chat.Chat{fixture.ChatA(), fixture.ChatB()} {
-		first, second := fixture.Convert(t, in, fixture.Nobody), fixture.Convert(t, in, fixture.Nobody)
+	for _, in := range []chat.Chat{ledgercorpus.ChatA(), ledgercorpus.ChatB()} {
+		first, second := Convert(t, in, ledgercorpus.Nobody), Convert(t, in, ledgercorpus.Nobody)
 
 		assert.True(t, reflect.DeepEqual(first, second), in.ChatID)
 	}
-	assert.Equal(t, convert.TurnID("chat-a", "req-1"), fixture.RowsOf(fixture.Convert(t, fixture.ChatA(), fixture.Nobody), ledgerrow.KindTurnStarted)[0].TurnID,
+	assert.Equal(t, convert.TurnID("chat-a", "req-1"), ledgercorpus.RowsOf(Convert(t, ledgercorpus.ChatA(), ledgercorpus.Nobody), ledgerrow.KindTurnStarted)[0].TurnID,
 		"a turn's id derives from its chat and legacy id alone")
 }
 
@@ -61,29 +62,29 @@ func convertedByVersion(version int) string {
 }
 
 func TestConvertChat_AChangedConversionRaisesTheConverterVersion(t *testing.T) {
-	damaged := fixture.ChatA()
+	damaged := ledgercorpus.ChatA()
 	damaged.Unreadable = []string{"agent_turns u-9: seq \"x\": not an integer"}
 	damaged.Tools[0].Locations, damaged.Subagents[0].Messages, damaged.Turns[1].Plan = "{", "{", "{"
 	damaged.Choices[0].Options, damaged.Choices[0].AnsweredOptionIDs = "{", "{"
-	damaged.Turns = append(damaged.Turns, turn.Turn{ID: "x-1", ChatID: "chat-a", Role: "robot", StartedAt: fixture.At(10, 50, 0)})
+	damaged.Turns = append(damaged.Turns, turn.Turn{ID: "x-1", ChatID: "chat-a", Role: "robot", StartedAt: ledgercorpus.At(10, 50, 0)})
 	damaged.Interruptions = append(damaged.Interruptions, turn.Interruption{ID: "i-9", ChatID: "chat-a", Kind: "weather"})
 	damaged.Prompts = append(damaged.Prompts, dialogue.Prompt{RequestID: "req-q", State: "queued"}, dialogue.Prompt{RequestID: "u-2", State: "accepted"})
-	damaged.Conversations = append(damaged.Conversations, dialogue.Conversation{ChatID: "chat-a", ProviderID: "claude", FirstSeenAt: fixture.At(10, 55, 0)})
+	damaged.Conversations = append(damaged.Conversations, dialogue.Conversation{ChatID: "chat-a", ProviderID: "claude", FirstSeenAt: ledgercorpus.At(10, 55, 0)})
 	sum := sha256.New()
-	for _, in := range []chat.Chat{fixture.ChatA(), fixture.ChatB(), damaged} {
-		raw, err := json.Marshal(fixture.Convert(t, in, fixture.Nobody))
+	for _, in := range []chat.Chat{ledgercorpus.ChatA(), ledgercorpus.ChatB(), damaged} {
+		raw, err := json.Marshal(Convert(t, in, ledgercorpus.Nobody))
 		require.NoError(t, err)
 		sum.Write(raw)
 	}
-	_, err := convert.Chat(chat.Chat{ChatID: "chat-z", Unreadable: []string{"prompt bad.json: unreadable"}}, fixture.Nobody)
+	_, err := convert.Chat(chat.Chat{ChatID: "chat-z", Unreadable: []string{"prompt bad.json: unreadable"}}, ledgercorpus.Nobody)
 	sum.Write([]byte(err.Error()))
 
 	assert.Equal(t, convertedByVersion(chatimport.ConverterVersion), hex.EncodeToString(sum.Sum(nil)))
 }
 
 func TestConvertChat_FoldsToARestingChat(t *testing.T) {
-	for _, in := range []chat.Chat{fixture.ChatA(), fixture.ChatB()} {
-		res := fixture.Convert(t, in, fixture.Nobody)
+	for _, in := range []chat.Chat{ledgercorpus.ChatA(), ledgercorpus.ChatB()} {
+		res := Convert(t, in, ledgercorpus.Nobody)
 		st := foldChecked(t, in.ChatID, res)
 
 		assert.False(t, st.HasOpenWork(), in.ChatID)
@@ -111,7 +112,7 @@ func foldChecked(
 }
 
 func TestConvertChat_TurnsBecomePromptTextAndAnEnd(t *testing.T) {
-	res := fixture.Convert(t, fixture.ChatA(), fixture.Nobody)
+	res := Convert(t, ledgercorpus.ChatA(), ledgercorpus.Nobody)
 
 	messages := bodies[prompt.UserMessage](t, res, ledgerrow.KindUserMessage)
 	require.GreaterOrEqual(t, len(messages), 3)
@@ -127,10 +128,10 @@ func TestConvertChat_TurnsBecomePromptTextAndAnEnd(t *testing.T) {
 }
 
 func TestConvertChat_AReplyWithNoEndIsInterrupted(t *testing.T) {
-	in := fixture.ChatA()
+	in := ledgercorpus.ChatA()
 	in.Turns[3].EndedAt = nil
 
-	res := fixture.Convert(t, in, fixture.Nobody)
+	res := Convert(t, in, ledgercorpus.Nobody)
 
 	ends := bodies[ledgerturn.Ended](t, res, ledgerrow.KindTurnEnded)
 	assert.Equal(t, ledgerturn.Ended{Status: "interrupted", Reason: prompt.ReasonDaemonRestart, RunnerID: "run-1"}, ends[1])

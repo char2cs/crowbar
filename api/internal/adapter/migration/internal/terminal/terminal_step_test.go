@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/migration/viewhome"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/splitviewdb"
 	storesqlite "github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/migrate"
@@ -19,8 +21,6 @@ import (
 	gormdb "gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture"
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/catalog"
 	internalterminal "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/terminal"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
@@ -88,10 +88,10 @@ func runTerminals(
 	defer func() { require.NoError(t, sess.Close()) }()
 	impls := migration.Impls(migration.ImplArgs{})
 	for number := range impls {
-		impls[number] = migrateapply.Routine{Apply: spacefix.SkipStep}
+		impls[number] = migrateapply.Routine{Apply: viewhome.SkipStep}
 	}
 	impls[catalog.SplitViewDB] = internalterminal.Impl(destination)
-	return fixture.RunAll(context.Background(), sess, impls)
+	return viewhome.RunAll(context.Background(), sess, impls)
 }
 
 func seedTerminalSessions(

@@ -4,16 +4,17 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/foldercorpus"
+
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/folderfix"
 	domainstyle "github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 func TestFoldersImpl_FillsTheStyleFromTheLegacyLabelAndEmoji(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	written := folderfix.WriteFolders(t, h, folderfix.NewFoldersCorpus(t, h))
+	written := WriteFolders(t, h, foldercorpus.NewFoldersCorpus(t, h))
 
 	tests := []struct {
 		name  string
@@ -34,8 +35,8 @@ func TestFoldersImpl_FillsTheStyleFromTheLegacyLabelAndEmoji(t *testing.T) {
 
 func TestFoldersImpl_StoresAnUploadedRepoImageThroughTheFolderIconWriter(t *testing.T) {
 	h := testutil.FixtureHome(t)
-	corpus := folderfix.NewFoldersCorpus(t, h)
-	written := folderfix.WriteFolders(t, h, corpus)
+	corpus := foldercorpus.NewFoldersCorpus(t, h)
+	written := WriteFolders(t, h, corpus)
 
 	assert.Equal(t, map[string][]byte{"r3": corpus.Icon}, written.Icons)
 	assert.Less(t, slices.Index(written.Puts, "folder:r3"), slices.Index(written.Puts, "icon:r3"))

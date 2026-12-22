@@ -3,10 +3,11 @@ package parent_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/tests/migration/spacecorpus"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration/fixture/spacefix"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
@@ -51,9 +52,9 @@ func parentsHome() snapshot.Home {
 }
 
 func TestSpacesImpl_PlacesFoldersByWhatTheirParentBecomes(t *testing.T) {
-	written := spacefix.NewRecordedSpaces()
+	written := spacecorpus.NewRecordedSpaces()
 
-	require.NoError(t, spacefix.RunSpaces(t, testutil.FixtureHome(t), spacefix.SnapshotSource{Home: parentsHome()}, written))
+	require.NoError(t, RunSpaces(t, testutil.FixtureHome(t), spacecorpus.SnapshotSource{Home: parentsHome()}, written))
 
 	tests := []struct {
 		name   string
