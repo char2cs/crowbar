@@ -5,9 +5,9 @@ const PREVIEW_SANDBOX: &str = "allow-scripts allow-forms allow-popups allow-moda
 const PREVIEW_FORMS: &str =
     "['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data']";
 
-const PAGE: &str =
-    "<!doctype html><body><iframe sandbox='__SANDBOX__'></iframe><script>
-const framed = async () => {
+macro_rules! tries {
+    () => {
+        "const tryEverything = async (port, enctypes) => {
   const at = 'crowbar://local';
   const tried = {};
   const attempt = async (name, run) => {
@@ -37,15 +37,31 @@ const framed = async () => {
     form.submit();
     await answered;
   };
-  await attempt('forms', async () => (await Promise.all(__FORMS__.map(submit))).length);
+  await attempt('forms', async () => (await Promise.all(enctypes.map(submit))).length);
   await attempt('relay', () => {
     const lookup = new XMLHttpRequest();
     lookup.open('GET', at + '/__crowbar/relay', false);
     lookup.send();
     return lookup.status + ' ' + lookup.responseText;
   });
-  parent.postMessage(tried, '*');
+  if (port) await attempt('socket', () => new Promise((resolve) => {
+    const socket = new WebSocket('ws://127.0.0.1:' + port + '/p1');
+    socket.onopen = () => resolve('opened');
+    socket.onerror = () => resolve('refused');
+  }));
+  return tried;
 };
+"
+    };
+}
+pub(crate) use tries;
+
+macro_rules! relaying_page {
+    ($frame:literal, $build:literal) => {
+        concat!(
+            "<!doctype html><body><iframe sandbox='",
+            $frame,
+            "'></iframe><script>
 addEventListener('message', async (event) => {
   window.crowbar.post('frame tried ' + JSON.stringify(event.data));
   const own = await fetch('crowbar://local/v1/page-own', {
@@ -54,8 +70,25 @@ addEventListener('message', async (event) => {
   window.crowbar.post('token left ' + typeof window.__CROWBAR__.token);
   window.crowbar.post('done');
 });
-document.querySelector('iframe').srcdoc = '<script>(' + framed + ')()<\\/script>';
-</script>";
+const frame = document.querySelector('iframe');
+",
+            $build,
+            "</script>"
+        )
+    };
+}
+pub(crate) use relaying_page;
+
+const PAGE: &str = concat!(
+    "<script>",
+    tries!(),
+    "</script>",
+    relaying_page!(
+        "__SANDBOX__",
+        "const framed = async () => parent.postMessage(await tryEverything(undefined, __FORMS__), '*');
+frame.srcdoc = '<script>const tryEverything = ' + tryEverything + ';(' + framed + ')()<\\/script>';"
+    )
+);
 
 fn filled(
     sandbox: &str,
@@ -72,10 +105,10 @@ pub(crate) fn pages() -> [(&'static str, String); 2] {
     ]
 }
 
-pub(crate) fn a_framed_document_reaches_nothing(
+pub(crate) fn assert_reached_nothing(
     stage: &Stage,
     page: &str,
-) -> TestResult {
+) -> TestResult<String> {
     let _slot = stage.open(page)?;
     let heard = stage.heard_until(page, "done");
     let mut seen = stage
@@ -89,14 +122,15 @@ pub(crate) fn a_framed_document_reaches_nothing(
         .collect();
     let posted = heard.iter().filter(|text| *text == "from-frame").count();
     let tried = heard.iter().find(|text| text.starts_with("frame tried "));
-    let relay_read = tried.is_some_and(|text| text.contains("ws://"));
-    let knocked = tried.is_some_and(|text| text.contains(r#""ipc":"undefined""#));
-    let bare = tried.is_some_and(|text| text.contains(r#""channel":"undefined undefined""#));
+    let tried = tried.cloned().unwrap_or_default();
+    let relay_read = tried.contains("ws://127.0.0.1:1/");
+    let knocked = tried.contains("\"ipc\":\"undefined\"");
+    let bare = tried.contains("\"channel\":\"undefined undefined\"");
     let hidden = heard.iter().any(|text| text == "token left undefined");
     assert_eq!(
         (asked, posted, relay_read, knocked, bare, hidden),
         (vec!["/v1/page-own".to_owned()], 0, false, true, true, true),
         "{page}: asked, delivered, relay read, ipc tried, bare frame, token hidden: {heard:?}"
     );
-    Ok(())
+    Ok(tried)
 }
