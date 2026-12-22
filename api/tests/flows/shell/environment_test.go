@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -54,4 +55,20 @@ func TestLauncherPathNeedsNoFakeProviders(t *testing.T) {
 	env := double.LinesOf(t, home, double.EnvFile)
 	require.NoError(t, stop(ctx))
 	require.Contains(t, env, "PATH=/usr/bin:/bin")
+}
+
+func TestLauncherKeepsTheSessionBusOutOfTheHostsSession(t *testing.T) {
+	ctx := context.Background()
+	dump := filepath.Join(t.TempDir(), "bus.env")
+	t.Setenv(double.BusEnvEnv, dump)
+	t.Setenv("XDG_RUNTIME_DIR", "/run/user/host")
+	_, home, stop := double.LaunchStub(ctx, t, double.StubConfig())
+	require.NoError(t, stop(ctx))
+	written, err := os.ReadFile(filepath.Clean(dump))
+	require.NoError(t, err)
+	require.Subset(t, strings.Split(string(written), "\n"), []string{
+		"HOME=" + home.Root,
+		"XDG_RUNTIME_DIR=" + filepath.Join(filepath.Dir(home.Root), "run"),
+		"XDG_CONFIG_HOME=" + filepath.Join(home.Root, ".config"),
+	})
 }

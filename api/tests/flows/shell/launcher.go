@@ -58,11 +58,12 @@ func NewLauncher(
 		if err = makePrivateDirs(home); err != nil {
 			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
-		bus, releaseBus, err := openBus(ctx, config)
+		helpers := helperEnvironment(home)
+		bus, releaseBus, err := openBus(ctx, config, helpers)
 		if err != nil {
 			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
-		display, release, err := openDisplay(ctx, config, bus)
+		display, release, err := openDisplay(ctx, config, bus, helpers)
 		if err != nil {
 			return desk.Shell{}, nil, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus())
 		}
@@ -119,6 +120,7 @@ func openDisplay(
 	ctx context.Context,
 	config Config,
 	bus string,
+	env []string,
 ) (
 	name string,
 	release func() error,
@@ -135,7 +137,7 @@ func openDisplay(
 	if wm == "" || xprop == "" {
 		return display.Name(), display.Stop, nil
 	}
-	manager, err := StartWindowManager(ctx, wm, xprop, display.Name(), bus)
+	manager, err := StartWindowManager(ctx, wm, xprop, display.Name(), bus, env)
 	if err != nil {
 		return "", nil, errors.Join(err, display.Stop())
 	}
@@ -145,6 +147,7 @@ func openDisplay(
 func openBus(
 	ctx context.Context,
 	config Config,
+	env []string,
 ) (
 	address string,
 	release func() error,
@@ -154,7 +157,7 @@ func openBus(
 	if binary == "" {
 		return "", nil, fmt.Errorf("%w: set %s or put %s on PATH: %w", ErrNoBus, EnvDBus, defaultDBus, verdict.ErrSkipped)
 	}
-	bus, err := desktop.StartBus(ctx, binary)
+	bus, err := desktop.StartBus(ctx, binary, env)
 	if err != nil {
 		return "", nil, err
 	}

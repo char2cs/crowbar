@@ -75,6 +75,11 @@ func runStubBus() {
 			os.Exit(1)
 		}
 	}
+	if path := os.Getenv(BusEnvEnv); path != "" {
+		if err := writeFile(path, strings.Join(os.Environ(), "\n")); err != nil {
+			os.Exit(1)
+		}
+	}
 	if _, err := os.NewFile(uintptr(busFD), "busfd").WriteString(StubBusAddress + "\n"); err != nil {
 		os.Exit(1)
 	}

@@ -28,6 +28,7 @@ const (
 	StubOwner    = "owner"
 
 	BusPIDEnv = "CROWBAR_SHELL_TEST_BUS_PID"
+	BusEnvEnv = "CROWBAR_SHELL_TEST_BUS_ENV"
 
 	StubBusAddress = "unix:path=/stub-bus"
 	OpsFile        = "ops.log"

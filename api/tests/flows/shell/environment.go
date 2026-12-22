@@ -90,6 +90,12 @@ func appPath(
 	return strings.Join(dirs, string(filepath.ListSeparator))
 }
 
+func helperEnvironment(
+	home sandbox.Home,
+) []string {
+	return append(os.Environ(), home.Env(isolation(home))...)
+}
+
 func environment(
 	config Config,
 	home sandbox.Home,
