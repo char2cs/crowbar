@@ -9,9 +9,7 @@ import (
 )
 
 type newthreadFlows struct {
-	create      *newthread.Newthread
-	start       *newthread.Start
-	fail        *newthread.Fail
+	flows       newthread.Flows
 	provision   *provisionAsync
 	reprovision *reprovisionAsync
 }
@@ -21,22 +19,25 @@ func newNewthread(
 	running *sync.WaitGroup,
 ) newthreadFlows {
 	repos := in.Repositories
-	reader, editor, relocator := in.Engines.Agents.ThreadReader, in.Engines.Agents.ThreadEditor, in.Engines.Agents.ThreadRelocator
-	registry := in.Registry
 	host := in.Engines.Extensions
-	fail := newthread.NewFail(editor, repos.Operation.Settler)
-	start := newthread.NewStart(repos.Folder, repos.Operation.Reader, repos.Operation.Progressor, repos.Operation.Settler, editor, fail)
-	pull := newthread.NewPull(extfooter.NewFooters(host.Space, host.Dispatch))
-	place := newthread.NewPlace(repos.Folder, relocator)
-	roster := newthread.NewRoster(repos.Folder, registry.Footing)
-	submit := newthread.NewSubmit(extsubmit.NewSubmits(host.Space, host.Action), pull, place, repos.Operation.Intents, repos.Operation.Progressor, editor)
-	driver := newthread.NewRetryDriver(repos.Operation.Intents, repos.Operation.Progressor, repos.Folder, extsubmit.NewRetries(host.Space, host.Action), pull, place)
-	retry := newthread.NewRetry(repos.Operation.Reader, repos.Operation.Intents, reader, editor, driver, start, fail)
+	flows := newthread.New(newthread.Deps{
+		Reader:     in.Engines.Agents.ThreadReader,
+		Editor:     in.Engines.Agents.ThreadEditor,
+		Relocator:  in.Engines.Agents.ThreadRelocator,
+		Starter:    repos.Operation.Starter,
+		Settler:    repos.Operation.Settler,
+		Operations: repos.Operation.Reader,
+		Progress:   repos.Operation.Progressor,
+		Intents:    repos.Operation.Intents,
+		Folders:    repos.Folder,
+		Footing:    in.Registry.Footing,
+		Footers:    extfooter.NewFooters(host.Space, host.Dispatch),
+		Submits:    extsubmit.NewSubmits(host.Space, host.Action),
+		Retries:    extsubmit.NewRetries(host.Space, host.Action),
+	})
 	return newthreadFlows{
-		create:      newthread.New(reader, editor, repos.Operation.Starter, repos.Operation.Settler, repos.Folder, registry.Footing, fail),
-		start:       start,
-		fail:        fail,
-		provision:   &provisionAsync{flow: newthread.NewProvision(roster, submit, start, fail), running: running},
-		reprovision: &reprovisionAsync{flow: newthread.NewReprovision(repos.Operation.Reader, roster, retry), running: running},
+		flows:       flows,
+		provision:   &provisionAsync{flow: flows.Provision, running: running},
+		reprovision: &reprovisionAsync{flow: flows.Reprovision, running: running},
 	}
 }

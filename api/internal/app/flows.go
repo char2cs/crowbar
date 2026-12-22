@@ -46,7 +46,7 @@ func (f *Flows) start(
 		f.Extension.presence.Start(ctx),
 		f.Reconcile.watch.Start(ctx),
 		f.Structure.due.Start(ctx),
-		in.Engines.Bus.Follow(ctx, newthreadSubscriber, f.Newthread.start.Heard),
+		in.Engines.Bus.Follow(ctx, newthreadSubscriber, f.Newthread.flows.Start.Heard),
 	)
 	if err != nil {
 		return fmt.Errorf("app: start flows: %w", err)
