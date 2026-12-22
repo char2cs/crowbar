@@ -3,10 +3,10 @@ use std::sync::Mutex;
 
 use protocol::PaneId;
 
-use crate::slot::inbox::frame_kind::FrameKind;
-use crate::slot::inbox::host_report::HostReport;
+use crate::slot::inbox::host::frame_kind::FrameKind;
+use crate::slot::inbox::host::host_report::HostReport;
 use crate::slot::inbox::inbound::Inbound;
-use crate::slot::inbox::ipc_message::IpcMessage;
+use crate::slot::inbox::message::ipc_message::IpcMessage;
 
 pub(crate) const COALESCABLE_BACKLOG: usize = 256;
 pub(crate) const MAX_MESSAGE_BYTES: usize = 1 << 20;

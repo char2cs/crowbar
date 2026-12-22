@@ -3,9 +3,9 @@ use protocol::{Lifecycle, PaneId, PaneTypeId, Params, ShellFrame};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::pane_host::lifecycle::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
-use crate::pane_host::sidebar_panel::instance_of;
+use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
+use crate::pane_host::panel::sidebar_panel::instance_of;
 use crate::slot::HostEvent;
 
 impl PaneHost {

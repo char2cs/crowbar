@@ -1,7 +1,7 @@
 use protocol::PaneId;
 
-use crate::slot::inbox::host_report::HostReport;
-use crate::slot::inbox::ipc_message::IpcMessage;
+use crate::slot::inbox::host::host_report::HostReport;
+use crate::slot::inbox::message::ipc_message::IpcMessage;
 use crate::slot::inbox::origin::Origin;
 
 #[derive(Debug, Clone, PartialEq)]

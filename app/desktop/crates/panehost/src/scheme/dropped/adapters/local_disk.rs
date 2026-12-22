@@ -2,8 +2,8 @@ use std::fs::{File, Metadata};
 use std::io;
 use std::path::Path;
 
-use crate::scheme::dropped::disk_entry::DiskEntry;
-use crate::scheme::dropped::drop_disk::{DropDisk, Opened};
+use crate::scheme::dropped::disk::disk_entry::DiskEntry;
+use crate::scheme::dropped::disk::drop_disk::{DropDisk, Opened};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct LocalDisk(());
@@ -55,7 +55,7 @@ mod tests {
 
     use super::*;
     use crate::scheme::dropped::dropped_files::{DroppedFiles, MAX_READ_BYTES};
-    use crate::scheme::dropped::refusal::Refusal;
+    use crate::scheme::dropped::read::refusal::Refusal;
 
     #[test]
     #[ignore = "real-infra: the disk adapter of dropped files: real files, directories and a size past the cap"]

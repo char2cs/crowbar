@@ -1,23 +1,17 @@
-mod browser;
+pub(crate) mod catalog;
 mod context;
-mod desktop;
-mod extension_types;
-mod frames;
 mod lifecycle;
-mod modal_page;
-mod picture;
-mod probe;
-mod read_only;
+mod media;
+mod panel;
 mod reconcile;
-mod sidebar_panel;
 
-pub use browser::BrowseAction;
-pub use modal_page::ModalPage;
-pub use picture::{FrozenPage, PageNotice, Ticket};
+pub use media::browser::BrowseAction;
+pub use media::picture::{FrozenPage, PageNotice, Ticket};
+pub use panel::modal_page::ModalPage;
+pub use panel::sidebar_panel::SidebarPanel;
 pub use reconcile::{
     Covered, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneKinds, SyncReport, VisiblePane,
 };
-pub use sidebar_panel::SidebarPanel;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -26,12 +20,12 @@ use protocol::{
     DaemonTransport, KeyBinding, PaneId, PaneTypeId, SettingValues, ShellFrame, ThemeTokens, encode,
 };
 
-use crate::catalog::{ExtensionViews, IdeTabs, Installs, PaneKind, PaneRegistry};
 use crate::error::Result;
-use crate::pane_host::lifecycle::pane_phase::PanePhase;
+use crate::pane_host::catalog::{ExtensionViews, IdeTabs, Installs, PaneKind, PaneRegistry};
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
-use crate::pane_host::picture::pictures::Pictures;
-use crate::pane_host::reconcile::failures::Failures;
+use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
+use crate::pane_host::media::picture::pictures::Pictures;
+use crate::pane_host::reconcile::report::failures::Failures;
 use crate::scheme::{DroppedFiles, OriginTable, PaneMenus, PaneTables};
 use crate::slot::{Config, Factory, Gate, Inbound, Pool};
 
@@ -232,9 +226,9 @@ mod tests {
     use webview::{Call, Visibility};
 
     use super::*;
-    use crate::catalog::PaneLifecycle;
     use crate::error::Error;
-    use crate::pane_host::browser::BrowseAction;
+    use crate::pane_host::catalog::PaneLifecycle;
+    use crate::pane_host::media::browser::BrowseAction;
     use crate::slot::HostEvent;
     use crate::test_support::*;
 

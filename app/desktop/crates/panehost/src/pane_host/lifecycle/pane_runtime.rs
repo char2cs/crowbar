@@ -2,10 +2,10 @@ use layout::PaneInstance;
 use protocol::{Lifecycle, PaneId, PaneState, PaneTypeId, Params, ShellFrame};
 use webview::Bounds;
 
-use crate::catalog::{PaneKind, Surface};
-use crate::pane_host::lifecycle::pane_phase::PanePhase;
-use crate::pane_host::lifecycle::stage::Stage;
-use crate::pane_host::picture::freeze::Freeze;
+use crate::pane_host::catalog::{PaneKind, Surface};
+use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
+use crate::pane_host::lifecycle::phase::stage::Stage;
+use crate::pane_host::media::picture::freeze::Freeze;
 use crate::pane_host::reconcile::VisiblePane;
 use crate::slot::Id;
 

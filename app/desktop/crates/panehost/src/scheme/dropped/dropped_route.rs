@@ -2,10 +2,10 @@ use protocol::PaneId;
 use webview::{ProtocolRequest, ProtocolResponder, ProtocolResponse};
 
 use crate::scheme::dropped::dropped_files::DroppedFiles;
-use crate::scheme::dropped::read_answer::ReadAnswer;
-use crate::scheme::dropped::read_body::ReadBody;
-use crate::scheme::dropped::refusal::Refusal;
-use crate::scheme::status;
+use crate::scheme::dropped::read::read_answer::ReadAnswer;
+use crate::scheme::dropped::read::read_body::ReadBody;
+use crate::scheme::dropped::read::refusal::Refusal;
+use crate::scheme::guard::status;
 
 pub(crate) fn read(
     files: &DroppedFiles,
@@ -50,7 +50,7 @@ mod tests {
     use webview::{ParentWindow, ProtocolHandler};
 
     use super::*;
-    use crate::catalog::PaneBundles;
+    use crate::pane_host::catalog::PaneBundles;
     use crate::scheme::{Assignment, OriginTable, PaneProtocol, PaneTables};
     use crate::test_support::{MemoryDisk, Revocations, blank_config};
 
@@ -85,7 +85,7 @@ mod tests {
         let disk = Arc::new(MemoryDisk::default());
         let files = DroppedFiles::new(Arc::<MemoryDisk>::clone(&disk));
         let bundles = PaneBundles {
-            core: Arc::new(crate::catalog::DirBundle::new("/nonexistent")),
+            core: Arc::new(crate::pane_host::catalog::DirBundle::new("/nonexistent")),
             extensions: crate::test_support::no_extension_bundles(),
         };
         let transport = Arc::new(Revocations::default()) as Arc<dyn DaemonTransport>;
