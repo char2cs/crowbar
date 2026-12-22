@@ -829,7 +829,8 @@ func TestRefreshWritesTheRevisionLeftByWhatRanDuringIt(t *testing.T) {
 	requireNoError(t, w.service().Refresh(space, key))
 	got := w.folders[key].Spec.Style
 	kept := got.Subtext != nil && *got.Subtext == "written meanwhile"
-	if got.Font != record.FontMono || got.Label != "feat" || !kept {
+	restyled := got.Font == record.FontMono && got.Label == "feat"
+	if !restyled || !kept {
 		t.Fatalf("style = %+v", got)
 	}
 }
