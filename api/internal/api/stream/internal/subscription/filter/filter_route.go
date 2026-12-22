@@ -36,6 +36,9 @@ func routes(
 	if strings.HasPrefix(string(fact.Name), threadFactPrefix) && fact.Target != "" {
 		scopes = append(scopes, subscription.Scope{Kind: subscription.Chat, Key: fact.Target})
 	}
+	if fact.Name == event.FsChanged {
+		scopes = append(scopes, subscription.Scope{Kind: subscription.Files, Key: fact.Target})
+	}
 	if listedByRoster(fact.Name) {
 		scopes = append(scopes, subscription.Scope{Kind: subscription.Spaces})
 	}

@@ -1,11 +1,11 @@
-package file
+package location
 
 import "context"
 
-type Roots interface {
+type Spaces interface {
 	Root(
 		ctx context.Context,
-		key string,
+		id string,
 	) (
 		root string,
 		err error,

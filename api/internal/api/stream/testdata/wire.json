@@ -637,23 +637,33 @@
       }
     },
     {
-      "name": "signal fs.changed",
-      "wire": {
-        "t": "signal",
-        "scope": "space:s1",
-        "kind": "fs.changed",
-        "id": "/w",
-        "data": {
-          "revision": 6
-        }
-      }
-    },
-    {
       "name": "space closed resync",
       "wire": {
         "t": "closed",
         "scope": "space:s1",
         "reason": "resync"
+      }
+    },
+    {
+      "name": "files synced",
+      "wire": {
+        "t": "synced",
+        "scope": "files:t1"
+      }
+    },
+    {
+      "name": "files file_change",
+      "wire": {
+        "t": "signal",
+        "scope": "files:t1",
+        "kind": "file_change",
+        "data": {
+          "type": "renamed",
+          "authority": "workspace",
+          "path": "a.go",
+          "newPath": "b.go",
+          "wsId": "t1"
+        }
       }
     }
   ],

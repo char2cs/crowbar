@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"net/http/httptest"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -150,6 +152,56 @@ func (f fakeRoots) Root(
 	return "/" + key, nil
 }
 
+type fakeDirs map[string]string
+
+func (f fakeDirs) Cwd(
+	_ context.Context,
+	id string,
+) (
+	string,
+	error,
+) {
+	dir, found := f[id]
+	if !found {
+		return "", problem.ErrNotFound
+	}
+	return dir, nil
+}
+
+type recordingViewer struct {
+	mu  sync.Mutex
+	log []string
+}
+
+func (v *recordingViewer) Watch(
+	_ context.Context,
+	id string,
+	_ string,
+) error {
+	v.record("watch " + id)
+	return nil
+}
+
+func (v *recordingViewer) Unwatch(
+	key string,
+) {
+	v.record("unwatch " + key)
+}
+
+func (v *recordingViewer) record(
+	entry string,
+) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.log = append(v.log, entry)
+}
+
+func (v *recordingViewer) entries() []string {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return slices.Clone(v.log)
+}
+
 type fakeAdmitter struct{}
 
 func (fakeAdmitter) Admit(
@@ -184,7 +236,10 @@ func serveHub(
 		OperationLister:  fakeOperations{},
 		OperationReader:  fakeOperations{},
 		SpaceLister:      fakeSpaces{},
-		FileRoots:        fakeRoots{refused: "gone"},
+		ThreadDirs:       fakeDirs{},
+		SpaceRoots:       fakeRoots{refused: "gone"},
+		ThreadFiles:      &recordingViewer{},
+		SpaceFiles:       &recordingViewer{},
 		DocumentAdmitter: fakeAdmitter{},
 		Diagnostics:      fakeDiagnostics{},
 	})
@@ -213,7 +268,7 @@ func TestNewHub_RoutesEachScopeThroughTheWiredSources(t *testing.T) {
 		{"space reads the tree", "space:s1", []string{wire.FrameEntity, wire.FrameSynced}, []string{"space:s1", "space:s1"}, ""},
 		{"lsp has nothing held", "lsp:/w", []string{wire.FrameSynced}, []string{"lsp:/w"}, ""},
 		{"files gate refuses a key with no root", "files:gone", []string{wire.FrameClosed}, []string{"files:gone"}, problem.NotFound},
-		{"files gate admits a key with a root", "files:kept", []string{wire.FrameClosed}, []string{"files:kept"}, problem.InvalidArgument},
+		{"files of a known key is synced empty", "files:kept", []string{wire.FrameSynced}, []string{"files:kept"}, ""},
 		{"doc gate refuses another document", "doc:/h/other.md", []string{wire.FrameClosed}, []string{"doc:/h/other.md"}, problem.Forbidden},
 		{"a gated scope without a source is refused", "doc:/h/notes.md", []string{wire.FrameClosed}, []string{"doc:/h/notes.md"}, problem.InvalidArgument},
 		{"an unknown scope is refused", "projects", []string{wire.FrameClosed}, []string{"projects"}, problem.InvalidArgument},
@@ -522,4 +577,68 @@ func TestNewHub_SpacesFollowSpaceAndExtensionFacts(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func (c *wireClient) settle() {
+	c.send("gossip", "")
+	c.next()
+}
+
+func (c *wireClient) frame() (
+	got wire.Frame,
+) {
+	require.NoError(c.rig.t, json.Unmarshal(c.next(), &got))
+	return got
+}
+
+func (c *wireClient) subscribe(
+	scope string,
+) {
+	c.send(wire.OpSub, scope)
+	got := c.frame()
+	require.Equal(c.rig.t, wire.FrameSynced, got.T, "%s: %+v", scope, got)
+}
+
+func TestNewHub_WatchesTheFilesOfAKeyWhileAnyoneHoldsIt(t *testing.T) {
+	rig := newWireRig(t)
+	first, second := rig.connect(), rig.connect()
+	first.next()
+	second.next()
+	first.subscribe("files:t1")
+	second.subscribe("files:t1")
+	assert.Equal(t, []string{"watch t1"}, rig.threads.entries())
+
+	first.send(wire.OpUnsub, "files:t1")
+	first.settle()
+	assert.Equal(t, []string{"watch t1"}, rig.threads.entries())
+
+	second.send(wire.OpUnsub, "files:t1")
+	second.settle()
+	assert.Equal(t, []string{"watch t1", "unwatch t1"}, rig.threads.entries())
+	assert.Equal(t, []string{"unwatch t1"}, rig.spaces.entries())
+}
+
+func TestNewHub_AFileChangeReachesFilesOnly(t *testing.T) {
+	rig := newWireRig(t)
+	files, tree := rig.connect(), rig.connect()
+	files.next()
+	tree.next()
+	files.subscribe("files:t1")
+	tree.send(wire.OpSub, "space:s1")
+	for tree.frame().T != wire.FrameSynced {
+		continue
+	}
+
+	rig.bus.Signal(event.Signal{Name: event.FsChanged, Target: "t1", Revision: 3, Payload: []byte(`{"type":"created","authority":"workspace","path":"a.go","wsId":"t1"}`)})
+
+	got := files.frame()
+	assert.Equal(t, wire.Frame{
+		T:     wire.FrameSignal,
+		Scope: "files:t1",
+		Kind:  wire.SignalFileChange,
+		Data:  json.RawMessage(`{"type":"created","authority":"workspace","path":"a.go","wsId":"t1"}`),
+	}, got)
+
+	require.NoError(t, rig.bus.Append(t.Context(), event.Fact{ID: "e1", Name: event.FolderDeleted, Target: "f1", Space: "s1"}))
+	assert.Equal(t, "f1", tree.frame().ID)
 }

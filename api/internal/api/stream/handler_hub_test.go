@@ -201,11 +201,13 @@ type wireGolden struct {
 }
 
 type wireRig struct {
-	t      *testing.T
-	bus    *wireBus
-	hub    stream.Hub
-	frames []wireExample
-	done   <-chan struct{}
+	t       *testing.T
+	bus     *wireBus
+	hub     stream.Hub
+	frames  []wireExample
+	threads *recordingViewer
+	spaces  *recordingViewer
+	done    <-chan struct{}
 }
 
 func newWireRig(
@@ -213,6 +215,7 @@ func newWireRig(
 ) *wireRig {
 	t.Helper()
 	held := newWireBus(t)
+	threads, spaces := &recordingViewer{}, &recordingViewer{}
 	hub, err := stream.NewHub(t.Context(), stream.Config{
 		Bus:              held,
 		Runs:             fakeRuns{},
@@ -221,7 +224,10 @@ func newWireRig(
 		OperationLister:  wireOperations{},
 		OperationReader:  fakeOperations{},
 		SpaceLister:      wireSpaces{},
-		FileRoots:        fakeRoots{},
+		ThreadDirs:       fakeDirs{"t1": "/w"},
+		SpaceRoots:       fakeRoots{},
+		ThreadFiles:      threads,
+		SpaceFiles:       spaces,
 		DocumentAdmitter: fakeAdmitter{},
 		Diagnostics:      wireDiagnostics{},
 		Threads:          wireThreads(),
@@ -229,7 +235,7 @@ func newWireRig(
 	require.NoError(t, err)
 	deadline, cancel := context.WithTimeout(t.Context(), wireDeadline)
 	t.Cleanup(cancel)
-	return &wireRig{t: t, bus: held, hub: hub, done: deadline.Done()}
+	return &wireRig{t: t, bus: held, hub: hub, threads: threads, spaces: spaces, done: deadline.Done()}
 }
 
 type wireClient struct {
@@ -307,6 +313,17 @@ func (r *wireRig) listFrames() {
 	c.record("lsp signal diagnostics", "lsp synced")
 }
 
+func (r *wireRig) diskFrames() {
+	c := r.connect()
+	c.next()
+	c.send(wire.OpSub, "files:t1")
+	c.record("files synced")
+	r.bus.Signal(event.Signal{Name: event.FsChanged, Target: "t1", Revision: 6, Payload: []byte(
+		`{"type":"renamed","authority":"workspace","path":"a.go","newPath":"b.go","wsId":"t1"}`,
+	)})
+	c.record("files file_change")
+}
+
 func (r *wireRig) chatFrames() {
 	c := r.connect()
 	c.next()
@@ -344,8 +361,6 @@ func (r *wireRig) spaceFrames() {
 	c.record("signal decorations.changed")
 	r.bus.Signal(event.Signal{Name: event.SlotChanged, Target: "s1", Revision: 5})
 	c.record("signal slot.changed")
-	r.inject(event.Fact{Name: event.FsChanged, Target: "/w", Space: "s1", Payload: []byte(`{"revision":6}`)})
-	c.record("signal fs.changed")
 	r.inject(event.Fact{Name: event.Resync, Space: "s1"})
 	c.record("space closed resync")
 }
@@ -451,6 +466,7 @@ func TestWireExamples(t *testing.T) {
 	rig.listFrames()
 	rig.chatFrames()
 	rig.spaceFrames()
+	rig.diskFrames()
 	requireEveryKindHasACase(rig)
 
 	got, err := json.MarshalIndent(wireGolden{
