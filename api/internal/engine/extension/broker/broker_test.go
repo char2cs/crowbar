@@ -370,6 +370,7 @@ func TestBrokerReportsEveryExitOnce(t *testing.T) {
 	tests := []exitCase{
 		{name: "normal exit", run: exitNormally},
 		{name: "drop", run: dropRunning},
+		{name: "timeout", run: timeOut},
 		{name: "drain", run: drainRunning},
 		{name: "spawn failure", run: failToSpawn},
 		{name: "refused working directory", run: failToPrepare},
@@ -434,6 +435,19 @@ func dropRunning(
 	require.NoError(t, err)
 	proc.Drop()
 	proc.Drop()
+}
+
+func timeOut(
+	t *testing.T,
+	fx fixture,
+	spec launch.Spec,
+) {
+	t.Helper()
+	spec.Timeout = shortDrain
+	proc, err := fx.broker.Runner.Run(context.Background(), spec)
+	require.NoError(t, err)
+	_, err = proc.Wait(context.Background())
+	require.ErrorIs(t, err, fault.ErrTimeout)
 }
 
 func drainRunning(

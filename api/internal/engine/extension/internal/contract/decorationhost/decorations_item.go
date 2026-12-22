@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -99,10 +100,6 @@ const (
 	foreignPanel     = "panel %s is not one of this extension's panels"
 	undeclared       = "surface %s is not listed in contributes.decorations"
 	undeclaredAction = "action %s is not declared"
-	surfaceSubtitle  = "row.subtitle"
-	surfaceBadges    = "row.badges"
-	surfaceChips     = "thread-header.chips"
-	surfaceNotices   = "thread.notices"
 	leadNeedsOwn     = "a lead badge needs a folder this extension owns"
 	dimNotCovered    = "a dimming badge needs a file under an owned folder with an allocated or granted path"
 )
@@ -133,7 +130,7 @@ func needsEntry(
 	surface string,
 ) bool {
 	switch surface {
-	case surfaceSubtitle, surfaceBadges, surfaceChips, surfaceNotices:
+	case decoration.SurfaceRowSubtitle, decoration.SurfaceRowBadges, decoration.SurfaceThreadChips, decoration.SurfaceThreadNotices:
 		return true
 	}
 	return false
