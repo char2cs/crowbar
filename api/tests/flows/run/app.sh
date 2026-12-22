@@ -27,6 +27,7 @@ export CROWBAR_FLOWS_SHELL="$CARGO_TARGET_DIR/debug/crowbar"
 export CROWBAR_FLOWS_PANES_DIR="$app_root/panes/dist-panes"
 export CROWBAR_FLOWS_IDS=$journeys
 export CROWBAR_FLOWS_SMOKE=$journeys
+unset CROWBAR_FLOWS_DEVELOP_DEV CROWBAR_FLOWS_DEVELOP_RELEASE
 
 failed=0
 flows_suite "$bin" pr 1/1 1 "$out" app 20m || failed=1
