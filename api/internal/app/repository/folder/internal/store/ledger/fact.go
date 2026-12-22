@@ -27,36 +27,42 @@ func AppendFacts(
 	changes []FolderChange,
 ) error {
 	for _, change := range changes {
-		encoded, err := encodeFact(space, version, change)
-		if err != nil {
-			return err
-		}
-		if err := outbox.Append(ctx, tx, encoded); err != nil {
+		head := fact{Name: change.Name, Target: change.Record.ID, Space: space}
+		if err := appendFact(ctx, tx, version, head, change.Record); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func encodeFact(
-	space string,
+func appendFact(
+	ctx context.Context,
+	tx models.Tx,
 	version int64,
-	change FolderChange,
+	head fact,
+	body any,
+) error {
+	encoded, err := encodeFact(version, head, body)
+	if err != nil {
+		return err
+	}
+	return outbox.Append(ctx, tx, encoded)
+}
+
+func encodeFact(
+	version int64,
+	head fact,
+	body any,
 ) (
 	encoded []byte,
 	err error,
 ) {
-	payload, err := json.Marshal(change.Record)
+	head.Payload, err = json.Marshal(body)
 	if err != nil {
 		return nil, fmt.Errorf("encode payload: %w", err)
 	}
-	encoded, err = json.Marshal(fact{
-		ID:      fmt.Sprintf("%s/%d/%s", space, version, change.Record.ID),
-		Name:    change.Name,
-		Target:  change.Record.ID,
-		Space:   space,
-		Payload: payload,
-	})
+	head.ID = fmt.Sprintf("%s/%d/%s", head.Space, version, head.Target)
+	encoded, err = json.Marshal(head)
 	if err != nil {
 		return nil, fmt.Errorf("encode fact: %w", err)
 	}
