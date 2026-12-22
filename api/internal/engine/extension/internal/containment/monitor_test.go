@@ -3,6 +3,7 @@ package containment_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -337,4 +338,20 @@ func TestDeniedGrantsAreCounted(t *testing.T) {
 
 	require.Equal(t, 2, c.Status.Status(git).Counters.DeniedGrants)
 	require.Zero(t, c.Status.Status(other).Counters.DeniedGrants)
+}
+
+func TestARefusedLateWriteIsNotACrash(t *testing.T) {
+	c, _ := newFixture()
+	refused := &wasmcrash.Error{Action: "call", Cause: fmt.Errorf("status: %w (recovered by wazero)", verdict.Off{Reason: "git is off"})}
+	trap := func(context.Context) ([]any, error) { return nil, refused }
+
+	for range ceiling.CrashLimit + 2 {
+		_, err := c.Runner.Run(context.Background(), git, trap)
+
+		require.ErrorIs(t, err, fault.ErrUnavailable)
+	}
+
+	held := c.Status.Status(git)
+	require.Equal(t, crash.StateHealthy, held.State)
+	require.Zero(t, held.Counters.Crashes)
 }

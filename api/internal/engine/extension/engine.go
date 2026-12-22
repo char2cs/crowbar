@@ -32,6 +32,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
@@ -191,7 +192,7 @@ func New(
 	}
 	impl.admissions = interop.NewAdmitter(ports.Registry.Routing, ports.Registry.Approvals.Grants(), supplier.Router(impl.serve), impl.countDenial)
 	impl.containment = containment.New(timer.Now, impl.crashObserver(context.WithoutCancel(ctx), ports.Signals))
-	impl.gate = gate.New(impl.On, impl.offError)
+	impl.gate = gate.New(impl.On, impl.refusedWrite)
 	cover := wiring.Cover(ports)
 	impl.imports = wiring.Imports(ports, wiring.Parts{
 		Gate:        impl.gate,
@@ -316,6 +317,12 @@ func (e *engine) countDenial(
 	id domainextension.ID,
 ) {
 	e.containment.Runner.Denied(id)
+}
+
+func (e *engine) refusedWrite(
+	id domainextension.ID,
+) error {
+	return verdict.Off{Reason: fmt.Sprintf(offReason, e.displayName(id))}
 }
 
 func (e *engine) offError(

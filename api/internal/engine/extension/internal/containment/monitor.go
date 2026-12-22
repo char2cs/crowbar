@@ -190,7 +190,7 @@ func (c *monitor) failed(
 		return "", false, cause
 	}
 	failure := fault.Failed{Reason: cause.Error(), Cause: typedCause(cause)}
-	if unapproved(cause) {
+	if spared(cause) {
 		return "", false, failure
 	}
 	now := c.now()

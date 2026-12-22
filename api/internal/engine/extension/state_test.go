@@ -1120,14 +1120,34 @@ func TestTurningACrashedExtensionOffAndOnLeavesItCrashed(t *testing.T) {
 	require.Equal(t, domainhealth.StateHealthy, r.ext.Registry.Health(demoID).State)
 }
 
+func toolOwner(
+	id string,
+) func(manifest string) string {
+	return func(manifest string) string {
+		manifest = strings.Replace(manifest, "id: demo\nname: Demo\n", "id: "+id+"\nname: "+id+"\n", 1)
+		manifest = strings.Replace(manifest, "emit: [demo.changed]", "emit: ["+id+".changed]", 1)
+		return asksForMore(manifest)
+	}
+}
+
 func TestAnExtensionHermesHasNoRoomForIsNamed(t *testing.T) {
 	r := newRig(t)
-	r.turnOn(t)
+	ids := []domainextension.ID{}
+	for index := range ceiling.MaxHermesServers {
+		id := domainextension.ID(fmt.Sprintf("e%02d", index))
+		ids = append(ids, id)
+		_, err := r.installAt(t, demoVersion, toolOwner(id.String()))
+		require.NoError(t, err)
+		require.NoError(t, r.ext.Power.Enable(t.Context(), id))
+	}
 
-	left, err := r.ext.Registry.LeftOutOfHermes(t.Context(), demoID)
+	first, err := r.ext.Registry.LeftOutOfHermes(t.Context(), ids[0])
+	require.NoError(t, err)
+	last, err := r.ext.Registry.LeftOutOfHermes(t.Context(), ids[len(ids)-1])
 
 	require.NoError(t, err)
-	require.False(t, left)
+	require.False(t, first)
+	require.True(t, last)
 }
 
 func TestStatusLinesAreShownUntilTheExtensionStops(t *testing.T) {
