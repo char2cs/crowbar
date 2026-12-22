@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/asynx"
 	asynxModels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/event"
 )
 
 const (
@@ -32,7 +32,7 @@ func New(
 	db *sql.DB,
 	events asynxModels.Store,
 	snapshots asynxModels.SnapshotStore,
-	emitter port.Emitter,
+	emitter event.Emitter,
 	parked Parked,
 ) (
 	records *Store,

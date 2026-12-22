@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/image/chat-markdown-asset-provider'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
-import { resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 

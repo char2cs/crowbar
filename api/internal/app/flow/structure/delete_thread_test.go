@@ -33,7 +33,7 @@ func runDeleteThread(
 ) {
 	t.Helper()
 	threads := &deleteThreads{deleteErr: failure, cascade: map[string][]string{"t1": cascade}}
-	got, err := structure.NewDelete(&deleteFolders{}, threads).Thread(context.Background(), "t1")
+	got, err := structure.NewDelete(&deleteFolders{}, threads, threads).Thread(context.Background(), "t1")
 	if !errors.Is(err, failure) {
 		t.Fatalf("err = %v, want %v", err, failure)
 	}

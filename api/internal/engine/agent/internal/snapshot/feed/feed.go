@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/snapshot"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/access"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/feed/subscription"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/thread"
 )
 
 const (
@@ -23,7 +23,7 @@ const (
 )
 
 type feed struct {
-	threads port.ThreadPresence
+	threads thread.Presence
 	ledger  frame.FeedLedger
 	blobs   Blobs
 	drafts  Drafts
@@ -32,7 +32,7 @@ type feed struct {
 }
 
 func NewFeed(
-	threads port.ThreadPresence,
+	threads thread.Presence,
 	ledger frame.FeedLedger,
 	blobs Blobs,
 	drafts Drafts,

@@ -4,7 +4,7 @@ import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-v
 import { useChatState } from '@/features/agent/chat/state/use-chat-state'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
-import { ledger } from '@/__tests__/__fixtures__/ledger-rows'
+import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const propsOf = (over: Partial<AgentChatViewProps> = {}) =>
   ({

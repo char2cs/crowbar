@@ -13,11 +13,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type Deps struct {
-	Terminal  port.Terminal
+	Terminal  terminal.Host
 	Conns     registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	Live      table.Table[runnerexit.Exit]
 	Exits     runnerdep.Exits

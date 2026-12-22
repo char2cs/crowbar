@@ -1,0 +1,295 @@
+package folder
+
+import (
+	"errors"
+	"fmt"
+	"reflect"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/repo"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+)
+
+func (s *reconciliation) Reconcile(space string) error {
+	members, err := s.members(space)
+	if err != nil {
+		return err
+	}
+	var failures []error
+	for _, member := range membersOf(members, folderowner.KindRepo) {
+		failures = append(failures, s.reconcileRepo(space, member, treeOf(members, member)))
+	}
+	return errors.Join(failures...)
+}
+
+func (s *reconciliation) ReconcileRepo(
+	space string,
+	key string,
+) error {
+	members, err := s.members(space)
+	if err != nil {
+		return err
+	}
+	for _, member := range membersOf(members, folderowner.KindRepo) {
+		if member.Spec.Key == key {
+			return s.reconcileRepo(space, member, treeOf(members, member))
+		}
+	}
+	return nil
+}
+
+func (s *reconciliation) reconcileRepo(
+	space string,
+	member folderowner.Member,
+	tree []folderowner.Member,
+) error {
+	root, found := pathOf(member)
+	if !found {
+		return nil
+	}
+	verified := s.deps.Git.Verify(root)
+	var denied failure.DeniedError
+	if errors.As(verified, &denied) {
+		return nil
+	}
+	var missing failure.NotRepositoryError
+	if verified != nil && !errors.As(verified, &missing) {
+		return fmt.Errorf("folder: verify %s: %w", root, verified)
+	}
+	if err := s.markRepo(space, member, verified); err != nil || verified != nil {
+		return err
+	}
+	worktrees, err := s.deps.Git.Worktrees(root)
+	if err != nil {
+		return fmt.Errorf("folder: worktrees %s: %w", root, err)
+	}
+	failures := []error{s.pushIgnores(space, member)}
+	for _, m := range tree {
+		failures = append(failures, s.reconcileMember(space, m, worktrees))
+	}
+	return errors.Join(failures...)
+}
+
+func (s *reconciliation) reconcileMember(
+	space string,
+	m folderowner.Member,
+	worktrees []repo.Worktree,
+) error {
+	gone, err := s.gone(m)
+	var denied failure.DeniedError
+	if errors.As(err, &denied) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if gone {
+		return s.remove(space, m)
+	}
+	return errors.Join(s.restyle(space, m, worktrees), s.pushIgnores(space, m))
+}
+
+func (s *reconciliation) gone(m folderowner.Member) (
+	gone bool,
+	err error,
+) {
+	path, found := pathOf(m)
+	if !found || !removable(m) {
+		return false, nil
+	}
+	exists, err := s.deps.Paths.Exists(path)
+	if err != nil {
+		return false, fmt.Errorf("folder: stat %s: %w", path, err)
+	}
+	return !exists, nil
+}
+
+func (s *reconciliation) remove(
+	space string,
+	m folderowner.Member,
+) error {
+	if err := s.deps.Removals.Remove(space, m.Spec.Key); err != nil {
+		return fmt.Errorf("folder: remove %s: %w", m.Spec.Key, err)
+	}
+	return nil
+}
+
+func membersOf(
+	members []folderowner.Member,
+	kind folderowner.Kind,
+) (matched []folderowner.Member) {
+	for _, m := range members {
+		if m.Owner.Kind == kind {
+			matched = append(matched, m)
+		}
+	}
+	return matched
+}
+
+func treeOf(
+	members []folderowner.Member,
+	member folderowner.Member,
+) (tree []folderowner.Member) {
+	for _, m := range members {
+		if m.Owner.Kind != folderowner.KindRepo && m.Owner.Root == member.Owner.Root {
+			tree = append(tree, m)
+		}
+	}
+	return tree
+}
+
+func removable(m folderowner.Member) bool {
+	settled := m.Detached || m.Spec.State.Phase == record.PhaseReady
+	return settled && m.Owner.Kind == folderowner.KindWorktree
+}
+
+func (s *reconciliation) markRepo(
+	space string,
+	member folderowner.Member,
+	verified error,
+) error {
+	next := member.Spec
+	var missing failure.NotRepositoryError
+	switch {
+	case errors.As(verified, &missing):
+		next.State = record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}
+	case next.State == record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}:
+		next.State = record.State{Phase: record.PhaseReady}
+	}
+	return s.apply(space, member.Entry, next)
+}
+
+func (s *reconciliation) Refresh(
+	space string,
+	key string,
+) error {
+	members, err := s.members(space)
+	if err != nil {
+		return err
+	}
+	source, found := find(members, key)
+	if !found {
+		return nil
+	}
+	worktrees, err := s.deps.Git.Worktrees(source.Owner.Root)
+	if err != nil {
+		return fmt.Errorf("folder: worktrees %s: %w", source.Owner.Root, err)
+	}
+	targets := []folderowner.Member{source}
+	if source.Owner.Kind == folderowner.KindRepo {
+		targets = append(targets, treeOf(members, source)...)
+	}
+	var failures []error
+	for _, target := range targets {
+		failures = append(failures, s.refreshOne(space, target, worktrees))
+	}
+	return errors.Join(failures...)
+}
+
+func (s *reconciliation) refreshOne(
+	space string,
+	m folderowner.Member,
+	worktrees []repo.Worktree,
+) error {
+	if _, found := pathOf(m); !found {
+		return s.restyle(space, m, worktrees)
+	}
+	failures := []error{s.pushIgnores(space, m)}
+	if m.Owner.Kind != folderowner.KindRepo {
+		failures = append(failures, s.restyle(space, m, worktrees))
+	}
+	failures = append(failures, s.deps.Refresher.Refresh(space, m.Entry))
+	return errors.Join(failures...)
+}
+
+func find(
+	members []folderowner.Member,
+	key string,
+) (
+	found folderowner.Member,
+	ok bool,
+) {
+	for _, m := range members {
+		if m.Spec.Key == key {
+			return m, true
+		}
+	}
+	return folderowner.Member{}, false
+}
+
+type reconciliation struct {
+	deps Deps
+}
+
+func New(deps Deps) Service {
+	return &reconciliation{deps: deps}
+}
+
+func (s *reconciliation) members(space string) (
+	members []folderowner.Member,
+	err error,
+) {
+	listed, err := s.deps.Listing.List(space)
+	if err != nil {
+		return nil, fmt.Errorf("folder: list: %w", err)
+	}
+	for _, folder := range listed {
+		owner, found := folderowner.ParseKey(folder.Spec.Key)
+		if found {
+			members = append(members, folderowner.Member{Entry: folder, Owner: owner})
+		}
+	}
+	return members, nil
+}
+
+func (s *reconciliation) apply(
+	space string,
+	current store.Entry,
+	next record.Spec,
+) error {
+	if reflect.DeepEqual(current.Spec, next) {
+		return nil
+	}
+	if _, err := s.deps.Upserts.Upsert(space, next, current.Rev); err != nil {
+		return fmt.Errorf("folder: upsert %s: %w", next.Key, err)
+	}
+	return nil
+}
+
+func (s *reconciliation) pushIgnores(
+	space string,
+	m folderowner.Member,
+) error {
+	root, found := pathOf(m)
+	if !found || m.Owner.Kind == folderowner.KindPlaceholder {
+		return nil
+	}
+	patterns, err := s.patternsOf(m, root)
+	if err != nil {
+		return fmt.Errorf("folder: ignore files %s: %w", root, err)
+	}
+	err = s.deps.Patterns.SetIgnorePatterns(space, m.Spec.Key, patterns)
+	var refused failure.RefusedError
+	if errors.As(err, &refused) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("folder: ignore patterns %s: %w", m.Spec.Key, err)
+	}
+	return nil
+}
+
+func (s *reconciliation) patternsOf(
+	m folderowner.Member,
+	root string,
+) (
+	patterns []string,
+	err error,
+) {
+	if m.Owner.Kind == folderowner.KindRepo {
+		return repo.CollectRepo(s.deps.Files, root)
+	}
+	return repo.CollectCheckout(s.deps.Files, root)
+}

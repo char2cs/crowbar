@@ -19,12 +19,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 const (
@@ -103,7 +103,7 @@ func (l *memoryLedger) appendLocked(
 }
 
 type fakeTerminal struct {
-	port.Terminal
+	terminalport.Host
 	writes []string
 	err    error
 }
@@ -395,7 +395,7 @@ func TestSenderSend_TypedFailureSettlesThePrompt(t *testing.T) {
 		err  error
 		want error
 	}{
-		{"a vanished session", port.ErrTerminalSessionNotFound, submission.ErrSessionUnavailable},
+		{"a vanished session", terminalport.ErrSessionNotFound, submission.ErrSessionUnavailable},
 		{"an unknown failure", assert.AnError, submission.ErrOutcomeUnknown},
 	}
 	for _, tc := range cases {

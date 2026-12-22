@@ -5,12 +5,10 @@ import (
 	"testing"
 
 	domainnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	decorationfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/alert"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 func TestBranchOutNoticesSetThenGetRoundTripsTheNotice(t *testing.T) {
@@ -22,7 +20,7 @@ func TestBranchOutNoticesSetThenGetRoundTripsTheNotice(t *testing.T) {
 		{
 			"retryable failure",
 			domainnotice.Notice{Text: "Making a branch failed", Tone: domainnotice.ToneNegative, Action: "git.branch-out-retry", TurnID: "turn-1", Params: []domainnotice.Param{{Key: "branch", Value: "feat"}}},
-			view.Notice{Text: "Making a branch failed", Tone: "negative", Action: pointerTo("git.branch-out-retry"), TurnID: pointerTo("turn-1"), Params: []pair.Pair{{Key: "branch", Value: "feat"}}},
+			view.Notice{Text: "Making a branch failed", Tone: "negative", Action: pointerTo("git.branch-out-retry"), TurnID: pointerTo("turn-1"), Params: []view.Pair{{Key: "branch", Value: "feat"}}},
 		},
 		{
 			"plain",
@@ -33,7 +31,7 @@ func TestBranchOutNoticesSetThenGetRoundTripsTheNotice(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			source := decoration.NewDecorations(fault.NewFaults())
-			notices := alert.NewBranchOutNotices(decorationfake.TableOf(source))
+			notices := alert.NewBranchOutNotices(decoration.Table(source))
 			requireEqual(t, notices.Set("t1", tc.notice), nil)
 			stored := source.Get(view.Target{Kind: view.TargetThread, ID: "t1"}, "thread.notices")
 			requireEqual(t, len(stored), 1)
@@ -51,7 +49,7 @@ func TestBranchOutNoticesSetThenGetRoundTripsTheNotice(t *testing.T) {
 }
 
 func TestBranchOutNoticesGetReportsNotFoundBeforeAnyPush(t *testing.T) {
-	notices := alert.NewBranchOutNotices(decorationfake.TableOf(decoration.NewDecorations(fault.NewFaults())))
+	notices := alert.NewBranchOutNotices(decoration.Table(decoration.NewDecorations(fault.NewFaults())))
 	_, found, err := notices.Get("t1")
 	requireEqual(t, err, nil)
 	requireEqual(t, found, false)

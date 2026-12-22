@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { ViewSwitch } from '@/features/agent/controls/view/view-switch'
 import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
 import type { ChatInput } from '@/features/agent/chat/draft/chat-input'
 import type { ChatState } from '@/features/agent/chat/state/chat-state'

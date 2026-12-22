@@ -132,7 +132,7 @@ type rig struct {
 	threads *fakeThreads
 	scopes  *fakeScopes
 	pending *fakePending
-	router  *guest.Router
+	router  guest.Router
 }
 
 func newRig() (built *rig) {

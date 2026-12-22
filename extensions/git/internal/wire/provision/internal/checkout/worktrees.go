@@ -49,3 +49,13 @@ func NewWorktrees(
 		Checkouts: checkouts,
 	}
 }
+
+func (w worktrees) ResolveHolder(
+	repo string,
+	branch string,
+) (
+	holder checkout.Holder,
+	err error,
+) {
+	return w.Checkouts.ResolveHolder(repo, branch)
+}

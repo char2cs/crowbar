@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
 type settingsCase struct {

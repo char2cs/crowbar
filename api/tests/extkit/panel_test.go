@@ -9,6 +9,9 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/char2cs/crowbar/api/tests/extkit"
+	"github.com/char2cs/crowbar/api/tests/extkit/build"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake"
+	"github.com/char2cs/crowbar/api/tests/extkit/fake/crowbar"
 )
 
 type panelArchive struct {
@@ -17,15 +20,16 @@ type panelArchive struct {
 }
 
 func TestBuildPanelDeclaresSurfacesAndBundle(t *testing.T) {
-	recorded := &recordedRun{output: writeRustOutput}
-	path, err := extkit.NewHarnessBuilder(recorded.run).Build(
-		context.Background(), filepath.Join("testdata", extkit.PanelID), t.TempDir())
+	recorded := &fake.RecordedRun{Output: fake.WriteRustOutput}
+	path, err := build.New(recorded.Run).Build(
+		context.Background(), filepath.Join("testdata", extkit.PanelID), t.TempDir(),
+	)
 	require.NoError(t, err)
-	entries := readArchive(t, path)
-	var manifest panelArchive
-	require.NoError(t, yaml.Unmarshal([]byte(entries["crowbar.extension.yaml"]), &manifest))
+	entries := fake.ReadArchive(t, path)
+	var spec panelArchive
+	require.NoError(t, yaml.Unmarshal([]byte(entries["crowbar.extension.yaml"]), &spec))
 	for _, file := range []string{"extension.wasm", "ui/index.html", "ui/panel.js"} {
-		require.Contains(t, manifest.Files, file)
+		require.Contains(t, spec.Files, file)
 		require.Contains(t, entries, file)
 	}
 	require.Contains(t, entries["ui/panel.js"], `from "@crowbar/pane-sdk"`)
@@ -41,7 +45,7 @@ func TestBuildPanelDeclaresSurfacesAndBundle(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.surface, func(t *testing.T) {
-			node := manifest.Contributes[tc.surface]
+			node := spec.Contributes[tc.surface]
 			var items []map[string]any
 			require.NoError(t, node.Decode(&items))
 			require.Len(t, items, 1)
@@ -52,8 +56,8 @@ func TestBuildPanelDeclaresSurfacesAndBundle(t *testing.T) {
 }
 
 func TestPagePing(t *testing.T) {
-	ctx, session := openSession(t)
-	value, err := session.PagePing(ctx)
+	ctx, sess := crowbar.OpenSession(t)
+	value, err := extkit.PagePing(ctx, sess)
 	require.NoError(t, err)
 	require.Equal(t, "did-"+extkit.PanelPingAction, value)
 }

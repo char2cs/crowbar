@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	clifile "github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/file"
@@ -15,10 +15,10 @@ type stats struct {
 }
 
 func (s stats) Stat(path string) (
-	entry clifile.Entry,
+	entry port.Entry,
 	err error,
 ) {
-	return clifile.Entry{}, s.failure
+	return port.Entry{}, s.failure
 }
 
 type existsCase struct {

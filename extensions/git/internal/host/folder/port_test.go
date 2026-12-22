@@ -5,14 +5,18 @@ import (
 	"reflect"
 	"testing"
 
-	hostfolderspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
-	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+	"go.bytecodealliance.org/cm"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	folderfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/folder"
+	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	hostfolderspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 )
 
 func failureOf(
@@ -46,18 +50,18 @@ type upsertCase struct {
 }
 
 func (c upsertCase) run(t *testing.T) {
-	reader, writer, _, _ := folderfake.NewPort(t.TempDir())
+	reader, writer, _, _ := fake.NewFolderPort(t.TempDir())
 	if c.seed {
-		_, err := writer.Upsert(repoSpec("s1", "repo:/a"), nil)
+		_, err := writer.Upsert(repoSpec("repo:/a"), nil)
 		requireNoError(t, err)
 	}
-	folder, err := writer.Upsert(repoSpec("s1", "repo:/a"), c.expected)
+	listed, err := writer.Upsert(repoSpec("repo:/a"), c.expected)
 	if c.conflict != 0 {
 		requireRevision(t, err, c.conflict)
 		return
 	}
 	requireNoError(t, err)
-	requireStored(t, reader, folder, c.wantRev)
+	requireStored(t, reader, listed, c.wantRev)
 }
 
 func requireRevision(
@@ -74,12 +78,12 @@ func requireRevision(
 func requireStored(
 	t *testing.T,
 	reader folder.Reader,
-	folder hostfolderspec.Folder,
+	stored hostfolderspec.Folder,
 	wantRev uint64,
 ) {
 	t.Helper()
-	if folder.Rev != wantRev || folder.ID == "" {
-		t.Fatalf("folder = %+v, want rev %d with an id", folder, wantRev)
+	if stored.Rev != wantRev || stored.ID == "" {
+		t.Fatalf("folder = %+v, want rev %d with an id", stored, wantRev)
 	}
 	listed, err := reader.List("s1")
 	requireNoError(t, err)
@@ -111,8 +115,9 @@ func seededPort(t *testing.T) (
 	reviser folder.Reviser,
 	host *fake.Host,
 ) {
-	reader, writer, reviser, host = folderfake.NewPort(t.TempDir())
-	_, err := writer.Upsert(repoSpec("s1", "repo:/a"), nil)
+	t.Helper()
+	reader, writer, reviser, host = fake.NewFolderPort(t.TempDir())
+	_, err := writer.Upsert(repoSpec("repo:/a"), nil)
 	requireNoError(t, err)
 	return reader, writer, reviser, host
 }
@@ -166,7 +171,7 @@ func TestSetIgnorePatterns(t *testing.T) {
 }
 
 func TestAllocatePathRecordsTheHint(t *testing.T) {
-	reader, _, _, host := folderfake.NewPort(t.TempDir())
+	reader, _, _, host := fake.NewFolderPort(t.TempDir())
 	first, err := reader.AllocatePath("s1", "repo")
 	requireNoError(t, err)
 	second, err := reader.AllocatePath("s1", "repo")
@@ -182,7 +187,7 @@ func TestAllocatePathRecordsTheHint(t *testing.T) {
 }
 
 func TestPutIconStoresTheImage(t *testing.T) {
-	_, writer, _, host := folderfake.NewPort(t.TempDir())
+	_, writer, _, host := fake.NewFolderPort(t.TempDir())
 	image := []byte{1, 2, 3}
 	reference, err := writer.PutIcon(image)
 	requireNoError(t, err)
@@ -207,11 +212,10 @@ func requireNoError(
 }
 
 func repoSpec(
-	space string,
 	key string,
 ) hostfolderspec.Spec {
 	return hostfolderspec.Spec{
-		SpaceID: space,
+		SpaceID: "s1",
 		Key:     key,
 		Style:   style.Style{Font: style.FontText, Label: key, TitleFrom: style.TitleFromLabel},
 		State:   hostfolderspec.State{Phase: hostfolderspec.PhaseReady},
@@ -220,4 +224,149 @@ func repoSpec(
 
 func text(value string) *string {
 	return &value
+}
+
+type observed struct {
+	folders []hostfolderspec.Folder
+}
+
+func (o *observed) Written(written hostfolderspec.Folder) {
+	o.folders = append(o.folders, written)
+}
+
+type observeCase struct {
+	name    string
+	write   func(writer folder.Writer, reviser folder.Reviser) error
+	refused bool
+}
+
+func (c observeCase) run(t *testing.T) {
+	host := fake.NewHost(t.TempDir())
+	_, err := host.Folders.Upsert(domainfolder.Spec{SpaceID: "s1", Key: "repo:/a"}, nil)
+	requireNoError(t, err)
+	seen := &observed{}
+	_, writer, reviser := folder.New(domainfolder.Table(host.Folders), seen)
+	err = c.write(writer, reviser)
+	if c.refused {
+		refusedSilently := err != nil && len(seen.folders) == 0
+		if !refusedSilently {
+			t.Fatalf("err = %v, observed = %+v", err, seen.folders)
+		}
+		return
+	}
+	requireNoError(t, err)
+	stored, _ := host.Folders.Find("s1", "repo:/a")
+	got := []any{len(seen.folders), seen.folders[0].Rev, seen.folders[0].ID}
+	if !reflect.DeepEqual(got, []any{1, stored.Rev, stored.ID}) {
+		t.Fatalf("observed = %+v, stored = %+v", seen.folders, stored)
+	}
+}
+
+func TestWritesReachTheObserverOnce(t *testing.T) {
+	cases := []observeCase{
+		{name: "upsert", write: func(
+			writer folder.Writer,
+			_ folder.Reviser,
+		) error {
+			_, err := writer.Upsert(repoSpec("repo:/a"), nil)
+			return err
+		}},
+		{name: "set state", write: func(
+			_ folder.Writer,
+			reviser folder.Reviser,
+		) error {
+			return reviser.SetState("s1", "repo:/a", hostfolderspec.State{Phase: hostfolderspec.PhaseBusy})
+		}},
+		{name: "move", write: func(
+			_ folder.Writer,
+			reviser folder.Reviser,
+		) error {
+			return reviser.Move("s1", "repo:/a", "user:1")
+		}},
+		{name: "refused upsert", refused: true, write: func(
+			writer folder.Writer,
+			_ folder.Reviser,
+		) error {
+			_, err := writer.Upsert(repoSpec("repo:/a"), revision(7))
+			return err
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestSetStateRewritesOnlyTheState(t *testing.T) {
+	_, writer, reviser, host := fake.NewFolderPort(t.TempDir())
+	_, err := writer.Upsert(repoSpec("wt:/b"), nil)
+	requireNoError(t, err)
+	requireNoError(t, reviser.SetState("s1", "wt:/b", hostfolderspec.State{Phase: hostfolderspec.PhaseBusy, Detail: "Merging"}))
+	stored, _ := host.Folders.Find("s1", "wt:/b")
+	want := domainfolder.State{Phase: domainfolder.PhaseBusy, Detail: "Merging"}
+	if stored.Spec.State != want || stored.Rev != 2 {
+		t.Fatalf("stored = %+v", stored)
+	}
+	if stored.Spec.Style.Label != "wt:/b" {
+		t.Fatalf("style = %+v", stored.Spec.Style)
+	}
+}
+
+func TestMoveRewritesOnlyTheParent(t *testing.T) {
+	_, writer, reviser, host := fake.NewFolderPort(t.TempDir())
+	_, err := writer.Upsert(repoSpec("wt:/b"), nil)
+	requireNoError(t, err)
+	requireNoError(t, reviser.Move("s1", "wt:/b", "repo:/a"))
+	stored, _ := host.Folders.Find("s1", "wt:/b")
+	if !reflect.DeepEqual(stored.Spec.Parent, text("repo:/a")) || stored.Rev != 2 {
+		t.Fatalf("stored = %+v", stored)
+	}
+}
+
+type reviseCase struct {
+	name   string
+	revise func(reviser folder.Reviser) error
+}
+
+func (c reviseCase) runConflict(t *testing.T) {
+	host := fake.NewHost(t.TempDir())
+	imports := domainfolder.Table(host.Folders)
+	list := imports.List
+	imports.List = func(spaceID string) cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error] {
+		listed := list(spaceID)
+		other := domainfolder.Spec{SpaceID: spaceID, Key: "wt:/b", Style: domainfolder.Style{Label: "other"}}
+		_, err := host.Folders.Upsert(other, nil)
+		requireNoError(t, err)
+		return listed
+	}
+	_, err := host.Folders.Upsert(domainfolder.Spec{SpaceID: "s1", Key: "wt:/b"}, nil)
+	requireNoError(t, err)
+	_, _, reviser := folder.New(imports, &observed{})
+	requireRevision(t, c.revise(reviser), 2)
+}
+
+func (c reviseCase) runUnknownKey(t *testing.T) {
+	_, _, reviser, _ := fake.NewFolderPort(t.TempDir())
+	requireKind(t, c.revise(reviser), problem.KindNotFound)
+}
+
+func (c reviseCase) runListFailure(t *testing.T) {
+	_, _, reviser, host := fake.NewFolderPort(t.TempDir())
+	host.Faults.Inject(fault.CallFoldersList, fault.NewError(fault.KindUnavailable, "down"), 1)
+	requireKind(t, c.revise(reviser), problem.KindUnavailable)
+}
+
+func TestRevisionsRefuseWithoutRetrying(t *testing.T) {
+	cases := []reviseCase{
+		{name: "set state", revise: func(reviser folder.Reviser) error {
+			return reviser.SetState("s1", "wt:/b", hostfolderspec.State{Phase: hostfolderspec.PhaseReady})
+		}},
+		{name: "move", revise: func(reviser folder.Reviser) error {
+			return reviser.Move("s1", "wt:/b", "repo:/a")
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name+" returns a conflict when another writer won", tc.runConflict)
+		t.Run(tc.name+" refuses an unknown key", tc.runUnknownKey)
+		t.Run(tc.name+" returns a list failure", tc.runListFailure)
+	}
 }

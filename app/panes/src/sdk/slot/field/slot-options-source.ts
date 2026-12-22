@@ -1,4 +1,4 @@
-import type { SlotChoice } from '../composer/slot-choice'
+import type { SlotChoice } from '../slot-choice.js'
 
 export type SlotOptionsSource =
   { kind: 'fixed'; value: SlotChoice[] } | { kind: 'fromAction'; value: string }

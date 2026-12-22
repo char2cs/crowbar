@@ -3,7 +3,11 @@ import { emptyFeed, FeedFold } from '@/features/agent/stores/fold/feed-fold'
 import type { PlanSnapshotItem } from '@/features/agent/stores/item/kind/plan-snapshot-item'
 import type { ReasoningItem } from '@/features/agent/stores/item/kind/reasoning-item'
 import type { SubagentItem } from '@/features/agent/stores/item/work/subagent-item'
-import { applyRows, ledger, subagentSessionRows } from '@/__tests__/__fixtures__/ledger-rows'
+import {
+  applyRows,
+  ledger,
+  subagentSessionRows,
+} from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const spawn = (
   l: ReturnType<typeof ledger>,

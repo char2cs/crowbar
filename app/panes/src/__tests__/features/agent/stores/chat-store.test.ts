@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { chatStore, expand } from '@/features/agent/stores/chat-store'
 import { dropFeed, openFeed } from '@/features/agent/stores/feed/feed-folds'
-import { resetChatStore } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 beforeEach(resetChatStore)
 

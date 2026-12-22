@@ -8,12 +8,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/probe"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/slashrow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 const detailIDPlaceholder = "{id}"
@@ -23,7 +22,7 @@ func fanOut(
 	p *descriptor.CatalogPipelineSpec,
 	rows []slashrow.InventoryRow,
 	maxItems int,
-	runner port.ProbeRunner,
+	runner process.Probe,
 ) (
 	results []slashrow.DetailResult,
 ) {
@@ -47,7 +46,7 @@ func detailWithSlot(
 	p *descriptor.CatalogPipelineSpec,
 	r slashrow.InventoryRow,
 	maxItems int,
-	runner port.ProbeRunner,
+	runner process.Probe,
 ) (
 	result slashrow.DetailResult,
 ) {
@@ -65,7 +64,7 @@ func detail(
 	p *descriptor.CatalogPipelineSpec,
 	r slashrow.InventoryRow,
 	maxItems int,
-	runner port.ProbeRunner,
+	runner process.Probe,
 ) (
 	result slashrow.DetailResult,
 ) {

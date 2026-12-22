@@ -4,11 +4,12 @@ import (
 	"errors"
 	"testing"
 
+	fsfake "github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
+
 	dep "github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 	source "github.com/char2cs/crowbar/extensions/git/internal/side/source"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
-	fsfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/fs"
+	cliport "github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
@@ -25,11 +26,11 @@ func requireKind(
 }
 
 func TestNewServesTheCliFiles(t *testing.T) {
-	files, source, _ := fsfake.NewFiles()
-	if err := source.Write("/repo/.git/index.lock", nil); err != nil {
+	files, origin, _ := fsfake.NewFiles()
+	if err := origin.Write("/repo/.git/index.lock", nil); err != nil {
 		t.Fatal(err)
 	}
-	var port file.Disk = files
+	var port cliport.Disk = files
 	entry, err := port.Stat("/repo/.git/index.lock")
 	if err != nil || entry.ModifiedMs != fsfake.ModifiedMs {
 		t.Fatalf("got %+v, %v", entry, err)

@@ -10,7 +10,7 @@ import (
 )
 
 func TestSteps_AreNumberedInOrderAndChainLayouts(t *testing.T) {
-	steps := catalog.Steps()
+	steps := catalog.Steps(nil, nil, nil, nil)
 
 	seen := map[int]bool{}
 	for _, s := range steps {

@@ -3,9 +3,9 @@ import { renderHook } from '@testing-library/react'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 
-vi.mock('@/lib/bridge/platform', async () => {
+vi.mock('@/lib/shell/platform', async () => {
   const actual =
-    await vi.importActual<typeof import('@/lib/bridge/platform')>('@/lib/bridge/platform')
+    await vi.importActual<typeof import('@/lib/shell/platform')>('@/lib/shell/platform')
   return { ...actual, IS_MAC: true, APPLE_KEYBOARD: true }
 })
 
@@ -121,7 +121,7 @@ const cli = (id: string, displayName: string, over: Partial<AgentProvider> = {})
   ...over,
 })
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
-import { seedChats } from '@/__tests__/__fixtures__/agent-chat'
+import { seedChats } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 afterEach(() => setActiveWorkspaceId(null))
 

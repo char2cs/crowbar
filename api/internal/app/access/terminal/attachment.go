@@ -3,7 +3,7 @@ package terminal
 import (
 	"context"
 
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	wire "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
 type Attachment interface {
@@ -14,7 +14,7 @@ type Attachment interface {
 	Attach(
 		ctx context.Context,
 		sessionID string,
-		reader workbench.InputReader,
-		writer workbench.OutputWriter,
+		reader wire.Reader,
+		writer wire.Writer,
 	) error
 }

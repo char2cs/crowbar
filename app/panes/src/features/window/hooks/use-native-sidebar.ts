@@ -30,7 +30,7 @@ import type { NativeSidebar } from '@/features/window/native-chrome/types/screen
 import { useActiveSessionList } from '@/core/entities/selection/active-sessions'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 import type { Project } from '@/lib/project/project'
-import { useIconDataUris } from '@/lib/icon/icon-data-uri'
+import { useIconDataUris } from '@/lib/shell/icon-data-uri'
 
 interface NativeSidebarProps {
   activeProjectId: string | undefined

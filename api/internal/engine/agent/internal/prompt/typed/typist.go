@@ -15,7 +15,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed/internal/composer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/typed/internal/sigil"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type typist struct {
@@ -140,7 +140,7 @@ func (s *typist) failure(
 	if stopped := s.deps.Parks.Err(ctx, err); errors.Is(stopped, record.ErrStopped) {
 		return stopped
 	}
-	if errors.Is(err, port.ErrTerminalSessionNotFound) {
+	if errors.Is(err, terminal.ErrSessionNotFound) {
 		return fmt.Errorf("prompt: send: type: %w", submission.ErrSessionUnavailable)
 	}
 	return submission.Uncertain(ctx, "type into the composer", err)

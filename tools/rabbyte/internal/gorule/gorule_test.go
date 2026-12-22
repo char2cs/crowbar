@@ -51,6 +51,11 @@ func TestRun(t *testing.T) {
 			want:    []int{42, 1, 3},
 		},
 		{
+			name:    "bool parameters are reported",
+			sources: map[string]string{"vault.go": "package vault\n\nfunc open(forced bool) {}\n"},
+			want:    []int{42, 33},
+		},
+		{
 			name: "package and file rules combine",
 			sources: map[string]string{
 				"a.go":      "package utils\n\nvar x = 1\n",

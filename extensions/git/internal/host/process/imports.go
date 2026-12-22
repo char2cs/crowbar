@@ -1,8 +1,9 @@
 package process
 
 import (
-	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"go.bytecodealliance.org/cm"
+
+	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 )
 
 type Imports struct {

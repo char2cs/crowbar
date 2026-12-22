@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { Terminal } from '@xterm/xterm'
-import resizeFixtureJson from '@/__tests__/__fixtures__/xterm-resize-reflow.json'
+import resizeFixtureJson from '@/__tests__/__fixtures__/terminal/xterm-resize-reflow.json'
 import { usePtySizeSync } from '@/features/terminal/hooks/xterm/use-pty-size-sync'
 
 type SyncOptions = Parameters<typeof usePtySizeSync>[0]

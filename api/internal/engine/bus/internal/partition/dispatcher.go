@@ -8,7 +8,6 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition/internal/queue"
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/partition/internal/retry"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
@@ -119,7 +118,7 @@ func (d *Dispatcher[E]) deliver(
 	key Key,
 	event E,
 ) error {
-	delays := retry.Delays()
+	delays := queue.Delays()
 	for attempt := 0; ; attempt++ {
 		if d.handler(ctx, key, event) == Acknowledged {
 			return nil

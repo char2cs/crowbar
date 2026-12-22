@@ -1,26 +1,14 @@
 package schedule
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/cleanup"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/origin"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/place"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/internal/pull"
-	"github.com/char2cs/crowbar/extensions/git/internal/schedule/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 )
 
-type Service struct {
-	*place.Place
-	*cleanup.Cleaner
-	*origin.Syncer
-	pulls *pull.Pull
-}
-
-func New(deps port.Deps) *Service {
-	pulls := pull.New(deps)
-	return &Service{
-		Place:   place.New(deps, pulls),
-		Cleaner: cleanup.New(deps),
-		Syncer:  origin.New(deps),
-		pulls:   pulls,
-	}
+type Service interface {
+	Events() map[string]route.EventFunc
+	Timer(
+		space string,
+		id string,
+	) error
+	SpaceOpened(space string) error
 }

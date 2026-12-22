@@ -38,7 +38,7 @@ func (f *Newthread) Create(
 	if err := f.record(ctx, req); err != nil {
 		return agent.Thread{}, fmt.Errorf("newthread: create %s: %w", req.ID, err)
 	}
-	created, err := f.threads.Create(ctx, threadSpec(req))
+	created, err := f.opener.Create(ctx, threadSpec(req))
 	if err != nil {
 		return agent.Thread{}, fmt.Errorf("newthread: create %s: %w", req.ID, err)
 	}
@@ -96,7 +96,7 @@ func (f *Newthread) begin(
 	if err != nil || !immediate {
 		return created, err
 	}
-	started, err := f.threads.Start(ctx, req.ID)
+	started, err := f.opener.Start(ctx, req.ID)
 	if err != nil && started.State == failedThread {
 		return f.failUndelivered(ctx, started, err)
 	}

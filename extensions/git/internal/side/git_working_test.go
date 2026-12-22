@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
 
 func TestGitWorkingReadsTheWholeFileFromDiffAgainstDevNull(t *testing.T) {

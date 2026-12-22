@@ -16,13 +16,13 @@ import (
 	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type finalizing struct {
 	forget  Forget
 	live    table.Table[runnerexit.Exit]
-	store   port.Ledger
+	store   ledgerport.Ledger
 	losses  runnerdep.Losses
 	retirer runnerdep.TurnRetirer
 	touch   progress.Snapshots
@@ -31,7 +31,7 @@ type finalizing struct {
 func NewFinalization(
 	forget Forget,
 	live table.Table[runnerexit.Exit],
-	store port.Ledger,
+	store ledgerport.Ledger,
 	losses runnerdep.Losses,
 	retirer runnerdep.TurnRetirer,
 	touch progress.Snapshots,

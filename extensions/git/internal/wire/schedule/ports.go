@@ -6,7 +6,6 @@ import (
 	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/chip"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/remote"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/row"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/schedule/internal/thread"
 )
@@ -14,7 +13,8 @@ import (
 type Ports struct {
 	Folders     row.Folders
 	Lister      row.Lister
-	Locks       remote.Checker
+	Locks       Locks
+	Rows        Rows
 	Threads     thread.Source
 	Forge       pr.Forge
 	Runner      wiregit.Runner

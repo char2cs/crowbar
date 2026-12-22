@@ -8,8 +8,8 @@ vi.mock('@/lib/api/fetch', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/fetch')>()),
   apiFetch,
 }))
-vi.mock('@/lib/bridge/desktop-file-upload', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/bridge/desktop-file-upload')>()),
+vi.mock('@/lib/shell/desktop-file-upload', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shell/desktop-file-upload')>()),
   readDesktopFile,
 }))
 

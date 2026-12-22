@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/row"
 )
 
-func (s *Pull) PollForge(space string) error {
+func (s *forgePoller) PollForge(space string) error {
 	folders, err := s.deps.Folders.List(space)
 	if err != nil {
 		return fmt.Errorf("schedule: list folders: %w", err)

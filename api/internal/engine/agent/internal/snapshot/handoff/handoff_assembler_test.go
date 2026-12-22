@@ -9,10 +9,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/handoff"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/placement"
 )
 
-var _ handoff.Lineage = port.PlacementTree(nil)
+var _ handoff.Lineage = placement.Tree(nil)
 
 const lineageTemplate = "This thread descends from:\n{lineage}"
 

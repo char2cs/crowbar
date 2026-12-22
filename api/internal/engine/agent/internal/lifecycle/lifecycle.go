@@ -18,7 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/spawnrun/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/workdir"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
 
 func New(
@@ -48,7 +48,7 @@ func newTransport(
 }
 
 func forkApiserve(
-	bin port.BinPath,
+	bin env.BinPath,
 ) func([]string) (func(), protocol.JSONRPCStdio, error) {
 	return func(
 		argv []string,

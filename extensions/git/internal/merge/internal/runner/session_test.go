@@ -4,9 +4,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/fixture"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/runner"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/mergedisk"
 )
 
 type sessionGitDirResolvesPerCheckoutCase struct {
@@ -16,7 +16,7 @@ type sessionGitDirResolvesPerCheckoutCase struct {
 }
 
 func TestSessionGitDirResolvesPerCheckout(t *testing.T) {
-	f := fixture.New(t, fake.NewRepo(t))
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
 	cases := []sessionGitDirResolvesPerCheckoutCase{
 		{name: "main checkout", dir: f.Parent(), want: filepath.Join(f.Parent(), ".git")},
 		{name: "plain directory", dir: t.TempDir(), want: ""},
@@ -25,6 +25,7 @@ func TestSessionGitDirResolvesPerCheckout(t *testing.T) {
 		t *testing.T,
 		tc sessionGitDirResolvesPerCheckoutCase,
 	) {
+		t.Helper()
 		got := runner.New(f.Git(), f.Files()).GitDir(tc.dir)
 		if tc.want == "" {
 			tc.want = filepath.Join(tc.dir, ".git")

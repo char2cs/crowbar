@@ -1,16 +1,15 @@
 pub(crate) mod access_scope;
 mod channel;
 mod local;
-mod port;
 pub(crate) mod remote;
 mod removal_event;
+mod shell;
 
 pub use access_scope::EXTENSION_HEADER;
 pub(crate) use channel::http_conn::{Channel, open_channel, send};
 pub use channel::websocket::TextStream;
 pub(crate) use channel::websocket::{UpstreamRequest, UpstreamSocket, ws_config};
 pub use local::{SocketLocator, local_get};
-pub use port::{ShellTransport, StreamAccess};
 #[cfg(feature = "os-keychain")]
 pub use remote::OsKeychain;
 pub use remote::{
@@ -20,6 +19,7 @@ pub(crate) use remote::{
     CertificateDigest, Credential, DIGEST_BYTES, Host, Pin, REMOTE_BODY_LIMIT, SERVER_NAME,
     UnpinnedProbeVerifier, bearer, certificate_digest, client_config_with, dial,
 };
+pub use shell::{ShellTransport, StreamAccess};
 
 use std::sync::Arc;
 use std::time::Duration;

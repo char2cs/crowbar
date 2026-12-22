@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import {
   holding,
@@ -12,7 +12,7 @@ import {
 import type { Frame } from '@/core/stream/frame/frame'
 import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { pairRemoteHost } from '@/__tests__/__fixtures__/remote-host'
+import { pairRemoteHost } from '@/__tests__/__fixtures__/entities/remote-host'
 
 interface FakeSocket {
   sent: unknown[]

@@ -6,7 +6,7 @@ import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 const paneRenderCounts = new Map<string, number>()
 vi.mock('@/features/panes/components/frame/pane-container', () => ({

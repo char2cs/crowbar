@@ -20,7 +20,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/modelshape"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 func loadCodex(t *testing.T) *descriptor.Descriptor {
@@ -131,7 +131,7 @@ func (e *fakeExecutor) Command(
 	string,
 	spawn.ProbeOptions,
 	int,
-) port.ProbeRunner {
+) process.Probe {
 	return fakeRunner{exec: e}
 }
 

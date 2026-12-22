@@ -15,7 +15,7 @@ import (
 func putEmoji(
 	reader reading.Reader,
 	icons domainicon.Icon,
-	pictures picture.Pictures,
+	pictures picture.Library,
 ) (
 	handler gin.HandlerFunc,
 ) {

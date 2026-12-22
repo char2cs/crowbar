@@ -9,10 +9,10 @@ import {
   resolveOnscreenPaneForWorkspace,
 } from '@/features/panes/lib/chat/pane-chat-workspace'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const paneActions = () => windowPaneStore.getState().paneActions
 

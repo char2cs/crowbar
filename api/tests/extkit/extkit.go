@@ -1,63 +1,43 @@
 package extkit
 
 import (
-	"errors"
-	"fmt"
-	"strings"
+	"context"
+
+	"github.com/char2cs/crowbar/api/tests/extkit/killwrite"
+	"github.com/char2cs/crowbar/api/tests/extkit/manifest"
+	"github.com/char2cs/crowbar/api/tests/extkit/offon"
+	"github.com/char2cs/crowbar/api/tests/extkit/redeliver"
+	"github.com/char2cs/crowbar/api/tests/extkit/session"
 )
 
-const (
-	envBinary     = "CROWBAR_EXTKIT_BIN"
-	flagExtension = "extension"
-	flagCrowbar   = "crowbar"
-	flagPrefix    = "-"
-	flagSeparator = "="
-)
-
-var (
-	ErrNoBinary  = errors.New("extkit: no crowbar binary: pass -crowbar or set " + envBinary)
-	ErrNoHomeEnv = errors.New("extkit: no home environment variable name supplied")
-	ErrNoPackage = errors.New("extkit: no extension package: pass -extension=<file.crowbar-ext>")
-)
-
-func LoadConfig(
-	args []string,
-	lookup func(string) string,
-	homeEnv string,
+func Steps(
+	sess *session.Session,
+	subj manifest.Subject,
 ) (
-	config HarnessConfig,
-	err error,
+	steps []Step,
 ) {
-	config.HomeEnv = homeEnv
-	config.Package = flagValue(args, flagExtension)
-	config.Binary = flagValue(args, flagCrowbar)
-	if config.Binary == "" {
-		config.Binary = strings.TrimSpace(lookup(envBinary))
+	steps = append(steps, Step{Name: "OffOn", Run: func(ctx context.Context) error { return offon.OffOn(ctx, sess, subj) }})
+	for _, id := range subj.Actions {
+		steps = append(steps, Step{Name: "Rerun/" + id, Run: func(ctx context.Context) error { return Rerun(ctx, sess, actionsOf(subj, id)) }})
 	}
-	if config.HomeEnv == "" {
-		return HarnessConfig{}, fmt.Errorf("load config: %w", ErrNoHomeEnv)
+	for _, event := range subj.Events {
+		steps = append(steps, Step{Name: "Redeliver/" + event, Run: func(ctx context.Context) error { return redeliver.Redeliver(ctx, sess, eventsOf(subj, event)) }})
 	}
-	if config.Binary == "" {
-		return HarnessConfig{}, fmt.Errorf("load config: %w", ErrNoBinary)
-	}
-	if config.Package == "" {
-		return HarnessConfig{}, fmt.Errorf("load config: %w", ErrNoPackage)
-	}
-	return config, nil
+	return append(steps, Step{Name: "KillWrite", Run: func(ctx context.Context) error { return killwrite.Write(ctx, sess, subj) }})
 }
 
-func flagValue(
-	args []string,
-	name string,
-) string {
-	for index, arg := range args {
-		bare := strings.TrimPrefix(strings.TrimPrefix(arg, flagPrefix), flagPrefix)
-		if bare == name && index+1 < len(args) {
-			return args[index+1]
-		}
-		if value, found := strings.CutPrefix(bare, name+flagSeparator); found && bare != arg {
-			return value
-		}
-	}
-	return ""
+func actionsOf(
+	subj manifest.Subject,
+	id string,
+) manifest.Subject {
+	subj.Actions = []string{id}
+	return subj
+}
+
+func eventsOf(
+	subj manifest.Subject,
+	event string,
+) manifest.Subject {
+	subj.Events = []string{event}
+	return subj
 }

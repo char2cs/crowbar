@@ -27,7 +27,7 @@ func (l *BootLeases) Run(
 	if err := l.orphans.Sweep(ctx); err != nil {
 		return fmt.Errorf("reconcile: leases: sweep broker orphans: %w", err)
 	}
-	if err := l.held.LapseAllHeld(ctx, restartReason); err != nil {
+	if err := l.held.LapseAllOpen(ctx, restartReason); err != nil {
 		return fmt.Errorf("reconcile: leases: lapse held leases: %w", err)
 	}
 	return nil

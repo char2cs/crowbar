@@ -5,15 +5,15 @@ import (
 	"fmt"
 
 	domainagent "github.com/char2cs/crowbar/api/internal/domain/agent"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/record"
 )
 
 type switching struct {
-	prefs port.Store[domainagent.ProviderPreference, string]
+	prefs record.Store[domainagent.ProviderPreference, string]
 }
 
 func NewSwitch(
-	prefs port.Store[domainagent.ProviderPreference, string],
+	prefs record.Store[domainagent.ProviderPreference, string],
 ) Switch {
 	return &switching{prefs: prefs}
 }

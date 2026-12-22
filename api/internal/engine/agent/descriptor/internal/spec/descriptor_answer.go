@@ -1,26 +1,20 @@
 package spec
 
+import (
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/event"
+)
+
 func (d *Descriptor) AnswerFor(canonical string) (
-	AnswerEventSpec,
+	event.AnswerEventSpec,
 	bool,
 ) {
-	event, ok := d.Events[canonical]
-	if !ok || !event.answerable() {
-		return AnswerEventSpec{}, false
+	eventSpec, ok := d.Events[canonical]
+	if !ok || !eventSpec.AcceptsAnswer() {
+		return event.AnswerEventSpec{}, false
 	}
-	return AnswerEventSpec{
-		TimeoutSeconds: event.TimeoutSeconds,
-		AnswersInto:    event.AnswersInto,
-		Responses:      event.Reply,
+	return event.AnswerEventSpec{
+		TimeoutSeconds: eventSpec.TimeoutSeconds,
+		AnswersInto:    eventSpec.AnswersInto,
+		Responses:      eventSpec.Reply,
 	}, true
-}
-
-func (e EventSpec) answerable() bool {
-	if _, direction := e.AnyWireEvent(); direction != directionAsk {
-		return false
-	}
-	if e.Answerable != nil && !*e.Answerable {
-		return false
-	}
-	return len(e.Reply) > 0
 }

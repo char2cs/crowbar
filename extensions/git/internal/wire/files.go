@@ -1,7 +1,7 @@
 package wire
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 )
 
@@ -25,7 +25,7 @@ func (f *Files) Read(
 }
 
 func (f *Files) Stat(path string) (
-	item file.Entry,
+	item port.Entry,
 	err error,
 ) {
 	return f.files.Stat(path)

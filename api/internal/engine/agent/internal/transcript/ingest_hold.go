@@ -14,7 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/admission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/holdback"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	deadletterport "github.com/char2cs/crowbar/api/internal/engine/agent/port/deadletter"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/hook"
 )
 
 const reasonUnclaimedScope = "unclaimed_scope"
@@ -116,7 +117,7 @@ func (r *ingester) deadLetterFrame(
 	frame holdback.Frame,
 	reason string,
 ) {
-	err := r.deps.DeadLetters.DeadLetter(context.WithoutCancel(ctx), port.DeadLetter{
+	err := r.deps.DeadLetters.DeadLetter(context.WithoutCancel(ctx), deadletterport.Letter{
 		ChatID: chatID, RunnerID: frame.Runner.ID, Provider: frame.Runner.ProviderID, Event: frame.Ev.Kind,
 		Reason: reason, Payload: frame.Raw,
 	})
@@ -131,7 +132,7 @@ func drainReason(
 	switch {
 	case errors.Is(err, deadletter.ErrForeignConversation):
 		return deadletter.ReasonForeign
-	case errors.Is(err, port.ErrHookNotRecorded):
+	case errors.Is(err, hook.ErrNotRecorded):
 		return deadletter.ReasonNotRecorded
 	}
 	return deadletter.ReasonWriteFailed

@@ -3,7 +3,7 @@ package commit
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/value"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/input"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 )
 
@@ -14,13 +14,13 @@ func (s *committer) CommitAction(
 	result answer.ActionResult,
 	err error,
 ) {
-	values, err := value.DecodeValues[commitValues](raw)
+	values, err := input.DecodeValues[commitValues](raw)
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
 	err = s.Commit(Request{
 		Space:   call.SpaceID,
-		Key:     value.OwnedKey(call),
+		Key:     input.OwnedKey(call),
 		Chosen:  values.Paths,
 		Subject: values.Message,
 	})

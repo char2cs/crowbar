@@ -88,7 +88,7 @@ type world struct {
 	logger      *logger
 }
 
-func (w *world) service() *schedule.Service {
+func (w *world) service() schedule.Service {
 	return schedule.New(port.Deps{
 		Folders:     w.folders,
 		Threads:     w.threads,
@@ -156,10 +156,11 @@ func (f *forge) PollOnView(
 	branch string,
 ) (
 	*pr.PullRequest,
+	bool,
 	error,
 ) {
 	f.asked = append(f.asked, cwd+"@"+branch)
-	return f.pulls[branch], f.err
+	return f.pulls[branch], false, f.err
 }
 
 type vcs struct {

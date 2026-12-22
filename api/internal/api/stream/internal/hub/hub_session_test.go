@@ -1,13 +1,15 @@
 package hub_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/api/stream/internal/read"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
+	"github.com/char2cs/crowbar/api/internal/api/stream/internal/topic"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -40,7 +42,7 @@ func TestHubSession_SubRefusesWhatAdmissionRefuses(t *testing.T) {
 
 func TestHubSession_UnsubLeavesTheScopeAndStopsItsFacts(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.deltas.out = []read.Delta{{Frame: entity("late")}}
+	rig.deltas.out = []topic.Delta{{Frame: entity("late")}}
 	client := rig.connect(t)
 	client.sub(t, "space:s1")
 	client.synced(t, "space:s1")
@@ -70,7 +72,7 @@ func TestHubSession_UnsubOfAnUnknownScopeIsIgnored(t *testing.T) {
 
 func TestHubSession_ASubscribedScopeIsSnapshottedAgain(t *testing.T) {
 	rig := newHubRig(t, nil)
-	rig.reader.snap = read.Snapshot{Frames: []wire.Frame{entity("a")}}
+	rig.reader.snap = topic.Snapshot{Frames: []wire.Frame{entity("a")}}
 	client := rig.connect(t)
 
 	client.sub(t, "space:s1")
@@ -80,4 +82,232 @@ func TestHubSession_ASubscribedScopeIsSnapshottedAgain(t *testing.T) {
 
 	assert.Equal(t, []string{"entity:a", "synced:"}, wantedIDs(frames))
 	assert.Equal(t, []event.Name{event.SpaceOpened}, rig.emitter.names())
+}
+
+func TestHubSession_AFactReachesOnlyTheClientsHoldingItsScope(t *testing.T) {
+	rig := newHubRig(t, nil)
+	rig.deltas.out = []topic.Delta{{Frame: entity("changed")}}
+	holder, other := rig.connect(t), rig.connect(t)
+	holder.sub(t, "space:s1")
+	holder.synced(t, "space:s1")
+	other.sub(t, "space:s2")
+	other.synced(t, "space:s2")
+
+	require.NoError(t, rig.bus.fire(t.Context(), event.Fact{Name: event.FolderChanged, Space: "s1", Target: "f1"}))
+	frame := holder.socket.frame(t)
+	require.NoError(t, rig.bus.fire(t.Context(), event.Fact{Name: event.FolderChanged, Space: "s2", Target: "f1"}))
+	otherFrame := other.socket.frame(t)
+
+	assert.Equal(t, "entity:changed", frame.T+":"+frame.ID)
+	assert.Equal(t, "space:s1", frame.Scope)
+	assert.Equal(t, "space:s2", otherFrame.Scope)
+	assert.Equal(t, []subscription.Scope{
+		{Kind: subscription.Space, Key: "s1"},
+		{Kind: subscription.Space, Key: "s2"},
+	}, rig.deltas.scopes)
+}
+
+func TestHubSession_ADeltaTheSnapshotCoversIsDropped(t *testing.T) {
+	rig := newHubRig(t, nil)
+	rig.reader.snap = topic.Snapshot{Cursor: topic.Cursor{"folder": 5}}
+	rig.deltas.out = []topic.Delta{
+		{Source: "folder", Seq: 5, Frame: entity("covered")},
+		{Source: "folder", Seq: 6, Frame: entity("fresh")},
+	}
+	client := rig.connect(t)
+	client.sub(t, "space:s1")
+	client.synced(t, "space:s1")
+
+	require.NoError(t, rig.bus.fire(t.Context(), event.Fact{Name: event.FolderChanged, Space: "s1"}))
+	frame := client.socket.frame(t)
+
+	assert.Equal(t, "fresh", frame.ID)
+}
+
+func TestHubSession_AResyncFactClosesTheSpaceScopeForTheClient(t *testing.T) {
+	rig := newHubRig(t, nil)
+	rig.deltas.out = []topic.Delta{{Frame: entity("after")}}
+	client := rig.connect(t)
+	client.sub(t, "space:s1")
+	client.synced(t, "space:s1")
+
+	require.NoError(t, rig.bus.fire(t.Context(), event.Fact{Name: event.Resync, Space: "s1", Target: "s1"}))
+	frame := client.socket.frame(t)
+	require.NoError(t, rig.bus.fire(t.Context(), event.Fact{Name: event.FolderChanged, Space: "s1"}))
+	client.sub(t, "space:s1")
+	client.synced(t, "space:s1")
+
+	assert.Equal(t, wire.FrameClosed, frame.T)
+	assert.Equal(t, wire.ReasonResync, frame.Reason)
+	assert.Equal(t, "space:s1", frame.Scope)
+	assert.Equal(t, []event.Name{event.SpaceOpened}, rig.emitter.names())
+}
+
+func TestHubSession_AFactTheSourceCannotTurnIntoDeltasEndsTheConnection(t *testing.T) {
+	rig := newHubRig(t, nil)
+	rig.deltas.err = problem.ErrUnavailable
+	client := rig.connect(t)
+	client.sub(t, "space:s1")
+	client.synced(t, "space:s1")
+
+	require.NoError(t, rig.bus.fire(t.Context(), event.Fact{Name: event.FolderChanged, Space: "s1"}))
+
+	assert.Equal(t, wire.CloseResync, <-client.socket.code)
+	<-client.done
+}
+
+func TestHubSession_AFactOfAScopeWithoutDeltasOrAJoinIsIgnored(t *testing.T) {
+	rig := newHubRig(t, &holdingSource{frames: []wire.Frame{wire.Synced("")}})
+	client := rig.connect(t)
+	client.sub(t, "chat:t1")
+	client.synced(t, "chat:t1")
+
+	require.NoError(t, rig.bus.fire(t.Context(), event.Fact{Name: event.ThreadChanged, Space: "s9", Target: "t1"}))
+	client.sub(t, "space:s1")
+	client.synced(t, "space:s1")
+
+	assert.Empty(t, rig.deltas.scopes)
+}
+
+type holdingSource struct {
+	frames  []wire.Frame
+	stopped chan string
+}
+
+func (s *holdingSource) Attach(
+	ctx context.Context,
+	key string,
+	_ int64,
+	emit func(f wire.Frame),
+) error {
+	for _, f := range s.frames {
+		emit(f)
+	}
+	<-ctx.Done()
+	if s.stopped != nil {
+		s.stopped <- key
+	}
+	return nil
+}
+
+func TestHubSession_SubToAChatFollowsItAndCountsTheViewer(t *testing.T) {
+	rig := newHubRig(t, &holdingSource{frames: []wire.Frame{row(), wire.Synced("")}})
+	client := rig.connect(t)
+
+	client.sub(t, "chat:t1")
+	frames := []wire.Frame{client.socket.frame(t), client.socket.frame(t)}
+
+	assert.Equal(t, []string{"row:", "synced:"}, wantedIDs(frames))
+	assert.Equal(t, "chat:t1", frames[0].Scope)
+	assert.Equal(t, []event.Name{event.ThreadOpened}, rig.emitter.names())
+	assert.Equal(t, []string{"viewed:t1"}, rig.runs.calls)
+}
+
+func TestHubSession_UnsubStopsTheFollowAndUnviewsTheChat(t *testing.T) {
+	stopped := make(chan string, 1)
+	rig := newHubRig(t, &holdingSource{frames: []wire.Frame{wire.Synced("")}, stopped: stopped})
+	client := rig.connect(t)
+	client.sub(t, "chat:t1")
+	client.synced(t, "chat:t1")
+
+	client.unsub(t, "chat:t1")
+
+	assert.Equal(t, "t1", <-stopped)
+	client.leave(t)
+	assert.Equal(t, []string{"viewed:t1", "unviewed:t1"}, rig.runs.calls)
+}
+
+func TestHubSession_DisconnectStopsEveryFollow(t *testing.T) {
+	stopped := make(chan string, 2)
+	rig := newHubRig(t, &holdingSource{frames: []wire.Frame{wire.Synced("")}, stopped: stopped})
+	client := rig.connect(t)
+	client.sub(t, "chat:t1")
+	client.synced(t, "chat:t1")
+	client.sub(t, "chat:t2")
+	client.synced(t, "chat:t2")
+
+	client.leave(t)
+
+	assert.ElementsMatch(t, []string{"t1", "t2"}, []string{<-stopped, <-stopped})
+	assert.ElementsMatch(t, []string{"viewed:t1", "viewed:t2", "unviewed:t1", "unviewed:t2"}, rig.runs.calls)
+}
+
+func TestHubSession_AFollowThatEndsReleasesTheChat(t *testing.T) {
+	tests := []struct {
+		name   string
+		source *scriptedSource
+		reason string
+	}{
+		{"source returns", &scriptedSource{}, wire.ReasonResync},
+		{"source refuses", &scriptedSource{err: problem.ErrNotFound}, wire.ReasonRefused},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newHubRig(t, tt.source)
+			client := rig.connect(t)
+
+			client.sub(t, "chat:t1")
+			frame := client.socket.frame(t)
+			client.leave(t)
+
+			assert.Equal(t, wire.FrameClosed, frame.T)
+			assert.Equal(t, tt.reason, frame.Reason)
+			assert.Equal(t, "chat:t1", frame.Scope)
+			assert.Equal(t, []string{"viewed:t1", "unviewed:t1"}, rig.runs.calls)
+		})
+	}
+}
+
+func TestHubSession_AChatAlreadyFollowedIsNotFollowedTwice(t *testing.T) {
+	rig := newHubRig(t, &holdingSource{frames: []wire.Frame{wire.Synced("")}})
+	client := rig.connect(t)
+	client.sub(t, "chat:t1")
+	client.synced(t, "chat:t1")
+
+	client.sub(t, "chat:t1")
+	client.sub(t, "space:s1")
+	client.synced(t, "space:s1")
+
+	require.Equal(t, []string{"viewed:t1"}, rig.runs.calls)
+}
+
+func TestHubSession_SubSendsTheSnapshotUnderTheScopeThenSyncs(t *testing.T) {
+	rig := newHubRig(t, nil)
+	rig.reader.snap = topic.Snapshot{Frames: []wire.Frame{entity("a"), entity("b")}, Unread: []string{"t1"}}
+	client := rig.connect(t)
+
+	client.sub(t, "space:s1")
+	frames := []wire.Frame{client.socket.frame(t), client.socket.frame(t), client.socket.frame(t)}
+
+	assert.Equal(t, []string{"entity:a", "entity:b", "synced:"}, wantedIDs(frames))
+	for _, f := range frames {
+		assert.Equal(t, "space:s1", f.Scope)
+	}
+	assert.Equal(t, []string{"t1"}, frames[2].Unread)
+}
+
+func TestHubSession_ASnapshotThatCannotBeReadEndsTheScopeOrTheConnection(t *testing.T) {
+	t.Run("scope gone", func(t *testing.T) {
+		rig := newHubRig(t, nil)
+		rig.reader.err = problem.ErrNotFound
+		client := rig.connect(t)
+
+		client.sub(t, "space:s1")
+		frame := client.socket.frame(t)
+
+		assert.Equal(t, wire.ReasonRefused, frame.Reason)
+		assert.Equal(t, problem.NotFound, frame.Problem.Code)
+		client.leave(t)
+		assert.Equal(t, []event.Name{event.SpaceOpened, event.SpaceClosed}, rig.emitter.names())
+	})
+	t.Run("read failed", func(t *testing.T) {
+		rig := newHubRig(t, nil)
+		rig.reader.err = problem.ErrUnavailable
+		client := rig.connect(t)
+
+		client.sub(t, "space:s1")
+
+		assert.Equal(t, wire.CloseResync, <-client.socket.code)
+		<-client.done
+	})
 }

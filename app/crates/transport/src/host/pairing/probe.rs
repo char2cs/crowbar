@@ -1,5 +1,3 @@
-mod probe_event;
-
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -12,12 +10,12 @@ use tokio_rustls::client::TlsStream;
 
 use crate::error::Error;
 use crate::host::hosts::Endpoint;
+use crate::host::pairing::probe_event::ProbeEvent;
 use crate::proxy::journal_sink::emit;
 use crate::transport::SERVER_NAME;
 use crate::transport::UnpinnedProbeVerifier;
 use crate::transport::client_config_with;
 use crate::transport::fingerprint_of;
-use probe_event::ProbeEvent;
 
 pub(crate) const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 

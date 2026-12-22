@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fake/script"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/mergescript"
 )
 
 func dirtyFailure() cli.Result {
@@ -14,43 +14,43 @@ func dirtyFailure() cli.Result {
 }
 
 func TestMergeLeavesTheWorktreeAsFound(t *testing.T) {
-	cases := []script.Case{
+	cases := []mergescript.Case{
 		{
 			Name:      "a failed merge that left MERGE_HEAD is aborted",
-			Script:    script.Script{Merge: script.Boom(), Marker: "MERGE_HEAD"},
+			Script:    mergescript.Script{Merge: mergescript.Boom(), Marker: "MERGE_HEAD"},
 			WantMsg:   "boom",
 			WantCalls: []string{"merge --abort"},
 		},
 		{
 			Name:    "an abort that fails is reported with the failure",
-			Script:  script.Script{Merge: script.Boom(), Marker: "MERGE_HEAD", Abort: script.CannotAbort()},
+			Script:  mergescript.Script{Merge: mergescript.Boom(), Marker: "MERGE_HEAD", Abort: mergescript.CannotAbort()},
 			WantMsg: "restoring the worktree",
 		},
 		{
 			Name:    "a failure that started nothing is left alone",
-			Script:  script.Script{Merge: script.Boom()},
+			Script:  mergescript.Script{Merge: mergescript.Boom()},
 			WantMsg: "boom",
 		},
 		{
 			Name:      "a classified failure keeps its sentinel after the abort",
-			Script:    script.Script{Merge: dirtyFailure(), Marker: "MERGE_HEAD"},
+			Script:    mergescript.Script{Merge: dirtyFailure(), Marker: "MERGE_HEAD"},
 			WantErr:   fault.ErrDirtyTree,
 			WantCalls: []string{"merge --abort"},
 		},
 		{
 			Name:      "unmerged paths are a conflict, aborted and reported pending",
-			Script:    script.Script{Merge: script.Boom(), Marker: "MERGE_HEAD", Unmerged: true},
+			Script:    mergescript.Script{Merge: mergescript.Boom(), Marker: "MERGE_HEAD", Unmerged: true},
 			WantPend:  true,
 			WantCalls: []string{"merge --abort"},
 		},
 		{
 			Name:    "an index that cannot be read is reported",
-			Script:  script.Script{Merge: script.Boom(), Marker: "MERGE_HEAD", Failures: map[string]error{"ls-files --unmerged": errors.New("process gone")}},
+			Script:  mergescript.Script{Merge: mergescript.Boom(), Marker: "MERGE_HEAD", Failures: map[string]error{"ls-files --unmerged": errors.New("process gone")}},
 			WantMsg: "reading the index",
 		},
 		{
 			Name:    "a failure to start the process is reported",
-			Script:  script.Script{Failures: map[string]error{script.MergeCmd: errors.New("process gone")}},
+			Script:  mergescript.Script{Failures: map[string]error{mergescript.MergeCmd: errors.New("process gone")}},
 			WantMsg: "process gone",
 		},
 	}

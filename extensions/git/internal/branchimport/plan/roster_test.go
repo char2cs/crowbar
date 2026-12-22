@@ -27,6 +27,7 @@ func TestBranchOf(t *testing.T) {
 		t *testing.T,
 		tc branchOfCase,
 	) {
+		t.Helper()
 		if got := plan.BranchOf(tc.owner, spec); got != tc.want {
 			t.Fatalf("BranchOf = %q, want %q", got, tc.want)
 		}

@@ -17,12 +17,7 @@ import (
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/cli/file"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	domainoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
+	cliport "github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
@@ -30,6 +25,11 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/integrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	domainoperation "github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
 func TestFolderViewListDescribesEveryFolder(t *testing.T) {
@@ -355,7 +355,7 @@ func (h hostOperations) Start(
 	key *string,
 	thread *string,
 ) (
-	operation *hostoperation.Operation,
+	operation hostoperation.Operation,
 	err error,
 ) {
 	return hostoperation.New(h.imports()).Start(kind, label, key, thread)
@@ -408,11 +408,11 @@ func (h hostOperations) started(handle witoperations.Operation) *domainoperation
 type diskFiles struct{}
 
 func (diskFiles) Stat(path string) (
-	entry file.Entry,
+	entry cliport.Entry,
 	err error,
 ) {
 	_, err = os.Stat(path)
-	return file.Entry{}, err
+	return cliport.Entry{}, err
 }
 
 type fixedStrategy struct{}

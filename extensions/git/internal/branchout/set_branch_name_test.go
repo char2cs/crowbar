@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/rename"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
 func TestSetBranchNameRenamesTheBranchAndRedrawsTheFolder(t *testing.T) {
@@ -122,21 +122,21 @@ func detached(s sandbox) string {
 
 func TestSetBranchNameReportsInfrastructureFailures(t *testing.T) {
 	tests := []fault.CallName{fault.CallFoldersList, fault.CallFoldersUpsert}
-	for _, fault := range tests {
-		t.Run(string(fault), func(t *testing.T) {
-			requireRenameFails(t, fault)
+	for _, failure := range tests {
+		t.Run(string(failure), func(t *testing.T) {
+			requireRenameFails(t, failure)
 		})
 	}
 }
 
 func requireRenameFails(
 	t *testing.T,
-	fault fault.CallName,
+	failure fault.CallName,
 ) {
 	t.Helper()
 	r := newRig(t)
 	key, _ := r.worktree()
-	r.fail(fault)
+	r.fail(failure)
 	if _, err := r.service.SetBranchName(r.callAt(key), `{"name":"x"}`); err == nil {
 		t.Fatal("SetBranchName should report the failure")
 	}

@@ -7,18 +7,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type claiming struct {
-	store  port.Ledger
-	owners port.LedgerOwners
+	store  ledgerport.Ledger
+	owners ledgerport.Owners
 	giveUp GiveUp
 }
 
 func NewClaim(
-	store port.Ledger,
-	owners port.LedgerOwners,
+	store ledgerport.Ledger,
+	owners ledgerport.Owners,
 	giveUp GiveUp,
 ) Claim {
 	return &claiming{store: store, owners: owners, giveUp: giveUp}

@@ -1,4 +1,4 @@
-import { page } from './page-api'
+import { page } from './page-api.js'
 
 export const events = {
   on(name: string, handler: (payload: unknown) => void): () => void {

@@ -10,16 +10,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type tearingDown struct {
-	terminal port.Terminal
+	terminal terminalport.Host
 	conns    registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 }
 
 func NewTeardown(
-	terminal port.Terminal,
+	terminal terminalport.Host,
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 ) Teardown {
 	return &tearingDown{terminal: terminal, conns: conns}
@@ -33,7 +33,7 @@ func (t *tearingDown) Teardown(
 	cause error,
 ) error {
 	err := t.terminal.TerminateGraceful(ctx, terminalSessionID)
-	if err != nil && !errors.Is(err, port.ErrTerminalSessionNotFound) {
+	if err != nil && !errors.Is(err, terminalport.ErrSessionNotFound) {
 		slog.WarnContext(ctx, "lifecycle: spawn runner: teardown of a failed spawn",
 			"thread_id", threadID, "runner_id", runnerID, "terminal_session_id", terminalSessionID, "err", err)
 	}

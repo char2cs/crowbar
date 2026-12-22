@@ -1,0 +1,74 @@
+package lockhost
+
+import (
+	"path/filepath"
+	"time"
+
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/call"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/constraint"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/event"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/log"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/migration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/net"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/script"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/setting"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
+)
+
+const (
+	allocatedDir = "allocated"
+	homeDir      = "home"
+)
+
+type Host struct {
+	Clock       *clock.Clock
+	Faults      *fault.Fake
+	Storage     *storage.Storage
+	Folders     *folder.Fake
+	Decorations *decoration.Fake
+	Constraints *constraint.Fake
+	Operations  *operation.Fake
+	Threads     *thread.Fake
+	Calls       *call.Fake
+	Scripted    *script.Fake
+	Exec        *process.Exec
+	Fs          *fs.Fs
+	Net         *net.Net
+	Log         *log.Log
+	Events      *event.Fake
+	Settings    *setting.Fake
+	Migration   *migration.Migration
+}
+
+func NewHost(root string) *Host {
+	faults := fault.NewFaults()
+	timer := clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC))
+	folders := folder.NewFolders(faults, filepath.Join(root, allocatedDir))
+	return &Host{
+		Clock:       timer,
+		Faults:      faults,
+		Storage:     storage.NewStorage(faults),
+		Folders:     folders,
+		Decorations: decoration.NewDecorations(faults),
+		Constraints: constraint.NewConstraints(faults),
+		Operations:  operation.NewOperations(faults),
+		Threads:     thread.NewThreads(faults, folders),
+		Calls:       call.NewCalls(faults, timer),
+		Scripted:    script.NewScripted(faults),
+		Exec:        process.NewExec(faults, filepath.Join(root, homeDir)),
+		Fs:          fs.NewFs(faults, timer),
+		Net:         net.NewNet(faults),
+		Log:         log.NewLog(),
+		Events:      event.NewEvents(faults),
+		Settings:    setting.NewSettings(),
+		Migration:   migration.NewMigration(faults),
+	}
+}

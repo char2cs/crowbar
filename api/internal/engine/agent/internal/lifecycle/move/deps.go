@@ -12,12 +12,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type Deps struct {
 	Holds    lease.Holds
-	Store    port.Ledger
+	Store    ledger.Ledger
 	Live     table.Table[runnerexit.Exit]
 	Quit     func(ctx context.Context, runner model.Runner, cause string) error
 	Prepares func(move modelrunner.Move) string

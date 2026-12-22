@@ -14,15 +14,4 @@ type SpaceThreads interface {
 		[]agent.Thread,
 		error,
 	)
-	Stop(
-		ctx context.Context,
-		id string,
-	) error
-	Delete(
-		ctx context.Context,
-		id string,
-	) (
-		[]string,
-		error,
-	)
 }

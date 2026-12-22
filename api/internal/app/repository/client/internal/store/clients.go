@@ -5,10 +5,11 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
+
 	"gorm.io/gorm"
 
 	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
 )
 
@@ -24,7 +25,7 @@ func New(
 	clients Clients,
 	err error,
 ) {
-	rows, err := sqlite.NewFromDB[row, string](db)
+	rows, err := gormstore.NewFromDB[row, string](db)
 	if err != nil {
 		return Clients{}, fmt.Errorf("repository/client: store: %w", err)
 	}

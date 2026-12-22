@@ -2,9 +2,9 @@ package thread
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/wit"
 )
 
 type port struct {
@@ -26,7 +26,7 @@ func (p *port) Create(spec state.Spec) (
 ) {
 	result := p.imports.Create(codec.EncodeSpec(spec))
 	if failure := result.Err(); failure != nil {
-		return "", wit.Error(*failure)
+		return "", host.Error(*failure)
 	}
 	return *result.OK(), nil
 }
@@ -37,7 +37,7 @@ func (p *port) List(folder string) (
 ) {
 	result := p.imports.List(types.FolderKey(folder))
 	if failure := result.Err(); failure != nil {
-		return nil, wit.Error(*failure)
+		return nil, host.Error(*failure)
 	}
 	return codec.DecodeThreads(*result.OK()), nil
 }
@@ -48,8 +48,8 @@ func (p *port) Move(
 	prepare *string,
 	prepareValues *string,
 ) error {
-	result := p.imports.Move(id, types.FolderKey(folder), wit.Some(prepare), wit.SomeText[types.JSON](prepareValues))
-	return wit.Unit(result)
+	result := p.imports.Move(id, types.FolderKey(folder), host.Some(prepare), host.SomeText[types.JSON](prepareValues))
+	return host.Unit(result)
 }
 
 func (p *port) Get(id string) (
@@ -58,7 +58,7 @@ func (p *port) Get(id string) (
 ) {
 	result := p.imports.Get(id)
 	if failure := result.Err(); failure != nil {
-		return state.Thread{}, wit.Error(*failure)
+		return state.Thread{}, host.Error(*failure)
 	}
 	return codec.DecodeThread(*result.OK()), nil
 }
@@ -67,9 +67,9 @@ func (p *port) Post(
 	id string,
 	text string,
 ) error {
-	return wit.Unit(p.imports.Post(id, text))
+	return host.Unit(p.imports.Post(id, text))
 }
 
 func (p *port) Delete(id string) error {
-	return wit.Unit(p.imports.Delete(id))
+	return host.Unit(p.imports.Delete(id))
 }

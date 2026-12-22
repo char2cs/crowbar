@@ -1,9 +1,9 @@
 package renderer
 
 import (
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/diff"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer/diff"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/renderer/serialize"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/screen"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/serialize"
 )
 
 type Renderer interface {
@@ -13,7 +13,7 @@ type Renderer interface {
 		scrollbackLines int,
 	) (
 		screen.Screen,
-		serialize.Serializer,
+		serialize.Encoder,
 	)
 
 	NewEmitter() diff.Emitter
@@ -25,5 +25,5 @@ type Renderer interface {
 }
 
 func New() Renderer {
-	return vt{}
+	return vt{encoder: serialize.Func(serialize.VT)}
 }

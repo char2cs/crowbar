@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { MarkdownAssetContext } from '@/features/editor/markdown/plate/asset/markdown-asset'
 import { useHostResolved } from '@/lib/host/host-resolve'
-import { LinkWorkspaceContext } from '@/lib/file/markdown-link'
+import { LinkWorkspaceContext } from '@/lib/markdown/markdown-link'
 import { chatMarkdownAssetInfo } from '@/features/agent/composer/plate/attachments/image/chat-asset-resolver'
 
 interface ChatMarkdownAssetProviderProps {

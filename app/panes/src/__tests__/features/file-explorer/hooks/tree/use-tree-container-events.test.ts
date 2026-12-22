@@ -3,7 +3,7 @@ import type React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTreeContainerEvents } from '@/features/file-explorer/hooks/tree/use-tree-container-events'
 import { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
-import { expectReported, watchToasts } from '@/__tests__/__fixtures__/reports'
+import { expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
 
 const rows = [
   { file: { path: 'src', name: 'src', isDir: true }, depth: 0, isExpanded: true },

@@ -7,11 +7,11 @@ import (
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/branchout/internal/operation"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainoperation "github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
 )
 
 const threadID = "thread-1"
@@ -57,7 +57,7 @@ func (h hostSource) Start(
 	key *string,
 	thread *string,
 ) (
-	started *hostoperation.Operation,
+	started hostoperation.Operation,
 	err error,
 ) {
 	return hostoperation.New(h.imports()).Start(kind, label, key, thread)

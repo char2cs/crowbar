@@ -42,6 +42,7 @@ func (m *session) Abort(dir string) error {
 		return m.Require("merge --abort", dir, "merge", "--abort")
 	case operationSquash:
 		return m.Require("reset --merge", dir, "reset", "--merge")
+	case operationNone:
 	}
 	return errNoOperation
 }

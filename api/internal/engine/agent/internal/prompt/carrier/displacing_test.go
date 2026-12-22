@@ -15,14 +15,15 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/carrier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type pendingLedger struct {
-	port.Ledger
+	ledgerport.Ledger
 	state ledger.State
 }
 

@@ -2,14 +2,14 @@ import { act, createRef } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import { askItem } from '@/__tests__/__fixtures__/ledger-rows'
+import { askItem } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import * as uploadApi from '@/features/agent/api/upload/upload-chat-attachment'
 import type { UploadedChatAttachment } from '@/features/agent/api/upload/uploaded-chat-attachment'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { AgentComposer } from '@/features/agent/composer/agent-composer'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import * as tauriDrop from '@/features/file-system/lib/tauri-file-drop'
-import * as reports from '@/__tests__/__fixtures__/reports'
+import * as reports from '@/__tests__/__fixtures__/daemon/reports'
 
 type AgentComposerProps = Parameters<typeof AgentComposer>[0]
 

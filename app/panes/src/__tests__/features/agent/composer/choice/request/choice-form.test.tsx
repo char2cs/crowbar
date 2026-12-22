@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { showChoice as show } from '@/__tests__/__fixtures__/agent-choice'
+import { showChoice as show } from '@/__tests__/__fixtures__/composer/agent-choice'
 
 const { answerChoiceFn } = vi.hoisted(() => ({ answerChoiceFn: vi.fn() }))
 

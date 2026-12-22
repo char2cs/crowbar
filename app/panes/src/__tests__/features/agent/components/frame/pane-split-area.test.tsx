@@ -7,7 +7,7 @@ import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/work
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 
 import { emptyFeed } from '@/features/agent/stores/fold/feed-fold'
-import { stubPaneChrome } from '@/__tests__/__fixtures__/agent-pane'
+import { stubPaneChrome } from '@/__tests__/__fixtures__/chat/agent-pane'
 stubPaneChrome()
 import * as readsApi from '@/features/agent/api/chat/agent-chat-reads'
 vi.spyOn(readsApi, 'getSlashCatalog').mockImplementation(vi.fn())
@@ -19,11 +19,11 @@ const switchToTerminal = vi.spyOn(commandsApi, 'switchToTerminal').mockResolvedV
 vi.spyOn(commandsApi, 'switchToNative').mockResolvedValue()
 
 vi.mock('@/features/agent/chat/view/agent-chat-view', async () =>
-  (await import('@/__tests__/__fixtures__/split-pane-stubs')).chatViewModule(),
+  (await import('@/__tests__/__fixtures__/panes/split-pane-stubs')).chatViewModule(),
 )
 
 import * as lazyTerminalMod from '@/features/terminal/components/view/lazy-xterm-terminal'
-import { handed, xtermStub } from '@/__tests__/__fixtures__/split-pane-stubs'
+import { handed, xtermStub } from '@/__tests__/__fixtures__/panes/split-pane-stubs'
 vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(xtermStub)
 
 import { ChatHeaderSlot } from '@/features/agent/hooks/pane/chat-header-slot'
@@ -40,7 +40,7 @@ import {
   seedChats,
   setChatTerminalWait,
   setProviders,
-} from '@/__tests__/__fixtures__/agent-chat'
+} from '@/__tests__/__fixtures__/chat/agent-chat'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 
 const providers: AgentProvider[] = [provider('claude', 'Claude')]

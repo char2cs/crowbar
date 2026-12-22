@@ -3,8 +3,6 @@ package fanout
 import (
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/fault"
-
 	"github.com/char2cs/crowbar/api/internal/engine/bus/internal/signal"
 )
 
@@ -28,10 +26,10 @@ func (r *Registry) Subscribe(
 	err error,
 ) {
 	if filter == nil {
-		return nil, fault.ErrNoFilter
+		return nil, ErrNoFilter
 	}
 	if capacity < 1 {
-		return nil, fault.ErrCapacity
+		return nil, ErrCapacity
 	}
 	subscriber = newSubscriber(filter, capacity, r.gauge, func() { r.remove(subscriber) })
 	r.mu.Lock()

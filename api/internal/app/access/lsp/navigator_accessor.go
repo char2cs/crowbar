@@ -5,11 +5,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/edit"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 )
 
 type navigatorAccessor struct {
-	engine  workbench.Navigator
+	engine  navigatorEngine
 	threads Threads
 }
 

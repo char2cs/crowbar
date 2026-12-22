@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react'
 import type { PlateEditor } from 'platejs/react'
 import { describe, expect, it } from 'vitest'
-import { renderTable } from '@/__tests__/__fixtures__/table-editor'
+import { renderTable } from '@/__tests__/__fixtures__/plate/table-editor'
 
 describe('TableRowElement', () => {
   it.each([

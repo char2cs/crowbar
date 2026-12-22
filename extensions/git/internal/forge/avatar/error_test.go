@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/expect"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/expect"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/avatar"
 )

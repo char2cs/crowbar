@@ -3,9 +3,8 @@ package review
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/action"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/draft"
-	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/value"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/input"
 )
 
 const (
@@ -19,27 +18,27 @@ const (
 	ActionViewed        = "git.viewed"
 )
 
-func (s *Service) Actions() map[string]route.ActionFunc {
+func (s *reviewService) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
-		ActionList:          action.Handle(s.list),
-		ActionPost:          action.Handle(s.post),
-		ActionReply:         action.Handle(s.reply),
-		ActionResolve:       action.Handle(s.resolve),
-		ActionDeleteThread:  action.Handle(s.deleteThread),
-		ActionDeleteMessage: action.Handle(s.deleteMessage),
-		ActionEditMessage:   action.Handle(s.editMessage),
-		ActionViewed:        action.Handle(s.touchViewed),
+		ActionList:          handle(s.list),
+		ActionPost:          handle(s.post),
+		ActionReply:         handle(s.reply),
+		ActionResolve:       handle(s.resolve),
+		ActionDeleteThread:  handle(s.deleteThread),
+		ActionDeleteMessage: handle(s.deleteMessage),
+		ActionEditMessage:   handle(s.editMessage),
+		ActionViewed:        handle(s.touchViewed),
 	}
 }
 
-func (s *Service) list(values value.Target) (
+func (s *reviewService) list(values input.Target) (
 	reply any,
 	err error,
 ) {
 	return s.List(values.Workspace)
 }
 
-func (s *Service) post(values value.PostValues) (
+func (s *reviewService) post(values input.PostValues) (
 	reply any,
 	err error,
 ) {
@@ -53,7 +52,7 @@ func (s *Service) post(values value.PostValues) (
 	})
 }
 
-func (s *Service) reply(values value.ReplyValues) (
+func (s *reviewService) reply(values input.ReplyValues) (
 	reply any,
 	err error,
 ) {
@@ -64,7 +63,7 @@ func (s *Service) reply(values value.ReplyValues) (
 	})
 }
 
-func (s *Service) resolve(values value.ResolveValues) (
+func (s *reviewService) resolve(values input.ResolveValues) (
 	reply any,
 	err error,
 ) {
@@ -74,21 +73,21 @@ func (s *Service) resolve(values value.ResolveValues) (
 	return s.Unresolve(values.Workspace, values.Thread)
 }
 
-func (s *Service) deleteThread(values value.ThreadValues) (
+func (s *reviewService) deleteThread(values input.ThreadValues) (
 	reply any,
 	err error,
 ) {
 	return nil, s.DeleteThread(values.Workspace, values.Thread)
 }
 
-func (s *Service) deleteMessage(values draft.MessageValues) (
+func (s *reviewService) deleteMessage(values draft.MessageValues) (
 	reply any,
 	err error,
 ) {
 	return s.DeleteMessage(values.Workspace, values.Thread, values.Message)
 }
 
-func (s *Service) editMessage(values draft.EditValues) (
+func (s *reviewService) editMessage(values draft.EditValues) (
 	reply any,
 	err error,
 ) {

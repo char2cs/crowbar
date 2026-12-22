@@ -5,7 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/surface"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec/wire"
 )
 
 const surfaceDescriptor = `
@@ -20,8 +21,8 @@ func TestDescriptor_SurfaceStartHere(t *testing.T) {
 		surface string
 		want    bool
 	}{
-		{spec.SurfaceChat, true},
-		{spec.SurfaceTerminal, false},
+		{surface.Chat, true},
+		{surface.Terminal, false},
 		{"undeclared", false},
 	}
 	for _, testCase := range testCases {
@@ -35,10 +36,10 @@ func TestDescriptor_SurfaceChannel(t *testing.T) {
 	descriptor := decodeDescriptor(t, surfaceDescriptor)
 	testCases := []struct {
 		surface string
-		want    spec.Channel
+		want    wire.Channel
 	}{
-		{spec.SurfaceChat, spec.ChannelAPI},
-		{spec.SurfaceTerminal, spec.ChannelHooks},
+		{surface.Chat, wire.ChannelAPI},
+		{surface.Terminal, wire.ChannelHooks},
 		{"undeclared", ""},
 	}
 	for _, testCase := range testCases {

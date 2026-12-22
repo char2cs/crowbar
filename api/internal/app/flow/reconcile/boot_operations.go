@@ -27,10 +27,27 @@ type BootOperations struct {
 	settler    BootOpSettler
 	deletions  BootOpDeletions
 	threads    BootOpThreads
-	folders    StoredFolders
-	owners     BootOpOwners
-	resumer    BootOpResumer
-	recovery   BootOpRecover
+	minter     interface {
+		Create(
+			ctx context.Context,
+			spec agent.ThreadSpec,
+		) (
+			agent.Thread,
+			error,
+		)
+		Fail(
+			ctx context.Context,
+			id string,
+			reason string,
+		) (
+			agent.Thread,
+			error,
+		)
+	}
+	folders  StoredFolders
+	owners   BootOpOwners
+	resumer  BootOpResumer
+	recovery BootOpRecover
 }
 
 func NewBootOperations(
@@ -40,6 +57,23 @@ func NewBootOperations(
 	settler BootOpSettler,
 	deletions BootOpDeletions,
 	threads BootOpThreads,
+	minter interface {
+		Create(
+			ctx context.Context,
+			spec agent.ThreadSpec,
+		) (
+			agent.Thread,
+			error,
+		)
+		Fail(
+			ctx context.Context,
+			id string,
+			reason string,
+		) (
+			agent.Thread,
+			error,
+		)
+	},
 	folders StoredFolders,
 	owners BootOpOwners,
 	resumer BootOpResumer,
@@ -54,6 +88,7 @@ func NewBootOperations(
 		settler:    settler,
 		deletions:  deletions,
 		threads:    threads,
+		minter:     minter,
 		folders:    folders,
 		owners:     owners,
 		resumer:    resumer,
@@ -246,10 +281,10 @@ func (o *BootOperations) restoreThread(
 	if err != nil {
 		return fmt.Errorf("reconcile: operations %s: %w", op.ID, err)
 	}
-	if _, err := o.threads.Create(ctx, spec); err != nil {
+	if _, err := o.minter.Create(ctx, spec); err != nil {
 		return fmt.Errorf("reconcile: operations %s: create thread %s: %w", op.ID, op.Thread, err)
 	}
-	if _, err := o.threads.Fail(ctx, op.Thread.String(), restartReason); err != nil {
+	if _, err := o.minter.Fail(ctx, op.Thread.String(), restartReason); err != nil {
 		return fmt.Errorf("reconcile: operations %s: fail thread %s: %w", op.ID, op.Thread, err)
 	}
 	return nil

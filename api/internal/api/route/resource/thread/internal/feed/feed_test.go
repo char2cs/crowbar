@@ -193,7 +193,7 @@ func mount(
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	feed.Register(engine.Group("/v1"), threads)
+	feed.Register(engine.Group("/v1"), threads, nil)
 	return engine
 }
 

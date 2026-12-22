@@ -48,9 +48,9 @@ func (m mark) tone() view.Tone {
 		return view.ToneAccent
 	case KindModified:
 		return m.modifiedTone()
-	default:
-		return view.ToneMuted
+	case KindIgnored:
 	}
+	return view.ToneMuted
 }
 
 func (m mark) modifiedTone() view.Tone {

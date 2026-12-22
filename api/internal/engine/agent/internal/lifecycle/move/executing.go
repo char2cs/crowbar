@@ -18,12 +18,12 @@ import (
 
 	asynxmodels "github.com/char2cs/asynx/models"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type executing struct {
 	holds    lease.Holds
-	store    port.Ledger
+	store    ledgerport.Ledger
 	live     table.Table[runnerexit.Exit]
 	quit     func(ctx context.Context, runner model.Runner, cause string) error
 	prepares func(move modelrunner.Move) string

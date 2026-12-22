@@ -14,12 +14,12 @@ import (
 
 	accessmcp "github.com/char2cs/crowbar/api/internal/app/access/mcp"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
-	agentport "github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 	"github.com/char2cs/crowbar/api/internal/engine/mcp"
 )
 
 var (
-	_ agentport.Servers         = (*toolset.Lister)(nil)
+	_ env.Servers               = (*toolset.Lister)(nil)
 	_ accessmcp.DispatchServers = (*toolset.Lister)(nil)
 )
 

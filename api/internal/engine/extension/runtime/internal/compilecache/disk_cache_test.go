@@ -65,6 +65,14 @@ func TestCacheGet(t *testing.T) {
 			gone: true,
 		},
 		{
+			name:    "zero filled index",
+			version: runtimeVersion,
+			corrupt: func(dir string) error {
+				return os.WriteFile(filepath.Join(dir, key+".index"), make([]byte, 64), 0o600)
+			},
+			gone: true,
+		},
+		{
 			name:    "garbled index",
 			version: runtimeVersion,
 			corrupt: func(dir string) error {

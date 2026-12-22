@@ -13,12 +13,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout"
 	domainnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	domainoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
-	domainturn "github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
@@ -33,6 +27,12 @@ import (
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchout"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	port "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	domainoperation "github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	domainthread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
+	domainturn "github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
 )
 
 func TestCutThroughTheWiredDepsMakesTheBranchInANewWorktree(t *testing.T) {
@@ -279,7 +279,7 @@ func (h hostOperations) Start(
 	key *string,
 	thread *string,
 ) (
-	operation *hostoperation.Operation,
+	operation hostoperation.Operation,
 	err error,
 ) {
 	return hostoperation.New(h.imports()).Start(kind, label, key, thread)

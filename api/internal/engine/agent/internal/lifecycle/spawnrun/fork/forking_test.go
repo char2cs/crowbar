@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 func forkRequest(
@@ -35,9 +35,9 @@ func TestSpawnForkRunForksTheCLI(t *testing.T) {
 
 func TestSpawnForkRunMissingCommand(t *testing.T) {
 	h := fork.NewSpawnHarness(t)
-	h.Terminal.CreateErr = port.ErrTerminalCommandNotFound
+	h.Terminal.CreateErr = terminal.ErrCommandNotFound
 	_, _, err := h.Fork.Run(context.Background(), forkRequest(""), nil)
-	require.ErrorIs(t, err, port.ErrTerminalCommandNotFound)
+	require.ErrorIs(t, err, terminal.ErrCommandNotFound)
 	require.NotEmpty(t, h.Dirs.Reaped)
 }
 

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { KEYS } from 'platejs'
 import { Plate, PlateContent, type PlateEditor, usePlateEditor } from 'platejs/react'
 import { BlockMenuKit } from '@/components/editor/plugins/block/block-menu-kit'
-import type { ContextMenuItem } from '@/lib/menu/context-menu-item'
+import type { ContextMenuItem } from '@/lib/interaction/context-menu-item'
 
 type BlockNode = {
   id?: string

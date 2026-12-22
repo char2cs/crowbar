@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { hostUnavailability } from '@/lib/host/host-resolve'
 import { useHostUnavailable } from '@/lib/host/availability/host-unavailability'
-import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
+import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import {
   destroyHostRuntime,

@@ -3,7 +3,7 @@ package strategy
 import (
 	"fmt"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 )
 
@@ -19,6 +19,6 @@ func (s *planner) SetMergeStrategy(
 	return nil
 }
 
-func New(session *lifecycle.Session) Strategist {
+func New(session run.Session) Strategist {
 	return &planner{session: session}
 }

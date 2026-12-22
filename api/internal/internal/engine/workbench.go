@@ -11,6 +11,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/search"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
+	profilerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/profile"
+	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
+	themerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/theme"
 	"github.com/char2cs/crowbar/api/internal/internal/data"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 	"github.com/char2cs/crowbar/api/internal/option"
@@ -38,32 +42,32 @@ func OpenWorkbench(
 }
 
 func buildWorkbench(
-	adapters *adapter.Container,
+	adapters adapter.Container,
 	events *bus.Bus,
 	clock option.Clock,
 ) (
 	bench rootengine.Workbench,
-	sessions terminal.StoreWriter[terminal.StoreSession],
+	sessions storerow.Writer[sessionrow.Row],
 	err error,
 ) {
 	db := adapters.Store(adapter.Terminal)
-	profiles, err := data.OpenRows[terminal.StoreProfile](db)
+	profiles, err := data.OpenRows[profilerow.Row](db)
 	if err != nil {
 		return bench, nil, err
 	}
-	themes, err := data.OpenRows[terminal.StoreTheme](db)
+	themes, err := data.OpenRows[themerow.Row](db)
 	if err != nil {
 		return bench, nil, err
 	}
-	rows, err := data.OpenRows[terminal.StoreSession](db)
+	rows, err := data.OpenRows[sessionrow.Row](db)
 	if err != nil {
 		return bench, nil, err
 	}
 	return rootengine.Workbench{
 		File:   file.New(events),
 		Search: search.New(file.DefaultExcludeNames(), searchResultLimit),
-		Terminal: terminal.New(terminal.NewStoreProfiles(profiles), terminal.NewStoreProfiles(profiles), terminal.NewStoreThemes(themes), terminal.Options{
-			Sessions: terminal.NewStoreSessions(rows, clock.Now),
+		Terminal: terminal.New(profilerow.NewStore(profiles), themerow.NewStore(themes), terminal.Options{
+			Sessions: sessionrow.NewStore(rows, clock.Now),
 			Home:     adapters.Home().Root(),
 			Clock:    clock.Now,
 			Limits:   terminal.DefaultLimits(),

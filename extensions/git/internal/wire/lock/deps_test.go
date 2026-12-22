@@ -4,9 +4,12 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
+
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	kv "github.com/char2cs/crowbar/extensions/git/internal/host/storage/kv"
-	keeper "github.com/char2cs/crowbar/extensions/git/internal/lock/keeper"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 
@@ -16,13 +19,12 @@ import (
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	fakestorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/constraint"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	decorationlock "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/lock"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	fakestorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 )
 
 type (
@@ -132,38 +134,25 @@ func (h *host) storeImports() kv.Imports {
 
 func (h *host) service() lock.Service {
 	return lock.New(wire.NewDeps(wire.Ports{
-		Store:       storage.NewLockStore(h.storeImports()),
-		Badges:      decoration.NewBadges(h.decorationImports()),
-		Actions:     decoration.NewActions(h.decorationImports()),
+		Store:       lockstore.New(h.storeImports()),
+		Badges:      decorationlock.NewBadges(h.decorationImports()),
 		Constraints: constraint.New(h.constraintImports()),
-	}))
+	}), placed{}, placed{})
 }
 
 func worktree() site.Folder {
 	return site.Folder{ID: "f1", Owner: "repo:/r/wt:/w", Kind: scope.KindWorktree}
 }
 
-func (h *host) actionIDs() (ids []string) {
-	for _, item := range h.decorations["f1 row.actions"] {
-		for _, state := range item.Actions().Slice() {
-			ids = append(ids, state.ID)
-		}
-	}
-	return ids
-}
-
 func (h *host) requirePresented(
 	t *testing.T,
 	rules []string,
 	badges int,
-	action string,
 ) {
 	t.Helper()
 	sameRules := reflect.DeepEqual(h.rules["f1"], rules)
-	sameActions := reflect.DeepEqual(h.actionIDs(), []string{action})
-	same := sameRules && sameActions
-	if !same || len(h.decorations["f1 row.badges"]) != badges {
-		t.Fatalf("rules = %v badges = %d actions = %v", h.rules["f1"], len(h.decorations["f1 row.badges"]), h.actionIDs())
+	if !sameRules || len(h.decorations["f1 row.badges"]) != badges {
+		t.Fatalf("rules = %v badges = %d", h.rules["f1"], len(h.decorations["f1 row.badges"]))
 	}
 }
 
@@ -173,11 +162,11 @@ func TestDepsPresentLockAndUnlockOverHostPorts(t *testing.T) {
 	if err := service.Lock(worktree()); err != nil {
 		t.Fatalf("lock: %v", err)
 	}
-	h.requirePresented(t, []string{"move run", "file-write deny"}, 1, keeper.ActionUnlock)
+	h.requirePresented(t, []string{"move run", "file-write deny"}, 1)
 	if err := service.Unlock(worktree()); err != nil {
 		t.Fatalf("unlock: %v", err)
 	}
-	h.requirePresented(t, []string{"move run"}, 0, keeper.ActionLock)
+	h.requirePresented(t, []string{"move run"}, 0)
 }
 
 func TestDepsKeepTheReparentRuleWhenTheWriteDenyIsRefused(t *testing.T) {
@@ -201,4 +190,19 @@ func TestDepsPersistTheMergeStrategyInStorage(t *testing.T) {
 	if err != nil || strategy != scope.StrategySquash {
 		t.Fatalf("strategy = %q err = %v", strategy, err)
 	}
+}
+
+type placed struct{}
+
+func (placed) List(string) (
+	listed []store.Entry,
+	err error,
+) {
+	return nil, nil
+}
+
+func (placed) Offer(
+	string,
+	store.Entry,
+) {
 }

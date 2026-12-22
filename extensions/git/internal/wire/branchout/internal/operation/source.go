@@ -11,7 +11,7 @@ type Source interface {
 		folder *string,
 		thread *string,
 	) (
-		operation *hostoperation.Operation,
+		operation hostoperation.Operation,
 		err error,
 	)
 }

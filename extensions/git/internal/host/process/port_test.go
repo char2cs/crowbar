@@ -6,11 +6,11 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/pair"
-	domainprocess "github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainprocess "github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type commandCase struct {
@@ -41,7 +41,7 @@ func TestRunSendsTheCommandToTheHost(t *testing.T) {
 			},
 			want: domainprocess.Command{
 				Template: "sh", Args: []string{"-c", "cat"}, Cwd: "/", Stdin: []byte("in"),
-				Env: []pair.Pair{{Key: "A", Value: "b"}}, TimeoutMs: &fiveSeconds,
+				Env: []view.Pair{{Key: "A", Value: "b"}}, TimeoutMs: &fiveSeconds,
 			},
 		},
 		{
@@ -80,7 +80,7 @@ func (tc errorCase) run(t *testing.T) {
 func TestHostErrorsMapToGuestKinds(t *testing.T) {
 	cases := []errorCase{
 		{"refused", fault.NewError(fault.KindDeniedRefused, "no grant"), problem.Refused("no grant")},
-		{"needs approval", fault.NewError(fault.KindDeniedNeedsApproval, "process:git"), problem.NeedsApproval("process:git")},
+		{"needs approval", fault.NewError(fault.KindDeniedNeedsApproval, "process:git"), problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

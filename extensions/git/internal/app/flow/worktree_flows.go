@@ -14,9 +14,9 @@ import (
 )
 
 type WorktreeFlows struct {
-	Branchimport *branchimport.Service
+	Branchimport branchimport.Service
 	Provision    provision.Service
-	Branchout    *branchout.Service
+	Branchout    branchout.Service
 	Integrate    integrate.Integrator
 }
 
@@ -39,7 +39,7 @@ func NewWorktreeFlows(
 		Remotes:    c.Worktrees,
 		Forge:      c.forge.BranchImport(),
 		Locks:      s.Lock,
-		Actions:    p.Actions,
+		Rows:       s.Rows,
 		Git:        c.Git,
 		Logger:     p.Logger,
 	}))

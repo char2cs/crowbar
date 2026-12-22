@@ -9,18 +9,18 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/presence"
 
 	runnerdep "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type runnerStopping struct {
-	store      port.Ledger
+	store      ledger.Ledger
 	plan       func(threadID, runnerID, kept string) Planner
 	markEnding func(runner model.Runner, cause string) (exited <-chan struct{}, ok bool)
 	background presence.Background
 }
 
 func NewRunner(
-	store port.Ledger,
+	store ledger.Ledger,
 	plan func(threadID, runnerID, kept string) Planner,
 	markEnding func(runner model.Runner, cause string) (exited <-chan struct{}, ok bool),
 	background presence.Background,

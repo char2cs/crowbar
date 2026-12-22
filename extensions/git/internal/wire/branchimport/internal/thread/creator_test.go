@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
-	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 
 	"go.bytecodealliance.org/cm"
@@ -14,11 +13,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -27,6 +21,11 @@ import (
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	domainthread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 )
 
 func TestThreadsCreateInTheSpaceAndFolder(t *testing.T) {
@@ -80,7 +79,7 @@ func newRig(t *testing.T) (r *rig) {
 		Remotes:    service,
 		Forge:      stubForge{},
 		Locks:      r.locks,
-		Actions:    memoryActions{states: map[string][]action.State{}},
+		Rows:       unoffered{},
 		Git:        wiregit.NewGit(runner),
 		Logger:     log,
 	})
@@ -99,7 +98,7 @@ type rig struct {
 	host    *fake.Host
 	locks   *recordingLocks
 	log     *recorder
-	service *branchimport.Service
+	service branchimport.Service
 	deps    branchimport.Deps
 }
 
@@ -190,7 +189,7 @@ func (h hostThreads) Create(spec state.Spec) (
 	return h.host.Threads.Create(domainthread.Spec{SpaceID: spec.SpaceID, Folder: spec.Folder})
 }
 
-func operationPort(host *fake.Host) *hostoperation.Port {
+func operationPort(host *fake.Host) hostoperation.Port {
 	return hostoperation.New(hostoperation.Imports{
 		Start: func(
 			kind string,
@@ -247,22 +246,6 @@ func (f stubForge) OpenPullRequests(string) []pull.PRLink {
 	return f.links
 }
 
-type memoryActions struct {
-	states map[string][]action.State
-}
-
-func (a memoryActions) Get(folder string) []action.State {
-	return a.states[folder]
-}
-
-func (a memoryActions) Set(
-	folder string,
-	items []action.State,
-) error {
-	a.states[folder] = items
-	return nil
-}
-
 func folderSpec(spec domainfolder.Spec) record.Spec {
 	return record.Spec{
 		Key:    spec.Key,
@@ -306,3 +289,11 @@ func fakeSpec(
 type startResult = cm.Result[witoperations.ErrorShape, witoperations.Operation, types.Error]
 
 type unitResult = cm.Result[types.Error, struct{}, types.Error]
+
+type unoffered struct{}
+
+func (unoffered) Offer(
+	string,
+	store.Entry,
+) {
+}

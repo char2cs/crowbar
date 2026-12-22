@@ -1,60 +1,56 @@
 package lsp
 
-import (
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
-)
-
 func NewAssistant(
-	engine workbench.Assistant,
+	engine assistantEngine,
 	threads Threads,
 ) Assistant {
 	return assistantAccessor{engine: engine, threads: threads}
 }
 
 func NewNavigator(
-	engine workbench.Navigator,
+	engine navigatorEngine,
 	threads Threads,
 ) Navigator {
 	return navigatorAccessor{engine: engine, threads: threads}
 }
 
 func NewActions(
-	engine workbench.Actions,
+	engine actionsEngine,
 	threads Threads,
 ) Actions {
 	return actionsAccessor{engine: engine, threads: threads}
 }
 
 func NewOutline(
-	engine workbench.Outline,
+	engine outlineEngine,
 	threads Threads,
 ) Outline {
 	return outlineAccessor{engine: engine, threads: threads}
 }
 
 func NewCommander(
-	engine workbench.Commander,
+	engine commanderEngine,
 	threads Threads,
 ) Commander {
 	return commanderAccessor{engine: engine, threads: threads}
 }
 
 func NewOpener(
-	engine workbench.Opener,
+	engine openerEngine,
 	threads Threads,
 ) Opener {
 	return openerAccessor{engine: engine, threads: threads}
 }
 
 func NewObserver(
-	engine workbench.Observer,
+	engine observerEngine,
 	threads Threads,
 ) Observer {
 	return observerAccessor{engine: engine, threads: threads}
 }
 
 func NewLifecycle(
-	engine workbench.Lifecycle,
+	engine lifecycleEngine,
 	threads Threads,
 ) Lifecycle {
 	return lifecycleAccessor{engine: engine, threads: threads}

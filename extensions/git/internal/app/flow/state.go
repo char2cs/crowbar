@@ -10,27 +10,24 @@ import (
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	refresh "github.com/char2cs/crowbar/extensions/git/internal/wire/folder/refresh"
 	wireignore "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
-	wirelock "github.com/char2cs/crowbar/extensions/git/internal/wire/lock"
+	wirerowaction "github.com/char2cs/crowbar/extensions/git/internal/wire/rowaction"
 )
 
 type State struct {
 	Lock      lock.Service
-	decorate  *decorate.Service
+	Rows      wirerowaction.Bridge
+	decorate  decorate.Service
 	ignore    ignore.Syncer
 	refresher wirefolder.Refresher
-	Folder    *folder.Service
+	Folder    folder.Service
 }
 
 func NewState(
 	p port.Set,
 	c Core,
+	locks lock.Service,
+	rows wirerowaction.Bridge,
 ) State {
-	locks := lock.New(wirelock.NewDeps(wirelock.Ports{
-		Store:       p.LockStore,
-		Badges:      p.Badges,
-		Actions:     p.Actions,
-		Constraints: p.Constraints,
-	}))
 	decorations := decorate.New(wiredecorate.NewDeps(wiredecorate.Ports{
 		Decorations: p.Decorations,
 		Settings:    p.Settings,
@@ -55,6 +52,7 @@ func NewState(
 	})
 	return State{
 		Lock:      locks,
+		Rows:      rows,
 		decorate:  decorations,
 		ignore:    ignores,
 		refresher: refresher,

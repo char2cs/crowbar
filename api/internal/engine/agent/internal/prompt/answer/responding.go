@@ -9,7 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	answerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/answer"
 )
 
 type responding struct {
@@ -78,7 +78,7 @@ func (a *responding) pendingChoice(
 func (a *responding) render(
 	ctx context.Context,
 	threadID string,
-	held port.AnswerPrompt,
+	held answerport.Prompt,
 	decision answer.Decision,
 ) (
 	[]byte,

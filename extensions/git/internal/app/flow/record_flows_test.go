@@ -19,7 +19,7 @@ func (tc newRecordFlowsBuildsEveryServiceCase) run(t *testing.T) {
 
 func TestNewRecordFlowsBuildsEveryService(t *testing.T) {
 	s := newStack(t)
-	flows := flow.NewRecordFlows(s.ports, s.core, flow.NewState(s.ports, s.core))
+	flows := flow.NewRecordFlows(s.ports, s.core, s.state())
 	tests := []newRecordFlowsBuildsEveryServiceCase{
 		{name: "review", bound: flows.Review != nil},
 		{name: "discard", bound: flows.Discard != nil},

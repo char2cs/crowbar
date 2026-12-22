@@ -3,7 +3,8 @@ package fs_test
 import (
 	"testing"
 
-	fsfake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/fs"
+	fsfake "github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
+
 	hostfs "github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 )
 
@@ -41,6 +42,7 @@ func TestViewsReadThroughTheFiles(t *testing.T) {
 		t *testing.T,
 		tc viewsReadThroughTheFilesCase,
 	) {
+		t.Helper()
 		content, err := tc.read()
 		if err != nil || string(content) != "data" {
 			t.Fatalf("got %q, %v", content, err)

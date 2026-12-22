@@ -5,7 +5,7 @@ import (
 )
 
 type finisher struct {
-	host *hostoperation.Operation
+	host hostoperation.Operation
 }
 
 func (f finisher) Succeed() error {

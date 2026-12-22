@@ -20,7 +20,7 @@ func Register(
 	guarded *gin.RouterGroup,
 	reader reading.Reader,
 	icons domainicon.Icon,
-	pictures picture.Pictures,
+	pictures picture.Library,
 ) {
 	guarded.GET(pathIcon, serveIcon(reader, pictures))
 	guarded.PUT(pathIcon, putIcon(reader, icons, pictures))
@@ -30,7 +30,7 @@ func Register(
 
 func serveIcon(
 	reader reading.Reader,
-	pictures picture.Pictures,
+	pictures picture.Library,
 ) (
 	handler gin.HandlerFunc,
 ) {

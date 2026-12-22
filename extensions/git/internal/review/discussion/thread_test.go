@@ -6,19 +6,17 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/call"
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
-	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/render"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/call"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
 )
 
 func TestThreadReportsWhetherItIsResolved(t *testing.T) {
@@ -36,7 +34,7 @@ func TestThreadReportsWhetherItIsResolved(t *testing.T) {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
-	host := fake.NewHost(t.TempDir())
+	host := fake.NewHost("/reviewhost")
 	avatars := &scriptedAvatars{urls: map[string]string{}, failing: map[string]bool{}}
 	service := review.New(port.Deps{
 		Reader:  storageAdapter{storage: host.Storage},
@@ -84,35 +82,9 @@ func requireNoError(
 
 type rig struct {
 	t       *testing.T
-	id      string
 	host    *fake.Host
 	avatars *scriptedAvatars
-	service *review.Service
-}
-
-func (r *rig) act(
-	id string,
-	values string,
-) (
-	result answer.ActionResult,
-	err error,
-) {
-	r.t.Helper()
-	handler, found := r.service.Actions()[id]
-	if !found {
-		r.t.Fatalf("no action %s", id)
-	}
-	return handler(invocation.Call{}, values)
-}
-
-func (r *rig) actValue(
-	id string,
-	values string,
-) (value string) {
-	r.t.Helper()
-	result, err := r.act(id, values)
-	requireNoError(r.t, err)
-	return result.Value
+	service review.Service
 }
 
 func (r *rig) post(
@@ -124,16 +96,6 @@ func (r *rig) post(
 	thread, err := r.service.Post(owner, in)
 	requireNoError(t, err)
 	return thread
-}
-
-func (r *rig) openWaits(
-	owner string,
-	count int,
-) (waits []string) {
-	for range count {
-		waits = append(waits, r.host.Calls.Pending(50000, turn.ToolResult{Text: "timeout"}, owner))
-	}
-	return waits
 }
 
 type scriptedAvatars struct {

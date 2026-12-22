@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	domainfault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
+	domainfault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
 
 func TestAnnounceErrorWrapsTheHostFailure(t *testing.T) {

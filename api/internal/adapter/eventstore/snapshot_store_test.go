@@ -7,10 +7,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/char2cs/asynx/models"
-	"github.com/char2cs/asynx/store/storetest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/char2cs/asynx/models"
+	"github.com/char2cs/asynx/store/storetest"
 
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )

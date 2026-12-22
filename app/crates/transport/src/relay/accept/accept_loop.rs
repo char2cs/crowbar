@@ -1,5 +1,3 @@
-mod busy_event;
-
 use std::io;
 use std::sync::Arc;
 use std::time::Duration;
@@ -8,7 +6,7 @@ use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Semaphore;
 
-use busy_event::BusyEvent;
+use crate::relay::accept::busy_event::BusyEvent;
 
 use crate::proxy::journal_sink::emit;
 use crate::relay::accept::acceptor::Acceptor;

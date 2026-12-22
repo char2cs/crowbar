@@ -4,11 +4,11 @@ import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { OperationFailedError } from '@/lib/errors/operation-failed-error'
 import { useDaemonHaltStore } from '@/features/window/stores/notice/daemon-halt-store'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 
 const UNEXPLAINED = 'Something went wrong — details are in the log'
 
-vi.mock('@/lib/toast/toast-manager', () => ({ toastManager: { add: vi.fn() } }))
+vi.mock('@/lib/interaction/toast-manager', () => ({ toastManager: { add: vi.fn() } }))
 
 const target = new EventTarget() as Window
 let dispose: () => void

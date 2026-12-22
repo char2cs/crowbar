@@ -15,17 +15,17 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/call"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/clock"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/tool"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/call"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/clock"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
 )
 
 const (
@@ -182,7 +182,7 @@ type rig struct {
 	host   *fake.Host
 	diff   *scriptedDiff
 	refs   *fixedRefs
-	router *guest.Router
+	router guest.Router
 }
 
 func newRig(t *testing.T) (built *rig) {

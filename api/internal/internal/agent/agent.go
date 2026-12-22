@@ -33,10 +33,10 @@ func Open(
 	if err != nil {
 		return stack.Layers{}, nil, err
 	}
-	in.Agent.LogDescriptorFindings(ctx)
-	in.Agent.WarmCatalog(ctx)
+	in.Agent.Lifecycle.LogDescriptorFindings(ctx)
+	in.Agent.Lifecycle.WarmCatalog(ctx)
 	running := in.Agent
-	return in, running.Shutdown, nil
+	return in, running.Lifecycle.Shutdown, nil
 }
 
 func agentPorts(

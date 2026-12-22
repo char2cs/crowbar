@@ -4,16 +4,16 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
+	"github.com/char2cs/crowbar/extensions/git/tests/world"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	fakefolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	fakethread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/turn"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	fakethread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
 )
 
 type serveCase struct {
@@ -36,8 +36,8 @@ func serveAddRepo(w *world.World) error {
 }
 
 func serveBranchOut(w *world.World) error {
-	turn := turn.Info{ID: "turn-1"}
-	w.Host.Threads.Seed(fakethread.Info{ID: "t1", SpaceID: world.Space, State: "idle", LastTurn: &turn}, "")
+	turnInfo := turn.Info{ID: "turn-1"}
+	w.Host.Threads.Seed(fakethread.Info{ID: "t1", SpaceID: world.Space, State: "idle", LastTurn: &turnInfo}, "")
 	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), ThreadID: "t1", CWD: w.Repo.Dir()}
 	_, err := w.Router.Tool("branch_out", call, `{"name":"feat-x"}`)
 	return err
@@ -47,6 +47,7 @@ func requireRepoFolder(
 	t *testing.T,
 	w *world.World,
 ) {
+	t.Helper()
 	listed, err := w.Host.Folders.List(world.Space)
 	stored := slices.ContainsFunc(listed, func(folder fakefolder.Folder) bool {
 		return folder.Spec.Key == w.RepoKey()
@@ -60,6 +61,7 @@ func requireQueuedMove(
 	t *testing.T,
 	w *world.World,
 ) {
+	t.Helper()
 	if moves := w.Host.Threads.Moves(); len(moves) != 1 {
 		t.Fatalf("moves = %v", moves)
 	}
@@ -85,6 +87,7 @@ func changedPaths(
 	t *testing.T,
 	value string,
 ) (paths []string) {
+	t.Helper()
 	var files []struct {
 		Path string `json:"path"`
 	}
@@ -114,6 +117,7 @@ func repositoryWithAScratchFile(
 	t *testing.T,
 	w *world.World,
 ) invocation.Call {
+	t.Helper()
 	w.SeedRepo(t)
 	w.Repo.Write("scratch.txt", "new\n")
 	return invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), CWD: w.Repo.Dir()}
@@ -123,6 +127,7 @@ func worktreeBesideAChangedParent(
 	t *testing.T,
 	w *world.World,
 ) invocation.Call {
+	t.Helper()
 	w.SeedRepo(t)
 	key, _ := w.SeedWorktree(t, "feat")
 	w.Repo.Write("only-in-parent.txt", "parent\n")
@@ -182,6 +187,7 @@ func repositoryFolder(
 	t *testing.T,
 	w *world.World,
 ) string {
+	t.Helper()
 	w.SeedRepo(t)
 	return w.RepoKey()
 }
@@ -190,6 +196,7 @@ func worktreeFolder(
 	t *testing.T,
 	w *world.World,
 ) string {
+	t.Helper()
 	w.SeedRepo(t)
 	key, _ := w.SeedWorktree(t, "feat")
 	return key
@@ -233,17 +240,20 @@ func TestPortsAreBuiltOverTheirOwnHostTables(t *testing.T) {
 		run  func(t *testing.T)
 	}{
 		{"the clock reads the clock table", func(t *testing.T) {
+			t.Helper()
 			if got := app.PortNow(imports); !got.Equal(host.Clock.Now()) {
 				t.Fatalf("now = %v, want %v", got, host.Clock.Now())
 			}
 		}},
 		{"names come from the random table", func(t *testing.T) {
+			t.Helper()
 			first, second := app.PortShortNames(imports)
 			if first == "" || first == second {
 				t.Fatalf("names = %q, %q", first, second)
 			}
 		}},
 		{"the log writer reaches the log table", func(t *testing.T) {
+			t.Helper()
 			app.PortWarn(imports, "careful")
 			if entries := host.Log.Entries(); len(entries) != 1 || entries[0].Message != "careful" {
 				t.Fatalf("entries = %+v", entries)
@@ -280,8 +290,8 @@ func foreignKey(*world.World) string {
 
 func TestBranchOutQueuesTheMoveOfTheThreadIntoANewWorktree(t *testing.T) {
 	w := world.New(t)
-	turn := turn.Info{ID: "turn-1"}
-	w.Host.Threads.Seed(fakethread.Info{ID: "t1", SpaceID: world.Space, State: "idle", LastTurn: &turn}, "")
+	turnInfo := turn.Info{ID: "turn-1"}
+	w.Host.Threads.Seed(fakethread.Info{ID: "t1", SpaceID: world.Space, State: "idle", LastTurn: &turnInfo}, "")
 	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), ThreadID: "t1", CWD: w.Repo.Dir()}
 	if _, err := w.Router.Tool("branch_out", call, `{"name":"feat-x"}`); err != nil {
 		t.Fatalf("branch_out: %v", err)

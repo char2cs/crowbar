@@ -1,5 +1,3 @@
-pub(crate) mod toast_tone;
-
 use serde::{Deserialize, Serialize};
 
 use crate::control::payload::DisplayText;

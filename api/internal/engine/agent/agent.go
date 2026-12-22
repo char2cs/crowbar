@@ -3,29 +3,52 @@ package agent
 import (
 	"context"
 	"fmt"
-	"log/slog"
-	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/relocation"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/thread"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/recovery"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/importer"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/due"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/feed"
+
+	providers "github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/provider"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/runner"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/attachment"
+
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 )
 
 type Agent struct {
-	stages      *stages
-	threads     *Threads
-	runs        *Runs
-	attachments *Attachments
-	runners     *Runners
-	providers   *Providers
-	feed        *Feed
-	recovery    *Recover
-	extension   *ExtensionThreads
-	chats       *ChatReader
-	moves       *DueMoves
-	importer    *Importer
-	warm        sync.WaitGroup
-	warmStop    context.CancelFunc
-	stop        context.CancelFunc
+	ThreadReader     thread.Reader
+	ThreadEditor     edit.Writer
+	ThreadRelocator  relocation.Relocator
+	Runs             run.Run
+	Attachments      attachment.Attachment
+	Runners          runner.Runner
+	Providers        providers.Provider
+	Feed             feed.Feed
+	ChatReader       feed.ChatReader
+	Recover          recovery.Recover
+	DueMoves         due.Moves
+	ExtensionThreads extension.Threads
+	Importer         importer.Importer
+	Lifecycle        interface {
+		WarmCatalog(ctx context.Context)
+		LogDescriptorFindings(ctx context.Context)
+		Shutdown(ctx context.Context) error
+	}
 }
 
 func New(
@@ -35,108 +58,28 @@ func New(
 	agent *Agent,
 	err error,
 ) {
-	parked := NewParkedReports(ports.ParkedOperations)
+	parked := due.NewParkedReports(ports.ParkedOperations)
 	records, err := store.New(ctx, ports.DB, ports.Events, ports.Snapshots, ports.Emitter, parked.Parked)
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
-	stage, err := newStages(ctx, ports, records)
+	stage, err := graph.Build(ctx, ports, records)
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
-	records.Subscribe(stage.snapshot.changes.Changed)
+	records.Subscribe(stage.Snapshot.Changes.Changed)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
-	stage.termwait.Run(background)
-	ports.LedgerFeed.Subscribe(newLedgerSubscriber(stage, ports.Emitter, ports.DB).Changed)
-	threads := newThreads(ports, stage)
-	runs := newRuns(stage)
-	return &Agent{
-		stages:      stage,
-		threads:     threads,
-		runs:        runs,
-		attachments: newAttachments(stage),
-		runners:     newRunners(ports, stage),
-		providers:   newProviders(stage),
-		feed:        newFeed(stage),
-		recovery:    newRecover(stage, parked),
-		extension:   newExtensionThreads(ports, threads, runs),
-		chats:       newChatReader(stage),
-		moves:       newDueMoves(ports, stage),
-		importer:    newImporter(stage),
-		warmStop:    func() {},
-		stop:        stop,
-	}, nil
-}
-
-func (a *Agent) Threads() *Threads {
-	return a.threads
-}
-
-func (a *Agent) Runs() *Runs {
-	return a.runs
-}
-
-func (a *Agent) Attachments() *Attachments {
-	return a.attachments
-}
-
-func (a *Agent) Runners() *Runners {
-	return a.runners
-}
-
-func (a *Agent) Providers() *Providers {
-	return a.providers
-}
-
-func (a *Agent) Feed() *Feed {
-	return a.feed
-}
-
-func (a *Agent) Recover() *Recover {
-	return a.recovery
-}
-
-func (a *Agent) ExtensionThreads() *ExtensionThreads {
-	return a.extension
-}
-
-func (a *Agent) ChatReader() *ChatReader {
-	return a.chats
-}
-
-func (a *Agent) DueMoves() *DueMoves {
-	return a.moves
-}
-
-func (a *Agent) Importer() *Importer {
-	return a.importer
-}
-
-func (a *Agent) WarmCatalog(
-	ctx context.Context,
-) {
-	warm, stop := context.WithCancel(context.WithoutCancel(ctx))
-	a.warmStop = stop
-	a.warm.Go(func() {
-		if _, err := a.providers.List(warm); err != nil && warm.Err() == nil {
-			slog.WarnContext(warm, "agent: model discovery warmup", "err", err)
-		}
-	})
-}
-
-func (a *Agent) LogDescriptorFindings(ctx context.Context) {
-	a.stages.descriptors.LogAll(ctx)
-}
-
-func (a *Agent) Shutdown(
-	ctx context.Context,
-) error {
-	a.stop()
-	a.warmStop()
-	a.warm.Wait()
-	a.stages.live.table.ExitAll(model.AgentExitDaemonRestart)
-	a.stages.live.background.Stop()
-	a.stages.live.conns.CloseAll()
-	a.stages.discovery.live.Close()
-	return a.stages.records.Shutdown(ctx)
+	stage.Termwait.Run(background)
+	ports.LedgerFeed.Subscribe(recovery.NewLedgerSubscriber(
+		stage.Snapshot.Changes,
+		stage.Feeds.Publishing,
+		stage.Unviewed,
+		stage.Moves.Watch,
+		stage.Live.Running,
+		ports.Emitter,
+		ports.DB,
+	))
+	built := newServices(ports, stage, parked)
+	built.Lifecycle = &lifecycle{stage: stage, providers: built.Providers, warmStop: func() {}, stop: stop}
+	return built, nil
 }

@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
-	action "github.com/char2cs/crowbar/extensions/git/internal/lock/action"
 	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	intake "github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
 
@@ -16,11 +15,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -32,6 +26,11 @@ import (
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 )
 
 const (
@@ -142,7 +141,7 @@ type (
 	unitResult  = cm.Result[types.Error, struct{}, types.Error]
 )
 
-func operationPort(host *fake.Host) *hostoperation.Port {
+func operationPort(host *fake.Host) hostoperation.Port {
 	return hostoperation.New(hostoperation.Imports{
 		Start: func(
 			kind string,
@@ -219,22 +218,6 @@ func (l *recordingLocks) Lock(locked site.Folder) error {
 	return nil
 }
 
-type memoryActions struct {
-	states map[string][]action.State
-}
-
-func (a memoryActions) Get(folderKey string) []action.State {
-	return a.states[folderKey]
-}
-
-func (a memoryActions) Set(
-	folderKey string,
-	items []action.State,
-) error {
-	a.states[folderKey] = items
-	return nil
-}
-
 type recorder struct {
 	messages []string
 }
@@ -249,7 +232,7 @@ type rig struct {
 	host    *fake.Host
 	locks   *recordingLocks
 	log     *recorder
-	service *branchimport.Service
+	service branchimport.Service
 	deps    branchimport.Deps
 }
 
@@ -281,7 +264,7 @@ func newRig(t *testing.T) (r *rig) {
 		Remotes:    service,
 		Forge:      stubForge{},
 		Locks:      r.locks,
-		Actions:    memoryActions{states: map[string][]action.State{}},
+		Rows:       unoffered{},
 		Git:        wiregit.NewGit(runner),
 		Logger:     log,
 	})
@@ -351,4 +334,12 @@ func TestRemoteBranchesListsTheDefaultFirstAndTheRest(t *testing.T) {
 	if !slices.Equal(choices, want) {
 		t.Fatalf("choices = %+v, want %+v", choices, want)
 	}
+}
+
+type unoffered struct{}
+
+func (unoffered) Offer(
+	string,
+	store.Entry,
+) {
 }

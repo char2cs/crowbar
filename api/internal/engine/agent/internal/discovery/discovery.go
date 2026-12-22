@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelcatalog"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/modelprobe"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/slashprobe"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/record"
 )
 
 func APISteps(
@@ -49,7 +49,7 @@ func NewInventory(
 }
 
 func NewManifestFetch(
-	prefs port.Store[selection.ManifestSetting, string],
+	prefs record.Store[selection.ManifestSetting, string],
 ) ManifestFetch {
 	return manifestfetch.NewFetch(prefs)
 }

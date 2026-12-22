@@ -17,7 +17,7 @@ import {
 import type { FormField } from '@/features/agent/composer/choice/flow/form-field'
 import type { FormValues } from '@/features/agent/composer/choice/flow/form-values'
 import { digitIndex, toggledPicks } from '@/features/agent/composer/choice/ask/question-picks'
-import { isImeKey } from '@/lib/keyboard/is-ime-key'
+import { isImeKey } from '@/lib/interaction/is-ime-key'
 
 const ENTER = 'Enter'
 const ESCAPE = 'Escape'

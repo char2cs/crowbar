@@ -6,17 +6,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog/fold"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 const turnsPage = 512
 
 type turnsReader struct {
-	ledger port.LedgerReader
+	ledger ledgerport.Reader
 }
 
 func NewReadTurns(
-	ledger port.LedgerReader,
+	ledger ledgerport.Reader,
 ) ReadTurns {
 	return &turnsReader{ledger: ledger}
 }

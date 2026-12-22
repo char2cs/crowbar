@@ -4,11 +4,10 @@ import (
 	"context"
 
 	domlsp "github.com/char2cs/crowbar/api/internal/domain/lsp"
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 )
 
 type observerAccessor struct {
-	engine  workbench.Observer
+	engine  observerEngine
 	threads Threads
 }
 

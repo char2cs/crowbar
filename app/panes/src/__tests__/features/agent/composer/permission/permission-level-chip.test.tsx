@@ -6,8 +6,8 @@ import { PermissionLevelChip } from '@/features/agent/composer/permission/permis
 import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { proxyMarkerError } from '@/lib/api/errors'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
-import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const { setChatPermissionLevelFn, defaultLevelFn } = vi.hoisted(() => ({
   setChatPermissionLevelFn: vi.fn(),

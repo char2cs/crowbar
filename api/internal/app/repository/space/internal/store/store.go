@@ -4,10 +4,12 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
+
 	"gorm.io/gorm"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
-	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 )
 
@@ -21,9 +23,12 @@ func New(
 	*Store,
 	error,
 ) {
-	rows, err := sqlite.NewFromDB[Record, string](db)
+	rows, err := gormstore.NewFromDB[Record, string](db)
 	if err != nil {
 		return nil, fmt.Errorf("space store: %w", err)
+	}
+	if err := db.Exec(outbox.Schema).Error; err != nil {
+		return nil, fmt.Errorf("space store: outbox: %w", err)
 	}
 	return &Store{rows: rows}, nil
 }

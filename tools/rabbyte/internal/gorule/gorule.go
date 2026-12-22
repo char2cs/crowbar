@@ -13,6 +13,7 @@ import (
 )
 
 func Run(packages []*source.Package) (findings []finding.Finding) {
+	findings = signature.BoolParams(packages)
 	for _, pkg := range packages {
 		findings = append(findings, inspect(pkg)...)
 	}

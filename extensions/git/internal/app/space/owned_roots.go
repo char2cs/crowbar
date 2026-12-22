@@ -9,20 +9,27 @@ import (
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 )
 
-type OwnedRoots struct {
-	Space   Roots
-	Folders FolderLister
+type ownedRoots struct {
+	space   Roots
+	folders FolderLister
 }
 
-func (r OwnedRoots) Roots(spaceID string) (
+func NewOwnedRoots(
+	space Roots,
+	folders FolderLister,
+) Roots {
+	return ownedRoots{space: space, folders: folders}
+}
+
+func (r ownedRoots) Roots(spaceID string) (
 	roots []string,
 	err error,
 ) {
-	roots, err = r.Space.Roots(spaceID)
+	roots, err = r.space.Roots(spaceID)
 	if err != nil {
 		return nil, err
 	}
-	listed, err := r.Folders.List(spaceID)
+	listed, err := r.folders.List(spaceID)
 	if err != nil {
 		return nil, err
 	}
@@ -36,14 +43,14 @@ func (r OwnedRoots) Roots(spaceID string) (
 func withWorktreeDir(
 	roots []string,
 	spaceRoot string,
-	spec spec.Spec,
+	folderSpec spec.Spec,
 ) []string {
-	owner, owned := folderowner.ParseKey(spec.Key)
+	owner, owned := folderowner.ParseKey(folderSpec.Key)
 	notWorktree := !owned || owner.Kind != folderowner.KindWorktree
-	if notWorktree || spec.Path == nil {
+	if notWorktree || folderSpec.Path == nil {
 		return roots
 	}
-	dir := filepath.Dir(*spec.Path)
+	dir := filepath.Dir(*folderSpec.Path)
 	if folderowner.Inside(spaceRoot, dir) || slices.Contains(roots, dir) {
 		return roots
 	}

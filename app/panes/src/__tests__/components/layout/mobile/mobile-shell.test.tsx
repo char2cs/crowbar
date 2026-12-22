@@ -4,9 +4,9 @@ import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-scr
 import { useUIState } from '@/features/window/stores/ui/ui-state-store'
 import type { Project } from '@/lib/project/project'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
-import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/sidebar-entities'
-import { writeChat } from '@/__tests__/__fixtures__/agent-chat'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const router = vi.hoisted(() => ({ pathname: '/ide/p1/r1/ws-1', navigate: vi.fn() }))
 vi.mock('@tanstack/react-router', async (importOriginal) => ({

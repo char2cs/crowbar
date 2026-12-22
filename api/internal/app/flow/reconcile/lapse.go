@@ -78,7 +78,7 @@ func (r *Reconcile) failThread(
 	if held.State != pendingState {
 		return nil
 	}
-	if _, err := r.lapseThreads.Fail(ctx, op.Thread.String(), reason); err != nil {
+	if _, err := r.lapseFailer.Fail(ctx, op.Thread.String(), reason); err != nil {
 		return fmt.Errorf("reconcile: lapse %s: fail thread %s: %w", op.ID, op.Thread, err)
 	}
 	return nil

@@ -12,7 +12,7 @@ import type { MountedXterm } from '../../lib/xterm/mounted-xterm'
 import { terminalLinksFor } from '../../lib/link/terminal-links'
 import type { TerminalView } from '../../lib/session/terminal-view'
 import { resolveTerminalFont } from '../../lib/xterm/resolve-font'
-import { roundToTenth } from '@/lib/round-to-tenth'
+import { roundToTenth } from '@/lib/styling/round-to-tenth'
 
 interface UseXtermInstanceOptions {
   sessionId: string

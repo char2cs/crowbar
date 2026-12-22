@@ -6,8 +6,8 @@ import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { TranscriptRow } from '@/features/agent/transcript/rows/transcript-row'
 
-import { ledger } from '@/__tests__/__fixtures__/ledger-rows'
-import { noRowActions } from '@/__tests__/__fixtures__/row-actions'
+import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
+import { noRowActions } from '@/__tests__/__fixtures__/transcript/row-actions'
 
 const actions = noRowActions
 

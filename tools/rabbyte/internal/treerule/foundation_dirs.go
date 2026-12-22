@@ -32,6 +32,7 @@ func domainDirs() []string {
 		"internal/domain/filechange",
 		"internal/domain/folder",
 		"internal/domain/folder/ignore",
+		"internal/domain/folder/intake",
 		"internal/domain/folder/owned",
 		"internal/domain/folder/place",
 		"internal/domain/folder/row",

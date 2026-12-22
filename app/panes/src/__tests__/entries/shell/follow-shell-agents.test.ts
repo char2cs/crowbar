@@ -3,7 +3,7 @@ import { followShellAgents } from '@/entries/shell/follow-shell-agents'
 import * as api from '@/features/agent/api/provider/agent-providers-api'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
-import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/remote-host'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const DISABLED = [{ id: 'a1', enabled: false }] as AgentProvider[]
 const ENABLED = [{ id: 'a1', enabled: true }] as AgentProvider[]

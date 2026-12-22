@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	idempotencystore "github.com/char2cs/crowbar/api/internal/adapter/store/idempotency"
+
 	"github.com/char2cs/crowbar/api/internal/adapter"
-	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 	crowbarapi "github.com/char2cs/crowbar/api/internal/api"
 	"github.com/char2cs/crowbar/api/internal/api/hooklistener"
 	"github.com/char2cs/crowbar/api/internal/api/stream"
@@ -74,9 +75,9 @@ func (c *Container) openHub(
 	threads := in.App.Usecases.Threads
 	c.hub, err = stream.NewHub(ctx, stream.Config{
 		Bus:              in.Bus,
-		Runs:             agents.Runs(),
+		Runs:             agents.Runs,
 		Tree:             in.App.Usecases.Folders.Reader,
-		ExtensionThreads: agents.ExtensionThreads(),
+		ExtensionThreads: agents.ExtensionThreads,
 		OperationLister:  in.App.Usecases.OperationReader,
 		OperationReader:  in.Repos.Operation.Reader,
 		SpaceLister:      in.Repos.Space.Reader,
@@ -99,14 +100,14 @@ func (c *Container) openAPI(
 	shut stack.Closer,
 	err error,
 ) {
-	idempotency, err := adapterstore.NewIdempotencyStore(in.Adapters.Store(adapter.Client), e.Clock)
+	idempotency, err := idempotencystore.New(in.Adapters.Store(adapter.Client), e.Clock.Now)
 	if err != nil {
 		return stack.Layers{}, nil, fmt.Errorf("idempotency: %w", err)
 	}
 	c.api = crowbarapi.New(apiUseCases(in.App.Usecases), apiAccess(in.App.Access), c.hub, crowbarapi.Options{
 		Exposure:           e.Exposure,
 		Catalogue:          view.NewCatalogueSource(in.Registry.Routing),
-		DeadLetters:        in.Agent.Runners(),
+		DeadLetters:        in.Agent.Runners,
 		Idempotency:        idempotency,
 		Logs:               e.Config.Logs,
 		Perf:               e.Perf,

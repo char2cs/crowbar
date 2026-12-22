@@ -7,17 +7,12 @@ import (
 	"testing"
 
 	intake "github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
-	panel "github.com/char2cs/crowbar/extensions/git/internal/provision/panel"
 
 	"go.bytecodealliance.org/cm"
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -30,13 +25,18 @@ import (
 	wiregit "github.com/char2cs/crowbar/extensions/git/internal/wire"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
 )
 
 const (
-	spaceID  = "space-1"
-	threadID = "thread-1"
-	featName = "feat/x"
-	mainName = "main"
+	newThreadAction = "git.new-thread"
+	spaceID         = "space-1"
+	threadID        = "thread-1"
+	featName        = "feat/x"
+	mainName        = "main"
 )
 
 type execRunner struct {
@@ -141,7 +141,7 @@ type (
 	unitResult  = cm.Result[types.Error, struct{}, types.Error]
 )
 
-func operationPort(host *fake.Host) *hostoperation.Port {
+func operationPort(host *fake.Host) hostoperation.Port {
 	return hostoperation.New(hostoperation.Imports{
 		Start: func(
 			kind string,
@@ -275,7 +275,7 @@ func (r *rig) createdFolder(result answer.ActionResult) folder.Folder {
 
 func TestNewThreadOnANewBranchProvisionsTheWorktree(t *testing.T) {
 	r := newRig(t)
-	result, err := r.service.Actions()[panel.SubmitAction](r.call(), `{"where":"new-branch","name":"feat/x"}`)
+	result, err := r.service.Actions()[newThreadAction](r.call(), `{"where":"new-branch","name":"feat/x"}`)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}
@@ -300,7 +300,7 @@ func TestNewThreadOnANewBranchProvisionsTheWorktree(t *testing.T) {
 
 func TestNewThreadOnAnExistingBranchFailsTheOperation(t *testing.T) {
 	r := newRig(t)
-	_, err := r.service.Actions()[panel.SubmitAction](r.call(), `{"where":"new-branch","name":"main"}`)
+	_, err := r.service.Actions()[newThreadAction](r.call(), `{"where":"new-branch","name":"main"}`)
 	var failure problem.Error
 	if !errors.As(err, &failure) {
 		t.Fatalf("err = %v", err)
@@ -328,7 +328,7 @@ func TestNewThreadOnAnExistingBranchFailsTheOperation(t *testing.T) {
 
 func TestNewThreadImportGoesToTheImporter(t *testing.T) {
 	r := newRig(t)
-	result, err := r.service.Actions()[panel.SubmitAction](r.call(), `{"where":"import","remote":"feature/tax","lock":true}`)
+	result, err := r.service.Actions()[newThreadAction](r.call(), `{"where":"import","remote":"feature/tax","lock":true}`)
 	if err != nil {
 		t.Fatalf("new thread: %v", err)
 	}

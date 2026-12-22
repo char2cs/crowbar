@@ -3,13 +3,16 @@ use std::sync::Arc;
 use tauri::webview::{PageLoadEvent, PageLoadPayload};
 use tauri::{Builder, Manager as _, Runtime, Webview};
 
-use crate::host::registry::Registry;
+use crate::host::registry::Hosts;
 use crate::host::token::{Keyring, Store};
 use crate::host::{command, token};
 use crate::net::api_proxy;
 use crate::net::ws_bridge::{self, Manager};
 
-mod plugins;
+mod init_scripts;
+mod logging;
+mod navigation;
+mod navigation_decision;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -26,7 +29,7 @@ fn assemble<R: Runtime>() -> Builder<R> {
     base_builder()
         .manage(Manager::default())
         .manage(Arc::new(Keyring::default()) as Arc<dyn Store>)
-        .manage(Registry::default())
+        .manage(Hosts::default())
         .on_page_load(close_orphaned_connections)
         .invoke_handler(tauri::generate_handler![
             ws_bridge::ws_open,
@@ -43,9 +46,9 @@ fn assemble<R: Runtime>() -> Builder<R> {
 fn base_builder<R: Runtime>() -> Builder<R> {
     let builder = Builder::new()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(plugins::logging::plugin())
-        .plugin(plugins::init_scripts::bootstrap())
-        .plugin(plugins::navigation::plugin())
+        .plugin(logging::plugin())
+        .plugin(init_scripts::bootstrap())
+        .plugin(navigation::plugin())
         .plugin(tauri_plugin_crowbar_chrome::init())
         .register_asynchronous_uri_scheme_protocol("crowbar", |ctx, request, responder| {
             api_proxy::handle_request(&ctx, request, responder);
@@ -55,7 +58,7 @@ fn base_builder<R: Runtime>() -> Builder<R> {
 
 #[cfg(debug_assertions)]
 fn with_console_forward<R: Runtime>(builder: Builder<R>) -> Builder<R> {
-    builder.plugin(plugins::init_scripts::console_forward())
+    builder.plugin(init_scripts::console_forward())
 }
 
 #[cfg(not(debug_assertions))]

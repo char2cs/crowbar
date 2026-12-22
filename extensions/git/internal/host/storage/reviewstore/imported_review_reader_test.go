@@ -7,11 +7,10 @@ import (
 
 	reviewstore "github.com/char2cs/crowbar/extensions/git/internal/host/storage/reviewstore"
 
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	storagefake "github.com/char2cs/crowbar/extensions/git/internal/fake/host/storage"
-	domainstorage "github.com/char2cs/crowbar/extensions/git/internal/fake/storage"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainstorage "github.com/char2cs/crowbar/extensions/git/tests/fake/storage"
 )
 
 func TestReviewReaderGetReturnsValueAndRevision(t *testing.T) {
@@ -20,7 +19,7 @@ func TestReviewReaderGetReturnsValueAndRevision(t *testing.T) {
 	requireNoError(t, err)
 	revision, err := store.Set("review/a/1", []byte("two"), nil)
 	requireNoError(t, err)
-	reader := storage.NewReviewReader(storagefake.TableOf(store))
+	reader := storage.NewReviewReader(domainstorage.Table(store))
 	cases := []struct {
 		name      string
 		key       string
@@ -61,7 +60,7 @@ func TestReviewReaderPropagatesFaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			faults := fault.NewFaults()
 			faults.Inject(tc.call, fault.NewError(fault.KindUnavailable, "down"), 1)
-			reader := storage.NewReviewReader(storagefake.TableOf(domainstorage.NewStorage(faults)))
+			reader := storage.NewReviewReader(domainstorage.Table(domainstorage.NewStorage(faults)))
 			requireKind(t, tc.run(reader), problem.KindUnavailable)
 		})
 	}

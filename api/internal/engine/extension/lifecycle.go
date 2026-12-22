@@ -343,6 +343,7 @@ func (e *engine) Boot(
 	blamed []domainextension.ID,
 	err error,
 ) {
+	e.sweepLeftovers(ctx)
 	seeded := e.seedBundled(ctx)
 	identified := e.registry.Accepting.IdentifyAll(ctx)
 	recovered := e.recoverUpdates(ctx)
@@ -353,12 +354,20 @@ func (e *engine) Boot(
 	return blamed, errors.Join(seeded, identified, recovered, err)
 }
 
+func (e *engine) sweepLeftovers(
+	ctx context.Context,
+) {
+	if err := e.unpacker.Removal.Recover(); err != nil {
+		e.logger.WarnContext(ctx, "extension: leftovers not removed", "error", err)
+	}
+}
+
 func (e *engine) seedBundled(
 	ctx context.Context,
 ) error {
 	installer := bundle.NewBundledUnpacker(e.home, declaration.Decoder(registry.Decode), e.wasm)
 	enroller := registry.NewEnroll(e.registry, e.reader, e.clock.Now)
-	err := seed.Seed(ctx, e.home, installer, enroller, e.bundled)
+	err := seed.Seed(ctx, installer, enroller, e.bundled)
 	if err == nil {
 		return nil
 	}

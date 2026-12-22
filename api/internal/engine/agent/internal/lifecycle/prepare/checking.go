@@ -11,21 +11,21 @@ import (
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type checking struct {
 	providers supplier.Providers
 	contexts  supplier.ThreadContexts
 	records   supplier.Records
-	store     port.Ledger
+	store     ledgerport.Ledger
 }
 
 func NewChecks(
 	providers supplier.Providers,
 	contexts supplier.ThreadContexts,
 	records supplier.Records,
-	store port.Ledger,
+	store ledgerport.Ledger,
 ) Checks {
 	return &checking{providers: providers, contexts: contexts, records: records, store: store}
 }

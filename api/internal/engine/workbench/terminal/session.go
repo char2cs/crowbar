@@ -3,6 +3,9 @@ package terminal
 import (
 	"context"
 	"fmt"
+
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
 func (e *Engine) ListSessions() []string {
@@ -23,7 +26,7 @@ func (e *Engine) ListSessionsForSpace(
 
 func (e *Engine) SessionsOfFolder(
 	folderID string,
-) []FolderSession {
+) []domainterminal.FolderSession {
 	return e.reg.FolderSessions(folderID)
 }
 
@@ -85,16 +88,16 @@ func (e *Engine) Screen(
 func (e *Engine) ScreenState(
 	sessionID string,
 ) (
-	state ScreenState,
+	state domainterminal.ScreenState,
 	err error,
 ) {
 	s := e.reg.LiveSession(sessionID)
 	if s == nil {
-		return ScreenState{}, fmt.Errorf("terminal: screen state: %w: %s", ErrSessionNotFound, sessionID)
+		return domainterminal.ScreenState{}, fmt.Errorf("terminal: screen state: %w: %s", ErrSessionNotFound, sessionID)
 	}
 	read, ok := s.ScreenState()
 	if !ok {
-		return ScreenState{}, fmt.Errorf("terminal: screen state: %w: %s", ErrScreenStateUnavailable, sessionID)
+		return domainterminal.ScreenState{}, fmt.Errorf("terminal: screen state: %w: %s", ErrScreenStateUnavailable, sessionID)
 	}
 	return read, nil
 }
@@ -137,8 +140,76 @@ func (e *Engine) Resize(
 func (e *Engine) Attach(
 	ctx context.Context,
 	sessionID string,
-	reader InputReader,
-	writer OutputWriter,
+	reader wire.Reader,
+	writer wire.Writer,
 ) error {
 	return e.stream.Attach(ctx, sessionID, reader, writer)
+}
+
+func (e *Engine) Create(
+	ctx context.Context,
+	owner domainterminal.Owner,
+	cwd string,
+	profileID string,
+) (
+	sessionID string,
+	err error,
+) {
+	return e.birth.Create(ctx, owner, cwd, profileID)
+}
+
+func (e *Engine) CreateCommand(
+	ctx context.Context,
+	spaceID string,
+	cwd string,
+	argv []string,
+	env []string,
+	onExit func(code int, screen string),
+) (
+	sessionID string,
+	err error,
+) {
+	return e.birth.CreateCommand(ctx, spaceID, cwd, argv, env, onExit)
+}
+
+func (e *Engine) RestorePersisted(
+	ctx context.Context,
+) error {
+	return e.birth.RestorePersisted(ctx)
+}
+
+func (e *Engine) Kill(
+	ctx context.Context,
+	sessionID string,
+) error {
+	return e.life.Kill(ctx, sessionID)
+}
+
+func (e *Engine) TerminateGraceful(
+	ctx context.Context,
+	sessionID string,
+) error {
+	return e.life.TerminateGraceful(ctx, sessionID)
+}
+
+func (e *Engine) KillForThread(
+	ctx context.Context,
+	threadID string,
+) {
+	e.life.KillThread(ctx, threadID)
+}
+
+func (e *Engine) Suspend(
+	ctx context.Context,
+	sessionID string,
+) error {
+	e.life.Suspend(ctx, sessionID)
+	return nil
+}
+
+func (e *Engine) Shutdown(
+	ctx context.Context,
+) {
+	e.maint.Stop()
+	e.life.Shutdown(ctx)
 }

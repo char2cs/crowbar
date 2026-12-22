@@ -2,14 +2,14 @@ use tauri::State;
 
 use crate::host::error::HostError;
 use crate::host::registry::endpoint::parse_endpoint;
-use crate::host::registry::Registry;
+use crate::host::registry::Hosts;
 use crate::net::ws_bridge::Manager;
 
 #[tauri::command]
 pub(crate) async fn register_remote_host(
     host_id: String,
     endpoint: String,
-    registry: State<'_, Registry>,
+    registry: State<'_, Hosts>,
 ) -> Result<(), HostError> {
     registry.insert(host_id, parse_endpoint(&endpoint)?)
 }
@@ -17,7 +17,7 @@ pub(crate) async fn register_remote_host(
 #[tauri::command]
 pub(crate) async fn unregister_remote_host(
     host_id: String,
-    registry: State<'_, Registry>,
+    registry: State<'_, Hosts>,
     streams: State<'_, Manager>,
 ) -> Result<(), HostError> {
     registry.remove(&host_id);
@@ -35,22 +35,22 @@ mod tests {
     #[test]
     fn registering_makes_a_host_reachable_and_unregistering_removes_it() {
         let app = mock_app();
-        app.manage(Registry::default());
+        app.manage(Hosts::default());
         app.manage(Manager::default());
         block_on(register_remote_host(
             "host-1".into(),
             "1.2.3.4:3737".into(),
-            app.state::<Registry>(),
+            app.state::<Hosts>(),
         ))
         .unwrap();
-        assert!(app.state::<Registry>().get("host-1").is_some());
+        assert!(app.state::<Hosts>().get("host-1").is_some());
         block_on(unregister_remote_host(
             "host-1".into(),
-            app.state::<Registry>(),
+            app.state::<Hosts>(),
             app.state::<Manager>(),
         ))
         .unwrap();
-        assert!(app.state::<Registry>().get("host-1").is_none());
+        assert!(app.state::<Hosts>().get("host-1").is_none());
     }
 
     #[test]
@@ -61,16 +61,16 @@ mod tests {
             ("host-1", "1.2.3.4", "is not a host:port address"),
         ];
         let app = mock_app();
-        app.manage(Registry::default());
+        app.manage(Hosts::default());
         for (host_id, endpoint, reason) in CASES {
             let err = block_on(register_remote_host(
                 (*host_id).into(),
                 (*endpoint).into(),
-                app.state::<Registry>(),
+                app.state::<Hosts>(),
             ))
             .unwrap_err();
             assert!(err.to_string().contains(reason), "{host_id}: {err}");
-            assert!(app.state::<Registry>().get(host_id).is_none());
+            assert!(app.state::<Hosts>().get(host_id).is_none());
         }
     }
 }

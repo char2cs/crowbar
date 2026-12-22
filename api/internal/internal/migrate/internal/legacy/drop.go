@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
@@ -29,7 +28,7 @@ func (m Drop) Open(
 	_ context.Context,
 	h home.Home,
 ) (
-	migration.DropSession,
+	dropSession,
 	error,
 ) {
 	m.view = filepath.Join(h.State(), legacyViewFile)

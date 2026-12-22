@@ -2,7 +2,7 @@ import type { AgentProvider } from '@/features/agent/api/provider/agent-provider
 import { AgentSelectionPicker } from '@/features/agent/controls/model/agent-selection-picker'
 import { PermissionLevelChip } from '@/features/agent/composer/permission/permission-level-chip'
 import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
-import { IS_MOBILE } from '@/lib/bridge/platform'
+import { IS_MOBILE } from '@/lib/shell/platform'
 
 interface SelectionClusterProps {
   provider?: AgentProvider

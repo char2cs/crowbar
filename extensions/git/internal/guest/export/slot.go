@@ -65,12 +65,12 @@ func encodeOptions(source choice.OptionsSource) types.OptionsSource {
 		return types.OptionsSourceFromAction(source.FromAction)
 	}
 	choices := make([]types.Choice, 0, len(source.Fixed))
-	for _, choice := range source.Fixed {
+	for _, picked := range source.Fixed {
 		choices = append(choices, types.Choice{
-			Value:   choice.Value,
-			Label:   choice.Label,
-			Icon:    optional(choice.Icon),
-			Enabled: choice.Enabled,
+			Value:   picked.Value,
+			Label:   picked.Label,
+			Icon:    optional(picked.Icon),
+			Enabled: picked.Enabled,
 		})
 	}
 	return types.OptionsSourceFixed(cm.ToList(choices))

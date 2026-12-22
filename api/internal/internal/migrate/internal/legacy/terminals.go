@@ -4,22 +4,24 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/migration"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+
 	"github.com/char2cs/crowbar/api/internal/core/home"
-	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal"
+	storerow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store"
+	sessionrow "github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/store/session"
 )
 
 const migratedState = "suspended"
 
 type Terminals struct {
-	Sessions terminal.StoreWriter[terminal.StoreSession]
+	Sessions storerow.Writer[sessionrow.Row]
 }
 
 func (m Terminals) Open(
 	context.Context,
 	home.Home,
 ) (
-	migration.TerminalWriter,
+	terminalWriter,
 	error,
 ) {
 	return m, nil
@@ -27,9 +29,9 @@ func (m Terminals) Open(
 
 func (m Terminals) PutSession(
 	ctx context.Context,
-	record migration.TerminalRecord,
+	record domainterminal.Record,
 ) error {
-	err := m.Sessions.Save(ctx, terminal.StoreSession{
+	err := m.Sessions.Save(ctx, sessionrow.Row{
 		ID:           record.ID,
 		ThreadID:     record.ThreadID,
 		SpaceID:      record.SpaceID,

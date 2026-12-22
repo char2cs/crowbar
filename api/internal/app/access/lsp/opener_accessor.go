@@ -2,12 +2,10 @@ package lsp
 
 import (
 	"context"
-
-	workbench "github.com/char2cs/crowbar/api/internal/engine/workbench/lsp"
 )
 
 type openerAccessor struct {
-	engine  workbench.Opener
+	engine  openerEngine
 	threads Threads
 }
 

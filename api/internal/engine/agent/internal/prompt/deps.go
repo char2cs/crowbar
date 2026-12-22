@@ -17,15 +17,16 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type Deps struct {
 	Holds    lease.Holds
 	Parks    exclusion.Parks
-	Ledger   port.Ledger
-	Sweep    port.LedgerSweep
-	Terminal port.Terminal
+	Ledger   ledger.Ledger
+	Sweep    ledger.Sweep
+	Terminal terminalport.Host
 	Records  interface {
 		Get(ctx context.Context, id string) (record.Record, error)
 	}

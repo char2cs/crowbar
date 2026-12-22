@@ -6,7 +6,7 @@ vi.mock('@/lib/api/fetch', async (importOriginal) => ({
 }))
 
 import { ApiError } from '@/lib/errors/problem/api-error'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import { apiFetch } from '@/lib/api/fetch'
 import {
   HOST_DOCUMENT_TRANSPORT_CODE,

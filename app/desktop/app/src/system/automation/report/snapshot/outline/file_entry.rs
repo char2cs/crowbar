@@ -50,7 +50,7 @@ mod tests {
 
     use super::*;
 
-    fn badge<T: DeserializeOwned>(text: &Option<&str>) -> T {
+    fn badge<T: DeserializeOwned>(text: Option<&str>) -> T {
         serde_json::from_value(serde_json::json!({
             "text": text,
             "tone": "muted",
@@ -69,7 +69,7 @@ mod tests {
             name: "a.rs".into(),
             depth: 1,
             kind,
-            badges: badges.iter().map(badge).collect(),
+            badges: badges.iter().copied().map(badge).collect(),
         }
     }
 

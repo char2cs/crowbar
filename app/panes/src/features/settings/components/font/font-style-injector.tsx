@@ -6,7 +6,7 @@ import {
 } from '@/features/settings/config/typography-defaults'
 import { useSettingsStore } from '@/features/settings/store'
 import type { Settings } from '@/features/settings/types/state/settings'
-import { currentPlatform, IS_WINDOWS } from '@/lib/bridge/platform'
+import { currentPlatform, IS_WINDOWS } from '@/lib/shell/platform'
 import { normalizeMarkdownFontSize } from '../../lib/appearance/markdown-font-size'
 import { getUiFontScale, normalizeUiFontSize } from '../../lib/appearance/ui-font-size'
 

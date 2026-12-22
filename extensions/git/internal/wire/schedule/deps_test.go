@@ -6,18 +6,12 @@ import (
 	"strings"
 	"testing"
 
+	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	domaintarget "github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
 	domainview "github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/decoration"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/process"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/setting"
-	domainthread "github.com/char2cs/crowbar/extensions/git/internal/fake/thread"
-	domainviewx "github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
@@ -33,6 +27,14 @@ import (
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/schedule"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	worktreeport "github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/setting"
+	domainthread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
+	domainviewx "github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 func TestForgePollTimerPutsTheOpenPullOnTheThreadsChips(t *testing.T) {
@@ -173,7 +175,7 @@ func (r *rig) deps() port.Deps {
 	return wire.NewDeps(r.ports)
 }
 
-func (r *rig) service() *schedule.Service {
+func (r *rig) service() schedule.Service {
 	return schedule.New(r.deps())
 }
 
@@ -385,9 +387,10 @@ func (f *scriptedForge) PollOnView(
 	branch string,
 ) (
 	pull *pr.PullRequest,
+	protected bool,
 	err error,
 ) {
-	return f.pulls[branch], f.err
+	return f.pulls[branch], false, f.err
 }
 
 type scriptedLock struct {
@@ -508,4 +511,8 @@ func requireEqual[T comparable](
 	if got != want {
 		t.Fatalf("got %v, want %v", got, want)
 	}
+}
+
+func (c scriptedLock) SyncProtected(site.Folder) error {
+	return c.failure
 }

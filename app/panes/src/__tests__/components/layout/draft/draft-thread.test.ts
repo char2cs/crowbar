@@ -1,8 +1,8 @@
 import { act, createElement, createRef } from 'react'
 import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { seedChatPaneRecord } from '@/__tests__/__fixtures__/view-state'
-import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/window-pane-store'
+import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import {
   holdDraftFiles,
@@ -12,7 +12,7 @@ import { pickForDraft, useDraftPickStore } from '@/features/agent/composer/draft
 import { ChatMarkdownEditor } from '@/features/agent/composer/plate/editor/chat-markdown-editor'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { toastManager } from '@/lib/toast/toast-manager'
+import { toastManager } from '@/lib/interaction/toast-manager'
 
 const { sendPrompt, setChatPermissionLevel, uploadDraftFiles } = vi.hoisted(() => ({
   sendPrompt: vi.fn(),

@@ -2,8 +2,6 @@ package flow_test
 
 import (
 	"testing"
-
-	"github.com/char2cs/crowbar/extensions/git/internal/app/flow"
 )
 
 type newStateBuildsTheFolderServicesCase struct {
@@ -19,7 +17,7 @@ func (tc newStateBuildsTheFolderServicesCase) run(t *testing.T) {
 
 func TestNewStateBuildsTheFolderServices(t *testing.T) {
 	s := newStack(t)
-	state := flow.NewState(s.ports, s.core)
+	state := s.state()
 	tests := []newStateBuildsTheFolderServicesCase{
 		{name: "lock", bound: state.Lock != nil},
 		{name: "folder", bound: state.Folder != nil},

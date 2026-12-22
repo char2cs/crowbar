@@ -8,17 +8,18 @@ import (
 	"strings"
 	"testing"
 
+	"gopkg.in/yaml.v3"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/app"
-	"github.com/char2cs/crowbar/extensions/git/internal/app/double/world"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	fakeconstraint "github.com/char2cs/crowbar/extensions/git/internal/fake/constraint"
-	fakefault "github.com/char2cs/crowbar/extensions/git/internal/fake/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake/view"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	"gopkg.in/yaml.v3"
+	fakeconstraint "github.com/char2cs/crowbar/extensions/git/tests/fake/constraint"
+	fakefault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
+	"github.com/char2cs/crowbar/extensions/git/tests/world"
 )
 
 const (
@@ -153,6 +154,7 @@ func listThreadsText(
 	w *world.World,
 	call invocation.Call,
 ) string {
+	t.Helper()
 	outcome, err := w.Router.Tool("list_review_threads", call, "{}")
 	if err != nil {
 		t.Fatalf("list_review_threads: %v", err)
@@ -190,6 +192,7 @@ func listedThreads(
 	t *testing.T,
 	w *world.World,
 ) int {
+	t.Helper()
 	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey()}
 	result, err := w.Router.Action("git.review-list", call, `{"workspace":"o1"}`)
 	if err != nil {
@@ -304,6 +307,42 @@ func TestSpaceOpenedReconcilesTheRepositoryFoldersOfTheSpace(t *testing.T) {
 	}
 }
 
+func aheadOfOrigin(
+	t *testing.T,
+	w *world.World,
+	branch string,
+) (head string) {
+	t.Helper()
+	bare := t.TempDir()
+	other := t.TempDir()
+	w.Repo.Git("clone", "--quiet", "--bare", w.Repo.Dir(), bare)
+	w.Repo.Git("remote", "add", "origin", bare)
+	w.Repo.Git("clone", "--quiet", "--branch", branch, bare, other)
+	w.Repo.Git("-C", other, "commit", "--quiet", "--allow-empty", "-m", "ahead")
+	w.Repo.Git("-C", other, "push", "--quiet", "origin", branch)
+	return w.Repo.Git("-C", other, "rev-parse", "HEAD")
+}
+
+func TestSpaceOpenedFastForwardsTheLockedRootsOfTheSpace(t *testing.T) {
+	w := world.New(t)
+	w.SeedRepo(t)
+	key, id := w.SeedWorktree(t, "feat")
+	if err := w.Host.Fs.Mkdir(world.WorktreePath(key)); err != nil {
+		t.Fatalf("mirror worktree: %v", err)
+	}
+	call := invocation.Call{SpaceID: world.Space, FolderKey: key, FolderID: id}
+	if _, err := w.Router.Action("git.lock", call, ""); err != nil {
+		t.Fatalf("git.lock: %v", err)
+	}
+	ahead := aheadOfOrigin(t, w, "feat")
+	if err := w.Router.Event(invocation.Call{SpaceID: world.Space}, invocation.Event{Name: "space.opened"}); err != nil {
+		t.Fatalf("space.opened: %v", err)
+	}
+	if head := w.Repo.Git("-C", world.WorktreePath(key), "rev-parse", "HEAD"); head != ahead {
+		t.Fatalf("locked root at %s, want %s", head, ahead)
+	}
+}
+
 type workingCase struct {
 	name  string
 	fault *fakefault.Error
@@ -334,6 +373,7 @@ func newSide(
 	t *testing.T,
 	value string,
 ) string {
+	t.Helper()
 	var texts struct {
 		New *string `json:"new"`
 	}

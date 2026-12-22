@@ -20,17 +20,17 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type losing struct {
-	store port.Ledger
+	store ledgerport.Ledger
 	live  table.Table[runnerexit.Exit]
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 }
 
 func NewLosses(
-	store port.Ledger,
+	store ledgerport.Ledger,
 	live table.Table[runnerexit.Exit],
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 ) runnerdep.Losses {

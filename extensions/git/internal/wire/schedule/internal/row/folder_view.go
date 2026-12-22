@@ -75,15 +75,18 @@ func (v folderView) viewOf(
 	if owner.Kind == folderowner.KindRepo || owner.Kind == folderowner.KindWorktree {
 		view.Kind = row.Kind(owner.Kind)
 	}
-	view.Locked, err = v.locked(item.Key)
+	view.Locked, err = Locked(v.Checker, item.Key)
 	return view, err
 }
 
-func (v folderView) locked(key string) (
+func Locked(
+	checker remote.Checker,
+	key string,
+) (
 	locked bool,
 	err error,
 ) {
-	err = v.Checker.Check(key, scope.Rename)
+	err = checker.Check(key, scope.Rename)
 	var refused veto.RefusedError
 	if errors.As(err, &refused) {
 		return true, nil

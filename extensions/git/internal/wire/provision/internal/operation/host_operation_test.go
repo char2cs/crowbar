@@ -9,10 +9,10 @@ import (
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/fake"
-	domainoperation "github.com/char2cs/crowbar/extensions/git/internal/fake/operation"
 	hostoperation "github.com/char2cs/crowbar/extensions/git/internal/host/operation"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/provision"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	domainoperation "github.com/char2cs/crowbar/extensions/git/tests/fake/operation"
 )
 
 type finishCase struct {
@@ -52,7 +52,7 @@ func TestHostOperationFinishesWithTheOutcome(t *testing.T) {
 	}
 }
 
-func operationPort(host *fake.Host) *hostoperation.Port {
+func operationPort(host *fake.Host) hostoperation.Port {
 	return hostoperation.New(hostoperation.Imports{
 		Start: func(
 			kind string,

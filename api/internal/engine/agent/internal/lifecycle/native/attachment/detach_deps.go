@@ -14,7 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
 
 type DetachDeps struct {
@@ -23,7 +23,7 @@ type DetachDeps struct {
 	Surfaces          presence.Surfaces
 	Running           presence.Running
 	Phases            progress.Phases
-	Terminal          port.Terminal
+	Terminal          terminal.Host
 	ForSurface        func(ctx context.Context, runnerID string, d *spawn.AliasDescriptor, tctx template.Values, resumeContext, storedSurface string) (attachArgv []string, err error)
 	WatchExit         func(runnerID string, onExit func(lost string)) bool
 	ExitUnlessAnother func(ctx context.Context, runnerID string)

@@ -13,7 +13,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnlaunch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnplan"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/termscreen"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
 func APIAttachArgv(
@@ -81,19 +82,19 @@ func MatchTerminalPrompt(
 	return termscreen.MatchTerminalPrompt(d, screen)
 }
 
-func NewLauncher() port.Launcher {
+func NewLauncher() process.Launcher {
 	return spawnlaunch.NewLauncher()
 }
 
 func NewProbeExecutor(
-	bin port.BinPath,
+	bin env.BinPath,
 	acquire Acquire,
 	call ProbeCall,
 ) ProbeExecutor {
 	return probeexec.NewExecutor(bin, acquire, call, newProbeRunner)
 }
 
-func newProbeRunner(options RunnerOptions) port.ProbeRunner {
+func newProbeRunner(options RunnerOptions) process.Probe {
 	return runproc.NewRunner(options)
 }
 

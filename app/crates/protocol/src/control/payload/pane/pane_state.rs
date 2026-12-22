@@ -1,9 +1,7 @@
-mod byte_counter;
-
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::control::payload::pane::pane_state::byte_counter::ByteCounter;
+use crate::control::payload::pane::byte_counter::ByteCounter;
 use crate::error::{Error, Result};
 
 const MAX_STATE_BYTES: usize = 64 * 1024;

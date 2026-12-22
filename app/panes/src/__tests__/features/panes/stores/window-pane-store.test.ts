@@ -11,7 +11,7 @@ import { windowPaneStore, type WindowPaneStore } from '@/features/panes/stores/w
 import {
   freshWindowPaneStore,
   resetWindowPaneStoreForTests,
-} from '@/__tests__/__fixtures__/window-pane-store'
+} from '@/__tests__/__fixtures__/panes/window-pane-store'
 import {
   setActiveWorkspaceId,
   getOrCreateWorkspaceStore,

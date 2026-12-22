@@ -1,8 +1,9 @@
 package event
 
 import (
-	witevents "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/events"
 	"go.bytecodealliance.org/cm"
+
+	witevents "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/events"
 )
 
 type Imports struct {

@@ -6,12 +6,12 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/core/config"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/prompt"
 )
 
 var (
-	_ port.PromptTexts  = config.Texts{}
-	_ port.HandoffTexts = config.Texts{}
+	_ prompt.Texts   = config.Texts{}
+	_ prompt.Handoff = config.Texts{}
 )
 
 func TestTexts_ExposeEachPrompt(t *testing.T) {
