@@ -61,6 +61,14 @@ func (c *monitor) restarted(
 	return rec.State(c.now())
 }
 
+func (c *monitor) Denied(
+	id extension.ID,
+) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.recordLocked(id).Denied()
+}
+
 func (c *monitor) Status(
 	id extension.ID,
 ) crash.Status {

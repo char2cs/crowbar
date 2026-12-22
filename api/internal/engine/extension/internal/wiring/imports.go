@@ -3,6 +3,8 @@ package wiring
 import (
 	"crypto/rand"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
@@ -34,6 +36,7 @@ type Parts struct {
 	Settler     callhost.CallsSettler
 	Leases      processport.ProcessLeases
 	Providers   interopport.InteropProviders
+	Denied      func(id extension.ID)
 }
 
 func Imports(
@@ -71,6 +74,7 @@ func Imports(
 		Templates:   ports.Registry.Contributing,
 		Directory:   ports.Registry.Routing,
 		Providers:   parts.Providers,
+		Denied:      parts.Denied,
 	}
 }
 

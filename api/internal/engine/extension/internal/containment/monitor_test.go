@@ -317,3 +317,13 @@ func TestAMissingGrantIsNotACrash(
 		})
 	}
 }
+
+func TestDeniedGrantsAreCounted(t *testing.T) {
+	c, _ := newFixture()
+
+	c.Runner.Denied(git)
+	c.Runner.Denied(git)
+
+	require.Equal(t, 2, c.Status.Status(git).Counters.DeniedGrants)
+	require.Zero(t, c.Status.Status(other).Counters.DeniedGrants)
+}

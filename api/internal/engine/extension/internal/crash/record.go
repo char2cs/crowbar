@@ -7,6 +7,8 @@ import (
 type Record interface {
 	Called()
 
+	Denied()
+
 	TimedOut()
 
 	Limited(

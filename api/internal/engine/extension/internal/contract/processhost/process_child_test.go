@@ -109,7 +109,7 @@ func (h *harness) gate(
 ) (
 	gate processgate.Requirer,
 ) {
-	return processgate.NewGate(importOwner, grants, h.leases)
+	return processgate.NewGate(importOwner, grants, h.leases, func(extension.ID) {})
 }
 
 func (h *harness) roots(

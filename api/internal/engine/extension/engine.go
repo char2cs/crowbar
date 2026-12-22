@@ -189,7 +189,7 @@ func New(
 		stop:          stop,
 		stopped:       make(chan struct{}),
 	}
-	impl.admissions = interop.NewAdmitter(ports.Registry.Routing, ports.Registry.Approvals.Grants(), supplier.Router(impl.serve))
+	impl.admissions = interop.NewAdmitter(ports.Registry.Routing, ports.Registry.Approvals.Grants(), supplier.Router(impl.serve), impl.countDenial)
 	impl.containment = containment.New(timer.Now, impl.crashObserver(context.WithoutCancel(ctx), ports.Signals))
 	impl.gate = gate.New(impl.On, impl.offError)
 	cover := wiring.Cover(ports)
@@ -204,6 +204,7 @@ func New(
 		Settler:     impl.continuations.Settler,
 		Leases:      impl.hosts,
 		Providers:   supplier.Router(impl.serve),
+		Denied:      impl.countDenial,
 	}, cover)
 	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
@@ -309,6 +310,12 @@ func (e *engine) host(
 	) {
 		return e.start(ctx, id)
 	})
+}
+
+func (e *engine) countDenial(
+	id domainextension.ID,
+) {
+	e.containment.Runner.Denied(id)
 }
 
 func (e *engine) offError(

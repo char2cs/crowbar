@@ -211,7 +211,7 @@ func (r *threadsRig) Names(
 
 func (r *threadsRig) api() witthreads.Host {
 	r.writes = keyed.New(r.ledger, callKey)
-	gate := processgate.NewGate(gitOwner, grantBook(r.grants), &failedCalls{})
+	gate := processgate.NewGate(gitOwner, grantBook(r.grants), &failedCalls{}, func(extension.ID) {})
 	return threadhost.New(gitOwner, gate, threadport.ThreadsPorts{
 		Lister: rigFolders{rig: r}, Reader: r, Creator: r, Poster: r, Mover: r, Deleter: r,
 		Call: r, Creations: r, Chain: r, Handoffs: r,

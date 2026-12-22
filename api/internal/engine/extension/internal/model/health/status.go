@@ -9,6 +9,7 @@ type Status struct {
 	Timeouts     uint64
 	Crashes      uint64
 	CacheEntries int
+	DeniedGrants int
 	LastLimit    string
 	P50          time.Duration
 	P95          time.Duration

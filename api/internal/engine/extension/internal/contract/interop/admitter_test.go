@@ -21,7 +21,7 @@ func TestNewAdmitter(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			admitter := interop.NewAdmitter(forgeDirectory(), approved(), &fakeProviders{})
+			admitter := interop.NewAdmitter(forgeDirectory(), approved(), &fakeProviders{}, func(extension.ID) {})
 
 			got, err := admitter.Admits(context.Background(), tt.subscriber, "forge.pr-changed")
 

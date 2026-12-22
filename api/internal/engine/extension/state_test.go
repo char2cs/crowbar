@@ -1140,3 +1140,34 @@ func TestTheKeychainStateIsAskedAtEachRead(t *testing.T) {
 	_, err = r.ext.Registry.KeychainAvailable(gone)
 	require.ErrorIs(t, err, context.Canceled)
 }
+
+func TestDeniedGrantsAreCounted(t *testing.T) {
+	tests := []struct {
+		name   string
+		grants string
+		want   int
+	}{
+		{name: "two refused imports", want: 2},
+		{name: "an allowed one", grants: "  - secret\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOnEdited(t, func(manifest string) string {
+				return strings.Replace(manifest, "grants:\n", "grants:\n"+tt.grants, 1)
+			})
+			r.guest.within = func(ctx context.Context) {
+				for range 2 {
+					_, err := r.guest.hosts[0].Secret.Get(ctx, "token")
+					assert.NoError(t, err)
+				}
+			}
+
+			require.NoError(t, r.callTimes(t, 1))
+
+			status, err := r.ext.Registry.Status(demoID)
+			require.NoError(t, err)
+			require.Equal(t, tt.want, status.DeniedGrants)
+		})
+	}
+}

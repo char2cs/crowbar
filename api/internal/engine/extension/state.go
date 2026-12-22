@@ -445,6 +445,7 @@ func (e *engine) Status(
 		Timeouts:     counters.Timeouts,
 		Crashes:      counters.Crashes,
 		CacheEntries: entries,
+		DeniedGrants: counters.DeniedGrants,
 		LastLimit:    string(counters.LastLimit),
 	}
 	status.P50, status.P95 = e.containment.Status.Latency(id)
