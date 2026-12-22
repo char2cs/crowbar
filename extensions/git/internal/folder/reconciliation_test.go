@@ -312,6 +312,60 @@ func TestRefreshIgnoresForeignFolders(t *testing.T) {
 	}
 }
 
+func (w *world) rename(
+	key string,
+	path string,
+	branch string,
+) {
+	renamed := w.folders[key]
+	renamed.Spec.Style.Label = branch
+	renamed.Rev++
+	w.folders[key] = renamed
+	for index, listed := range w.worktrees {
+		if listed.Path == path {
+			w.worktrees = slices.Clone(w.worktrees)
+			w.worktrees[index].Branch = branch
+		}
+	}
+}
+
+func requireRenameKept(
+	t *testing.T,
+	fromRepo bool,
+) {
+	t.Helper()
+	const otherPath = "/trees/other"
+	w := newWorld()
+	repo := w.addRepo()
+	first := w.addWorktree(wtPath, "feature/tools")
+	second := w.addWorktree(otherPath, "side")
+	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feature/tools"}, {Path: otherPath, Branch: "side"}}
+	w.syncs = func(synced string) {
+		if synced == first.Spec.Key {
+			w.rename(first.Spec.Key, wtPath, "flows/renamed")
+		}
+	}
+	source := first.Spec.Key
+	if fromRepo {
+		source = repo.Spec.Key
+	}
+	requireNoError(t, w.service().Refresh(space, source))
+	if label := w.folders[first.Spec.Key].Spec.Style.Label; label != "flows/renamed" {
+		t.Fatalf("from repo %v: label = %q", fromRepo, label)
+	}
+	if label := w.folders[second.Spec.Key].Spec.Style.Label; label != "side" {
+		t.Fatalf("from repo %v: untouched label = %q", fromRepo, label)
+	}
+}
+
+func TestRefreshKeepsARenameThatLandsWhileItIsStillReading(t *testing.T) {
+	for name, fromRepo := range map[string]bool{"the renamed worktree": false, "its repository": true} {
+		t.Run(name, func(t *testing.T) {
+			requireRenameKept(t, fromRepo)
+		})
+	}
+}
+
 func TestRefreshReupsertsLabelAfterBranchSwitch(t *testing.T) {
 	w := newWorld()
 	w.addRepo()

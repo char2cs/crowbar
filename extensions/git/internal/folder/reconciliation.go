@@ -199,10 +199,6 @@ func (s *reconciliation) Refresh(
 	if !found {
 		return nil
 	}
-	worktrees, err := s.deps.Git.Worktrees(source.Owner.Root)
-	if err != nil {
-		return fmt.Errorf("folder: worktrees %s: %w", source.Owner.Root, err)
-	}
 	targets := []folderowner.Member{source}
 	if source.Owner.Kind == folderowner.KindRepo {
 		targets = append(targets, treeOf(members, source)...)
@@ -213,6 +209,10 @@ func (s *reconciliation) Refresh(
 		if current, err = s.members(space); err != nil {
 			return errors.Join(append(failures, err)...)
 		}
+	}
+	worktrees, err := s.deps.Git.Worktrees(source.Owner.Root)
+	if err != nil {
+		return errors.Join(append(failures, fmt.Errorf("folder: worktrees %s: %w", source.Owner.Root, err))...)
 	}
 	for _, target := range targets {
 		failures = append(failures, s.show(space, target, current, worktrees))
