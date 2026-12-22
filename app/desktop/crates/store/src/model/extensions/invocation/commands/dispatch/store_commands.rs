@@ -7,6 +7,8 @@ use crate::extensions::invocation::actions::request::action_target::ActionTarget
 use crate::extensions::invocation::commands::dispatch::keymap_commands;
 use crate::model::live::thread_folder::owned_folder;
 use crate::model::live::{HostSlot, State};
+use crate::model::sidebar::plan::execution::outcome::after::After;
+use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
 use crate::model::sidebar::plan::{Plan, execution::runner};
 use crate::model::sidebar::reads::{active_project, file::files, host_of};
 use crate::store::Store;
@@ -78,17 +80,20 @@ fn plan_of(
         .commands
         .iter()
         .find(|decl| decl.id == command)?;
+    let target = target_of(state, &decl.when)?;
+    let followed = Followed::new(extension, target.space.as_deref());
     let call = ActionCall {
         extension: extension.to_owned(),
         action: command.to_owned(),
         values: None,
-        target: target_of(state, &decl.when)?,
+        target,
         operation: None,
         consent: None,
         resume_consent: None,
     };
     let failure = format!("Failed to run {command}");
-    Some(Plan::of(&slot.spec.id, vec![call.call()]).failing_as(Some(failure)))
+    let plan = Plan::of(&slot.spec.id, vec![call.call()]).then(After::FollowUp(followed));
+    Some(plan.failing_as(Some(failure)))
 }
 
 #[cfg(test)]
@@ -200,6 +205,18 @@ mod tests {
     fn assert_unplanned(state: &State) {
         for asked in CASES {
             assert!(plan_of(state, asked).is_none(), "{asked:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn what_a_command_answers_is_followed_in_the_space_it_ran_in() {
+        let mut state = with_git().await;
+        let space = active_project(&state).map(|project| project.as_str().to_owned());
+        state.panels.follow(Some("hc".into()));
+        for command in [SHOW_CHANGES, SYNC] {
+            let plan = plan_for(&state, command).expect("a planned command");
+            let followed = Followed::new(GIT, space.as_deref());
+            assert_eq!(plan.after, After::FollowUp(followed), "{command}");
         }
     }
 
