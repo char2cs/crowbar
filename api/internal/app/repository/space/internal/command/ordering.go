@@ -45,13 +45,13 @@ func changedAmong(
 	})
 }
 
-func publishAll(
+func saveAllAndAnnounce(
 	ctx context.Context,
 	tx Tx,
 	spaces []space.Space,
 ) error {
 	for _, s := range spaces {
-		if err := publish(ctx, tx, s); err != nil {
+		if err := saveAndAnnounce(ctx, tx, s); err != nil {
 			return err
 		}
 	}
@@ -69,7 +69,7 @@ func write(
 	return nil
 }
 
-func publish(
+func saveAndAnnounce(
 	ctx context.Context,
 	tx Tx,
 	s space.Space,
@@ -80,7 +80,7 @@ func publish(
 	return announce(ctx, tx, event.SpaceChanged, s)
 }
 
-func remove(
+func deleteAndAnnounce(
 	ctx context.Context,
 	tx Tx,
 	s space.Space,

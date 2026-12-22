@@ -22,14 +22,14 @@ func CountExpired(
 		return 0, err
 	}
 	for _, op := range all {
-		if holdsExpiredLease(op, now) {
+		if hasExpiredLease(op, now) {
 			count++
 		}
 	}
 	return count, nil
 }
 
-func holdsExpiredLease(
+func hasExpiredLease(
 	op domainoperation.Operation,
 	now time.Time,
 ) bool {
