@@ -1,5 +1,9 @@
 package lineage
 
+import (
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+)
+
 type Worktrees interface {
 	Create(
 		repo string,
@@ -18,4 +22,11 @@ type Worktrees interface {
 		path string,
 		branch string,
 	) error
+	ResolveHolder(
+		repo string,
+		branch string,
+	) (
+		holder checkout.Holder,
+		err error,
+	)
 }

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/fake"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/internal/fake/folder"
@@ -491,4 +493,14 @@ type Recorder struct {
 
 func (r *Recorder) Warn(message string) {
 	r.Messages = append(r.Messages, message)
+}
+
+func (w *Worktrees) ResolveHolder(
+	string,
+	string,
+) (
+	holder checkout.Holder,
+	err error,
+) {
+	return checkout.Holder{Kind: checkout.Free}, nil
 }

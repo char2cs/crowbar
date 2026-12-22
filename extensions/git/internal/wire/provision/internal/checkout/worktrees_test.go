@@ -96,3 +96,36 @@ func TestWorktreesReturnCheckoutFailures(t *testing.T) {
 		}
 	}
 }
+
+func (c *recordingCheckouts) ResolveHolder(
+	repo string,
+	branch string,
+) (
+	holder checkout.Holder,
+	err error,
+) {
+	return checkout.Holder{Kind: checkout.HeldByHome, Path: repo + "@" + branch}, c.failure
+}
+
+type holderCase struct {
+	name    string
+	failure error
+}
+
+func (tc holderCase) run(t *testing.T) {
+	source := &recordingCheckouts{failure: tc.failure}
+	holder, err := wire.NewDeps(wire.Ports{Checkouts: source}).Worktrees.ResolveHolder("/repo", "feat")
+	if !errors.Is(err, tc.failure) || holder.Path != "/repo@feat" {
+		t.Fatalf("holder = %+v, %v", holder, err)
+	}
+}
+
+func TestWorktreesResolveTheHolder(t *testing.T) {
+	cases := []holderCase{
+		{name: "resolved"},
+		{name: "failing", failure: errors.New("boom")},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
