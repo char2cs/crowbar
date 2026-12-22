@@ -167,6 +167,24 @@ mod tests {
                 true,
             ),
             (
+                "core may ask for its relay",
+                core(),
+                relay_on("local"),
+                true,
+            ),
+            ("core may ask for a menu", core(), Route::Menu, true),
+            (
+                "core may read a dropped file",
+                core(),
+                Route::DroppedFile,
+                true,
+            ),
+        ]
+    }
+
+    fn block_renderer_cases() -> Vec<Case> {
+        vec![
+            (
                 "core reads an extension bundle of its host for a block renderer",
                 core(),
                 bundle("git"),
@@ -183,19 +201,6 @@ mod tests {
                 core(),
                 bundle_on("local", ("git", "../draw/a")),
                 false,
-            ),
-            (
-                "core may ask for its relay",
-                core(),
-                relay_on("local"),
-                true,
-            ),
-            ("core may ask for a menu", core(), Route::Menu, true),
-            (
-                "core may read a dropped file",
-                core(),
-                Route::DroppedFile,
-                true,
             ),
         ]
     }
@@ -373,6 +378,7 @@ mod tests {
         [
             core_cases(),
             extension_bundle_cases(),
+            block_renderer_cases(),
             extension_route_cases(),
             extension_refused_cases(),
             escape_cases(),

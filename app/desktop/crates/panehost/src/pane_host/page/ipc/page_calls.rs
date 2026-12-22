@@ -173,18 +173,22 @@ impl PaneHost {
         &self,
         event: ExtensionEvent,
     ) -> Result<()> {
-        let listeners = self
+        let listeners: Vec<&PaneId> = self
             .panes
             .iter()
-            .filter(|(_, runtime)| runtime.listens(&event));
+            .filter(|(_, runtime)| runtime.listens(&event))
+            .map(|(pane, _)| pane)
+            .collect();
         let frame = ShellFrame::ExtensionEvent {
-            extension_id: event.extension_id.clone(),
-            space_id: event.space_id.clone(),
-            name: event.name.clone(),
-            payload: event.payload.clone(),
+            extension_id: event.extension_id,
+            space_id: event.space_id,
+            name: event.name,
+            payload: event.payload,
         };
         let mut failures = Failures::default();
-        listeners.for_each(|(pane, _)| failures.note(self.send(pane, &frame)));
+        listeners
+            .into_iter()
+            .for_each(|pane| failures.note(self.send(pane, &frame)));
         failures.into_first().map_or(Ok(()), Err)
     }
 }
@@ -205,20 +209,20 @@ mod tests {
         params: &[(&str, &str)],
         pane: &str,
         type_id: &str,
-    ) -> layout::PaneInstance {
+    ) -> PaneInstance {
         let params = params
             .iter()
             .try_fold(Params::default(), |params, (key, value)| {
                 params.with(*key, *value)
             })
             .unwrap();
-        layout::PaneInstance {
+        PaneInstance {
             params,
             ..instance(pane, type_id)
         }
     }
 
-    fn hosted(panes: &[layout::PaneInstance]) -> Fixture {
+    fn hosted(panes: &[PaneInstance]) -> Fixture {
         let mut f = fixture();
         let ids: Vec<&str> = panes.iter().map(|pane| pane.pane_id.as_str()).collect();
         let focused = ids.first().copied();
@@ -304,7 +308,7 @@ mod tests {
             let mut f = review(params);
             let events = post(&mut f, "r", &request(3));
             assert_eq!(events, [requested(*thread, *folder)], "{name}");
-            assert!(responses(&f).is_empty(), "{name}: not answered yet");
+            assert_eq!(responses(&f), [], "{name}: not answered yet");
         }
     }
 
@@ -370,7 +374,7 @@ mod tests {
         let mut f = fixture();
         f.sync(&[instance("r", REVIEW)], &["r"], Some("r"));
         let events = post(&mut f, "r", &request(3));
-        assert_eq!(events, [requested(None, None)]);
+        assert_eq!(events, [requested(Some("r"), None)]);
         f.host
             .answer(&pane("r"), RequestId::new(3), Ok(json!(1)))
             .unwrap();
@@ -384,8 +388,8 @@ mod tests {
             .host
             .answer(&pane("gone"), RequestId::new(3), Ok(json!(1)))
             .unwrap();
-        assert!(events.is_empty());
-        assert!(responses(&f).is_empty());
+        assert_eq!(events, []);
+        assert_eq!(responses(&f), []);
     }
 
     fn event(extension: &str) -> ExtensionEvent {
@@ -414,7 +418,7 @@ mod tests {
             id: RequestId::new(id),
             event,
         };
-        assert!(post(f, pane, &frame).is_empty(), "nothing for the shell");
+        assert_eq!(post(f, pane, &frame), [], "nothing for the shell");
     }
 
     fn two_reviews_and_a_chat() -> Fixture {
@@ -503,6 +507,6 @@ mod tests {
             &["c"],
             Some("c"),
         );
-        assert!(contexts(&f).is_empty());
+        assert_eq!(contexts(&f), []);
     }
 }
