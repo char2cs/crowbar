@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -122,7 +122,7 @@ func (m *Mover) requestMove(
 		To:        at.Folder,
 		ParentID:  at.ParentThread.String(),
 		Order:     &order,
-		By:        origin.OriginKindUser,
+		By:        event.OriginKindUser,
 	})
 	if err != nil {
 		return fmt.Errorf("structure: request move of thread %s: %w", req.ID, err)

@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/fixture/dropfix"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
@@ -36,7 +36,7 @@ func TestDropImpl_KeepsTheKindOpaqueAndTheLabelAndError(t *testing.T) {
 			assert.Equal(t, tt.space, op.Space)
 			assert.Equal(t, tt.chat, op.Thread)
 			assert.Equal(t, dropfix.DropFailure(), op.Error)
-			assert.Equal(t, origin.UserOrigin(), op.Origin)
+			assert.Equal(t, event.UserOrigin(), op.Origin)
 		})
 	}
 }

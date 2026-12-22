@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -73,8 +73,8 @@ func (f *Newthread) record(
 		Kind:    domainoperation.ThreadCreate,
 		Label:   operationLabel,
 		Subject: fact.Subject{Space: req.Space, Folder: req.Folder, Thread: domainthread.ID(req.ID)},
-		Origin:  origin.UserOrigin(),
-		Intent:  &fact.Intent{Origin: origin.UserOrigin(), Action: action},
+		Origin:  event.UserOrigin(),
+		Intent:  &fact.Intent{Origin: event.UserOrigin(), Action: action},
 	}
 	if _, err := f.starter.Start(ctx, spec); err != nil {
 		return fmt.Errorf("start operation: %w", err)

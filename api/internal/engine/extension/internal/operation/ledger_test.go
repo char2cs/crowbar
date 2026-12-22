@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/require"
@@ -33,7 +33,7 @@ func (s starter) Start(
 	_ string,
 	_ model.FolderKey,
 	_ thread.ID,
-	_ origin.Origin,
+	_ event.Origin,
 ) (
 	string,
 	error,
@@ -78,7 +78,7 @@ func start(
 	owner extension.ID,
 ) string {
 	t.Helper()
-	id, err := ledger.Start(t.Context(), owner, "space", "demo.job", "job", "", "", origin.UserOrigin())
+	id, err := ledger.Start(t.Context(), owner, "space", "demo.job", "job", "", "", event.UserOrigin())
 	require.NoError(t, err)
 	return id
 }
@@ -86,7 +86,7 @@ func start(
 func TestLedger_Start(t *testing.T) {
 	ledger := operation.NewLedger(starter{err: errStart}, &finisher{})
 
-	id, err := ledger.Start(t.Context(), "demo", "space", "demo.job", "job", "", "", origin.UserOrigin())
+	id, err := ledger.Start(t.Context(), "demo", "space", "demo.job", "job", "", "", event.UserOrigin())
 
 	require.ErrorIs(t, err, errStart)
 	require.Empty(t, id)

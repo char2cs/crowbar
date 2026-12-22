@@ -3,8 +3,8 @@ package submit
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
@@ -22,7 +22,7 @@ type Host interface {
 		ctx context.Context,
 		id extension.ID,
 		action string,
-		origin origin.Origin,
+		origin event.Origin,
 		call contract.ContextCall,
 		values string,
 	) (

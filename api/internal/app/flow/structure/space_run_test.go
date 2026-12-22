@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
@@ -186,7 +186,7 @@ func TestSpaceRun_OtherKindsRunTheOwnerActionOnTheFolder(t *testing.T) {
 		Folder:    w.folders[2],
 		Action:    "git.discard",
 		Values:    `{"a":1}`,
-		Origin:    origin.UserOrigin(),
+		Origin:    event.UserOrigin(),
 		Key:       "op-1/attempt-1",
 		Consent:   consent.DiscardWorkAtRisk,
 		Operation: opID,

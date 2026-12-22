@@ -8,8 +8,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -163,7 +163,7 @@ func dueMoveOf(
 		Thread:    threadID,
 		RequestID: move.RequestID,
 		Target:    move.To,
-		Origin:    origin.UserOrigin(),
+		Origin:    event.UserOrigin(),
 		Values:    move.PrepareValues,
 		Note:      move.Note,
 		Parked:    move.Parked,

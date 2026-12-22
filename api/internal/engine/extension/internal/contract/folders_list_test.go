@@ -5,7 +5,7 @@ import (
 
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 
@@ -55,7 +55,7 @@ func TestFoldersListFailure(t *testing.T) {
 			w := newWorld()
 			w.listErr = tt.err
 
-			result, err := w.api().List(w.ctx(t, origin.UserOrigin(), nil), spaceID)
+			result, err := w.api().List(w.ctx(t, event.UserOrigin(), nil), spaceID)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want, wiredError(t, result.Err))

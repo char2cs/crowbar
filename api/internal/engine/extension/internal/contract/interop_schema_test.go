@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 
@@ -47,7 +47,7 @@ func TestInteropCallValidatesPayload(t *testing.T) {
 			providers := &fakeProviders{}
 			c := newContract()
 			interop := contract.NewInterop(c, schemaDirectory(tt.input), approved(), providers)
-			caller := c.Action(sampleCall(), origin.UserOrigin())
+			caller := c.Action(sampleCall(), event.UserOrigin())
 			request := contract.InteropRequest{Consumer: "deploy", Iface: forge, Function: "pull-request-for", Args: tt.args}
 
 			_, err := interop.Call(context.Background(), caller, contract.ContextChain{}, request)

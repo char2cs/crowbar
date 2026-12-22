@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	extensionsubmit "github.com/char2cs/crowbar/api/internal/domain/extension/submit"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -49,7 +49,7 @@ func TestSubmitsSubmit(t *testing.T) {
 			ran := host.actions[0]
 			assert.Equal(t, "demo.new-thread", ran.action)
 			assert.JSONEq(t, `{"branch":"x"}`, ran.values)
-			assert.Equal(t, origin.UserOrigin(), ran.origin)
+			assert.Equal(t, event.UserOrigin(), ran.origin)
 			assert.Equal(t, "/spaces/one", ran.call.SpaceRoot)
 			assert.Equal(t, "folder-1", ran.call.FolderID)
 			assert.EqualValues(t, "repo:/work", ran.call.FolderKey)

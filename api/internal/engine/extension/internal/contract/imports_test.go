@@ -6,8 +6,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/require"
@@ -30,7 +30,7 @@ func (s *countingStarter) Start(
 	_ string,
 	_ model.FolderKey,
 	_ thread.ID,
-	_ origin.Origin,
+	_ event.Origin,
 ) (
 	string,
 	error,
@@ -112,7 +112,7 @@ func TestImportsKeepPerCallStateAcrossRepeatedCalls(t *testing.T) {
 		require.False(t, got.Failed)
 	}
 	exports := rig.contract.Exports(instance)
-	built := rig.contract.Action(sampleCall(), origin.UserOrigin())
+	built := rig.contract.Action(sampleCall(), event.UserOrigin())
 
 	for range 2 {
 		_, err := exports.Action(context.Background(), "a", built, "{}")

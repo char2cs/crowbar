@@ -9,7 +9,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
@@ -127,7 +126,7 @@ type dueExtensions struct {
 	err    error
 	owners []extension.ID
 	action []string
-	origin []origin.Origin
+	origin []event.Origin
 	calls  []shape.CallContext
 	values []string
 }
@@ -136,7 +135,7 @@ func (e *dueExtensions) Prepare(
 	_ context.Context,
 	id extension.ID,
 	action string,
-	origin origin.Origin,
+	origin event.Origin,
 	call shape.CallContext,
 	values string,
 ) (
@@ -183,7 +182,7 @@ func newDueRig(
 			open: true,
 			found: structure.DueMove{
 				Thread: dueThread, RequestID: dueRequest, Target: dueTarget, Owner: gitOwner,
-				Origin: origin.UserOrigin(), Values: dueValues,
+				Origin: event.UserOrigin(), Values: dueValues,
 			},
 		},
 		threads:    &dueThreads{},
@@ -349,7 +348,7 @@ func TestDueMoveDueCall(t *testing.T) {
 	call := rig.extensions.calls[0]
 	assert.Equal(t, []extension.ID{gitOwner}, rig.extensions.owners)
 	assert.Equal(t, []string{dueAction}, rig.extensions.action)
-	assert.Equal(t, []origin.Origin{origin.UserOrigin()}, rig.extensions.origin)
+	assert.Equal(t, []event.Origin{event.UserOrigin()}, rig.extensions.origin)
 	assert.Equal(t, []string{dueValues}, rig.extensions.values)
 	assert.Equal(t, thread.ID(dueThread), call.ThreadID)
 	assert.Equal(t, spaceID, call.SpaceID)

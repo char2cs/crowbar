@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/assert"
@@ -64,7 +64,7 @@ func (f *fakeBundles) UIDigest(
 type actionCall struct {
 	id     extension.ID
 	action string
-	origin origin.Origin
+	origin event.Origin
 	call   shape.CallContext
 	values string
 }
@@ -79,7 +79,7 @@ func (f *fakeActions) Action(
 	_ context.Context,
 	id extension.ID,
 	action string,
-	origin origin.Origin,
+	origin event.Origin,
 	call shape.CallContext,
 	values string,
 ) (

@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -43,7 +43,7 @@ func invokeRetry(
 	extensions RetryExtensions,
 	owner extension.ID,
 	action string,
-	origin origin.Origin,
+	origin event.Origin,
 	call shape.CallContext,
 ) error {
 	if _, err := extensions.Action(ctx, owner, action, origin, call, "{}"); err != nil {

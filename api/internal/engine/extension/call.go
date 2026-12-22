@@ -11,8 +11,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
@@ -35,7 +35,7 @@ func (e *extension) Action(
 	ctx context.Context,
 	id domainextension.ID,
 	action string,
-	origin origin.Origin,
+	origin event.Origin,
 	call contract.ContextCall,
 	values string,
 ) (
@@ -53,7 +53,7 @@ func (e *extension) Prepare(
 	ctx context.Context,
 	id domainextension.ID,
 	action string,
-	origin origin.Origin,
+	origin event.Origin,
 	call contract.ContextCall,
 	values string,
 ) (

@@ -3,7 +3,7 @@ package agent_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/permission"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,5 +20,5 @@ func TestStages_DescriptorsAndLevelsAreBuiltFromTheHome(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, claude, d.ID)
 	assert.Equal(t, "high", stages.Levels.Resolve([]string{"high"}, "high"))
-	assert.NotEmpty(t, permission.PermissionLevels())
+	assert.NotEmpty(t, setting.PermissionLevels())
 }

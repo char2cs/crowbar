@@ -3,7 +3,7 @@ package contract_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/require"
@@ -14,7 +14,7 @@ import (
 
 type testThreadsGetScopeCase struct {
 	name    string
-	origin  func(*testing.T) origin.Origin
+	origin  func(*testing.T) event.Origin
 	thread  thread.ID
 	arrange func(*threadsRig)
 	want    wittypes.Error
@@ -79,7 +79,7 @@ func TestThreadsGetNeedsNoGrant(t *testing.T) {
 	rig.know(rigThread)
 	rig.created[rigThread] = true
 
-	result, err := rig.api().Get(rig.ctx(origin.UserOrigin(), ""), string(rigThread))
+	result, err := rig.api().Get(rig.ctx(event.UserOrigin(), ""), string(rigThread))
 
 	require.NoError(t, err)
 	require.False(t, result.Failed)

@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/refusal"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -53,16 +52,16 @@ func (t Tree) checkNewFolder(
 	operation string,
 ) error {
 	if added.ID == "" {
-		return refusal.Invalid(operation, "a folder needs an id")
+		return row.Invalid(operation, "a folder needs an id")
 	}
 	if added.Space != t.space {
-		return refusal.Invalid(operation, "a folder stays in its own Space")
+		return row.Invalid(operation, "a folder stays in its own Space")
 	}
 	if t.holds(added.ID) {
-		return refusal.Exists(operation)
+		return row.Exists(operation)
 	}
 	if t.ownsKey(added) {
-		return refusal.KeyTaken(operation)
+		return row.KeyTaken(operation)
 	}
 	if err := checkStyle(added, operation); err != nil {
 		return err
@@ -75,7 +74,7 @@ func checkStyle(
 	operation string,
 ) error {
 	if added.Owner().IsUser() && strings.TrimSpace(added.Style.Label) == "" {
-		return refusal.NameRequired(operation)
+		return row.NameRequired(operation)
 	}
 	return added.Style.Check(operation)
 }
@@ -86,10 +85,10 @@ func (t Tree) checkNewThread(
 	operation string,
 ) error {
 	if id == "" {
-		return refusal.Invalid(operation, "a thread needs an id")
+		return row.Invalid(operation, "a thread needs an id")
 	}
 	if t.holds(id.String()) {
-		return refusal.Exists(operation)
+		return row.Exists(operation)
 	}
 	return t.checkThreadParents(at, operation)
 }
@@ -105,7 +104,7 @@ func (t Tree) checkThreadParents(
 		return nil
 	}
 	if _, found := t.threads[at.ParentThread]; !found {
-		return refusal.Missing(operation)
+		return row.Missing(operation)
 	}
 	return nil
 }
@@ -121,9 +120,9 @@ func (t Tree) checkFolderParent(
 		return nil
 	}
 	if _, found := t.threads[thread.ID(parent)]; found {
-		return refusal.NotContainer(operation)
+		return row.NotContainer(operation)
 	}
-	return refusal.Missing(operation)
+	return row.Missing(operation)
 }
 
 func (t Tree) holds(

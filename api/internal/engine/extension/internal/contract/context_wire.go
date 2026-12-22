@@ -6,8 +6,8 @@ import (
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -58,19 +58,19 @@ func optional[T ~string](
 }
 
 func wireOrigin(
-	source origin.Origin,
+	source event.Origin,
 ) (
 	wired wittypes.Origin,
 	err error,
 ) {
 	switch source.Kind() {
-	case origin.OriginKindUser:
+	case event.OriginKindUser:
 		return wittypes.OriginUser{}, nil
-	case origin.OriginKindAgent:
+	case event.OriginKindAgent:
 		return wittypes.OriginAgent{Value: source.Name()}, nil
-	case origin.OriginKindEvent:
+	case event.OriginKindEvent:
 		return wittypes.OriginEvent{Value: source.Name()}, nil
-	case origin.OriginKindPage:
+	case event.OriginKindPage:
 		return wittypes.OriginPage{Value: source.Name()}, nil
 	}
 	return nil, model.Invalid{Reason: fmt.Sprintf(originWireFailure, source.Kind())}

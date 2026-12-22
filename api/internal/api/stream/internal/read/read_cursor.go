@@ -1,7 +1,7 @@
 package read
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/cursor"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
-type Cursor = cursor.Cursor
+type Cursor = journal.Cursor

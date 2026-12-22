@@ -7,10 +7,10 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -62,7 +62,7 @@ func (r *Retry) Run(
 		return fmt.Errorf("reconcile: retry %s: %w", id, err)
 	}
 	if last == nil {
-		return r.runner.Run(ctx, owned.Task{Folder: held, Origin: origin.UserOrigin()})
+		return r.runner.Run(ctx, owned.Task{Folder: held, Origin: event.UserOrigin()})
 	}
 	return r.attempt(ctx, held, *last)
 }

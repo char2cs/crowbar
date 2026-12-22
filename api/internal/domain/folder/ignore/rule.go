@@ -1,4 +1,4 @@
-package constraint
+package ignore
 
 type Rule struct {
 	On     string

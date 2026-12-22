@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/require"
@@ -200,7 +200,7 @@ func (r *threadsRig) api() *contract.Threads {
 }
 
 func (r *threadsRig) ctx(
-	origin origin.Origin,
+	origin event.Origin,
 	thread thread.ID,
 ) context.Context {
 	built := model.Context{SpaceID: spaceID, Origin: origin, ThreadID: thread, IdempotencyKey: callKey}
@@ -224,16 +224,16 @@ func (r *threadsRig) know(
 
 func migrateOriginOf(
 	t *testing.T,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	return mustOrigin(t, origin.OriginKindEvent, "migrate")
+	return mustOrigin(t, event.OriginKindEvent, "migrate")
 }
 
 func pageOrigin(
 	t *testing.T,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	return mustOrigin(t, origin.OriginKindPage, "panel")
+	return mustOrigin(t, event.OriginKindPage, "panel")
 }
 
 func wantRefused(
@@ -292,7 +292,7 @@ func (tt testThreadsNeedACallContextCase) run(t *testing.T) {
 	rig := newThreadsRig()
 	rig.grants = tt.grants
 	api := rig.api()
-	ctx := rig.ctx(origin.UserOrigin(), "")
+	ctx := rig.ctx(event.UserOrigin(), "")
 
 	created, _ := api.Create(ctx, wittypes.ThreadSpec{SpaceId: spaceID, Folder: rigFolderKey})
 	posted, _ := api.Post(ctx, string(rigThread), "hi")

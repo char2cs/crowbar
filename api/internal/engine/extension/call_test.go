@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/stretchr/testify/assert"
@@ -38,7 +38,7 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			result, err := r.ext.Action(ctx, demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
+			result, err := r.ext.Action(ctx, demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 			require.Equal(t, "done", result.Value)
 			return err
 		}},
@@ -47,7 +47,7 @@ func TestCalls(t *testing.T) {
 			r *rig,
 		) error {
 			t.Helper()
-			result, err := r.ext.Prepare(ctx, demoID, "demo.prepare", origin.UserOrigin(), inSpaceOne(), "{}")
+			result, err := r.ext.Prepare(ctx, demoID, "demo.prepare", event.UserOrigin(), inSpaceOne(), "{}")
 			require.Equal(t, "done", result.Value)
 			return err
 		}},
@@ -111,7 +111,7 @@ func TestCalls_Refusals(t *testing.T) {
 			t.Helper()
 			r.install(t)
 		}, func(r *rig) error {
-			_, err := r.ext.Action(ctx, demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
+			_, err := r.ext.Action(ctx, demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 			return err
 		}, model.ErrUnavailable},
 		{"a slot with no context", func(

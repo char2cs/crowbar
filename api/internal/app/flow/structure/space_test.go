@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
@@ -15,7 +16,6 @@ import (
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -192,7 +192,7 @@ func (w *spaceWorld) space() *structure.Space {
 
 func (w *spaceWorld) task() owned.Task {
 	return owned.Task{
-		Operation: domainoperation.Operation{ID: opID, Kind: structure.SpaceDeleteKind, Space: spaceID, Origin: origin.UserOrigin()},
+		Operation: domainoperation.Operation{ID: opID, Kind: structure.SpaceDeleteKind, Space: spaceID, Origin: event.UserOrigin()},
 		Key:       "op-1/attempt-1",
 		Consent:   consent.KeepWorkAtRisk,
 	}

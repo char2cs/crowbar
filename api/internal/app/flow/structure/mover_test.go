@@ -6,11 +6,11 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
@@ -173,7 +173,7 @@ func (r *treeRepo) NearestOwned(
 type actionCall struct {
 	owner  extension.ID
 	action string
-	origin origin.Origin
+	origin event.Origin
 	call   shape.CallContext
 	values string
 }
@@ -228,7 +228,7 @@ func (f *extensionsFake) Action(
 	_ context.Context,
 	id extension.ID,
 	action string,
-	origin origin.Origin,
+	origin event.Origin,
 	call shape.CallContext,
 	values string,
 ) (

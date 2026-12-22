@@ -11,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -205,7 +204,7 @@ func (c removeCase) check(t *testing.T) {
 	removal := owned.Removal{
 		Owner:   "demo",
 		Folder:  folder.Folder{ID: "folder-1", Space: "space-1", OwnerKey: "repo"},
-		Origin:  origin.UserOrigin(),
+		Origin:  event.UserOrigin(),
 		Key:     "key/folder-1",
 		Consent: consent.DiscardWorkAtRisk,
 	}
@@ -261,7 +260,7 @@ func (c actCase) check(t *testing.T) {
 		Folder:    folder.Folder{ID: "folder-1", Space: "space-1", OwnerKey: "repo"},
 		Action:    "demo.discard",
 		Values:    c.values,
-		Origin:    origin.UserOrigin(),
+		Origin:    event.UserOrigin(),
 		Key:       "key/folder-1",
 		Consent:   consent.DiscardWorkAtRisk,
 		Operation: "op-1",

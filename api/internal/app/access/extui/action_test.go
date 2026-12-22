@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
 
@@ -33,7 +33,7 @@ type actionCase struct {
 	actionErr  error
 	wantErr    string
 	wantCode   problem.Code
-	wantOrigin origin.Origin
+	wantOrigin event.Origin
 	wantCalls  int
 }
 
@@ -44,19 +44,19 @@ func TestAction(t *testing.T) {
 		{
 			name:       "page call runs with page origin",
 			req:        extui.ActionRequest{Extension: gitID, Action: "git.status", Values: "{}", Caller: pageOfGit},
-			wantOrigin: mustOrigin(t, origin.OriginKindPage, "git"),
+			wantOrigin: mustOrigin(t, event.OriginKindPage, "git"),
 			wantCalls:  1,
 		},
 		{
 			name:       "direct call runs as the user",
 			req:        extui.ActionRequest{Extension: gitID, Action: "git.status", Caller: direct},
-			wantOrigin: origin.UserOrigin(),
+			wantOrigin: event.UserOrigin(),
 			wantCalls:  1,
 		},
 		{
 			name:       "direct call reaches any extension",
 			req:        extui.ActionRequest{Extension: otherID, Action: "notes.open", Caller: direct},
-			wantOrigin: origin.UserOrigin(),
+			wantOrigin: event.UserOrigin(),
 			wantCalls:  1,
 		},
 		{
@@ -247,9 +247,9 @@ func mustOrigin(
 	t *testing.T,
 	kind string,
 	name string,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	origin, err := origin.NewOrigin(kind, name)
+	origin, err := event.NewOrigin(kind, name)
 	require.NoError(t, err)
 	return origin
 }

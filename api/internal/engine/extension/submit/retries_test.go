@@ -4,10 +4,10 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	extensionsubmit "github.com/char2cs/crowbar/api/internal/domain/extension/submit"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -42,7 +42,7 @@ func TestRetriesSubmit(t *testing.T) {
 				RetryState: []byte(`{"sha":"abc"}`),
 				Key:        "attempt-2",
 				Operation:  "op-1",
-				Origin:     origin.UserOrigin(),
+				Origin:     event.UserOrigin(),
 				Consent:    tt.consent,
 			})
 
@@ -73,7 +73,7 @@ func TestRetriesSubmit_Refuses(t *testing.T) {
 			host := newHost()
 			tt.edit(host)
 
-			_, err := submit.NewRetries(host).Submit(t.Context(), call.RetryCall{Ext: "demo", Submit: "demo.new-thread", Space: "space-1", Origin: origin.UserOrigin()})
+			_, err := submit.NewRetries(host).Submit(t.Context(), call.RetryCall{Ext: "demo", Submit: "demo.new-thread", Space: "space-1", Origin: event.UserOrigin()})
 
 			require.Error(t, err)
 		})

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -28,7 +28,7 @@ func New(
 
 func (c *Contract) build(
 	call ContextCall,
-	origin origin.Origin,
+	origin event.Origin,
 	budget time.Duration,
 ) model.Context {
 	return model.Context{
@@ -62,7 +62,7 @@ func (c *Contract) named(
 	built model.Context,
 	err error,
 ) {
-	origin, err := origin.NewOrigin(kind, name)
+	origin, err := event.NewOrigin(kind, name)
 	if err != nil {
 		return model.Context{}, fmt.Errorf(originFailure, kind, err)
 	}

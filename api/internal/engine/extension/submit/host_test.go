@@ -3,8 +3,8 @@ package submit_test
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
@@ -16,7 +16,7 @@ var _ submit.Host = (*fakeHost)(nil)
 type actionCall struct {
 	id     extension.ID
 	action string
-	origin origin.Origin
+	origin event.Origin
 	call   contract.ContextCall
 	values string
 }
@@ -58,7 +58,7 @@ func (h *fakeHost) Action(
 	_ context.Context,
 	id extension.ID,
 	action string,
-	origin origin.Origin,
+	origin event.Origin,
 	call contract.ContextCall,
 	values string,
 ) (

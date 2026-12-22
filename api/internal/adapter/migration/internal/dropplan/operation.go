@@ -5,9 +5,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/count"
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyoperation"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -29,7 +29,7 @@ func carriedOperation(
 		Items:         carriedItems(legacy.Items),
 		Error:         carriedProblem(legacy.Error),
 		Version:       legacy.Version,
-		Origin:        origin.UserOrigin(),
+		Origin:        event.UserOrigin(),
 		Consent:       consent.KeepWorkAtRisk,
 		ResumeConsent: consent.KeepWorkAtRisk,
 		Attempt:       carriedAttempt,

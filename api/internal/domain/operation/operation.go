@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -25,7 +25,7 @@ type Operation struct {
 	Lease         Lease                 `json:"lease"`
 	Dismissed     bool                  `json:"dismissed"`
 	Version       int                   `json:"version"`
-	Origin        origin.Origin         `json:"origin"`
+	Origin        event.Origin          `json:"origin"`
 	Action        *Action               `json:"action,omitempty"`
 	Consent       consent.DeleteConsent `json:"consent"`
 	ResumeConsent consent.DeleteConsent `json:"resumeConsent"`

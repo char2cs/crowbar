@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 
@@ -60,7 +60,7 @@ func (tt testThreadsListCase) run(t *testing.T) {
 	rig := newThreadsRig()
 	rig.held[rigFolderKey] = tt.held
 
-	result, err := rig.api().List(rig.ctx(origin.UserOrigin(), ""), tt.folder)
+	result, err := rig.api().List(rig.ctx(event.UserOrigin(), ""), tt.folder)
 
 	require.NoError(t, err)
 	if tt.err != nil {

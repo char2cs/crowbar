@@ -3,7 +3,7 @@ package contract_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	domainevent "github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 )
@@ -20,7 +20,7 @@ func TestEventContext(t *testing.T) {
 			built, err := newContract().Event(sampleCall(), tt.event)
 
 			require.NoError(t, err)
-			require.Equal(t, mustOrigin(t, origin.OriginKindEvent, tt.event), built.Origin)
+			require.Equal(t, mustOrigin(t, domainevent.OriginKindEvent, tt.event), built.Origin)
 			require.False(t, built.Origin.IsUser())
 			require.Equal(t, sampleCall().IdempotencyKey, built.IdempotencyKey)
 		})

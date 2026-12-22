@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -173,7 +173,7 @@ func (s *Submit) store(
 		return fmt.Errorf("newthread: submit %s: intent: %w", req.ID, err)
 	}
 	action := &domainoperation.Action{ID: domainoperation.ThreadCreate.String(), Target: req.ID, Values: intent}
-	if err := s.intents.Store(ctx, req.ID, fact.Intent{Origin: origin.UserOrigin(), Action: action}); err != nil {
+	if err := s.intents.Store(ctx, req.ID, fact.Intent{Origin: event.UserOrigin(), Action: action}); err != nil {
 		return fmt.Errorf("newthread: submit %s: store intent: %w", req.ID, err)
 	}
 	return nil

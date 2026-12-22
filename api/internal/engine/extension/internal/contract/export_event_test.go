@@ -7,7 +7,7 @@ import (
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 
@@ -41,7 +41,7 @@ func TestOnEvent(t *testing.T) {
 			require.Equal(t, "on-event", call.export)
 			require.Equal(t, []any{"evt-1", "fs.changed", "{}"}, call.args[:3])
 			require.Equal(t, wittypes.OriginEvent{Value: "fs.changed"}, wiredArg(t, call, 3).Origin)
-			require.Equal(t, origin.OriginKindEvent, call.bound.Origin.Kind())
+			require.Equal(t, event.OriginKindEvent, call.bound.Origin.Kind())
 		})
 	}
 }

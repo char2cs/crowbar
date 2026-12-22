@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/extension/submit"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -49,7 +49,7 @@ func (s *submits) Submit(
 	built.PendingThreadID = call.Thread
 	built.IdempotencyKey = call.Key
 	built.Operation = call.Operation
-	return submitted(ctx, s.host, call.Ext, call.Submit, origin.UserOrigin(), built, call.Values)
+	return submitted(ctx, s.host, call.Ext, call.Submit, event.UserOrigin(), built, call.Values)
 }
 
 func submitted(
@@ -57,7 +57,7 @@ func submitted(
 	host Host,
 	id extension.ID,
 	action string,
-	origin origin.Origin,
+	origin event.Origin,
 	call contract.ContextCall,
 	values json.RawMessage,
 ) (

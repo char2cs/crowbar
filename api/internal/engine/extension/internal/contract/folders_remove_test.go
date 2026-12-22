@@ -5,7 +5,7 @@ import (
 
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 
@@ -32,7 +32,7 @@ func TestFoldersRemoveRule(t *testing.T) {
 	tests := []struct {
 		name    string
 		arrange []func(*world)
-		origin  func(*testing.T) origin.Origin
+		origin  func(*testing.T) event.Origin
 		want    wittypes.Error
 		removed int
 	}{

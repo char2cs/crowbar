@@ -1,4 +1,4 @@
-package cursor
+package journal
 
 type Cursor map[string]int64
 

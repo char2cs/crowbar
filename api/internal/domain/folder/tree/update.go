@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/refusal"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/style"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -20,7 +19,7 @@ func (t Tree) Update(
 	stored, found := t.folders[id]
 	operation := "update folder " + id
 	if !found {
-		return Tree{}, refusal.Missing(operation)
+		return Tree{}, row.Missing(operation)
 	}
 	if err = t.checkUpdate(stored, update, operation); err != nil {
 		return Tree{}, err
@@ -42,7 +41,7 @@ func (t Tree) checkUpdate(
 	operation string,
 ) error {
 	if update.Rev != stored.Rev {
-		return refusal.Stale(operation)
+		return row.Stale(operation)
 	}
 	if err := update.Style.Check(operation); err != nil {
 		return err
@@ -51,7 +50,7 @@ func (t Tree) checkUpdate(
 		return err
 	}
 	if t.pathLocked(stored, update) {
-		return refusal.PathHeld(operation)
+		return row.PathHeld(operation)
 	}
 	return t.checkReparent(stored, update, operation)
 }
@@ -63,7 +62,7 @@ func checkForThread(
 ) error {
 	replaces := update.ForThread != "" && update.ForThread != stored.ForThread()
 	if stored.ForThread() != "" && replaces {
-		return refusal.ForThreadOnce(operation)
+		return row.ForThreadOnce(operation)
 	}
 	return nil
 }
@@ -99,7 +98,7 @@ func (t Tree) checkReparent(
 		return err
 	}
 	if t.inside(stored.ID, update.Parent) {
-		return refusal.Cycle(operation)
+		return row.Cycle(operation)
 	}
 	return nil
 }
@@ -130,14 +129,14 @@ func (t Tree) Rename(
 	stored, found := t.folders[id]
 	operation := "rename folder " + id
 	if !found {
-		return Tree{}, refusal.Missing(operation)
+		return Tree{}, row.Missing(operation)
 	}
 	if !stored.Owner().IsUser() {
-		return Tree{}, refusal.OwnerOnly(operation)
+		return Tree{}, row.OwnerOnly(operation)
 	}
 	label = strings.TrimSpace(label)
 	if label == "" {
-		return Tree{}, refusal.NameRequired(operation)
+		return Tree{}, row.NameRequired(operation)
 	}
 	stored.Style.Label = label
 	stored.Rev++

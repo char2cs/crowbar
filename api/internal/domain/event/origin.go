@@ -1,4 +1,4 @@
-package origin
+package event
 
 import (
 	"fmt"

@@ -33,12 +33,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 
-	"github.com/char2cs/crowbar/api/internal/domain/constraint"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainignore "github.com/char2cs/crowbar/api/internal/domain/folder/ignore"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/char2cs/crowbar/api/internal/domain/storage"
 
@@ -816,7 +815,7 @@ func (r *rig) callTimes(
 ) {
 	t.Helper()
 	for range count {
-		_, err = r.ext.Action(t.Context(), demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
+		_, err = r.ext.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 	}
 	return err
 }
@@ -860,7 +859,7 @@ func (r *rig) hold(
 		Args:     []string{"-c", holdScript, "sh", signalled},
 		Dir:      dir,
 		Roots:    []string{dir},
-		Origin:   origin.UserOrigin(),
+		Origin:   event.UserOrigin(),
 	})
 	require.NoError(t, err)
 	t.Cleanup(proc.Drop)
@@ -1156,7 +1155,7 @@ func TestEventAtomic_EmitReachesTheEmitterInsideAHostTransaction(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	_, err := r.ext.Action(context.Background(), demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
+	_, err := r.ext.Action(context.Background(), demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 
 	require.NoError(t, err)
 	txs := r.emits.transactions()
@@ -1201,7 +1200,7 @@ func TestProviderRouter(t *testing.T) {
 			tt.prepare(t, r)
 
 			result, err := extension.NewProviders(r.ext).Serve(
-				context.Background(), demoID, tt.lane, "demo.iface", "fn", "{}", model.Context{Origin: origin.UserOrigin()}, contract.ContextChain{},
+				context.Background(), demoID, tt.lane, "demo.iface", "fn", "{}", model.Context{Origin: event.UserOrigin()}, contract.ContextChain{},
 			)
 
 			require.ErrorIs(t, err, tt.wantErr)
@@ -1232,7 +1231,7 @@ func TestSafemodeDisabler(t *testing.T) {
 
 			require.NoError(t, err)
 			require.Equal(t, tt.wantBlamed, blamed)
-			_, callErr := r.ext.Action(t.Context(), demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
+			_, callErr := r.ext.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 			require.ErrorIs(t, callErr, tt.wantCallErr)
 		})
 	}
@@ -1319,7 +1318,7 @@ func TestContaining(t *testing.T) {
 		call func(r *rig) error
 	}{
 		{"an action marks the extension in flight", func(r *rig) error {
-			_, err := r.ext.Action(ctx, demoID, "demo.act", origin.UserOrigin(), inSpaceOne(), "{}")
+			_, err := r.ext.Action(ctx, demoID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 			return err
 		}},
 		{"a pulled slot marks the extension in flight", func(r *rig) error {
@@ -1784,7 +1783,7 @@ func (operationStarter) Start(
 	_ string,
 	_ model.FolderKey,
 	_ thread.ID,
-	_ origin.Origin,
+	_ event.Origin,
 ) (
 	string,
 	error,
@@ -2164,7 +2163,7 @@ func TestRetriesSubmit(t *testing.T) {
 				RetryState: []byte(`{"sha":"abc"}`),
 				Key:        "attempt-2",
 				Operation:  "op-1",
-				Origin:     origin.UserOrigin(),
+				Origin:     event.UserOrigin(),
 				Consent:    tt.consent,
 			})
 
@@ -2189,7 +2188,7 @@ func TestRetriesSubmit_RefusesAGuestFailure(t *testing.T) {
 	r.turnOn(t)
 	r.guest.failure = errors.New("guest failed")
 
-	_, err := submit.NewRetries(r.ext).Submit(t.Context(), call.RetryCall{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne, Origin: origin.UserOrigin()})
+	_, err := submit.NewRetries(r.ext).Submit(t.Context(), call.RetryCall{Ext: demoID, Submit: "demo.new-thread", Space: spaceOne, Origin: event.UserOrigin()})
 
 	require.Error(t, err)
 }
@@ -2239,7 +2238,7 @@ func (c removeCase) check(t *testing.T) {
 	removal := owned.Removal{
 		Owner:   demoID,
 		Folder:  folder.Folder{ID: "folder-1", Space: spaceOne, OwnerKey: "repo"},
-		Origin:  origin.UserOrigin(),
+		Origin:  event.UserOrigin(),
 		Key:     "key/folder-1",
 		Consent: consent.DiscardWorkAtRisk,
 	}
@@ -2270,7 +2269,7 @@ func TestSpaceOwnersActRunsTheDeclaredActionWithTheStoredCall(t *testing.T) {
 		Folder:    folder.Folder{ID: "folder-1", Space: spaceOne, OwnerKey: "repo"},
 		Action:    "demo.discard",
 		Values:    `{"a":1}`,
-		Origin:    origin.UserOrigin(),
+		Origin:    event.UserOrigin(),
 		Key:       "key/folder-1",
 		Consent:   consent.DiscardWorkAtRisk,
 		Operation: "op-1",
@@ -2308,9 +2307,9 @@ func TestFolderConstraintsConstraints(t *testing.T) {
 	tests := []struct {
 		name   string
 		folder string
-		want   []constraint.Rule
+		want   []domainignore.Rule
 	}{
-		{"a folder with a stored rule", "folder-1", []constraint.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}},
+		{"a folder with a stored rule", "folder-1", []domainignore.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}},
 		{"a folder without rules", "folder-2", nil},
 	}
 	for _, tt := range tests {

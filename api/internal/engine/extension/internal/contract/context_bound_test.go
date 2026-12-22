@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 
@@ -12,7 +12,7 @@ import (
 )
 
 func TestBindCarriesTheCallContextToImports(t *testing.T) {
-	built := newContract().Action(sampleCall(), origin.UserOrigin())
+	built := newContract().Action(sampleCall(), event.UserOrigin())
 
 	got, found := contract.Bound(contract.Bind(context.Background(), built))
 

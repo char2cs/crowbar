@@ -7,9 +7,9 @@ import (
 	"maps"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/require"
@@ -360,7 +360,7 @@ func (w *world) apiWithPaths(
 
 func (w *world) ctx(
 	t *testing.T,
-	origin origin.Origin,
+	origin event.Origin,
 	edit func(*model.Context),
 ) context.Context {
 	t.Helper()
@@ -375,7 +375,7 @@ func (w *world) userCtx(
 	t *testing.T,
 ) context.Context {
 	t.Helper()
-	return w.ctx(t, origin.UserOrigin(), nil)
+	return w.ctx(t, event.UserOrigin(), nil)
 }
 
 func storedFolder(
@@ -481,23 +481,23 @@ func TestFoldersNeedACallContext(t *testing.T) {
 
 func userOrigin(
 	t *testing.T,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	return origin.UserOrigin()
+	return event.UserOrigin()
 }
 
 func eventOrigin(
 	t *testing.T,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	return mustOrigin(t, origin.OriginKindEvent, "fs.changed")
+	return mustOrigin(t, event.OriginKindEvent, "fs.changed")
 }
 
 func agentOrigin(
 	t *testing.T,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	return mustOrigin(t, origin.OriginKindAgent, "claude")
+	return mustOrigin(t, event.OriginKindAgent, "claude")
 }
 
 type plainError string

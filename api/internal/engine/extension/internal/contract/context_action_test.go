@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 )
 
@@ -14,11 +14,11 @@ func TestActionContext(t *testing.T) {
 	consent := consent.DiscardWorkAtRisk
 	tests := []struct {
 		name   string
-		origin origin.Origin
+		origin event.Origin
 	}{
-		{name: "user action", origin: origin.UserOrigin()},
-		{name: "page action", origin: mustOrigin(t, origin.OriginKindPage, "tab")},
-		{name: "stored agent origin of a queued move", origin: mustOrigin(t, origin.OriginKindAgent, "claude")},
+		{name: "user action", origin: event.UserOrigin()},
+		{name: "page action", origin: mustOrigin(t, event.OriginKindPage, "tab")},
+		{name: "stored agent origin of a queued move", origin: mustOrigin(t, event.OriginKindAgent, "claude")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

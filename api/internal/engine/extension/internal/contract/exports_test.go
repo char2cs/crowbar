@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 
@@ -64,7 +64,7 @@ func userContext(
 	t *testing.T,
 ) model.Context {
 	t.Helper()
-	return newContract().Action(sampleCall(), origin.UserOrigin())
+	return newContract().Action(sampleCall(), event.UserOrigin())
 }
 
 func wiredArg(

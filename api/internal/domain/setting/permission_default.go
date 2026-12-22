@@ -1,4 +1,4 @@
-package permission
+package setting
 
 type PermissionDefault struct {
 	ID    string `gorm:"primaryKey"`

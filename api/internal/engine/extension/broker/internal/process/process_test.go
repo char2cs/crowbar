@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/stream"
@@ -122,7 +122,7 @@ func (fx fixture) shell(
 		Args:     append([]string{"-c", script, "sh"}, args...),
 		Dir:      fx.dir,
 		Roots:    []string{fx.dir},
-		Origin:   origin.UserOrigin(),
+		Origin:   event.UserOrigin(),
 	}
 }
 

@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
@@ -46,5 +46,5 @@ func StartOperation(
 	string,
 	error,
 ) {
-	return ext.(*extension).operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", origin.UserOrigin())
+	return ext.(*extension).operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", event.UserOrigin())
 }

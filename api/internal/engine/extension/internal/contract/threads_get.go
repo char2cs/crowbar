@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -54,7 +54,7 @@ func (t *Threads) readable(
 	readable bool,
 	err error,
 ) {
-	own := call.ThreadID != "" && call.ThreadID == info.ID && call.Origin.Kind() != origin.OriginKindPage
+	own := call.ThreadID != "" && call.ThreadID == info.ID && call.Origin.Kind() != event.OriginKindPage
 	if own || t.ports.Creations.CreatedThread(ctx, info.ID) {
 		return true, nil
 	}

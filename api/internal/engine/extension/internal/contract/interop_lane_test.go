@@ -3,7 +3,7 @@ package contract_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 
@@ -13,13 +13,13 @@ import (
 func TestLaneOf(t *testing.T) {
 	tests := []struct {
 		name   string
-		origin origin.Origin
+		origin event.Origin
 		want   contract.InteropLane
 	}{
-		{name: "user", origin: origin.UserOrigin(), want: contract.InteropUserLane},
-		{name: "agent", origin: mustOrigin(t, origin.OriginKindAgent, "claude"), want: contract.InteropUserLane},
-		{name: "event", origin: mustOrigin(t, origin.OriginKindEvent, "thread.opened"), want: contract.InteropBackgroundLane},
-		{name: "page", origin: mustOrigin(t, origin.OriginKindPage, "view"), want: contract.InteropBackgroundLane},
+		{name: "user", origin: event.UserOrigin(), want: contract.InteropUserLane},
+		{name: "agent", origin: mustOrigin(t, event.OriginKindAgent, "claude"), want: contract.InteropUserLane},
+		{name: "event", origin: mustOrigin(t, event.OriginKindEvent, "thread.opened"), want: contract.InteropBackgroundLane},
+		{name: "page", origin: mustOrigin(t, event.OriginKindPage, "view"), want: contract.InteropBackgroundLane},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

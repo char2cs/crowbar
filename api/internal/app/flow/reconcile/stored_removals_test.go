@@ -12,6 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainowned "github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
@@ -20,7 +21,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -181,7 +181,7 @@ func storedOperation(
 		Space:         spaceID,
 		Folder:        folderID,
 		State:         state,
-		Origin:        origin.UserOrigin(),
+		Origin:        event.UserOrigin(),
 		Action:        &domainoperation.Action{ID: "git.discard-done", Target: folderID},
 		Consent:       consent.DiscardWorkAtRisk,
 		ResumeConsent: consent.KeepWorkAtRisk,
@@ -309,7 +309,7 @@ func TestStoredRemovalsRunUsesTheStoredOriginConsentAndAttempt(t *testing.T) {
 	require.Len(t, fake.runs, 1)
 	assert.Equal(t, consent.DiscardWorkAtRisk, fake.runs[0].Consent)
 	assert.Equal(t, idempotency.AttemptKey("rm", 1), fake.runs[0].Key)
-	assert.Equal(t, origin.UserOrigin(), fake.runs[0].Operation.Origin)
+	assert.Equal(t, event.UserOrigin(), fake.runs[0].Operation.Origin)
 	assert.Equal(t, []string{"rm"}, fake.finished)
 }
 
@@ -505,10 +505,10 @@ func TestStoredRemovalsHoldStoresTheOwnerActionOnTheFolder(t *testing.T) {
 		Kind:    "git.discard",
 		Label:   "git.discard",
 		Subject: fact.Subject{Space: spaceID, Folder: "wt"},
-		Origin:  origin.UserOrigin(),
+		Origin:  event.UserOrigin(),
 	}, fake.started[0])
 	assert.Equal(t, fact.Intent{
-		Origin:        origin.UserOrigin(),
+		Origin:        event.UserOrigin(),
 		Action:        &domainoperation.Action{ID: "git.discard", Target: "wt", Values: []byte(`{"x":1}`)},
 		Consent:       consent.KeepWorkAtRisk,
 		ResumeConsent: consent.DiscardWorkAtRisk,

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/google/uuid"
 
@@ -33,7 +33,7 @@ func pendingOperation(
 		Folder:        subject.folder,
 		State:         operation.Accepted,
 		Items:         []operation.Item{},
-		Origin:        origin.UserOrigin(),
+		Origin:        event.UserOrigin(),
 		Action:        &operation.Action{ID: kind.action, Target: subject.target()},
 		Consent:       kind.consent,
 		ResumeConsent: kind.consent,

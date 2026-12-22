@@ -3,7 +3,7 @@ package contract_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 
@@ -13,9 +13,9 @@ import (
 func TestSlotContext(t *testing.T) {
 	tests := []struct {
 		name   string
-		origin origin.Origin
+		origin event.Origin
 	}{
-		{name: "pulled slot is an event origin", origin: mustOrigin(t, origin.OriginKindEvent, "slot")},
+		{name: "pulled slot is an event origin", origin: mustOrigin(t, event.OriginKindEvent, "slot")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

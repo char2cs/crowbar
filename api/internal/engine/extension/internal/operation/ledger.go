@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
@@ -42,7 +42,7 @@ func (l *Ledger) Start(
 	label string,
 	folder model.FolderKey,
 	thread thread.ID,
-	origin origin.Origin,
+	origin event.Origin,
 ) (
 	id string,
 	err error,

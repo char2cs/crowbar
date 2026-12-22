@@ -7,9 +7,9 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
-	domainorigin "github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -129,13 +129,13 @@ func (r row) toOperation() (
 func originOf(
 	r row,
 ) (
-	origin domainorigin.Origin,
+	origin event.Origin,
 	err error,
 ) {
 	if r.OriginKind == "" {
-		return domainorigin.Origin{}, nil
+		return event.Origin{}, nil
 	}
-	return domainorigin.NewOrigin(r.OriginKind, r.OriginName)
+	return event.NewOrigin(r.OriginKind, r.OriginName)
 }
 
 func retryStateOf(

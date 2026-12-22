@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/assert"
@@ -29,7 +29,7 @@ func TestRetryRun_FirstAttemptCallCarriesTheStoredOriginAndConsent(t *testing.T)
 	assert.Empty(t, call.RetryOf)
 	assert.Empty(t, call.RetryState)
 	assert.Equal(t, idempotency.AttemptKey(threadID, 2), call.Key)
-	assert.Equal(t, origin.UserOrigin(), call.Origin)
+	assert.Equal(t, event.UserOrigin(), call.Origin)
 	assert.Equal(t, consent.DiscardWorkAtRisk, call.Consent)
 	assert.JSONEq(t, `{"where":"new"}`, string(call.Values))
 }

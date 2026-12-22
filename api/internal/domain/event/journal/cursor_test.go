@@ -1,15 +1,15 @@
-package cursor_test
+package journal_test
 
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/cursor"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 
 	"github.com/stretchr/testify/assert"
 )
 
 func TestCursor_Covers(t *testing.T) {
-	cursor := cursor.Cursor{"outbox": 5}
+	cursor := journal.Cursor{"outbox": 5}
 	tests := []struct {
 		name   string
 		source string

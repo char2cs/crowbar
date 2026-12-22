@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -50,7 +50,7 @@ func fullOperation(
 	t *testing.T,
 ) domainoperation.Operation {
 	t.Helper()
-	agentOrigin, err := origin.NewOrigin(origin.OriginKindAgent, "claude")
+	agentOrigin, err := event.NewOrigin(event.OriginKindAgent, "claude")
 	require.NoError(t, err)
 	at := time.Date(2026, 12, 7, 9, 30, 0, 0, time.UTC)
 	failure := problem.Problem{Code: problem.Timeout, Message: "timed out"}

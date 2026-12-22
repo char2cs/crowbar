@@ -3,7 +3,7 @@ package contract_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	"github.com/stretchr/testify/require"
 
@@ -27,7 +27,7 @@ func allocateEach(
 	results []witabi.Result[string, wittypes.Error],
 ) {
 	t.Helper()
-	ctx := w.ctx(t, origin.UserOrigin(), edit)
+	ctx := w.ctx(t, event.UserOrigin(), edit)
 	for _, hint := range hints {
 		result, err := w.api().AllocatePath(ctx, spaceID, hint)
 		require.NoError(t, err)

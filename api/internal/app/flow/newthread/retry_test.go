@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
@@ -17,7 +18,6 @@ import (
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -250,7 +250,7 @@ func newRetryRig(
 			Space:      spaceID,
 			State:      domainoperation.Failed,
 			Attempt:    1,
-			Origin:     origin.UserOrigin(),
+			Origin:     event.UserOrigin(),
 			Consent:    consent.DiscardWorkAtRisk,
 			RetryState: json.RawMessage(`{"step":"added"}`),
 			Action:     &domainoperation.Action{ID: domainoperation.ThreadCreate.String(), Target: threadID, Values: values},

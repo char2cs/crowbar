@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/operation/internal/dismiss"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -28,7 +28,7 @@ func (f *fake) Dismiss(
 	error,
 ) {
 	f.dismissed = append(f.dismissed, id)
-	return domainoperation.Operation{ID: id, Dismissed: true, Origin: origin.UserOrigin()}, f.err
+	return domainoperation.Operation{ID: id, Dismissed: true, Origin: event.UserOrigin()}, f.err
 }
 
 func serve(

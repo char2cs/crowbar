@@ -5,7 +5,7 @@ import (
 
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/require"
@@ -64,7 +64,7 @@ func TestFoldersUpsertForThreadRule(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			w := newWorld().arrange(tt.arrange...)
 
-			result, err := w.api().Upsert(w.ctx(t, origin.UserOrigin(), tt.context), drawing(tt.thread), nil)
+			result, err := w.api().Upsert(w.ctx(t, event.UserOrigin(), tt.context), drawing(tt.thread), nil)
 
 			require.NoError(t, err)
 			require.Equal(t, tt.want != nil, result.Failed)

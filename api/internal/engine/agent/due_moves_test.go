@@ -6,8 +6,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -55,7 +55,7 @@ func (c findCase) run(
 	}
 	assert.Equal(t, extension.DueMove{
 		Thread: "t1", RequestID: requestID, Target: targetKey, Owner: "git",
-		Origin: origin.UserOrigin(), Values: `{"a":1}`,
+		Origin: event.UserOrigin(), Values: `{"a":1}`,
 	}, move)
 }
 

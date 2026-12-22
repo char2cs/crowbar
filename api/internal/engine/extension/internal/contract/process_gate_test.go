@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
@@ -198,7 +198,7 @@ func newHarness(
 	call := sampleCall()
 	call.SpaceRoot = space
 	call.TraceID = importTrace
-	built := newContract().Action(call, origin.UserOrigin())
+	built := newContract().Action(call, event.UserOrigin())
 	return &harness{
 		space:  space,
 		home:   home,

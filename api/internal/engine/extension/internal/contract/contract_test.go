@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/stretchr/testify/require"
 
@@ -45,9 +45,9 @@ func mustOrigin(
 	t *testing.T,
 	kind string,
 	name string,
-) origin.Origin {
+) event.Origin {
 	t.Helper()
-	origin, err := origin.NewOrigin(kind, name)
+	origin, err := event.NewOrigin(kind, name)
 	require.NoError(t, err)
 	return origin
 }

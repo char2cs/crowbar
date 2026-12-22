@@ -3,9 +3,9 @@ package contract_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
-	"github.com/char2cs/crowbar/api/internal/domain/origin"
 
 	"github.com/stretchr/testify/require"
 
@@ -14,7 +14,7 @@ import (
 )
 
 func TestServeContext(t *testing.T) {
-	root := mustOrigin(t, origin.OriginKindAgent, "claude")
+	root := mustOrigin(t, event.OriginKindAgent, "claude")
 	tests := []struct {
 		name     string
 		consumer extension.ID
@@ -62,7 +62,7 @@ func TestServeContextRefusesLoops(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			c := newContract()
-			caller := c.Action(sampleCall(), origin.UserOrigin())
+			caller := c.Action(sampleCall(), event.UserOrigin())
 			chain, err := descend(tt.path)
 			require.NoError(t, err)
 

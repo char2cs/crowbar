@@ -14,8 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/api/stream"
 	"github.com/char2cs/crowbar/api/internal/app/model"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
-	domaincursor "github.com/char2cs/crowbar/api/internal/domain/cursor"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	"github.com/char2cs/crowbar/api/internal/domain/event/wire"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp"
@@ -46,10 +46,10 @@ func (fakeBus) Subscribe(
 func (fakeBus) Head(
 	context.Context,
 ) (
-	cursor domaincursor.Cursor,
+	cursor journal.Cursor,
 	err error,
 ) {
-	return domaincursor.Cursor{}, nil
+	return journal.Cursor{}, nil
 }
 
 type fakeRuns struct{}
