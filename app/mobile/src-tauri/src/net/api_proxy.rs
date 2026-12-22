@@ -15,6 +15,7 @@ mod channel;
 pub(crate) mod pairing;
 pub(crate) mod probe;
 pub(crate) mod remote;
+mod unpinned;
 
 const PROXY_TIMEOUT: Duration = Duration::from_secs(300);
 

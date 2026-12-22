@@ -14,7 +14,7 @@ mod open;
 pub(crate) mod stream;
 
 pub(crate) use connection::manager::Manager;
-use open::{open_remote_bridge, paired_host};
+use open::open_remote_bridge;
 
 fn remote_host(host_id: Option<String>) -> Option<String> {
     host_id.filter(|host| is_remote_host(host))
@@ -28,7 +28,7 @@ async fn open_remote<R: Runtime>(
     let on_message = args.channel(webview)?;
     let registry = webview.state::<Hosts>();
     let tokens = webview.state::<Arc<dyn Store>>();
-    let paired = paired_host(&registry, &tokens, &host_id)
+    let paired = open::paired_host(&registry, &tokens, &host_id)
         .await
         .inspect_err(|e| log::error!("ws_open: remote host {host_id}: {e}"))?;
     let request = open::Request {
@@ -79,7 +79,7 @@ pub(crate) async fn ws_close(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::net::ws_bridge::connection::Entry;
+    use crate::net::ws_bridge::connection::entry::Entry;
     use tauri::test::{mock_builder, mock_context, noop_assets, MockRuntime};
     use tokio::sync::{mpsc, oneshot};
 

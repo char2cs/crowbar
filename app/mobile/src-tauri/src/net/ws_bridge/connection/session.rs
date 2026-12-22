@@ -11,15 +11,9 @@ use tokio_tungstenite::tungstenite::{Error as WsError, Message};
 use tokio_tungstenite::WebSocketStream;
 
 use crate::net::ws_bridge::connection::manager::{retire_generation, Connections};
+use crate::net::ws_bridge::connection::step::Step;
 use crate::net::ws_bridge::stream::frame::{Frame, WS_CLOSE_SENTINEL};
 use crate::net::ws_bridge::stream::frame_sink::FrameSink;
-
-#[derive(Debug, PartialEq, Eq)]
-enum Step {
-    Continue,
-    DaemonClosed,
-    Cancelled,
-}
 
 type Read = Result<Option<Result<Message, WsError>>, Elapsed>;
 
@@ -74,6 +68,10 @@ fn forward<S: FrameSink>(
     }
 }
 
+fn writer_ended(result: Result<(), oneshot::error::RecvError>) -> Step {
+    result.map_or(Step::Cancelled, |()| Step::DaemonClosed)
+}
+
 impl<T, S> Session<T, S>
 where
     T: AsyncRead + AsyncWrite + Unpin + Send + 'static,
@@ -115,10 +113,7 @@ where
         let next = read_next(&mut self.read, self.idle);
         tokio::select! {
             _ = &mut self.cancelled => Step::Cancelled,
-            writer_result = &mut self.writer_dead => match writer_result {
-                Ok(()) => Step::DaemonClosed,
-                Err(_) => Step::Cancelled,
-            },
+            writer_result = &mut self.writer_dead => writer_ended(writer_result),
             frame = next => forward(&self.on_message, frame),
         }
     }
@@ -171,6 +166,21 @@ mod tests {
                 .unwrap_or_default();
             assert_eq!(outcome, *verdict, "{kind}");
             assert_eq!(got, *sent, "{kind}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_writer_that_reported_its_death_closes_and_one_dropped_cancels() {
+        const CASES: &[(Option<()>, Step)] =
+            &[(Some(()), Step::DaemonClosed), (None, Step::Cancelled)];
+        for (report, verdict) in CASES {
+            let (reporter, writer_dead) = oneshot::channel();
+            if let Some(()) = report {
+                reporter.send(()).unwrap();
+            } else {
+                drop(reporter);
+            }
+            assert_eq!(writer_ended(writer_dead.await), *verdict, "{report:?}");
         }
     }
 }

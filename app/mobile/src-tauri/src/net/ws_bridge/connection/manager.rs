@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::Message;
 
-use crate::net::ws_bridge::connection::Entry;
+use crate::net::ws_bridge::connection::entry::Entry;
 
 pub(in crate::net::ws_bridge) type Connections = Arc<Mutex<HashMap<String, Entry>>>;
 
