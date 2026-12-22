@@ -12,6 +12,10 @@ func engineExtensionStageDirs() []string {
 	return []string{
 		"internal/engine/extension",
 		"internal/engine/extension/internal/bundle",
+		"internal/engine/extension/internal/gate",
+		"internal/engine/extension/internal/gated",
+		"internal/engine/extension/internal/ending",
+		"internal/engine/extension/internal/wiring",
 		"internal/engine/extension/internal/pool",
 		"internal/engine/extension/internal/containment",
 		"internal/engine/extension/internal/contract",

@@ -779,6 +779,7 @@ func releaseFiles(
 		demoWasmName:                 []byte("wasm-" + version),
 		"ui/index.html":              []byte("<html></html>"),
 		"events/changed.schema.json": []byte(`{"type":"object"}`),
+		"tools/tidy_up.schema.json":  []byte(`{"type":"object"}`),
 	}
 	var listed []string
 	for name, content := range files {
@@ -859,7 +860,7 @@ func (r *rig) install(
 	t *testing.T,
 ) {
 	t.Helper()
-	_, err := r.ext.Package.Install(t.Context(), packageOf(t))
+	_, _, err := r.ext.Package.Install(t.Context(), packageOf(t))
 	require.NoError(t, err)
 }
 
@@ -1863,7 +1864,7 @@ func (operationStarter) Start(
 	_ domainextension.ID,
 	_ string,
 	_ operation.Kind,
-	_ string,
+	label string,
 	_ model.FolderKey,
 	_ thread.ID,
 	_ event.Origin,
@@ -1871,7 +1872,10 @@ func (operationStarter) Start(
 	string,
 	error,
 ) {
-	return "op-1", nil
+	if label == "job" {
+		return "op-1", nil
+	}
+	return label, nil
 }
 
 type pathAllocator struct{}

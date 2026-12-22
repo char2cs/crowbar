@@ -3,11 +3,7 @@ package tool
 import (
 	"slices"
 	"sync"
-
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 )
-
-const reservedCoreServers = 1
 
 type serverCatalogue struct {
 	mu    sync.RWMutex
@@ -41,21 +37,4 @@ func (c *serverCatalogue) Tools(extensionID string) []Definition {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	return slices.Clone(c.lists[extensionID])
-}
-
-func (c *serverCatalogue) Hermes(installOrder []string) (selection Selection) {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
-	slots := ceiling.MaxHermesServers - reservedCoreServers
-	for _, extensionID := range installOrder {
-		if len(c.lists[extensionID]) == 0 {
-			continue
-		}
-		if len(selection.Included) < slots {
-			selection.Included = append(selection.Included, extensionID)
-			continue
-		}
-		selection.Left = append(selection.Left, extensionID)
-	}
-	return selection
 }

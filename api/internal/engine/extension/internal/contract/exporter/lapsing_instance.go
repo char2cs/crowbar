@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/ending"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
@@ -33,7 +34,10 @@ func (i lapsingInstance) Call(
 	results []any,
 	err error,
 ) {
-	results, err = i.Instance.Call(ctx, export, args...)
+	hooked := ending.With(ctx, func(cause error) error {
+		return i.lapse(ctx, cause)
+	})
+	results, err = i.Instance.Call(hooked, export, args...)
 	if err == nil {
 		return results, nil
 	}
@@ -44,10 +48,18 @@ func (i lapsingInstance) lapse(
 	ctx context.Context,
 	cause error,
 ) error {
-	id := i.calls.OpenOperation(ctx)
-	if id == "" {
-		return nil
+	var failures []error
+	for _, id := range i.calls.TakeOperations(ctx) {
+		failures = append(failures, i.lapseOne(ctx, id, cause))
 	}
+	return errors.Join(failures...)
+}
+
+func (i lapsingInstance) lapseOne(
+	ctx context.Context,
+	id string,
+	cause error,
+) error {
 	err := i.leases.Lapse(context.WithoutCancel(ctx), id, i.reason(cause))
 	if err == nil || problem.CodeOf(err) == problem.Conflict {
 		return nil

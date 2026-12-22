@@ -2,12 +2,14 @@ package containment
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/ending"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 )
@@ -60,6 +62,14 @@ func (c *monitor) restarted(
 	return rec.State(c.now())
 }
 
+func (c *monitor) Denied(
+	id extension.ID,
+) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.recordLocked(id).Denied()
+}
+
 func (c *monitor) Status(
 	id extension.ID,
 ) crash.Status {
@@ -86,7 +96,7 @@ func (c *monitor) run(
 	go guarded(ctx, invoke, done)
 	outcome := <-done
 	c.observe(id, c.now().Sub(started))
-	return c.settle(id, call, outcome)
+	return c.settle(ctx, id, call, outcome)
 }
 
 func (c *monitor) recordLocked(
@@ -118,6 +128,7 @@ func (c *monitor) admit(
 }
 
 func (c *monitor) settle(
+	ctx context.Context,
 	id extension.ID,
 	call crashCall,
 	result crashOutcome,
@@ -130,6 +141,9 @@ func (c *monitor) settle(
 		return result.results, nil
 	}
 	state, moved, err := c.failed(id, call, result.err)
+	if ended := ending.Run(ctx, err); ended != nil {
+		err = errors.Join(err, ended)
+	}
 	if moved {
 		c.changed(id, state)
 	}
@@ -175,11 +189,15 @@ func (c *monitor) failed(
 	if !isCrash(cause, call) {
 		return "", false, cause
 	}
+	failure := fault.Failed{Reason: cause.Error(), Cause: typedCause(cause)}
+	if spared(cause) {
+		return "", false, failure
+	}
 	now := c.now()
 	before := rec.State(now)
 	rec.Crash(now, cause.Error())
 	state = rec.State(now)
-	return state, state != before, fault.Failed{Reason: cause.Error(), Cause: typedCause(cause)}
+	return state, state != before, failure
 }
 
 func New(

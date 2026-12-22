@@ -131,7 +131,7 @@ func (h *harness) gate(
 ) (
 	gate processgate.Requirer,
 ) {
-	return processgate.NewGate(importOwner, grants, h.leases)
+	return processgate.NewGate(importOwner, grants, h.leases, func(extension.ID) {})
 }
 
 type failedCalls struct {
@@ -270,7 +270,7 @@ func refused(
 func needsApproval(
 	capability string,
 ) error {
-	return verdict.Denied{Denial: verdict.RequireApproval(capability)}
+	return verdict.Denied{Denial: verdict.RequireApproval("git", capability)}
 }
 
 func needsApprovalWire(

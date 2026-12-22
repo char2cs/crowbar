@@ -54,10 +54,11 @@ func (f *fakePackages) Install(
 	path string,
 ) (
 	*registry.Record,
+	extension.InstallResult,
 	error,
 ) {
 	f.journal.add("install " + path)
-	return f.record, f.fail
+	return f.record, extension.Installed, f.fail
 }
 
 func (f *fakePackages) BeginRemoval(

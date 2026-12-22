@@ -84,6 +84,9 @@ func wireCoded(
 	wired wittypes.Error,
 ) {
 	code := problem.CodeOf(err)
+	if code == problem.NeedsApproval {
+		return wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: err.Error()}}
+	}
 	if code == problem.Forbidden {
 		return wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: err.Error()}}
 	}

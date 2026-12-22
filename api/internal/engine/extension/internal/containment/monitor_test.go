@@ -3,6 +3,7 @@ package containment_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	wasmcrash "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 )
 
@@ -284,4 +286,85 @@ func playChange(
 		return
 	}
 	_ = run(c, git, step.invoke)
+}
+
+type unapprovedCase struct {
+	name  string
+	cause error
+}
+
+func TestAMissingGrantIsNotACrash(
+	t *testing.T,
+) {
+	tests := []unapprovedCase{
+		{"a trap with a missing grant", &wasmcrash.Error{Action: "call", Cause: verdict.Unapproved{Reason: "needs approval: net:example.org"}}},
+		{"a joined trap and missing grant", errors.Join(&wasmcrash.Error{Action: "call", Cause: errors.New("closed")}, verdict.Unapproved{Reason: "needs approval: secret"})},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (tt unapprovedCase) fail(
+	context.Context,
+) (
+	[]any,
+	error,
+) {
+	return nil, tt.cause
+}
+
+func (tt unapprovedCase) check(t *testing.T) {
+	c, _ := newFixture()
+
+	for range ceiling.CrashLimit + 2 {
+		_, err := c.Runner.Run(context.Background(), git, tt.fail)
+
+		require.ErrorIs(t, err, fault.ErrFailed)
+		var unapproved verdict.Unapproved
+		require.ErrorAs(t, err, &unapproved)
+	}
+
+	held := c.Status.Status(git)
+	require.Equal(t, crash.StateHealthy, held.State)
+	require.Zero(t, held.Counters.Crashes)
+}
+
+func TestDeniedGrantsAreCounted(t *testing.T) {
+	c, _ := newFixture()
+
+	c.Runner.Denied(git)
+	c.Runner.Denied(git)
+
+	require.Equal(t, 2, c.Status.Status(git).Counters.DeniedGrants)
+	require.Zero(t, c.Status.Status(other).Counters.DeniedGrants)
+}
+
+func TestARefusedLateWriteIsNotACrash(t *testing.T) {
+	c, _ := newFixture()
+	refused := &wasmcrash.Error{Action: "call", Cause: fmt.Errorf("status: %w (recovered by wazero)", verdict.Off{Reason: "git is off"})}
+	trap := trapped{failure: refused}.call
+
+	for range ceiling.CrashLimit + 2 {
+		_, err := c.Runner.Run(context.Background(), git, trap)
+
+		require.ErrorIs(t, err, fault.ErrUnavailable)
+	}
+
+	held := c.Status.Status(git)
+	require.Equal(t, crash.StateHealthy, held.State)
+	require.Zero(t, held.Counters.Crashes)
+}
+
+type trapped struct {
+	failure error
+}
+
+func (tr trapped) call(
+	context.Context,
+) (
+	[]any,
+	error,
+) {
+	return nil, tr.failure
 }

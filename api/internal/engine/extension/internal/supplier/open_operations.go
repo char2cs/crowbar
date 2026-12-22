@@ -96,7 +96,8 @@ func (l *openOperations) End(
 ) error {
 	var failures []error
 	for _, id := range l.Take(owner) {
-		if err := l.finisher.Fail(ctx, id, fmt.Sprintf(endReason, name)); err != nil {
+		err := l.finisher.Fail(ctx, id, fmt.Sprintf(endReason, name))
+		if err != nil && !errors.Is(err, problem.ErrConflict) {
 			failures = append(failures, fmt.Errorf(operationFailed, id, err))
 		}
 	}

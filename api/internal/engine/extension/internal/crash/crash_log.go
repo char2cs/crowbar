@@ -38,6 +38,10 @@ func (r *crashLog) Called() {
 	r.counters.Calls++
 }
 
+func (r *crashLog) Denied() {
+	r.counters.DeniedGrants++
+}
+
 func (r *crashLog) TimedOut() {
 	r.counters.Timeouts++
 }

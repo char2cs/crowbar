@@ -296,3 +296,28 @@ func TestVaultPurgeReportsARefusingKeychain(t *testing.T) {
 func quiet() *slog.Logger {
 	return slog.New(slog.DiscardHandler)
 }
+
+func TestAvailable(t *testing.T) {
+	refused := errors.New("the keychain is locked")
+	tests := []struct {
+		name    string
+		backend *fakeBackend
+		want    bool
+		wantErr error
+	}{
+		{name: "a keychain without the probe item", backend: newFakeBackend(), want: true},
+		{name: "a keychain that holds it", backend: &fakeBackend{items: map[string]string{"crowbar.probe": "x"}}, want: true},
+		{name: "no keychain", backend: &fakeBackend{fail: keychain.ErrNoKeychain}},
+		{name: "a keychain that refuses", backend: &fakeBackend{fail: refused}, wantErr: refused},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			vault, _ := secret.New(tt.backend, quiet())
+
+			available, err := vault.Available()
+
+			require.ErrorIs(t, err, tt.wantErr)
+			require.Equal(t, tt.want, available)
+		})
+	}
+}

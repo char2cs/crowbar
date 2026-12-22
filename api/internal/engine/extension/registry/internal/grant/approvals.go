@@ -39,10 +39,12 @@ type Approvals interface {
 		decision Decision,
 	) error
 
-	Owner(
-		id string,
-	) (
+	Pending(
+		ctx context.Context,
 		owner extension.ID,
+		next Ask,
+	) (
+		change Change,
 		err error,
 	)
 

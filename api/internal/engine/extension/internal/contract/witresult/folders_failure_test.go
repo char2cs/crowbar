@@ -25,7 +25,7 @@ func TestFoldersFailureMapping(t *testing.T) {
 		{name: "conflict keeps the revision", err: storageop.Conflict{Revision: 7}, want: wittypes.ErrorConflict{Value: 7}},
 		{
 			name: "needs approval keeps the grant",
-			err:  verdict.Denied{Denial: verdict.RequireApproval("fs:read-write")},
+			err:  verdict.Denied{Denial: verdict.RequireApproval("git", "fs:read-write")},
 			want: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "fs:read-write"}},
 		},
 		{
@@ -39,6 +39,7 @@ func TestFoldersFailureMapping(t *testing.T) {
 		{name: "invalid argument", err: problem.New(problem.InvalidArgument, "stale"), want: wittypes.ErrorInvalid{Value: prefix + "stale"}},
 		{name: "not found", err: problem.New(problem.NotFound, "gone"), want: wittypes.ErrorNotFound{Value: prefix + "gone"}},
 		{name: "forbidden", err: problem.New(problem.Forbidden, "no"), want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: prefix + "no"}}},
+		{name: "a missing approval stays a denial", err: problem.New(problem.NeedsApproval, "grant missing"), want: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: prefix + "grant missing"}}},
 		{name: "another call's lease", err: problem.New(problem.OperationRunning, "held"), want: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: prefix + "held"}}},
 		{name: "unavailable", err: problem.New(problem.Unavailable, "down"), want: wittypes.ErrorUnavailable{Value: prefix + "down"}},
 		{name: "anything else", err: errors.New("disk"), want: wittypes.ErrorFailed{Value: prefix + "disk"}},

@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/finish"
-	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lapse"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -46,9 +45,13 @@ func (c staleCase) check(t *testing.T) {
 	first := c.settle(fixture)
 	second := c.settle(fixture)
 
-	require.ErrorIs(t, first, lapse.ErrStale)
-	require.ErrorIs(t, second, lapse.ErrStale)
+	require.ErrorIs(t, second, problem.ErrConflict)
+	assert.Equal(t, problem.Problem{Code: problem.InvalidArgument, Message: "stale"}, problem.Of(first))
+	require.ErrorIs(t, first, problem.ErrConflict)
 	assert.Equal(t, problem.InvalidArgument, problem.CodeOf(first))
-	assert.Equal(t, domainoperation.Lapsed, MustFind(t, fixture.ops, LeaseID).State)
+	held := MustFind(t, fixture.ops, LeaseID)
+	assert.Equal(t, domainoperation.Lapsed, held.State)
+	require.NotNil(t, held.Error)
+	assert.NotContains(t, held.Error.Message, "stale")
 	assert.Len(t, FactsOf(t, fixture.db), 3)
 }

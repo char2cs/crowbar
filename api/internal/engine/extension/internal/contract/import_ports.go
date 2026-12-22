@@ -4,6 +4,8 @@ import (
 	"io"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
@@ -45,6 +47,7 @@ type ImportPorts struct {
 	Leases      processport.ProcessLeases
 	Allocations processport.ProcessAllocations
 	Templates   processport.ProcessTemplates
+	Denied      func(id extension.ID)
 	Directory   interopport.InteropDirectory
 	Providers   interopport.InteropProviders
 }

@@ -19,10 +19,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/gate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
@@ -30,6 +32,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
@@ -42,6 +45,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persist"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/wiring"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 	portspace "github.com/char2cs/crowbar/api/internal/engine/extension/port/space"
@@ -76,6 +80,9 @@ type engine struct {
 	handoff       migrationhost.HandoffStore
 	migrations    migratorport.ExportMigrateStorage
 	operations    supplier.Ledger
+	gate          gate.Gate
+	replays       idempotency.Store
+	statusLines   loghost.LogStatusBook
 	opened        space.Set
 	imports       contract.ImportPorts
 	clock         clock.Clock
@@ -151,6 +158,7 @@ func New(
 	handoff := migrationhost.NewStore(ports.Stores.Migration)
 	unpacker := bundle.NewUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
+	replays := idempotency.New(ports.Stores.Idempotency, timer)
 	impl := &engine{
 		registry:      ports.Registry,
 		reader:        registry.NewReader(unpacker.Reader),
@@ -162,7 +170,7 @@ func New(
 		wasm:          ports.Wasm,
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
-		contract:      contract.New(timer, idempotency.New(ports.Stores.Idempotency, timer), ledger),
+		contract:      contract.New(timer, replays, ledger),
 		inflight:      inflight.New(ports.State),
 		continuations: continuation.New(timer),
 		decorations:   decoration.New(persist.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
@@ -171,6 +179,8 @@ func New(
 		handoff:       handoff,
 		migrations:    migrationhost.NewTransaction(handoff),
 		operations:    ledger,
+		statusLines:   loghost.NewLogStatuses(ports.Signals),
+		replays:       replays,
 		opened:        space.NewSet(),
 		clock:         timer,
 		reporter:      report.NewSlog(ports.Logger),
@@ -180,10 +190,23 @@ func New(
 		stop:          stop,
 		stopped:       make(chan struct{}),
 	}
-	impl.admissions = interop.NewAdmitter(ports.Registry.Routing, ports.Registry.Approvals.Grants(), supplier.Router(impl.serve))
+	impl.admissions = interop.NewAdmitter(ports.Registry.Routing, ports.Registry.Approvals.Grants(), supplier.Router(impl.serve), impl.countDenial)
 	impl.containment = containment.New(timer.Now, impl.crashObserver(context.WithoutCancel(ctx), ports.Signals))
-	cover := coverOf(ports)
-	impl.imports = impl.importPorts(ports, cover)
+	impl.gate = gate.New(impl.On, impl.refusedWrite)
+	cover := wiring.Cover(ports)
+	impl.imports = wiring.Imports(ports, wiring.Parts{
+		Gate:        impl.gate,
+		Operations:  impl.operations,
+		Constraints: impl.constraints,
+		Decorations: impl.decorations,
+		Status:      impl.statusLines,
+		Handoff:     impl.handoff,
+		Opener:      impl.continuations.Waiter,
+		Settler:     impl.continuations.Settler,
+		Leases:      impl.hosts,
+		Providers:   supplier.Router(impl.serve),
+		Denied:      impl.countDenial,
+	}, cover)
 	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
 	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll)
@@ -280,7 +303,7 @@ func (e *engine) host(
 	err error,
 ) {
 	if e.closed.Load() || !e.enabled(id) {
-		return nil, fault.Unavailable{Reason: fmt.Sprintf(offReason, e.displayName(id))}
+		return nil, e.offError(id)
 	}
 	return e.hosts.Ensure(id, func() (
 		*host.Host,
@@ -288,6 +311,24 @@ func (e *engine) host(
 	) {
 		return e.start(ctx, id)
 	})
+}
+
+func (e *engine) countDenial(
+	id domainextension.ID,
+) {
+	e.containment.Runner.Denied(id)
+}
+
+func (e *engine) refusedWrite(
+	id domainextension.ID,
+) error {
+	return verdict.Off{Reason: fmt.Sprintf(offReason, e.displayName(id))}
+}
+
+func (e *engine) offError(
+	id domainextension.ID,
+) error {
+	return fault.Unavailable{Reason: fmt.Sprintf(offReason, e.displayName(id))}
 }
 
 func (e *engine) component(

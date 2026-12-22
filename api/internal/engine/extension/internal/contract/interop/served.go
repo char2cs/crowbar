@@ -33,14 +33,16 @@ type served struct {
 	directory interopport.InteropDirectory
 	grants    interopport.InteropGrants
 	providers interopport.InteropProviders
+	denied    func(id extension.ID)
 }
 
 func newServed(
 	directory interopport.InteropDirectory,
 	grants interopport.InteropGrants,
 	providers interopport.InteropProviders,
+	denied func(id extension.ID),
 ) *served {
-	return &served{directory: directory, grants: grants, providers: providers}
+	return &served{directory: directory, grants: grants, providers: providers, denied: denied}
 }
 
 func (i *served) Call(
@@ -53,6 +55,9 @@ func (i *served) Call(
 	err error,
 ) {
 	provision, err := i.Admit(ctx, request)
+	if errors.Is(err, verdict.ErrDenied) {
+		i.denied(request.Consumer)
+	}
 	if err != nil {
 		return "", err
 	}

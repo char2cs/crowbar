@@ -69,7 +69,7 @@ func TestExtensionPorts_RemovingAnExtensionNamedAfterACoreFolderLeavesItAlone(t 
 	kept := filepath.Join(env.Home.State(), "kept")
 	require.NoError(t, os.MkdirAll(env.Home.State(), 0o700))
 	require.NoError(t, os.WriteFile(kept, []byte("core data"), 0o600))
-	installed, err := built.Extension.Package.Install(t.Context(), packageNamedState(t))
+	installed, _, err := built.Extension.Package.Install(t.Context(), packageNamedState(t))
 	require.NoError(t, err)
 
 	require.NoError(t, built.Extension.Package.BeginRemoval(t.Context(), installed.ID))

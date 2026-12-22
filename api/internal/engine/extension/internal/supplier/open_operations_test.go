@@ -3,6 +3,7 @@ package supplier_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 	"sync"
 	"testing"
@@ -46,6 +47,7 @@ type finisher struct {
 	mu      sync.Mutex
 	failed  map[string]string
 	succeed []string
+	err     error
 }
 
 func (f *finisher) Succeed(
@@ -70,7 +72,7 @@ func (f *finisher) Fail(
 		f.failed = map[string]string{}
 	}
 	f.failed[id] = reason
-	return nil
+	return f.err
 }
 
 func start(
@@ -195,6 +197,25 @@ func TestLedger_Lapse(t *testing.T) {
 			require.ErrorIs(t, err, tt.err)
 			require.NoError(t, ledger.End(t.Context(), "demo", "Demo"))
 			require.Equal(t, tt.ended, done.failed[id] != "")
+		})
+	}
+}
+
+func TestLedger_EndTreatsAnEndedOperationAsSettled(t *testing.T) {
+	tests := []struct {
+		name    string
+		failure error
+		want    error
+	}{
+		{name: "already ended", failure: fmt.Errorf("stale: %w", problem.ErrConflict)},
+		{name: "another failure is reported", failure: errStart, want: errStart},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ledger := supplier.NewLedger(starter{next: "op-1"}, &finisher{err: tt.failure}, &lapser{})
+			start(t, ledger)
+
+			require.ErrorIs(t, ledger.End(t.Context(), "demo", "Demo"), tt.want)
 		})
 	}
 }

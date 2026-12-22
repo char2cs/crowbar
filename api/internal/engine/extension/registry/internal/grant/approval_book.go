@@ -140,14 +140,22 @@ func (a *approvalBook) store(
 	})
 }
 
-func (a *approvalBook) Owner(
-	id string,
-) (
+func (a *approvalBook) Pending(
+	ctx context.Context,
 	owner extension.ID,
+	next Ask,
+) (
+	change Change,
 	err error,
 ) {
-	owner, _, err = ParseID(id)
-	return owner, err
+	book, err := a.books.FindByKey(ctx, owner)
+	if err != nil {
+		return change, fmt.Errorf("grant: pending %s: %w", owner, err)
+	}
+	if book == nil {
+		return change, Unknown{ID: owner.String()}
+	}
+	return Diff(book.Ask, next), nil
 }
 
 func (a *approvalBook) List(
@@ -238,7 +246,7 @@ func (a *approvalBook) Check(
 		return verdict.Denied{Denial: verdict.Refuse(reasonNotListed)}
 	}
 	if book.Grants[index].State != Approved {
-		return verdict.Denied{Denial: verdict.RequireApproval(string(capability))}
+		return verdict.Denied{Denial: verdict.RequireApproval(owner.String(), string(capability))}
 	}
 	return nil
 }

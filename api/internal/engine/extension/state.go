@@ -2,33 +2,23 @@ package extension
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"os"
 	"slices"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
+
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/decorationhost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/loghost"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/crash"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
 const (
@@ -38,6 +28,7 @@ const (
 	scheduleFailure = "extension: schedule of %s: %w"
 	activateWarning = "extension: activation failed"
 	notInstalled    = "extension %s"
+	waitingFailure  = "extension: waiting update of %s: %w"
 )
 
 func (e *engine) Enable(
@@ -55,6 +46,9 @@ func (e *engine) Enable(
 	}
 	if err := e.registry.Powering.Enable(ctx, id); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
+	}
+	if e.crashed(id) {
+		return nil
 	}
 	if err := e.register(id); err != nil {
 		return errors.Join(fmt.Errorf(enableFailure, id, err), e.registry.Powering.Disable(ctx, id))
@@ -83,13 +77,15 @@ func (e *engine) teardown(
 	e.timers.Registrar.Unregister(id)
 	stopped := stop(ctx, id)
 	e.continuations.Closer.Disable(id, name)
-	return errors.Join(
-		stopped,
-		e.operations.End(ctx, id, name),
-		e.decorations.DeleteExtension(ctx, id),
-		e.constraints.DropExtension(ctx, id.String()),
-		e.ignores.Clear(ctx, id),
-	)
+	return errors.Join(stopped, e.gate.Clear(func() error {
+		return errors.Join(
+			e.statusLines.Replace(ctx, id, nil),
+			e.operations.End(ctx, id, name),
+			e.decorations.DeleteExtension(ctx, id),
+			e.constraints.DropExtension(ctx, id.String()),
+			e.ignores.Clear(ctx, id),
+		)
+	}))
 }
 
 func (e *engine) Restart(
@@ -272,6 +268,71 @@ func (e *engine) Grants(
 	return e.registry.Approvals.Grants().List(ctx, id)
 }
 
+func (e *engine) LeftOutOfHermes(
+	ctx context.Context,
+	id domainextension.ID,
+) (
+	left bool,
+	err error,
+) {
+	return registry.NewToolServers(e.registry).LeftOut(ctx, id)
+}
+
+func (e *engine) KeychainAvailable(
+	ctx context.Context,
+) (
+	available bool,
+	err error,
+) {
+	if err = ctx.Err(); err != nil {
+		return false, fmt.Errorf("extension: keychain state: %w", err)
+	}
+	return e.broker.Secrets.Available()
+}
+
+func (e *engine) StatusLines(
+	id domainextension.ID,
+) (
+	lines []notice.StatusLine,
+) {
+	for _, line := range e.statusLines.Lines(id) {
+		lines = append(lines, line.Named())
+	}
+	return lines
+}
+
+func (e *engine) Waiting(
+	ctx context.Context,
+	id domainextension.ID,
+) (
+	review notice.Review[registry.Entry],
+	found bool,
+	err error,
+) {
+	staged, err := e.staged(ctx, id)
+	var missing fault.NotFound
+	if errors.As(err, &missing) {
+		return review, false, nil
+	}
+	if err != nil {
+		return review, false, fmt.Errorf(waitingFailure, id, err)
+	}
+	offer, ask, _, err := e.offerOf(staged)
+	if err != nil {
+		return review, false, fmt.Errorf(waitingFailure, id, err)
+	}
+	change, err := e.registry.Approvals.Grants().Pending(ctx, id, ask)
+	if err != nil {
+		return review, false, fmt.Errorf(waitingFailure, id, err)
+	}
+	review = notice.Review[registry.Entry]{Version: staged.Version, Entry: offer.Entry, Commands: change.Templates, Tools: change.Tools}
+	review.Entry.ID = id.String()
+	for _, capability := range change.Grants {
+		review.Grants = append(review.Grants, string(capability))
+	}
+	return review, true, nil
+}
+
 func (e *engine) Admits(
 	ctx context.Context,
 	subscriber domainextension.ID,
@@ -296,7 +357,7 @@ func (e *engine) Revoke(
 	grantID string,
 	decision registry.Decision,
 ) error {
-	id, err := e.registry.Approvals.Grants().Owner(grantID)
+	id, _, err := registry.ParseGrantID(grantID)
 	if err != nil {
 		return err
 	}
@@ -386,100 +447,10 @@ func (e *engine) Status(
 		Timeouts:     counters.Timeouts,
 		Crashes:      counters.Crashes,
 		CacheEntries: entries,
+		DeniedGrants: counters.DeniedGrants,
 		LastLimit:    string(counters.LastLimit),
 	}
 	status.P50, status.P95 = e.containment.Status.Latency(id)
 	status.Instances, status.Memory = e.hosts.Usage(id)
 	return status, nil
-}
-
-func coverOf(
-	ports wire.Ports,
-) constraintport.ConstraintsCover {
-	return ownership.NewCover(ownership.CoverPorts{
-		Paths:       ownership.NewPaths(),
-		Allocations: ports.Folders.Allocations,
-		Grants:      ports.Registry.Approvals.Grants(),
-		Spaces:      ports.Spaces,
-		Home:        ports.UserHome,
-		CrowbarHome: ports.CrowbarHome,
-	})
-}
-
-func (e *engine) importPorts(
-	ports wire.Ports,
-	cover constraintport.ConstraintsCover,
-) (
-	wired contract.ImportPorts,
-) {
-	declared := declaration.New(ports.Registry.Declared)
-	return contract.ImportPorts{
-		Folders:     folderImports(ports, cover),
-		Threads:     threadImports(ports),
-		Operations:  operationImports(ports, e.operations),
-		Storage:     ports.Storage,
-		Constraints: constraintport.ConstraintsPorts{Store: e.constraints, Cover: cover, Declared: declared},
-		Decorations: decorationhost.DecorationsPorts{Store: e.decorations, Cover: cover, Declared: declared},
-		Broker:      ports.Broker,
-		Random:      rand.Reader,
-		Logger:      ports.Logger,
-		Status:      loghost.NewLogStatuses(),
-		Handoff:     e.handoff,
-		Hosts:       ports.Registry.Contributing,
-		Settings:    ports.Settings,
-		Emitter:     ports.Emitter,
-		EmitAtomic:  supplier.NewAtomic(ports.Stores.Revisions),
-		Schemas:     declared,
-		Opener:      e.continuations.Waiter,
-		Settler:     e.continuations.Settler,
-		Grants:      ports.Registry.Approvals.Grants(),
-		Leases:      e.hosts,
-		Allocations: ports.Folders.Allocated,
-		Templates:   ports.Registry.Contributing,
-		Directory:   ports.Registry.Routing,
-		Providers:   supplier.Router(e.serve),
-	}
-}
-
-func folderImports(
-	ports wire.Ports,
-	cover constraintport.ConstraintsCover,
-) folderport.FoldersPorts {
-	return folderport.FoldersPorts{
-		Lister:      ports.Folders.Lister,
-		Writer:      ports.Folders.Writer,
-		Ignore:      ports.Folders.Ignore,
-		Icons:       ports.Folders.Icons,
-		Allocator:   ports.Folders.Allocator,
-		Threads:     ports.Threads.Reader,
-		Mover:       ports.Threads.Mover,
-		Spaces:      ports.Spaces,
-		Paths:       ownership.NewPaths(),
-		Allocations: ports.Folders.Allocations,
-		CrowbarHome: ports.CrowbarHome,
-		Cover:       cover,
-	}
-}
-
-func threadImports(
-	ports wire.Ports,
-) threadport.ThreadsPorts {
-	return threadport.ThreadsPorts{
-		Creator: ports.Threads.Creator,
-		Poster:  ports.Threads.Poster,
-		Deleter: ports.Threads.Deleter,
-		Chain:   threadport.NewThreadDepths(),
-	}
-}
-
-func operationImports(
-	ports wire.Ports,
-	ledger supplier.Ledger,
-) operationport.OperationsPorts {
-	return operationport.OperationsPorts{
-		Starter:  ledger,
-		Lease:    ports.Operations.Lease,
-		Cancel:   ports.Operations.Cancel,
-		Finisher: ledger,
-	}
 }

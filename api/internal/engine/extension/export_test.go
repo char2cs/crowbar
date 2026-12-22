@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/containment"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/continuation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/interopport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
@@ -137,4 +138,30 @@ func StartOperation(
 ) {
 	t.Helper()
 	return engineOf(t, ext).operations.Start(ctx, owner, "space-1", "demo.job", "job", "", "", event.UserOrigin())
+}
+
+func StartLabelled(
+	ctx context.Context,
+	t *testing.T,
+	ext Extension,
+	owner domainextension.ID,
+	label string,
+) (
+	string,
+	error,
+) {
+	t.Helper()
+	return engineOf(t, ext).operations.Start(ctx, owner, "space-1", "demo.job", label, "", "", event.UserOrigin())
+}
+
+func UseContinuationClock(
+	t *testing.T,
+	ext Extension,
+	clock interface {
+		Now() time.Time
+		After(delay time.Duration) <-chan time.Time
+	},
+) {
+	t.Helper()
+	engineOf(t, ext).continuations = continuation.New(clock)
 }

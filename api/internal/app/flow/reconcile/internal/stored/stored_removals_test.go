@@ -3,6 +3,7 @@ package stored_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -582,4 +583,50 @@ func TestStoredRemovalsResumePassesTheStateSavedInsideTheOperation(t *testing.T)
 			assert.Equal(t, tc.want, string(fake.runs[0].State))
 		})
 	}
+}
+
+func TestStoredRemovalsSettleAnOperationThatAlreadyEnded(t *testing.T) {
+	trap := errors.New("action crashed: unreachable")
+	ended := fmt.Errorf("repository/operation: stale: %w", problem.ErrConflict)
+	tests := []struct {
+		name   string
+		runErr error
+		run    func(ctx context.Context, removals stored.Removals) error
+		want   error
+	}{
+		{name: "a trapped sweep", runErr: trap, run: sweepRemovals},
+		{name: "a finished sweep", run: sweepRemovals},
+		{name: "a trapped held removal", runErr: trap, run: holdRemoval, want: trap},
+		{name: "a finished held removal", run: holdRemoval},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fake := &storedFake{
+				unfinished: []domainoperation.Operation{storedOperation(domainoperation.Accepted, "wt")},
+				tree:       treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())),
+				runErr:     tt.runErr,
+				failErr:    ended,
+				finishErr:  ended,
+			}
+
+			err := tt.run(t.Context(), fake.removals())
+
+			require.ErrorIs(t, err, tt.want)
+			require.NotErrorIs(t, err, problem.ErrConflict)
+		})
+	}
+}
+
+func sweepRemovals(
+	ctx context.Context,
+	removals stored.Removals,
+) error {
+	return removals.Run(ctx)
+}
+
+func holdRemoval(
+	ctx context.Context,
+	removals stored.Removals,
+) error {
+	return removals.Hold(ctx, holdRequest())
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
 	"github.com/char2cs/crowbar/api/internal/app/model/followupview"
@@ -20,14 +19,13 @@ import (
 )
 
 const (
-	needsApprovalMessage = "needs approval"
-	settingsMessage      = "%s needs approval in Settings › Extensions"
-	foreignPage          = "page of %s may not call actions of %s"
-	unknownCaller        = "caller kind %q is not page or direct"
-	spaceFailure         = "extui: space %s: %w"
-	folderFailure        = "extui: folder %s: %w"
-	actionFailure        = "extui: action %s of %s: %w"
-	heldNeedsFolder      = "action %s is stored: folderId and spaceId are required"
+	settingsMessage = "%s needs approval in Settings › Extensions"
+	foreignPage     = "page of %s may not call actions of %s"
+	unknownCaller   = "caller kind %q is not page or direct"
+	spaceFailure    = "extui: space %s: %w"
+	folderFailure   = "extui: folder %s: %w"
+	actionFailure   = "extui: action %s of %s: %w"
+	heldNeedsFolder = "action %s is stored: folderId and spaceId are required"
 )
 
 func (a *service) Action(
@@ -141,13 +139,17 @@ func (a *service) failure(
 		return fmt.Errorf(actionFailure, req.Action, req.Extension, err)
 	}
 	name, _ := a.presence.Display(req.Extension)
-	return problem.New(problem.Forbidden, fmt.Sprintf(settingsMessage, labelOf(name, req.Extension)))
+	return &problem.Error{
+		Code:    problem.NeedsApproval,
+		Message: fmt.Sprintf(settingsMessage, labelOf(name, req.Extension)),
+		Data:    map[string]any{problem.ExtensionDataKey: req.Extension.String()},
+	}
 }
 
 func needsApproval(
 	err error,
 ) bool {
-	return problem.CodeOf(err) == problem.Forbidden && strings.Contains(err.Error(), needsApprovalMessage)
+	return problem.CodeOf(err) == problem.NeedsApproval
 }
 
 func (a *service) isHeld(

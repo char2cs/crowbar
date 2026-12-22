@@ -22,6 +22,7 @@ func NewAdmitter(
 	directory interopport.InteropDirectory,
 	grants interopport.InteropGrants,
 	providers interopport.InteropProviders,
+	denied func(id extension.ID),
 ) Admitter {
-	return newServed(directory, grants, providers)
+	return newServed(directory, grants, providers, denied)
 }

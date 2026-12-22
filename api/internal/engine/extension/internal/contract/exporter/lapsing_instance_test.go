@@ -40,7 +40,7 @@ func (r *recordingLease) Lapse(
 type lapseCase struct {
 	name     string
 	entry    string
-	starts   string
+	starts   []string
 	failure  error
 	results  []any
 	leaseErr error
@@ -54,11 +54,11 @@ func (c lapseCase) check(
 	lease := &recordingLease{lapsed: map[string]string{}, err: c.leaseErr}
 	instance := &fakeInstance{err: c.failure, results: c.results}
 	instance.inspect = func(ctx context.Context) {
-		if c.starts != "" {
-			callstate.NewCallStates().RecordOperation(ctx, c.starts)
+		for _, id := range c.starts {
+			callstate.NewCallStates().RecordOperation(ctx, id)
 		}
 	}
-	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, lease, "Demo")
+	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, lease, "git", "Demo")
 	built := userContext(t)
 	built.Operation = c.entry
 	ctx, cancel := context.WithCancel(context.Background())
@@ -85,7 +85,9 @@ func TestADeadCallLapsesItsOperation(t *testing.T) {
 		{name: "a wall clock stop timed out", entry: "op-1", failure: budget.ErrWallClock, want: map[string]string{"op-1": "timed out"}},
 		{name: "a passed deadline timed out", entry: "op-1", failure: context.DeadlineExceeded, want: map[string]string{"op-1": "timed out"}},
 		{name: "a missing grant asks for approval", entry: "op-1", failure: verdict.Unapproved{Reason: "needs approval: x"}, want: map[string]string{"op-1": "Demo needs approval in Settings › Extensions"}},
-		{name: "an operation started by the call", starts: "op-2", failure: trapped, want: map[string]string{"op-2": trapped.Error()}},
+		{name: "an operation started by the call", starts: []string{"op-2"}, failure: trapped, want: map[string]string{"op-2": trapped.Error()}},
+		{name: "every operation the call was given or started", entry: "op-1", starts: []string{"op-2", "op-3"}, failure: trapped, want: map[string]string{"op-1": trapped.Error(), "op-2": trapped.Error(), "op-3": trapped.Error()}},
+		{name: "a closed operation does not stop the others", starts: []string{"op-2", "op-3"}, failure: trapped, leaseErr: problem.New(problem.Conflict, "closed"), want: map[string]string{"op-2": trapped.Error(), "op-3": trapped.Error()}},
 		{name: "a call without an operation", failure: trapped, want: map[string]string{}},
 		{name: "an error the guest returns", entry: "op-1", results: failed, want: map[string]string{}},
 		{name: "a success", entry: "op-1", results: ok, want: map[string]string{}},
@@ -111,7 +113,7 @@ func (c exportCase) check(
 ) {
 	lease := &recordingLease{lapsed: map[string]string{}}
 	instance := &fakeInstance{err: fault.ErrFailed}
-	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, lease, "Demo")
+	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, lease, "git", "Demo")
 	built := userContext(t)
 	built.Operation = "op-1"
 

@@ -15,9 +15,10 @@ func TestDenied(t *testing.T) {
 		denial  verdict.Denial
 		message string
 		is      error
+		code    problem.Code
 	}{
-		{name: "by policy", denial: verdict.Refuse("loop"), message: "refused: loop", is: verdict.ErrRefused},
-		{name: "pending approval", denial: verdict.RequireApproval("net:host"), message: "needs approval: net:host", is: verdict.ErrNeedsApproval},
+		{name: "by policy", denial: verdict.Refuse("loop"), message: "refused: loop", is: verdict.ErrRefused, code: problem.Forbidden},
+		{name: "pending approval", denial: verdict.RequireApproval("git", "net:host"), message: "needs approval: net:host", is: verdict.ErrNeedsApproval, code: problem.NeedsApproval},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -26,7 +27,7 @@ func TestDenied(t *testing.T) {
 			require.EqualError(t, err, tt.message)
 			require.ErrorIs(t, err, verdict.ErrDenied)
 			require.ErrorIs(t, err, tt.is)
-			require.Equal(t, problem.Forbidden, problem.CodeOf(err))
+			require.Equal(t, tt.code, problem.CodeOf(err))
 
 			var target verdict.Denied
 			require.ErrorAs(t, err, &target)

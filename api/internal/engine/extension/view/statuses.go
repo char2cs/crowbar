@@ -39,6 +39,7 @@ func (s *statuses) Status(
 		Timeouts:     held.Timeouts,
 		Crashes:      held.Crashes,
 		CacheEntries: held.CacheEntries,
+		DeniedGrants: held.DeniedGrants,
 		LastLimit:    held.LastLimit,
 		P50Millis:    held.P50.Milliseconds(),
 		P95Millis:    held.P95.Milliseconds(),

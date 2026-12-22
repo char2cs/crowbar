@@ -19,6 +19,7 @@ import (
 const unexpectedResult = "guest returned an unexpected result"
 
 type invoker struct {
+	owner    string
 	states   stateSource
 	instance guest.Instance
 	clock    scope.ContextClock
@@ -76,6 +77,7 @@ func first[T any](
 }
 
 func settled[O any](
+	owner string,
 	results []any,
 	callErr error,
 ) (
@@ -90,7 +92,7 @@ func settled[O any](
 		return ok, err
 	}
 	if result.Failed {
-		return ok, wireFailure(result.Err)
+		return ok, wireFailure(owner, result.Err)
 	}
 	return result.Ok, nil
 }
@@ -155,19 +157,21 @@ func (e *invoker) act(
 		return result, err
 	}
 	defer cancel()
-	return settled[wittypes.ActionResult](e.instance.Call(entered, exportAction, id, wired, values))
+	results, callErr := e.instance.Call(entered, exportAction, id, wired, values)
+	return settled[wittypes.ActionResult](e.owner, results, callErr)
 }
 
 const unknownFailure = "guest returned an unknown error"
 
 func wireFailure(
+	owner string,
 	wired wittypes.Error,
 ) (
 	err error,
 ) {
 	switch value := wired.(type) {
 	case wittypes.ErrorDenied:
-		return wireDenied(value.Value)
+		return wireDenied(owner, value.Value)
 	case wittypes.ErrorUnavailable:
 		return fault.Unavailable{Reason: value.Value}
 	case wittypes.ErrorInvalid:
@@ -189,6 +193,7 @@ func wireFailure(
 }
 
 func wireDenied(
+	owner string,
 	denial wittypes.Denial,
 ) (
 	err error,
@@ -197,7 +202,7 @@ func wireDenied(
 	case wittypes.DenialRefused:
 		return verdict.Denied{Denial: verdict.Refuse(value.Value)}
 	case wittypes.DenialNeedsApproval:
-		return verdict.Denied{Denial: verdict.RequireApproval(value.Value)}
+		return verdict.Denied{Denial: verdict.RequireApproval(owner, value.Value)}
 	}
 	return fault.Failed{Reason: unknownFailure}
 }
@@ -218,7 +223,8 @@ func (e *invoker) OnEvent(
 		return err
 	}
 	defer cancel()
-	_, err = settled[witabi.Unit](e.instance.Call(entered, exportOnEvent, id, name, payload, wired))
+	results, callErr := e.instance.Call(entered, exportOnEvent, id, name, payload, wired)
+	_, err = settled[witabi.Unit](e.owner, results, callErr)
 	return err
 }
 
@@ -269,7 +275,8 @@ func (e *invoker) Serve(
 		return result, err
 	}
 	defer cancel()
-	return settled[string](e.instance.Call(entered, exportServe, iface, function, args, wired))
+	results, callErr := e.instance.Call(entered, exportServe, iface, function, args, wired)
+	return settled[string](e.owner, results, callErr)
 }
 
 const (
@@ -321,5 +328,6 @@ func (e *invoker) McpCall(
 		return outcome, err
 	}
 	defer cancel()
-	return settled[wittypes.ToolOutcome](e.instance.Call(entered, exportMcpCall, name, args, wired))
+	results, callErr := e.instance.Call(entered, exportMcpCall, name, args, wired)
+	return settled[wittypes.ToolOutcome](e.owner, results, callErr)
 }

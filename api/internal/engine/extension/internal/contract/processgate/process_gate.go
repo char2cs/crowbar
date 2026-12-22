@@ -20,14 +20,16 @@ type processGate struct {
 	owner  extension.ID
 	grants processport.ProcessGrants
 	leases processport.ProcessLeases
+	denied func(id extension.ID)
 }
 
 func NewGate(
 	owner extension.ID,
 	grants processport.ProcessGrants,
 	leases processport.ProcessLeases,
+	denied func(id extension.ID),
 ) Requirer {
-	return &processGate{owner: owner, grants: grants, leases: leases}
+	return &processGate{owner: owner, grants: grants, leases: leases, denied: denied}
 }
 
 func (g *processGate) Require(
@@ -52,6 +54,7 @@ func (g *processGate) Require(
 		}
 		denial = preferApproval(denial, err)
 	}
+	g.denied(g.owner)
 	return call, g.settle(ctx, call, denial)
 }
 

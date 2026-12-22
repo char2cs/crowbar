@@ -54,6 +54,9 @@ func codedFailure(
 	if code == problem.NotFound {
 		return wittypes.ErrorNotFound{Value: reason}
 	}
+	if code == problem.NeedsApproval {
+		return wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: reason}}
+	}
 	if code == problem.Forbidden || code == problem.OperationRunning {
 		return wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: reason}}
 	}

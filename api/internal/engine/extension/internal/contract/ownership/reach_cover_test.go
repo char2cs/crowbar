@@ -62,7 +62,7 @@ func (g heldGrants) Check(
 	if slices.Contains(g.approved, capability) {
 		return nil
 	}
-	return verdict.Denied{Denial: verdict.RequireApproval(string(capability))}
+	return verdict.Denied{Denial: verdict.RequireApproval("git", string(capability))}
 }
 
 type rootedSpaces struct {

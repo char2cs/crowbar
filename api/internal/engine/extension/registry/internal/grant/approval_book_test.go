@@ -227,14 +227,30 @@ func TestRemove(t *testing.T) {
 	require.Contains(t, stored.items, workflowsID)
 }
 
-func TestOwner(t *testing.T) {
+func TestPending(t *testing.T) {
 	grants, _ := newGrants()
 
-	owner, err := grants.Owner("git:process:git")
+	_, err := grants.Pending(context.Background(), gitID, gitAsk())
+	require.ErrorIs(t, err, grant.ErrUnknown)
+
+	require.NoError(t, grants.Register(context.Background(), gitID, gitAsk()))
+	same, err := grants.Pending(context.Background(), gitID, gitAsk())
+	require.NoError(t, err)
+	require.True(t, same.Empty())
+
+	wider := gitAsk()
+	wider.Capabilities = append(wider.Capabilities, grant.Net("new.example"))
+	more, err := grants.Pending(context.Background(), gitID, wider)
+	require.NoError(t, err)
+	require.Equal(t, []grant.Capability{grant.Net("new.example")}, more.Grants)
+}
+
+func TestOwner(t *testing.T) {
+	owner, _, err := grant.ParseID("git:process:git")
 	require.NoError(t, err)
 	require.Equal(t, gitID, owner)
 
-	_, err = grants.Owner("nothing")
+	_, _, err = grant.ParseID("nothing")
 	require.ErrorIs(t, err, grant.ErrUnknown)
 }
 
@@ -353,13 +369,13 @@ func TestCheckDenied(t *testing.T) {
 			prepare: func(grants grant.Approvals) error {
 				return grants.Register(context.Background(), gitID, gitAsk())
 			},
-			denial: verdict.RequireApproval("process:git"),
+			denial: verdict.RequireApproval("git", "process:git"),
 		},
 		{
 			name:       "revoked reads as needing approval",
 			capability: grant.FSReadWrite,
 			prepare:    registerThenRevoke,
-			denial:     verdict.RequireApproval("fs:read-write"),
+			denial:     verdict.RequireApproval("git", "fs:read-write"),
 		},
 		{
 			name:       "not in the manifest",

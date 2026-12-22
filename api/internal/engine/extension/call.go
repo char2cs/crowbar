@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/host"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
@@ -33,6 +34,10 @@ const (
 	maxWait         = time.Duration(math.MaxInt64)
 	unexpectedTool  = "guest returned an unexpected tool outcome"
 	decodeWaitError = "extension: decode awaited result: %w"
+
+	encodeResultError = "extension: encode tool result: %w"
+	keySeparator      = "/"
+	hermesProvider    = "hermes"
 )
 
 func (e *engine) Action(
@@ -114,11 +119,56 @@ func (e *engine) Tool(
 	if err != nil {
 		return result, err
 	}
-	outcome, err := exports.McpCall(ctx, name, args, built)
+	run := func(
+		ctx context.Context,
+	) (
+		wittypes.ToolResult,
+		error,
+	) {
+		outcome, err := exports.McpCall(ctx, name, args, built)
+		if err != nil {
+			return wittypes.ToolResult{}, err
+		}
+		return e.settleTool(ctx, outcome, provider)
+	}
+	if call.IdempotencyKey == "" {
+		return run(ctx)
+	}
+	key := idempotency.Key(id.String() + keySeparator + name + keySeparator + call.IdempotencyKey.String())
+	return e.once(ctx, key, run)
+}
+
+func (e *engine) once(
+	ctx context.Context,
+	key idempotency.Key,
+	run func(ctx context.Context) (wittypes.ToolResult, error),
+) (
+	result wittypes.ToolResult,
+	err error,
+) {
+	kept, err := e.replays.Call(ctx, key, func(
+		ctx context.Context,
+	) (
+		[]byte,
+		error,
+	) {
+		ran, err := run(ctx)
+		if err != nil {
+			return nil, err
+		}
+		encoded, err := json.Marshal(ran)
+		if err != nil {
+			return nil, fmt.Errorf(encodeResultError, err)
+		}
+		return encoded, nil
+	})
 	if err != nil {
 		return result, err
 	}
-	return e.settleTool(ctx, outcome)
+	if err = json.Unmarshal(kept, &result); err != nil {
+		return result, fmt.Errorf(decodeWaitError, err)
+	}
+	return result, nil
 }
 
 func (e *engine) Event(
@@ -166,6 +216,7 @@ func (e *engine) deliver(
 func (e *engine) settleTool(
 	ctx context.Context,
 	outcome wittypes.ToolOutcome,
+	provider string,
 ) (
 	result wittypes.ToolResult,
 	err error,
@@ -174,7 +225,11 @@ func (e *engine) settleTool(
 	case wittypes.ToolOutcomeDone:
 		return settled.Value, nil
 	case wittypes.ToolOutcomePending:
-		return e.awaitTool(ctx, settled.Value)
+		limit := maxWait
+		if provider == hermesProvider {
+			limit = ceiling.HermesWait
+		}
+		return e.awaitTool(ctx, settled.Value, limit)
 	}
 	return result, fault.Failed{Reason: unexpectedTool}
 }
@@ -182,11 +237,12 @@ func (e *engine) settleTool(
 func (e *engine) awaitTool(
 	ctx context.Context,
 	waitID string,
+	limit time.Duration,
 ) (
 	result wittypes.ToolResult,
 	err error,
 ) {
-	encoded, err := e.continuations.Waiter.Await(ctx, waitID, maxWait)
+	encoded, err := e.continuations.Waiter.Await(ctx, waitID, limit)
 	if err != nil {
 		return result, err
 	}
@@ -209,7 +265,7 @@ func (e *engine) exports(
 	if err != nil {
 		return nil, err
 	}
-	return e.contract.Exports(host.NewInstance(id, started.Pool, delivery, run), e.displayName(id)), nil
+	return e.contract.Exports(host.NewInstance(id, started.Pool, delivery, run), id, e.displayName(id)), nil
 }
 
 func (e *engine) Pending(

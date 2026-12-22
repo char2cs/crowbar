@@ -5,16 +5,21 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
 )
 
 type logStatuses struct {
-	mu    sync.Mutex
-	lines map[extension.ID][]LogStatusLine
+	signals signal.Sender
+	mu      sync.Mutex
+	lines   map[extension.ID][]LogStatusLine
 }
 
-func NewLogStatuses() LogStatusBook {
-	return &logStatuses{lines: map[extension.ID][]LogStatusLine{}}
+func NewLogStatuses(
+	signals signal.Sender,
+) LogStatusBook {
+	return &logStatuses{signals: signals, lines: map[extension.ID][]LogStatusLine{}}
 }
 
 func (s *logStatuses) Replace(
@@ -22,14 +27,29 @@ func (s *logStatuses) Replace(
 	owner extension.ID,
 	lines []LogStatusLine,
 ) error {
+	if s.keep(owner, lines) {
+		s.signals.Signal(event.Signal{Name: event.ExtensionChanged, Target: owner.String()})
+	}
+	return nil
+}
+
+func (s *logStatuses) keep(
+	owner extension.ID,
+	lines []LogStatusLine,
+) (
+	changed bool,
+) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if slices.Equal(s.lines[owner], lines) {
+		return false
+	}
 	if len(lines) == 0 {
 		delete(s.lines, owner)
-		return nil
+		return true
 	}
 	s.lines[owner] = slices.Clone(lines)
-	return nil
+	return true
 }
 
 func (s *logStatuses) Lines(

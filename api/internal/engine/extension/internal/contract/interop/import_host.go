@@ -37,8 +37,9 @@ func New(
 			ordinal int,
 		)
 	},
+	denied func(id extension.ID),
 ) witinterop.Host {
-	return &importHost{owner: owner, interop: newServed(directory, grants, providers), ordinals: ordinals}
+	return &importHost{owner: owner, interop: newServed(directory, grants, providers, denied), ordinals: ordinals}
 }
 
 func (i *importHost) Call(

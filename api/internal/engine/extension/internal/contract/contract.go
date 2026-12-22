@@ -44,6 +44,7 @@ type Contract interface {
 	)
 	Exports(
 		instance guest.Instance,
+		owner extension.ID,
 		name string,
 	) exporter.Exports
 	Migrator(

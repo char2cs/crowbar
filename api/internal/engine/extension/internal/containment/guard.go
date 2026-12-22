@@ -45,12 +45,24 @@ func isCrash(
 	return !pulledTimeout
 }
 
+func spared(
+	err error,
+) bool {
+	var missing verdict.Unapproved
+	var off verdict.Off
+	return errors.As(err, &missing) || errors.As(err, &off)
+}
+
 func typedCause(
 	err error,
 ) error {
 	var unapproved verdict.Unapproved
 	if errors.As(err, &unapproved) {
 		return unapproved
+	}
+	var off verdict.Off
+	if errors.As(err, &off) {
+		return off
 	}
 	if budget.Expired(err) {
 		return budget.ErrWallClock

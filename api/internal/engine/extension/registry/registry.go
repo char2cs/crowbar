@@ -119,10 +119,6 @@ type Registry struct {
 		Tools(
 			id extension.ID,
 		) []ToolDefinition
-
-		Hermes(
-			order []string,
-		) ToolSelection
 	}
 	Reading interface {
 		Display(
@@ -300,6 +296,16 @@ func NetCapability(
 	host string,
 ) Capability {
 	return grant.Net(host)
+}
+
+func ParseGrantID(
+	id string,
+) (
+	owner extension.ID,
+	granted Capability,
+	err error,
+) {
+	return grant.ParseID(id)
 }
 
 func UseCapability(

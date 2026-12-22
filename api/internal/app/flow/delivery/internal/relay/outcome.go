@@ -21,7 +21,8 @@ func refused(
 ) bool {
 	var joined interface{ Unwrap() []error }
 	if !errors.As(err, &joined) {
-		return problem.CodeOf(err) == problem.Forbidden
+		code := problem.CodeOf(err)
+		return code == problem.Forbidden || code == problem.NeedsApproval
 	}
 	return !slices.ContainsFunc(joined.Unwrap(), failed)
 }

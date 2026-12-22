@@ -3,6 +3,7 @@ package retrial_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -312,4 +313,34 @@ func TestRetryRunsOneAttemptAtATime(t *testing.T) {
 
 	assert.False(t, gate.overlap.Load())
 	assert.Len(t, fake.runs, 2)
+}
+
+func TestRetryReportsWhatTheAttemptDiedOfWhenTheOperationAlreadyEnded(t *testing.T) {
+	trap := errors.New("action crashed: unreachable")
+	ended := fmt.Errorf("repository/operation: stale: %w", problem.ErrConflict)
+	tests := []struct {
+		name      string
+		runErr    error
+		settleErr error
+		want      error
+	}{
+		{name: "a trapped attempt reports the trap", runErr: trap, settleErr: ended, want: trap},
+		{name: "a finished attempt is settled", settleErr: ended},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fake := &retryFake{
+				tree:      failedTree(t),
+				held:      []domainoperation.Operation{attemptOf("op", domainoperation.Lapsed, 0)},
+				runErr:    tt.runErr,
+				failErr:   tt.settleErr,
+				finishErr: tt.settleErr,
+			}
+
+			err := fake.retry().Run(t.Context(), spaceID, "wt")
+
+			require.ErrorIs(t, err, tt.want)
+			require.NotErrorIs(t, err, problem.ErrConflict)
+		})
+	}
 }

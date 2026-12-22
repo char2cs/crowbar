@@ -6,20 +6,25 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 
@@ -325,10 +330,10 @@ func TestEnableApprovesWhatWasListed(t *testing.T) {
 
 func (c turnOnCase) check(t *testing.T) {
 	r := newRig(t)
-	_, err := r.ext.Package.Install(t.Context(), providerPackage(t))
+	_, _, err := r.ext.Package.Install(t.Context(), providerPackage(t))
 	require.NoError(t, err)
 	require.NoError(t, r.ext.Power.Enable(t.Context(), "forge"))
-	_, err = r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, using))
+	_, _, err = r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, using))
 	require.NoError(t, err)
 	c.revokeFirst(t, r)
 
@@ -514,7 +519,7 @@ func installEdited(
 	if edit == nil {
 		return
 	}
-	_, err := r.ext.Package.Install(context.Background(), packageAt(t, demoVersion, edit))
+	_, _, err := r.ext.Package.Install(context.Background(), packageAt(t, demoVersion, edit))
 	require.NoError(t, err)
 }
 
@@ -944,4 +949,277 @@ func TestTheThirdCrashStopsItsProcesses(t *testing.T) {
 	_, err := proc.Wait(t.Context())
 	require.ErrorIs(t, err, fault.ErrCancelled)
 	require.ErrorIs(t, <-third, fault.ErrFailed)
+}
+
+type lateWrites struct {
+	ignored     string
+	constrained string
+	decorated   string
+	started     string
+	statused    error
+}
+
+func writeEverything(
+	ctx context.Context,
+	hosts wit.Imports,
+) (
+	refused lateWrites,
+	broken error,
+) {
+	ignored, first := hosts.Folders.SetIgnorePatterns(ctx, spaceOne, "worktree-a", []string{"late"})
+	refused.ignored = unavailableText(ignored.Err)
+	constrained, second := hosts.Constraints.Set(ctx, wittypes.TargetFolder{Value: "f1"}, []wittypes.Constraint{
+		{On: wittypes.ConstrainedOpMove, Effect: wittypes.EffectDeny, Reason: "late"},
+	})
+	refused.constrained = unavailableText(constrained.Err)
+	decorated, third := hosts.Decorations.Set(ctx, wittypes.TargetFile{Value: witabi.Tuple2[string, string]{F0: spaceOne, F1: "/spaces/one/wt/a"}}, "row.badges", []wittypes.Decoration{
+		wittypes.DecorationBadge{Value: wittypes.Badge{Tone: wittypes.ToneMuted}},
+	})
+	refused.decorated = unavailableText(decorated.Err)
+	started, fourth := hosts.Operations.Start(ctx, "demo.job", "late", nil, nil)
+	refused.started = unavailableText(started.Err)
+	refused.statused = hosts.Log.Status(ctx, []witabi.Tuple2[wittypes.Tone, string]{{F0: wittypes.ToneWarning, F1: "late"}})
+	return refused, errors.Join(first, second, third, fourth)
+}
+
+func unavailableText(
+	wired wittypes.Error,
+) string {
+	unavailable, ok := wired.(wittypes.ErrorUnavailable)
+	if !ok {
+		return fmt.Sprintf("not refused as unavailable: %#v", wired)
+	}
+	return unavailable.Value
+}
+
+func disableDemo(
+	t *testing.T,
+	r *rig,
+	_ *time.Time,
+) {
+	t.Helper()
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+}
+
+func crashDemo(
+	t *testing.T,
+	r *rig,
+	now *time.Time,
+) {
+	t.Helper()
+	r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("unreachable")}
+	for range ceiling.CrashLimit {
+		*now = now.Add(ceiling.CrashBackoffSecond)
+		require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
+	}
+	r.guest.failure = nil
+}
+
+type lateWriteCase struct {
+	name string
+	stop func(t *testing.T, r *rig, now *time.Time)
+	want string
+}
+
+func TestAnExtensionThatIsNotOnCannotWrite(t *testing.T) {
+	tests := []lateWriteCase{
+		{"off", disableDemo, "demo is off"},
+		{"crashed", crashDemo, "Demo is off"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+type parkedWriter struct {
+	parked  chan struct{}
+	release chan struct{}
+	once    sync.Once
+	refused lateWrites
+	broken  error
+}
+
+func (p *parkedWriter) park(
+	ctx context.Context,
+	g *guest,
+) {
+	first := false
+	p.once.Do(func() { first = true })
+	if !first {
+		return
+	}
+	hosts := g.hosts[0]
+	close(p.parked)
+	<-p.release
+	p.refused, p.broken = writeEverything(ctx, hosts)
+}
+
+func (tt lateWriteCase) check(t *testing.T) {
+	r := newRig(t)
+	r.ports.Folders.Lister = ownedFolders{folders: []folder.Folder{{ID: "f1", OwnerKey: "worktree-a", Path: "/spaces/one/wt"}}}
+	r.restart(t, nil)
+	r.turnOnEdited(t, readsAndConstrainsMoves)
+	approveAll(t, r)
+	r.ext.Space.SpaceOpened(spaceOne)
+	now := time.Unix(1_000, 0)
+	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
+	writer := &parkedWriter{parked: make(chan struct{}), release: make(chan struct{})}
+	r.guest.within = func(ctx context.Context) { writer.park(ctx, r.guest) }
+	done := make(chan error, 1)
+	go func() { done <- r.callTimes(t, 1) }()
+	<-writer.parked
+
+	tt.stop(t, r, &now)
+	r.ignore.calls = nil
+	close(writer.release)
+	require.NoError(t, <-done)
+	require.NoError(t, writer.broken)
+
+	refused := writer.refused
+	require.ErrorContains(t, errors.New(refused.ignored), tt.want)
+	refused.ignored = tt.want
+	require.Equal(t, lateWrites{ignored: tt.want, constrained: tt.want, decorated: tt.want, started: tt.want, statused: refused.statused}, refused)
+	require.ErrorIs(t, refused.statused, fault.ErrUnavailable)
+	require.Empty(t, r.ignore.calls)
+	rules, err := r.ext.View.Constraints(t.Context(), demoID, "f1")
+	require.NoError(t, err)
+	require.Empty(t, rules)
+	snapshot, err := r.ext.View.Decorations(t.Context(), spaceOne)
+	require.NoError(t, err)
+	require.Empty(t, snapshot.Entries)
+}
+
+func readsAndConstrainsMoves(
+	manifest string,
+) string {
+	manifest = strings.Replace(manifest, "grants:\n", "grants:\n  - fs: read\n", 1)
+	return strings.Replace(manifest, "contributes:\n", "contributes:\n  constraints: [move]\n", 1)
+}
+
+func TestTurningACrashedExtensionOffAndOnLeavesItCrashed(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.ext.Space.SpaceOpened(spaceOne)
+	now := time.Unix(1_000, 0)
+	extension.UseContainmentClock(t, r.ext, func() time.Time { return now }, r.signals)
+	crashDemo(t, r, &now)
+	timers := extension.RecordTimers(t, r.ext)
+	before := len(r.guest.called("on-event"))
+
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+
+	require.Equal(t, domainhealth.StateCrashed, r.ext.Registry.Health(demoID).State)
+	require.NotContains(t, timers.Events(), "register demo")
+	require.Len(t, r.guest.called("on-event"), before)
+
+	r.ext.Power.Restart(demoID)
+
+	require.Contains(t, timers.Events(), "register demo")
+	require.Len(t, r.guest.called("on-event"), before+1)
+	require.Equal(t, domainhealth.StateHealthy, r.ext.Registry.Health(demoID).State)
+}
+
+func toolOwner(
+	id string,
+) func(manifest string) string {
+	return func(manifest string) string {
+		manifest = strings.Replace(manifest, "id: demo\nname: Demo\n", "id: "+id+"\nname: "+id+"\n", 1)
+		manifest = strings.Replace(manifest, "emit: [demo.changed]", "emit: ["+id+".changed]", 1)
+		return asksForMore(manifest)
+	}
+}
+
+func TestAnExtensionHermesHasNoRoomForIsNamed(t *testing.T) {
+	r := newRig(t)
+	ids := []domainextension.ID{}
+	for index := range ceiling.MaxHermesServers {
+		id := domainextension.ID(fmt.Sprintf("e%02d", index))
+		ids = append(ids, id)
+		_, err := r.installAt(t, demoVersion, toolOwner(id.String()))
+		require.NoError(t, err)
+		require.NoError(t, r.ext.Power.Enable(t.Context(), id))
+	}
+
+	first, err := r.ext.Registry.LeftOutOfHermes(t.Context(), ids[0])
+	require.NoError(t, err)
+	last, err := r.ext.Registry.LeftOutOfHermes(t.Context(), ids[len(ids)-1])
+
+	require.NoError(t, err)
+	require.False(t, first)
+	require.True(t, last)
+}
+
+func TestStatusLinesAreShownUntilTheExtensionStops(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	said := []witabi.Tuple2[wittypes.Tone, string]{{F0: wittypes.ToneWarning, F1: "Not signed in"}}
+	r.guest.within = func(ctx context.Context) {
+		assert.NoError(t, r.guest.hosts[0].Log.Status(ctx, said))
+	}
+	r.signals.sent = nil
+	require.NoError(t, r.callTimes(t, 2))
+	r.guest.within = nil
+
+	require.Equal(t, []notice.StatusLine{{Tone: "warning", Text: "Not signed in"}}, r.ext.Registry.StatusLines(demoID))
+	require.Equal(t, []event.Signal{{Name: event.ExtensionChanged, Target: demoID.String()}}, r.signals.sent)
+
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+
+	require.Empty(t, r.ext.Registry.StatusLines(demoID))
+}
+
+func TestTheKeychainStateIsAskedAtEachRead(t *testing.T) {
+	r := newRig(t)
+
+	available, err := r.ext.Registry.KeychainAvailable(t.Context())
+
+	require.NoError(t, err)
+	require.True(t, available)
+	gone, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, err = r.ext.Registry.KeychainAvailable(gone)
+	require.ErrorIs(t, err, context.Canceled)
+}
+
+type deniedCase struct {
+	name   string
+	grants string
+	want   int
+}
+
+func TestDeniedGrantsAreCounted(t *testing.T) {
+	tests := []deniedCase{
+		{name: "two refused imports", want: 2},
+		{name: "an allowed one", grants: "  - secret\n"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func readSecretTwice(
+	ctx context.Context,
+	t *testing.T,
+	g *guest,
+) {
+	t.Helper()
+	for range 2 {
+		_, err := g.hosts[0].Secret.Get(ctx, "token")
+		assert.NoError(t, err)
+	}
+}
+
+func (tt deniedCase) check(t *testing.T) {
+	r := newRig(t)
+	r.turnOnEdited(t, func(manifest string) string {
+		return strings.Replace(manifest, "grants:\n", "grants:\n"+tt.grants, 1)
+	})
+	r.guest.within = func(ctx context.Context) { readSecretTwice(ctx, t, r.guest) }
+
+	require.NoError(t, r.callTimes(t, 1))
+
+	status, err := r.ext.Registry.Status(demoID)
+	require.NoError(t, err)
+	require.Equal(t, tt.want, status.DeniedGrants)
 }
