@@ -22,9 +22,21 @@ flows_out_dir() {
 	echo "$out"
 }
 
+flows_bundle_lock() {
+	local lock=$1 repo_root version package sha
+	repo_root=$(cd "$api_root/.." && pwd)
+	make -C "$repo_root/extensions/git" pack >&2
+	version=$(sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' "$repo_root/extensions/git/crowbar.extension.yaml")
+	package="${ARTIFACT_DIR:-$repo_root/.artifacts}/.work/git/package/git-$version.crowbar-ext"
+	sha=$("$repo_root/tools/scripts/artifact.sh" publish extension git "$version" "$package")
+	printf 'name=git\nversion=%s\nsha256=%s\n' "$version" "$sha" >"$lock"
+}
+
 flows_build() {
-	local bin=$1
-	(cd "$api_root" && make bundle-git && go build -tags testhooks,noEmbed,gitBundle -o "$bin" ./cmd/crowbar)
+	local bin=$1 lock
+	lock="$(dirname "$bin")/bundled-extensions.lock"
+	flows_bundle_lock "$lock"
+	(cd "$api_root" && make generate bundle-git BUNDLE_LOCK="$lock" && go build -tags testhooks,noEmbed,gitBundle -o "$bin" ./cmd/crowbar)
 }
 
 flows_build_fakes() {

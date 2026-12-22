@@ -194,6 +194,10 @@ self_test() {
   out=$(scan_roots "$td/bad/module-count" "$td/bad/module-count/crates/c" | grep -c '\[module-count\]')
   if [[ $out == 1 ]]; then echo "ok   module-count reported once"; else echo "FAIL module-count reported $out times"; rc=1; fi
   tmp=$(mktemp -d); mkdir -p "$tmp/src"
+  { echo "pub trait Port {"; seq 1 12 | sed 's/.*/    fn m&(\&self);/'; echo "}"; } >"$tmp/src/port.rs"
+  out=$(run_dir "$tmp" 2>&1); rm -rf "$tmp"
+  if grep -q '\[trait-size\]' <<<"$out"; then echo "FAIL 12-method trait flagged"; rc=1; else echo "ok   trait-size (12 methods)"; fi
+  tmp=$(mktemp -d); mkdir -p "$tmp/src"
   seq 1 501 | sed 's/.*/const X: u32 = 1;/' >"$tmp/src/big.rs"
   out=$(run_dir "$tmp" 2>&1); rm -rf "$tmp"
   if grep -q '\[size\]' <<<"$out"; then echo "ok   size (501 lines)"; else echo "FAIL size not detected"; rc=1; fi

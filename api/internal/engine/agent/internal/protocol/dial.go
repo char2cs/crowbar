@@ -10,13 +10,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/apiwire"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/connectref"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/httpwire"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/jsonrpcwire"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiclient"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apihttp"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiwire"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/connectref"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/httpclient"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/httpwire"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/jsonrpcwire"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/wsconn"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
@@ -37,22 +36,14 @@ func StartAPIEndpoint(
 	Conn,
 	error,
 ) {
-	var (
-		drv *apiclient.Driver
-		err error
-	)
 	switch d.Runtime.API.Delivery {
 	case descriptor.APIDeliveryWebsocket:
-		drv, err = startWebsocket(ctx, d, ep, origin)
+		return startWebsocket(ctx, d, ep, origin)
 	case descriptor.APIDeliveryHTTP:
-		drv, err = startHTTP(ctx, d, ep, origin)
+		return startHTTP(ctx, d, ep, origin)
 	default:
-		return nil, fmt.Errorf("protocol: %s: delivery %q is not dialed", d.ID, d.Runtime.API.Delivery)
+		return Conn{}, fmt.Errorf("protocol: %s: delivery %q is not dialed", d.ID, d.Runtime.API.Delivery)
 	}
-	if err != nil {
-		return nil, err
-	}
-	return &apiConn{drv: drv}, nil
 }
 
 func CallOnce(
@@ -77,7 +68,7 @@ func startWebsocket(
 	ep connectref.Endpoint,
 	origin apiwire.Origin,
 ) (
-	*apiclient.Driver,
+	Conn,
 	error,
 ) {
 	reconnect := d.Runtime.API.Reconnect
@@ -103,7 +94,7 @@ func websocketDialer(
 			URL: api.ConnectMap.URL, Protocols: api.ConnectMap.Protocols,
 			Headers: api.ConnectMap.Headers, Credential: api.ConnectMap.Credential,
 		}
-		return connectref.ResolveConnect(ctx, ep.Run, ep.Argv, ep.Env, fields, allowedHeaders(api.ConnectMap.Headers))
+		return wsconn.ResolveConnect(ctx, ep.Run, ep.Argv, ep.Env, fields, allowedHeaders(api.ConnectMap.Headers))
 	}
 	return func(
 		ctx context.Context,
@@ -146,18 +137,19 @@ func startHTTP(
 	ep connectref.Endpoint,
 	origin apiwire.Origin,
 ) (
-	*apiclient.Driver,
+	Conn,
 	error,
 ) {
 	api := d.Runtime.API
 	if len(api.ConnectMap.Headers) > 0 || api.ConnectMap.Protocols != "" {
-		return nil, fmt.Errorf("protocol: %s: connect_map headers and protocols are for websocket delivery", d.ID)
+		return Conn{}, fmt.Errorf("protocol: %s: connect_map headers and protocols are for websocket delivery", d.ID)
 	}
 	base, bearer, err := httpTarget(ctx, d, ep)
 	if err != nil {
-		return nil, err
+		return Conn{}, err
 	}
-	return apihttp.Start(ctx, d, httpclient.New(httpDriverConfig(api, base, bearer)), origin)
+	wire := newHTTPWire(httpclient.New(httpDriverConfig(api, base, bearer)))
+	return apiclient.New(ctx, d, apiwire.NewWire(wire, wire, wire, wire), nil, apiwire.Reconnect{}, origin)
 }
 
 func httpDriverConfig(
@@ -216,7 +208,7 @@ func httpTarget(
 		URL: api.ConnectMap.URL, Credential: cmp.Or(api.ConnectMap.Credential, api.Auth.BearerPath),
 		Schemes: []string{"http", "https"},
 	}
-	found, err := connectref.ResolveConnect(ctx, ep.Run, ep.Argv, ep.Env, fields, nil)
+	found, err := wsconn.ResolveConnect(ctx, ep.Run, ep.Argv, ep.Env, fields, nil)
 	if err != nil {
 		return "", "", err
 	}

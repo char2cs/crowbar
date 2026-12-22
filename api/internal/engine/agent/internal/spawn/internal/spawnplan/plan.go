@@ -11,8 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/procenv"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/procenv"
 
 	"github.com/char2cs/crowbar/api/internal/core/binpath"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
@@ -27,7 +26,7 @@ func Plan(
 	ctx template.Values,
 	baseEnv []string,
 	injected []string,
-	extra []runstep.Step,
+	extra []spawn.Step,
 ) (
 	plan *spawn.Plan,
 	err error,

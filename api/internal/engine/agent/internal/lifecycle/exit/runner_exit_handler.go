@@ -2,11 +2,8 @@ package exit
 
 import (
 	"context"
-	"log/slog"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/live"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter/ledgerlock"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
 )
 
 type RunnerExitHandler interface {
@@ -23,71 +20,6 @@ type RunnerExitHandler interface {
 		home string,
 		runnerID string,
 		tmpDir string,
-		watch live.ResumeWatch,
+		watch runnerexit.ResumeWatch,
 	) func(code int, screen string)
-}
-
-type runnerExitHandler struct {
-	reconcile Reconcile
-	live      live.RunnerLive
-	locks     ledgerlock.Locker
-	dirs      runner.Dirs
-	conns     live.RunnerConns
-}
-
-func NewRunnerExitHandler(
-	reconcile Reconcile,
-	live live.RunnerLive,
-	locks ledgerlock.Locker,
-	dirs runner.Dirs,
-	conns live.RunnerConns,
-) RunnerExitHandler {
-	return &runnerExitHandler{reconcile: reconcile, live: live, locks: locks, dirs: dirs, conns: conns}
-}
-
-func (h *runnerExitHandler) Reconcile(
-	ctx context.Context,
-	runnerID string,
-) string {
-	return h.reconcile.Reconcile(ctx, runnerID)
-}
-
-func (h *runnerExitHandler) EndUnheld(
-	ctx context.Context,
-	runnerID string,
-) {
-	ctx = context.WithoutCancel(ctx)
-	runner, ok := h.live.ByRunner(runnerID)
-	if !ok {
-		h.reconcile.Reconcile(ctx, runnerID)
-		return
-	}
-	unlock, err := h.locks.Lock(ctx, runner.CurrentChatID)
-	if err != nil {
-		slog.ErrorContext(ctx, "lifecycle: record runner exit: hold the thread", "runner_id", runnerID, "err", err)
-		return
-	}
-	defer unlock()
-	h.reconcile.Reconcile(ctx, runnerID)
-}
-
-func (h *runnerExitHandler) OnExit(
-	home string,
-	runnerID string,
-	tmpDir string,
-	watch live.ResumeWatch,
-) func(code int, screen string) {
-	return func(
-		code int,
-		screen string,
-	) {
-		ctx := context.Background()
-		h.dirs.Reap(ctx, home, tmpDir)
-		h.conns.Drop(runnerID)
-		h.live.NoteExit(runnerID, live.RunnerExit{Code: code, Screen: screen, Resume: watch})
-		if h.live.ExitBeforeStart(runnerID) {
-			return
-		}
-		h.EndUnheld(ctx, runnerID)
-	}
 }

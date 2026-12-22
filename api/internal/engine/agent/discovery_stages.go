@@ -7,15 +7,15 @@ import (
 )
 
 type discoveryStages struct {
-	live      *discovery.Discovery
-	manifest  *discovery.ManifestFetch
-	inventory *discovery.Inventory
-	slash     *discovery.SlashProber
+	live      discovery.Discovery
+	manifest  discovery.ManifestFetch
+	inventory discovery.Inventory
+	slash     discovery.SlashProber
 }
 
 func newDiscoveryStages(
 	ports Ports,
-	probes *spawn.ProbeExecutor,
+	probes spawn.ProbeExecutor,
 	manifestDoc []byte,
 ) discoveryStages {
 	paths := discovery.ModelPaths{Select: mapping.Select, Field: mapping.Field}

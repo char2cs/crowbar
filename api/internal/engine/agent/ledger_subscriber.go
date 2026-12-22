@@ -25,7 +25,7 @@ import (
 type ledgerSubscriber struct {
 	threads  store.Changes
 	feed     access.Publishing
-	unviewed unviewed.End
+	unviewed unviewed.Unviewing
 	moves    due.Watch
 	running  presence.Running
 	emitter  port.Emitter

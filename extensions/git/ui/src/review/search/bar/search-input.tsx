@@ -1,6 +1,6 @@
 import { MagnifyingGlass } from '@phosphor-icons/react'
 import type { KeyboardEvent } from 'react'
-import type { SearchStep } from '@/review/search/model/search-step'
+import type { SearchStep } from '@/review/search/search-step'
 
 interface SearchInputProps {
   query: string

@@ -1,6 +1,9 @@
+import { page } from '@crowbar/pane-sdk'
 import { createElement, type ReactElement } from 'react'
+import { ChangesEntry } from '@/changes/changes-entry'
 import { DiscardModal } from '@/discard/discard-modal'
 import { RemoveRepoModal } from '@/removerepo/remove-repo-modal'
+import { ReviewEntry } from '@/review/review-entry'
 
 const ROUTES = ['changes', 'review', 'discard', 'remove-repo'] as const
 
@@ -13,11 +16,12 @@ export function routeFromHash(hash: string): Route {
   return isRoute(name) ? name : DEFAULT_ROUTE
 }
 
-export function pageFromHash(hash: string): ReactElement | null {
+export function pageFromHash(hash: string): ReactElement {
   const route = routeFromHash(hash)
   if (route === 'discard') return createElement(DiscardModal)
   if (route === 'remove-repo') return createElement(RemoveRepoModal)
-  return null
+  if (route === 'review') return createElement(ReviewEntry, { client: page() })
+  return createElement(ChangesEntry, { client: page() })
 }
 
 function isRoute(name: string): name is Route {

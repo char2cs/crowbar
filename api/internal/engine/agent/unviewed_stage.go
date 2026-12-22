@@ -7,14 +7,14 @@ import (
 func newUnviewedEnd(
 	ports Ports,
 	root *stages,
-) unviewed.End {
+) unviewed.Unviewing {
 	live := root.live
-	return unviewed.NewEnd(
+	return unviewed.NewUnviewing(
 		ports.Ledger,
 		live.locks,
 		live.table,
 		root.runner.ending,
 		live.background,
-		unviewed.NewSet(),
+		unviewed.NewViewedState(),
 	)
 }

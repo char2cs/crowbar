@@ -1,5 +1,5 @@
 import type { PendingDelete } from './pending-delete'
-import { ConfirmDialog } from '@/review/control/overlay/confirm-dialog'
+import { ConfirmDialog } from '@/review/overlay/confirm-dialog'
 
 interface ThreadDeleteDialogProps {
   target: PendingDelete

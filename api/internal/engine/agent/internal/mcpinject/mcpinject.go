@@ -13,11 +13,11 @@ func New(
 	listener Listener,
 	relays RelayServers,
 	wires Wires,
-) *Injector {
-	return inject.New(servers, tools, listener, relays, wires)
+) Injector {
+	return inject.New(servers, tools.MCPEnabled, listener.URL, relays.Servers, relays.Bind, secret.Write, wires.Get)
 }
 
-func NewRelayBindings() *RelayBindings {
+func NewRelayBindings() RelayServers {
 	return relay.NewBindings()
 }
 

@@ -9,13 +9,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelrunner "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
+	modelsession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestResumeSessionChangeIgnoresNonMarkerRows(t *testing.T) {
-	h := newSessionHarness(t, session.MarkerSessionConflict)
+	h := newSessionHarness(t, modelsession.MarkerSessionConflict)
 	turn, err := ledger.NewRow(ledger.KindRunnerStarted, "", "", modelrunner.Started{RunnerID: "r1"})
 	require.NoError(t, err)
 	h.announcer.Rows = append([]ledger.Row{turn}, h.announcer.Rows...)

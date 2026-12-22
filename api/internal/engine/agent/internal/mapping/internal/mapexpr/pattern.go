@@ -2,7 +2,7 @@ package mapexpr
 
 import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/mapwalk"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mapwalk"
 )
 
 func capture(

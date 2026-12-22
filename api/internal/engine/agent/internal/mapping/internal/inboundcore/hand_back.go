@@ -3,16 +3,16 @@ package inboundcore
 import (
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/payload"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/canonical/subagent"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping/internal/hookdoc"
-
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
 
-func (i Core) injected(
+func (i *parsing) injected(
 	kind string,
 	prompt string,
 ) (
@@ -26,7 +26,7 @@ func (i Core) injected(
 	return spec, true
 }
 
-func (i Core) handedBack(event canonical.Event) canonical.Event {
+func (i *parsing) handedBack(event canonical.Event) canonical.Event {
 	injected, matched := i.injected(
 		descriptor.InjectedPromptSubagentResult,
 		event.Message,
@@ -47,13 +47,13 @@ func (i Core) handedBack(event canonical.Event) canonical.Event {
 		Raw:       event.Raw,
 		Subagent: &subagent.Event{
 			ID:     scope,
-			Status: hookdoc.Mapped(resultStatuses, status),
+			Status: payload.Mapped(resultStatuses, status),
 			Result: strings.TrimSpace(injected.Result.Find(event.Message)),
 		},
 	}
 }
 
-func (i Core) endedShell(event canonical.Event) canonical.Event {
+func (i *parsing) endedShell(event canonical.Event) canonical.Event {
 	if event.Kind != descriptor.HookUserPrompt {
 		return event
 	}
@@ -69,7 +69,7 @@ func (i Core) endedShell(event canonical.Event) canonical.Event {
 	for _, ref := range namedTasks(injected, event.Message) {
 		event.Shells = append(event.Shells, canonical.ShellEvent{
 			ID:       ref.ID,
-			Status:   hookdoc.Mapped(injected.StatusMap, ref.Status),
+			Status:   payload.Mapped(injected.StatusMap, ref.Status),
 			ExitCode: ref.ExitCode,
 			Summary:  summary,
 			Note:     note,

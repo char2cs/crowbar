@@ -9,7 +9,7 @@ import (
 	osexec "os/exec"
 	"sync"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/procenv"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/procenv"
 )
 
 type directProcess struct {

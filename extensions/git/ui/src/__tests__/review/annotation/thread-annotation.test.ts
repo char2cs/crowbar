@@ -7,7 +7,7 @@ import {
   toAnnotationSide,
   toThreadSide,
 } from '@/review/annotation/thread-annotation'
-import type { ReviewThread } from '@/review/thread/model/review-thread'
+import type { ReviewThread } from '@/review/thread/review-thread'
 
 function thread(id: string, filePath: string, lineNumber: number, side: 'old' | 'new' = 'new') {
   return {

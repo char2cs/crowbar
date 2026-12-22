@@ -3,13 +3,15 @@ import { useState } from 'react'
 import { getFileStatus } from '@/review/file/summary/file-change-status'
 import { getImgSrc } from './image-source'
 import type { GitDiff } from '@/review/file/git-diff'
-import { Button } from '@/review/control/basic/button'
+import { Button } from '@/review/control/button'
 
 const ZOOM_STEP = 0.25
 
 const MIN_ZOOM = 0.25
 
 const MAX_ZOOM = 4
+
+const PERCENT = 100
 
 const ADDED = 'added'
 
@@ -85,7 +87,7 @@ export function ImageDiffViewer({ diff, fileName }: ImageDiffViewerProps) {
         >
           <MagnifyingGlassMinus />
         </Button>
-        <span className="rv-zoom-level">{Math.round(zoom * 100)}%</span>
+        <span className="rv-zoom-level">{Math.round(zoom * PERCENT)}%</span>
         <Button
           variant="ghost"
           size="icon-sm"

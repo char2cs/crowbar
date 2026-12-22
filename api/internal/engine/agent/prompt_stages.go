@@ -37,7 +37,7 @@ func newPromptStages(
 		termwaitAnswer:   termanswer.NewAnswerer(root.termwait, live.table.ByThread, ports.Terminal),
 		termwaitCommands: termcommand.NewCommands(live.table.ByThread, root.agents, ports.Ledger),
 		revive: revive.NewLauncher(
-			live.table, live.phases, root.capabilities.provider, reviveCarrier{prompt: sending},
+			live.table, live.phases, root.capabilities.provider.LastActive, reviveCarrier{prompt: sending},
 		),
 	}
 }
@@ -65,7 +65,7 @@ func newPromptDeps(
 		SessionArgs:  plans,
 		RestartPlans: plans,
 		Paths:        ports.Paths,
-		Spawner:      promptSpawner{runner: root.spawnRunner.runner},
+		Spawner:      promptSpawner{runner: root.spawnRunner.Runner},
 		Displacer:    promptDisplacer{ender: root.runner.displacing},
 		API:          promptAPI{conns: live.conns},
 		Losses:       promptLosses{losses: root.runner.losses},

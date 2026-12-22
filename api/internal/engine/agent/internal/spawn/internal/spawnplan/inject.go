@@ -7,8 +7,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/runstep"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/stepverb"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnarg"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn/internal/spawnplan/stepverb"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 )
@@ -20,7 +20,7 @@ func PrependArgs(
 ) {
 	args := make([]string, len(d.Spawn.Args))
 	for index, arg := range d.Spawn.Args {
-		args[index] = runstep.Expand(arg, ctx)
+		args[index] = spawnarg.Expand(arg, ctx)
 	}
 	plan.Argv = append(args, plan.Argv...)
 }
@@ -29,7 +29,7 @@ func Inject(
 	d *descriptor.Descriptor,
 	ctx template.Values,
 	plan *spawn.Plan,
-	extra []runstep.Step,
+	extra []spawn.Step,
 ) error {
 	steps := slices.Concat(mcpSteps(d), configSteps(d), hooksSteps(d), addDirSteps(d), extra)
 	return applySteps(steps, ctx, plan)
@@ -40,7 +40,7 @@ func injectWith(
 	ctx template.Values,
 	plan *spawn.Plan,
 	injected []string,
-	extra []runstep.Step,
+	extra []spawn.Step,
 ) error {
 	if err := Inject(d, ctx, plan, nil); err != nil {
 		return err
@@ -53,7 +53,7 @@ func InjectServe(
 	d *descriptor.Descriptor,
 	ctx template.Values,
 	plan *spawn.Plan,
-	extra []runstep.Step,
+	extra []spawn.Step,
 ) error {
 	steps := slices.Concat(mcpSteps(d), configSteps(d), extra)
 	return applySteps(steps, ctx, plan)
@@ -75,7 +75,7 @@ func WriteMCPFiles(
 }
 
 func applySteps(
-	steps []runstep.Step,
+	steps []spawn.Step,
 	ctx template.Values,
 	plan *spawn.Plan,
 ) error {

@@ -10,12 +10,12 @@ import (
 )
 
 type Providers struct {
-	offers   *provider.Offers
-	choices  *provider.Choices
-	defaults *provider.Level
-	gate     *provider.Descriptors
-	live     *discovery.Discovery
-	manifest *discovery.ManifestFetch
+	offers   provider.Offers
+	choices  provider.Choices
+	defaults provider.Level
+	gate     provider.Descriptors
+	live     discovery.Discovery
+	manifest discovery.ManifestFetch
 	slash    slashCatalogs
 }
 
