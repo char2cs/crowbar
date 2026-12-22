@@ -54,7 +54,7 @@ func start(
 	if err != nil {
 		return err
 	}
-	return run(ctx, host, assets, option.WithHomeDir(os.Getenv(home.EnvVar)), option.WithLogRing(installLogRing()))
+	return run(ctx, host, assets, option.WithHomeDir(home.Override()), option.WithLogRing(installLogRing()))
 }
 
 func run(
