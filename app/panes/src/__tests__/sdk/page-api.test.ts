@@ -37,6 +37,19 @@ describe('page SDK', () => {
     await expect(answer).resolves.toBe('ok')
   })
 
+  it.each([
+    ['?t=ext.git.discard&g=3', 'ext.git.discard'],
+    ['?g=3', ''],
+  ])('registers the page under the type id its URL %s names', (search, typeId) => {
+    window.history.replaceState(null, '', search)
+    sdk.page().register()
+    window.history.replaceState(null, '', window.location.pathname)
+
+    expect(sent(channel)).toEqual([
+      { sdk: 1, kind: 'pane.register', typeId, sdkVersion: expect.any(String) },
+    ])
+  })
+
   it('refuses to run outside the shell', () => {
     delete win.crowbar
     expect(() => sdk.open('review', {})).toThrow('not hosted')

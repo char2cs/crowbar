@@ -91,8 +91,8 @@ describe('ReviewEntry', () => {
 
   it('asks git.log on load and again when the review changes', async () => {
     const changed: (() => void)[] = []
-    vi.mocked(events.on).mockImplementation((_name, handler) => {
-      changed.push(() => handler(undefined))
+    vi.mocked(events.on).mockImplementation((name, handler) => {
+      if (name === 'git.review-changed') changed.push(() => handler(undefined))
       return vi.fn()
     })
     const { client, send } = fakeClient()
