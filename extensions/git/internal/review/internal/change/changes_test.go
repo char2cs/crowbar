@@ -116,7 +116,7 @@ type rig struct {
 	id      string
 	host    *fake.Host
 	avatars *scriptedAvatars
-	service *review.Service
+	service review.Service
 }
 
 func (r *rig) act(

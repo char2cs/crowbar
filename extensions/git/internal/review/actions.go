@@ -18,7 +18,7 @@ const (
 	ActionViewed        = "git.viewed"
 )
 
-func (s *Service) Actions() map[string]route.ActionFunc {
+func (s *reviewService) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
 		ActionList:          handle(s.list),
 		ActionPost:          handle(s.post),
@@ -31,14 +31,14 @@ func (s *Service) Actions() map[string]route.ActionFunc {
 	}
 }
 
-func (s *Service) list(values input.Target) (
+func (s *reviewService) list(values input.Target) (
 	reply any,
 	err error,
 ) {
 	return s.List(values.Workspace)
 }
 
-func (s *Service) post(values input.PostValues) (
+func (s *reviewService) post(values input.PostValues) (
 	reply any,
 	err error,
 ) {
@@ -52,7 +52,7 @@ func (s *Service) post(values input.PostValues) (
 	})
 }
 
-func (s *Service) reply(values input.ReplyValues) (
+func (s *reviewService) reply(values input.ReplyValues) (
 	reply any,
 	err error,
 ) {
@@ -63,7 +63,7 @@ func (s *Service) reply(values input.ReplyValues) (
 	})
 }
 
-func (s *Service) resolve(values input.ResolveValues) (
+func (s *reviewService) resolve(values input.ResolveValues) (
 	reply any,
 	err error,
 ) {
@@ -73,21 +73,21 @@ func (s *Service) resolve(values input.ResolveValues) (
 	return s.Unresolve(values.Workspace, values.Thread)
 }
 
-func (s *Service) deleteThread(values input.ThreadValues) (
+func (s *reviewService) deleteThread(values input.ThreadValues) (
 	reply any,
 	err error,
 ) {
 	return nil, s.DeleteThread(values.Workspace, values.Thread)
 }
 
-func (s *Service) deleteMessage(values draft.MessageValues) (
+func (s *reviewService) deleteMessage(values draft.MessageValues) (
 	reply any,
 	err error,
 ) {
 	return s.DeleteMessage(values.Workspace, values.Thread, values.Message)
 }
 
-func (s *Service) editMessage(values draft.EditValues) (
+func (s *reviewService) editMessage(values draft.EditValues) (
 	reply any,
 	err error,
 ) {

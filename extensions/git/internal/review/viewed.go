@@ -33,14 +33,14 @@ func readViewed(
 	return *decoded, nil
 }
 
-func (s *Service) Viewed(owner string) (
+func (s *reviewService) Viewed(owner string) (
 	marks map[string]string,
 	err error,
 ) {
 	return readViewed(s.records, owner)
 }
 
-func (s *Service) MarkViewed(
+func (s *reviewService) MarkViewed(
 	owner string,
 	marks []change.ViewedMark,
 ) (
@@ -54,7 +54,7 @@ func (s *Service) MarkViewed(
 	})
 }
 
-func (s *Service) ClearViewed(
+func (s *reviewService) ClearViewed(
 	owner string,
 	paths []string,
 ) (
@@ -68,7 +68,7 @@ func (s *Service) ClearViewed(
 	})
 }
 
-func (s *Service) changeViewed(
+func (s *reviewService) changeViewed(
 	owner string,
 	apply func(current map[string]string),
 ) (
@@ -109,7 +109,7 @@ func applied(
 
 const markAndClear = "review: viewed takes marks or clears, not both"
 
-func (s *Service) touchViewed(values input.ViewedValues) (
+func (s *reviewService) touchViewed(values input.ViewedValues) (
 	reply any,
 	err error,
 ) {
