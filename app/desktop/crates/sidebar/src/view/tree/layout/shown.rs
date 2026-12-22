@@ -7,9 +7,7 @@ use crate::view::tree::Tree;
 use crate::view::tree::VisibleRow;
 use crate::view::tree::removal::Deadline;
 
-mod lines;
-
-use lines::Lines;
+use crate::view::tree::layout::lines::Lines;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shown(Lines);

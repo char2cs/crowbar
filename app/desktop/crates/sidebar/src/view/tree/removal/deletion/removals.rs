@@ -1,5 +1,3 @@
-mod owned;
-
 use std::time::Instant;
 
 use crate::session::ProjectId;
@@ -8,12 +6,12 @@ use crate::session::RowId;
 use crate::session::RowKind;
 use crate::view::tree::removal::deletion::confirmation::Confirmation;
 use crate::view::tree::removal::deletion::removal_kind::RemovalKind;
-use crate::view::tree::removal::deletion::removal_tray::RemovalTray;
+use crate::view::tree::removal::deletion::tray::removal_tray::RemovalTray;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Removals {
-    tray: RemovalTray,
-    confirmation: Option<Confirmation>,
+    pub(super) tray: RemovalTray,
+    pub(super) confirmation: Option<Confirmation>,
 }
 
 impl Removals {
