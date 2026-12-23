@@ -445,6 +445,8 @@ describe('the stream over the desktop transport', () => {
     vi.doUnmock('@/core/stream/ws-manager')
     vi.doUnmock('@/core/stream/stream')
     vi.resetModules()
+    const { bindCore } = await import('@/entries/bind-core')
+    bindCore()
     const stream = await import('@/core/stream/stream')
     const frames: string[] = []
     const releases = [

@@ -114,7 +114,9 @@ describe('useHostConfigStore', () => {
 
     async function openWindow() {
       vi.resetModules()
-      const { useHostConfigStore: store } = await import('@/features/hosts/host-config-store')
+      const { useHostConfigStore: store, followSavedHosts } =
+        await import('@/features/hosts/host-config-store')
+      followSavedHosts()
       return store
     }
 
@@ -185,6 +187,7 @@ describe('useHostConfigStore', () => {
       a.getState().addHost(host('h2'))
       vi.resetModules()
       const b = await import('@/features/hosts/host-config-store')
+      b.followSavedHosts()
       const removed: string[] = []
       const stop = b.onHostRemoved((id) => removed.push(id))
 
