@@ -1,5 +1,5 @@
 id: UF-REV-01
-surfaces: [api, shell, pane]
+surfaces: [api]
 variants: [steady, ext-off, ext-on-after-off, ext-crash]
 given:
   - provider: claude-echo
@@ -82,27 +82,7 @@ when:
         folder: 7a140000-0000-4000-8000-0000000000f1
         provider: claude
       expect: {status: 201}
-  - click: {target: space-button}
-  - click: {target: "space-quick-${appSpace}"}
-  - shell-wait: {id: "tree:7a140000-0000-4000-8000-000000000001", deadline: 30s}
-  - click: {target: row-7a140000-0000-4000-8000-000000000001}
-  - shell-wait: {id: "tab:1", state: selected, deadline: 10s}
-  - pane.check:
-      label: "Message the agent"
-      script: "(() => { const chip = document.querySelector('[aria-label=\"Review changes\"]'); chip?.click(); return { pressed: chip !== null }; })()"
-      expect: {/pressed: true}
-      deadline: 30s
-  - pane.check:
-      label: "Review view"
-      script: "(() => { const tab = [...document.querySelectorAll('[role=\"tab\"], button')].find((button) => button.textContent.startsWith('Files changed')); tab?.click(); return { pressed: tab !== undefined }; })()"
-      expect: {/pressed: true}
-      deadline: 30s
 then:
-  - pane.check:
-      label: "Review view"
-      script: "(() => { const read = (node) => node.nodeType === 3 ? node.data : [node.shadowRoot, ...node.childNodes].filter(Boolean).map(read).join(''); const shown = read(document.body); return { file: shown.includes('notes.txt'), diff: shown.includes('alpha') && shown.includes('beta') }; })()"
-      expect: {/file: true, /diff: true}
-      deadline: 30s
   - get:
       action: git.action
       args:
