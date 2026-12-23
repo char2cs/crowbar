@@ -178,3 +178,44 @@ func TestSweepSurvivesALeftoverItCannotRemove(t *testing.T) {
 
 	require.NotPanics(t, func() { w.startup(t, nil).Sweep(t.Context()) })
 }
+
+var errRefused = errors.New("refused")
+
+func refusesToRetire(
+	context.Context,
+	*registry.Record,
+	registry.Offer,
+) error {
+	return errRefused
+}
+
+type oldVersion struct {
+	unread error
+}
+
+func (o oldVersion) offer(
+	*registry.Record,
+) (
+	registry.Offer,
+	error,
+) {
+	return registry.Offer{}, o.unread
+}
+
+func TestRetiringSparesAnUnreadableOldVersion(t *testing.T) {
+	tests := []struct {
+		name    string
+		unread  error
+		wantErr error
+	}{
+		{name: "a readable one is retired", wantErr: errRefused},
+		{name: "an unreadable one has nothing to retire", unread: errors.New("gone")},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			retiring := startup.Retiring(slog.New(slog.DiscardHandler), oldVersion{tt.unread}.offer, refusesToRetire)
+
+			require.ErrorIs(t, retiring(t.Context(), enabled("a"), registry.Offer{}), tt.wantErr)
+		})
+	}
+}

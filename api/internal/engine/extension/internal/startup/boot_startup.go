@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -110,4 +111,30 @@ func (s *bootStartup) explain(
 ) {
 	s.ports.Logger.ErrorContext(ctx, "extension: not loaded at start", "extension", id, "error", cause)
 	s.ports.Records.Explain(id, what+cause.Error())
+}
+
+func Retiring(
+	logger *slog.Logger,
+	current func(held *registry.Record) (registry.Offer, error),
+	retire func(
+		ctx context.Context,
+		held *registry.Record,
+		next registry.Offer,
+	) error,
+) func(
+	ctx context.Context,
+	held *registry.Record,
+	next registry.Offer,
+) error {
+	return func(
+		ctx context.Context,
+		held *registry.Record,
+		next registry.Offer,
+	) error {
+		if _, err := current(held); err != nil {
+			logger.WarnContext(ctx, "extension: nothing to retire, old version unreadable", "extension", held.ID, "error", err)
+			return nil
+		}
+		return retire(ctx, held, next)
+	}
 }

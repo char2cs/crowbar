@@ -1798,3 +1798,53 @@ func TestBoot_ARefusedRetirementKeepsTheBundledGitAtItsVersion(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "1.0.0", held.Current.Version.String())
 }
+
+func TestBoot_AnOlderOrNeedsNewerBundledGitRetiresNothing(t *testing.T) {
+	before := strings.ReplaceAll(declaredBefore, "demo.", "git.")
+	after := strings.ReplaceAll(declaredAfter, "demo.", "git.")
+	tests := []struct {
+		name   string
+		first  string
+		before func(manifest string) string
+		second string
+		after  func(manifest string) string
+	}{
+		{name: "an older engine", first: "1.1.0", before: declaring(before), second: "1.0.0", after: declaring(after)},
+		{name: "older storage", first: "1.0.0", before: declaring(before, grownStorage), second: "1.1.0", after: declaring(after)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.bootGit(t, tt.first, tt.before)
+
+			r.bootGit(t, tt.second, tt.after)
+
+			require.Empty(t, r.retirer.calls)
+		})
+	}
+}
+
+func TestBoot_ADamagedOldBundledGitDoesNotBlockTheNewOne(t *testing.T) {
+	r := newRig(t)
+	r.bootGit(t, "1.0.0", identity)
+	require.NoError(t, os.Remove(filepath.Join(r.home, string(gitID), "1.0.0", "crowbar.extension.yaml")))
+
+	r.bootGit(t, "1.1.0", identity)
+
+	held, err := r.reg.Records.Find(t.Context(), gitID)
+	require.NoError(t, err)
+	require.Equal(t, "1.1.0", held.Current.Version.String())
+	require.True(t, r.ext.Registry.On(gitID))
+}
+
+func TestWaitingAnswersNothingWhenTheCurrentVersionCannotBeRead(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, identity)
+	require.NoError(t, os.WriteFile(filepath.Join(r.home, string(demoID), demoVersion, "crowbar.extension.yaml"), []byte("{"), 0o600))
+
+	_, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.False(t, found)
+}

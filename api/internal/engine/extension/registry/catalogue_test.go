@@ -417,3 +417,45 @@ func TestListShowsWhyAnExtensionWasNotLoaded(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, held.Reason)
 }
+
+func redeclares(
+	ctx context.Context,
+	reg registry.Registry,
+) error {
+	return reg.Installing.Redeclare(ctx, offer("quill"))
+}
+
+func disables(
+	ctx context.Context,
+	reg registry.Registry,
+) error {
+	return reg.Powering.Disable(ctx, "quill")
+}
+
+type reasonCase struct {
+	name   string
+	change func(ctx context.Context, reg registry.Registry) error
+}
+
+func TestAReasonIsDroppedOnceTheExtensionChanges(t *testing.T) {
+	tests := []reasonCase{
+		{name: "declared again", change: redeclares},
+		{name: "turned off", change: disables},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (c reasonCase) check(t *testing.T) {
+	reg := registry.New(newBackend(), newShelf(), newBackend())
+	installed(t.Context(), t, reg, offer("quill"))
+	reg.Records.Explain("quill", "extension cannot be read: gone")
+
+	require.NoError(t, c.change(t.Context(), reg))
+
+	listed, err := reg.Records.List(t.Context())
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	assert.Empty(t, listed[0].Reason)
+}

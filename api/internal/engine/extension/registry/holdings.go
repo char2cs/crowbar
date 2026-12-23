@@ -177,6 +177,7 @@ func (r *holdings) Disable(
 	r.catalog.Disable(id.String())
 	r.tools.Drop(id.String())
 	r.declarations.Activating.Deactivate(id)
+	r.unreadable.Delete(id)
 	return nil
 }
 
@@ -218,6 +219,7 @@ func (r *holdings) Redeclare(
 	if err != nil {
 		return err
 	}
+	r.unreadable.Delete(offer.ID)
 	held, found := r.declarations.Looking.Lookup(offer.ID)
 	if !found || !held.Available {
 		r.declarations.Registering.Hold(offer, sequence)

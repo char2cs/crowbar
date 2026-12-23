@@ -220,7 +220,7 @@ func New(
 		Records:   ports.Registry.Records,
 		Failing:   ports.Registry.Accepting,
 		Installer: bundle.NewBundledUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm),
-		Enroller:  registry.NewEnroll(ports.Registry, impl.reader, timer.Now, impl.retire),
+		Enroller:  registry.NewEnroll(ports.Registry, impl.reader, timer.Now, startup.Retiring(ports.Logger, impl.currentOffer, impl.retire)),
 		Bundled:   ports.Bundled,
 		Declare:   impl.declare,
 		Live:      impl.goLive,

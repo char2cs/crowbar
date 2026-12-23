@@ -85,7 +85,8 @@ func (e *bundledEnroller) later(
 	decision grant.Decision,
 ) error {
 	moved := installed.Current != release
-	if moved {
+	newer := installed.Current.Version.Compare(release.Version) < 0
+	if newer && installed.StorageVersion <= storage {
 		if err := e.retire(ctx, installed, offer); err != nil {
 			return err
 		}
