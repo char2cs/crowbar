@@ -25,11 +25,25 @@ interface AgentProvidersState {
   setHostProviders: (hostId: string, providers: AgentProvider[]) => void
   load: (wsId: string) => Promise<void>
   loadLocal: () => Promise<void>
+  whenLocalRead: () => Promise<boolean>
   loadHost: (hostId: string) => Promise<AgentProvider[] | null>
   markUnavailable: () => void
 }
 
 type ProvidersStoreApi = Pick<StoreApi<AgentProvidersState>, 'setState' | 'getState'>
+
+function whenLocalRead(store: StoreApi<AgentProvidersState>): Promise<boolean> {
+  const { status, loadLocal } = store.getState()
+  if (status === STATUS_READY) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    const stop = store.subscribe((s) => {
+      if (s.status !== STATUS_READY && s.status !== STATUS_FAILED) return
+      stop()
+      resolve(s.status === STATUS_READY)
+    })
+    if (status !== STATUS_LOADING) void loadLocal()
+  })
+}
 
 const requests = new ProviderRequestSequence()
 
@@ -90,7 +104,7 @@ async function loadWorkspace(store: ProvidersStoreApi, wsId: string): Promise<vo
   if (hostId !== null) await loadHost(store, hostId)
 }
 
-export const useAgentProvidersStore = create<AgentProvidersState>((set, get) => {
+export const useAgentProvidersStore = create<AgentProvidersState>((set, get, api) => {
   const store: ProvidersStoreApi = { setState: set, getState: get }
   return {
     status: STATUS_IDLE,
@@ -100,6 +114,7 @@ export const useAgentProvidersStore = create<AgentProvidersState>((set, get) => 
     setHostProviders: (hostId, providers) => setHostProviders(store, hostId, providers),
     load: (wsId) => loadWorkspace(store, wsId),
     loadLocal: () => readLocal(store, () => listGlobalProviders()),
+    whenLocalRead: () => whenLocalRead(api),
     loadHost: (hostId) => loadHost(store, hostId),
     markUnavailable: () => markUnavailable(store),
   }
