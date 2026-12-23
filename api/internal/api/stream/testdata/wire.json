@@ -620,23 +620,132 @@
         "data": {
           "changed": [
             {
-              "key": {
-                "owner": "git",
-                "space": "s1",
-                "target": {
-                  "kind": "thread",
-                  "id": "t-ready"
-                },
-                "surface": "row.badges"
-              },
               "items": [
                 {
                   "kind": "badge",
                   "data": {
-                    "text": "M"
+                    "text": "M",
+                    "tone": "warning",
+                    "lead": false,
+                    "compact": false
                   }
                 }
-              ]
+              ],
+              "key": {
+                "owner": "git",
+                "space": "s1",
+                "surface": "row.badges",
+                "target": {
+                  "id": "t-ready",
+                  "kind": "thread"
+                }
+              }
+            },
+            {
+              "items": [
+                {
+                  "kind": "subtitle",
+                  "data": {
+                    "segments": [
+                      {
+                        "text": "main",
+                        "tone": "muted",
+                        "mono": true
+                      }
+                    ],
+                    "priority": 2
+                  }
+                }
+              ],
+              "key": {
+                "owner": "git",
+                "space": "s1",
+                "surface": "row.subtitle",
+                "target": {
+                  "id": "t-ready",
+                  "kind": "thread"
+                }
+              }
+            },
+            {
+              "items": [
+                {
+                  "kind": "chip",
+                  "data": {
+                    "icon": "pr",
+                    "segments": [
+                      {
+                        "text": "main",
+                        "tone": "muted",
+                        "mono": true
+                      }
+                    ],
+                    "action": "git.openReview"
+                  }
+                }
+              ],
+              "key": {
+                "owner": "git",
+                "space": "s1",
+                "surface": "thread-header.chips",
+                "target": {
+                  "id": "t-ready",
+                  "kind": "thread"
+                }
+              }
+            },
+            {
+              "items": [
+                {
+                  "kind": "notice",
+                  "data": {
+                    "text": "moved",
+                    "tone": "accent",
+                    "action": "git.openReview",
+                    "params": {
+                      "path": "notes.txt"
+                    }
+                  }
+                }
+              ],
+              "key": {
+                "owner": "git",
+                "space": "s1",
+                "surface": "thread.notices",
+                "target": {
+                  "id": "t-ready",
+                  "kind": "thread"
+                }
+              }
+            },
+            {
+              "items": [
+                {
+                  "kind": "actions",
+                  "data": [
+                    {
+                      "id": "git.openReview",
+                      "enabled": true,
+                      "checked": false,
+                      "params": [
+                        [
+                          "path",
+                          "notes.txt"
+                        ]
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "key": {
+                "owner": "git",
+                "space": "s1",
+                "surface": "composer.actions",
+                "target": {
+                  "id": "t-ready",
+                  "kind": "thread"
+                }
+              }
             }
           ],
           "removed": [
@@ -821,8 +930,101 @@
               {
                 "kind": "badge",
                 "data": {
-                  "text": "M"
+                  "text": "M",
+                  "tone": "warning",
+                  "lead": false,
+                  "compact": false
                 }
+              }
+            ]
+          },
+          {
+            "owner": "git",
+            "space": "s1",
+            "targetKind": "thread",
+            "targetId": "t-ready",
+            "surface": "row.subtitle",
+            "items": [
+              {
+                "kind": "subtitle",
+                "data": {
+                  "segments": [
+                    {
+                      "text": "main",
+                      "tone": "muted",
+                      "mono": true
+                    }
+                  ],
+                  "priority": 2
+                }
+              }
+            ]
+          },
+          {
+            "owner": "git",
+            "space": "s1",
+            "targetKind": "thread",
+            "targetId": "t-ready",
+            "surface": "thread-header.chips",
+            "items": [
+              {
+                "kind": "chip",
+                "data": {
+                  "icon": "pr",
+                  "segments": [
+                    {
+                      "text": "main",
+                      "tone": "muted",
+                      "mono": true
+                    }
+                  ],
+                  "action": "git.openReview"
+                }
+              }
+            ]
+          },
+          {
+            "owner": "git",
+            "space": "s1",
+            "targetKind": "thread",
+            "targetId": "t-ready",
+            "surface": "thread.notices",
+            "items": [
+              {
+                "kind": "notice",
+                "data": {
+                  "text": "moved",
+                  "tone": "accent",
+                  "action": "git.openReview",
+                  "params": {
+                    "path": "notes.txt"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "owner": "git",
+            "space": "s1",
+            "targetKind": "thread",
+            "targetId": "t-ready",
+            "surface": "composer.actions",
+            "items": [
+              {
+                "kind": "actions",
+                "data": [
+                  {
+                    "id": "git.openReview",
+                    "enabled": true,
+                    "checked": false,
+                    "params": [
+                      [
+                        "path",
+                        "notes.txt"
+                      ]
+                    ]
+                  }
+                ]
               }
             ]
           }

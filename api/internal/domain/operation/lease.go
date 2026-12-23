@@ -1,10 +1,6 @@
 package operation
 
-import (
-	"time"
-
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
-)
+import "time"
 
 const DefaultLeaseTerm = 10 * time.Minute
 
@@ -45,7 +41,3 @@ func (l Lease) Lapse(
 }
 
 func (l Lease) Lapsed() bool { return l.Reason != "" }
-
-func (l Lease) Problem() problem.Problem {
-	return problem.Problem{Code: problem.Timeout, Message: l.Reason}
-}

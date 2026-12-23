@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainspace "github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/decorationwire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
@@ -84,7 +85,9 @@ func encodedBadge(
 	badge wittypes.Badge,
 ) string {
 	t.Helper()
-	data, err := json.Marshal(badge)
+	wired, err := decorationwire.FromBadge(badge)
+	require.NoError(t, err)
+	data, err := json.Marshal(wired)
 	require.NoError(t, err)
 	return string(data)
 }

@@ -2,6 +2,7 @@ package exporter
 
 import (
 	"context"
+	"errors"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
@@ -11,7 +12,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -21,7 +21,7 @@ const unexpectedResult = "guest returned an unexpected result"
 type invoker struct {
 	owner    string
 	states   stateSource
-	instance guest.Instance
+	instance lapsingInstance
 	clock    scope.ContextClock
 }
 
@@ -97,6 +97,23 @@ func settled[O any](
 	return result.Ok, nil
 }
 
+func answered[O any](
+	ctx context.Context,
+	e *invoker,
+	export string,
+	args ...any,
+) (
+	ok O,
+	err error,
+) {
+	results, callErr := e.instance.Call(ctx, export, args...)
+	ok, err = settled[O](e.owner, results, callErr)
+	if callErr == nil && errors.Is(err, verdict.ErrNeedsApproval) {
+		return ok, errors.Join(err, e.instance.lapse(ctx, err))
+	}
+	return ok, err
+}
+
 func SettledText(
 	results []any,
 	callErr error,
@@ -157,8 +174,7 @@ func (e *invoker) act(
 		return result, err
 	}
 	defer cancel()
-	results, callErr := e.instance.Call(entered, exportAction, id, wired, values)
-	return settled[wittypes.ActionResult](e.owner, results, callErr)
+	return answered[wittypes.ActionResult](entered, e, exportAction, id, wired, values)
 }
 
 const unknownFailure = "guest returned an unknown error"
@@ -223,8 +239,7 @@ func (e *invoker) OnEvent(
 		return err
 	}
 	defer cancel()
-	results, callErr := e.instance.Call(entered, exportOnEvent, id, name, payload, wired)
-	_, err = settled[witabi.Unit](e.owner, results, callErr)
+	_, err = answered[witabi.Unit](entered, e, exportOnEvent, id, name, payload, wired)
 	return err
 }
 
@@ -275,8 +290,7 @@ func (e *invoker) Serve(
 		return result, err
 	}
 	defer cancel()
-	results, callErr := e.instance.Call(entered, exportServe, iface, function, args, wired)
-	return settled[string](e.owner, results, callErr)
+	return answered[string](entered, e, exportServe, iface, function, args, wired)
 }
 
 const (
@@ -328,6 +342,5 @@ func (e *invoker) McpCall(
 		return outcome, err
 	}
 	defer cancel()
-	results, callErr := e.instance.Call(entered, exportMcpCall, name, args, wired)
-	return settled[wittypes.ToolOutcome](e.owner, results, callErr)
+	return answered[wittypes.ToolOutcome](entered, e, exportMcpCall, name, args, wired)
 }

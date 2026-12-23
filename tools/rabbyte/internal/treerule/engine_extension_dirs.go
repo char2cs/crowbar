@@ -91,6 +91,7 @@ func engineExtensionContractDirs() []string {
 		"internal/engine/extension/internal/contract/constrainthost",
 		"internal/engine/extension/internal/contract/constraintport",
 		"internal/engine/extension/internal/contract/decorationhost",
+		"internal/engine/extension/decorationwire",
 		"internal/engine/extension/internal/contract/eventhost",
 		"internal/engine/extension/internal/contract/exporter",
 		"internal/engine/extension/internal/contract/filesystemhost",

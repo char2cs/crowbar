@@ -430,7 +430,11 @@ func causeOf(
 	if final.Error == nil {
 		return problem.New(problem.Conflict, scope.RestartReason)
 	}
-	return problem.New(final.Error.Code, final.Error.Message)
+	return &problem.Error{
+		Code:    final.Error.Code,
+		Message: final.Error.Message,
+		Data:    map[string]any{problem.ExtensionDataKey: final.Error.Extension},
+	}
 }
 
 func concluded(

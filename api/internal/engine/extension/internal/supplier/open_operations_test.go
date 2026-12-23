@@ -171,7 +171,7 @@ type lapser struct {
 func (l *lapser) Lapse(
 	context.Context,
 	string,
-	string,
+	problem.Problem,
 ) error {
 	return l.err
 }
@@ -192,7 +192,7 @@ func TestLedger_Lapse(t *testing.T) {
 			ledger := supplier.NewLedger(starter{next: "op-1"}, done, &lapser{err: tt.err})
 			id := start(t, ledger)
 
-			err := ledger.Lapse(t.Context(), id, "timed out")
+			err := ledger.Lapse(t.Context(), id, problem.Problem{Code: problem.Timeout, Message: "timed out"})
 
 			require.ErrorIs(t, err, tt.err)
 			require.NoError(t, ledger.End(t.Context(), "demo", "Demo"))

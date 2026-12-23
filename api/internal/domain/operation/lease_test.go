@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func epoch() time.Time {
@@ -57,5 +56,4 @@ func TestLease_Lapse(t *testing.T) {
 
 	assert.True(t, first.Lapsed())
 	assert.Equal(t, "timed out", second.Reason)
-	assert.Equal(t, problem.Problem{Code: problem.Timeout, Message: "timed out"}, second.Problem())
 }

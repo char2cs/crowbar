@@ -42,6 +42,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/storage"
@@ -77,6 +78,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
@@ -666,18 +669,19 @@ func newRig(
 	spaces := Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 	ignored := &recordingIgnore{}
 	finisher := &operationFinisher{failed: map[string]string{}}
-	lease := &operationLease{lapsed: map[string]string{}}
+	lease := &operationLease{lapsed: map[string]problem.Problem{}}
 	taken := &guest{outcome: wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
 	retirer := &settingRetirer{}
 	ports := wire.Ports{
-		Registry: reg,
-		Wasm:     fakeWasm{guest: taken, entries: 3},
-		Broker:   engine,
-		Logger:   logger,
-		Home:     home,
-		UserHome: t.TempDir(),
-		State:    state,
+		Identifiers: mintedTrace{},
+		Registry:    reg,
+		Wasm:        fakeWasm{guest: taken, entries: 3},
+		Broker:      engine,
+		Logger:      logger,
+		Home:        home,
+		UserHome:    t.TempDir(),
+		State:       state,
 		Folders: wire.FolderPorts{
 			Lister:      ownedFolders{folders: []folder.Folder{{OwnerKey: "worktree-a"}}},
 			Writer:      folderWriter{},
@@ -1885,7 +1889,7 @@ func (f *operationFinisher) reasonOf(
 
 type operationLease struct {
 	mu     sync.Mutex
-	lapsed map[string]string
+	lapsed map[string]problem.Problem
 }
 
 func (*operationLease) Hold(
@@ -1897,15 +1901,15 @@ func (*operationLease) Hold(
 func (l *operationLease) Lapse(
 	_ context.Context,
 	id string,
-	reason string,
+	failure problem.Problem,
 ) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.lapsed[id] = reason
+	l.lapsed[id] = failure
 	return nil
 }
 
-func (l *operationLease) reasons() map[string]string {
+func (l *operationLease) reasons() map[string]problem.Problem {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return maps.Clone(l.lapsed)
@@ -1927,6 +1931,10 @@ func (*operationLease) SaveState(
 ) error {
 	return nil
 }
+
+type mintedTrace struct{}
+
+func (mintedTrace) New() string { return "minted-trace" }
 
 type operationStarter struct{}
 
@@ -2704,4 +2712,48 @@ func TestModules_AreClosedOnceTheirInstancesAreGone(t *testing.T) {
 			require.Equal(t, compiled, closed)
 		})
 	}
+}
+
+func withGitProcess(
+	manifest string,
+) string {
+	return strings.NewReplacer(
+		"name: Demo", "name: Git",
+		"net: [example.org]", "net: [example.org]\n  - process: { git: { program: git, env: [] } }",
+	).Replace(manifest)
+}
+
+func (r *rig) cutsABranch(
+	t *testing.T,
+) func(ctx context.Context) {
+	t.Helper()
+	return func(ctx context.Context) {
+		imports := r.guest.hosts[len(r.guest.hosts)-1]
+		started, err := imports.Operations.Start(ctx, "git.worktree-add", "job", nil, nil)
+		require.NoError(t, err)
+		require.False(t, started.Failed, "%v", started.Err)
+		ran, err := imports.Process.Run(ctx, witprocess.Command{Template: "git"})
+		require.NoError(t, err)
+		require.True(t, ran.Failed)
+		if ctx.Err() != nil {
+			r.guest.failure = &crash.Error{Action: "action", Cause: ctx.Err()}
+			return
+		}
+		ended, err := started.Ok.Finish(ctx, witoperations.OutcomeFailed{Value: "needs approval"})
+		require.NoError(t, err)
+		require.False(t, ended.Failed, "%v", ended.Err)
+	}
+}
+
+func TestARevokedProcessGrantEndsAnUntracedBranchCut(t *testing.T) {
+	r := newRig(t)
+	r.bootGit(t, demoVersion, withGitProcess)
+	require.NoError(t, r.ext.Grant.Revoke(t.Context(), "git:process:git", decision()))
+	r.guest.within = r.cutsABranch(t)
+
+	_, err := r.ext.Action.Prepare(t.Context(), gitID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
+
+	require.ErrorIs(t, err, fault.ErrFailed)
+	require.Equal(t, map[string]problem.Problem{"op-1": {Code: problem.NeedsApproval, Message: "Git needs approval in Settings › Extensions", Extension: "git"}}, r.lease.reasons())
+	require.Empty(t, r.finish.reasonOf("op-1"))
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
@@ -65,6 +66,7 @@ func New(
 	clock scope.ContextClock,
 	ledger keyed.Ledger,
 	leases operation.Lease,
+	identifiers port.Identifiers,
 ) Contract {
-	return &hub{clock: clock, ledger: ledger, leases: leases}
+	return &hub{clock: clock, ledger: ledger, leases: leases, identifiers: identifiers}
 }

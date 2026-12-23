@@ -500,10 +500,22 @@ func (wireDecorations) Snapshot(
 	view decorationview.SnapshotView,
 	err error,
 ) {
-	return decorationview.SnapshotView{Revision: 4, Entries: []decorationview.EntryView{{
-		Owner: "git", Space: spaceID, TargetKind: "thread", TargetID: "t-ready", Surface: "row.badges",
-		Items: []byte(`[{"kind":"badge","data":{"text":"M"}}]`),
-	}}}, nil
+	placed, err := wireDecorationPlacements()
+	if err != nil {
+		return view, err
+	}
+	view.Revision = 4
+	for _, one := range placed {
+		items, err := json.Marshal([]wireItem{one.item})
+		if err != nil {
+			return view, err
+		}
+		view.Entries = append(view.Entries, decorationview.EntryView{
+			Owner: "git", Space: spaceID, TargetKind: "thread", TargetID: "t-ready", Surface: one.surface,
+			Items: items,
+		})
+	}
+	return view, nil
 }
 
 func (w wireTree) ShownFolder(

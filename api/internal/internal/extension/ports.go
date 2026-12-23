@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
+	"github.com/char2cs/crowbar/api/internal/internal/system"
 )
 
 func extensionPorts(
@@ -28,6 +29,7 @@ func extensionPorts(
 		State:       in.State,
 		Broker:      in.Broker,
 		Wasm:        in.Wasm,
+		Identifiers: system.NewIdentifiers(),
 		Registry:    in.Registry,
 		Logger:      e.Logger,
 		Home:        e.Home.Extensions(),

@@ -126,7 +126,7 @@ func Seeded(
 		}
 		MustStart(t, ops, clock, spec)
 	}
-	_, err := lapse.Lapse(ctx, ops, clock, LapsedID, "Crowbar restarted")
+	_, err := lapse.Lapse(ctx, ops, clock, LapsedID, problem.Problem{Code: problem.Timeout, Message: "Crowbar restarted"})
 	require.NoError(t, err)
 	_, err = finish.Fail(ctx, ops, clock, FailedID, problem.New(problem.Conflict, "boom"))
 	require.NoError(t, err)

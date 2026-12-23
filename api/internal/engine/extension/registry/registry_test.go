@@ -102,10 +102,10 @@ type bootOwnersCase struct {
 
 func TestBootOwnersStanding(t *testing.T) {
 	tests := []bootOwnersCase{
-		{name: "an enabled extension with every grant approved", id: gitID, want: extension.BootOpStanding{Name: "Git", On: true, Approved: true}},
-		{name: "a grant revoked", changed: changed{revoked: true}, id: gitID, want: extension.BootOpStanding{Name: "Git", On: true}},
-		{name: "a disabled extension", changed: changed{disabled: true}, id: gitID, want: extension.BootOpStanding{Name: "Git", Approved: true}},
-		{name: "an extension that is not installed", id: "other", want: extension.BootOpStanding{Name: "other"}},
+		{name: "an enabled extension with every grant approved", id: gitID, want: extension.BootOpStanding{ID: gitID, Name: "Git", On: true, Approved: true}},
+		{name: "a grant revoked", changed: changed{revoked: true}, id: gitID, want: extension.BootOpStanding{ID: gitID, Name: "Git", On: true}},
+		{name: "a disabled extension", changed: changed{disabled: true}, id: gitID, want: extension.BootOpStanding{ID: gitID, Name: "Git", Approved: true}},
+		{name: "an extension that is not installed", id: "other", want: extension.BootOpStanding{ID: "other", Name: "other"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)

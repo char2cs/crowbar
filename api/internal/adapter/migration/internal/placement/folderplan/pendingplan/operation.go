@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 const (
@@ -44,7 +45,7 @@ func pendingOperation(
 	if err != nil {
 		return operation.Operation{}, fmt.Errorf("migration: pending: start %s: %w", key, err)
 	}
-	op, err = running.Lapse(now, interruptedReason)
+	op, err = running.Lapse(now, problem.Problem{Code: problem.Timeout, Message: interruptedReason})
 	if err != nil {
 		return operation.Operation{}, fmt.Errorf("migration: pending: lapse %s: %w", key, err)
 	}

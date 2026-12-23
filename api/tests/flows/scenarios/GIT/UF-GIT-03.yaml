@@ -79,6 +79,40 @@ when:
         threadId: 7a130000-0000-4000-8000-000300000002
         values: {view: files}
       expect: {status: 200, /value/@json/0/path: file-1.txt}
+  - only-in: [steady]
+    post:
+      action: permission.revoke
+      args: {id: "git:process:git"}
+      expect: {status: 200}
+  - only-in: [steady]
+    post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000000909
+        folder: "${repoFolder}"
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/unapproved}}]
+      expect: {status: 201}
+  - only-in: [steady]
+    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 30s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000000909, /data/state: failed}}
+  - only-in: [steady]
+    get:
+      action: operation.list
+      expect: {status: 200}
+      contains: {/: [{id: 7a120000-0000-4000-8000-000000000909, kind: thread.create, error: {code: needs_approval, message: "Git needs approval in Settings › Extensions", extension: git}}]}
+  - only-in: [steady]
+    post:
+      action: permission.approve
+      args: {extension: git, grant: "process:git"}
+      expect: {status: 200}
+  - only-in: [steady]
+    post:
+      action: thread.retry-provision
+      args: {projectId: "${appSpace}", chatId: 7a120000-0000-4000-8000-000000000909}
+      expect: {status: 202}
+  - only-in: [steady]
+    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000000909, /data/state: ready}}
 then:
   - get:
       action: git.action

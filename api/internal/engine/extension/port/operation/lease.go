@@ -3,6 +3,8 @@ package operation
 import (
 	"context"
 	"encoding/json"
+
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type Lease interface {
@@ -22,7 +24,7 @@ type Lease interface {
 	Lapse(
 		ctx context.Context,
 		id string,
-		reason string,
+		failure problem.Problem,
 	) error
 
 	SaveState(

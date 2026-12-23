@@ -205,14 +205,17 @@ func TestExtensionOperationsLapse(t *testing.T) {
 	release := extension.Hold(id)
 	defer release()
 
-	require.NoError(t, extension.Lapse(ctx, id, "timed out"))
+	unapproved := problem.Problem{Code: problem.NeedsApproval, Message: "Git needs approval in Settings › Extensions", Extension: "git"}
+
+	require.NoError(t, extension.Lapse(ctx, id, unapproved))
 	held, err := repo.Get(ctx, id)
 	require.NoError(t, err)
 	progressErr := extension.Progress(ctx, id, nil, "late")
-	again := extension.Lapse(ctx, id, "timed out")
+	again := extension.Lapse(ctx, id, problem.Problem{Code: problem.Timeout, Message: "timed out"})
 
 	assert.Equal(t, domainoperation.Lapsed, held.State)
-	assert.Equal(t, "timed out", held.Lease.Reason)
+	assert.Equal(t, &unapproved, held.Error)
+	assert.Equal(t, unapproved.Message, held.Lease.Reason)
 	assert.Equal(t, problem.InvalidArgument, problem.CodeOf(progressErr))
 	assert.Equal(t, problem.Conflict, problem.CodeOf(again))
 }
