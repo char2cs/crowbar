@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model/followupview"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -204,6 +205,90 @@ func TestActionRunsInTheCheckoutOfTheFolder(t *testing.T) {
 			assert.Equal(t, tt.want, r.actions.calls[0].call.Cwd)
 		})
 	}
+}
+
+func placedLayout() placedFolders {
+	repo := folder.Restore(folder.Folder{ID: "repo", Space: "s1", Path: "/src"}, folder.ExtensionOwner(gitID), "")
+	repo.OwnerKey = "repo-key"
+	tree := folder.Restore(folder.Folder{ID: "wt", Space: "s1", Parent: "repo", Path: "/work/wt"}, folder.ExtensionOwner(gitID), "")
+	tree.OwnerKey = "wt-key"
+	notes := folder.Restore(folder.Folder{ID: "notes", Space: "s1", Parent: "wt"}, folder.UserOwner(), "")
+	loose := folder.Restore(folder.Folder{ID: "loose", Space: "s1"}, folder.UserOwner(), "")
+	return placedFolders{
+		held: map[string]folder.Folder{"repo": repo, "wt": tree, "notes": notes, "loose": loose},
+		threads: map[thread.ID]folder.Placement{
+			"in-wt":    {Folder: "wt"},
+			"in-notes": {Folder: "notes"},
+			"child":    {Folder: "notes", ParentThread: "in-notes"},
+			"in-loose": {Folder: "loose"},
+			"at-space": {},
+		},
+		read: &[]string{},
+	}
+}
+
+func TestActionPlacesACallByItsThread(t *testing.T) {
+	tests := []struct {
+		name   string
+		thread string
+		folder string
+		wantID string
+		key    shape.FolderKey
+		owned  shape.FolderKey
+		cwd    string
+	}{
+		{name: "a thread in a worktree", thread: "in-wt", wantID: "wt", key: "wt-key", owned: "wt-key", cwd: "/work/wt"},
+		{name: "a thread in a user folder inside it", thread: "in-notes", wantID: "notes", owned: "wt-key", cwd: "/work/wt"},
+		{name: "a thread under a thread", thread: "child", wantID: "notes", owned: "wt-key", cwd: "/work/wt"},
+		{name: "a thread in a folder outside any checkout", thread: "in-loose", wantID: "loose"},
+		{name: "a thread at Space level", thread: "at-space"},
+		{name: "an unknown thread", thread: "gone"},
+		{name: "a named folder is kept", thread: "in-wt", folder: "repo", wantID: "repo", key: "repo-key", owned: "repo-key", cwd: "/src"},
+		{name: "a named user folder", folder: "notes", wantID: "notes", owned: "wt-key", cwd: "/work/wt"},
+		{name: "an unknown named folder", thread: "in-wt", folder: "missing", wantID: "missing"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			access := extui.New(r.bundles, r.actions, fakePresence{}, fakeSpaces{}, placedLayout(), r.holds)
+			req := extuiview.ActionRequest{Extension: gitID, Action: "git.diff", Caller: extuiview.Caller{Kind: extuiview.CallerDirect}, SpaceID: "s1", ThreadID: tt.thread, FolderID: tt.folder}
+
+			_, err := access.Action(t.Context(), req)
+
+			require.NoError(t, err)
+			require.Len(t, r.actions.calls, 1)
+			sent := r.actions.calls[0].call
+			assert.Equal(t, tt.wantID, sent.FolderID)
+			assert.Equal(t, tt.key, sent.FolderKey)
+			assert.Equal(t, tt.owned, sent.OwnedFolder)
+			assert.Equal(t, tt.cwd, sent.Cwd)
+		})
+	}
+}
+
+func TestActionReadsOnlyTheFoldersAboveTheThread(t *testing.T) {
+	r := newRig(t)
+	layout := placedLayout()
+	access := extui.New(r.bundles, r.actions, fakePresence{}, fakeSpaces{}, layout, r.holds)
+	req := extuiview.ActionRequest{Extension: gitID, Action: "git.diff", Caller: extuiview.Caller{Kind: extuiview.CallerDirect}, SpaceID: "s1", ThreadID: "in-notes"}
+
+	_, err := access.Action(t.Context(), req)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"notes", "wt", "repo"}, *layout.read)
+}
+
+func TestActionPlacementFailure(t *testing.T) {
+	r := newRig(t)
+	layout := placedLayout()
+	layout.threadErr = errBoom
+	access := extui.New(r.bundles, r.actions, fakePresence{}, fakeSpaces{}, layout, r.holds)
+	req := extuiview.ActionRequest{Extension: gitID, Action: "git.diff", Caller: extuiview.Caller{Kind: extuiview.CallerDirect}, SpaceID: "s1", ThreadID: "in-wt"}
+
+	_, err := access.Action(t.Context(), req)
+
+	require.ErrorIs(t, err, errBoom)
+	assert.Empty(t, r.actions.calls)
 }
 
 func TestActionFolderFailure(t *testing.T) {

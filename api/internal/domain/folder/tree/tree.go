@@ -70,6 +70,54 @@ func (t Tree) Placements() map[thread.ID]folder.Placement {
 	return maps.Clone(t.threads)
 }
 
+func (t Tree) NearestOwned(
+	from string,
+) (
+	nearest folder.Folder,
+	found bool,
+) {
+	return t.nearest(from, ownedByExtension)
+}
+
+func (t Tree) NearestOwnedBy(
+	owner folder.Owner,
+	from string,
+) (
+	nearest folder.Folder,
+	found bool,
+) {
+	return t.nearest(from, func(stored folder.Folder) bool {
+		return stored.Owner() == owner
+	})
+}
+
+func (t Tree) nearest(
+	from string,
+	wanted func(folder.Folder) bool,
+) (
+	nearest folder.Folder,
+	found bool,
+) {
+	id := from
+	for range len(t.folders) + 1 {
+		stored, known := t.folders[id]
+		if !known {
+			return folder.Folder{}, false
+		}
+		if wanted(stored) {
+			return stored, true
+		}
+		id = stored.Parent
+	}
+	return folder.Folder{}, false
+}
+
+func ownedByExtension(
+	stored folder.Folder,
+) bool {
+	return !stored.Owner().IsUser()
+}
+
 func (t Tree) clone() Tree {
 	return Tree{
 		space:   t.space,

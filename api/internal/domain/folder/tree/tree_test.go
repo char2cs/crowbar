@@ -224,3 +224,39 @@ func TestRefusals_NameNoGitConcept(t *testing.T) {
 	assert.NotContains(t, problem.Of(err).Message, "repo")
 	assert.NotContains(t, problem.Of(err).Message, "folder")
 }
+
+func nestedTree() tree.Tree {
+	repo := folder.Restore(folder.Folder{ID: "repo", Space: testSpace, Path: "/r"}, folder.ExtensionOwner(gitOwner), "repo-key")
+	lane := folder.Restore(folder.Folder{ID: "lane", Space: testSpace, Parent: "repo"}, folder.ExtensionOwner(flowOwner), "lane-key")
+	inside := folder.Restore(folder.Folder{ID: "inside", Space: testSpace, Parent: "lane"}, folder.UserOwner(), "")
+	outside := folder.Restore(folder.Folder{ID: "outside", Space: testSpace}, folder.UserOwner(), "")
+	return tree.Load(testSpace, []folder.Folder{repo, lane, inside, outside}, nil)
+}
+
+func TestOwnedAtOrAboveAndInheritedPath(t *testing.T) {
+	tests := []struct {
+		name  string
+		from  string
+		owned string
+		byGit string
+		path  string
+	}{
+		{name: "the folder itself", from: "repo", owned: "repo", byGit: "repo", path: "/r"},
+		{name: "an ancestor", from: "inside", owned: "lane", byGit: "repo", path: "/r"},
+		{name: "nothing above", from: "outside"},
+		{name: "unknown folder", from: "gone"},
+		{name: "space level", from: noParent},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			nearest, found := nestedTree().NearestOwned(tc.from)
+			byGit, gitFound := nestedTree().NearestOwnedBy(folder.ExtensionOwner(gitOwner), tc.from)
+
+			assert.Equal(t, tc.owned != "", found)
+			assert.Equal(t, tc.owned, nearest.ID)
+			assert.Equal(t, tc.byGit != "", gitFound)
+			assert.Equal(t, tc.byGit, byGit.ID)
+			assert.Equal(t, tc.path, nestedTree().PathOf(tc.from))
+		})
+	}
+}

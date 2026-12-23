@@ -70,7 +70,36 @@ when:
       action: document.put
       args: {workspaceId: 7a140000-0000-4000-8000-000000000001, path: README.md, content: "edited line\n"}
       expect: {status: 200}
+  - post:
+      action: home.folder.create
+      args: {projectId: "${appSpace}", id: 7a140000-0000-4000-8000-0000000000f1, name: Notes, parentId: "${worktreeFolder}"}
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a140000-0000-4000-8000-000000000201
+        folder: 7a140000-0000-4000-8000-0000000000f1
+        provider: claude
+      expect: {status: 201}
 then:
+  - get:
+      action: git.action
+      args:
+        actionId: git.review-scope
+        origin: user
+        spaceId: "${appSpace}"
+        threadId: 7a140000-0000-4000-8000-000000000201
+      expect: {status: 200}
+  - get:
+      action: git.action
+      args:
+        actionId: git.diff
+        origin: user
+        spaceId: "${appSpace}"
+        threadId: 7a140000-0000-4000-8000-000000000201
+        values: {view: sides, path: README.md}
+      expect: {status: 200, /value/@json/new: "edited line\n"}
   - get:
       action: git.action
       args:
