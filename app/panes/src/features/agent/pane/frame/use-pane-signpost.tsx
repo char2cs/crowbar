@@ -4,15 +4,27 @@ import type { AgentChatPaneBodyProps } from '@/features/agent/pane/agent-chat-pa
 import type { PaneActions } from '@/features/agent/pane/state/pane-actions'
 import type { PaneState } from '@/features/agent/pane/state/pane-state'
 import { ComposerSignpost } from '@/features/agent/composer/signpost/composer-signpost'
+import {
+  ThreadSignpost,
+  type ThreadLifecycle,
+} from '@/features/agent/composer/signpost/thread-signpost'
 import { useAnswerTerminalWait } from '@/features/agent/hooks/use-answer-terminal-wait'
 
 export function usePaneSignpost(
   props: AgentChatPaneBodyProps,
   state: PaneState,
   actions: PaneActions,
+  thread: ThreadLifecycle | undefined,
 ): ReactNode | undefined {
   const answerTerminalWait = useAnswerTerminalWait(props.wsId, state.shownChatId)
   const { revival } = state.attach
+  if (thread) {
+    return (
+      <div data-testid="agent-thread-banner">
+        <ThreadSignpost lifecycle={thread} />
+      </div>
+    )
+  }
   if (state.waitingBannerShown) {
     const label = state.providers.find((p) => p.id === state.fields.activeProviderId)?.displayName
     return (

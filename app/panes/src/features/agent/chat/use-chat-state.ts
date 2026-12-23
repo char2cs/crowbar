@@ -90,8 +90,9 @@ function useChatBlank(props: AgentChatViewProps, feed: ChatFeedState, draft: Cha
   const emptyDocRef = useRef<AgentEmptyDocumentHandle>(null)
   const greeting = useNewThreadGreeting({ isVisible: visible })
   const nothingYet = facts.empty && draft.prompts.queued === 0
-  const blank = isBlankChat(facts, draft.prompts.queued)
-  const settling = nothingYet && facts.status === 'connecting'
+  const unborn = !!props.threadBlocked && nothingYet
+  const blank = unborn || isBlankChat(facts, draft.prompts.queued)
+  const settling = !unborn && nothingYet && facts.status === 'connecting'
   const noteArrival = () => {
     if (blank) dock.noteArrivalOrigin(emptyDocRef.current?.getHandleRect() ?? null)
   }

@@ -15,6 +15,7 @@ type SlotSource = Pick<
   | 'onBlockRenderers'
   | 'onComposerAttach'
   | 'slotAction'
+  | 'runCommand'
 >
 
 interface SlotFeed {
@@ -24,6 +25,7 @@ interface SlotFeed {
   run: (action: SlotComposerAction) => void
   openAttachment: (type: SlotAttachmentType, blobKey: string) => void
   onAttach: (listener: (attach: SlotComposerAttach) => void) => () => void
+  runCommand?: (command: string) => void
 }
 
 function idle(): SlotFeed {
@@ -34,6 +36,7 @@ function idle(): SlotFeed {
     run: () => undefined,
     openAttachment: () => undefined,
     onAttach: () => () => undefined,
+    runCommand: undefined,
   }
 }
 
@@ -48,6 +51,7 @@ export function followSlotFeed(client: SlotSource): () => void {
     openAttachment: (type, blob) =>
       client.slotAction(type.extensionId, type.open, { type: type.id, blob }),
     onAttach: (listener) => client.onComposerAttach(listener),
+    runCommand: (command) => client.runCommand(command),
   })
   const stops = [
     client.onComposerActions((actions) => useSlotFeed.setState({ actions })),
