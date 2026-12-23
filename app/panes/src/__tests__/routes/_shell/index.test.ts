@@ -4,6 +4,7 @@ import { Route } from '@/routes/_shell/index'
 import { useProjectStore } from '@/core/entities/selection/active-project'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
+  markProjectsSynced,
   projectDTO,
   resetEntities,
   seedProjects,
@@ -44,7 +45,12 @@ describe('_shell/index beforeLoad', () => {
   })
 
   it('sends an install with no host to the add-host screen', () => {
+    markProjectsSynced()
     expect(target(runBeforeLoad())).toMatchObject({ to: '/add-host' })
+  })
+
+  it('stays on the landing while the local daemon has not listed its Spaces', () => {
+    expect(runBeforeLoad()).toBeNull()
   })
 
   it('stays on the landing while a paired host has listed no project yet', () => {

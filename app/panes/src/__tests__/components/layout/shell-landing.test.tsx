@@ -11,10 +11,20 @@ import {
 import { ShellLanding } from '@/components/layout/shell-landing'
 import { useProjectStore } from '@/core/entities/selection/active-project'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
-import { projectDTO, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import {
+  markProjectsSynced,
+  projectDTO,
+  seedProjects,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
+
+const install = vi.hoisted(() => ({ localDaemon: true }))
+
+vi.mock('@/features/hosts/lib/transport/local-daemon', () => ({
+  hasLocalDaemon: () => install.localDaemon,
+}))
 
 vi.mock('@/features/hosts/lib/placement/host-resolve-cached', () => ({
   isChatRecalled: (chatId: string) => chatId === 'c-recalled',
@@ -46,6 +56,7 @@ function renderLanding() {
 }
 
 beforeEach(() => {
+  install.localDaemon = true
   resetHostWorld()
   useProjectStore.setState({ activeProjectId: '' })
 })
@@ -54,6 +65,32 @@ afterEach(() => resetHostWorld())
 
 describe('the landing', () => {
   it('with no host paired, sends the install to the add-host screen', async () => {
+    markProjectsSynced()
+    renderLanding()
+    expect(await screen.findByText('add a host')).toBeTruthy()
+  })
+
+  it('does not ask for a host before the local daemon has listed its Spaces', async () => {
+    renderLanding()
+    expect(await screen.findByText(/waiting for your hosts/i)).toBeTruthy()
+    expect(screen.queryByText('add a host')).toBeNull()
+
+    act(() => markProjectsSynced())
+
+    expect(await screen.findByText('add a host')).toBeTruthy()
+  })
+
+  it('enters the Space the local daemon lists once it is heard from', async () => {
+    renderLanding()
+    expect(await screen.findByText(/waiting for your hosts/i)).toBeTruthy()
+
+    act(() => seedProjects([projectDTO({ id: 'proj-1' })]))
+
+    expect(await screen.findByText('project home proj-1')).toBeTruthy()
+  })
+
+  it('with no local daemon and no host, asks for one at once', async () => {
+    install.localDaemon = false
     renderLanding()
     expect(await screen.findByText('add a host')).toBeTruthy()
   })
