@@ -9,12 +9,11 @@ import (
 )
 
 type Extensions interface {
-	Constraints(
+	ConstraintsByFolder(
 		ctx context.Context,
 		owner extension.ID,
-		folder string,
 	) (
-		rules []shape.ConstraintRule,
+		rules map[string][]shape.ConstraintRule,
 		err error,
 	)
 }

@@ -27,6 +27,14 @@ type Store interface {
 		err error,
 	)
 
+	ByFolder(
+		ctx context.Context,
+		extension string,
+	) (
+		rules map[string][]Rule,
+		err error,
+	)
+
 	DropExtension(
 		ctx context.Context,
 		extension string,

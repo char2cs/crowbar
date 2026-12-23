@@ -55,6 +55,18 @@ func (s *ruleStore) Constraints(
 	return kept[folder], nil
 }
 
+func (s *ruleStore) ByFolder(
+	ctx context.Context,
+	extension string,
+) (
+	rules map[string][]Rule,
+	err error,
+) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.load(ctx, extension)
+}
+
 func (s *ruleStore) DropExtension(
 	ctx context.Context,
 	extension string,

@@ -143,6 +143,19 @@ func TestConstraints(t *testing.T) {
 	}
 }
 
+func TestByFolderReadsEveryFolderOfTheExtensionAlone(t *testing.T) {
+	store := constraint.New(newMemoryRecords())
+	ctx := context.Background()
+	require.NoError(t, store.Set(ctx, "git", "f1", []constraint.Rule{lockDeny()}))
+	require.NoError(t, store.Set(ctx, "git", "f2", []constraint.Rule{reparent()}))
+	require.NoError(t, store.Set(ctx, "notes", "f3", []constraint.Rule{lockDeny()}))
+
+	got, err := store.ByFolder(ctx, "git")
+
+	require.NoError(t, err)
+	require.Equal(t, map[string][]constraint.Rule{"f1": {lockDeny()}, "f2": {reparent()}}, got)
+}
+
 func TestDropExtension(t *testing.T) {
 	records := newMemoryRecords()
 	store := constraint.New(records)

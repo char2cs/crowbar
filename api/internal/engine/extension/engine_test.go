@@ -2444,6 +2444,10 @@ func TestFolderConstraintsConstraints(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
+			held, err := r.ext.View.ConstraintsByFolder(t.Context(), demoID)
+			require.NoError(t, err)
+			assert.Len(t, held["folder-1"], 1)
+			assert.Len(t, held, 1)
 		})
 	}
 }

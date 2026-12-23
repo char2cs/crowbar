@@ -7,9 +7,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/listing"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/rule"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
 const spaceLevel = ""
@@ -125,15 +127,9 @@ func (s *treeReader) folderViews(
 	err error,
 ) {
 	known := len(layout.Folders())
-	denies := map[string]listing.FileWrite{}
-	for _, stored := range layout.Folders() {
-		if _, gone := hidden[stored.ID]; gone || stored.Owner().IsUser() {
-			continue
-		}
-		denies[stored.ID], err = s.fileWrite(ctx, stored)
-		if err != nil {
-			return nil, err
-		}
+	denies, err := s.fileWrites(ctx, layout, hidden)
+	if err != nil {
+		return nil, err
 	}
 	for _, stored := range layout.Folders() {
 		if _, gone := hidden[stored.ID]; gone {
@@ -183,19 +179,30 @@ func nearestOwned(
 	return domainfolder.Folder{}
 }
 
-func (s *treeReader) fileWrite(
+func (s *treeReader) fileWrites(
 	ctx context.Context,
-	owned domainfolder.Folder,
+	layout tree.Tree,
+	hidden map[string]struct{},
 ) (
-	deny listing.FileWrite,
+	denies map[string]listing.FileWrite,
 	err error,
 ) {
-	rules, err := s.extensions.Constraints(ctx, rule.OwnerOf(owned), owned.ID)
-	if err != nil {
-		return listing.FileWrite{}, fmt.Errorf("constraints of folder %s: %w", owned.ID, err)
+	denies = map[string]listing.FileWrite{}
+	owned := map[extension.ID]map[string][]shape.ConstraintRule{}
+	for _, stored := range layout.Folders() {
+		if _, gone := hidden[stored.ID]; gone || stored.Owner().IsUser() {
+			continue
+		}
+		owner := rule.OwnerOf(stored)
+		if _, read := owned[owner]; !read {
+			owned[owner], err = s.extensions.ConstraintsByFolder(ctx, owner)
+			if err != nil {
+				return nil, fmt.Errorf("constraints of %s: %w", owner, err)
+			}
+		}
+		if denied, found := rule.DeniedFileWrite(owned[owner][stored.ID]); found {
+			denies[stored.ID] = listing.FileWrite{Denied: true, Reason: denied.Reason}
+		}
 	}
-	if denied, found := rule.DeniedFileWrite(rules); found {
-		return listing.FileWrite{Denied: true, Reason: denied.Reason}, nil
-	}
-	return listing.FileWrite{}, nil
+	return denies, nil
 }

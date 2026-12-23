@@ -65,6 +65,7 @@ func (f fakeThreads) Snapshot(
 }
 
 type fakeExtensions struct {
+	asked *[]domainextension.ID
 	on    []domainextension.ID
 	rules map[string][]shape.ConstraintRule
 	err   error
@@ -76,15 +77,17 @@ func (f fakeExtensions) On(
 	return slices.Contains(f.on, id)
 }
 
-func (f fakeExtensions) Constraints(
+func (f fakeExtensions) ConstraintsByFolder(
 	_ context.Context,
-	_ domainextension.ID,
-	folderID string,
+	owner domainextension.ID,
 ) (
-	rules []shape.ConstraintRule,
+	rules map[string][]shape.ConstraintRule,
 	err error,
 ) {
-	return f.rules[folderID], f.err
+	if f.asked != nil {
+		*f.asked = append(*f.asked, owner)
+	}
+	return f.rules, f.err
 }
 
 type fakeOperations struct {
@@ -281,6 +284,17 @@ func TestTree_FileWriteDenyWithReason(t *testing.T) {
 			assert.Equal(t, listing.FileWrite{Denied: tc.denied, Reason: tc.reason}, got.Folders[0].FileWrite)
 		})
 	}
+}
+
+func TestTree_ReadsTheConstraintsOfAnOwnerOnce(t *testing.T) {
+	w := newWorld([]domainfolder.Folder{ownedFixture("one", ""), ownedFixture("two", ""), ownedFixture("three", "")}, nil)
+	asked := &[]domainextension.ID{}
+	w.extensions.asked = asked
+
+	_, err := w.tree(t)
+
+	require.NoError(t, err)
+	assert.Equal(t, []domainextension.ID{gitOwner}, *asked)
 }
 
 func TestTree_UserFolderInsideLockedFolderInheritsTheDeny(t *testing.T) {
