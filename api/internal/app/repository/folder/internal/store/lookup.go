@@ -74,6 +74,18 @@ func (l Lookup) FoldersOf(
 	return l.rows.FolderTree(ctx, space)
 }
 
+func (l Lookup) FolderByID(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	return l.rows.FolderByID(ctx, space, id)
+}
+
 func (l Lookup) OwnedFolder(
 	ctx context.Context,
 	space string,

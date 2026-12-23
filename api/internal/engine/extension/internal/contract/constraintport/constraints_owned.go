@@ -38,14 +38,12 @@ func OwnedFolder(
 	found folder.Folder,
 	err error,
 ) {
-	owned, err := OwnedFolders(ctx, folders, owner, spaceID)
+	found, ok, err := folders.ByID(ctx, owner, spaceID, id)
 	if err != nil {
-		return folder.Folder{}, err
+		return folder.Folder{}, fmt.Errorf("contract: folder %s of %s: %w", id, owner, err)
 	}
-	for _, candidate := range owned {
-		if candidate.ID == id {
-			return candidate, nil
-		}
+	if ok {
+		return found, nil
 	}
 	return folder.Folder{}, fault.Invalid{Reason: fmt.Sprintf(notOwned, id, owner)}
 }

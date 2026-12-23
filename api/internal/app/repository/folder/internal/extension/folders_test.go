@@ -200,3 +200,36 @@ func BenchmarkListFoldersInABusySpace(b *testing.B) {
 		require.Len(b, listed, 1)
 	}
 }
+
+func TestExtensionFolders_OneIsFoundByKeyOrID(t *testing.T) {
+	ctx := context.Background()
+	folders := Seeded(t, Roots{}).Extension.Folders
+	listed, err := folders.List(ctx, Extension, Space)
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	tests := []struct {
+		name  string
+		owner domainextension.ID
+		space string
+		found bool
+	}{
+		{"the owner's folder", Extension, Space, true},
+		{"another extension", "flow", Space, false},
+		{"another space", Extension, Other, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			byKey, keyed, err := folders.ByKey(ctx, tc.owner, tc.space, domainfolder.Key(RepoKey))
+			require.NoError(t, err)
+			byID, identified, err := folders.ByID(ctx, tc.owner, tc.space, listed[0].ID)
+			require.NoError(t, err)
+
+			assert.Equal(t, tc.found, keyed)
+			assert.Equal(t, tc.found, identified)
+			if tc.found {
+				assert.Equal(t, listed[0], byKey)
+				assert.Equal(t, listed[0], byID)
+			}
+		})
+	}
+}

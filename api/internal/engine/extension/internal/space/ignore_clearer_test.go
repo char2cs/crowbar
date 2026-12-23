@@ -106,3 +106,41 @@ func (c clearCase) check(t *testing.T) {
 	require.ErrorIs(t, err, c.wantErr)
 	require.Equal(t, c.want, ignore.calls)
 }
+
+func (f folders) ByKey(
+	ctx context.Context,
+	owner extension.ID,
+	space string,
+	key folder.Key,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := f.List(ctx, owner, space)
+	for _, one := range listed {
+		if one.OwnerKey == string(key) {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (f folders) ByID(
+	ctx context.Context,
+	owner extension.ID,
+	space string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := f.List(ctx, owner, space)
+	for _, one := range listed {
+		if one.ID == id {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}

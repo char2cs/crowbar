@@ -2526,3 +2526,79 @@ func TestBootPassRun(t *testing.T) {
 
 	require.NoError(t, view.Boot(r.ext.Process)(t.Context()))
 }
+
+func (f folderLister) ByKey(
+	ctx context.Context,
+	owner domainextension.ID,
+	space string,
+	key folder.Key,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := f.List(ctx, owner, space)
+	for _, one := range listed {
+		if one.OwnerKey == string(key) {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (f folderLister) ByID(
+	ctx context.Context,
+	owner domainextension.ID,
+	space string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := f.List(ctx, owner, space)
+	for _, one := range listed {
+		if one.ID == id {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (o ownedFolders) ByKey(
+	ctx context.Context,
+	owner domainextension.ID,
+	space string,
+	key folder.Key,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := o.List(ctx, owner, space)
+	for _, one := range listed {
+		if one.OwnerKey == string(key) {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (o ownedFolders) ByID(
+	ctx context.Context,
+	owner domainextension.ID,
+	space string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := o.List(ctx, owner, space)
+	for _, one := range listed {
+		if one.ID == id {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}

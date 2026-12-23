@@ -859,3 +859,79 @@ func (r spaceReader) List(
 ) {
 	return r.world.ListSpaces(ctx)
 }
+
+func (r rigFolders) ByKey(
+	ctx context.Context,
+	owner extension.ID,
+	space string,
+	key folder.Key,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := r.List(ctx, owner, space)
+	for _, one := range listed {
+		if one.OwnerKey == string(key) {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (r rigFolders) ByID(
+	ctx context.Context,
+	owner extension.ID,
+	space string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := r.List(ctx, owner, space)
+	for _, one := range listed {
+		if one.ID == id {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (w *world) ByKey(
+	ctx context.Context,
+	owner extension.ID,
+	space string,
+	key folder.Key,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := w.List(ctx, owner, space)
+	for _, one := range listed {
+		if one.OwnerKey == string(key) {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (w *world) ByID(
+	ctx context.Context,
+	owner extension.ID,
+	space string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := w.List(ctx, owner, space)
+	for _, one := range listed {
+		if one.ID == id {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
