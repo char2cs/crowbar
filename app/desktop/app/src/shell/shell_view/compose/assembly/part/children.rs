@@ -384,6 +384,12 @@ mod tests {
         assert_eq!(preferences_or_default(Ok(stored.clone())), stored, "kept");
     }
 
+    fn sliding(opened: &Opened) -> bool {
+        opened.shell.read_with(&opened.window, |shell, cx| {
+            shell.sidebar.read(cx).space_blend(cx).is_some()
+        })
+    }
+
     #[gpui::test]
     fn a_space_slide_runs_on_the_apps_clock(cx: &mut TestAppContext) {
         let mut opened = open_started_shell(cx);
@@ -396,11 +402,6 @@ mod tests {
             sidebar::Sink::dispatch(&shell.data.commands(), select).unwrap();
         });
         opened.window.run_until_parked();
-        let sliding = |opened: &Opened| {
-            opened.shell.read_with(&opened.window, |shell, cx| {
-                shell.sidebar.read(cx).space_blend(cx).is_some()
-            })
-        };
         assert!(sliding(&opened), "the switch slides");
         opened.app_time_ahead.set(Duration::from_millis(300));
         assert!(!sliding(&opened), "the app's clock ends it");

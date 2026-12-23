@@ -59,9 +59,21 @@ fn fake_ports(
     }
 }
 
-fn undriven() -> tokio::runtime::Runtime {
+type Started = (
+    tokio::runtime::Runtime,
+    Rc<store::Store>,
+    Arc<std::sync::atomic::AtomicBool>,
+);
+
+fn undriven_data(
+    link: &crate::daemon::daemon_link::DaemonLink,
+    requests: &async_channel::Sender<crate::shell::inbox::request::shell_request::ShellRequest>,
+) -> Started {
     let mut runtime = tokio::runtime::Builder::new_current_thread();
-    runtime.enable_all().build().unwrap()
+    let streams = runtime.enable_all().build().unwrap();
+    let (data, queued) =
+        crate::shell::inbox::signal::data_signal::start_data(link, streams.handle(), requests);
+    (streams, data, queued)
 }
 
 pub(crate) fn shell_rig(cx: &mut TestAppContext) -> Rig {
@@ -81,9 +93,7 @@ pub(crate) fn shell_rig(cx: &mut TestAppContext) -> Rig {
     let ports = fake_ports(&preferences, (&quits, &drafts), clock);
     let link = Rc::new(crate::system::test_support::link_without_daemon());
     let (requests, queue) = async_channel::unbounded();
-    let streams = undriven();
-    let (data, data_queued) =
-        crate::shell::inbox::signal::data_signal::start_data(&link, streams.handle(), &requests);
+    let (streams, data, data_queued) = undriven_data(&link, &requests);
     let parts = ShellParts {
         state: rig.shell,
         link,

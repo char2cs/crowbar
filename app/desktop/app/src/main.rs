@@ -184,7 +184,7 @@ fn main() -> anyhow::Result<()> {
     #[cfg(target_os = "linux")]
     platform::force_x11();
     let options = AppOptions::from_env(|key| std::env::var(key).ok());
-    options.make_home()?;
+    supervisor::private_dir(&options.home)?;
     diagnostics::start(
         &LogPaths::in_data_dir(&options.state_dir()),
         env!("CARGO_PKG_VERSION"),

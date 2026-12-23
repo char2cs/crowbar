@@ -5,7 +5,7 @@ use std::path::Path;
 
 const PRIVATE_DIR_MODE: u32 = 0o700;
 
-pub(crate) fn private_dir(dir: &Path) -> io::Result<()> {
+pub fn private_dir(dir: &Path) -> io::Result<()> {
     DirBuilder::new()
         .recursive(true)
         .mode(PRIVATE_DIR_MODE)
@@ -14,7 +14,23 @@ pub(crate) fn private_dir(dir: &Path) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::os::unix::fs::PermissionsExt as _;
+
     use super::*;
+
+    const CASES: &[&str] = &["home", "home/shell/logs"];
+
+    #[test]
+    #[ignore = "real-infra: asserts the 0700 mode of a real directory and its parent"]
+    fn what_it_makes_is_open_to_its_owner_alone() {
+        let root = std::env::temp_dir().join(format!("crowbar-private-{}", std::process::id()));
+        for case in CASES {
+            private_dir(&root.join(case)).unwrap();
+            let home = std::fs::metadata(root.join("home")).unwrap();
+            assert_eq!(home.permissions().mode() & 0o777, 0o700, "{case}");
+            std::fs::remove_dir_all(&root).unwrap();
+        }
+    }
 
     #[test]
     fn a_directory_that_exists_is_left_alone() {
