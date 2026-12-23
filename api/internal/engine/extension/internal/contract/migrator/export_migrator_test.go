@@ -177,7 +177,7 @@ func (discardLedger) Remember(
 }
 
 func newContract() contract.Contract {
-	return contract.New(fixedClock{now: epoch()}, discardLedger{}, idleLease{})
+	return contract.New(fixedClock{now: epoch()}, discardLedger{}, idleLease{}, noIdentifiers{})
 }
 
 type fakeInstance struct {
@@ -263,6 +263,10 @@ func (idleLease) Lapse(
 ) error {
 	return nil
 }
+
+type noIdentifiers struct{}
+
+func (noIdentifiers) New() string { return "trace" }
 
 func (idleLease) Hold(
 	string,

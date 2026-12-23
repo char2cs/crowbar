@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -63,4 +64,25 @@ func TestHubKeepsPerCallStateAcrossRepeatedCalls(t *testing.T) {
 	}
 
 	require.Equal(t, 1, rig.starter.started)
+}
+
+func TestEveryGuestCallHasATrace(t *testing.T) {
+	tests := []struct {
+		name  string
+		given trace.ID
+		want  trace.ID
+	}{
+		{name: "the callers trace is kept", given: "trace-1", want: "trace-1"},
+		{name: "a call without one gets one", want: "minted-trace"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			call := sampleCall()
+			call.TraceID = tt.given
+
+			built := newContract().Action(call, event.UserOrigin())
+
+			require.Equal(t, tt.want, built.TraceID)
+		})
+	}
 }

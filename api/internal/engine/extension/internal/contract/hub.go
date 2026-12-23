@@ -6,10 +6,12 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/operation"
 )
 
@@ -20,9 +22,10 @@ const (
 )
 
 type hub struct {
-	clock  scope.ContextClock
-	ledger keyed.Ledger
-	leases operation.Lease
+	clock       scope.ContextClock
+	ledger      keyed.Ledger
+	leases      operation.Lease
+	identifiers port.Identifiers
 }
 
 func (h *hub) build(
@@ -39,7 +42,7 @@ func (h *hub) build(
 		ThreadID:        call.ThreadID,
 		Origin:          source,
 		Deadline:        h.clock.Now().Add(budget),
-		TraceID:         call.TraceID,
+		TraceID:         h.traceOf(call),
 		IdempotencyKey:  call.IdempotencyKey,
 		Params:          call.Params,
 		PendingThreadID: call.PendingThreadID,
@@ -50,6 +53,15 @@ func (h *hub) build(
 		RetryOf:         call.RetryOf,
 		Operation:       call.Operation,
 	}
+}
+
+func (h *hub) traceOf(
+	call scope.ContextCall,
+) trace.ID {
+	if call.TraceID != "" {
+		return call.TraceID
+	}
+	return trace.ID(h.identifiers.New())
 }
 
 func (h *hub) Named(

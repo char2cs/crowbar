@@ -23,8 +23,12 @@ func epoch() time.Time {
 	return time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
 }
 
+type mintedTrace struct{}
+
+func (mintedTrace) New() string { return "minted-trace" }
+
 func newContract() contract.Contract {
-	return contract.New(fixedClock{now: epoch()}, &memoryLedger{results: map[keyed.Key][]byte{}}, idleLease{})
+	return contract.New(fixedClock{now: epoch()}, &memoryLedger{results: map[keyed.Key][]byte{}}, idleLease{}, mintedTrace{})
 }
 
 func sampleCall() scope.ContextCall {

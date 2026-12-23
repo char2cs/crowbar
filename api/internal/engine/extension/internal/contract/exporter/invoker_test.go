@@ -91,7 +91,7 @@ func (discardLedger) Remember(
 }
 
 func newContract() contract.Contract {
-	return contract.New(fixedClock{now: epoch()}, discardLedger{}, idleLease{})
+	return contract.New(fixedClock{now: epoch()}, discardLedger{}, idleLease{}, fixedTrace{})
 }
 
 func newExports(
@@ -504,6 +504,10 @@ func sampleCall() scope.ContextCall {
 		IdempotencyKey: "key-1",
 	}
 }
+
+type fixedTrace struct{}
+
+func (fixedTrace) New() string { return "trace" }
 
 type idleLease struct{}
 
