@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model/waitview"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 
-	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+	domainwait "github.com/char2cs/crowbar/api/internal/domain/terminal/wait"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -34,7 +34,7 @@ func TestSnapshotViewMapsTheFacts(t *testing.T) {
 	busy := idle
 	busy.Ledger.Busy = true
 	busy.Ledger.PendingMove = &move.Move{RequestID: "m1", To: "f1"}
-	busy.TerminalWait = domainterminal.Wait{Waiting: true, Kind: "choice"}
+	busy.TerminalWait = domainwait.State{Waiting: true, Kind: "choice"}
 	live := withLiveRunner(idle, map[string]string{
 		"ID": "r1", "ProviderID": "codex", "LaunchModel": "lm", "ReportedEffort": "max",
 	})

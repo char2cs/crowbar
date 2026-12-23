@@ -1,7 +1,7 @@
 package waitview
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+	domainwait "github.com/char2cs/crowbar/api/internal/domain/terminal/wait"
 )
 
 type View struct {
@@ -10,7 +10,7 @@ type View struct {
 }
 
 func ViewOf(
-	source terminal.Wait,
+	source domainwait.State,
 ) (
 	view *View,
 ) {

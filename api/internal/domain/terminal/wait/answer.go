@@ -1,4 +1,4 @@
-package terminal
+package wait
 
 type Answer struct {
 	ID string

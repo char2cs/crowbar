@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	domainledgerconversation "github.com/char2cs/crowbar/api/internal/domain/ledger/conversation"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
-	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+	domainwait "github.com/char2cs/crowbar/api/internal/domain/terminal/wait"
 
 	"github.com/stretchr/testify/assert"
 
@@ -80,14 +80,14 @@ func TestThreadViewOf(t *testing.T) {
 			threadview.Facts{
 				Space:        "s1",
 				Conversation: domainledgerconversation.Conversation{Provider: "claude", SessionID: "c1", State: "bound"},
-				TerminalWait: terminal.Wait{Waiting: true, Kind: terminal.WaitTrust},
+				TerminalWait: domainwait.State{Waiting: true, Kind: domainwait.Trust},
 				PendingMove:  &move.Move{RequestID: "r9", To: "f2"},
 			},
 			threadview.View{
 				ID: "t1", Space: "s1", Title: "Fix", Surface: "chat", ActiveProviderID: "claude",
 				Model: "m", Effort: "high", CreatedAt: created,
 				Conversation: &threadview.ConversationView{Provider: "claude", SessionID: "c1", State: "bound"},
-				TerminalWait: &waitview.View{Kind: terminal.WaitTrust},
+				TerminalWait: &waitview.View{Kind: domainwait.Trust},
 				PendingMove:  &threadview.PendingMoveView{RequestID: "r9", Folder: "f2"},
 			},
 		},
