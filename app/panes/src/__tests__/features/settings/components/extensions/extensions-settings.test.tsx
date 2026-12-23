@@ -59,4 +59,24 @@ describe('ExtensionsSettings', () => {
     expect(screen.queryByRole('group', { name: 'Review' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Turn on' })).toBeNull()
   })
+
+  it('does not reopen a review by itself when another update arrives', () => {
+    const { replace } = showExtensions(extensionRow({ update: waitingUpdate }))
+    press('Review Git')
+    replace(extensionRow())
+
+    replace(extensionRow({ update: waitingUpdate }))
+
+    expect(screen.queryByRole('group', { name: 'Review' })).toBeNull()
+  })
+
+  it('does not reopen a page by itself when its extension is turned on again', () => {
+    const { replace } = showExtensions(onRow())
+    press('Git details')
+    replace(extensionRow())
+
+    replace(onRow())
+
+    expect(screen.queryByText('Run git')).toBeNull()
+  })
 })

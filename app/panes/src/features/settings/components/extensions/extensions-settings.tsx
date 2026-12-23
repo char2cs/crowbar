@@ -117,7 +117,9 @@ export function ExtensionsSettings({
 }) {
   const [shown, setShown] = useState<Shown | null>(null)
   const held = snapshot?.extensions.find((extension) => extension.id === shown?.id)
-  const open = held && shown && stillShown(shown, held) ? held : undefined
+  const gone = Boolean(held && shown && !stillShown(shown, held))
+  if (gone) setShown(null)
+  const open = gone ? undefined : held
   const details = (id: string) => setShown({ id, view: PAGE })
   const review = (id: string) => {
     const asked = snapshot?.extensions.find((extension) => extension.id === id)

@@ -176,6 +176,16 @@ describe('an item that opens a dialog', () => {
     expect(daemon.apiFetch).not.toHaveBeenCalled()
   })
 
+  it('closes the list over a dialog already up and leaves that one', () => {
+    const busy = { id: 'other' } as never
+    useExtensionDialogStore.setState({ dialog: busy })
+
+    const closeList = run([{ ...declared, params: ['folder'] }])
+
+    expect(closeList).toHaveBeenCalledOnce()
+    expect(useExtensionDialogStore.getState().dialog).toBe(busy)
+  })
+
   it.each([
     ['a modal the extension does not declare', [], 'the modal "remove-repo" is not declared'],
     [

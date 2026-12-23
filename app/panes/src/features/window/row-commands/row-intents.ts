@@ -89,7 +89,7 @@ function dialogFrom(context: RowContext, picked: Picked): boolean {
     const at = { ...target, row: { rowId: row.id, folderId } }
     const dialog = declaredDialog(extension, action.opens, at)
     const opened = useExtensionDialogStore.getState().open(dialog)
-    if (opened) context.closeList()
+    context.closeList()
     return opened
   } catch (err) {
     report(err, { action: failed })
