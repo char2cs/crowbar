@@ -4,7 +4,7 @@ import { CHAT_TITLE_TEXT } from '@/components/ui/chat/chat-title-text'
 import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
 import { ProjectIconMark } from '@/components/layout/project-icon/project-icon-mark'
 import { ROW_GLYPH_BOX, ROW_SUBLABEL } from '@/components/sidebar/workspace-row-base'
-import type { ChatHeaderModel } from '@/features/tabs/hooks/header/chat-header-model'
+import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
 import { cn } from '@/lib/styling/class-names'
 
 interface ChatThreadHeaderViewProps {

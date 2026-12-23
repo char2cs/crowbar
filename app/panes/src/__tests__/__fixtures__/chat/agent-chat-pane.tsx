@@ -37,7 +37,7 @@ vi.spyOn(commandsApi, 'switchToNative').mockImplementation(switchToNativeFn)
 import * as toastStoreMod from '@/features/window/stores/notice/toast-store'
 vi.spyOn(toastStoreMod.toast, 'error').mockImplementation((...a: unknown[]) => toastErrorFn(...a))
 
-import * as lazyTerminalMod from '@/features/terminal/components/view/lazy-xterm-terminal'
+import * as lazyTerminalMod from '@/features/terminal/components/lazy-xterm-terminal'
 vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(
   ({
     sessionId,

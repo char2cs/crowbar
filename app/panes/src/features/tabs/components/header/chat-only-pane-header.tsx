@@ -5,7 +5,7 @@ import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import { ChatHeaderSlot } from '@/features/agent/hooks/pane/chat-header-slot'
 import { ChatThreadHeader } from './chat-thread-header'
 import { togglePaneEditor } from '@/features/panes/lib/action/pane-command-actions'
-import { OpenEditorButton } from '../control/open-editor-button'
+import { OpenEditorButton } from '../button/open-editor-button'
 import { PaneTopRow } from './pane-top-row'
 
 interface ChatOnlyPaneHeaderProps {

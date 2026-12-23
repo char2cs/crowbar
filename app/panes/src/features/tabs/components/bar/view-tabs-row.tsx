@@ -29,7 +29,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useSettingsStore } from '@/features/settings/store'
 import { usePaneTopRowEdges } from '@/features/tabs/hooks/bar/use-pane-top-row-edges'
 import { PaneTopRow } from '../header/pane-top-row'
-import TabNavigationButtons from '../control/tab-navigation-buttons'
+import TabNavigationButtons from '../button/tab-navigation-buttons'
 
 const TAB_MAX_WIDTH_PX = 240
 const TAB_MIN_WIDTH_PX = 112

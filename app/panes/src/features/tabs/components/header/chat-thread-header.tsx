@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CHAT_TITLE_TEXT } from '@/components/ui/chat/chat-title-text'
 import { performRenameChat } from '@/components/sidebar/row/row-actions'
 import { InlineRenameInput } from '@/components/sidebar/row/inline-rename-input'
-import { useChatThreadHeaderModel } from '@/features/tabs/hooks/header/use-chat-thread-header-model'
+import { useChatThreadHeaderModel } from '@/features/tabs/hooks/use-chat-thread-header-model'
 import { ChatThreadHeaderView } from './chat-thread-header-view'
 
 interface ChatThreadHeaderProps {

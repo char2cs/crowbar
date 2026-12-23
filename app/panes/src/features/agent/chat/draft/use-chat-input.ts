@@ -5,7 +5,7 @@ import type { CaretEdges } from '@/features/agent/composer/plate/move/caret-edge
 import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
 import { chatPromptToSend } from '@/features/agent/composer/plate/shape/chat-prompt-send'
 import { SendMemo } from '@/features/agent/composer/plate/shape/send-memo'
-import { useChatPlace } from '@/features/tabs/hooks/header/use-chat-thread-header-model'
+import { useChatPlace } from '@/features/tabs/hooks/use-chat-thread-header-model'
 import { handleComposerKey } from '@/features/agent/chat/key/composer-keys'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
 import { usePromptTakeBack } from '@/features/agent/chat/composer/use-prompt-take-back'

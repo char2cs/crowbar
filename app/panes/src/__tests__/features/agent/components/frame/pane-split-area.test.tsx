@@ -22,7 +22,7 @@ vi.mock('@/features/agent/chat/view/agent-chat-view', async () =>
   (await import('@/__tests__/__fixtures__/panes/split-pane-stubs')).chatViewModule(),
 )
 
-import * as lazyTerminalMod from '@/features/terminal/components/view/lazy-xterm-terminal'
+import * as lazyTerminalMod from '@/features/terminal/components/lazy-xterm-terminal'
 import { handed, xtermStub } from '@/__tests__/__fixtures__/panes/split-pane-stubs'
 vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(xtermStub)
 

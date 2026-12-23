@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 
 const TerminalTab = lazy(() =>
-  import('@/features/terminal/components/view/terminal-tab').then((m) => ({
+  import('@/features/terminal/components/terminal-tab').then((m) => ({
     default: m.TerminalTab,
   })),
 )

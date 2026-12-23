@@ -19,7 +19,7 @@ import { useTabKeyboardNav } from './use-tab-keyboard-nav'
 import { useTabDrag } from '../tab/use-tab-drag'
 import { useTabBarScroll } from './use-tab-bar-scroll'
 import { useRenderedPaneBuffers } from '../tab/use-rendered-pane-buffers'
-import type { TabMenuState } from '../../types/tab-menu-state'
+import type { TabMenuState } from '../../lib/tab-menu-state'
 import { NoDndPointerSensor } from '../../lib/no-dnd-pointer-sensor'
 
 const SENSOR_ACTIVATION_DISTANCE = 6

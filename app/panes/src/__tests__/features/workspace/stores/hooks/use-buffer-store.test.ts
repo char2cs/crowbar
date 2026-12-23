@@ -6,10 +6,10 @@ import { BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
 import { useTerminalBufferCount } from '@/features/workspace/stores/hooks/use-buffer-store'
 import { workspaceRef } from '@/lib/api/document/documents'
 
-vi.mock('@/features/terminal/lib/session/kill-terminal-session', () => ({
+vi.mock('@/features/terminal/lib/kill-terminal-session', () => ({
   killTerminalSession: vi.fn(async () => {}),
 }))
-vi.mock('@/features/terminal/lib/session/terminal-reconnect-map', () => ({
+vi.mock('@/features/terminal/lib/terminal-reconnect-map', () => ({
   clearReconnect: vi.fn(),
   saveReconnect: vi.fn(),
   loadReconnect: vi.fn(() => null),

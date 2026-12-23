@@ -15,7 +15,7 @@ import { IS_MAC } from '@/lib/shell/platform'
 import { useTerminalStore } from '../../stores/terminal-store'
 import { showTerminalUrlMenu } from './terminal-url-menu'
 import type { TerminalLinksOptions } from './terminal-links-options'
-import type { TerminalView } from '../session/terminal-view'
+import type { TerminalView } from '../terminal-view'
 
 const LINK_KIND = { url: 'url', file: 'file' } as const
 

@@ -86,8 +86,8 @@ export function disposeBuffers(released: readonly PaneContent[]): void {
 
 async function stopTerminal(sessionId: string, workspaceId: string): Promise<void> {
   const [{ killTerminalSession }, { clearReconnect }] = await Promise.all([
-    import('@/features/terminal/lib/session/kill-terminal-session'),
-    import('@/features/terminal/lib/session/terminal-reconnect-map'),
+    import('@/features/terminal/lib/kill-terminal-session'),
+    import('@/features/terminal/lib/terminal-reconnect-map'),
   ])
   clearReconnect(workspaceId, sessionId)
   await killTerminalSession(sessionId)

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ChatThreadHeaderView } from '@/features/tabs/components/header/chat-thread-header-view'
-import type { ChatHeaderModel } from '@/features/tabs/hooks/header/chat-header-model'
+import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
 
 function model(over: Partial<ChatHeaderModel> = {}): ChatHeaderModel {
   return { title: 'Fix pricing', working: false, lead: null, route: null, ...over }
