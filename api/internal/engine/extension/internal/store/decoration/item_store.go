@@ -428,7 +428,7 @@ func byKey(
 	) int {
 		return cmp.Compare(keys[left], keys[right])
 	})
-	sorted = make([]stored.Entry, 0, len(entries))
+	sorted = slices.Grow(sorted, len(entries))
 	for _, i := range order {
 		sorted = append(sorted, entries[i])
 	}
