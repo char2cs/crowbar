@@ -23,6 +23,7 @@ type Deps struct {
 		List(ctx context.Context) ([]record.Record, error)
 	}
 	Parked interface {
+		Failing(ctx context.Context) ([]string, error)
 		Restarted(ctx context.Context, threadID string) error
 	}
 }

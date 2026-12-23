@@ -37,6 +37,23 @@ func (p parking) Parked(
 	}
 }
 
+func (p parking) Failing(
+	ctx context.Context,
+) (
+	ids []string,
+	err error,
+) {
+	failing, err := p.operations.Failing(ctx, saveKind)
+	if err != nil {
+		return nil, fmt.Errorf("agent: parked reports: list: %w", err)
+	}
+	ids = make([]string, 0, len(failing))
+	for _, id := range failing {
+		ids = append(ids, string(id))
+	}
+	return ids, nil
+}
+
 func (p parking) Restarted(
 	ctx context.Context,
 	threadID string,

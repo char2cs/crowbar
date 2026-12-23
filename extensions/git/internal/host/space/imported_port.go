@@ -3,6 +3,7 @@ package space
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 )
 
 type importedPort struct {
@@ -19,20 +20,18 @@ func (p *importedPort) Get(id string) (
 ) {
 	result := p.imports.Get(id)
 	if failure := result.Err(); failure != nil {
-		return Space{}, host.Error(*failure)
+		return Space{}, host.Error(p.imports.Release, *failure)
 	}
-	return decodeSpace(*result.OK()), nil
+	return decodeSpace(p.imports.Release, *result.OK()), nil
 }
 
 func (p *importedPort) List() (spaces []Space) {
-	listed := p.imports.List().Slice()
-	spaces = make([]Space, 0, len(listed))
-	for _, info := range listed {
-		spaces = append(spaces, decodeSpace(info))
-	}
-	return spaces
+	return handover.Records(p.imports.Release, p.imports.List(), decodeSpace)
 }
 
-func decodeSpace(info types.SpaceInfo) Space {
-	return Space{ID: info.ID, Name: info.Name, Root: info.Root}
+func decodeSpace(
+	release handover.Release,
+	info types.SpaceInfo,
+) Space {
+	return Space{ID: handover.Text(release, info.ID), Name: handover.Text(release, info.Name), Root: handover.Text(release, info.Root)}
 }

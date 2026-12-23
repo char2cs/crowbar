@@ -17,7 +17,6 @@ import (
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -48,24 +47,51 @@ func (f fakeFolders) Tree(
 	return f.snapshot, f.err
 }
 
+func (f fakeFolders) Folder(
+	_ context.Context,
+	_ string,
+	id string,
+) (
+	domainfolder.Folder,
+	bool,
+	error,
+) {
+	held, found := f.snapshot.Tree.Folder(id)
+	return held, found, f.err
+}
+
+func (f fakeFolders) Placement(
+	_ context.Context,
+	_ string,
+	id domainthread.ID,
+) (
+	domainfolder.Placement,
+	bool,
+	error,
+) {
+	at, found := f.snapshot.Tree.Placement(id)
+	return at, found, f.err
+}
+
 type fakeThreads struct {
-	records []agent.Thread
-	offset  int64
-	err     error
+	ids    []string
+	offset int64
+	err    error
 }
 
 func (f fakeThreads) Snapshot(
 	context.Context,
 	string,
 ) (
-	threads []agent.Thread,
+	ids []string,
 	offset int64,
 	err error,
 ) {
-	return f.records, f.offset, f.err
+	return f.ids, f.offset, f.err
 }
 
 type fakeExtensions struct {
+	asked *[]domainextension.ID
 	on    []domainextension.ID
 	rules map[string][]shape.ConstraintRule
 	err   error
@@ -77,15 +103,17 @@ func (f fakeExtensions) On(
 	return slices.Contains(f.on, id)
 }
 
-func (f fakeExtensions) Constraints(
+func (f fakeExtensions) ConstraintsByFolder(
 	_ context.Context,
-	_ domainextension.ID,
-	folderID string,
+	owner domainextension.ID,
 ) (
-	rules []shape.ConstraintRule,
+	rules map[string][]shape.ConstraintRule,
 	err error,
 ) {
-	return f.rules[folderID], f.err
+	if f.asked != nil {
+		*f.asked = append(*f.asked, owner)
+	}
+	return f.rules, f.err
 }
 
 type fakeOperations struct {
@@ -152,7 +180,7 @@ func user(
 func newWorld(
 	folders []domainfolder.Folder,
 	placements map[domainthread.ID]domainfolder.Placement,
-	records ...agent.Thread,
+	ids ...string,
 ) world {
 	return world{
 		folders: fakeFolders{snapshot: folder.Snapshot{
@@ -160,18 +188,12 @@ func newWorld(
 			Rev:    folderRev,
 			Offset: folderSeq,
 		}},
-		threads: fakeThreads{records: records, offset: threadSeq},
+		threads: fakeThreads{ids: ids, offset: threadSeq},
 		extensions: fakeExtensions{
 			on:    []domainextension.ID{gitOwner},
 			rules: map[string][]shape.ConstraintRule{},
 		},
 	}
-}
-
-func record(
-	id string,
-) agent.Thread {
-	return agent.Thread{ID: id, SpaceID: spaceID}
 }
 
 func folderIDs(
@@ -212,8 +234,8 @@ func TestTree_ThreadsComeWithTheirPlacement(t *testing.T) {
 	w := newWorld(
 		[]domainfolder.Folder{user("u", "")},
 		map[domainthread.ID]domainfolder.Placement{"t1": placement},
-		record("t1"),
-		record("unplaced"),
+		"t1",
+		"unplaced",
 	)
 
 	got, err := w.tree(t)
@@ -290,6 +312,17 @@ func TestTree_FileWriteDenyWithReason(t *testing.T) {
 	}
 }
 
+func TestTree_ReadsTheConstraintsOfAnOwnerOnce(t *testing.T) {
+	w := newWorld([]domainfolder.Folder{ownedFixture("one", ""), ownedFixture("two", ""), ownedFixture("three", "")}, nil)
+	asked := &[]domainextension.ID{}
+	w.extensions.asked = asked
+
+	_, err := w.tree(t)
+
+	require.NoError(t, err)
+	assert.Equal(t, []domainextension.ID{gitOwner}, *asked)
+}
+
 func TestTree_UserFolderInsideLockedFolderInheritsTheDeny(t *testing.T) {
 	w := newWorld([]domainfolder.Folder{
 		ownedFixture("wt", ""),
@@ -353,7 +386,7 @@ func TestTree_UnfinishedDeleteHidesTheSubtree(t *testing.T) {
 					"t-wt":   {Folder: "wt"},
 					"t-sub":  {ParentThread: "t-wt"},
 				},
-				record("t-root"), record("t-wt"), record("t-sub"),
+				"t-root", "t-wt", "t-sub",
 			)
 			w.operations.targets = tc.targets
 
@@ -395,5 +428,86 @@ func TestTree_SourceErrorsSurface(t *testing.T) {
 
 			require.ErrorIs(t, err, errBoom)
 		})
+	}
+}
+
+func TestShown_OneRowReadsLikeTheWholeTree(t *testing.T) {
+	folders := []domainfolder.Folder{
+		ownedFixture("repo", ""),
+		user("group", "repo"),
+		ownedFixture("wt", "group"),
+		user("u", ""),
+	}
+	placements := map[domainthread.ID]domainfolder.Placement{
+		"t-root": {Folder: ""},
+		"t-wt":   {Folder: "wt"},
+		"t-sub":  {ParentThread: "t-wt"},
+		"t-u":    {Folder: "u"},
+	}
+	tests := []struct {
+		name    string
+		targets []fact.Subject
+		rules   map[string][]shape.ConstraintRule
+	}{
+		{name: "nothing hidden or locked"},
+		{name: "a lock is inherited through user folders", rules: map[string][]shape.ConstraintRule{"repo": {{On: "file-write", Effect: "deny", Reason: lockReason}}}},
+		{name: "a deleting folder hides what is under it", targets: []fact.Subject{{Space: spaceID, Folder: "group"}}},
+		{name: "a deleting space hides every row", targets: []fact.Subject{{Space: spaceID}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(folders, placements, "t-root", "t-wt", "t-sub", "t-u")
+			w.operations.targets = tc.targets
+			w.rule(tc.rules)
+			whole, err := w.tree(t)
+			require.NoError(t, err)
+			read := reading.New(w.folders, w.threads, w.extensions, w.extensions, w.operations)
+
+			assert.ElementsMatch(t, whole.Folders, shownAmong(t, read.ShownFolder, "repo", "group", "wt", "u", "missing"))
+			assert.ElementsMatch(t, whole.Threads, shownAmong(t, read.ShownThread, "t-root", "t-wt", "t-sub", "t-u", "t-gone"))
+		})
+	}
+}
+
+func shownAmong[T any](
+	t *testing.T,
+	read func(context.Context, string, string) (T, bool, error),
+	ids ...string,
+) (shown []T) {
+	t.Helper()
+	for _, id := range ids {
+		one, found, err := read(t.Context(), spaceID, id)
+		require.NoError(t, err)
+		if found {
+			shown = append(shown, one)
+		}
+	}
+	return shown
+}
+
+func TestShown_SourceErrorsSurface(t *testing.T) {
+	tests := []struct {
+		name    string
+		breakIt func(*world)
+	}{
+		{"folders", func(w *world) { w.folders.err = errBoom }},
+		{"operations", func(w *world) { w.operations.err = errBoom }},
+		{"constraints", func(w *world) { w.extensions.err = errBoom }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld([]domainfolder.Folder{ownedFixture("wt", "")}, nil)
+			tc.breakIt(&w)
+
+			_, _, err := reading.New(w.folders, w.threads, w.extensions, w.extensions, w.operations).ShownFolder(t.Context(), spaceID, "wt")
+
+			require.ErrorIs(t, err, errBoom)
+		})
+	}
+}
+
+func (w *world) rule(rules map[string][]shape.ConstraintRule) {
+	if rules != nil {
+		w.extensions.rules = rules
 	}
 }

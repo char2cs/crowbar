@@ -236,3 +236,23 @@ func requireIconError(
 	}
 	require.ErrorIs(t, got, want)
 }
+
+func TestFolderLookups_ReadOneFolderAndItsIgnorePatterns(t *testing.T) {
+	ctx := context.Background()
+	repo := Open(t, Roots{})
+	Upsert(t, repo, "repo")
+	_, err := repo.SetIgnorePatterns(ctx, ignore.Set{Space: Space, Owner: Owner(t), ID: "repo", Patterns: []string{"*.log"}, Paths: Allowed{RepoPath: true}})
+	require.NoError(t, err)
+
+	held, found, err := repo.Folder(ctx, Space, "repo")
+	require.NoError(t, err)
+	_, elsewhere, err := repo.Folder(ctx, "other", "repo")
+	require.NoError(t, err)
+	patterns, err := repo.IgnorePatternsOf(ctx, "repo")
+	require.NoError(t, err)
+
+	assert.True(t, found)
+	assert.Equal(t, "repo", held.ID)
+	assert.False(t, elsewhere)
+	assert.Equal(t, []string{"*.log"}, patterns)
+}

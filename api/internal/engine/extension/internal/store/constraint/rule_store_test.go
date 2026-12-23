@@ -19,6 +19,7 @@ import (
 type memoryRecords struct {
 	mu    sync.Mutex
 	items map[string]constraint.Record
+	saves int
 }
 
 func newMemoryRecords() *memoryRecords {
@@ -48,6 +49,7 @@ func (m *memoryRecords) Save(
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.items[item.Extension] = item
+	m.saves++
 	return nil
 }
 
@@ -141,6 +143,34 @@ func TestConstraints(t *testing.T) {
 			require.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func TestByFolderReadsEveryFolderOfTheExtensionAlone(t *testing.T) {
+	store := constraint.New(newMemoryRecords())
+	ctx := context.Background()
+	require.NoError(t, store.Set(ctx, "git", "f1", []constraint.Rule{lockDeny()}))
+	require.NoError(t, store.Set(ctx, "git", "f2", []constraint.Rule{reparent()}))
+	require.NoError(t, store.Set(ctx, "notes", "f3", []constraint.Rule{lockDeny()}))
+
+	got, err := store.ByFolder(ctx, "git")
+
+	require.NoError(t, err)
+	require.Equal(t, map[string][]constraint.Rule{"f1": {lockDeny()}, "f2": {reparent()}}, got)
+}
+
+func TestSettingWhatIsAlreadyHeldWritesNothing(t *testing.T) {
+	records := newMemoryRecords()
+	store := constraint.New(records)
+	ctx := context.Background()
+	require.NoError(t, store.Set(ctx, "git", "f1", []constraint.Rule{lockDeny()}))
+	require.NoError(t, store.Set(ctx, "git", "f1", []constraint.Rule{lockDeny()}))
+	require.NoError(t, store.Clear(ctx, "git", "f2"))
+
+	require.Equal(t, 1, records.saves)
+
+	require.NoError(t, store.Set(ctx, "git", "f1", []constraint.Rule{reparent()}))
+
+	require.Equal(t, 2, records.saves)
 }
 
 func TestDropExtension(t *testing.T) {

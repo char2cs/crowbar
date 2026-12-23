@@ -15,6 +15,7 @@ type Deps struct {
 	Records interface {
 		Get(ctx context.Context, id string) (record.Record, error)
 		ListBySpace(ctx context.Context, spaceID string) ([]record.Record, error)
+		IDsBySpace(ctx context.Context, spaceID string) ([]string, error)
 		Deleted(ctx context.Context, id string) (bool, error)
 	}
 	Running interface {

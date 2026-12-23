@@ -3,6 +3,10 @@ package migration
 import (
 	"fmt"
 
+	"go.bytecodealliance.org/cm"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/host"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate/record"
 )
@@ -21,15 +25,14 @@ func (s *importedSource) Handoff() (
 ) {
 	result := s.imports.Handoff()
 	if failure := result.Err(); failure != nil {
-		return nil, fmt.Errorf("migration: handoff: %w", host.Error(*failure))
+		return nil, fmt.Errorf("migration: handoff: %w", host.Error(s.imports.Release, *failure))
 	}
-	records := result.OK().Slice()
-	entries = make([]record.Entry, 0, len(records))
-	for _, recordValue := range records {
-		entries = append(entries, record.Entry{
-			Key:   recordValue.F0,
-			Value: append([]byte(nil), recordValue.F1.Slice()...),
-		})
-	}
-	return entries, nil
+	return handover.Records(s.imports.Release, *result.OK(), decodeEntry), nil
+}
+
+func decodeEntry(
+	release handover.Release,
+	handed cm.Tuple[string, cm.List[uint8]],
+) record.Entry {
+	return record.Entry{Key: handover.Text(release, handed.F0), Value: handover.Values(release, handed.F1)}
 }

@@ -109,6 +109,26 @@ func (s *gormStore[T, K]) FindAll(
 	return items, nil
 }
 
+func (s *gormStore[T, K]) FindAny(
+	ctx context.Context,
+	matches []T,
+) (
+	items []T,
+	err error,
+) {
+	if len(matches) == 0 {
+		return nil, nil
+	}
+	query := s.db.WithContext(ctx).Where(&matches[0])
+	for i := range matches[1:] {
+		query = query.Or(&matches[i+1])
+	}
+	if err = query.Find(&items).Error; err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 func (s *gormStore[T, K]) FindWhere(
 	ctx context.Context,
 	match T,

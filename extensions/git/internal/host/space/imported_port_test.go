@@ -4,6 +4,9 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+	"unsafe"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 
 	"go.bytecodealliance.org/cm"
 
@@ -20,6 +23,7 @@ func tableOver(
 	failure types.Error,
 ) space.Imports {
 	return space.Imports{
+		Release: handover.Free,
 		Get: func(id string) spaceResult {
 			index := slices.IndexFunc(known, func(info types.SpaceInfo) bool {
 				return info.ID == id
@@ -106,4 +110,43 @@ func TestList(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
 	}
+}
+
+func TestListReleasesEveryHostBufferOnce(t *testing.T) {
+	freed := released{}
+	port := space.New(space.Imports{
+		Release: freed.release,
+		List: func() cm.List[types.SpaceInfo] {
+			return cm.ToList([]types.SpaceInfo{{ID: handed("id"), Name: handed("name"), Root: handed("root")}})
+		},
+	})
+	if got := port.List(); len(got) != 1 || got[0].Root != "root" {
+		t.Fatalf("got %+v", got)
+	}
+	freed.requireOnce(t, 4)
+}
+
+type released map[unsafe.Pointer]int
+
+func (r released) release(held unsafe.Pointer) {
+	r[held]++
+}
+
+func (r released) requireOnce(
+	t *testing.T,
+	want int,
+) {
+	t.Helper()
+	if len(r) != want {
+		t.Fatalf("released %d buffers, want %d", len(r), want)
+	}
+	for _, times := range r {
+		if times != 1 {
+			t.Fatalf("a buffer was released %d times", times)
+		}
+	}
+}
+
+func handed(text string) string {
+	return string([]byte(text))
 }

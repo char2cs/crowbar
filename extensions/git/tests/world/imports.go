@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
@@ -46,7 +48,7 @@ func ImportsOver(
 		Net:        fakenet.Table(host.Net),
 		Operation:  fake.OperationTable(host),
 		Process:    fakeprocess.Table(repo.Process()),
-		Random:     random.Imports{Bytes: randomBytes()},
+		Random:     random.Imports{Release: handover.Free, Bytes: randomBytes()},
 		Setting:    fakesetting.Table(host.Settings),
 		Space:      SpaceTable(spaces, types.ErrorNotFound(Space)),
 		Storage:    fakestorage.Table(host.Storage),
@@ -71,6 +73,7 @@ func SpaceTable(
 	failure types.Error,
 ) space.Imports {
 	return space.Imports{
+		Release: handover.Free,
 		Get: func(id string) cm.Result[witspaces.SpaceInfoShape, types.SpaceInfo, types.Error] {
 			index := slices.IndexFunc(known, func(info types.SpaceInfo) bool {
 				return info.ID == id

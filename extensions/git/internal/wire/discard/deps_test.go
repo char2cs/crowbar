@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
@@ -232,6 +234,7 @@ type recorder struct {
 
 func (r *recorder) imports() hostoperation.Imports {
 	return hostoperation.Imports{
+		Release: handover.Free,
 		Start: func(
 			kind string,
 			label string,

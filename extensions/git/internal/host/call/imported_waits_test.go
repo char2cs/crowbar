@@ -5,6 +5,9 @@ import (
 	"reflect"
 	"testing"
 	"time"
+	"unsafe"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 
 	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
 
@@ -47,6 +50,7 @@ func encodeFault(err error) types.Error {
 
 func tableOf(source *domaincall.Fake) call.Imports {
 	return call.Imports{
+		Release: handover.Free,
 		Pending: func(
 			timeoutMs uint64,
 			onTimeout witcalls.ToolResult,
@@ -174,4 +178,43 @@ func TestCompletePropagatesFaults(t *testing.T) {
 			requireEqual(t, failure.Kind, tc.want)
 		})
 	}
+}
+
+func TestListReleasesEveryHostBufferOnce(t *testing.T) {
+	freed := released{}
+	waits := call.New(call.Imports{
+		Release: freed.release,
+		List: func(string) cm.List[string] {
+			return cm.ToList([]string{handed("w1"), handed("w2")})
+		},
+	})
+	if got := waits.List("merge"); len(got) != 2 {
+		t.Fatalf("got %v", got)
+	}
+	freed.requireOnce(t, 3)
+}
+
+type released map[unsafe.Pointer]int
+
+func (r released) release(held unsafe.Pointer) {
+	r[held]++
+}
+
+func (r released) requireOnce(
+	t *testing.T,
+	want int,
+) {
+	t.Helper()
+	if len(r) != want {
+		t.Fatalf("released %d buffers, want %d", len(r), want)
+	}
+	for _, times := range r {
+		if times != 1 {
+			t.Fatalf("a buffer was released %d times", times)
+		}
+	}
+}
+
+func handed(text string) string {
+	return string([]byte(text))
 }

@@ -433,6 +433,16 @@ func (e *engine) Constraints(
 	return e.constraints.Constraints(ctx, owner.String(), folder)
 }
 
+func (e *engine) ConstraintsByFolder(
+	ctx context.Context,
+	owner domainextension.ID,
+) (
+	rules map[string][]constraint.Rule,
+	err error,
+) {
+	return e.constraints.ByFolder(ctx, owner.String())
+}
+
 func (e *engine) Contributions() registry.Snapshot {
 	return e.registry.Cataloguing.Contributions()
 }

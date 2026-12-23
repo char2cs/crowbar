@@ -4,6 +4,8 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	binding "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/migration"
@@ -35,7 +37,7 @@ func (m *Migration) Handoff() (
 }
 
 func Table(source *Migration) hostmigration.Imports {
-	return hostmigration.Imports{Handoff: func() cm.Result[binding.ErrorShape, cm.List[cm.Tuple[string, cm.List[uint8]]], binding.Error] {
+	return hostmigration.Imports{Release: handover.Free, Handoff: func() cm.Result[binding.ErrorShape, cm.List[cm.Tuple[string, cm.List[uint8]]], binding.Error] {
 		entries, err := source.Handoff()
 		if err != nil {
 			var failure fault.Error

@@ -2,6 +2,7 @@ package outbox
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -40,34 +41,55 @@ func (r *Relay) Drain(
 ) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	for _, name := range slices.Sorted(maps.Keys(r.sources)) {
-		if err := r.drainSource(ctx, name); err != nil {
+	pending := slices.Sorted(maps.Keys(r.sources))
+	for len(pending) > 0 {
+		more, err := r.drainRound(ctx, pending)
+		if err != nil {
 			return err
 		}
+		pending = more
 	}
 	return nil
 }
 
-func (r *Relay) drainSource(
+func (r *Relay) drainRound(
 	ctx context.Context,
-	name string,
-) error {
-	source := r.sources[name]
-	for {
-		if err := ctx.Err(); err != nil {
-			return fmt.Errorf("outbox: drain %s: %w", name, err)
-		}
-		entries, err := source.ReadFrom(ctx, r.offsets[name], pageLimit)
+	names []string,
+) (
+	more []string,
+	err error,
+) {
+	for _, name := range names {
+		relayed, err := r.drainPage(ctx, name)
 		if err != nil {
-			return fmt.Errorf("outbox: drain %s: read: %w", name, err)
+			return nil, err
 		}
-		if len(entries) == 0 {
-			return nil
-		}
-		if err := r.relayPage(ctx, name, source, entries); err != nil {
-			return err
+		if relayed {
+			more = append(more, name)
 		}
 	}
+	return more, nil
+}
+
+func (r *Relay) drainPage(
+	ctx context.Context,
+	name string,
+) (
+	relayed bool,
+	err error,
+) {
+	if err := ctx.Err(); err != nil {
+		return false, fmt.Errorf("outbox: drain %s: %w", name, err)
+	}
+	source := r.sources[name]
+	entries, err := source.ReadFrom(ctx, r.offsets[name], pageLimit)
+	if err != nil {
+		return false, fmt.Errorf("outbox: drain %s: read: %w", name, err)
+	}
+	if len(entries) == 0 {
+		return false, nil
+	}
+	return true, r.relayPage(ctx, name, source, entries)
 }
 
 func (r *Relay) relayPage(
@@ -76,11 +98,16 @@ func (r *Relay) relayPage(
 	source port.Source,
 	entries []journal.Entry,
 ) error {
-	for _, entry := range entries {
-		if err := r.relayEntry(ctx, name, entry); err != nil {
-			return err
-		}
-		r.offsets[name] = entry.Seq
+	facts, decodeErr := r.decode(name, entries)
+	if len(facts) == 0 {
+		return decodeErr
+	}
+	if err := r.log.Append(ctx, facts...); err != nil {
+		return errors.Join(decodeErr, fmt.Errorf("outbox: drain %s/%d: append: %w", name, facts[0].Seq, err))
+	}
+	r.offsets[name] = facts[len(facts)-1].Seq
+	if decodeErr != nil {
+		return decodeErr
 	}
 	if err := source.Trim(ctx, r.offsets[name]); err != nil {
 		return fmt.Errorf("outbox: drain %s: trim: %w", name, err)
@@ -88,25 +115,27 @@ func (r *Relay) relayPage(
 	return nil
 }
 
-func (r *Relay) relayEntry(
-	ctx context.Context,
+func (r *Relay) decode(
 	name string,
-	entry journal.Entry,
-) error {
-	header, err := r.decoder.Decode(entry.Fact)
-	if err != nil {
-		return fmt.Errorf("outbox: drain %s/%d: decode: %w", name, entry.Seq, err)
+	entries []journal.Entry,
+) (
+	facts []journal.LogFact,
+	err error,
+) {
+	facts = make([]journal.LogFact, 0, len(entries))
+	for _, entry := range entries {
+		header, err := r.decoder.Decode(entry.Fact)
+		if err != nil {
+			return facts, fmt.Errorf("outbox: drain %s/%d: decode: %w", name, entry.Seq, err)
+		}
+		facts = append(facts, journal.LogFact{
+			Source:  name,
+			Seq:     entry.Seq,
+			ID:      header.ID,
+			Name:    header.Name,
+			Payload: entry.Fact,
+			Created: header.Created,
+		})
 	}
-	fact := journal.LogFact{
-		Source:  name,
-		Seq:     entry.Seq,
-		ID:      header.ID,
-		Name:    header.Name,
-		Payload: entry.Fact,
-		Created: header.Created,
-	}
-	if err := r.log.Append(ctx, fact); err != nil {
-		return fmt.Errorf("outbox: drain %s/%d: append: %w", name, entry.Seq, err)
-	}
-	return nil
+	return facts, nil
 }

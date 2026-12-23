@@ -18,6 +18,7 @@ type reading struct {
 	records interface {
 		Get(ctx context.Context, id string) (record.Record, error)
 		ListBySpace(ctx context.Context, spaceID string) ([]record.Record, error)
+		IDsBySpace(ctx context.Context, spaceID string) ([]string, error)
 		Deleted(ctx context.Context, id string) (bool, error)
 	}
 	running interface {
@@ -50,7 +51,7 @@ func (r reading) Snapshot(
 	ctx context.Context,
 	space string,
 ) (
-	threads []record.Record,
+	ids []string,
 	offset int64,
 	err error,
 ) {
@@ -58,11 +59,11 @@ func (r reading) Snapshot(
 	if err != nil {
 		return nil, 0, fmt.Errorf("agent: snapshot of %s: offset: %w", space, err)
 	}
-	threads, err = r.records.ListBySpace(ctx, space)
+	ids, err = r.records.IDsBySpace(ctx, space)
 	if err != nil {
 		return nil, 0, fmt.Errorf("agent: snapshot of %s: %w", space, err)
 	}
-	return threads, offset, nil
+	return ids, offset, nil
 }
 
 func (r reading) State(

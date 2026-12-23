@@ -236,16 +236,14 @@ func (s *reconciliation) refreshPlaced(
 	failures []error,
 ) {
 	for _, target := range targets {
-		if _, found := pathOf(target); !found {
-			continue
+		if _, found := pathOf(target); found {
+			placed = append(placed, target.Entry)
 		}
-		failures = append(failures, s.pushIgnores(space, target))
-		placed = append(placed, target.Entry)
 	}
 	if len(placed) == 0 {
-		return nil, failures
+		return nil, nil
 	}
-	return placed, append(failures, s.deps.Refresher.Refresh(space, placed...))
+	return placed, []error{s.deps.Refresher.Refresh(space, placed...)}
 }
 
 func (s *reconciliation) show(

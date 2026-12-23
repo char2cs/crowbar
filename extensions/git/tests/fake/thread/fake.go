@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	witthreads "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/threads"
@@ -165,6 +167,7 @@ func (t *Fake) resolve(id string) (info Info) {
 
 func Table(store *Fake) hostthread.Imports {
 	return hostthread.Imports{
+		Release: handover.Free,
 		Create: func(spec types.ThreadSpec) cm.Result[witthreads.ErrorShape, string, types.Error] {
 			id, err := store.Create(Spec{
 				SpaceID:  spec.SpaceID,

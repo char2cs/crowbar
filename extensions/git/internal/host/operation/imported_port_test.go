@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
@@ -36,6 +38,7 @@ func newHarness(t *testing.T) (h *harness) {
 
 func (h *harness) imports() operation.Imports {
 	return operation.Imports{
+		Release: handover.Free,
 		Start: func(
 			kind string,
 			label string,

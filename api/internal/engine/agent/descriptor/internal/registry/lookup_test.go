@@ -147,3 +147,22 @@ func TestRegistryList_ReturnsAContextError(t *testing.T) {
 	_, err := descriptor.New("").List(ctx, nil)
 	require.ErrorIs(t, err, context.Canceled)
 }
+
+func TestRegistryGet_ParsesAFileWhenItChangesNotPerLookup(t *testing.T) {
+	home := t.TempDir()
+	registry := descriptor.New(home)
+	get := func(id string) *descriptor.Descriptor {
+		found, err := registry.Get(context.Background(), id, nil)
+		require.NoError(t, err)
+		return found
+	}
+	writeOverride(t, home, "custom", renamedClaude(t, "custom"))
+	embedded, custom := get("claude"), get("custom")
+
+	require.Same(t, embedded, get("claude"))
+	require.Same(t, custom, get("custom"))
+
+	writeOverride(t, home, "custom", strings.Replace(renamedClaude(t, "custom"), "Renamed #", "Edited #", 1))
+
+	require.NotSame(t, custom, get("custom"))
+}

@@ -26,19 +26,9 @@ func unfinishedWhere(
 	found []domainoperation.Operation,
 	err error,
 ) {
-	all, err := ops.All(ctx)
+	unfinished, err := ops.Unfinished(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return slices.DeleteFunc(all, func(op domainoperation.Operation) bool {
-		return !isUnfinished(op) || !matches(op)
-	}), nil
-}
-
-func isUnfinished(
-	op domainoperation.Operation,
-) bool {
-	stillOpen := op.State.Open() || op.State == domainoperation.Lapsed
-	keptForRetry := op.Kind == domainoperation.ThreadCreate && op.State.Retryable()
-	return stillOpen || keptForRetry
+	return slices.DeleteFunc(unfinished, func(op domainoperation.Operation) bool { return !matches(op) }), nil
 }

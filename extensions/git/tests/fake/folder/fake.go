@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
@@ -196,6 +198,7 @@ func folderRef(
 
 func Table(store *Fake) hostfolder.Imports {
 	return hostfolder.Imports{
+		Release: handover.Free,
 		Upsert: func(
 			spec types.FolderSpec,
 			expectedRev cm.Option[uint64],

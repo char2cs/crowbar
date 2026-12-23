@@ -2,7 +2,8 @@ package process
 
 import (
 	"fmt"
-	"slices"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
@@ -28,13 +29,13 @@ func (c *child) Read() (
 	}
 	result := c.imports.Read(c.handle)
 	if witErr := result.Err(); witErr != nil {
-		return spawn.Chunk{}, false, fmt.Errorf("process: read: %w", host.Error(*witErr))
+		return spawn.Chunk{}, false, fmt.Errorf("process: read: %w", host.Error(c.imports.Release, *witErr))
 	}
 	piece := result.OK().Some()
 	if piece == nil {
 		return spawn.Chunk{}, false, nil
 	}
-	return decodeChunk(piece), true, nil
+	return decodeChunk(c.imports.Release, piece), true, nil
 }
 
 func (c *child) Wait() (
@@ -47,7 +48,7 @@ func (c *child) Wait() (
 	defer c.release()
 	result := c.imports.Wait(c.handle)
 	if witErr := result.Err(); witErr != nil {
-		return 0, fmt.Errorf("process: wait: %w", host.Error(*witErr))
+		return 0, fmt.Errorf("process: wait: %w", host.Error(c.imports.Release, *witErr))
 	}
 	return *result.OK(), nil
 }
@@ -65,9 +66,12 @@ func (c *child) release() {
 	c.released = true
 }
 
-func decodeChunk(piece *witprocess.Chunk) spawn.Chunk {
+func decodeChunk(
+	release handover.Release,
+	piece *witprocess.Chunk,
+) spawn.Chunk {
 	if data := piece.Stderr(); data != nil {
-		return spawn.Chunk{Stderr: true, Data: slices.Clone(data.Slice())}
+		return spawn.Chunk{Stderr: true, Data: handover.Values(release, *data)}
 	}
-	return spawn.Chunk{Data: slices.Clone(piece.Stdout().Slice())}
+	return spawn.Chunk{Data: handover.Values(release, *piece.Stdout())}
 }

@@ -201,3 +201,32 @@ func TestGormStore_FindWhere_ClosedDB_ReturnsError(t *testing.T) {
 	_, err = s.FindWhere(context.Background(), scopedFixture{ProjectID: "p1"})
 	assert.Error(t, err)
 }
+
+func TestGormStore_FindAny_ReturnsTheRowsOfEveryMatch(t *testing.T) {
+	ctx, s := newScopedFixtureStore(t)
+	require.NoError(t, s.Save(ctx, scopedFixture{ID: "f1", ProjectID: "p1", RepoID: "r1"}))
+	require.NoError(t, s.Save(ctx, scopedFixture{ID: "f2", ProjectID: "p2", RepoID: "r2"}))
+	require.NoError(t, s.Save(ctx, scopedFixture{ID: "f3", ProjectID: "p1", RepoID: "r2"}))
+
+	got, err := s.FindAny(ctx, []scopedFixture{{ProjectID: "p1", RepoID: "r1"}, {ProjectID: "p2"}})
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	assert.ElementsMatch(t, []string{"f1", "f2"}, []string{got[0].ID, got[1].ID})
+
+	none, err := s.FindAny(ctx, nil)
+	require.NoError(t, err)
+	assert.Empty(t, none)
+}
+
+func TestGormStore_FindAny_ClosedDB_ReturnsError(t *testing.T) {
+	db, err := sqlite.OpenDB(":memory:")
+	require.NoError(t, err)
+	s, err := gormstore.NewFromDB[scopedFixture, string](db)
+	require.NoError(t, err)
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	require.NoError(t, sqlDB.Close())
+
+	_, err = s.FindAny(context.Background(), []scopedFixture{{ProjectID: "p1"}})
+	assert.Error(t, err)
+}

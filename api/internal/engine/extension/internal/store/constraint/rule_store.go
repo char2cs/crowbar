@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
@@ -34,6 +35,9 @@ func (s *ruleStore) Clear(
 	if err != nil {
 		return err
 	}
+	if _, known := kept[folder]; !known {
+		return nil
+	}
 	delete(kept, folder)
 	return s.store(ctx, extension, kept)
 }
@@ -53,6 +57,18 @@ func (s *ruleStore) Constraints(
 		return nil, err
 	}
 	return kept[folder], nil
+}
+
+func (s *ruleStore) ByFolder(
+	ctx context.Context,
+	extension string,
+) (
+	rules map[string][]Rule,
+	err error,
+) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.load(ctx, extension)
 }
 
 func (s *ruleStore) DropExtension(
@@ -119,7 +135,11 @@ func (s *ruleStore) Set(
 	if err != nil {
 		return err
 	}
-	if _, known := kept[folder]; !known && len(kept) >= quota.MaxDecorationsPerKind {
+	held, known := kept[folder]
+	if known && slices.Equal(held, rules) {
+		return nil
+	}
+	if !known && len(kept) >= quota.MaxDecorationsPerKind {
 		return fmt.Errorf("constraint: set %s: %w", extension, ceiling.ErrFull)
 	}
 	kept[folder] = rules

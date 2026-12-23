@@ -29,6 +29,7 @@ type memoryLog struct {
 	facts   map[string]journal.LogFact
 	appends int
 	failAt  int
+	batches []string
 }
 
 func newMemoryLog() *memoryLog {
@@ -37,13 +38,17 @@ func newMemoryLog() *memoryLog {
 
 func (m *memoryLog) Append(
 	_ context.Context,
-	fact journal.LogFact,
+	facts ...journal.LogFact,
 ) error {
-	m.appends++
-	if m.failAt > 0 && m.appends == m.failAt {
+	first := m.appends + 1
+	m.appends += len(facts)
+	if m.failAt >= first && m.failAt <= m.appends {
 		return errBoom
 	}
-	m.facts[fmt.Sprintf("%s/%d", fact.Source, fact.Seq)] = fact
+	for _, fact := range facts {
+		m.facts[fmt.Sprintf("%s/%d", fact.Source, fact.Seq)] = fact
+	}
+	m.batches = append(m.batches, fmt.Sprintf("%s:%d", facts[0].Source, len(facts)))
 	return nil
 }
 
@@ -254,6 +259,30 @@ func TestDrainKeepsAnOffsetPerSource(t *testing.T) {
 	require.Len(t, log.facts, 4)
 	require.Equal(t, 4, log.appends)
 	require.Contains(t, log.facts, "folder.db/3")
+	require.Contains(t, log.facts, "agents.db/1")
+}
+
+func TestDrainAppendsAPageAtOnceAndTurnsFromSourceToSource(t *testing.T) {
+	sources, fixtures, _ := seedAll(t, map[string][]string{
+		"agents.db": manyFacts(1203),
+		"folder.db": manyFacts(2),
+	})
+	log := newMemoryLog()
+
+	require.NoError(t, outbox.New(log, decoder{}, sources).Drain(context.Background()))
+
+	require.Equal(t, []string{"agents.db:500", "folder.db:2", "agents.db:500", "agents.db:203"}, log.batches)
+	requireAllEmpty(t, fixtures)
+}
+
+func TestDrainRelaysWhatComesBeforeAnUndecodableFact(t *testing.T) {
+	f := openBox(t, "agents.db")
+	seed(t, f, "a|x", "no-separator")
+	log := newMemoryLog()
+
+	err := outbox.New(log, decoder{}, map[string]port.Source{"agents.db": f.box}).Drain(context.Background())
+
+	require.ErrorIs(t, err, errBoom)
 	require.Contains(t, log.facts, "agents.db/1")
 }
 

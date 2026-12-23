@@ -32,7 +32,10 @@ func TestRows_SaveFindListAndRemove(t *testing.T) {
 	require.NoError(t, err)
 	inSpace, spaceErr := rows.ListBySpace(ctx, "s1")
 	found, findErr := rows.Find(ctx, "b")
+	ids, idsErr := rows.IDsBySpace(ctx, "s1")
 
+	require.NoError(t, idsErr)
+	assert.Equal(t, []string{"a", "c"}, ids)
 	require.NoError(t, spaceErr)
 	require.NoError(t, findErr)
 	assert.Equal(t, []string{"a", "b", "c"}, idsOf(all))

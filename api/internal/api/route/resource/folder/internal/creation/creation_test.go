@@ -273,3 +273,27 @@ func sendKeyed(
 	engine.ServeHTTP(rec, req)
 	return rec
 }
+
+func (f *fakeEngine) ShownFolder(
+	context.Context,
+	string,
+	string,
+) (
+	folderview.View,
+	bool,
+	error,
+) {
+	return folderview.View{}, false, nil
+}
+
+func (f *fakeEngine) ShownThread(
+	context.Context,
+	string,
+	string,
+) (
+	folderview.ThreadView,
+	bool,
+	error,
+) {
+	return folderview.ThreadView{}, false, nil
+}

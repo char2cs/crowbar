@@ -11,19 +11,19 @@ import (
 
 var errBoom = errors.New("boom")
 
-func TestSyncPushesOnlyWhenPatternsChanged(t *testing.T) {
+func TestSyncPushesTheCurrentPatternsEveryTime(t *testing.T) {
 	w := ignorefile.New()
 	w.Files[ignorefile.RepoRoot+"/.gitignore"] = "a\n"
 	syncer := w.Syncer()
 	for range 2 {
 		assertion.RequireNoError(t, syncer.Sync(ignorefile.Space, ignorefile.Repo()))
 	}
-	if w.Pushes != 1 {
-		t.Fatalf("pushes = %d, want 1", w.Pushes)
+	if w.Pushes != 2 {
+		t.Fatalf("pushes = %d, want 2", w.Pushes)
 	}
 	w.Files[ignorefile.RepoRoot+"/.gitignore"] = "b\n"
 	assertion.RequireNoError(t, syncer.Sync(ignorefile.Space, ignorefile.Repo()))
-	if w.Pushes != 2 || w.Patterns[ignorefile.RepoKey][0] != "b" {
+	if w.Pushes != 3 || w.Patterns[ignorefile.RepoKey][0] != "b" {
 		t.Fatalf("pushes = %d patterns = %q", w.Pushes, w.Patterns[ignorefile.RepoKey])
 	}
 }

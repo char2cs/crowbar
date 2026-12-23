@@ -1,5 +1,7 @@
 package setting
 
+import "github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 type importedReader struct {
 	imports Imports
 }
@@ -13,9 +15,9 @@ func (r importedReader) Get(key string) (
 	found bool,
 ) {
 	stored := r.imports.Get(key)
-	present := stored.Some()
+	present := handover.Optional(r.imports.Release, stored)
 	if present == nil {
 		return "", false
 	}
-	return string(*present), true
+	return *present, true
 }

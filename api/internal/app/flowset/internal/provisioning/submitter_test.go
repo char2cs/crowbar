@@ -16,6 +16,7 @@ import (
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -47,6 +48,32 @@ func (p *flowPorts) Tree(
 ) {
 	p.spaces = append(p.spaces, space)
 	return folder.Snapshot{Tree: p.layout}, nil
+}
+
+func (p *flowPorts) Folder(
+	_ context.Context,
+	space string,
+	id string,
+) (
+	domainfolder.Folder,
+	bool,
+	error,
+) {
+	p.spaces = append(p.spaces, space)
+	held, found := p.layout.Folder(id)
+	return held, found, nil
+}
+
+func (p *flowPorts) PlacedFolder(
+	_ context.Context,
+	subject thread.ID,
+) (
+	string,
+	bool,
+	error,
+) {
+	at, placed := p.layout.Placement(subject)
+	return at.Folder, placed, nil
 }
 
 func (p *flowPorts) DeclaresFooter(

@@ -3,13 +3,18 @@ package host
 import (
 	"go.bytecodealliance.org/cm"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
-func Error(failure types.Error) error {
+func Error(
+	release handover.Release,
+	failure types.Error,
+) error {
 	if denied := failure.Denied(); denied != nil {
-		return denial(*denied)
+		return denial(release, *denied)
 	}
 	if revision := failure.Conflict(); revision != nil {
 		return problem.Error{Kind: problem.KindConflict, Revision: *revision}
@@ -25,15 +30,18 @@ func Error(failure types.Error) error {
 	}
 	for _, candidate := range texts {
 		if candidate.text != nil {
-			return problem.Error{Kind: candidate.kind, Message: *candidate.text}
+			return problem.Error{Kind: candidate.kind, Message: handover.Text(release, *candidate.text)}
 		}
 	}
 	return bare(failure)
 }
 
-func Unit(result cm.Result[types.Error, struct{}, types.Error]) error {
+func Unit(
+	release handover.Release,
+	result cm.Result[types.Error, struct{}, types.Error],
+) error {
 	if failure := result.Err(); failure != nil {
-		return Error(*failure)
+		return Error(release, *failure)
 	}
 	return nil
 }
@@ -55,9 +63,12 @@ func bare(failure types.Error) error {
 	return problem.Failed(failure.String())
 }
 
-func denial(denied types.Denial) error {
+func denial(
+	release handover.Release,
+	denied types.Denial,
+) error {
 	if reason := denied.Refused(); reason != nil {
-		return problem.Error{Kind: problem.KindRefused, Message: *reason}
+		return problem.Error{Kind: problem.KindRefused, Message: handover.Text(release, *reason)}
 	}
-	return problem.Error{Kind: problem.KindNeedsApproval, Message: *denied.NeedsApproval()}
+	return problem.Error{Kind: problem.KindNeedsApproval, Message: handover.Text(release, *denied.NeedsApproval())}
 }

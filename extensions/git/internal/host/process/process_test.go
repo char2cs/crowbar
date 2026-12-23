@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
@@ -40,11 +42,12 @@ func newTable(faults *fault.Fake) *table {
 
 func (tb *table) imports() process.Imports {
 	return process.Imports{
-		Run:  tb.run,
-		Read: tb.read,
-		Wait: tb.wait,
-		Kill: func(handle uint32) { tb.children[handle].Kill() },
-		Drop: func(handle uint32) { tb.dropped = append(tb.dropped, handle) },
+		Release: handover.Free,
+		Run:     tb.run,
+		Read:    tb.read,
+		Wait:    tb.wait,
+		Kill:    func(handle uint32) { tb.children[handle].Kill() },
+		Drop:    func(handle uint32) { tb.dropped = append(tb.dropped, handle) },
 	}
 }
 

@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
 
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
@@ -54,6 +56,7 @@ func (s *screen) key(
 
 func (s *screen) imports() surface.Imports {
 	return surface.Imports{
+		Release: handover.Free,
 		Set: func(
 			target witdecorations.Target,
 			surfaceName string,
@@ -74,6 +77,7 @@ func (s *screen) imports() surface.Imports {
 
 func storeOver(store *fakestorage.Storage) kv.Imports {
 	return kv.Imports{
+		Release: handover.Free,
 		Get: func(key string) getResult {
 			entry, found, _ := store.Get(key)
 			if !found {
@@ -110,6 +114,7 @@ func storeOver(store *fakestorage.Storage) kv.Imports {
 
 func settingsOver(values map[string]string) setting.Imports {
 	return setting.Imports{
+		Release: handover.Free,
 		Get: func(key string) cm.Option[witsettings.JSON] {
 			value, found := values[key]
 			if !found {

@@ -10,8 +10,15 @@ import (
 type Store interface {
 	Append(
 		ctx context.Context,
-		fact journal.LogFact,
+		facts ...journal.LogFact,
 	) error
+	Head(
+		ctx context.Context,
+		source string,
+	) (
+		seq int64,
+		err error,
+	)
 	ReadFrom(
 		ctx context.Context,
 		source string,

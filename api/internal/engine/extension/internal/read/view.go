@@ -26,4 +26,11 @@ type View interface {
 		rules []constraint.Rule,
 		err error,
 	)
+	ConstraintsByFolder(
+		ctx context.Context,
+		owner extension.ID,
+	) (
+		rules map[string][]constraint.Rule,
+		err error,
+	)
 }

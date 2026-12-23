@@ -23,6 +23,7 @@ const (
 	selectOne    = `SELECT data FROM thread_records WHERE id = ?`
 	selectAll    = `SELECT data FROM thread_records ORDER BY id`
 	selectSpace  = `SELECT data FROM thread_records WHERE space_id = ? ORDER BY id`
+	selectIDs    = `SELECT id FROM thread_records WHERE space_id = ? ORDER BY id`
 	createStones = `CREATE TABLE IF NOT EXISTS thread_tombstones (id TEXT PRIMARY KEY)`
 	insertStone  = `INSERT OR IGNORE INTO thread_tombstones (id) VALUES (?)`
 	countStone   = `SELECT COUNT(*) FROM thread_tombstones WHERE id = ?`
@@ -119,6 +120,32 @@ func (r Records) ListBySpace(
 	error,
 ) {
 	return r.query(ctx, selectSpace, spaceID)
+}
+
+func (r Records) IDsBySpace(
+	ctx context.Context,
+	spaceID string,
+) (
+	ids []string,
+	err error,
+) {
+	found, err := r.db.QueryContext(ctx, selectIDs, spaceID)
+	if err != nil {
+		return nil, fmt.Errorf("thread: records: ids of %s: %w", spaceID, err)
+	}
+	defer func() { err = errors.Join(err, found.Close()) }()
+	ids = []string{}
+	for found.Next() {
+		var id string
+		if err := found.Scan(&id); err != nil {
+			return nil, fmt.Errorf("thread: records: ids of %s: %w", spaceID, err)
+		}
+		ids = append(ids, id)
+	}
+	if err := found.Err(); err != nil {
+		return nil, fmt.Errorf("thread: records: ids of %s: %w", spaceID, err)
+	}
+	return ids, nil
 }
 
 func (r Records) query(

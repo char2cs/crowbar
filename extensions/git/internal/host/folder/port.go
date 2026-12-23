@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
@@ -43,9 +45,9 @@ func (p *port) List(space string) (
 ) {
 	result := p.imports.List(space)
 	if failure := result.Err(); failure != nil {
-		return nil, host.Error(*failure)
+		return nil, host.Error(p.imports.Release, *failure)
 	}
-	return codec.DecodeFolders(*result.OK()), nil
+	return codec.DecodeFolders(p.imports.Release, *result.OK()), nil
 }
 
 func (p *port) Upsert(
@@ -57,9 +59,9 @@ func (p *port) Upsert(
 ) {
 	result := p.imports.Upsert(codec.EncodeSpec(specValue), host.Some(expectedRev))
 	if failure := result.Err(); failure != nil {
-		return spec.Folder{}, host.Error(*failure)
+		return spec.Folder{}, host.Error(p.imports.Release, *failure)
 	}
-	folder = codec.DecodeFolder(*result.OK())
+	folder = codec.DecodeFolder(p.imports.Release, *result.OK())
 	p.observer.Written(folder)
 	return folder, nil
 }
@@ -68,7 +70,7 @@ func (p *port) Remove(
 	space string,
 	key string,
 ) error {
-	return host.Unit(p.imports.Remove(space, types.FolderKey(key)))
+	return host.Unit(p.imports.Release, p.imports.Remove(space, types.FolderKey(key)))
 }
 
 func (p *port) AllocatePath(
@@ -80,9 +82,9 @@ func (p *port) AllocatePath(
 ) {
 	result := p.imports.AllocatePath(space, hint)
 	if failure := result.Err(); failure != nil {
-		return "", host.Error(*failure)
+		return "", host.Error(p.imports.Release, *failure)
 	}
-	return *result.OK(), nil
+	return handover.Text(p.imports.Release, *result.OK()), nil
 }
 
 func (p *port) PutIcon(image []byte) (
@@ -91,9 +93,9 @@ func (p *port) PutIcon(image []byte) (
 ) {
 	result := p.imports.PutIcon(cm.ToList(image))
 	if failure := result.Err(); failure != nil {
-		return "", host.Error(*failure)
+		return "", host.Error(p.imports.Release, *failure)
 	}
-	return *result.OK(), nil
+	return handover.Text(p.imports.Release, *result.OK()), nil
 }
 
 func (p *port) SetIgnorePatterns(
@@ -101,7 +103,7 @@ func (p *port) SetIgnorePatterns(
 	key string,
 	patterns []string,
 ) error {
-	return host.Unit(p.imports.SetIgnorePatterns(space, types.FolderKey(key), cm.ToList(patterns)))
+	return host.Unit(p.imports.Release, p.imports.SetIgnorePatterns(space, types.FolderKey(key), cm.ToList(patterns)))
 }
 
 func (p *port) SetState(

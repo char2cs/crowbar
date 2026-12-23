@@ -20,7 +20,7 @@ func (e importedEmitter) Emit(
 ) error {
 	result := e.imports.Emit(name, witevents.JSON(payload))
 	if problem := result.Err(); problem != nil {
-		return host.Error(*problem)
+		return host.Error(e.imports.Release, *problem)
 	}
 	return nil
 }

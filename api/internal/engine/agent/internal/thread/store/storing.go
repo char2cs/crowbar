@@ -99,6 +99,16 @@ func (r *Store) ListBySpace(
 	return r.records.ListBySpace(ctx, spaceID)
 }
 
+func (r *Store) IDsBySpace(
+	ctx context.Context,
+	spaceID string,
+) (
+	[]string,
+	error,
+) {
+	return r.records.IDsBySpace(ctx, spaceID)
+}
+
 func (r *Store) Shutdown(
 	ctx context.Context,
 ) error {
