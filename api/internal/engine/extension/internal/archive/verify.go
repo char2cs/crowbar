@@ -36,7 +36,7 @@ func VerifyListing(
 func verify(
 	spec unpack.Spec,
 	archive map[string][]byte,
-	check func(name string, digest string, archive map[string][]byte) error,
+	check func(name, digest string, archive map[string][]byte) error,
 ) error {
 	for _, name := range slices.Sorted(maps.Keys(archive)) {
 		if _, listed := spec.Files[name]; !listed && name != layout.ManifestName {

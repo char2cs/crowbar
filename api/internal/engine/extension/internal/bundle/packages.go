@@ -3,6 +3,7 @@ package bundle
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/version/release"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 )
 
 const (
@@ -136,11 +138,24 @@ func (u *packages) compile(
 	spec unpack.Spec,
 	files map[string][]byte,
 ) error {
-	_, err := u.compiler.Compile(ctx, files[spec.Wasm])
-	if err == nil || ctx.Err() != nil {
+	module, err := u.compiler.Compile(ctx, files[spec.Wasm])
+	if err == nil {
+		return closeCompiled(ctx, module)
+	}
+	if ctx.Err() != nil {
 		return err
 	}
 	return archive.Reject(spec.Wasm, err.Error())
+}
+
+func closeCompiled(
+	ctx context.Context,
+	module loader.Module,
+) error {
+	if err := module.Close(ctx); err != nil {
+		return fmt.Errorf("close compiled component: %w", err)
+	}
+	return nil
 }
 
 func (u *packages) Wasm(

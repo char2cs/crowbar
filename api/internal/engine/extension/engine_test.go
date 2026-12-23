@@ -369,7 +369,15 @@ func (f fakeWasm) Compile(
 	f.guest.mu.Lock()
 	defer f.guest.mu.Unlock()
 	f.guest.compiles++
-	return nil, f.guest.compileErr
+	return idleModule{}, f.guest.compileErr
+}
+
+type idleModule struct{ loader.Module }
+
+func (idleModule) Close(
+	_ context.Context,
+) error {
+	return nil
 }
 
 func (f fakeWasm) Instantiate(
