@@ -25,10 +25,12 @@ type Registry struct {
 		) error
 
 		Declare(
+			ctx context.Context,
 			offer Offer,
 		) error
 
 		Redeclare(
+			ctx context.Context,
 			offer Offer,
 		) error
 	}

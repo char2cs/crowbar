@@ -21,7 +21,7 @@ func crowd(
 	grants := map[domainextension.ID][]grant.Grant{}
 	tools := fakeTools{}
 	decls := fakeDeclarations{}
-	ids := []domainextension.ID{"zed", "git"}
+	ids := []domainextension.ID{"git", "zed"}
 	for index := range 15 {
 		ids = append(ids, domainextension.ID(fmt.Sprintf("e%02d", index+1)))
 	}
@@ -50,8 +50,8 @@ type selectionCase struct {
 
 func TestHermesSelection(t *testing.T) {
 	tests := []selectionCase{
-		{name: "bundled git first, then by id", left: []domainextension.ID{"e15", "zed"}},
-		{name: "a revoked mcp grant takes no slot", revoked: "e01", left: []domainextension.ID{"zed"}},
+		{name: "the first fifteen in installed order", left: []domainextension.ID{"e14", "e15"}},
+		{name: "a revoked mcp grant takes no slot", revoked: "e01", left: []domainextension.ID{"e15"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)

@@ -15,6 +15,7 @@ type Entry struct {
 	Staged         *Release
 	StorageVersion int
 	InstallID      string
+	Sequence       int
 }
 
 func New(
@@ -52,6 +53,23 @@ func (r *Entry) Identify(
 		return
 	}
 	r.InstallID = next()
+}
+
+func (r *Entry) Position() Position {
+	return Position{ID: r.ID, Sequence: r.Sequence, Released: r.hasRelease()}
+}
+
+func (r *Entry) Place(
+	held []Entry,
+) {
+	if r.Sequence != 0 || !r.hasRelease() {
+		return
+	}
+	highest := 0
+	for _, other := range held {
+		highest = max(highest, other.Sequence)
+	}
+	r.Sequence = highest + 1
 }
 
 func (r *Entry) Enable() error {

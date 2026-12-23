@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
@@ -187,7 +188,7 @@ const (
 	recordsTable   = "registry_records"
 	readOnlyQuery  = "mode=ro"
 	tableExists    = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?"
-	selectBodies   = "SELECT body FROM " + recordsTable + " ORDER BY key"
+	selectBodies   = "SELECT body FROM " + recordsTable
 	recordsFailure = "extension: read records: %w"
 	fileURLScheme  = "file"
 )
@@ -208,7 +209,15 @@ func (l *directory) Records(
 	if err != nil {
 		return nil, fmt.Errorf(recordsFailure, err)
 	}
+	slices.SortFunc(records, byPosition)
 	return records, nil
+}
+
+func byPosition(
+	a registry.Record,
+	b registry.Record,
+) int {
+	return a.Position().Compare(b.Position())
 }
 
 func (l *directory) readRecords(

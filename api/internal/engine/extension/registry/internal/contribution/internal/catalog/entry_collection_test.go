@@ -1,6 +1,7 @@
 package catalog_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -12,7 +13,7 @@ import (
 )
 
 func TestCollectionEnableAndDisable(t *testing.T) {
-	collection := catalog.New()
+	collection := catalog.New(strings.Compare)
 	assert.Zero(t, collection.Snapshot().Revision)
 
 	require.NoError(t, collection.Enable(set.Entry{ID: "alpha"}))
@@ -42,7 +43,7 @@ func TestCollectionEnableRejects(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			collection := catalog.New()
+			collection := catalog.New(strings.Compare)
 
 			err := collection.Enable(tt.entry)
 
@@ -53,11 +54,22 @@ func TestCollectionEnableRejects(t *testing.T) {
 }
 
 func TestSnapshotIsACopy(t *testing.T) {
-	collection := catalog.New()
+	collection := catalog.New(strings.Compare)
 	require.NoError(t, collection.Enable(set.Entry{ID: "alpha"}))
 
 	snapshot := collection.Snapshot()
 	snapshot.Entries[0].ID = "changed"
 
 	assert.Equal(t, "alpha", collection.Snapshot().Entries[0].ID)
+}
+
+func TestSnapshotFollowsTheGivenOrder(t *testing.T) {
+	collection := catalog.New(strings.Compare)
+	require.NoError(t, collection.Enable(set.Entry{ID: "beta"}))
+	require.NoError(t, collection.Enable(set.Entry{ID: "alpha"}))
+
+	snapshot := collection.Snapshot()
+
+	require.Len(t, snapshot.Entries, 2)
+	assert.Equal(t, "alpha", snapshot.Entries[0].ID)
 }

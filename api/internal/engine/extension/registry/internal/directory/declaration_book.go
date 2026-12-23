@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
 const reasonEnabled = "extension %s is enabled"
@@ -38,30 +39,33 @@ func (d *declarationBook) Lookup(
 
 func (d *declarationBook) Add(
 	offer contribution.Offer,
+	sequence int,
 ) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.declared[offer.ID].Available {
 		return fault.Invalid{Reason: fmt.Sprintf(reasonEnabled, offer.ID)}
 	}
-	d.declared[offer.ID] = Declaration{Offer: offer}
+	d.declared[offer.ID] = Declaration{Offer: offer, Sequence: sequence}
 	return nil
 }
 
 func (d *declarationBook) Hold(
 	offer contribution.Offer,
+	sequence int,
 ) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.declared[offer.ID] = Declaration{Offer: offer}
+	d.declared[offer.ID] = Declaration{Offer: offer, Sequence: sequence}
 }
 
 func (d *declarationBook) Serve(
 	offer contribution.Offer,
+	sequence int,
 ) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	d.declared[offer.ID] = Declaration{Offer: offer, Available: true}
+	d.declared[offer.ID] = Declaration{Offer: offer, Available: true, Sequence: sequence}
 }
 
 func (d *declarationBook) Activate(
@@ -106,7 +110,29 @@ func (d *declarationBook) Forget(
 func (d *declarationBook) Installed() []domainextension.ID {
 	d.mu.RLock()
 	defer d.mu.RUnlock()
-	return slices.Sorted(maps.Keys(d.declared))
+	return slices.SortedFunc(maps.Keys(d.declared), d.compare)
+}
+
+func (d *declarationBook) Compare(
+	a domainextension.ID,
+	b domainextension.ID,
+) int {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	return d.compare(a, b)
+}
+
+func (d *declarationBook) compare(
+	a domainextension.ID,
+	b domainextension.ID,
+) int {
+	return d.position(a).Compare(d.position(b))
+}
+
+func (d *declarationBook) position(
+	id domainextension.ID,
+) record.Position {
+	return record.Position{ID: id, Sequence: d.declared[id].Sequence}
 }
 
 func (d *declarationBook) Template(

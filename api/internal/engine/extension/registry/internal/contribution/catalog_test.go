@@ -10,6 +10,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/contribution"
 )
 
+func asEnabled(
+	_ string,
+	_ string,
+) int {
+	return 0
+}
+
 func entry(id string) contribution.Entry {
 	return contribution.Entry{ID: id, Name: id, UIDigest: "sha256:" + id, Contributions: validSet()}
 }
@@ -80,7 +87,7 @@ func TestCatalog(t *testing.T) {
 func (tt testCatalogCase) exercise(
 	t *testing.T,
 ) {
-	catalog := contribution.NewCatalog()
+	catalog := contribution.NewCatalog(asEnabled)
 
 	err := tt.run(catalog)
 
@@ -94,7 +101,7 @@ func (tt testCatalogCase) exercise(
 }
 
 func TestCatalogSnapshotIsNotAffectedByLaterChanges(t *testing.T) {
-	catalog := contribution.NewCatalog()
+	catalog := contribution.NewCatalog(asEnabled)
 	require.NoError(t, catalog.Enable(entry("git")))
 	held := catalog.Snapshot()
 

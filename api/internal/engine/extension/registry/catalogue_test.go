@@ -320,7 +320,7 @@ func TestRedeclare(t *testing.T) {
 			reg := registry.New(newBackend(), newShelf(), newBackend())
 			tt.setup(ctx, t, reg, named(offer("alpha", forge10), "first"))
 
-			require.NoError(t, reg.Installing.Redeclare(named(offer("alpha", forge12), "second")))
+			require.NoError(t, reg.Installing.Redeclare(t.Context(), named(offer("alpha", forge12), "second")))
 
 			assert.Equal(t, tt.want, liveName(reg))
 			assert.Equal(t, "1.2.0", reg.Routing.Catalogue().Interfaces[0].Version)
@@ -337,8 +337,8 @@ func TestRedeclareRefusals(t *testing.T) {
 	require.NoError(t, reg.Powering.Enable(ctx, "alpha"))
 	require.NoError(t, reg.Powering.Enable(ctx, "hub"))
 
-	require.Error(t, reg.Installing.Redeclare(offer("alpha", "forge")))
-	require.Error(t, reg.Installing.Redeclare(offer("alpha", forge20)))
+	require.Error(t, reg.Installing.Redeclare(t.Context(), offer("alpha", "forge")))
+	require.Error(t, reg.Installing.Redeclare(t.Context(), offer("alpha", forge20)))
 	assert.Equal(t, "1.0.0", providedBy(reg, "alpha"))
 }
 

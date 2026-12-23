@@ -6,9 +6,11 @@ type Event struct {
 	ID        string
 	Name      string
 	Space     string
+	Target    string
 	Trace     string
 	Causation []string
 	Payload   []byte
 
 	Replaceable bool
+	Merged      bool
 }
