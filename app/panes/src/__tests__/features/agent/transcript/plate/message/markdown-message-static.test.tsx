@@ -2,6 +2,11 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
+import * as serialization from '@/features/agent/composer/plate/shape/chat-composer-serialization'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { drawTranscript } from '@/__tests__/__fixtures__/transcript/agent-transcript'
+import { measureRows } from '@/__tests__/__fixtures__/transcript/transcript-layout'
+import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 function renderInteractive(text: string) {
   return render(<MarkdownMessage>{text}</MarkdownMessage>)
@@ -219,5 +224,22 @@ describe('MarkdownMessageStatic vs. MarkdownMessage parity', () => {
     )
     expect(staticRender.container.textContent).toContain('Something worth calling out.')
     expect(staticRender.container.textContent).not.toMatch(/\[!NOTE\]/)
+  })
+})
+
+describe('a settled message in a transcript', () => {
+  it('is parsed once however often it is mounted there', () => {
+    chatStore.setState({ feeds: {}, outbox: {}, expanded: {} })
+    const l = ledger()
+    seedFeed('chat-1', [l.prompt('r1', 'say it again'), l.prompt('r2', 'say it again')])
+    const parse = vi.spyOn(serialization, 'chatMarkdownToValue')
+    const restoreLayout = measureRows({ row: 100, viewport: 800 })
+
+    drawTranscript()
+
+    expect(screen.getAllByText('say it again')).toHaveLength(2)
+    expect(parse.mock.calls.filter(([md]) => md === 'say it again')).toHaveLength(1)
+    parse.mockRestore()
+    restoreLayout()
   })
 })

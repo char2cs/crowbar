@@ -9,6 +9,7 @@ import {
   freshDecorations,
   settleFreshGeneration,
   settleFreshWord,
+  createStreamState,
 } from '@/features/agent/transcript/plate/stream/streaming-value-patch'
 import { resumedFadeDelay } from '@/features/agent/transcript/plate/stream/streaming-fade-delay'
 
@@ -30,10 +31,10 @@ function settleFresh(editor: PlateLeafProps['editor'], marks: FreshMarks) {
   settleFreshGeneration(editor, generation)
 }
 
-function useDelayOncePerRun(leaf: PlateLeafProps['leaf'], run: string): number {
-  const [held, setHeld] = useState(() => ({ run, delay: resumedFadeDelay(leaf) ?? 0 }))
+function useDelayOncePerRun({ editor, leaf }: PlateLeafProps, run: string): number {
+  const [held, setHeld] = useState(() => ({ run, delay: resumedFadeDelay(editor, leaf) ?? 0 }))
   if (held.run === run) return held.delay
-  const next = { run, delay: resumedFadeDelay(leaf) ?? 0 }
+  const next = { run, delay: resumedFadeDelay(editor, leaf) ?? 0 }
   setHeld(next)
   return next.delay
 }
@@ -47,7 +48,7 @@ function ChatFreshTextLeaf(props: PlateLeafProps) {
     totalWords: record[CHAT_FRESH_WORD_TOTAL_MARK],
   }
   const run = JSON.stringify([marks.generation, marks.wordIndex, record[CHAT_FRESH_BORN_MARK]])
-  const delayMs = useDelayOncePerRun(leaf, run)
+  const delayMs = useDelayOncePerRun(props, run)
   return (
     <PlateLeaf {...props}>
       <span
@@ -65,4 +66,6 @@ export const ChatFreshTextPlugin = createPlatePlugin({
   key: CHAT_FRESH_MARK,
   node: { isLeaf: true },
   decorate: ({ editor, entry }) => freshDecorations(editor, entry),
-}).withComponent(ChatFreshTextLeaf)
+})
+  .extend(() => ({ options: { stream: createStreamState() } }))
+  .withComponent(ChatFreshTextLeaf)

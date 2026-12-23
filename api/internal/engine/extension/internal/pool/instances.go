@@ -27,6 +27,7 @@ type instances struct {
 	watchers sync.WaitGroup
 	gate     seat.Gate
 	cancels  trace.Cancels
+	live     int
 }
 
 func (p *instances) Close(
@@ -37,9 +38,39 @@ func (p *instances) Close(
 	idle := p.shutdown()
 	p.watchers.Wait()
 	for _, m := range idle {
-		err = errors.Join(err, m.Instance.Close(ctx))
+		err = errors.Join(err, m.Instance.Close(ctx), p.gone(ctx))
 	}
-	return err
+	return errors.Join(err, p.retire(ctx))
+}
+
+func (p *instances) gone(
+	ctx context.Context,
+) error {
+	p.mu.Lock()
+	p.live--
+	p.mu.Unlock()
+	return p.retire(ctx)
+}
+
+func (p *instances) retire(
+	ctx context.Context,
+) error {
+	spent := p.spent()
+	if spent == nil {
+		return nil
+	}
+	return spent.Close(ctx)
+}
+
+func (p *instances) spent() instance.Opener {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.closed || p.live > 0 {
+		return nil
+	}
+	spent := p.opener
+	p.opener = nil
+	return spent
 }
 
 func (p *instances) shutdown() (idle []*seat.Member) {
@@ -137,6 +168,7 @@ func (p *instances) reserve(
 	m = &seat.Member{Lane: lane, Busy: true}
 	state := &p.lanes[lane]
 	state.Members = append(state.Members, m)
+	p.live++
 	return m
 }
 
@@ -285,7 +317,7 @@ func (p *instances) dispose(
 	if m.Instance == nil {
 		return
 	}
-	if err := m.Instance.Close(ctx); err != nil {
+	if err := errors.Join(m.Instance.Close(ctx), p.gone(ctx)); err != nil {
 		p.reporter.Report(ctx, err)
 	}
 }

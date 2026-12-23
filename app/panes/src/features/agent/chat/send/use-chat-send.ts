@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   discardPrompt,
   retractNewest,
@@ -9,7 +9,7 @@ import {
 import type { PromptInput } from '@/features/agent/stores/prompt/prompt-input'
 import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import { deliveryPending } from '@/features/agent/stores/outbox/outbox'
+import { deliveryPending, pendingPromptMemo } from '@/features/agent/stores/outbox/outbox'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 import type { PromptActions } from '@/features/agent/transcript/rows/message/prompt-actions'
 
@@ -34,7 +34,10 @@ export function useChatSend(
   onEdit: (text: string) => void,
 ) {
   const outbox = useChatStore((s) => s.outbox[chatId] ?? NO_ITEMS)
-  const sending = useChatStore((s) => deliveryPending(s.outbox[chatId], s.feeds[chatId]?.facts))
+  const [promptPending] = useState(pendingPromptMemo)
+  const sending = useChatStore((s) =>
+    deliveryPending(s.outbox[chatId], s.feeds[chatId]?.facts, promptPending),
+  )
   const actions = useMemo<PromptActions>(
     () => ({
       retry: (requestId) => retryPrompt(wsId, chatId, requestId, acceptsDuring),

@@ -7,6 +7,7 @@ const INTERNAL: ProblemCode = 'internal'
 export interface Problem {
   code: ProblemCode
   message: string
+  extension?: string
 }
 
 export function problemOf(error: unknown): Problem {

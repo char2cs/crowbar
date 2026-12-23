@@ -19,13 +19,13 @@ import { useConfirmedModel } from '@/features/agent/chat/send/use-confirmed-mode
 import { useComposerDraft } from '@/features/agent/chat/input/use-composer-draft'
 import {
   isBlankChat,
-  promptTexts,
+  promptTextsMemo,
   useComposerFacts,
 } from '@/features/agent/chat/input/use-composer-facts'
 import { useDock } from '@/features/agent/chat/dock/use-dock'
 import { useChatFeed, useFeedError } from '@/features/agent/hooks/chat/use-chat-feed'
 import { useChatTelemetry } from '@/features/agent/hooks/chat/use-chat-entity'
-import { getScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-positions'
+import { getScrollPosition } from '@/features/agent/stores/chat-store'
 import { usePromptHistory } from '@/features/agent/hooks/prompt-assist/use-prompt-history'
 
 const NO_MOMENTS: readonly PromptMoment[] = []
@@ -47,7 +47,8 @@ function useChatFeedState(chatId: string) {
 
 export function useChatDraft(props: AgentChatViewProps) {
   const { wsId, chatId, providerId, providers, active, visible } = props
-  const readPrompts = useCallback(() => promptTexts(chatId), [chatId])
+  const [promptTexts] = useState(promptTextsMemo)
+  const readPrompts = useCallback(() => promptTexts(chatId), [chatId, promptTexts])
   const history = usePromptHistory(readPrompts)
   const catalogActive = active && visible
   const composer = useComposerDraft({ wsId, chatId, providerId, catalogActive, history })
@@ -90,8 +91,9 @@ function useChatBlank(props: AgentChatViewProps, feed: ChatFeedState, draft: Cha
   const emptyDocRef = useRef<AgentEmptyDocumentHandle>(null)
   const greeting = useNewThreadGreeting({ isVisible: visible })
   const nothingYet = facts.empty && draft.prompts.queued === 0
-  const blank = isBlankChat(facts, draft.prompts.queued)
-  const settling = nothingYet && facts.status === 'connecting'
+  const unborn = !!props.threadBlocked && nothingYet
+  const blank = unborn || isBlankChat(facts, draft.prompts.queued)
+  const settling = !unborn && nothingYet && facts.status === 'connecting'
   const noteArrival = () => {
     if (blank) dock.noteArrivalOrigin(emptyDocRef.current?.getHandleRect() ?? null)
   }

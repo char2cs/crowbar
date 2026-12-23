@@ -183,3 +183,15 @@ func closeAfter(
 	t.Helper()
 	t.Cleanup(func() { require.NoError(t, instances.Lifecycle.Close(context.Background())) })
 }
+
+func (echoOpener) Close(
+	context.Context,
+) error {
+	return nil
+}
+
+func (waitingOpener) Close(
+	context.Context,
+) error {
+	return nil
+}

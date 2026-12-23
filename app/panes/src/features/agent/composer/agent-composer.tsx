@@ -342,7 +342,7 @@ export function AgentComposer(props: AgentComposerProps) {
   }
   return (
     <>
-      {!input && <ComposerOccupant state={state} {...occupantOf(props)} />}
+      {!input && (props.banner ?? <ComposerOccupant state={state} {...occupantOf(props)} />)}
       <ComposerPill {...pill} />
       {attachOpen && (
         <AttachDialog props={props} drops={drops} onClose={() => setAttachOpen(false)} />

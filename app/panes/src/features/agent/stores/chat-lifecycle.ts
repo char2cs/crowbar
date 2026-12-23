@@ -4,19 +4,28 @@ import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { chatViewOf } from '@/core/entities/sidebar/views-from-entities'
 import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
-import { clearScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-positions'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 
-const forgetters = new Set<(chatId: string) => void>()
+type Forget = (chatId: string) => void
 
-export function forgetWithChat(forget: (chatId: string) => void): void {
-  forgetters.add(forget)
+function createForgetters() {
+  const forgetters = new Set<Forget>()
+  function add(forget: Forget): void {
+    forgetters.add(forget)
+  }
+  function run(chatId: string): void {
+    for (const drop of forgetters) drop(chatId)
+  }
+  return { add, run }
 }
 
+const forgetters = createForgetters()
+
+export const forgetWithChat = forgetters.add
+
 function forget(chatId: string) {
-  for (const drop of forgetters) drop(chatId)
-  clearScrollPosition(chatId)
+  forgetters.run(chatId)
   windowPaneStore.getState().paneActions.forgetChat(chatId)
 }
 

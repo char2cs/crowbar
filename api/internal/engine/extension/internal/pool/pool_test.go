@@ -107,6 +107,22 @@ type fakeOpener struct {
 	started     chan record
 	deactivated chan int
 	closed      chan int
+	unloads     int
+}
+
+func (o *fakeOpener) Close(
+	context.Context,
+) error {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.unloads++
+	return nil
+}
+
+func (o *fakeOpener) unloaded() int {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.unloads
 }
 
 func newOpener() *fakeOpener {
@@ -256,6 +272,20 @@ func TestCloseUnloadsIdleInstancesAndRefusesCalls(t *testing.T) {
 	require.Equal(t, 1, <-r.opener.closed)
 	_, err := r.pool.Caller.Call(context.Background(), pool.User, actionExport)
 	require.Equal(t, "closed", reason(t, err))
+}
+
+func TestCloseClosesTheOpenerOnceTheLastInstanceIsGone(t *testing.T) {
+	r := newRig()
+	rec, done := r.hold(pool.User)
+
+	require.NoError(t, r.pool.Lifecycle.Close(context.Background()))
+
+	require.Zero(t, r.opener.unloaded())
+	rec.finish <- nil
+	require.NoError(t, (<-done).err)
+	require.Equal(t, 1, <-r.opener.closed)
+	require.NoError(t, r.pool.Lifecycle.Close(context.Background()))
+	require.Equal(t, 1, r.opener.unloaded())
 }
 
 func TestCloseReleasesWaiters(t *testing.T) {

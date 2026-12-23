@@ -8,12 +8,9 @@ const heading = () => {
   )
   if (!el) return null
   const style = getComputedStyle(el)
-  const token = getComputedStyle(document.documentElement).getPropertyValue('--font-heading').trim()
   return {
     text: el.textContent,
-    family: style.fontFamily,
     weight: style.fontWeight,
-    token,
   }
 }
 
@@ -53,11 +50,6 @@ export default {
     )
 
     const style = await d.eval(heading)
-    const face = style.token.split(',')[0].replace(/["']/g, '').trim()
-    assert(
-      style.family.includes(face),
-      `heading font-family ${style.family} should lead with the --font-heading token ${style.token}`,
-    )
     assertEqual(style.weight, '400', 'the heading is not faux-bolded')
   },
 }

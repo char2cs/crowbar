@@ -1,4 +1,8 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import {
+  createParsedMessages,
+  ParsedMessagesContext,
+} from '@/features/agent/transcript/plate/parsed-messages'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { useFeedError } from '@/features/agent/hooks/chat/use-chat-feed'
 import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-position'
@@ -30,17 +34,19 @@ interface AgentTranscriptProps {
 
 const DEFAULT_DOCK_TOP = 92
 
+function jumpToLatest(anchor: ReturnType<typeof useTranscriptFeed>['scroll']['anchor']) {
+  anchor.stick()
+  anchor.notifyReflow()
+}
+
 export function AgentTranscript(props: AgentTranscriptProps) {
   const { chatId } = props
   const feed = useTranscriptFeed(props)
   const layout = useTranscriptLayout({ ...props, feed })
   const { model, scroll } = feed
   const refusal = useFeedError(chatId)
+  const [parsedMessages] = useState(createParsedMessages)
   const notices = useRowNotices(model)
-  const jumpToLatest = () => {
-    scroll.anchor.stick()
-    scroll.anchor.notifyReflow()
-  }
   return (
     <ScrollFrame anchor={scroll.anchor} floor={layout.floor} released={feed.released}>
       <TranscriptStatus
@@ -49,21 +55,23 @@ export function AgentTranscript(props: AgentTranscriptProps) {
         refusal={refusal}
         onOpenTerminal={props.onOpenTerminal}
       />
-      {!layout.empty && (
-        <TranscriptRows
-          chatId={chatId}
-          model={model}
-          virtualizer={layout.virtualizer}
-          providers={props.providers}
-          actions={props.promptActions}
-          handover={feed.handover}
-          notices={notices}
-        />
-      )}
+      <ParsedMessagesContext.Provider value={parsedMessages}>
+        {!layout.empty && (
+          <TranscriptRows
+            chatId={chatId}
+            model={model}
+            virtualizer={layout.virtualizer}
+            providers={props.providers}
+            actions={props.promptActions}
+            handover={feed.handover}
+            notices={notices}
+          />
+        )}
+      </ParsedMessagesContext.Provider>
       {props.tail}
       {feed.away && !layout.empty && props.visible !== false && (
         <JumpToLatest
-          onJump={jumpToLatest}
+          onJump={() => jumpToLatest(scroll.anchor)}
           dockTop={props.dockTop || props.dockHeight || DEFAULT_DOCK_TOP}
         />
       )}

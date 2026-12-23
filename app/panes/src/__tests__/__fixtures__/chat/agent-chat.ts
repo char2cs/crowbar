@@ -53,7 +53,13 @@ export function releaseOutboxHolds(): void {
 
 export function resetChatStore(): void {
   releaseOutboxHolds()
-  chatStore.setState({ feeds: {}, outbox: {}, presentations: {}, expanded: {} })
+  chatStore.setState({
+    feeds: {},
+    outbox: {},
+    presentations: {},
+    expanded: {},
+    scrollPositions: {},
+  })
   written.clear()
   entityStore.setState((s) => ({ byKind: { ...s.byKind, chat: {}, thread: {}, telemetry: {} } }))
 }

@@ -55,20 +55,43 @@ func (s *Store) MigrateBoot() error {
 		}
 		s.Armed, s.Count = armed, 0
 	}
-	for s.State.Migrated < BootSteps {
-		s.State.Spaces = append(s.State.Spaces, &model.Space{ID: s.State.Next(model.SpacePrefix)})
-		if !s.Behaviour.Torn {
-			s.State.Migrated++
-		}
-		if err := s.Commit(); err != nil {
-			return err
-		}
-		if s.Behaviour.Torn {
-			s.State.Migrated++
-		}
+	if s.Behaviour.Later {
+		return s.migrateUpTo(BootSteps - 1)
+	}
+	return s.FinishBoot()
+}
+
+func (s *Store) FinishBoot() error {
+	if s.State.Migrated >= BootSteps {
+		return nil
+	}
+	if err := s.migrateUpTo(BootSteps); err != nil {
+		return err
 	}
 	s.Armed = 0
 	return nil
+}
+
+func (s *Store) migrateUpTo(
+	steps int,
+) error {
+	for s.State.Migrated < steps {
+		if err := s.migrateStep(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Store) migrateStep() error {
+	s.State.Spaces = append(s.State.Spaces, &model.Space{ID: s.State.Next(model.SpacePrefix)})
+	if s.Behaviour.Torn {
+		err := s.Commit()
+		s.State.Migrated++
+		return err
+	}
+	s.State.Migrated++
+	return s.Commit()
 }
 
 func (s *Store) Commit() error {

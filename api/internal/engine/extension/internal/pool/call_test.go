@@ -430,3 +430,9 @@ func TestExtraUserInstanceDropsWhileBackgroundStays(t *testing.T) {
 	require.Equal(t, first.instance, <-r.opener.closed)
 	require.Empty(t, r.opener.closed)
 }
+
+func (instantOpener) Close(
+	context.Context,
+) error {
+	return nil
+}

@@ -20,13 +20,14 @@ interface PaneSplitAreaProps {
   state: PaneState
   actions: PaneActions
   signpost: ReactNode | undefined
+  threadBlocked: boolean
 }
 
 const COMPACT_CLEARANCE_PX = 8
 const BLUR_BELOW_CHROME_PX = 56
 const CHAT_BLUR_ZONE_PX = CHROME_ROW_HEIGHT_PX + BLUR_BELOW_CHROME_PX
 
-function identityProps({ props, state, actions }: PaneSplitAreaProps) {
+function identityProps({ props, state, actions, threadBlocked }: PaneSplitAreaProps) {
   const { fields, attach, view } = state
   return {
     wsId: props.wsId,
@@ -35,7 +36,8 @@ function identityProps({ props, state, actions }: PaneSplitAreaProps) {
     providers: state.providers,
     switchDisabled: actions.switchBlocked,
     live: attach.attachment.state === ATTACHED || state.outbox.deliveryPending,
-    canSend: attach.canSend,
+    canSend: attach.canSend && !threadBlocked,
+    threadBlocked,
     offline: attach.offline,
     connecting: state.revivingBannerShown ? undefined : attach.connecting,
     active: view.presentation === CHAT_VIEW || view.splitting,
@@ -102,7 +104,9 @@ function PaneChatSurface(model: PaneSplitAreaProps) {
   )
 }
 
-function PaneTerminalSlot({ props, state, actions }: Omit<PaneSplitAreaProps, 'signpost'>) {
+type TerminalSlotProps = Pick<PaneSplitAreaProps, 'props' | 'state' | 'actions'>
+
+function PaneTerminalSlot({ props, state, actions }: TerminalSlotProps) {
   const { view, attach, fields, refs } = state
   const stackedSplit = view.splitting && view.splitStacked
   return (
@@ -136,7 +140,8 @@ function PaneTerminalSlot({ props, state, actions }: Omit<PaneSplitAreaProps, 's
   )
 }
 
-export function PaneSplitArea({ props, state, actions, signpost }: PaneSplitAreaProps) {
+export function PaneSplitArea(model: PaneSplitAreaProps) {
+  const { props, state, actions } = model
   const { view, refs } = state
   const flow = view.splitStacked ? 'flex flex-col' : 'flex flex-row'
   return (
@@ -144,7 +149,7 @@ export function PaneSplitArea({ props, state, actions, signpost }: PaneSplitArea
       ref={view.splitContainerRef}
       className={cn('relative min-h-0 flex-1', view.splitting && flow)}
     >
-      <PaneChatSurface props={props} state={state} actions={actions} signpost={signpost} />
+      <PaneChatSurface {...model} />
       {view.splitting && (
         <PaneSash
           direction={view.splitStacked ? 'vertical' : 'horizontal'}

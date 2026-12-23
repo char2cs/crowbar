@@ -15,6 +15,11 @@ func TestRunBootMigration_SurvivesAKillAtEveryStep(t *testing.T) {
 	require.NoError(t, killwrite.RunBootMigration(t.Context(), testkit.Config(t), t.TempDir()))
 }
 
+func TestRunBootMigration_SurvivesAKillAfterTheEngineIsReady(t *testing.T) {
+	t.Parallel()
+	require.NoError(t, killwrite.RunBootMigration(t.Context(), testkit.Config(t, serving.Later), t.TempDir()))
+}
+
 func TestRunBootMigration_FlagsAKillThatLosesAStep(t *testing.T) {
 	t.Parallel()
 	require.ErrorIs(t, killwrite.RunBootMigration(t.Context(), testkit.Config(t, serving.Torn), t.TempDir()), killwrite.ErrDiverged)

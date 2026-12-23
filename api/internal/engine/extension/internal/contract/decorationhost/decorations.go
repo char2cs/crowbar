@@ -3,10 +3,14 @@ package decorationhost
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
@@ -39,11 +43,35 @@ func (d *decorations) key(
 	if !inCall {
 		return key, fault.Failed{Reason: bound.NoCallContext}
 	}
-	converted, err := decorationTarget(target, built.SpaceID)
+	space, err := d.spaceOf(ctx, built, target)
 	if err != nil {
 		return key, err
 	}
-	return subject.Key{Owner: d.owner, Space: built.SpaceID, Target: converted, Surface: surface}, nil
+	converted, err := decorationTarget(target, space)
+	if err != nil {
+		return key, err
+	}
+	return subject.Key{Owner: d.owner, Space: space, Target: converted, Surface: surface}, nil
+}
+
+func (d *decorations) spaceOf(
+	ctx context.Context,
+	built model.Context,
+	target wittypes.Target,
+) (
+	space string,
+	err error,
+) {
+	named, onThread := target.(wittypes.TargetThread)
+	spaceless := built.SpaceID == "" && scope.Migrating(built.Origin)
+	if !onThread || !spaceless {
+		return built.SpaceID, nil
+	}
+	info, err := d.ports.Threads.Get(ctx, thread.ID(named.Value))
+	if err != nil {
+		return "", fmt.Errorf("decoration: space of thread %s: %w", named.Value, err)
+	}
+	return info.SpaceID, nil
 }
 
 func (d *decorations) Get(

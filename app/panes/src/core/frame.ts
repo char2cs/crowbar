@@ -11,7 +11,7 @@ export type Frame =
       data?: unknown
       gone?: true
     }
-  | { t: 'synced'; scope: string; seq?: number; unread?: string[] }
+  | { t: 'synced'; scope: string; seq?: number }
   | { t: 'row'; scope: string; row: Record<string, unknown>; from?: number }
   | { t: 'delta'; scope: string; delta: Record<string, unknown> }
   | { t: 'signal'; scope: string; kind: string; id?: string; data?: unknown }

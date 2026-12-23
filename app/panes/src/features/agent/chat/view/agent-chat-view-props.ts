@@ -12,6 +12,7 @@ export interface AgentChatViewProps {
   switchDisabled?: boolean
   live: boolean
   canSend: boolean
+  threadBlocked?: boolean
   offline?: boolean
   connecting?: string
   active: boolean

@@ -14,18 +14,23 @@ vi.mock('@/features/agent/transcript/lib/layout/work-groups', async (importOrigi
 beforeEach(resetChatStore)
 
 describe('useDisplayRows', () => {
-  it('groups a feed once for all who read it', () => {
+  it('groups a feed once for each reader, however often it renders', () => {
     const l = ledger()
     seedFeed('chat-1', [l.start('turn-1'), l.tool('turn-1', 'a', 'pre')])
     const first = renderHook(() => useDisplayRows('chat-1'))
     const second = renderHook(() => useDisplayRows('chat-1'))
-    expect(second.result.current).toBe(first.result.current)
+    expect(second.result.current).toEqual(first.result.current)
+    vi.mocked(workRows).mockClear()
 
-    seedFeed('chat-1', [l.tool('turn-1', 'b', 'pre')])
+    act(() => seedFeed('chat-1', [l.tool('turn-1', 'b', 'pre')]))
+    const rows = first.result.current
     first.rerender()
     second.rerender()
-    expect(first.result.current[0]!.members).toEqual(['t:a', 't:b'])
-    expect(second.result.current).toBe(first.result.current)
+
+    expect(rows[0]!.members).toEqual(['t:a', 't:b'])
+    expect(first.result.current).toBe(rows)
+    expect(second.result.current).toEqual(rows)
+    expect(workRows).toHaveBeenCalledTimes(2)
   })
 
   it('regroups only for a row that changes what grouping reads', () => {

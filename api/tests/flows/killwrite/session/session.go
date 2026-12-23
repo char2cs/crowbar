@@ -71,6 +71,14 @@ func (s *Session) Restart(
 	return s.start(ctx)
 }
 
+func (s *Session) RestartWith(
+	ctx context.Context,
+	spec engine.Spec,
+) error {
+	s.spec = spec
+	return s.Restart(ctx)
+}
+
 func (s *Session) Close(
 	ctx context.Context,
 ) error {

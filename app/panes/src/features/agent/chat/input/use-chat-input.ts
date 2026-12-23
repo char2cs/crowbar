@@ -34,6 +34,7 @@ function enqueueDraft(
 ) {
   const { composer, prompts, history } = draft
   const { provider, providerId, selectionKnown = true, model, effort, offline } = props
+  if (props.threadBlocked) return
   const blocked = missingAgentNote(props) ?? (offline ? OFFLINE_SEND_REASON : undefined)
   if (blocked) return composer.setError(blocked)
   const result = prompts.send({
