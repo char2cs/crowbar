@@ -30,11 +30,6 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
   const active = useStore(chatSession, (s) => s.active)
   const surface = useStore(chatSession, (s) => s.surface)
   const wsId = usePaneWorkspace(chatId)
-  const title = useTabTitle(chatId ?? '')
-
-  useEffect(() => {
-    if (title) client.setTitle(title)
-  }, [client, title])
 
   useEffect(() => {
     if (wsId) setActiveWorkspaceId(wsId)
@@ -45,6 +40,7 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
     <WorkspaceStoreContext.Provider value={paneStore(wsId)}>
       <ChatHeaderSlotProvider>
         <div className="chat-pane-host relative flex h-full min-h-0 w-full flex-col overflow-hidden">
+          <TabTitle chatId={chatId} client={client} />
           {!isDraftChatId(chatId) && <HostHeader chatId={chatId} wsId={wsId} client={client} />}
           <div className="min-h-0 flex-1">
             <AgentChatPaneGate
@@ -65,10 +61,14 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
   )
 }
 
-function useTabTitle(chatId: string): string {
+function TabTitle({ chatId, client }: { chatId: string; client: Pick<PaneClient, 'setTitle'> }) {
   const named = useChatField(chatId, (c) => c?.title ?? '')
   const sent = useChatStore((s) => s.outbox[chatId]?.find((item) => item.carried)?.text)
-  return named || (sent?.trim().split('\n', 1)[0]?.trim() ?? '')
+  const title = named || (sent?.trim().split('\n', 1)[0]?.trim() ?? '')
+  useEffect(() => {
+    if (title) client.setTitle(title)
+  }, [client, title])
+  return null
 }
 
 function HostHeader({

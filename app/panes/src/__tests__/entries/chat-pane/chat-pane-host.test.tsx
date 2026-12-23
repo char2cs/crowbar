@@ -81,6 +81,7 @@ describe('ChatPaneHost', () => {
     ['leaves the shell label alone while the chat is untitled', '', 0],
   ])('%s', (_name, title, sent) => {
     chat.title = title
+    chatSession.setState({ chatId: 'chat-1' })
     const setTitle = vi.fn()
     render(<ChatPaneHost client={clientOf({ setTitle })} />)
     expect(setTitle).toHaveBeenCalledTimes(sent)
