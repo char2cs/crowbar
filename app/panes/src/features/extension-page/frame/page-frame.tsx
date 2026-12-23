@@ -24,9 +24,9 @@ interface PageFrameProps extends Omit<PageHandlers, 'shown' | 'registered'> {
 export function PageFrame(props: PageFrameProps) {
   const [reload, setReload] = useState(0)
   const { owner, entry } = props
-  const { hostId, extensionId, typeId, spaceId, threadId } = owner
+  const { hostId, extensionId, typeId, spaceId, folderId, threadId } = owner
   const src = pageUrl({ hostId, extensionId, typeId, entry })
-  const key = JSON.stringify([src, spaceId, threadId, reload])
+  const key = JSON.stringify([src, spaceId, folderId, threadId, reload])
   return <LivePage key={key} {...props} src={src} onReload={() => setReload((n) => n + 1)} />
 }
 

@@ -14,7 +14,7 @@ const THREAD_PARAM = 'threadId'
 
 export function threadTabs(contributions: readonly ExtensionContribution[]): OfferedTab[] {
   return contributions.flatMap((extension) =>
-    extension.ideTabs.filter((tab) => tab.when !== FOLDER_ONLY).map((tab) => ({ extension, tab })),
+    extension.ideTabs.flatMap((tab) => (tab.when === FOLDER_ONLY ? [] : [{ extension, tab }])),
   )
 }
 

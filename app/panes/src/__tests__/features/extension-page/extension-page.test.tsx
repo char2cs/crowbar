@@ -1,12 +1,22 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { extensionStore } from '@/core/entities/extension/extension-store'
 import { newExtensionPage } from '@/features/extension-page/content/page-type'
 import { ExtensionPage } from '@/features/extension-page/extension-page'
 import { pageSpec } from '@/features/extension-page/offered-tabs'
 import { useUIState } from '@/features/window/stores/ui-state-store'
-import { resetEntities, seedHomeTree } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { gitExtension, reviewTab } from '@/__tests__/__fixtures__/extension-page/git-extension'
+import {
+  putEntities,
+  resetEntities,
+  seedHomeTree,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+import {
+  actionAnswer,
+  gitExtension,
+  pageOf,
+  reviewTab,
+} from '@/__tests__/__fixtures__/extension-page/git-extension'
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-router')>()),
@@ -36,8 +46,31 @@ describe('ExtensionPage', () => {
     )
   })
 
-  it('says a switched-off extension is off and opens Settings', () => {
-    extensionStore.getState().keepContributions('local', [])
+  it('asks as the page from the folder its thread runs in', async () => {
+    const fetched = vi.fn<typeof fetch>(() => actionAnswer())
+    vi.stubGlobal('fetch', fetched)
+    putEntities('folder', [folderRecord({ id: 'f1', spaceId: 'p1', path: '/r' })])
+    putEntities('thread', [threadRecord({ thread: 't1', spaceId: 'p1', folderId: 'f1' })])
+    extensionStore.getState().keepContributions('local', [gitExtension()])
+    mount()
+    pageOf(screen.getByTitle<HTMLIFrameElement>('Branch review')).say({
+      kind: 'request',
+      id: 1,
+      method: 'git.log',
+    })
+    await waitFor(() => expect(fetched).toHaveBeenCalled())
+    expect(JSON.parse(fetched.mock.calls[0][1]!.body as string)).toMatchObject({
+      folderId: 'f1',
+      threadId: 't1',
+    })
+    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    ['a switched-off extension', []],
+    ['a tab no longer declared', [gitExtension([])]],
+  ])('says %s is off and opens Settings', (_name, contributions) => {
+    extensionStore.getState().keepContributions('local', contributions)
     const { container } = mount()
     expect(container.querySelector('iframe')).toBeNull()
     expect(screen.getByText('Git is off')).toBeInTheDocument()
