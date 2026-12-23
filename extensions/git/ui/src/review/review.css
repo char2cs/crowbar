@@ -60,6 +60,17 @@
   gap: 8px;
 }
 
+.rv-shrinks {
+  min-width: 0;
+}
+
+.rv-clips {
+  min-width: 2ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .rv-icon-lg {
   width: 24px;
   height: 24px;

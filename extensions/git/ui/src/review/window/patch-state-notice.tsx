@@ -13,8 +13,8 @@ export function PatchStateNotice({ path, state, onExpand, onRetry }: PatchStateN
   if (state === 'loading') return <span className="rv-muted">Loading…</span>
   if (state === 'failed') {
     return (
-      <span className="rv-muted rv-inline-row">
-        Could not load this diff
+      <span className="rv-muted rv-inline-row rv-shrinks">
+        <span className="rv-clips">Could not load this diff</span>
         <Button variant="ghost" size="xs" pill onClick={() => onRetry(path)}>
           Retry
         </Button>
@@ -22,8 +22,8 @@ export function PatchStateNotice({ path, state, onExpand, onRetry }: PatchStateN
     )
   }
   return (
-    <span className="rv-muted rv-inline-row">
-      Diff truncated
+    <span className="rv-muted rv-inline-row rv-shrinks">
+      <span className="rv-clips">Diff truncated</span>
       <Button variant="ghost" size="xs" pill onClick={() => onExpand(path)}>
         Show all
       </Button>
