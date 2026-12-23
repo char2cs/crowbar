@@ -61,4 +61,18 @@ describe('SortableProviderRow', () => {
 
     expect(screen.getByRole('button', { name: 'Reorder Codex' })).toBeInTheDocument()
   })
+
+  it('renders one tools switch per row, reflecting mcpEnabled', () => {
+    renderRow(provider({ mcpEnabled: true }))
+    renderRow(provider({ id: 'claude', displayName: 'Claude', mcpEnabled: false }))
+
+    expect(screen.getByTestId('provider-tools-toggle-codex')).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    expect(screen.getByTestId('provider-tools-toggle-claude')).toHaveAttribute(
+      'aria-checked',
+      'false',
+    )
+  })
 })

@@ -22,7 +22,7 @@ vi.mock('@/features/agent/chat/view/agent-chat-view', async () =>
   (await import('@/__tests__/__fixtures__/panes/split-pane-stubs')).chatViewModule(),
 )
 
-import * as lazyTerminalMod from '@/features/terminal/components/view/lazy-xterm-terminal'
+import * as lazyTerminalMod from '@/features/terminal/components/lazy-xterm-terminal'
 import { handed, xtermStub } from '@/__tests__/__fixtures__/panes/split-pane-stubs'
 vi.spyOn(lazyTerminalMod, 'LazyXtermTerminal').mockImplementation(xtermStub)
 
@@ -31,7 +31,7 @@ import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-
 import { AgentChatPaneGate as AgentChatPane } from '@/features/agent/components/pane/agent-chat-pane-gate'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import {
   nextVersion,

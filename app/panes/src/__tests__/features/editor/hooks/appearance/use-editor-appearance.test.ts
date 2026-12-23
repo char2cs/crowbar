@@ -2,7 +2,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as Monaco from 'monaco-editor'
 import { editor as monacoEditor } from 'monaco-editor/esm/vs/editor/editor.api.js'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => ({ editor: { setTheme: vi.fn() } }))
 const platform = vi.hoisted(() => ({ mobile: false }))

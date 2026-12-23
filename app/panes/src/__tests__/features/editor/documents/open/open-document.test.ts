@@ -25,7 +25,7 @@ import {
   type DocumentRef,
   type DocumentTarget,
 } from '@/lib/api/document/documents'
-import { documentRefOf, documentUri } from '@/features/editor/documents/registry/document-ref'
+import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { documentText, replaceDocumentText } from '@/features/editor/documents/model/document-text'
 import {
   documentModelOpener,

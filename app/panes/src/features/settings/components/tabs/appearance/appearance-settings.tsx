@@ -1,9 +1,9 @@
 import { iconThemeRegistry } from '@/extensions/icon-themes/icon-theme-registry'
 import { themeRegistry } from '@/extensions/theme-registry'
-import Section from '@/features/settings/components/row/settings-section'
+import Section from '@/features/settings/components/form/settings-section'
 import { FontSelectorSettingRow } from '@/features/settings/components/tabs/appearance/font-selector-setting-row'
-import { SelectSettingRow } from '@/features/settings/components/tabs/control/select-setting-row'
-import { SwitchSettingRow } from '@/features/settings/components/tabs/control/switch-setting-row'
+import { SelectSettingRow } from '@/features/settings/components/tabs/select-setting-row'
+import { SwitchSettingRow } from '@/features/settings/components/tabs/switch-setting-row'
 import { ThemeSelectSettingRow } from '@/features/settings/components/tabs/appearance/theme-select-setting-row'
 import { UiFontSizeRow } from '@/features/settings/components/tabs/appearance/ui-font-size-row'
 

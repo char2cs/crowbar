@@ -1,10 +1,10 @@
 import { FILE_TREE_DENSITY_OPTIONS } from '@/features/file-explorer/lib/row/file-tree-density'
-import Section from '@/features/settings/components/row/settings-section'
-import { NumberSettingRow } from '@/features/settings/components/tabs/control/number-setting-row'
+import Section from '@/features/settings/components/form/settings-section'
+import { NumberSettingRow } from '@/features/settings/components/tabs/number-setting-row'
 import { PatternListSettingRow } from '@/features/settings/components/tabs/files/pattern-list-setting-row'
 import { RespectGitignoreSettingRow } from '@/features/settings/components/tabs/files/respect-gitignore-setting-row'
-import { SelectSettingRow } from '@/features/settings/components/tabs/control/select-setting-row'
-import { SwitchSettingRow } from '@/features/settings/components/tabs/control/switch-setting-row'
+import { SelectSettingRow } from '@/features/settings/components/tabs/select-setting-row'
+import { SwitchSettingRow } from '@/features/settings/components/tabs/switch-setting-row'
 
 const DisplaySection = () => (
   <Section title="Display">

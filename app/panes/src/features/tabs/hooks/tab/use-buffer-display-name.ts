@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
-import type { Terminal } from '@/features/terminal/types/terminal'
+import type { Terminal } from '@/features/terminal/stores/terminal'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import { calculateDisplayNames } from '../../lib/path-shortener'
 

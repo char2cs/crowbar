@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildTerminalFontOptions } from '@/features/settings/lib/font/terminal-font-options'
-import type { FontInfo } from '@/features/settings/stores/types/font-info'
+import type { FontInfo } from '@/features/settings/types/font-info'
 
 const mono = (family: string): FontInfo => ({
   name: family,

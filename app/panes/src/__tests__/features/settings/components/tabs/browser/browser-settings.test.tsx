@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BrowserSettings } from '@/features/settings/components/tabs/browser/browser-settings'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const api = vi.hoisted(() => ({
   capabilities: vi.fn(),

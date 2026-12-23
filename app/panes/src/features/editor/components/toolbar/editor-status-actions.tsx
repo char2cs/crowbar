@@ -12,9 +12,9 @@ import { useStore } from 'zustand'
 import { useShallow } from 'zustand/react/shallow'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
-import { setSyntaxHighlightingFilePath } from '@/features/editor/extensions/builtin/syntax-highlighting'
-import { isMarkdownPath } from '@/features/editor/markdown/plate/is-markdown-path'
-import { MarkdownViewToggle } from '@/features/editor/markdown/plate/view/markdown-view-toggle'
+import { setSyntaxHighlightingFilePath } from '@/features/editor/lib/grammar/syntax-highlighting'
+import { isMarkdownPath } from '@/features/editor/markdown/is-markdown-path'
+import { MarkdownViewToggle } from '@/features/editor/markdown/view/markdown-view-toggle'
 import type { Position } from '@/features/editor/types/position'
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
 import {
@@ -22,8 +22,8 @@ import {
   getLanguageDisplayName,
   getLanguageIdFromPath,
 } from '@/features/editor/lib/grammar/language-id'
-import { useSettingsStore } from '@/features/settings/store'
-import type { Settings } from '@/features/settings/types/state/settings'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
+import type { Settings } from '@/features/settings/types/settings'
 import { Button } from '@/components/ui/button/button'
 import { buttonVariants } from '@/components/ui/button/button-variants'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
+import { BOTTOM_PANE_ID } from '@/features/panes/lib/pane-constants'
 import {
   clearDropHover,
   endFileDrag,

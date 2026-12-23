@@ -8,11 +8,11 @@ import {
 import type { ClosedBuffer } from '@/features/panes/types/view/closed-buffer'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import type { TerminalContent } from '@/features/panes/types/content/terminal-content'
-import { EDITOR_CONSTANTS } from '@/features/editor/config/constants'
-import { documentRefOf, documentUri } from '@/features/editor/documents/registry/document-ref'
-import { clearDraft } from '@/features/editor/documents/registry/draft-store'
+import { EDITOR_CONSTANTS } from '@/features/editor/lib/constants'
+import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
+import { clearDraft } from '@/features/editor/documents/draft-store'
 import { getEditorHost } from '@/features/editor/host/editor-host'
-import { useMarkdownViewStore } from '@/features/editor/markdown/plate/view/markdown-view-store'
+import { useMarkdownViewStore } from '@/features/editor/markdown/view/markdown-view-store'
 import { reportBackground } from '@/lib/errors/report'
 import { browserApi } from '@/lib/browser/browser-bridge'
 import { useWebviewRegistryStore } from '@/features/browser/stores/webview-registry-store'
@@ -86,8 +86,8 @@ export function disposeBuffers(released: readonly PaneContent[]): void {
 
 async function stopTerminal(sessionId: string, workspaceId: string): Promise<void> {
   const [{ killTerminalSession }, { clearReconnect }] = await Promise.all([
-    import('@/features/terminal/lib/session/kill-terminal-session'),
-    import('@/features/terminal/lib/session/terminal-reconnect-map'),
+    import('@/features/terminal/lib/kill-terminal-session'),
+    import('@/features/terminal/lib/terminal-reconnect-map'),
   ])
   clearReconnect(workspaceId, sessionId)
   await killTerminalSession(sessionId)

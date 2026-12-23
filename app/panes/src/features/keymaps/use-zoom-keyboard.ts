@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useEffectiveChordMap } from '@/features/keymaps/use-effective-keymap'
 import { eventMatchesChord } from '@/features/keymaps/lib/chord'
 import { AGENT_ZOOM_IN, AGENT_ZOOM_OUT, AGENT_ZOOM_RESET } from '@/features/keymaps/lib/registry'
-import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
+import { useZoomStore } from '@/features/window/stores/viewport/zoom-store'
 
 function zoomAction(chordMap: Record<string, string>, e: KeyboardEvent): (() => void) | null {
   const matches = (commandId: string): boolean => {

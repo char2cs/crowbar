@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as Monaco from 'monaco-editor'
 
-vi.mock('@/features/editor/lsp/client/lsp-query', () => ({ query: vi.fn() }))
+vi.mock('@/features/editor/lsp/lsp-query', () => ({ query: vi.fn() }))
 vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => ({
   CancellationTokenSource: class {
     token = { isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} }) }
@@ -11,7 +11,7 @@ vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => ({
   },
 }))
 
-import { query } from '@/features/editor/lsp/client/lsp-query'
+import { query } from '@/features/editor/lsp/lsp-query'
 import {
   lspDocumentSemanticTokensProvider,
   lspViewportTokens,

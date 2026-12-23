@@ -4,8 +4,8 @@ import { TOUCH_ROW_METRICS } from '@/components/sidebar/row/row-metrics'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import { DirectoryChevron } from '@/features/file-explorer/components/directory-chevron'
 import type { VisibleFileTreeRow } from '@/features/file-explorer/lib/row/visible-file-tree-row'
-import type { NativeFilesEntry } from '@/features/window/native-chrome/types/screen/native-files-entry'
-import type { PageIntent } from '@/features/window/native-chrome/types/chrome/page-intent'
+import type { NativeFilesEntry } from '@/features/window/native-chrome/screen/native-files-entry'
+import type { PageIntent } from '@/features/window/native-chrome/chrome/page-intent'
 import { postToShell } from '@/lib/shell/shell-page-bridge'
 
 const M = TOUCH_ROW_METRICS

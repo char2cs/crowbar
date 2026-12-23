@@ -1,4 +1,4 @@
-import type { ActiveEditorRegistry } from '@/features/editor/lib/active/active-editor-registry'
+import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor/active-editor-registry'
 
 export interface PaneEditorSatelliteDeps {
   registry: ActiveEditorRegistry

@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useStore } from 'zustand'
 import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
+import { documentUri } from '@/features/editor/documents/document-ref'
 import { HtmlPreviewView } from '@/features/editor/components/html/html-preview-view'
 import { MarkdownPreviewView } from '@/features/editor/markdown/markdown-preview-view'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'

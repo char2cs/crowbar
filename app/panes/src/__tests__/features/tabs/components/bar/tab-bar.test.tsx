@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createElement } from 'react'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
-import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
@@ -11,7 +11,7 @@ import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/work
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const sidebar = vi.hoisted(() => ({ open: true }))
 vi.mock('@/components/ui/sidebar/sidebar-context', async (importOriginal) => {

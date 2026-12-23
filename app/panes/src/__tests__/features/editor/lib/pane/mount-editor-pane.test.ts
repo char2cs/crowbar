@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { EditorHost } from '@/features/editor/host/editor-host'
 import { mountEditorPane } from '@/features/editor/lib/pane/mount-editor-pane'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { isSelectionDragging } from '@/features/editor/lib/selection/selection-drag'
 
 vi.mock('@/features/editor/monaco/theme/define-theme', () => ({

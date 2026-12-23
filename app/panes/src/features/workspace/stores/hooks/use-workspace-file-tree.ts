@@ -52,15 +52,25 @@ function reconcileDocuments(wsId: string): void {
   )
 }
 
+function loadedDirs(files: AppFile[]): string[] {
+  return files.flatMap((node) =>
+    node.isDir && node.children ? [node.path, ...loadedDirs(node.children)] : [],
+  )
+}
+
+function relistLoadedTree(wsId: string, store: WorkspaceStore): void {
+  void refreshDirectory(wsId, store)
+  for (const path of loadedDirs(store.getState().files)) void refreshDirectory(wsId, store, path)
+}
+
 function onTreeSynced({ store, wsId, syncs }: FileTreeSession) {
   syncs.current++
   if (store.getState().fileTreeStatus !== READY) return
-  void refreshDirectory(wsId, store)
+  relistLoadedTree(wsId, store)
   reconcileDocuments(wsId)
 }
 
-function onTreeRefused(store: WorkspaceStore, scope: string, problem: Problem | undefined) {
-  store.getState().fileTreeActions.setFileTreeStatus(FAILED)
+function onTreeRefused(scope: string, problem: Problem | undefined) {
   const failure = new UserFacingError(problem?.message ?? `${scope} was refused`)
   reportBackground(failure, { action: 'Follow the file tree' })
 }
@@ -80,7 +90,7 @@ function followFileTree(session: FileTreeSession, hostId: string): () => void {
   const scope = `files:${wsId}`
   const stopWatch = watchScope(hostId, scope, {
     synced: () => onTreeSynced(session),
-    refused: (problem) => onTreeRefused(store, scope, problem),
+    refused: (problem) => onTreeRefused(scope, problem),
   })
   const stopSignals = onSignal<FileChangeEvent>(hostId, scope, 'file_change', (evt) =>
     onFileChange(store, wsId, evt),

@@ -1,4 +1,4 @@
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
+import { documentUri } from '@/features/editor/documents/document-ref'
 import { loadEditorHost } from '@/features/editor/host/editor-host'
 import { markDocumentClean, markDocumentDirty } from '@/features/editor/lib/buffer/buffer-save'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

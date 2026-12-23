@@ -8,7 +8,7 @@ import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markd
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { useMarkdownAsset } from '@/features/editor/markdown/plate/asset/markdown-asset'
+import { useMarkdownAsset } from '@/features/editor/markdown/asset/markdown-asset'
 import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/image/chat-markdown-asset-provider'
 import {
   loadProjects,

@@ -7,10 +7,10 @@ import { ProviderSwitchDropdown } from '@/features/agent/components/frame/provid
 import { useChatHeaderSlotElement } from '@/features/agent/hooks/pane/chat-header-slot'
 import { ViewSwitch } from '@/features/agent/controls/view/view-switch'
 import type { TerminalAttachment } from '@/features/agent/terminal/terminal-attachment'
-import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
-import { LazyXtermTerminal } from '@/features/terminal/components/view/lazy-xterm-terminal'
+import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
+import { LazyXtermTerminal } from '@/features/terminal/components/lazy-xterm-terminal'
 import type { TerminalFocusHandle } from '@/features/terminal/components/connection/terminal-focus-handle'
-import { TerminalKeyBar } from '@/features/terminal/components/view/terminal-key-bar'
+import { TerminalKeyBar } from '@/features/terminal/components/terminal-key-bar'
 import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/shell/platform'
 

@@ -9,7 +9,7 @@ import {
   hydrateWindowPaneLayout,
   placeRestoredPanesOnceSynced,
 } from '@/features/window/lib/hydrate'
-import { loadDrafts } from '@/features/editor/documents/registry/draft-store'
+import { loadDrafts } from '@/features/editor/documents/draft-store'
 import { getDB } from '@/lib/persistence/idb/idb'
 import {
   WINDOW_LAYOUT_VERSION,
@@ -22,7 +22,7 @@ import type { EditorContent } from '@/features/panes/types/editor/editor-content
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import type { ViewRecord } from '@/features/panes/types/view/view-record'
 import { IDBFactory } from 'fake-indexeddb'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { createLeaf, getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
 import { viewIntegrityViolations } from '@/features/panes/lib/view/view-integrity'
 import {

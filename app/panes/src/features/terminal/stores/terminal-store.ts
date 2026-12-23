@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Terminal } from '@/features/terminal/types/terminal'
+import type { Terminal } from '@/features/terminal/stores/terminal'
 
 const DEFAULT_SIDEBAR_WIDTH = 180
 const MIN_SIDEBAR_WIDTH = 80

@@ -3,7 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 
 vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
@@ -23,11 +23,11 @@ function MockPaneContainer({ pane, showing }: { pane: { id: string }; showing?: 
   })
 }
 
-vi.mock('@/features/panes/components/frame/pane-container', () => ({
+vi.mock('@/features/panes/components/pane-container', () => ({
   PaneContainer: MockPaneContainer,
 }))
 
-vi.mock('@/features/window/stores/ui/ui-state-store', () => ({
+vi.mock('@/features/window/stores/ui-state-store', () => ({
   useUIState: (sel: (s: { isBottomPaneVisible: boolean }) => unknown) =>
     sel({ isBottomPaneVisible: false }),
 }))

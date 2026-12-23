@@ -2,14 +2,14 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
+import { BOTTOM_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { useTerminalBufferCount } from '@/features/workspace/stores/hooks/use-buffer-store'
 import { workspaceRef } from '@/lib/api/document/documents'
 
-vi.mock('@/features/terminal/lib/session/kill-terminal-session', () => ({
+vi.mock('@/features/terminal/lib/kill-terminal-session', () => ({
   killTerminalSession: vi.fn(async () => {}),
 }))
-vi.mock('@/features/terminal/lib/session/terminal-reconnect-map', () => ({
+vi.mock('@/features/terminal/lib/terminal-reconnect-map', () => ({
   clearReconnect: vi.fn(),
   saveReconnect: vi.fn(),
   loadReconnect: vi.fn(() => null),

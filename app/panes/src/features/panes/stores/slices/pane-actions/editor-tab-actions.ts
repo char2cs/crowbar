@@ -1,6 +1,6 @@
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
-import { documentRefOf, documentUri } from '@/features/editor/documents/registry/document-ref'
+import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { getEditorHost } from '@/features/editor/host/editor-host'
 import { removePane } from '@/features/panes/lib/view/view-ops'
 import { focusPane, touchPane } from '@/features/panes/lib/view/view-state'

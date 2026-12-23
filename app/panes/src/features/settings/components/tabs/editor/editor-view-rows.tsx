@@ -1,5 +1,5 @@
 import { RenderWhitespaceSettingRow } from './render-whitespace-setting-row'
-import { SwitchSettingRow } from '../control/switch-setting-row'
+import { SwitchSettingRow } from '../switch-setting-row'
 
 export function EditorViewRows() {
   return (

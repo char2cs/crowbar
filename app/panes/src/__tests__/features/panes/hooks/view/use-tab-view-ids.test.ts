@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useHasViewStrip, useTabViewIds } from '@/features/panes/hooks/view/use-tab-view-ids'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 const paneActions = () => windowPaneStore.getState().paneActions

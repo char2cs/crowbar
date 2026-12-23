@@ -6,7 +6,7 @@ import {
   useResolvedBuildInfo,
 } from '@/components/layout/readout/use-readout-lines'
 import { getBuildInfo, type BuildInfo } from '@/lib/build/build-info'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 
 const FRAME = { fps: 60, maxDt: 16, drops: 0 }

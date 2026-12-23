@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EditorSurface } from '@/features/editor/components/editor-surface'
 import type { EditorHost } from '@/features/editor/host/editor-host'
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import {
   activateEditorBuffer,
   resetWindowPaneStoreForTests,

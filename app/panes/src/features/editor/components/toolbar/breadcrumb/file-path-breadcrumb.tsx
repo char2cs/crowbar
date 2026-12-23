@@ -1,7 +1,7 @@
 import type { Dispatch, MouseEvent, SetStateAction } from 'react'
 import { ArrowLeft } from '@phosphor-icons/react'
 import { useRef, useState } from 'react'
-import { EDITOR_CONSTANTS } from '@/features/editor/config/constants'
+import { EDITOR_CONSTANTS } from '@/features/editor/lib/constants'
 import { logger } from '@/features/editor/lib/logger'
 import { openPreview } from '@/features/editor/documents/open/open-preview'
 import { workspaceRef } from '@/lib/api/document/documents'

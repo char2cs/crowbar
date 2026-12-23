@@ -1,8 +1,8 @@
 import type { EditorTabBase } from '../editor/editor-tab-base'
 import type { PaneGroup } from './pane-group'
-import type { SplitDirection } from '../drop/split-direction'
-import type { SplitPlacement } from '../drop/split-placement'
-import type { PaneDropZone } from '../drop/pane-drop-zone'
+import type { SplitDirection } from '../split-direction'
+import type { SplitPlacement } from '../split-placement'
+import type { PaneDropZone } from '../pane-drop-zone'
 
 interface OpenChatOptions {
   projectId?: string

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import type { ChromeButton } from '@/features/window/native-chrome/types/chrome/chrome-button'
-import type { NativeChrome } from '@/features/window/native-chrome/types/chrome/native-chrome'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+import type { ChromeButton } from '@/features/window/native-chrome/chrome/chrome-button'
+import type { NativeChrome } from '@/features/window/native-chrome/chrome/native-chrome'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 
 const chrome = vi.hoisted(() => ({
   models: [] as Partial<NativeChrome>[],
@@ -17,9 +17,9 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
 }))
 
 import { useMobileNativeChrome } from '@/features/window/hooks/use-mobile-native-chrome'
-import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
-import { useSettingsStore } from '@/features/settings/store'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 
 const describeButtons = (list: ChromeButton[] | undefined) =>

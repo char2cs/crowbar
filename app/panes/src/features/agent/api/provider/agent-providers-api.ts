@@ -1,6 +1,6 @@
 import { CONTENT_TYPE, JSON_HEADERS } from '@/features/agent/api/json-headers'
-import { getDefaultChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
-import { type LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
+import { getDefaultChatPresentation } from '@/features/settings/lib/chat-presentation'
+import { type LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { apiFetch } from '@/lib/api/fetch'
 import { hostIdForWorkspace } from '@/lib/host/host-resolve'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'

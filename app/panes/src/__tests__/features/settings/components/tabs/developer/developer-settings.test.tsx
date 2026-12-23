@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 
 let buildBadgeOverride = 'auto'
 const updateSetting = vi.fn()
-vi.mock('@/features/settings/store', () => ({
+vi.mock('@/features/settings/stores/settings-store', () => ({
   useSettingsStore: (sel: (s: unknown) => unknown) =>
     sel({ settings: { buildBadgeOverride }, search: { query: '' }, updateSetting }),
   getDefaultSetting: (key: string) => (key === 'buildBadgeOverride' ? 'auto' : undefined),

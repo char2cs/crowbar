@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
-import { EDITOR_CONSTANTS } from '@/features/editor/config/constants'
+import { EDITOR_CONSTANTS } from '@/features/editor/lib/constants'
 
 const MAX_ENTRIES = EDITOR_CONSTANTS.MAX_POSITION_CACHE_SIZE
 

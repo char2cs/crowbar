@@ -2,7 +2,7 @@ import { createElement, type ComponentProps } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { AgentTerminalSurface } from '@/features/agent/terminal/agent-terminal-surface'
-import * as lazyTerminal from '@/features/terminal/components/view/lazy-xterm-terminal'
+import * as lazyTerminal from '@/features/terminal/components/lazy-xterm-terminal'
 import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 vi.spyOn(lazyTerminal, 'LazyXtermTerminal').mockImplementation(

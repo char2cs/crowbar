@@ -26,10 +26,10 @@ import { useTabViewIds } from '@/features/panes/hooks/view/use-tab-view-ids'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { viewChatIds, viewMembers } from '@/features/panes/lib/view/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { usePaneTopRowEdges } from '@/features/tabs/hooks/bar/use-pane-top-row-edges'
 import { PaneTopRow } from '../header/pane-top-row'
-import TabNavigationButtons from '../control/tab-navigation-buttons'
+import TabNavigationButtons from '../button/tab-navigation-buttons'
 
 const TAB_MAX_WIDTH_PX = 240
 const TAB_MIN_WIDTH_PX = 112

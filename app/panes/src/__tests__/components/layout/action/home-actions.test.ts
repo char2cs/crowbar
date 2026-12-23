@@ -29,13 +29,13 @@ import { useAgentProvidersStore } from '@/features/settings/stores/agent-provide
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { destroyHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { proxyMarkerError } from '@/lib/api/errors'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
 import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import {
   loadProjects,

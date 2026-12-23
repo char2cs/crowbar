@@ -5,7 +5,7 @@ import {
   documentRefOf,
   documentUri,
   isUntitledRef,
-} from '@/features/editor/documents/registry/document-ref'
+} from '@/features/editor/documents/document-ref'
 import {
   applyExternalText,
   documentText,
@@ -14,11 +14,7 @@ import {
   replaceDocumentText,
   savedDocumentText,
 } from '@/features/editor/documents/model/document-text'
-import {
-  clearDraft,
-  noteDraftChanged,
-  writeDraft,
-} from '@/features/editor/documents/registry/draft-store'
+import { clearDraft, noteDraftChanged, writeDraft } from '@/features/editor/documents/draft-store'
 import {
   documentModelOpener,
   findDocumentBuffer,
@@ -27,7 +23,7 @@ import { getEditorHost } from '@/features/editor/host/editor-host'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { flagExternalChange } from '@/features/workspace/lib/external-buffer-sync'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import type { PathedBuffer } from './pathed-buffer'
@@ -232,7 +228,7 @@ function textToWrite(plan: WritePlan, reason: SaveReason): Promise<string | null
 }
 
 async function afterWorkspaceWrite(workspaceId: string, path: string): Promise<void> {
-  const { LspClient } = await import('@/features/editor/lsp/client/lsp-client')
+  const { LspClient } = await import('@/features/editor/lsp/lsp-client')
   void LspClient.getInstance().documentSave(workspaceId, path)
 }
 

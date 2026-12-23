@@ -6,6 +6,7 @@ import { useWorkspaceFileTree } from '@/features/workspace/stores/hooks/use-work
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
+import { findNode } from '@/features/files/file-tree-api'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import type { AppFile } from '@/features/file-system/app-file'
 import { toastManager } from '@/lib/interaction/toast-manager'
@@ -36,6 +37,13 @@ vi.mock('@/features/workspace/lib/external-buffer-sync', async (importOriginal) 
   ...(await importOriginal<typeof import('@/features/workspace/lib/external-buffer-sync')>()),
   reconcileWorkspaceDocuments: reconcileBuffers,
 }))
+
+const file = (path: string): AppFile => ({
+  name: path.split('/').at(-1) ?? path,
+  path,
+  isDir: false,
+})
+const dir = (path: string): AppFile => ({ ...file(path), isDir: true, children: undefined })
 
 const rootTree: AppFile[] = [
   { name: 'src', path: 'src', isDir: true, children: undefined },
@@ -154,29 +162,58 @@ describe('useWorkspaceFileTree', () => {
     expect(held()).toEqual([])
   })
 
-  it('a refused files: scope fails the tree in place, with no toast over it', async () => {
+  const refusal = {
+    t: 'closed' as const,
+    scope: 'files:ws-test',
+    reason: 'refused' as const,
+    problem: { code: 'watch_limit', message: 'no file watches left' },
+  }
+
+  function watchReports() {
     const toastAdd = vi.spyOn(toastManager, 'add')
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     onTestFinished(() => {
       toastAdd.mockRestore()
       logged.mockRestore()
     })
-    fetchFileTree.mockReturnValueOnce(new Promise<AppFile[]>(() => {}))
-    streamDaemon.answer = ({ op, scope }) =>
-      op === 'sub'
-        ? [
-            {
-              t: 'closed',
-              scope,
-              reason: 'refused',
-              problem: { code: 'not_found', message: 'no workspace' },
-            },
-          ]
-        : []
+    return { toastAdd, logged }
+  }
+
+  it('keeps a loaded tree when the watch is refused, reporting why with no toast', async () => {
+    const { toastAdd, logged } = watchReports()
+    const { store } = setup()
+    await waitFor(() => expect(store.getState().fileTreeStatus).toBe('ready'))
+    await waitFor(() => expect(held()).toEqual(['files:ws-test']))
+
+    act(() => streamDaemon.deliver(refusal))
+
+    await waitFor(() => expect(logged).toHaveBeenCalledTimes(1))
+    expect(store.getState().fileTreeStatus).toBe('ready')
+    expect(store.getState().files).toEqual(rootTree)
+    expect(toastAdd).not.toHaveBeenCalled()
+  })
+
+  it('lets a tree still loading arrive when the watch is refused', async () => {
+    const { logged } = watchReports()
+    let read: (files: AppFile[]) => void = () => {}
+    fetchFileTree.mockReturnValueOnce(new Promise<AppFile[]>((resolve) => (read = resolve)))
+    streamDaemon.answer = ({ op }) => (op === 'sub' ? [refusal] : [])
+    const { store } = setup()
+    await waitFor(() => expect(logged).toHaveBeenCalledTimes(1))
+    expect(store.getState().fileTreeStatus).toBe('loading')
+
+    await act(async () => read(rootTree))
+
+    expect(store.getState().fileTreeStatus).toBe('ready')
+    expect(store.getState().files).toEqual(rootTree)
+  })
+
+  it('a failed read still fails the tree under a refused watch', async () => {
+    watchReports()
+    fetchFileTree.mockRejectedValueOnce(new ApiError('boom', 500))
+    streamDaemon.answer = ({ op }) => (op === 'sub' ? [refusal] : [])
     const { store } = setup()
     await waitFor(() => expect(store.getState().fileTreeStatus).toBe('failed'))
-    expect(toastAdd).not.toHaveBeenCalled()
-    expect(logged).toHaveBeenCalledTimes(1)
   })
 
   it('re-lists the parent directory on a structural change only', async () => {
@@ -207,6 +244,46 @@ describe('useWorkspaceFileTree', () => {
 
     await waitFor(() => expect(store.getState().files).toHaveLength(1))
     expect(reconcileBuffers).toHaveBeenCalledWith('ws-test')
+  })
+
+  it('re-lists every loaded folder once on a resync, keeping what is expanded', async () => {
+    let listings: Record<string, AppFile[]> = {
+      '': [dir('src'), file('README.md')],
+      src: [dir('src/lib'), dir('src/old')],
+      'src/lib': [file('src/lib/a.ts')],
+      'src/old': [file('src/old/x.ts')],
+    }
+    fetchFileTree.mockImplementation(async (_ws: string, path = '') => {
+      const listed = listings[path]
+      if (!listed) throw new ApiError('no such directory', 404)
+      return listed
+    })
+    useFileTreeStore.setState({
+      expandedPathsByWorkspace: { 'ws-test': new Set(['src', 'src/lib', 'src/old']) },
+    })
+    const { store } = setup()
+    const node = (path: string) => findNode(store.getState().files, path)
+    await waitFor(() => expect(node('src/lib')?.children).toHaveLength(1))
+    await waitFor(() => expect(node('src/old')?.children).toHaveLength(1))
+    fetchFileTree.mockClear()
+    listings = {
+      '': [dir('src'), file('README.md')],
+      src: [dir('src/lib')],
+      'src/lib': [file('src/lib/b.ts')],
+    }
+
+    reconnectStream()
+
+    await waitFor(() => expect(node('src/lib')?.children).toEqual([file('src/lib/b.ts')]))
+    await waitFor(() => expect(node('src/old')).toBeNull())
+    expect(fetchFileTree.mock.calls.map(([, path]) => path ?? '').sort()).toEqual([
+      '',
+      'src',
+      'src/lib',
+      'src/old',
+    ])
+    expect(useFileTreeStore.getState().isExpanded('ws-test', 'src')).toBe(true)
+    expect(useFileTreeStore.getState().isExpanded('ws-test', 'src/lib')).toBe(true)
   })
 
   it('fetches an expanded folder’s children once, and again if a re-list drops them', async () => {

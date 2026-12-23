@@ -1,7 +1,7 @@
-import { SettingRow } from '@/features/settings/components/row/setting-row'
-import { SettingSelect } from '@/features/settings/components/row/setting-select'
-import { useSettingField } from '@/features/settings/hooks/field/use-setting-field'
-import { useThemeOptions } from '@/features/settings/hooks/field/use-theme-options'
+import { SettingRow } from '@/features/settings/components/form/setting-row'
+import { SettingSelect } from '@/features/settings/components/form/setting-select'
+import { useSettingField } from '@/features/settings/hooks/use-setting-field'
+import { useThemeOptions } from '@/features/settings/hooks/use-theme-options'
 
 type ThemeSetting = 'theme' | 'iconTheme'
 

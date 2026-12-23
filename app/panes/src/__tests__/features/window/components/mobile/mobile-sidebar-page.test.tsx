@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MobileSidebarPage } from '@/features/window/components/mobile/mobile-sidebar-page'
-import type { NativeSidebar } from '@/features/window/native-chrome/types/screen/native-sidebar'
+import type { NativeSidebar } from '@/features/window/native-chrome/screen/native-sidebar'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import type { HostedSpace } from '@/core/entities/hosted-space'
 

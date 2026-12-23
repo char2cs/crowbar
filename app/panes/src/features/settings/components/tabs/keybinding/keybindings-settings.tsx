@@ -11,8 +11,8 @@ import type { EffectiveBinding } from '@/features/keymaps/types/effective-bindin
 import type { KeymapOverrides } from '@/features/keymaps/types/preset/keymap-overrides'
 import type { KeymapPresetId } from '@/features/keymaps/types/preset/keymap-preset-id'
 import { Button } from '@/components/ui/button/button'
-import Section from '@/features/settings/components/row/settings-section'
-import { SettingSelect } from '@/features/settings/components/row/setting-select'
+import Section from '@/features/settings/components/form/settings-section'
+import { SettingSelect } from '@/features/settings/components/form/setting-select'
 import { KeybindingRow } from '@/features/settings/components/tabs/keybinding/keybinding-row'
 
 const COMMAND_GROUPS = CATEGORY_ORDER.flatMap((category) => {

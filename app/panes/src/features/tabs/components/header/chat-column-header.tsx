@@ -1,5 +1,5 @@
 import { usePaneTopRowEdges } from '../../hooks/bar/use-pane-top-row-edges'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { ChatHeaderSlot } from '@/features/agent/hooks/pane/chat-header-slot'
 import { ChatThreadHeader } from './chat-thread-header'
 import { PaneTopRow } from './pane-top-row'

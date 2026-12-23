@@ -1,5 +1,5 @@
 import type { SettingsTabItem } from '@/features/settings/components/nav/settings-tab-item'
-import type { SettingsTab } from '@/features/window/stores/ui/settings-tab'
+import type { SettingsTab } from '@/features/window/stores/settings-tab'
 
 export interface SettingsTabsProps {
   tabs: SettingsTabItem[]

@@ -29,7 +29,7 @@ import {
   documentUri,
   HOST_AUTHORITY,
   sameDocument,
-} from '../registry/document-ref'
+} from '../document-ref'
 import type { OpenDocumentOptions } from '@/features/editor/documents/open/open-document-options'
 import type { OpenDocumentModel } from '@/features/editor/documents/open/open-document-model'
 

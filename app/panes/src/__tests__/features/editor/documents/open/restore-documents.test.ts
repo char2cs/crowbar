@@ -25,9 +25,9 @@ import {
   workspaceRef,
   type DocumentRef,
 } from '@/lib/api/document/documents'
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
+import { documentUri } from '@/features/editor/documents/document-ref'
 import { documentText, savedDocumentText } from '@/features/editor/documents/model/document-text'
-import { clearDraft, loadDrafts, putDrafts } from '@/features/editor/documents/registry/draft-store'
+import { clearDraft, loadDrafts, putDrafts } from '@/features/editor/documents/draft-store'
 import {
   documentModelOpener,
   findDocumentBuffer,

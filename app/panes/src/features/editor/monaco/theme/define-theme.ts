@@ -1,8 +1,8 @@
 import { editor as monacoEditor } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import type * as Monaco from 'monaco-editor'
-import { readSyntaxPalette, resolveCssVar } from '@/features/editor/theme/resolve-css-color'
+import { readSyntaxPalette, resolveCssVar } from '@/features/editor/palette/resolve-css-color'
 import { withAlpha } from '@/lib/styling/css-color'
-import type { SyntaxTokenKey } from '@/features/editor/theme/syntax-token-key'
+import type { SyntaxTokenKey } from '@/features/editor/palette/syntax-token-key'
 import { SEMANTIC_TOKEN_RULES } from './semantic-tokens-legend'
 
 const LINE_HIGHLIGHT_ALPHA = 0.08

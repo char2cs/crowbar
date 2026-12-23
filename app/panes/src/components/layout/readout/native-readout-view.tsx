@@ -1,5 +1,5 @@
 import { Fragment } from 'react'
-import type { NativeReadout } from '@/features/window/native-chrome/types/control/native-readout'
+import type { NativeReadout } from '@/features/window/native-chrome/native-readout'
 import { HostEntryText } from './host-entry-text'
 import { READOUT_SEPARATOR } from './face/readout-ink'
 import { ReadoutFace } from './face/readout-face'

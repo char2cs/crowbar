@@ -1,6 +1,6 @@
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import type { ThemeTokens } from '@/sdk/theme/theme-tokens'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const THEME_TYPE_TOKEN = 'theme-type'
 

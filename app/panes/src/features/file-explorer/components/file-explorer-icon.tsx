@@ -5,7 +5,7 @@ import { iconThemeRegistry } from '@/extensions/icon-themes/icon-theme-registry'
 import { useIconThemeRegistryVersion } from '@/extensions/icon-themes/use-icon-theme-registry-version'
 import type { FileIconKind } from '@/extensions/icon-themes/file-icon-kind'
 import type { FileIconResult } from '@/extensions/icon-themes/file-icon-result'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const DEFAULT_ICON_SIZE = 16
 const SANITIZE_OPTIONS = { USE_PROFILES: { svg: true, svgFilters: true } }

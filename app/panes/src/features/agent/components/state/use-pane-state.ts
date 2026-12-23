@@ -23,10 +23,10 @@ import { useChatStore } from '@/features/agent/stores/chat-store'
 import { deliveryPending as promptOnItsWay } from '@/features/agent/stores/outbox/outbox'
 import { isChatRecalled } from '@/features/hosts/lib/placement/host-resolve-cached'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
+import { useZoomStore } from '@/features/window/stores/viewport/zoom-store'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
-import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
+import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import type { TerminalFocusHandle } from '@/features/terminal/components/connection/terminal-focus-handle'
 
 function usePaneOpened({ isVisible }: AgentChatPaneBodyProps): boolean {

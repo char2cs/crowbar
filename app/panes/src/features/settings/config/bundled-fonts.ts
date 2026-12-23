@@ -1,4 +1,4 @@
-import type { FontInfo } from '@/features/settings/stores/types/font-info'
+import type { FontInfo } from '@/features/settings/types/font-info'
 
 const REGULAR_STYLE = 'Regular'
 

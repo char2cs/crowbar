@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { getBuildInfo } from '@/lib/build/build-info'
 import type { BuildChannel } from '@/lib/build/build-channel'
 import type { BuildInfo } from '@/lib/build/build-info'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { useFrameStats, type FrameStats } from '@/lib/perf/frame-stats'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 import { useTerminalBufferCount } from '@/features/workspace/stores/hooks/use-buffer-store'
@@ -10,7 +10,7 @@ import {
   useOpenWorkspaceCount,
   useWorkingChatCount,
 } from '@/features/workspace/stores/hooks/use-open-workspace-counts'
-import type { NativeReadout } from '@/features/window/native-chrome/types/control/native-readout'
+import type { NativeReadout } from '@/features/window/native-chrome/native-readout'
 import { formatReadout, netStateOf } from '@/components/layout/readout/face/build-readout-lines'
 import type { ReadoutLines } from '@/components/layout/readout/face/readout-lines'
 import type { NetState } from '@/components/layout/connection/net-state'

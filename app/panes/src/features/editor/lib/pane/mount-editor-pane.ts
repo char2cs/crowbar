@@ -1,5 +1,5 @@
 import type * as Monaco from 'monaco-editor'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import type { EditorHost } from '@/features/editor/host/editor-host'
 import { defineMonacoTheme } from '@/features/editor/monaco/theme/define-theme'
 import { observePaneLayout } from './observe-pane-layout'

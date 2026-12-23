@@ -1,4 +1,4 @@
-import Section from '../../row/settings-section'
+import Section from '../../form/settings-section'
 import { EditorBehaviourRows } from './editor-behaviour-rows'
 import { EditorTypographyRows } from './editor-typography-rows'
 import { EditorViewRows } from './editor-view-rows'

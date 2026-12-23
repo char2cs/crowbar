@@ -49,4 +49,11 @@ describe('ProvidersSettingsView', () => {
     expect(screen.getByTestId(id)).toBeInTheDocument()
     expect(screen.queryByTestId('provider-columns-header')).toBeNull()
   })
+
+  it('labels the tools switch for what it does, not for the protocol behind it', () => {
+    render(view([provider], 'ready'))
+
+    expect(screen.getByLabelText("Let Codex use Crowbar's tools")).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/MCP/i)
+  })
 })

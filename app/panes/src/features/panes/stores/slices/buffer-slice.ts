@@ -6,7 +6,7 @@ import type { ClosedBuffer } from '@/features/panes/types/view/closed-buffer'
 import type { PendingClose } from '@/features/panes/types/view/pending-close'
 import type { OpenEditorTabSpec } from '@/features/panes/types/editor/open-editor-tab-spec'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
-import { EDITOR_CONSTANTS } from '@/features/editor/config/constants'
+import { EDITOR_CONSTANTS } from '@/features/editor/lib/constants'
 import {
   disposeBuffers,
   releaseUnreferencedBuffers,
@@ -14,8 +14,8 @@ import {
 import { placeTab } from './pane-actions/editor-tab-actions'
 import { findOpenBuffer, ownerOf, specWorkspaceId } from './find-open-buffer'
 import { newBuffer } from './new-buffer'
-import { useSettingsStore } from '@/features/settings/store'
-import { documentRefOf } from '@/features/editor/documents/registry/document-ref'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
+import { documentRefOf } from '@/features/editor/documents/document-ref'
 import { nanoid } from 'nanoid'
 import { report } from '@/lib/errors/report'
 import { browserTabName } from '@/features/browser/lib/browser-tab-name'

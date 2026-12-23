@@ -8,8 +8,8 @@ import {
   onNativeChromeIntent,
   setNativeTabs,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import type { NativeTabs } from '@/features/window/native-chrome/types/screen/native-tabs'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
+import type { NativeTabs } from '@/features/window/native-chrome/screen/native-tabs'
 
 type NativeTab = NativeTabs['tabs'][number]
 

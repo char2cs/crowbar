@@ -7,7 +7,7 @@ const ensurePaneChatThenOpen = vi.hoisted(() => vi.fn())
 const openNewTabPage = vi.hoisted(() => vi.fn())
 const openContent = vi.hoisted(() => vi.fn())
 
-vi.mock('@/features/panes/lib/action/pane-command-actions', () => ({
+vi.mock('@/features/panes/lib/pane-command-actions', () => ({
   ensurePaneChatThenOpen,
   openNewTabPage,
 }))

@@ -13,7 +13,7 @@ import {
   DEFAULT_TERMINAL_FONT_FAMILY,
   DEFAULT_UI_FONT_FAMILY,
 } from '@/features/settings/config/typography-defaults'
-import type { Settings } from '@/features/settings/types/state/settings'
+import type { Settings } from '@/features/settings/types/settings'
 
 export const defaultSettings: Settings = {
   autoSave: false,

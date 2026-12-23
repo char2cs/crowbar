@@ -1,10 +1,10 @@
 import { render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
-import type { NativeModelPicker as NativeModelPickerState } from '@/features/window/native-chrome/types/sheet/native-model-picker'
+import type { NativeModelPicker as NativeModelPickerState } from '@/features/window/native-chrome/sheet/native-model-picker'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { NativeModelPicker } from '@/features/agent/controls/model/native-model-picker'
 import * as bridge from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const claude = provider('claude', 'Claude', {

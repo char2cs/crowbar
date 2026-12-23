@@ -7,7 +7,7 @@ vi.mock('@/lib/api/document/documents', async (importOriginal) => ({
   readDocumentFromDisk,
 }))
 
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
+import { documentUri } from '@/features/editor/documents/document-ref'
 import {
   ensurePreviewModels,
   isOutsideWorkspace,

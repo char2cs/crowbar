@@ -3,16 +3,16 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { editor as monacoEditor, languages, Uri } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/editor/documents'
 import { attachDocumentLsp } from '@/features/editor/documents/model/document-lsp'
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
-import { clearDraft, putDrafts } from '@/features/editor/documents/registry/draft-store'
+import { documentUri } from '@/features/editor/documents/document-ref'
+import { clearDraft, putDrafts } from '@/features/editor/documents/draft-store'
 import { documentModelOpener } from '@/features/editor/documents/open/open-document'
 import { restoreDocuments, retryDocument } from '@/features/editor/documents/open/restore-documents'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import { loadEditorHost, reopenDocument, type EditorHost } from '@/features/editor/host/editor-host'
-import { activeEditors } from '@/features/editor/lib/active/active-editor-registry'
+import { activeEditors } from '@/features/editor/lib/active-editor/active-editor-registry'
 import { applyActiveBuffer } from '@/features/editor/lib/pane/pane-editor-controller'
-import type { LspDiagnostic } from '@/features/editor/lsp/convert/lsp-diagnostic'
+import type { LspDiagnostic } from '@/features/editor/lsp/conversion/lsp-diagnostic'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
@@ -43,7 +43,7 @@ const { client, handlers, sent } = vi.hoisted(() => {
   }
   return { client, handlers, sent }
 })
-vi.mock('@/features/editor/lsp/client/lsp-client', () => ({
+vi.mock('@/features/editor/lsp/lsp-client', () => ({
   LSP_MARKER_OWNER: 'crowbar-lsp',
   LspClient: { getInstance: () => client },
 }))

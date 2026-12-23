@@ -9,8 +9,8 @@ const css = vi.hoisted(() => ({
   syntax: {} as Record<string, string>,
   vars: {} as Record<string, string>,
 }))
-vi.mock('@/features/editor/theme/resolve-css-color', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/editor/theme/resolve-css-color')>()),
+vi.mock('@/features/editor/palette/resolve-css-color', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/editor/palette/resolve-css-color')>()),
   readSyntaxPalette: () => css.syntax,
   resolveCssVar: (name: string) => css.vars[name] ?? null,
 }))

@@ -5,8 +5,8 @@ import {
   onNativeChromeIntent,
   setNativeModelPicker,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import type { NativeModelPicker as NativeModelPickerState } from '@/features/window/native-chrome/types/sheet/native-model-picker'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
+import type { NativeModelPicker as NativeModelPickerState } from '@/features/window/native-chrome/sheet/native-model-picker'
 import {
   effortLevelsFor,
   resolveEffort,

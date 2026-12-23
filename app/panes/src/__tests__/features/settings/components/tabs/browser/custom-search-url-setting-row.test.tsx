@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { CustomSearchUrlSettingRow } from '@/features/settings/components/tabs/browser/custom-search-url-setting-row'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const withUrl = (browserCustomSearchUrl: string) =>
   act(() =>

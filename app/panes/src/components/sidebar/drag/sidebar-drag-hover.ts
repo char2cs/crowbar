@@ -5,7 +5,7 @@ import { createDropHitTest, createDropRowDom } from '@/components/tree-dnd/hit/d
 import type { DropZone } from '@/components/tree-dnd/policy/drop-zone'
 import type { DropRowSpec } from '@/components/tree-dnd/hit/drop-row-spec'
 import { getPaneDropZoneFromRect } from '@/features/panes/lib/layout/pane-drop-zones'
-import type { PaneDropZone } from '@/features/panes/types/drop/pane-drop-zone'
+import type { PaneDropZone } from '@/features/panes/types/pane-drop-zone'
 import { setDropHover } from '@/features/panes/stores/drag-store'
 import { SIDEBAR_DROP_POLICY } from '@/components/sidebar/drop/sidebar-drop-policy'
 import type { DragRow } from '../row/drag/drag-row'

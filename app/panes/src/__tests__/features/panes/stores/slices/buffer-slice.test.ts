@@ -3,8 +3,8 @@ import { describe, it, expect, beforeEach, onTestFinished, vi } from 'vitest'
 import { windowPaneStore, type WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/editor/documents'
-import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
-import { useMarkdownViewStore } from '@/features/editor/markdown/plate/view/markdown-view-store'
+import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/lib/pane-constants'
+import { useMarkdownViewStore } from '@/features/editor/markdown/view/markdown-view-store'
 import { workspaceRef } from '@/lib/api/document/documents'
 import * as openDocumentModule from '@/features/editor/documents/open/open-document'
 import { toastManager } from '@/lib/interaction/toast-manager'
@@ -14,7 +14,7 @@ const { killTerminalSession } = vi.hoisted(() => ({
   killTerminalSession: vi.fn(async () => {}),
 }))
 
-vi.mock('@/features/terminal/lib/session/kill-terminal-session', () => ({
+vi.mock('@/features/terminal/lib/kill-terminal-session', () => ({
   killTerminalSession,
 }))
 
@@ -22,7 +22,7 @@ const { clearReconnect } = vi.hoisted(() => ({
   clearReconnect: vi.fn(),
 }))
 
-vi.mock('@/features/terminal/lib/session/terminal-reconnect-map', () => ({
+vi.mock('@/features/terminal/lib/terminal-reconnect-map', () => ({
   clearReconnect,
   saveReconnect: vi.fn(),
   loadReconnect: vi.fn(() => null),

@@ -3,8 +3,8 @@ import {
   onNativeChromeIntent,
   setNativeAttachSheet,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeAttachSheet } from '@/features/window/native-chrome/types/sheet/native-attach-sheet'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+import type { NativeAttachSheet } from '@/features/window/native-chrome/sheet/native-attach-sheet'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 
 interface NativeAttachSheetProps {
   open: boolean

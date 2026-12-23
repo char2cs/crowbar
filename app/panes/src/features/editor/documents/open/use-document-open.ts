@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import { getEditorHost } from '@/features/editor/host/editor-host'
-import { refFromUri } from '../registry/document-ref'
+import { refFromUri } from '../document-ref'
 import { onDocumentOpen } from '../model/document-text'
 
 export function useDocumentOpen(uri: string | null): boolean {

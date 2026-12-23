@@ -1,5 +1,5 @@
-import { SettingRow } from '@/features/settings/components/row/setting-row'
-import { useSettingField } from '@/features/settings/hooks/field/use-setting-field'
+import { SettingRow } from '@/features/settings/components/form/setting-row'
+import { useSettingField } from '@/features/settings/hooks/use-setting-field'
 import { Switch } from '@/components/ui/toggle/switch'
 
 export function RespectGitignoreSettingRow() {

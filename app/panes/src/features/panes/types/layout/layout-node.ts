@@ -1,4 +1,4 @@
-import type { SplitDirection } from '../drop/split-direction'
+import type { SplitDirection } from '../split-direction'
 
 export type LayoutNode =
   | { type: 'pane'; id: string }

@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/screen/native-agents-settings'
+import type { NativeAgentsSettings } from '@/features/window/native-chrome/screen/native-agents-settings'
 import { MobileSettingsPage } from '@/features/settings/components/mobile/mobile-settings-page'
-import { getDefaultSetting, useSettingsStore } from '@/features/settings/store'
+import { getDefaultSetting, useSettingsStore } from '@/features/settings/stores/settings-store'
 
 await Promise.all([
   import('@/features/settings/components/tabs/appearance/appearance-settings'),

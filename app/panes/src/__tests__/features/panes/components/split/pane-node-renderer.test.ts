@@ -9,14 +9,14 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 const paneRenderCounts = new Map<string, number>()
-vi.mock('@/features/panes/components/frame/pane-container', () => ({
+vi.mock('@/features/panes/components/pane-container', () => ({
   PaneContainer: ({ pane }: { pane: { id: string } }) => {
     paneRenderCounts.set(pane.id, (paneRenderCounts.get(pane.id) ?? 0) + 1)
     return createElement('div', { 'data-testid': `pane-${pane.id}` })
   },
 }))
 
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { PaneNodeRenderer } from '@/features/panes/components/split/pane-node-renderer'
 import { SplitViewRoot } from '@/features/panes/components/split/split-view-root'
 

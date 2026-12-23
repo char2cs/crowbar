@@ -18,7 +18,7 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', async (importOri
   >()),
   hasNativeChrome: () => chrome.phone,
 }))
-vi.mock('@/features/settings/store', () => ({
+vi.mock('@/features/settings/stores/settings-store', () => ({
   useSettingsStore: (sel: (s: unknown) => unknown) =>
     sel({ settings: { buildBadgeOverride, buildReadout } }),
 }))

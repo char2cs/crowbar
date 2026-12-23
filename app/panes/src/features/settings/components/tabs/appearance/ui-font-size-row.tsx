@@ -1,7 +1,7 @@
 import NumberInput from '@/components/ui/input/number-input'
-import { SettingRow } from '@/features/settings/components/row/setting-row'
-import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/row/settings-control-widths'
-import { useSettingField } from '@/features/settings/hooks/field/use-setting-field'
+import { SettingRow } from '@/features/settings/components/form/setting-row'
+import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/form/settings-control-widths'
+import { useSettingField } from '@/features/settings/hooks/use-setting-field'
 import {
   formatUiFontSize,
   UI_FONT_SIZE_MAX,

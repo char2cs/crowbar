@@ -11,7 +11,7 @@ import { uploadDraftFiles } from '@/features/agent/composer/attach/upload/upload
 import { sendPrompt } from '@/features/agent/stores/outbox/chat-outbox'
 import { chatSession } from '@/entries/chat-pane/chat-session'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import type { DraftPrompt } from './draft-prompt'
 import type { DraftSpec } from './draft-spec'
 

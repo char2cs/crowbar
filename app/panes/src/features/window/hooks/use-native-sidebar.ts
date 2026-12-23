@@ -17,14 +17,14 @@ import { type HostDotState } from '@/features/hosts/types/runtime/host-dot-state
 import { type Host } from '@/features/hosts/types/host'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { isImageUrl, projectIconUrl } from '@/features/window/lib/project-icon-url'
-import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import {
   onNativeChromeIntent,
   setNativeSidebar,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import type { NativeSidebar } from '@/features/window/native-chrome/types/screen/native-sidebar'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
+import type { NativeSidebar } from '@/features/window/native-chrome/screen/native-sidebar'
 import { useActiveSessionList } from '@/core/entities/selection/active-sessions'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 import type { HostedSpace } from '@/core/entities/hosted-space'

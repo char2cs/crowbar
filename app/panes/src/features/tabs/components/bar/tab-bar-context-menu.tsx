@@ -7,7 +7,7 @@ import { usePaneActions } from '@/features/workspace/stores/hooks/use-pane-store
 import { useWorkspaceIsLocal } from '@/lib/host/host-resolve'
 import { getRelativePath } from '@/lib/file/file-paths'
 import TabContextMenu from './tab-context-menu'
-import type { TabMenuState } from '@/features/tabs/types/tab-menu-state'
+import type { TabMenuState } from '@/features/tabs/lib/tab-menu-state'
 
 const writeText = (text: string) => navigator.clipboard.writeText(text)
 

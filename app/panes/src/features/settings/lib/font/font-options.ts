@@ -1,5 +1,5 @@
 import { BUNDLED_FONTS } from '@/features/settings/config/bundled-fonts'
-import type { FontInfo } from '@/features/settings/stores/types/font-info'
+import type { FontInfo } from '@/features/settings/types/font-info'
 
 interface FontOption {
   value: string
