@@ -32,8 +32,8 @@ func (p *provision) Run(
 	req request.Request,
 ) error {
 	if err := p.attempt(ctx, req); err != nil {
-		cause := fmt.Errorf("newthread: provision %s: %w", req.ID, err)
-		return errors.Join(cause, p.failer.Run(ctx, req.ID, cause))
+		failure := p.failer.Run(ctx, req.ID, err)
+		return errors.Join(fmt.Errorf("newthread: provision %s: %w", req.ID, err), failure)
 	}
 	return nil
 }

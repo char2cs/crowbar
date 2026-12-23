@@ -151,6 +151,7 @@ func (c provisionCase) check(
 	require.Len(t, rig.failed, c.wantFailed)
 	for _, cause := range rig.failed {
 		require.ErrorIs(t, err, cause)
+		assert.Contains(t, []error{errProvision}, cause)
 	}
 	require.Equal(t, c.wantSubmit, len(rig.submitted) == 1)
 	if c.wantSubmit {

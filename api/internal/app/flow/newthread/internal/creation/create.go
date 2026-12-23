@@ -112,12 +112,11 @@ func (f *create) Create(
 	if err == nil {
 		return thread, nil
 	}
-	cause := fmt.Errorf("newthread: create %s: %w", req.ID, err)
-	failure := f.failer.Run(ctx, req.ID, cause)
+	failure := f.failer.Run(ctx, req.ID, err)
 	if failure == nil && thread.State == request.FailedThread {
 		return thread, nil
 	}
-	return agent.Thread{}, errors.Join(cause, failure)
+	return agent.Thread{}, errors.Join(fmt.Errorf("newthread: create %s: %w", req.ID, err), failure)
 }
 
 func (f *create) requireDeclared(
@@ -173,7 +172,7 @@ func (f *create) begin(
 	}
 	started, err := f.opener.Start(ctx, req.ID)
 	if err != nil {
-		return started, fmt.Errorf("start: %w", err)
+		return started, err
 	}
 	_, err = f.settler.Finish(ctx, req.ID)
 	if err != nil && !errors.Is(err, problem.ErrConflict) {
