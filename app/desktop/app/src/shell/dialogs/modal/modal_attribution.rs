@@ -5,7 +5,7 @@ pub(crate) struct ModalAttribution {
 }
 
 impl ModalAttribution {
-    pub(crate) fn label(&self) -> String {
+    pub(super) fn label(&self) -> String {
         match &self.host {
             Some(host) => format!("{} · {host}", self.extension),
             None => self.extension.clone(),

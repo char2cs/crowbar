@@ -1,3 +1,3 @@
 mod create;
-pub(crate) mod global;
+mod global;
 mod pane;

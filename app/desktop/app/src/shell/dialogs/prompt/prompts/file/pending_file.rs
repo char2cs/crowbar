@@ -5,14 +5,14 @@ pub(crate) enum PendingFile {
 }
 
 impl PendingFile {
-    pub(crate) fn title(&self) -> &'static str {
+    pub(super) fn title(&self) -> &'static str {
         match self {
             Self::OpenAll(_) => "Open All Files",
             Self::Overwrite { .. } => "Overwrite Env File",
         }
     }
 
-    pub(crate) fn message(&self) -> String {
+    pub(super) fn message(&self) -> String {
         match self {
             Self::OpenAll(files) => {
                 format!("{} files will be opened in tabs. Continue?", files.len())

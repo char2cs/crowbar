@@ -310,7 +310,7 @@ mod tests {
         )
     }
 
-    pub(crate) fn landed(
+    pub(super) fn landed(
         panes: &EditorPanes,
         heard: &async_channel::Receiver<ShellRequest>,
     ) -> Landing {
@@ -401,10 +401,10 @@ mod tests {
         }
     }
 
-    pub(crate) struct Opened<'cx> {
-        pub(crate) panes: Rc<EditorPanes>,
-        pub(crate) heard: async_channel::Receiver<ShellRequest>,
-        pub(crate) view: Entity<editorview::EditorView>,
+    pub(super) struct Opened<'cx> {
+        pub(super) panes: Rc<EditorPanes>,
+        pub(super) heard: async_channel::Receiver<ShellRequest>,
+        pub(super) view: Entity<editorview::EditorView>,
         pub(crate) window: &'cx mut gpui::VisualTestContext,
     }
 

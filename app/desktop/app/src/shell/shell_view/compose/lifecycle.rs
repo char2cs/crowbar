@@ -98,7 +98,7 @@ impl ShellView {
         }
     }
 
-    pub(super) fn begin(
+    fn begin(
         &mut self,
         queue: async_channel::Receiver<ShellRequest>,
         window: &mut Window,

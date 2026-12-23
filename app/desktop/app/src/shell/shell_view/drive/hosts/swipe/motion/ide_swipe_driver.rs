@@ -19,7 +19,7 @@ pub(crate) struct IdeSwipeDriver {
     pub(super) aims: BTreeMap<u64, SwipeAim>,
     pub(crate) latest: u64,
     pub(crate) aimed: Option<u64>,
-    pub(crate) live: Option<LiveSwipe>,
+    pub(super) live: Option<LiveSwipe>,
     pub(crate) monitor: Option<Box<dyn Any>>,
 }
 

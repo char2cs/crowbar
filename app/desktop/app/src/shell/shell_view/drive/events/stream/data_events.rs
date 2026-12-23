@@ -142,7 +142,7 @@ impl ShellView {
         self.show_frozen(cx);
     }
 
-    pub(crate) fn on_page_painted(
+    pub(super) fn on_page_painted(
         &mut self,
         painted: &PagePainted,
         cx: &mut Context<'_, Self>,

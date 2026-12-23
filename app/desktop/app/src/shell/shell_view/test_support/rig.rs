@@ -14,8 +14,8 @@ use crate::shell::shell_view::compose::assembly::part::shell_parts::ShellParts;
 use crate::shell::shell_view::test_support::opened::Opened;
 use crate::shell::shell_view::test_support::space::SPACE;
 
-pub(in crate::shell::shell_view) struct Rig {
-    pub(in crate::shell::shell_view) parts: ShellParts,
+pub(crate) struct Rig {
+    pub(crate) parts: ShellParts,
     mock: Rc<webview::MockPlatform>,
     pane: PaneId,
     preferences: Arc<crate::system::test_support::MemoryPreferences>,
@@ -56,7 +56,7 @@ fn undriven() -> tokio::runtime::Runtime {
     runtime.enable_all().build().unwrap()
 }
 
-pub(in crate::shell::shell_view) fn shell_rig(cx: &mut TestAppContext) -> Rig {
+pub(crate) fn shell_rig(cx: &mut TestAppContext) -> Rig {
     cx.executor().allow_parking();
     cx.update(|cx| {
         ui::init(cx).expect("ui installs");

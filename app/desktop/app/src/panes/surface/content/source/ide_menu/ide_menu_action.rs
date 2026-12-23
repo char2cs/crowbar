@@ -21,7 +21,7 @@ impl IdeMenuAction {
         }
     }
 
-    pub(crate) fn label(self) -> &'static str {
+    pub(super) fn label(self) -> &'static str {
         match self {
             Self::OpenFile => "Open file",
             Self::NewFile => "New file",
@@ -31,7 +31,7 @@ impl IdeMenuAction {
         }
     }
 
-    pub(crate) fn icon(self) -> IconName {
+    pub(super) fn icon(self) -> IconName {
         match self {
             Self::OpenFile => IconName::MagnifyingGlass,
             Self::NewFile => IconName::FilePlus,

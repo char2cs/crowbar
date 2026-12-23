@@ -122,7 +122,7 @@ impl NativePanes {
         ScrollFacts::KEEPS
     }
 
-    pub(crate) fn content(
+    pub(super) fn content(
         &self,
         pane: &PaneId,
         window: &mut Window,

@@ -27,9 +27,9 @@ const GROUPS: [Group; 3] = [
 
 #[derive(IntoElement)]
 pub(crate) struct IdeMenuView {
-    pub(crate) chat: PaneId,
-    pub(crate) keymap: Rc<Keymap>,
-    pub(crate) requests: async_channel::Sender<ShellRequest>,
+    pub(super) chat: PaneId,
+    pub(super) keymap: Rc<Keymap>,
+    pub(super) requests: async_channel::Sender<ShellRequest>,
 }
 
 impl RenderOnce for IdeMenuView {

@@ -1,4 +1,4 @@
-pub(super) mod closing;
+mod closing;
 mod modal_commands;
-pub(crate) mod navigation;
+pub(super) mod navigation;
 mod shell_commands;

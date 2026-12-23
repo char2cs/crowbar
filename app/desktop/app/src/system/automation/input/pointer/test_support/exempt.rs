@@ -3,7 +3,7 @@ const SWALLOWS_PRESS: &str = "swallows the press; the element's own render regis
 const SHARED_HELPER: &str = "element comes from a shared helper that registers the target";
 const DISMISSING_SCRIM: &str = "scrim that dismisses on press; Escape closes the same surface";
 
-pub(in super::super) const EXEMPT: [(&str, &str); 35] = [
+pub(crate) const EXEMPT: [(&str, &str); 35] = [
     (
         "app/src/shell/dialogs/creation/new_thread_modal.rs",
         DISMISSING_SCRIM,

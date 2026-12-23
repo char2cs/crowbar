@@ -3,7 +3,7 @@ use sidebarview::SpaceBlend;
 use store::StoredTheme;
 
 #[derive(Debug, Clone, PartialEq)]
-pub(crate) enum ThemeSource {
+pub(super) enum ThemeSource {
     Held(SpaceTheme),
     Picked(SpaceTheme),
     Stored(Option<StoredTheme>),
@@ -28,7 +28,7 @@ fn oriented<'a>(
 }
 
 impl ThemeSource {
-    pub(crate) fn theme(
+    pub(super) fn theme(
         &self,
         active: Option<&str>,
     ) -> SpaceTheme {
@@ -39,7 +39,7 @@ impl ThemeSource {
         }
     }
 
-    pub(crate) fn other(
+    pub(super) fn other(
         &self,
         active: Option<&str>,
     ) -> Option<(SpaceTheme, f32)> {
@@ -50,7 +50,7 @@ impl ThemeSource {
         Some((read(other.as_ref()), come))
     }
 
-    pub(crate) fn blend(&self) -> Option<([SpaceTheme; 2], f32)> {
+    pub(super) fn blend(&self) -> Option<([SpaceTheme; 2], f32)> {
         let Self::Sliding(blend, ends) = self else {
             return None;
         };

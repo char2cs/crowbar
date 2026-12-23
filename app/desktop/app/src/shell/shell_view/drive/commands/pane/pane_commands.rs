@@ -43,7 +43,7 @@ impl ShellView {
         });
     }
 
-    pub(crate) fn reopen_closed_file(
+    pub(super) fn reopen_closed_file(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {

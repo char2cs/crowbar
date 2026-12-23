@@ -20,7 +20,7 @@ impl ShellView {
         self.apply_outcome(outcome, cx);
     }
 
-    pub(crate) fn post_page_calls(
+    pub(super) fn post_page_calls(
         &self,
         asked: Vec<HostEvent>,
     ) {

@@ -13,7 +13,7 @@ pub(crate) struct ReadoutState {
     pub(crate) clock: FrameClock,
     pub(crate) reconnects: u32,
     pub(crate) net: ReadoutNet,
-    pub(crate) time: Arc<dyn Clock>,
+    time: Arc<dyn Clock>,
 }
 
 impl ReadoutState {

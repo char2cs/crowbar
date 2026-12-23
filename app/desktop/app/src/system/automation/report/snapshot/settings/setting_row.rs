@@ -9,7 +9,7 @@ pub(super) struct SettingRow {
 }
 
 impl SettingRow {
-    pub(crate) fn listed(rows: Vec<ShownRow>) -> Vec<Self> {
+    pub(super) fn listed(rows: Vec<ShownRow>) -> Vec<Self> {
         rows.into_iter()
             .map(|row| Self {
                 key: row.key,

@@ -10,7 +10,7 @@ use crate::shell::shell_view::test_support::opened::Opened;
 use crate::shell::shell_view::test_support::pane::panes_of;
 use crate::shell::shell_view::test_support::rig::{shell_rig, window_over};
 
-pub(in crate::shell::shell_view) fn start(opened: &mut Opened) {
+pub(crate) fn start(opened: &mut Opened) {
     ready(opened);
     opened.shell.update_in(&mut opened.window, |shell, _, cx| {
         shell.data.lose_projects_snapshot();
@@ -20,7 +20,7 @@ pub(in crate::shell::shell_view) fn start(opened: &mut Opened) {
     opened.window.run_until_parked();
 }
 
-pub(in crate::shell::shell_view) fn ready(opened: &mut Opened) {
+pub(crate) fn ready(opened: &mut Opened) {
     let gate = opened
         .shell
         .read_with(&opened.window, |shell, _| shell.startup.clone());
@@ -30,7 +30,7 @@ pub(in crate::shell::shell_view) fn ready(opened: &mut Opened) {
     opened.window.run_until_parked();
 }
 
-pub(in crate::shell::shell_view) fn open_shell_to(
+pub(crate) fn open_shell_to(
     cx: &mut TestAppContext,
     daemon: &Arc<FakeDaemon>,
 ) -> (Opened, Arc<HostExtensionSet>) {
@@ -44,7 +44,7 @@ pub(crate) fn open_shell(cx: &mut TestAppContext) -> Opened {
     settled(window_over(rig, cx))
 }
 
-pub(in crate::shell::shell_view) fn open_shell_over(
+pub(crate) fn open_shell_over(
     cx: &mut TestAppContext,
     documents: &Rc<crate::system::test_support::FakeDocuments>,
 ) -> Opened {
@@ -67,16 +67,16 @@ fn settled(mut opened: Opened) -> Opened {
     opened
 }
 
-pub(in crate::shell::shell_view) fn open_shell_unsettled(cx: &mut TestAppContext) -> Opened {
+pub(crate) fn open_shell_unsettled(cx: &mut TestAppContext) -> Opened {
     let rig = shell_rig(cx);
     window_over(rig, cx)
 }
 
-pub(in crate::shell::shell_view) fn open_started_shell(cx: &mut TestAppContext) -> Opened {
+pub(crate) fn open_started_shell(cx: &mut TestAppContext) -> Opened {
     placed(open_shell(cx))
 }
 
-pub(in crate::shell::shell_view) fn placed(mut opened: Opened) -> Opened {
+pub(crate) fn placed(mut opened: Opened) -> Opened {
     opened.shell.update(&mut opened.window, |shell, cx| {
         shell.pane_area.placement = Some((webview::ParentWindow::X11(9), PLACED));
         cx.notify();
@@ -85,14 +85,14 @@ pub(in crate::shell::shell_view) fn placed(mut opened: Opened) -> Opened {
     opened
 }
 
-pub(in crate::shell::shell_view) const PLACED: webview::Bounds = webview::Bounds {
+pub(crate) const PLACED: webview::Bounds = webview::Bounds {
     x: 300.0,
     y: 40.0,
     width: 900.0,
     height: 700.0,
 };
 
-pub(in crate::shell::shell_view) fn own_keyboard_by_page(opened: &mut Opened) {
+pub(crate) fn own_keyboard_by_page(opened: &mut Opened) {
     opened.shell.update(&mut opened.window, |shell, cx| {
         shell.state.apply(Vec::new());
         shell.sync(cx);
@@ -101,7 +101,7 @@ pub(in crate::shell::shell_view) fn own_keyboard_by_page(opened: &mut Opened) {
     opened.window.run_until_parked();
 }
 
-pub(in crate::shell::shell_view) fn with_terminal(cx: &mut TestAppContext) -> (Opened, PaneId) {
+pub(crate) fn with_terminal(cx: &mut TestAppContext) -> (Opened, PaneId) {
     let mut opened = open_shell(cx);
     opened
         .window

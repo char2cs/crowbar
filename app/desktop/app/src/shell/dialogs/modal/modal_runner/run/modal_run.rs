@@ -9,8 +9,8 @@ pub(crate) struct ModalRun {
     pub(crate) row: RowId,
     pub(crate) host_id: String,
     pub(crate) extension: String,
-    pub(crate) on_close: Option<String>,
-    pub(crate) space: Option<String>,
+    on_close: Option<String>,
+    space: Option<String>,
 }
 
 impl ModalRun {

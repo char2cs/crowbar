@@ -162,7 +162,7 @@ impl ShellView {
     }
 }
 
-pub(crate) fn heard(
+fn heard(
     stroke: &gpui::Keystroke,
     cx: &App,
 ) -> Keystroke {

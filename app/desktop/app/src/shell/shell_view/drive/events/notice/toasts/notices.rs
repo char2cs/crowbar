@@ -77,7 +77,7 @@ impl ShellView {
         self.show_keyed(&key, notice, cx);
     }
 
-    pub(in crate::shell::shell_view::drive::events) fn report_failed_command(
+    pub(crate) fn report_failed_command(
         &mut self,
         reason: String,
         cx: &mut Context<'_, Self>,

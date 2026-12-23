@@ -187,7 +187,7 @@ mod tests {
     };
     use crate::system::test_support::GIT_REVIEW;
 
-    pub(crate) fn open(
+    pub(super) fn open(
         opened: &mut Opened,
         opening: &ModalOpening,
     ) {

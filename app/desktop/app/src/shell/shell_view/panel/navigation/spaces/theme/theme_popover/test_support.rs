@@ -45,7 +45,7 @@ fn ask_to_edit(
     shell.on_sidebar_command(&Command::EditTheme, window, cx);
 }
 
-pub(super) fn settings_of(
+fn settings_of(
     shell: &mut ShellView,
     _: &mut Context<'_, ShellView>,
 ) -> SettingsAdapter {

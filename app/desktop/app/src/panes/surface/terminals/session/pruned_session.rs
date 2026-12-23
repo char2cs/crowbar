@@ -21,7 +21,7 @@ pub(super) enum PrunedSession {
 }
 
 impl PrunedSession {
-    pub(crate) fn of(pane: &PaneInstance) -> Option<Self> {
+    pub(super) fn of(pane: &PaneInstance) -> Option<Self> {
         if pane.type_id.as_str() != TERMINAL {
             return None;
         }
@@ -35,7 +35,7 @@ impl PrunedSession {
         Some(Self::ProjectHome { project, session })
     }
 
-    pub(crate) fn host(
+    pub(super) fn host(
         &self,
         hosts: &ChatHosts,
     ) -> Option<String> {
@@ -45,14 +45,14 @@ impl PrunedSession {
         }
     }
 
-    pub(crate) fn paths(&self) -> ptysession::Result<SessionPaths> {
+    pub(super) fn paths(&self) -> ptysession::Result<SessionPaths> {
         match self {
             Self::Chat { owner, .. } => owner.base(),
             Self::ProjectHome { project, .. } => SessionPaths::project_home(project),
         }
     }
 
-    pub(crate) fn session(&self) -> &str {
+    pub(super) fn session(&self) -> &str {
         match self {
             Self::Chat { session, .. } | Self::ProjectHome { session, .. } => session,
         }

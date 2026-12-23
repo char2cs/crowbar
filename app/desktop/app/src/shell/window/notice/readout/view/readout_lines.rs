@@ -7,10 +7,10 @@ const SEGMENT_GAP: &str = "  ";
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) struct ReadoutLines {
-    pub(crate) build: String,
-    pub(crate) net: String,
-    pub(crate) stats: String,
-    pub(crate) warns: bool,
+    pub(super) build: String,
+    pub(super) net: String,
+    pub(super) stats: String,
+    pub(super) warns: bool,
 }
 
 fn frame_text(frame: FrameStats) -> String {

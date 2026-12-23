@@ -50,7 +50,7 @@ impl ShellView {
         }
     }
 
-    pub(crate) fn take_page_text(
+    pub(super) fn take_page_text(
         &self,
         (pane, text): (&PaneId, &str),
         window: &mut Window,

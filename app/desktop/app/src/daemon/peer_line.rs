@@ -6,7 +6,7 @@ pub(crate) struct PeerLine {
 }
 
 impl PeerLine {
-    pub(crate) fn new(stream: TextStream) -> Self {
+    pub(super) fn new(stream: TextStream) -> Self {
         Self { stream }
     }
 }

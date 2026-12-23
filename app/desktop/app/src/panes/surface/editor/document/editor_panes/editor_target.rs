@@ -24,8 +24,8 @@ pub(crate) struct EditorTarget {
     pub(crate) chat: String,
     pub(crate) file: Option<DocumentPath>,
     pub(crate) label: String,
-    pub(crate) arrival: Arrival,
-    pub(crate) line: Option<u32>,
+    pub(super) arrival: Arrival,
+    pub(super) line: Option<u32>,
     pub(crate) preview: Option<editor::Preview>,
 }
 
@@ -70,7 +70,7 @@ impl EditorTarget {
         })
     }
 
-    pub(crate) fn view(&self) -> PaneView {
+    pub(super) fn view(&self) -> PaneView {
         if self.preview.is_some() {
             return PaneView::Preview;
         }

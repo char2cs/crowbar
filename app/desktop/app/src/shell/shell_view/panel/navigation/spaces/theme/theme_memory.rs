@@ -9,8 +9,8 @@ use crate::shell::shell_view::panel::settings::font::family_names::FamilyNames;
 
 #[derive(Default)]
 pub(crate) struct ThemeMemory {
-    pub(crate) applied: Option<(ThemeSource, Theme, Conditions)>,
-    pub(crate) picker: PickerMemory,
+    pub(super) applied: Option<(ThemeSource, Theme, Conditions)>,
+    pub(super) picker: PickerMemory,
     pub(super) tints: WornTints,
     pub(crate) families: FamilyNames,
     pub(crate) followed: Followed,

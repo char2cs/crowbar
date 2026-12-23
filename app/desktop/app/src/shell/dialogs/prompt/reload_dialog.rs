@@ -1,4 +1,4 @@
-pub(crate) fn message_for(name: &str) -> String {
+fn message_for(name: &str) -> String {
     format!("Discard unsaved changes to {name} and reload it from disk?")
 }
 

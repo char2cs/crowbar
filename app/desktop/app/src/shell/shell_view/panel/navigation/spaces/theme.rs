@@ -1,4 +1,4 @@
-pub(super) mod space_theme;
+mod space_theme;
 pub(crate) mod theme_editor;
 pub(crate) mod theme_memory;
 pub(crate) mod theme_popover;

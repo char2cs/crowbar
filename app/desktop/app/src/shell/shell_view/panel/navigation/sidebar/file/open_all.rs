@@ -1,7 +1,7 @@
 const CONFIRM_ABOVE: usize = 100;
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum OpenAll {
+pub(super) enum OpenAll {
     Nothing,
     Now(Vec<String>),
     Ask(Vec<String>),

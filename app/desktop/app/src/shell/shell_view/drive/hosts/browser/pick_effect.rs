@@ -5,12 +5,12 @@ const COPIED: &str = "Pointer copied";
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct PickEffect {
-    pub(crate) copy: Option<String>,
-    pub(crate) notice: Option<(ToastKind, String)>,
+    pub(super) copy: Option<String>,
+    pub(super) notice: Option<(ToastKind, String)>,
 }
 
 impl PickEffect {
-    pub(crate) fn of(
+    pub(super) fn of(
         update: &PageUpdate,
         tab: &str,
     ) -> Self {

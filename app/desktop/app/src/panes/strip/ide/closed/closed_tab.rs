@@ -37,7 +37,7 @@ impl ClosedTab {
         (kept.has_chat() || !self.has_chat()).then_some(kept)
     }
 
-    pub(crate) fn has_chat(&self) -> bool {
+    pub(super) fn has_chat(&self) -> bool {
         let mut panes = self.tab.pane_ids().into_iter();
         panes.any(|pane| {
             self.tab

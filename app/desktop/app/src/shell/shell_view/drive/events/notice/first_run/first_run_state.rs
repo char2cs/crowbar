@@ -44,14 +44,14 @@ impl FirstRunState {
         Some(self.picker()?.read(cx).theme().clone())
     }
 
-    pub(crate) fn open(
+    pub(super) fn open(
         &mut self,
         stage: FirstRunStage,
     ) {
         self.stage = Some(stage);
     }
 
-    pub(crate) fn close(
+    pub(super) fn close(
         &mut self,
         (now, motion): (Instant, Motion),
     ) -> Option<FirstRunStage> {

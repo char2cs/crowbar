@@ -17,7 +17,7 @@ mod saving;
 #[cfg(test)]
 mod test_support;
 
-pub(crate) fn names_of(
+fn names_of(
     panes: &[PaneId],
     known: (&layout::Layout, &Titles),
 ) -> Vec<String> {

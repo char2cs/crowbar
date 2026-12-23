@@ -1,4 +1,4 @@
-pub(in super::super) const SOURCES: [(&str, &str); 99] = [
+pub(crate) const SOURCES: [(&str, &str); 99] = [
     (
         "app/src/daemon/backend/notice/projects_failed.rs",
         include_str!("../../../../../daemon/backend/notice/projects_failed.rs"),

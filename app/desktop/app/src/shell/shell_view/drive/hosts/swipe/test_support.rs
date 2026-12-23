@@ -43,7 +43,7 @@ pub(super) const fn step_toward(edge: Edge) -> (f64, f64) {
 pub(super) struct Trackpad {
     pub(super) opened: Opened,
     pub(super) chat: PaneId,
-    pub(super) at: f64,
+    at: f64,
     pub(super) pointer: (f64, f64),
 }
 

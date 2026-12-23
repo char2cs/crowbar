@@ -35,7 +35,7 @@ fn serve_stream(
     }
 }
 
-pub(crate) fn serve(
+fn serve(
     reader: impl BufRead,
     mut writer: impl Write,
     jobs: &async_channel::Sender<Job>,

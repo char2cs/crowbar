@@ -16,7 +16,7 @@ mod read_only;
 
 pub(crate) type ChatGlyphs = std::rc::Rc<dyn Fn(&str) -> Option<String>>;
 type ChatNames = std::rc::Rc<dyn Fn(&str) -> Option<String>>;
-pub(crate) use crate::panes::surface::editor::chat::chat_locks::ChatLocks;
+use crate::panes::surface::editor::chat::chat_locks::ChatLocks;
 type FileIcons = std::rc::Rc<dyn Fn() -> sidebar::IconTheme>;
 pub(crate) type PanePreviews = std::rc::Rc<dyn Fn(&PaneId, &App) -> Option<AnyElement>>;
 

@@ -23,7 +23,7 @@ const OPEN_FILES: ui::FileChoice = ui::FileChoice {
 };
 
 impl ShellView {
-    pub(in crate::shell::shell_view) fn reveal_workspace_path(
+    pub(crate) fn reveal_workspace_path(
         &self,
         relative: &str,
     ) {
@@ -38,7 +38,7 @@ impl ShellView {
         }
     }
 
-    pub(in crate::shell::shell_view) fn act_on_path(
+    pub(crate) fn act_on_path(
         &mut self,
         action: PathAction,
         relative: &str,
@@ -85,7 +85,7 @@ impl ShellView {
         cx.write_to_clipboard(ClipboardItem::new_string(full));
     }
 
-    pub(in crate::shell::shell_view) fn open_workspace_file(
+    pub(crate) fn open_workspace_file(
         &mut self,
         path: &str,
         cx: &mut Context<'_, Self>,
@@ -96,7 +96,7 @@ impl ShellView {
         self.open_spec(PaneSpec::editor(&chat, path), cx);
     }
 
-    pub(in crate::shell::shell_view) fn drop_file(
+    pub(crate) fn drop_file(
         &mut self,
         (path, listed_by, onto): (&str, &str, &protocol::PaneId),
         cx: &mut Context<'_, Self>,
@@ -113,7 +113,7 @@ impl ShellView {
         }
     }
 
-    pub(in crate::shell::shell_view) fn drop_host_files(
+    pub(crate) fn drop_host_files(
         &mut self,
         (paths, onto): (&[PathBuf], &protocol::PaneId),
     ) {
@@ -140,7 +140,7 @@ impl ShellView {
         chat
     }
 
-    pub(in crate::shell::shell_view) fn preview_workspace_file(
+    pub(crate) fn preview_workspace_file(
         &mut self,
         path: &str,
         cx: &mut Context<'_, Self>,
@@ -155,7 +155,7 @@ impl ShellView {
         self.refresh(cx);
     }
 
-    pub(in crate::shell::shell_view) fn open_file_from_disk(
+    pub(crate) fn open_file_from_disk(
         &mut self,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
