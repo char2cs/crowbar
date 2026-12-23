@@ -87,6 +87,7 @@ describe('rowActions', () => {
       ],
     }
     expect(only({ decorations: pushed([state]) })).toMatchObject(detached)
+    expect(only({ decorations: pushed([state]) })?.confirm?.confirmLabel).toBe('Detach')
   })
 
   it('makes a held action destructive, confirmed by a title built from its label and row', () => {

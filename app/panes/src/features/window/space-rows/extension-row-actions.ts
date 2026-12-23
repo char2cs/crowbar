@@ -14,7 +14,7 @@ interface ResolvedAction {
   retry: boolean
   order: string
   opens: Declared['opens']
-  confirm: { title: string; message: string } | null
+  confirm: { title: string; message: string; confirmLabel?: string } | null
 }
 
 interface ActionSubject {
@@ -75,7 +75,8 @@ function confirmOf(
   if (opens?.modal && !opens.when) return null
   if (confirm) {
     const params = state?.params ?? []
-    return { title: filled(confirm.title, params), message: filled(confirm.body, params) }
+    const words = { title: filled(confirm.title, params), message: filled(confirm.body, params) }
+    return confirm.confirmLabel ? { ...words, confirmLabel: confirm.confirmLabel } : words
   }
   if (!hold) return null
   return { title: `${label.replace(ELLIPSIS, '').trim()} ${rowLabel}?`, message: '' }
