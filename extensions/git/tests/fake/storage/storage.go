@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
@@ -215,6 +217,7 @@ func keysWithPrefix[V any](
 
 func Table(store *Storage) kv.Imports {
 	return kv.Imports{
+		Release: handover.Free,
 		Get: func(key string) cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error] {
 			entry, found, err := store.Get(key)
 			if err != nil {

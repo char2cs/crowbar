@@ -42,6 +42,25 @@ func (a *Agent) Fail(
 	return err
 }
 
+func (a *Agent) Failing(
+	ctx context.Context,
+	kind domainoperation.Kind,
+) (
+	failing []domainthread.ID,
+	err error,
+) {
+	retryable, err := a.rows.Retryable(ctx, kind, "")
+	if err != nil {
+		return nil, err
+	}
+	for _, op := range retryable {
+		if op.Thread != "" && !op.Dismissed {
+			failing = append(failing, op.Thread)
+		}
+	}
+	return failing, nil
+}
+
 func (a *Agent) Dismiss(
 	ctx context.Context,
 	kind domainoperation.Kind,

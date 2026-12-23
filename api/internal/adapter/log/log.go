@@ -16,8 +16,15 @@ import (
 type Log interface {
 	Append(
 		ctx context.Context,
-		fact journal.LogFact,
+		facts ...journal.LogFact,
 	) error
+	Head(
+		ctx context.Context,
+		source string,
+	) (
+		int64,
+		error,
+	)
 	ReadFrom(
 		ctx context.Context,
 		source string,

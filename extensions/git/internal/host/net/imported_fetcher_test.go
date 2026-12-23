@@ -5,6 +5,9 @@ import (
 	"reflect"
 	"testing"
 	"time"
+	"unsafe"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 
 	"go.bytecodealliance.org/cm"
 
@@ -55,6 +58,7 @@ func wireResponseOf(response net.Response) witnet.Response {
 
 func tableOf(source *net.Net) hostnet.Imports {
 	return hostnet.Imports{
+		Release: handover.Free,
 		Fetch: func(req witnet.Request) (
 			response witnet.Response,
 			failure *witnet.Error,
@@ -121,4 +125,49 @@ func TestFetchSurfacesHostFailures(t *testing.T) {
 
 func millis(value uint32) *uint32 {
 	return &value
+}
+
+func TestFetchReleasesEveryHostBufferOnce(t *testing.T) {
+	freed := released{}
+	fetcher := hostnet.New(hostnet.Imports{
+		Release: freed.release,
+		Fetch: func(witnet.Request) (
+			witnet.Response,
+			*witnet.Error,
+		) {
+			headers := [][2]string{{handed("content-type"), handed("image/png")}}
+			return witnet.Response{Status: 200, Headers: cm.ToList(headers), Body: cm.ToList([]byte("body"))}, nil
+		},
+	})
+	got, err := fetcher.Fetch(avatar.FetchRequest{URL: "https://example.invalid/a"})
+	answered := got.ContentType == "image/png" && string(got.Body) == "body"
+	if err != nil || !answered {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	freed.requireOnce(t, 4)
+}
+
+type released map[unsafe.Pointer]int
+
+func (r released) release(held unsafe.Pointer) {
+	r[held]++
+}
+
+func (r released) requireOnce(
+	t *testing.T,
+	want int,
+) {
+	t.Helper()
+	if len(r) != want {
+		t.Fatalf("released %d buffers, want %d", len(r), want)
+	}
+	for _, times := range r {
+		if times != 1 {
+			t.Fatalf("a buffer was released %d times", times)
+		}
+	}
+}
+
+func handed(text string) string {
+	return string([]byte(text))
 }

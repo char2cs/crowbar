@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
@@ -53,6 +55,7 @@ func newHost() *host {
 
 func (h *host) decorationImports() surface.Imports {
 	return surface.Imports{
+		Release: handover.Free,
 		Get: func(
 			target witdecorations.Target,
 			surfaceName string,
@@ -79,6 +82,7 @@ func (h *host) decorationImports() surface.Imports {
 
 func (h *host) constraintImports() constraint.Imports {
 	return constraint.Imports{
+		Release: handover.Free,
 		Set: func(
 			target witconstraints.Target,
 			rules cm.List[witconstraints.Constraint],
@@ -102,6 +106,7 @@ func (h *host) constraintImports() constraint.Imports {
 
 func (h *host) storeImports() kv.Imports {
 	return kv.Imports{
+		Release: handover.Free,
 		Get: func(key string) getResult {
 			entry, found, _ := h.store.Get(key)
 			if !found {

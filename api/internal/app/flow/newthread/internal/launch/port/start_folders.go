@@ -3,15 +3,26 @@ package port
 import (
 	"context"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type StartFolders interface {
-	Tree(
+	Folder(
 		ctx context.Context,
 		space string,
+		id string,
 	) (
-		folder.Snapshot,
+		domainfolder.Folder,
+		bool,
+		error,
+	)
+	PlacedFolder(
+		ctx context.Context,
+		subject thread.ID,
+	) (
+		string,
+		bool,
 		error,
 	)
 }

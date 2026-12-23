@@ -1621,6 +1621,7 @@ type fakeParkedOperations struct {
 	fails      []recordedFail
 	dismisses  []recordedDismiss
 	dismissErr error
+	failing    []thread.ID
 }
 
 func (f *fakeParkedOperations) Fail(
@@ -1632,6 +1633,16 @@ func (f *fakeParkedOperations) Fail(
 ) error {
 	f.fails = append(f.fails, recordedFail{kind: kind, label: label, thread: threadID, cause: cause})
 	return nil
+}
+
+func (f *fakeParkedOperations) Failing(
+	context.Context,
+	operation.Kind,
+) (
+	[]thread.ID,
+	error,
+) {
+	return f.failing, nil
 }
 
 func (f *fakeParkedOperations) Dismiss(

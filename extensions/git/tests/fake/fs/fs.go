@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
@@ -182,10 +184,11 @@ func entryOf(
 
 func Table(source *Fs) hostfs.Imports {
 	return hostfs.Imports{
-		Read:   readOver(source),
-		List:   listOver(source),
-		Stat:   statOver(source),
-		Remove: removeOver(source),
+		Release: handover.Free,
+		Read:    readOver(source),
+		List:    listOver(source),
+		Stat:    statOver(source),
+		Remove:  removeOver(source),
 	}
 }
 

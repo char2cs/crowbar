@@ -40,6 +40,7 @@ func TestSpaceDeltas_FactsBecomeDeltas(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, summaries(got))
+			assert.Empty(t, tree.asked, "a delta never reads the whole tree")
 		})
 	}
 }

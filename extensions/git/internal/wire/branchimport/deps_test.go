@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	state "github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	intake "github.com/char2cs/crowbar/extensions/git/internal/provision/intake"
@@ -143,6 +145,7 @@ type (
 
 func operationPort(host *fake.Host) hostoperation.Port {
 	return hostoperation.New(hostoperation.Imports{
+		Release: handover.Free,
 		Start: func(
 			kind string,
 			label string,

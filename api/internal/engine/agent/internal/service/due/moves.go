@@ -35,5 +35,5 @@ type Moves interface {
 func New(
 	deps Deps,
 ) Moves {
-	return moving{ledger: deps.Ledger, records: deps.Records}
+	return moving{ledger: deps.Ledger, sweep: deps.Sweep, records: deps.Records}
 }

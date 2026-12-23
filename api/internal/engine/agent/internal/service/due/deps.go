@@ -16,7 +16,10 @@ type Deps struct {
 		) ([]modelledger.Row, modelledger.State, error)
 		State(ctx context.Context, chatID string) (modelledger.State, error)
 	}
+	Sweep interface {
+		OpenChats(ctx context.Context) ([]string, error)
+	}
 	Records interface {
-		ListBySpace(ctx context.Context, spaceID string) ([]record.Record, error)
+		Get(ctx context.Context, id string) (record.Record, error)
 	}
 }

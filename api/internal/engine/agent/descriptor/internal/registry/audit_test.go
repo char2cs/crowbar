@@ -80,3 +80,32 @@ func ruleNames(report descriptor.Report) (names []string) {
 	}
 	return names
 }
+
+func healthy(
+	t *testing.T,
+	registry descriptor.Registry,
+	id string,
+) bool {
+	t.Helper()
+	reports, err := registry.ValidateAll()
+	require.NoError(t, err)
+	for _, report := range reports {
+		if report.ID == id {
+			return report.OK()
+		}
+	}
+	require.Fail(t, "no report for "+id)
+	return false
+}
+
+func TestRegistryValidateAll_ReportsAFileAsItIsNow(t *testing.T) {
+	home := t.TempDir()
+	registry := descriptor.New(home)
+	writeOverride(t, home, "custom", renamedClaude(t, "custom"))
+	require.True(t, healthy(t, registry, "custom"))
+	require.True(t, healthy(t, registry, "custom"))
+
+	writeOverride(t, home, "custom", "id: custom\nruntime: [unterminated\n")
+
+	require.False(t, healthy(t, registry, "custom"))
+}

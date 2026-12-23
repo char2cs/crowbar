@@ -21,6 +21,10 @@ func (s State) Open() bool {
 	return slices.Contains(OpenStates(), s)
 }
 
+func RetryableStates() []State {
+	return []State{Failed, Lapsed}
+}
+
 func (s State) Retryable() bool {
-	return s == Failed || s == Lapsed
+	return slices.Contains(RetryableStates(), s)
 }

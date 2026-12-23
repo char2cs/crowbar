@@ -3,6 +3,8 @@ package operation_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	port "github.com/char2cs/crowbar/extensions/git/internal/provision/port"
 
 	"go.bytecodealliance.org/cm"
@@ -54,6 +56,7 @@ func TestHostOperationFinishesWithTheOutcome(t *testing.T) {
 
 func operationPort(host *fake.Host) hostoperation.Port {
 	return hostoperation.New(hostoperation.Imports{
+		Release: handover.Free,
 		Start: func(
 			kind string,
 			label string,

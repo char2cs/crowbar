@@ -55,6 +55,20 @@ func (s stored) ListBySpace(
 	return listed, nil
 }
 
+func (s stored) IDsBySpace(
+	ctx context.Context,
+	spaceID string,
+) (
+	ids []string,
+	err error,
+) {
+	listed, err := s.ListBySpace(ctx, spaceID)
+	for _, found := range listed {
+		ids = append(ids, found.ID)
+	}
+	return ids, err
+}
+
 func (s stored) Deleted(
 	_ context.Context,
 	id string,

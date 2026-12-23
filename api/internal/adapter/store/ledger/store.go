@@ -60,6 +60,7 @@ func schema() []string {
 		`CREATE INDEX IF NOT EXISTS chat_ledger_by_turn ON chat_ledger (chat_id, turn_id, seq)`,
 		`CREATE TABLE IF NOT EXISTS chat_ledger_heads (
 		chat_id TEXT PRIMARY KEY, last_seq INTEGER NOT NULL, open INTEGER NOT NULL)`,
+		`CREATE INDEX IF NOT EXISTS chat_ledger_open_heads ON chat_ledger_heads (chat_id) WHERE open = 1`,
 		`CREATE TABLE IF NOT EXISTS chat_ledger_sessions (
 		provider TEXT NOT NULL, session_id TEXT NOT NULL, chat_id TEXT NOT NULL,
 		PRIMARY KEY (provider, session_id)) WITHOUT ROWID`,

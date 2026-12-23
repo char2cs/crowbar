@@ -2479,6 +2479,10 @@ func TestFolderConstraintsConstraints(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
+			held, err := r.ext.View.ConstraintsByFolder(t.Context(), demoID)
+			require.NoError(t, err)
+			assert.Len(t, held["folder-1"], 1)
+			assert.Len(t, held, 1)
 		})
 	}
 }
@@ -2556,6 +2560,82 @@ func TestBootPassRun(t *testing.T) {
 	r.turnOn(t)
 
 	require.NoError(t, view.Boot(r.ext.Process)(t.Context()))
+}
+
+func (f folderLister) ByKey(
+	ctx context.Context,
+	owner domainextension.ID,
+	spaceID string,
+	key folder.Key,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := f.List(ctx, owner, spaceID)
+	for _, one := range listed {
+		if one.OwnerKey == string(key) {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (f folderLister) ByID(
+	ctx context.Context,
+	owner domainextension.ID,
+	spaceID string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := f.List(ctx, owner, spaceID)
+	for _, one := range listed {
+		if one.ID == id {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (o ownedFolders) ByKey(
+	ctx context.Context,
+	owner domainextension.ID,
+	spaceID string,
+	key folder.Key,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := o.List(ctx, owner, spaceID)
+	for _, one := range listed {
+		if one.OwnerKey == string(key) {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (o ownedFolders) ByID(
+	ctx context.Context,
+	owner domainextension.ID,
+	spaceID string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := o.List(ctx, owner, spaceID)
+	for _, one := range listed {
+		if one.ID == id {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
 }
 
 type moduleCase struct {

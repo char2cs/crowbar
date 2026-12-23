@@ -43,19 +43,42 @@ func newStore() *store {
 	}
 }
 
+func (s *store) appendNew(fact journal.LogFact) {
+	if slices.ContainsFunc(s.facts[fact.Source], func(held journal.LogFact) bool { return held.Seq == fact.Seq }) {
+		return
+	}
+	s.facts[fact.Source] = append(s.facts[fact.Source], fact)
+}
+
 func (s *store) Append(
 	_ context.Context,
-	fact journal.LogFact,
+	facts ...journal.LogFact,
 ) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, held := range s.facts[fact.Source] {
-		if held.Seq == fact.Seq {
-			return nil
-		}
+	for _, fact := range facts {
+		s.appendNew(fact)
 	}
-	s.facts[fact.Source] = append(s.facts[fact.Source], fact)
 	return nil
+}
+
+func (s *store) Head(
+	_ context.Context,
+	source string,
+) (
+	seq int64,
+	err error,
+) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.readErr != nil {
+		return 0, s.readErr
+	}
+	seq = s.floor[source]
+	for _, fact := range s.facts[source] {
+		seq = max(seq, fact.Seq)
+	}
+	return seq, nil
 }
 
 func (s *store) ReadFrom(

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	lifecycle "github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
@@ -336,6 +338,7 @@ func (h hostOperations) Start(
 
 func (h hostOperations) imports() hostoperation.Imports {
 	return hostoperation.Imports{
+		Release: handover.Free,
 		Start: func(
 			kind string,
 			label string,

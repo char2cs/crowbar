@@ -43,6 +43,43 @@ func (e *Folders) List(
 	return held.OwnedBy(domainfolder.ExtensionOwner(owner)), nil
 }
 
+func (e *Folders) ByKey(
+	ctx context.Context,
+	owner domainextension.ID,
+	spaceID string,
+	key domainfolder.Key,
+) (
+	domainfolder.Folder,
+	bool,
+	error,
+) {
+	found, ok, err := e.look.OwnedFolder(ctx, spaceID, domainfolder.ExtensionOwner(owner), key)
+	if err != nil {
+		return domainfolder.Folder{}, false, fmt.Errorf("folder repository: folder %s of %s: %w", key, owner, err)
+	}
+	return found, ok, nil
+}
+
+func (e *Folders) ByID(
+	ctx context.Context,
+	owner domainextension.ID,
+	spaceID string,
+	id string,
+) (
+	domainfolder.Folder,
+	bool,
+	error,
+) {
+	found, ok, err := e.look.FolderByID(ctx, spaceID, id)
+	if err != nil {
+		return domainfolder.Folder{}, false, fmt.Errorf("folder repository: folder %s of %s: %w", id, owner, err)
+	}
+	if !ok || found.Owner() != domainfolder.ExtensionOwner(owner) {
+		return domainfolder.Folder{}, false, nil
+	}
+	return found, true, nil
+}
+
 func (e *Folders) Upsert(
 	ctx context.Context,
 	owner domainextension.ID,

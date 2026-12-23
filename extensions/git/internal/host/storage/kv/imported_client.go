@@ -3,6 +3,8 @@ package kv
 import (
 	"errors"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
@@ -24,13 +26,13 @@ func (c importedClient) Get(key string) (
 ) {
 	result := c.imports.Get(key)
 	if failure := result.Err(); failure != nil {
-		return record{}, false, host.Error(*failure)
+		return record{}, false, host.Error(c.imports.Release, *failure)
 	}
 	entry := result.OK().Some()
 	if entry == nil {
 		return record{}, false, nil
 	}
-	return record{Value: entry.Value.Slice(), Revision: entry.Revision}, true, nil
+	return record{Value: handover.Values(c.imports.Release, entry.Value), Revision: entry.Revision}, true, nil
 }
 
 func (c importedClient) Set(
@@ -40,7 +42,7 @@ func (c importedClient) Set(
 ) error {
 	result := c.imports.Set(key, cm.ToList(value), ifRevision)
 	if failure := result.Err(); failure != nil {
-		return host.Error(*failure)
+		return host.Error(c.imports.Release, *failure)
 	}
 	return nil
 }
@@ -51,7 +53,7 @@ func (c importedClient) Delete(
 ) error {
 	result := c.imports.Delete(key, ifRevision)
 	if failure := result.Err(); failure != nil {
-		return host.Error(*failure)
+		return host.Error(c.imports.Release, *failure)
 	}
 	return nil
 }
@@ -62,9 +64,9 @@ func (c importedClient) List(prefix string) (
 ) {
 	result := c.imports.List(prefix)
 	if failure := result.Err(); failure != nil {
-		return nil, host.Error(*failure)
+		return nil, host.Error(c.imports.Release, *failure)
 	}
-	return result.OK().Slice(), nil
+	return handover.Records(c.imports.Release, *result.OK(), handover.Text[string]), nil
 }
 
 func ConflictRevision(err error) (

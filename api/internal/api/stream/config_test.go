@@ -505,3 +505,39 @@ func (wireDecorations) Snapshot(
 		Items: []byte(`[{"kind":"badge","data":{"text":"M"}}]`),
 	}}}, nil
 }
+
+func (w wireTree) ShownFolder(
+	ctx context.Context,
+	spaceID string,
+	id string,
+) (
+	folderview.View,
+	bool,
+	error,
+) {
+	snapshot, err := w.Tree(ctx, spaceID)
+	for _, view := range snapshot.Tree.Folders {
+		if view.ID == id {
+			return view, true, err
+		}
+	}
+	return folderview.View{}, false, err
+}
+
+func (w wireTree) ShownThread(
+	ctx context.Context,
+	spaceID string,
+	id string,
+) (
+	folderview.ThreadView,
+	bool,
+	error,
+) {
+	snapshot, err := w.Tree(ctx, spaceID)
+	for _, view := range snapshot.Tree.Threads {
+		if view.Thread == id {
+			return view, true, err
+		}
+	}
+	return folderview.ThreadView{}, false, err
+}

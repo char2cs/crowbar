@@ -2,8 +2,6 @@ package reading
 
 import (
 	"context"
-
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 type Threads interface {
@@ -11,7 +9,7 @@ type Threads interface {
 		ctx context.Context,
 		space string,
 	) (
-		threads []agent.Thread,
+		ids []string,
 		offset int64,
 		err error,
 	)

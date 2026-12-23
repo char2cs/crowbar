@@ -50,9 +50,19 @@ type failing struct {
 
 func (f failing) Append(
 	context.Context,
-	journal.LogFact,
+	...journal.LogFact,
 ) error {
 	return f.err
+}
+
+func (f failing) Head(
+	context.Context,
+	string,
+) (
+	int64,
+	error,
+) {
+	return 0, f.err
 }
 
 func (f failing) ReadFrom(

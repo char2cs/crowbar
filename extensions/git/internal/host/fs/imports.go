@@ -3,11 +3,14 @@ package fs
 import (
 	"go.bytecodealliance.org/cm"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
 )
 
 type Imports struct {
-	Read func(
+	Release handover.Release
+	Read    func(
 		path string,
 		offset uint64,
 		length uint32,

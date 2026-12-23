@@ -14,4 +14,22 @@ type Reads interface {
 		snapshot structure.ReadSnapshot,
 		err error,
 	)
+	ShownFolder(
+		ctx context.Context,
+		space string,
+		id string,
+	) (
+		shown structure.ReadFolder,
+		found bool,
+		err error,
+	)
+	ShownThread(
+		ctx context.Context,
+		space string,
+		id string,
+	) (
+		shown structure.ReadThread,
+		found bool,
+		err error,
+	)
 }

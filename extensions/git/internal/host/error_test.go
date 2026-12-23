@@ -3,6 +3,9 @@ package host_test
 import (
 	"errors"
 	"testing"
+	"unsafe"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 
 	"go.bytecodealliance.org/cm"
 
@@ -37,18 +40,61 @@ type failureCase struct {
 
 func (tc failureCase) check(t *testing.T) {
 	var got problem.Error
-	if !errors.As(host.Error(tc.failure), &got) || got != tc.want {
+	if !errors.As(host.Error(handover.Free, tc.failure), &got) || got != tc.want {
 		t.Fatalf("error = %+v, want %+v", got, tc.want)
 	}
 }
 
 func TestUnitReturnsNilOnSuccessAndTheMappedFailureOtherwise(t *testing.T) {
-	if err := host.Unit(cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})); err != nil {
+	if err := host.Unit(handover.Free, cm.OK[cm.Result[types.Error, struct{}, types.Error]](struct{}{})); err != nil {
 		t.Fatalf("success = %v", err)
 	}
-	failed := host.Unit(cm.Err[cm.Result[types.Error, struct{}, types.Error]](types.ErrorFull()))
+	failed := host.Unit(handover.Free, cm.Err[cm.Result[types.Error, struct{}, types.Error]](types.ErrorFull()))
 	var got problem.Error
 	if !errors.As(failed, &got) || got.Kind != problem.KindFull {
 		t.Fatalf("failure = %v", failed)
 	}
+}
+
+func TestErrorReleasesTheHostTextOnce(t *testing.T) {
+	cases := []types.Error{
+		types.ErrorUnavailable(handed("down")),
+		types.ErrorInvalid(handed("bad")),
+		types.ErrorNotFound(handed("gone")),
+		types.ErrorFailed(handed("broke")),
+		types.ErrorDenied(types.DenialRefused(handed("no"))),
+		types.ErrorDenied(types.DenialNeedsApproval(handed("ask"))),
+	}
+	for _, failure := range cases {
+		freed := released{}
+		if err := host.Error(freed.release, failure); err == nil {
+			t.Fatalf("%s: no error", failure.String())
+		}
+		freed.requireOnce(t, 1)
+	}
+}
+
+type released map[unsafe.Pointer]int
+
+func (r released) release(held unsafe.Pointer) {
+	r[held]++
+}
+
+func (r released) requireOnce(
+	t *testing.T,
+	want int,
+) {
+	t.Helper()
+	if len(r) != want {
+		t.Fatalf("released %d buffers, want %d", len(r), want)
+	}
+	for _, times := range r {
+		if times != 1 {
+			t.Fatalf("a buffer was released %d times", times)
+		}
+	}
+}
+
+func handed(text string) string {
+	return string([]byte(text))
 }

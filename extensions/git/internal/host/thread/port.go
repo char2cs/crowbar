@@ -3,6 +3,7 @@ package thread
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 )
@@ -26,9 +27,9 @@ func (p *port) Create(spec state.Spec) (
 ) {
 	result := p.imports.Create(codec.EncodeSpec(spec))
 	if failure := result.Err(); failure != nil {
-		return "", host.Error(*failure)
+		return "", host.Error(p.imports.Release, *failure)
 	}
-	return *result.OK(), nil
+	return handover.Text(p.imports.Release, *result.OK()), nil
 }
 
 func (p *port) List(folder string) (
@@ -37,9 +38,9 @@ func (p *port) List(folder string) (
 ) {
 	result := p.imports.List(types.FolderKey(folder))
 	if failure := result.Err(); failure != nil {
-		return nil, host.Error(*failure)
+		return nil, host.Error(p.imports.Release, *failure)
 	}
-	return codec.DecodeThreads(*result.OK()), nil
+	return codec.DecodeThreads(p.imports.Release, *result.OK()), nil
 }
 
 func (p *port) Move(
@@ -49,7 +50,7 @@ func (p *port) Move(
 	prepareValues *string,
 ) error {
 	result := p.imports.Move(id, types.FolderKey(folder), host.Some(prepare), host.SomeText[types.JSON](prepareValues))
-	return host.Unit(result)
+	return host.Unit(p.imports.Release, result)
 }
 
 func (p *port) Get(id string) (
@@ -58,18 +59,18 @@ func (p *port) Get(id string) (
 ) {
 	result := p.imports.Get(id)
 	if failure := result.Err(); failure != nil {
-		return state.Thread{}, host.Error(*failure)
+		return state.Thread{}, host.Error(p.imports.Release, *failure)
 	}
-	return codec.DecodeThread(*result.OK()), nil
+	return codec.DecodeThread(p.imports.Release, *result.OK()), nil
 }
 
 func (p *port) Post(
 	id string,
 	text string,
 ) error {
-	return host.Unit(p.imports.Post(id, text))
+	return host.Unit(p.imports.Release, p.imports.Post(id, text))
 }
 
 func (p *port) Delete(id string) error {
-	return host.Unit(p.imports.Delete(id))
+	return host.Unit(p.imports.Release, p.imports.Delete(id))
 }

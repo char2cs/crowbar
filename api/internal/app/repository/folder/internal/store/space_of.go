@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 
 	recordpkg "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -39,7 +40,7 @@ func (s Store) FolderOfThread(
 	ctx context.Context,
 	thread domainthread.ID,
 ) (
-	folder string,
+	found string,
 	err error,
 ) {
 	var record recordpkg.PlacementRecord
@@ -51,6 +52,26 @@ func (s Store) FolderOfThread(
 		return "", fmt.Errorf("folder store: folder of thread %s: %w", thread, err)
 	}
 	return record.Folder, nil
+}
+
+func (s Store) PlacementOf(
+	ctx context.Context,
+	space string,
+	thread domainthread.ID,
+) (
+	at folder.Placement,
+	found bool,
+	err error,
+) {
+	var rows []recordpkg.PlacementRecord
+	err = s.db.WithContext(ctx).Where("thread = ? AND space = ?", thread.String(), space).Limit(1).Find(&rows).Error
+	if err != nil {
+		return folder.Placement{}, false, fmt.Errorf("folder store: placement of thread %s: %w", thread, err)
+	}
+	if len(rows) == 0 {
+		return folder.Placement{}, false, nil
+	}
+	return rows[0].Placement(), true, nil
 }
 
 func (s Store) SpaceOfThread(

@@ -97,3 +97,27 @@ func TestNewEveryRoleReachesItsPort(t *testing.T) {
 	assert.Len(t, ports.creates, 1)
 	assert.Equal(t, []structure.MoveFolderRequest{{Space: "s1", ID: "n"}}, ports.moves)
 }
+
+func (f *fakePorts) ShownFolder(
+	context.Context,
+	string,
+	string,
+) (
+	structure.ReadFolder,
+	bool,
+	error,
+) {
+	return structure.ReadFolder{}, false, nil
+}
+
+func (f *fakePorts) ShownThread(
+	context.Context,
+	string,
+	string,
+) (
+	structure.ReadThread,
+	bool,
+	error,
+) {
+	return structure.ReadThread{}, false, nil
+}

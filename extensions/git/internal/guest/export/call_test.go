@@ -2,6 +2,9 @@ package export_test
 
 import (
 	"testing"
+	"unsafe"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/export"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 
@@ -104,4 +107,48 @@ func TestOriginAndConsentVariants(t *testing.T) {
 			requireEqual(t, call.Consent, tc.keep)
 		})
 	}
+}
+
+func TestCallsReleaseEveryHostBufferOnce(t *testing.T) {
+	freed := released{}
+	bound := guest.Routes{Actions: map[string]route.ActionFunc{"git.x": marshalCall}}
+	export.Bind(guest.NewRouter(bound), freed.release)
+	context := types.Context{
+		HostID:    handed("host"),
+		SpaceID:   handed("space"),
+		SpaceRoot: handed("/root"),
+		FolderID:  cm.Some(handed("folder")),
+		FolderKey: cm.Some(types.FolderKey(handed("repo:/a"))),
+		Origin:    types.OriginAgent(handed("agent")),
+		TraceID:   handed("trace"),
+		Params:    cm.ToList([][2]string{{handed("key"), handed("value")}}),
+	}
+	result := witguest.Exports.Action(handed("git.x"), context, witguest.JSON(handed("{}")))
+	requireEqual(t, result.IsOK(), true)
+	freed.requireOnce(t, 12)
+}
+
+type released map[unsafe.Pointer]int
+
+func (r released) release(held unsafe.Pointer) {
+	r[held]++
+}
+
+func (r released) requireOnce(
+	t *testing.T,
+	want int,
+) {
+	t.Helper()
+	if len(r) != want {
+		t.Fatalf("released %d buffers, want %d", len(r), want)
+	}
+	for _, times := range r {
+		if times != 1 {
+			t.Fatalf("a buffer was released %d times", times)
+		}
+	}
+}
+
+func handed(text string) string {
+	return string([]byte(text))
 }

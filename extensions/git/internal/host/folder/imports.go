@@ -3,12 +3,15 @@ package folder
 import (
 	"go.bytecodealliance.org/cm"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	witfolders "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/folders"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 )
 
 type Imports struct {
-	Upsert func(
+	Release handover.Release
+	Upsert  func(
 		spec types.FolderSpec,
 		expectedRev cm.Option[uint64],
 	) cm.Result[witfolders.FolderShape, types.Folder, types.Error]

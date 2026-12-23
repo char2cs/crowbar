@@ -3,6 +3,8 @@ package call
 import (
 	"fmt"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
 
 	"go.bytecodealliance.org/cm"
@@ -28,12 +30,11 @@ func (c importedWaits) Pending(
 	waitID string,
 	err error,
 ) {
-	return c.imports.Pending(timeoutMS, encodeResult(onTimeout), topic), nil
+	return handover.Text(c.imports.Release, c.imports.Pending(timeoutMS, encodeResult(onTimeout), topic)), nil
 }
 
 func (c importedWaits) List(topic string) []string {
-	waits := c.imports.List(topic)
-	return waits.Slice()
+	return handover.Records(c.imports.Release, c.imports.List(topic), handover.Text[string])
 }
 
 func (c importedWaits) Complete(
@@ -42,7 +43,7 @@ func (c importedWaits) Complete(
 ) error {
 	result := c.imports.Complete(waitID, encodeResult(answer.ToolResult{Text: value.Text}))
 	if problem := result.Err(); problem != nil {
-		return fmt.Errorf("call: complete %s: %w", waitID, host.Error(*problem))
+		return fmt.Errorf("call: complete %s: %w", waitID, host.Error(c.imports.Release, *problem))
 	}
 	return nil
 }

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/parse"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule"
@@ -37,6 +38,23 @@ func (r *registry) List(
 }
 
 func (r *registry) load(raw []byte) (
+	*spec.Descriptor,
+	error,
+) {
+	return parsedOnce(&r.mu, r.loaded, raw, r.loading)()
+}
+
+func (r *registry) loading(raw []byte) func() (*spec.Descriptor, error) {
+	held := slices.Clone(raw)
+	return sync.OnceValues(func() (
+		*spec.Descriptor,
+		error,
+	) {
+		return r.parse(held)
+	})
+}
+
+func (r *registry) parse(raw []byte) (
 	*spec.Descriptor,
 	error,
 ) {

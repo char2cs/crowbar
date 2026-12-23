@@ -175,7 +175,7 @@ func (s *subscription) follow(
 func (s *subscription) accept(
 	live fanout.Event,
 ) error {
-	fact, _, err := decodeFact(live.Payload)
+	fact, err := parsedOf(live)
 	if err != nil {
 		return fmt.Errorf("bus: follow %s: %w", s.name, err)
 	}
@@ -200,6 +200,19 @@ func (s *subscription) accept(
 	s.seen[live.Source] = live.Seq
 	s.submit(fact)
 	return nil
+}
+
+func parsedOf(
+	live fanout.Event,
+) (
+	event.Fact,
+	error,
+) {
+	if live.Parsed != nil {
+		return live.Parsed()
+	}
+	fact, _, err := decodeFact(live.Payload)
+	return fact, err
 }
 
 func lookAgain(

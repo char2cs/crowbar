@@ -3,12 +3,15 @@ package operation
 import (
 	"go.bytecodealliance.org/cm"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 )
 
 type Imports struct {
-	Start func(
+	Release handover.Release
+	Start   func(
 		kind string,
 		label string,
 		folder cm.Option[types.FolderKey],

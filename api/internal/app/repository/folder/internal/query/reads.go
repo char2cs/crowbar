@@ -49,12 +49,7 @@ func (r *Reads) Placement(
 	found bool,
 	err error,
 ) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return domainfolder.Placement{}, false, err
-	}
-	at, found = held.Tree.Placement(thread)
-	return at, found, nil
+	return r.rows.PlacementOf(ctx, space, thread)
 }
 
 func (r *Reads) Placements(
@@ -94,16 +89,39 @@ func (r *Reads) Folder(
 	space string,
 	id string,
 ) (
-	found domainfolder.Folder,
-	ok bool,
+	domainfolder.Folder,
+	bool,
+	error,
+) {
+	return r.rows.FolderByID(ctx, space, id)
+}
+
+func (r *Reads) PlacedFolder(
+	ctx context.Context,
+	thread domainthread.ID,
+) (
+	id string,
+	placed bool,
 	err error,
 ) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return domainfolder.Folder{}, false, err
+	id, err = r.rows.FolderOfThread(ctx, thread)
+	if errors.Is(err, store.ErrUnknownThread) {
+		return "", false, nil
 	}
-	found, ok = held.Tree.Folder(id)
-	return found, ok, nil
+	if err != nil {
+		return "", false, err
+	}
+	return id, true, nil
+}
+
+func (r *Reads) IgnorePatternsOf(
+	ctx context.Context,
+	folderID string,
+) (
+	[]string,
+	error,
+) {
+	return r.rows.IgnorePatternsOf(ctx, folderID)
 }
 
 func (r *Reads) NearestOwned(

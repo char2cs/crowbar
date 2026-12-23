@@ -3,6 +3,7 @@ package log_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -50,4 +51,37 @@ func TestReadFrom(t *testing.T) {
 			require.Equal(t, tt.want, seqs(facts))
 		})
 	}
+}
+
+func TestHeadIsTheHighestSeqOfTheSourceOrItsRetentionFloor(t *testing.T) {
+	ctx := context.Background()
+	l := openLog(t)
+	require.NoError(t, l.Append(ctx, fact("space", 7, epoch()), fact("space", 3, epoch()), fact("agent", 9, epoch())))
+
+	head, err := l.Head(ctx, "space")
+	require.NoError(t, err)
+	require.Equal(t, int64(7), head)
+
+	require.NoError(t, l.Retain(ctx, epoch().Add(30*24*time.Hour)))
+	retained, err := l.Head(ctx, "space")
+	require.NoError(t, err)
+	require.Equal(t, int64(7), retained)
+
+	none, err := l.Head(ctx, "quiet")
+	require.NoError(t, err)
+	require.Zero(t, none)
+}
+
+func TestAppendOfAPageRefusesItWholeWhenOneIsASignal(t *testing.T) {
+	ctx := context.Background()
+	l := openLog(t)
+	signal := fact("space", 2, epoch())
+	signal.Name = "fs.changed"
+
+	require.Error(t, l.Append(ctx, fact("space", 1, epoch()), signal))
+	require.NoError(t, l.Append(ctx))
+
+	head, err := l.Head(ctx, "space")
+	require.NoError(t, err)
+	require.Zero(t, head)
 }

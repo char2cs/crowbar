@@ -56,21 +56,18 @@ func (s *deltas) folder(
 	deltas []topic.Delta,
 	err error,
 ) {
-	snapshot, err := s.tree.Tree(ctx, scope.Key)
+	view, found, err := s.tree.ShownFolder(ctx, scope.Key, fact.Target)
 	if err != nil {
-		return nil, fmt.Errorf("stream: space %s tree: %w", scope.Key, err)
+		return nil, fmt.Errorf("stream: space %s folder: %w", scope.Key, err)
 	}
-	for _, view := range snapshot.Tree.Folders {
-		if view.ID != fact.Target {
-			continue
-		}
-		delta, err := s.source.FolderUpserted(fact.Seq, view)
-		if err != nil {
-			return nil, err
-		}
-		return []topic.Delta{delta}, nil
+	if !found {
+		return []topic.Delta{s.source.FolderRemoved(fact.Seq, fact.Target)}, nil
 	}
-	return []topic.Delta{s.source.FolderRemoved(fact.Seq, fact.Target)}, nil
+	delta, err := s.source.FolderUpserted(fact.Seq, view)
+	if err != nil {
+		return nil, err
+	}
+	return []topic.Delta{delta}, nil
 }
 
 func (s *deltas) thread(
@@ -81,21 +78,18 @@ func (s *deltas) thread(
 	deltas []topic.Delta,
 	err error,
 ) {
-	snapshot, err := s.tree.Tree(ctx, scope.Key)
+	view, found, err := s.tree.ShownThread(ctx, scope.Key, fact.Target)
 	if err != nil {
-		return nil, fmt.Errorf("stream: space %s tree: %w", scope.Key, err)
+		return nil, fmt.Errorf("stream: space %s thread: %w", scope.Key, err)
 	}
-	for _, view := range snapshot.Tree.Threads {
-		if view.Thread != fact.Target {
-			continue
-		}
-		delta, err := s.source.ThreadPlaced(ctx, fact, view)
-		if err != nil {
-			return nil, err
-		}
-		return []topic.Delta{delta}, nil
+	if !found {
+		return []topic.Delta{s.source.ThreadRemoved(fact)}, nil
 	}
-	return []topic.Delta{s.source.ThreadRemoved(fact)}, nil
+	delta, err := s.source.ThreadPlaced(ctx, fact, view)
+	if err != nil {
+		return nil, err
+	}
+	return []topic.Delta{delta}, nil
 }
 
 func (s *deltas) emitted(

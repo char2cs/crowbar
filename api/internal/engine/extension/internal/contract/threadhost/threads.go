@@ -8,7 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/operationport"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/ownership"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/processgate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
@@ -71,11 +70,11 @@ func (t *threads) requireOwned(
 	if space == "" {
 		return fault.Invalid{Reason: needsSpace}
 	}
-	listed, err := t.ports.Lister.List(ctx, t.owner, space)
+	_, found, err := t.ports.Lister.ByKey(ctx, t.owner, space, key)
 	if err != nil {
-		return fmt.Errorf(threadsFailure, "list folders", err)
+		return fmt.Errorf(threadsFailure, "find folder", err)
 	}
-	if ownership.FindFolder(listed, key) == nil {
+	if !found {
 		return fault.Invalid{Reason: notOwnedFolder}
 	}
 	return nil

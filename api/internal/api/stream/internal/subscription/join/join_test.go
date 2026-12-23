@@ -1,6 +1,7 @@
 package join_test
 
 import (
+	"strconv"
 	"sync"
 	"testing"
 
@@ -146,11 +147,43 @@ func TestJoin_FailsWhenTheClientCannotTakeTheJoin(t *testing.T) {
 func TestJoin_OfferRefusesPastTheQueueWhileTheReadIsOutstanding(t *testing.T) {
 	joined := join.NewJoin(spaceScope(), &recordingPusher{})
 	for i := range wire.QueueSize {
-		require.True(t, joined.Offer(topic.Delta{Frame: entity("x"), Seq: int64(i + 1)}))
+		require.True(t, joined.Offer(topic.Delta{Frame: entity(strconv.Itoa(i)), Seq: int64(i + 1)}))
 	}
 
 	assert.False(t, joined.Offer(delta(1)))
 	assert.False(t, joined.Complete(topic.Snapshot{}))
+}
+
+func TestJoin_HoldsOnlyTheLatestDeltaOfAnEntityInTheOrderItArrived(t *testing.T) {
+	held := func(
+		source string,
+		seq int64,
+		id string,
+	) topic.Delta {
+		frame := entity(id)
+		frame.V = uint64(seq)
+		return topic.Delta{Source: source, Seq: seq, Frame: frame}
+	}
+	signal := topic.Delta{Frame: wire.Frame{T: wire.FrameSignal, Kind: "folder", ID: "a"}}
+	out := &recordingPusher{}
+	joined := join.NewJoin(spaceScope(), out)
+	for _, d := range []topic.Delta{held("folder", 1, "a"), held("folder", 2, "b"), signal, held("agents", 1, "a"), held("folder", 3, "a"), signal} {
+		require.True(t, joined.Offer(d))
+	}
+	for seq := range 3 * wire.QueueSize {
+		require.True(t, joined.Offer(held("folder", int64(seq+4), "c")))
+	}
+
+	require.True(t, joined.Complete(topic.Snapshot{}))
+
+	var sent []string
+	for _, f := range out.live {
+		sent = append(sent, f.T+":"+f.ID+":"+strconv.FormatUint(f.V, 10))
+	}
+	assert.Equal(t, []string{
+		"entity:b:2", "signal:a:0", "entity:a:1", "entity:a:3", "signal:a:0",
+		"entity:c:" + strconv.Itoa(3*wire.QueueSize+3),
+	}, sent)
 }
 
 func TestJoin_OfferAfterOpenReportsAFullLiveQueue(t *testing.T) {

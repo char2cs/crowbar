@@ -587,6 +587,7 @@ func TestRecoverRun_ClearsTheParkedSaveReportOfEveryThread(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 	w.create(t, "t2")
+	w.parked.failing = []thread.ID{"t1", "t2"}
 
 	require.NoError(t, w.agent.Recover.Run(t.Context()))
 
@@ -1130,7 +1131,7 @@ func TestThreadsSnapshot_ListsTheThreadsOfOneSpaceWithTheOffsetOfTheirStream(t *
 
 	require.NoError(t, err)
 	require.NoError(t, otherErr)
-	assert.Len(t, threads, 2)
+	assert.Equal(t, []string{"t1", "t2"}, threads)
 	assert.Equal(t, int64(offsetSeq), offset)
 	assert.Empty(t, other)
 }

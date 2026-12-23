@@ -865,33 +865,33 @@ func runIgnore(
 	w := newWorld()
 	repo := w.addRepo()
 	w.files = test.files
-	requireNoError(t, w.service().Refresh(space, repo.Spec.Key))
+	requireNoError(t, w.service().Reconcile(space))
 	if got := w.patterns[repo.Spec.Key]; !slices.Equal(got, test.want) {
 		t.Fatalf("patterns = %q, want %q", got, test.want)
 	}
 }
 
-func TestIgnorePatternsPushedOnEveryRefresh(t *testing.T) {
+func TestIgnorePatternsPushedOnEveryReconcile(t *testing.T) {
 	w := newWorld()
 	repo := w.addRepo()
 	w.files[repoRoot+"/.gitignore"] = "a\n"
 	service := w.service()
-	requireNoError(t, service.Refresh(space, repo.Spec.Key))
+	requireNoError(t, service.Reconcile(space))
 	delete(w.patterns, repo.Spec.Key)
-	requireNoError(t, service.Refresh(space, repo.Spec.Key))
+	requireNoError(t, service.Reconcile(space))
 	if got := w.patterns[repo.Spec.Key]; len(got) == 0 {
 		t.Fatal("unchanged patterns not pushed again after the engine dropped them")
 	}
 	w.files[repoRoot+"/.gitignore"] = "b\n"
-	requireNoError(t, service.Refresh(space, repo.Spec.Key))
+	requireNoError(t, service.Reconcile(space))
 	requireText(t, w.patterns[repo.Spec.Key][0], "b")
 }
 
 func TestIgnorePatternsRefusedPushIsNotAnError(t *testing.T) {
 	w := newWorld()
-	repo := w.addRepo()
+	w.addRepo()
 	w.pushErr = refusal()
-	requireNoError(t, w.service().Refresh(space, repo.Spec.Key))
+	requireNoError(t, w.service().Reconcile(space))
 }
 
 func TestDeniedErrorNamesTheOperationAndSurvivesWrapping(t *testing.T) {

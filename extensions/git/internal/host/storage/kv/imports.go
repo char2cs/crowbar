@@ -3,12 +3,15 @@ package kv
 import (
 	"go.bytecodealliance.org/cm"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	witstorage "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/storage"
 )
 
 type Imports struct {
-	Get func(key string) cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]
-	Set func(
+	Release handover.Release
+	Get     func(key string) cm.Result[witstorage.OptionEntryShape, cm.Option[witstorage.Entry], witstorage.Error]
+	Set     func(
 		key string,
 		value cm.List[uint8],
 		ifRevision cm.Option[uint64],

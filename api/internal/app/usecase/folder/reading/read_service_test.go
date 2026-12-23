@@ -14,7 +14,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 var errBoom = errors.New("boom")
@@ -68,9 +67,9 @@ func TestTreeMapsTheSnapshot(t *testing.T) {
 			{Folder: domainfolder.Folder{ID: "group", Space: "s1"}},
 		},
 		Threads: []structure.ReadThread{
-			{Thread: agent.Thread{ID: "t2"}, Placement: domainfolder.Placement{Folder: "group", Order: 2}},
-			{Thread: agent.Thread{ID: "t1"}, Placement: domainfolder.Placement{Folder: "group", Order: 2}},
-			{Thread: agent.Thread{ID: "t0"}, Placement: domainfolder.Placement{Folder: "repo", Order: 1}},
+			{ID: "t2", Placement: domainfolder.Placement{Folder: "group", Order: 2}},
+			{ID: "t1", Placement: domainfolder.Placement{Folder: "group", Order: 2}},
+			{ID: "t0", Placement: domainfolder.Placement{Folder: "repo", Order: 1}},
 		},
 	}}
 
@@ -142,4 +141,28 @@ func TestIcon(t *testing.T) {
 			assert.Equal(t, tc.wantImage, got)
 		})
 	}
+}
+
+func (f fakeReads) ShownFolder(
+	context.Context,
+	string,
+	string,
+) (
+	structure.ReadFolder,
+	bool,
+	error,
+) {
+	return structure.ReadFolder{}, false, nil
+}
+
+func (f fakeReads) ShownThread(
+	context.Context,
+	string,
+	string,
+) (
+	structure.ReadThread,
+	bool,
+	error,
+) {
+	return structure.ReadThread{}, false, nil
 }

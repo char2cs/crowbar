@@ -12,6 +12,12 @@ type ParkedReports interface {
 		threadID string,
 		cause error,
 	)
+	Failing(
+		ctx context.Context,
+	) (
+		[]string,
+		error,
+	)
 	Restarted(
 		ctx context.Context,
 		threadID string,

@@ -1,6 +1,7 @@
 package join
 
 import (
+	"container/list"
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/api/stream/internal/subscription"
@@ -13,7 +14,8 @@ type Join struct {
 	out   Pusher
 
 	mu     sync.Mutex
-	held   []topic.Delta
+	held   *list.List
+	latest map[[3]string]*list.Element
 	cursor topic.Cursor
 	open   bool
 	failed bool
@@ -24,7 +26,7 @@ func NewJoin(
 	scope subscription.Scope,
 	out Pusher,
 ) *Join {
-	return &Join{scope: scope.String(), out: out}
+	return &Join{scope: scope.String(), out: out, held: list.New(), latest: map[[3]string]*list.Element{}}
 }
 
 func (j *Join) Offer(
@@ -43,11 +45,28 @@ func (j *Join) Offer(
 	if j.open {
 		return j.forward(d)
 	}
-	if len(j.held) >= wire.QueueSize {
+	return j.hold(d)
+}
+
+func (j *Join) hold(
+	d topic.Delta,
+) (
+	accepted bool,
+) {
+	key := [3]string{d.Source, d.Frame.Kind, d.Frame.ID}
+	isEntity := d.Frame.T == wire.FrameEntity
+	if at, found := j.latest[key]; isEntity && found {
+		j.held.Remove(at)
+		delete(j.latest, key)
+	}
+	if j.held.Len() >= wire.QueueSize {
 		j.fail()
 		return false
 	}
-	j.held = append(j.held, d)
+	at := j.held.PushBack(d)
+	if isEntity {
+		j.latest[key] = at
+	}
 	return true
 }
 
@@ -70,13 +89,14 @@ func (j *Join) Complete(
 	}
 	j.cursor = snap.Cursor
 	j.open = true
-	for _, d := range j.held {
-		if !j.forward(d) {
+	for at := j.held.Front(); at != nil; at = at.Next() {
+		d, ok := at.Value.(topic.Delta)
+		if !ok || !j.forward(d) {
 			j.fail()
 			return false
 		}
 	}
-	j.held = nil
+	j.release()
 	return true
 }
 
@@ -84,7 +104,7 @@ func (j *Join) Discard() {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	j.gone = true
-	j.held = nil
+	j.release()
 }
 
 func (j *Join) send(
@@ -116,5 +136,10 @@ func (j *Join) forward(
 
 func (j *Join) fail() {
 	j.failed = true
-	j.held = nil
+	j.release()
+}
+
+func (j *Join) release() {
+	j.held.Init()
+	clear(j.latest)
 }

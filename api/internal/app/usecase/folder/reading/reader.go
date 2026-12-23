@@ -1,6 +1,10 @@
 package reading
 
-import "context"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
+)
 
 type Reader interface {
 	Tree(
@@ -8,6 +12,24 @@ type Reader interface {
 		space string,
 	) (
 		snapshot Snapshot,
+		err error,
+	)
+	ShownFolder(
+		ctx context.Context,
+		space string,
+		id string,
+	) (
+		view folderview.View,
+		found bool,
+		err error,
+	)
+	ShownThread(
+		ctx context.Context,
+		space string,
+		id string,
+	) (
+		view folderview.ThreadView,
+		found bool,
 		err error,
 	)
 	Icon(

@@ -48,3 +48,41 @@ func TestOwnedFolderAsksTheOwnersFoldersInTheSpace(t *testing.T) {
 		})
 	}
 }
+
+func (o *ownedLister) ByKey(
+	ctx context.Context,
+	owner extension.ID,
+	space string,
+	key folder.Key,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := o.List(ctx, owner, space)
+	for _, one := range listed {
+		if one.OwnerKey == string(key) {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (o *ownedLister) ByID(
+	ctx context.Context,
+	owner extension.ID,
+	space string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := o.List(ctx, owner, space)
+	for _, one := range listed {
+		if one.ID == id {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}

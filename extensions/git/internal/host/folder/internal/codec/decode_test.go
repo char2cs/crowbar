@@ -3,6 +3,12 @@ package codec_test
 import (
 	"reflect"
 	"testing"
+	"unsafe"
+
+	"go.bytecodealliance.org/cm"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/internal/codec"
 
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 
@@ -78,4 +84,55 @@ func repoSpec(
 		Style:   hostfolderstyle.Style{Font: hostfolderstyle.FontText, Label: key, TitleFrom: hostfolderstyle.TitleFromLabel},
 		State:   hostfolderspec.State{Phase: hostfolderspec.PhaseReady},
 	}
+}
+
+func TestDecodingFoldersReleasesEveryHostBufferOnce(t *testing.T) {
+	freed := released{}
+	folder := types.Folder{
+		ID: handed("id"),
+		Spec: types.FolderSpec{
+			SpaceID:   handed("space"),
+			Key:       types.FolderKey(handed("key")),
+			Parent:    cm.Some(types.FolderKey(handed("parent"))),
+			Path:      cm.Some(handed("path")),
+			ForThread: cm.Some(handed("thread")),
+			Style: types.Style{
+				Icon:    handed("icon"),
+				Label:   handed("label"),
+				Subtext: cm.Some(handed("subtext")),
+				View:    cm.Some(handed("view")),
+			},
+			State: types.FolderStateBusy(handed("detail")),
+		},
+	}
+	decoded := codec.DecodeFolders(freed.release, cm.ToList([]types.Folder{folder}))
+	if len(decoded) != 1 || decoded[0].Spec.State.Detail != "detail" {
+		t.Fatalf("decoded = %+v", decoded)
+	}
+	freed.requireOnce(t, 12)
+}
+
+type released map[unsafe.Pointer]int
+
+func (r released) release(held unsafe.Pointer) {
+	r[held]++
+}
+
+func (r released) requireOnce(
+	t *testing.T,
+	want int,
+) {
+	t.Helper()
+	if len(r) != want {
+		t.Fatalf("released %d buffers, want %d", len(r), want)
+	}
+	for _, times := range r {
+		if times != 1 {
+			t.Fatalf("a buffer was released %d times", times)
+		}
+	}
+}
+
+func handed(text string) string {
+	return string([]byte(text))
 }
