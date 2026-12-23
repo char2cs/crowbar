@@ -20,7 +20,10 @@ import {
 import { usePaneProviders } from '@/features/agent/hooks/pane/use-pane-providers'
 import { holdForTerminal } from '@/features/agent/stores/outbox/chat-outbox'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import { deliveryPending as promptOnItsWay } from '@/features/agent/stores/outbox/outbox'
+import {
+  deliveryPending as promptOnItsWay,
+  pendingPromptMemo,
+} from '@/features/agent/stores/outbox/outbox'
 import { isChatRecalled } from '@/features/hosts/lib/placement/host-resolve-cached'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useZoomStore } from '@/features/window/stores/viewport/zoom-store'
@@ -82,8 +85,9 @@ function usePaneOutbox(chatId: string) {
   const cancelablePromptCount = useChatStore(
     (s) => s.outbox[chatId]?.filter((item) => item.state !== 'sending').length ?? 0,
   )
+  const [promptPending] = useState(pendingPromptMemo)
   const deliveryPending = useChatStore((s) =>
-    promptOnItsWay(s.outbox[chatId], s.feeds[chatId]?.facts),
+    promptOnItsWay(s.outbox[chatId], s.feeds[chatId]?.facts, promptPending),
   )
   return { queuedPromptCount, cancelablePromptCount, deliveryPending }
 }

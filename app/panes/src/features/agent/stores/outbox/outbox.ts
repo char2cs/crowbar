@@ -171,15 +171,23 @@ export function newestRetractable(items: OutboxItem[], feed: ChatFeed): Retracta
   return retractablePrompt(feed, lastCrowbarPrompt(feed))
 }
 
-const pendingByPrompts = new WeakMap<TurnFacts['prompts'], boolean>()
-
-export function deliveryPending(items: OutboxItem[] | undefined, facts: TurnFacts | undefined) {
-  if (items?.some((item) => item.state === SENDING)) return true
-  if (!facts) return false
-  let pending = pendingByPrompts.get(facts.prompts)
-  if (pending === undefined) {
-    pending = Object.values(facts.prompts).some((fact) => fact.state === PENDING)
-    pendingByPrompts.set(facts.prompts, pending)
+export function pendingPromptMemo() {
+  let read: TurnFacts['prompts'] | undefined
+  let pending = false
+  return (prompts: TurnFacts['prompts']) => {
+    if (prompts !== read) {
+      read = prompts
+      pending = Object.values(prompts).some((fact) => fact.state === PENDING)
+    }
+    return pending
   }
-  return pending
+}
+
+export function deliveryPending(
+  items: OutboxItem[] | undefined,
+  facts: TurnFacts | undefined,
+  promptPending: ReturnType<typeof pendingPromptMemo>,
+) {
+  if (items?.some((item) => item.state === SENDING)) return true
+  return facts ? promptPending(facts.prompts) : false
 }
