@@ -1,19 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { ExtensionContribution } from '@/core/entities/extension/contribution'
+import type { ExtensionContribution } from '@/core/entities/extension/extension-contribution'
 import { extensionStore } from '@/core/entities/extension/extension-store'
 
 const store = () => extensionStore.getState()
 
-const decorations = (...owners: string[]) => ({
-  thread: {
-    t1: owners.map((owner) => ({
-      owner,
-      surface: 'row.badges',
-      kind: 'badge' as const,
-      data: null,
-    })),
-  },
+const badge = (owner: string) => ({
+  owner,
+  surface: 'row.badges',
+  kind: 'badge' as const,
+  data: null,
 })
+
+const decorations = (...owners: string[]) => ({ thread: { t1: owners.map(badge) } })
 
 const contributions = (...ids: string[]) => ids.map((id) => ({ id }) as ExtensionContribution)
 
@@ -45,18 +43,23 @@ describe('forgetting', () => {
     }
   })
 
-  it('drops one Space of one host', () => {
-    store().forgetSpace('local', 's1')
+  it.each([
+    {
+      name: 'drops one Space of one host',
+      forget: () => store().forgetSpace('local', 's1'),
+      left: [undefined, ['local'], ['h1']],
+    },
+    {
+      name: 'drops a whole host, and a Space of a dropped host does not bring it back',
+      forget: () => {
+        store().forgetHost('h1')
+        store().forgetSpace('h1', 's1')
+      },
+      left: [['local'], ['local'], undefined],
+    },
+  ])('$name', ({ forget, left }) => {
+    forget()
 
-    expect(drawn()).toBeUndefined()
-    expect(drawn('local', 's2')).toEqual(['local'])
-    expect(drawn('h1')).toEqual(['h1'])
-  })
-
-  it('drops a whole host, and a Space of a dropped host does not bring it back', () => {
-    store().forgetHost('h1')
-    store().forgetSpace('h1', 's1')
-
-    expect(Object.keys(store().hosts)).toEqual(['local'])
+    expect([drawn(), drawn('local', 's2'), drawn('h1')]).toEqual(left)
   })
 })

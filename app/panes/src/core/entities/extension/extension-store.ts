@@ -1,14 +1,16 @@
 import { createStore } from 'zustand'
-import type { ExtensionContribution } from '@/core/entities/extension/contribution'
-import { inOwnerOrder, type SpaceDecorations } from '@/core/entities/extension/decoration'
+import type { ExtensionContribution } from '@/core/entities/extension/extension-contribution'
+import { inOwnerOrder, type SpaceDecorations } from '@/core/entities/extension/space-decorations'
 
 interface HostExtensions {
   contributions: readonly ExtensionContribution[]
   spaces: Readonly<Record<string, SpaceDecorations>>
 }
 
+type Hosts = Readonly<Record<string, HostExtensions>>
+
 interface ExtensionState {
-  hosts: Readonly<Record<string, HostExtensions>>
+  hosts: Hosts
   keepContributions(hostId: string, contributions: readonly ExtensionContribution[]): void
   keepDecorations(hostId: string, spaceId: string, decorations: SpaceDecorations): void
   forgetSpace(hostId: string, spaceId: string): void
@@ -46,6 +48,12 @@ function withoutKey<T>(record: Readonly<Record<string, T>>, key: string): Record
   return left
 }
 
+function withoutSpace(hosts: Hosts, hostId: string, spaceId: string): Hosts {
+  const held = hosts[hostId]
+  if (!held) return hosts
+  return { ...hosts, [hostId]: { ...held, spaces: withoutKey(held.spaces, spaceId) } }
+}
+
 export const extensionStore = createStore<ExtensionState>()((set) => {
   const update = (hostId: string, change: (held: HostExtensions) => HostExtensions) =>
     set(({ hosts }) => ({ hosts: { ...hosts, [hostId]: change(hosts[hostId] ?? NO_HOST) } }))
@@ -56,12 +64,7 @@ export const extensionStore = createStore<ExtensionState>()((set) => {
     keepDecorations: (hostId, spaceId, decorations) =>
       update(hostId, (held) => withDecorations(held, spaceId, decorations)),
     forgetSpace: (hostId, spaceId) =>
-      set(({ hosts }) => {
-        const held = hosts[hostId]
-        if (!held) return { hosts }
-        const spaces = withoutKey(held.spaces, spaceId)
-        return { hosts: { ...hosts, [hostId]: { ...held, spaces } } }
-      }),
+      set(({ hosts }) => ({ hosts: withoutSpace(hosts, hostId, spaceId) })),
     forgetHost: (hostId) => set(({ hosts }) => ({ hosts: withoutKey(hosts, hostId) })),
   }
 })

@@ -2,13 +2,21 @@ import { apiFetch } from '@/lib/api/fetch'
 import { reportBackground } from '@/lib/errors/report'
 import { LOCAL_HOST_ID } from '@/lib/ws/daemon/local-host-id'
 import { entityStore } from '@/core/entities/entity/entity-store'
-import type { ContributionCatalogue } from '@/core/entities/extension/contribution'
-import { decorationsByTarget, type DecorationSnapshot } from '@/core/entities/extension/decoration'
+import type { ExtensionContribution } from '@/core/entities/extension/extension-contribution'
+import {
+  decorationsByTarget,
+  type DecorationSnapshot,
+} from '@/core/entities/extension/decoration-snapshot'
 import { extensionStore } from '@/core/entities/extension/extension-store'
 import { hostDirectory } from '@/core/stream/host-directory'
 import { hostPorts } from '@/core/stream/host-ports'
 import { splitHostKey } from '@/core/stream/scope/host-scope'
 import { onSignal, watchScope } from '@/core/stream/stream'
+
+interface Catalogue {
+  cursor: number
+  extensions: ExtensionContribution[]
+}
 
 interface Followed<T> {
   hostId: string
@@ -18,33 +26,57 @@ interface Followed<T> {
   keep: (answer: T) => void
 }
 
-function followRead<T>({ hostId, scope, signal, path, keep }: Followed<T>): () => void {
-  let asked = 0
-  let kept = 0
-  let stopped = false
-  const read = () => {
-    const turn = ++asked
-    const stale = () => stopped || turn < kept
+class LatestRead<T> {
+  private asked = 0
+  private kept = 0
+  private stopped = false
+
+  constructor(private readonly followed: Followed<T>) {}
+
+  readonly read = (): void => {
+    const turn = ++this.asked
+    const { path, hostId } = this.followed
     void apiFetch<T>(path, { method: 'GET' }, undefined, hostId).then(
-      (answer) => {
-        if (stale()) return
-        kept = turn
-        keep(answer)
-      },
-      (error: unknown) => {
-        if (!stale()) reportBackground(error, { action: `Extensions ${path}` })
-      },
+      (answer) => this.take(turn, answer),
+      (error: unknown) => this.fail(turn, error),
     )
   }
-  const stops = [watchScope(hostId, scope, { synced: read }), onSignal(hostId, scope, signal, read)]
+
+  stop(): void {
+    this.stopped = true
+  }
+
+  private isStale(turn: number): boolean {
+    return this.stopped || turn < this.kept
+  }
+
+  private take(turn: number, answer: T): void {
+    if (this.isStale(turn)) return
+    this.kept = turn
+    this.followed.keep(answer)
+  }
+
+  private fail(turn: number, error: unknown): void {
+    if (this.isStale(turn)) return
+    reportBackground(error, { action: `Extensions ${this.followed.path}` })
+  }
+}
+
+function followRead<T>(followed: Followed<T>): () => void {
+  const latest = new LatestRead(followed)
+  const { hostId, scope, signal } = followed
+  const stops = [
+    watchScope(hostId, scope, { synced: latest.read }),
+    onSignal(hostId, scope, signal, latest.read),
+  ]
   return () => {
-    stopped = true
-    for (const stop of stops) stop()
+    latest.stop()
+    stops.forEach((stop) => stop())
   }
 }
 
 function followHost(hostId: string): () => void {
-  return followRead<ContributionCatalogue>({
+  return followRead<Catalogue>({
     hostId,
     scope: 'spaces',
     signal: 'extension.changed',
@@ -74,28 +106,31 @@ function forgetHost(hostId: string): void {
   extensionStore.getState().forgetHost(hostId)
 }
 
-interface Following {
-  follow: (key: string) => () => void
-  forget: (key: string) => void
-}
+class KeyedFollower {
+  private readonly held = new Map<string, () => void>()
 
-function keyedFollower({ follow, forget }: Following) {
-  const held = new Map<string, () => void>()
-  return {
-    set(keys: readonly string[]) {
-      const wanted = new Set(keys)
-      for (const [key, release] of held) {
-        if (wanted.has(key)) continue
-        held.delete(key)
-        release()
-        forget(key)
-      }
-      for (const key of keys) if (!held.has(key)) held.set(key, follow(key))
-    },
-    stop() {
-      for (const release of held.values()) release()
-      held.clear()
-    },
+  constructor(
+    private readonly follow: (key: string) => () => void,
+    private readonly forget: (key: string) => void,
+  ) {}
+
+  set(keys: readonly string[]): void {
+    const wanted = new Set(keys)
+    const gone = [...this.held].filter(([key]) => !wanted.has(key))
+    gone.forEach(([key, release]) => this.drop(key, release))
+    const added = keys.filter((key) => !this.held.has(key))
+    added.forEach((key) => this.held.set(key, this.follow(key)))
+  }
+
+  stop(): void {
+    this.held.forEach((release) => release())
+    this.held.clear()
+  }
+
+  private drop(key: string, release: () => void): void {
+    this.held.delete(key)
+    release()
+    this.forget(key)
   }
 }
 
@@ -108,8 +143,8 @@ function followedHosts(): string[] {
 }
 
 export function followExtensions(): () => void {
-  const hosts = keyedFollower({ follow: followHost, forget: forgetHost })
-  const spaces = keyedFollower({ follow: followSpace, forget: forgetSpace })
+  const hosts = new KeyedFollower(followHost, forgetHost)
+  const spaces = new KeyedFollower(followSpace, forgetSpace)
   const followHosts = () => hosts.set(followedHosts())
   const followSpaceKeys = () => spaces.set(Object.keys(entityStore.getState().byKind.space))
   followHosts()

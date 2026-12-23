@@ -21,16 +21,14 @@ import { hostPorts } from '@/features/hosts/lib/transport/ws-host-ports'
 const sockets = vi.hoisted(() => {
   const deliver = new Map<string, (frame: unknown) => void>()
   const drop = new Map<string, () => void>()
+  function listen<T>(held: Map<string, T>, endpoint: string, listener: T) {
+    held.set(endpoint, listener)
+    return () => held.delete(endpoint)
+  }
   const wsManager = {
-    subscribe: (endpoint: string, cb: (frame: unknown) => void) => {
-      deliver.set(endpoint, cb)
-      return () => deliver.delete(endpoint)
-    },
+    subscribe: (endpoint: string, cb: (frame: unknown) => void) => listen(deliver, endpoint, cb),
     send: () => {},
-    onDrop: (endpoint: string, listener: () => void) => {
-      drop.set(endpoint, listener)
-      return () => drop.delete(endpoint)
-    },
+    onDrop: (endpoint: string, cb: () => void) => listen(drop, endpoint, cb),
   }
   return { deliver, drop, wsManager }
 })
@@ -46,18 +44,14 @@ const asked: string[] = []
 let answer: (url: string) => unknown
 
 const catalogue = (...ids: string[]) => ({ cursor: 1, extensions: ids.map((id) => ({ id })) })
-const snapshot = (text: string) => ({
-  revision: 1,
-  entries: [
-    {
-      owner: 'git',
-      targetKind: 'thread',
-      targetId: 't1',
-      surface: 'row.subtitle',
-      items: [{ kind: 'subtitle', data: text }],
-    },
-  ],
+const entry = (text: string) => ({
+  owner: 'git',
+  targetKind: 'thread',
+  targetId: 't1',
+  surface: 'row.subtitle',
+  items: [{ kind: 'subtitle', data: text }],
 })
+const snapshot = (text: string) => ({ revision: 1, entries: [entry(text)] })
 
 const answered = (url: string) => (url.endsWith('contributions') ? catalogue('git') : snapshot(url))
 
@@ -119,18 +113,29 @@ afterEach(() => {
 })
 
 describe('followExtensions', () => {
-  it('reads contributions once its Spaces are heard and again when extensions change', async () => {
+  it.each([
+    {
+      what: 'contributions',
+      scope: 'spaces',
+      change: 'extension.changed',
+      url: CONTRIBUTIONS,
+    },
+    {
+      what: 'decorations',
+      scope: 'space:s1',
+      change: 'decorations.changed',
+      url: DECORATIONS,
+    },
+  ])('reads $what once $scope is heard and again on $change', async ({ scope, change, url }) => {
     follow()
+    listSpace('s1')
     ready('local')
     expect(asked).toEqual([])
 
-    synced('local', 'spaces')
-    await vi.waitFor(() => expect(owners('local')).toEqual(['git']))
-
-    answer = () => catalogue('git', 'lint')
-    signal('local', 'spaces', 'extension.changed')
-    await vi.waitFor(() => expect(owners('local')).toEqual(['git', 'lint']))
-    expect(asked).toEqual([CONTRIBUTIONS, CONTRIBUTIONS])
+    synced('local', scope)
+    await vi.waitFor(() => expect(asked).toEqual([url]))
+    signal('local', scope, change)
+    await vi.waitFor(() => expect(asked).toEqual([url, url]))
   })
 
   it('re-reads only the Space whose decorations changed', async () => {

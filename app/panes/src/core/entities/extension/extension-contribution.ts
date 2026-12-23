@@ -54,8 +54,3 @@ export interface ExtensionContribution {
   }[]
   settingsPage: string
 }
-
-export interface ContributionCatalogue {
-  cursor: number
-  extensions: ExtensionContribution[]
-}
