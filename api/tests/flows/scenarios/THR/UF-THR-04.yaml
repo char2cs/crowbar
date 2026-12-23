@@ -646,6 +646,22 @@ when:
         clientRequestId: 7a110000-0000-4000-8000-d00000000416
       expect: {status: 409}
   - get-until:
+      action: home.thread.telemetry
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000416}
+      expect: {status: 200, /context/usedTokens: 1000}
+      deadline: 30s
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000416}
+      expect: {liveRunnerId: {not: ""}, /conversation/sessionId: {not: ""}}
+      deadline: 30s
+    capture: {runnerY: /liveRunnerId, sessionY: /conversation/sessionId}
+  - as: runner
+    post:
+      action: thread.runner.hook
+      args: {chat: 7a110000-0000-4000-8000-000000000416, projectId: "${space.main.id}", segid: "${runnerY}", provider: claude, event: idle, session_id: "${sessionY}", message: "Claude is waiting for your input"}
+      expect: {status: 200}
+  - get-until:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000416, before: 80}
       deadline: 60s

@@ -15,10 +15,9 @@ steps:
     none: true
   - do: refuse-launch
     on: no CLI will ever see
-  - do: post
+  - do: telemetry
     on: are you there
-    event: idle
-    body: {message: Claude is waiting for your input}
+    context: {used_tokens: 1000, capacity_tokens: 10000, used_percent: 10}
   - do: ignore
     on: are you there
   - do: draft

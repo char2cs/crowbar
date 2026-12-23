@@ -10,8 +10,6 @@ when:
       action: home.thread.create
       args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-003600000006, provider: claude}
       expect: {status: 201}
-  - key: mod+w
-  - shell-wait: {id: modal, present: false, deadline: 10s}
   - click: {target: row-7a130000-0000-4000-8000-003600000006}
   - key: mod+t
   - shell-wait: {id: modal, text: new-thread, deadline: 10s}

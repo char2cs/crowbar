@@ -1,16 +1,19 @@
 id: UF-CMP-06
-surfaces: [shell]
+surfaces: [shell, pane]
 variants: [steady, shell-restart]
 given:
   - space: main
   - provider: claude-echo
 when:
   - key: mod+n
+  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
+  - wait-for: {event: synced, scope: "space:${space.main.id}", deadline: 30s}
   - paste: {text: pasted words}
-  - key: enter
-  - wait-for: {event: turn.finished, deadline: 30s}
+  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
+  - key: mod+enter
+  - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /data/lastTurn/status: done}, deadline: 30s}
   - paste: {image: "${fixture.icon.png}"}
+  - pane.check: {label: "Message the agent", script: "({shown: document.querySelectorAll('.slate-img img[src^=\"data:\"]').length})", expect: {/shown: 1}, deadline: 30s}
   - key: enter
-  - wait-for: {event: turn.finished, deadline: 30s}
 then:
-  - stream: turn.finished
+  - pane.check: {label: "Message the agent", script: "({turns: document.body.innerText.split('you said:').length - 1})", expect: {/turns: 2}, deadline: 30s}

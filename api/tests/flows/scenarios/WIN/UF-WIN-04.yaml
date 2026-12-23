@@ -6,16 +6,21 @@ given:
   - provider: claude-echo
 when:
   - key: mod+n
-  - wait-for: {event: entity, match: {/kind: chat}, deadline: 30s}
+  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
+  - wait-for: {event: synced, scope: "space:${space.main.id}", deadline: 30s}
+  - type: hello
+  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
+  - key: mod+enter
+  - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /data/lastTurn/status: done}, deadline: 30s}
   - shell-wait: {id: "tab:1", state: selected, deadline: 30s}
-  - shell-wait: {id: "pane:p2", state: selected, deadline: 30s}
+  - shell-wait: {id: "pane:p1", state: selected, deadline: 30s}
   - key: mod+j
-  - shell-wait: {id: "pane-kind:p4", text: core.terminal, deadline: 30s}
-  - shell-wait: {id: "pane-kind:p2", text: core.chat, deadline: 30s}
+  - shell-wait: {id: "pane-kind:p3", text: core.terminal, deadline: 30s}
+  - shell-wait: {id: "pane-kind:p1", text: core.chat, deadline: 30s}
   - shell-wait: {id: "window:size", text: 1280x800, deadline: 30s}
 then:
   - shell: {id: "window:size", text: 1280x800, deadline: 30s}
   - shell: {id: "space:${space.main.id}", text: main, state: selected, deadline: 30s}
   - shell: {id: "tab:1", state: selected, deadline: 30s}
-  - shell: {id: "pane-kind:p2", text: core.chat, deadline: 30s}
-  - shell: {id: "pane-kind:p4", text: core.terminal, deadline: 30s}
+  - shell: {id: "pane-kind:p1", text: core.chat, deadline: 30s}
+  - shell: {id: "pane-kind:p3", text: core.terminal, deadline: 30s}
