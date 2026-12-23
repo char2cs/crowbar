@@ -150,7 +150,10 @@ func TestFoldersUpsertReturnsTheRevisionLeftByPlacingItsThread(t *testing.T) {
 	w := newWorld()
 	w.folders = []folder.Folder{storedFolder(repoKey, "/work/a", folder.Ready(), "")}
 	w.createdThreads["t1"] = true
-	w.moved = func() { w.folders = []folder.Folder{storedFolder(repoKey, "/work/a", folder.Ready(), "t1")}; w.folders[0].Rev = 9 }
+	w.moved = func() {
+		w.folders = []folder.Folder{storedFolder(repoKey, "/work/a", folder.Ready(), "t1")}
+		w.folders[0].Rev = 9
+	}
 	spec := readySpec(repoKey, "/work/a")
 	spec.ForThread = ptr("t1")
 
