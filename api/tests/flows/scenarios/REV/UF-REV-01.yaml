@@ -100,7 +100,7 @@ when:
 then:
   - pane.check:
       label: "Review view"
-      script: "(() => { const read = (node) => node.nodeType === 3 ? node.data : [node.shadowRoot, ...node.childNodes].filter(Boolean).map(read).join(''); const shown = read(document.body); return { file: shown.includes('notes.txt'), diff: shown.includes('alpha') && shown.includes('edited line') }; })()"
+      script: "(() => { const read = (node) => node.nodeType === 3 ? node.data : [node.shadowRoot, ...node.childNodes].filter(Boolean).map(read).join(''); const shown = read(document.body); return { file: shown.includes('notes.txt'), diff: shown.includes('alpha') && shown.includes('beta') }; })()"
       expect: {/file: true, /diff: true}
       deadline: 30s
   - get:
