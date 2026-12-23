@@ -100,11 +100,12 @@ func TestFillDiskOnALimitedVolume(t *testing.T) {
 
 func TestMountSlowServesTheBackingDirectory(t *testing.T) {
 	dir := t.TempDir()
-	release, err := disrupt.MountSlow(context.Background(), dir)
+	release, arm, err := disrupt.MountSlow(context.Background(), dir)
 	if err != nil {
 		require.ErrorIs(t, err, slow.ErrFuseUnavailable)
 		t.Skipf("FUSE is not available here: %v", err)
 	}
+	arm()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "file"), []byte("x"), 0o600))
 	require.NoError(t, release(context.Background()))
 	require.FileExists(t, dir+".backing/file")
@@ -246,7 +247,7 @@ func TestDiskFullFailsEachWriteVisiblyAndNothingIsHalfStored(t *testing.T) {
 
 func TestSlowFileSystemStillGivesOneEffectPerKey(t *testing.T) {
 	dir := double.Workdir(t)
-	release, err := disrupt.MountSlow(context.Background(), dir)
+	release, arm, err := disrupt.MountSlow(context.Background(), dir)
 	if err != nil {
 		require.ErrorIs(t, err, slow.ErrFuseUnavailable)
 		t.Skipf("FUSE is not available here: %v", err)
@@ -254,6 +255,7 @@ func TestSlowFileSystemStillGivesOneEffectPerKey(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, os.RemoveAll(dir+".backing")) })
 	t.Cleanup(func() { require.NoError(t, release(context.Background())) })
 	rig := double.StartRig(t, storm.Config{Workdir: dir})
+	arm()
 	ctx, cancel := context.WithTimeout(context.Background(), double.FaultDeadline)
 	defer cancel()
 	cases := suite.Cases()
