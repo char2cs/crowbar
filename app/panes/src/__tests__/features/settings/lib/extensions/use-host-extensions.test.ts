@@ -1,11 +1,13 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { holdScope, watchScope } from '@/core/stream/stream'
 import { useHostExtensions } from '@/features/settings/lib/extensions/use-host-extensions'
 import { ExtensionDaemon, grantOf } from '@/__tests__/__fixtures__/daemon/extension-daemon'
 import { reconnectStream, streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 
 const api = vi.hoisted(() => ({ fetch: vi.fn() }))
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: api.fetch }))
+const { apiFetch } = await vi.importActual<typeof import('@/lib/api/fetch')>('@/lib/api/fetch')
 
 let daemon: ExtensionDaemon
 
@@ -45,6 +47,27 @@ describe('useHostExtensions', () => {
     await waitFor(() =>
       expect(hook.result.current.extensions[0].permissions[0].approved).toBe(true),
     )
+  })
+
+  it('reads once when the host stream is already following', async () => {
+    const requested = vi.fn(async (url: string) => {
+      const data = url.endsWith('/v1/permissions') ? [] : { extensions: [] }
+      return new Response(JSON.stringify({ success: true, data }))
+    })
+    vi.stubGlobal('fetch', requested)
+    api.fetch.mockImplementation(apiFetch)
+    const release = holdScope('local', 'spaces')
+    reconnectStream()
+    const synced = vi.fn()
+    const stopWatch = watchScope('local', 'spaces', { synced })
+    await waitFor(() => expect(synced).toHaveBeenCalled())
+    stopWatch()
+
+    await shown()
+
+    expect(requested).toHaveBeenCalledTimes(3)
+    release()
+    vi.unstubAllGlobals()
   })
 
   it('reads again after the stream reconnects', async () => {

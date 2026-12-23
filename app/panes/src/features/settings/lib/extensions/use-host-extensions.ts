@@ -54,8 +54,9 @@ function useExtensionsRead(hostId: string) {
   }, [])
 
   useEffect(() => {
+    const unfollow = followChanges(hostId, reload)
     reload()
-    return followChanges(hostId, reload)
+    return unfollow
   }, [hostId, reload])
 
   return { ...held, reload, commit }
