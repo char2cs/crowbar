@@ -13,7 +13,6 @@ import {
   endSubagents,
   interruptSubagents,
 } from '@/features/agent/stores/fold/ledger/fold-subagents'
-import type { Apply } from '@/features/agent/stores/fold/row-apply'
 import { TEXT } from '@/features/agent/stores/fold/text-fold'
 import type { MarkerItem } from '@/features/agent/stores/item/dialogue/marker-item'
 import type { MarkerName } from '@/features/agent/stores/item/dialogue/marker-name'
@@ -70,7 +69,7 @@ function endTurn(fold: FeedFold, turnId: string | null, ended: ToolStatus = 'aba
     settleOpen(fold, turn, turnId, ended)
 }
 
-export const applyTurnStarted: Apply<'turn_started'> = (fold, row) => {
+export const applyTurnStarted = (fold: FeedFold, row: LedgerRow<'turn_started'>) => {
   if (row.scope || !row.turnId) return
   const { requestId, provider } = row.body
   fold.set('running', { turnId: row.turnId, requestId, startedAt: row.at, seq: row.seq })
@@ -79,7 +78,7 @@ export const applyTurnStarted: Apply<'turn_started'> = (fold, row) => {
   if (fold.facts.model) fold.record('models')[row.turnId] = fold.facts.model
 }
 
-export const applyRunnerStarted: Apply<'runner_started'> = (fold, row) => {
+export const applyRunnerStarted = (fold: FeedFold, row: LedgerRow<'runner_started'>) => {
   if (!row.scope) {
     interruptSubagents(fold, row)
     stopShells(fold, row)
@@ -92,7 +91,7 @@ function closeRunning(fold: FeedFold, turnId: string | undefined) {
   if (fold.facts.running && fold.facts.running.turnId === turnId) fold.set('running', null)
 }
 
-export const applyTurnEnded: Apply<'turn_ended'> = (fold, row) => {
+export const applyTurnEnded = (fold: FeedFold, row: LedgerRow<'turn_ended'>) => {
   if (row.scope || !row.turnId) return
   const ending = fold.facts.running?.turnId === row.turnId
   settleRound(fold, row.turnId)
@@ -108,7 +107,7 @@ export const applyTurnEnded: Apply<'turn_ended'> = (fold, row) => {
     marker(fold, row, { name: 'turn_interrupted', reason: row.body.reason })
 }
 
-export const applyTurnFailed: Apply<'turn_failed'> = (fold, row) => {
+export const applyTurnFailed = (fold: FeedFold, row: LedgerRow<'turn_failed'>) => {
   if (row.scope || !row.turnId) return
   settleRound(fold, row.turnId)
   closeRunning(fold, row.turnId)
@@ -125,7 +124,7 @@ export const applyTurnFailed: Apply<'turn_failed'> = (fold, row) => {
   })
 }
 
-export const applyRunnerExited: Apply<'runner_exited'> = (fold, row) => {
+export const applyRunnerExited = (fold: FeedFold, row: LedgerRow<'runner_exited'>) => {
   const { reason } = row.body
   endTurn(fold, null)
   interruptSubagents(fold, row)
@@ -135,7 +134,7 @@ export const applyRunnerExited: Apply<'runner_exited'> = (fold, row) => {
   }
 }
 
-export const applySessionLost: Apply<'session_lost'> = (fold, row) => {
+export const applySessionLost = (fold: FeedFold, row: LedgerRow<'session_lost'>) => {
   if (row.scope) return
   marker(fold, row, {
     name: 'session_lost',
@@ -145,7 +144,7 @@ export const applySessionLost: Apply<'session_lost'> = (fold, row) => {
   })
 }
 
-export const applyMarker: Apply<'marker'> = (fold, row) => {
+export const applyMarker = (fold: FeedFold, row: LedgerRow<'marker'>) => {
   const { kind, detail, owner, records } = row.body
   if (kind === 'compaction_started') fold.set('compacting', true)
   if (kind === 'compaction_ended') fold.set('compacting', false)

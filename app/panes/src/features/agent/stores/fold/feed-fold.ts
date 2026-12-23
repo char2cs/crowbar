@@ -17,7 +17,6 @@ import { ItemMap } from '@/features/agent/stores/item/item-map'
 import { applyShell } from '@/features/agent/stores/fold/ledger/fold-shells'
 import { applyMove } from '@/features/agent/stores/fold/ledger/fold-moves'
 import { liveKey } from '@/features/agent/stores/item/transcript-items'
-import type { Apply } from '@/features/agent/stores/fold/row-apply'
 import { applyAssistantText, applyPlan } from '@/features/agent/stores/fold/text-fold'
 import {
   MARKER,
@@ -38,6 +37,8 @@ import { regroups } from '@/features/agent/transcript/lib/layout/work-groups'
 const USER = 'user'
 
 type ItemDraft = ReturnType<ItemMap['edit']>
+
+type Apply<K extends RowKind> = (fold: FeedFold, row: LedgerRow<K>) => void
 
 const emptyFacts: TurnFacts = {
   running: null,
