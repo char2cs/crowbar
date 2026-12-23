@@ -140,6 +140,7 @@ jobs:
         with:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
       - name: Go vet
         run: cd api && go vet -tags noEmbed ./...
       - name: Test file names (no *_coverage/_extra/_gaps_test.go)
@@ -173,6 +174,7 @@ jobs:
         with:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
       - name: Build (macOS arm64 + amd64, cgo)
         run: |
           cd api
@@ -203,6 +205,7 @@ jobs:
         with:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
@@ -250,6 +253,7 @@ jobs:
         with:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
       - name: Runtime checks and permission round trip
         run: make -C api runtime-checks
 
@@ -358,6 +362,7 @@ jobs:
         with:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
       - name: Short fuzz of every fuzz target
         run: |
           cd api
@@ -378,6 +383,7 @@ jobs:
         with:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
       - name: Migration test on the synthetic corpus
         run: cd api && go test -tags noEmbed -race -count=1 -timeout 20m ./tests/migration/...
 
