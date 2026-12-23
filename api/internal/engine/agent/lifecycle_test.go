@@ -43,6 +43,13 @@ type gatedLog struct {
 	once     *sync.Once
 }
 
+func (gatedLog) Enabled(
+	context.Context,
+	slog.Level,
+) bool {
+	return true
+}
+
 func (g gatedLog) Handle(
 	_ context.Context,
 	record slog.Record,
