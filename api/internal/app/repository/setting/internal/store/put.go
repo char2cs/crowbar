@@ -35,6 +35,9 @@ func putRow(
 	if err := tx.Save(ctx, fromValue(value)); err != nil {
 		return fmt.Errorf("repository/setting: put: save: %w", err)
 	}
+	if value.Reset {
+		return nil
+	}
 	if err := outbox.Append(ctx, tx, fact); err != nil {
 		return fmt.Errorf("repository/setting: put: %w", err)
 	}
