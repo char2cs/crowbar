@@ -48,68 +48,68 @@ function scopeEntries(
   return scopes.map((scope) => [scope, category])
 }
 
-const SCOPE_CATEGORY = new Map<string, ShikiCategory | null>([
-  ...scopeEntries(C.function, [
-    'entity.name.function',
-    'entity.name.method',
-    'support.function',
-    'variable.function',
-    'meta.function-call.generic',
+const SCOPE_CATEGORY: Readonly<Record<string, ShikiCategory | null>> = Object.freeze(
+  Object.fromEntries<ShikiCategory | null>([
+    ...scopeEntries(C.function, [
+      'entity.name.function',
+      'entity.name.method',
+      'support.function',
+      'variable.function',
+      'meta.function-call.generic',
+    ]),
+    ...scopeEntries(C.type, [
+      'entity.name.type',
+      'entity.name.class',
+      'entity.name.struct',
+      'entity.name.enum',
+      'entity.name.interface',
+      'entity.name.namespace',
+      'entity.other.inherited-class',
+      'support.class',
+      'support.type',
+    ]),
+    ...scopeEntries(C.property, [
+      'support.type.property-name',
+      'variable.other.property',
+      'variable.other.member',
+      'support.variable.property',
+      'meta.object-literal.key',
+      'meta.attribute',
+    ]),
+    ...scopeEntries(C.constant, [
+      'variable.other.constant',
+      'variable.other.enummember',
+      'constant.language',
+      'constant.other',
+      'support.constant',
+    ]),
+    ...scopeEntries(C.tag, ['entity.name.tag']),
+    ...scopeEntries(C.attribute, ['entity.other.attribute-name']),
+    ...scopeEntries(C.variable, ['variable']),
+    ...scopeEntries(null, UNCATEGORISED_SCOPES),
   ]),
-  ...scopeEntries(C.type, [
-    'entity.name.type',
-    'entity.name.class',
-    'entity.name.struct',
-    'entity.name.enum',
-    'entity.name.interface',
-    'entity.name.namespace',
-    'entity.other.inherited-class',
-    'support.class',
-    'support.type',
-  ]),
-  ...scopeEntries(C.property, [
-    'support.type.property-name',
-    'variable.other.property',
-    'variable.other.member',
-    'support.variable.property',
-    'meta.object-literal.key',
-    'meta.attribute',
-  ]),
-  ...scopeEntries(C.constant, [
-    'variable.other.constant',
-    'variable.other.enummember',
-    'constant.language',
-    'constant.other',
-    'support.constant',
-  ]),
-  ...scopeEntries(C.tag, ['entity.name.tag']),
-  ...scopeEntries(C.attribute, ['entity.other.attribute-name']),
-  ...scopeEntries(C.variable, ['variable']),
-  ...scopeEntries(null, UNCATEGORISED_SCOPES),
-])
+)
 
-const STRUCTURAL_CATEGORY = new Map<string, StructuralCategory>([
-  ['keyword.operator', C.operator],
-  [KEYWORD_SCOPE, C.keyword],
-  ['storage', C.keyword],
-  [STRING_SCOPE, C.string],
-  ['constant.numeric', C.number],
-])
+const STRUCTURAL_CATEGORY: Readonly<Record<string, StructuralCategory>> = Object.freeze({
+  'keyword.operator': C.operator,
+  [KEYWORD_SCOPE]: C.keyword,
+  storage: C.keyword,
+  [STRING_SCOPE]: C.string,
+  'constant.numeric': C.number,
+})
 
 function isCommentScope(scope: string): boolean {
   return scope === COMMENT_SCOPE || scope.startsWith(`${COMMENT_SCOPE}.`)
 }
 
-const NO_STRUCTURAL_CATEGORY = new Map<string, StructuralCategory>()
+const NO_STRUCTURAL_CATEGORY: Readonly<Record<string, StructuralCategory>> = Object.freeze({})
 
 function lookupScope(
   probe: string,
-  structuralHits: ReadonlyMap<string, StructuralCategory>,
+  structuralHits: Readonly<Record<string, StructuralCategory>>,
 ): ShikiCategory | null | undefined {
-  const structuralHit = structuralHits.get(probe)
-  if (structuralHit) return structuralHit
-  const hit = SCOPE_CATEGORY.get(probe)
-  if (hit !== undefined) return hit
+  if (Object.hasOwn(structuralHits, probe)) return structuralHits[probe]
+  if (Object.hasOwn(SCOPE_CATEGORY, probe)) return SCOPE_CATEGORY[probe]
   const dot = probe.lastIndexOf('.')
   if (dot <= 0) return undefined
   return lookupScope(probe.slice(0, dot), structuralHits)
@@ -117,7 +117,7 @@ function lookupScope(
 
 function categoryOf(
   scopes: readonly string[],
-  structuralHits: ReadonlyMap<string, StructuralCategory>,
+  structuralHits: Readonly<Record<string, StructuralCategory>>,
 ): ShikiCategory | null {
   for (const scope of [...scopes].reverse()) {
     const hit = lookupScope(scope, structuralHits)

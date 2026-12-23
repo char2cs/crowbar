@@ -13,7 +13,7 @@ const EDITOR = 'editor'
 const isString = (value: unknown): value is string => typeof value === 'string'
 
 function isRestorable(buffer: PaneContent): boolean {
-  if (!PANE_CONTENT_TYPES.has(buffer.type)) return false
+  if (!PANE_CONTENT_TYPES.includes(buffer.type)) return false
   return buffer.type !== 'browser' || (WEBVIEW_ID.test(buffer.id) && isString(buffer.url))
 }
 
