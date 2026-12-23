@@ -39,11 +39,68 @@ func TestListAnswers(t *testing.T) {
 	}
 }
 
-func TestListWithoutASpaceIsInvalidWhenAKeyIsPerSpace(t *testing.T) {
-	rec := serve(t, newEngine(t), "GET", "/settings", "")
+type put struct {
+	key  string
+	body string
+}
 
-	require.Equal(t, http.StatusBadRequest, rec.Code)
-	require.Contains(t, rec.Body.String(), "per Space")
+func TestListWithoutASpaceNamesEveryStoredSpace(t *testing.T) {
+	tests := []struct {
+		name  string
+		puts  []put
+		reset []string
+		want  string
+	}{
+		{
+			name: "a per-Space key stored nowhere is left out",
+			want: `[{"key":"core.fontSize","value":"14"},{"key":"core.theme","value":"dark"},{"key":"ext.compact","extension":"ext","section":"Ext","title":"Compact","description":"Denser","type":"boolean","default":false,"scope":"global","value":"false"}]`,
+		},
+		{
+			name: "each stored Space is listed once, a reset one with its default",
+			puts: []put{
+				{key: "core.wrap", body: `{"value":"true","space":"space-2"}`},
+				{key: "core.wrap", body: `{"value":"true","space":"space-1"}`},
+				{key: "ext.tabWidth", body: `{"value":"8","space":"space-1"}`},
+				{key: "ext.tabWidth", body: `{"value":"8","space":"space-2"}`},
+			},
+			reset: []string{"ext.tabWidth?space=space-2"},
+			want:  `[{"key":"core.fontSize","value":"14"},{"key":"core.theme","value":"dark"},{"key":"core.wrap","space":"space-1","value":"true"},{"key":"core.wrap","space":"space-2","value":"true"},{"key":"ext.compact","extension":"ext","section":"Ext","title":"Compact","description":"Denser","type":"boolean","default":false,"scope":"global","value":"false"},{"key":"ext.tabWidth","extension":"ext","type":"number","default":4,"scope":"space","space":"space-1","value":"8"},{"key":"ext.tabWidth","extension":"ext","type":"number","default":4,"scope":"space","space":"space-2","value":"4"}]`,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			engine := newEngine(t)
+			for _, put := range tc.puts {
+				require.Equal(t, http.StatusOK, serve(t, engine, http.MethodPut, "/settings/"+put.key, put.body).Code)
+			}
+			for _, path := range tc.reset {
+				require.Equal(t, http.StatusOK, serve(t, engine, http.MethodDelete, "/settings/"+path, "").Code)
+			}
+
+			rec := serve(t, engine, http.MethodGet, "/settings", "")
+
+			require.Equal(t, http.StatusOK, rec.Code)
+			require.JSONEq(t, `{"success":true,"data":`+tc.want+`}`, rec.Body.String())
+		})
+	}
+}
+
+func TestOnePerSpaceKeyStillNeedsASpace(t *testing.T) {
+	tests := []struct {
+		name   string
+		method string
+		body   string
+	}{
+		{name: "read", method: http.MethodGet},
+		{name: "write", method: http.MethodPut, body: `{"value":"8"}`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := serve(t, newEngine(t), tc.method, "/settings/ext.tabWidth", tc.body)
+
+			require.Equal(t, http.StatusBadRequest, rec.Code)
+		})
+	}
 }
 
 func TestExtensionSettingViewsOf(t *testing.T) {
