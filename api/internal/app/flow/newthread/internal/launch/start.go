@@ -54,7 +54,7 @@ func (s *start) Run(
 	err error,
 ) {
 	item := domainoperation.Item{ID: submitsReturned, Label: "Footer submits", State: domainoperation.Succeeded}
-	if _, err := s.progress.Progress(ctx, in.Thread, item); err != nil {
+	if _, err := s.progress.Progress(ctx, in.Thread, item); err != nil && !errors.Is(err, problem.ErrConflict) {
 		return false, fmt.Errorf("newthread: start %s: record submits: %w", in.Thread, err)
 	}
 	return s.advance(ctx, in.Space, in.Thread, in.Folder)
