@@ -159,7 +159,7 @@ function filedBySpace<T extends { spaceId: string }>(
 }
 
 const onHost = <T>(rows: Filed<T>[] | undefined, hostId: string): T[] =>
-  (rows ?? []).filter((row) => row.hostId === hostId).map((row) => row.data)
+  (rows ?? []).flatMap((row) => (row.hostId === hostId ? [row.data] : []))
 
 function treesOf(s: EntityState, spaces: HostedSpace[]): Record<string, TreeRow[]> {
   const folders = filedBySpace<Folder>(s.byKind.folder)
