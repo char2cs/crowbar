@@ -43,8 +43,9 @@ func CheckPane(
 	deadline := time.Now().Add(check.Deadline)
 	for {
 		err := readPane(ctx, session.Shell.Panes, check)
-		retry := errors.Is(err, ledger.ErrUnexpected) && time.Now().Before(deadline) && ctx.Err() == nil
-		if !retry {
+		unmet := errors.Is(err, ledger.ErrUnexpected) || errors.Is(err, observe.ErrNoPane)
+		waiting := unmet && time.Now().Before(deadline) && ctx.Err() == nil
+		if !waiting {
 			return err
 		}
 	}

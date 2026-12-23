@@ -18,6 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/observe"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
 )
 
@@ -94,4 +95,20 @@ func TestPaneCheckRefusesAReplyThatIsNotJSON(t *testing.T) {
 	err := play.NewActor(daemon.V1, r).Execute(context.Background(), job)
 	var syntax *json.SyntaxError
 	require.ErrorAs(t, err, &syntax)
+}
+
+func TestPaneCheckWaitsForAPageThatIsNotThereYet(t *testing.T) {
+	r := fakerig.New()
+	r.FailOn["eval:chat:read()"] = observe.ErrNoPane
+	check := &inspect.PaneCheck{Label: "chat", Script: "read()", Expect: map[string]any{"/composer/text": "hi"}, Deadline: 50 * time.Millisecond}
+	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{PaneAt: check}})
+	err := play.NewActor(daemon.V1, r).Execute(context.Background(), job)
+	require.ErrorIs(t, err, observe.ErrNoPane)
+	reads := 0
+	for _, op := range r.Ops() {
+		if op == "eval:chat:read()" {
+			reads++
+		}
+	}
+	require.Greater(t, reads, 1)
 }
