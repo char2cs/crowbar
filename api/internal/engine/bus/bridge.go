@@ -3,6 +3,7 @@ package bus
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
@@ -75,7 +76,23 @@ func (b *bridge) record(
 			ID:      fact.ID,
 			Name:    fact.Name,
 			Payload: fact.Payload,
+			Parsed:  parsedOnce(fact.Payload),
 		})
 	}
 	return nil
+}
+
+func parsedOnce(
+	raw []byte,
+) func() (
+	event.Fact,
+	error,
+) {
+	return sync.OnceValues(func() (
+		event.Fact,
+		error,
+	) {
+		fact, _, err := decodeFact(raw)
+		return fact, err
+	})
 }
