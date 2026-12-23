@@ -13,20 +13,32 @@ when:
       args: {id: workflow, actionId: workflow.create, origin: user, spaceId: "${space.main.id}", values: {name: board}}
       expect: {status: 200}
     capture: {folderId: /value/@json}
+  - only-in: [ext-off]
+    post:
+      action: extension.action
+      args: {id: workflow, actionId: workflow.create, origin: user, spaceId: "${space.main.id}", values: {name: board}}
+      expect: {status: 200}
+    capture: {folderId: /value/@json}
   - click: {target: sidebar-settings}
   - click: {target: rail-keybindings}
   - click: {target: chord-workflow.openBoard}
   - key: mod+shift+9
   - shell-wait: {id: "settings-row:workflow.openBoard", text: Ctrl+Shift+9, deadline: 10s}
+  - key: mod+w
+  - click: {target: "row-${folderId}"}
+  - shell-wait: {id: "pane-kind:p2", text: core.folder, deadline: 30s}
   - only-in: [ext-off]
     post: {action: extension.disable, args: {id: workflow}, expect: {status: 200}}
   - only-in: [ext-off]
+    click: {target: sidebar-settings}
+  - only-in: [ext-off]
+    click: {target: rail-keybindings}
+  - only-in: [ext-off]
     shell-wait: {id: "settings-row:workflow.openBoard", present: false, deadline: 10s}
-  - key: mod+w
-  - only-in: [steady]
-    click: {target: "row-${folderId}"}
-  - only-in: [steady]
-    shell-wait: {id: "pane-kind:p2", text: core.folder, deadline: 30s}
+  - only-in: [ext-off]
+    key: mod+w
+  - only-in: [ext-off]
+    shell-wait: {id: "pane:p2", state: selected, deadline: 10s}
   - key: mod+shift+9
   - only-in: [ext-off]
     key: mod+n
@@ -38,6 +50,4 @@ then:
   - only-in: [steady]
     shell: {id: "pane:p3", state: selected, deadline: 10s}
   - only-in: [ext-off]
-    shell: {id: "pane-kind:p2", present: false}
-  - only-in: [ext-off]
-    shell: {id: "pane-kind:p3", present: false}
+    shell: {id: "pane-kind:p4", present: false}

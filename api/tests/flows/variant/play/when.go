@@ -3,9 +3,11 @@ package play
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/client"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
@@ -45,10 +47,17 @@ func runOrRefuse(
 	refused refuse.Refusal,
 ) error {
 	call := refuse.CallOf(step)
-	if call == nil || !refused(*call) {
+	unrefusable := call == nil || writtenForExtOff(step)
+	if unrefusable || !refused(*call) {
 		return runStep(ctx, session, step)
 	}
 	return refuse.Step(ctx, session, step)
+}
+
+func writtenForExtOff(
+	step script.Step,
+) bool {
+	return slices.Equal(step.OnlyIn, []condition.Variant{condition.VariantExtOff})
 }
 
 func runStep(
