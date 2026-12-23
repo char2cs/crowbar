@@ -1,4 +1,4 @@
-.PHONY: check-tools wit-artifact extkit-artifact pane-sdk-artifact engine fetch bindings vet-handwritten no-reflect-json test-lists wasm-test test verify build ui ui-lock ui-lock-verify pack extkit clean
+.PHONY: check-tools wit-artifact extkit-artifact pane-sdk-artifact engine fetch bindings vet-handwritten no-reflect-json test-lists wasm-test test verify build ui ui-lock ui-lock-verify pack bundle-lock extkit clean
 
 SHELL := bash
 .SHELLFLAGS := -euo pipefail -c
@@ -44,6 +44,8 @@ WASM_GITLESS_TESTS := Codec
 WASM_APP_TESTS := ^TestRetryDispatchesOnTheKindOfTheRetryState$$
 PACKAGES := $(WORK)/package
 PACKAGE = $(PACKAGES)/$(ID)-$(VERSION).crowbar-ext
+LOCAL := $(WORK)/local
+PUBLISH_DIR = $(ARTIFACT_DIR)
 EXTKIT_LOG := $(WORK)/extkit/report.txt
 
 check-tools:
@@ -145,12 +147,16 @@ pack: build ui ui-lock-verify
 	cp tools/*.schema.json $(STAGE)/tools/
 	cp events/*.schema.json $(STAGE)/events/
 	if [ -d $(UI_DIR)/dist ]; then cp -R $(UI_DIR)/dist $(STAGE)/ui; fi
-	scripts/pack.sh $(MANIFEST) $(STAGE) $(PACKAGES)
+	ARTIFACT_DIR='$(PUBLISH_DIR)' scripts/pack.sh $(MANIFEST) $(STAGE) $(PACKAGES)
 
-engine: pack
-	sha=$$($(ARTIFACT) publish extension $(ID) $(VERSION) $(PACKAGE)); \
-		printf 'name=%s\nversion=%s\nsha256=%s\n' '$(ID)' '$(VERSION)' "$$sha" >$(WORK)/bundled-extensions.lock
-	$(MAKE) -C $(ROOT)/api generate bundle-git BUNDLE_LOCK=$(WORK)/bundled-extensions.lock
+bundle-lock:
+	rm -rf $(LOCAL)
+	$(MAKE) pack PUBLISH_DIR=$(LOCAL)
+	sha=$$(ARTIFACT_DIR='$(LOCAL)' $(ARTIFACT) publish extension $(ID) $(VERSION) $(PACKAGE)); \
+		printf 'name=%s\nversion=%s\nsha256=%s\n' '$(ID)' '$(VERSION)' "$$sha" >$(LOCAL)/bundled-extensions.lock
+
+engine: bundle-lock
+	$(MAKE) -C $(ROOT)/api generate bundle-git BUNDLE_LOCK=$(LOCAL)/bundled-extensions.lock BUNDLE_DIR=$(LOCAL)
 	cd $(ROOT)/api && go build -tags '$(ENGINE_TAGS)' -o $(CROWBAR) ./cmd/crowbar
 
 extkit: engine extkit-artifact
