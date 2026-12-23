@@ -20,7 +20,12 @@ func PasteClipboard(
 	if session.Shell.Paste == nil || session.Shell.Keys == nil {
 		return fmt.Errorf("paste: %w", desk.ErrNoShell)
 	}
-	if err := setClipboard(ctx, session.Shell.Paste, paste); err != nil {
+	image, err := session.Scope.ExpandText(paste.Image)
+	if err != nil {
+		return fmt.Errorf("paste: %w", err)
+	}
+	paste.Image = image
+	if err = setClipboard(ctx, session.Shell.Paste, paste); err != nil {
 		return err
 	}
 	return PressKey(ctx, session, pasteChord)
