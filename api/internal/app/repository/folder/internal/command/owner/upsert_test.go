@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/storage"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -111,14 +112,14 @@ func TestOwnerUpsert_Refusals(t *testing.T) {
 		}, problem.InvalidArgument, owned.ErrPathOutside},
 		{"a rev given for a folder that does not exist", nil, func(c *commandowner.Upsert) {
 			c.ExpectedRev = 1
-		}, problem.InvalidArgument, owned.ErrStale},
+		}, problem.Conflict, storage.Conflict{}},
 		{"a stale rev", &pinned, func(c *commandowner.Upsert) {
 			c.ExpectedRev = 9
-		}, problem.InvalidArgument, owned.ErrStale},
+		}, problem.Conflict, storage.Conflict{Revision: 2}},
 		{"a stale rev on an unchanged write", &pinned, func(c *commandowner.Upsert) {
 			c.Spec.ForThread = "t1"
 			c.ExpectedRev = 9
-		}, problem.InvalidArgument, owned.ErrStale},
+		}, problem.Conflict, storage.Conflict{Revision: 2}},
 		{"a path change while the folder holds threads", &held, func(c *commandowner.Upsert) {
 			c.Spec.Path = "/src/other"
 		}, problem.Conflict, nil},

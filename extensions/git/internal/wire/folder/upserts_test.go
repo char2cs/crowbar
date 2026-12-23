@@ -8,8 +8,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 )
 
@@ -56,5 +58,14 @@ func TestUpsertsOfANewFolderHoldNoRevision(t *testing.T) {
 	}
 	if len(source.revisions) != 1 || source.revisions[0] != nil {
 		t.Fatalf("revisions = %v, want one nil", source.revisions)
+	}
+}
+
+func TestUpsertsNameAHostConflict(t *testing.T) {
+	moved := problem.Error{Kind: problem.KindConflict, Revision: 4}
+	_, err := wire.NewUpserts(&folders{failure: moved}).Upsert("space", record.Spec{}, 1)
+	var conflict failure.ConflictError
+	if !errors.As(err, &conflict) || problem.AsError(err).Revision != 4 {
+		t.Fatalf("err = %v, want a conflict at revision 4", err)
 	}
 }

@@ -75,6 +75,28 @@ when:
       expect: {status: 200, /value/@json/status: open}
     capture: {threadId: /value/@json/id}
   - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000006, /data/state: ready}}
+  - only-in: [engine-kill9-thread]
+    post:
+      action: thread.prompt
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-000000000006
+        text: wait for the review
+        clientRequestId: 7a130000-0000-4000-8000-b00000000006
+      expect: {status: 200}
+  - only-in: [engine-kill9-thread]
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${appSpace}", chatId: 7a130000-0000-4000-8000-000000000006, before: 1000, bytes: 262144}
+      deadline: 60s
+      ordered:
+        /rows:
+          - kind: turn_started
+            body: {requestId: 7a130000-0000-4000-8000-b00000000006}
+          - kind: tool_call
+            body: {mcpTool: wait_for_review_comments, phase: post, status: ok}
+          - kind: turn_ended
+            body: {status: done}
   - post:
       action: git.action
       args:

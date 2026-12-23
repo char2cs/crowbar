@@ -176,15 +176,23 @@ func (s *reconciliation) markRepo(
 	marked store.Entry,
 	err error,
 ) {
-	next := member.Spec
 	var missing failure.NotRepositoryError
-	switch {
-	case errors.As(verified, &missing):
-		next.State = record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}
-	case next.State == record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}:
-		next.State = record.State{Phase: record.PhaseReady}
+	broken := errors.As(verified, &missing)
+	mark := func(
+		next record.Spec,
+	) (
+		record.Spec,
+		error,
+	) {
+		switch {
+		case broken:
+			next.State = record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}
+		case next.State == record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}:
+			next.State = record.State{Phase: record.PhaseReady}
+		}
+		return next, nil
 	}
-	return s.apply(space, member.Entry, next)
+	return s.apply(space, member.Entry, mark, func() error { return nil })
 }
 
 func (s *reconciliation) Refresh(
@@ -280,6 +288,8 @@ func find(
 	return folderowner.Member{}, false
 }
 
+const maxApplyAttempts = 8
+
 type reconciliation struct {
 	deps Deps
 }
@@ -308,13 +318,45 @@ func (s *reconciliation) members(space string) (
 func (s *reconciliation) apply(
 	space string,
 	current store.Entry,
-	next record.Spec,
+	change func(record.Spec) (record.Spec, error),
+	reread func() error,
 ) (
 	applied store.Entry,
 	err error,
 ) {
-	if reflect.DeepEqual(current.Spec, next) {
-		return current, nil
+	for range maxApplyAttempts {
+		applied, err = s.attempt(space, current, change)
+		var conflict failure.ConflictError
+		if !errors.As(err, &conflict) {
+			return applied, err
+		}
+		members, listErr := s.members(space)
+		if listErr != nil {
+			return current, listErr
+		}
+		moved, found := find(members, current.Spec.Key)
+		if !found {
+			return current, nil
+		}
+		if readErr := reread(); readErr != nil {
+			return current, readErr
+		}
+		current = moved.Entry
+	}
+	return current, err
+}
+
+func (s *reconciliation) attempt(
+	space string,
+	current store.Entry,
+	change func(record.Spec) (record.Spec, error),
+) (
+	applied store.Entry,
+	err error,
+) {
+	next, err := change(current.Spec)
+	if err != nil || reflect.DeepEqual(current.Spec, next) {
+		return current, err
 	}
 	applied, err = s.deps.Upserts.Upsert(space, next, current.Rev)
 	if err != nil {
