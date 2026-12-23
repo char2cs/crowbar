@@ -33,7 +33,6 @@ func Open(
 	if err != nil {
 		return stack.Layers{}, nil, err
 	}
-	in.Agent.Lifecycle.LogDescriptorFindings(ctx)
 	in.Agent.Lifecycle.WarmCatalog(ctx)
 	running := in.Agent
 	return in, running.Lifecycle.Shutdown, nil

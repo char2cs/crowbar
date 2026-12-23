@@ -46,7 +46,6 @@ type Agent struct {
 	Importer         importer.Importer
 	Lifecycle        interface {
 		WarmCatalog(ctx context.Context)
-		LogDescriptorFindings(ctx context.Context)
 		Shutdown(ctx context.Context) error
 	}
 }
