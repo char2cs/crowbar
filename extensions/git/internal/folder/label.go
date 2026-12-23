@@ -18,19 +18,44 @@ func (s *reconciliation) restyle(
 	restyled store.Entry,
 	err error,
 ) {
-	if m.Spec.State.Phase != record.PhaseReady {
-		return m.Entry, nil
+	branch := branchOf(m, worktrees)
+	change := func(
+		next record.Spec,
+	) (
+		record.Spec,
+		error,
+	) {
+		return s.styled(next, branch)
 	}
-	locked, err := s.deps.Locks.Locked(m.Spec.Key)
+	return s.apply(space, m.Entry, change, func() error {
+		listed, err := s.deps.Git.Worktrees(m.Owner.Root)
+		if err != nil {
+			return fmt.Errorf("folder: worktrees %s: %w", m.Owner.Root, err)
+		}
+		branch = branchOf(m, listed)
+		return nil
+	})
+}
+
+func (s *reconciliation) styled(
+	next record.Spec,
+	branch string,
+) (
+	record.Spec,
+	error,
+) {
+	if next.State.Phase != record.PhaseReady {
+		return next, nil
+	}
+	locked, err := s.deps.Locks.Locked(next.Key)
 	if err != nil {
-		return m.Entry, fmt.Errorf("folder: lock state %s: %w", m.Spec.Key, err)
+		return next, fmt.Errorf("folder: lock state %s: %w", next.Key, err)
 	}
-	next := m.Spec
-	next.Style = unlockedStyle(labelled(m.Spec.Style, branchOf(m, worktrees)))
+	next.Style = unlockedStyle(labelled(next.Style, branch))
 	if locked {
 		next.Style = lockedStyle(next.Style)
 	}
-	return s.apply(space, m.Entry, next)
+	return next, nil
 }
 
 func labelled(

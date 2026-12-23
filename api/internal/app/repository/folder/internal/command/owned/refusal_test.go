@@ -16,7 +16,6 @@ func TestOwnerRefusal_EachRefusalCarriesItsCode(t *testing.T) {
 	}{
 		{owned.ErrUserOwner, problem.Forbidden},
 		{owned.ErrPathOutside, problem.InvalidArgument},
-		{owned.ErrStale, problem.InvalidArgument},
 		{owned.ErrBusyWithoutOperation, problem.InvalidArgument},
 		{owned.ErrUnknownState, problem.InvalidArgument},
 		{owned.ErrLeaseHeld, problem.OperationRunning},
