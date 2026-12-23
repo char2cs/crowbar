@@ -3,6 +3,7 @@ package exporter_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 	"time"
 
@@ -205,15 +206,15 @@ func TestExportsMapGuestErrors(t *testing.T) {
 		is     error
 		reason string
 	}{
-		{name: "refused", wired: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "loop"}}, is: verdict.ErrRefused},
+		{name: "refused", wired: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "work-at-risk 2 files"}}, is: verdict.ErrRefused, reason: "work-at-risk 2 files"},
 		{name: "needs approval", wired: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "process:git"}}, is: verdict.ErrNeedsApproval},
-		{name: "unavailable", wired: wittypes.ErrorUnavailable{Value: "busy"}, is: fault.ErrUnavailable},
-		{name: "invalid", wired: wittypes.ErrorInvalid{Value: "bad"}, is: fault.ErrInvalid},
-		{name: "not found", wired: wittypes.ErrorNotFound{Value: "thread"}, is: fault.ErrNotFound},
+		{name: "unavailable", wired: wittypes.ErrorUnavailable{Value: "busy"}, is: fault.ErrUnavailable, reason: "busy"},
+		{name: "invalid", wired: wittypes.ErrorInvalid{Value: "bad"}, is: fault.ErrInvalid, reason: "bad"},
+		{name: "not found", wired: wittypes.ErrorNotFound{Value: "thread"}, is: fault.ErrNotFound, reason: "thread"},
 		{name: "conflict", wired: wittypes.ErrorConflict{Value: 7}, is: storageop.ErrConflict},
 		{name: "timeout", wired: wittypes.ErrorTimeout{}, is: fault.ErrTimeout},
 		{name: "cancelled", wired: wittypes.ErrorCancelled{}, is: fault.ErrCancelled},
-		{name: "failed", wired: wittypes.ErrorFailed{Value: "boom"}, is: fault.ErrFailed},
+		{name: "failed", wired: wittypes.ErrorFailed{Value: "boom"}, is: fault.ErrFailed, reason: "boom"},
 		{name: "full", wired: wittypes.ErrorFull{}, is: ceiling.ErrFull},
 		{name: "unknown", wired: nil, is: fault.ErrFailed},
 		{name: "unknown denial", wired: wittypes.ErrorDenied{}, is: fault.ErrFailed},
@@ -225,6 +226,12 @@ func TestExportsMapGuestErrors(t *testing.T) {
 			_, err := newExports(instance).Serve(context.Background(), "iface", "fn", "{}", userContext(t))
 
 			require.ErrorIs(t, err, tt.is)
+			if tt.reason == "" {
+				return
+			}
+			wrapped := fmt.Errorf("extui: action %s of %s: %w", "git.discard", "git", err)
+			require.Equal(t, tt.reason, problem.Of(wrapped).Message, "the extension's own words")
+			require.Contains(t, wrapped.Error(), "extui: action git.discard of git: ", "the log keeps the path")
 		})
 	}
 }
