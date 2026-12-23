@@ -2,6 +2,6 @@ id: UF-LIF-03
 surfaces: [shell, api]
 variants: []
 when:
-  - key: mod+q
+  - menu: {path: [Crowbar, Quit Crowbar]}
 then:
   - get: {action: health.get, expect: {status: 200}}

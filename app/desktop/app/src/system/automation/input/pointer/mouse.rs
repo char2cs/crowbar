@@ -1,4 +1,4 @@
-use gpui::{AnyWindowHandle, App, Window};
+use gpui::{AnyWindowHandle, App, Pixels, Point, Window, point, px};
 
 use crate::system::automation::drive::outcome::Outcome;
 use crate::system::automation::input::pointer::click::Click;
@@ -26,13 +26,32 @@ fn land(
     (click, presses): (&Click, usize),
     cx: &mut App,
 ) -> Option<()> {
-    let at = ui::ClickTargets::find(&click.target, window, cx)?;
+    let at = in_view(window, &click.target, cx)?;
     window.dispatch_event(Click::moved(at), cx);
     for press in 1..=presses {
         window.dispatch_event(click.down(at, press), cx);
         window.dispatch_event(click.up(at, press), cx);
     }
     Some(())
+}
+
+fn in_view(
+    window: &mut Window,
+    target: &str,
+    cx: &mut App,
+) -> Option<Point<Pixels>> {
+    let at = ui::ClickTargets::find(target, window, cx)?;
+    let size = window.viewport_size();
+    let outside = at.y < px(0.0) || at.y > size.height;
+    if !outside {
+        return Some(at);
+    }
+    let middle = point(at.x, size.height / 2.0);
+    window.dispatch_event(Click::moved(middle), cx);
+    window.dispatch_event(Click::wheel(middle, middle.y - at.y), cx);
+    redraw(window, cx);
+    let reached = ui::ClickTargets::find(target, window, cx)?;
+    (reached.y >= px(0.0) && reached.y <= size.height).then_some(reached)
 }
 
 pub(crate) fn drag(
@@ -86,7 +105,8 @@ mod tests {
 
     use gpui::{
         Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent,
-        MouseUpEvent, ParentElement as _, Render, Styled as _, TestAppContext, div,
+        MouseUpEvent, ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _,
+        TestAppContext, div,
     };
 
     use super::*;
@@ -164,6 +184,53 @@ mod tests {
             assert_eq!(outcome, Outcome::Done, "{button:?} {count:?}");
             assert_eq!(*heard.borrow(), expected, "{button:?} {count:?}");
         }
+    }
+
+    fn note(
+        tall: &mut Tall,
+        event: &MouseDownEvent,
+    ) {
+        let heard = (event.button, event.click_count);
+        tall.heard.borrow_mut().push(heard);
+    }
+
+    struct Tall {
+        heard: Heard,
+    }
+
+    impl Render for Tall {
+        fn render(
+            &mut self,
+            window: &mut Window,
+            cx: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            let below = window.viewport_size().height * 2.0;
+            let pressed = div()
+                .on_any_mouse_down(cx.listener(|tall, event, _, _| note(tall, event)))
+                .child(ui::Button::new("far", "Far"));
+            div()
+                .id("tall")
+                .size_full()
+                .overflow_y_scroll()
+                .child(div().h(below))
+                .child(pressed)
+        }
+    }
+
+    #[gpui::test]
+    fn a_target_below_the_window_is_scrolled_to_before_it_is_pressed(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            cx.set_global(ui::Theme::default());
+            cx.set_global(ui::Motion::default());
+            ui::Modality::install(cx);
+        });
+        let heard = Heard::default();
+        let seen = Rc::clone(&heard);
+        let window = cx.add_window(move |_, _| Tall { heard: seen });
+        let wanted = click_on("far", ClickButton::Left, None);
+        let outcome = cx.update(|cx| click(window.into(), &wanted, cx));
+        assert_eq!(outcome, Outcome::Done);
+        assert_eq!(*heard.borrow(), [(MouseButton::Left, 1)]);
     }
 
     #[gpui::test]

@@ -5,7 +5,7 @@ import type { ParsedChatAttachmentRef } from '@/features/agent/composer/plate/at
 import type { MarkdownAssetInfo } from '@/features/editor/markdown/asset/markdown-asset-info'
 
 const ABORT_EVENT = 'abort'
-const REF_PATTERN = /^chats\/([^/]+)\/attachments\/(.+)$/
+const REF_PATTERN = /^(?:chats|threads)\/([^/]+)\/attachments\/(.+)$/
 
 export function parseChatAttachmentRef(ref: string): ParsedChatAttachmentRef | null {
   const match = REF_PATTERN.exec(ref)

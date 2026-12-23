@@ -1,4 +1,7 @@
-use gpui::{Modifiers, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, Point};
+use gpui::{
+    Modifiers, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, PlatformInput, Point,
+    ScrollDelta, ScrollEvent, ScrollSource, TouchPhase,
+};
 use serde::Deserialize;
 
 use crate::system::automation::input::pointer::click_button::ClickButton;
@@ -27,6 +30,19 @@ impl Click {
             position: at,
             pressed_button: None,
             modifiers: Modifiers::default(),
+        })
+    }
+
+    pub(super) fn wheel(
+        at: Point<Pixels>,
+        down: Pixels,
+    ) -> PlatformInput {
+        PlatformInput::Scroll(ScrollEvent {
+            position: at,
+            delta: ScrollDelta::Pixels(gpui::point(gpui::px(0.0), down)),
+            modifiers: Modifiers::default(),
+            touch_phase: TouchPhase::Moved,
+            source: ScrollSource::Pointer,
         })
     }
 

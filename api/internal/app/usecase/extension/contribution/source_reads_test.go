@@ -57,6 +57,8 @@ func richEntry() (
 	set.Settings = []registry.Setting{{
 		Key: "rich.on", Section: "S", Title: "On", Description: "d", Type: "boolean", Default: true, Scope: "global",
 	}}
+	set.Sidebars = one(set.Sidebars)
+	set.Sidebars[0].ID, set.Sidebars[0].Title, set.Sidebars[0].Icon, set.Sidebars[0].Entry = "changes", "Changes", "i", "e"
 	set.SettingsPage = "ui/index.html#settings"
 	set.Folders.Owner, set.Folders.Rename, set.Folders.Icon, set.Folders.Remove = true, "git.rename", "git.change-icon", "git.remove"
 	set.Folders.IconSources = []registry.IconSource{{ID: "forge", Label: "GitHub", Icon: "star"}}

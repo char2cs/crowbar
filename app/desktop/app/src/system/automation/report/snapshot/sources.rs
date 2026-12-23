@@ -10,6 +10,7 @@ pub(crate) struct Sources<'a> {
     pub(crate) state: &'a ShellState,
     pub(crate) data: &'a store::Store,
     pub(crate) sidebar: &'a Entity<Sidebar>,
+    pub(crate) tabs: &'a Entity<viewtabs::TabBar>,
     pub(crate) cover: Option<Cover>,
     pub(crate) notices: &'a Entity<ToastQueue>,
     pub(crate) modal: Option<Modal>,

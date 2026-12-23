@@ -25,10 +25,12 @@ func TestPasteSetsTheClipboardThenPressesThePasteChord(t *testing.T) {
 	}{
 		{name: "text", paste: gesture.StepPaste{Text: "hello"}, want: []string{"clipboard-text:hello", "key:mod+v"}},
 		{name: "image", paste: gesture.StepPaste{Image: "/shot.png"}, want: []string{"clipboard-image:/shot.png", "key:mod+v"}},
+		{name: "a fixture image", paste: gesture.StepPaste{Image: "${fixture.icon.png}"}, want: []string{"clipboard-image:/data/icon.png", "key:mod+v"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := fakerig.New()
+			r.Testdata = "/data"
 			job := playbook.Job(condition.VariantSteady, []script.Step{{Paste: &tc.paste}}, []script.Check{{Stream: "x"}})
 			require.NoError(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job))
 			require.Subset(t, r.Ops(), tc.want)

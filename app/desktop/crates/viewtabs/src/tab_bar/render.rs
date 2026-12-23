@@ -78,6 +78,20 @@ impl Render for TabBar {
 }
 
 impl TabBar {
+    #[must_use]
+    pub fn label_of(
+        &self,
+        id: TabId,
+    ) -> Option<String> {
+        let tab = self.tabs.iter().find(|tab| tab.id == id)?;
+        let labels: Vec<&str> = tab
+            .members
+            .iter()
+            .map(|member| member.label.as_ref())
+            .collect();
+        Some(labels.join(", "))
+    }
+
     fn row(
         &self,
         at: (Instant, Motion),

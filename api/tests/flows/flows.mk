@@ -39,7 +39,7 @@ flows-baseline:
 flows-pr: flows-develop
 	@$(FLOWS_RUN)/pr.sh $(FLOWS_SHARDS) "$(FLOWS_SMOKE)"
 
-flows-app:
+flows-app: flows-develop
 	@$(FLOWS_RUN)/app.sh
 
 flows-full: flows-develop

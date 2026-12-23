@@ -1,18 +1,22 @@
 id: UF-CMP-03
-surfaces: [shell]
+surfaces: [shell, pane]
 variants: [steady, shell-restart]
 given:
   - space: main
   - provider: claude-echo
 when:
   - key: mod+n
+  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
+  - wait-for: {event: synced, scope: "space:${space.main.id}", deadline: 30s}
+  - type: first
+  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
+  - key: mod+enter
+  - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /data/lastTurn/status: done}, deadline: 30s}
   - type: stashed words
   - key: mod+s
   - type: sent words
   - key: enter
-  - wait-for: {event: turn.finished, deadline: 30s}
   - key: mod+s
   - key: enter
-  - wait-for: {event: turn.finished, deadline: 30s}
 then:
-  - stream: turn.finished
+  - pane.check: {label: "Message the agent", script: "[...document.body.innerText.matchAll(/you said: (stashed|sent) words/g)].map(m => m[1])", expect: {/0: sent, /1: stashed}, deadline: 30s}

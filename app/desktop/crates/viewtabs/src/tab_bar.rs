@@ -226,6 +226,15 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_tab_is_named_by_what_its_members_draw(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"]), view(2, &["b", "c"])], 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        let named = bar.read_with(cx, |bar, _| [1, 2, 3].map(|id| bar.label_of(TabId(id))));
+        let drawn = |labels: &str| Some(labels.to_owned());
+        assert_eq!(named, [drawn("a"), drawn("b, c"), None]);
+    }
+
+    #[gpui::test]
     fn the_same_tabs_again_do_not_redraw_the_strip(cx: &mut TestAppContext) {
         let harness = open(cx, vec![view(1, &["a"])], 1);
         let (bar, cx) = (harness.bar, harness.cx);

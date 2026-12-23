@@ -36,6 +36,13 @@ describe('parseChatAttachmentRef', () => {
     expect(parseChatAttachmentRef(ref)).toEqual({ chatId: 'c1', filename })
   })
 
+  it('reads the reference the daemon issues for an upload', () => {
+    expect(parseChatAttachmentRef('threads/c1/attachments/a-x-pasted')).toEqual({
+      chatId: 'c1',
+      filename: 'a-x-pasted',
+    })
+  })
+
   it.each([
     'docs/readme.md',
     'chats/c1/attachments/',

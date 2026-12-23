@@ -1,3 +1,4 @@
+import { parseChatAttachmentRef } from '@/features/agent/composer/plate/attachments/image/chat-asset-resolver'
 import type { PromptStash } from '@/features/agent/composer/draft/stash/prompt-stash'
 import type { StashRegistry } from '@/features/agent/composer/draft/stash/stash-registry'
 import { IS_MAC } from '@/lib/shell/platform'
@@ -103,8 +104,8 @@ function invalidRefNotice(label: string): string {
 function stashedLink(whole: string, imageMarker: string, label: string, ref: string): string {
   const normalizedRef = ref.trim().replace(/^<|>$/g, '')
   if (normalizedRef.startsWith('blob:')) return blobNotice(imageMarker, label)
-  const crowbarRef = normalizedRef.startsWith('chats/')
-  if (crowbarRef && !/^chats\/[^/]+\/attachments\/.+/.test(normalizedRef)) {
+  const crowbarRef = /^(?:chats|threads)\//.test(normalizedRef)
+  if (crowbarRef && !parseChatAttachmentRef(normalizedRef)) {
     return invalidRefNotice(label)
   }
   return whole

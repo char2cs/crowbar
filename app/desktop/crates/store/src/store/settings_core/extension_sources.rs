@@ -37,7 +37,7 @@ impl SettingsCore {
         };
         core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
         core.push(Change::Extensions);
-        core.announce_reset_values();
+        core.announce_values();
     }
 
     pub(crate) fn extension_specs(&self) -> Vec<ExtensionSpec> {
@@ -187,7 +187,7 @@ mod tests {
         rig_holding(HELD).await
     }
 
-    fn serve(
+    pub(super) fn serve(
         rig: &SettingsRig,
         held: &str,
     ) {

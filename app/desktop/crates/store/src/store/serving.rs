@@ -15,6 +15,7 @@ pub(super) fn serves(command: &Command) -> bool {
                 | Command::OpenHostSettings(_)
                 | Command::AddHost
                 | Command::OpenRow(_)
+                | Command::EnterFolder(_)
                 | Command::ChooseSpaceFolder(_)
                 | Command::OpenFile(_)
                 | Command::PreviewFile(_)
@@ -43,6 +44,7 @@ mod tests {
         assert!(serves(&Command::RetryHost("box".into())));
         assert!(!serves(&Command::SetSidebarSide(sidebar::DockSide::Right)));
         assert!(!serves(&Command::OpenRow(RowId::from("x"))));
+        assert!(!serves(&Command::EnterFolder(RowId::from("x"))));
         assert!(!serves(&Command::SetFileTreeFlag {
             flag: sidebar::FileTreeFlag::Hidden,
             on: false,
