@@ -72,7 +72,7 @@ func (i lapsingInstance) failure(
 	cause error,
 ) problem.Problem {
 	var unapproved verdict.Unapproved
-	if errors.As(cause, &unapproved) {
+	if errors.As(cause, &unapproved) || errors.Is(cause, verdict.ErrNeedsApproval) {
 		return problem.Problem{Code: problem.NeedsApproval, Message: fmt.Sprintf(unapprovedReason, i.name), Extension: i.owner}
 	}
 	if budget.Expired(cause) {

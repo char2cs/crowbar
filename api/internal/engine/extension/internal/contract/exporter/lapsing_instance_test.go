@@ -80,6 +80,9 @@ func TestADeadCallLapsesItsOperation(t *testing.T) {
 	trapped := errors.New("call action crashed: unreachable")
 	crashed := problem.Problem{Code: problem.Internal, Message: trapped.Error()}
 	timedOut := problem.Problem{Code: problem.Timeout, Message: "timed out"}
+	approval := problem.Problem{Code: problem.NeedsApproval, Message: "Demo needs approval in Settings › Extensions", Extension: "git"}
+	unapproved := []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{Failed: true, Err: wittypes.ErrorDenied{Value: wittypes.DenialNeedsApproval{Value: "process:git"}}}}
+	refused := []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{Failed: true, Err: wittypes.ErrorDenied{Value: wittypes.DenialRefused{Value: "loop"}}}}
 	away := problem.New(problem.Unavailable, "git is restarting")
 	ok := []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{}}
 	failed := []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{Failed: true, Err: wittypes.ErrorFailed{Value: "no"}}}
@@ -88,12 +91,16 @@ func TestADeadCallLapsesItsOperation(t *testing.T) {
 		{name: "a cause keeps its own code", entry: "op-1", failure: away, want: map[string]problem.Problem{"op-1": {Code: problem.Unavailable, Message: away.Error()}}},
 		{name: "a wall clock stop timed out", entry: "op-1", failure: budget.ErrWallClock, want: map[string]problem.Problem{"op-1": timedOut}},
 		{name: "a passed deadline timed out", entry: "op-1", failure: context.DeadlineExceeded, want: map[string]problem.Problem{"op-1": timedOut}},
-		{name: "a missing grant asks for approval", entry: "op-1", failure: verdict.Unapproved{Reason: "needs approval: x"}, want: map[string]problem.Problem{"op-1": {Code: problem.NeedsApproval, Message: "Demo needs approval in Settings › Extensions", Extension: "git"}}},
+		{name: "a missing grant asks for approval", entry: "op-1", failure: verdict.Unapproved{Reason: "needs approval: x"}, want: map[string]problem.Problem{"op-1": approval}},
 		{name: "an operation started by the call", starts: []string{"op-2"}, failure: trapped, want: map[string]problem.Problem{"op-2": crashed}},
 		{name: "every operation the call was given or started", entry: "op-1", starts: []string{"op-2", "op-3"}, failure: trapped, want: map[string]problem.Problem{"op-1": crashed, "op-2": crashed, "op-3": crashed}},
 		{name: "a closed operation does not stop the others", starts: []string{"op-2", "op-3"}, failure: trapped, leaseErr: problem.New(problem.Conflict, "closed"), want: map[string]problem.Problem{"op-2": crashed, "op-3": crashed}},
 		{name: "a call without an operation", failure: trapped, want: map[string]problem.Problem{}},
 		{name: "an error the guest returns", entry: "op-1", results: failed, want: map[string]problem.Problem{}},
+		{name: "a refused approval the guest returns", entry: "op-1", starts: []string{"op-2"}, results: unapproved, want: map[string]problem.Problem{"op-1": approval, "op-2": approval}},
+		{name: "a refused approval without an operation", results: unapproved, want: map[string]problem.Problem{}},
+		{name: "a refused approval keeps a lapse failure", entry: "op-1", results: unapproved, leaseErr: errLapseStore, want: map[string]problem.Problem{"op-1": approval}, joined: true},
+		{name: "a refusal by policy the guest returns", entry: "op-1", results: refused, want: map[string]problem.Problem{}},
 		{name: "a success", entry: "op-1", results: ok, want: map[string]problem.Problem{}},
 		{name: "a closed operation is ignored", entry: "op-1", failure: trapped, leaseErr: problem.New(problem.Conflict, "closed"), want: map[string]problem.Problem{"op-1": crashed}},
 		{name: "another lapse failure is joined", entry: "op-1", failure: trapped, leaseErr: errLapseStore, want: map[string]problem.Problem{"op-1": crashed}, joined: true},
