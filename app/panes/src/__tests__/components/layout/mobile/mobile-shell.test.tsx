@@ -7,6 +7,9 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { extensionStore } from '@/core/entities/extension/extension-store'
+import { useExtensionDialogStore } from '@/features/extension-page/dialog/dialog-store'
+import { git } from '@/__tests__/__fixtures__/entities/git-extension'
 
 const router = vi.hoisted(() => ({ pathname: '/ide/p1/r1/ws-1', navigate: vi.fn() }))
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -67,6 +70,28 @@ describe('MobileShell', () => {
     await vi.waitFor(() => expect(asked()).toContainEqual(footer))
     vi.unstubAllGlobals()
     resetWindowPaneStoreForTests()
+  })
+
+  it('draws the dialog an extension’s row asked for', () => {
+    extensionStore.getState().keepContributions('local', [git])
+    render(<MobileShell />)
+    act(() =>
+      useExtensionDialogStore.getState().open({
+        id: 'd1',
+        hostId: 'local',
+        spaceId: 'p1',
+        extensionId: 'git',
+        extensionName: 'Git',
+        modal: git.modals[1]!,
+        params: { folder: 'w' },
+        row: { rowId: 'w', folderId: 'w' },
+        onClose: null,
+        failed: '',
+      }),
+    )
+    expect(screen.getByRole('dialog', { name: 'Delete repository' })).toBeInTheDocument()
+    act(() => screen.getByRole('button', { name: 'Close' }).click())
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('pushes the focused chat’s IDE, and back returns to the chat', () => {

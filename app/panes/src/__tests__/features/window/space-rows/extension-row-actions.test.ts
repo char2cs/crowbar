@@ -34,7 +34,7 @@ describe('rowActions', () => {
       ['git.detach', 'git.unlock'],
     ],
     ['a modal that opens only on work at risk', [{ id: 'git.discard' }], ['git.discard']],
-    ['a modal without `when`', [{ id: 'git.remove' }], []],
+    ['a modal without `when`', [{ id: 'git.remove' }], ['git.remove']],
     [
       'a new thread',
       [{ id: 'git.import' }, { id: 'git.import-branches' }],
@@ -45,9 +45,18 @@ describe('rowActions', () => {
     expect(ids({ decorations: pushed(states) })).toEqual(expected)
   })
 
-  it('names the mode of an action that opens a new thread', () => {
-    expect(only({ decorations: pushed([{ id: 'git.import' }]) })?.newThread).toBe('import')
-    expect(only({ decorations: pushed([{ id: 'git.lock' }]) })?.newThread).toBeNull()
+  it('says what a declared action opens', () => {
+    expect(only({ decorations: pushed([{ id: 'git.import' }]) })?.opens?.newThread).toEqual({
+      mode: 'import',
+    })
+    expect(only({ decorations: pushed([{ id: 'git.lock' }]) })?.opens).toBeUndefined()
+  })
+
+  it('asks nothing before opening a dialog that is its own confirmation', () => {
+    expect(only({ decorations: pushed([{ id: 'git.remove' }]) })).toMatchObject({
+      destructive: true,
+      confirm: null,
+    })
   })
 
   it('ignores a state another extension pushed', () => {

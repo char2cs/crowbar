@@ -32,7 +32,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('PageSession', () => {
   it.each([
-    ['a dialog frame', { kind: 'modal.close' }],
+    ['a dialog frame outside a dialog', { kind: 'modal.close' }],
     ['a shell frame', { kind: 'shell.openExternal', url: 'https://example.com' }],
     ['an inherited name', { kind: 'constructor' }],
     ['another page’s type', { kind: 'pane.register', typeId: 'ext.other.review' }],

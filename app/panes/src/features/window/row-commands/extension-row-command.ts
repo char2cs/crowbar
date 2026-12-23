@@ -1,7 +1,10 @@
 import { patchEntities } from '@/core/entities/entity/entity-store'
 import { entityKey } from '@/core/stream/scope/host-scope'
 import { runAction } from '@/lib/api/extension/run-action'
+import { problemOf } from '@/lib/errors/problem/problem'
 import { report } from '@/lib/errors/report'
+import type { DialogRequest } from '@/features/extension-page/dialog/dialog-store'
+import type { ModalResult } from '@/sdk/dialog/modal-result'
 import { holdRowRemoval } from '@/lib/store/local-operations'
 import { retryFolder } from '@/features/window/row-commands/tree-calls'
 import type { rowActions } from '@/features/window/space-rows/extension-row-actions'
@@ -15,6 +18,7 @@ interface ActionRow {
   label: string
   folderId?: string
   threadId?: string
+  reopen?: () => void
 }
 
 const KEEP = 'keep-work-at-risk'
@@ -38,21 +42,55 @@ async function retry(action: ResolvedAction, row: ActionRow, folderId: string): 
   }
 }
 
-async function held(action: ResolvedAction, row: ActionRow): Promise<void> {
-  const { rowId, space, folderId } = row
+type Call = Parameters<typeof runAction>[0]
+
+async function removing(
+  { rowId, space, folderId }: Omit<ActionRow, 'label' | 'threadId'>,
+  call: Call,
+  refused: (err: unknown) => void,
+): Promise<void> {
   const threadId = rowId === folderId ? undefined : rowId
   const removal = holdRowRemoval({ kind: 'row.hold', spaceId: space.id, folderId, threadId })
-  const consents = { consent: KEEP, resumeConsent: KEEP }
-  const call = { ...callOf(action, row), ...consents, operationId: crypto.randomUUID() }
   try {
-    await runAction(call)
+    await runAction({ ...call, operationId: crypto.randomUUID() })
     removal.settle()
   } catch (err) {
     removal.restore()
-    report(err, { action: actionFailure(action, row.label) })
+    refused(err)
   }
 }
 
+function asksInDialog(action: ResolvedAction, err: unknown): boolean {
+  const when = action.opens?.when
+  return Boolean(when) && problemOf(err).code === when?.replaceAll('-', '_')
+}
+
+function held(action: ResolvedAction, row: ActionRow): Promise<void> {
+  const call = { ...callOf(action, row), consent: KEEP, resumeConsent: KEEP }
+  return removing(row, call, (err) => {
+    if (row.reopen && asksInDialog(action, err)) return row.reopen()
+    report(err, { action: actionFailure(action, row.label) })
+  })
+}
+
+export function closeRowDialog(dialog: DialogRequest, result: ModalResult | undefined): void {
+  const { onClose, spaceId, hostId, extensionId, failed } = dialog
+  if (!result || !onClose) return
+  const consent = result.consent ?? KEEP
+  const call: Call = {
+    extensionId,
+    action: onClose,
+    origin: 'user',
+    spaceId,
+    folderId: dialog.row.folderId,
+    threadId: dialog.row.rowId === dialog.row.folderId ? undefined : dialog.row.rowId,
+    values: result.value ?? undefined,
+    consent,
+    resumeConsent: result['resume-consent'] ?? consent,
+  }
+  const space = { id: spaceId, hostId }
+  void removing({ ...dialog.row, space }, call, (err) => report(err, { action: failed }))
+}
 export async function runExtensionRowAction(action: ResolvedAction, row: ActionRow): Promise<void> {
   if (action.retry && row.folderId) return retry(action, row, row.folderId)
   if (action.hold) return held(action, row)

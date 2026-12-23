@@ -4,6 +4,7 @@ import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { CodeIcon } from '@phosphor-icons/react'
 import { SidebarProvider } from '@/components/ui/sidebar/sidebar-provider'
 import SettingsDialog from '@/features/settings/components/settings-dialog'
+import { ExtensionDialog } from '@/features/extension-page/dialog/extension-dialog'
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
@@ -91,6 +92,7 @@ export function MobileShell() {
         </div>
       </div>
       <MobileIdeScreen hidden={screen !== 'ide'} />
+      <ExtensionDialog />
       <NativeSettingsFeeds agentsHostId={agentsHostId} shownHost={shownHost} />
       <SettingsDialog
         isOpen={isSettingsOpen && !hasNativeChrome()}

@@ -23,6 +23,7 @@ import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/sp
 import { refusal, expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
 import { putEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import type { LiveChat } from '@/core/entities/wire/live-chat'
+import { useExtensionDialogStore } from '@/features/extension-page/dialog/dialog-store'
 import {
   footerPath,
   shownQuestion,
@@ -377,7 +378,7 @@ describe('useNativeSidebar', () => {
       const toasts = watchToasts()
       mount()
       worktree([{ id: 'git.discard' }])
-      daemon.apiFetch.mockRejectedValue(refusal('2 commits are only here', 'work_at_risk'))
+      daemon.apiFetch.mockRejectedValue(refusal('2 commits are only here'))
       pick('c-a', 'git.discard')
       expect(rowIds()).not.toContain('c-a')
       await waitFor(() =>
@@ -385,6 +386,24 @@ describe('useNativeSidebar', () => {
       )
       expect(rowIds()).toContain('c-a')
       expect(calls()[0]![2]).toMatchObject({ consent: 'keep-work-at-risk' })
+    })
+
+    it('opens the discard dialog over a closed list when work is at risk', async () => {
+      const toasts = watchToasts()
+      mount()
+      worktree([{ id: 'git.discard' }])
+      daemon.apiFetch.mockRejectedValue(refusal('2 commits are only here', 'work_at_risk'))
+      pick('c-a', 'git.discard')
+
+      await waitFor(() =>
+        expect(useExtensionDialogStore.getState().dialog).toMatchObject({
+          params: { folder: 'w-1' },
+          onClose: 'git.discard-done',
+        }),
+      )
+      expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
+      expect(rowIds()).toContain('c-a')
+      expect(toasts).not.toHaveBeenCalled()
     })
 
     it('sends nothing for an item the row does not offer', () => {

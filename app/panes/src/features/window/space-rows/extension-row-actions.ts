@@ -13,7 +13,7 @@ interface ResolvedAction {
   hold: boolean
   retry: boolean
   order: string
-  newThread: string | null
+  opens: Declared['opens']
   confirm: { title: string; message: string } | null
 }
 
@@ -51,9 +51,8 @@ function pushedStates(decorations: RowFacts['decorations']): Pushed[] {
 
 function doesSomething({ input, opens }: Declared): boolean {
   if (input) return false
-  if (!opens || opens.newThread) return true
-  if (opens.ideTab || opens.sidebar) return false
-  return !opens.modal || Boolean(opens.when)
+  if (!opens || opens.newThread || opens.modal) return true
+  return !opens.ideTab && !opens.sidebar
 }
 
 function pascalCase(name: string): string {
@@ -72,7 +71,8 @@ function confirmOf(
   label: string,
   rowLabel: string,
 ): ResolvedAction['confirm'] {
-  const { confirm, hold } = declared
+  const { confirm, hold, opens } = declared
+  if (opens?.modal && !opens.when) return null
   if (confirm) {
     const params = state?.params ?? []
     return { title: filled(confirm.title, params), message: filled(confirm.body, params) }
@@ -98,7 +98,7 @@ function resolved(
     hold: declared.hold,
     retry: declared.retry,
     order: declared.order,
-    newThread: declared.opens?.newThread?.mode ?? null,
+    opens: declared.opens,
     confirm: confirmOf(declared, state, label, rowLabel),
   }
 }

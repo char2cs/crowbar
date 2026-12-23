@@ -1,4 +1,7 @@
 import { declaredDraft } from '@/components/layout/action/home-actions'
+import { declaredDialog } from '@/features/extension-page/dialog/dialog-request'
+import { useExtensionDialogStore } from '@/features/extension-page/dialog/dialog-store'
+import { report } from '@/lib/errors/report'
 import { treeDropTargets } from '@/components/sidebar/drop/tree-drop-targets'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import type { ExtensionContribution } from '@/core/entities/extension/extension-contribution'
@@ -58,20 +61,51 @@ function drafted(context: RowContext, target: DraftTarget): void {
   context.openDraft(target)
 }
 
+type RowAction = ReturnType<typeof extensionRowActions>[number]
+
+interface Picked {
+  action: RowAction
+  row: SidebarRow
+  folderId?: string
+  threadId?: string
+}
+
+function draftFrom(context: RowContext, { action, row, folderId }: Picked): void {
+  const at = { spaceId: context.space.id, folderId: folderId ?? '', parentThreadId: '' }
+  const mode = action.opens?.newThread?.mode
+  const draft = declaredDraft(at, mode, actionFailure(action, row.label))
+  if (draft) drafted(context, draft)
+}
+
+function dialogFrom(context: RowContext, { action, row, folderId, threadId }: Picked): void {
+  if (!action.opens) return
+  const { space, contributions } = context
+  const failed = actionFailure(action, row.label)
+  const target = { hostId: space.hostId, spaceId: space.id, threadId, failed }
+  const extension = contributions.find((held) => held.id === action.extensionId)
+  try {
+    const at = { ...target, row: { rowId: row.id, folderId } }
+    const dialog = declaredDialog(extension, action.opens, at)
+    context.closeList()
+    useExtensionDialogStore.getState().open(dialog)
+  } catch (err) {
+    report(err, { action: failed })
+  }
+}
+
 function runExtension(context: RowContext, row: SidebarRow, facts: RowFacts, actionId: string) {
   const action = extensionRowActions(row, facts, context.contributions).find(
     (held) => held.id === actionId,
   )
   if (!action) return
   const folderId = row.kind === 'folder' || facts.owner !== null ? facts.folder?.id : undefined
-  if (action.newThread !== null) {
-    const at = { spaceId: context.space.id, folderId: folderId ?? '', parentThreadId: '' }
-    const draft = declaredDraft(at, action.newThread, actionFailure(action, row.label))
-    return draft ? drafted(context, draft) : undefined
-  }
   const threadId = row.kind === 'chat' ? row.id : undefined
+  const picked = { action, row, folderId, threadId }
+  if (action.opens?.newThread) return draftFrom(context, picked)
+  if (action.opens?.modal && !action.opens.when) return dialogFrom(context, picked)
   const target = { space: context.space, rowId: row.id, label: row.label, folderId, threadId }
-  void runExtensionRowAction(action, target)
+  const reopen = () => dialogFrom(context, picked)
+  void runExtensionRowAction(action, { ...target, reopen })
 }
 
 function offeredRow(context: RowContext, rowId: string, actionId: string) {

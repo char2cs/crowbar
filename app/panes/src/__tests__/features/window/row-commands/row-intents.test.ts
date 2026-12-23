@@ -3,6 +3,7 @@ import { runRowIntent, treeLocks } from '@/features/window/row-commands/row-inte
 import { git, pushed } from '@/__tests__/__fixtures__/entities/git-extension'
 import { folderRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
+import { useExtensionDialogStore } from '@/features/extension-page/dialog/dialog-store'
 import type { RowFacts } from '@/features/window/space-rows/row-facts'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 
@@ -128,6 +129,67 @@ describe('an item that opens a new thread', () => {
     expect(openDraft).not.toHaveBeenCalled()
     expect(closeList).not.toHaveBeenCalled()
     expectReported(toasts, 'Couldn’t Import w', 'the new-thread mode "clone" is not known')
+    expect(daemon.apiFetch).not.toHaveBeenCalled()
+  })
+})
+
+describe('an item that opens a dialog', () => {
+  const decorations = pushed([{ id: 'git.remove' }])
+  const held = facts({
+    owner: 'git',
+    folder: folderRecord({ id: 'w', owner: 'git', path: '/w' }),
+    decorations,
+  })
+  const declared = { id: 'remove-repo', title: 'Delete repository', entry: 'ui/x', size: 'small' }
+
+  const run = (modals: (typeof git)['modals']) => {
+    const closeList = vi.fn()
+    const shown = {
+      ...context(item('git.remove')),
+      closeList,
+      rows: [row('w', 'folder')],
+      facts: new Map([['w', held]]),
+      menus: { w: [item('git.remove')] },
+      contributions: [{ ...git, modals }],
+    }
+    runRowIntent(shown, { type: 'rowAction', rowId: 'w', actionId: 'git.remove' })
+    return closeList
+  }
+
+  beforeEach(() => useExtensionDialogStore.setState({ dialog: null }))
+
+  it('closes the list and opens it on the row’s folder, sending nothing itself', () => {
+    const closeList = run([{ ...declared, params: ['folder'] }])
+
+    expect(closeList).toHaveBeenCalledOnce()
+    expect(useExtensionDialogStore.getState().dialog).toMatchObject({
+      hostId: 'local',
+      spaceId: 's1',
+      extensionId: 'git',
+      extensionName: 'Git',
+      modal: declared,
+      params: { folder: 'w' },
+      row: { rowId: 'w', folderId: 'w' },
+      onClose: 'git.remove-done',
+      failed: 'Couldn’t Delete Repo w',
+    })
+    expect(daemon.apiFetch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['a modal the extension does not declare', [], 'the modal "remove-repo" is not declared'],
+    [
+      'a param the row cannot give',
+      [{ ...declared, params: ['branch'] }],
+      'the modal parameter "branch" is not known',
+    ],
+  ])('refuses %s with a toast', (_, modals, reason) => {
+    const toasts = watchToasts()
+
+    run(modals)
+
+    expectReported(toasts, 'Couldn’t Delete Repo w', reason)
+    expect(useExtensionDialogStore.getState().dialog).toBeNull()
     expect(daemon.apiFetch).not.toHaveBeenCalled()
   })
 })
