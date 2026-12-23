@@ -6,7 +6,7 @@ import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import * as api from '@/lib/project/api'
 import { apiUrl } from '@/lib/api/fetch'
 import type { Host } from '@/features/hosts/types/host'
-import type { HostedSpace } from '@/core/entities/wire/space'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 
 const P = 'p1'
 

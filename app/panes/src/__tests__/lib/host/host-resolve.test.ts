@@ -27,7 +27,7 @@ import {
   getOrCreateHostRuntime,
 } from '@/features/hosts/stores/host-runtime-registry'
 import type { Host } from '@/features/hosts/types/host'
-import type { HostedSpace } from '@/core/entities/wire/space'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 
 const host = (id: string): Host => ({
   id,

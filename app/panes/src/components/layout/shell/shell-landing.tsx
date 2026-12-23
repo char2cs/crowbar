@@ -6,7 +6,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { isChatRecalled } from '@/features/hosts/lib/placement/host-resolve-cached'
 import { HostProjectsPending } from '@/features/hosts/components/host-projects-pending'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { HostedSpace } from '@/core/entities/wire/space'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 
 const ADD_HOST_ROUTE = '/add-host'
 const SPACE_ROUTE = '/ide/$spaceId'

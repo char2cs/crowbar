@@ -1,7 +1,7 @@
 import { useChatTitle } from '@/features/agent/hooks/chat/use-chat-title'
 import { useChatWorking } from '@/features/agent/hooks/chat/use-chat-entity'
 import { selectTrees, selectSpaces, useSelect } from '@/core/entities/selection/select'
-import type { TreeRow } from '@/core/entities/sidebar/space-tree'
+import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
 import { PROJECT_KIND, type ChatHeaderModel } from '@/features/tabs/hooks/header/chat-header-model'
 import { type ChatHeaderProject } from '@/features/tabs/hooks/header/chat-header-project'
 type ChatPlace = Pick<ChatHeaderModel, 'lead' | 'route'>

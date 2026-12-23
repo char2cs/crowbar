@@ -92,7 +92,7 @@ describe('BlockRendererFrame in the phone app', () => {
     )
   }
 
-  function threadOnRemoteHost(known: boolean) {
+  function threadOnRemoteHost(pairing: 'paired' | 'forgotten') {
     const paired = {
       id: 'host-1',
       name: 'host-1',
@@ -100,7 +100,10 @@ describe('BlockRendererFrame in the phone app', () => {
       pairedFingerprint: 'SHA256:aaaa',
       clientId: 'client-host-1',
     }
-    useHostConfigStore.setState({ hosts: known ? [paired] : [], remoteEverPaired: true })
+    useHostConfigStore.setState({
+      hosts: pairing === 'paired' ? [paired] : [],
+      remoteEverPaired: true,
+    })
     seedProjects([{ id: 'p1', name: 'p1', root: '/work/p1', order: 0, hostId: 'host-1' }])
     knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws-remote' })
   }
@@ -123,7 +126,7 @@ describe('BlockRendererFrame in the phone app', () => {
 
   it('reads the bundle from the engine of a thread on a paired host', () => {
     onThePhone()
-    threadOnRemoteHost(true)
+    threadOnRemoteHost('paired')
     inThread('ws-remote')
     expect(document.querySelector('iframe')!.getAttribute('src')).toBe(
       'crowbar://host-1/v1/ext/draw/ui/ui/block.html#source=raw',
@@ -132,7 +135,7 @@ describe('BlockRendererFrame in the phone app', () => {
 
   it('draws no frame while the host of the thread is unknown', () => {
     onThePhone()
-    threadOnRemoteHost(false)
+    threadOnRemoteHost('forgotten')
     inThread('ws-remote')
     expect(document.querySelector('iframe')).toBeNull()
   })

@@ -6,7 +6,7 @@ import {
   sidebarHostIds,
 } from '@/features/hosts/lib/placement/host-filter'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { HostedSpace } from '@/core/entities/wire/space'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 
 export function useSidebarHostFilter(
   projects: HostedSpace[],

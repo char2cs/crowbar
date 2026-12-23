@@ -2,12 +2,15 @@ import type { EntityState } from '@/core/entities/entity/entity-state'
 import { operationsState } from '@/core/entities/operation/list/operations'
 import type { Operation } from '@/core/entities/operation/operation'
 import { isHostSynced } from '@/core/entities/selection/host-synced'
-import { chatViewOf } from '@/core/entities/sidebar/chat-views'
-import { shownRoots, type ShownRoot } from '@/core/entities/sidebar/roots'
+import type { LiveChat } from '@/core/entities/wire/live-chat'
+import { shownRoots } from '@/core/entities/sidebar/shown-root'
 import type { SidebarViews } from '@/core/entities/sidebar/sidebar-views'
-import { pendingThreads, spaceTree, type TreeRow } from '@/core/entities/sidebar/space-tree'
+import { pendingThreads } from '@/core/entities/sidebar/tree/pending-thread'
+import { spaceTree } from '@/core/entities/sidebar/tree/space-tree'
+import { type TreeRow } from '@/core/entities/sidebar/tree/tree-row'
 import type { Folder } from '@/core/entities/wire/folder'
-import type { HostedSpace, Space } from '@/core/entities/wire/space'
+import type { Space } from '@/core/entities/wire/space'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 import type { Thread } from '@/core/entities/wire/thread'
 import { entityKey, splitHostKey } from '@/core/stream/scope/host-scope'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
@@ -28,15 +31,62 @@ function byOrder(a: HostedSpace, b: HostedSpace): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 }
 
-const hostedSpaces = new WeakMap<Space, HostedSpace>()
-
 function hostedSpaceOf([key, { data }]: [string, { data: Space }]): HostedSpace {
-  let hosted = hostedSpaces.get(data)
-  if (!hosted) {
-    hosted = { ...data, hostId: splitHostKey(key).hostId }
-    hostedSpaces.set(data, hosted)
+  return { ...data, hostId: splitHostKey(key).hostId }
+}
+
+interface Parts {
+  id: string
+  thread?: Thread
+  chat?: LiveChat
+}
+
+const NO_LIVE = {
+  liveRunnerId: '',
+  terminalSessionId: '',
+  activeProviderId: '',
+  version: 0,
+  phase: 'dormant',
+} as const
+
+function placedBy(thread: Thread | undefined) {
+  if (!thread) return { parentId: '', order: 0 }
+  return { parentId: thread.parentThreadId || thread.folderId || '', order: thread.order }
+}
+
+function liveOf({ thread, chat }: Parts) {
+  if (chat) return chat
+  if (!thread) return NO_LIVE
+  return {
+    ...NO_LIVE,
+    liveRunnerId: thread.liveRunnerId ?? '',
+    activeProviderId: thread.provider,
   }
-  return hosted
+}
+
+export function chatViewOf({ id, thread, chat }: Parts): AgentChat {
+  const live: Partial<LiveChat> = liveOf({ id, thread, chat })
+  return {
+    id,
+    workspaceId: id,
+    title: thread?.title ?? chat?.title ?? '',
+    liveRunnerId: live.liveRunnerId ?? '',
+    terminalSessionId: live.terminalSessionId ?? '',
+    surface: live.surface,
+    activeProviderId: live.activeProviderId ?? '',
+    working: chat?.working ?? thread?.state === 'running',
+    createdAt: thread?.createdAt ?? chat?.createdAt ?? '',
+    version: live.version ?? 0,
+    phase: live.phase ?? 'dormant',
+    ...placedBy(thread),
+    model: live.model ?? '',
+    effort: live.effort ?? '',
+    launchModel: live.launchModel ?? '',
+    launchEffort: live.launchEffort ?? '',
+    permissionLevel: live.permissionLevel,
+    terminalWait: live.terminalWait,
+    pendingMove: live.pendingMove,
+  }
 }
 
 function isSameRow<T extends object>(existing: T, incoming: T): boolean {
@@ -57,14 +107,14 @@ function reconcileRows<T extends { id: string }>(existing: readonly T[], incomin
     : next
 }
 
-function reconcileRoots(
-  held: Record<string, ShownRoot>,
-  incoming: Record<string, ShownRoot>,
-): Record<string, ShownRoot> {
+function reconcileRecord<T extends object>(
+  held: Record<string, T>,
+  incoming: Record<string, T>,
+): Record<string, T> {
   const merged = Object.fromEntries(
-    Object.entries(incoming).map(([id, root]) => {
+    Object.entries(incoming).map(([id, row]) => {
       const current = held[id]
-      return [id, current && isSameRow(current, root) ? current : root]
+      return [id, current && isSameRow(current, row) ? current : row]
     }),
   )
   const keys = Object.keys(merged)
@@ -85,7 +135,8 @@ function reconcile(previous: SidebarViews | undefined, next: SidebarViews): Side
   return {
     ...next,
     spaces: reconcileRows(previous.spaces, next.spaces),
-    roots: reconcileRoots(previous.roots, next.roots),
+    roots: reconcileRecord(previous.roots, next.roots),
+    chats: reconcileRecord(previous.chats, next.chats),
     trees,
   }
 }

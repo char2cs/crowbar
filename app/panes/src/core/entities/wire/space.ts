@@ -6,7 +6,3 @@ export interface Space {
   avatarEmoji?: string
   avatarUrl?: string
 }
-
-export interface HostedSpace extends Space {
-  hostId: string
-}

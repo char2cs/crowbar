@@ -91,7 +91,8 @@ function withFrame(s: EntityState, heard: HeardFrame): EntityState {
   if (f.gone) return removeEntity(s, kind, key)
   const marked = { ...s, ...mark(s, hostScope(hostId, f.scope), `${kind}:${key}`) }
   const held = s.byKind[kind][key]
-  if (held && f.v !== undefined && f.v <= held.v) return marked
+  const isStale = held !== undefined && f.v !== undefined && f.v <= held.v
+  if (isStale) return marked
   const next = { v: f.v ?? held?.v ?? 0, data: payload(s, heard) } as Versioned<
     EntityData[typeof kind]
   >
@@ -178,16 +179,15 @@ function applySynced(hostId: string, bare: string): void {
 export function forgetScope(hostId: string, bare: string): void {
   const scope = hostScope(hostId, bare)
   snapshotRows.delete(scope)
-  entityStore.setState((s) => {
-    const { byKind, members } = pruneAbsent({ ...s, fresh: { ...s.fresh, [scope]: {} } }, scope)
-    return {
-      byKind,
-      members: without(members, scope),
-      fresh: without(s.fresh, scope),
-      synced: without(s.synced, scope),
-      loaded: without(s.loaded, scope),
-    }
-  })
+  entityStore.setState((s) => withoutScope(s, scope))
+}
+
+function withoutScope(s: EntityState, scope: string) {
+  const { byKind, members } = pruneAbsent({ ...s, fresh: { ...s.fresh, [scope]: {} } }, scope)
+  const fresh = without(s.fresh, scope)
+  const synced = without(s.synced, scope)
+  const loaded = without(s.loaded, scope)
+  return { byKind, members: without(members, scope), fresh, synced, loaded }
 }
 
 const ofHost = (hostId: string, key: string) => splitHostKey(key).hostId === hostId

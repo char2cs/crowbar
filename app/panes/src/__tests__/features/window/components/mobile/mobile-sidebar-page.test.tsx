@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MobileSidebarPage } from '@/features/window/components/mobile/mobile-sidebar-page'
 import type { NativeSidebar } from '@/features/window/native-chrome/types/screen/native-sidebar'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
-import type { HostedSpace } from '@/core/entities/wire/space'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 
 type Shell = { webkit?: { messageHandlers: { sidebar: { postMessage: (m: unknown) => void } } } }
 type Receiver = { __crowbarSidebar?: (snapshot: NativeSidebar) => void }

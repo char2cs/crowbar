@@ -1,5 +1,5 @@
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { HostedSpace } from '@/core/entities/wire/space'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 import {
   markProjectsSynced,
   resetEntities,

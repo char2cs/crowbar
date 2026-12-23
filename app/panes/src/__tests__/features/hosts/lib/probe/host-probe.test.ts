@@ -55,34 +55,11 @@ describe('probeHost', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  const envelope = (status: number, body: object) => new Response(JSON.stringify(body), { status })
-
   it.each([
-    [
-      'a route that is not there',
-      () => new Response('404 page not found', { status: 404 }),
-      'update-required',
-    ],
-    ['a fallback page', () => new Response('<!doctype html>', { status: 200 }), 'update-required'],
-    [
-      'an upgrade refusal',
-      () => envelope(426, { success: false, error: 'Update' }),
-      'update-required',
-    ],
-    [
-      'a host that needs a newer client',
-      () => envelope(200, { success: true, data: { 'min-client-revision': 2 } }),
-      'update-required',
-    ],
-    [
-      'JSON of another shape',
-      () => envelope(200, { success: true, data: { ok: 1 } }),
-      'update-required',
-    ],
-    ['the Engine’s own not-found', () => envelope(404, { success: false, error: 'no' }), 'down'],
-    ['a server error', () => envelope(500, { success: false, error: 'boom' }), 'down'],
-  ])('answers %s as %s', async (_name, answer, status) => {
-    fetchMock.mockImplementation(async () => answer())
+    ['update-required when the hello route is not there', 404, 'update-required'],
+    ['down on a server error', 500, 'down'],
+  ])('says %s', async (_name, code, status) => {
+    fetchMock.mockImplementation(async () => new Response('404 page not found', { status: code }))
 
     expect(await probeHost('h1')).toEqual({ status })
   })

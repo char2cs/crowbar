@@ -10,10 +10,7 @@ import {
   seedRepos,
   type Chat,
   type Repo,
-  type Workspace,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-
-const workspace = (id: string): Workspace => ({ id, branch: id, age: '1m' })
 
 const chat = (id: string, workspaceId: string): Chat => ({
   id,
@@ -54,18 +51,6 @@ describe('resolveChatProjectId', () => {
     seedHomeTree('project-b', { chats: [chat('chat-home', 'ws-home-b')], folders: [] })
 
     expect(resolveChatProjectId('chat-home')).toBe('project-b')
-  })
-
-  it("falls back to the row's own workspace hint when no list names the chat", () => {
-    seedRepos([
-      repo({
-        id: 'repo-1',
-        projectId: 'project-a',
-        workspaces: [workspace('ws-1')],
-      }),
-    ])
-
-    expect(resolveChatProjectId('chat-unlisted', 'ws-1')).toBe('project-a')
   })
 
   it('answers null when nothing loaded can name a project', () => {

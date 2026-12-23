@@ -16,17 +16,6 @@ export function hostDotLabel(state: HostDotState): string {
   return LABEL[state]
 }
 
-const UNREACHABLE: readonly HostDotState[] = [
-  'down',
-  'needs-repair',
-  'update-required',
-  'not-available',
-]
-
-export function hostIsUnreachable(state: HostDotState): boolean {
-  return UNREACHABLE.includes(state)
-}
-
 const ONLINE = 'online'
 const OFFLINE = 'offline'
 const NEEDS_ATTENTION = 'needs-attention'
@@ -47,6 +36,10 @@ const TONE: Record<HostDotState, HostTone> = {
 
 export function hostTone(state: HostDotState): HostTone {
   return TONE[state]
+}
+
+export function hostIsUnreachable(state: HostDotState): boolean {
+  return TONE[state] === OFFLINE || TONE[state] === NEEDS_ATTENTION
 }
 
 const TONE_TEXT: Record<HostTone, string> = {

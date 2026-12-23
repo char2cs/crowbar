@@ -1,6 +1,6 @@
-import type { ShownRoot } from '@/core/entities/sidebar/roots'
-import type { TreeRow } from '@/core/entities/sidebar/space-tree'
-import type { HostedSpace } from '@/core/entities/wire/space'
+import type { ShownRoot } from '@/core/entities/sidebar/shown-root'
+import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 
 export interface SidebarViews {

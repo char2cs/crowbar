@@ -29,7 +29,8 @@ describe('the move marker', () => {
   it.each<[string, MoveBody, boolean]>([
     ['a failed move that named a target', failed, true],
     ['a move still waiting', { ...failed, phase: 'requested' }, false],
-    ['a failed move with no target', { ...failed, to: undefined }, false],
+    ['a failed move that named only its parent', { ...failed, to: undefined }, true],
+    ['a failed move with no target', { ...failed, to: undefined, parentId: undefined }, false],
   ])('offers Retry for %s: %s', (_name, move, offered) => {
     writeChat({ id: 'chat-1', workspaceId: 'ws-a' })
     render(<MoveMarker chatId="chat-1" move={move} />)

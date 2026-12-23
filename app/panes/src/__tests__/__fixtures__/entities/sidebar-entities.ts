@@ -2,11 +2,11 @@ import { entityStore } from '@/core/entities/entity/entity-store'
 import type { EntityState } from '@/core/entities/entity/entity-state'
 import type { StoredKind } from '@/core/entities/entity/stored-kind'
 import { entityKey, hostScope, splitHostKey } from '@/core/stream/scope/host-scope'
-import type { LiveChat } from '@/core/entities/wire/chat'
+import type { LiveChat } from '@/core/entities/wire/live-chat'
 import type { Folder as FolderRecord } from '@/core/entities/wire/folder'
 import type { Thread } from '@/core/entities/wire/thread'
 import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
-import type { HostedSpace } from '@/core/entities/wire/space'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 
 type WorkspaceStatus =
   'new' | 'locked' | 'pr-conflicts' | 'deleted' | 'pr-merged' | 'pr-open' | 'pr-closed'

@@ -55,14 +55,17 @@ function wireOf(ref: DocumentRef): Wire {
   return { path: `${root.replace(/\/+$/, '')}/${ref.path}` }
 }
 
+const isAbsolute = (target: DocumentTarget): target is { absolutePath: string } =>
+  'absolutePath' in target
+
 function contentOf(target: DocumentTarget): string {
-  if ('absolutePath' in target || target.authority !== WORKSPACE || !isRootFile(target))
-    return DOCUMENTS
+  if (isAbsolute(target)) return DOCUMENTS
+  if (target.authority !== WORKSPACE || !isRootFile(target)) return DOCUMENTS
   return qualify(hostIdForWorkspace(target.workspaceId), DOCUMENTS)
 }
 
 function query(target: DocumentTarget): string {
-  if ('absolutePath' in target) return `path=${encodeURIComponent(target.absolutePath)}`
+  if (isAbsolute(target)) return `path=${encodeURIComponent(target.absolutePath)}`
   const { workspaceId, path } = wireOf(target)
   const at = `path=${encodeURIComponent(path)}`
   return workspaceId ? `workspace=${encodeURIComponent(workspaceId)}&${at}` : at
@@ -72,7 +75,7 @@ export async function readDocument(target: DocumentTarget): Promise<DocumentRead
   const doc = await apiFetch<DocumentRef & FileContentPayload>(
     `${contentOf(target)}?${query(target)}`,
   )
-  const asked = 'absolutePath' in target || !isRootFile(target) ? toRef(doc) : target
+  const asked = isAbsolute(target) || !isRootFile(target) ? toRef(doc) : target
   return { ref: asked, text: decodeFileContent(doc) }
 }
 

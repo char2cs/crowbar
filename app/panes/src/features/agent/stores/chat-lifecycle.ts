@@ -2,7 +2,7 @@ import { entityStore, type EntityState } from '@/core/entities/entity/entity-sto
 import { splitHostKey } from '@/core/stream/scope/host-scope'
 import { isHostSynced } from '@/core/entities/selection/host-synced'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
-import { chatViewOf } from '@/core/entities/sidebar/chat-views'
+import { chatViewOf } from '@/core/entities/sidebar/views-from-entities'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { clearScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-positions'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
@@ -62,22 +62,26 @@ function followChange(s: EntityState, prev: EntityState, key: string, adopt: Ado
 }
 
 function changedKeys(s: EntityState, prev: EntityState): Set<string> {
-  const changed = (['thread', 'chat'] as const).flatMap((kind) => {
-    const next = s.byKind[kind]
-    const held = prev.byKind[kind]
-    if (next === held) return []
-    const keys = new Set([...Object.keys(held), ...Object.keys(next)])
-    return [...keys].filter((key) => next[key] !== held[key])
-  })
+  const changed = (['thread', 'chat'] as const).flatMap((kind) =>
+    changedIn(s.byKind[kind], prev.byKind[kind]),
+  )
   return new Set(changed)
+}
+
+function changedIn(next: Record<string, unknown>, held: Record<string, unknown>): string[] {
+  if (next === held) return []
+  const keys = new Set([...Object.keys(held), ...Object.keys(next)])
+  return [...keys].filter((key) => next[key] !== held[key])
+}
+
+function applyChange(s: EntityState, prev: EntityState, key: string, adopt: Adopt) {
+  if (isDeleted(s, prev, key)) return forget(splitHostKey(key).id)
+  followChange(s, prev, key, adopt)
 }
 
 export function followChatLifecycle(): () => void {
   return entityStore.subscribe((s, prev) => {
     const adopt = isHostSynced(prev, LOCAL_HOST.id) ? adoptIfViewless : leaveAlone
-    for (const key of changedKeys(s, prev)) {
-      if (isDeleted(s, prev, key)) forget(splitHostKey(key).id)
-      else followChange(s, prev, key, adopt)
-    }
+    for (const key of changedKeys(s, prev)) applyChange(s, prev, key, adopt)
   })
 }

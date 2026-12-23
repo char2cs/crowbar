@@ -5,7 +5,7 @@ import { useProjectStore } from '@/core/entities/selection/active-project'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import type { HostedSpace } from '@/core/entities/wire/space'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 
 const router = vi.hoisted(() => ({ pathname: '', navigate: vi.fn() }))
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -27,20 +27,15 @@ beforeEach(() => {
 })
 
 describe('useShellRouteState', () => {
-  it('reads the Space off its route', () => {
-    router.pathname = '/ide/p1'
+  it.each([
+    ['reads the Space off its route', '/ide/p1', 'p1'],
+    ['has no active project off any project route', '/', undefined],
+  ])('%s', (_, pathname, activeProjectId) => {
+    router.pathname = pathname
 
     const { result } = renderHook(() => useShellRouteState())
 
-    expect(result.current.activeProjectId).toBe('p1')
-  })
-
-  it('has no active project off any project route', () => {
-    router.pathname = '/'
-
-    const { result } = renderHook(() => useShellRouteState())
-
-    expect(result.current.activeProjectId).toBeUndefined()
+    expect(result.current.activeProjectId).toBe(activeProjectId)
     expect(result.current.allProjects).toHaveLength(1)
   })
 

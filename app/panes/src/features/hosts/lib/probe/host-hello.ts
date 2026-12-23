@@ -7,7 +7,9 @@ const UPGRADE_REQUIRED = 426
 const NOT_FOUND = 404
 const ONCE = { attempts: 1, baseDelayMs: 0, maxDelayMs: 0 }
 
-type Greeting = 'up' | 'update-required'
+const OUTDATED = 'update-required'
+
+type Greeting = 'up' | typeof OUTDATED
 
 interface HelloBody {
   success?: boolean
@@ -22,7 +24,7 @@ function isNotAHello(err: unknown): boolean {
 
 function greetingOf(body: HelloBody): Greeting {
   const minimum = body.success ? body.data?.['min-client-revision'] : undefined
-  return typeof minimum === 'number' && minimum <= SPOKEN_REVISION ? 'up' : 'update-required'
+  return typeof minimum === 'number' && minimum <= SPOKEN_REVISION ? 'up' : OUTDATED
 }
 
 export async function sayHello(hostId: string, signal: AbortSignal): Promise<Greeting> {
@@ -30,7 +32,7 @@ export async function sayHello(hostId: string, signal: AbortSignal): Promise<Gre
     const res = await apiFetchRaw(HELLO, { signal }, ONCE, hostId)
     return greetingOf((await res.json()) as HelloBody)
   } catch (err) {
-    if (err instanceof SyntaxError || isNotAHello(err)) return 'update-required'
+    if (err instanceof SyntaxError || isNotAHello(err)) return OUTDATED
     throw err
   }
 }

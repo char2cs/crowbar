@@ -82,27 +82,23 @@ afterEach(() => {
   destroyWorkspaceStore('ws-home')
 })
 
-describe('focused workspace context — published where the active workspace is resolved', () => {
-  it('home route, branch pane focused: context is the branch repo workspace', () => {
-    openSplit()
-    renderHook(() => useIdeShellWorkspaceRetention({ spaceId: 'p1' }))
-    expect(getFocusedWorkspaceContext()).toEqual({
-      projectId: 'p1',
-      workspaceId: 'branch-chat',
-      isProjectHome: false,
-      rootPath: '/worktrees/feat-x',
-    })
-  })
+const branchFocused = () => {}
+const rootFocused = (homePane: string) =>
+  act(() => windowPaneStore.getState().paneActions.setActivePane(homePane))
 
-  it('focus moves to a thread at the Space root: its root path is the Space’s', () => {
+describe('focused workspace context — published where the active workspace is resolved', () => {
+  it.each([
+    ['a thread in a folder: the folder’s path', branchFocused, 'branch-chat', '/worktrees/feat-x'],
+    ['a thread at the Space root: the Space’s path', rootFocused, 'home-chat', HOME_PATH],
+  ])('publishes the focused thread, for %s', (_, focus, workspaceId, rootPath) => {
     const { homePane } = openSplit()
     renderHook(() => useIdeShellWorkspaceRetention({ spaceId: 'p1' }))
-    act(() => windowPaneStore.getState().paneActions.setActivePane(homePane))
+    focus(homePane)
     expect(getFocusedWorkspaceContext()).toEqual({
       projectId: 'p1',
-      workspaceId: 'home-chat',
+      workspaceId,
       isProjectHome: false,
-      rootPath: HOME_PATH,
+      rootPath,
     })
   })
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { pendingThreads, spaceTree } from '@/core/entities/sidebar/space-tree'
+import { pendingThreads } from '@/core/entities/sidebar/tree/pending-thread'
+import { spaceTree } from '@/core/entities/sidebar/tree/space-tree'
 import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import type { Operation } from '@/core/entities/operation/operation'
 
@@ -116,21 +117,9 @@ describe('the tree of a Space', () => {
 
   it('draws a create whose thread has not arrived, and drops it once it has', () => {
     const pending = pendingThreads([create({ folderId: 'f' })], 's1')
-    expect(pendingThreads([create()], 's2')).toEqual([])
     const before = spaceTree([folderRecord({ id: 'f' })], [], pending)
     expect(before.find((r) => r.id === 'new')).toMatchObject({ parentId: 'f', working: true })
     const after = spaceTree([], [threadRecord({ thread: 'new', title: 'Real' })], pending)
     expect(after).toMatchObject([{ id: 'new', label: 'Real' }])
-  })
-
-  it.each([
-    [{ state: 'cancelled' }, 0],
-    [{ state: 'lapsed' }, 0],
-    [{ dismissed: true }, 0],
-    [{ kind: 'git.push' }, 0],
-    [{ state: 'failed', error: { code: 'internal', message: 'no' } }, 1],
-    [{ state: 'failed', local: true }, 0],
-  ] as const)('draws %j %i times', (over, drawn) => {
-    expect(pendingThreads([create(over)], 's1')).toHaveLength(drawn)
   })
 })

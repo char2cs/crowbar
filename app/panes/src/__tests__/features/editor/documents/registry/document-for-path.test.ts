@@ -15,8 +15,8 @@ function workspaceOn(hostId: string) {
   resetHostWorld()
   if (hostId !== 'local') pairRemoteHost(hostId)
   loadProjects(projectOn('p1', hostId))
-  if (hostId === 'local') threadAt('ws1', '/disk/ws1')
-  else putEntities('thread', [threadRecord({ thread: 'ws1', spaceId: 'p1' })], hostId)
+  if (hostId === 'local') return void threadAt('ws1', '/disk/ws1')
+  putEntities('thread', [threadRecord({ thread: 'ws1', spaceId: 'p1' })], hostId)
 }
 
 beforeEach(() => resetKnownThreads())

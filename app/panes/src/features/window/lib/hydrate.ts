@@ -71,6 +71,18 @@ function unplaceChatPanes(layout: WorkspaceLayout): WorkspaceLayout {
   return { ...layout, panes }
 }
 
+interface Restored {
+  hostId: string
+  chatId: string
+  placed: Map<string, string>
+  gone: Set<string>
+}
+
+function sortRestored(s: EntityState, { hostId, chatId, placed, gone }: Restored): void {
+  if (entityOf(s, 'thread', hostId, chatId)) return void placed.set(chatId, chatId)
+  if (!entityOf(s, 'chat', hostId, chatId)) gone.add(chatId)
+}
+
 function placeFrom(s: EntityState): void {
   const { panes, views } = windowPaneStore.getState()
   const placed = new Map<string, string>()
@@ -80,10 +92,7 @@ function placeFrom(s: EntityState): void {
     const chatId = !pane.workspaceId && inView ? pane.chatId : null
     if (!chatId) continue
     const hostId = chatHostOf(chatId)
-    if (!hostId) continue
-    const thread = entityOf(s, 'thread', hostId, chatId)
-    if (thread) placed.set(chatId, chatId)
-    else if (!entityOf(s, 'chat', hostId, chatId)) gone.add(chatId)
+    if (hostId) sortRestored(s, { hostId, chatId, placed, gone })
   }
   if (placed.size > 0 || gone.size > 0) {
     windowPaneStore.getState().paneActions.placeRestoredMembers(placed, gone)

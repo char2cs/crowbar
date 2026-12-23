@@ -21,13 +21,11 @@ describe('a row of a Space', () => {
     expect(resolveHomeRowScope('nowhere')).toBeNull()
   })
 
-  it('resolves a thread or folder to its Space, whose id is the root key', () => {
-    expect(resolveHomeRowScope('c-home')).toEqual({
-      kind: 'chat',
-      projectId: 'p1',
-      homeWorkspaceId: 'p1',
-    })
-    expect(resolveHomeRowScope('f-home')).toMatchObject({ kind: 'folder', projectId: 'p1' })
+  it.each([
+    ['thread', 'c-home', 'chat'],
+    ['folder', 'f-home', 'folder'],
+  ])('resolves a %s to its Space, whose id is the root key', (_, id, kind) => {
+    expect(resolveHomeRowScope(id)).toEqual({ kind, projectId: 'p1', homeWorkspaceId: 'p1' })
   })
 
   it('resolves a thread of a remote host, whose rows are stored under a host-qualified key', () => {

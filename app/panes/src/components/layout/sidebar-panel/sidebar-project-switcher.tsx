@@ -12,7 +12,7 @@ import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { useRowMetrics } from '@/components/sidebar/row/row-metrics'
 import { useUIState } from '@/features/window/stores/ui/ui-state-store'
 import { cn } from '@/lib/styling/class-names'
-import type { HostedSpace } from '@/core/entities/wire/space'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 import { EditableProjectIcon } from '../project-icon/editable-project-icon'
 import { ProjectIconMark } from '../project-icon/project-icon-mark'
 

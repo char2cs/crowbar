@@ -1,18 +1,12 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { decodeFrame, unknownPart } from '@/core/stream/frame/frames'
 import type { Frame } from '@/core/stream/frame/frame'
 import { applyEntityFrame, entityStore } from '@/core/entities/entity/entity-store'
 import type { StoredKind } from '@/core/entities/entity/stored-kind'
 import { FrameError } from '@/core/stream/frame/frame-error'
+import wire from '@/../../testdata/wire.json'
 
-const wirePath = resolve(process.cwd(), '../testdata/wire.json')
-const golden = (
-  JSON.parse(readFileSync(wirePath, 'utf8')) as {
-    frames: { name: string; wire: Record<string, unknown> }[]
-  }
-).frames
+const golden = (wire as { frames: { name: string; wire: Record<string, unknown> }[] }).frames
 
 const rejected: [string, unknown][] = [
   ['an unknown t', { t: 'gossip', scope: 'spaces' }],

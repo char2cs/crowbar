@@ -8,7 +8,7 @@ import { handleCreateHomeThread } from '@/components/layout/action/home-actions'
 import { openHomeChat } from '@/components/layout/action/open-actions'
 import { useSidebarHostFilter } from '@/components/layout/sidebar-panel/use-sidebar-host-filter'
 import { selectAgentChat, selectTrees, useSelect } from '@/core/entities/selection/select'
-import type { TreeRow } from '@/core/entities/sidebar/space-tree'
+import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
 import { hostStatusOf, subscribeHostStatusOf } from '@/features/hosts/lib/probe/host-status'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
@@ -27,7 +27,7 @@ import type { NativeChromeIntent } from '@/features/window/native-chrome/types/c
 import type { NativeSidebar } from '@/features/window/native-chrome/types/screen/native-sidebar'
 import { useActiveSessionList } from '@/core/entities/selection/active-sessions'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
-import type { HostedSpace } from '@/core/entities/wire/space'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 import { useIconDataUris } from '@/lib/shell/icon-data-uri'
 
 interface NativeSidebarProps {
@@ -53,29 +53,28 @@ const closeChatList = () => useMobileScreenStore.getState().setChatListOpen(fals
 
 const EMPTY_TREE: TreeRow[] = []
 
-function homeRows(
-  tree: readonly TreeRow[],
-  spaceId: string | null,
-  working: ReadonlySet<string>,
-  focusedChatId: string | null,
-): SidebarRow[] {
-  return tree.map((row): SidebarRow => {
-    const isThread = row.kind === 'chat'
-    return {
-      id: row.id,
-      kind: row.kind,
-      rank: row.rank,
-      parentId: row.parentId,
-      order: row.order,
-      createdAt: row.createdAt,
-      label: row.label || (isThread ? UNTITLED_CHAT_LABEL : ''),
-      labelProvisional: isThread && !row.label,
-      workspaceId: isThread ? row.id : spaceId,
-      working: row.working || working.has(row.id),
-      hasView: isThread && row.id === focusedChatId,
-      failure: row.failure,
-    }
-  })
+interface RowMarks {
+  spaceId: string | null
+  working: ReadonlySet<string>
+  focusedChatId: string | null
+}
+
+function homeRow(row: TreeRow, { spaceId, working, focusedChatId }: RowMarks): SidebarRow {
+  const isThread = row.kind === 'chat'
+  return {
+    id: row.id,
+    kind: row.kind,
+    rank: row.rank,
+    parentId: row.parentId,
+    order: row.order,
+    createdAt: row.createdAt,
+    label: row.label || (isThread ? UNTITLED_CHAT_LABEL : ''),
+    labelProvisional: isThread && !row.label,
+    workspaceId: isThread ? row.id : spaceId,
+    working: row.working || working.has(row.id),
+    hasView: isThread && row.id === focusedChatId,
+    failure: row.failure,
+  }
 }
 
 function useProjectIconsAsData(projects: readonly HostedSpace[]) {
@@ -213,7 +212,7 @@ function useSidebarRows(projectId: string | null) {
   const focusedChatId = useStore(windowPaneStore, (s) => s.panes[s.activePaneId]?.chatId ?? null)
   const working = useWorkingChatIds(tree.map((row) => row.id))
   const rows = useMemo(
-    () => homeRows(tree, projectId, working, focusedChatId),
+    () => tree.map((row) => homeRow(row, { spaceId: projectId, working, focusedChatId })),
     [tree, projectId, working, focusedChatId],
   )
   return { rows, focusedChatId }
