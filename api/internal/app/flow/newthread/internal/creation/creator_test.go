@@ -127,6 +127,9 @@ func (f *fakeOperations) Finish(
 	error,
 ) {
 	f.finished = append(f.finished, id)
+	if f.failOn == "settled" {
+		return domainoperation.Operation{}, problem.ErrConflict
+	}
 	if f.failOn == "finish" {
 		return domainoperation.Operation{}, errStore
 	}

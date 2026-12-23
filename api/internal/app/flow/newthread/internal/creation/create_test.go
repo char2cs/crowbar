@@ -247,4 +247,15 @@ func (c failedImmediate) check(t *testing.T) {
 	require.ErrorIs(t, r.failer.causes[0], errStore)
 }
 
+func TestCreate_AnOperationSettledByARacingStartIsNotAFailure(t *testing.T) {
+	r := newRig(t)
+	r.operations.failOn = "settled"
+
+	got, err := r.flow.Create(t.Context(), createRequest(nil))
+
+	require.NoError(t, err)
+	assert.Equal(t, "ready", got.State)
+	assert.Empty(t, r.failer.causes)
+}
+
 var errNeedsApproval = problem.New(problem.Conflict, "needs approval")

@@ -175,7 +175,8 @@ func (f *create) begin(
 	if err != nil {
 		return started, fmt.Errorf("start: %w", err)
 	}
-	if _, err := f.settler.Finish(ctx, req.ID); err != nil {
+	_, err = f.settler.Finish(ctx, req.ID)
+	if err != nil && !errors.Is(err, problem.ErrConflict) {
 		return agent.Thread{}, fmt.Errorf("finish: %w", err)
 	}
 	return started, nil
