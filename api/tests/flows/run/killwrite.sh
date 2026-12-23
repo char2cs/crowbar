@@ -25,6 +25,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 bin="$work/crowbar"
 flows_build "$bin"
+flows_build_fakes "$work/fakes"
 packages="$work/packages"
 pack_workflow "$source_dir/crowbar.extension.yaml" "$work/base" "$packages/base"
 bump_manifest "$work/update.yaml" 1.0.1 1

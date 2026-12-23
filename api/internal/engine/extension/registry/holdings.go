@@ -174,11 +174,27 @@ func (r *holdings) Disable(
 	if err := r.records.Change(ctx, id, (*Record).Disable); err != nil {
 		return err
 	}
+	r.deactivate(id)
+	r.unreadable.Delete(id)
+	return nil
+}
+
+func (r *holdings) Withdraw(
+	_ context.Context,
+	id extension.ID,
+) error {
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	r.deactivate(id)
+	return nil
+}
+
+func (r *holdings) deactivate(
+	id extension.ID,
+) {
 	r.catalog.Disable(id.String())
 	r.tools.Drop(id.String())
 	r.declarations.Activating.Deactivate(id)
-	r.unreadable.Delete(id)
-	return nil
 }
 
 func (r *holdings) BeginRemoval(
