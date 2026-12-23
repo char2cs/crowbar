@@ -93,3 +93,11 @@ func requireRejectedKey(
 	require.ErrorAs(t, err, &rejected)
 	assert.Equal(t, wantKey, rejected.Key)
 }
+
+func TestVerifyListing(t *testing.T) {
+	spec := unpack.Spec{ID: "demo", Version: "1.0.0", Wasm: "x.wasm", Files: map[string]string{"x.wasm": "unchecked"}}
+
+	require.NoError(t, archive.VerifyListing(spec, map[string][]byte{"x.wasm": nil}))
+	require.ErrorIs(t, archive.VerifyListing(spec, map[string][]byte{}), archive.ErrRejected)
+	require.ErrorIs(t, archive.VerifyListing(spec, map[string][]byte{"x.wasm": nil, "stray": nil}), archive.ErrRejected)
+}

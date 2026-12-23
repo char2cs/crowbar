@@ -2,8 +2,6 @@ package bundle
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"os"
 	"path/filepath"
@@ -47,8 +45,7 @@ func (u *packages) Install(
 	if len(pkg) > quota.MaxPackageBytes {
 		return unpack.Result{}, archive.Rejectf(archive.PackageKey, reasonOverLimit, quota.MaxPackageBytes)
 	}
-	sum := sha256.Sum256(pkg)
-	unpacked, err = u.unpackBytes(ctx, pkg, hex.EncodeToString(sum[:]))
+	unpacked, err = u.unpackBytes(ctx, pkg, hexSum(pkg))
 	if err != nil {
 		return unpack.Result{}, err
 	}
@@ -109,7 +106,20 @@ func (u *packages) identify(
 	if err != nil {
 		return unpack.Spec{}, "", err
 	}
-	if spec, err = u.specs.Decode(data); err != nil {
+	if spec, id, err = u.named(data); err != nil {
+		return unpack.Spec{}, "", err
+	}
+	return spec, id, archive.Verify(spec, files)
+}
+
+func (u *packages) named(
+	manifest []byte,
+) (
+	spec unpack.Spec,
+	id extension.ID,
+	err error,
+) {
+	if spec, err = u.specs.Decode(manifest); err != nil {
 		return unpack.Spec{}, "", err
 	}
 	if id, err = extension.NewID(spec.ID); err != nil {
@@ -118,7 +128,7 @@ func (u *packages) identify(
 	if err = u.admit(id); err != nil {
 		return unpack.Spec{}, "", err
 	}
-	return spec, id, archive.Verify(spec, files)
+	return spec, id, nil
 }
 
 func (u *packages) compile(
@@ -243,7 +253,10 @@ func NewBundledUnpacker(
 	specs unpack.SpecReader,
 	compiler unpack.Compiler,
 ) Unpacker {
-	return assemble(newPackages(version.NewRebuildable(home), home, specs, compiler, requireReserved))
+	opened := newPackages(version.NewRebuildable(home), home, specs, compiler, requireReserved)
+	unpacker := assemble(opened)
+	unpacker.Staging = bundled{opened}
+	return unpacker
 }
 
 func newPackages(

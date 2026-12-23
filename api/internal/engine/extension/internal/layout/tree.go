@@ -2,6 +2,8 @@ package layout
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"io/fs"
 	"maps"
@@ -96,6 +98,38 @@ func Holds(
 	held bool,
 	err error,
 ) {
+	return holds(dir, len(files), func(name string) (func([]byte) bool, bool) {
+		want, listed := files[name]
+		return func(got []byte) bool { return bytes.Equal(got, want) }, listed
+	})
+}
+
+func HoldsDigests(
+	dir string,
+	digests map[string]string,
+) (
+	held bool,
+	err error,
+) {
+	return holds(dir, len(digests), func(name string) (func([]byte) bool, bool) {
+		want, listed := digests[name]
+		return func(got []byte) bool {
+			sum := sha256.Sum256(got)
+			return hex.EncodeToString(sum[:]) == want
+		}, listed
+	})
+}
+
+type expectation func(name string) (matches func([]byte) bool, listed bool)
+
+func holds(
+	dir string,
+	count int,
+	expected expectation,
+) (
+	held bool,
+	err error,
+) {
 	info, err := os.Lstat(dir)
 	if errors.Is(err, os.ErrNotExist) {
 		return false, nil
@@ -107,13 +141,14 @@ func Holds(
 	if err != nil {
 		return false, err
 	}
-	held, err = matches(root, files)
+	held, err = matches(root, count, expected)
 	return held, errors.Join(err, root.Close())
 }
 
 func matches(
 	root *os.Root,
-	files map[string][]byte,
+	count int,
+	expected expectation,
 ) (
 	bool,
 	error,
@@ -128,26 +163,26 @@ func matches(
 			return err
 		}
 		found++
-		return compare(root, name, entry, files)
+		return compare(root, name, entry, expected)
 	})
 	if errors.Is(err, errDiffers) {
 		return false, nil
 	}
-	return err == nil && found == len(files), err
+	return err == nil && found == count, err
 }
 
 func compare(
 	root *os.Root,
 	name string,
 	entry fs.DirEntry,
-	files map[string][]byte,
+	expected expectation,
 ) error {
-	want, listed := files[name]
+	equal, listed := expected(name)
 	if !listed || !entry.Type().IsRegular() {
 		return errDiffers
 	}
 	got, err := root.ReadFile(filepath.FromSlash(name))
-	if err == nil && !bytes.Equal(got, want) {
+	if err == nil && !equal(got) {
 		return errDiffers
 	}
 	return err
