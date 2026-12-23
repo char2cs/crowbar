@@ -327,14 +327,21 @@ export function dropEntity(kind: StoredKind, key: string): () => void {
   const held = (byKind[kind] as Record<string, Versioned<unknown>>)[key]
   if (!held) return () => {}
   entityStore.setState((s) => removeEntity(s, kind, key))
-  return () =>
-    entityStore.setState((s) => {
-      if (key in s.byKind[kind]) return s
-      return {
-        byKind: { ...s.byKind, [kind]: { ...s.byKind[kind], [key]: held } },
-        members: remarked(s.members, members, `${kind}:${key}`),
-      }
-    })
+  return () => entityStore.setState((s) => reinstated(s, kind, { key, held, members }))
+}
+
+interface Dropped {
+  key: string
+  held: Versioned<unknown>
+  members: Members
+}
+
+function reinstated(s: EntityState, kind: StoredKind, { key, held, members }: Dropped) {
+  if (key in s.byKind[kind]) return s
+  return {
+    byKind: { ...s.byKind, [kind]: { ...s.byKind[kind], [key]: held } },
+    members: remarked(s.members, members, `${kind}:${key}`),
+  }
 }
 
 function remarked(now: Members, before: Members, member: string): Members {

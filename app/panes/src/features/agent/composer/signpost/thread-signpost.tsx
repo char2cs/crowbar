@@ -4,8 +4,15 @@ import { Button } from '@/components/ui/button/button'
 import { IS_MOBILE } from '@/lib/shell/platform'
 import type { Problem } from '@/lib/errors/problem/problem'
 
-export type ThreadLifecycle =
-  { state: 'pending' } | { state: 'failed'; error?: Problem; retry: () => void; remove: () => void }
+const FAILED = 'failed'
+interface Failed {
+  state: typeof FAILED
+  error?: Problem
+  retry: () => void
+  remove: () => void
+}
+
+type Lifecycle = { state: 'pending' } | Failed
 
 const UNEXPLAINED_FAILURE = 'This thread could not be created.'
 const NEEDS_APPROVAL = 'needs_approval'
@@ -14,7 +21,7 @@ function approvalNeededBy(error: Problem | undefined): string | undefined {
   return error?.code === NEEDS_APPROVAL ? error.extension : undefined
 }
 
-function FailedThread({ error, retry, remove }: Extract<ThreadLifecycle, { state: 'failed' }>) {
+function FailedThread({ error, retry, remove }: Failed) {
   const runCommand = useSlotFeed((state) => state.runCommand)
   const extension = approvalNeededBy(error)
   const message = extension
@@ -38,7 +45,7 @@ function FailedThread({ error, retry, remove }: Extract<ThreadLifecycle, { state
   )
 }
 
-export function ThreadSignpost({ lifecycle }: { lifecycle: ThreadLifecycle }) {
-  if (lifecycle.state === 'failed') return <FailedThread {...lifecycle} />
+export function ThreadSignpost({ lifecycle }: { lifecycle: Lifecycle }) {
+  if (lifecycle.state === FAILED) return <FailedThread {...lifecycle} />
   return <ComposerSignpost reason="reviving" message="Preparing…" onOpenTerminal={() => {}} />
 }
