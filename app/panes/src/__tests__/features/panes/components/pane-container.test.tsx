@@ -12,7 +12,7 @@ import {
 } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { ROOT_PANE_POSITION, type PanePosition } from '@/features/panes/types/pane/pane-position'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
@@ -120,7 +120,7 @@ vi.spyOn(splitDropOverlay, 'SplitDropOverlay').mockImplementation(({ onDrop }) =
   ),
 )
 
-import { PaneContainer } from '@/features/panes/components/frame/pane-container'
+import { PaneContainer } from '@/features/panes/components/pane-container'
 import { nextVersion, seedChats } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { EditorHostRegistry } from '@/features/panes/components/editor/editor-host-registry'
 

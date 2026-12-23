@@ -8,7 +8,7 @@ import {
 import { subscribeWorkspaceEviction } from '@/features/workspace/lib/workspace-eviction-request'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { showingLayout, viewChatIds } from '@/features/panes/lib/view/view-state'
 import type { WindowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { chatPaneIndex, isPaneEmpty } from '@/features/panes/lib/view/view-selectors'

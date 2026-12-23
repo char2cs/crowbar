@@ -35,7 +35,7 @@ import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import {
   loadProjects,

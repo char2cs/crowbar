@@ -1,7 +1,7 @@
 import { create } from 'zustand'
-import { BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
+import { BOTTOM_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { getPaneDropZoneFromRect } from '@/features/panes/lib/layout/pane-drop-zones'
-import type { PaneDropZone } from '@/features/panes/types/drop/pane-drop-zone'
+import type { PaneDropZone } from '@/features/panes/types/pane-drop-zone'
 
 interface DropTarget {
   paneId: string | null

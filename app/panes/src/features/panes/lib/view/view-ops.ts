@@ -1,5 +1,5 @@
 import { nanoid } from 'nanoid'
-import type { InsertAt } from '@/features/panes/types/drop/insert-at'
+import type { InsertAt } from '@/features/panes/types/insert-at'
 import type { LayoutNode } from '@/features/panes/types/layout/layout-node'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import type { PaneHome } from '@/features/panes/types/pane/pane-home'

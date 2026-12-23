@@ -1,36 +1,36 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { useSettingsStore } from '@/features/settings/store'
-import { buildInnerViewStyle, buildPaneContentStyle } from '../../lib/layout/pane-border'
+import { buildInnerViewStyle, buildPaneContentStyle } from '../lib/layout/pane-border'
 import { useSidebarOptional } from '@/components/ui/sidebar/sidebar-context'
 import { cn } from '@/lib/styling/class-names'
-import { ROOT_PANE_POSITION, type PanePosition } from '../../types/pane/pane-position'
+import { ROOT_PANE_POSITION, type PanePosition } from '../types/pane/pane-position'
 import TabBar from '@/features/tabs/components/bar/tab-bar'
 import { ChatOnlyPaneHeader } from '@/features/tabs/components/header/chat-only-pane-header'
-import { BOTTOM_PANE_ID } from '../../constants/pane'
+import { BOTTOM_PANE_ID } from '../lib/pane-constants'
 import {
   useIsActivePane,
   usePaneActions,
   useVisiblePaneCount,
 } from '@/features/workspace/stores/hooks/use-pane-store'
-import type { PaneGroup } from '../../types/pane/pane-group'
+import type { PaneGroup } from '../types/pane/pane-group'
 import { PANE_DROP_ATTR } from '@/components/sidebar/drag/sidebar-drag-hover'
-import { SplitDropOverlay } from '../split/split-drop-overlay'
-import { PaneSash } from '../split/pane-sash'
+import { SplitDropOverlay } from './split/split-drop-overlay'
+import { PaneSash } from './split/pane-sash'
 import { PaneAccentRing } from './pane-accent-ring'
-import { PaneHandle } from '../split/pane-handle'
+import { PaneHandle } from './split/pane-handle'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
-import { PaneChatView } from '../content/pane-chat-view'
-import { PaneEditorViewContent } from '../editor/pane-editor-view-content'
+import { PaneChatView } from './content/pane-chat-view'
+import { PaneEditorViewContent } from './editor/pane-editor-view-content'
 import {
   SPLIT_DEFAULT_SIZES,
   SPLIT_MIN_HALF_PX,
   SPLIT_MIN_STACKED_PX,
 } from '@/features/agent/hooks/chat/use-chat-presentation'
-import { usePaneWorkspace } from '../../hooks/view/use-pane-workspace'
-import { usePaneDropHandlers } from '../../hooks/input/use-pane-drop-handlers'
-import { usePanePresentation } from '../../hooks/view/use-pane-presentation'
-import { usePaneActivation } from '../../hooks/input/use-pane-activation'
+import { usePaneWorkspace } from '../hooks/view/use-pane-workspace'
+import { usePaneDropHandlers } from '../hooks/use-pane-drop-handlers'
+import { usePanePresentation } from '../hooks/view/use-pane-presentation'
+import { usePaneActivation } from '../hooks/use-pane-activation'
 
 const TABS = 'tabs'
 const STACKED = 'stacked'

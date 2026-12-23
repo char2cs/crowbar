@@ -1,4 +1,4 @@
-import { DEFAULT_SPLIT_RATIO } from '../../constants/pane'
+import { DEFAULT_SPLIT_RATIO } from '../pane-constants'
 
 function clampFirstPx(firstPx: number, containerPx: number, minPx: number): number {
   if (containerPx <= 0) return 0

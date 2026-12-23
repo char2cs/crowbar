@@ -1,10 +1,10 @@
 import { nanoid } from 'nanoid'
-import { DEFAULT_SPLIT_RATIO, MIN_PANE_SIZE } from '../../constants/pane'
+import { DEFAULT_SPLIT_RATIO, MIN_PANE_SIZE } from '../pane-constants'
 import type { LayoutLeaf } from '../../types/layout/layout-leaf'
 import type { LayoutNode } from '../../types/layout/layout-node'
 import type { LayoutSplit } from '../../types/layout/layout-split'
-import type { SplitDirection } from '../../types/drop/split-direction'
-import type { SplitPlacement } from '../../types/drop/split-placement'
+import type { SplitDirection } from '../../types/split-direction'
+import type { SplitPlacement } from '../../types/split-placement'
 
 const LEAF = 'pane'
 const SPLIT = 'split'

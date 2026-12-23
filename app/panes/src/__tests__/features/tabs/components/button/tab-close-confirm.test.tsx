@@ -6,7 +6,7 @@ vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
 }))
 
 import { TabCloseConfirm } from '@/features/tabs/components/button/tab-close-confirm'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

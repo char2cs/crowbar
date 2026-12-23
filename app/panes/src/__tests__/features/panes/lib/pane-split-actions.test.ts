@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { showingLayout } from '@/features/panes/lib/view/view-state'
@@ -11,7 +11,7 @@ describe('pane split actions', () => {
   })
 
   it('creates an adjacent pane and activates it', async () => {
-    const { createPaneBeside } = await import('@/features/panes/lib/action/pane-split-actions')
+    const { createPaneBeside } = await import('@/features/panes/lib/pane-split-actions')
 
     const paneId = createPaneBeside(ROOT_PANE_ID, 'horizontal')
 
@@ -22,7 +22,7 @@ describe('pane split actions', () => {
   })
 
   it('can seed the adjacent pane with a shared buffer', async () => {
-    const { createPaneBeside } = await import('@/features/panes/lib/action/pane-split-actions')
+    const { createPaneBeside } = await import('@/features/panes/lib/pane-split-actions')
     const paneActions = windowPaneStore.getState().paneActions
 
     paneActions.addEditorTabToPane(ROOT_PANE_ID, {

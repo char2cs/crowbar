@@ -1,6 +1,6 @@
 import { useMemo, type CSSProperties } from 'react'
-import type { PanePosition } from '../../types/pane/pane-position'
-import { buildPaneAccentStyle } from '../../lib/layout/pane-border'
+import type { PanePosition } from '../types/pane/pane-position'
+import { buildPaneAccentStyle } from '../lib/layout/pane-border'
 
 type Sidebar = { side: 'left' | 'right'; open: boolean }
 

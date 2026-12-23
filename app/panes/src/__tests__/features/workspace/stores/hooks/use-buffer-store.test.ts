@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
+import { BOTTOM_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { useTerminalBufferCount } from '@/features/workspace/stores/hooks/use-buffer-store'
 import { workspaceRef } from '@/lib/api/document/documents'
 

@@ -17,7 +17,7 @@ import {
   setEditorPortalEntry,
 } from '@/features/panes/lib/buffer/editor-portal-registry'
 import { NewTabView } from '../content/new-tab-view'
-import { renderPaneContent } from '../frame/pane-content-registry'
+import { renderPaneContent } from '../pane-content-registry'
 import { sidebarSurfaceOf, sidebarSurfaceRoot } from '@/features/panes/lib/chat/sidebar-surface'
 import { TerminalPane } from '../content/terminal-pane'
 

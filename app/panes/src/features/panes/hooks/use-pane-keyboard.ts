@@ -1,9 +1,6 @@
 import { useEffect } from 'react'
-import {
-  ensurePaneChatThenOpen,
-  openNewTabPage,
-} from '@/features/panes/lib/action/pane-command-actions'
-import { getPaneScopeForPaneId } from '@/features/panes/lib/action/pane-routing'
+import { ensurePaneChatThenOpen, openNewTabPage } from '@/features/panes/lib/pane-command-actions'
+import { getPaneScopeForPaneId } from '@/features/panes/lib/pane-routing'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { useWorkspaceStore } from '@/features/workspace/stores/registry/workspace-context'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

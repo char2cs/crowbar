@@ -1,9 +1,9 @@
 import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
-import { usePaneActivation } from '@/features/panes/hooks/input/use-pane-activation'
+import { usePaneActivation } from '@/features/panes/hooks/use-pane-activation'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 function Harness({ paneId }: { paneId: string }) {

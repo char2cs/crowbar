@@ -8,9 +8,9 @@ const { openDocumentsAtPaths, useTauriFileDrop } = vi.hoisted(() => ({
 vi.mock('@/features/editor/documents/open/open-document', () => ({ openDocumentsAtPaths }))
 vi.mock('@/features/file-system/tauri-file-drop', () => ({ useTauriFileDrop }))
 
-import { usePaneDropHandlers } from '@/features/panes/hooks/input/use-pane-drop-handlers'
+import { usePaneDropHandlers } from '@/features/panes/hooks/use-pane-drop-handlers'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 
 describe('usePaneDropHandlers', () => {

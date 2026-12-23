@@ -4,7 +4,7 @@ import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-
 import { AgentChatPaneGate } from '@/features/agent/components/pane/agent-chat-pane-gate'
 import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
 import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import {
   detachedWorkspaceStore,

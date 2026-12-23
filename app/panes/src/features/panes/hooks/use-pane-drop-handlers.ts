@@ -5,7 +5,7 @@ import { openDocumentsAtPaths } from '@/features/editor/documents/open/open-docu
 import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
 import { isTauri } from '@/lib/native/tauri-runtime'
 import { ensureBufferInPaneDropTarget } from '@/features/panes/lib/layout/pane-drop-actions'
-import type { PaneDropZone } from '@/features/panes/types/drop/pane-drop-zone'
+import type { PaneDropZone } from '@/features/panes/types/pane-drop-zone'
 
 const TAB_DATA = 'application/tab-data'
 const CENTER = 'center'

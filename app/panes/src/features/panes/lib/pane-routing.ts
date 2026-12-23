@@ -1,6 +1,6 @@
-import type { PaneGroup } from '../../types/pane/pane-group'
-import type { LayoutNode } from '../../types/layout/layout-node'
-import { getAllLeafIds } from '../layout/pane-layout'
+import type { PaneGroup } from '../types/pane/pane-group'
+import type { LayoutNode } from '../types/layout/layout-node'
+import { getAllLeafIds } from './layout/pane-layout'
 
 export function getPaneScopeForPaneId(
   rootLayout: LayoutNode,

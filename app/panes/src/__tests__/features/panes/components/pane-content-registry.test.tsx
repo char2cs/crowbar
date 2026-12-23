@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { renderPaneContent } from '@/features/panes/components/frame/pane-content-registry'
+import { renderPaneContent } from '@/features/panes/components/pane-content-registry'
 import type { RegisteredContent } from '@/features/panes/types/view/registered-content'
 
 vi.mock('@/features/panes/components/content/new-tab-view', () => ({

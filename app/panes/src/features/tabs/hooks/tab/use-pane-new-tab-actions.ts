@@ -1,8 +1,5 @@
 import { useMemo } from 'react'
-import {
-  ensurePaneChatThenOpen,
-  openNewTabPage,
-} from '@/features/panes/lib/action/pane-command-actions'
+import { ensurePaneChatThenOpen, openNewTabPage } from '@/features/panes/lib/pane-command-actions'
 import { openUntitledDocument } from '@/features/editor/documents/open/open-document'
 import { useBufferActions } from '@/features/workspace/stores/hooks/use-buffer-store'
 import { browserHomepage } from '@/features/browser/lib/address/homepage'

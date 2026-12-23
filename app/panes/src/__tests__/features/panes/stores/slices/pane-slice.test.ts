@@ -4,7 +4,7 @@ vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
   saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
 }))
 
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { freshWindowPaneStore } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { workspaceRef } from '@/lib/api/document/documents'
 

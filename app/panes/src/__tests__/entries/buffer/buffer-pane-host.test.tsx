@@ -1,6 +1,6 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { makePane } from '@/features/panes/lib/view/view-state'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

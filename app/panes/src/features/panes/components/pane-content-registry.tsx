@@ -1,6 +1,6 @@
 import { lazy, type ReactNode } from 'react'
-import type { RegisteredContent } from '../../types/view/registered-content'
-import { NewTabView } from '../content/new-tab-view'
+import type { RegisteredContent } from '../types/view/registered-content'
+import { NewTabView } from './content/new-tab-view'
 
 const MarkdownPreview = lazy(() =>
   import('@/features/editor/markdown/markdown-preview').then((m) => ({

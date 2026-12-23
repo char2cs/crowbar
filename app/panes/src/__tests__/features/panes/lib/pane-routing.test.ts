@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
-import { getPaneScopeForPaneId } from '@/features/panes/lib/action/pane-routing'
+import { getPaneScopeForPaneId } from '@/features/panes/lib/pane-routing'
 import { createLeaf } from '@/features/panes/lib/layout/pane-layout'
 import { createSplit } from '@/__tests__/__fixtures__/panes/pane-layout'
 

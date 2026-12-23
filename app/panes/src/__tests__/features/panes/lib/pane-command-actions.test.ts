@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { isSpaceKey } from '@/core/entities/operation/list/space-of-key'
@@ -15,8 +15,7 @@ describe('ensurePaneChatThenOpen', () => {
   })
 
   it('runs openTab directly when the pane already has a chat — never asks what the key is', async () => {
-    const { ensurePaneChatThenOpen } =
-      await import('@/features/panes/lib/action/pane-command-actions')
+    const { ensurePaneChatThenOpen } = await import('@/features/panes/lib/pane-command-actions')
     windowPaneStore.getState().paneActions.openChat('existing-chat', { runnerId: 'runner-1' })
     const openTab = vi.fn()
 
@@ -31,8 +30,7 @@ describe('ensurePaneChatThenOpen', () => {
     ['attaches the thread of the key to a chatless pane, then opens', false, 'ws-1'],
     ['does nothing for a Space root, which no thread owns', true, null],
   ])('%s', async (_, spaceRoot, owningChat) => {
-    const { ensurePaneChatThenOpen } =
-      await import('@/features/panes/lib/action/pane-command-actions')
+    const { ensurePaneChatThenOpen } = await import('@/features/panes/lib/pane-command-actions')
     vi.mocked(isSpaceKey).mockReturnValue(spaceRoot)
     const openTab = vi.fn()
 
@@ -44,8 +42,7 @@ describe('ensurePaneChatThenOpen', () => {
   })
 
   it('reveals a pane already showing the owning chat rather than duplicating it into this one', async () => {
-    const { ensurePaneChatThenOpen } =
-      await import('@/features/panes/lib/action/pane-command-actions')
+    const { ensurePaneChatThenOpen } = await import('@/features/panes/lib/pane-command-actions')
     const paneActions = windowPaneStore.getState().paneActions
     const otherPaneId = paneActions.splitPane(ROOT_PANE_ID, 'horizontal')
     if (!otherPaneId) throw new Error('split failed')

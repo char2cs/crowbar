@@ -6,7 +6,7 @@ import {
 } from '@/features/editor/hooks/controller/use-pane-active-buffer'
 import { documentRefOf } from '@/features/editor/documents/registry/document-ref'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import {
   activateEditorBuffer,
   resetWindowPaneStoreForTests,

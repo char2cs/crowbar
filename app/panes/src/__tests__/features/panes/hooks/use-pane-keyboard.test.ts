@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook } from '@testing-library/react'
-import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 
 vi.mock('@/lib/shell/platform', async () => {
@@ -109,7 +109,7 @@ vi.spyOn(keymap, 'useEffectiveChordMap').mockImplementation(() => ({
 import * as spaceKeys from '@/core/entities/operation/list/space-of-key'
 vi.spyOn(spaceKeys, 'isSpaceKey').mockImplementation(isSpaceKey)
 
-import { usePaneKeyboard } from '@/features/panes/hooks/input/use-pane-keyboard'
+import { usePaneKeyboard } from '@/features/panes/hooks/use-pane-keyboard'
 import { useSettingsStore } from '@/features/settings/store'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'

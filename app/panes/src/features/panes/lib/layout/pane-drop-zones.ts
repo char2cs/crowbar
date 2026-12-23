@@ -1,6 +1,6 @@
-import type { PaneDropZone } from '../../types/drop/pane-drop-zone'
-import type { SplitDirection } from '../../types/drop/split-direction'
-import type { SplitPlacement } from '../../types/drop/split-placement'
+import type { PaneDropZone } from '../../types/pane-drop-zone'
+import type { SplitDirection } from '../../types/split-direction'
+import type { SplitPlacement } from '../../types/split-placement'
 
 const LEFT = 'left'
 const RIGHT = 'right'

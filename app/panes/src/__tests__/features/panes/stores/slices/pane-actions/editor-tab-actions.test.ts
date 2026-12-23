@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import type * as Monaco from 'monaco-editor'
-import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { documentUri } from '@/features/editor/documents/registry/document-ref'
 import { workspaceRef } from '@/lib/api/document/documents'
 import { showingLayout } from '@/features/panes/lib/view/view-state'

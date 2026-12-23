@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
-import { PaneAccentRing } from '@/features/panes/components/frame/pane-accent-ring'
+import { PaneAccentRing } from '@/features/panes/components/pane-accent-ring'
 import { buildPaneAccentStyle } from '@/features/panes/lib/layout/pane-border'
 import type { PanePosition } from '@/features/panes/types/pane/pane-position'
 
