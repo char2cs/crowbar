@@ -19,7 +19,7 @@ import {
   release,
   renderDrag,
   setUpDragHarness,
-} from '@/__tests__/components/sidebar/test-support/drag-harness'
+} from '@/__tests__/__fixtures__/sidebar-drag-harness'
 
 const hit = (paneId: string, zone: SidebarPaneHit['zone']): SidebarPaneHit => ({
   kind: 'pane',
