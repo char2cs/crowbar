@@ -93,15 +93,16 @@ func (e *bundledEnroller) later(
 			return err
 		}
 	}
-	err := e.registry.records.Change(ctx, offer.ID, func(held *record.Entry) error {
+	if moved {
+		if err := e.registry.grants.Accept(ctx, offer.ID, ask, decision); err != nil {
+			return err
+		}
+	}
+	return e.registry.records.Change(ctx, offer.ID, func(held *record.Entry) error {
 		adopt(held, release)
 		held.CheckStorage(storage)
 		return nil
 	})
-	if err != nil || !moved {
-		return err
-	}
-	return e.registry.grants.Accept(ctx, offer.ID, ask, decision)
 }
 
 func (e *bundledEnroller) stage(

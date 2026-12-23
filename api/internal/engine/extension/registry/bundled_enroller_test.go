@@ -37,7 +37,8 @@ func stamp() time.Time {
 }
 
 type shelf struct {
-	items map[extension.ID]registry.Book
+	refuse error
+	items  map[extension.ID]registry.Book
 }
 
 func newShelf() *shelf {
@@ -79,6 +80,10 @@ func (s *shelf) Atomically(
 	_ context.Context,
 	fn func(tx store.Tx[registry.Book, extension.ID]) error,
 ) error {
+	if refused := s.refuse; refused != nil {
+		s.refuse = nil
+		return refused
+	}
 	snapshot := maps.Clone(s.items)
 	if err := fn(shelfTx{shelf: s}); err != nil {
 		s.items = snapshot
@@ -387,4 +392,19 @@ func TestEnroll_FirstRunRecordsTheStorageVersion(t *testing.T) {
 	got, err := e.registry.Records.Find(context.Background(), gitID)
 	require.NoError(t, err)
 	require.Zero(t, got.StorageVersion)
+}
+
+func TestEnroll_AnUpdateCutShortBeforeItsGrantsIsFinishedByTheNextStart(t *testing.T) {
+	e := newEnrolment(t)
+	require.NoError(t, e.enroll("1.0.0"))
+	require.Empty(t, e.state(t, capMCP))
+	died := errors.New("died before the grants were accepted")
+	e.books.refuse = died
+	e.boot()
+	require.ErrorIs(t, e.enroll("1.1.0"), died)
+	e.boot()
+
+	require.NoError(t, e.enroll("1.1.0"))
+
+	assert.Equal(t, approved, e.state(t, capMCP))
 }
