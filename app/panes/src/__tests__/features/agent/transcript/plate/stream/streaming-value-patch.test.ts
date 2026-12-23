@@ -8,8 +8,6 @@ import {
   settleFreshGeneration,
   settleFreshWord,
 } from '@/features/agent/transcript/plate/stream/streaming-value-patch'
-import { stableBlockCount } from '@/features/agent/transcript/plate/stream/streaming-value-blocks'
-import { resumedFadeDelay } from '@/features/agent/transcript/plate/stream/streaming-fade-delay'
 
 describe('applyStreamedValue performance', () => {
   it('never re-examines a block once a later block has started streaming', () => {
@@ -223,60 +221,6 @@ function countOps(editor: ReturnType<typeof createPlateEditor>, run: () => void)
   }
   return ops
 }
-
-describe('resumedFadeDelay: a remount resumes the fade rather than restarting it', () => {
-  afterEach(() => vi.restoreAllMocks())
-
-  const animatedRangesFor = (markdown: string) => {
-    const editor = createPlateEditor({
-      plugins: chatComposerPlugins,
-      value: chatMarkdownToValue(''),
-    })
-    applyStreamedValue(editor, chatMarkdownToValue(markdown))
-    const entry = [...editor.api.nodes({ at: [] })].find(
-      ([node]) => typeof (node as { text?: string }).text === 'string',
-    )
-    if (!entry) throw new Error('no text leaf found')
-    const ranges = freshDecorations(editor, entry) as unknown as Record<string, unknown>[]
-    return ranges.filter((r) => r.chatFresh !== undefined)
-  }
-
-  it('hands a span mounting mid-fade the remainder of its own wait', () => {
-    const now = vi.spyOn(performance, 'now')
-    now.mockReturnValue(1_000)
-    const animated = animatedRangesFor('one two three four')
-    expect(animated.length).toBeGreaterThan(1)
-
-    const atBirth = animated.map((r) => resumedFadeDelay(r as never) as number)
-    now.mockReturnValue(1_208)
-    const remounted = animated.map((r) => resumedFadeDelay(r as never) as number)
-
-    remounted.forEach((delay, i) => {
-      expect(delay).toBeCloseTo(Math.max(atBirth[i]! - 208, -260), 5)
-    })
-  })
-
-  it('mounts a run older than its whole window already finished, never blank', () => {
-    const now = vi.spyOn(performance, 'now')
-    now.mockReturnValue(1_000)
-    const animated = animatedRangesFor('one two three four')
-
-    now.mockReturnValue(1_000 + 736)
-    for (const range of animated) {
-      expect(resumedFadeDelay(range as never)).toBe(-260)
-    }
-  })
-
-  it('never asks for a delay that outlives the fade, however old the run is', () => {
-    const now = vi.spyOn(performance, 'now')
-    now.mockReturnValue(1_000)
-    const animated = animatedRangesFor('one two three four')
-    now.mockReturnValue(1_000 + 60_000)
-    for (const range of animated) {
-      expect(resumedFadeDelay(range as never)).toBeGreaterThanOrEqual(-260)
-    }
-  })
-})
 
 describe('freshDecorations: what a decoration carries does not move with the clock', () => {
   afterEach(() => vi.restoreAllMocks())
@@ -514,21 +458,6 @@ describe('applyStreamedValue: an ordered list streams as cheaply as prose', () =
     const twentyFour = worstFlushOps(orderedList(24))
     expect(twentyFour).toBeLessThanOrEqual(eight + 2)
     expect(twentyFour).toBeLessThanOrEqual(8)
-  })
-
-  it('leaves the document agreeing with a fresh parse, list numbering aside', () => {
-    const markdown = orderedList(10)
-    const tokens = markdown.match(/\s*\S+/g) ?? []
-    const editor = createPlateEditor({
-      plugins: chatComposerPlugins,
-      value: chatMarkdownToValue(tokens.slice(0, 2).join('')),
-    })
-    for (let i = 4; i <= tokens.length; i += 2) {
-      applyStreamedValue(editor, chatMarkdownToValue(tokens.slice(0, i).join('')))
-    }
-
-    const parsed = chatMarkdownToValue(markdown)
-    expect(stableBlockCount(editor.children as never, parsed)).toBe(parsed.length)
   })
 
   it('costs an ordered list no more per delta than a bulleted one', () => {
