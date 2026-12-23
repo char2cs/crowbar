@@ -31,30 +31,26 @@ it('names only the target and the values a call has', async () => {
   })
 })
 
+const EVERYTHING = {
+  origin: 'user',
+  spaceId: 's1',
+  threadId: 't1',
+  values: { path: 'a.go' },
+  consent: 'discard-work-at-risk',
+  resumeConsent: 'keep-work-at-risk',
+} as const
+
 it('carries its operation as the key and both consents', async () => {
   await runAction({
     extensionId: 'git',
     action: 'git.discard',
-    origin: 'user',
-    spaceId: 's1',
-    threadId: 't1',
-    values: { path: 'a.go' },
     operationId: 'op-1',
-    consent: 'discard-work-at-risk',
-    resumeConsent: 'keep-work-at-risk',
+    ...EVERYTHING,
   })
 
   expect(sent()).toEqual({
     path: '/v1/ext/git/action',
     headers: { 'Content-Type': 'application/json', 'Idempotency-Key': 'op-1' },
-    body: {
-      id: 'git.discard',
-      origin: 'user',
-      spaceId: 's1',
-      threadId: 't1',
-      values: { path: 'a.go' },
-      consent: 'discard-work-at-risk',
-      resumeConsent: 'keep-work-at-risk',
-    },
+    body: { id: 'git.discard', ...EVERYTHING },
   })
 })
