@@ -101,7 +101,7 @@ func (l Live) startHost(
 	if err != nil || !remote.Paired {
 		return started, err
 	}
-	return started, l.seedPairedApp(ctx, app, prepared, scope)
+	return started, l.seedPairedApp(ctx, app, prepared)
 }
 
 func (l Live) pairHost(
@@ -135,7 +135,6 @@ func (l Live) seedPairedApp(
 	ctx context.Context,
 	app sandbox.Home,
 	prepared boot.HostBoot,
-	scope *ledger.Scope,
 ) error {
 	cli := domaincli.CLI{Binary: prepared.Binary.Path, Dir: sandbox.LaunchDir, Env: prepared.Home.Env(nil)}
 	code, err := mintFor(ctx, cli, prepared.Url)

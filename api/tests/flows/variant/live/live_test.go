@@ -375,13 +375,13 @@ func TestLiveRefusesEngineFaultsOnAnAppOwnedEngine(t *testing.T) {
 
 func TestLiveKillsTheDaemonOfAnAppOwnedEngineAndLeavesTheAppToRestartIt(t *testing.T) {
 	ctx := context.Background()
-	daemon := exec.CommandContext(ctx, "/bin/sleep", "60")
-	require.NoError(t, daemon.Start())
+	victim := exec.CommandContext(ctx, "/bin/sleep", "60")
+	require.NoError(t, victim.Start())
 	_, cfg, app := appRig(t)
-	app.pid.Store(int64(daemon.Process.Pid))
+	app.pid.Store(int64(victim.Process.Pid))
 	died := make(chan error, 1)
 	go func() {
-		err := daemon.Wait()
+		err := victim.Wait()
 		app.pid.Store(appPID)
 		died <- err
 	}()

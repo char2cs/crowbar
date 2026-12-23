@@ -44,17 +44,17 @@ func TestUnlockKeyringReportsWhatTheDaemonSaid(t *testing.T) {
 
 func TestStoreSecretFilesTheValueTheWayTheAppLooksItUp(t *testing.T) {
 	binary, dir := keyringStub(t, "cat > value\necho \"$DBUS_SESSION_BUS_ADDRESS $*\" > seen\n")
-	require.NoError(t, desktop.StoreSecret(context.Background(), binary, "unix:path=/sandbox", nil, "svc", "old", "hidden"))
+	require.NoError(t, desktop.StoreSecret(context.Background(), binary, "unix:path=/sandbox", nil, "hidden"))
 	value, err := os.ReadFile(filepath.Join(dir, "value"))
 	require.NoError(t, err)
 	require.Equal(t, "hidden", string(value))
 	seen, err := os.ReadFile(filepath.Join(dir, "seen"))
 	require.NoError(t, err)
-	require.Equal(t, "unix:path=/sandbox store --label=old@svc service svc username old target default application rust-keyring\n", string(seen))
+	require.Equal(t, "unix:path=/sandbox store --label=paired-before-update@crowbar-desktop service crowbar-desktop username paired-before-update target default application rust-keyring\n", string(seen))
 }
 
 func TestStoreSecretReportsWhatTheToolSaid(t *testing.T) {
 	binary, _ := keyringStub(t, "echo 'no collection' >&2\nexit 1\n")
-	err := desktop.StoreSecret(context.Background(), binary, "unix:path=/sandbox", nil, "svc", "old", "hidden")
+	err := desktop.StoreSecret(context.Background(), binary, "unix:path=/sandbox", nil, "hidden")
 	require.ErrorContains(t, err, "no collection")
 }

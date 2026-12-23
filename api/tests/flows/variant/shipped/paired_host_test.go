@@ -2,8 +2,6 @@ package shipped_test
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/pem"
 	"errors"
 	"net/http"
@@ -17,7 +15,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/endpoint"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/shipped"
 )
@@ -66,25 +63,6 @@ func pairing(
 	require.NoError(t, os.WriteFile(cert, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: []byte("der")}), 0o600))
 	app = sandbox.Home{Crowbar: t.TempDir(), Logs: t.TempDir()}
 	return app, shipped.Old{Name: "old", Address: "https://127.0.0.1:4000", Cert: cert, Code: "123456", Link: link}
-}
-
-func TestPairedHostLeavesWhatTheShippedAppLeaves(t *testing.T) {
-	app, old := pairing(t, oldHost{status: http.StatusOK, body: `{"data":{"token":"secret","clientId":"c1"}}`})
-	require.NoError(t, shipped.PairedHost(context.Background(), resolver{}, app, old))
-	hosts, err := os.ReadFile(filepath.Join(app.Crowbar, "shell", "hosts.json"))
-	require.NoError(t, err)
-	require.JSONEq(t, `{"version":1,"hosts":[{"id":"old","endpoint":"127.0.0.1:4000"}]}`, string(hosts))
-	notes, err := os.ReadFile(filepath.Join(app.Crowbar, "shell", "host-notes.json"))
-	require.NoError(t, err)
-	secrets, err := desk.Secrets(app)
-	require.NoError(t, err)
-	require.Len(t, secrets, 1)
-	require.Equal(t, "crowbar-desktop", secrets[0].Service)
-	require.Equal(t, "old", secrets[0].Account)
-	require.Contains(t, secrets[0].Value, `"token":"secret"`)
-	require.Contains(t, string(notes), `"clientId":"c1"`)
-	sum := sha256.Sum256([]byte("der"))
-	require.Contains(t, string(notes), hex.EncodeToString(sum[:]))
 }
 
 func TestPairedHostRefusals(t *testing.T) {

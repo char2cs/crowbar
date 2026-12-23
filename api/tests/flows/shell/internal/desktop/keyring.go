@@ -9,9 +9,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
 )
 
 const (
+	secretService     = "crowbar-desktop"
+	secretAccount     = desk.PairedHostID
 	secretTarget      = "default"
 	secretApplication = "rust-keyring"
 	keyringPassword   = "throwaway\n"
@@ -50,16 +54,14 @@ func StoreSecret(
 	tool string,
 	bus string,
 	env []string,
-	service string,
-	account string,
 	value string,
 ) error {
-	cmd := exec.CommandContext(ctx, tool, "store", "--label="+account+"@"+service,
-		"service", service, "username", account, "target", secretTarget, "application", secretApplication)
+	cmd := exec.CommandContext(ctx, tool, "store", "--label="+secretAccount+"@"+secretService,
+		"service", secretService, "username", secretAccount, "target", secretTarget, "application", secretApplication)
 	cmd.Env = append(slices.Clone(env), busAddressPrefix+bus)
 	cmd.Stdin = strings.NewReader(value)
 	if said, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("store secret %s: %w: %s", account, err, said)
+		return fmt.Errorf("store secret: %w: %s", err, said)
 	}
 	return nil
 }

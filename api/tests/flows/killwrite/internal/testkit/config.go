@@ -14,6 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
 )
 
+const scriptMode = 0o600
+
 func Config(
 	t *testing.T,
 	names ...string,
@@ -23,7 +25,7 @@ func Config(
 	require.NoError(t, err)
 	script := filepath.Join(t.TempDir(), "behaviour")
 	flags := strings.Join(append([]string{serving.ScriptName}, names...), serving.ScriptSplit)
-	require.NoError(t, os.WriteFile(script, []byte(flags), 0o600))
+	require.NoError(t, os.WriteFile(script, []byte(flags), scriptMode))
 	return world.Config{
 		Binary:          daemon.Binary{Path: exe},
 		BranchOutScript: script,

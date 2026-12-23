@@ -61,7 +61,8 @@ func redeem(
 	var reply struct {
 		Data credential `json:"data"`
 	}
-	if response.Status != http.StatusOK || json.Unmarshal(response.Body, &reply) != nil || reply.Data.Token == "" {
+	unreadable := response.Status != http.StatusOK || json.Unmarshal(response.Body, &reply) != nil
+	if unreadable || reply.Data.Token == "" {
 		return credential{}, fmt.Errorf("status %d: %s: %w", response.Status, response.Body, ErrNotPaired)
 	}
 	return reply.Data, nil

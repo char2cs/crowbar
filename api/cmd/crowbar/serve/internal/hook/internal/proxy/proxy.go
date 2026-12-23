@@ -15,7 +15,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/char2cs/crowbar/api/cmd/crowbar/serve/internal/hook/internal/outage"
 	"github.com/char2cs/crowbar/api/internal/core/home"
 )
 
@@ -32,6 +31,7 @@ const (
 func Interpose(
 	ctx context.Context,
 	address string,
+	behind string,
 	routes func(http.Handler) http.Handler,
 ) (
 	announced string,
@@ -45,10 +45,6 @@ func Interpose(
 	if err != nil {
 		return "", fmt.Errorf("interpose: resolve home: %w", err)
 	}
-	daemon, err := outage.Front(ctx, socket)
-	if err != nil {
-		return "", err
-	}
 	front := socket + hooksSuffix
 	if err = os.Remove(front); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return "", fmt.Errorf("interpose: remove stale %s: %w", front, err)
@@ -57,7 +53,7 @@ func Interpose(
 	if err != nil {
 		return "", fmt.Errorf("interpose: listen %s: %w", front, err)
 	}
-	chain := readsToken(routes(forwardTo(daemon)), resolved.Root())
+	chain := readsToken(routes(forwardTo(strings.TrimPrefix(behind, unixScheme))), resolved.Root())
 	server := &http.Server{Handler: new(faults).wrap(readsSegid(chain)), ReadHeaderTimeout: headerTimeout}
 	go serveHooks(server, listener)
 	return unixScheme + front, nil

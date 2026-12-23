@@ -15,7 +15,6 @@ const (
 	EnvXwd      = "CROWBAR_FLOWS_XWD"
 	EnvDBus     = "CROWBAR_FLOWS_DBUS"
 	EnvKeyring  = "CROWBAR_FLOWS_KEYRING"
-	EnvSecrets  = "CROWBAR_FLOWS_SECRET_TOOL"
 	EnvPanesDir = "CROWBAR_FLOWS_PANES_DIR"
 	EnvPane     = "CROWBAR_FLOWS_PANE"
 )
@@ -28,7 +27,6 @@ type Config struct {
 	Xwd       string
 	DBus      string
 	Keyring   string
-	Secrets   string
 	APIBinary string
 	PanesDir  string
 	Pane      string
@@ -49,7 +47,6 @@ func ConfigFromEnv(
 		Xwd:       strings.TrimSpace(lookup(EnvXwd)),
 		DBus:      strings.TrimSpace(lookup(EnvDBus)),
 		Keyring:   strings.TrimSpace(lookup(EnvKeyring)),
-		Secrets:   strings.TrimSpace(lookup(EnvSecrets)),
 		APIBinary: api.Path,
 		PanesDir:  strings.TrimSpace(lookup(EnvPanesDir)),
 		Pane:      strings.TrimSpace(lookup(EnvPane)),

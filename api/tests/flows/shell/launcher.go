@@ -67,7 +67,7 @@ func NewLauncher(
 		if err != nil {
 			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
-		if err = fillKeyring(ctx, config, home, bus, helpers); err != nil {
+		if err = fillKeyring(ctx, home, bus, helpers); err != nil {
 			return desk.Shell{}, nil, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus())
 		}
 		display, release, err := openDisplay(ctx, config, bus, helpers)
@@ -99,25 +99,19 @@ func NewLauncher(
 
 func fillKeyring(
 	ctx context.Context,
-	config Config,
 	home sandbox.Home,
 	bus string,
 	env []string,
 ) error {
-	secrets, err := desk.Secrets(home)
-	if err != nil || len(secrets) == 0 {
+	value, err := desk.KeyringSeed(home)
+	if err != nil || value == "" {
 		return err
 	}
-	tool := toolOf(config.Secrets, defaultSecrets)
+	tool := toolOf("", defaultSecrets)
 	if tool == "" {
 		return ErrNoSecretTool
 	}
-	for _, secret := range secrets {
-		if err = desktop.StoreSecret(ctx, tool, bus, env, secret.Service, secret.Account, secret.Value); err != nil {
-			return err
-		}
-	}
-	return nil
+	return desktop.StoreSecret(ctx, tool, bus, env, value)
 }
 
 func screenshotsOf(
