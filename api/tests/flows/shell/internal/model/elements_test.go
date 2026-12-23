@@ -56,6 +56,15 @@ func TestStateListsItsPartsAsElements(t *testing.T) {
 			},
 		},
 		{
+			name:  "paired hosts",
+			state: model.State{Screen: "workbench", Theme: "dark", Hosts: []model.HostEntry{{Name: "old", State: "Update Crowbar on this host"}}},
+			want: []observe.Element{
+				{ID: "screen", Text: "workbench", States: []string{}},
+				{ID: "theme", Text: "dark", States: []string{}},
+				{ID: "host:old", Text: "Update Crowbar on this host", States: []string{}},
+			},
+		},
+		{
 			name:  "failed spaces",
 			state: model.State{Screen: "spaces-failed", Theme: "light"},
 			want: []observe.Element{

@@ -19,6 +19,7 @@ use crate::system::automation::report::snapshot::overlay::screen::Screen;
 use crate::system::automation::report::snapshot::overlay::toast_entry::ToastEntry;
 use crate::system::automation::report::snapshot::settings::settings_entry::SettingsEntry;
 use crate::system::automation::report::snapshot::workspace::focus_entry::FocusEntry;
+use crate::system::automation::report::snapshot::workspace::host_entry::HostEntry;
 use crate::system::automation::report::snapshot::workspace::pane_entry::PaneEntry;
 use crate::system::automation::report::snapshot::workspace::tab_entry::TabEntry;
 use crate::system::automation::report::snapshot::workspace::window_entry::WindowEntry;
@@ -32,6 +33,7 @@ const NOT_THE_SHELL: &str = "the driven window is not the shell";
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct Snapshot {
     screen: Screen,
+    hosts: Vec<HostEntry>,
     spaces: Vec<SpaceEntry>,
     tree: Vec<TreeEntry>,
     tabs: Vec<TabEntry>,
@@ -98,6 +100,7 @@ fn take(
     let chat = focused_chat(layout, &space);
     Snapshot {
         screen: Screen::of(sources.cover, sources.data.projects_load()),
+        hosts: HostEntry::listed(&view),
         spaces: SpaceEntry::listed(&view),
         tree: TreeEntry::listed(&view, (&folds, chat.as_deref())),
         tabs: TabEntry::listed(layout, (&space, &|id| sources.tabs.read(cx).label_of(id))),
