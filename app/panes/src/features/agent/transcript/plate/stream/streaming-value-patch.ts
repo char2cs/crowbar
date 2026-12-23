@@ -1,5 +1,5 @@
 import type { DecoratedRange } from '@platejs/slate'
-import type { NodeEntry, Path, Point, Value } from 'platejs'
+import type { NodeEntry, Path, Point, PluginConfig, Value } from 'platejs'
 import type { PlateEditor } from 'platejs/react'
 import type { LeafDiff } from '@/features/agent/transcript/plate/leaf-diff'
 import type { Node } from '@/features/agent/transcript/plate/message/node'
@@ -42,16 +42,40 @@ interface FreshRun {
   bornAt: number
 }
 
-const freshRuns = new WeakMap<PlateEditor, FreshRun[]>()
-const settledGenerations = new WeakMap<PlateEditor, Set<number>>()
-const freshGenerations = new WeakMap<PlateEditor, number>()
+interface StreamState {
+  runs: FreshRun[]
+  settled: Set<number>
+  settledWords: Map<number, Set<number>>
+  generation: number
+  cleanup: number | null
+  stablePrefix: number
+  paintedAt: Map<number, number>
+}
+
+export function createStreamState(): StreamState {
+  return {
+    runs: [],
+    settled: new Set(),
+    settledWords: new Map(),
+    generation: 0,
+    cleanup: null,
+    stablePrefix: 0,
+    paintedAt: new Map(),
+  }
+}
+
+export function streamStateOf(editor: PlateEditor): StreamState {
+  return editor.getOptions<PluginConfig<typeof CHAT_FRESH_MARK, { stream: StreamState }>>({
+    key: CHAT_FRESH_MARK,
+  }).stream
+}
 
 const MAX_LIVE_GENERATIONS = 60
 
 function nextFreshGeneration(editor: PlateEditor): number {
-  const next = (freshGenerations.get(editor) ?? 0) + 1
-  freshGenerations.set(editor, next)
-  return next
+  const state = streamStateOf(editor)
+  state.generation += 1
+  return state.generation
 }
 
 function pathEquals(a: Path, b: Path): boolean {
@@ -59,22 +83,20 @@ function pathEquals(a: Path, b: Path): boolean {
 }
 
 function recordRun(editor: PlateEditor, run: Omit<FreshRun, 'bornAt'>): void {
-  const runs = freshRuns.get(editor) ?? []
-  runs.push({
+  streamStateOf(editor).runs.push({
     ...run,
     bornAt: typeof performance === 'object' ? performance.now() : Date.now(),
   })
-  freshRuns.set(editor, runs)
 }
 
 const pathKey = (path: Path) => path.join('.')
 
 function pruneRuns(editor: PlateEditor, invalidFromBlock: number): void {
-  const runs = freshRuns.get(editor)
-  if (!runs?.length) return
-  const settled = settledGenerations.get(editor)
-  const floor = (freshGenerations.get(editor) ?? 0) - MAX_LIVE_GENERATIONS
-  const live = (run: FreshRun) => !settled?.has(run.generation) && run.generation > floor
+  const state = streamStateOf(editor)
+  const { runs, settled } = state
+  if (!runs.length) return
+  const floor = state.generation - MAX_LIVE_GENERATIONS
+  const live = (run: FreshRun) => !settled.has(run.generation) && run.generation > floor
   const animating = new Set<string>()
   for (const run of runs) if (live(run)) animating.add(pathKey(run.path))
   const kept = runs.filter((run) => {
@@ -82,33 +104,26 @@ function pruneRuns(editor: PlateEditor, invalidFromBlock: number): void {
     if (live(run)) return true
     return animating.has(pathKey(run.path))
   })
-  freshRuns.set(editor, kept)
-  if (settled && kept.length === 0) settled.clear()
+  state.runs = kept
+  if (kept.length === 0) settled.clear()
 }
-
-const pendingCleanup = new WeakMap<PlateEditor, number>()
 
 function scheduleFadeCleanup(editor: PlateEditor): void {
   if (typeof requestAnimationFrame !== 'function') return
-  if (pendingCleanup.has(editor)) return
-  pendingCleanup.set(
-    editor,
-    requestAnimationFrame(() => {
-      pendingCleanup.delete(editor)
-      editor.api.redecorate?.()
-    }),
-  )
+  const state = streamStateOf(editor)
+  if (state.cleanup !== null) return
+  state.cleanup = requestAnimationFrame(() => {
+    state.cleanup = null
+    editor.api.redecorate?.()
+  })
 }
 
 export function settleFreshGeneration(editor: PlateEditor, generation: number): void {
-  const settled = settledGenerations.get(editor) ?? new Set<number>()
+  const { settled } = streamStateOf(editor)
   if (settled.has(generation)) return
   settled.add(generation)
-  settledGenerations.set(editor, settled)
   scheduleFadeCleanup(editor)
 }
-
-const settledWordCounts = new WeakMap<PlateEditor, Map<number, Set<number>>>()
 
 export function settleFreshWord(
   editor: PlateEditor,
@@ -116,11 +131,10 @@ export function settleFreshWord(
   wordIndex: number,
   totalWords: number,
 ): void {
-  const byGeneration = settledWordCounts.get(editor) ?? new Map<number, Set<number>>()
-  const words = byGeneration.get(generation) ?? new Set<number>()
+  const { settledWords } = streamStateOf(editor)
+  const words = settledWords.get(generation) ?? new Set<number>()
   words.add(wordIndex)
-  byGeneration.set(generation, words)
-  settledWordCounts.set(editor, byGeneration)
+  settledWords.set(generation, words)
   if (words.size >= totalWords) settleFreshGeneration(editor, generation)
 }
 
@@ -178,19 +192,16 @@ function runRanges(run: FreshRun, path: Path, text: string, rangeOf: RangeMaker)
 export function freshDecorations(editor: PlateEditor, [node, path]: NodeEntry): DecoratedRange[] {
   const text = (node as Node).text
   if (typeof text !== 'string') return []
-  const runs = freshRuns.get(editor)
-  if (!runs?.length) return []
-  const settled = settledGenerations.get(editor)
-  const floor = (freshGenerations.get(editor) ?? 0) - MAX_LIVE_GENERATIONS
-  const isHeld = (run: FreshRun) => Boolean(settled?.has(run.generation)) || run.generation <= floor
+  const { runs, settled, generation } = streamStateOf(editor)
+  if (!runs.length) return []
+  const floor = generation - MAX_LIVE_GENERATIONS
+  const isHeld = (run: FreshRun) => settled.has(run.generation) || run.generation <= floor
   const rangeMaker = (run: FreshRun): RangeMaker =>
     isHeld(run) ? heldRange : (span) => freshRange(run, span)
   const paintable = (run: FreshRun) =>
     pathEquals(run.path, path) && run.end <= text.length && run.start < run.end
   return runs.flatMap((run) => (paintable(run) ? runRanges(run, path, text, rangeMaker(run)) : []))
 }
-
-const knownStablePrefix = new WeakMap<PlateEditor, number>()
 
 function changedMarks(prev: Node, next: Node): Record<string, unknown> {
   const changed = markKeys(next).filter((k) => !(k in prev) || !nodesEqual(prev[k], next[k]))
@@ -417,9 +428,10 @@ function applyDiff(editor: PlateEditor, prev: Value, next: Value, stable: number
 
 export function applyStreamedValue(editor: PlateEditor, next: Value): void {
   const prev = editor.children as Value
-  const startAt = Math.min(knownStablePrefix.get(editor) ?? 0, prev.length, next.length)
+  const state = streamStateOf(editor)
+  const startAt = Math.min(state.stablePrefix, prev.length, next.length)
   const stable = startAt + stableBlockCount(prev.slice(startAt), next.slice(startAt))
-  knownStablePrefix.set(editor, Math.min(stable, Math.max(next.length - 1, 0)))
+  state.stablePrefix = Math.min(stable, Math.max(next.length - 1, 0))
   if (stable === prev.length && stable === next.length) return
   editor.tf.withoutNormalizing(() => applyDiff(editor, prev, next, stable))
 }

@@ -9,6 +9,21 @@ import {
   settleFreshWord,
 } from '@/features/agent/transcript/plate/stream/streaming-value-patch'
 
+describe('the streaming state of an editor', () => {
+  it('fades what streamed into that editor and nothing into another', () => {
+    const fresh = () =>
+      createPlateEditor({ plugins: chatComposerPlugins, value: chatMarkdownToValue('One') })
+    const [streamed, still] = [fresh(), fresh()]
+
+    applyStreamedValue(streamed, chatMarkdownToValue('One two'))
+
+    const painted = (editor: typeof streamed) =>
+      [...editor.api.nodes({ at: [] })].flatMap((entry) => freshDecorations(editor, entry))
+    expect(painted(streamed).length).toBeGreaterThan(0)
+    expect(painted(still)).toEqual([])
+  })
+})
+
 describe('applyStreamedValue performance', () => {
   it('never re-examines a block once a later block has started streaming', () => {
     const editor = createPlateEditor({
