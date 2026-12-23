@@ -4,6 +4,7 @@ import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/led
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as feeds from '@/features/agent/stores/feed/chat-feed'
 import * as hosts from '@/lib/host/host-resolve'
+import { useLocalOperationsStore } from '@/lib/store/local-operations'
 import {
   discardUnsent,
   dropCarriedPrompt,
@@ -86,6 +87,31 @@ describe('chat outbox', () => {
     ])
     dropCarriedPrompt('c1')
     expect(outbox().map((item) => item.text)).toEqual(['second'])
+  })
+
+  it('follows no feed for a carried prompt whose thread the daemon has not answered for', () => {
+    useLocalOperationsStore.setState({
+      ops: {
+        c1: {
+          id: 'c1',
+          kind: 'thread.create',
+          label: 'New thread',
+          spaceId: 's1',
+          threadId: 'c1',
+          state: 'accepted',
+          items: [],
+          dismissed: false,
+          createdAt: '2026-01-01T00:00:00Z',
+          updatedAt: '2026-01-01T00:00:00Z',
+          local: true,
+        },
+      },
+    })
+    vi.spyOn(hosts, 'chatHostOf').mockReturnValue('local')
+    recordCarriedPrompt('c1', 'first')
+    expect(attach).not.toHaveBeenCalled()
+    expect(outbox()[0]?.enteredAt).toBeUndefined()
+    useLocalOperationsStore.setState({ ops: {} })
   })
 
   it('lets a carried prompt go once its row lands', async () => {

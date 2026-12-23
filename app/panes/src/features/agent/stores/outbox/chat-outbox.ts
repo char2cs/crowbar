@@ -9,6 +9,7 @@ import {
 } from '@/features/agent/api/chat/agent-chat-commands'
 import { attachFeed } from '@/features/agent/stores/feed/chat-feed'
 import { chatHostOf } from '@/lib/host/host-resolve'
+import { feedHostOf } from '@/features/hosts/lib/placement/host-resolve-cached'
 import { promptStashRegistry } from '@/features/agent/stores/prompt/prompt-stash-registry'
 import {
   addPromptStash,
@@ -130,7 +131,7 @@ function update(chatId: string, change: (items: OutboxItem[]) => OutboxItem[]) {
   stashUnsent(chatId, before, next)
   const { [chatId]: _old, ...rest } = chatStore.getState().outbox
   chatStore.setState({ outbox: next.length > 0 ? { ...rest, [chatId]: next } : rest })
-  const hostId = next.length > 0 && !feedHolds.has(chatId) ? chatHostOf(chatId) : null
+  const hostId = next.length > 0 && !feedHolds.has(chatId) ? feedHostOf(chatId) : null
   if (hostId) feedHolds.keep(chatId, attachFeed(hostId, chatId))
   if (next.length === 0) feedHolds.release(chatId)
 }
@@ -309,7 +310,6 @@ export function recordCarriedPrompt(chatId: string, text: string): void {
     text,
     state: 'sending',
     carried: true,
-    enteredAt: new Date().toISOString(),
     acceptsDuring: [],
   }
   update(chatId, (items) => [...items, item])

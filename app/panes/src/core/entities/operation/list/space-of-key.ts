@@ -22,6 +22,14 @@ export function spaceOfKey(key: string): string | undefined {
   )?.spaceId
 }
 
+export function isAwaitingCreate(threadId: string): boolean {
+  if (heldId(entityStore.getState().byKind.thread, threadId)) return false
+  const op = Object.values(operationsState().ops).find(
+    (held) => held.kind === 'thread.create' && held.threadId === threadId,
+  )
+  return op?.local === true && op.state === 'accepted'
+}
+
 export function isThreadKey(key: string): boolean {
   return spaceOfKey(key) !== undefined && !isSpaceKey(key)
 }
