@@ -452,6 +452,19 @@ func TestAConflictingWriteIsReadAgainAndApplied(t *testing.T) {
 	}
 }
 
+func TestAConflictingWriteReadsTheBranchAgain(t *testing.T) {
+	w := newWorld()
+	w.addRepo()
+	key := w.addWorktree(wtPath, "old").Spec.Key
+	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
+	w.rivals = []func(w *world){func(w *world) {
+		w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "renamed"}}
+		w.rewrite(key, func(spec *record.Spec) { spec.Style.Label = "renamed" })
+	}}
+	requireNoError(t, w.service().Refresh(space, key))
+	requireText(t, w.folders[key].Spec.Style.Label, "renamed")
+}
+
 func TestAConflictOnARemovedRowWritesNothing(t *testing.T) {
 	w := newWorld()
 	w.addRepo()

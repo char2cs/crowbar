@@ -19,13 +19,21 @@ func (s *reconciliation) restyle(
 	err error,
 ) {
 	branch := branchOf(m, worktrees)
-	return s.apply(space, m.Entry, func(
+	change := func(
 		next record.Spec,
 	) (
 		record.Spec,
 		error,
 	) {
 		return s.styled(next, branch)
+	}
+	return s.apply(space, m.Entry, change, func() error {
+		listed, err := s.deps.Git.Worktrees(m.Owner.Root)
+		if err != nil {
+			return fmt.Errorf("folder: worktrees %s: %w", m.Owner.Root, err)
+		}
+		branch = branchOf(m, listed)
+		return nil
 	})
 }
 

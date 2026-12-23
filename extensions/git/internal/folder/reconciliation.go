@@ -178,7 +178,7 @@ func (s *reconciliation) markRepo(
 ) {
 	var missing failure.NotRepositoryError
 	broken := errors.As(verified, &missing)
-	return s.apply(space, member.Entry, func(
+	mark := func(
 		next record.Spec,
 	) (
 		record.Spec,
@@ -191,7 +191,8 @@ func (s *reconciliation) markRepo(
 			next.State = record.State{Phase: record.PhaseReady}
 		}
 		return next, nil
-	})
+	}
+	return s.apply(space, member.Entry, mark, func() error { return nil })
 }
 
 func (s *reconciliation) Refresh(
@@ -318,6 +319,7 @@ func (s *reconciliation) apply(
 	space string,
 	current store.Entry,
 	change func(record.Spec) (record.Spec, error),
+	reread func() error,
 ) (
 	applied store.Entry,
 	err error,
@@ -335,6 +337,9 @@ func (s *reconciliation) apply(
 		moved, found := find(members, current.Spec.Key)
 		if !found {
 			return current, nil
+		}
+		if readErr := reread(); readErr != nil {
+			return current, readErr
 		}
 		current = moved.Entry
 	}
