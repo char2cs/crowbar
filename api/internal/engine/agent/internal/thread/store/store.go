@@ -18,6 +18,7 @@ import (
 
 const (
 	shards     = 8
+	workers    = 2
 	queueDepth = 1000
 )
 
@@ -46,7 +47,7 @@ func New(
 	builder := asynx.New[modelrecord.Record]().
 		WithEventStore(events).
 		WithSnapshotStore(snapshots).
-		WithShardingOpts(asynx.ShardingOpts{Shards: shards, QueueDepth: queueDepth}).
+		WithShardingOpts(asynx.ShardingOpts{Shards: shards, WorkersPerShard: workers, QueueDepth: queueDepth}).
 		WithSyncProjection(modelrecord.AllEvents, projection.New(held, emitter, folders).Project).
 		WithDeliveryErrorHandler(ParkedHandler(parked))
 	RetiredFields(builder)

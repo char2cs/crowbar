@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -22,4 +23,12 @@ func TestRecords_ReopeningKeepsTheRowsAndHealsAnEmptyReadModel(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, spaceID, got.SpaceID)
 	assert.Empty(t, second.Outbox.names(), "healing re-announces nothing")
+}
+
+func TestNew_KeepsFewIdleGoroutines(t *testing.T) {
+	before := runtime.NumGoroutine()
+
+	open(t)
+
+	assert.Less(t, runtime.NumGoroutine()-before, 50)
 }

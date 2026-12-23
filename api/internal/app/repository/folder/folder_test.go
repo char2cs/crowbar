@@ -2,6 +2,7 @@ package folder_test
 
 import (
 	"context"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -24,4 +25,12 @@ func TestNew_BuildsEveryRoleOverOneStore(t *testing.T) {
 	folderID, err := repo.Agent.Folders.FolderOf(ctx, "nobody")
 	require.NoError(t, err)
 	assert.Empty(t, folderID)
+}
+
+func TestNew_KeepsFewIdleGoroutines(t *testing.T) {
+	before := runtime.NumGoroutine()
+
+	Open(t, Roots{Space: SpaceRoot})
+
+	assert.Less(t, runtime.NumGoroutine()-before, 50)
 }
