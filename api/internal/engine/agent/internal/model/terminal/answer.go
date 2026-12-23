@@ -1,7 +1,7 @@
 package terminal
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+	domainwait "github.com/char2cs/crowbar/api/internal/domain/terminal/wait"
 )
 
-type Answer = terminal.Answer
+type Answer = domainwait.Answer

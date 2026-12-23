@@ -1,12 +1,11 @@
-pub(crate) mod clock;
+mod clock;
 mod event;
 pub(crate) mod geometry;
 mod readout_room;
 mod row;
 mod subtitle_ticks;
 
-pub(crate) use clock::Clock;
-use clock::executor_clock;
+pub use clock::Clock;
 pub use event::Event;
 pub(crate) use geometry::scale::{
     FOOT_HEIGHT, HEADER_HEIGHT, ICON_LARGE, ICON_MEDIUM, ICON_SMALL, ICON_TINY, INDENT_STEP,
@@ -41,6 +40,7 @@ use crate::panels::Scrolls;
 use crate::panels::SpaceDraft;
 
 type Reopenable = Rc<dyn Fn(&App) -> bool>;
+type Setup<'a, 'b> = (Preferences, Rc<dyn Clock>, &'a mut Context<'b, Sidebar>);
 
 pub struct Sidebar {
     pub(crate) data: Rc<dyn sidebar::Source>,
@@ -86,10 +86,9 @@ impl Sidebar {
         data: Rc<dyn sidebar::Source>,
         sink: Rc<dyn sidebar::Sink>,
         content: AnyView,
-        setup: (Preferences, &mut Context<'_, Self>),
+        setup: Setup<'_, '_>,
     ) -> Self {
-        let (preferences, cx) = setup;
-        let clock = executor_clock(cx.background_executor().clone());
+        let (preferences, clock, cx) = setup;
         Self {
             data,
             sink,

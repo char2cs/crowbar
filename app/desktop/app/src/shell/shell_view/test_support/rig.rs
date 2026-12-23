@@ -23,11 +23,18 @@ pub(crate) struct Rig {
     quits: Rc<std::cell::Cell<usize>>,
     drafts: crate::system::test_support::MemoryDraftFile,
     streams: tokio::runtime::Runtime,
+    app_time_ahead: Rc<std::cell::Cell<std::time::Duration>>,
 }
 
-fn frozen_clock() -> Rc<dyn layoutview::Clock> {
-    let now = std::time::Instant::now();
-    Rc::new(move || now)
+type AppClock = (
+    Rc<std::cell::Cell<std::time::Duration>>,
+    Rc<dyn layoutview::Clock>,
+);
+
+fn app_clock(executor: gpui::BackgroundExecutor) -> AppClock {
+    let ahead = Rc::<std::cell::Cell<std::time::Duration>>::default();
+    let read = Rc::clone(&ahead);
+    (ahead, Rc::new(move || executor.now() + read.get()))
 }
 
 fn fake_ports(
@@ -36,6 +43,7 @@ fn fake_ports(
         &Rc<std::cell::Cell<usize>>,
         &crate::system::test_support::MemoryDraftFile,
     ),
+    layout_clock: Rc<dyn layoutview::Clock>,
 ) -> Ports {
     let file = drafts.clone();
     let counted = Rc::clone(quits);
@@ -47,13 +55,25 @@ fn fake_ports(
         quit: Rc::new(move |_| counted.set(counted.get() + 1)),
         drafts: Rc::new(move || Box::new(file.clone())),
         documents: Rc::new(|data| Rc::new(data.documents())),
-        layout_clock: frozen_clock(),
+        layout_clock,
     }
 }
 
-fn undriven() -> tokio::runtime::Runtime {
+type Started = (
+    tokio::runtime::Runtime,
+    Rc<store::Store>,
+    Arc<std::sync::atomic::AtomicBool>,
+);
+
+fn undriven_data(
+    link: &crate::daemon::daemon_link::DaemonLink,
+    requests: &async_channel::Sender<crate::shell::inbox::request::shell_request::ShellRequest>,
+) -> Started {
     let mut runtime = tokio::runtime::Builder::new_current_thread();
-    runtime.enable_all().build().unwrap()
+    let streams = runtime.enable_all().build().unwrap();
+    let (data, queued) =
+        crate::shell::inbox::signal::data_signal::start_data(link, streams.handle(), requests);
+    (streams, data, queued)
 }
 
 pub(crate) fn shell_rig(cx: &mut TestAppContext) -> Rig {
@@ -69,12 +89,11 @@ pub(crate) fn shell_rig(cx: &mut TestAppContext) -> Rig {
     let preferences = Arc::new(crate::system::test_support::MemoryPreferences::default());
     let quits = Rc::new(std::cell::Cell::new(0));
     let drafts = crate::system::test_support::MemoryDraftFile::default();
-    let ports = fake_ports(&preferences, (&quits, &drafts));
+    let (app_time_ahead, clock) = app_clock(cx.executor());
+    let ports = fake_ports(&preferences, (&quits, &drafts), clock);
     let link = Rc::new(crate::system::test_support::link_without_daemon());
     let (requests, queue) = async_channel::unbounded();
-    let streams = undriven();
-    let (data, data_queued) =
-        crate::shell::inbox::signal::data_signal::start_data(&link, streams.handle(), &requests);
+    let (streams, data, data_queued) = undriven_data(&link, &requests);
     let parts = ShellParts {
         state: rig.shell,
         link,
@@ -94,6 +113,7 @@ pub(crate) fn shell_rig(cx: &mut TestAppContext) -> Rig {
         quits,
         drafts,
         streams,
+        app_time_ahead,
     }
 }
 
@@ -134,6 +154,7 @@ pub(super) fn window_over(
         quits,
         drafts,
         streams,
+        app_time_ahead,
     } = rig;
     let window = cx.add_window(move |window, cx| ShellView::new(parts, window, cx));
     let shell = window.entity(cx).expect("the shell view");
@@ -150,5 +171,6 @@ pub(super) fn window_over(
         quits,
         drafts,
         streams,
+        app_time_ahead,
     }
 }

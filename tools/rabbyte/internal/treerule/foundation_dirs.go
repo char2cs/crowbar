@@ -74,6 +74,7 @@ func domainDirs() []string {
 		"internal/domain/storage",
 		"internal/domain/storage/changeset",
 		"internal/domain/terminal",
+		"internal/domain/terminal/wait",
 		"internal/domain/thread",
 		"internal/domain/tool",
 		"internal/domain/trace",

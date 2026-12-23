@@ -3,7 +3,7 @@ package waitview_test
 import (
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/domain/terminal"
+	domainwait "github.com/char2cs/crowbar/api/internal/domain/terminal/wait"
 
 	"github.com/stretchr/testify/assert"
 
@@ -13,24 +13,24 @@ import (
 func TestThreadTerminalWaitViewOf(t *testing.T) {
 	tests := []struct {
 		name   string
-		source terminal.Wait
+		source domainwait.State
 		want   *waitview.View
 	}{
-		{"not waiting", terminal.Wait{Kind: "x"}, nil},
+		{"not waiting", domainwait.State{Kind: "x"}, nil},
 		{
 			"waiting without answers",
-			terminal.Wait{Waiting: true, Kind: terminal.WaitTrust},
-			&waitview.View{Kind: terminal.WaitTrust},
+			domainwait.State{Waiting: true, Kind: domainwait.Trust},
+			&waitview.View{Kind: domainwait.Trust},
 		},
 		{
 			"waiting with answers",
-			terminal.Wait{
+			domainwait.State{
 				Waiting: true,
-				Kind:    terminal.WaitTrust,
-				Answers: []terminal.Answer{{ID: "yes", Label: "Yes", Keys: "1"}},
+				Kind:    domainwait.Trust,
+				Answers: []domainwait.Answer{{ID: "yes", Label: "Yes", Keys: "1"}},
 			},
 			&waitview.View{
-				Kind:    terminal.WaitTrust,
+				Kind:    domainwait.Trust,
 				Answers: []waitview.AnswerView{{ID: "yes", Label: "Yes"}},
 			},
 		},
