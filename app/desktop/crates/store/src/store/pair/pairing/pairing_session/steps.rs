@@ -43,6 +43,19 @@ impl PairingSession {
         known.map_or(Ok(fingerprint), |reason| Err(Words::new(reason)))
     }
 
+    pub(crate) async fn greet(
+        &self,
+        endpoint: String,
+        fingerprint: String,
+    ) {
+        let Err(error) = self.desk.book.greet(&endpoint, &fingerprint).await else {
+            return;
+        };
+        let name = self.held().name.clone();
+        let words = pairing_failure::words(&error.to_string(), &endpoint, &name);
+        self.update(|held| held.turn_away(&endpoint, words));
+    }
+
     pub(crate) async fn redeem(
         &self,
         request: PairingRequest,

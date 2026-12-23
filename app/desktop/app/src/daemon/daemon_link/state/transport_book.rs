@@ -31,6 +31,19 @@ impl HostBook for TransportBook {
         })
     }
 
+    fn greet(
+        &self,
+        endpoint: &str,
+        fingerprint: &str,
+    ) -> BookFuture<()> {
+        let (endpoint, fingerprint) = (endpoint.to_owned(), fingerprint.to_owned());
+        Box::pin(async move {
+            transport::greet_remote_host(&endpoint, &fingerprint)
+                .await
+                .map_err(BookError::new)
+        })
+    }
+
     fn pair(
         &self,
         request: PairingRequest,
@@ -78,6 +91,7 @@ mod tests {
         let registry = Arc::new(HostRegistry::in_memory());
         let book = TransportBook::new(registry, Arc::new(MemoryTokenStore::default()));
         assert!(book.probe("127.0.0.1:1").await.is_err());
+        assert!(book.greet("127.0.0.1:1", "ab").await.is_err());
         assert!(book.unpair("nobody").await.is_ok());
     }
 }

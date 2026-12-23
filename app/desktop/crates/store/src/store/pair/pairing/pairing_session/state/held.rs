@@ -42,10 +42,24 @@ impl Held {
         idle
     }
 
-    pub(crate) fn enter_code(&mut self) {
-        if self.state.stage == PairingStage::Fingerprint {
-            self.state.stage = PairingStage::Code;
-            self.state.error = None;
+    pub(crate) fn enter_code(&mut self) -> Option<(String, String)> {
+        if self.state.stage != PairingStage::Fingerprint {
+            return None;
+        }
+        self.state.stage = PairingStage::Code;
+        self.state.error = None;
+        Some((self.dialed.clone(), self.state.fingerprint.clone()))
+    }
+
+    pub(crate) fn turn_away(
+        &mut self,
+        endpoint: &str,
+        words: String,
+    ) {
+        let asked = self.dialed == endpoint;
+        let entering = self.state.stage == PairingStage::Code;
+        if asked && entering {
+            self.state.error = Some(words);
         }
     }
 
@@ -86,8 +100,13 @@ mod tests {
         assert!(held.begin(PairingPending::Probing));
         assert!(!held.begin(PairingPending::Probing));
         held.confirm_next("Lab", "box:3737", "ff".to_owned());
-        held.enter_code();
+        let asked = held.enter_code();
+        assert_eq!(asked, Some(("box:3737".to_owned(), "ff".to_owned())));
         assert_eq!(held.state.stage, PairingStage::Code);
+        held.turn_away("other:1", "no".to_owned());
+        assert_eq!(held.state.error, None, "another host's answer");
+        held.turn_away("box:3737", "old".to_owned());
+        assert_eq!(held.state.error.as_deref(), Some("old"));
         let request = held.request("123456");
         assert_eq!(
             (

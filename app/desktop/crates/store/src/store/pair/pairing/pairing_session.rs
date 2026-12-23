@@ -49,7 +49,7 @@ impl PairingSession {
         })
     }
 
-    fn held(&self) -> MutexGuard<'_, Held> {
+    pub(crate) fn held(&self) -> MutexGuard<'_, Held> {
         self.held.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -109,8 +109,14 @@ impl PairingSession {
         self.update(|held| held.state.error = Some(error));
     }
 
-    pub fn confirm(&self) {
-        self.update(Held::enter_code);
+    pub fn confirm(self: &Arc<Self>) {
+        let Some((endpoint, fingerprint)) = self.update(Held::enter_code) else {
+            return;
+        };
+        let session = Arc::clone(self);
+        self.fleet
+            .handle()
+            .spawn(async move { session.greet(endpoint, fingerprint).await });
     }
 
     pub fn back(&self) {
@@ -255,6 +261,26 @@ mod tests {
         assert!(error.contains(words), "{error}");
         assert_ne!(state.stage, PairingStage::Paired);
         assert_eq!(rig.fleet.len(), 0);
+    }
+
+    #[tokio::test]
+    async fn a_host_that_needs_an_update_says_so_before_a_code_is_typed() {
+        let outdated = FakeBook::failing_greet("Update Crowbar on this host");
+        let (rig, _) = probed_with(outdated).await;
+        rig.session.confirm();
+        assert_eq!(rig.session.state().stage, PairingStage::Code);
+        while rig.session.state().error.is_none() {
+            rig.changed.notified().await;
+        }
+        assert_eq!(
+            rig.session.state().error.as_deref(),
+            Some("Update Crowbar on this host")
+        );
+        assert_eq!(
+            rig.book.greeted(),
+            vec![("lab.local:3737".to_owned(), PRINT.to_owned())]
+        );
+        assert!(rig.book.paired().is_empty());
     }
 
     #[tokio::test]

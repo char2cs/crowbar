@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { probeRemoteFingerprint } from '@/lib/host/remote/remote-host-commands'
+import { greetRemoteHost, probeRemoteFingerprint } from '@/lib/host/remote/remote-host-commands'
 import { normalizeEndpoint } from '@/features/hosts/lib/transport/endpoint'
 import {
   alreadyPairedReason,
@@ -125,9 +125,20 @@ function refuseCode(fields: PairingFields, next: string) {
   fields.setTurnedAway(true)
 }
 
+async function greetConfirmed(fields: PairingFields) {
+  const target = fields.dialed.current
+  const name = fields.name.trim()
+  try {
+    await greetRemoteHost(target, fields.fingerprint)
+  } catch (err) {
+    if (fields.dialed.current === target) fields.setError(pairingFailureText(err, target, name))
+  }
+}
+
 function confirmFingerprint(fields: PairingFields) {
   fields.setError(null)
   fields.setStage(PAIRING_STAGE.code)
+  void greetConfirmed(fields)
 }
 
 function goBack(fields: PairingFields, options: PairingFlowOptions) {

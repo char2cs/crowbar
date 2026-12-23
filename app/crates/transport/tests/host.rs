@@ -9,7 +9,7 @@ use http::{Method, Request};
 use protocol::{HostId, PaneOrigin};
 use transport::{
     Endpoint, Error, HostRegistry, MemoryTokenStore, PairRequest, TokenStore, Transport,
-    fingerprint_of, pair_remote_host,
+    fingerprint_of, greet_remote_host, pair_remote_host,
 };
 
 use crate::http_daemon::Handler;
@@ -324,13 +324,22 @@ async fn an_older_host_is_asked_for_an_update_and_never_sent_the_code() -> TestR
             .await
             .expect_err("an older host");
         assert_eq!(error.to_string(), "Update Crowbar on this host", "{status}");
+        let early = greet_remote_host(&host.endpoint(), &fingerprint_of(&host.cert_der))
+            .await
+            .expect_err("an older host");
+        assert!(matches!(early, Error::HostOutdated), "{early}");
         let targets: Vec<String> = host
             .requests()
             .into_iter()
             .map(|seen| seen.target)
             .collect();
-        assert_eq!(targets.len(), 1, "{targets:?}");
-        assert!(targets[0].starts_with("/v1/hello?"), "{targets:?}");
+        assert_eq!(targets.len(), 2, "one greeting each: {targets:?}");
+        assert!(
+            targets
+                .iter()
+                .all(|target| target.starts_with("/v1/hello?")),
+            "{targets:?}"
+        );
         assert!(rig.registry.get(&HostId::new("host-1")?).is_none());
         assert_eq!(rig.tokens.load_entry("host-1")?, None);
     }
