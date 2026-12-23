@@ -121,6 +121,17 @@ mod tests {
         assert!(data.local_spaces_synced());
     }
 
+    async fn yield_until_dialled(
+        daemon: &FakeDaemon,
+        before: usize,
+    ) {
+        let mut left = YIELDS;
+        while daemon.seen().len() == before && left > 0 {
+            left -= 1;
+            tokio::task::yield_now().await;
+        }
+    }
+
     #[tokio::test(start_paused = true)]
     async fn a_retry_dials_at_once_instead_of_waiting_out_the_backoff() {
         let daemon = FakeDaemon::shared();
@@ -129,11 +140,7 @@ mod tests {
         let dialled = daemon.seen().len();
         let pressed = tokio::time::Instant::now();
         data.retry_projects();
-        let mut left = YIELDS;
-        while daemon.seen().len() == dialled && left > 0 {
-            left -= 1;
-            tokio::task::yield_now().await;
-        }
+        yield_until_dialled(&daemon, dialled).await;
         assert!(daemon.seen().len() > dialled, "dialled again");
         assert_eq!(pressed.elapsed(), std::time::Duration::ZERO);
     }

@@ -58,8 +58,10 @@ impl Held {
     ) {
         let asked = self.dialed == endpoint;
         let entering = self.state.stage == PairingStage::Code;
-        let unanswered = self.state.pending == PairingPending::Idle && self.state.error.is_none();
-        if asked && entering && unanswered {
+        let idle = self.state.pending == PairingPending::Idle;
+        let unanswered = idle && self.state.error.is_none();
+        let waiting = asked && entering;
+        if waiting && unanswered {
             self.state.error = Some(words);
         }
     }
@@ -105,15 +107,6 @@ mod tests {
         assert_eq!(asked, Some(("box:3737".to_owned(), "ff".to_owned())));
         assert_eq!(held.state.stage, PairingStage::Code);
         held.state.pending = PairingPending::Idle;
-        held.turn_away("other:1", "no".to_owned());
-        assert_eq!(held.state.error, None, "another host's answer");
-        held.turn_away("box:3737", "old".to_owned());
-        held.turn_away("box:3737", "late".to_owned());
-        assert_eq!(
-            held.state.error.as_deref(),
-            Some("old"),
-            "what already answered stays"
-        );
         let request = held.request("123456");
         assert_eq!(
             (
@@ -128,5 +121,21 @@ mod tests {
         held.step_back();
         assert_eq!(held.state.stage, PairingStage::Fingerprint);
         assert!(Held::code_shaped("123456") && !Held::code_shaped("12345a"));
+    }
+
+    #[test]
+    fn only_the_waiting_code_step_of_the_asked_host_takes_its_refusal() {
+        let mut held = Held::default();
+        held.confirm_next("Lab", "box:3737", "ff".to_owned());
+        held.enter_code();
+        held.turn_away("other:1", "no".to_owned());
+        assert_eq!(held.state.error, None, "another host's answer");
+        held.turn_away("box:3737", "old".to_owned());
+        held.turn_away("box:3737", "late".to_owned());
+        assert_eq!(
+            held.state.error.as_deref(),
+            Some("old"),
+            "what already answered stays"
+        );
     }
 }

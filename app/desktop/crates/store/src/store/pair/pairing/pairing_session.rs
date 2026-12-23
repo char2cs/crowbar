@@ -263,31 +263,62 @@ mod tests {
         assert_eq!(rig.fleet.len(), 0);
     }
 
-    #[tokio::test]
-    async fn a_host_that_needs_an_update_says_so_before_a_code_is_typed() {
-        let outdated = FakeBook::failing_greet("Update Crowbar on this host");
-        let (rig, _) = probed_with(outdated).await;
+    async fn greeted_with(book: FakeBook) -> (Rig, PairingState) {
+        let (rig, _) = probed_with(book).await;
         rig.session.confirm();
-        assert_eq!(rig.session.state().stage, PairingStage::Code);
         while rig.session.state().error.is_none() {
             rig.changed.notified().await;
         }
-        assert_eq!(
-            rig.session.state().error.as_deref(),
-            Some("Update Crowbar on this host")
-        );
-        assert_eq!(
-            rig.book.greeted(),
-            vec![("lab.local:3737".to_owned(), PRINT.to_owned())]
-        );
-        assert!(rig.book.paired().is_empty());
+        let state = rig.session.state();
+        assert_eq!(state.stage, PairingStage::Code);
+        assert_eq!(rig.book.paired().len(), 0);
+        let asked = vec![("lab.local:3737".to_owned(), PRINT.to_owned())];
+        assert_eq!(rig.book.greeted(), asked);
+        (rig, state)
+    }
+
+    #[derive(Clone, Copy)]
+    enum Failing {
+        Probe,
+        Greeting,
+        Pairing,
+    }
+
+    type Case = (Failing, &'static str, &'static str);
+
+    const CASES: [Case; 3] = [
+        (Failing::Probe, "cannot reach lab.local:3737", "Can’t reach"),
+        (
+            Failing::Greeting,
+            "Update Crowbar on this host",
+            "Update Crowbar on this host",
+        ),
+        (
+            Failing::Pairing,
+            "the host refused pairing (401 Unauthorized): no",
+            "That code didn’t work",
+        ),
+    ];
+
+    async fn failed(
+        step: Failing,
+        text: &str,
+    ) -> (Rig, PairingState) {
+        match step {
+            Failing::Probe => probed_with(FakeBook::failing_probe(text)).await,
+            Failing::Greeting => greeted_with(FakeBook::failing_greet(text)).await,
+            Failing::Pairing => paired_with(FakeBook::failing_pair(text)).await,
+        }
+    }
+
+    async fn assert_each_failure() {
+        for (step, text, words) in CASES {
+            assert_refused(&failed(step, text).await, words);
+        }
     }
 
     #[tokio::test]
     async fn a_failed_step_says_why_and_leaves_nothing_followed() {
-        let unreachable = FakeBook::failing_probe("cannot reach lab.local:3737");
-        assert_refused(&probed_with(unreachable).await, "Can’t reach");
-        let wrong = FakeBook::failing_pair("the host refused pairing (401 Unauthorized): no");
-        assert_refused(&paired_with(wrong).await, "That code didn’t work");
+        assert_each_failure().await;
     }
 }

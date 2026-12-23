@@ -31,7 +31,7 @@ impl Handshake {
         if reply.get("success") != Some(&Value::Bool(true)) {
             return Self::UpdateRequired;
         }
-        let data = reply.get_mut("data").map(Value::take).unwrap_or_default();
+        let data = reply.get_mut("data").map_or_default(Value::take);
         let Ok(answer) = serde_json::from_value::<Answer>(data) else {
             return Self::UpdateRequired;
         };
@@ -55,9 +55,9 @@ mod tests {
         format!(r#"{{"success":true,"data":{data}}}"#)
     }
 
-    fn welcomed(features: &[&str]) -> Option<Handshake> {
+    fn welcomed(features: &[&str]) -> Handshake {
         let features = features.iter().map(|&name| name.to_owned()).collect();
-        Some(Handshake::Welcomed(features))
+        Handshake::Welcomed(features)
     }
 
     #[test]
@@ -75,7 +75,7 @@ mod tests {
                 r#"{{"min-client-revision":1,"features":{offered}}}"#
             ));
             let read = Handshake::read(200, body.as_bytes());
-            assert_eq!(read, welcomed(&enabled), "{offered}");
+            assert_eq!(read, Some(welcomed(&enabled)), "{offered}");
         }
     }
 
