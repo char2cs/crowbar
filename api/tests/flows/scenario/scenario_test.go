@@ -219,3 +219,14 @@ func validScenario(t *testing.T) string {
 	require.NoError(t, err)
 	return string(data)
 }
+
+func TestScenarioForVariantMakesAVariantOnlyCheckThereAlone(t *testing.T) {
+	restricted := overrideScenario + "  - only-in: [engine-kill9-prompt]\n    stream: late\n"
+	parsed, err := scenario.Parse([]byte(restricted))
+	require.NoError(t, err)
+
+	require.Len(t, parsed.ForVariant("engine-kill9-prompt", daemon.V1).Then, 2)
+	require.Len(t, parsed.ForVariant("steady", daemon.V1).Then, 1)
+	_, err = scenario.Parse([]byte(strings.Replace(restricted, "only-in: [engine-kill9-prompt]", "only-in: [provider-hang]", 1)))
+	require.ErrorIs(t, err, invoke.ErrUnlistedVariant)
+}

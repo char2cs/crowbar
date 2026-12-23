@@ -31,6 +31,7 @@ const (
 func Interpose(
 	ctx context.Context,
 	address string,
+	behind string,
 	routes func(http.Handler) http.Handler,
 ) (
 	announced string,
@@ -52,7 +53,7 @@ func Interpose(
 	if err != nil {
 		return "", fmt.Errorf("interpose: listen %s: %w", front, err)
 	}
-	chain := readsToken(routes(forwardTo(socket)), resolved.Root())
+	chain := readsToken(routes(forwardTo(strings.TrimPrefix(behind, unixScheme))), resolved.Root())
 	server := &http.Server{Handler: new(faults).wrap(readsSegid(chain)), ReadHeaderTimeout: headerTimeout}
 	go serveHooks(server, listener)
 	return unixScheme + front, nil

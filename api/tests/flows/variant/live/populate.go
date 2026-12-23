@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/bundled"
@@ -41,6 +42,7 @@ func (l Live) populate(
 	job verdict.Job,
 	session stage.Session,
 	placement bundled.Placement,
+	app sandbox.Home,
 	stack *Cleanups,
 ) (
 	populated stage.Session,
@@ -51,7 +53,7 @@ func (l Live) populate(
 	if err = ledger.ReservePorts(ctx, session.Scope, job.Scenario.Ports); err != nil {
 		return stage.Session{}, fmt.Errorf("populate: %w", err)
 	}
-	if session.Hosts, err = l.startHosts(ctx, job.Scenario.Given, placement.Workdir, session.Scope, stack); err != nil {
+	if session.Hosts, err = l.startHosts(ctx, job.Scenario.Given, placement.Workdir, app, session.Scope, stack); err != nil {
 		return stage.Session{}, fmt.Errorf("populate: %w", err)
 	}
 	if err = bundled.InstallSamples(ctx, session, job.Scenario.Given); err != nil {

@@ -127,7 +127,7 @@ func (l Live) assemble(
 	if err != nil {
 		return stage.Session{}, nil, err
 	}
-	session, err = l.populate(ctx, job, session, placement, stack)
+	session, err = l.populate(ctx, job, session, placement, home, stack)
 	if err != nil {
 		return stage.Session{}, nil, err
 	}
@@ -199,7 +199,7 @@ func (l Live) connect(
 	if drop != nil {
 		drop.streams = link
 	}
-	kill9 := engineFault(job, crash.NewKill9(host, watch, domainboot.KillGroup, kill9Wait))
+	kill9 := kill9Of(job, host, watch)
 	restart := engineFault(job, &channel.ReopenAfter{Fault: crash.NewRestart(host), Streams: link})
 	corrupt := engineFault(job, &channel.ReopenAfter{Fault: crash.NewCorruptLedger(host, home.Crowbar), Streams: link})
 	control := refuse.ExtensionControl{
@@ -298,6 +298,9 @@ func (l Live) specFor(
 	if placement.Path != "" {
 		env[sandbox.EnvPath] = placement.Path
 	}
+	if lost := arrange.LostStreamsOf(declared.Given); lost > 0 {
+		env[boot.EnvLostStreams] = strconv.Itoa(lost)
+	}
 	spec = engine.Spec{
 		Binary:   l.config.Binary,
 		Home:     home,
@@ -330,7 +333,7 @@ func (l Live) launchShell(
 		return desk.Shell{}, err
 	}
 	stack.Add(stop)
-	return shell, nil
+	return desk.Settled(ctx, shell)
 }
 
 func drivesApp(
@@ -343,6 +346,17 @@ func appOwnsEngine(
 	job verdict.Job,
 ) bool {
 	return drivesApp(job) && arrange.AppOwnsEngine(job.Scenario.Given)
+}
+
+func kill9Of(
+	job verdict.Job,
+	host *domainboot.Host,
+	watch domainboot.EventSource,
+) fault.Handler {
+	if appOwnsEngine(job) {
+		return crash.NewAppKill9(host, domainboot.KillProcess)
+	}
+	return crash.NewKill9(host, watch, domainboot.KillGroup, kill9Wait)
 }
 
 func engineFault(

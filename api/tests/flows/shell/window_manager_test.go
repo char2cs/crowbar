@@ -37,6 +37,14 @@ func TestWindowManagerRefusals(t *testing.T) {
 	}
 }
 
+func TestWindowManagerReportsWhatItWroteBeforeItExited(t *testing.T) {
+	manager := filepath.Join(t.TempDir(), "wm")
+	require.NoError(t, os.WriteFile(manager, []byte("#!/bin/sh\necho 'cannot open display' >&2\nexit 1\n"), 0o700))
+	_, err := shell.StartWindowManager(context.Background(), manager, "/bin/false", ":"+double.StubDisplay, double.StubBusAddress, os.Environ())
+	require.ErrorIs(t, err, shell.ErrManagerExited)
+	require.ErrorContains(t, err, "cannot open display")
+}
+
 func TestWindowManagerGivesUpWhenItsContextEnds(t *testing.T) {
 	cancelled, cancel := context.WithCancel(context.Background())
 	cancel()

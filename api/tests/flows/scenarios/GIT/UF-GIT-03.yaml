@@ -1,5 +1,5 @@
 id: UF-GIT-03
-surfaces: [api]
+surfaces: [api, shell]
 variants: [steady, ext-off, ext-on-after-off, ext-crash]
 given:
   - provider: claude-echo
@@ -113,6 +113,69 @@ when:
       expect: {status: 202}
   - only-in: [steady]
     wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000000909, /data/state: ready}}
+  - only-in: [steady]
+    post:
+      action: permission.revoke
+      args: {id: "git:process:git"}
+      expect: {status: 200}
+  - only-in: [steady]
+    post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-00000000090a
+        folder: "${repoFolder}"
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/retried}}]
+      expect: {status: 201}
+  - only-in: [steady]
+    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 30s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-00000000090a, /data/state: failed}}
+  - only-in: [steady]
+    post:
+      action: permission.approve
+      args: {extension: git, grant: "process:git"}
+      expect: {status: 200}
+  - only-in: [steady]
+    click: {target: space-button}
+  - only-in: [steady]
+    click: {target: "space-quick-${appSpace}"}
+  - only-in: [steady]
+    shell-wait: {id: "tree:7a120000-0000-4000-8000-00000000090a", deadline: 30s}
+  - only-in: [steady]
+    click: {target: retry-7a120000-0000-4000-8000-00000000090a}
+  - only-in: [steady]
+    surface: shell
+    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-00000000090a, /data/state: ready}}
+  - only-in: [steady]
+    shell-wait: {id: "target:retry-7a120000-0000-4000-8000-00000000090a", present: false, deadline: 60s}
+  - only-in: [steady]
+    shell-wait: {id: "tree:7a120000-0000-4000-8000-00000000090a", deadline: 10s}
+  - only-in: [steady]
+    post:
+      action: permission.revoke
+      args: {id: "git:process:git"}
+      expect: {status: 200}
+  - only-in: [steady]
+    post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-00000000090b
+        folder: "${repoFolder}"
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/dismissed}}]
+      expect: {status: 201}
+  - only-in: [steady]
+    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 30s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-00000000090b, /data/state: failed}}
+  - only-in: [steady]
+    click: {target: dismiss-7a120000-0000-4000-8000-00000000090b}
+  - only-in: [steady]
+    shell-wait: {id: "target:dismiss-7a120000-0000-4000-8000-00000000090b", present: false, deadline: 30s}
+  - only-in: [steady]
+    post:
+      action: permission.approve
+      args: {extension: git, grant: "process:git"}
+      expect: {status: 200}
 then:
   - get:
       action: git.action

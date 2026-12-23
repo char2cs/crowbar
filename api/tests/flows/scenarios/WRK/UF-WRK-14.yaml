@@ -12,6 +12,7 @@ when:
   - click: {target: row-7a130000-0000-4000-8000-001300000014}
   - shell-wait: {id: "pane:p1", state: selected, deadline: 30s}
   - key: mod+/
+  - clock.advance: 1s
   - click: {target: ide-menu-Browser-p1}
   - click: {target: browser-pick}
 then:

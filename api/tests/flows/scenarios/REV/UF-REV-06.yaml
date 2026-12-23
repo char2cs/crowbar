@@ -56,14 +56,30 @@ when:
       action: document.put
       args: {workspaceId: 7a140000-0000-4000-8000-000000000006, path: notes.txt, content: "alpha\nbeta\n"}
       expect: {status: 200}
+  - post:
+      action: document.put
+      args: {workspaceId: 7a140000-0000-4000-8000-000000000006, path: kept.txt, content: "gamma\n"}
+      expect: {status: 200}
+  - post:
+      action: git.action
+      args:
+        actionId: git.commit
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a140000-0000-4000-8000-000000000006
+        values: {message: add-kept, paths: [kept.txt]}
+      expect: {status: 200}
   - get-until:
       action: decoration.list
       args: {projectId: "${appSpace}"}
       deadline: 30s
       contains: {/entries: [{owner: git, surface: thread-header.chips}]}
+  - click: {target: space-button}
   - click: {target: "space-quick-${appSpace}"}
-  - clock.advance: 1s
+  - shell-wait: {id: "tree:7a140000-0000-4000-8000-000000000006", deadline: 30s}
   - click: {target: row-7a140000-0000-4000-8000-000000000006}
+  - shell-wait: {id: "tab:1", state: selected, deadline: 10s}
 then:
   - get:
       action: git.action
@@ -74,4 +90,4 @@ then:
         folderId: "${worktreeFolder}"
         threadId: 7a140000-0000-4000-8000-000000000006
       expect: {status: 200}
-  - pane.query: {label: Review changes, expect: Review changes}
+  - pane.check: {label: Review changes, script: "({shown: document.querySelector('[aria-label=\"Review changes\"]') !== null})", expect: {/shown: true}, deadline: 30s}
