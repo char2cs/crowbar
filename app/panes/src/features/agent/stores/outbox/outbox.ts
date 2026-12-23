@@ -20,9 +20,9 @@ const FINISHED_STATES: readonly string[] = ['settled', 'refused', 'retracted']
 
 export const SESSION_LOST_TEXT = 'The session was lost. Start a new conversation to send this.'
 
-const RECORDED_CODES = new Set<ProblemCode>(['request_outcome_uncertain', 'session_lost'])
+const RECORDED_CODES: readonly ProblemCode[] = ['request_outcome_uncertain', 'session_lost']
 
-const recorded = (code?: ProblemCode) => code !== undefined && RECORDED_CODES.has(code)
+const recorded = (code?: ProblemCode) => code !== undefined && RECORDED_CODES.includes(code)
 const unknownOutcome = (failure: SendFailure) =>
   failure.status === undefined || failure.status >= SERVER_ERROR_STATUS
 
