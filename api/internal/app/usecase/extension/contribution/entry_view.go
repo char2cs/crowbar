@@ -18,6 +18,7 @@ func entryViewOf(
 		Name:         entry.Name,
 		UIDigest:     entry.UIDigest,
 		IDETabs:      make([]contributionview.IDETab, 0, len(set.IDETabs)),
+		Sidebars:     make([]contributioncatalog.Sidebar, 0, len(set.Sidebars)),
 		Views:        make([]contributionview.View, 0, len(set.Views)),
 		Modals:       make([]contributionview.Modal, 0, len(set.Modals)),
 		Commands:     make([]actionview.Command, 0, len(set.Commands)),
@@ -32,6 +33,9 @@ func entryViewOf(
 	}
 	for _, tab := range set.IDETabs {
 		view.IDETabs = append(view.IDETabs, contributionview.IDETab(tab))
+	}
+	for _, sidebar := range set.Sidebars {
+		view.Sidebars = append(view.Sidebars, contributioncatalog.Sidebar(sidebar))
 	}
 	for _, held := range set.Views {
 		view.Views = append(view.Views, contributionview.View(held))

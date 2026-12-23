@@ -10,6 +10,7 @@ type Extension struct {
 	Name     string                    `json:"name"`
 	UIDigest string                    `json:"uiDigest"`
 	IDETabs  []contributionview.IDETab `json:"ideTabs"`
+	Sidebars []Sidebar                 `json:"sidebars"`
 	Views    []contributionview.View   `json:"views"`
 	Modals   []contributionview.Modal  `json:"modals"`
 	Commands []actionview.Command      `json:"commands"`
