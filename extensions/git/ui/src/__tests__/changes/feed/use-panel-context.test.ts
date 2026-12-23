@@ -34,4 +34,14 @@ describe('usePanelContext', () => {
     unmount()
     expect(stop).toHaveBeenCalled()
   })
+
+  it('keeps a context that arrived between the first render and the subscription', () => {
+    contextMock.mockReturnValueOnce({})
+    contextMock.mockReturnValue({ folderId: 'f1' })
+    onChangeMock.mockReturnValue(vi.fn())
+
+    const { result } = renderHook(() => usePanelContext())
+
+    expect(result.current).toEqual({ folderId: 'f1' })
+  })
 })
