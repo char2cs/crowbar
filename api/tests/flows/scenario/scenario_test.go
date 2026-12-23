@@ -200,6 +200,19 @@ func TestScenarioForVariantResolvesStepsAndChecks(t *testing.T) {
 	require.Contains(t, parsed.When[0].Post.Expect, "variants")
 }
 
+func TestScenarioForVariantRunsAVariantOnlyStepThereAlone(t *testing.T) {
+	restricted := overrideScenario[:strings.Index(overrideScenario, "then:")] +
+		"  - id: again\n    only-in: [engine-kill9-prompt]\n    post: {action: thread.send}\n" +
+		overrideScenario[strings.Index(overrideScenario, "then:"):]
+	parsed, err := scenario.Parse([]byte(restricted))
+	require.NoError(t, err)
+
+	require.Len(t, parsed.ForVariant("engine-kill9-prompt", daemon.V1).When, 2)
+	require.Len(t, parsed.ForVariant("steady", daemon.V1).When, 1)
+	_, err = scenario.Parse([]byte(strings.Replace(restricted, "only-in: [engine-kill9-prompt]", "only-in: [provider-hang]", 1)))
+	require.ErrorIs(t, err, invoke.ErrUnlistedVariant)
+}
+
 func validScenario(t *testing.T) string {
 	t.Helper()
 	data, err := os.ReadFile("testdata/valid.yaml")

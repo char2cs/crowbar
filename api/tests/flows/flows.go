@@ -15,6 +15,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant/xunit"
 )
 
+var ErrNoCheck = errors.New("flow: no check on this surface")
+
 const (
 	registryFile   = "flows.yaml"
 	quarantineFile = "quarantine.yaml"
@@ -27,32 +29,41 @@ func Plan(
 	settings choice.Settings,
 ) (
 	jobs []verdict.Job,
+	unchecked []verdict.Outcome,
 	err error,
 ) {
 	flows, err := registry.Load(fsys, registryFile)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	held, err := registry.LoadQuarantine(fsys, quarantineFile)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	scenarioFS, err := fs.Sub(fsys, scenariosDir)
 	if err != nil {
-		return nil, fmt.Errorf("plan: %w", err)
+		return nil, nil, fmt.Errorf("plan: %w", err)
 	}
 	found, err := registry.LoadScenarios(scenarioFS)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err = errors.Join(checkRegistry(flows, found, settings), held.Check(flows, now)); err != nil {
-		return nil, fmt.Errorf("plan: registry gate: %w", err)
+		return nil, nil, fmt.Errorf("plan: registry gate: %w", err)
 	}
-	jobs, err = expandLive(flows, found, held, settings)
+	expanded, err := expandLive(flows, found, held, settings)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return verdict.Repeat(jobs, settings.Repeat)
+	for _, job := range expanded {
+		if job.Scenario.ChecksOn(job.Case.Surface) {
+			jobs = append(jobs, job)
+			continue
+		}
+		unchecked = append(unchecked, skippedFor(job, ErrNoCheck))
+	}
+	jobs, err = verdict.Repeat(jobs, settings.Repeat)
+	return jobs, unchecked, err
 }
 
 func checkRegistry(
@@ -110,4 +121,12 @@ func expandLive(
 		}
 	}
 	return jobs, nil
+}
+
+func skippedFor(
+	job verdict.Job,
+	cause error,
+) verdict.Outcome {
+	reason := fmt.Errorf("%s %s: %w: %w", job.Case.ID, job.Case.Name(), verdict.ErrSkipped, cause)
+	return verdict.Outcome{Job: job, Status: verdict.StatusSkipped, Err: reason}
 }

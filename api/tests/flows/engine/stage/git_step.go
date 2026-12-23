@@ -5,11 +5,15 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 )
 
 const (
 	gitBinary      = "git"
+	gitDirFlag     = "-C"
 	branchMain     = "main"
 	remoteOrigin   = "origin"
 	originRelative = "../" + originDirName
@@ -64,7 +68,8 @@ func (s gitStep) Run(
 	stdin string,
 ) error {
 	cmd := s.command(ctx)
-	cmd.Dir = dir
+	cmd.Args = slices.Insert(cmd.Args, 1, gitDirFlag, dir)
+	cmd.Dir = sandbox.LaunchDir
 	cmd.Env = gitEnvironment()
 	cmd.Stdin = strings.NewReader(stdin)
 	if output, err := cmd.CombinedOutput(); err != nil {

@@ -1,13 +1,19 @@
 package script
 
 import (
+	"errors"
+	"fmt"
+
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/gesture"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/inspect"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/kind"
 )
 
+var ErrHostWithoutCall = errors.New("scenario: a check names a host but calls nothing on it")
+
 type Check struct {
+	Host   string              `yaml:"host"`
 	Get    *invoke.Call        `yaml:"get"`
 	Stream string              `yaml:"stream"`
 	File   *invoke.FileCheck   `yaml:"file"`
@@ -18,6 +24,10 @@ type Check struct {
 }
 
 func (c Check) Validate(declared []kind.Surface) error {
+	calls := c.Get != nil || c.CLI != nil
+	if c.Host != "" && !calls {
+		return fmt.Errorf("validate then: host %q: %w", c.Host, ErrHostWithoutCall)
+	}
 	return kind.ValidateSingle("then", c.members(), declared)
 }
 
@@ -31,4 +41,12 @@ func (c Check) members() []kind.Member {
 		{Name: "pane.check", Set: c.PaneAt != nil, Surface: kind.SurfacePane, Validate: c.PaneAt.Validate},
 		{Name: "shell", Set: c.Shell != nil, Surface: kind.SurfaceShell, Validate: c.Shell.Validate},
 	}
+}
+
+func (c Check) AppliesTo(
+	surface kind.Surface,
+) bool {
+	headless := surface == kind.SurfaceAPI || surface == kind.SurfaceCLI
+	needsUI := c.Shell != nil || c.Pane != nil || c.PaneAt != nil
+	return !headless || !needsUI
 }

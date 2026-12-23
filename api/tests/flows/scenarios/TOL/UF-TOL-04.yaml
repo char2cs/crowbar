@@ -55,8 +55,45 @@ when:
         text: branch out
         clientRequestId: 7a130000-0000-4000-8000-a00000000004
       expect: {status: 200}
-  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000004, /data/state: running}}
-  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000004, /data/state: ready}}
+  - only-in: [engine-kill9-branchout]
+    get:
+      action: home.thread.get
+      args: {projectId: "${appSpace}", id: 7a130000-0000-4000-8000-000000000004}
+      expect: {working: false}
+  - only-in: [engine-kill9-branchout]
+    get:
+      action: thread.row.list
+      args: {projectId: "${appSpace}", chatId: 7a130000-0000-4000-8000-000000000004, before: 1000}
+      contains: {/rows: [{kind: runner_exited, body: {reason: daemon_restart}}]}
+  - only-in: [engine-kill9-branchout]
+    get:
+      action: git.action
+      args:
+        actionId: git.status
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${repoFolder}"
+        threadId: 7a130000-0000-4000-8000-000000000004
+      expect: {status: 200, /value/@json/files/0: null}
+  - only-in: [engine-kill9-branchout]
+    post:
+      action: thread.prompt
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-000000000004
+        text: branch out
+        clientRequestId: 7a130000-0000-4000-8000-b00000000004
+      expect: {status: 200}
+  - only-in: [engine-kill9-branchout]
+    get-until:
+      action: thread.row.list
+      args: {projectId: "${appSpace}", chatId: 7a130000-0000-4000-8000-000000000004, before: 1000}
+      deadline: 60s
+      contains: {/rows: [{kind: assistant_text, body: {text: branched out}}, {kind: turn_ended, body: {status: done}}]}
+  - only-in: [steady, ext-off, ext-on-after-off, ext-crash]
+    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000004, /data/state: running}}
+  - only-in: [steady, ext-off, ext-on-after-off, ext-crash]
+    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a130000-0000-4000-8000-000000000004, /data/state: ready}}
   - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-000000000004, /data/state: succeeded}}
 then:
   - get:

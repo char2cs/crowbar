@@ -52,6 +52,11 @@ func (s Scenario) validateStepLinks() error {
 			return fmt.Errorf("validate step %q: host %q: %w", step.ID, step.Host, ErrUnknownHost)
 		}
 	}
+	for _, check := range s.Then {
+		if _, declared := hosts[check.Host]; check.Host != "" && !declared {
+			return fmt.Errorf("validate check: host %q: %w", check.Host, ErrUnknownHost)
+		}
+	}
 	return nil
 }
 

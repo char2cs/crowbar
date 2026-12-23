@@ -29,13 +29,14 @@ func (m tmpfsMounter) Mount(
 	dir string,
 ) (
 	release func(ctx context.Context) error,
+	arm func(),
 	err error,
 ) {
 	volume := domainmount.NewTmpfs(dir, m.size, m.mount, m.unmount)
 	if err = volume.Mount(ctx); err != nil {
-		return nil, skipWhenUnavailable(fmt.Errorf("mount disk-full volume: %w", err))
+		return nil, nil, skipWhenUnavailable(fmt.Errorf("mount disk-full volume: %w", err))
 	}
-	return volume.Unmount, nil
+	return volume.Unmount, func() {}, nil
 }
 
 func skipWhenUnavailable(

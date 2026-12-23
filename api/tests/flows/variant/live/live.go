@@ -63,10 +63,11 @@ func (l Live) Open(
 	err error,
 ) {
 	var stack Cleanups
-	session, err = l.assemble(ctx, job, &stack)
+	session, slowDown, err := l.assemble(ctx, job, &stack)
 	if err != nil {
 		return stage.Session{}, errors.Join(err, stack.Run(ctx))
 	}
+	slowDown()
 	session.Close = stack.Run
 	return session, nil
 }
@@ -77,28 +78,29 @@ func (l Live) assemble(
 	stack *Cleanups,
 ) (
 	session stage.Session,
+	slowDown func(),
 	err error,
 ) {
-	workdir, err := l.prepareWorkdir(ctx, job, stack)
+	workdir, slowDown, err := l.prepareWorkdir(ctx, job, stack)
 	if err != nil {
-		return stage.Session{}, err
+		return stage.Session{}, nil, err
 	}
 	home, err := sandbox.NewHome(ctx, workdir, l.config.Binary.Path)
 	if err != nil {
-		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+		return stage.Session{}, nil, fmt.Errorf("assemble: %w", err)
 	}
 	placement, err := bundled.Place(ctx, l.config.Fixtures, workdir, job.Scenario.Given)
 	if err != nil {
-		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+		return stage.Session{}, nil, fmt.Errorf("assemble: %w", err)
 	}
 	if err = domainstage.InstallDescriptors(home, placement.Descriptors); err != nil {
-		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+		return stage.Session{}, nil, fmt.Errorf("assemble: %w", err)
 	}
 	if placement.Host, placement.DeviceURL, err = l.mainDevice(ctx, job.Scenario.Given); err != nil {
-		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+		return stage.Session{}, nil, fmt.Errorf("assemble: %w", err)
 	}
 	if placement.Path, err = isolatedPath(workdir, job.Scenario, placement.Missing); err != nil {
-		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+		return stage.Session{}, nil, fmt.Errorf("assemble: %w", err)
 	}
 	if job.Case.Variant == condition.VariantProviderHang {
 		placement.Provider = bundled.ProviderScript(l.config.Fixtures, string(contract.KindHang))
@@ -106,7 +108,7 @@ func (l Live) assemble(
 	if placement.Provider != "" {
 		isolated, isolateErr := sandbox.IsolateProvider(workdir, placement.Provider)
 		if isolateErr != nil {
-			return stage.Session{}, fmt.Errorf("assemble: %w", isolateErr)
+			return stage.Session{}, nil, fmt.Errorf("assemble: %w", isolateErr)
 		}
 		placement.Provider, placement.ClaudeConfig = isolated.Script, isolated.ClaudeConfig
 	}
@@ -118,18 +120,19 @@ func (l Live) assemble(
 	}
 	host := domainboot.NewHost(spec, start)
 	if err = host.Boot(ctx); err != nil {
-		return stage.Session{}, fmt.Errorf("assemble: %w", err)
+		return stage.Session{}, nil, fmt.Errorf("assemble: %w", err)
 	}
 	stack.Add(stopper(host))
 	session, err = l.connect(ctx, job, host, home, placement, stack)
 	if err != nil {
-		return stage.Session{}, err
+		return stage.Session{}, nil, err
 	}
 	session, err = l.populate(ctx, job, session, placement, stack)
 	if err != nil {
-		return stage.Session{}, err
+		return stage.Session{}, nil, err
 	}
-	return l.attachShell(ctx, job, session, home, appBoot, stack)
+	session, err = l.attachShell(ctx, job, session, home, appBoot, stack)
+	return session, slowDown, err
 }
 
 func (l Live) attachShell(
@@ -178,7 +181,7 @@ func (l Live) connect(
 	session stage.Session,
 	err error,
 ) {
-	cli := domaincli.CLI{Binary: l.config.Binary.Path, Dir: home.Root, Env: home.Env(l.specFor(home, placement, job.Scenario).Env)}
+	cli := domaincli.CLI{Binary: l.config.Binary.Path, Dir: sandbox.LaunchDir, Env: home.Env(l.specFor(home, placement, job.Scenario).Env)}
 	locate, drop, err := l.routeLink(ctx, job, host, stack)
 	if err != nil {
 		return stage.Session{}, fmt.Errorf("assemble: %w", err)
@@ -231,25 +234,26 @@ func (l Live) prepareWorkdir(
 	stack *Cleanups,
 ) (
 	string,
+	func(),
 	error,
 ) {
 	created, err := os.MkdirTemp(l.config.Scratch, workdirPattern)
 	if err != nil {
-		return "", fmt.Errorf("prepare workdir: %w", err)
+		return "", nil, fmt.Errorf("prepare workdir: %w", err)
 	}
 	stack.Add(func(context.Context) error {
 		return errors.Join(os.RemoveAll(created), os.RemoveAll(created+volume.BackingSuffix))
 	})
 	mounter := l.mounterFor(job.Case.Variant)
 	if mounter == nil {
-		return created, nil
+		return created, func() {}, nil
 	}
-	release, err := mounter.Mount(ctx, created)
+	release, slowDown, err := mounter.Mount(ctx, created)
 	if err != nil {
-		return "", fmt.Errorf("prepare workdir: %w", err)
+		return "", nil, fmt.Errorf("prepare workdir: %w", err)
 	}
 	stack.Add(release)
-	return created, nil
+	return created, slowDown, nil
 }
 
 func (l Live) mounterFor(
@@ -297,6 +301,7 @@ func (l Live) specFor(
 	spec = engine.Spec{
 		Binary:   l.config.Binary,
 		Home:     home,
+		Dir:      sandbox.LaunchDir,
 		Env:      env,
 		Version:  l.config.Version,
 		Timeouts: l.config.Timeouts,

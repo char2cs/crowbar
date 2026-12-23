@@ -35,6 +35,8 @@ type pairedLink struct {
 	paired   *client.Paired
 	stream   *client.Stream
 	scopes   []string
+	rows     KnownRows
+	queued   []client.Frame
 }
 
 func DialLink(
@@ -56,6 +58,7 @@ func DialLink(
 		locate:   locate,
 		certFile: certFile,
 		captures: captures,
+		rows:     NewKnownRows(),
 	}
 	if link.paired, link.stream, err = link.connect(ctx); err != nil {
 		return nil, err
@@ -81,13 +84,17 @@ func (l *pairedLink) ReadUntil(
 	event string,
 	deadline time.Time,
 ) (
-	client.Frame,
-	error,
+	frame client.Frame,
+	err error,
 ) {
-	l.guard.RLock()
-	stream := l.stream
-	l.guard.RUnlock()
-	return stream.ReadUntil(ctx, event, deadline)
+	for {
+		if frame, err = l.Read(ctx, deadline); err != nil {
+			return client.Frame{}, fmt.Errorf("read until %q: %w", event, err)
+		}
+		if frame.Is(event) {
+			return frame, nil
+		}
+	}
 }
 
 func (l *pairedLink) Read(
@@ -97,10 +104,37 @@ func (l *pairedLink) Read(
 	client.Frame,
 	error,
 ) {
+	if frame, found := l.dequeue(); found {
+		return frame, nil
+	}
 	l.guard.RLock()
 	stream := l.stream
 	l.guard.RUnlock()
-	return stream.Read(ctx, deadline)
+	heard, err := stream.Read(ctx, deadline)
+	if err != nil {
+		return client.Frame{}, err
+	}
+	l.guard.Lock()
+	defer l.guard.Unlock()
+	frames, err := l.rows.Observe(heard)
+	if err != nil {
+		return client.Frame{}, err
+	}
+	l.queued = append(l.queued, frames[1:]...)
+	return frames[0], nil
+}
+
+func (l *pairedLink) dequeue() (
+	frame client.Frame,
+	found bool,
+) {
+	l.guard.Lock()
+	defer l.guard.Unlock()
+	if len(l.queued) == 0 {
+		return client.Frame{}, false
+	}
+	frame, l.queued = l.queued[0], l.queued[1:]
+	return frame, true
 }
 
 func (l *pairedLink) Reopen(
@@ -118,6 +152,7 @@ func (l *pairedLink) Reopen(
 	}
 	previousPaired, previousStream := l.paired, l.stream
 	l.paired, l.stream = paired, stream
+	l.rows.Resubscribed()
 	previousPaired.Close()
 	return previousStream.Close()
 }

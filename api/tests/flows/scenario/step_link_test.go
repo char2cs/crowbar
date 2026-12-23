@@ -76,6 +76,11 @@ func TestParseAssignsAndChecksStepIDs(t *testing.T) {
 			wantErr: scenario.ErrUnknownHost,
 		},
 		{
+			name:    "a check on a host that given does not declare",
+			source:  head + "when:\n  - get: {action: a}\nthen:\n  - host: far\n    get: {action: c}\n",
+			wantErr: scenario.ErrUnknownHost,
+		},
+		{
 			name:    "a declared host",
 			source:  head + "given:\n  - hosts: [{name: far, tls: true}]\nwhen:\n  - host: far\n    get: {action: a}\nthen:\n  - get: {action: c}\n",
 			wantIDs: []string{"step-1"},

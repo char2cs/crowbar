@@ -32,6 +32,8 @@ func TestCheckValidate(t *testing.T) {
 		{name: "empty", check: script.Check{}, declared: all, wantErr: kind.ErrMemberCount},
 		{name: "pane check", check: script.Check{PaneAt: &inspect.PaneCheck{Label: "Chat", Script: "1", Expect: map[string]any{"/a": 1}}}, declared: all},
 		{name: "pane without pane", check: script.Check{Pane: &inspect.PaneQuery{Label: "Chat"}}, declared: apiOnly, wantErr: kind.ErrSurfaceNotDeclared},
+		{name: "a host on a call", check: script.Check{Host: "old", Get: &invoke.Call{Action: "hello.get"}}, declared: all},
+		{name: "a host on a check that calls nothing", check: script.Check{Host: "old", File: &invoke.FileCheck{Path: "README.md"}}, declared: all, wantErr: script.ErrHostWithoutCall},
 		{name: "file without path", check: script.Check{File: &invoke.FileCheck{}}, declared: all, wantErr: kind.ErrMissingField},
 	}
 	for _, tc := range tests {

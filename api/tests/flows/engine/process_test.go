@@ -236,6 +236,36 @@ func TestProcessStartFailures(t *testing.T) {
 	}
 }
 
+func TestProcessStartsInItsHomeUnlessToldOtherwise(t *testing.T) {
+	outside := t.TempDir()
+	tests := []struct {
+		name string
+		dir  string
+		want func(home sandbox.Home) string
+	}{
+		{name: "no directory asked for", want: func(home sandbox.Home) string { return home.Root }},
+		{name: "a directory asked for", dir: outside, want: func(sandbox.Home) string { return outside }},
+	}
+	binary := filepath.Join(t.TempDir(), "crowbar")
+	body := "#!/bin/sh\n" + testkit.PathsBranch + "pwd -P > \"$HOME/cwd\"\nexit 3\n"
+	require.NoError(t, os.WriteFile(binary, []byte(body), 0o700))
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			home, err := sandbox.NewHome(t.Context(), t.TempDir(), binary)
+			require.NoError(t, err)
+
+			_, err = engine.Start(t.Context(), engine.Spec{Binary: daemon.Binary{Path: binary}, Home: home, Dir: tc.dir, Timeouts: quick()})
+
+			require.ErrorIs(t, err, engine.ErrExitedEarly)
+			printed, err := os.ReadFile(filepath.Join(home.Root, "cwd"))
+			require.NoError(t, err)
+			want, err := filepath.EvalSymlinks(tc.want(home))
+			require.NoError(t, err)
+			require.Equal(t, want, strings.TrimSpace(string(printed)))
+		})
+	}
+}
+
 func TestProcessStartMissingBinary(t *testing.T) {
 	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)

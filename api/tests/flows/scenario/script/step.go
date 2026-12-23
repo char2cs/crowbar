@@ -3,6 +3,7 @@ package script
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -21,29 +22,30 @@ var (
 )
 
 type Step struct {
-	ID           string             `yaml:"id"`
-	Surface      kind.Surface       `yaml:"surface"`
-	Host         string             `yaml:"host"`
-	As           StepAs             `yaml:"as"`
-	Capture      map[string]string  `yaml:"capture"`
-	Key          string             `yaml:"key"`
-	Type         string             `yaml:"type"`
-	Click        *gesture.Click     `yaml:"click"`
-	RightClick   string             `yaml:"right-click"`
-	Drag         *gesture.StepDrag  `yaml:"drag"`
-	Menu         *gesture.StepMenu  `yaml:"menu"`
-	Paste        *gesture.StepPaste `yaml:"paste"`
-	Post         *invoke.Call       `yaml:"post"`
-	Get          *invoke.Call       `yaml:"get"`
-	GetUntil     *invoke.GetUntil   `yaml:"get-until"`
-	CLI          *invoke.CLICall    `yaml:"cli"`
-	WaitFor      *invoke.WaitFor    `yaml:"wait-for"`
-	ClockAdvance *time.Duration     `yaml:"clock.advance"`
-	Fault        *condition.Fault   `yaml:"fault"`
-	PaneQuery    *inspect.PaneQuery `yaml:"pane.query"`
-	PaneEval     *inspect.PaneEval  `yaml:"pane.eval"`
-	PaneCheck    *inspect.PaneCheck `yaml:"pane.check"`
-	ShellWait    *gesture.ShellWait `yaml:"shell-wait"`
+	ID           string              `yaml:"id"`
+	Surface      kind.Surface        `yaml:"surface"`
+	Host         string              `yaml:"host"`
+	OnlyIn       []condition.Variant `yaml:"only-in"`
+	As           StepAs              `yaml:"as"`
+	Capture      map[string]string   `yaml:"capture"`
+	Key          string              `yaml:"key"`
+	Type         string              `yaml:"type"`
+	Click        *gesture.Click      `yaml:"click"`
+	RightClick   string              `yaml:"right-click"`
+	Drag         *gesture.StepDrag   `yaml:"drag"`
+	Menu         *gesture.StepMenu   `yaml:"menu"`
+	Paste        *gesture.StepPaste  `yaml:"paste"`
+	Post         *invoke.Call        `yaml:"post"`
+	Get          *invoke.Call        `yaml:"get"`
+	GetUntil     *invoke.GetUntil    `yaml:"get-until"`
+	CLI          *invoke.CLICall     `yaml:"cli"`
+	WaitFor      *invoke.WaitFor     `yaml:"wait-for"`
+	ClockAdvance *time.Duration      `yaml:"clock.advance"`
+	Fault        *condition.Fault    `yaml:"fault"`
+	PaneQuery    *inspect.PaneQuery  `yaml:"pane.query"`
+	PaneEval     *inspect.PaneEval   `yaml:"pane.eval"`
+	PaneCheck    *inspect.PaneCheck  `yaml:"pane.check"`
+	ShellWait    *gesture.ShellWait  `yaml:"shell-wait"`
 
 	Versions map[daemon.APIVersion]StepVersion `yaml:"versions"`
 }
@@ -167,4 +169,10 @@ func (s Step) ForVariant(
 		s.GetUntil = &until
 	}
 	return s
+}
+
+func (s Step) RunsIn(
+	variant condition.Variant,
+) bool {
+	return len(s.OnlyIn) == 0 || slices.Contains(s.OnlyIn, variant)
 }

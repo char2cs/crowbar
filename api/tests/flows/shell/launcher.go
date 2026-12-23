@@ -179,7 +179,7 @@ func startShell(
 		process, err = proc.Start(proc.Spec{
 			Path: config.Binary,
 			Env:  env,
-			Dir:  home.Root,
+			Dir:  sandbox.LaunchDir,
 			Log:  filepath.Join(home.Logs, logFileName),
 		})
 		if err != nil {

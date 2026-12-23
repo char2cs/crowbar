@@ -32,6 +32,7 @@ type Launch struct {
 	Typing  *fake.Composer
 	Dialog  string
 	Heard   func(line string) error
+	Refused error
 }
 
 func OpenLaunch(
@@ -45,9 +46,6 @@ func OpenLaunch(
 	selected, err := fake.FromEnv(env.Lookup)
 	if err != nil {
 		return Launch{}, err
-	}
-	if selected.Refuses(invocation.Prompt) {
-		return Launch{}, fmt.Errorf("open launch: %q: %w", invocation.Prompt, ErrLaunchRefused)
 	}
 	scriptPath, _ := env.Lookup(fake.EnvScript)
 	home, err := host.OpenHome(env.Lookup, scriptPath)
@@ -85,7 +83,11 @@ func OpenLaunch(
 		MCP:     mcp.NewMCPClient(servers),
 	})
 	heard := func(line string) error { return home.RecordInput(id, line, time.Now()) }
-	return Launch{Session: running, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Typing: selected.Composer, Heard: heard}, nil
+	launch = Launch{Session: running, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Typing: selected.Composer, Heard: heard}
+	if selected.Refuses(invocation.Prompt) {
+		launch.Refused = fmt.Errorf("open launch: %q: %w", invocation.Prompt, ErrLaunchRefused)
+	}
+	return launch, nil
 }
 
 func sessionID(
