@@ -8,7 +8,23 @@ import { fillFull, prependOlder } from '@/features/agent/stores/feed/older-rows'
 import type { LiveFrame } from '@/features/agent/stores/feed/live-frame'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 
-const drafts = new Map<string, FeedFold>()
+function createDrafts() {
+  const drafts = new Map<string, FeedFold>()
+  return {
+    has: (chatId: string) => drafts.has(chatId),
+    of: (chatId: string) => drafts.get(chatId),
+    open(chatId: string, feed: ChatFeed): FeedFold {
+      const draft = new FeedFold(feed)
+      drafts.set(chatId, draft)
+      return draft
+    },
+    drop(chatId: string): void {
+      drafts.delete(chatId)
+    },
+  }
+}
+
+const drafts = createDrafts()
 
 function publish(chatId: string, next: ChatFeed) {
   const { feeds } = chatStore.getState()
@@ -64,7 +80,7 @@ export function failFeed(chatId: string, error?: string) {
 }
 
 export function dropFeed(chatId: string) {
-  drafts.delete(chatId)
+  drafts.drop(chatId)
   const { feeds } = chatStore.getState()
   if (!(chatId in feeds)) return
   const { [chatId]: _dropped, ...rest } = feeds
@@ -87,30 +103,24 @@ export function applyFeedBatch(chatId: string, frames: LiveFrame[]) {
 }
 
 export function refoldFeed(chatId: string) {
-  draftOf(chatId, emptyFeed())
-}
-
-function draftOf(chatId: string, feed: ChatFeed): FeedFold {
-  const draft = new FeedFold(feed)
-  drafts.set(chatId, draft)
-  return draft
+  drafts.open(chatId, emptyFeed())
 }
 
 export function applyFeedFrame(chatId: string, frame: FeedFrame) {
   const feed = chatStore.getState().feeds[chatId] ?? emptyFeed()
   switch (frame.type) {
     case 'row': {
-      let draft = drafts.get(chatId)
+      let draft = drafts.of(chatId)
       const replaying = feed.status !== 'live' || frame.from
-      if (!draft && replaying) draft = draftOf(chatId, feed)
+      if (!draft && replaying) draft = drafts.open(chatId, feed)
       if (!draft) return publish(chatId, applyRow(feed, frame.row))
       if (frame.from) draft.startAt(frame.from)
       draft.apply(frame.row)
       return
     }
     case 'ready': {
-      const draft = drafts.get(chatId)?.finish() ?? feed
-      drafts.delete(chatId)
+      const draft = drafts.of(chatId)?.finish() ?? feed
+      drafts.drop(chatId)
       publish(chatId, applyReady(draft, frame.epoch))
       return
     }
@@ -122,7 +132,7 @@ export function applyFeedFrame(chatId: string, frame: FeedFrame) {
     case 'resync': {
       const next = (frame.seq ?? 0) < feed.seq ? emptyFeed() : feed
       publish(chatId, next)
-      draftOf(chatId, next)
+      drafts.open(chatId, next)
     }
   }
 }
