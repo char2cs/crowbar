@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
@@ -19,7 +20,6 @@ import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/win
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
@@ -27,7 +27,6 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
 import { bufferSession } from '@/entries/buffer/buffer-session'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const { BUFFER_CONTENT, THROW_SENTINEL } = vi.hoisted(() => {
   InputEvent.prototype.getTargetRanges = () => []
@@ -407,7 +406,7 @@ describe('MarkdownEditorPane raw-HTML anchors', () => {
   it('does not open a loopback link from a workspace on another host here', async () => {
     pairRemoteHost('h1', 'Build box')
     loadProjects(projectOn('p', 'h1'))
-    recordWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w-remote' })
+    knowThread({ projectId: 'p', repoId: 'r', wsId: 'w-remote' })
     const info = vi.spyOn(toast, 'info').mockReturnValue('')
     try {
       render(<MarkdownEditorPane paneId="p1" bufferId="b-remote-html" />)
@@ -420,7 +419,7 @@ describe('MarkdownEditorPane raw-HTML anchors', () => {
     } finally {
       info.mockRestore()
       resetHostWorld()
-      useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+      resetKnownThreads()
     }
   })
 

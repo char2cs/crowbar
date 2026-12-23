@@ -16,7 +16,10 @@ function chip(overrides: Partial<SlotChip>): SlotChip {
   }
 }
 
-function renderAction(source: SlotChip & { action: string }, onRun: (action: string) => void) {
+function renderAction(
+  source: SlotChip & { action: string },
+  onRun: (chip: SlotChip & { action: string }) => void,
+) {
   render(
     <TooltipProvider>
       <ActionChip chip={source} onRun={onRun} />
@@ -49,6 +52,6 @@ describe('ActionChip', () => {
     const onRun = vi.fn()
     renderAction({ ...chip({}), action: 'git.openReview' }, onRun)
     await userEvent.click(screen.getByRole('button'))
-    expect(onRun).toHaveBeenCalledWith('git.openReview')
+    expect(onRun).toHaveBeenCalledWith(expect.objectContaining({ action: 'git.openReview' }))
   })
 })

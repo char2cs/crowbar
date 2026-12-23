@@ -115,6 +115,6 @@ describe('workspace registry notifications vs. the render path', () => {
     })
 
     expect(renderPhaseUpdates(errors.mock.calls)).toEqual([])
-    expect(getAllActiveWorkspaceIds()).toContain('ws-a')
+    expect(getAllActiveWorkspaceIds()).toContain('c1')
   })
 })

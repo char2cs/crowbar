@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MobileSidebarPage } from '@/features/window/components/mobile/mobile-sidebar-page'
 import type { NativeSidebar } from '@/features/window/native-chrome/types/screen/native-sidebar'
 import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 
 type Shell = { webkit?: { messageHandlers: { sidebar: { postMessage: (m: unknown) => void } } } }
 type Receiver = { __crowbarSidebar?: (snapshot: NativeSidebar) => void }
@@ -22,7 +22,7 @@ const row = (over: Partial<SidebarRow> & { id: string; label: string }): Sidebar
 const snapshot: NativeSidebar = {
   focusedChatId: 'c-pricing',
   activeProjectId: 'p1',
-  projects: [{ id: 'p1', name: 'Crowbar Seed', hostId: 'h1' } as Project],
+  projects: [{ id: 'p1', name: 'Crowbar Seed', hostId: 'h1' } as HostedSpace],
   hosts: [{ id: 'h1', name: 'dockerlab', state: 'up' }],
   rows: [
     row({ id: 'f-ideas', kind: 'folder', label: 'Ideas' }),

@@ -9,5 +9,4 @@ export interface EntityState {
   fresh: Record<string, Record<string, true>>
   synced: Record<string, true>
   loaded: Record<string, true>
-  unread: Record<string, readonly string[]>
 }

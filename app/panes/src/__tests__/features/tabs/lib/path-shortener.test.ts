@@ -1,9 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import {
-  putEntities,
-  resetEntities,
-  workspaceDTO,
-} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { resetEntities, threadAt } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { calculateDisplayNames } from '@/features/tabs/lib/path-shortener'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 
@@ -30,10 +26,8 @@ function labels(...tabs: EditorContent[]): string[] {
 describe('calculateDisplayNames', () => {
   beforeEach(() => {
     resetEntities()
-    putEntities('workspace', [
-      workspaceDTO({ id: 'ws_01H', localPath: '/trees/pricing' }),
-      workspaceDTO({ id: 'ws_02J', localPath: '/trees/pricing-fix' }),
-    ])
+    threadAt('ws_01H', '/trees/pricing')
+    threadAt('ws_02J', '/trees/pricing-fix')
   })
 
   it.each([

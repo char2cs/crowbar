@@ -15,7 +15,6 @@ import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { presetChatLandingPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
 import { runOperation } from '@/core/entities/operation/run-operation'
-import type { EntityRef } from '@/core/entities/entity/entity-ref'
 import type { OperationItem } from '@/core/entities/operation/operation-item'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import {
@@ -29,7 +28,8 @@ export interface ThreadCreate {
   inFlightKey: string
   projectId: string
   workspaceId: string
-  parentId: string
+  folderId?: string
+  parentThreadId?: string
   presentation?: LandingChatPresentation
   providerId?: string
   onCreated?: (chatId: string) => void | Promise<void>
@@ -39,16 +39,8 @@ const THREAD_LABEL = 'New thread'
 
 const UNREACHABLE_HOST_FALLBACK = 'that host'
 
-function entityRef(kind: EntityRef['kind'], id: string): EntityRef {
-  return { kind, id }
-}
-
-function threadItem(
-  chatId: string,
-  parentId: string,
-  state: OperationItem['state'],
-): OperationItem {
-  return { ref: entityRef('chat', chatId), label: THREAD_LABEL, state, parentId }
+function threadItem(chatId: string, state: OperationItem['state']): OperationItem {
+  return { id: chatId, label: THREAD_LABEL, state }
 }
 
 async function providerOnceHostsRead(
@@ -70,7 +62,8 @@ function chatRequest(
     opId: ids.opId,
     wsId: spec.workspaceId,
     provider: provider.id,
-    parentId: spec.parentId,
+    folderId: spec.folderId,
+    parentThreadId: spec.parentThreadId,
     surface,
   }
 }
@@ -81,19 +74,21 @@ function createThreadChat(
   chatId: string,
   surface: LandingChatPresentation | undefined,
 ): Promise<string> | undefined {
-  const { projectId, workspaceId, parentId } = spec
   let created: Promise<string> | undefined
   runOperation(
     {
-      kind: 'chat.create',
-      subject: entityRef('workspace', workspaceId),
-      projectId,
+      id: chatId,
+      kind: 'thread.create',
+      spaceId: spec.projectId,
+      threadId: chatId,
+      folderId: spec.folderId,
+      parentThreadId: spec.parentThreadId,
       label: THREAD_LABEL,
-      items: [threadItem(chatId, parentId, 'accepted')],
+      items: [threadItem(chatId, 'accepted')],
     },
     (opId) => {
       created = createChat(chatRequest(spec, provider, { chatId, opId }, surface))
-      return created.then(() => ({ items: [threadItem(chatId, parentId, 'succeeded')] }))
+      return created.then(() => ({ items: [threadItem(chatId, 'succeeded')] }))
     },
   )
   return created

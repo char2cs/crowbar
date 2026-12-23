@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -56,14 +57,12 @@ import {
   setActiveWorkspaceId,
 } from '@/features/workspace/stores/registry/workspace-store-registry'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 interface ProviderState {
   connected: boolean
@@ -738,8 +737,8 @@ describe('ProvidersSettings with a remote workspace in view', () => {
   beforeEach(() => {
     resetHostWorld()
     pairRemoteHost('host-1')
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
+    resetKnownThreads()
+    knowThread({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
     loadProjects(projectOn('p-remote', 'host-1'), projectOn('p-local', 'local'))
     act(() => {
       useAgentProvidersStore

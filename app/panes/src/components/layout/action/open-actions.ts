@@ -1,3 +1,4 @@
+import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 import type { NavigateFn } from './navigate-fn'
 import { getActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { openChatInOwnPane } from '@/components/sidebar/drop/pane-drop-actions'
@@ -35,6 +36,6 @@ export async function openHomeChat(
   navigate: NavigateFn,
 ): Promise<void> {
   if (openChatInOwnView(chatId, homeWorkspaceId)) return
-  await navigate({ to: '/ide/$projectId/home', params: { projectId } })
-  openChatInOwnPane(paneOpenSubject(chatId, homeWorkspaceId))
+  await navigate({ to: '/ide/$spaceId', params: { spaceId: projectId } })
+  openChatInOwnPane(paneOpenSubject(chatId, isDraftChatId(chatId) ? homeWorkspaceId : chatId))
 }

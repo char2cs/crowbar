@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from 'react'
 import { entityStore, type EntityState } from '@/core/entities/entity/entity-store'
 import { entityKey, splitHostKey } from '@/core/stream/scope/host-scope'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
@@ -8,25 +7,8 @@ import type { OperationsState } from '@/core/entities/operation/list/operations-
 
 type ServerOperations = EntityState['byKind']['operation']
 
-function namedIds(op: Operation): string[] {
-  return [op.subject.id, ...op.items.map((item) => item.ref.id)]
-}
-
-function isNewer(candidate: Operation, current: Operation | undefined): boolean {
-  return !current || Date.parse(current.createdAt) <= Date.parse(candidate.createdAt)
-}
-
-function newestFor(ops: Record<string, Operation>): Record<string, string> {
-  return Object.values(ops)
-    .flatMap((op) => namedIds(op).map((id) => [id, op] as const))
-    .reduce<Record<string, string>>((latestFor, [id, op]) => {
-      if (isNewer(op, ops[latestFor[id]])) latestFor[id] = op.id
-      return latestFor
-    }, {})
-}
-
 function serverWins(reply: Operation | undefined, held: Operation): boolean {
-  return !reply || Boolean(reply.local) || reply.version <= held.version
+  return !reply || Boolean(reply.local) || (reply.version ?? 0) <= (held.version ?? 0)
 }
 
 function mergeServerOperations(
@@ -62,7 +44,7 @@ function memoizedOperationsState(): () => OperationsState {
     const local = useLocalOperationsStore.getState().ops
     if (memo?.server === server && memo.local === local) return memo.view
     const ops = mergeServerOperations(local, server)
-    memo = { server, local, view: { ops, hostOf: hostsOf(server), latestFor: newestFor(ops) } }
+    memo = { server, local, view: { ops, hostOf: hostsOf(server) } }
     return memo.view
   }
 }
@@ -80,13 +62,9 @@ export function subscribeOperations(listener: () => void): () => void {
   }
 }
 
-export function useOperations<T>(selector: (s: OperationsState) => T): T {
-  return useSyncExternalStore(subscribeOperations, () => selector(operationsState()))
-}
-
 function supersedes(held: Operation | undefined, op: Operation): boolean {
   const heldIsReply = held !== undefined && !held.local
-  return heldIsReply && !op.local && op.version <= held.version
+  return heldIsReply && !op.local && (op.version ?? 0) <= (held.version ?? 0)
 }
 
 function isSupersededByStream(op: Operation): boolean {
@@ -94,7 +72,8 @@ function isSupersededByStream(op: Operation): boolean {
   const streamed = hostId
     ? entityStore.getState().byKind.operation[entityKey(hostId, op.id)]
     : undefined
-  const streamedIsAtLeastAsNew = streamed !== undefined && streamed.data.version >= op.version
+  const streamedIsAtLeastAsNew =
+    streamed !== undefined && (streamed.data.version ?? 0) >= (op.version ?? 0)
   return streamed !== undefined && (op.local === true || streamedIsAtLeastAsNew)
 }
 
@@ -108,10 +87,11 @@ export function putLocalOperation(op: Operation): void {
 
 const ACTIVE_STATES = new Set<OperationState>(['accepted', 'running'])
 
+function names(op: Operation, entityId: string): boolean {
+  const subject = op.threadId ?? op.folderId ?? op.spaceId
+  return subject === entityId || op.items.some((item) => item.id === entityId)
+}
+
 export function selectEntityBusy(s: OperationsState, entityId: string): boolean {
-  return Object.values(s.ops).some(
-    (op) =>
-      ACTIVE_STATES.has(op.state) &&
-      (op.subject.id === entityId || op.items.some((item) => item.ref.id === entityId)),
-  )
+  return Object.values(s.ops).some((op) => ACTIVE_STATES.has(op.state) && names(op, entityId))
 }

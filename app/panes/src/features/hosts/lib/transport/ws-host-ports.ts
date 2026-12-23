@@ -8,7 +8,7 @@ function mayDial(hostId: string): boolean {
   if (hostId === LOCAL_HOST.id) return true
   if (!useHostConfigStore.getState().hosts.some((host) => host.id === hostId)) return false
   const status = getHostRuntime(hostId)?.getState().status
-  return status !== 'down' && status !== 'needs-repair'
+  return status !== 'down' && status !== 'needs-repair' && status !== 'update-required'
 }
 
 function onHostReady(hostId: string, listener: () => void): () => void {

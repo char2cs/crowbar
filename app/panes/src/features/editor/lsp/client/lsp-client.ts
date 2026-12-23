@@ -6,8 +6,8 @@ import {
   isHostResolved,
   subscribeHostResolution,
 } from '@/lib/host/host-resolve'
-import { isHomeWorkspace, lspBaseForWorkspace } from '@/lib/workspace/scope/workspace-scope-url'
-import { getOwningChatId } from '@/lib/workspace/scope/workspace-scope'
+import { lspBaseForWorkspace } from '@/lib/workspace/capability-url'
+import { isThreadKey } from '@/core/entities/entity/space-of-key'
 import type { LspDiagnostic } from '../convert/lsp-diagnostic'
 import type { LspServerStatus } from './lsp-server-status'
 
@@ -35,8 +35,7 @@ interface OpenDocument {
 }
 
 function lspBase(wsId: string): string | null {
-  const withoutOwner = isHomeWorkspace(wsId) || !getOwningChatId(wsId)
-  if (withoutOwner || !isHostResolved({ wsId })) return null
+  if (!isThreadKey(wsId) || !isHostResolved({ wsId })) return null
   return lspBaseForWorkspace(wsId)
 }
 
@@ -65,7 +64,7 @@ class WorkspaceSession {
     readonly wsId: string,
     private readonly sendOpen: SendOpen,
   ) {
-    this.stopWatching = subscribeHostResolution(wsId, () => this.followScope())
+    this.stopWatching = subscribeHostResolution(() => this.followScope())
     this.followScope()
   }
 
@@ -98,7 +97,7 @@ class WorkspaceSession {
     if (base === (this.hold?.base ?? null)) return
     this.releaseScope()
     if (!base) return
-    const scope = `lsp:${getOwningChatId(this.wsId)}`
+    const scope = `lsp:${this.wsId}`
     const hostId = hostIdForWorkspace(this.wsId)
     const stopSignals = onSignal<DiagnosticsEvent>(hostId, scope, 'diagnostics', (event) =>
       this.dispatch(event),

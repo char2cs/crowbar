@@ -38,8 +38,8 @@ describe('_shell/index beforeLoad', () => {
     const err = runBeforeLoad()
     expect(isRedirect(err)).toBe(true)
     expect(target(err)).toMatchObject({
-      to: '/ide/$projectId/home',
-      params: { projectId: expected },
+      to: '/ide/$spaceId',
+      params: { spaceId: expected },
     })
   })
 

@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import { hostSources } from '@/lib/host/host-sources'
 import { LOCAL_HOST_ID } from '@/lib/ws/daemon/local-host-id'
 import { HostNotResolvedError } from '@/lib/host/host-not-resolved-error'
@@ -6,13 +6,10 @@ import type { HostUnavailable } from '@/lib/host/availability/host-unavailable'
 import type { HostKey } from '@/lib/host/host-key'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import type { EntityState } from '@/core/entities/entity/entity-state'
-import { entityKey, hostScope, splitHostKey } from '@/core/stream/scope/host-scope'
-import type { Project } from '@/lib/project/project'
-import {
-  getWorkspaceIdOwnedByChat,
-  getWorkspaceScope,
-  subscribeToWorkspaceScope,
-} from '@/lib/workspace/scope/workspace-scope'
+import { entityKey, splitHostKey } from '@/core/stream/scope/host-scope'
+import { isHostSynced } from '@/core/entities/selection/host-synced'
+import { spaceOfKey } from '@/core/entities/entity/space-of-key'
+import { useLocalOperationsStore } from '@/lib/store/local-operations'
 
 export type { HostKey } from '@/lib/host/host-key'
 
@@ -20,7 +17,7 @@ type Resolution = { hostId: string } | { reason: string; projectId?: string }
 
 const unresolved = (reason: string, projectId?: string): Resolution => ({ reason, projectId })
 
-const listed = (s: EntityState, hostId: string) => !!s.loaded[hostScope(hostId, 'projects')]
+const listed = isHostSynced
 
 export function unreadHosts(): string[] {
   const s = entityStore.getState()
@@ -39,17 +36,15 @@ function listsLoaded(s: EntityState): boolean {
   return localDaemon || hosts.some((hostId) => listed(s, hostId))
 }
 
-function heldProjects(): Project[] {
-  return Object.values(entityStore.getState().byKind.project).map((r) => r.data)
-}
-
 const loaded = () => listsLoaded(entityStore.getState())
 
 const WORKSPACE = 'workspace'
+const SPACE = 'space'
 const PROJECT = 'project'
 const HOST_ID = 'hostId'
 
-type Placed = typeof WORKSPACE | 'chat'
+type Placed = 'thread' | 'chat'
+type Held = Placed | typeof SPACE
 const holders = new WeakMap<object, Map<string, string[]>>()
 
 function indexHolders(records: object): Map<string, string[]> {
@@ -61,7 +56,7 @@ function indexHolders(records: object): Map<string, string[]> {
   return byId
 }
 
-function hostsHolding(s: EntityState, kind: Placed, id: string): string[] {
+function hostsHolding(s: EntityState, kind: Held, id: string): string[] {
   const records = s.byKind[kind]
   const byId = holders.get(records) ?? indexHolders(records)
   holders.set(records, byId)
@@ -70,7 +65,8 @@ function hostsHolding(s: EntityState, kind: Placed, id: string): string[] {
 
 function noRemoteEntityCanExist(): boolean {
   if (hostSources().hasPairedRemote()) return false
-  return !heldProjects().some((p) => p.hostId !== LOCAL_HOST_ID)
+  const spaces = Object.keys(entityStore.getState().byKind.space)
+  return !spaces.some((key) => splitHostKey(key).hostId !== LOCAL_HOST_ID)
 }
 
 function absentEntity(reason: string, projectId?: string): Resolution {
@@ -91,38 +87,34 @@ function ownerOf(entity: string, hostIds: readonly string[], projectId?: string)
 }
 
 function resolveProjectHost(projectId: string): Resolution {
-  const rows = heldProjects().filter((p) => p.id === projectId)
-  if (rows.length === 0) {
+  const hostIds = hostsHolding(entityStore.getState(), SPACE, projectId)
+  if (hostIds.length === 0) {
     return absentEntity(
       loaded() ? 'the project is not in the project list' : 'the project list is not loaded',
     )
   }
-  return ownerOf(PROJECT, [...new Set(rows.map((p) => p.hostId))])
+  return ownerOf(PROJECT, hostIds)
 }
 
 function heldOwner(kind: Placed, id: string): Resolution | null {
   const s = entityStore.getState()
   const hostIds = hostsHolding(s, kind, id)
   if (hostIds.length === 0) return null
-  const projectId = s.byKind[kind][entityKey(hostIds[0] ?? '', id)]?.data.projectId
-  return ownerOf(kind, hostIds, projectId)
+  const spaceId = s.byKind[kind][entityKey(hostIds[0] ?? '', id)]?.data.spaceId
+  return ownerOf(kind, hostIds, spaceId)
 }
 
 function resolveWorkspaceHost(wsId: string): Resolution {
-  const held = wsId ? heldOwner(WORKSPACE, wsId) : null
+  const held = wsId ? (heldOwner('thread', wsId) ?? heldOwner('chat', wsId)) : null
   if (held) return held
-  const scope = wsId ? getWorkspaceScope(wsId) : null
-  if (!scope) return absentEntity('no scope is recorded for the workspace')
-  const project = resolveProjectHost(scope.projectId)
-  return HOST_ID in project ? project : unresolved(project.reason, scope.projectId)
+  const spaceId = spaceOfKey(wsId)
+  if (!spaceId) return absentEntity('no thread or space of that id is listed')
+  const space = resolveProjectHost(spaceId)
+  return HOST_ID in space ? space : unresolved(space.reason, spaceId)
 }
 
 function resolveChatHost(chatId: string): Resolution {
-  const held = heldOwner('chat', chatId)
-  if (held) return held
-  const wsId = getWorkspaceIdOwnedByChat(chatId)
-  if (wsId === null) return absentEntity('no workspace scope records this chat as its owner')
-  return resolveWorkspaceHost(wsId)
+  return resolveWorkspaceHost(chatId)
 }
 
 function notResolved(
@@ -152,8 +144,7 @@ export function chatHostOf(chatId: string): string | null {
   return HOST_ID in resolved ? resolved.hostId : null
 }
 
-const subscribeChatResolution = (onChange: () => void) =>
-  subscribeHostResolution(undefined, onChange)
+const subscribeChatResolution = (onChange: () => void) => subscribeHostResolution(onChange)
 
 export function useChatHost(chatId: string): string | null {
   return useSyncExternalStore(subscribeChatResolution, () => chatHostOf(chatId))
@@ -171,27 +162,23 @@ export function isHostResolved(key: HostKey): boolean {
   return HOST_ID in resolved
 }
 
-export function subscribeHostResolution(
-  wsId: string | undefined,
-  onChange: () => void,
-): () => void {
+export function subscribeHostResolution(onChange: () => void): () => void {
   const sources = hostSources()
   const stops = [
     sources.subscribeHosts(onChange),
     entityStore.subscribe(onChange),
     sources.subscribeStatuses(onChange),
   ]
-  if (wsId !== undefined) stops.push(subscribeToWorkspaceScope(wsId, onChange))
+  stops.push(useLocalOperationsStore.subscribe(onChange))
   return () => stops.forEach((stop) => stop())
 }
 
-function useResolutionSubscription(key: HostKey) {
-  const wsId = key.wsId
-  return useCallback((onChange: () => void) => subscribeHostResolution(wsId, onChange), [wsId])
+export function useResolvedHost(key: HostKey): string | null {
+  return useSyncExternalStore(subscribeHostResolution, () => resolvedHostOf(key))
 }
 
-export function useResolvedHost(key: HostKey): string | null {
-  return useSyncExternalStore(useResolutionSubscription(key), () => resolvedHostOf(key))
+export function useKeyListed(key: string): boolean {
+  return useSyncExternalStore(subscribeHostResolution, () => spaceOfKey(key) !== undefined)
 }
 
 export function useWorkspaceIsLocal(wsId: string): boolean {
@@ -204,11 +191,11 @@ export function useHostResolved(key: HostKey): boolean {
 
 export function unplacedProject(key: HostKey): string | null {
   if (!loaded() || isHostResolved(key)) return null
-  return (key.wsId !== undefined ? getWorkspaceScope(key.wsId)?.projectId : key.projectId) ?? null
+  return (key.wsId !== undefined ? spaceOfKey(key.wsId) : key.projectId) ?? null
 }
 
 function heldProject(projectId: string): boolean {
-  return heldProjects().some((p) => p.id === projectId)
+  return hostsHolding(entityStore.getState(), SPACE, projectId).length > 0
 }
 
 export function isProjectGone(projectId: string): boolean {

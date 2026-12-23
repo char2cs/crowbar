@@ -12,8 +12,7 @@ function op(over: Partial<Operation>): Operation {
   return {
     id: 'op1',
     kind: 'git.push',
-    subject: { kind: 'workspace', id: 'ws1' },
-    projectId: 'p1',
+    spaceId: 's1',
     label: 'Push main',
     state: 'running',
     items: [],
@@ -34,7 +33,7 @@ const removeFailure = {
 
 const removeBusy = { key: 'op2', message: 'Remove feature/a failed', description: 'rm: busy' }
 
-const branch = (id: string, label: string) => ({ ref: { kind: 'chat' as const, id }, label })
+const branch = (id: string, label: string) => ({ id, label })
 
 const partialImportFailure = {
   state: 'failed' as const,
@@ -92,6 +91,14 @@ describe('OperationsWatcher', () => {
     act(() => streamOperation(op({ ...removeFailure, snapshot })))
 
     expect(vi.mocked(toast.show).mock.calls.map(([shownToast]) => shownToast)).toEqual(shown)
+  })
+
+  it.each(['lapsed', 'cancelled'] as const)('does not toast an operation that %s', (state) => {
+    render(<OperationsWatcher />)
+    act(() => streamOperation(op({})))
+    act(() => streamOperation(op({ state, version: 2 })))
+
+    expect(toast.show).not.toHaveBeenCalled()
   })
 
   it('an operation refused while the daemon migrates shows the migrating state, not a toast', () => {

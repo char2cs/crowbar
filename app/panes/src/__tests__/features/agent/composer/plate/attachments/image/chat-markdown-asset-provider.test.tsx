@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { useEffect, useState } from 'react'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +9,6 @@ import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message
 import { chatComposerPlugins } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { useMarkdownAsset } from '@/features/editor/markdown/plate/asset/markdown-asset'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/image/chat-markdown-asset-provider'
 import {
   loadProjects,
@@ -16,14 +16,13 @@ import {
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
 
 beforeEach(() => {
   resetHostWorld()
   installRemoteLoopbackNotice()
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
+  resetKnownThreads()
+  knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
 })
 
 function Probe() {

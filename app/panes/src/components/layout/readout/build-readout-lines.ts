@@ -35,6 +35,7 @@ const HOST_NET: Record<HostDotState, HostNetState> = {
   down: NET.down,
   'not-available': NET.down,
   'needs-repair': NET.repair,
+  'update-required': NET.repair,
   unknown: NET.idle,
   probing: NET.idle,
 }

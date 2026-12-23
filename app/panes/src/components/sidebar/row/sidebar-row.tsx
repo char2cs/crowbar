@@ -74,6 +74,7 @@ function RowLabel({ row, hasViewIdle }: { row: SidebarRowType; hasViewIdle?: boo
       )}
     >
       {row.label}
+      {row.failure && <span className="ml-1.5 text-xs text-destructive">{row.failure}</span>}
     </span>
   )
 }

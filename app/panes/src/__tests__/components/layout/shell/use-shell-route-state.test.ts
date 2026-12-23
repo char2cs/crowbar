@@ -5,7 +5,7 @@ import { useProjectStore } from '@/core/entities/selection/active-project'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/wire/hosted-space'
 
 const router = vi.hoisted(() => ({ pathname: '', navigate: vi.fn() }))
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -17,7 +17,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   },
 }))
 
-const project = { id: 'p1', name: 'crowbar', path: '/c', hostId: 'h1' } as unknown as Project
+const project = { id: 'p1', name: 'crowbar', path: '/c', hostId: 'h1' } as unknown as HostedSpace
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -28,28 +28,19 @@ beforeEach(() => {
 
 describe('useShellRouteState', () => {
   it.each([
-    ['a workspace route', '/ide/p1/r1/ws-1', 'ws-1'],
-    ['a home route', '/ide/p1/home', undefined],
-  ])('reads the project and workspace off %s', (_name, pathname, workspaceId) => {
+    ['reads the Space off its route', '/ide/p1', 'p1'],
+    ['has no active project off any project route', '/', undefined],
+  ])('%s', (_, pathname, activeProjectId) => {
     router.pathname = pathname
 
     const { result } = renderHook(() => useShellRouteState())
 
-    expect(result.current.activeProjectId).toBe('p1')
-    expect(result.current.activeWorkspaceId).toBe(workspaceId)
-  })
-
-  it('has no active project off any project route', () => {
-    router.pathname = '/'
-
-    const { result } = renderHook(() => useShellRouteState())
-
-    expect(result.current.activeProjectId).toBeUndefined()
+    expect(result.current.activeProjectId).toBe(activeProjectId)
     expect(result.current.allProjects).toHaveLength(1)
   })
 
   it('makes the routed project the active one', () => {
-    router.pathname = '/ide/p1/r1/ws-1'
+    router.pathname = '/ide/p1'
 
     renderHook(() => useShellRouteState())
 
@@ -78,8 +69,8 @@ describe('useShellRouteState', () => {
     act(() => result.current.handleSelectProject('p1'))
 
     expect(router.navigate).toHaveBeenCalledWith({
-      to: '/ide/$projectId/home',
-      params: { projectId: 'p1' },
+      to: '/ide/$spaceId',
+      params: { spaceId: 'p1' },
     })
     expect(result.current.creatingSpace).toBe(false)
   })

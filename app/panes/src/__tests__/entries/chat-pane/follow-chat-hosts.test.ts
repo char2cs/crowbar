@@ -50,7 +50,7 @@ describe('followChatHosts', () => {
     pairRemoteHost('host-1')
     pairRemoteHost('host-2')
 
-    expect(persistedHostOf('chat', 'c1')).toBe('host-1')
+    expect(persistedHostOf('thread', 'c1')).toBe('host-1')
     await vi.waitFor(() => expect(hostStatusOf('host-1')).toBe('down'))
     expect(getHostRuntime('host-2')).toBeUndefined()
     expect(fetchMock.mock.calls.filter((call) => String(call).includes('host-2'))).toEqual([])

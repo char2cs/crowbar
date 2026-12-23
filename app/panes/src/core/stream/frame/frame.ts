@@ -1,25 +1,13 @@
 import type { Problem } from '@/lib/errors/problem/problem'
 
-type EntityKind =
-  | 'project'
-  | 'repo'
-  | 'workspace'
-  | 'chat'
-  | 'folder'
-  | 'tree'
-  | 'operation'
-  | 'review_thread'
-  | 'telemetry'
-  | 'presence'
-
 export type Frame =
   | { t: 'ready'; epoch: string }
   | {
       t: 'entity'
       scope: string
-      kind: EntityKind
+      kind: string
       id: string
-      v: number
+      v?: number
       data?: unknown
       gone?: true
     }

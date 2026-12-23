@@ -1,22 +1,25 @@
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+import {
+  projectDTO,
+  putEntities,
+  resetEntities,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const apiFetch = vi.fn()
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
-vi.mock('@/lib/workspace/scope/workspace-scope', () => ({
-  bindActiveWorkspaceId: () => {},
-  getWorkspaceScope: (id: string) => {
-    if (id === 'w1') return { projectId: 'p1', repoId: 'r1', wsId: 'w1' }
-    if (id === 'ws-home') return { projectId: 'p1', repoId: '', wsId: 'ws-home' }
-    return null
-  },
-  getOwningChatId: (id: string) => (id === 'w1' ? 'chat-w1' : null),
-}))
 
 import * as api from '@/features/agent/api/chat/agent-chat-creates'
 
-type Born = { parentId?: string; surface?: 'terminal' }
+type Born = { folderId?: string; parentThreadId?: string; surface?: 'terminal' }
 
 const CREATE = { id: 'c9', opId: 'op1', wsId: 'w1', provider: 'codex' }
+
+beforeEach(() => {
+  resetEntities()
+  putEntities('space', [projectDTO({ id: 'p1' })])
+  putEntities('thread', [threadRecord({ thread: 'w1', spaceId: 'p1' })])
+})
 
 describe('agent-chat-creates', () => {
   beforeEach(() => apiFetch.mockReset())
@@ -29,19 +32,19 @@ describe('agent-chat-creates', () => {
 
   it.each<[string, Born, object]>([
     [
-      'POSTs the provider and the workspaceId in the body, not just the URL',
+      'POSTs the id, provider and no place for a thread at the Space root',
       {},
-      { id: 'c9', provider: 'codex', parentId: '', workspaceId: 'w1' },
+      { id: 'c9', provider: 'codex', folder: '', parentThreadId: '' },
     ],
     [
-      'carries the PARENT, so the edge exists before the runner starts',
-      { parentId: 'parent-chat' },
-      { id: 'c9', provider: 'codex', parentId: 'parent-chat', workspaceId: 'w1' },
+      'carries the folder and parent thread, so the thread is filed before the runner starts',
+      { folderId: 'f1', parentThreadId: 't1' },
+      { id: 'c9', provider: 'codex', folder: 'f1', parentThreadId: 't1' },
     ],
     [
       'carries the SURFACE the chat is born on',
       { surface: 'terminal' },
-      { id: 'c9', provider: 'codex', parentId: '', workspaceId: 'w1', surface: 'terminal' },
+      { id: 'c9', provider: 'codex', folder: '', parentThreadId: '', surface: 'terminal' },
     ],
   ])('createChat %s', async (_name, born, body) => {
     apiFetch.mockResolvedValue({ id: 'c9' })

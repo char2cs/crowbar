@@ -114,12 +114,9 @@ describe('apiFetch host routing', () => {
     const fetchMock = vi.fn().mockResolvedValue(envelope([]))
     vi.stubGlobal('fetch', fetchMock)
 
-    await apiFetch('crowbar://h1/v1/projects/p1/repos', undefined, noRetry)
+    await apiFetch('crowbar://h1/v1/spaces/p1/tree', undefined, noRetry)
 
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-      'crowbar://h1/v1/projects/p1/repos',
-      undefined,
-    )
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('crowbar://h1/v1/spaces/p1/tree', undefined)
   })
 
   it('routes a write the same way', async () => {

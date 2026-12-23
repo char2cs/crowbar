@@ -1,3 +1,4 @@
+import { knowThread } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
 import { toast } from '@/features/window/stores/notice/toast-store'
@@ -8,7 +9,6 @@ import {
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 
 let info: ReturnType<typeof vi.spyOn>
 
@@ -17,7 +17,7 @@ beforeEach(() => {
   info = vi.spyOn(toast, 'info').mockReturnValue('')
   installRemoteLoopbackNotice()
   loadProjects(projectOn('p-remote', 'h1'))
-  recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
+  knowThread({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
 })
 
 afterEach(() => {

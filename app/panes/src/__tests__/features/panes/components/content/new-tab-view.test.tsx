@@ -1,3 +1,4 @@
+import { resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -6,7 +7,6 @@ import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import * as openDocumentModule from '@/features/editor/documents/open/open-document'
 import { resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const openUntitled = vi.spyOn(openDocumentModule, 'openUntitledDocument').mockResolvedValue('')
 
@@ -35,7 +35,7 @@ describe('NewTabView', () => {
     platform.mobile = false
     resetWindowPaneStoreForTests()
     resetEntities()
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+    resetKnownThreads()
     ensurePaneChatThenOpen.mockImplementation(
       (ws: string, _pane, open: (p: string, w: string) => void) => open('pane-x', ws),
     )

@@ -1,4 +1,4 @@
-import { useOwningChatId } from '@/lib/workspace/scope/workspace-scope'
+import { useKeyListed } from '@/lib/host/host-resolve'
 import { IS_MOBILE } from '@/lib/shell/platform'
 import React, {
   useCallback,
@@ -82,8 +82,8 @@ function useSessionEnded({ attachOnly, onSessionGone, onTerminalExit }: SessionI
 
 function useAttached(inputs: SessionInputs) {
   const { sessionId, workspaceId, chatId, attachOnly, activated } = inputs
-  const owningChatId = useOwningChatId(workspaceId)
-  const chatScopeReady = Boolean(chatId) || owningChatId !== null
+  const listed = useKeyListed(workspaceId)
+  const chatScopeReady = Boolean(chatId) || listed
   useWorkingDirectory(sessionId, inputs.workingDirectory)
   const onEnded = useSessionEnded(inputs)
   const enabled = activated && chatScopeReady

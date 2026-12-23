@@ -34,7 +34,7 @@ export function holdShownChatFeeds(): Promise<void> {
     const hold = () => holdShown(attachFeed)
     hold()
     windowPaneStore.subscribe(hold)
-    subscribeHostResolution(undefined, hold)
+    subscribeHostResolution(hold)
   })
   return holding.started
 }

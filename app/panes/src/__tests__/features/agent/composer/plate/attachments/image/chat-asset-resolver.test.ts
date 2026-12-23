@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   chatAttachmentUrl,
@@ -6,9 +7,7 @@ import {
   parseChatAttachmentRef,
 } from '@/features/agent/composer/plate/attachments/image/chat-asset-resolver'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import * as scopeUrl from '@/lib/workspace/scope/workspace-scope-url'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
+import * as scopeUrl from '@/lib/workspace/capability-url'
 
 function fetchChatAttachmentDataUrl(wsId: string, ref: string, signal?: AbortSignal) {
   const asset = chatMarkdownAssetInfo(wsId)
@@ -16,8 +15,8 @@ function fetchChatAttachmentDataUrl(wsId: string, ref: string, signal?: AbortSig
 }
 
 beforeEach(() => {
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
+  resetKnownThreads()
+  knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
 })
 
 function failingRead(this: FileReader) {

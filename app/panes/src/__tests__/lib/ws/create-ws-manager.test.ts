@@ -329,17 +329,17 @@ describe('WSManager', () => {
       const socket = MockWebSocket.instances[0]
       socket.readyState = MockWebSocket.CONNECTING
 
-      mgr.send('/v1/stream', { op: 'sub', scope: 'projects' })
-      mgr.send('/v1/stream', { op: 'sub', scope: 'ws:w1' })
+      mgr.send('/v1/stream', { op: 'sub', scope: 'spaces' })
+      mgr.send('/v1/stream', { op: 'sub', scope: 'space:w1' })
       expect(socket.send).not.toHaveBeenCalled()
 
       socket.simulateOpen()
-      mgr.send('/v1/stream', { op: 'unsub', scope: 'ws:w1' })
+      mgr.send('/v1/stream', { op: 'unsub', scope: 'space:w1' })
 
       expect(socket.send.mock.calls).toEqual([
-        ['{"op":"sub","scope":"projects"}'],
-        ['{"op":"sub","scope":"ws:w1"}'],
-        ['{"op":"unsub","scope":"ws:w1"}'],
+        ['{"op":"sub","scope":"spaces"}'],
+        ['{"op":"sub","scope":"space:w1"}'],
+        ['{"op":"unsub","scope":"space:w1"}'],
       ])
     })
 
@@ -350,7 +350,7 @@ describe('WSManager', () => {
         mgr.subscribe('/v1/stream', vi.fn())
         const socket = MockWebSocket.instances[0]
         socket.readyState = MockWebSocket.CONNECTING
-        mgr.send('/v1/stream', { op: 'sub', scope: 'projects' })
+        mgr.send('/v1/stream', { op: 'sub', scope: 'spaces' })
 
         socket.simulateClose()
         vi.advanceTimersByTime(1000)
@@ -429,7 +429,7 @@ describe('WSManager over a transport', () => {
     it('uses the native WebSocket in the browser', () => {
       isTauri.mockReturnValue(false)
       const mgr = createWSManager(hostPorts)
-      mgr.subscribe('/v1/projects/p/repos/r/workspaces', vi.fn())
+      mgr.subscribe('/v1/spaces/p/threads', vi.fn())
       expect(MockWebSocket.instances).toHaveLength(1)
       expect(tauriInstances).toHaveLength(0)
     })
@@ -437,17 +437,17 @@ describe('WSManager over a transport', () => {
     it('uses the TauriWebSocket shim on desktop', () => {
       isTauri.mockReturnValue(true)
       const mgr = createWSManager(hostPorts)
-      mgr.subscribe('/v1/projects/p/repos/r/workspaces', vi.fn())
+      mgr.subscribe('/v1/spaces/p/threads', vi.fn())
       expect(tauriInstances).toHaveLength(1)
       expect(MockWebSocket.instances).toHaveLength(0)
-      expect(tauriInstances[0].path).toBe('/v1/projects/p/repos/r/workspaces')
+      expect(tauriInstances[0].path).toBe('/v1/spaces/p/threads')
     })
 
     it('delivers frames through the Tauri shim onmessage to subscribers', () => {
       isTauri.mockReturnValue(true)
       const mgr = createWSManager(hostPorts)
       const cb = vi.fn()
-      mgr.subscribe('/v1/projects/p/repos/r/workspaces', cb)
+      mgr.subscribe('/v1/spaces/p/threads', cb)
       tauriInstances[0].onmessage?.({ data: '{"id":"ws-1"}' })
       expect(cb).toHaveBeenCalledWith({ id: 'ws-1' })
     })
@@ -501,7 +501,7 @@ describe('WSManager over a transport', () => {
       const mgr = createWSManager(hostPorts)
       const remote = vi.fn()
       const local = vi.fn()
-      mgr.subscribe('crowbar://h1/v1/projects/p/repos', remote)
+      mgr.subscribe('crowbar://h1/v1/spaces/p/tree', remote)
       mgr.subscribe('/v1/projects', local)
       expect(tauriInstances.map((s) => s.options)).toEqual([
         { hostId: 'h1', idleTimeoutMs: 60_000 },

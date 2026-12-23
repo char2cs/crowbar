@@ -1,38 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useProjectStore } from '@/core/entities/selection/active-project'
-import { selectProjects, useSelect } from '@/core/entities/selection/select'
-import {
-  recordWorkspaceScopeFromPath,
-  setWorkspaceScope,
-} from '@/lib/workspace/scope/workspace-scope'
-import { useHomeWorkspaceState } from '@/features/workspace/lib/home-workspace-resolver'
+import { selectSpaces, useSelect } from '@/core/entities/selection/select'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useIdeShellWorkspaceRetention } from '../workspace/use-ide-shell-workspace-retention'
 import { useRedirectIfProjectMissing } from './use-redirect-if-project-missing'
 
-const HOME_ROUTE = /\/ide\/([^/]+)\/home$/
+const SPACE_ROUTE = /\/ide\/([^/]+)$/
 
-function useRouteIds() {
+function useRouteSpace(): string | undefined {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const routeScope = recordWorkspaceScopeFromPath(pathname)
-  const homeRouteMatch = routeScope ? null : pathname.match(HOME_ROUTE)
-  return {
-    activeProjectId: routeScope?.projectId ?? homeRouteMatch?.[1],
-    activeRepoId: routeScope?.repoId,
-    activeWorkspaceId: routeScope?.wsId,
-    isHomeRoute: Boolean(homeRouteMatch),
-  }
-}
-
-function recordHomeScope(projectId: string, wsId: string, owningChatId: string | null): void {
-  setWorkspaceScope({ projectId, repoId: '', wsId, owningChatId: owningChatId ?? undefined })
-}
-
-function useHomeScope(activeProjectId: string | undefined, recordFor: string | undefined) {
-  const home = useHomeWorkspaceState(activeProjectId ?? null)
-  if (recordFor && home.wsId) recordHomeScope(recordFor, home.wsId, home.owningChatId)
-  return home
+  return pathname.match(SPACE_ROUTE)?.[1]
 }
 
 function useSpaceCreation(navigate: ReturnType<typeof useNavigate>) {
@@ -41,7 +19,7 @@ function useSpaceCreation(navigate: ReturnType<typeof useNavigate>) {
   const handleSelectProject = useCallback(
     (projectId: string) => {
       setCreatingSpace(false)
-      void navigate({ to: '/ide/$projectId/home', params: { projectId } })
+      void navigate({ to: '/ide/$spaceId', params: { spaceId: projectId } })
     },
     [navigate],
   )
@@ -66,18 +44,10 @@ function syncActiveProject(projectId: string): void {
 
 export function useShellRouteState() {
   const navigate = useNavigate()
-  const { activeProjectId, activeWorkspaceId, isHomeRoute } = useRouteIds()
-  const home = useHomeScope(activeProjectId, isHomeRoute ? activeProjectId : undefined)
-  const allProjects = useSelect(selectProjects)
-  const projectPath = allProjects.find((p) => p.id === activeProjectId)?.path ?? ''
-  const retention = useIdeShellWorkspaceRetention({
-    activeWorkspaceId,
-    homeWorkspaceId: home.wsId,
-    activeProjectIdFromRoute: activeProjectId,
-    isHomeRoute,
-    homeWorkspacePath: home.localPath,
-    projectPath,
-  })
+  const activeProjectId = useRouteSpace()
+  const homeWorkspaceId = activeProjectId ?? null
+  const allProjects = useSelect(selectSpaces)
+  const retention = useIdeShellWorkspaceRetention({ spaceId: homeWorkspaceId })
   const spaceCreation = useSpaceCreation(navigate)
 
   useEffect(() => {
@@ -88,8 +58,7 @@ export function useShellRouteState() {
 
   return {
     activeProjectId,
-    activeWorkspaceId,
-    homeWorkspaceId: home.wsId,
+    homeWorkspaceId,
     allProjects,
     ...retention,
     ...spaceCreation,

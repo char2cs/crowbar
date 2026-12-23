@@ -1,17 +1,11 @@
-import { readSelect, selectHomeTrees } from '@/core/entities/selection/select'
-import { getHomeWorkspaceId } from '@/features/workspace/lib/home-workspace-resolver'
+import { readSelect, selectTrees } from '@/core/entities/selection/select'
 
 export function resolveHomeRowScope(
   id: string,
 ): { kind: 'chat' | 'folder'; projectId: string; homeWorkspaceId: string } | null {
-  for (const [projectId, tree] of Object.entries(readSelect(selectHomeTrees))) {
-    const kind = tree.chats.some((c) => c.id === id)
-      ? 'chat'
-      : tree.folders.some((f) => f.id === id)
-        ? 'folder'
-        : null
-    const homeWorkspaceId = kind && getHomeWorkspaceId(projectId)
-    if (kind && homeWorkspaceId) return { kind, projectId, homeWorkspaceId }
+  for (const [projectId, rows] of Object.entries(readSelect(selectTrees))) {
+    const row = rows.find((r) => r.id === id)
+    if (row) return { kind: row.kind, projectId, homeWorkspaceId: projectId }
   }
   return null
 }

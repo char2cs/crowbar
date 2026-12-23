@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { editor as monacoEditor, languages, Uri } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import { MONACO_LOAD_MS, openTestDocument } from '@/__tests__/__fixtures__/editor/documents'
@@ -16,8 +17,6 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
-import { setWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 type DiagnosticsHandler = (path: string, diagnostics: LspDiagnostic[]) => void
 const { client, handlers, sent } = vi.hoisted(() => {
@@ -107,8 +106,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   host = await loadEditorHost()
   resetWindowPaneStoreForTests()
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  setWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w1', owningChatId: 'chat-1' })
+  resetKnownThreads()
+  knowThread({ projectId: 'p', repoId: 'r', wsId: 'w1' })
   setActiveWorkspaceId('w1')
   vi.useFakeTimers()
   for (const fn of Object.values(client)) fn.mockClear()
@@ -272,7 +271,7 @@ describe('document language-server sync', () => {
   })
 
   it('a home workspace’s document has no language server', () => {
-    setWorkspaceScope({ projectId: 'p', repoId: '', wsId: 'home' })
+    knowThread({ projectId: 'p', repoId: '', wsId: 'home' })
     const model = monacoEditor.createModel('a', 'typescript')
 
     attachDocumentLsp(workspaceRef('home', 'notes.ts'), model)
@@ -293,7 +292,7 @@ describe('document language-server sync', () => {
   it('addresses its own workspace after another becomes active', async () => {
     await openTestDocument(A, 'let a = 1')
     setActiveWorkspaceId('w2')
-    setWorkspaceScope({ projectId: 'p', repoId: 'r', wsId: 'w2', owningChatId: 'chat-2' })
+    knowThread({ projectId: 'p', repoId: 'r', wsId: 'w2' })
     await idle()
 
     expect(opens()).toEqual([['w1', 'src/a.ts']])

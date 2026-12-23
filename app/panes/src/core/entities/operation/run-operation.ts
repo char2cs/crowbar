@@ -29,7 +29,7 @@ export function runOperation(
   const now = new Date().toISOString()
   const local: Operation = {
     ...start,
-    id: crypto.randomUUID(),
+    id: start.id ?? crypto.randomUUID(),
     state: 'accepted',
     items: start.items ?? [],
     dismissed: false,

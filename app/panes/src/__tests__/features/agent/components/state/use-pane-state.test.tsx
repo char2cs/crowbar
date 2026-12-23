@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { provider, seedChats } from '@/__tests__/__fixtures__/chat/agent-chat'
@@ -24,8 +25,6 @@ import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 vi.mock(
   '@/lib/shell/platform',
@@ -158,8 +157,8 @@ describe('a pane on a remote host', () => {
   beforeEach(() => {
     resetHostWorld()
     pairRemoteHost('host-1')
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
+    resetKnownThreads()
+    knowThread({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
     loadProjects(projectOn('p-remote', 'host-1'))
     useAgentProvidersStore.getState().setProviders(providers)
   })
@@ -176,7 +175,7 @@ describe('a pane on a remote host', () => {
     await settle()
     expect(listGlobalProvidersFn).not.toHaveBeenCalled()
 
-    await act(async () => streamDaemonFor('host-1').deliver({ t: 'synced', scope: 'projects' }))
+    await act(async () => streamDaemonFor('host-1').deliver({ t: 'synced', scope: 'spaces' }))
     await settle()
 
     expect(listGlobalProvidersFn).toHaveBeenCalledExactlyOnceWith('host-1')

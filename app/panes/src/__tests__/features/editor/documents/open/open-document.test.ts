@@ -1,3 +1,4 @@
+import { knowThread } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 const { readDocument, openNativeDialog, desktop } = vi.hoisted(() => ({
@@ -44,7 +45,6 @@ import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { proxyMarkerError } from '@/lib/api/errors'
 import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
-import { setWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
@@ -200,7 +200,7 @@ describe('openDocument', () => {
   it('names the remote host a file could not be read from, to the toast or to the caller that says it', async () => {
     pairRemoteHost('h1', 'Studio Mac')
     loadProjects(projectOn('p1', 'h1'))
-    setWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws-a', owningChatId: 'chat-a' })
+    knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws-a' })
     onTestFinished(() => {
       destroyHostRuntime('h1')
       resetHostWorld()

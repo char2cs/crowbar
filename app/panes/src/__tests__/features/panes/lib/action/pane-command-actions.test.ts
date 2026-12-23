@@ -2,19 +2,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { getOwningChatId } from '@/lib/workspace/scope/workspace-scope'
+import { isSpaceKey } from '@/core/entities/entity/space-of-key'
 
-vi.mock('@/lib/workspace/scope/workspace-scope', () => ({
-  getOwningChatId: vi.fn(),
+vi.mock('@/core/entities/entity/space-of-key', () => ({
+  isSpaceKey: vi.fn(),
 }))
 
 describe('ensurePaneChatThenOpen', () => {
   beforeEach(() => {
     resetWindowPaneStoreForTests()
-    vi.mocked(getOwningChatId).mockReset()
+    vi.mocked(isSpaceKey).mockReset()
   })
 
-  it('runs openTab directly when the pane already has a chat — never consults the owning chat', async () => {
+  it('runs openTab directly when the pane already has a chat — never asks what the key is', async () => {
     const { ensurePaneChatThenOpen } =
       await import('@/features/panes/lib/action/pane-command-actions')
     windowPaneStore.getState().paneActions.openChat('existing-chat', { runnerId: 'runner-1' })
@@ -23,22 +23,22 @@ describe('ensurePaneChatThenOpen', () => {
     ensurePaneChatThenOpen('ws-1', ROOT_PANE_ID, openTab)
 
     expect(openTab).toHaveBeenCalledExactlyOnceWith(ROOT_PANE_ID, 'ws-1')
-    expect(getOwningChatId).not.toHaveBeenCalled()
+    expect(isSpaceKey).not.toHaveBeenCalled()
     expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBe('existing-chat')
   })
 
   it.each([
-    ["attaches the workspace's real owning chat to a chatless pane, then opens", 'owning-chat-1'],
-    ['does nothing — no chat attached, openTab never runs — when no owning chat resolves', null],
-  ])('%s', async (_, owningChat) => {
+    ['attaches the thread of the key to a chatless pane, then opens', false, 'ws-1'],
+    ['does nothing for a Space root, which no thread owns', true, null],
+  ])('%s', async (_, spaceRoot, owningChat) => {
     const { ensurePaneChatThenOpen } =
       await import('@/features/panes/lib/action/pane-command-actions')
-    vi.mocked(getOwningChatId).mockReturnValue(owningChat)
+    vi.mocked(isSpaceKey).mockReturnValue(spaceRoot)
     const openTab = vi.fn()
 
     ensurePaneChatThenOpen('ws-1', ROOT_PANE_ID, openTab)
 
-    expect(getOwningChatId).toHaveBeenCalledWith('ws-1')
+    expect(isSpaceKey).toHaveBeenCalledWith('ws-1')
     expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBe(owningChat)
     expect(openTab).toHaveBeenCalledTimes(owningChat ? 1 : 0)
   })
@@ -49,9 +49,8 @@ describe('ensurePaneChatThenOpen', () => {
     const paneActions = windowPaneStore.getState().paneActions
     const otherPaneId = paneActions.splitPane(ROOT_PANE_ID, 'horizontal')
     if (!otherPaneId) throw new Error('split failed')
-    paneActions.dropChatOnPane('owning-chat-1', otherPaneId, 'center')
+    paneActions.dropChatOnPane('ws-1', otherPaneId, 'center')
     paneActions.setActivePane(ROOT_PANE_ID)
-    vi.mocked(getOwningChatId).mockReturnValue('owning-chat-1')
     const openTab = vi.fn()
 
     ensurePaneChatThenOpen('ws-1', ROOT_PANE_ID, openTab)

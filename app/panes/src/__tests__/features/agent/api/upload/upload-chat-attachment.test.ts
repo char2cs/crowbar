@@ -1,9 +1,9 @@
+import { knowThread } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
 import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
 import { ApiError } from '@/lib/errors/problem/api-error'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import * as scopeUrl from '@/lib/workspace/scope/workspace-scope-url'
+import * as scopeUrl from '@/lib/workspace/capability-url'
 import {
   loadProjects,
   pairRemoteHost,
@@ -12,7 +12,7 @@ import {
 } from '@/__tests__/__fixtures__/entities/remote-host'
 
 beforeEach(() => {
-  recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
+  knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
 })
 
 function jsonResponse(body: unknown, status = 201) {
@@ -323,7 +323,7 @@ const win = window as unknown as Record<string, unknown>
 function seedRemoteChat() {
   resetHostWorld()
   pairRemoteHost('host-1')
-  recordWorkspaceScope({ projectId: 'p-local', repoId: 'r1', wsId: 'ws-local' })
+  knowThread({ projectId: 'p-local', repoId: 'r1', wsId: 'ws-local' })
   loadProjects(projectOn('p1', 'host-1'), projectOn('p-local', 'local'))
 }
 

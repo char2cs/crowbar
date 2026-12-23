@@ -5,12 +5,12 @@ import { operationHeaders } from '@/core/entities/operation/run-operation'
 import { chatBase } from '@/features/agent/api/chat/agent-chat-reads'
 
 export async function createChat(options: CreateChatOptions): Promise<string> {
-  const { id, opId, wsId, provider, parentId = '', surface } = options
+  const { id, opId, wsId, provider, folderId = '', parentThreadId = '', surface } = options
   const body = JSON.stringify({
     id,
     provider,
-    parentId,
-    workspaceId: wsId,
+    folder: folderId,
+    parentThreadId,
     ...(surface && { surface }),
   })
   const res = await apiFetch<{ id: string }>(`${chatBase(wsId)}`, {

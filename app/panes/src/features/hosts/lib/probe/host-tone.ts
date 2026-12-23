@@ -7,18 +7,13 @@ const LABEL: Record<HostDotState, string> = {
   up: 'Online',
   down: 'Offline',
   'needs-repair': 'Needs pairing again',
+  'update-required': 'Update Crowbar on this host',
   'no-live-stream': 'Online — no live stream',
   'not-available': 'Host not available',
 }
 
 export function hostDotLabel(state: HostDotState): string {
   return LABEL[state]
-}
-
-const UNREACHABLE: readonly HostDotState[] = ['down', 'needs-repair', 'not-available']
-
-export function hostIsUnreachable(state: HostDotState): boolean {
-  return UNREACHABLE.includes(state)
 }
 
 const ONLINE = 'online'
@@ -34,12 +29,17 @@ const TONE: Record<HostDotState, HostTone> = {
   down: OFFLINE,
   'not-available': OFFLINE,
   'needs-repair': NEEDS_ATTENTION,
+  'update-required': NEEDS_ATTENTION,
   unknown: UNSETTLED,
   probing: UNSETTLED,
 }
 
 export function hostTone(state: HostDotState): HostTone {
   return TONE[state]
+}
+
+export function hostIsUnreachable(state: HostDotState): boolean {
+  return TONE[state] === OFFLINE || TONE[state] === NEEDS_ATTENTION
 }
 
 const TONE_TEXT: Record<HostTone, string> = {

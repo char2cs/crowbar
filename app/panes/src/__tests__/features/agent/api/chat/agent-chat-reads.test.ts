@@ -1,3 +1,4 @@
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/errors/problem/api-error'
 
@@ -7,24 +8,26 @@ vi.mock('@/lib/api/fetch', () => ({
   apiFetch: (...a: unknown[]) => apiFetch(...a),
   apiFetchRaw: (...a: unknown[]) => apiFetchRaw(...a),
 }))
-vi.mock('@/lib/workspace/scope/workspace-scope', () => ({
-  bindActiveWorkspaceId: () => {},
-  getWorkspaceScope: (id: string) => {
-    if (id === 'w1') return { projectId: 'p1', repoId: 'r1', wsId: 'w1' }
-    if (id === 'ws-home') return { projectId: 'p1', repoId: '', wsId: 'ws-home' }
-    return null
-  },
-  getOwningChatId: (id: string) => (id === 'w1' ? 'chat-w1' : null),
-}))
 
 import * as api from '@/features/agent/api/chat/agent-chat-reads'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
-import { chatEntity, putEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import {
+  chatEntity,
+  projectDTO,
+  putEntities,
+  resetEntities,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+
+beforeEach(() => {
+  resetEntities()
+  putEntities('space', [projectDTO({ id: 'p1' })])
+  putEntities('thread', [threadRecord({ thread: 'w1', spaceId: 'p1' })])
+})
 
 describe('agent-chat-reads: chatBase URL shape', () => {
   it.each([
     ['builds the repo-scoped chat URL for a non-home workspace', 'w1'],
-    ['keeps the home mount unchanged for a home workspace', 'ws-home'],
+    ['keeps the home mount unchanged for a home workspace', 'p1'],
   ])('%s', (_name, wsId) => {
     expect(api.chatBase(wsId)).toBe('/v1/spaces/p1/threads')
   })
@@ -36,6 +39,7 @@ describe('agent-chat-reads', () => {
     resetChatStore()
     writeChat({ id: 'chat/1' })
     writeChat({ id: 'c1' })
+    putEntities('thread', [threadRecord({ thread: 'w1', spaceId: 'p1' })])
   })
 
   it('reads a payload a row names by its blob ref, and null once it is swept', async () => {
@@ -84,10 +88,5 @@ describe('agent-chat-reads', () => {
       { signal: controller.signal },
       { attempts: 1, baseDelayMs: 0, maxDelayMs: 0 },
     )
-  })
-
-  it('mapChat grounds an absent parent, order, model and effort', () => {
-    const chat = api.mapChat({ id: 'c1', workspaceId: 'w1' } as never)
-    expect(chat).toMatchObject({ parentId: '', order: 0, model: '', effort: '' })
   })
 })

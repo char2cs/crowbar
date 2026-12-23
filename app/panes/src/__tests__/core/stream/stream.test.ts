@@ -73,11 +73,11 @@ const reconnect = (epoch = `e${epochs}`) => {
 }
 const op = (id: string, v: number) => ({
   t: 'entity',
-  scope: 'projects',
+  scope: 'operations',
   kind: 'operation',
   id,
   v,
-  data: { id, kind: 'git.push', subject: { kind: 'workspace', id: 'w1' }, items: [] },
+  data: { id, kind: 'git.push', spaceId: 's1', items: [] },
 })
 
 beforeAll(() => {
@@ -89,8 +89,9 @@ const failures = () => ({
   logged: vi.spyOn(console, 'error').mockImplementation(() => {}),
 })
 
+const HOST_SCOPES = ['spaces', 'operations']
 const sentBesidesProjects = () =>
-  socket.sent.filter((m) => (m as { scope?: string }).scope !== 'projects')
+  socket.sent.filter((m) => !HOST_SCOPES.includes((m as { scope: string }).scope))
 
 beforeEach(() => {
   epochs++
@@ -128,14 +129,14 @@ describe('the one stream', () => {
   it('re-sends sub for every held scope after a reconnect, with since from the kind handler', () => {
     register('chat', { since: (_h, key) => (key === 'a' ? 42 : 0), frame: () => {} })
     hold('chat:a')
-    hold('ws:w1')
+    hold('space:w1')
     socket.sent.length = 0
 
     reconnect()
 
     expect(sentBesidesProjects()).toEqual([
       { op: 'sub', scope: 'chat:a', since: 42 },
-      { op: 'sub', scope: 'ws:w1' },
+      { op: 'sub', scope: 'space:w1' },
     ])
   })
 
@@ -165,7 +166,7 @@ describe('the one stream', () => {
     expect(socket.sent).toEqual([{ op: 'sub', scope: 'chat:a' }])
   })
 
-  const surprise = { t: 'synced', scope: 'chat:a', surprise: true }
+  const surprise = { t: 'synced', scope: 'chat:a', seq: 'x' }
   it.each([
     [
       'a closed refused frame no watch tells',
@@ -202,45 +203,51 @@ describe('the one stream', () => {
 
   it('an undecodable projects frame is logged and the projects asked for again, never let go', () => {
     const { toasts, logged } = failures()
-    socket.deliver({ t: 'synced', scope: 'projects' })
-    socket.deliver({ t: 'synced', scope: 'projects', surprise: true })
+    socket.deliver({ t: 'synced', scope: 'spaces' })
+    socket.deliver({ t: 'synced', scope: 'spaces', seq: 'x' })
     expect(logged).toHaveBeenCalledTimes(1)
     expect(toasts).not.toHaveBeenCalled()
     expect(socket.sent).toEqual([
-      { op: 'unsub', scope: 'projects' },
-      { op: 'sub', scope: 'projects' },
+      { op: 'unsub', scope: 'spaces' },
+      { op: 'sub', scope: 'spaces' },
     ])
-    expect(holding(L, 'projects')).toBe(true)
+    expect(holding(L, 'spaces')).toBe(true)
   })
 
   it('a snapshot that keeps failing tells its watch how often, until one lands', () => {
     const failed = vi.fn()
-    cleanups.push(watchScope(L, 'projects', { failed }))
-    socket.deliver({ t: 'synced', scope: 'projects' })
+    cleanups.push(watchScope(L, 'spaces', { failed }))
+    socket.deliver({ t: 'synced', scope: 'spaces' })
     reconnect()
     expect(failed).not.toHaveBeenCalled()
     reconnect()
     expect(failed).toHaveBeenLastCalledWith(1)
     reconnect()
     expect(failed).toHaveBeenLastCalledWith(2)
-    socket.deliver({ t: 'synced', scope: 'projects' })
+    socket.deliver({ t: 'synced', scope: 'spaces' })
     reconnect()
     reconnect()
     expect(failed).toHaveBeenLastCalledWith(1)
   })
 
-  it('holds the projects scope from boot, across every reconnect', () => {
+  it('holds the host scopes from boot, across every reconnect', () => {
     reconnect()
-    expect(socket.sent).toEqual([{ op: 'sub', scope: 'projects' }])
+    expect(socket.sent).toEqual([
+      { op: 'sub', scope: 'spaces' },
+      { op: 'sub', scope: 'operations' },
+    ])
   })
 
   it('a socket closed for resync resubscribes every held scope on its next ready', () => {
-    hold('projects')
+    hold('spaces')
     socket.sent.length = 0
 
     reconnect()
 
-    expect(socket.sent).toEqual([{ op: 'sub', scope: 'projects' }])
+    expect(socket.sent).toEqual([
+      { op: 'sub', scope: 'spaces' },
+      { op: 'sub', scope: 'operations' },
+    ])
   })
 
   it('a ready frame with a new epoch reaches every registered kind before any entity frame', () => {
@@ -276,17 +283,16 @@ describe('the one stream', () => {
   })
 
   it('a resubscribe snapshot removes an entity deleted while offline', () => {
-    hold('projects')
     socket.deliver(op('op1', 2))
     socket.deliver(op('op2', 2))
-    socket.deliver({ t: 'synced', scope: 'projects' })
+    socket.deliver({ t: 'synced', scope: 'operations' })
     expect(Object.keys(entityStore.getState().byKind.operation)).toEqual(
       expect.arrayContaining(['op1', 'op2']),
     )
 
     reconnect()
     socket.deliver(op('op1', 5))
-    socket.deliver({ t: 'synced', scope: 'projects' })
+    socket.deliver({ t: 'synced', scope: 'operations' })
 
     expect(entityStore.getState().byKind.operation.op1?.v).toBe(5)
     expect(entityStore.getState().byKind.operation.op2).toBeUndefined()
@@ -380,9 +386,9 @@ describe('one stream per host', () => {
 
   it('a scope held on host-1 is subscribed on crowbar://host-1/v1/stream, bare', () => {
     pairHost1()
-    hold('ws:w1', 'host-1')
+    hold('space:w1', 'host-1')
 
-    expect(host1.sent).toEqual([{ op: 'sub', scope: 'ws:w1' }])
+    expect(host1.sent).toEqual([{ op: 'sub', scope: 'space:w1' }])
     expect(sentBesidesProjects()).toEqual([])
   })
 
@@ -390,7 +396,10 @@ describe('one stream per host', () => {
     pairRemoteHost('host-1')
     expect(host1.subscribed).toBe(true)
     host1.deliver({ t: 'ready', epoch: 'h1' })
-    expect(host1.sent).toEqual([{ op: 'sub', scope: 'projects' }])
+    expect(host1.sent).toEqual([
+      { op: 'sub', scope: 'spaces' },
+      { op: 'sub', scope: 'operations' },
+    ])
   })
 
   it('a frame from host-1 reaches the kind handler with host-1', () => {
@@ -419,8 +428,8 @@ describe('one stream per host', () => {
 
   it("host-1's ready resubscribes only host-1's holds", () => {
     pairHost1()
-    hold('ws:w1', 'host-1')
-    hold('ws:w2')
+    hold('space:w1', 'host-1')
+    hold('space:w2')
     host1.sent.length = 0
     socket.sent.length = 0
 
@@ -428,8 +437,9 @@ describe('one stream per host', () => {
     host1.deliver({ t: 'ready', epoch: 'h1' })
 
     expect(host1.sent).toEqual([
-      { op: 'sub', scope: 'projects' },
-      { op: 'sub', scope: 'ws:w1' },
+      { op: 'sub', scope: 'spaces' },
+      { op: 'sub', scope: 'operations' },
+      { op: 'sub', scope: 'space:w1' },
     ])
     expect(socket.sent).toEqual([])
   })

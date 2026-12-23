@@ -8,8 +8,8 @@ import { type OperationReply } from '@/core/entities/operation/operation-reply'
 
 const push = {
   kind: 'git.push',
-  subject: { kind: 'workspace' as const, id: 'ws1' },
-  projectId: 'p1',
+  spaceId: 's1',
+  threadId: 'ws1',
   label: 'Push',
 }
 
@@ -56,6 +56,14 @@ describe('runOperation', () => {
     expect(ops()[op.id]).toMatchObject({ state: 'accepted', local: true, label: 'Push' })
   })
 
+  it('names the local operation by the id its start gives', () => {
+    const reply = deferred()
+    const op = runOperation({ ...push, id: 't1' }, () => reply.promise)
+
+    expect(op.id).toBe('t1')
+    expect(ops().t1).toMatchObject({ local: true })
+  })
+
   it('a 202 reply adopts the server operation', async () => {
     const op = runOperation(push, async (id) => ({
       operation: server(id, { label: 'Push main' }),
@@ -68,7 +76,7 @@ describe('runOperation', () => {
 
   it('a synchronous reply settles the local operation with its items', async () => {
     const item = {
-      ref: { kind: 'chat' as const, id: 'c1' },
+      id: 'c1',
       label: 'a',
       state: 'succeeded' as const,
     }

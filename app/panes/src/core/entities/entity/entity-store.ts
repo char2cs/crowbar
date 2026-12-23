@@ -1,11 +1,10 @@
 import { createStore } from 'zustand'
 import { registerScopeKind } from '@/core/stream/stream'
+import type { ScopeKindHandler } from '@/core/stream/scope/scope-kind-handler'
 import { entityKey, hostScope, splitHostKey } from '@/core/stream/scope/host-scope'
 import type { Frame } from '@/core/stream/frame/frame'
 import { forgetLocalOperation, forgetUnstreamedReplies } from '@/lib/store/local-operations'
 import type { Operation } from '@/core/entities/operation/operation'
-import { chatEntityOf } from '@/core/entities/chat/chat-entity'
-import type { ChatFrameData } from '@/core/entities/chat/chat-frame-data'
 import type { EntityData } from '@/core/entities/entity/entity-data'
 import type { EntityState } from '@/core/entities/entity/entity-state'
 import type { StoredKind } from '@/core/entities/entity/stored-kind'
@@ -15,11 +14,9 @@ export const entityStore = createStore<EntityState>()(() => ({
   epochs: {},
   byKind: {
     operation: {},
-    review_thread: {},
-    project: {},
-    repo: {},
-    workspace: {},
+    space: {},
     chat: {},
+    thread: {},
     folder: {},
     telemetry: {},
     presence: {},
@@ -28,7 +25,6 @@ export const entityStore = createStore<EntityState>()(() => ({
   fresh: {},
   synced: {},
   loaded: {},
-  unread: {},
 }))
 
 const FRAME_ENTITY = 'entity'
@@ -37,8 +33,6 @@ const FRAME_SYNCED = 'synced'
 type EntityFrame = Extract<Frame, { t: typeof FRAME_ENTITY }>
 type ByKind = EntityState['byKind']
 type Members = EntityState['members']
-const OWNED_KINDS = ['workspace', 'chat', 'folder'] as const
-type OwnedKind = (typeof OWNED_KINDS)[number]
 
 interface HeardFrame {
   hostId: string
@@ -47,10 +41,6 @@ interface HeardFrame {
 
 function isStored(kind: string): kind is StoredKind {
   return Object.hasOwn(entityStore.getState().byKind, kind)
-}
-
-function isOwned(kind: StoredKind): kind is OwnedKind {
-  return (OWNED_KINDS as readonly string[]).includes(kind)
 }
 
 function without<T>(record: Record<string, T>, key: string): Record<string, T> {
@@ -79,8 +69,6 @@ function unmarkEverywhere(members: Members, key: string): Members {
 }
 
 function payload(s: EntityState, { hostId, f }: HeardFrame): unknown {
-  if (f.kind === 'project') return { ...(f.data as object), hostId }
-  if (f.kind === 'chat') return chatEntityOf(f.data as ChatFrameData)
   const snapshot = !s.synced[hostScope(hostId, f.scope)]
   if (f.kind === 'operation' && snapshot) return { ...(f.data as Operation), snapshot: true }
   return f.data
@@ -103,8 +91,11 @@ function withFrame(s: EntityState, heard: HeardFrame): EntityState {
   if (f.gone) return removeEntity(s, kind, key)
   const marked = { ...s, ...mark(s, hostScope(hostId, f.scope), `${kind}:${key}`) }
   const held = s.byKind[kind][key]
-  if (held && f.v <= held.v) return marked
-  const next = { v: f.v, data: payload(s, heard) } as Versioned<EntityData[typeof kind]>
+  const isStale = held !== undefined && f.v !== undefined && f.v <= held.v
+  if (isStale) return marked
+  const next = { v: f.v ?? held?.v ?? 0, data: payload(s, heard) } as Versioned<
+    EntityData[typeof kind]
+  >
   return { ...marked, byKind: { ...s.byKind, [kind]: { ...s.byKind[kind], [key]: next } } }
 }
 
@@ -137,13 +128,6 @@ function beginSnapshot(hostId: string, bare: string): void {
   }))
 }
 
-function inUnreadScope(byKind: ByKind, kind: StoredKind, key: string, unread: ReadonlySet<string>) {
-  if (unread.size === 0 || !isOwned(kind)) return false
-  const data = byKind[kind][key]?.data
-  const owner = data && (data.repoId || data.projectId)
-  return !!owner && unread.has(owner)
-}
-
 function splitMember(member: string): [string, string] {
   const colon = member.indexOf(':')
   return [member.slice(0, colon), member.slice(colon + 1)]
@@ -165,36 +149,45 @@ function absentRows(s: EntityState, scope: string, members: Members): AbsentRow[
   })
 }
 
-function pruneAbsent(s: EntityState, scope: string, unread: ReadonlySet<string>) {
-  const seen = { ...(s.fresh[scope] ?? s.members[scope]) }
-  const members = { ...s.members, [scope]: seen }
-  const absent = absentRows(s, scope, members)
-  const kept = absent.filter(({ kind, key }) => inUnreadScope(s.byKind, kind, key, unread))
-  for (const { member } of kept) seen[member] = true
-  const keptRows = new Set(kept)
-  const byKind = absent
-    .filter((row) => !keptRows.has(row))
-    .reduce((acc, { kind, key }) => withoutEntity(acc, kind, key), s.byKind)
+function pruneAbsent(s: EntityState, scope: string) {
+  const seen = s.fresh[scope] ?? s.members[scope]
+  const members = { ...s.members, [scope]: { ...seen } }
+  const byKind = absentRows(s, scope, members).reduce(
+    (acc, { kind, key }) => withoutEntity(acc, kind, key),
+    s.byKind,
+  )
   return { byKind, members }
 }
 
-function settled(s: EntityState, scope: string, unread: readonly string[]): Partial<EntityState> {
+function settled(s: EntityState, scope: string): Partial<EntityState> {
   return {
-    ...pruneAbsent(s, scope, new Set(unread)),
+    ...pruneAbsent(s, scope),
     fresh: without(s.fresh, scope),
     synced: { ...s.synced, [scope]: true },
     loaded: s.loaded[scope] ? s.loaded : { ...s.loaded, [scope]: true },
-    unread: { ...s.unread, [scope]: unread },
   }
 }
 
-function applySynced(hostId: string, bare: string, unread: readonly string[] = []): void {
+function applySynced(hostId: string, bare: string): void {
   const scope = hostScope(hostId, bare)
   const rows = snapshotRows.get(scope) ?? []
   snapshotRows.delete(scope)
-  if (unread.length > 0) console.warn(`${scope}: rows of repos ${unread.join(', ')} unread`)
-  entityStore.setState((held) => settled(rows.reduce(withFrame, held), scope, unread))
+  entityStore.setState((held) => settled(rows.reduce(withFrame, held), scope))
   settleOperations(rows)
+}
+
+export function forgetScope(hostId: string, bare: string): void {
+  const scope = hostScope(hostId, bare)
+  snapshotRows.delete(scope)
+  entityStore.setState((s) => withoutScope(s, scope))
+}
+
+function withoutScope(s: EntityState, scope: string) {
+  const { byKind, members } = pruneAbsent({ ...s, fresh: { ...s.fresh, [scope]: {} } }, scope)
+  const fresh = without(s.fresh, scope)
+  const synced = without(s.synced, scope)
+  const loaded = without(s.loaded, scope)
+  return { byKind, members: without(members, scope), fresh, synced, loaded }
 }
 
 const ofHost = (hostId: string, key: string) => splitHostKey(key).hostId === hostId
@@ -239,7 +232,6 @@ function forgetHost(hostId: string): void {
     fresh: withoutHostKeys(s.fresh, hostId),
     synced: withoutHostKeys(s.synced, hostId),
     loaded: withoutHostKeys(s.loaded, hostId),
-    unread: withoutHostKeys(s.unread, hostId),
   }))
 }
 
@@ -249,23 +241,24 @@ function forgetStreamedReplies(): void {
   forgetUnstreamedReplies((id) => streamed.has(id))
 }
 
-registerScopeKind('projects', {
-  subscribed: beginSnapshot,
-  epoch: resetForEpoch,
-  forget: forgetHost,
-  frame(hostId, f) {
-    if (f.t === FRAME_ENTITY) return heardEntity(hostId, f)
-    if (f.t !== FRAME_SYNCED) return
-    applySynced(hostId, f.scope, f.unread)
-    forgetStreamedReplies()
-  },
-})
-
-registerScopeKind('ws', {
+const snapshotHandler: ScopeKindHandler = {
   subscribed: beginSnapshot,
   frame(hostId, f) {
     if (f.t === FRAME_ENTITY) return heardEntity(hostId, f)
     if (f.t === FRAME_SYNCED) applySynced(hostId, f.scope)
+  },
+}
+
+registerScopeKind('spaces', { ...snapshotHandler, epoch: resetForEpoch, forget: forgetHost })
+registerScopeKind('space', snapshotHandler)
+
+registerScopeKind('operations', {
+  subscribed: beginSnapshot,
+  frame(hostId, f) {
+    if (f.t === FRAME_ENTITY) return heardEntity(hostId, f)
+    if (f.t !== FRAME_SYNCED) return
+    applySynced(hostId, f.scope)
+    forgetStreamedReplies()
   },
 })
 
@@ -285,20 +278,21 @@ function patched<K extends StoredKind>(
   patches: Readonly<Record<string, Partial<EntityData[K]>>>,
 ) {
   const before: Held<K> = {}
+  const after: Held<K> = {}
   const next = { ...held }
   for (const [key, patch] of Object.entries(patches)) {
     const record = held[key]
     if (!record) continue
     before[key] = record
-    next[key] = { v: record.v, data: { ...record.data, ...patch } }
+    after[key] = next[key] = { v: record.v, data: { ...record.data, ...patch } }
   }
-  return { next, before }
+  return { next, before, after }
 }
 
-function restored<K extends StoredKind>(held: Held<K>, before: Held<K>): Held<K> {
+function restored<K extends StoredKind>(held: Held<K>, before: Held<K>, after: Held<K>) {
   const next = { ...held }
   for (const [key, record] of Object.entries(before)) {
-    if (held[key]?.v === record.v) next[key] = record
+    if (held[key] === after[key]) next[key] = record
   }
   return next
 }
@@ -309,14 +303,16 @@ export function patchEntities<K extends StoredKind>(
 ): () => void {
   if (Object.keys(patches).length === 0) return () => {}
   let before: Held<K> = {}
+  let after: Held<K> = {}
   entityStore.setState((s) => {
     const result = patched(s.byKind[kind] as Held<K>, patches)
     before = result.before
+    after = result.after
     return { byKind: { ...s.byKind, [kind]: result.next } }
   })
   return () =>
     entityStore.setState((s) => ({
-      byKind: { ...s.byKind, [kind]: restored(s.byKind[kind] as Held<K>, before) },
+      byKind: { ...s.byKind, [kind]: restored(s.byKind[kind] as Held<K>, before, after) },
     }))
 }
 

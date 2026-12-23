@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { selectProjectsSynced, useSelect } from '@/core/entities/selection/select'
+import { selectSpacesSynced, useSelect } from '@/core/entities/selection/select'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 
 function loadProvidersOnce(wsId: string) {
@@ -12,5 +12,5 @@ export function useChatProviders(wsId: string): void {
 }
 
 export function useChatListReady(): boolean {
-  return useSelect(selectProjectsSynced)
+  return useSelect(selectSpacesSynced)
 }

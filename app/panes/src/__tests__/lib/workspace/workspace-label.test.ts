@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { workspaceLabel } from '@/lib/workspace/workspace-label'
-import {
-  putEntities,
-  resetEntities,
-  workspaceDTO,
-} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { putEntities, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+
+const inFolder = (thread: string, path: string) => {
+  putEntities('folder', [folderRecord({ id: `f-${thread}`, path })])
+  putEntities('thread', [threadRecord({ thread, folderId: `f-${thread}` })])
+}
 
 beforeEach(() => {
   resetEntities()
-  putEntities('workspace', [
-    workspaceDTO({ id: 'ws-a', localPath: '/w/a' }),
-    workspaceDTO({ id: 'ws-b', localPath: '/w/b-tree/' }),
-    workspaceDTO({ id: 'ws-c', localPath: '' }),
-  ])
+  inFolder('ws-a', '/w/a')
+  inFolder('ws-b', '/w/b-tree/')
+  inFolder('ws-c', '')
 })
 
 describe('workspaceLabel', () => {
