@@ -13,6 +13,7 @@ interface ResolvedAction {
   hold: boolean
   retry: boolean
   order: string
+  newThread: string | null
   confirm: { title: string; message: string } | null
 }
 
@@ -50,9 +51,8 @@ function pushedStates(decorations: RowFacts['decorations']): Pushed[] {
 
 function doesSomething({ input, opens }: Declared): boolean {
   if (input) return false
-  if (!opens) return true
-  const opensElsewhere = Boolean(opens.newThread ?? (opens.ideTab || opens.sidebar))
-  if (opensElsewhere) return false
+  if (!opens || opens.newThread) return true
+  if (opens.ideTab || opens.sidebar) return false
   return !opens.modal || Boolean(opens.when)
 }
 
@@ -98,6 +98,7 @@ function resolved(
     hold: declared.hold,
     retry: declared.retry,
     order: declared.order,
+    newThread: declared.opens?.newThread?.mode ?? null,
     confirm: confirmOf(declared, state, label, rowLabel),
   }
 }

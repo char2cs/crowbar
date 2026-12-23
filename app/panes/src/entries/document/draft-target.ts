@@ -9,6 +9,10 @@ export interface DraftTarget {
 
 const IMPORT = 'import'
 
+export function draftModeOf(mode: string | undefined): DraftTarget['mode'] | null {
+  return mode === 'new' || mode === IMPORT ? mode : null
+}
+
 export const NO_DRAFT: DraftTarget = { spaceId: '', folderId: '', parentThreadId: '', mode: 'new' }
 
 export function draftOf(params: PaneParams): DraftTarget {
@@ -16,6 +20,6 @@ export function draftOf(params: PaneParams): DraftTarget {
     spaceId: params.spaceId ?? '',
     folderId: params.folderId ?? '',
     parentThreadId: params.parentThreadId ?? '',
-    mode: params.mode === IMPORT ? IMPORT : 'new',
+    mode: draftModeOf(params.mode) ?? 'new',
   }
 }

@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { runRowIntent, treeLocks } from '@/features/window/row-commands/row-intents'
+import { git, pushed } from '@/__tests__/__fixtures__/entities/git-extension'
+import { folderRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+import { expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
 import type { RowFacts } from '@/features/window/space-rows/row-facts'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 
@@ -53,7 +56,7 @@ const context = (offered: ReturnType<typeof item>) => ({
   menus: { plain: [offered] },
   contributions: [],
   running: new Map(),
-  openThread: async () => {},
+  openDraft: () => {},
   closeList: () => {},
 })
 
@@ -76,5 +79,55 @@ describe('runRowIntent', () => {
   ])('runs %s', (_, shown, actionId, calls) => {
     runRowIntent(context(shown), { type: 'rowAction', rowId: 'plain', actionId })
     expect(daemon.apiFetch).toHaveBeenCalledTimes(calls)
+  })
+})
+
+describe('an item that opens a new thread', () => {
+  const held = facts({
+    owner: 'git',
+    folder: folderRecord({ id: 'w', owner: 'git', path: '/w' }),
+    decorations: pushed([{ id: 'git.import' }]),
+  })
+
+  const run = (mode: string) => {
+    const spies = { openDraft: vi.fn(), closeList: vi.fn() }
+    const actions = git.actions.map((action) =>
+      action.id === 'git.import'
+        ? { ...action, opens: { ...action.opens!, newThread: { mode } } }
+        : action,
+    )
+    const shown = {
+      ...context(item('git.import')),
+      ...spies,
+      rows: [row('w', 'folder')],
+      facts: new Map([['w', held]]),
+      menus: { w: [item('git.import')] },
+      contributions: [{ ...git, actions }],
+    }
+    runRowIntent(shown, { type: 'rowAction', rowId: 'w', actionId: 'git.import' })
+    return spies
+  }
+
+  it('closes the list and drafts in the row’s folder and Space, sending nothing', () => {
+    const { openDraft, closeList } = run('import')
+
+    expect(closeList).toHaveBeenCalledOnce()
+    expect(openDraft).toHaveBeenCalledExactlyOnceWith({
+      spaceId: 's1',
+      folderId: 'w',
+      parentThreadId: '',
+      mode: 'import',
+    })
+    expect(daemon.apiFetch).not.toHaveBeenCalled()
+  })
+
+  it('refuses a mode it does not know with a toast', () => {
+    const toasts = watchToasts()
+    const { openDraft, closeList } = run('clone')
+
+    expect(openDraft).not.toHaveBeenCalled()
+    expect(closeList).not.toHaveBeenCalled()
+    expectReported(toasts, 'Couldn’t Import w', 'the new-thread mode "clone" is not known')
+    expect(daemon.apiFetch).not.toHaveBeenCalled()
   })
 })

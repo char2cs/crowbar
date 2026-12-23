@@ -87,11 +87,18 @@ describe('row commands', () => {
     ['a folder', row('f', 'folder'), folderRow, 'f', undefined],
     ['a thread in a folder', row('t', 'chat'), plainThread, 'f', 't'],
     ['a worktree’s thread', row('t', 'chat'), worktree, 'outer', 't'],
-  ])('starts a thread under %s', async (_, held, known, folderId, parentThreadId) => {
-    await newThread(space, held, known, async () => {})
-    expect(daemon.startThread).toHaveBeenCalledWith(
-      expect.objectContaining({ projectId: 's1', folderId, parentThreadId }),
-    )
+  ])('drafts a thread under %s', (_, held, known, folderId, parentThreadId = '') => {
+    const open = vi.fn()
+
+    newThread(space, held, known, open)
+
+    expect(open).toHaveBeenCalledExactlyOnceWith({
+      spaceId: 's1',
+      folderId,
+      parentThreadId,
+      mode: 'new',
+    })
+    expect(daemon.apiFetch).not.toHaveBeenCalled()
   })
 
   it.each([

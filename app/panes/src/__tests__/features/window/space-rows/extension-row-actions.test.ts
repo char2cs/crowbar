@@ -35,10 +35,19 @@ describe('rowActions', () => {
     ],
     ['a modal that opens only on work at risk', [{ id: 'git.discard' }], ['git.discard']],
     ['a modal without `when`', [{ id: 'git.remove' }], []],
-    ['a new thread', [{ id: 'git.import' }, { id: 'git.import-branches' }], []],
+    [
+      'a new thread',
+      [{ id: 'git.import' }, { id: 'git.import-branches' }],
+      ['git.import', 'git.import-branches'],
+    ],
     ['a space item', [{ id: 'git.add-repo' }], []],
   ])('lists %s', (_, states, expected) => {
     expect(ids({ decorations: pushed(states) })).toEqual(expected)
+  })
+
+  it('names the mode of an action that opens a new thread', () => {
+    expect(only({ decorations: pushed([{ id: 'git.import' }]) })?.newThread).toBe('import')
+    expect(only({ decorations: pushed([{ id: 'git.lock' }]) })?.newThread).toBeNull()
   })
 
   it('ignores a state another extension pushed', () => {

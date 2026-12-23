@@ -19,8 +19,8 @@ interface ActionRow {
 
 const KEEP = 'keep-work-at-risk'
 
-const toastTitle = (action: ResolvedAction, row: ActionRow) =>
-  `Couldn’t ${action.label.replace(/…|\.\.\./g, '')} ${row.label}`
+export const actionFailure = (action: ResolvedAction, label: string) =>
+  `Couldn’t ${action.label.replace(/…|\.\.\./g, '')} ${label}`
 
 function callOf(action: ResolvedAction, { space, folderId, threadId }: ActionRow) {
   const target = { spaceId: space.id, folderId, threadId }
@@ -34,7 +34,7 @@ async function retry(action: ResolvedAction, row: ActionRow, folderId: string): 
     await retryFolder(row.space, folderId)
   } catch (err) {
     undo()
-    report(err, { action: toastTitle(action, row) })
+    report(err, { action: actionFailure(action, row.label) })
   }
 }
 
@@ -49,7 +49,7 @@ async function held(action: ResolvedAction, row: ActionRow): Promise<void> {
     removal.settle()
   } catch (err) {
     removal.restore()
-    report(err, { action: toastTitle(action, row) })
+    report(err, { action: actionFailure(action, row.label) })
   }
 }
 
@@ -59,6 +59,6 @@ export async function runExtensionRowAction(action: ResolvedAction, row: ActionR
   try {
     await runAction(callOf(action, row))
   } catch (err) {
-    report(err, { action: toastTitle(action, row) })
+    report(err, { action: actionFailure(action, row.label) })
   }
 }
