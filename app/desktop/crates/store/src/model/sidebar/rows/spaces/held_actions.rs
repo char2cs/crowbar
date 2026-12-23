@@ -7,8 +7,12 @@ pub(crate) fn mark(
     actions: &[&HeldAction],
 ) {
     rows.iter_mut()
-        .filter(|row| row.operation.is_none())
+        .filter(|row| row.operation.as_ref().is_none_or(is_folder_failure))
         .for_each(|row| mark_row(row, actions));
+}
+
+fn is_folder_failure(operation: &Operation) -> bool {
+    matches!(operation.phase, OperationPhase::Failed { .. }) && operation.id.is_none()
 }
 
 pub(crate) fn header(
@@ -82,6 +86,12 @@ mod tests {
         }
     }
 
+    fn refused_for(reason: &str) -> OperationPhase {
+        OperationPhase::Failed {
+            reason: reason.into(),
+        }
+    }
+
     fn marked(
         actions: &[&HeldAction],
         operation: Option<Operation>,
@@ -125,6 +135,20 @@ mod tests {
         for (actions, operation, wanted) in cases {
             assert_eq!(marked(&actions, operation), wanted, "{actions:?}");
         }
+    }
+
+    #[test]
+    fn a_refused_action_on_a_failed_folder_is_shown_over_the_folders_own_failure() {
+        let failed = held(Some("f"), Some("no"));
+        let folder = Operation {
+            label: "Stuff".into(),
+            phase: refused_for("clone"),
+            id: None,
+            detail: None,
+            dismissible: true,
+        };
+        let shown = marked(&[&failed], Some(folder)).1;
+        assert_eq!(shown, Some(refused_for("no")));
     }
 
     #[test]

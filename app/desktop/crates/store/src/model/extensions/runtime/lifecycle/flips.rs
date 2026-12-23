@@ -1,4 +1,5 @@
 use crate::extensions::declaration::permissions::grant_state::GrantState;
+use crate::extensions::declaration::views::settings_page::record_view::RecordView;
 use crate::extensions::declaration::views::settings_page::staged_view::StagedView;
 use crate::extensions::invocation::commands::dispatch::command::Command;
 use crate::extensions::runtime::lifecycle::registry::Registry;
@@ -77,7 +78,10 @@ impl Registry {
         id: &str,
         (version, staged): (String, Box<StagedView>),
     ) {
-        if let Some(record) = self.records.iter_mut().find(|record| record.id == id) {
+        let unreplaced = |record: &&mut RecordView| {
+            record.id == id && record.staged.is_none() && record.staged_version.is_empty()
+        };
+        if let Some(record) = self.records.iter_mut().find(unreplaced) {
             record.staged_version = version;
             record.staged = Some(*staged);
         }
@@ -212,7 +216,6 @@ mod tests {
         (row.update, row.last_error)
     }
 
-    #[test]
     fn accepting_drops_the_waiting_line_at_once_and_a_refusal_returns_it_with_the_reason() {
         let accept = Command::Accept("dw".to_owned());
         let mut registry = waiting();
@@ -229,7 +232,20 @@ mod tests {
         assert_eq!(loaded().flip(&accept), None);
     }
 
-    #[test]
+    fn a_refusal_never_puts_an_older_update_over_one_read_meanwhile() {
+        let accept = Command::Accept("dw".to_owned());
+        let mut registry = waiting();
+        let undo = registry.flip(&accept);
+        registry.records[0].staged_version = "3".to_owned();
+        registry.records[0].staged = Some(StagedView::default());
+        registry.fail(&accept, (undo, "no".to_owned()));
+        assert_eq!(registry.records[0].staged_version, "3");
+        assert_eq!(
+            update(&registry).0,
+            WaitingUpdate::Reviewable { refused: None }
+        );
+    }
+
     fn a_failed_command_puts_back_what_it_flipped_and_a_command_on_nothing_flips_nothing() {
         let commands = [
             Command::Enable("dw".to_owned()),
@@ -256,5 +272,18 @@ mod tests {
         assert_eq!(reasons, [Some("no".to_owned())]);
         assert_eq!(registry.setting("dw.k", None), None);
         assert_eq!(registry.flip(&Command::Enable("none".to_owned())), None);
+    }
+
+    const CASES: [fn(); 3] = [
+        accepting_drops_the_waiting_line_at_once_and_a_refusal_returns_it_with_the_reason,
+        a_refusal_never_puts_an_older_update_over_one_read_meanwhile,
+        a_failed_command_puts_back_what_it_flipped_and_a_command_on_nothing_flips_nothing,
+    ];
+
+    #[test]
+    fn a_command_shows_at_once_and_a_refusal_takes_it_back() {
+        for case in CASES {
+            case();
+        }
     }
 }

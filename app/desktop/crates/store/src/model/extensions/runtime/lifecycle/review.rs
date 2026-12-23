@@ -30,7 +30,7 @@ impl Registry {
     ) -> Option<Review> {
         let row = self.rows().into_iter().find(|row| row.id == id)?;
         let record = self.records.iter().find(|record| record.id == id)?;
-        Some(match &record.staged {
+        Some(match record.staged.as_ref().filter(|_| !row.unreviewed) {
             Some(staged) => update(&row, staged, host),
             None => turn_on(&row, record, host),
         })
@@ -177,6 +177,18 @@ mod tests {
                 .map(|review| (review.purpose, review.version.as_str(), asked(review)));
             assert_eq!(listed, expected, "{what}");
         }
+    }
+
+    #[test]
+    fn a_never_reviewed_extension_is_reviewed_to_be_turned_on_before_its_update() {
+        let unreviewed = WAITING
+            .replace(r#""desired":"enabled""#, r#""desired":"disabled""#)
+            .replace(r#""state":"running""#, r#""state":"off""#);
+        let review = registry(&unreviewed, GRANTS).review("dw", None).unwrap();
+        assert_eq!(
+            (review.purpose, review.version.as_str()),
+            (ReviewPurpose::TurnOn, "1.2.0")
+        );
     }
 
     #[test]
