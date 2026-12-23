@@ -311,23 +311,18 @@ func noSettings() setting.Imports {
 	}
 }
 
-func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *testing.T) {
-	placeholderKey := owner.BranchKey(repoRoot, "dev")
-	placeholder := hostFolder("f3", placeholderKey, "", "dev")
-	placeholder.Spec.Parent = pointerTo(repoKey)
-	tree := hostFolder("f2", treeKey, treePath, "feat")
-	tree.Spec.Parent = pointerTo(repoKey)
-	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
-	screen := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
-	backing := fakestorage.NewStorage(fault.NewFaults())
-	walked := map[string]int{}
-	var files entry.Files = disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: ".gitignore"}}, listed: walked}
+func refreshing(
+	source *folders,
+	screen *hostSurface,
+	backing *fakestorage.Storage,
+	files entry.Files,
+) folder.Service {
 	locks := lockwire.NewDeps(lockwire.Ports{
 		Store:       lockstore.New(storeOver(backing)),
 		Badges:      decorationlock.NewBadges(screen.decorationImports()),
 		Constraints: constraint.New(screen.constraintImports()),
 	})
-	service := lock.New(locks, wire.NewListing(source), unoffered{})
+	locking := lock.New(locks, wire.NewListing(source), unoffered{})
 	run := &recorder{
 		snapshot: porcelain.Snapshot{Branch: "feat", Added: 2, Entries: []porcelain.Entry{{Path: "a.go", Kind: porcelain.KindModified}}},
 		threads:  map[string][]state.Thread{treeKey: {{ID: "t1"}}},
@@ -349,7 +344,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 			Git:         &runner{},
 			Decorations: screen.decorationImports(),
 		})),
-		Locks:   service,
+		Locks:   locking,
 		Threads: run,
 		Pulls:   run,
 	}, run)
@@ -361,11 +356,42 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 		Files:     files,
 		Runner:    &runner{},
 		Lister:    lister{entries: []checkout.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
-		Locks:     service,
+		Locks:     locking,
 		Refresher: refresher,
 		Rows:      &refreshed{},
 	})
-	if err := folder.New(deps).Refresh(spaceID, repoKey); err != nil {
+	return folder.New(deps)
+}
+
+func TestIgnorePatternsPushedOnEveryRefresh(t *testing.T) {
+	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
+	screen := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
+	var files entry.Files = disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: ".gitignore"}}}
+	service := refreshing(source, screen, fakestorage.NewStorage(fault.NewFaults()), files)
+	for attempt := range 2 {
+		source.pushed = nil
+		if err := service.Refresh(spaceID, repoKey); err != nil {
+			t.Fatalf("refresh %d: %v", attempt, err)
+		}
+		if len(source.pushed) != 1 || source.pushed[0].key != repoKey {
+			t.Fatalf("refresh %d pushed %v, want the repo's patterns again", attempt, source.pushed)
+		}
+	}
+}
+
+func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *testing.T) {
+	placeholderKey := owner.BranchKey(repoRoot, "dev")
+	placeholder := hostFolder("f3", placeholderKey, "", "dev")
+	placeholder.Spec.Parent = pointerTo(repoKey)
+	tree := hostFolder("f2", treeKey, treePath, "feat")
+	tree.Spec.Parent = pointerTo(repoKey)
+	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
+	screen := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
+	backing := fakestorage.NewStorage(fault.NewFaults())
+	walked := map[string]int{}
+	var files entry.Files = disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: ".gitignore"}}, listed: walked}
+	service := refreshing(source, screen, backing, files)
+	if err := service.Refresh(spaceID, repoKey); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
 	for _, name := range []string{"folder:f2 row.subtitle", "file:space/w/a.go row.badges", "thread:t1 thread-header.chips"} {

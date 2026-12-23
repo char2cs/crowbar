@@ -3,28 +3,31 @@ package host_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	"github.com/char2cs/crowbar/extensions/git/internal/host"
 )
 
-func TestSomeCarriesAValueOrNothing(t *testing.T) {
+func TestSomeAndPointerRoundTrip(t *testing.T) {
 	text := "a"
-	held := host.Some(&text)
-	if got := held.Some(); got == nil || *got != "a" {
-		t.Fatalf("some = %v", got)
+	got := handover.Optional(handover.Free, host.Some(&text))
+	if got == nil || *got != text {
+		t.Fatalf("round trip = %v", got)
 	}
-	if got := host.Some[string](nil); !got.None() {
-		t.Fatalf("nil = %v", got)
+	if got := handover.Optional(handover.Free, host.Some[string](nil)); got != nil {
+		t.Fatalf("nil round trip = %v", got)
 	}
 }
 
-func TestSomeTextConvertsTheText(t *testing.T) {
+func TestSomeTextAndTextPointerRoundTrip(t *testing.T) {
 	key := "repo:/a"
-	keyed := host.SomeText[types.FolderKey](&key)
-	if got := keyed.Some(); got == nil || string(*got) != key {
-		t.Fatalf("some = %v", got)
+	got := handover.Optional(handover.Free, host.SomeText[types.FolderKey](&key))
+	if got == nil || *got != key {
+		t.Fatalf("round trip = %v", got)
 	}
-	if got := host.SomeText[types.JSON](nil); !got.None() {
-		t.Fatalf("nil = %v", got)
+	absent := host.SomeText[types.JSON](nil)
+	if !absent.None() {
+		t.Fatalf("nil = %v", absent)
 	}
 }

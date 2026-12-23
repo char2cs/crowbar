@@ -156,7 +156,7 @@ func TestStartReadFailures(t *testing.T) {
 	}
 }
 
-func TestWatchOnFolderFactReadsThatFolderAlone(t *testing.T) {
+func TestWatchOnFolderFactReadsTheSpaceOnce(t *testing.T) {
 	var reads int
 	files := &fakeFiles{}
 	bus := &fakeBus{}
