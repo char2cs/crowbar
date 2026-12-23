@@ -1,6 +1,14 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useThreadLifecycle } from '@/features/agent/pane/frame/use-thread-lifecycle'
+import {
+  useThreadDeleting,
+  useThreadLifecycle,
+} from '@/features/agent/pane/frame/use-thread-lifecycle'
+import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
+import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { useLocalOperationsStore } from '@/lib/store/local-operations'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import * as fetchApi from '@/lib/api/fetch'
 import { toastManager } from '@/lib/interaction/toast-manager'
@@ -16,6 +24,7 @@ afterEach(() => {
   apiFetch.mockReset()
   addToast.mockReset()
   resetEntities()
+  useLocalOperationsStore.setState({ ops: {} })
 })
 
 function setThread(state: Thread['state']) {
@@ -84,35 +93,49 @@ describe('useThreadLifecycle', () => {
     },
   )
 
-  it.each([
-    {
-      name: 'retries',
-      act: 'retry' as const,
-      path: '/v1/spaces/p1/threads/c1/retry',
-      method: 'POST',
-      meanwhile: 'pending',
-      title: 'Could not retry that thread',
-    },
-    {
-      name: 'deletes',
-      act: 'remove' as const,
-      path: '/v1/spaces/p1/threads/c1',
-      method: 'DELETE',
-      meanwhile: undefined,
-      title: 'Could not delete that thread',
-    },
-  ])(
-    '$name at once and puts the thread back with a toast when refused',
-    async ({ act: verb, path, method, meanwhile, title }) => {
-      const answer = deferred<unknown>()
-      apiFetch.mockReturnValue(answer.promise)
-      const { failed } = failedThread()
-      act(() => failed()[verb]())
-      expect(apiFetch).toHaveBeenCalledWith(path, { method })
-      expect(held()).toBe(meanwhile)
-      await act(async () => answer.reject(new Error('refused')))
-      expect(held()).toBe('failed')
-      expect(addToast).toHaveBeenCalledWith(expect.objectContaining({ title }))
-    },
-  )
+  it('retries at once and puts the thread back with a toast when refused', async () => {
+    const answer = deferred<unknown>()
+    apiFetch.mockReturnValue(answer.promise)
+    const { failed } = failedThread()
+    act(() => failed().retry())
+    expect(apiFetch).toHaveBeenCalledWith('/v1/spaces/p1/threads/c1/retry', { method: 'POST' })
+    expect(held()).toBe('pending')
+    await act(async () => answer.reject(new Error('refused')))
+    expect(held()).toBe('failed')
+    expect(addToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Could not retry that thread' }),
+    )
+  })
+
+  it('deletes at once and loses nothing of the pane when refused', async () => {
+    resetWindowPaneStoreForTests()
+    const stop = followChatLifecycle()
+    const answer = deferred<unknown>()
+    apiFetch.mockReturnValue(answer.promise)
+    const { failed } = failedThread()
+    windowPaneStore.getState().paneActions.openChat('c1')
+    const deleting = renderHook(() => useThreadDeleting('c1')).result
+    expect(deleting.current).toBe(false)
+
+    act(() => failed().remove())
+    expect(apiFetch).toHaveBeenCalledWith('/v1/spaces/p1/threads/c1', { method: 'DELETE' })
+    expect(deleting.current).toBe(true)
+
+    await act(async () => answer.reject(new Error('refused')))
+    expect(deleting.current).toBe(false)
+    expect(held()).toBe('failed')
+    expect(chatPaneIndex(windowPaneStore.getState().panes).has('c1')).toBe(true)
+    expect(addToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Could not delete that thread' }),
+    )
+    stop()
+  })
+
+  it('keeps reading as deleting once the daemon has accepted the delete', async () => {
+    apiFetch.mockResolvedValue(undefined)
+    const { failed } = failedThread()
+    const deleting = renderHook(() => useThreadDeleting('c1')).result
+    await act(async () => failed().remove())
+    expect(deleting.current).toBe(true)
+  })
 })

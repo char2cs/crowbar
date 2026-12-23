@@ -4,7 +4,10 @@ import { PaneTerminalNotices } from '@/features/agent/terminal/pane-terminal-not
 import { CHAT_VIEW } from '@/features/agent/pane/state/pane-views'
 import { usePaneActions } from '@/features/agent/pane/state/use-pane-actions'
 import { usePaneSignpost } from '@/features/agent/pane/frame/use-pane-signpost'
-import { useThreadLifecycle } from '@/features/agent/pane/frame/use-thread-lifecycle'
+import {
+  useThreadDeleting,
+  useThreadLifecycle,
+} from '@/features/agent/pane/frame/use-thread-lifecycle'
 import { usePaneState } from '@/features/agent/pane/state/use-pane-state'
 import { cn } from '@/lib/styling/class-names'
 import { IS_MOBILE } from '@/lib/shell/platform'
@@ -13,6 +16,7 @@ export function AgentChatPane(props: AgentChatPaneBodyProps) {
   const state = usePaneState(props)
   const actions = usePaneActions(props, state)
   const thread = useThreadLifecycle(props.hostId, state.shownChatId)
+  const deleting = useThreadDeleting(state.shownChatId)
   const signpost = usePaneSignpost(props, state, actions, thread)
   const { view, refs } = state
   const chatOnly = view.presentation === CHAT_VIEW
@@ -20,6 +24,7 @@ export function AgentChatPane(props: AgentChatPaneBodyProps) {
     <div
       ref={refs.root}
       role="presentation"
+      hidden={deleting}
       onMouseDown={actions.focusFromEmptySpace}
       className="flex h-full w-full flex-col"
     >

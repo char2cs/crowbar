@@ -1,6 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { chatStore } from '@/features/agent/stores/chat-store'
+import * as fetchApi from '@/lib/api/fetch'
+import { useLocalOperationsStore } from '@/lib/store/local-operations'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { putEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
@@ -19,7 +21,11 @@ vi.mock(
   async () => (await import('@/__tests__/__fixtures__/panes/pane-platform')).platformModule,
 )
 
+const apiFetch = vi.spyOn(fetchApi, 'apiFetch')
+
 afterEach(() => {
+  apiFetch.mockReset()
+  useLocalOperationsStore.setState({ ops: {} })
   entityStore.setState((s) => ({ byKind: { ...s.byKind, operation: {} } }))
 })
 
@@ -133,5 +139,12 @@ describe('usePaneSignpost on a thread being created', () => {
   it('shows nothing for a ready thread', async () => {
     await openThread('ready')
     expect(banner()).toBeNull()
+  })
+
+  it('takes a thread off the screen as soon as it is deleted', async () => {
+    apiFetch.mockReturnValue(new Promise(() => {}))
+    await openThread('failed', BROKE)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /delete/i })))
+    expect(screen.getByRole('textbox', { hidden: true })).not.toBeVisible()
   })
 })
