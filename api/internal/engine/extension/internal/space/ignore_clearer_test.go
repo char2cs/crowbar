@@ -110,14 +110,14 @@ func (c clearCase) check(t *testing.T) {
 func (f folders) ByKey(
 	ctx context.Context,
 	owner extension.ID,
-	space string,
+	spaceID string,
 	key folder.Key,
 ) (
 	folder.Folder,
 	bool,
 	error,
 ) {
-	listed, err := f.List(ctx, owner, space)
+	listed, err := f.List(ctx, owner, spaceID)
 	for _, one := range listed {
 		if one.OwnerKey == string(key) {
 			return one, true, err
@@ -129,14 +129,14 @@ func (f folders) ByKey(
 func (f folders) ByID(
 	ctx context.Context,
 	owner extension.ID,
-	space string,
+	spaceID string,
 	id string,
 ) (
 	folder.Folder,
 	bool,
 	error,
 ) {
-	listed, err := f.List(ctx, owner, space)
+	listed, err := f.List(ctx, owner, spaceID)
 	for _, one := range listed {
 		if one.ID == id {
 			return one, true, err

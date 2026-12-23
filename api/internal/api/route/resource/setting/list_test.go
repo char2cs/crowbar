@@ -44,11 +44,23 @@ type put struct {
 	body string
 }
 
+func requireAllOK(
+	t *testing.T,
+	engine *gin.Engine,
+	method string,
+	requests []put,
+) {
+	t.Helper()
+	for _, request := range requests {
+		require.Equal(t, http.StatusOK, serve(t, engine, method, "/settings/"+request.key, request.body).Code)
+	}
+}
+
 func TestListWithoutASpaceNamesEveryStoredSpace(t *testing.T) {
 	tests := []struct {
 		name  string
 		puts  []put
-		reset []string
+		reset []put
 		want  string
 	}{
 		{
@@ -63,19 +75,15 @@ func TestListWithoutASpaceNamesEveryStoredSpace(t *testing.T) {
 				{key: "ext.tabWidth", body: `{"value":"8","space":"space-1"}`},
 				{key: "ext.tabWidth", body: `{"value":"8","space":"space-2"}`},
 			},
-			reset: []string{"ext.tabWidth?space=space-2"},
+			reset: []put{{key: "ext.tabWidth?space=space-2"}},
 			want:  `[{"key":"core.fontSize","value":"14"},{"key":"core.theme","value":"dark"},{"key":"core.wrap","space":"space-1","value":"true"},{"key":"core.wrap","space":"space-2","value":"true"},{"key":"ext.compact","extension":"ext","section":"Ext","title":"Compact","description":"Denser","type":"boolean","default":false,"scope":"global","value":"false"},{"key":"ext.tabWidth","extension":"ext","type":"number","default":4,"scope":"space","space":"space-1","value":"8"},{"key":"ext.tabWidth","extension":"ext","type":"number","default":4,"scope":"space","space":"space-2","value":"4"}]`,
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			engine := newEngine(t)
-			for _, put := range tc.puts {
-				require.Equal(t, http.StatusOK, serve(t, engine, http.MethodPut, "/settings/"+put.key, put.body).Code)
-			}
-			for _, path := range tc.reset {
-				require.Equal(t, http.StatusOK, serve(t, engine, http.MethodDelete, "/settings/"+path, "").Code)
-			}
+			requireAllOK(t, engine, http.MethodPut, tc.puts)
+			requireAllOK(t, engine, http.MethodDelete, tc.reset)
 
 			rec := serve(t, engine, http.MethodGet, "/settings", "")
 

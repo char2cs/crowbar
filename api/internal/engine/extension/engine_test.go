@@ -2565,14 +2565,14 @@ func TestBootPassRun(t *testing.T) {
 func (f folderLister) ByKey(
 	ctx context.Context,
 	owner domainextension.ID,
-	space string,
+	spaceID string,
 	key folder.Key,
 ) (
 	folder.Folder,
 	bool,
 	error,
 ) {
-	listed, err := f.List(ctx, owner, space)
+	listed, err := f.List(ctx, owner, spaceID)
 	for _, one := range listed {
 		if one.OwnerKey == string(key) {
 			return one, true, err
@@ -2584,14 +2584,14 @@ func (f folderLister) ByKey(
 func (f folderLister) ByID(
 	ctx context.Context,
 	owner domainextension.ID,
-	space string,
+	spaceID string,
 	id string,
 ) (
 	folder.Folder,
 	bool,
 	error,
 ) {
-	listed, err := f.List(ctx, owner, space)
+	listed, err := f.List(ctx, owner, spaceID)
 	for _, one := range listed {
 		if one.ID == id {
 			return one, true, err
@@ -2603,14 +2603,14 @@ func (f folderLister) ByID(
 func (o ownedFolders) ByKey(
 	ctx context.Context,
 	owner domainextension.ID,
-	space string,
+	spaceID string,
 	key folder.Key,
 ) (
 	folder.Folder,
 	bool,
 	error,
 ) {
-	listed, err := o.List(ctx, owner, space)
+	listed, err := o.List(ctx, owner, spaceID)
 	for _, one := range listed {
 		if one.OwnerKey == string(key) {
 			return one, true, err
@@ -2622,14 +2622,14 @@ func (o ownedFolders) ByKey(
 func (o ownedFolders) ByID(
 	ctx context.Context,
 	owner domainextension.ID,
-	space string,
+	spaceID string,
 	id string,
 ) (
 	folder.Folder,
 	bool,
 	error,
 ) {
-	listed, err := o.List(ctx, owner, space)
+	listed, err := o.List(ctx, owner, spaceID)
 	for _, one := range listed {
 		if one.ID == id {
 			return one, true, err

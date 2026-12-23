@@ -458,34 +458,31 @@ func TestShown_OneRowReadsLikeTheWholeTree(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(folders, placements, "t-root", "t-wt", "t-sub", "t-u")
 			w.operations.targets = tc.targets
-			if tc.rules != nil {
-				w.extensions.rules = tc.rules
-			}
+			w.rule(tc.rules)
 			whole, err := w.tree(t)
 			require.NoError(t, err)
 			read := reading.New(w.folders, w.threads, w.extensions, w.extensions, w.operations)
 
-			var shownFolders []listing.Folder
-			for _, id := range []string{"repo", "group", "wt", "u", "missing"} {
-				shown, found, err := read.ShownFolder(t.Context(), spaceID, id)
-				require.NoError(t, err)
-				if found {
-					shownFolders = append(shownFolders, shown)
-				}
-			}
-			var shownThreads []listing.Thread
-			for _, id := range []string{"t-root", "t-wt", "t-sub", "t-u", "t-gone"} {
-				shown, found, err := read.ShownThread(t.Context(), spaceID, id)
-				require.NoError(t, err)
-				if found {
-					shownThreads = append(shownThreads, shown)
-				}
-			}
-
-			assert.ElementsMatch(t, whole.Folders, shownFolders)
-			assert.ElementsMatch(t, whole.Threads, shownThreads)
+			assert.ElementsMatch(t, whole.Folders, shownAmong(t, read.ShownFolder, "repo", "group", "wt", "u", "missing"))
+			assert.ElementsMatch(t, whole.Threads, shownAmong(t, read.ShownThread, "t-root", "t-wt", "t-sub", "t-u", "t-gone"))
 		})
 	}
+}
+
+func shownAmong[T any](
+	t *testing.T,
+	read func(context.Context, string, string) (T, bool, error),
+	ids ...string,
+) (shown []T) {
+	t.Helper()
+	for _, id := range ids {
+		one, found, err := read(t.Context(), spaceID, id)
+		require.NoError(t, err)
+		if found {
+			shown = append(shown, one)
+		}
+	}
+	return shown
 }
 
 func TestShown_SourceErrorsSurface(t *testing.T) {
@@ -506,5 +503,11 @@ func TestShown_SourceErrorsSurface(t *testing.T) {
 
 			require.ErrorIs(t, err, errBoom)
 		})
+	}
+}
+
+func (w *world) rule(rules map[string][]shape.ConstraintRule) {
+	if rules != nil {
+		w.extensions.rules = rules
 	}
 }

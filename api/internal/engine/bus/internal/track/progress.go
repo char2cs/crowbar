@@ -1,19 +1,15 @@
 package track
 
 import (
-	"maps"
 	"slices"
 	"sync"
 )
-
-const saveEvery = 500
 
 type progress struct {
 	mu      sync.Mutex
 	pending map[string][]int64
 	settled map[string]map[int64]bool
 	last    map[string]int64
-	saved   map[string]int64
 }
 
 func newProgress(
@@ -24,7 +20,6 @@ func newProgress(
 		last[source] = seq
 	}
 	return &progress{
-		saved:   maps.Clone(last),
 		pending: map[string][]int64{},
 		settled: map[string]map[int64]bool{},
 		last:    last,
@@ -73,20 +68,6 @@ func (p *progress) settle(
 	p.pending[source] = slices.Clone(queued[done:])
 	p.last[source] = cursor
 	return cursor, true
-}
-
-func (p *progress) save(
-	source string,
-	reached int64,
-) bool {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	behind := len(p.pending[source]) > 0 && reached-p.saved[source] < saveEvery
-	if behind {
-		return false
-	}
-	p.saved[source] = reached
-	return true
 }
 
 func (p *progress) skip(

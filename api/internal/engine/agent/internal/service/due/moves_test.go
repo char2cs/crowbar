@@ -91,10 +91,9 @@ func (twoThreads) Get(
 func (l heldLedger) OpenChats(
 	context.Context,
 ) (
-	[]string,
-	error,
+	open []string,
+	err error,
 ) {
-	var open []string
 	for chatID, state := range l {
 		if state.HasOpenWork() {
 			open = append(open, chatID)

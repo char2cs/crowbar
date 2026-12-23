@@ -43,6 +43,13 @@ func newStore() *store {
 	}
 }
 
+func (s *store) appendNew(fact journal.LogFact) {
+	if slices.ContainsFunc(s.facts[fact.Source], func(held journal.LogFact) bool { return held.Seq == fact.Seq }) {
+		return
+	}
+	s.facts[fact.Source] = append(s.facts[fact.Source], fact)
+}
+
 func (s *store) Append(
 	_ context.Context,
 	facts ...journal.LogFact,
@@ -50,9 +57,7 @@ func (s *store) Append(
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, fact := range facts {
-		if !slices.ContainsFunc(s.facts[fact.Source], func(held journal.LogFact) bool { return held.Seq == fact.Seq }) {
-			s.facts[fact.Source] = append(s.facts[fact.Source], fact)
-		}
+		s.appendNew(fact)
 	}
 	return nil
 }

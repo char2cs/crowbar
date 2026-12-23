@@ -40,7 +40,7 @@ func (s Store) FolderOfThread(
 	ctx context.Context,
 	thread domainthread.ID,
 ) (
-	folder string,
+	found string,
 	err error,
 ) {
 	var record recordpkg.PlacementRecord

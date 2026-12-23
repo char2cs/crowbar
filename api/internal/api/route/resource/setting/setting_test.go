@@ -34,16 +34,18 @@ func (f *fakeStore) ListByPrefix(
 	_ context.Context,
 	id extension.ID,
 ) (
-	[]domainsetting.Value,
-	error,
+	held []domainsetting.Value,
+	err error,
 ) {
-	var held []domainsetting.Value
 	for _, value := range f.values {
 		if value.Key.Prefix() == id.String() {
 			held = append(held, value)
 		}
 	}
-	slices.SortFunc(held, func(a, b domainsetting.Value) int {
+	slices.SortFunc(held, func(
+		a domainsetting.Value,
+		b domainsetting.Value,
+	) int {
 		return cmp.Or(cmp.Compare(a.Key, b.Key), cmp.Compare(a.Space, b.Space))
 	})
 	return held, nil

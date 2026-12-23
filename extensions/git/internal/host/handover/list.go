@@ -19,7 +19,7 @@ func Values[T any](
 	return copied
 }
 
-func Records[T any, U any](
+func Records[T, U any](
 	release Release,
 	held cm.List[T],
 	decode func(

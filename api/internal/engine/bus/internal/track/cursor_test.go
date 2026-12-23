@@ -36,10 +36,10 @@ func TestCursorPersistsOnlyContiguousSettlement(t *testing.T) {
 		want   []advance
 	}{
 		{
-			name:   "a backlog is saved once when it is worked off",
+			name:   "in order",
 			submit: []int64{1, 2},
 			settle: []int64{1, 2},
-			want:   []advance{{"space", 2}},
+			want:   []advance{{"space", 1}, {"space", 2}},
 		},
 		{
 			name:   "out of order waits for the gap",
@@ -56,19 +56,6 @@ func TestCursorPersistsOnlyContiguousSettlement(t *testing.T) {
 			require.Equal(t, tt.want, store.advanced)
 		})
 	}
-}
-
-func TestCursorSavesALongBacklogInStepsAndAtItsEnd(t *testing.T) {
-	store := &recordingStore{}
-	delivery := track.New("sub", map[string]int64{}, store)
-	seqs := make([]int64, 1201)
-	for i := range seqs {
-		seqs[i] = int64(i + 1)
-	}
-
-	drive(delivery, seqs, seqs)
-
-	require.Equal(t, []advance{{"space", 500}, {"space", 1000}, {"space", 1201}}, store.advanced)
 }
 
 func TestCursorSkipAdvancesWhenIdle(t *testing.T) {

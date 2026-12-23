@@ -192,7 +192,7 @@ func (f *folders) setIgnore(
 	if err := checkIgnoreLimits(patterns); err != nil {
 		return err
 	}
-	stored, found, err := f.ports.Lister.ByKey(ctx, f.owner, space, folder.Key(key))
+	stored, found, err := f.ports.Lister.ByKey(ctx, f.owner, space, key)
 	if err != nil {
 		return fmt.Errorf(ignoreFailure, key, err)
 	}

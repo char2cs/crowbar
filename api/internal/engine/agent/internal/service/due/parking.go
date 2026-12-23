@@ -40,14 +40,14 @@ func (p parking) Parked(
 func (p parking) Failing(
 	ctx context.Context,
 ) (
-	[]string,
-	error,
+	ids []string,
+	err error,
 ) {
 	failing, err := p.operations.Failing(ctx, saveKind)
 	if err != nil {
 		return nil, fmt.Errorf("agent: parked reports: list: %w", err)
 	}
-	ids := make([]string, 0, len(failing))
+	ids = make([]string, 0, len(failing))
 	for _, id := range failing {
 		ids = append(ids, string(id))
 	}

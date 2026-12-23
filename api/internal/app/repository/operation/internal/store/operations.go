@@ -53,13 +53,9 @@ func (o Operations) Unfinished(
 	[]domainoperation.Operation,
 	error,
 ) {
-	var unfinished []row
-	for _, match := range unfinishedMatches() {
-		found, err := o.rows.FindWhere(ctx, match)
-		if err != nil {
-			return nil, fmt.Errorf("repository/operation: list unfinished: %w", err)
-		}
-		unfinished = append(unfinished, found...)
+	unfinished, err := o.rows.FindAny(ctx, unfinishedMatches())
+	if err != nil {
+		return nil, fmt.Errorf("repository/operation: list unfinished: %w", err)
 	}
 	return decodeAll(unfinished)
 }
@@ -72,20 +68,19 @@ func (o Operations) Retryable(
 	[]domainoperation.Operation,
 	error,
 ) {
-	var retryable []row
+	var matches []row
 	for _, state := range domainoperation.RetryableStates() {
-		match := row{Kind: string(kind), Thread: string(thread), State: string(state)}
-		found, err := o.rows.FindWhere(ctx, match)
-		if err != nil {
-			return nil, fmt.Errorf("repository/operation: list retryable: %w", err)
-		}
-		retryable = append(retryable, found...)
+		matches = append(matches, row{Kind: string(kind), Thread: string(thread), State: string(state)})
+	}
+	retryable, err := o.rows.FindAny(ctx, matches)
+	if err != nil {
+		return nil, fmt.Errorf("repository/operation: list retryable: %w", err)
 	}
 	return decodeAll(retryable)
 }
 
-func unfinishedMatches() []row {
-	matches := []row{
+func unfinishedMatches() (matches []row) {
+	matches = []row{
 		{State: string(domainoperation.Lapsed)},
 		{State: string(domainoperation.Failed), Kind: domainoperation.ThreadCreate.String()},
 	}

@@ -340,16 +340,32 @@ func (s *treeReader) fileWrites(
 		if _, gone := hidden[stored.ID]; gone || stored.Owner().IsUser() {
 			continue
 		}
-		owner := rule.OwnerOf(stored)
-		if _, read := owned[owner]; !read {
-			owned[owner], err = s.extensions.ConstraintsByFolder(ctx, owner)
-			if err != nil {
-				return nil, fmt.Errorf("constraints of %s: %w", owner, err)
-			}
+		rules, readErr := s.constraintsOf(ctx, owned, rule.OwnerOf(stored))
+		if readErr != nil {
+			return nil, readErr
 		}
-		if denied, found := rule.DeniedFileWrite(owned[owner][stored.ID]); found {
+		if denied, found := rule.DeniedFileWrite(rules[stored.ID]); found {
 			denies[stored.ID] = listing.FileWrite{Denied: true, Reason: denied.Reason}
 		}
 	}
 	return denies, nil
+}
+
+func (s *treeReader) constraintsOf(
+	ctx context.Context,
+	read map[extension.ID]map[string][]shape.ConstraintRule,
+	owner extension.ID,
+) (
+	rules map[string][]shape.ConstraintRule,
+	err error,
+) {
+	if held, known := read[owner]; known {
+		return held, nil
+	}
+	rules, err = s.extensions.ConstraintsByFolder(ctx, owner)
+	if err != nil {
+		return nil, fmt.Errorf("constraints of %s: %w", owner, err)
+	}
+	read[owner] = rules
+	return rules, nil
 }

@@ -31,7 +31,7 @@ func (c *cursor) Settle(
 	source string,
 	seq int64,
 ) {
-	if next, moved := c.progress.settle(source, seq); moved && c.progress.save(source, next) {
+	if next, moved := c.progress.settle(source, seq); moved {
 		c.persist(ctx, source, next)
 	}
 }

@@ -802,14 +802,14 @@ func (hostAtomic) Atomically(
 func (w *world) ByKey(
 	ctx context.Context,
 	owner extension.ID,
-	space string,
+	spaceID string,
 	key folder.Key,
 ) (
 	folder.Folder,
 	bool,
 	error,
 ) {
-	listed, err := w.List(ctx, owner, space)
+	listed, err := w.List(ctx, owner, spaceID)
 	for _, one := range listed {
 		if one.OwnerKey == string(key) {
 			return one, true, err
@@ -821,14 +821,14 @@ func (w *world) ByKey(
 func (w *world) ByID(
 	ctx context.Context,
 	owner extension.ID,
-	space string,
+	spaceID string,
 	id string,
 ) (
 	folder.Folder,
 	bool,
 	error,
 ) {
-	listed, err := w.List(ctx, owner, space)
+	listed, err := w.List(ctx, owner, spaceID)
 	for _, one := range listed {
 		if one.ID == id {
 			return one, true, err
@@ -840,14 +840,14 @@ func (w *world) ByID(
 func (m *memoryFolders) ByKey(
 	ctx context.Context,
 	owner extension.ID,
-	space string,
+	spaceID string,
 	key folder.Key,
 ) (
 	folder.Folder,
 	bool,
 	error,
 ) {
-	listed, err := m.List(ctx, owner, space)
+	listed, err := m.List(ctx, owner, spaceID)
 	for _, one := range listed {
 		if one.OwnerKey == string(key) {
 			return one, true, err
@@ -859,14 +859,14 @@ func (m *memoryFolders) ByKey(
 func (m *memoryFolders) ByID(
 	ctx context.Context,
 	owner extension.ID,
-	space string,
+	spaceID string,
 	id string,
 ) (
 	folder.Folder,
 	bool,
 	error,
 ) {
-	listed, err := m.List(ctx, owner, space)
+	listed, err := m.List(ctx, owner, spaceID)
 	for _, one := range listed {
 		if one.ID == id {
 			return one, true, err

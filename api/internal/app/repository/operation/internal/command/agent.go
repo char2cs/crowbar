@@ -46,14 +46,13 @@ func (a *Agent) Failing(
 	ctx context.Context,
 	kind domainoperation.Kind,
 ) (
-	[]domainthread.ID,
-	error,
+	failing []domainthread.ID,
+	err error,
 ) {
 	retryable, err := a.rows.Retryable(ctx, kind, "")
 	if err != nil {
 		return nil, err
 	}
-	var failing []domainthread.ID
 	for _, op := range retryable {
 		if op.Thread != "" && !op.Dismissed {
 			failing = append(failing, op.Thread)

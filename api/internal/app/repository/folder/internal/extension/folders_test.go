@@ -201,35 +201,45 @@ func BenchmarkListFoldersInABusySpace(b *testing.B) {
 	}
 }
 
-func TestExtensionFolders_OneIsFoundByKeyOrID(t *testing.T) {
+type oneCase struct {
+	name  string
+	owner domainextension.ID
+	space string
+	found bool
+}
+
+func (tc oneCase) check(
+	t *testing.T,
+	folders extensionfolder.Lister,
+	held domainfolder.Folder,
+) {
+	t.Helper()
 	ctx := context.Background()
+	byKey, keyed, err := folders.ByKey(ctx, tc.owner, tc.space, domainfolder.Key(RepoKey))
+	require.NoError(t, err)
+	byID, identified, err := folders.ByID(ctx, tc.owner, tc.space, held.ID)
+	require.NoError(t, err)
+
+	assert.Equal(t, tc.found, keyed)
+	assert.Equal(t, tc.found, identified)
+	if !tc.found {
+		held = domainfolder.Folder{}
+	}
+	assert.Equal(t, held, byKey)
+	assert.Equal(t, held, byID)
+}
+
+func TestExtensionFolders_OneIsFoundByKeyOrID(t *testing.T) {
 	folders := Seeded(t, Roots{}).Extension.Folders
-	listed, err := folders.List(ctx, Extension, Space)
+	listed, err := folders.List(context.Background(), Extension, Space)
 	require.NoError(t, err)
 	require.Len(t, listed, 1)
-	tests := []struct {
-		name  string
-		owner domainextension.ID
-		space string
-		found bool
-	}{
+	tests := []oneCase{
 		{"the owner's folder", Extension, Space, true},
 		{"another extension", "flow", Space, false},
 		{"another space", Extension, Other, false},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			byKey, keyed, err := folders.ByKey(ctx, tc.owner, tc.space, domainfolder.Key(RepoKey))
-			require.NoError(t, err)
-			byID, identified, err := folders.ByID(ctx, tc.owner, tc.space, listed[0].ID)
-			require.NoError(t, err)
-
-			assert.Equal(t, tc.found, keyed)
-			assert.Equal(t, tc.found, identified)
-			if tc.found {
-				assert.Equal(t, listed[0], byKey)
-				assert.Equal(t, listed[0], byID)
-			}
-		})
+		t.Run(tc.name, func(t *testing.T) { tc.check(t, folders, listed[0]) })
 	}
 }
