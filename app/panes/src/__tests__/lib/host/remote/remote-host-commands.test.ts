@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   forgetHostToken,
+  greetRemoteHost,
   pairRemoteHost,
   probeRemoteFingerprint,
   registerRemoteHost,
@@ -39,6 +40,13 @@ const CASES: Array<[string, () => Promise<unknown>, string, Record<string, unkno
     'probe_remote_fingerprint',
     { endpoint: ENDPOINT },
     FINGERPRINT,
+  ],
+  [
+    'greetRemoteHost',
+    () => greetRemoteHost(ENDPOINT, FINGERPRINT),
+    'greet_remote_host',
+    { endpoint: ENDPOINT, fingerprint: FINGERPRINT },
+    undefined,
   ],
   [
     'pairRemoteHost',

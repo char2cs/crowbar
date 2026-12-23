@@ -63,6 +63,9 @@ pub(crate) fn words(
     address: &str,
     name: &str,
 ) -> String {
+    if text == protocol::UPDATE_THIS_HOST {
+        return text.to_owned();
+    }
     if text.contains(KEYCHAIN_MARK) {
         return keychain(text, address);
     }
@@ -96,7 +99,8 @@ mod tests {
 
     const ADDRESS: &str = "box:3737";
 
-    const CASES: [(&str, &str); 9] = [
+    const CASES: [(&str, &str); 10] = [
+        ("Update Crowbar on this host", "Update Crowbar on this host"),
         (
             "the host refused pairing (401 Unauthorized): bad",
             WRONG_CODE,

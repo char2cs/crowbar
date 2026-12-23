@@ -177,6 +177,46 @@ async fn serve_one(
     }
 }
 
+pub(crate) const GREETING: &str = r#"{"success":true,"data":{"min-client-revision":1}}"#;
+
+#[ignore = "real-infra: pins certificates against a loopback TLS server; the rustls verifier is the unit under test"]
+pub(crate) async fn serve_greeted_tls(
+    cert: CertificateDer<'static>,
+    key: PrivateKeyDer<'static>,
+    reply: Option<Vec<u8>>,
+) -> (SocketAddr, oneshot::Receiver<Result<String, String>>) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind test remote daemon");
+    let addr = listener.local_addr().unwrap();
+    let acceptor = tls_acceptor(rustls::DEFAULT_VERSIONS, cert, key);
+    let (report, reported) = oneshot::channel();
+    tokio::spawn(greet_then_serve(listener, acceptor, report, reply));
+    (addr, reported)
+}
+
+#[ignore = "real-infra: pins certificates against a loopback TLS server; the rustls verifier is the unit under test"]
+async fn greet_then_serve(
+    listener: tokio::net::TcpListener,
+    acceptor: TlsAcceptor,
+    report: oneshot::Sender<Result<String, String>>,
+    reply: Option<Vec<u8>>,
+) {
+    let (tcp, _) = listener.accept().await.expect("accept");
+    let mut tls = match acceptor.accept(tcp).await {
+        Ok(tls) => tls,
+        Err(e) => return drop(report.send(Err(e.to_string()))),
+    };
+    read_request(&mut tls).await;
+    let hello = kept_alive("200 OK", GREETING);
+    tls.write_all(&hello).await.expect("write the hello");
+    drop(report.send(Ok(read_request(&mut tls).await)));
+    match reply {
+        Some(bytes) => tls.write_all(&bytes).await.expect("write response"),
+        None => std::future::pending().await,
+    }
+}
+
 pub(crate) fn kept_alive(
     status: &str,
     body: &str,

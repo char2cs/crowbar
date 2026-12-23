@@ -9,7 +9,7 @@ use http::{Method, Request};
 use protocol::{HostId, PaneOrigin};
 use transport::{
     Endpoint, Error, HostRegistry, MemoryTokenStore, PairRequest, TokenStore, Transport,
-    fingerprint_of, pair_remote_host,
+    fingerprint_of, greet_remote_host, pair_remote_host,
 };
 
 use crate::http_daemon::Handler;
@@ -19,8 +19,11 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 const TOKEN: &str = "tok-1";
 
+const HELLO: &str = r#"{"success":true,"data":{"min-client-revision":1,"features":[]}}"#;
+
 fn handler() -> Handler {
     Arc::new(|seen| match (seen.method.as_str(), seen.target.as_str()) {
+        ("GET", target) if target.starts_with("/v1/hello?") => (200, vec![], HELLO.into()),
         ("POST", "/v1/pair") if seen.body.windows(4).any(|w| w == b"good") => (
             200,
             vec![],
@@ -148,7 +151,7 @@ const CASES: [Case; 2] = [
         Fingerprint::Pinned,
         "stale",
         |error| error.to_string().contains("code expired"),
-        1,
+        2,
     ),
 ];
 
@@ -290,5 +293,55 @@ async fn a_token_the_keychain_cannot_keep_is_revoked_on_the_host() -> TestResult
         .expect("revoked on the host");
     assert_eq!(revoke.target, "/v1/clients/c1");
     assert_eq!(revoke.header("authorization"), Some("Bearer tok-1"));
+    Ok(())
+}
+
+const OLDER_ANSWERS: [(u16, &str); 4] = [
+    (200, "<!doctype html><html></html>"),
+    (200, ""),
+    (404, "404 page not found"),
+    (
+        426,
+        r#"{"success":false,"error":"Update Crowbar on this host"}"#,
+    ),
+];
+
+fn older(
+    status: u16,
+    body: &'static str,
+) -> Handler {
+    Arc::new(move |_| (status, vec![], body.into()))
+}
+
+#[tokio::test]
+#[ignore = "real-infra: pairs and dials a fake host over a loopback TLS socket"]
+async fn an_older_host_is_asked_for_an_update_and_never_sent_the_code() -> TestResult {
+    for (status, body) in OLDER_ANSWERS {
+        let host =
+            TlsHost::start(identity()?, &[&rustls::version::TLS13], older(status, body)).await?;
+        let rig = rig();
+        let error = pair(&rig, &host, &fingerprint_of(&host.cert_der), "good")
+            .await
+            .expect_err("an older host");
+        assert_eq!(error.to_string(), "Update Crowbar on this host", "{status}");
+        let early = greet_remote_host(&host.endpoint(), &fingerprint_of(&host.cert_der))
+            .await
+            .expect_err("an older host");
+        assert!(matches!(early, Error::HostOutdated), "{early}");
+        let targets: Vec<String> = host
+            .requests()
+            .into_iter()
+            .map(|seen| seen.target)
+            .collect();
+        assert_eq!(targets.len(), 2, "one greeting each: {targets:?}");
+        assert!(
+            targets
+                .iter()
+                .all(|target| target.starts_with("/v1/hello?")),
+            "{targets:?}"
+        );
+        assert!(rig.registry.get(&HostId::new("host-1")?).is_none());
+        assert_eq!(rig.tokens.load_entry("host-1")?, None);
+    }
     Ok(())
 }

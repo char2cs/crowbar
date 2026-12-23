@@ -7,7 +7,9 @@ use crate::model::live::{BookFuture, HostBook};
 #[derive(Default)]
 pub(crate) struct FakeBook {
     probe_error: Mutex<Option<String>>,
+    greet_error: Mutex<Option<String>>,
     pair_error: Mutex<Option<String>>,
+    greeted: Mutex<Vec<(String, String)>>,
     paired: Mutex<Vec<PairingRequest>>,
     unpaired: Mutex<Vec<String>>,
 }
@@ -26,6 +28,16 @@ impl FakeBook {
         let book = Self::default();
         *held(&book.probe_error) = Some(text.to_owned());
         book
+    }
+
+    pub(crate) fn failing_greet(text: &str) -> Self {
+        let book = Self::default();
+        *held(&book.greet_error) = Some(text.to_owned());
+        book
+    }
+
+    pub(crate) fn greeted(&self) -> Vec<(String, String)> {
+        held(&self.greeted).clone()
     }
 
     pub(crate) fn failing_pair(text: &str) -> Self {
@@ -58,6 +70,15 @@ impl HostBook for FakeBook {
         _endpoint: &str,
     ) -> BookFuture<String> {
         answer(held(&self.probe_error).clone(), PRINT.to_owned())
+    }
+
+    fn greet(
+        &self,
+        endpoint: &str,
+        fingerprint: &str,
+    ) -> BookFuture<()> {
+        held(&self.greeted).push((endpoint.to_owned(), fingerprint.to_owned()));
+        answer(held(&self.greet_error).clone(), ())
     }
 
     fn pair(
