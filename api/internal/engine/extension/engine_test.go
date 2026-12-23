@@ -262,6 +262,7 @@ type guest struct {
 	compiles   int
 	compileErr error
 	openErr    error
+	closeErr   error
 	unloaded   int
 	loaded     int
 	hosts      []wit.Imports
@@ -371,10 +372,10 @@ func (guestInstance) Usage() runguest.Usage {
 	return runguest.Usage{Held: true, Memory: 4096}
 }
 
-func (guestInstance) Close(
+func (i guestInstance) Close(
 	_ context.Context,
 ) error {
-	return nil
+	return i.guest.closeErr
 }
 
 type fakeWasm struct {

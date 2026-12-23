@@ -19,6 +19,7 @@ import (
 const (
 	migrateFailure  = "extension: migrate %s: %w"
 	inflightFailure = "extension: in-flight marker of %s: %w"
+	closeFailure    = "extension: close after migrate of %s: %w"
 )
 
 type Runner interface {
@@ -68,14 +69,14 @@ func (r *runner) Run(
 	}
 	instances := pool.New(opener, r.sleeper, r.reporter)
 	defer func() {
-		err = errors.Join(err, instances.Lifecycle.Close(ctx))
+		err = r.afterwards(ctx, id, err, instances.Lifecycle.Close(ctx))
 	}()
 	opened, err := opener.Open(ctx)
 	if err != nil {
 		return fmt.Errorf(migrateFailure, id, err)
 	}
 	defer func() {
-		err = errors.Join(err, opened.Close(ctx))
+		err = r.afterwards(ctx, id, err, opened.Close(ctx))
 	}()
 	_, err = r.migrator(NewPool(instances)).Migrate(ctx, migrator.ExportMigrateRequest{
 		Extension: id,
@@ -86,6 +87,19 @@ func (r *runner) Run(
 	if err != nil {
 		return fmt.Errorf(migrateFailure, id, err)
 	}
+	return nil
+}
+
+func (r *runner) afterwards(
+	ctx context.Context,
+	id extension.ID,
+	migrated error,
+	closing error,
+) error {
+	if migrated != nil || closing == nil {
+		return errors.Join(migrated, closing)
+	}
+	r.reporter.Report(ctx, fmt.Errorf(closeFailure, id, closing))
 	return nil
 }
 

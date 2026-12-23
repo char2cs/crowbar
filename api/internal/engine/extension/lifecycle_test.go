@@ -2083,3 +2083,16 @@ func TestInstall_AnUpdateRepairsAVersionThatCannotBeRead(t *testing.T) {
 	require.Equal(t, nextVersion, updated.Current.Version.String())
 	require.Empty(t, r.retirer.calls)
 }
+
+func TestUpdate_AFailingCloseAfterTheMigrationCommittedIsNotAFailure(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.guest.closeErr = errors.New("instance would not close")
+
+	updated, err := r.installAt(t, nextVersion, grownStorage)
+
+	require.NoError(t, err)
+	require.Equal(t, nextVersion, updated.Current.Version.String())
+	require.Equal(t, 2, updated.StorageVersion)
+	require.Nil(t, updated.Staged)
+}
