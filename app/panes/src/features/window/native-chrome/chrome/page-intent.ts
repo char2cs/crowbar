@@ -12,6 +12,9 @@ export type PageIntent = Extract<
       | 'toggleProviderTools'
       | 'reorderProviders'
       | 'setDefaultPermission'
+      | 'setExtensionEnabled'
+      | 'approveGrant'
+      | 'revokeGrant'
       | 'toggleDir'
       | 'openFile'
   }

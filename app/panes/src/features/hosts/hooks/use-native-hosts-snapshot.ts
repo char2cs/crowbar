@@ -5,7 +5,7 @@ import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import type { Host } from '@/features/hosts/types/host'
 import type { HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
-import type { NativeHostsSettings } from '@/features/window/native-chrome/screen/native-hosts-settings'
+import type { NativeHostsSettings } from '@/features/window/native-chrome/screen/settings/native-hosts-settings'
 
 function useHostStatusVersion(hostIds: readonly string[]): number {
   const [version, setVersion] = useState(0)

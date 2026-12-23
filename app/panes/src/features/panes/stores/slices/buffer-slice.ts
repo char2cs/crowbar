@@ -23,7 +23,7 @@ import type { BufferActions } from './buffer-actions'
 import type { DocumentRef } from '@/lib/api/document/documents'
 
 const TERMINAL = 'terminal'
-const AUTO_EVICTION_PROTECTED = new Set<PaneContent['type']>([TERMINAL])
+const AUTO_EVICTION_PROTECTED: readonly PaneContent['type'][] = [TERMINAL]
 
 export interface BufferSlice {
   buffers: PaneContent[]
@@ -68,7 +68,7 @@ function focusExistingTab(get: SliceGet, existing: PaneContent, paneId: string):
 
 function isEvictable(buffer: PaneContent): boolean {
   const unsavedEditor = isEditorContent(buffer) && buffer.isDirty
-  return !buffer.isPinned && !AUTO_EVICTION_PROTECTED.has(buffer.type) && !unsavedEditor
+  return !buffer.isPinned && !AUTO_EVICTION_PROTECTED.includes(buffer.type) && !unsavedEditor
 }
 
 function removeFromEveryPane(get: SliceGet, bufferId: string): void {

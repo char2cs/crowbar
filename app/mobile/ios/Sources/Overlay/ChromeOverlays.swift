@@ -49,6 +49,7 @@ final class ChromeOverlays {
     )
     var settingsFeeds = ["agentsSettingsReady": "__crowbarAgentsSettings"]
     settingsFeeds["settingsTabReady"] = "__crowbarSettingsTab"
+    settingsFeeds["extensionsSettingsReady"] = "__crowbarExtensionsSettings"
     settings = PageChannel(handler: "settings", feeds: settingsFeeds, send: send)
     files = PageChannel(handler: "files", feeds: ["filesReady": "__crowbarFiles"], send: send)
     wire(webview: webview, send: send)
@@ -136,6 +137,10 @@ final class ChromeOverlays {
 
   func applyAgentsSettings(_ snapshot: String) {
     settings.render(snapshot, to: "__crowbarAgentsSettings")
+  }
+
+  func applyExtensionsSettings(_ snapshot: String) {
+    settings.render(snapshot, to: "__crowbarExtensionsSettings")
   }
 
   func applyFiles(_ snapshot: String) {

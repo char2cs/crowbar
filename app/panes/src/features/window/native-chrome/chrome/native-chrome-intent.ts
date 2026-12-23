@@ -22,6 +22,9 @@ export type NativeChromeIntent =
   | { type: 'toggleProviderTools'; id: string; enabled: boolean }
   | { type: 'reorderProviders'; ids: string[] }
   | { type: 'setDefaultPermission'; level: PermissionLevel }
+  | { type: 'setExtensionEnabled'; id: string; enabled: boolean }
+  | { type: 'approveGrant'; extension: string; capability: string }
+  | { type: 'revokeGrant'; extension: string; capability: string }
   | { type: 'setThemeMode'; mode: ThemeMode }
   | { type: 'setTheme'; id: string }
   | { type: 'openSettings' }

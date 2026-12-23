@@ -3,9 +3,10 @@ import { isTauri } from '@/lib/native/tauri-runtime'
 import { IS_MOBILE } from '@/lib/shell/platform'
 import type { NativeChrome } from '@/features/window/native-chrome/chrome/native-chrome'
 import type { NativeSidebar } from '@/features/window/native-chrome/screen/native-sidebar'
-import type { NativeHostsSettings } from '@/features/window/native-chrome/screen/native-hosts-settings'
+import type { NativeHostsSettings } from '@/features/window/native-chrome/screen/settings/native-hosts-settings'
 import type { NativeHostPicker } from '@/features/window/native-chrome/sheet/native-host-picker'
-import type { NativeAgentsSettings } from '@/features/window/native-chrome/screen/native-agents-settings'
+import type { NativeAgentsSettings } from '@/features/window/native-chrome/screen/settings/native-agents-settings'
+import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
 import type { NativeFiles } from '@/features/window/native-chrome/screen/native-files'
 import type { NativeTabs } from '@/features/window/native-chrome/screen/native-tabs'
 import type { NativeModelPicker } from '@/features/window/native-chrome/sheet/native-model-picker'
@@ -39,6 +40,11 @@ export function setNativeSidebar(sidebar: NativeSidebar): void {
 export function setNativeAgentsSettings(settings: NativeAgentsSettings): void {
   if (!hasNativeChrome()) return
   void invoke(`plugin:${PLUGIN}|set_agents_settings`, settings)
+}
+
+export function setNativeExtensionsSettings(settings: NativeExtensionsSettings): void {
+  if (!hasNativeChrome()) return
+  void invoke(`plugin:${PLUGIN}|set_extensions_settings`, settings)
 }
 
 export function setNativeHostsSettings(settings: NativeHostsSettings): void {

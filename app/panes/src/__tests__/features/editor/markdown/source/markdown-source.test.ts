@@ -1,10 +1,18 @@
 import type { Descendant, Value } from 'platejs'
 import { describe, expect, it } from 'vitest'
 import {
-  nodeKey,
-  serializeOverSource,
+  createNodeKeys,
+  serializeOverSource as serialize,
   type MarkdownSource,
 } from '@/features/editor/markdown/source/markdown-source'
+
+const keys = createNodeKeys()
+const { keyOf } = keys
+const serializeOverSource = (
+  value: Value,
+  source: MarkdownSource,
+  render: (nodes: Descendant[]) => string,
+) => serialize(value, source, render, keys)
 
 const para = (text: string, extra: Record<string, unknown> = {}): Descendant => ({
   type: 'p',
@@ -20,22 +28,22 @@ function blockOf(
   node: Descendant,
   [start, end]: [number, number],
 ): MarkdownSource['blocks'][number] {
-  return { start, end, keys: [nodeKey(node)] }
+  return { start, end, keys: [keyOf(node)] }
 }
 
 function sourceOf(text: string, nodes: Descendant[], ranges: [number, number][]): MarkdownSource {
   return { text, blocks: ranges.map((range, index) => blockOf(nodes[index] as Descendant, range)) }
 }
 
-describe('nodeKey', () => {
+describe('createNodeKeys', () => {
   it('ignores ids and key order', () => {
     const a = { type: 'p', id: '1', children: [{ text: 'x', bold: true }] }
     const b = { children: [{ bold: true, text: 'x' }], type: 'p', id: '2' }
-    expect(nodeKey(a as Descendant)).toBe(nodeKey(b as Descendant))
+    expect(keyOf(a as Descendant)).toBe(keyOf(b as Descendant))
   })
 
   it('differs when content differs', () => {
-    expect(nodeKey(para('a'))).not.toBe(nodeKey(para('b')))
+    expect(keyOf(para('a'))).not.toBe(keyOf(para('b')))
   })
 })
 

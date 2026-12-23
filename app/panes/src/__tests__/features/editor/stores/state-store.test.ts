@@ -49,6 +49,14 @@ describe('useEditorStateStore', () => {
     })
   })
 
+  it('does not publish again for a cursor the active view already holds', () => {
+    actions().setActiveEditorViewKey('v1')
+    actions().setCursorAndSelection(pos(2))
+    const before = useEditorStateStore.getState()
+    actions().setCursorAndSelection(pos(2))
+    expect(useEditorStateStore.getState()).toBe(before)
+  })
+
   it('returns a copy of the cached cursor position', () => {
     actions().cacheViewStateForBuffer('v1', view(3))
     const cached = actions().getCachedPosition('v1')

@@ -45,6 +45,14 @@ class ChromePlugin: Plugin {
     }
   }
 
+  @objc public func setExtensionsSettings(_ invoke: Invoke) throws {
+    let snapshot = invoke.getRawArgs()
+    DispatchQueue.main.async {
+      if #available(iOS 26.0, *) { self.mounted()?.applyExtensionsSettings(snapshot) }
+      invoke.resolve()
+    }
+  }
+
   @objc public func setFiles(_ invoke: Invoke) throws {
     let snapshot = invoke.getRawArgs()
     DispatchQueue.main.async {

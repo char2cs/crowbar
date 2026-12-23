@@ -11,6 +11,7 @@ import { useMobileNativeChrome } from '@/features/window/hooks/use-mobile-native
 import { useNativeSidebar } from '@/features/window/hooks/use-native-sidebar'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
+import { NativeExtensionsSettingsFeed } from '@/features/settings/components/mobile/native-extensions-settings-feed'
 import { NativeAgentsSettingsFeed } from '@/features/settings/components/mobile/native-agents-settings-feed'
 import { NativeHostsSettingsFeed } from '@/features/settings/components/mobile/native-hosts-settings-feed'
 import { NativeHostPickerFeed } from '@/features/hosts/components/native-host-picker-feed'
@@ -42,7 +43,7 @@ function NativeSettingsFeeds({ agentsHostId, shownHost }: NativeSettingsFeedsPro
   return (
     <>
       {isSettingsOpen && agentsHostId && (
-        <AgentsSettingsFeed key={agentsHostId} hostId={agentsHostId} />
+        <HostSettingsFeeds key={agentsHostId} hostId={agentsHostId} />
       )}
       {isSettingsOpen && <NativeHostsSettingsFeed shownHost={shownHost} />}
       {isHostPickerOpen && <NativeHostPickerFeed shownHost={shownHost} />}
@@ -100,9 +101,14 @@ export function MobileShell() {
   )
 }
 
-function AgentsSettingsFeed({ hostId }: { hostId: string }) {
+function HostSettingsFeeds({ hostId }: { hostId: string }) {
   const hostName = useHostConfigStore((s) => s.hosts.find((h) => h.id === hostId)?.name ?? '')
-  return <NativeAgentsSettingsFeed hostId={hostId} hostName={hostName} />
+  return (
+    <>
+      <NativeAgentsSettingsFeed hostId={hostId} hostName={hostName} />
+      <NativeExtensionsSettingsFeed hostId={hostId} hostName={hostName} />
+    </>
+  )
 }
 
 function useCloseChatListOnNavigation() {

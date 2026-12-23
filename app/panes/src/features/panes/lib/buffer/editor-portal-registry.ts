@@ -1,39 +1,32 @@
+import { create } from 'zustand'
 import type { EditorPortalEntry } from '../../types/editor/editor-portal-entry'
 
 type Listener = (entry: EditorPortalEntry | undefined) => void
 
-const entries = new Map<string, EditorPortalEntry>()
-const listeners = new Map<string, Set<Listener>>()
-
-function notify(paneId: string): void {
-  const set = listeners.get(paneId)
-  if (!set) return
-  const entry = entries.get(paneId)
-  for (const cb of set) cb(entry)
-}
+const useEditorPortalStore = create<{ entries: ReadonlyMap<string, EditorPortalEntry> }>(() => ({
+  entries: new Map(),
+}))
 
 export function setEditorPortalEntry(paneId: string, entry: EditorPortalEntry): void {
-  entries.set(paneId, entry)
-  notify(paneId)
+  useEditorPortalStore.setState((state) => ({ entries: new Map(state.entries).set(paneId, entry) }))
 }
 
 export function clearEditorPortalEntry(paneId: string): void {
+  const { entries } = useEditorPortalStore.getState()
   if (!entries.has(paneId)) return
-  entries.delete(paneId)
-  notify(paneId)
+  const next = new Map(entries)
+  next.delete(paneId)
+  useEditorPortalStore.setState({ entries: next })
 }
 
 export function getEditorPortalEntry(paneId: string): EditorPortalEntry | undefined {
-  return entries.get(paneId)
+  return useEditorPortalStore.getState().entries.get(paneId)
 }
 
 export function subscribeEditorPortalEntry(paneId: string, cb: Listener): () => void {
-  const set = listeners.get(paneId) ?? new Set<Listener>()
-  listeners.set(paneId, set)
-  set.add(cb)
-  cb(entries.get(paneId))
-  return () => {
-    set.delete(cb)
-    if (set.size === 0) listeners.delete(paneId)
-  }
+  cb(getEditorPortalEntry(paneId))
+  return useEditorPortalStore.subscribe((state, previous) => {
+    const entry = state.entries.get(paneId)
+    if (entry !== previous.entries.get(paneId)) cb(entry)
+  })
 }

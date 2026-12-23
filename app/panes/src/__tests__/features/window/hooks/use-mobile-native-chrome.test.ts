@@ -209,6 +209,7 @@ describe('useMobileNativeChrome', () => {
     expect(settings?.pages.map((page) => page.id)).toEqual([
       'hosts',
       'providers',
+      'extensions',
       'terminal',
       'appearance',
     ])
