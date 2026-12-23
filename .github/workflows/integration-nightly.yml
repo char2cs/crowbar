@@ -30,6 +30,9 @@ jobs:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
       - uses: ./.github/actions/extension-toolchain
+      - name: Install FUSE
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fuse3
       - name: User-flow full set
         run: make -C api flows-full
 
@@ -66,6 +69,8 @@ jobs:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
       - uses: ./.github/actions/extension-toolchain
+      - name: Install FUSE
+        run: sudo apt-get update && sudo apt-get install -y fuse3
       - name: Chaos run
         run: make -C api flows-chaos
 
