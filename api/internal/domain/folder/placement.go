@@ -4,6 +4,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
+const NoPosition = -1
+
 type Placement struct {
 	Folder       string
 	ParentThread thread.ID

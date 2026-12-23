@@ -208,6 +208,19 @@ func newWorld(
 	return w
 }
 
+func requestUnorderedMove(
+	t *testing.T,
+	w *world,
+) {
+	t.Helper()
+	row, err := ledger.NewRow(ledger.KindMove, "", "", runner.Move{
+		Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, ParentID: "parent", ToDir: targetDir,
+	})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), threadID, row)
+	require.NoError(t, err)
+}
+
 func requestMove(
 	t *testing.T,
 	w *world,

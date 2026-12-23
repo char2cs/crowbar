@@ -31,7 +31,7 @@ func Thread(
 				return tree.InsertThread(thread, at, at.Order)
 			}
 			at = keepingParent(current, at)
-			if current == at && positionOf(tree, thread) == at.Order {
+			if alreadyThere(tree, thread, at) {
 				return tree, nil
 			}
 			return tree.MoveThread(thread, at, at.Order, working)
@@ -47,4 +47,17 @@ func keepingParent(
 		at.ParentThread = current.ParentThread
 	}
 	return at
+}
+
+func alreadyThere(
+	tree domaintree.Tree,
+	thread domainthread.ID,
+	at folder.Placement,
+) bool {
+	current, _ := tree.Placement(thread)
+	position := positionOf(tree, thread)
+	if at.Order == folder.NoPosition {
+		return current.Folder == at.Folder && current.ParentThread == at.ParentThread && position == 0
+	}
+	return current == at && position == at.Order
 }

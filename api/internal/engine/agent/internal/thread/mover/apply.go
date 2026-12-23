@@ -44,7 +44,7 @@ func (o *moving) place(
 	record modelrecord.Record,
 	applying runner.Move,
 ) error {
-	placement := folder.Placement{Folder: applying.To}
+	placement := folder.Placement{Folder: applying.To, Order: folder.NoPosition}
 	if applying.ParentID != applying.To {
 		placement.ParentThread = domainthread.ID(applying.ParentID)
 	}

@@ -145,3 +145,22 @@ func TestPlaceThread_APositionIsNotAnOrder(t *testing.T) {
 		})
 	}
 }
+
+func TestPlaceThread_NoPositionAskedKeepsTheThreadAtTheFront(t *testing.T) {
+	ax := NewAsynx(t)
+	Seed(t, ax, gapped(t))
+
+	_, err := Send(t, ax, place.Thread(TestSpace, "t-front", folder.Placement{Folder: "u-a", Order: folder.NoPosition}, WorkingSet{}))
+
+	require.ErrorIs(t, err, commandtree.ErrUnchanged)
+}
+
+func TestPlaceThread_NoPositionAskedPutsAnotherThreadInFront(t *testing.T) {
+	ax := NewAsynx(t)
+	Seed(t, ax, gapped(t))
+
+	moved, err := Send(t, ax, place.Thread(TestSpace, "t-end", folder.Placement{Folder: "u-a", Order: folder.NoPosition}, WorkingSet{}))
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"t-end", "t-front", "u-deep", "u-deep2", "t-a"}, Orders(moved, "u-a"))
+}
