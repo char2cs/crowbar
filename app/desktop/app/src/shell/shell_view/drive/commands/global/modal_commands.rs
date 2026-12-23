@@ -8,6 +8,8 @@ use store::extensions::{ModalOpening, RowOpening};
 use crate::shell::dialogs::modal::modal_runner::{ModalRun, Waiting, attribution_of, page_of};
 use crate::shell::dialogs::modal::modal_size::ModalSize;
 use crate::shell::dialogs::modal::pane_modal::PaneModal;
+use crate::shell::inbox::request::shell_request::ShellRequest;
+use crate::shell::inbox::signal::request_queue::{Requests, send};
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -88,11 +90,18 @@ impl ShellView {
     }
 
     pub(crate) fn ask_approval(
-        &mut self,
-        message: String,
+        &self,
+        (extension, message): (String, String),
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
-        self.show_refusal("Needs approval".to_owned(), message, cx);
+        let open = ui::AlertButton::new("Open Settings", ui::AlertRole::Accept);
+        let request = ui::AlertRequest::confirm("Needs approval", message, "OK", open);
+        let answer = ui::NativeAlert::ask(request, window, cx);
+        let requests = self.requests.clone();
+        cx.foreground_executor()
+            .spawn(settings_when_chosen(answer, requests, extension))
+            .detach();
     }
 
     pub(crate) fn row_kept(
@@ -155,6 +164,16 @@ impl ShellView {
     }
 }
 
+async fn settings_when_chosen(
+    answer: gpui::Task<Option<usize>>,
+    requests: Requests,
+    extension: String,
+) {
+    if answer.await == Some(ui::AlertRequest::GO) {
+        send(&requests, ShellRequest::ExtensionSettings(extension));
+    }
+}
+
 fn followed_tab(
     extension: &str,
     tab: String,
@@ -174,6 +193,8 @@ mod tests {
     use protocol::{ModalResult, PaneFrame, PaneId, PaneTitle};
     use store::extensions::ModalOpening;
 
+    use std::cell::RefCell;
+    use std::rc::Rc;
     use std::sync::Arc;
     use std::time::Duration;
 
@@ -181,6 +202,7 @@ mod tests {
     use sidebar::RemovalTray;
 
     use super::*;
+    use crate::panes::surface::content::setting::settings_lookup::is_settings;
     use crate::shell::dialogs::modal::modal_runner::test_support::opening;
     use crate::shell::shell_view::test_support::{
         Opened, SPACE, listed, open_shell_to, panes_of, run, tell_shell,
@@ -348,8 +370,61 @@ mod tests {
         opened.window.run_until_parked();
     }
 
+    type Asked = Rc<RefCell<Vec<ui::AlertRequest>>>;
+
+    fn answering(
+        cx: &mut TestAppContext,
+        pressed: usize,
+    ) -> Asked {
+        let asked = Asked::default();
+        let heard = Rc::clone(&asked);
+        let ask: ui::AskAlert = Rc::new(move |request, _, _| {
+            heard.borrow_mut().push(request);
+            gpui::Task::ready(Some(pressed))
+        });
+        cx.update(|cx| cx.set_global(ui::NativeAlert::new(ask)));
+        asked
+    }
+
+    fn wanting_approval() -> store::Outcome {
+        store::Outcome::NeedsApproval {
+            extension: "git".to_owned(),
+            message: "git may not do that yet".to_owned(),
+        }
+    }
+
+    fn settings_panes(opened: &Opened) -> usize {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            let layout = shell.state.layout();
+            let panes = layout.tabs().iter().flat_map(layout::Tab::pane_ids);
+            panes.filter(|pane| is_settings(layout, pane)).count()
+        })
+    }
+
+    const ANSWERS: [(usize, usize); 2] = [(0, 0), (ui::AlertRequest::GO, 1)];
+
+    #[gpui::test]
+    fn the_approval_alert_opens_settings_only_when_asked_to(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        for (pressed, opens) in ANSWERS {
+            let asked = answering(&mut opened.window.cx, pressed);
+            outcome(&mut opened, wanting_approval());
+            let request = asked.borrow().first().cloned().unwrap();
+            let buttons: Vec<String> = request
+                .buttons
+                .iter()
+                .map(|button| button.label.to_string())
+                .collect();
+            assert_eq!(request.title.as_deref(), Some("Needs approval"));
+            assert_eq!(request.message.as_ref(), "git may not do that yet");
+            assert_eq!(buttons, ["OK", "Open Settings"]);
+            assert_eq!(settings_panes(&opened), opens, "button {pressed}");
+        }
+    }
+
     #[gpui::test]
     fn an_action_wanting_approval_brings_its_held_row_back_and_says_so(cx: &mut TestAppContext) {
+        let asked = answering(cx, 0);
         let mut opened = listed(cx);
         seeded(&mut opened, &records("enabled", "running"));
         click_item(&mut opened, "git.prune");
@@ -357,12 +432,9 @@ mod tests {
         outcome(&mut opened, store::Outcome::RowKept(RowId::from("f")));
         assert_eq!(held_run(&opened), None);
         assert_eq!(toasts(&opened), before, "nothing said by the row itself");
-        let asked = store::Outcome::NeedsApproval {
-            extension: "git".to_owned(),
-            message: "git may not do that yet".to_owned(),
-        };
-        outcome(&mut opened, asked);
-        assert_eq!(toasts(&opened), before + 1);
+        outcome(&mut opened, wanting_approval());
+        assert_eq!(asked.borrow().len(), 1);
+        assert_eq!(toasts(&opened), before);
     }
 
     #[gpui::test]

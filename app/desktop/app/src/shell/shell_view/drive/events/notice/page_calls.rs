@@ -78,6 +78,9 @@ impl ShellView {
                 self.serve_host_outcome(answered, window, cx);
             },
             store::Outcome::ExtensionsChanged(host) => self.show_extension_status(&host, cx),
+            store::Outcome::NeedsApproval { extension, message } => {
+                self.ask_approval((extension, message), window, cx);
+            },
             store::Outcome::Footer {
                 pane,
                 space,
