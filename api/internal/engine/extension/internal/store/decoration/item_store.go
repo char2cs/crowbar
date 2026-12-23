@@ -399,8 +399,7 @@ func (s *itemStore) Snapshot(
 		if revisionErr != nil {
 			return fmt.Errorf("decoration: read revision %s: %w", space, revisionErr)
 		}
-		slices.SortFunc(entries, compareEntries)
-		snapshot = stored.Snapshot{Revision: revision, Entries: entries}
+		snapshot = stored.Snapshot{Revision: revision, Entries: byKey(entries)}
 		return nil
 	})
 	return snapshot, err
@@ -411,6 +410,29 @@ func compareEntries(
 	right stored.Entry,
 ) int {
 	return cmp.Compare(left.Key.String(), right.Key.String())
+}
+
+func byKey(
+	entries []stored.Entry,
+) (
+	sorted []stored.Entry,
+) {
+	keys := make([]string, len(entries))
+	order := make([]int, len(entries))
+	for i, entry := range entries {
+		keys[i], order[i] = entry.Key.String(), i
+	}
+	slices.SortFunc(order, func(
+		left int,
+		right int,
+	) int {
+		return cmp.Compare(keys[left], keys[right])
+	})
+	sorted = make([]stored.Entry, 0, len(entries))
+	for _, i := range order {
+		sorted = append(sorted, entries[i])
+	}
+	return sorted
 }
 
 func New(
