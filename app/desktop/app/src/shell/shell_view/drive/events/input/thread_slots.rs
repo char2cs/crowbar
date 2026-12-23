@@ -1,9 +1,21 @@
-use protocol::{DisplayText, PaneId, ShellFrame};
+use gpui::Context;
+use protocol::{DisplayText, PaneId, Params, ShellFrame};
 use store::extensions::{SlotAction, ThreadSlots};
 
 use crate::panes::strip::tracking::focus::open_chats::chat_panes;
 use crate::shell::shell_state::bridge::host::event::slot_requests::SlotRequests;
 use crate::shell::shell_view::ShellView;
+
+fn opened_with(action: &SlotAction) -> Params {
+    let mut params = action.params.iter();
+    let named = params.try_fold(Params::default(), |params, (key, value)| {
+        params.with(key.as_str(), value.as_str())
+    });
+    named.unwrap_or_else(|error| {
+        tracing::warn!(%error, "a slot action's params were refused");
+        Params::default()
+    })
+}
 
 impl ShellView {
     pub(crate) fn follow_thread_slots(&self) {
@@ -56,13 +68,14 @@ impl ShellView {
     }
 
     pub(crate) fn serve_slots(
-        &self,
+        &mut self,
         mounted: &[PaneId],
         requests: SlotRequests,
+        cx: &mut Context<'_, Self>,
     ) {
         self.serve_footer(mounted, &requests.footer_retries);
         self.resend_thread_slots(mounted);
-        self.serve_slot_actions(requests.actions);
+        self.serve_slot_actions(requests.actions, cx);
     }
 
     pub(crate) fn attach_followed(
@@ -110,19 +123,32 @@ impl ShellView {
     }
 
     fn serve_slot_actions(
-        &self,
+        &mut self,
         asked: Vec<(PaneId, SlotAction)>,
+        cx: &mut Context<'_, Self>,
     ) {
+        for (pane, action) in asked {
+            self.serve_slot_action(&pane, &action, cx);
+        }
+    }
+
+    fn serve_slot_action(
+        &mut self,
+        pane: &PaneId,
+        action: &SlotAction,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let named = (action.action.as_str(), opened_with(action));
+        if self.run_named_from(pane, named, cx) {
+            return;
+        }
         let panes = chat_panes(self.state.layout());
-        let unrun = asked
-            .into_iter()
-            .filter(|(pane, action)| !self.run_slot_action(&panes, pane, action));
-        unrun.for_each(|(pane, _)| {
+        if !self.run_slot_action(&panes, pane, action) {
             tracing::warn!(
                 pane = pane.as_str(),
                 "a slot action had no thread to run on"
             );
-        });
+        }
     }
 
     fn run_slot_action(
@@ -147,7 +173,17 @@ mod tests {
     use webview::Call;
 
     use super::*;
+    use std::sync::Arc;
+
+    use daemonapi::FakeDaemon;
+    use protocol::PaneFrame;
+
+    use crate::shell::shell_view::drive::events::input::two_chats::TwoChats;
     use crate::shell::shell_view::test_support::{Opened, SPACE, listed, register, view_of};
+    use crate::shell::shell_view::test_support::{
+        open_shell_to, panes_of, register_chat, tell_shell,
+    };
+    use crate::system::test_support::GIT_REVIEW;
 
     fn told_to_the_page(opened: &Opened) -> Vec<String> {
         let calls = opened.mock.calls();
@@ -220,7 +256,7 @@ mod tests {
         }
     }
 
-    fn two_chat_panes(cx: &mut gpui::TestAppContext) -> (Opened, PaneId, PaneId) {
+    fn two_chat_panes(cx: &mut gpui::TestAppContext) -> TwoChats {
         let mut opened = listed(cx);
         let panes = opened.shell.update(&mut opened.window, |shell, cx| {
             shell.data.list_chat((SPACE, "t1"), "t1");
@@ -236,7 +272,11 @@ mod tests {
         for pane in &panes {
             register(&mut opened, pane);
         }
-        (opened, panes[0].clone(), panes[1].clone())
+        TwoChats {
+            opened,
+            first: panes[0].clone(),
+            second: panes[1].clone(),
+        }
     }
 
     fn attach_frames(
@@ -268,7 +308,11 @@ mod tests {
 
     #[gpui::test]
     fn an_attachment_reaches_only_the_pane_the_action_was_run_for(cx: &mut gpui::TestAppContext) {
-        let (mut opened, first, second) = two_chat_panes(cx);
+        let TwoChats {
+            mut opened,
+            first,
+            second,
+        } = two_chat_panes(cx);
         let (first_view, second_view) =
             (view_of(&mut opened, &first), view_of(&mut opened, &second));
         attach_to(&opened, &first);
@@ -280,7 +324,11 @@ mod tests {
     fn an_attachment_for_a_pane_that_is_no_longer_shown_reaches_no_page(
         cx: &mut gpui::TestAppContext
     ) {
-        let (mut opened, first, second) = two_chat_panes(cx);
+        let TwoChats {
+            mut opened,
+            first,
+            second,
+        } = two_chat_panes(cx);
         let views = (view_of(&mut opened, &first), view_of(&mut opened, &second));
         let closed = PaneId::new("gone").unwrap();
         attach_to(&opened, &closed);
@@ -326,7 +374,7 @@ mod tests {
     fn switching_an_extension_off_takes_its_renderer_from_the_chat_page_without_a_reload(
         cx: &mut gpui::TestAppContext
     ) {
-        let (mut opened, ..) = two_chat_panes(cx);
+        let TwoChats { mut opened, .. } = two_chat_panes(cx);
         switch_drawing(&mut opened, "enabled");
         assert!(renderers_last_told(&opened).contains(r#""lang":"drawing""#));
         let loaded = loads(&opened);
@@ -335,5 +383,68 @@ mod tests {
             renderers_last_told(&opened).contains(r#""kind":"slot.block-renderers","items":[]"#)
         );
         assert_eq!(loads(&opened), loaded, "no page was loaded again");
+    }
+
+    fn chip_pressed(
+        cx: &mut gpui::TestAppContext,
+        action: &str,
+    ) -> (Opened, Arc<FakeDaemon>) {
+        let daemon = FakeDaemon::shared();
+        daemon.ok("POST", "/v1/ext/git/action", r#"{"value":""}"#);
+        let (mut opened, _) = open_shell_to(cx, &daemon);
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_projects(&[SPACE]);
+            shell.data.list_chat((SPACE, "t1"), "t1");
+        });
+        register_chat(&mut opened);
+        let frame = PaneFrame::SlotAction {
+            extension_id: ExtensionId::new("git").unwrap(),
+            action: CommandId::new(action).unwrap(),
+            params: [("file".to_owned(), "a.rs".to_owned())].into(),
+        };
+        let pane = opened.pane.clone();
+        tell_shell(&mut opened, (&pane, frame));
+        let sent = opened.streams.spawn(async {});
+        opened.streams.block_on(sent).unwrap();
+        (opened, daemon)
+    }
+
+    fn actions_posted(daemon: &FakeDaemon) -> Vec<serde_json::Value> {
+        let seen = daemon.seen().into_iter();
+        seen.filter(|seen| seen.method == "POST")
+            .filter_map(|seen| seen.body)
+            .collect()
+    }
+
+    fn reviews(opened: &Opened) -> Vec<Option<String>> {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            let layout = shell.state.layout();
+            let shown = panes_of(shell, GIT_REVIEW).into_iter();
+            shown
+                .filter_map(|pane| layout.pane(&pane))
+                .map(|instance| instance.params.get("file").map(str::to_owned))
+                .collect()
+        })
+    }
+
+    #[gpui::test]
+    fn a_chip_naming_a_command_opens_its_tab_with_the_params_and_posts_nothing(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let (opened, daemon) = chip_pressed(cx, "git.openReview");
+        assert_eq!(reviews(&opened), [Some("a.rs".to_owned())]);
+        assert_eq!(actions_posted(&daemon), Vec::<serde_json::Value>::new());
+    }
+
+    #[gpui::test]
+    fn a_chip_naming_a_plain_action_posts_it_for_the_thread_as_the_user(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let (opened, daemon) = chip_pressed(cx, "git.sync");
+        let posted = actions_posted(&daemon);
+        assert_eq!(posted.len(), 1, "{posted:?}");
+        assert_eq!(posted[0]["threadId"], "t1");
+        assert_eq!(posted[0]["origin"], "user");
+        assert_eq!(reviews(&opened), Vec::<Option<String>>::new());
     }
 }

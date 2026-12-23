@@ -2,7 +2,7 @@ use keymap::ShellCommand;
 
 use crate::shell::shell_view::test_support::opened::Opened;
 
-pub(in crate::shell::shell_view) fn keys_of(command: ShellCommand) -> String {
+pub(crate) fn keys_of(command: ShellCommand) -> String {
     let chord = command.default_chord();
     let (modifiers, key) = chord.rsplit_once('+').unwrap_or(("", chord));
     modifiers
@@ -17,7 +17,7 @@ pub(in crate::shell::shell_view) fn keys_of(command: ShellCommand) -> String {
         .join("-")
 }
 
-pub(in crate::shell::shell_view) fn run(
+pub(crate) fn run(
     opened: &mut Opened,
     command: ShellCommand,
 ) {
@@ -28,7 +28,7 @@ pub(in crate::shell::shell_view) fn run(
     opened.window.run_until_parked();
 }
 
-pub(in crate::shell::shell_view) fn review_command() -> keymap::ExtensionCommand {
+pub(crate) fn review_command() -> keymap::ExtensionCommand {
     keymap::ExtensionCommand {
         extension: "git".to_owned(),
         id: "git.openReview".to_owned(),
@@ -37,7 +37,7 @@ pub(in crate::shell::shell_view) fn review_command() -> keymap::ExtensionCommand
     }
 }
 
-pub(in crate::shell::shell_view) fn run_extension(
+pub(crate) fn run_extension(
     opened: &mut Opened,
     command: &keymap::ExtensionCommand,
 ) {

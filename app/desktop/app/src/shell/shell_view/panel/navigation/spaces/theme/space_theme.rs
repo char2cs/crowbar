@@ -136,7 +136,7 @@ impl ShellView {
     }
 
     fn theme_source(
-        &mut self,
+        &self,
         active: Option<&str>,
         cx: &App,
     ) -> ThemeSource {

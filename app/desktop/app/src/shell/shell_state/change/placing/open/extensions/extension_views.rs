@@ -7,7 +7,7 @@ use crate::panes::surface::kinds::extension::extension_view::route::{Route, of_f
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {
-    pub(in crate::shell::shell_state::change::placing) fn routed_view(
+    pub(crate) fn routed_view(
         &self,
         view: (PaneTypeId, Params),
     ) -> Option<(PaneTypeId, Params)> {

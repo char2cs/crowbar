@@ -1,10 +1,9 @@
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_state::ShellState;
 
-mod theme_event;
+use super::theme_event::ThemeEvent;
 use crate::panes::surface::content::setting::pane_breakpoint;
 use crate::panes::surface::content::setting::pane_theme;
-use theme_event::ThemeEvent;
 
 impl ShellState {
     pub(crate) fn set_keybindings(

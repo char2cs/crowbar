@@ -70,7 +70,7 @@ impl CrashPanel {
         }
     }
 
-    pub(crate) fn restart(
+    fn restart(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {

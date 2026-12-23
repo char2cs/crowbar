@@ -226,7 +226,9 @@ mod tests {
             protocol::StatusKind::NeedsApproval,
             Some(DisplayText::new("Git needs approval in Settings").unwrap()),
         );
-        f.host.extension_status(&status, &f.layout).unwrap();
+        f.host
+            .extension_status(&status, &|_| true, &f.layout)
+            .unwrap();
         let events = post(
             &mut f,
             &json(r#"{"sdk":1,"kind":"request","id":7,"method":"git.status","params":null}"#),

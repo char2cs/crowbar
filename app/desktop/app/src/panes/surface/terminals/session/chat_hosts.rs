@@ -26,7 +26,7 @@ impl ChatHosts {
         )
     }
 
-    pub(crate) fn host(
+    pub(super) fn host(
         &self,
         owner: &TerminalOwner,
     ) -> Option<String> {

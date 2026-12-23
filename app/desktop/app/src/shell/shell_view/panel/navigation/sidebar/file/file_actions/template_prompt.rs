@@ -39,7 +39,7 @@ impl ShellView {
         Self::when_answered(reply, then, (window, cx));
     }
 
-    pub(in crate::shell::shell_view) fn prompt_layer(&self) -> Option<gpui::Div> {
+    pub(crate) fn prompt_layer(&self) -> Option<gpui::Div> {
         let prompt = self.file_prompt.clone()?;
         Some(gpui::div().absolute().size_full().child(prompt))
     }

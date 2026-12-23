@@ -2,8 +2,7 @@ use crate::daemon::daemon_link::DaemonLink;
 use crate::daemon::startup::startup_action::StartupAction;
 use crate::shell::inbox::signal::logged::emit;
 
-mod log_open_event;
-use log_open_event::LogOpenEvent;
+use super::log_open_event::LogOpenEvent;
 
 #[cfg(target_os = "macos")]
 const OPENER: &str = "open";

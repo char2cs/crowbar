@@ -73,13 +73,13 @@ impl ShellView {
     ) {
         match choice {
             LinkChoice::CopyLink => cx.write_to_clipboard(ClipboardItem::new_string(url)),
-            _ if self.refuses_loopback(pane, &url, cx) => {},
+            _ if self.refuse_loopback(pane, &url, cx) => {},
             LinkChoice::DefaultBrowser => cx.open_url(&url),
             LinkChoice::CrowbarBrowser => self.browse_beside(pane, &url, cx),
         }
     }
 
-    fn refuses_loopback(
+    fn refuse_loopback(
         &mut self,
         pane: &PaneId,
         url: &str,

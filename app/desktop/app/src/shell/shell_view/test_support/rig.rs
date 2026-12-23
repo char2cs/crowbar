@@ -1,8 +1,12 @@
+use crate::shell::inbox::signal::data_signal::{callbacks, follow_extensions};
+use daemonapi::FakeDaemon;
 use gpui::TestAppContext;
+use protocol::DaemonTransport;
 use protocol::PaneId;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+use store::extensions::HostExtensionSet;
 
 use crate::shell::ports::Ports;
 use crate::shell::shell_view::ShellView;
@@ -10,8 +14,8 @@ use crate::shell::shell_view::compose::assembly::part::shell_parts::ShellParts;
 use crate::shell::shell_view::test_support::opened::Opened;
 use crate::shell::shell_view::test_support::space::SPACE;
 
-pub(in crate::shell::shell_view) struct Rig {
-    pub(in crate::shell::shell_view) parts: ShellParts,
+pub(crate) struct Rig {
+    pub(crate) parts: ShellParts,
     mock: Rc<webview::MockPlatform>,
     pane: PaneId,
     preferences: Arc<crate::system::test_support::MemoryPreferences>,
@@ -52,7 +56,7 @@ fn undriven() -> tokio::runtime::Runtime {
     runtime.enable_all().build().unwrap()
 }
 
-pub(in crate::shell::shell_view) fn shell_rig(cx: &mut TestAppContext) -> Rig {
+pub(crate) fn shell_rig(cx: &mut TestAppContext) -> Rig {
     cx.executor().allow_parking();
     cx.update(|cx| {
         ui::init(cx).expect("ui installs");
@@ -90,6 +94,30 @@ pub(in crate::shell::shell_view) fn shell_rig(cx: &mut TestAppContext) -> Rig {
         quits,
         drafts,
         streams,
+    }
+}
+
+impl Rig {
+    pub(super) fn follow_daemon(
+        &mut self,
+        daemon: &Arc<FakeDaemon>,
+    ) -> Arc<HostExtensionSet> {
+        let transport: Arc<dyn DaemonTransport> = Arc::<FakeDaemon>::clone(daemon);
+        let extensions = Arc::new(HostExtensionSet::new(Arc::clone(&transport)));
+        follow_extensions(&extensions, &self.parts.requests);
+        let (signal, outcome) = callbacks(&self.parts.requests, &self.parts.data_queued);
+        let desk = store::HostDesk {
+            extensions: Arc::clone(&extensions),
+            ..self.parts.link.desk()
+        };
+        let wiring = store::Ports {
+            desk,
+            signal,
+            outcome,
+        };
+        let (handle, hosts) = (self.streams.handle(), self.parts.link.hosts());
+        self.parts.data = Rc::new(store::Store::start(handle, &transport, hosts, wiring));
+        extensions
     }
 }
 

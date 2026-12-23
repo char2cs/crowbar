@@ -103,11 +103,11 @@ impl DaemonLink {
         self.phases.clone()
     }
 
-    pub(crate) fn socket(&self) -> Option<PathBuf> {
+    pub(super) fn socket(&self) -> Option<PathBuf> {
         self.state.socket()
     }
 
-    pub(crate) fn log(&self) -> Option<PathBuf> {
+    pub(super) fn log(&self) -> Option<PathBuf> {
         self.state.log()
     }
 }

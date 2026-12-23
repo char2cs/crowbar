@@ -46,6 +46,20 @@ impl ByteSource for DiskFiles {
     ) -> bool {
         path.is_dir()
     }
+
+    fn remove_file(
+        &self,
+        path: &Path,
+    ) -> io::Result<()> {
+        std::fs::remove_file(path).or_else(gone_already)
+    }
+}
+
+fn gone_already(error: io::Error) -> io::Result<()> {
+    match error.kind() {
+        io::ErrorKind::NotFound => Ok(()),
+        _ => Err(error),
+    }
 }
 
 #[cfg(test)]
@@ -74,12 +88,15 @@ mod tests {
     }
 
     #[test]
-    fn writing_under_a_regular_file_and_renaming_a_missing_one_fail() {
+    fn only_removing_what_is_already_gone_is_fine_among_the_failing_changes() {
         let files = DiskFiles::default();
         let beneath_a_file = Path::new(MANIFEST).join("layout.json");
         assert!(files.write(&beneath_a_file, b"{}").is_err(), "write");
         let missing = Path::new("/nonexistent-crowbar/a");
         let renamed = files.rename(missing, Path::new("/nonexistent-crowbar/b"));
         assert_eq!(renamed.unwrap_err().kind(), ErrorKind::NotFound);
+        assert!(files.remove_file(missing).is_ok(), "gone already");
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR"));
+        assert!(files.remove_file(folder).is_err(), "not a file");
     }
 }

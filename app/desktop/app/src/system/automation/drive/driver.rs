@@ -60,7 +60,7 @@ impl Driver {
         cx.update(|cx| self.execute(job.request, &job.reply, cx));
     }
 
-    fn execute(
+    pub(super) fn execute(
         &self,
         request: Request,
         reply: &Sender<Outcome>,
@@ -190,8 +190,6 @@ fn dispatch_all(
         .filter(|stroke| !window.dispatch_keystroke(stroke.clone(), cx))
         .collect()
 }
-
-mod page;
 
 #[cfg(test)]
 mod tests {

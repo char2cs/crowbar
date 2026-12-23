@@ -74,6 +74,7 @@ webview.workspace = true
 windowstate.workspace = true
 
 [dev-dependencies]
+daemonapi = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["bench-support", "test-support"] }
 settings = { workspace = true, features = ["fake"] }
 store = { workspace = true, features = ["fake"] }

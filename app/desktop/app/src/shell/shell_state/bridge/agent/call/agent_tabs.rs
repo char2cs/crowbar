@@ -83,7 +83,7 @@ impl ShellState {
         }
     }
 
-    pub(crate) fn peer_session(
+    pub(crate) fn open_peer_session(
         &mut self,
         commands: Arc<dyn TabCommands>,
     ) -> PeerSession {
@@ -201,7 +201,7 @@ mod tests {
     fn the_peer_sees_the_tabs_as_they_open_change_and_close() {
         let mut rig = shell_rig();
         open_chat(&mut rig.shell, "c1");
-        let session = rig.shell.peer_session(Arc::new(Nobody));
+        let session = rig.shell.open_peer_session(Arc::new(Nobody));
         assert!(session.tabs.borrow().is_empty());
         let url = PageUrl::parse("http://a.test/").unwrap();
         let pane = rig.shell.open_agent_browser("c1", Some(&url)).unwrap();

@@ -15,6 +15,7 @@ use crate::panes::surface::editor::document::document_request::DocumentRequest;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 use crate::shell::shell_state::bridge::host::event::outcome::Outcome;
+use crate::shell::shell_state::bridge::host::event::slot_requests::SlotRequests;
 
 type Hovers = Vec<(PaneId, bool)>;
 
@@ -57,9 +58,11 @@ impl ShellView {
     fn serve_mounted(
         &mut self,
         mounted: &[PaneId],
-        documents: Vec<DocumentRequest>,
+        (slots, documents): (SlotRequests, Vec<DocumentRequest>),
         cx: &mut Context<'_, Self>,
     ) {
+        self.halt_mounted(mounted);
+        self.serve_slots(mounted, slots, cx);
         self.serve_page_documents(mounted, documents, cx);
     }
 
@@ -97,10 +100,10 @@ impl ShellView {
             heights,
             dropped,
             slots,
+            asked,
             ..
         } = outcome;
-        self.serve_slots(&mounted, slots);
-        self.serve_mounted(&mounted, documents, cx);
+        self.serve_mounted(&mounted, (slots, documents), cx);
         self.store_pane_settings(settings);
         self.finish_picks(picks, cx);
         self.show_addresses(pages, cx);
@@ -109,6 +112,7 @@ impl ShellView {
         self.fit_modals(&heights, cx);
         self.serve_page_commands(commands, cx);
         self.open_dropped(dropped, cx);
+        self.post_page_calls(asked);
         if dirty_changed {
             send(&self.requests, ShellRequest::ResumeClosing);
         }
@@ -164,21 +168,20 @@ impl ShellView {
             .filter(|asked| self.may_ask(asked, cx))
             .collect();
         for (sender, command) in heard {
-            self.focus_pages(vec![sender.clone()], cx);
-            let opens = self.state.host().ide_tab_opened_by(command.as_str());
-            let declared = self.keymap.extension_command(command.as_str()).cloned();
-            match (opens, declared) {
-                (Some(tab), _) => self.open_tab_from(&sender, (&tab, Params::default()), cx),
-                (None, Some(declared)) => self.run_extension_command(&declared, cx),
-                (None, None) => self.serve(&command),
-            }
+            self.serve_page_command(sender, &command, cx);
         }
     }
 
-    fn serve(
-        &self,
+    fn serve_page_command(
+        &mut self,
+        sender: PaneId,
         id: &CommandId,
+        cx: &mut Context<'_, Self>,
     ) {
+        if self.run_named_from(&sender, (id.as_str(), Params::default()), cx) {
+            return;
+        }
+        self.focus_pages(vec![sender], cx);
         if let Some(command) = ShellCommand::parse(id.as_str()) {
             send(&self.requests, ShellRequest::Command(command));
         }

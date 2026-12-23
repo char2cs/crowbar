@@ -5,7 +5,7 @@ use webview::Handle;
 
 use crate::system::automation::drive::outcome::Outcome;
 
-pub(crate) fn query(
+pub(super) fn query(
     pane: &Handle,
     label: &str,
     reply: Sender<Outcome>,
@@ -13,7 +13,7 @@ pub(crate) fn query(
     pane.query(label, move |text| answer(&reply, elements_in(&text)))
 }
 
-pub(crate) fn eval(
+pub(super) fn eval(
     pane: &Handle,
     script: &str,
     reply: Sender<Outcome>,

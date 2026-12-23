@@ -12,7 +12,7 @@ fn more_than_listed(names: &[String]) -> String {
     }
 }
 
-pub(crate) fn message_for(names: &[String]) -> String {
+fn message_for(names: &[String]) -> String {
     match names {
         [] => format!("Some files have unsaved changes. {ASK}"),
         [only] => format!("{only} has unsaved changes. {ASK}"),

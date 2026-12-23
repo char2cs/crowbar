@@ -45,6 +45,8 @@ pub enum Frame {
         #[serde(default)]
         kind: String,
         #[serde(default)]
+        id: String,
+        #[serde(default)]
         data: Option<Value>,
     },
 }
@@ -86,12 +88,12 @@ mod tests {
     #[test]
     fn a_signal_carries_its_kind_and_data() {
         let frame = Frame::decode(
-            r#"{"t":"signal","scope":"files:w","kind":"file_change","data":{"type":"deleted","path":"a"}}"#,
+            r#"{"t":"signal","scope":"files:w","kind":"file_change","id":"w","data":{"type":"deleted","path":"a"}}"#,
         );
-        let Ok(Frame::Signal { kind, data, .. }) = frame else {
+        let Ok(Frame::Signal { kind, data, id, .. }) = frame else {
             panic!("not a signal: {frame:?}");
         };
-        assert_eq!(kind, "file_change");
+        assert_eq!((kind.as_str(), id.as_str()), ("file_change", "w"));
         assert_eq!(data, Some(serde_json::json!({"type":"deleted","path":"a"})));
     }
 

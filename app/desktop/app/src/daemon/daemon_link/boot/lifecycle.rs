@@ -1,8 +1,6 @@
 use std::sync::Arc;
 
-mod answer_event;
-
-use answer_event::AnswerEvent;
+use super::answer_event::AnswerEvent;
 
 use crate::daemon::daemon_link::DaemonLink;
 use crate::daemon::daemon_link::boot::launch::try_launch;

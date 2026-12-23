@@ -6,6 +6,7 @@ use serde_json::Value;
 use tokio::sync::mpsc;
 
 use crate::model::live::fleet::host_stream::scope::decorations;
+use crate::model::live::fleet::host_stream::scope::extension_reads;
 use crate::model::live::fleet::host_stream::scope::file_change::FileChange;
 use crate::model::live::fleet::host_stream::scope::scope_wire::{
     followed_scope, is_files, listed_of, load_all, resubscribe, send, wanted_scopes,
@@ -53,8 +54,13 @@ impl ScopeHold {
         outgoing: &mpsc::UnboundedSender<String>,
     ) -> bool {
         match frame {
-            Frame::Signal { scope, kind, data } if self.holds(scope) => {
-                self.signal(scope, (kind, data.clone()));
+            Frame::Signal {
+                scope,
+                kind,
+                id,
+                data,
+            } if self.holds(scope) => {
+                self.signal((scope, id), (kind, data.clone()));
             },
             Frame::Synced { scope, .. } if self.holds(scope) && is_files(scope) => {
                 self.synced(scope);
@@ -127,9 +133,14 @@ impl ScopeHold {
 
     fn signal(
         &self,
-        scope: &str,
+        (scope, id): (&str, &str),
         (kind, data): (&str, Option<Value>),
     ) {
+        if kind == extension_reads::EVENT {
+            return extension_reads::event((&self.host, scope, id), data)
+                .into_iter()
+                .for_each(|event| (self.outcome)(event));
+        }
         if kind == decorations::CHANGED {
             return decorations::hear(&self.hub, (&self.host, scope), data);
         }

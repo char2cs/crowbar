@@ -27,7 +27,7 @@ fn shot_answer(shot: Option<&Snapshot>) -> AgentAnswer {
 }
 
 impl ShellState {
-    pub(crate) fn agent_in_page(
+    pub(crate) fn run_in_agent_page(
         &mut self,
         call: &AgentCall<'_>,
         pane: &PaneId,
@@ -56,18 +56,25 @@ impl ShellState {
         AgentProgress::Waiting
     }
 
+    fn browse_for_agent(
+        &self,
+        pane: &PaneId,
+        action: &BrowseAction,
+        said: &str,
+    ) -> AgentProgress {
+        match self.host.browse(pane, action) {
+            Ok(()) => done(said.into()),
+            Err(error) => failed(error.to_string()),
+        }
+    }
+
     fn agent_page_step(
         &self,
         call: &AgentCall<'_>,
         pane: &PaneId,
     ) -> AgentProgress {
         let sent = match PageStep::of(call.command) {
-            PageStep::Browse(action, said) => {
-                return match self.host.browse(pane, &action) {
-                    Ok(()) => done(said.into()),
-                    Err(error) => failed(error.to_string()),
-                };
-            },
+            PageStep::Browse(action, said) => return self.browse_for_agent(pane, &action, said),
             PageStep::Shot => return self.agent_shot(call, pane),
             PageStep::Script(js) => self.host.browse(pane, &BrowseAction::Script(js)),
             PageStep::Refused(why) => return failed(why),

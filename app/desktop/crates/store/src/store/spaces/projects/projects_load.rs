@@ -15,6 +15,14 @@ impl Store {
         self.hub.read(load_of)
     }
 
+    pub fn local_spaces_synced(&self) -> bool {
+        self.hub.read(|state| {
+            let mut hosts = state.hosts.iter();
+            let local = hosts.find(|slot| slot.spec.endpoint.is_none());
+            local.is_some_and(|slot| slot.store.synced())
+        })
+    }
+
     pub fn retry_projects(&self) {
         let host = self.hub.edit(|state| {
             let slot = state
@@ -103,5 +111,10 @@ mod tests {
         let seen = cases.map(|(steps, _)| (steps, load_after(steps)));
         assert_eq!(seen, cases);
         assert_eq!(local_store(0).projects_load(), ProjectsLoad::Loaded);
+        assert!(!local_store(0).local_spaces_synced(), "no local host");
+        let data = local_store(1);
+        assert!(!data.local_spaces_synced(), "not yet");
+        take(&data, Sync);
+        assert!(data.local_spaces_synced());
     }
 }

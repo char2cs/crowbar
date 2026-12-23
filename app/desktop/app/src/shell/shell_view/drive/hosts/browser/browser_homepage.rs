@@ -4,7 +4,7 @@ use serde_json::json;
 
 pub(super) const HOMEPAGE_KEY: &str = "browserHomepage";
 
-pub(crate) fn homepage_state(
+pub(super) fn homepage_state(
     stored: Option<&str>,
     engine: &SearchEngine,
 ) -> PaneState {

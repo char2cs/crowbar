@@ -67,7 +67,7 @@ impl Followed {
         matches!(self.phase, PanePhase::Read(_)) && self.target.preview.is_none()
     }
 
-    pub(crate) fn reading(&mut self) {
+    pub(crate) fn begin_reading(&mut self) {
         self.phase = match std::mem::replace(&mut self.phase, PanePhase::Waiting) {
             PanePhase::Unavailable(failure) => PanePhase::Retrying(failure),
             _ => PanePhase::Reading,
@@ -158,7 +158,7 @@ impl Followed {
         }
     }
 
-    pub(crate) fn drawn(
+    pub(crate) fn draw(
         &mut self,
         (pane, requests): (&PaneId, &Requests),
         window: &mut Window,
@@ -232,7 +232,7 @@ mod tests {
                 crate::system::test_support::FakeServers::default().servers()("c1"),
             );
             followed.phase = phase;
-            followed.reading();
+            followed.begin_reading();
             assert_eq!(phase_name(&followed.phase), expected);
         }
     }

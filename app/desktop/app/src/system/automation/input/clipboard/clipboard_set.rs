@@ -93,6 +93,13 @@ mod tests {
         ) -> bool {
             false
         }
+
+        fn remove_file(
+            &self,
+            _: &Path,
+        ) -> io::Result<()> {
+            Ok(())
+        }
     }
 
     fn text(value: &str) -> ClipboardSet {
