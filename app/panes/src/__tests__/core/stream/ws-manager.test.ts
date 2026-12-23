@@ -12,6 +12,7 @@ describe('wsManager', () => {
       mayDial,
       hasLocalDaemon: () => true,
       onHostReady: () => () => undefined,
+      onHostOutdated: () => () => undefined,
     })
     const { qualify } = await import('@/lib/host/host-path')
     const stop = wsManager.subscribe(qualify('devbox', '/v1/events'), () => undefined)

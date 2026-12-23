@@ -7,6 +7,7 @@ import { reportDaemonRefusal } from '@/lib/ws/connection/connection-store'
 import { isTauri } from '@/lib/native/tauri-runtime'
 import { inShell } from '@/lib/ws/daemon/in-shell'
 import { hostSources } from '@/lib/host/host-sources'
+import { pendingGreeting, refuseOutdated } from '@/lib/host/host-greeting'
 import { LOCAL_HOST_ID } from '@/lib/ws/daemon/local-host-id'
 import { HostNotConfiguredError } from '@/lib/api/host-not-configured-error'
 import { PROXY_HEADER, proxyMarkerError } from '@/lib/api/errors'
@@ -37,6 +38,7 @@ const DEFAULT_RETRY: RetryConfig = { attempts: 8, baseDelayMs: 100, maxDelayMs: 
 
 const HTTP_SERVICE_UNAVAILABLE = 503
 const HTTP_NO_CONTENT = 204
+const GREETING_PATH = '/v1/hello'
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
@@ -120,6 +122,11 @@ export async function apiFetchRaw(
       'daemon_unavailable',
       { hostId: target.hostId },
     )
+  }
+  if (target.hostId !== LOCAL_HOST_ID && !target.path.startsWith(GREETING_PATH)) {
+    const greeting = pendingGreeting(target.hostId, init?.signal)
+    if (greeting) await greeting
+    refuseOutdated(target.hostId)
   }
   if (!isIdempotentRead(init)) noteDaemonChange()
   const plan = planFor(init, retry)

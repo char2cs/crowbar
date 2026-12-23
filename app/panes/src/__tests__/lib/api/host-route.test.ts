@@ -7,6 +7,7 @@ import { apiBaseFor, apiFetch, apiFetchRaw, apiUrl } from '@/lib/api/fetch'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { routeToHost } from '@/lib/api/host-route'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import { greetRemoteHost } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const noRetry = { attempts: 1, baseDelayMs: 0, maxDelayMs: 0 }
 
@@ -39,6 +40,8 @@ beforeEach(() => {
   useHostConfigStore.setState({ hosts: [] })
   addHost('h1')
   addHost('h2')
+  greetRemoteHost('h1')
+  greetRemoteHost('h2')
 })
 
 afterEach(() => {

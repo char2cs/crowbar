@@ -48,7 +48,7 @@ const {
 const { useDaemonHaltStore } = await import('@/features/window/stores/notice/daemon-halt-store')
 const { destroyHostRuntime, getOrCreateHostRuntime } =
   await import('@/features/hosts/host-runtime-registry')
-const { pairRemoteHost, resetHostWorld } =
+const { pairRemoteHost, greetRemoteHost, resetHostWorld } =
   await import('@/__tests__/__fixtures__/entities/remote-host')
 
 const status = () => useConnectionStore.getState().status
@@ -251,6 +251,9 @@ describe('remote stream failures', () => {
     beforeEach(() => {
       vi.useFakeTimers()
       isTauri.mockReturnValue(true)
+      greetRemoteHost('h1')
+      greetRemoteHost('h2')
+      tauriInstances.length = 0
       useConnectionStore.setState(useConnectionStore.getInitialState())
     })
     afterEach(() => {

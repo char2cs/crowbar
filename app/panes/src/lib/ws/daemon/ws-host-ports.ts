@@ -3,4 +3,5 @@ export interface WsHostPorts {
   mayDial(hostId: string): boolean
   hasLocalDaemon(): boolean
   onHostReady(hostId: string, listener: VoidFunction): VoidFunction
+  onHostOutdated(hostId: string, listener: VoidFunction): VoidFunction
 }

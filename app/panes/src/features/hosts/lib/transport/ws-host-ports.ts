@@ -1,3 +1,4 @@
+import { onHostOutdated } from '@/lib/host/host-greeting'
 import type { WsHostPorts } from '@/lib/ws/daemon/ws-host-ports'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { getHostRuntime, subscribeHostStatus } from '@/features/hosts/host-runtime-registry'
@@ -7,14 +8,12 @@ import { hasLocalDaemon } from '@/features/hosts/lib/transport/local-daemon'
 function mayDial(hostId: string): boolean {
   if (hostId === LOCAL_HOST.id) return true
   if (!useHostConfigStore.getState().hosts.some((host) => host.id === hostId)) return false
-  const status = getHostRuntime(hostId)?.getState().status
-  return status !== 'down' && status !== 'needs-repair' && status !== 'update-required'
+  return getHostRuntime(hostId)?.getState().status === 'up'
 }
 
 function onHostReady(hostId: string, listener: () => void): () => void {
   return subscribeHostStatus(hostId, () => {
-    const isUp = getHostRuntime(hostId)?.getState().status === 'up'
-    if (isUp && mayDial(hostId)) listener()
+    if (mayDial(hostId)) listener()
   })
 }
 
@@ -23,4 +22,5 @@ export const hostPorts: WsHostPorts = {
   mayDial,
   hasLocalDaemon,
   onHostReady,
+  onHostOutdated,
 }

@@ -1,10 +1,15 @@
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import { getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import type { HostedSpace } from '@/core/entities/hosted-space'
 import {
   markProjectsSynced,
   resetEntities,
   seedProjects,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+
+export function greetRemoteHost(hostId = 'host-1'): void {
+  getOrCreateHostRuntime(hostId).getState().setStatus('up')
+}
 
 export function resetHostWorld(): void {
   useHostConfigStore.setState({ hosts: [], remoteEverPaired: false })

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { TerminalConnection } from '@/lib/terminal/terminal-connection'
 import { TerminalConnectionState } from '@/lib/terminal/terminal-connection-state'
 import type { TerminalFrame } from '@/lib/terminal/terminal-frame'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 
 class FakeSocket {
   onopen: (() => void) | null = null
@@ -144,5 +145,18 @@ describe('TerminalConnection', () => {
     conn.listen((f) => frames.push(f))
     expect(frames.map(text)).toEqual(['REDRAW', 'tail ✓'])
     expect(frames.map((f) => !f.exit && f.snapshot)).toEqual([true, false])
+  })
+})
+
+describe('TerminalConnection to a remote host', () => {
+  it('closes its socket when the host comes to need an update', () => {
+    const set = getOrCreateHostRuntime('box').getState().setStatus
+    const socket = new FakeSocket()
+    new TerminalConnection('s1', 'crowbar://box/v1/x', socket)
+    set('up')
+    expect(socket.close).not.toHaveBeenCalled()
+    set('update-required')
+    expect(socket.close).toHaveBeenCalledTimes(1)
+    destroyHostRuntime('box')
   })
 })

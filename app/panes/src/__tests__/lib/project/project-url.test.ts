@@ -7,6 +7,7 @@ import * as api from '@/lib/project/api'
 import { apiUrl } from '@/lib/api/fetch'
 import type { Host } from '@/features/hosts/types/host'
 import type { HostedSpace } from '@/core/entities/hosted-space'
+import { greetRemoteHost } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const P = 'p1'
 
@@ -177,6 +178,7 @@ describe('a remote project: every project-scoped call lands on its own host', ()
     stubFetch()
     ;(window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {}
     pair('host-2')
+    greetRemoteHost('host-2')
     loadProjects(project(P, 'host-2'))
   })
 

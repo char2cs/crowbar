@@ -35,6 +35,22 @@ function park(ctx: ChannelContext, endpoint: string, hostId: string, retry?: Ret
   return ch
 }
 
+function hangUp(ctx: ChannelContext, hostId: string): void {
+  for (const ch of ctx.channels.values()) {
+    if (ch.hostId !== hostId || !ch.socket) continue
+    ch.outbox.splice(0)
+    ch.socket.close()
+  }
+}
+
+function watchOutdated(ctx: ChannelContext, hostId: string): void {
+  if (ctx.ports.isLocalHost(hostId) || ctx.outdated.has(hostId)) return
+  ctx.outdated.set(
+    hostId,
+    ctx.ports.onHostOutdated(hostId, () => hangUp(ctx, hostId)),
+  )
+}
+
 export function retryOf(ch: Channel, reconnectDelay: number): Retry {
   return { callbacks: ch.callbacks, waiters: ch.waiters.splice(0), reconnectDelay }
 }
@@ -42,6 +58,7 @@ export function retryOf(ch: Channel, reconnectDelay: number): Retry {
 export function openChannel(ctx: ChannelContext, endpoint: string, retry?: Retry): Channel {
   const { hostId } = splitHostPath(endpoint)
   if (!ctx.ports.mayDial(hostId)) return park(ctx, endpoint, hostId, retry)
+  watchOutdated(ctx, hostId)
   const socket = createTransport(endpoint, ctx.ports.isLocalHost)
   const ch = newChannel(endpoint, hostId, socket, retry)
   bindSocket(ch, socket, ctx, retry)

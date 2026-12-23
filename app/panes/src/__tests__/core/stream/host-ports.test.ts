@@ -15,6 +15,7 @@ describe('host ports', () => {
       mayDial: () => true,
       hasLocalDaemon: () => true,
       onHostReady: () => () => undefined,
+      onHostOutdated: () => () => undefined,
     }
     bindHostPorts(ports)
     expect(hostPorts()).toBe(ports)

@@ -299,7 +299,10 @@ describe('revoking a host when something fails', () => {
     return fetch
   }
 
-  beforeEach(() => useHostConfigStore.setState({ hosts: [homelab] }))
+  beforeEach(() => {
+    useHostConfigStore.setState({ hosts: [homelab] })
+    getOrCreateHostRuntime('h1').getState().setStatus('up')
+  })
 
   afterEach(() => {
     vi.restoreAllMocks()

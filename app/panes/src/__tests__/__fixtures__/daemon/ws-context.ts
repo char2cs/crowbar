@@ -36,6 +36,7 @@ export function fakePorts(over: Partial<WsHostPorts> = {}): WsHostPorts {
     mayDial: () => true,
     hasLocalDaemon: () => true,
     onHostReady: () => () => {},
+    onHostOutdated: () => () => {},
     ...over,
   }
 }
@@ -44,6 +45,7 @@ export function fakeContext(over: Partial<ChannelContext> = {}): ChannelContext 
   return {
     channels: new Map(),
     dropListeners: new Map(),
+    outdated: new Map(),
     ports: fakePorts(),
     parked: { watch: vi.fn(), unwatchIfNoneParked: vi.fn() },
     reopen: vi.fn(),

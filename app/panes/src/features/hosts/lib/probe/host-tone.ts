@@ -1,3 +1,4 @@
+import { HOST_OUTDATED_MESSAGE } from '@/lib/host/host-greeting'
 import type { HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
 import { cn } from '@/lib/styling/class-names'
 
@@ -7,7 +8,7 @@ const LABEL: Record<HostDotState, string> = {
   up: 'Online',
   down: 'Offline',
   'needs-repair': 'Needs pairing again',
-  'update-required': 'Update Crowbar on this host',
+  'update-required': HOST_OUTDATED_MESSAGE,
   'no-live-stream': 'Online — no live stream',
   'not-available': 'Host not available',
 }

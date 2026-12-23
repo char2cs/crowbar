@@ -9,6 +9,7 @@ import {
   pairRemoteHost,
   projectOn,
   resetHostWorld,
+  greetRemoteHost,
 } from '@/__tests__/__fixtures__/entities/remote-host'
 
 beforeEach(() => {
@@ -232,6 +233,7 @@ describe('uploadChatAttachment on a remote host', () => {
         { id: 'h1', name: 'Box', endpoint: 'box:3737', pairedFingerprint: 'ff', clientId: 'c' },
       ],
     })
+    greetRemoteHost('h1')
   })
   afterEach(() => {
     delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
@@ -323,6 +325,7 @@ const win = window as unknown as Record<string, unknown>
 function seedRemoteChat() {
   resetHostWorld()
   pairRemoteHost('host-1')
+  greetRemoteHost('host-1')
   knowThread({ projectId: 'p-local', repoId: 'r1', wsId: 'ws-local' })
   loadProjects(projectOn('p1', 'host-1'), projectOn('p-local', 'local'))
 }

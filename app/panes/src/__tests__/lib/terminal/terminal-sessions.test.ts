@@ -17,6 +17,7 @@ import {
   terminalKill,
   terminalListLive,
 } from '@/lib/terminal/terminal-sessions'
+import { getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 
 const REMOTE_BASE = 'crowbar://h1/v1/chats/c1/terminals'
 const LOCAL_BASE = '/v1/chats/c1/terminals'
@@ -49,6 +50,7 @@ beforeEach(() => {
   sockets.refuse = false
   vi.stubGlobal('__TAURI_INTERNALS__', {})
   useHostConfigStore.setState({ hosts: [REMOTE_HOST] })
+  getOrCreateHostRuntime(REMOTE_HOST.id).getState().setStatus('up')
 })
 
 afterEach(() => {

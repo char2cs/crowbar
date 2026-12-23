@@ -29,7 +29,7 @@ const { useConnectionStore } = await import('@/lib/ws/connection/connection-stor
 const { followStreamFailures } = await import('@/features/hosts/lib/host-failures')
 const { destroyHostRuntime, getHostRuntime, getOrCreateHostRuntime } =
   await import('@/features/hosts/host-runtime-registry')
-const { pairRemoteHost, resetHostWorld } =
+const { pairRemoteHost, greetRemoteHost, resetHostWorld } =
   await import('@/__tests__/__fixtures__/entities/remote-host')
 const { startHostStatus } = await import('@/features/hosts/lib/probe/host-status')
 
@@ -169,6 +169,8 @@ describe('TauriWebSocket', () => {
       useConnectionStore.setState(useConnectionStore.getInitialState())
       pairRemoteHost('h1')
       pairRemoteHost('h2')
+      greetRemoteHost('h1')
+      greetRemoteHost('h2')
     })
     afterEach(() => {
       delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
