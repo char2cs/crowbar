@@ -20,7 +20,8 @@ export function ChatThreadHeaderView({
   className,
   onDoubleClick,
 }: ChatThreadHeaderViewProps) {
-  const { title, working, lead, route } = model
+  const { title, working, lead, route, branch } = model
+  const place = branch?.name ?? route?.name
   const glyph = (size: string) => (
     <KindGlyph
       working={working}
@@ -45,11 +46,13 @@ export function ChatThreadHeaderView({
 
       <span className="flex min-w-0 flex-1 flex-col justify-center">
         {titleSlot ?? <ChatTitle title={title} className="truncate" />}
-        {route && (
+        {place && (
           <span className={cn(ROW_SUBLABEL, 'flex items-center gap-1')}>
             {glyph('sm')}
-            <span data-testid="chat-thread-header-route" className="min-w-0 truncate">
-              {route.name}
+            <span data-testid="chat-thread-header-route" className="flex min-w-0 whitespace-pre">
+              <span className="truncate">{place}</span>
+              {branch?.added && <span className="text-git-added"> {branch.added}</span>}
+              {branch?.deleted && <span className="text-git-deleted"> {branch.deleted}</span>}
             </span>
           </span>
         )}

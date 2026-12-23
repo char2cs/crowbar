@@ -1,5 +1,8 @@
 import { useEffect, useMemo } from 'react'
 import { useStore } from 'zustand'
+import { extensionStore } from '@/core/entities/extension/extension-store'
+import { fileMarks, type FileMark } from '@/features/window/lib/file-marks'
+import { useThreadBranch, useThreadPlace } from '@/features/window/lib/thread-branch'
 import { openDocument } from '@/features/editor/documents/open/open-document'
 import { workspaceRef } from '@/lib/api/document/documents'
 import { useFilteredFileTree } from '@/features/file-explorer/hooks/use-filtered-file-tree'
@@ -35,7 +38,7 @@ const EMPTY: NativeFiles = {
   compactFolders: false,
 }
 
-function toEntries(files: FileEntry[]): NativeFilesEntry[] {
+function toEntries(files: FileEntry[], mark: (path: string) => FileMark): NativeFilesEntry[] {
   return files.flatMap((file) =>
     file.isNewItem || file.isEditing
       ? []
@@ -46,7 +49,8 @@ function toEntries(files: FileEntry[]): NativeFilesEntry[] {
             isDir: file.isDir ?? false,
             isSymlink: file.isSymlink,
             ignored: file.ignored,
-            children: file.children && toEntries(file.children),
+            ...mark(file.path),
+            children: file.children && toEntries(file.children, mark),
           },
         ],
   )
@@ -61,7 +65,9 @@ function withInlinedAvatar(model: FilesHeader, avatarUrl: string | undefined): F
 }
 
 function useDrawerHeader(chatId: string): FilesHeader {
-  const model = useChatThreadHeaderModel(chatId)
+  const chat = useChatThreadHeaderModel(chatId)
+  const branch = useThreadBranch(chatId)
+  const model = useMemo(() => (branch ? { ...chat, branch } : chat), [chat, branch])
   const { lead } = model
   const url = lead ? projectIconUrl(lead.project) : undefined
   const icons = useIconDataUris(isImageUrl(url) ? [url] : [])
@@ -69,6 +75,16 @@ function useDrawerHeader(chatId: string): FilesHeader {
     () => (isImageUrl(url) ? withInlinedAvatar(model, icons.get(url) ?? undefined) : model),
     [model, url, icons],
   )
+}
+
+function useFileMarks(chatId: string, root: string): (path: string) => FileMark {
+  const { hostId, spaceId } = useThreadPlace(chatId)
+  const files = useStore(extensionStore, (s) => s.hosts[hostId]?.spaces[spaceId]?.file)
+  const contributions = useStore(extensionStore, (s) => s.hosts[hostId]?.contributions)
+  return useMemo(() => {
+    const owners = contributions?.map((extension) => extension.id) ?? []
+    return fileMarks(files, { root, owners })
+  }, [files, contributions, root])
 }
 
 function useActiveFilePath(): string | null {
@@ -91,17 +107,18 @@ function useFilesSnapshot(wsId: string, chatId: string): NativeFiles {
     files,
     rootFolderPath: rootPath,
   })
+  const mark = useFileMarks(chatId, rootPath)
 
   return useMemo<NativeFiles>(
     () => ({
       header,
       loading,
-      files: toEntries(filteredFiles),
+      files: toEntries(filteredFiles, mark),
       expanded: [...expanded],
       activePath,
       compactFolders,
     }),
-    [header, loading, filteredFiles, expanded, activePath, compactFolders],
+    [header, loading, filteredFiles, mark, expanded, activePath, compactFolders],
   )
 }
 
