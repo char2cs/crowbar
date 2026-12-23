@@ -155,8 +155,7 @@ func (s *wireSocket) CloseWith(
 }
 
 const wireDecorationChange = `{"revision":4,
-	"changed":[{"key":{"owner":"git","space":"s1","target":{"kind":"thread","id":"t-ready"},"surface":"row.badges"},
-		"items":%s}],
+	"changed":%s,
 	"removed":[{"owner":"git","space":"s1","target":{"kind":"folder","id":"f-owned"},"surface":"row.subtitle"}]}`
 
 type wireItem struct {
@@ -164,8 +163,13 @@ type wireItem struct {
 	Data any    `json:"data"`
 }
 
-func wireDecorationItems() (
-	items []byte,
+type wirePlacement struct {
+	surface string
+	item    wireItem
+}
+
+func wireDecorationPlacements() (
+	placed []wirePlacement,
 	err error,
 ) {
 	named, path := "git.openReview", "notes.txt"
@@ -176,16 +180,36 @@ func wireDecorationItems() (
 	chip, chipErr := decorationwire.FromChip(wittypes.Chip{Icon: new("pr"), Segments: segments, Action: &named})
 	notice, noticeErr := decorationwire.FromNotice(wittypes.Notice{Text: "moved", Tone: wittypes.ToneAccent, Action: &named, Params: params})
 	actions := decorationwire.FromActionStates([]wittypes.ActionState{{Id: named, Enabled: true, Checked: new(false), Params: params}})
-	if err = errors.Join(subtitleErr, badgeErr, chipErr, noticeErr); err != nil {
+	return []wirePlacement{
+		{surface: "row.badges", item: wireItem{Kind: "badge", Data: badge}},
+		{surface: "row.subtitle", item: wireItem{Kind: "subtitle", Data: subtitle}},
+		{surface: "thread-header.chips", item: wireItem{Kind: "chip", Data: chip}},
+		{surface: "thread.notices", item: wireItem{Kind: "notice", Data: notice}},
+		{surface: "composer.actions", item: wireItem{Kind: "actions", Data: actions}},
+	}, errors.Join(subtitleErr, badgeErr, chipErr, noticeErr)
+}
+
+func wireDecorationChanges() (
+	changed []byte,
+	err error,
+) {
+	placed, err := wireDecorationPlacements()
+	if err != nil {
 		return nil, err
 	}
-	return json.Marshal([]wireItem{
-		{Kind: "subtitle", Data: subtitle},
-		{Kind: "badge", Data: badge},
-		{Kind: "chip", Data: chip},
-		{Kind: "notice", Data: notice},
-		{Kind: "actions", Data: actions},
-	})
+	entries := make([]map[string]any, 0, len(placed))
+	for _, one := range placed {
+		entries = append(entries, map[string]any{
+			"key": map[string]any{
+				"owner":   "git",
+				"space":   "s1",
+				"target":  map[string]string{"kind": "thread", "id": "t-ready"},
+				"surface": one.surface,
+			},
+			"items": []wireItem{one.item},
+		})
+	}
+	return json.Marshal(entries)
 }
 
 type wireExample struct {
@@ -389,9 +413,9 @@ func (r *wireRig) spaceFrames() {
 	c.record("folder gone")
 	require.NoError(r.t, r.bus.Append(ctx, event.Fact{ID: "e2", Name: event.ThreadDeleted, Target: "t-ready", Space: "s1"}))
 	c.record("thread gone")
-	items, err := wireDecorationItems()
+	changed, err := wireDecorationChanges()
 	require.NoError(r.t, err)
-	change := fmt.Appendf(nil, wireDecorationChange, items)
+	change := fmt.Appendf(nil, wireDecorationChange, changed)
 	r.bus.Signal(event.Signal{Name: event.DecorationsChanged, Target: "s1", Revision: 4, Payload: change})
 	c.record("signal decorations.changed")
 	r.bus.Signal(event.Signal{Name: event.SlotChanged, Target: "s1", Revision: 5})
