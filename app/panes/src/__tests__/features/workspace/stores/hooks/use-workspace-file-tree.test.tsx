@@ -154,29 +154,58 @@ describe('useWorkspaceFileTree', () => {
     expect(held()).toEqual([])
   })
 
-  it('a refused files: scope fails the tree in place, with no toast over it', async () => {
+  const refusal = {
+    t: 'closed' as const,
+    scope: 'files:ws-test',
+    reason: 'refused' as const,
+    problem: { code: 'watch_limit', message: 'no file watches left' },
+  }
+
+  function watchReports() {
     const toastAdd = vi.spyOn(toastManager, 'add')
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     onTestFinished(() => {
       toastAdd.mockRestore()
       logged.mockRestore()
     })
-    fetchFileTree.mockReturnValueOnce(new Promise<AppFile[]>(() => {}))
-    streamDaemon.answer = ({ op, scope }) =>
-      op === 'sub'
-        ? [
-            {
-              t: 'closed',
-              scope,
-              reason: 'refused',
-              problem: { code: 'not_found', message: 'no workspace' },
-            },
-          ]
-        : []
+    return { toastAdd, logged }
+  }
+
+  it('keeps a loaded tree when the watch is refused, reporting why with no toast', async () => {
+    const { toastAdd, logged } = watchReports()
+    const { store } = setup()
+    await waitFor(() => expect(store.getState().fileTreeStatus).toBe('ready'))
+    await waitFor(() => expect(held()).toEqual(['files:ws-test']))
+
+    act(() => streamDaemon.deliver(refusal))
+
+    await waitFor(() => expect(logged).toHaveBeenCalledTimes(1))
+    expect(store.getState().fileTreeStatus).toBe('ready')
+    expect(store.getState().files).toEqual(rootTree)
+    expect(toastAdd).not.toHaveBeenCalled()
+  })
+
+  it('lets a tree still loading arrive when the watch is refused', async () => {
+    const { logged } = watchReports()
+    let read: (files: AppFile[]) => void = () => {}
+    fetchFileTree.mockReturnValueOnce(new Promise<AppFile[]>((resolve) => (read = resolve)))
+    streamDaemon.answer = ({ op }) => (op === 'sub' ? [refusal] : [])
+    const { store } = setup()
+    await waitFor(() => expect(logged).toHaveBeenCalledTimes(1))
+    expect(store.getState().fileTreeStatus).toBe('loading')
+
+    await act(async () => read(rootTree))
+
+    expect(store.getState().fileTreeStatus).toBe('ready')
+    expect(store.getState().files).toEqual(rootTree)
+  })
+
+  it('a failed read still fails the tree under a refused watch', async () => {
+    watchReports()
+    fetchFileTree.mockRejectedValueOnce(new ApiError('boom', 500))
+    streamDaemon.answer = ({ op }) => (op === 'sub' ? [refusal] : [])
     const { store } = setup()
     await waitFor(() => expect(store.getState().fileTreeStatus).toBe('failed'))
-    expect(toastAdd).not.toHaveBeenCalled()
-    expect(logged).toHaveBeenCalledTimes(1)
   })
 
   it('re-lists the parent directory on a structural change only', async () => {
