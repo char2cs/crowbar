@@ -85,10 +85,12 @@ describe('runExtensionRowAction', () => {
     expect(reported.report).toHaveBeenCalledWith(refusal, { action: title })
   })
 
-  const refused = (code: string) => new ApiError('2 commits are only here', 409, code)
+  const atRisk =
+    'structure: run git.discard: extension: git.discard on folder f1 of git: work-at-risk 2 uncommitted files'
+  const refused = (message: string) => new ApiError(message, 403, 'forbidden')
 
   it('opens the dialog instead of a toast when a discard is refused over work at risk', async () => {
-    fetched.apiFetch.mockRejectedValue(refused('work_at_risk'))
+    fetched.apiFetch.mockRejectedValue(refused(atRisk))
     const reopen = vi.fn()
 
     await runExtensionRowAction(discard!, { ...row, reopen })
@@ -99,10 +101,10 @@ describe('runExtensionRowAction', () => {
   })
 
   it.each([
-    ['another reason', discard!, 'conflict'],
-    ['an action that declares no dialog for it', detach!, 'work_at_risk'],
-  ])('toasts a refusal for %s', async (_, action, code) => {
-    fetched.apiFetch.mockRejectedValue(refused(code))
+    ['another reason', discard!, 'extension: git.discard of git: the folder is busy'],
+    ['an action that declares no dialog for it', detach!, atRisk],
+  ])('toasts a refusal for %s', async (_, action, message) => {
+    fetched.apiFetch.mockRejectedValue(refused(message))
     const reopen = vi.fn()
 
     await runExtensionRowAction(action, { ...row, reopen })

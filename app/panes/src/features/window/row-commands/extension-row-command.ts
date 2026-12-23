@@ -60,9 +60,10 @@ async function removing(
   }
 }
 
-function asksInDialog(action: ResolvedAction, err: unknown): boolean {
-  const when = action.opens?.when
-  return Boolean(when) && problemOf(err).code === when?.replaceAll('-', '_')
+function asksInDialog({ extensionId, opens }: ResolvedAction, err: unknown): boolean {
+  if (!opens?.when) return false
+  const reason = problemOf(err).message.split(`of ${extensionId}: `).at(-1)
+  return Boolean(reason?.startsWith(opens.when))
 }
 
 function held(action: ResolvedAction, row: ActionRow): Promise<void> {
