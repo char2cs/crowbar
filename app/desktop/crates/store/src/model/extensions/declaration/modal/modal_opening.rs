@@ -150,7 +150,7 @@ mod tests {
         assert_eq!(opening.extension_name, "Git");
         assert_eq!(opening.on_close.as_deref(), Some("git.discard-done"));
         assert_eq!(opening.when.as_deref(), Some("work-at-risk"));
-        assert_eq!(opening.params, [("folderId".to_owned(), "f".to_owned())]);
+        assert_eq!(opening.params, [("folder".to_owned(), "f".to_owned())]);
     }
 
     #[test]
