@@ -13,14 +13,15 @@ import (
 var ErrHostWithoutCall = errors.New("scenario: a check names a host but calls nothing on it")
 
 type Check struct {
-	Host   string              `yaml:"host"`
-	Get    *invoke.Call        `yaml:"get"`
-	Stream string              `yaml:"stream"`
-	File   *invoke.FileCheck   `yaml:"file"`
-	CLI    *invoke.CLICall     `yaml:"cli"`
-	Pane   *inspect.PaneQuery  `yaml:"pane.query"`
-	PaneAt *inspect.PaneCheck  `yaml:"pane.check"`
-	Shell  *gesture.ShellCheck `yaml:"shell"`
+	Host    string              `yaml:"host"`
+	Get     *invoke.Call        `yaml:"get"`
+	Stream  string              `yaml:"stream"`
+	WaitFor *invoke.WaitFor     `yaml:"wait-for"`
+	File    *invoke.FileCheck   `yaml:"file"`
+	CLI     *invoke.CLICall     `yaml:"cli"`
+	Pane    *inspect.PaneQuery  `yaml:"pane.query"`
+	PaneAt  *inspect.PaneCheck  `yaml:"pane.check"`
+	Shell   *gesture.ShellCheck `yaml:"shell"`
 }
 
 func (c Check) Validate(declared []kind.Surface) error {
@@ -35,6 +36,7 @@ func (c Check) members() []kind.Member {
 	return []kind.Member{
 		{Name: "get", Set: c.Get != nil, Surface: kind.SurfaceAPI, Validate: c.Get.Validate},
 		{Name: "stream", Set: c.Stream != "", Validate: kind.Accept},
+		{Name: "wait-for", Set: c.WaitFor != nil, Validate: c.WaitFor.Validate},
 		{Name: "file", Set: c.File != nil, Validate: c.File.Validate},
 		{Name: "cli", Set: c.CLI != nil, Surface: kind.SurfaceCLI, Validate: c.CLI.Validate},
 		{Name: "pane.query", Set: c.Pane != nil, Surface: kind.SurfacePane, Validate: c.Pane.Validate},

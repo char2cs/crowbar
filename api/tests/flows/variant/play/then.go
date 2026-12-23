@@ -42,6 +42,8 @@ func runCheck(
 		return request.CallAPI(ctx, session, request.Destination{Host: check.Host}, *check.Get)
 	case check.CLI != nil:
 		return request.CallCLI(ctx, session, request.Destination{Host: check.Host}, *check.CLI)
+	case check.WaitFor != nil:
+		return waitFor(ctx, session, *check.WaitFor)
 	case check.File != nil:
 		return checkFile(session, *check.File)
 	case check.Pane != nil:
