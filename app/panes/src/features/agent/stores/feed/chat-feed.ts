@@ -57,13 +57,60 @@ const KEPT_FEEDS = 8
 const ROW = 'row'
 const RESYNC = 'resync'
 
-class FeedRegistry {
-  readonly attachments = new Map<string, Attachment>()
-  readonly kept = new Map<string, string>()
-  readonly epochs = new Map<string, string>()
+function createFeedRegistry(listen: () => () => void) {
+  const attachments = new Map<string, Attachment>()
+  const kept = new Map<string, string>()
+  const epochs = new Map<string, string>()
+  let unlisten = () => {}
+  return {
+    attachmentOf: (chatId: string) => attachments.get(chatId),
+    attached: () => attachments.entries(),
+    add(chatId: string, attachment: Attachment): void {
+      if (attachments.size === 0) unlisten = listen()
+      attachments.set(chatId, attachment)
+    },
+    remove(chatId: string, attachment: Attachment): void {
+      if (attachments.get(chatId) !== attachment) return
+      attachments.delete(chatId)
+      if (attachments.size === 0) unlisten()
+    },
+    keep(chatId: string, hostId: string, limit: number): string[] {
+      kept.delete(chatId)
+      kept.set(chatId, hostId)
+      const evicted = [...kept.keys()].slice(0, Math.max(0, kept.size - limit))
+      for (const oldest of evicted) kept.delete(oldest)
+      return evicted
+    },
+    unkeep(chatId: string): string | undefined {
+      const hostId = kept.get(chatId)
+      kept.delete(chatId)
+      return hostId
+    },
+    unkeepHost(hostId: string): string[] {
+      const gone = [...kept].filter(([, on]) => on === hostId).map(([chatId]) => chatId)
+      for (const chatId of gone) kept.delete(chatId)
+      return gone
+    },
+    epochOf: (hostId: string) => epochs.get(hostId),
+    setEpoch(hostId: string, epoch: string): void {
+      epochs.set(hostId, epoch)
+    },
+    forgetEpoch(hostId: string): void {
+      epochs.delete(hostId)
+    },
+  }
 }
 
-const registry = new FeedRegistry()
+function listenForHiding(): () => void {
+  document.addEventListener('visibilitychange', flushWhenHidden)
+  window.addEventListener('pagehide', flushAll)
+  return () => {
+    document.removeEventListener('visibilitychange', flushWhenHidden)
+    window.removeEventListener('pagehide', flushAll)
+  }
+}
+
+const registry = createFeedRegistry(listenForHiding)
 
 const scopeOf = (chatId: string) => `chat:${chatId}`
 
@@ -83,7 +130,7 @@ function persist(chatId: string, attachment: Attachment) {
 }
 
 function flushAll() {
-  for (const [chatId, attachment] of registry.attachments) {
+  for (const [chatId, attachment] of registry.attached()) {
     flush(chatId, attachment)
     persist(chatId, attachment)
   }
@@ -93,13 +140,8 @@ function flushWhenHidden() {
   if (document.hidden) flushAll()
 }
 
-if (typeof document !== 'undefined') {
-  document.addEventListener('visibilitychange', flushWhenHidden)
-  window.addEventListener('pagehide', flushAll)
-}
-
 chatStore.subscribe((state, prev) => {
-  for (const [chatId, attachment] of registry.attachments) {
+  for (const [chatId, attachment] of registry.attached()) {
     const next = state.feeds[chatId]
     const before = prev.feeds[chatId]
     if (!next || next === before) continue
@@ -111,7 +153,7 @@ chatStore.subscribe((state, prev) => {
 function release(chatId: string, attachment: Attachment) {
   if (attachment.frame !== null) cancelAnimationFrame(attachment.frame)
   attachment.release()
-  if (registry.attachments.get(chatId) === attachment) registry.attachments.delete(chatId)
+  registry.remove(chatId, attachment)
 }
 
 function feedFrameOf(hostId: string, f: Frame): FeedFrame | undefined {
@@ -119,7 +161,7 @@ function feedFrameOf(hostId: string, f: Frame): FeedFrame | undefined {
     case ROW:
       return { type: ROW, row: f.row as unknown as LedgerRow, from: f.from }
     case 'synced':
-      return { type: 'ready', epoch: registry.epochs.get(hostId) ?? '' }
+      return { type: 'ready', epoch: registry.epochOf(hostId) ?? '' }
     case 'closed':
       return f.reason === RESYNC ? { type: RESYNC, seq: f.seq } : undefined
   }
@@ -187,45 +229,41 @@ function reconcileAndAsk(chatId: string, attachment: Attachment) {
 function showStored(chatId: string, attachment: Attachment, stored: ChatFeed | undefined) {
   if (!stored || !showStoredFeed(chatId, stored)) return
   attachment.cached = true
-  const run = registry.epochs.get(attachment.hostId)
+  const run = registry.epochOf(attachment.hostId)
   if (run !== undefined && run !== stored.epoch) reconcile(chatId, attachment)
 }
 
 function dropKeptOn(hostId: string) {
-  for (const [chatId, on] of registry.kept) {
-    if (on !== hostId) continue
-    registry.kept.delete(chatId)
-    dropFeed(chatId)
-  }
+  for (const chatId of registry.unkeepHost(hostId)) dropFeed(chatId)
 }
 
 forgetWithChat((chatId) => {
-  registry.kept.delete(chatId)
+  registry.unkeep(chatId)
   void forgetChatFeeds(chatId)
 })
 
 function changeEpoch(hostId: string, next: string) {
-  const was = registry.epochs.get(hostId)
-  registry.epochs.set(hostId, next)
+  const was = registry.epochOf(hostId)
+  registry.setEpoch(hostId, next)
   if (was !== undefined && was !== next) {
     dropKeptOn(hostId)
     void forgetHostFeeds(hostId)
   }
-  for (const [chatId, attachment] of registry.attachments) {
+  for (const [chatId, attachment] of registry.attached()) {
     if (attachment.hostId !== hostId || !attachment.cached) continue
     if (chatStore.getState().feeds[chatId]?.epoch !== next) reconcile(chatId, attachment)
   }
 }
 
 function forgetHost(hostId: string) {
-  registry.epochs.delete(hostId)
+  registry.forgetEpoch(hostId)
   dropKeptOn(hostId)
   void forgetHostFeeds(hostId)
 }
 
 registerScopeKind('chat', {
   since: (hostId, chatId) => {
-    const attachment = registry.attachments.get(chatId)
+    const attachment = registry.attachmentOf(chatId)
     const held = attachment?.hostId === hostId && !attachment.widening
     return (held && chatStore.getState().feeds[chatId]?.seq) || -openWindow()
   },
@@ -235,7 +273,7 @@ registerScopeKind('chat', {
   frame(hostId, f) {
     if (!('scope' in f)) return
     const chatId = f.scope.slice('chat:'.length)
-    const attachment = registry.attachments.get(chatId)
+    const attachment = registry.attachmentOf(chatId)
     if (attachment?.hostId !== hostId) return
     if (f.t === 'entity') return applyEntityFrame(hostId, f)
     onFrame(chatId, attachment, f)
@@ -243,7 +281,7 @@ registerScopeKind('chat', {
 })
 
 export async function loadOlder(chatId: string) {
-  const attachment = registry.attachments.get(chatId)
+  const attachment = registry.attachmentOf(chatId)
   const from = chatStore.getState().feeds[chatId]?.from
   if (!attachment || attachment.paging) return
   if (!from || !foldsLive(chatId)) return
@@ -251,8 +289,7 @@ export async function loadOlder(chatId: string) {
   try {
     const page = await readOlderRows(attachment.hostId, chatId, from)
     const earlier = page.more ? page.from : 0
-    if (registry.attachments.get(chatId) === attachment)
-      prependRows(chatId, from, page.rows, earlier)
+    if (registry.attachmentOf(chatId) === attachment) prependRows(chatId, from, page.rows, earlier)
   } catch (err) {
     report(err, { action: 'Load older messages' })
   } finally {
@@ -261,25 +298,20 @@ export async function loadOlder(chatId: string) {
 }
 
 export async function showFull(chatId: string, itemId: string) {
-  const attachment = registry.attachments.get(chatId)
+  const attachment = registry.attachmentOf(chatId)
   const item = chatStore.getState().feeds[chatId]?.items.get(itemId)
   const seq = item && 'fullSeq' in item ? item.fullSeq : undefined
   if (!attachment || seq === undefined) return
   const row = await readRow(attachment.hostId, chatId, seq)
   const now = chatStore.getState().feeds[chatId]?.items.get(itemId)
   const unchanged = now !== undefined && 'fullSeq' in now && now.fullSeq === seq
-  if (registry.attachments.get(chatId) === attachment && unchanged) fillRow(chatId, itemId, row)
+  if (registry.attachmentOf(chatId) === attachment && unchanged) fillRow(chatId, itemId, row)
 }
 
 function keepOrDrop(chatId: string, hostId: string) {
-  registry.kept.delete(chatId)
+  registry.unkeep(chatId)
   if (!foldsLive(chatId)) return dropFeed(chatId)
-  registry.kept.set(chatId, hostId)
-  for (const [oldest] of registry.kept) {
-    if (registry.kept.size <= KEPT_FEEDS) break
-    registry.kept.delete(oldest)
-    dropFeed(oldest)
-  }
+  for (const oldest of registry.keep(chatId, hostId, KEPT_FEEDS)) dropFeed(oldest)
 }
 
 function newAttachment(hostId: string): Attachment {
@@ -297,7 +329,7 @@ function newAttachment(hostId: string): Attachment {
 }
 
 function refuse(chatId: string, attachment: Attachment, problem: Problem | undefined) {
-  if (registry.attachments.get(chatId) !== attachment) return
+  if (registry.attachmentOf(chatId) !== attachment) return
   if (problem) return failFeed(chatId, problem.message)
   release(chatId, attachment)
   dropFeed(chatId)
@@ -305,9 +337,8 @@ function refuse(chatId: string, attachment: Attachment, problem: Problem | undef
 
 function startAttachment(hostId: string, chatId: string, fresh: Attachment) {
   const scope = scopeOf(chatId)
-  const keptOn = registry.kept.get(chatId)
+  const keptOn = registry.unkeep(chatId)
   if (keptOn && keptOn !== hostId) dropFeed(chatId)
-  registry.kept.delete(chatId)
   const unseen = !chatStore.getState().feeds[chatId]
   openFeed(chatId)
   const stopWatch = watchScope(hostId, scope, {
@@ -319,7 +350,7 @@ function startAttachment(hostId: string, chatId: string, fresh: Attachment) {
     letGo()
   }
   const hold = () => {
-    if (registry.attachments.get(chatId) === fresh) letGo = holdScope(hostId, scope)
+    if (registry.attachmentOf(chatId) === fresh) letGo = holdScope(hostId, scope)
   }
   const holdAfterStored = (stored: ChatFeed | undefined) => {
     showStored(chatId, fresh, stored)
@@ -328,27 +359,26 @@ function startAttachment(hostId: string, chatId: string, fresh: Attachment) {
   if (!unseen) hold()
   if (unseen) void loadFeed(hostId, chatId).then(holdAfterStored)
   streamOpened(hostId).catch((err: unknown) => {
-    if (registry.attachments.get(chatId) === fresh)
-      failFeed(chatId, streamFailureWords(hostId, err))
+    if (registry.attachmentOf(chatId) === fresh) failFeed(chatId, streamFailureWords(hostId, err))
   })
 }
 
 function openAttachment(hostId: string, chatId: string): Attachment {
   const fresh = newAttachment(hostId)
-  registry.attachments.set(chatId, fresh)
+  registry.add(chatId, fresh)
   startAttachment(hostId, chatId, fresh)
   return fresh
 }
 
 export function attachFeed(hostId: string, chatId: string): () => void {
-  const held = registry.attachments.get(chatId) ?? openAttachment(hostId, chatId)
+  const held = registry.attachmentOf(chatId) ?? openAttachment(hostId, chatId)
   held.refs += 1
   let detached = false
   return () => {
     if (detached) return
     detached = true
     held.refs -= 1
-    if (held.refs > 0 || registry.attachments.get(chatId) !== held) return
+    if (held.refs > 0 || registry.attachmentOf(chatId) !== held) return
     flush(chatId, held)
     persist(chatId, held)
     release(chatId, held)

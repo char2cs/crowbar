@@ -12,17 +12,21 @@ import { writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { delta, ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
 import { getDB } from '@/lib/persistence/idb/idb'
-import { forgetFeed, loadFeed, saveFeed } from '@/features/agent/stores/feed/feed-cache'
-import { applyReady } from '@/features/agent/stores/fold/fold-live'
-import { applyRows } from '@/__tests__/__fixtures__/transcript/ledger-rows'
-import { emptyFeed } from '@/features/agent/stores/fold/feed-fold'
+import { loadFeed } from '@/features/agent/stores/feed/feed-cache'
+import {
+  SCOPE,
+  feed,
+  push,
+  settled,
+  subs,
+  toolArrives,
+  rowsOf,
+  shown,
+  store,
+} from '@/__tests__/__fixtures__/transcript/chat-feed-harness'
 
 vi.mock('@/features/agent/api/feed/chat-rows-reads', () => ({ readRow: vi.fn() }))
 
-const SCOPE = 'chat:chat-1'
-const feed = (chatId = 'chat-1') => chatStore.getState().feeds[chatId]
-const push = (frame: object, scope = SCOPE) => streamDaemon.deliver({ scope, ...frame })
-const subs = (scope = SCOPE) => streamDaemon.sent.filter((r) => r.op === 'sub' && r.scope === scope)
 const held: (() => void)[] = []
 const attachFeed = async (chatId: string) => {
   const detach = attachReal('local', chatId)
@@ -49,17 +53,6 @@ afterEach(async () => {
   vi.useRealTimers()
 })
 
-const settled = async () => {
-  await Promise.resolve()
-  await forgetFeed('~', '~')
-}
-
-async function toolArrives(l: ReturnType<typeof ledger>, n: number) {
-  push({ t: 'row', row: l.tool('turn-1', `tool-${n}`, 'post') })
-  vi.advanceTimersToNextFrame()
-  await Promise.resolve()
-}
-
 describe('attachFeed', () => {
   it('attaching a feed holds chat:<id> and detaching releases it', async () => {
     const a = await attachFeed('chat-1')
@@ -72,6 +65,21 @@ describe('attachFeed', () => {
     expect(heldScopes('chat:')).toEqual([SCOPE])
     b()
     expect(heldScopes('chat:')).toEqual([])
+  })
+
+  it('listens for the page going away from the first attached feed to the last released', async () => {
+    const added = vi.spyOn(window, 'addEventListener')
+    const removed = vi.spyOn(window, 'removeEventListener')
+    const hides = (calls: unknown[][]) => calls.filter(([type]) => type === 'pagehide').length
+    const first = await attachFeed('chat-1')
+    const second = await attachFeed('chat-2')
+    expect(hides(added.mock.calls)).toBe(1)
+    first()
+    expect(hides(removed.mock.calls)).toBe(0)
+    second()
+    expect(hides(removed.mock.calls)).toBe(1)
+    added.mockRestore()
+    removed.mockRestore()
   })
 
   it('keeps a live feed after its last view detaches and resumes it from its seq', async () => {
@@ -386,15 +394,6 @@ describe('attachFeed', () => {
 })
 
 describe('the stored feed', () => {
-  const rowsOf = (n: number) => {
-    const l = ledger()
-    return Array.from({ length: n }, (_, i) => l.prompt(`r${i + 1}`, `text ${i + 1}`))
-  }
-  const store = async (n: number, epoch = 'e1', chatId = 'chat-1') => {
-    saveFeed('local', chatId, applyReady(applyRows(emptyFeed(), rowsOf(n)), epoch))
-    await settled()
-  }
-  const shown = (n: number) => Array.from({ length: n }, (_, i) => `p:r${i + 1}`)
   const entry = () => loadFeed('local', 'chat-1')
   const window = () => -openRows(globalThis.window.innerHeight)
 
