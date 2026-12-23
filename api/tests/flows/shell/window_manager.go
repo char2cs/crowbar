@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"syscall"
 	"time"
@@ -16,9 +17,13 @@ const (
 	managerCheckProperty = "_NET_SUPPORTING_WM_CHECK"
 	managerReadyMarker   = "window id #"
 	managerPoll          = 20 * time.Millisecond
+	managerLogPattern    = "window-manager-*.log"
 )
 
-var ErrManagerExited = errors.New("shell: window manager exited before it was ready")
+var (
+	ErrManagerExited = errors.New("shell: window manager exited before it was ready")
+	errManagerSaid   = errors.New("window manager stderr: ")
+)
 
 type WindowManager struct {
 	cmd    *exec.Cmd
@@ -42,15 +47,31 @@ func StartWindowManager(
 		Args: []string{binary},
 		Env:  append(slices.Clone(env), envDisplay+"="+display, envBusAddress+"="+bus),
 	}
+	said, err := os.CreateTemp("", managerLogPattern)
+	if err != nil {
+		return nil, fmt.Errorf("start window manager: %w", err)
+	}
+	defer func() { err = errors.Join(err, said.Close(), os.Remove(said.Name())) }()
+	cmd.Stderr = said
 	if err = cmd.Start(); err != nil {
 		return nil, fmt.Errorf("start window manager: %w", err)
 	}
 	manager = &WindowManager{cmd: cmd, exited: make(chan struct{})}
 	go manager.reap()
 	if err = manager.awaitReady(ctx, probe, display); err != nil {
-		return nil, errors.Join(err, manager.Stop())
+		return nil, errors.Join(err, manager.Stop(), quoted(said.Name()))
 	}
 	return manager, nil
+}
+
+func quoted(
+	log string,
+) error {
+	said, err := os.ReadFile(filepath.Clean(log))
+	if err != nil {
+		return fmt.Errorf("read window manager stderr: %w", err)
+	}
+	return fmt.Errorf("%w%s", errManagerSaid, said)
 }
 
 func (m *WindowManager) reap() {

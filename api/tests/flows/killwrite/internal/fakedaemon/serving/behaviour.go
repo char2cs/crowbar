@@ -20,6 +20,7 @@ const (
 	Crash       = "crash"
 	SigKill     = "sigkill"
 	Later       = "later"
+	Deaf        = "deaf"
 	ScriptSplit = ","
 )
 
@@ -38,6 +39,7 @@ type Behaviour struct {
 	Crash     bool
 	SigKill   bool
 	Later     bool
+	Deaf      bool
 }
 
 func ParseBehaviour(
@@ -59,6 +61,7 @@ func ParseBehaviour(
 		Crash:     &set.Crash,
 		SigKill:   &set.SigKill,
 		Later:     &set.Later,
+		Deaf:      &set.Deaf,
 	}
 	for _, name := range strings.Split(script, ScriptSplit) {
 		if name == ScriptName {

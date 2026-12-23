@@ -16,6 +16,10 @@ func TestBranchOut_JudgesTheRestart(t *testing.T) {
 	judging.Judge(t, point.BranchOut, []judging.Judgement{
 		{Name: "not applied", Scenario: counted, Snap: snapshot.Snapshot{Folders: []snapshot.Folder{worktree}, Threads: thread}},
 		{
+			Name: "one worktree, the turn still writing", Scenario: counted,
+			Snap: snapshot.Snapshot{Folders: []snapshot.Folder{worktree, worktree}, Threads: thread, Records: []snapshot.Record{{ID: "t", Working: true}}},
+		},
+		{
 			Name: "one worktree", Scenario: counted, Applied: true,
 			Snap: snapshot.Snapshot{Folders: []snapshot.Folder{worktree, worktree}, Threads: thread},
 		},

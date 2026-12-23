@@ -7,10 +7,16 @@ import (
 	"maps"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/health"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	domainboot "github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
+)
+
+const (
+	EnvLostStreams = "CROWBAR_TESTHOOKS_LOST_STREAMS"
+	hooksSuffix    = ".hooks"
 )
 
 type AppBoot struct {
@@ -40,6 +46,9 @@ func (a *AppBoot) Start(
 	address, err := engine.Develop(ctx, spec.Binary.Path, spec.Home, nil)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("start app engine: %w", err), stop(ctx))
+	}
+	if spec.Version == daemon.V1 {
+		address += hooksSuffix
 	}
 	monitor, err := health.NewHealth(address, spec.Version, spec.Timeouts.Poll)
 	if err != nil {

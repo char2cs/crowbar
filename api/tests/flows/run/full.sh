@@ -7,4 +7,7 @@ out=$(flows_out_dir)
 bin="$out/crowbar"
 flows_build "$bin"
 flows_build_fakes "$out/fakes"
-flows_sharded "$bin" nightly "$shards" "$out" 45m
+status=0
+(flows_sharded "$bin" nightly "$shards" "$out" 45m) || status=$?
+require_volume_support
+exit "$status"

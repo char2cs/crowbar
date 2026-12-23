@@ -68,7 +68,7 @@ func TestInterpose_ForwardsUntilAFaultIsArmed(
 
 	t.Setenv("CROWBAR_HOME", t.TempDir())
 	advancer, _, _ := clock.New()
-	announced, err := Interpose(t.Context(), "unix://"+socket, func(next http.Handler) http.Handler { return clock.Route(next, advancer) })
+	announced, err := Interpose(t.Context(), "unix://"+socket, "unix://"+socket, func(next http.Handler) http.Handler { return clock.Route(next, advancer) })
 	require.NoError(t, err)
 	client := unixClient(strings.TrimPrefix(announced, "unix://"))
 

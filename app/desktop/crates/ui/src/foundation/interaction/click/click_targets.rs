@@ -50,6 +50,8 @@ impl ClickTargets {
             |_, (), _, _| {},
         )
         .absolute()
+        .top_0()
+        .left_0()
         .size_full()
     }
 }
@@ -116,5 +118,16 @@ mod tests {
             let found = cx.update(|window, cx| ClickTargets::find(target, window, cx));
             assert!(found.is_some(), "{target}");
         }
+    }
+
+    #[gpui::test]
+    fn a_target_with_padding_and_a_child_is_found_at_its_own_centre(cx: &mut TestAppContext) {
+        let cx = open(cx, |_, _| {
+            let child = div().size(px(40.0));
+            let row = div().id("row").w(px(100.0)).h(px(80.0)).p(px(20.0));
+            div().child(row.child(child).click_target())
+        });
+        let found = cx.update(|window, cx| ClickTargets::find("row", window, cx));
+        assert_eq!(found, Some(point(px(50.0), px(40.0))));
     }
 }

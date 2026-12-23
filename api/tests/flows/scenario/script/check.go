@@ -3,7 +3,9 @@ package script
 import (
 	"errors"
 	"fmt"
+	"slices"
 
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/gesture"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/inspect"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
@@ -14,6 +16,7 @@ var ErrHostWithoutCall = errors.New("scenario: a check names a host but calls no
 
 type Check struct {
 	Host    string              `yaml:"host"`
+	OnlyIn  []condition.Variant `yaml:"only-in"`
 	Get     *invoke.Call        `yaml:"get"`
 	Stream  string              `yaml:"stream"`
 	WaitFor *invoke.WaitFor     `yaml:"wait-for"`
@@ -43,6 +46,12 @@ func (c Check) members() []kind.Member {
 		{Name: "pane.check", Set: c.PaneAt != nil, Surface: kind.SurfacePane, Validate: c.PaneAt.Validate},
 		{Name: "shell", Set: c.Shell != nil, Surface: kind.SurfaceShell, Validate: c.Shell.Validate},
 	}
+}
+
+func (c Check) RunsIn(
+	variant condition.Variant,
+) bool {
+	return len(c.OnlyIn) == 0 || slices.Contains(c.OnlyIn, variant)
 }
 
 func (c Check) AppliesTo(

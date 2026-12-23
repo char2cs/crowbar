@@ -20,6 +20,9 @@ func TestEngineFixtureValidate(t *testing.T) {
 		{name: "owned by the app", fixture: arrange.EngineFixture{Owner: arrange.OwnerApp}},
 		{name: "unknown owner", fixture: arrange.EngineFixture{Owner: "harness"}, wantErr: arrange.ErrUnknownOwner},
 		{name: "owned with listeners", fixture: arrange.EngineFixture{Owner: arrange.OwnerApp, Listen: []condition.Listener{"tcp"}}, wantErr: arrange.ErrOwnedListener},
+		{name: "owned with lost streams", fixture: arrange.EngineFixture{Owner: arrange.OwnerApp, LostStreams: 2}},
+		{name: "lost streams without an owner", fixture: arrange.EngineFixture{Listen: []condition.Listener{"unix"}, LostStreams: 2}, wantErr: arrange.ErrLostStreams},
+		{name: "a negative number of lost streams", fixture: arrange.EngineFixture{Owner: arrange.OwnerApp, LostStreams: -1}, wantErr: arrange.ErrLostStreams},
 		{name: "unknown", fixture: arrange.EngineFixture{Listen: []condition.Listener{"quic"}}, wantErr: condition.ErrUnknownListener},
 	}
 	for _, tc := range tests {
@@ -44,4 +47,10 @@ func TestAppOwnsEngine(t *testing.T) {
 			require.Equal(t, tc.want, arrange.AppOwnsEngine(tc.given))
 		})
 	}
+}
+
+func TestLostStreamsOf(t *testing.T) {
+	given := []arrange.Fixture{{Space: "main"}, {Engine: &arrange.EngineFixture{Owner: arrange.OwnerApp, LostStreams: 3}}}
+	require.Equal(t, 3, arrange.LostStreamsOf(given))
+	require.Zero(t, arrange.LostStreamsOf(given[:1]))
 }

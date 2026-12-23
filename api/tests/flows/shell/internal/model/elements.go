@@ -12,6 +12,8 @@ const (
 	idScreen          = "screen"
 	idTheme           = "theme"
 	idModal           = "modal"
+	idPopover         = "popover"
+	prefixHost        = "host:"
 	prefixSpace       = "space:"
 	prefixTree        = "tree:"
 	prefixTab         = "tab:"
@@ -22,6 +24,9 @@ const (
 
 func (s State) Listing() (elements []observe.Element) {
 	elements = append(elements, element(idScreen, s.Screen, nil), element(idTheme, s.Theme, nil))
+	for _, host := range s.Hosts {
+		elements = append(elements, element(prefixHost+host.Name, host.State, nil))
+	}
 	for _, space := range s.Spaces {
 		elements = append(elements, element(prefixSpace+space.ID, space.Name, selectedSpace(space)))
 	}
@@ -40,6 +45,9 @@ func (s State) Listing() (elements []observe.Element) {
 		for _, field := range s.Modal.Fields {
 			elements = append(elements, element(prefixField+field.Name, field.Value, nil))
 		}
+	}
+	if s.Popover != "" {
+		elements = append(elements, element(idPopover, s.Popover, nil))
 	}
 	elements = append(elements, s.workbenchListing()...)
 	return append(elements, s.chromeListing()...)

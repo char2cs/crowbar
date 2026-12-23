@@ -46,7 +46,11 @@ func announcer(
 		w io.Writer,
 		address string,
 	) error {
-		announced, err := proxy.Interpose(ctx, address, routes)
+		behind, err := loseStreams(ctx, address)
+		if err != nil {
+			return fmt.Errorf("announce ready: %w", err)
+		}
+		announced, err := proxy.Interpose(ctx, address, behind, routes)
 		if err != nil {
 			return fmt.Errorf("announce ready: %w", err)
 		}

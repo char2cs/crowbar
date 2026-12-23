@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -48,6 +49,18 @@ func TestDisplayRefusals(t *testing.T) {
 			checkDisplayRefusal(t, tc)
 		})
 	}
+}
+
+func TestDisplayKeepsTheServerWhenItsLastClientLeaves(t *testing.T) {
+	dir := t.TempDir()
+	binary := filepath.Join(dir, "xvfb")
+	require.NoError(t, os.WriteFile(binary, []byte("#!/bin/sh\necho \"$@\" > \"$(dirname \"$0\")/args\"\necho 7 >&3\nexec sleep 60\n"), 0o700))
+	display, err := desktop.StartDisplay(context.Background(), binary, "800x600x24")
+	require.NoError(t, err)
+	require.NoError(t, display.Stop())
+	args, err := os.ReadFile(filepath.Join(dir, "args"))
+	require.NoError(t, err)
+	require.Contains(t, strings.Fields(string(args)), "-noreset")
 }
 
 func TestDisplayGivesUpWhenItsContextEnds(t *testing.T) {

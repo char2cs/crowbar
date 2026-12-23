@@ -6,5 +6,7 @@ given:
 when:
   - click: {target: sidebar-brush}
   - click: {target: theme-scheme-light}
+  - click: {target: sidebar-brush}
+  - shell-wait: {id: popover, present: false, deadline: 10s}
 then:
   - shell: {id: theme, text: light, deadline: 30s}

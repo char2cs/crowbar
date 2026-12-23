@@ -3,28 +3,51 @@ surfaces: [shell, api]
 variants: [steady, ext-off]
 given:
   - space: main
-  - provider: claude-echo
   - extension: sample
 when:
-  - post:
-      action: home.thread.create
-      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-003600000007, provider: claude}
-      expect: {status: 201}
-  - click: {target: row-7a130000-0000-4000-8000-003600000007}
-  - key: mod+n
-  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
-  - wait-for: {event: synced, scope: "space:${space.main.id}", deadline: 30s}
-  - type: hello
-  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
-  - key: mod+enter
-  - shell-wait: {id: "tab:2", state: selected, deadline: 30s}
+  - only-in: [ext-off]
+    post: {action: extension.enable, args: {id: workflow}, expect: {status: 200}}
+  - only-in: [steady]
+    post:
+      action: extension.action
+      args: {id: workflow, actionId: workflow.create, origin: user, spaceId: "${space.main.id}", values: {name: board}}
+      expect: {status: 200}
+    capture: {folderId: /value/@json}
+  - only-in: [ext-off]
+    post:
+      action: extension.action
+      args: {id: workflow, actionId: workflow.create, origin: user, spaceId: "${space.main.id}", values: {name: board}}
+      expect: {status: 200}
+    capture: {folderId: /value/@json}
   - click: {target: sidebar-settings}
   - click: {target: rail-keybindings}
   - click: {target: chord-workflow.openBoard}
   - key: mod+shift+9
   - shell-wait: {id: "settings-row:workflow.openBoard", text: Ctrl+Shift+9, deadline: 10s}
   - key: mod+w
-  - shell-wait: {id: "tab:2", state: selected, deadline: 30s}
+  - click: {target: "row-${folderId}"}
+  - shell-wait: {id: "pane-kind:p2", text: core.folder, deadline: 30s}
+  - only-in: [ext-off]
+    post: {action: extension.disable, args: {id: workflow}, expect: {status: 200}}
+  - only-in: [ext-off]
+    click: {target: sidebar-settings}
+  - only-in: [ext-off]
+    click: {target: rail-keybindings}
+  - only-in: [ext-off]
+    shell-wait: {id: "settings-row:workflow.openBoard", present: false, deadline: 10s}
+  - only-in: [ext-off]
+    key: mod+w
+  - only-in: [ext-off]
+    shell-wait: {id: "pane:p2", state: selected, deadline: 10s}
   - key: mod+shift+9
+  - only-in: [ext-off]
+    key: mod+n
+  - only-in: [ext-off]
+    shell-wait: {id: modal, text: new-thread, deadline: 10s}
 then:
-  - shell: {id: "tab:3", state: selected, deadline: 10s}
+  - only-in: [steady]
+    shell: {id: "pane-kind:p3", text: ext.workflow.board, deadline: 10s}
+  - only-in: [steady]
+    shell: {id: "pane:p3", state: selected, deadline: 10s}
+  - only-in: [ext-off]
+    shell: {id: "pane-kind:p4", present: false}

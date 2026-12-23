@@ -1,8 +1,11 @@
 id: UF-SPC-07
 surfaces: [shell]
 variants: [steady]
+given:
+  - space: main
+  - engine: {owner: app, lost-streams: 4}
 when:
-  - fault: {kind: engine-error, op: "GET /v1/stream", status: 503, times: 2}
+  - shell-wait: {id: screen, text: spaces-failed, deadline: 30s}
   - click: {target: projects-retry}
 then:
-  - shell: {id: screen, text: workbench, deadline: 30s}
+  - shell: {id: screen, text: workbench, deadline: 5s}

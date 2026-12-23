@@ -48,3 +48,8 @@ func TestRun_FlagsAHookThatMissedACommit(t *testing.T) {
 	t.Parallel()
 	require.ErrorIs(t, testkit.RunPoint(t, point.DeleteSpace, serving.Twice, serving.SkipFirst), killwrite.ErrMissedKill)
 }
+
+func TestRun_FlagsAWriteThatWasNeverReached(t *testing.T) {
+	t.Parallel()
+	require.ErrorIs(t, testkit.RunPoint(t, point.BranchOut, serving.Deaf), killwrite.ErrNeverApplied)
+}
