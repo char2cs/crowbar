@@ -32,8 +32,11 @@ const extension = (patch: Partial<Extension> = {}): Extension => ({
   adds: ['A Review tab'],
   asks: [{ label: 'run git', sentence: 'Git wants to run git.' }],
   tools: [{ name: 'status', description: 'Shows status' }],
+  settings: [],
   ...patch,
 })
+
+const on = (patch: Partial<Extension> = {}) => extension({ enabled: true, ...patch })
 
 function show(...extensions: Extension[]) {
   render(<MobileExtensionsSettings />)
@@ -82,7 +85,7 @@ describe('MobileExtensionsSettings', () => {
     ['Approve Run git', 'approveGrant', 'process:git'],
     ['Revoke Give agents its tools', 'revokeGrant', 'mcp'],
   ])('posts %s from the permissions', (button, type, capability) => {
-    show(extension())
+    show(on())
     click('Git details')
 
     click(button)
@@ -90,11 +93,8 @@ describe('MobileExtensionsSettings', () => {
     expect(bridge.post).toHaveBeenCalledWith('extensions', { type, extension: 'git', capability })
   })
 
-  it.each([
-    { where: 'the list', needsReview: false },
-    { where: 'the list, unreviewed', needsReview: true },
-  ])('opens the details, changing nothing, on a tap on row text in $where', ({ needsReview }) => {
-    show(extension({ needsReview }))
+  it('opens the details, changing nothing, on a tap on row text', () => {
+    show(on())
 
     fireEvent.click(screen.getByText('1.0.0 · Ada'))
 
@@ -102,10 +102,33 @@ describe('MobileExtensionsSettings', () => {
     expect(bridge.post).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['an extension that is off', {}],
+    ['one not yet reviewed', { needsReview: true }],
+  ])('gives %s no page of its own and keeps its row', (_, patch) => {
+    show(extension(patch))
+
+    fireEvent.click(screen.getByText('1.0.0 · Ada'))
+
+    expect(screen.queryByRole('button', { name: 'Git details' })).toBeNull()
+    expect(screen.queryByText('Run git')).toBeNull()
+    expect(screen.getByText('Git')).toBeInTheDocument()
+  })
+
+  it('leaves a page whose extension is turned off', () => {
+    show(on())
+    click('Git details')
+
+    act(() => bridge.deliver?.({ hostId: 'h1', status: 'ready', extensions: [extension()] }))
+
+    expect(screen.queryByText('Run git')).toBeNull()
+    expect(screen.getByRole('switch', { name: 'Turn Git on' })).not.toBeChecked()
+  })
+
   it.each([['Run git'], ['Needs approval'], ['Approved']])(
     'decides no permission on a tap on the text %s',
     (text) => {
-      show(extension())
+      show(on())
       click('Git details')
 
       fireEvent.click(screen.getByText(text))
@@ -139,12 +162,104 @@ describe('MobileExtensionsSettings', () => {
 
   it('leaves the extension alone on Not now', () => {
     show(extension({ needsReview: true }))
-    click('Git details')
-    click('Review')
+    click('Review Git')
 
     click('Not now')
 
     expect(bridge.post).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Review Git' })).toBeInTheDocument()
+  })
+
+  const update = {
+    version: '2.0.0',
+    adds: ['A Prune command'],
+    asks: [{ label: 'run rm', sentence: 'Git wants to run rm.' }],
+    tools: [],
+    commands: ['rm -rf build'],
+  }
+
+  it('reviews a waiting update beside the switch, and Update accepts it', () => {
+    show(on({ updateWaiting: true, update }))
+    expect(screen.getByRole('switch', { name: 'Turn Git on' })).toBeChecked()
+
+    click('Review Git')
+
+    for (const text of ['Update Git to 2.0.0?', '2.0.0 · Ada', 'A Prune command', 'rm -rf build']) {
+      expect(screen.getByText(text)).toBeInTheDocument()
+    }
+    click('Update')
+    expect(bridge.post).toHaveBeenCalledWith('extensions', { type: 'acceptUpdate', id: 'git' })
+  })
+
+  const setting = (patch: Partial<Extension['settings'][number]>) => ({
+    key: 'git.x',
+    section: 'Git View',
+    title: 'Compact',
+    description: 'Denser',
+    type: 'boolean',
+    value: false,
+    changed: false,
+    ...patch,
+  })
+  const wrote = (value: unknown) =>
+    expect(bridge.post).toHaveBeenCalledWith('extensions', {
+      type: 'setExtensionSetting',
+      extension: 'git',
+      key: 'git.x',
+      value,
+    })
+
+  const openPage = (patch: Partial<Extension['settings'][number]>) => {
+    show(on({ settings: [setting(patch)] }))
+    click('Git details')
+  }
+
+  it('says an extension without settings has none', () => {
+    show(on())
+    click('Git details')
+
+    expect(screen.getByText('No settings of its own')).toBeInTheDocument()
+  })
+
+  it('draws the extension’s own settings under their section, and writes a switch', () => {
+    openPage({})
+    expect(screen.getByText('Git View')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Compact' }))
+
+    wrote(true)
+  })
+
+  it.each([
+    ['string', 'main', 'trunk', 'trunk'],
+    ['number', 4, '8', 8],
+  ])('writes a %s once it is left or entered', (type, value, typed, written) => {
+    openPage({ type, value })
+    const field = screen.getByLabelText('Compact')
+    fireEvent.change(field, { target: { value: typed } })
+    expect(bridge.post).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(field, { key: 'Enter' })
+
+    wrote(written)
+  })
+
+  it('writes nothing for a number field left empty or unchanged', () => {
+    openPage({ type: 'number', value: 4 })
+    const field = screen.getByLabelText('Compact')
+
+    fireEvent.blur(field)
+    fireEvent.change(field, { target: { value: '' } })
+    fireEvent.blur(field)
+
+    expect(bridge.post).not.toHaveBeenCalled()
+  })
+
+  it('resets a changed setting to its default', () => {
+    openPage({ value: true, changed: true })
+
+    click('Reset Compact')
+
+    wrote(undefined)
   })
 })

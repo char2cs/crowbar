@@ -8,9 +8,8 @@ const rows = (
   failures: Record<string, string> = {},
 ) =>
   extensionRows(
-    { records: [extensionRecord('git', patch)], grants, names: {} },
-    failures,
-    'build-box',
+    { records: [extensionRecord('git', patch)], grants, names: {}, declared: {}, values: [] },
+    { failures, host: 'build-box' },
   )
 const row = (...args: Parameters<typeof rows>) => rows(...args)[0]
 
@@ -43,6 +42,75 @@ describe('extensionRows', () => {
   it('says an update waits when a version is staged', () => {
     expect(row({ stagedVersion: '2.0.0' }).updateWaiting).toBe(true)
     expect(row().updateWaiting).toBe(false)
+  })
+
+  it('lists what a waiting update asks for', () => {
+    const staged = {
+      version: '2.0.0',
+      adds: [{ kind: 'command', title: 'Prune' }],
+      grants: ['process:rm'],
+      templates: ['rm -rf build'],
+    }
+
+    expect(row({ staged, stagedVersion: '2.0.0' }).update).toEqual({
+      version: '2.0.0',
+      adds: ['A Prune command'],
+      asks: [{ label: 'run rm', sentence: expect.stringContaining('on build-box') }],
+      tools: [],
+      commands: ['rm -rf build'],
+    })
+    expect(row().update).toBeUndefined()
+  })
+
+  const declared = (scope: string) => ({
+    key: 'git.x',
+    section: 'Git View',
+    title: 'Compact',
+    description: 'Denser',
+    type: 'boolean',
+    default: false,
+    scope,
+  })
+
+  it.each([
+    ['its default', 'global', [], false, false],
+    ['the stored value', 'global', [{ key: 'git.x', value: 'true' }], true, true],
+    [
+      'its default after a reset',
+      'global',
+      [{ key: 'git.x', value: '', reset: true }],
+      false,
+      false,
+    ],
+    [
+      'its default past an unreadable value',
+      'global',
+      [{ key: 'git.x', value: '{' }],
+      false,
+      false,
+    ],
+    [
+      'the shown Space’s value',
+      'space',
+      [{ key: 'git.x', space: 's1', value: 'true' }],
+      true,
+      true,
+    ],
+    ['not another Space’s', 'space', [{ key: 'git.x', space: 's2', value: 'true' }], false, false],
+  ])('gives a setting %s', (_, scope, values, value, changed) => {
+    const [shown] = extensionRows(
+      {
+        records: [extensionRecord('git')],
+        grants: [],
+        names: {},
+        declared: { git: [declared(scope)] },
+        values,
+      },
+      { failures: {}, spaceId: 's1' },
+    )
+
+    expect(shown.settings[0]).toMatchObject({ key: 'git.x', section: 'Git View', value, changed })
+    expect(shown.settings[0].space).toBe(scope === 'space' ? 's1' : undefined)
   })
 
   it('lists what a review shows, naming the tools agents get and the host', () => {

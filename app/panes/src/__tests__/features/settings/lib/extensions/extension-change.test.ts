@@ -15,6 +15,8 @@ const read = () => ({
     grantOf('dw', 'mcp'),
   ],
   names: {},
+  declared: {},
+  values: [{ key: 'git.x', value: 'true' }],
 })
 
 describe('applyChange', () => {
@@ -39,6 +41,23 @@ describe('applyChange', () => {
     expect(next.grants.map((g) => g.state).slice(0, grants.length)).toEqual(grants)
   })
 
+  it('takes a waiting update off the one it names', () => {
+    const staged = { version: '2.0.0' }
+    const held = read()
+    const records = [extensionRecord('git', { staged, stagedVersion: '2.0.0' })]
+
+    const next = applyChange({ ...held, records }, { id: 'git', accept: true })
+
+    expect(next.records[0]).toMatchObject({ staged: undefined, stagedVersion: undefined })
+  })
+
+  it.each([
+    ['writes a value', false, [{ key: 'git.x', value: 'false' }]],
+    ['resets to the default', undefined, []],
+  ])('%s', (_, value, values) => {
+    expect(applyChange(read(), { id: 'git', key: 'git.x', value }).values).toEqual(values)
+  })
+
   it('drops when and why a grant was approved once it is revoked', () => {
     const next = applyChange(read(), { id: 'git', capability: 'mcp', approved: false })
     expect(next.grants[0]).toEqual(grantOf('git', 'mcp'))
@@ -47,6 +66,19 @@ describe('applyChange', () => {
 
 describe('sendChange', () => {
   it.each([
+    [{ id: 'git', accept: true }, '/v1/extensions/git/accept', { method: 'POST' }],
+    [
+      { id: 'git', key: 'git.x', value: false },
+      '/v1/settings/git.x',
+      { method: 'PUT', body: '{"value":false}' },
+    ],
+    [
+      { id: 'git', key: 'git.x', space: 's1', value: 2 },
+      '/v1/settings/git.x',
+      { method: 'PUT', body: '{"value":2,"space":"s1"}' },
+    ],
+    [{ id: 'git', key: 'git.x' }, '/v1/settings/git.x', { method: 'DELETE' }],
+    [{ id: 'git', key: 'git.x', space: 's1' }, '/v1/settings/git.x?space=s1', { method: 'DELETE' }],
     [{ id: 'git', enabled: true }, '/v1/extensions/git/enable', { method: 'POST' }],
     [{ id: 'git', enabled: false }, '/v1/extensions/git/disable', { method: 'POST' }],
     [

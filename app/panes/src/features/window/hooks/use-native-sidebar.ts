@@ -3,10 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { useNativeReadout } from '@/components/layout/readout/use-readout-lines'
 import { hostNetStateOf } from '@/components/layout/readout/face/build-readout-lines'
-import {
-  handleCreateHomeThread,
-  openDraftThread,
-} from '@/components/layout/action/home-actions'
+import { handleCreateHomeThread, openDraftThread } from '@/components/layout/action/home-actions'
 import { openHomeChat } from '@/components/layout/action/open-actions'
 import { useSidebarHostFilter } from '@/components/layout/sidebar-panel/use-sidebar-host-filter'
 import { hostStatusOf, subscribeHostStatusOf } from '@/features/hosts/lib/probe/host-status'

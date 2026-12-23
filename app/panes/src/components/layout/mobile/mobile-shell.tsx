@@ -34,18 +34,19 @@ const IDE = {
 type ShownHost = ReturnType<typeof useNativeSidebar>['shownHost']
 
 interface NativeSettingsFeedsProps {
+  spaceId: string | undefined
   agentsHostId: string | undefined
   shownHost: ShownHost
 }
 
-function NativeSettingsFeeds({ agentsHostId, shownHost }: NativeSettingsFeedsProps) {
+function NativeSettingsFeeds({ spaceId, agentsHostId, shownHost }: NativeSettingsFeedsProps) {
   const isSettingsOpen = useUIState((s) => s.isSettingsOpen)
   const isHostPickerOpen = useUIState((s) => s.isHostPickerOpen)
   if (!hasNativeChrome()) return null
   return (
     <>
       {isSettingsOpen && agentsHostId && (
-        <HostSettingsFeeds key={agentsHostId} hostId={agentsHostId} />
+        <HostSettingsFeeds key={agentsHostId} hostId={agentsHostId} spaceId={spaceId} />
       )}
       {isSettingsOpen && <NativeHostsSettingsFeed shownHost={shownHost} />}
       {isHostPickerOpen && <NativeHostPickerFeed shownHost={shownHost} />}
@@ -93,7 +94,11 @@ export function MobileShell() {
       </div>
       <MobileIdeScreen hidden={screen !== 'ide'} />
       <ExtensionDialog />
-      <NativeSettingsFeeds agentsHostId={agentsHostId} shownHost={shownHost} />
+      <NativeSettingsFeeds
+        spaceId={route.activeProjectId}
+        agentsHostId={agentsHostId}
+        shownHost={shownHost}
+      />
       <SettingsDialog
         isOpen={isSettingsOpen && !hasNativeChrome()}
         onClose={() => useUIState.getState().setIsSettingsDialogVisible(false)}
@@ -103,12 +108,12 @@ export function MobileShell() {
   )
 }
 
-function HostSettingsFeeds({ hostId }: { hostId: string }) {
+function HostSettingsFeeds({ hostId, spaceId }: { hostId: string; spaceId?: string }) {
   const hostName = useHostConfigStore((s) => s.hosts.find((h) => h.id === hostId)?.name ?? '')
   return (
     <>
       <NativeAgentsSettingsFeed hostId={hostId} hostName={hostName} />
-      <NativeExtensionsSettingsFeed hostId={hostId} hostName={hostName} />
+      <NativeExtensionsSettingsFeed hostId={hostId} hostName={hostName} spaceId={spaceId} />
     </>
   )
 }
