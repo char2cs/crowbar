@@ -91,7 +91,7 @@ describe('runExtensionRowAction', () => {
 
   it('opens the dialog instead of a toast when a discard is refused over work at risk', async () => {
     fetched.apiFetch.mockRejectedValue(refused(atRisk))
-    const reopen = vi.fn()
+    const reopen = vi.fn(() => true)
 
     await runExtensionRowAction(discard!, { ...row, reopen })
 
@@ -105,7 +105,7 @@ describe('runExtensionRowAction', () => {
     ['an action that declares no dialog for it', detach!, atRisk],
   ])('toasts a refusal for %s', async (_, action, message) => {
     fetched.apiFetch.mockRejectedValue(refused(message))
-    const reopen = vi.fn()
+    const reopen = vi.fn(() => true)
 
     await runExtensionRowAction(action, { ...row, reopen })
 

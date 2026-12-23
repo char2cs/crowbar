@@ -3,18 +3,15 @@ import { Button } from '@/components/ui/button/button'
 import { Switch } from '@/components/ui/toggle/switch'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { ExtensionDetail } from '@/features/settings/components/extensions/extension-detail'
-import {
-  ExtensionLines,
-  type Extension,
-} from '@/features/settings/components/extensions/extension-lines'
+import { ExtensionLines } from '@/features/settings/components/extensions/extension-lines'
 import { ExtensionReview } from '@/features/settings/components/extensions/extension-review'
 import { SettingRow } from '@/features/settings/components/form/setting-row'
 import { SettingsCard } from '@/features/settings/components/form/settings-card'
 import Section from '@/features/settings/components/form/settings-section'
-import type {
-  ExtensionIntent,
-  NativeExtensionsSettings,
-} from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/extension-intent'
+
+type Extension = NativeExtensionsSettings['extensions'][number]
 
 type Send = (intent: ExtensionIntent) => void
 
@@ -97,9 +94,18 @@ function ExtensionList({
   )
 }
 
+const PAGE = 'page'
+const TURN_ON = 'turnOn'
+const UPDATE = 'update'
+
 interface Shown {
   id: string
-  reviewing: boolean
+  view: typeof PAGE | typeof TURN_ON | typeof UPDATE
+}
+
+function stillShown(shown: Shown, extension: Extension): boolean {
+  if (shown.view === UPDATE) return Boolean(extension.update)
+  return shown.view === TURN_ON || extension.enabled
 }
 
 export function ExtensionsSettings({
@@ -111,19 +117,36 @@ export function ExtensionsSettings({
 }) {
   const [shown, setShown] = useState<Shown | null>(null)
   const held = snapshot?.extensions.find((extension) => extension.id === shown?.id)
-  const open = held && (shown?.reviewing || held.enabled) ? held : undefined
-  const details = (id: string) => setShown({ id, reviewing: false })
-  const review = (id: string) => setShown({ id, reviewing: true })
+  const open = held && shown && stillShown(shown, held) ? held : undefined
+  const details = (id: string) => setShown({ id, view: PAGE })
+  const review = (id: string) => {
+    const asked = snapshot?.extensions.find((extension) => extension.id === id)
+    const updating = !asked?.needsReview && asked?.update
+    setShown({ id, view: updating ? UPDATE : TURN_ON })
+  }
   const close = () => setShown(null)
 
   if (!open) {
     return <ExtensionList snapshot={snapshot} send={send} onOpen={details} onReview={review} />
   }
-  if (shown?.reviewing) {
-    const host = snapshot?.hostId === LOCAL_HOST.id ? undefined : snapshot?.hostName
-    return <ExtensionReview extension={open} host={host} send={send} onClose={close} />
+  if (shown?.view === PAGE) {
+    return (
+      <ExtensionDetail
+        extension={open}
+        send={send}
+        onBack={close}
+        onReview={() => review(open.id)}
+      />
+    )
   }
+  const host = snapshot?.hostId === LOCAL_HOST.id ? undefined : snapshot?.hostName
   return (
-    <ExtensionDetail extension={open} send={send} onBack={close} onReview={() => review(open.id)} />
+    <ExtensionReview
+      extension={open}
+      updating={shown?.view === UPDATE}
+      host={host}
+      send={send}
+      onClose={close}
+    />
   )
 }

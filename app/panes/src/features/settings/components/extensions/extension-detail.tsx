@@ -2,20 +2,21 @@ import { CaretLeftIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button/button'
 import { Input } from '@/components/ui/input/input'
 import { Switch } from '@/components/ui/toggle/switch'
-import {
-  ExtensionLines,
-  type Extension,
-} from '@/features/settings/components/extensions/extension-lines'
+import { ExtensionLines } from '@/features/settings/components/extensions/extension-lines'
 import { SettingRow } from '@/features/settings/components/form/setting-row'
 import { SettingsCard } from '@/features/settings/components/form/settings-card'
 import Section from '@/features/settings/components/form/settings-section'
-import type {
-  ExtensionIntent,
-  ExtensionSettingValue,
-} from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/extension-intent'
+import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+
+type Extension = NativeExtensionsSettings['extensions'][number]
 
 type Send = (intent: ExtensionIntent) => void
 type Setting = Extension['settings'][number]
+type SettingValue = Setting['value']
+
+const NUMBER = 'number'
+const NOTE = 'ui-font ui-text-sm px-4 py-2'
 
 function PermissionRow({
   id,
@@ -51,9 +52,7 @@ function Permissions({ extension, send }: { extension: Extension; send: Send }) 
   return (
     <>
       <h4 className="ui-font ui-text-sm px-4 pt-2 text-muted-foreground">Permissions</h4>
-      {extension.permissions.length === 0 && (
-        <p className="ui-font ui-text-sm px-4 py-2">Asks for no permissions.</p>
-      )}
+      {extension.permissions.length === 0 && <p className={NOTE}>Asks for no permissions.</p>}
       <SettingsCard className="ui-font ui-text-sm">
         {extension.permissions.map((permission) => (
           <PermissionRow
@@ -73,22 +72,22 @@ function SettingControl({
   write,
 }: {
   setting: Setting
-  write: (value: ExtensionSettingValue) => void
+  write: (value: SettingValue) => void
 }) {
   const { type, value, title } = setting
   if (type === 'boolean') {
     return <Switch aria-label={title} checked={value === true} onChange={write} size="sm" />
   }
   const commit = (text: string) => {
-    const next = type === 'number' ? Number(text) : text
-    const usable = type !== 'number' || (text.trim() !== '' && Number.isFinite(next))
+    const next = type === NUMBER ? Number(text) : text
+    const usable = type !== NUMBER || (text.trim() !== '' && Number.isFinite(next))
     if (usable && next !== value) write(next)
   }
   return (
     <Input
       key={String(value)}
       size="sm"
-      type={type === 'number' ? 'number' : 'text'}
+      type={type === NUMBER ? NUMBER : 'text'}
       aria-label={title}
       defaultValue={String(value)}
       onBlur={(e) => commit(e.currentTarget.value)}
@@ -99,7 +98,7 @@ function SettingControl({
 
 function ExtensionSetting({ id, setting, send }: { id: string; setting: Setting; send: Send }) {
   const { key, space, title, description, changed } = setting
-  const write = (value?: ExtensionSettingValue) =>
+  const write = (value?: SettingValue) =>
     send({ type: 'setExtensionSetting', extension: id, key, space, value })
   return (
     <SettingRow label={title} description={description} onReset={() => write()} canReset={changed}>
@@ -111,7 +110,7 @@ function ExtensionSetting({ id, setting, send }: { id: string; setting: Setting;
 function OwnSettings({ extension, send }: { extension: Extension; send: Send }) {
   const sections = [...new Set(extension.settings.map((setting) => setting.section))]
   if (sections.length === 0) {
-    return <p className="ui-font ui-text-sm px-4 py-2">No settings of its own</p>
+    return <p className={NOTE}>No settings of its own</p>
   }
   return sections.map((section) => (
     <Section key={section} title={section}>
@@ -139,7 +138,7 @@ export function ExtensionDetail({ extension, send, onBack, onReview }: DetailPro
         <CaretLeftIcon />
         Extensions
       </Button>
-      <div className="ui-font ui-text-sm px-4 py-2">
+      <div className={NOTE}>
         <p className="ui-text-base">{extension.name}</p>
         <ExtensionLines extension={extension} />
       </div>

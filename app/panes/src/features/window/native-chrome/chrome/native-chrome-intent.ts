@@ -1,7 +1,7 @@
 import type { ThemeMode } from '@/features/settings/types/theme-mode'
 import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import type { DropMode } from '@/components/tree-dnd/drop-mode'
-import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/extension-intent'
 import type { NativeSidebar } from '@/features/window/native-chrome/screen/native-sidebar'
 
 type RowRect = { x: number; y: number; width: number; height: number }

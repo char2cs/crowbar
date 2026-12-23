@@ -3,7 +3,7 @@ import { entityKey } from '@/core/stream/scope/host-scope'
 import { runAction } from '@/lib/api/extension/run-action'
 import { problemOf } from '@/lib/errors/problem/problem'
 import { report } from '@/lib/errors/report'
-import type { DialogRequest } from '@/features/extension-page/dialog/dialog-store'
+import type { DialogRequest } from '@/features/extension-page/dialog/dialog-request'
 import type { ModalResult } from '@/sdk/dialog/modal-result'
 import { holdRowRemoval } from '@/lib/store/local-operations'
 import { retryFolder } from '@/features/window/row-commands/tree-calls'
@@ -18,7 +18,7 @@ interface ActionRow {
   label: string
   folderId?: string
   threadId?: string
-  reopen?: () => void
+  reopen?: () => boolean
 }
 
 const KEEP = 'keep-work-at-risk'
@@ -69,7 +69,7 @@ function asksInDialog({ extensionId, opens }: ResolvedAction, err: unknown): boo
 function held(action: ResolvedAction, row: ActionRow): Promise<void> {
   const call = { ...callOf(action, row), consent: KEEP, resumeConsent: KEEP }
   return removing(row, call, (err) => {
-    if (row.reopen && asksInDialog(action, err)) return row.reopen()
+    if (asksInDialog(action, err) && row.reopen?.()) return
     report(err, { action: actionFailure(action, row.label) })
   })
 }

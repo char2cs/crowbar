@@ -1,30 +1,18 @@
 import { create } from 'zustand'
-import type { PaneParams } from '@/sdk/pane/pane-params'
-import type { ExtensionContribution } from '@/core/entities/extension/extension-contribution'
-
-export interface DialogRequest {
-  id: string
-  hostId: string
-  spaceId: string
-  extensionId: string
-  extensionName: string
-  modal: Pick<ExtensionContribution['modals'][number], 'id' | 'title' | 'entry' | 'size'>
-  params: PaneParams
-  row: { rowId: string; folderId?: string }
-  onClose: string | null
-  failed: string
-}
+import type { DialogRequest } from '@/features/extension-page/dialog/dialog-request'
 
 interface DialogState {
   dialog: DialogRequest | null
-  open: (dialog: DialogRequest) => void
+  open: (dialog: DialogRequest) => boolean
   take: (id: string) => DialogRequest | null
 }
 
 export const useExtensionDialogStore = create<DialogState>()((set, get) => ({
   dialog: null,
   open: (dialog) => {
-    if (!get().dialog) set({ dialog })
+    if (get().dialog) return false
+    set({ dialog })
+    return true
   },
   take: (id) => {
     const { dialog } = get()

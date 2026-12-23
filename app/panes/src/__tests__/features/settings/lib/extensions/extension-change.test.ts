@@ -53,6 +53,7 @@ describe('applyChange', () => {
 
   it.each([
     ['writes a value', false, [{ key: 'git.x', value: 'false' }]],
+    ['writes text as the daemon keeps it', 'dev', [{ key: 'git.x', value: 'dev' }]],
     ['resets to the default', undefined, []],
   ])('%s', (_, value, values) => {
     expect(applyChange(read(), { id: 'git', key: 'git.x', value }).values).toEqual(values)

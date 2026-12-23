@@ -1,4 +1,4 @@
-import { modalServes } from './modal-frames'
+import { modalServes } from './modal-handlers'
 import { postAction } from './page-actions'
 import type { PageHandlers } from './page-handlers'
 import type { PageOwner } from './page-owner'
@@ -49,7 +49,8 @@ export class PageSession {
   ) {
     this.events = new PageEvents(owner, (frame) => this.send(frame))
     const ask = () => this.send({ kind: 'modal.dismissRequest' })
-    const modal = handlers.modal && modalServes(handlers.modal, ask, UNREADABLE)
+    const modal =
+      handlers.modal && modalServes({ modal: handlers.modal, ask, unreadable: UNREADABLE })
     this.serves = { ...this.pageServes, ...modal }
   }
 

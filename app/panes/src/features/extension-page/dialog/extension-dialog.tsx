@@ -7,12 +7,10 @@ import { DialogBackdrop } from '@/components/ui/primitive-dialog/dialog-backdrop
 import { DialogViewport } from '@/components/ui/primitive-dialog/dialog-viewport'
 import { Spinner } from '@/components/ui/spinner/spinner'
 import { extensionStore } from '@/core/entities/extension/extension-store'
-import {
-  useExtensionDialogStore,
-  type DialogRequest,
-} from '@/features/extension-page/dialog/dialog-store'
+import type { DialogRequest } from '@/features/extension-page/dialog/dialog-request'
+import { useExtensionDialogStore } from '@/features/extension-page/dialog/dialog-store'
 import { PageFrame } from '@/features/extension-page/frame/page-frame'
-import type { ModalHandlers } from '@/features/extension-page/frame/session/page-handlers'
+import type { ModalHandlers } from '@/features/extension-page/frame/session/modal-handlers'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { closeRowDialog } from '@/features/window/row-commands/extension-row-command'
@@ -57,7 +55,14 @@ function useDialogPage({ id, hostId, extensionId, modal }: DialogRequest) {
     if (!declared) useExtensionDialogStore.getState().take(id)
   }, [declared, id])
 
-  const handlers = { close, busy: setBusy, title: setTitle, fit: setHeight, handlesDismiss }
+  const handlers: ModalHandlers = {
+    close,
+    workStarted: () => setBusy(true),
+    workFinished: () => setBusy(false),
+    title: setTitle,
+    fit: setHeight,
+    handlesDismiss,
+  }
   return { title, busy, height, dismiss, handlers }
 }
 

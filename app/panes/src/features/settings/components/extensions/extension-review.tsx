@@ -1,6 +1,8 @@
+import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
 import { Button } from '@/components/ui/button/button'
-import type { Extension } from '@/features/settings/components/extensions/extension-lines'
-import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/extension-intent'
+
+type Extension = NativeExtensionsSettings['extensions'][number]
 
 function Listed({ heading, lines }: { heading: string; lines: string[] }) {
   if (lines.length === 0) return null
@@ -27,13 +29,15 @@ interface Asked {
   tools: Extension['tools']
 }
 
-function askedOf(extension: Extension): Asked {
-  const { id, name, identity, update, needsReview } = extension
-  if (needsReview || !update) {
-    const intent: ExtensionIntent = { type: 'setExtensionEnabled', id, enabled: true }
-    const title = `Turn on ${name}?`
-    return { ...extension, title, identity, confirm: 'Turn on', intent, commands: [] }
-  }
+function turnOnOf(extension: Extension): Asked {
+  const { id, name, identity } = extension
+  const intent: ExtensionIntent = { type: 'setExtensionEnabled', id, enabled: true }
+  const title = `Turn on ${name}?`
+  return { ...extension, title, identity, confirm: 'Turn on', intent, commands: [] }
+}
+
+function updateOf(extension: Extension, update: NonNullable<Extension['update']>): Asked {
+  const { id, name, identity } = extension
   const author = identity.slice(identity.indexOf(' · ') + 1)
   return {
     ...update,
@@ -46,13 +50,15 @@ function askedOf(extension: Extension): Asked {
 
 interface ReviewProps {
   extension: Extension
+  updating: boolean
   host?: string
   send: (intent: ExtensionIntent) => void
   onClose: () => void
 }
 
-export function ExtensionReview({ extension, host, send, onClose }: ReviewProps) {
-  const asked = askedOf(extension)
+export function ExtensionReview({ extension, updating, host, send, onClose }: ReviewProps) {
+  const { update } = extension
+  const asked = updating && update ? updateOf(extension, update) : turnOnOf(extension)
   const accept = () => {
     send(asked.intent)
     onClose()

@@ -78,9 +78,9 @@ function draftFrom(context: RowContext, { action, row, folderId }: Picked): void
   if (draft) drafted(context, draft)
 }
 
-function dialogFrom(context: RowContext, picked: Picked): void {
+function dialogFrom(context: RowContext, picked: Picked): boolean {
   const { action, row, folderId, folderKey, threadId } = picked
-  if (!action.opens) return
+  if (!action.opens) return false
   const { space, contributions } = context
   const failed = actionFailure(action, row.label)
   const target = { hostId: space.hostId, spaceId: space.id, threadId, folderKey, failed }
@@ -88,10 +88,12 @@ function dialogFrom(context: RowContext, picked: Picked): void {
   try {
     const at = { ...target, row: { rowId: row.id, folderId } }
     const dialog = declaredDialog(extension, action.opens, at)
-    context.closeList()
-    useExtensionDialogStore.getState().open(dialog)
+    const opened = useExtensionDialogStore.getState().open(dialog)
+    if (opened) context.closeList()
+    return opened
   } catch (err) {
     report(err, { action: failed })
+    return true
   }
 }
 
@@ -106,7 +108,7 @@ function runExtension(context: RowContext, row: SidebarRow, facts: RowFacts, act
   const folderKey = owns ? facts.folder?.ownerKey : undefined
   const picked = { action, row, folderId, folderKey, threadId }
   if (action.opens?.newThread) return draftFrom(context, picked)
-  if (action.opens?.modal && !action.opens.when) return dialogFrom(context, picked)
+  if (action.opens?.modal && !action.opens.when) return void dialogFrom(context, picked)
   const target = { space: context.space, rowId: row.id, label: row.label, folderId, threadId }
   const reopen = () => dialogFrom(context, picked)
   void runExtensionRowAction(action, { ...target, reopen })

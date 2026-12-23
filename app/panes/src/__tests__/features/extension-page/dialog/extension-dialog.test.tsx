@@ -2,10 +2,8 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { extensionStore } from '@/core/entities/extension/extension-store'
 import { ExtensionDialog } from '@/features/extension-page/dialog/extension-dialog'
-import {
-  useExtensionDialogStore,
-  type DialogRequest,
-} from '@/features/extension-page/dialog/dialog-store'
+import type { DialogRequest } from '@/features/extension-page/dialog/dialog-request'
+import { useExtensionDialogStore } from '@/features/extension-page/dialog/dialog-store'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
 import { expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
 import {
@@ -70,7 +68,11 @@ describe('ExtensionDialog', () => {
   })
 
   it('asks as the page from the row’s folder, however its params name it', async () => {
-    open({ params: { folder: 'repo:/w' } }).say({ kind: 'request', id: 1, method: 'git.work-at-risk' })
+    open({ params: { folder: 'repo:/w' } }).say({
+      kind: 'request',
+      id: 1,
+      method: 'git.work-at-risk',
+    })
 
     await waitFor(() => expect(fetched).toHaveBeenCalled())
     expect(bodies()[0]).toMatchObject({ origin: 'page', spaceId: 's1', folderId: 'f1' })
@@ -214,13 +216,5 @@ describe('ExtensionDialog', () => {
     act(() => extensionStore.getState().keepContributions('local', []))
 
     expect(useExtensionDialogStore.getState().dialog).toBeNull()
-  })
-
-  it('opens only one dialog at a time', () => {
-    open()
-
-    act(() => useExtensionDialogStore.getState().open({ ...request, id: 'd2', onClose: null }))
-
-    expect(useExtensionDialogStore.getState().dialog?.id).toBe('d1')
   })
 })

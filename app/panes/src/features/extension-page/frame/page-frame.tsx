@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { PageSession } from './session/page-session'
-import type { ModalHandlers, PageHandlers } from './session/page-handlers'
+import type { ModalHandlers } from './session/modal-handlers'
+import type { PageHandlers } from './session/page-handlers'
 import type { PageOwner } from './session/page-owner'
 import { pageUrl } from './page-url'
 import { readThemeTokens } from './theme-tokens'
@@ -44,7 +45,8 @@ function modalOf(latest: RefObject<Latest>): ModalHandlers {
   const held = () => latest.current.props.modal
   return {
     close: (result) => held()?.close(result),
-    busy: (busy) => held()?.busy(busy),
+    workStarted: () => held()?.workStarted(),
+    workFinished: () => held()?.workFinished(),
     title: (title) => held()?.title(title),
     fit: (height) => held()?.fit(height),
     handlesDismiss: (ask) => held()?.handlesDismiss(ask),

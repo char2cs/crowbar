@@ -1,13 +1,5 @@
-import type { ModalResult } from '@/sdk/dialog/modal-result'
+import type { ModalHandlers } from './modal-handlers'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
-
-export interface ModalHandlers {
-  close(result?: ModalResult): void
-  busy(busy: boolean): void
-  title(title: string): void
-  fit(height: number): void
-  handlesDismiss(ask: () => void): void
-}
 
 export interface PageHandlers {
   shown(): Pick<LifecycleMessage, 'paneId' | 'params' | 'state'>

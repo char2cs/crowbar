@@ -1,6 +1,19 @@
 import type { ExtensionContribution } from '@/core/entities/extension/extension-contribution'
-import type { DialogRequest } from '@/features/extension-page/dialog/dialog-store'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
+import type { PaneParams } from '@/sdk/pane/pane-params'
+
+export interface DialogRequest {
+  id: string
+  hostId: string
+  spaceId: string
+  extensionId: string
+  extensionName: string
+  modal: Pick<ExtensionContribution['modals'][number], 'id' | 'title' | 'entry' | 'size'>
+  params: PaneParams
+  row: { rowId: string; folderId?: string }
+  onClose: string | null
+  failed: string
+}
 
 interface Asked {
   modal: string

@@ -1,9 +1,6 @@
 import { apiFetch } from '@/lib/api/fetch'
 import type { ExtensionsRead } from '@/features/settings/lib/extensions/extensions-read'
-import type {
-  ExtensionIntent,
-  ExtensionSettingValue,
-} from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/extension-intent'
 
 const ENABLED = 'enabled'
 const CAPABILITY = 'capability'
@@ -13,7 +10,7 @@ export type ExtensionChange =
   | { id: string; enabled: boolean }
   | { id: string; capability: string; approved: boolean }
   | { id: string; accept: true }
-  | { id: string; key: string; space?: string; value?: ExtensionSettingValue }
+  | { id: string; key: string; space?: string; value?: string | number | boolean }
 
 type SettingChange = Extract<ExtensionChange, { key: string }>
 type GrantChange = Extract<ExtensionChange, { capability: string }>
@@ -57,7 +54,8 @@ function granted(read: ExtensionsRead, change: GrantChange): ExtensionsRead {
 function stored(read: ExtensionsRead, { key, space, value }: SettingChange): ExtensionsRead {
   const others = read.values.filter((held) => held.key !== key || held.space !== space)
   if (value === undefined) return { ...read, values: others }
-  return { ...read, values: [...others, { key, space, value: JSON.stringify(value) }] }
+  const raw = typeof value === 'string' ? value : JSON.stringify(value)
+  return { ...read, values: [...others, { key, space, value: raw }] }
 }
 
 export function applyChange(read: ExtensionsRead, change: ExtensionChange): ExtensionsRead {

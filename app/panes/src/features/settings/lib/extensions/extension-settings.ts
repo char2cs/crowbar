@@ -1,22 +1,22 @@
 import type { ExtensionsRead } from '@/features/settings/lib/extensions/extensions-read'
-import type {
-  ExtensionSettingValue,
-  NativeExtensionsSettings,
-} from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
 
 type Row = NativeExtensionsSettings['extensions'][number]['settings'][number]
 type Declared = ExtensionsRead['declared'][string][number]
 type Stored = ExtensionsRead['values'][number]
 
 const PER_SPACE = 'space'
+const TEXTS: readonly string[] = ['string', 'path']
 
-function isValue(value: unknown): value is ExtensionSettingValue {
+function isValue(value: unknown): value is Row['value'] {
   return ['string', 'number', 'boolean'].includes(typeof value)
 }
 
-function parsed(raw: string): unknown {
+function read(type: string, raw: string): unknown {
+  if (TEXTS.includes(type)) return raw
   try {
-    return JSON.parse(raw) as unknown
+    const value = JSON.parse(raw) as unknown
+    return typeof value === type ? value : undefined
   } catch {
     return undefined
   }
@@ -27,7 +27,7 @@ function settingRow(declared: Declared, values: Stored[], spaceId?: string): Row
   const space = scope === PER_SPACE ? spaceId : undefined
   const fallback = isValue(declared.default) ? declared.default : ''
   const held = values.find((value) => value.key === key && value.space === space)
-  const stored = held && !held.reset ? parsed(held.value) : undefined
+  const stored = held && !held.reset ? read(type, held.value) : undefined
   const value = isValue(stored) ? stored : fallback
   const changed = value !== fallback
   return { key, space, section, title, description, type, value, changed }

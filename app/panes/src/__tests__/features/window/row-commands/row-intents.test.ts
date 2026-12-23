@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { runRowIntent, treeLocks } from '@/features/window/row-commands/row-intents'
 import { git, pushed } from '@/__tests__/__fixtures__/entities/git-extension'
 import { folderRecord } from '@/__tests__/__fixtures__/entities/space-entities'
-import { expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
+import { expectReported, refusal, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
 import { useExtensionDialogStore } from '@/features/extension-page/dialog/dialog-store'
 import type { RowFacts } from '@/features/window/space-rows/row-facts'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
@@ -208,5 +208,37 @@ describe('an item that opens a dialog', () => {
     runRowIntent(shown, { type: 'rowAction', rowId: 'w', actionId: 'git.remove' })
 
     expect(useExtensionDialogStore.getState().dialog?.params).toEqual({ folder: 'w' })
+  })
+
+  it('says why when a refused discard finds another dialog already up', async () => {
+    const toasts = watchToasts()
+    const risky = facts({
+      owner: 'git',
+      folder: folderRecord({ id: 'w', owner: 'git', path: '/w' }),
+      decorations: pushed([{ id: 'git.discard' }]),
+    })
+    const busy = { id: 'other' } as never
+    useExtensionDialogStore.setState({ dialog: busy })
+    daemon.apiFetch.mockRejectedValueOnce(
+      refusal('git.discard on folder w of git: work-at-risk 2 uncommitted files', 'forbidden'),
+    )
+    const shown = {
+      ...context(item('git.discard')),
+      rows: [row('w', 'folder')],
+      facts: new Map([['w', risky]]),
+      menus: { w: [item('git.discard')] },
+      contributions: [git],
+    }
+
+    runRowIntent(shown, { type: 'rowAction', rowId: 'w', actionId: 'git.discard' })
+
+    await vi.waitFor(() =>
+      expectReported(
+        toasts,
+        'Couldn’t Discard w',
+        'git.discard on folder w of git: work-at-risk 2 uncommitted files',
+      ),
+    )
+    expect(useExtensionDialogStore.getState().dialog).toBe(busy)
   })
 })

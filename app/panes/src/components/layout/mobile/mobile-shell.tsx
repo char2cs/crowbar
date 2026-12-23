@@ -55,8 +55,14 @@ function NativeSettingsFeeds({ spaceId, agentsHostId, shownHost }: NativeSetting
 }
 
 function ShellChrome() {
+  const isSettingsOpen = useUIState((s) => s.isSettingsOpen)
   return (
     <>
+      <ExtensionDialog />
+      <SettingsDialog
+        isOpen={isSettingsOpen && !hasNativeChrome()}
+        onClose={() => useUIState.getState().setIsSettingsDialogVisible(false)}
+      />
       <FontStyleInjector />
       <SidebarToastOverlay sidebarOpen={false} sidebarSide="left" />
     </>
@@ -67,7 +73,6 @@ export function MobileShell() {
   const route = useShellRouteState()
   const navigate = useNavigate()
   const screen = useMobileScreenStore((s) => s.screen)
-  const isSettingsOpen = useUIState((s) => s.isSettingsOpen)
   const agentsHostId = route.allProjects.find((p) => p.id === route.activeProjectId)?.hostId
   const wsId = route.effectiveActiveWorkspaceId
   const hasChat = useStore(windowPaneStore, (s) => Boolean(s.panes[s.activePaneId]?.chatId))
@@ -93,15 +98,10 @@ export function MobileShell() {
         </div>
       </div>
       <MobileIdeScreen hidden={screen !== 'ide'} />
-      <ExtensionDialog />
       <NativeSettingsFeeds
         spaceId={route.activeProjectId}
         agentsHostId={agentsHostId}
         shownHost={shownHost}
-      />
-      <SettingsDialog
-        isOpen={isSettingsOpen && !hasNativeChrome()}
-        onClose={() => useUIState.getState().setIsSettingsDialogVisible(false)}
       />
       <ShellChrome />
     </SidebarProvider>

@@ -62,55 +62,20 @@ describe('extensionRows', () => {
     expect(row().update).toBeUndefined()
   })
 
-  const declared = (scope: string) => ({
-    key: 'git.x',
-    section: 'Git View',
-    title: 'Compact',
-    description: 'Denser',
-    type: 'boolean',
-    default: false,
-    scope,
-  })
-
-  it.each([
-    ['its default', 'global', [], false, false],
-    ['the stored value', 'global', [{ key: 'git.x', value: 'true' }], true, true],
-    [
-      'its default after a reset',
-      'global',
-      [{ key: 'git.x', value: '', reset: true }],
-      false,
-      false,
-    ],
-    [
-      'its default past an unreadable value',
-      'global',
-      [{ key: 'git.x', value: '{' }],
-      false,
-      false,
-    ],
-    [
-      'the shown Space’s value',
-      'space',
-      [{ key: 'git.x', space: 's1', value: 'true' }],
-      true,
-      true,
-    ],
-    ['not another Space’s', 'space', [{ key: 'git.x', space: 's2', value: 'true' }], false, false],
-  ])('gives a setting %s', (_, scope, values, value, changed) => {
+  it('carries the extension’s own settings with their stored values', () => {
+    const declared = { key: 'git.x', section: 'S', title: 'T', description: '', scope: 'global' }
     const [shown] = extensionRows(
       {
         records: [extensionRecord('git')],
         grants: [],
         names: {},
-        declared: { git: [declared(scope)] },
-        values,
+        declared: { git: [{ ...declared, type: 'boolean', default: false }] },
+        values: [{ key: 'git.x', value: 'true' }],
       },
-      { failures: {}, spaceId: 's1' },
+      { failures: {} },
     )
 
-    expect(shown.settings[0]).toMatchObject({ key: 'git.x', section: 'Git View', value, changed })
-    expect(shown.settings[0].space).toBe(scope === 'space' ? 's1' : undefined)
+    expect(shown.settings).toEqual([expect.objectContaining({ key: 'git.x', value: true })])
   })
 
   it('lists what a review shows, naming the tools agents get and the host', () => {

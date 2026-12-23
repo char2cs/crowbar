@@ -1,21 +1,6 @@
 type Ask = { label: string; sentence: string }
 type Tool = { name: string; description: string }
 
-export type ExtensionSettingValue = string | number | boolean
-
-export type ExtensionIntent =
-  | { type: 'setExtensionEnabled'; id: string; enabled: boolean }
-  | { type: 'approveGrant'; extension: string; capability: string }
-  | { type: 'revokeGrant'; extension: string; capability: string }
-  | { type: 'acceptUpdate'; id: string }
-  | {
-      type: 'setExtensionSetting'
-      extension: string
-      key: string
-      space?: string
-      value?: ExtensionSettingValue
-    }
-
 export type NativeExtensionsSettings = {
   hostId: string
   hostName: string
@@ -41,7 +26,7 @@ export type NativeExtensionsSettings = {
       title: string
       description: string
       type: string
-      value: ExtensionSettingValue
+      value: string | number | boolean
       changed: boolean
     }[]
   }[]
