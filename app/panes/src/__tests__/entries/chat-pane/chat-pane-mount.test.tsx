@@ -77,7 +77,6 @@ describe('ChatPaneMount', () => {
       active: false,
       surface: 'pane',
       awaiting: false,
-      draft: NO_DRAFT,
     })
     send('activate')
     expect(chatSession.getState().active).toBe(true)
@@ -132,7 +131,7 @@ describe('ChatPaneMount', () => {
   ])('reads the draft target from the params %o', (params, draft) => {
     const send = startedMount()
     send('mount', { threadId: 'draft-2', ...params })
-    expect(chatSession.getState().draft).toEqual(draft)
+    expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.draft).toEqual(draft)
   })
 
   it('feeds the new-thread footer from the shell while mounted and drops it on destroy', () => {

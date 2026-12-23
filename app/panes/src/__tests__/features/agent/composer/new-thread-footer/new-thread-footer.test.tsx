@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { chatSession } from '@/entries/chat-pane/chat-session'
 import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer/new-thread-footer'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import {
@@ -40,6 +39,7 @@ const flow: SlotFooter = {
 }
 const SETTLED: SlotFooterState = { waiting: [], didNotAnswer: [] }
 const retry = vi.fn()
+const SHOWN = { paneId: 'p1', draftId: 'draft-1' }
 
 function feed(footers: SlotFooter[], state = SETTLED) {
   act(() => useFooterFeed.setState({ footers, state, retry }))
@@ -58,13 +58,12 @@ beforeEach(() => {
   retry.mockReset()
   sizeRow(500, 60)
   useFooterValues.setState({}, true)
-  chatSession.setState({ chatId: 'draft-1' })
 })
 afterEach(() => vi.restoreAllMocks())
 
 describe('NewThreadFooter', () => {
   it('draws each contributor’s fields as chips, the owner first, with the defaults chosen', () => {
-    render(<NewThreadFooter />)
+    render(<NewThreadFooter {...SHOWN} />)
     feed([git, flow])
     expect(screen.getByRole('button', { name: 'Where' }).textContent).toBe('this worktree')
     const names = screen.getAllByRole('textbox').map((box) => box.getAttribute('aria-label'))
@@ -72,7 +71,7 @@ describe('NewThreadFooter', () => {
   })
 
   it('keeps what is typed for the draft, to travel with it at Send', () => {
-    render(<NewThreadFooter />)
+    render(<NewThreadFooter {...SHOWN} />)
     feed([git])
     fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'feat/x' } })
     expect(footerEntries('draft-1')).toEqual([
@@ -81,7 +80,7 @@ describe('NewThreadFooter', () => {
   })
 
   it('shows a skeleton for a contributor that has not answered, and fills in when it does', () => {
-    render(<NewThreadFooter />)
+    render(<NewThreadFooter {...SHOWN} />)
     feed([], { waiting: ['git'], didNotAnswer: [] })
     expect(screen.getAllByLabelText('Loading options')).toHaveLength(1)
     feed([git])
@@ -90,7 +89,7 @@ describe('NewThreadFooter', () => {
   })
 
   it('says which extension did not answer and offers a retry', async () => {
-    render(<NewThreadFooter />)
+    render(<NewThreadFooter {...SHOWN} />)
     feed([], { waiting: [], didNotAnswer: [{ extensionId: 'git', name: 'Git' }] })
     expect(screen.getByRole('status').textContent).toContain('Git didn’t answer')
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -102,7 +101,7 @@ describe('NewThreadFooter', () => {
     ['has no overflow chip when everything fits', 500, 0],
   ])('%s', async (_name, width, hidden) => {
     sizeRow(width, 60)
-    render(<NewThreadFooter />)
+    render(<NewThreadFooter {...SHOWN} />)
     feed([git, flow])
     expect(screen.queryAllByRole('button', { name: /more$/ })).toHaveLength(hidden ? 1 : 0)
     if (!hidden) return

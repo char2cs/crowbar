@@ -1,3 +1,4 @@
+import type { DraftTarget } from '@/entries/document/draft-target'
 import type { EditorTabBase } from '../editor/editor-tab-base'
 import type { PaneGroup } from './pane-group'
 import type { SplitDirection } from '../split-direction'
@@ -33,7 +34,7 @@ export interface PaneActions {
   forgetChat(chatId: string): void
   retargetPane(paneId: string, chatId: string, runnerId: string | null): void
   setPaneRunner(paneId: string, runnerId: string | null): void
-  tagDraftThread(chatId: string, parentId: string): void
+  holdDraftTarget(chatId: string, target: DraftTarget): void
   placeRestoredMembers(placed: ReadonlyMap<string, string>, gone: ReadonlySet<string>): void
   adoptBackgroundChat(chatId: string, projectId: string, workspaceId?: string | null): void
   activateView(viewId: string): void

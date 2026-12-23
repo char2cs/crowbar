@@ -193,6 +193,8 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           onHeight={props.surface === 'modal' ? props.onHeight : undefined}
         />
         <DraftBar
+          paneId={props.paneId}
+          chatId={props.chatId}
           wsId={props.wsId}
           hostId={props.hostId}
           pick={pick}
@@ -253,11 +255,15 @@ function DraftDocument({
 }
 
 function DraftBar({
+  paneId,
+  chatId,
   draft,
   hasText,
   onSend,
   ...selection
 }: {
+  paneId: string
+  chatId: string
   wsId: string
   hostId: string
   pick: DraftPick
@@ -279,7 +285,7 @@ function DraftBar({
           sending={draft.sending}
           onOpenTerminal={draft.openTerminal}
         />
-        <NewThreadFooter />
+        <NewThreadFooter paneId={paneId} draftId={chatId} />
         <AttachButton disabled={draft.sending} onChoose={draft.attach} />
         <ComposerActionButton
           idleLabel="Start thread"
