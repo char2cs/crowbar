@@ -6,6 +6,7 @@ import (
 
 	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Operations struct {
@@ -61,6 +62,26 @@ func (o Operations) Unfinished(
 		unfinished = append(unfinished, found...)
 	}
 	return decodeAll(unfinished)
+}
+
+func (o Operations) Retryable(
+	ctx context.Context,
+	kind domainoperation.Kind,
+	thread domainthread.ID,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	var retryable []row
+	for _, state := range domainoperation.RetryableStates() {
+		match := row{Kind: string(kind), Thread: string(thread), State: string(state)}
+		found, err := o.rows.FindWhere(ctx, match)
+		if err != nil {
+			return nil, fmt.Errorf("repository/operation: list retryable: %w", err)
+		}
+		retryable = append(retryable, found...)
+	}
+	return decodeAll(retryable)
 }
 
 func unfinishedMatches() []row {
