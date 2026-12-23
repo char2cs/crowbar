@@ -7,6 +7,8 @@ import type { RepoRisk } from '@/removerepo/repo-risk'
 vi.mock('@crowbar/pane-sdk', () => ({
   request: vi.fn(),
   modal: { close: vi.fn(), setTitle: vi.fn() },
+  followTheme: vi.fn(),
+  page: vi.fn(),
 }))
 
 const requestMock = vi.mocked(request)

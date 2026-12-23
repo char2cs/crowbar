@@ -3,11 +3,13 @@ import { useEffect } from 'react'
 import { CANCEL_LABEL, CONFIRM_LABEL, DISCARD_LEAD, FAILED_LABEL } from '@/discard/discard-copy'
 import { CASCADE_LEAD, DELETE_LABEL, removeAtRiskTitle, removeTitle } from './remove-repo-copy'
 import { useRemoveRepo } from './use-remove-repo'
+import { useDialogPage } from '@/discard/use-dialog-page'
 import '@/discard/confirm.css'
 
 export function RemoveRepoModal() {
   const { label, step, confirm, deleteAnyway } = useRemoveRepo()
   const atRisk = step === 'risk'
+  const fitted = useDialogPage()
 
   useEffect(() => {
     if (label === undefined) return
@@ -15,7 +17,7 @@ export function RemoveRepoModal() {
   }, [label, atRisk])
 
   return (
-    <section className="dc-root">
+    <section ref={fitted} className="dc-root">
       {step === 'failed' && <p role="alert">{FAILED_LABEL}</p>}
       {(atRisk ? DISCARD_LEAD : CASCADE_LEAD).map((line) => (
         <p key={line}>{line}</p>

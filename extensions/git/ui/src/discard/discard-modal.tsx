@@ -12,10 +12,12 @@ import {
 import type { DiscardRisk } from '@/discard/risk/discard-risk'
 import { useDiscardRisk } from './use-discard-risk'
 import { DISCARD_CONSENT } from '@/discard/risk/work-at-risk'
+import { useDialogPage } from '@/discard/use-dialog-page'
 import '@/discard/confirm.css'
 
 export function DiscardModal() {
   const [dropBranch, setDropBranch] = useState(false)
+  const fitted = useDialogPage()
   const load = useDiscardRisk({ dropBranch })
   const risk = load.status === 'ready' ? load.risk : undefined
   const label = risk?.label
@@ -25,7 +27,7 @@ export function DiscardModal() {
   }, [label])
 
   return (
-    <section className="dc-root">
+    <section ref={fitted} className="dc-root">
       {load.status === 'failed' && <p role="alert">{FAILED_LABEL}</p>}
       {risk && <RiskBody risk={risk} dropBranch={dropBranch} onDropBranch={setDropBranch} />}
       <footer>

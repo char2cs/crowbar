@@ -1,5 +1,6 @@
 body:has(.dc-root) {
   margin: 0;
+  background: var(--surface, #ffffff);
 }
 
 .dc-root {
@@ -15,7 +16,6 @@ body:has(.dc-root) {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-height: 100vh;
   padding: 16px;
   background: var(--dc-surface);
   color: var(--dc-foreground);
@@ -62,7 +62,6 @@ body:has(.dc-root) {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: auto;
   padding-top: 8px;
 }
 
