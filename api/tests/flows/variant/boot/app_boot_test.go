@@ -102,3 +102,12 @@ func TestAppBootStart(t *testing.T) {
 		})
 	}
 }
+
+func TestAppBootReachesAnEngineWithAnOutageThroughItsHooksSocket(t *testing.T) {
+	spec := pathsSpec(t, `{"socket":"/s/crowbar.sock"}`)
+	spec.Env[boot.EnvLostStreams] = "2"
+	appBoot := boot.NewAppBoot((&stubApp{}).launch)
+	started, err := appBoot.Start(context.Background(), spec)
+	require.NoError(t, err)
+	requireAttached(t, appBoot, started, "unix:///s/crowbar.sock.hooks")
+}

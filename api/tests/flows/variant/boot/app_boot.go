@@ -13,6 +13,11 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
 )
 
+const (
+	EnvLostStreams = "CROWBAR_TESTHOOKS_LOST_STREAMS"
+	hooksSuffix    = ".hooks"
+)
+
 type AppBoot struct {
 	launch desk.Launcher
 	shell  desk.Shell
@@ -40,6 +45,9 @@ func (a *AppBoot) Start(
 	address, err := engine.Develop(ctx, spec.Binary.Path, spec.Home, nil)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("start app engine: %w", err), stop(ctx))
+	}
+	if env[EnvLostStreams] != "" {
+		address += hooksSuffix
 	}
 	monitor, err := health.NewHealth(address, spec.Version, spec.Timeouts.Poll)
 	if err != nil {

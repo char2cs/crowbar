@@ -298,6 +298,9 @@ func (l Live) specFor(
 	if placement.Path != "" {
 		env[sandbox.EnvPath] = placement.Path
 	}
+	if lost := arrange.LostStreamsOf(declared.Given); lost > 0 {
+		env[boot.EnvLostStreams] = strconv.Itoa(lost)
+	}
 	spec = engine.Spec{
 		Binary:   l.config.Binary,
 		Home:     home,
