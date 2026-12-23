@@ -25,7 +25,7 @@ import {
 import { useDock } from '@/features/agent/chat/dock/use-dock'
 import { useChatFeed, useFeedError } from '@/features/agent/hooks/chat/use-chat-feed'
 import { useChatTelemetry } from '@/features/agent/hooks/chat/use-chat-entity'
-import { getScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-positions'
+import { getScrollPosition } from '@/features/agent/stores/chat-store'
 import { usePromptHistory } from '@/features/agent/hooks/prompt-assist/use-prompt-history'
 
 const NO_MOMENTS: readonly PromptMoment[] = []

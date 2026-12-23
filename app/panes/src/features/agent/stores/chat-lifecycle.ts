@@ -4,7 +4,6 @@ import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { chatViewOf } from '@/core/entities/sidebar/views-from-entities'
 import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
-import { clearScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-positions'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 
@@ -16,7 +15,6 @@ export function forgetWithChat(forget: (chatId: string) => void): void {
 
 function forget(chatId: string) {
   for (const drop of forgetters) drop(chatId)
-  clearScrollPosition(chatId)
   windowPaneStore.getState().paneActions.forgetChat(chatId)
 }
 
