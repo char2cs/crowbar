@@ -436,6 +436,18 @@ func orEmpty(
 	return in
 }
 
+func assertInner(
+	t *testing.T,
+	fake *bootOpFake,
+	want *problem.Problem,
+) {
+	t.Helper()
+	if want == nil {
+		return
+	}
+	assert.Equal(t, *want, problem.Of(fake.failed["inner"]))
+}
+
 func TestBootOperationsSettlesInnerOperationsWithTheResume(t *testing.T) {
 	failure := problem.Problem{Code: problem.Conflict, Message: "work at risk"}
 	unapproved := problem.Problem{Code: problem.NeedsApproval, Message: "Git needs approval in Settings › Extensions", Extension: "git"}
@@ -509,9 +521,7 @@ func TestBootOperationsSettlesInnerOperationsWithTheResume(t *testing.T) {
 			assert.Equal(t, orEmpty(tc.wantFailed), fake.reasons())
 			assert.Equal(t, tc.wantFinished, fake.finished)
 			assert.Equal(t, tc.wantCancel, fake.cancelled)
-			if tc.wantInner != nil {
-				assert.Equal(t, *tc.wantInner, problem.Of(fake.failed["inner"]))
-			}
+			assertInner(t, fake, tc.wantInner)
 		})
 	}
 }
