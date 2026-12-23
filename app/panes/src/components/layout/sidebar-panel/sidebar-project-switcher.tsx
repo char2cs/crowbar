@@ -76,13 +76,11 @@ function useHeaderScale() {
   const metrics = useRowMetrics()
   if (!metrics) return null
   const tile = { width: metrics.projectTile, height: metrics.projectTile }
+  const titleLineHeight = `${metrics.projectTitleSize + TITLE_LEADING_PX}px`
   return {
     tile,
     bar: { height: metrics.projectHeight },
-    name: {
-      fontSize: metrics.projectTitleSize,
-      lineHeight: `${metrics.projectTitleSize + TITLE_LEADING_PX}px`,
-    },
+    name: { fontSize: metrics.projectTitleSize, lineHeight: titleLineHeight },
   }
 }
 
