@@ -187,6 +187,7 @@ describe('ProvidersSettings', () => {
 
     expect(screen.getByRole('heading', { name: 'Agents' })).toBeInTheDocument()
     expect(screen.getByText(/coding CLIs Crowbar runs your chats on/i)).toBeInTheDocument()
+    expect(screen.getByTestId('default-permission-level-trigger')).toBeInTheDocument()
   })
 
   it('shows an empty state when the daemon genuinely reports no providers', () => {
