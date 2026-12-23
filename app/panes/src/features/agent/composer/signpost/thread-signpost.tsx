@@ -24,12 +24,9 @@ function approvalNeededBy(error: Problem | undefined): string | undefined {
 function FailedThread({ error, retry, remove }: Failed) {
   const runCommand = useSlotFeed((state) => state.runCommand)
   const extension = approvalNeededBy(error)
-  const message = extension
-    ? `${extension} needs approval in Settings › Extensions`
-    : (error?.message ?? UNEXPLAINED_FAILURE)
   return (
     <div className="pill halted" role="status" data-touch={IS_MOBILE || undefined}>
-      <span className="msg">{message}</span>
+      <span className="msg">{error?.message ?? UNEXPLAINED_FAILURE}</span>
       {extension && runCommand && (
         <Button pill size="xs" onClick={() => runCommand(`settings.extensions.${extension}`)}>
           Open settings

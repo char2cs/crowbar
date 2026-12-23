@@ -5,7 +5,11 @@ import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import type { Problem } from '@/lib/errors/problem/problem'
 
 const BROKE: Problem = { code: 'internal', message: 'The worktree could not be made' }
-const APPROVAL: Problem = { code: 'needs_approval', message: 'needs approval', extension: 'git' }
+const APPROVAL: Problem = {
+  code: 'needs_approval',
+  message: 'Git needs approval in Settings › Extensions',
+  extension: 'git',
+}
 
 afterEach(() => useSlotFeed.setState({ runCommand: undefined }))
 
@@ -41,17 +45,17 @@ describe('ThreadSignpost', () => {
 
   it.each([
     {
-      name: 'names the extension that needs approval and opens its settings',
+      name: 'gives the daemon sentence and opens the settings of the named extension',
       error: APPROVAL,
       client: true,
-      shown: 'git needs approval in Settings › Extensions',
+      shown: APPROVAL.message,
       commands: ['settings.extensions.git'],
     },
     {
       name: 'offers no settings button without a shell client',
       error: APPROVAL,
       client: false,
-      shown: 'git needs approval in Settings › Extensions',
+      shown: APPROVAL.message,
       commands: [],
     },
     {
