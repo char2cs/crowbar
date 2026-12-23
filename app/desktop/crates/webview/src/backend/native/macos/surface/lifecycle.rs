@@ -38,6 +38,7 @@ fn builder_for<'a>(
             host,
             extension,
             install,
+            ..
         } => scheme(WebViewBuilder::new())
             .with_data_store_identifier(store_identifier((host, extension), install)),
         Kind::Browser => WebViewBuilder::new().with_data_store_identifier(BROWSER_STORE),
