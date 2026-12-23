@@ -1,14 +1,25 @@
 type EvictionListener = (wsId: string) => void
 
-const listeners = new Set<EvictionListener>()
+class WorkspaceEvictionRequests {
+  private readonly listeners = new Set<EvictionListener>()
 
-export function requestWorkspaceEviction(wsId: string): void {
-  for (const listener of listeners) listener(wsId)
-}
+  readonly request = (wsId: string): void => {
+    for (const listener of this.listeners) listener(wsId)
+  }
 
-export function subscribeWorkspaceEviction(listener: EvictionListener): () => void {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
+  readonly subscribe = (listener: EvictionListener): (() => void) => {
+    this.listeners.add(listener)
+    return () => this.drop(listener)
+  }
+
+  private drop(listener: EvictionListener): void {
+    this.listeners.delete(listener)
   }
 }
+
+function createWorkspaceEvictionRequests(): WorkspaceEvictionRequests {
+  return new WorkspaceEvictionRequests()
+}
+
+export const { request: requestWorkspaceEviction, subscribe: subscribeWorkspaceEviction } =
+  createWorkspaceEvictionRequests()
