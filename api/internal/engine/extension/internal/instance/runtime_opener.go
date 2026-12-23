@@ -33,3 +33,9 @@ func (o *runtimeOpener) Open(
 ) {
 	return o.runtime.Instantiate(ctx, o.module, o.imports, o.limits)
 }
+
+func (o *runtimeOpener) Close(
+	ctx context.Context,
+) error {
+	return o.module.Close(ctx)
+}

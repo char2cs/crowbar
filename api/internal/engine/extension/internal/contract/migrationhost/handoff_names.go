@@ -2,10 +2,16 @@ package migrationhost
 
 import (
 	"context"
+	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/threadport"
+)
+
+const (
+	movePrefix   = "move/"
+	keySeparator = "/"
 )
 
 type handoffNames struct {
@@ -27,6 +33,10 @@ func (h *handoffNames) Names(
 	if err != nil {
 		return false
 	}
-	_, named := kept[threadID.String()]
-	return named
+	for key := range kept {
+		if strings.HasPrefix(key, movePrefix) && strings.HasSuffix(key, keySeparator+threadID.String()) {
+			return true
+		}
+	}
+	return false
 }
