@@ -22,6 +22,7 @@ impl ConnectionNotice {
         &mut self,
         status: BackendStatus,
     ) -> NoticeAct {
+        let status = self.read(status);
         if self.followed.as_ref() == Some(&status) {
             return NoticeAct::Keep;
         }
@@ -32,6 +33,16 @@ impl ConnectionNotice {
         };
         self.followed = Some(status);
         act
+    }
+
+    fn read(
+        &self,
+        status: BackendStatus,
+    ) -> BackendStatus {
+        match status {
+            BackendStatus::Migrating if self.reach == Reach::Reached => BackendStatus::Disconnected,
+            other => other,
+        }
     }
 
     pub(crate) fn warn(&mut self) -> (ToastContent, ToastLifetime) {
@@ -98,7 +109,7 @@ mod tests {
 
     #[test]
     fn an_outage_warns_after_a_moment_and_its_end_says_reconnected_once() {
-        use BackendStatus::{Connected, Disconnected, Migrating};
+        use BackendStatus::{Connected, Disconnected};
         let cases: Vec<Case<'_>> = vec![
             (&[Connected], vec![NoticeAct::Settle]),
             (
@@ -110,17 +121,29 @@ mod tests {
                     reconnected(),
                 ],
             ),
-            (
-                &[Connected, Disconnected, Migrating, Connected],
-                vec![
-                    NoticeAct::Settle,
-                    NoticeAct::WarnLater,
-                    NoticeAct::Dismiss,
-                    NoticeAct::Settle,
-                ],
-            ),
         ];
         assert_cases(cases);
+    }
+
+    #[test]
+    fn a_reached_backend_that_is_away_reads_the_same_in_every_order_of_events() {
+        use BackendStatus::{Connected, Disconnected, Migrating};
+        let outages: [&[BackendStatus]; 4] = [
+            &[Disconnected],
+            &[Disconnected, Migrating],
+            &[Migrating],
+            &[Migrating, Disconnected],
+        ];
+        for outage in outages {
+            let statuses = [&[Connected], outage, &[Connected]].concat();
+            let mut acted = acts(&statuses);
+            acted.retain(|act| *act != NoticeAct::Keep);
+            assert_eq!(
+                acted,
+                vec![NoticeAct::Settle, NoticeAct::WarnLater, reconnected()],
+                "{statuses:?}"
+            );
+        }
     }
 
     #[test]
