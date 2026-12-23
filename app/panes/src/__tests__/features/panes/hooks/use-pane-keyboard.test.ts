@@ -110,7 +110,7 @@ import * as spaceKeys from '@/core/entities/operation/list/space-of-key'
 vi.spyOn(spaceKeys, 'isSpaceKey').mockImplementation(isSpaceKey)
 
 import { usePaneKeyboard } from '@/features/panes/hooks/use-pane-keyboard'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 

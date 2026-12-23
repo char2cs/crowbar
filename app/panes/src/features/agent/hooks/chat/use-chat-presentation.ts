@@ -3,8 +3,8 @@ import {
   getDefaultChatPresentation,
   useSplitPresentationEnabled,
   type ChatPresentation,
-} from '@/features/settings/lib/chat/chat-presentation'
-import { type LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
+} from '@/features/settings/lib/chat-presentation'
+import { type LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { chatStore, useChatStore } from '@/features/agent/stores/chat-store'
 import { IS_MOBILE } from '@/lib/shell/platform'
 import type { PaneViewPresentation } from '@/features/agent/hooks/pane/pane-view-presentation'

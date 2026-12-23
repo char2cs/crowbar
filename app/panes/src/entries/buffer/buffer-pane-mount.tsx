@@ -10,7 +10,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import { bufferSession } from './buffer-session'
-import { FontStyleInjector } from '@/features/settings/components/font/font-style-injector'
+import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 
 export class BufferPaneMount {
   private root: Root | null = null

@@ -6,7 +6,7 @@ import {
   usePaneViewPresentation,
 } from '@/features/agent/hooks/chat/use-chat-presentation'
 import { chatStore } from '@/features/agent/stores/chat-store'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
 
 const platform = vi.hoisted(() => ({ mobile: false }))

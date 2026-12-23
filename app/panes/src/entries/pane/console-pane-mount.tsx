@@ -8,7 +8,7 @@ import { openTransport } from '@/features/hosts/lib/transport/open-transport'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import { ConsolePane } from './console-pane'
-import { FontStyleInjector } from '@/features/settings/components/font/font-style-injector'
+import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 
 const BROWSER_TIMERS = {
   set: (fn: () => void, ms: number) => setTimeout(fn, ms),

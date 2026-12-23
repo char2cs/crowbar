@@ -10,7 +10,7 @@ vi.mock('@/features/editor/lsp/client/lsp-client', () => ({
 vi.mock('@/lib/errors/report', () => ({ report }))
 
 import { formatDocumentWithLsp } from '@/features/editor/lsp/edit/format-buffer'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { workspaceRef } from '@/lib/api/document/documents'
 
 const REF = workspaceRef('ws-1', 'a.ts')

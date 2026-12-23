@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTerminalShortcuts } from '@/features/terminal/hooks/use-terminal-shortcuts'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const container = document.createElement('div')
 const inner = container.appendChild(document.createElement('textarea'))

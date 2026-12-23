@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { minimalIconTheme } from '@/extensions/icon-themes/builtin/minimal-theme'
 import { iconThemeRegistry } from '@/extensions/icon-themes/icon-theme-registry'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 describe('FileExplorerIcon', () => {
   afterEach(() => iconThemeRegistry.unregisterTheme(minimalIconTheme.id))

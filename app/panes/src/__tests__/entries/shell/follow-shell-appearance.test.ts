@@ -4,7 +4,7 @@ import type { ThemeTokens } from '@/sdk/theme/theme-tokens'
 
 const updateSetting = vi.fn()
 
-vi.mock('@/features/settings/store', () => ({
+vi.mock('@/features/settings/stores/settings-store', () => ({
   useSettingsStore: { getState: () => ({ updateSetting }) },
 }))
 

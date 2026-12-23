@@ -9,7 +9,7 @@ import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/win
 import type { HostedSpace } from '@/core/entities/hosted-space'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import {
   projectDTO,

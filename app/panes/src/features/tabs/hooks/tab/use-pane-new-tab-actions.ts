@@ -3,7 +3,7 @@ import { ensurePaneChatThenOpen, openNewTabPage } from '@/features/panes/lib/pan
 import { openUntitledDocument } from '@/features/editor/documents/open/open-document'
 import { useBufferActions } from '@/features/workspace/stores/hooks/use-buffer-store'
 import { browserHomepage } from '@/features/browser/lib/address/homepage'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 type OpenContent = ReturnType<typeof useBufferActions>['openContent']
 type Opener = (target: string, tabWsId: string) => void

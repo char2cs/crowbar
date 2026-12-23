@@ -12,7 +12,7 @@ import { preloadEditorFor } from '@/features/panes/lib/buffer/editor-surface-loa
 import { useChatThreadHeaderModel } from '@/features/tabs/hooks/use-chat-thread-header-model'
 import { useIconDataUris } from '@/lib/shell/icon-data-uri'
 import { report } from '@/lib/errors/report'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focus/focused-workspace-context-store'
 import { isImageUrl, projectIconUrl } from '@/features/window/lib/project-icon-url'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'

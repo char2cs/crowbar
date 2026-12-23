@@ -20,7 +20,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useEffectiveChordMap } from '@/features/keymaps/use-effective-keymap'
 import { eventMatchesChord } from '@/features/keymaps/lib/chord'
 import { BROWSER_TOGGLE_PICK } from '@/features/keymaps/lib/registry'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { searchTemplateFor } from '@/features/browser/lib/address/search-engines'
 import { normalizeBrowserUrl } from '@/features/browser/lib/address/normalize-url'
 

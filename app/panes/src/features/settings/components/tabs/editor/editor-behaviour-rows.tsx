@@ -1,5 +1,5 @@
-import { NumberSettingRow } from '../control/number-setting-row'
-import { SwitchSettingRow } from '../control/switch-setting-row'
+import { NumberSettingRow } from '../number-setting-row'
+import { SwitchSettingRow } from '../switch-setting-row'
 
 export function EditorBehaviourRows() {
   return (

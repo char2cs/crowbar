@@ -1,6 +1,6 @@
 import { BOTTOM_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { usePaneTopRowEdges } from '../../hooks/bar/use-pane-top-row-edges'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import { ChatHeaderSlot } from '@/features/agent/hooks/pane/chat-header-slot'
 import { ChatThreadHeader } from './chat-thread-header'

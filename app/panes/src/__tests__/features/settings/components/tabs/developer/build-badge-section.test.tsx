@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { BuildBadgeSection } from '@/features/settings/components/tabs/developer/build-badge-section'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const mode = () => useSettingsStore.getState().settings.buildBadgeOverride
 const withMode = (buildBadgeOverride: 'auto' | 'dev' | 'nightly' | 'beta' | 'release' | 'off') =>

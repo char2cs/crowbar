@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { SettingsSearchInput } from '@/features/settings/components/nav/settings-search-input'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 afterEach(() => act(() => useSettingsStore.getState().clearSearch()))
 

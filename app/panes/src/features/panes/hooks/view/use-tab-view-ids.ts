@@ -1,5 +1,5 @@
 import { useStore } from 'zustand'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { selectProjectViewIds } from '../../lib/view/view-selectors'
 import { windowPaneStore } from '../../stores/window-pane-store'
 

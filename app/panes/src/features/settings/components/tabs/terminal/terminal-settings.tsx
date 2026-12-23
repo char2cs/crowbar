@@ -1,7 +1,7 @@
-import Section from '@/features/settings/components/row/settings-section'
-import { NumberSettingRow } from '@/features/settings/components/tabs/control/number-setting-row'
-import { SelectSettingRow } from '@/features/settings/components/tabs/control/select-setting-row'
-import { SwitchSettingRow } from '@/features/settings/components/tabs/control/switch-setting-row'
+import Section from '@/features/settings/components/form/settings-section'
+import { NumberSettingRow } from '@/features/settings/components/tabs/number-setting-row'
+import { SelectSettingRow } from '@/features/settings/components/tabs/select-setting-row'
+import { SwitchSettingRow } from '@/features/settings/components/tabs/switch-setting-row'
 import { TerminalFontFamilyRow } from '@/features/settings/components/tabs/terminal/terminal-font-family-row'
 
 const NUMBER_WIDTH = 'number'

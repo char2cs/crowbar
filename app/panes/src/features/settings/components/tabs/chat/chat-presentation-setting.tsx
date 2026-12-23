@@ -1,5 +1,5 @@
-import Section from '@/features/settings/components/row/settings-section'
-import { SwitchSettingRow } from '@/features/settings/components/tabs/control/switch-setting-row'
+import Section from '@/features/settings/components/form/settings-section'
+import { SwitchSettingRow } from '@/features/settings/components/tabs/switch-setting-row'
 
 export function ChatPresentationSetting() {
   return (

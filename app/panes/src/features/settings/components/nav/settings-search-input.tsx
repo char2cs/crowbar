@@ -1,6 +1,6 @@
 import { MagnifyingGlass as Search } from '@phosphor-icons/react'
 import { Input } from '@/components/ui/input/input'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 interface SettingsSearchInputProps {
   className?: string

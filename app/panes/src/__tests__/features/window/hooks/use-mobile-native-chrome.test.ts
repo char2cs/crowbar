@@ -19,7 +19,7 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
 import { useMobileNativeChrome } from '@/features/window/hooks/use-mobile-native-chrome'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 
 const describeButtons = (list: ChromeButton[] | undefined) =>

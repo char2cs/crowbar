@@ -11,8 +11,8 @@ import {
 } from '@/features/settings/lib/appearance/system-theme'
 import { SystemThemeSync } from '@/features/settings/lib/appearance/system-theme-sync'
 import { setMacOSWindowAppearance } from '@/lib/shell/window-appearance'
-import type { Settings } from '@/features/settings/types/state/settings'
-import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
+import type { Settings } from '@/features/settings/types/settings'
+import type { ThemeMode } from '@/features/settings/types/theme-mode'
 
 const ALL_THEME_CLASSES = [
   'force-crowbar-light',

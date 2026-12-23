@@ -10,7 +10,7 @@ vi.mock('@/lib/shell/window-appearance', () => ({
 
 import { applySettingSideEffect } from '@/features/settings/lib/shell/settings-effects'
 import { defaultSettings } from '@/features/settings/config/default-settings'
-import type { Settings } from '@/features/settings/types/state/settings'
+import type { Settings } from '@/features/settings/types/settings'
 
 function applyTheme(theme: Settings['theme'], themeMode: Settings['themeMode'] = 'light'): void {
   const settings: Settings = { ...defaultSettings, theme, themeMode }

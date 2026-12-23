@@ -1,4 +1,4 @@
-import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
+import type { ThemeMode } from '@/features/settings/types/theme-mode'
 import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 
 export type NativeChromeIntent =

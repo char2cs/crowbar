@@ -96,7 +96,7 @@ import { AgentChatPaneGate } from '@/features/agent/components/pane/agent-chat-p
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { useZoomStore } from '@/features/window/stores/viewport/zoom-store'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import {
   nextVersion,
   seedChats,

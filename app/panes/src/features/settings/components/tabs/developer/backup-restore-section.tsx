@@ -1,10 +1,10 @@
 import { useRef } from 'react'
 import { primitiveConfirm } from '@/components/ui/primitive-dialog/primitive-dialog'
-import { SettingRow } from '@/features/settings/components/row/setting-row'
-import Section from '@/features/settings/components/row/settings-section'
-import { SettingActionButton } from '@/features/settings/components/tabs/control/setting-action-button'
+import { SettingRow } from '@/features/settings/components/form/setting-row'
+import Section from '@/features/settings/components/form/settings-section'
+import { SettingActionButton } from '@/features/settings/components/tabs/setting-action-button'
 import { downloadSettingsFile } from '@/features/settings/lib/transfer/settings-download'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
 
 function handleExport() {

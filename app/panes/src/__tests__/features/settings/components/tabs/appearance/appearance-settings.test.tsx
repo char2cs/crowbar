@@ -2,7 +2,7 @@ import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AppearanceSettings } from '@/features/settings/components/tabs/appearance/appearance-settings'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { themeRegistry } from '@/extensions/theme-registry'
 
 function colorThemeTriggerValue(): string {

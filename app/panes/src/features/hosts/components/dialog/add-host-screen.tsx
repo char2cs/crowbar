@@ -3,14 +3,14 @@ import { CrowbarWordmark } from '@/components/ui/decoration/crowbar-wordmark'
 import { CODE_SHAPE_NOTICE, usePairingFlow } from '@/features/hosts/hooks/use-pairing-flow'
 import type { PairingFlow } from '@/features/hosts/types/pairing/pairing-flow'
 import type { PairingPending } from '@/features/hosts/types/pairing/pairing-pending'
-import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
+import type { ThemeMode } from '@/features/settings/types/theme-mode'
 import {
   onNativeChromeIntent,
   setNativeChrome,
 } from '@/features/window/native-chrome/native-chrome-bridge'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 import { useThemeVersion } from '@/features/editor/theme/use-theme-version'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { readNativePalette } from '@/lib/native/native-palette'
 
 const WELCOME_LABEL = 'Let’s build together'

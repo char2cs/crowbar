@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from 'react'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import type { TerminalSearchState } from './search/terminal-search-state'
 
 const DEFAULT_FONT_SIZE = 14

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { buildInnerViewStyle, buildPaneContentStyle } from '../lib/layout/pane-border'
 import { useSidebarOptional } from '@/components/ui/sidebar/sidebar-context'
 import { cn } from '@/lib/styling/class-names'

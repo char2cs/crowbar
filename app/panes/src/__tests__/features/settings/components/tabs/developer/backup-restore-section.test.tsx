@@ -14,7 +14,7 @@ import { primitiveConfirm } from '@/components/ui/primitive-dialog/primitive-dia
 import { BackupRestoreSection } from '@/features/settings/components/tabs/developer/backup-restore-section'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
 import { downloadSettingsFile } from '@/features/settings/lib/transfer/settings-download'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
 
 beforeEach(() => {

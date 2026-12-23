@@ -3,10 +3,10 @@ import { AddDeviceDialog } from '@/features/hosts/components/dialog/add-device-d
 import { type Minted } from '@/features/hosts/types/device/minted'
 import type { DeviceAccess } from '@/features/hosts/types/device/device-access'
 import type { PairedDevice } from '@/features/hosts/types/device/paired-device'
-import { SettingRow } from '@/features/settings/components/row/setting-row'
-import Section from '@/features/settings/components/row/settings-section'
+import { SettingRow } from '@/features/settings/components/form/setting-row'
+import Section from '@/features/settings/components/form/settings-section'
 import { DeviceRow } from '@/features/settings/components/tabs/device/device-row'
-import { SettingActionButton } from '@/features/settings/components/tabs/control/setting-action-button'
+import { SettingActionButton } from '@/features/settings/components/tabs/setting-action-button'
 
 interface PairedDevicesSectionProps {
   access: DeviceAccess

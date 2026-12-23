@@ -6,7 +6,7 @@ import { buildVisibleFileTreeRows } from '@/features/file-explorer/lib/row/visib
 import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
 import type { VisibleFileTreeRow } from '@/features/file-explorer/lib/row/visible-file-tree-row'
 import type { FileEntry } from '@/features/file-system/file-entry'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 interface UseFileExplorerVisibleRowsOptions {
   wsId: string

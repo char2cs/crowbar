@@ -11,7 +11,7 @@ import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/work
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const sidebar = vi.hoisted(() => ({ open: true }))
 vi.mock('@/components/ui/sidebar/sidebar-context', async (importOriginal) => {

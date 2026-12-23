@@ -11,7 +11,7 @@ vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a
 
 import * as api from '@/features/agent/api/provider/agent-providers-api'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const BARE = { displayName: 'Claude', icon: '<svg/>' }
 const CATALOGUE_PROVIDER = {

@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
 import { useFontSettingField } from '@/features/settings/hooks/font/use-font-setting-field'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 beforeEach(() => {
   act(() => useSettingsStore.setState({ settings: getDefaultSettingsSnapshot() }))

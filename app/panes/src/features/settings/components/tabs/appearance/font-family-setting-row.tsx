@@ -1,7 +1,7 @@
 import { useFontSettingField } from '@/features/settings/hooks/font/use-font-setting-field'
-import { SettingRow } from '@/features/settings/components/row/setting-row'
-import { SETTINGS_CONTROL_WIDTHS } from '../../row/settings-control-widths'
-import { FontSelector } from '../../font/font-selector'
+import { SettingRow } from '@/features/settings/components/form/setting-row'
+import { SETTINGS_CONTROL_WIDTHS } from '../../form/settings-control-widths'
+import { FontSelector } from '../../font-selector'
 
 export function FontFamilySettingRow() {
   const { field, resolvedValue, fontOptions } = useFontSettingField('fontFamily')

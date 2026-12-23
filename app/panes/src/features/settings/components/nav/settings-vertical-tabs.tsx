@@ -1,6 +1,6 @@
 import * as React from 'react'
-import { useVisibleSettingsTabs } from '@/features/settings/hooks/field/use-visible-settings-tabs'
-import { useSettingsStore } from '@/features/settings/store'
+import { useVisibleSettingsTabs } from '@/features/settings/hooks/use-visible-settings-tabs'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import type { SettingsTabsProps } from '@/features/settings/components/nav/settings-tabs-props'
 import type { SettingsTab } from '@/features/window/stores/settings-tab'
 import type { SettingsTabItem } from '@/features/settings/components/nav/settings-tab-item'

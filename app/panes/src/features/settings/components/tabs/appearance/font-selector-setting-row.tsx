@@ -1,6 +1,6 @@
-import { FontSelector } from '@/features/settings/components/font/font-selector'
-import { SettingRow } from '@/features/settings/components/row/setting-row'
-import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/row/settings-control-widths'
+import { FontSelector } from '@/features/settings/components/font-selector'
+import { SettingRow } from '@/features/settings/components/form/setting-row'
+import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/form/settings-control-widths'
 import { useFontSettingField } from '@/features/settings/hooks/font/use-font-setting-field'
 
 type FontSetting = 'uiFontFamily' | 'headingFontFamily'

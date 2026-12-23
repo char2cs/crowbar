@@ -11,8 +11,8 @@ import { normalizeMarkdownFontSize } from '@/features/settings/lib/appearance/ma
 import { normalizeUiFontSize } from '@/features/settings/lib/appearance/ui-font-size'
 import { SEARCH_ENGINE_OPTIONS } from '@/features/browser/lib/address/search-engines'
 import { SYSTEM } from '@/features/settings/lib/appearance/system-theme'
-import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
-import type { Settings } from '@/features/settings/types/state/settings'
+import type { ThemeMode } from '@/features/settings/types/theme-mode'
+import type { Settings } from '@/features/settings/types/settings'
 import { roundToTenth } from '@/lib/styling/round-to-tenth'
 
 type RenderWhitespaceMode = Settings['renderWhitespace']

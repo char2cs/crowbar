@@ -1,5 +1,5 @@
 import { COMMON_TERMINAL_NERD_FONTS } from '@/features/terminal/lib/xterm/terminal-fonts'
-import type { FontInfo } from '@/features/settings/stores/types/font-info'
+import type { FontInfo } from '@/features/settings/types/font-info'
 
 interface TerminalFontOption {
   value: string

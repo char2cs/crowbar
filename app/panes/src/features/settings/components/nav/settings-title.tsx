@@ -7,7 +7,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown/dropdown-menu'
 import type { SettingsTabsProps } from '@/features/settings/components/nav/settings-tabs-props'
-import { useVisibleSettingsTabs } from '@/features/settings/hooks/field/use-visible-settings-tabs'
+import { useVisibleSettingsTabs } from '@/features/settings/hooks/use-visible-settings-tabs'
 
 export function SettingsTitle({ tabs, activeTab, onTabChange }: SettingsTabsProps) {
   const [open, setOpen] = useState(false)

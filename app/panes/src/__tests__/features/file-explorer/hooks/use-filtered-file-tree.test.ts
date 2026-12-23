@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useFilteredFileTree } from '@/features/file-explorer/hooks/use-filtered-file-tree'
 import type { FileEntry } from '@/features/file-system/file-entry'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const files: FileEntry[] = [
   {

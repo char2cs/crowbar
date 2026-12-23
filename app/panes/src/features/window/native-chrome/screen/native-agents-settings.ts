@@ -1,6 +1,6 @@
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
-import type { AgentProvidersStatus } from '@/features/settings/stores/types/agent-providers-status'
+import type { AgentProvidersStatus } from '@/features/settings/types/agent-providers-status'
 
 export type NativeAgentsSettings = {
   hostId: string

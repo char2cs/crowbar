@@ -5,7 +5,7 @@ import { formatChord } from '@/features/keymaps/lib/chord'
 import { getCommand } from '@/features/keymaps/lib/registry'
 import type { Command } from '@/features/keymaps/types/command/command'
 import type { EffectiveBinding } from '@/features/keymaps/types/effective-binding'
-import { useChordCapture } from '@/features/settings/hooks/field/use-chord-capture'
+import { useChordCapture } from '@/features/settings/hooks/use-chord-capture'
 import { cn } from '@/lib/styling/class-names'
 
 const WARNING_ICON_SIZE = 14

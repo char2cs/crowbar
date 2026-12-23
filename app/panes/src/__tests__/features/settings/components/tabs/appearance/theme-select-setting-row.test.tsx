@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ThemeSelectSettingRow } from '@/features/settings/components/tabs/appearance/theme-select-setting-row'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const themes = [
   { id: 'crowbar', name: 'Crowbar' },

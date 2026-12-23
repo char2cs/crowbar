@@ -30,7 +30,7 @@ import {
   replaceDocumentText,
   savedDocumentText,
 } from '@/features/editor/documents/model/document-text'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import * as reports from '@/__tests__/__fixtures__/daemon/reports'

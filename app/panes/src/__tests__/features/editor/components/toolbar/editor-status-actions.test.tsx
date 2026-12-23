@@ -17,7 +17,7 @@ import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/win
 import { EditorStatusActions } from '@/features/editor/components/toolbar/editor-status-actions'
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { workspaceRef } from '@/lib/api/document/documents'
 
 function preferencesButton(): HTMLElement {

@@ -17,7 +17,7 @@ import { ROOT_PANE_POSITION, type PanePosition } from '@/features/panes/types/pa
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import { buildPaneContentStyle } from '@/features/panes/lib/layout/pane-border'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
 
 import * as sidebar from '@/components/ui/sidebar/sidebar-context'

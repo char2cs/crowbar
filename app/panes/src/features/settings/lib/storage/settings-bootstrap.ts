@@ -7,7 +7,7 @@ import {
   persistStoredSettings,
 } from '@/features/settings/lib/storage/settings-persistence'
 import { DARK, getSystemThemePreference } from '@/features/settings/lib/appearance/system-theme'
-import type { Settings } from '@/features/settings/types/state/settings'
+import type { Settings } from '@/features/settings/types/settings'
 
 function resolveSystemTheme(settings: Settings): string {
   return getSystemThemePreference() === DARK ? settings.autoThemeDark : settings.autoThemeLight

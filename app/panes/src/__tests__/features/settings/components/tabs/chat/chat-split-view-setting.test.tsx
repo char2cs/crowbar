@@ -12,13 +12,13 @@ import {
   defaultSettings,
   getDefaultSettingsSnapshot,
 } from '@/features/settings/config/default-settings'
-import { useSplitPresentationEnabled } from '@/features/settings/lib/chat/chat-presentation'
+import { useSplitPresentationEnabled } from '@/features/settings/lib/chat-presentation'
 import {
   normalizeSettingValue,
   normalizeSettings,
 } from '@/features/settings/lib/storage/settings-normalization'
-import type { Settings } from '@/features/settings/types/state/settings'
-import { useSettingsStore } from '@/features/settings/store'
+import type { Settings } from '@/features/settings/types/settings'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const toggle = () => screen.getByTestId('chat-split-view-toggle')
 

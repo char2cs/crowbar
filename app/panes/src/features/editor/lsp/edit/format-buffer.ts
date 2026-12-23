@@ -1,6 +1,6 @@
 import type { TextEdit } from 'vscode-languageserver-types'
 import type { DocumentRef } from '@/lib/api/document/documents'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { LspClient } from '../client/lsp-client'
 import { applyTextEditsToContent } from './workspace-edit'
 import { report } from '@/lib/errors/report'
