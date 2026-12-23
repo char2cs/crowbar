@@ -36,6 +36,13 @@
     if (!target.isContentEditable) return false;
     return document.execCommand(text === '\n' ? 'insertParagraph' : 'insertText', false, text);
   };
+  const paste = (target, held) => {
+    const data = new DataTransfer();
+    if (held.bytes) data.items.add(new File([new Uint8Array(held.bytes)], 'pasted', { type: held.mime }));
+    else data.setData('text/plain', held.text);
+    const event = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+    if (target.dispatchEvent(event) && held.text) insert(target, held.text);
+  };
   const press = (stroke) => {
     const target = document.activeElement || document.body;
     if (!target.isConnected) return { taken: false, attached: false };
@@ -51,6 +58,7 @@
     };
     const unhandled = target.dispatchEvent(new KeyboardEvent('keydown', init));
     const taken = !unhandled || (!!stroke.text && insert(target, stroke.text));
+    if (stroke.paste && unhandled) paste(target, stroke.paste);
     target.dispatchEvent(new KeyboardEvent('keyup', init));
     return { taken, attached: target.isConnected };
   };

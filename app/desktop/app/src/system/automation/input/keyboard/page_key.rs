@@ -1,6 +1,6 @@
 use std::sync::mpsc::Sender;
 
-use gpui::{App, Keystroke};
+use gpui::{App, ClipboardEntry, ClipboardItem, Keystroke};
 use serde_json::json;
 
 use crate::shell::shell_view::ShellView;
@@ -9,6 +9,7 @@ use crate::system::automation::input::keyboard::page_answer::PageAnswer;
 
 const KEY_SCRIPT: &str = include_str!("page_key.js");
 const DELIVERED: &str = "true";
+const PASTE_KEY: &str = "v";
 pub(crate) const NO_TYPING_TARGET: &str = "no page is ready to take typed text";
 
 pub(crate) fn deliver(
@@ -34,7 +35,8 @@ pub(crate) fn deliver(
         return answer(reply, Outcome::failed(NO_TYPING_TARGET));
     };
     let pending = PageAnswer::new(reply.clone(), Outcome::failed(NO_TYPING_TARGET));
-    let asked = handle.ask(&script(strokes), move |text| {
+    let clipboard = cx.read_from_clipboard();
+    let asked = handle.ask(&script(strokes, clipboard.as_ref()), move |text| {
         pending.give(outcome_of(&text));
     });
     if let Err(error) = asked {
@@ -92,13 +94,26 @@ fn focused_is_native(
     focused_pane(shell, cx).is_some_and(|pane| shell.automation_is_native(&pane))
 }
 
-fn script(strokes: &[Keystroke]) -> String {
-    let literal: Vec<_> = strokes.iter().map(stroke_literal).collect();
+fn script(
+    strokes: &[Keystroke],
+    clipboard: Option<&ClipboardItem>,
+) -> String {
+    let literal: Vec<_> = strokes
+        .iter()
+        .map(|stroke| stroke_literal(stroke, clipboard))
+        .collect();
     format!("({KEY_SCRIPT})({})", json!(literal))
 }
 
-fn stroke_literal(stroke: &Keystroke) -> serde_json::Value {
+fn stroke_literal(
+    stroke: &Keystroke,
+    clipboard: Option<&ClipboardItem>,
+) -> serde_json::Value {
+    let primary = stroke.modifiers.control || stroke.modifiers.platform;
+    let pastes = stroke.key == PASTE_KEY && primary;
+    let paste = clipboard.filter(|_| pastes).and_then(pasted);
     json!({
+        "paste": paste,
         "key": stroke.key,
         "text": stroke.key_char,
         "control": stroke.modifiers.control,
@@ -106,6 +121,17 @@ fn stroke_literal(stroke: &Keystroke) -> serde_json::Value {
         "shift": stroke.modifiers.shift,
         "platform": stroke.modifiers.platform,
     })
+}
+
+fn pasted(clipboard: &ClipboardItem) -> Option<serde_json::Value> {
+    let image = clipboard.entries().iter().find_map(|entry| match entry {
+        ClipboardEntry::Image(image) => Some(image),
+        _ => None,
+    });
+    if let Some(image) = image {
+        return Some(json!({"mime": image.format().mime_type(), "bytes": image.bytes()}));
+    }
+    clipboard.text().map(|text| json!({"text": text}))
 }
 
 #[cfg(test)]
@@ -127,7 +153,7 @@ mod tests {
 
     #[test]
     fn strokes_become_a_script_that_replays_them_in_the_page() {
-        let built = script(&[stroke("a", Some("A")), stroke("enter", None)]);
+        let built = script(&[stroke("a", Some("A")), stroke("enter", None)], None);
         assert!(built.starts_with("((strokes) =>"), "{built}");
         for part in [
             r#""key":"a""#,
@@ -136,6 +162,28 @@ mod tests {
             r#""text":null"#,
         ] {
             assert!(built.contains(part), "{part}");
+        }
+    }
+
+    #[test]
+    fn a_paste_chord_carries_what_the_clipboard_holds_and_no_other_key_does() {
+        let held = ClipboardItem::new_string("pasted".into());
+        let image = gpui::Image::from_bytes(gpui::ImageFormat::Png, vec![1, 2]);
+        let picture = ClipboardItem::new_image(&image);
+        let mut paste = stroke("v", None);
+        paste.modifiers = Modifiers::control();
+        let cases = [
+            (&paste, &held, json!({"text": "pasted"})),
+            (
+                &paste,
+                &picture,
+                json!({"mime": "image/png", "bytes": [1, 2]}),
+            ),
+            (&stroke("v", Some("v")), &held, serde_json::Value::Null),
+        ];
+        for (pressed, clipboard, expected) in cases {
+            let literal = stroke_literal(pressed, Some(clipboard));
+            assert_eq!(literal["paste"], expected, "{pressed:?}");
         }
     }
 
@@ -155,7 +203,7 @@ mod tests {
 
     #[test]
     fn the_page_script_refuses_before_the_document_is_complete_and_mounted() {
-        let built = script(&[stroke("left", None)]);
+        let built = script(&[stroke("left", None)], None);
         let guard = built
             .find("document.readyState === 'complete'")
             .expect("the script waits for a complete document");
@@ -171,7 +219,7 @@ mod tests {
 
     #[test]
     fn the_page_script_refuses_typed_text_until_an_editable_element_has_focus() {
-        let built = script(&[stroke("h", Some("h"))]);
+        let built = script(&[stroke("h", Some("h"))], None);
         let focus_guard = built
             .find("if (submitsInput && !editable(document.activeElement)) return false;")
             .expect("the script waits for an editable focus target");
@@ -184,7 +232,7 @@ mod tests {
 
     #[test]
     fn the_page_script_places_the_caret_in_an_editor_before_its_first_typed_character() {
-        let built = script(&[stroke("h", Some("h"))]);
+        let built = script(&[stroke("h", Some("h"))], None);
         let caret_guard = built
             .find("if (submitsInput && !caretWithin(document.activeElement))")
             .expect("the script waits for the caret to sit inside the editor");
