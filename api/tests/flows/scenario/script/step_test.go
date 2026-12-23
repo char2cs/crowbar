@@ -27,6 +27,8 @@ func TestStepValidate(t *testing.T) {
 	}{
 		{name: "key", step: script.Step{Key: "mod+n"}, declared: all},
 		{name: "type", step: script.Step{Type: "hello"}, declared: all},
+		{name: "relaunch", step: script.Step{Relaunch: true}, declared: all},
+		{name: "relaunch without the shell", step: script.Step{Relaunch: true}, declared: apiOnly, wantErr: kind.ErrSurfaceNotDeclared},
 		{name: "click", step: script.Step{Click: &gesture.Click{Target: "projects-retry"}}, declared: all},
 		{name: "click without a target", step: script.Step{Click: &gesture.Click{}}, declared: all, wantErr: kind.ErrMissingField},
 		{name: "right-click", step: script.Step{RightClick: "row"}, declared: all},

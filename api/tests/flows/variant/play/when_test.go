@@ -41,6 +41,7 @@ func TestWhenStepsReachTheirSurface(t *testing.T) {
 		{name: "fault", step: script.Step{Fault: &condition.Fault{Kind: condition.FaultRestart}}, want: "inject:restart:"},
 		{name: "pane.eval", step: script.Step{PaneEval: &inspect.PaneEval{Label: "composer", Script: "focus()"}}, want: "eval:composer:focus()"},
 		{name: "pane.query", step: script.Step{PaneQuery: &inspect.PaneQuery{Label: "chat", Expect: "hi"}}, want: "query:chat"},
+		{name: "relaunch", step: script.Step{Relaunch: true}, want: "restart"},
 		{name: "key", step: script.Step{Key: "mod+n"}, want: "key:mod+n"},
 		{name: "type", step: script.Step{Type: "hello"}, want: "type:hello"},
 		{name: "click", step: script.Step{Click: &gesture.Click{Target: "projects-retry", Button: "right", Count: 2}}, want: "click:projects-retry:right:2"},
