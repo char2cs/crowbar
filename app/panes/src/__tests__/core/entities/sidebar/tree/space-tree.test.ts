@@ -22,32 +22,25 @@ const create = (over: Partial<Operation> = {}): Operation => ({
 })
 
 describe('the tree of a Space', () => {
-  it('files a thread under its parent thread, else its folder, a folder under its parent', () => {
-    const rows = spaceTree(
+  it.each([
+    [
+      'files a thread under its parent thread, else its folder, a folder under its parent',
       [folderRecord({ id: 'f' }), folderRecord({ id: 'g', parentId: 'f' })],
       [
         threadRecord({ thread: 't', folderId: 'g' }),
         threadRecord({ thread: 'u', folderId: 'f', parentThreadId: 't' }),
         threadRecord({ thread: 'w', folderId: 'f', parentThreadId: 'gone' }),
       ],
-      [],
-    )
-    expect(outline(rows).sort()).toEqual([
-      'chat:t<g',
-      'chat:u<t',
-      'chat:w<f',
-      'folder:f<',
-      'folder:g<f',
-    ])
-  })
-
-  it('puts a missing parent and every member of a cycle at the root', () => {
-    const rows = spaceTree(
+      ['chat:t<g', 'chat:u<t', 'chat:w<f', 'folder:f<', 'folder:g<f'],
+    ],
+    [
+      'puts a missing parent and every member of a cycle at the root',
       [folderRecord({ id: 'x', parentId: 'y' }), folderRecord({ id: 'y', parentId: 'x' })],
       [threadRecord({ thread: 't', folderId: 'nowhere' })],
-      [],
-    )
-    expect(rows.map((r) => r.parentId)).toEqual([null, null, null])
+      ['chat:t<', 'folder:x<', 'folder:y<'],
+    ],
+  ])('%s', (_, folders, threads, expected) => {
+    expect(outline(spaceTree(folders, threads, [])).sort()).toEqual(expected)
   })
 
   it('orders siblings by order, then folder, thread folder, thread, then age and id', () => {
