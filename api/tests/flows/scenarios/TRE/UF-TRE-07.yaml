@@ -101,7 +101,11 @@ when:
         clientRequestId: 7a120000-0000-4000-8000-a00000000702
       expect: {status: 200}
   - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000000701, /data/state: running}}
-  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000000702, /data/state: running}}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000000702}
+      deadline: 60s
+      expect: {working: true}
   - post:
       action: thread.placement
       args:
@@ -155,7 +159,11 @@ when:
         status: 200
         "/threads/[thread=7a120000-0000-4000-8000-000000000701]/folderId": "${repoFolder}"
   - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000000701, /data/state: ready}}
-  - wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-000000000702, /data/state: ready}}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000000702}
+      deadline: 60s
+      expect: {working: false}
   - get-until:
       action: home.folder.list
       args: {projectId: "${appSpace}"}
