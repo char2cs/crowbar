@@ -23,6 +23,7 @@ impl ShellView {
             state: &self.state,
             data: &self.data,
             sidebar: &self.sidebar,
+            tabs: &self.tabs,
             cover: self.automation_cover(cx),
             notices: &self.notices,
             modal: self.open_modal(cx),

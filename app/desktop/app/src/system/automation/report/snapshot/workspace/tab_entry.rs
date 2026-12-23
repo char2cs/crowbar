@@ -1,4 +1,4 @@
-use layout::{Layout, Tab};
+use layout::{Layout, Tab, TabId};
 use serde::Serialize;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -11,7 +11,7 @@ pub(crate) struct TabEntry {
 impl TabEntry {
     pub(crate) fn listed(
         layout: &Layout,
-        space: &str,
+        (space, drawn): (&str, &dyn Fn(TabId) -> Option<String>),
     ) -> Vec<Self> {
         let showing = layout.showing(space).map(Tab::id);
         layout
@@ -20,7 +20,7 @@ impl TabEntry {
             .filter(|tab| tab.space() == space)
             .map(|tab| Self {
                 id: tab.id().0.to_string(),
-                title: tab.title().to_owned(),
+                title: drawn(tab.id()).unwrap_or_default(),
                 active: showing == Some(tab.id()),
             })
             .collect()
@@ -29,7 +29,7 @@ impl TabEntry {
 
 #[cfg(test)]
 mod tests {
-    use layout::{Command, TabId};
+    use layout::Command;
 
     use super::*;
 
@@ -56,13 +56,14 @@ mod tests {
     #[test]
     fn the_tabs_of_the_space_are_listed_with_the_last_added_one_shown() {
         let layout = layout_of(&[(1, "a"), (2, "b"), (3, "a")]);
-        let listed: Vec<_> = TabEntry::listed(&layout, "a")
+        let drawn = |id: TabId| Some(format!("drawn {}", id.0));
+        let listed: Vec<_> = TabEntry::listed(&layout, ("a", &drawn))
             .into_iter()
             .map(|tab| (tab.id, tab.title, tab.active))
             .collect();
-        let first = ("1".to_owned(), "tab 1".to_owned(), false);
-        let third = ("3".to_owned(), "tab 3".to_owned(), true);
+        let first = ("1".to_owned(), "drawn 1".to_owned(), false);
+        let third = ("3".to_owned(), "drawn 3".to_owned(), true);
         assert_eq!(listed, [first, third]);
-        assert_eq!(TabEntry::listed(&layout, "none"), []);
+        assert_eq!(TabEntry::listed(&layout, ("none", &drawn)), []);
     }
 }

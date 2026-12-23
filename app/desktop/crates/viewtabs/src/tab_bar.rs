@@ -70,6 +70,20 @@ impl TabBar {
         self.tabs.iter().map(|tab| tab.id)
     }
 
+    #[must_use]
+    pub fn label_of(
+        &self,
+        id: TabId,
+    ) -> Option<String> {
+        let tab = self.tabs.iter().find(|tab| tab.id == id)?;
+        let labels: Vec<&str> = tab
+            .members
+            .iter()
+            .map(|member| member.label.as_ref())
+            .collect();
+        Some(labels.join(", "))
+    }
+
     pub fn new(mint: impl Fn() -> TabId + 'static) -> Self {
         Self {
             tabs: Vec::new(),
@@ -223,6 +237,15 @@ mod tests {
             path.append_to(&mut paints, &mut curves, &mut tiles);
         }
         paints.iter().map(|paint| paint.color).collect()
+    }
+
+    #[gpui::test]
+    fn a_tab_is_named_by_what_its_members_draw(cx: &mut TestAppContext) {
+        let harness = open(cx, vec![view(1, &["a"]), view(2, &["b", "c"])], 1);
+        let (bar, cx) = (harness.bar, harness.cx);
+        let named = bar.read_with(cx, |bar, _| [1, 2, 3].map(|id| bar.label_of(TabId(id))));
+        let drawn = |labels: &str| Some(labels.to_owned());
+        assert_eq!(named, [drawn("a"), drawn("b, c"), None]);
     }
 
     #[gpui::test]
