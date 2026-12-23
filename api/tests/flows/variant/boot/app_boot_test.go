@@ -86,7 +86,7 @@ func TestAppBootStart(t *testing.T) {
 		wantAddr string
 		stops    int
 	}{
-		{name: "the app's socket is the engine's address", report: `{"socket":"/s/crowbar.sock"}`, wantAddr: "unix:///s/crowbar.sock"},
+		{name: "the app's hooks socket is the engine's address", report: `{"socket":"/s/crowbar.sock"}`, wantAddr: "unix:///s/crowbar.sock.hooks"},
 		{name: "the app does not launch", launch: errLaunch, wantErr: errLaunch},
 		{name: "paths reports no socket", report: `{}`, wantErr: engine.ErrNoSocket, stops: 1},
 	}
@@ -101,13 +101,4 @@ func TestAppBootStart(t *testing.T) {
 			requireAttached(t, appBoot, started, tc.wantAddr)
 		})
 	}
-}
-
-func TestAppBootReachesAnEngineWithAnOutageThroughItsHooksSocket(t *testing.T) {
-	spec := pathsSpec(t, `{"socket":"/s/crowbar.sock"}`)
-	spec.Env[boot.EnvLostStreams] = "2"
-	appBoot := boot.NewAppBoot((&stubApp{}).launch)
-	started, err := appBoot.Start(context.Background(), spec)
-	require.NoError(t, err)
-	requireAttached(t, appBoot, started, "unix:///s/crowbar.sock.hooks")
 }

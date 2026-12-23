@@ -7,6 +7,7 @@ import (
 	"maps"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/health"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
 	domainboot "github.com/char2cs/crowbar/api/tests/flows/fault/boot"
@@ -46,7 +47,7 @@ func (a *AppBoot) Start(
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("start app engine: %w", err), stop(ctx))
 	}
-	if env[EnvLostStreams] != "" {
+	if spec.Version == daemon.V1 {
 		address += hooksSuffix
 	}
 	monitor, err := health.NewHealth(address, spec.Version, spec.Timeouts.Poll)

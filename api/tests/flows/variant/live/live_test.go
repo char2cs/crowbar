@@ -285,8 +285,13 @@ func (a *fakeApp) launch(
 			_, _ = w.Write([]byte(appHealth))
 		}
 	})
+	hooks, err := (&net.ListenConfig{}).Listen(ctx, "unix", socket+".hooks")
+	if err != nil {
+		return desk.Shell{}, nil, err
+	}
 	server := &http.Server{Handler: mux, ReadHeaderTimeout: time.Second}
 	go func() { _ = server.Serve(listener) }()
+	go func() { _ = server.Serve(hooks) }()
 	stop := func(context.Context) error {
 		a.stops++
 		return server.Close()
