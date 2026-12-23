@@ -87,7 +87,8 @@ func (e *bundledEnroller) later(
 	newer := installed.Current.Version.Compare(release.Version) < 0
 	migrated := installed.StorageVersion > 0
 	behind := migrated && installed.StorageVersion < storage
-	if newer && installed.Live() && behind {
+	running := newer && installed.Live()
+	if running && behind {
 		return e.stage(ctx, offer, ask, release, decision)
 	}
 	if newer && installed.StorageVersion <= storage {
