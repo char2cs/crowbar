@@ -17,7 +17,7 @@ const preview = async () => {
   ['page', 'block'].forEach((name) => {
     const inner = document.createElement('iframe');
     inner.onload = () => inner.contentWindow.postMessage('told by the preview', '*');
-    inner.src = at + '/panes/ext/git/ui/' + name + '.html#source=' + encodeURIComponent('__SOURCE__');
+    inner.src = at + '/panes/ext/git/' + name + '.html#source=' + encodeURIComponent('__SOURCE__');
     document.body.append(inner);
   });
 };
