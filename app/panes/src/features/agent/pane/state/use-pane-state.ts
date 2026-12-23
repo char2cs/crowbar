@@ -38,7 +38,7 @@ function usePaneOpened({ isVisible }: AgentChatPaneBodyProps): boolean {
   return opened
 }
 
-function useShownChatId(runnerId: string, chatId: string): string {
+export function useShownChatId(runnerId: string, chatId: string): string {
   const runnerChatId = useSelect((s) => (runnerId ? selectRunnerChat(s, runnerId) : ''))
   return runnerChatId || chatId
 }
