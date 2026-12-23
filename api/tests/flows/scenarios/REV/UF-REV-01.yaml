@@ -82,9 +82,11 @@ when:
         folder: 7a140000-0000-4000-8000-0000000000f1
         provider: claude
       expect: {status: 201}
+  - click: {target: space-button}
   - click: {target: "space-quick-${appSpace}"}
-  - clock.advance: 1s
+  - shell-wait: {id: "tree:7a140000-0000-4000-8000-000000000001", deadline: 30s}
   - click: {target: row-7a140000-0000-4000-8000-000000000001}
+  - shell-wait: {id: "tab:1", state: selected, deadline: 10s}
   - pane.check:
       label: "Message the agent"
       script: "(() => { const chip = document.querySelector('[aria-label=\"Review changes\"]'); chip?.click(); return { pressed: chip !== null }; })()"
