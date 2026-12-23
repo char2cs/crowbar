@@ -178,7 +178,12 @@ func (s *reconciliation) markRepo(
 ) {
 	var missing failure.NotRepositoryError
 	broken := errors.As(verified, &missing)
-	return s.apply(space, member.Entry, func(next record.Spec) (record.Spec, error) {
+	return s.apply(space, member.Entry, func(
+		next record.Spec,
+	) (
+		record.Spec,
+		error,
+	) {
 		switch {
 		case broken:
 			next.State = record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}

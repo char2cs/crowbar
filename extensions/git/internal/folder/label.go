@@ -19,7 +19,12 @@ func (s *reconciliation) restyle(
 	err error,
 ) {
 	branch := branchOf(m, worktrees)
-	return s.apply(space, m.Entry, func(next record.Spec) (record.Spec, error) {
+	return s.apply(space, m.Entry, func(
+		next record.Spec,
+	) (
+		record.Spec,
+		error,
+	) {
 		return s.styled(next, branch)
 	})
 }
