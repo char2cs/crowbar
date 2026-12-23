@@ -14,8 +14,6 @@ export interface MarkdownSource {
 type BlockPiece = { block: number }
 type Piece = BlockPiece | { nodes: Descendant[] }
 
-const keyCache = new WeakMap<object, string>()
-
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`
   if (value === null || typeof value !== 'object') return JSON.stringify(value) ?? 'null'
@@ -26,13 +24,20 @@ function canonical(value: unknown): string {
   return `{${entries.join(',')}}`
 }
 
-export function nodeKey(node: Descendant): string {
-  let key = keyCache.get(node)
-  if (key === undefined) {
-    key = canonical(node)
-    keyCache.set(node, key)
+class NodeKeys {
+  private readonly cache = new WeakMap<object, string>()
+
+  readonly keyOf = (node: Descendant): string => {
+    const cached = this.cache.get(node)
+    if (cached !== undefined) return cached
+    const key = canonical(node)
+    this.cache.set(node, key)
+    return key
   }
-  return key
+}
+
+export function createNodeKeys(): NodeKeys {
+  return new NodeKeys()
 }
 
 function isBlockPiece(piece: Piece): piece is BlockPiece {
@@ -242,9 +247,10 @@ export function serializeOverSource(
   value: Value,
   source: MarkdownSource,
   serialize: (nodes: Descendant[]) => string,
+  keys: ReturnType<typeof createNodeKeys>,
 ): string {
   const { text, blocks } = source
-  const at = alignBlocks(value.map(nodeKey), blocks)
+  const at = alignBlocks(value.map(keys.keyOf), blocks)
   releaseSplitLists(value, blocks, at)
   const pieces = piecesOf(value, blocks, at)
   const eol = text.includes('\r\n') ? '\r\n' : '\n'

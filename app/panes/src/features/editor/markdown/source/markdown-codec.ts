@@ -6,7 +6,7 @@ import {
 } from '@platejs/markdown'
 import { TextApi, type Descendant, type Value } from 'platejs'
 import { createPlateEditor } from 'platejs/react'
-import { nodeKey, serializeOverSource, type MarkdownSource } from './markdown-source'
+import { createNodeKeys, serializeOverSource, type MarkdownSource } from './markdown-source'
 import type { ParsedMarkdown } from '@/features/editor/markdown/source/parsed-markdown'
 
 type PlateEditorPlugins = NonNullable<Parameters<typeof createPlateEditor>[0]>['plugins']
@@ -18,6 +18,7 @@ const DESERIALIZE = { withoutMdx: true }
 class MarkdownCodec {
   private deserializeEditor: HeadlessEditor | undefined
   private serializeEditor: HeadlessEditor | undefined
+  private readonly keys = createNodeKeys()
 
   constructor(private readonly plugins: PlateEditorPlugins) {}
 
@@ -36,7 +37,7 @@ class MarkdownCodec {
 
   toMarkdown(value: Value, source?: MarkdownSource): string {
     if (!source) return this.serialize(value)
-    return serializeOverSource(value, source, (nodes) => this.serialize(nodes))
+    return serializeOverSource(value, source, (nodes) => this.serialize(nodes), this.keys)
   }
 
   private blockNodes(
@@ -49,7 +50,7 @@ class MarkdownCodec {
     ) as Value
     const { start, end } = child.position ?? {}
     if (start?.offset !== undefined && end?.offset !== undefined) {
-      source.blocks.push({ start: start.offset, end: end.offset, keys: nodes.map(nodeKey) })
+      source.blocks.push({ start: start.offset, end: end.offset, keys: nodes.map(this.keys.keyOf) })
     }
     return nodes
   }
