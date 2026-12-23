@@ -1844,10 +1844,12 @@ func TestWaitingAnswersNothingWhenTheCurrentVersionCannotBeRead(t *testing.T) {
 	r.stageWidened(t, identity)
 	require.NoError(t, os.WriteFile(filepath.Join(r.home, string(demoID), demoVersion, "crowbar.extension.yaml"), []byte("{"), 0o600))
 
-	_, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+	waiting, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
 
 	require.NoError(t, err)
-	require.False(t, found)
+	require.True(t, found)
+	require.Equal(t, demoID.String(), waiting.Current.ID)
+	require.Empty(t, waiting.Current.Name)
 }
 
 func migratedFrom(
@@ -2046,4 +2048,38 @@ func TestBoot_ADeathInTheFirstMigrationLeavesItToTheNextStart(t *testing.T) {
 
 	require.Equal(t, []any{uint32(0), uint32(0)}, migratedFrom(r))
 	require.Equal(t, 1, r.heldGit(t).StorageVersion)
+}
+
+func (r *rig) breakManifest(
+	t *testing.T,
+	version string,
+) {
+	t.Helper()
+	path := filepath.Join(r.home, string(demoID), version, "crowbar.extension.yaml")
+	require.NoError(t, os.Chmod(path, 0o600))
+	require.NoError(t, os.WriteFile(path, []byte("manifest: ["), 0o600))
+}
+
+func TestAccept_AnUpdateRepairsAVersionThatCannotBeRead(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.stageWidened(t, identity)
+	r.breakManifest(t, demoVersion)
+
+	require.NoError(t, r.ext.Decision.Accept(t.Context(), demoID, decision()))
+
+	require.Equal(t, nextVersion, r.held(t).Current.Version.String())
+	require.Nil(t, r.held(t).Staged)
+}
+
+func TestInstall_AnUpdateRepairsAVersionThatCannotBeRead(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.breakManifest(t, demoVersion)
+
+	updated, err := r.installAt(t, nextVersion, identity)
+
+	require.NoError(t, err)
+	require.Equal(t, nextVersion, updated.Current.Version.String())
+	require.Empty(t, r.retirer.calls)
 }

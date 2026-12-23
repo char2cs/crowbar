@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/startup"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -187,7 +188,7 @@ func (e *engine) finish(
 	if err = e.upgrade.Run(ctx, offer, storage); err != nil {
 		return err
 	}
-	if err = e.retire(ctx, held, offer); err != nil {
+	if err = startup.Retiring(e.logger, e.currentOffer, e.retire)(ctx, held, offer); err != nil {
 		return err
 	}
 	if err = e.registry.Accepting.Accept(ctx, staged.ID); err != nil {
