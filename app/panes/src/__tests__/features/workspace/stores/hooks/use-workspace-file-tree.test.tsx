@@ -6,6 +6,7 @@ import { useWorkspaceFileTree } from '@/features/workspace/stores/hooks/use-work
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
+import { findNode } from '@/features/files/file-tree-api'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import type { AppFile } from '@/features/file-system/app-file'
 import { toastManager } from '@/lib/interaction/toast-manager'
@@ -236,6 +237,57 @@ describe('useWorkspaceFileTree', () => {
 
     await waitFor(() => expect(store.getState().files).toHaveLength(1))
     expect(reconcileBuffers).toHaveBeenCalledWith('ws-test')
+  })
+
+  it('re-lists every loaded folder once on a resync, keeping what is expanded', async () => {
+    const dir = (path: string): AppFile => ({
+      name: path.split('/').at(-1) ?? path,
+      path,
+      isDir: true,
+      children: undefined,
+    })
+    const file = (path: string): AppFile => ({
+      name: path.split('/').at(-1) ?? path,
+      path,
+      isDir: false,
+    })
+    let listings: Record<string, AppFile[]> = {
+      '': [dir('src'), file('README.md')],
+      src: [dir('src/lib'), dir('src/old')],
+      'src/lib': [file('src/lib/a.ts')],
+      'src/old': [file('src/old/x.ts')],
+    }
+    fetchFileTree.mockImplementation(async (_ws: string, path = '') => {
+      const listed = listings[path]
+      if (!listed) throw new ApiError('no such directory', 404)
+      return listed
+    })
+    useFileTreeStore.setState({
+      expandedPathsByWorkspace: { 'ws-test': new Set(['src', 'src/lib', 'src/old']) },
+    })
+    const { store } = setup()
+    const node = (path: string) => findNode(store.getState().files, path)
+    await waitFor(() => expect(node('src/lib')?.children).toHaveLength(1))
+    await waitFor(() => expect(node('src/old')?.children).toHaveLength(1))
+    fetchFileTree.mockClear()
+    listings = {
+      '': [dir('src'), file('README.md')],
+      src: [dir('src/lib')],
+      'src/lib': [file('src/lib/b.ts')],
+    }
+
+    reconnectStream()
+
+    await waitFor(() => expect(node('src/lib')?.children).toEqual([file('src/lib/b.ts')]))
+    await waitFor(() => expect(node('src/old')).toBeNull())
+    expect(fetchFileTree.mock.calls.map(([, path]) => path ?? '').sort()).toEqual([
+      '',
+      'src',
+      'src/lib',
+      'src/old',
+    ])
+    expect(useFileTreeStore.getState().isExpanded('ws-test', 'src')).toBe(true)
+    expect(useFileTreeStore.getState().isExpanded('ws-test', 'src/lib')).toBe(true)
   })
 
   it('fetches an expanded folder’s children once, and again if a re-list drops them', async () => {

@@ -52,10 +52,21 @@ function reconcileDocuments(wsId: string): void {
   )
 }
 
+function loadedDirs(files: AppFile[]): string[] {
+  return files.flatMap((node) =>
+    node.isDir && node.children ? [node.path, ...loadedDirs(node.children)] : [],
+  )
+}
+
+function relistLoadedTree(wsId: string, store: WorkspaceStore): void {
+  void refreshDirectory(wsId, store)
+  for (const path of loadedDirs(store.getState().files)) void refreshDirectory(wsId, store, path)
+}
+
 function onTreeSynced({ store, wsId, syncs }: FileTreeSession) {
   syncs.current++
   if (store.getState().fileTreeStatus !== READY) return
-  void refreshDirectory(wsId, store)
+  relistLoadedTree(wsId, store)
   reconcileDocuments(wsId)
 }
 
