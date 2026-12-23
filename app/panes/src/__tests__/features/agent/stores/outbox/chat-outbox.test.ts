@@ -6,6 +6,8 @@ import * as feeds from '@/features/agent/stores/feed/chat-feed'
 import * as hosts from '@/lib/host/host-resolve'
 import {
   discardUnsent,
+  dropCarriedPrompt,
+  recordCarriedPrompt,
   holdForTerminal,
   retractNewest,
   retryPrompt,
@@ -72,6 +74,27 @@ function streamThenInterrupt(l: ReturnType<typeof ledger>) {
 }
 
 describe('chat outbox', () => {
+  it('holds a carried prompt without sending it, and queues what follows behind it', async () => {
+    seedFeed('c1', [])
+    recordCarriedPrompt('c1', 'first')
+    send('second')
+    await flush()
+    expect(submit).not.toHaveBeenCalled()
+    expect(outbox().map((item) => [item.text, item.state])).toEqual([
+      ['first', 'sending'],
+      ['second', 'queued'],
+    ])
+    dropCarriedPrompt('c1')
+    expect(outbox().map((item) => item.text)).toEqual(['second'])
+  })
+
+  it('lets a carried prompt go once its row lands', async () => {
+    recordCarriedPrompt('c1', 'first')
+    seedFeed('c1', [ledger('c1').prompt('r9', 'first')])
+    await flush()
+    expect(outbox()).toEqual([])
+  })
+
   it('stops the turn without taking back a prompt the CLI already holds', async () => {
     seedFeed('c1', [busy().prompt('r1', 'then this')])
     await stopTurn('w1', 'c1')

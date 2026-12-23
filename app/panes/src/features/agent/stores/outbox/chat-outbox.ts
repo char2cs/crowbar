@@ -29,6 +29,7 @@ import {
   mayBeHeld,
   newestRetractable,
   nextToSend,
+  onCarriedShown,
   onRowsApplied,
   onSendFailed,
   onSending,
@@ -252,8 +253,9 @@ function redrainOnFeedChange(state: ChatStoreState, prev: ChatStoreState) {
   for (const chatId of Object.keys(state.outbox)) {
     const feed = state.feeds[chatId]
     const was = prev.feeds[chatId]
-    if (feed?.facts === was?.facts && feed?.status === was?.status) continue
-    if (feed) update(chatId, (items) => onRowsApplied(items, feed.facts))
+    const unchanged = feed?.facts === was?.facts && feed?.status === was?.status
+    if (unchanged && feed?.order === was?.order) continue
+    if (feed) update(chatId, (items) => onCarriedShown(onRowsApplied(items, feed.facts), feed))
     drain(chatId)
   }
 }
@@ -297,6 +299,24 @@ export function sendPrompt(wsId: string, chatId: string, input: PromptInput): Se
   update(chatId, (items) => [...items, item])
   drain(chatId)
   return { ok: true }
+}
+
+export function recordCarriedPrompt(chatId: string, text: string): void {
+  watch()
+  const item: OutboxItem = {
+    requestId: mintRequestId(),
+    wsId: chatId,
+    text,
+    state: 'sending',
+    carried: true,
+    enteredAt: new Date().toISOString(),
+    acceptsDuring: [],
+  }
+  update(chatId, (items) => [...items, item])
+}
+
+export function dropCarriedPrompt(chatId: string): void {
+  update(chatId, (items) => items.filter((item) => !item.carried))
 }
 
 export function retractNewest(wsId: string, chatId: string): Promise<string | null> | null {

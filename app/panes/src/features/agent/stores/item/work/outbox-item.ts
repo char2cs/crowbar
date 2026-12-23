@@ -13,6 +13,7 @@ export interface OutboxItem {
   sameIdRetry?: boolean
   retractOnAck?: boolean
   retryOf?: string
+  carried?: true
   acceptsDuring: readonly PromptMoment[]
   provider?: string
   model?: string

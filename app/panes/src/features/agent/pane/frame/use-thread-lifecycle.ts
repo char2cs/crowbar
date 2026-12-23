@@ -46,6 +46,13 @@ function createFailureOf(threadId: string): Problem | undefined {
   return failed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.error
 }
 
+function isStarting(threadId: string): boolean {
+  return Object.values(operationsState().ops).some(
+    (op) =>
+      op.kind === 'thread.create' && op.threadId === threadId && !ENDED_BADLY.includes(op.state),
+  )
+}
+
 export function useThreadDeleting(threadId: string): boolean {
   return useSyncExternalStore(subscribeOperations, () =>
     deletingThreads(operationsState()).has(threadId),
@@ -59,7 +66,8 @@ export function useThreadLifecycle(
   const state = useStore(entityStore, (s) => entityOf(s, THREAD, hostId, threadId)?.state)
   const spaceId = useStore(entityStore, (s) => entityOf(s, THREAD, hostId, threadId)?.spaceId)
   const error = useSyncExternalStore(subscribeOperations, () => createFailureOf(threadId))
-  if (state === 'pending') return { state }
+  const starting = useSyncExternalStore(subscribeOperations, () => isStarting(threadId))
+  if (state === 'pending' || (!state && starting)) return { state: 'pending' }
   if (state !== FAILED || !spaceId) return undefined
   const space = { id: spaceId, hostId }
   return {
