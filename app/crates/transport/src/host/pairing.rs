@@ -1,3 +1,4 @@
+mod greeting;
 mod pair_request;
 mod probe;
 pub(crate) mod probe_event;
@@ -155,6 +156,8 @@ async fn redeem(
     };
     let tls = dial(host).await?;
     let pin = peer_digest(&tls).ok_or_else(|| Error::NoCertificate(host.endpoint.to_string()))?;
+    let mut channel = open_channel(Box::new(tls)).await.map_err(exchange_failed)?;
+    greeting::greet(&mut channel, &host.endpoint).await?;
     let body = serde_json::json!({ "code": request.code, "name": request.name }).to_string();
     let http_request = Request::builder()
         .method(Method::POST)
@@ -162,7 +165,6 @@ async fn redeem(
         .header(header::CONTENT_TYPE, "application/json")
         .body(body.into_bytes())
         .map_err(|e| exchange_failed(Error::bad_request(e)))?;
-    let mut channel = open_channel(Box::new(tls)).await.map_err(exchange_failed)?;
     let response = send(&mut channel, http_request, REMOTE_BODY_LIMIT)
         .await
         .map_err(exchange_failed)?;

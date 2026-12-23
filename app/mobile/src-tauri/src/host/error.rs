@@ -63,6 +63,7 @@ pub(crate) enum HostError {
         reason: String,
     },
     PairingAnswerLacks(String),
+    HostOutdated,
     RevokeRefused(http::StatusCode),
     KeychainRefused {
         endpoint: String,
@@ -120,6 +121,7 @@ impl Display for HostError {
             | Self::Rejected { .. }
             | Self::PairingRefused { .. }
             | Self::PairingAnswerLacks(_)
+            | Self::HostOutdated
             | Self::RevokeRefused(_)
             | Self::KeychainRefused { .. } => self.fmt_pairing(f),
             _ => self.fmt_lookup(f),
@@ -217,6 +219,7 @@ impl HostError {
             Self::PairingAnswerLacks(field) => {
                 write!(f, "the host's pairing answer carried no {field}")
             },
+            Self::HostOutdated => f.write_str(protocol::UPDATE_THIS_HOST),
             Self::RevokeRefused(status) => write!(f, "the host answered {status}"),
             Self::KeychainRefused {
                 endpoint,
