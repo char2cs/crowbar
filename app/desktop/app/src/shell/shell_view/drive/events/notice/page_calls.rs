@@ -459,6 +459,30 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_sidebar_panel_follows_the_active_space_though_the_shown_tab_stays(
+        cx: &mut TestAppContext
+    ) {
+        let mut page = page(cx);
+        page.daemon
+            .ok("GET", "/v1/extensions/contributions", PANELS);
+        record(&mut page, &local(), ("enabled", "running"));
+        let panel = open_changes(&mut page);
+        record(&mut page, &local(), ("disabled", "off"));
+        page.opened
+            .shell
+            .update(&mut page.opened.window, |shell, _| {
+                shell.data.list_projects(&[SPACE, "p2"]);
+                shell.data.pair_host("h1", &["r1"]);
+            });
+        let remote = HostId::new("h1").unwrap();
+        record(&mut page, &remote, ("enabled", "running"));
+        switch_to(&mut page.opened, "p2");
+        assert_eq!(shown_on(&page, &panel), off(), "the local host's record");
+        switch_to(&mut page.opened, "r1");
+        assert_ne!(shown_on(&page, &panel), off(), "no tab before or after");
+    }
+
+    #[gpui::test]
     fn the_sidebar_panel_stands_as_the_host_of_the_shown_space_does(cx: &mut TestAppContext) {
         let mut page = page(cx);
         page.daemon

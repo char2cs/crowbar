@@ -613,7 +613,11 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn a_first_read_that_failed_is_made_again_when_the_streams_are_reopened() {
-        for moment in [Moment::Redialled, Moment::Resynced] {
+        retried_at_each([Moment::Redialled, Moment::Resynced]).await;
+    }
+
+    async fn retried_at_each(moments: [Moment; 2]) {
+        for moment in moments {
             retried_at(moment).await;
         }
     }

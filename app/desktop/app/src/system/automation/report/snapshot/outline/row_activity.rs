@@ -34,6 +34,7 @@ mod tests {
             phase,
             id: None,
             detail: None,
+            dismissible: true,
         }
     }
 

@@ -11,6 +11,19 @@ impl ShellView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
+        self.visit_focused_space(cx);
+        let active = self.data.active_project();
+        if active == self.theme_memory.panel_space {
+            return;
+        }
+        self.theme_memory.panel_space = active;
+        self.follow_panel_status();
+    }
+
+    fn visit_focused_space(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
         let followed = self.focused_visit();
         if followed == self.theme_memory.followed {
             return;
