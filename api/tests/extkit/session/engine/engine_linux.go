@@ -1,7 +1,7 @@
-package owner
+package engine
 
 import "syscall"
 
-func Group() *syscall.SysProcAttr {
+func ownGroup() *syscall.SysProcAttr {
 	return &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL}
 }

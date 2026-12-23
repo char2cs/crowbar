@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/extkit/session/config"
-	"github.com/char2cs/crowbar/api/tests/extkit/session/engine/internal/owner"
 )
 
 const (
@@ -59,7 +58,7 @@ func Start(
 		Env:         homeDir.Env(nil),
 		Stdout:      io.MultiWriter(log, ready),
 		Stderr:      log,
-		SysProcAttr: owner.Group(),
+		SysProcAttr: ownGroup(),
 		WaitDelay:   pipeDrain,
 	}
 	started := make(chan error, 1)
