@@ -4,18 +4,23 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/ending"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/guest"
 )
 
 const (
 	timedOutReason   = "timed out"
 	unapprovedReason = "%s needs approval in Settings › Extensions"
+	offReason        = "%s is off"
+	crashedReason    = "%s crashed: %s"
+	stoppedRecord    = "extension call stopped"
 	lapseFailure     = "contract: lapse operation %s: %w"
 )
 
@@ -42,7 +47,47 @@ func (i lapsingInstance) Call(
 	if err == nil {
 		return results, nil
 	}
-	return results, errors.Join(err, i.lapse(ctx, err))
+	said := i.said(err)
+	var trap *crash.Error
+	if errors.As(err, &trap) {
+		slog.ErrorContext(ctx, stoppedRecord, "extension", i.owner, "export", export, "error", trap.Cause)
+	}
+	return results, errors.Join(said, i.lapse(ctx, err))
+}
+
+func (i lapsingInstance) said(
+	cause error,
+) error {
+	var trap *crash.Error
+	if !errors.As(cause, &trap) {
+		return cause
+	}
+	if unapproved(cause) {
+		return i.refusal(problem.NeedsApproval, unapprovedReason)
+	}
+	var off verdict.Off
+	if errors.As(cause, &off) {
+		return i.refusal(problem.Unavailable, offReason)
+	}
+	return stoppedCall{said: fmt.Sprintf(crashedReason, i.name, trap.Kind()), cause: cause}
+}
+
+func (i lapsingInstance) refusal(
+	code problem.Code,
+	reason string,
+) *problem.Error {
+	return &problem.Error{
+		Code:    code,
+		Message: fmt.Sprintf(reason, i.name),
+		Data:    map[string]any{problem.ExtensionDataKey: i.owner},
+	}
+}
+
+func unapproved(
+	cause error,
+) bool {
+	var missing verdict.Unapproved
+	return errors.As(cause, &missing) || errors.Is(cause, verdict.ErrNeedsApproval)
 }
 
 func (i lapsingInstance) lapse(
@@ -71,14 +116,25 @@ func (i lapsingInstance) lapseOne(
 func (i lapsingInstance) failure(
 	cause error,
 ) problem.Problem {
-	var unapproved verdict.Unapproved
-	if errors.As(cause, &unapproved) || errors.Is(cause, verdict.ErrNeedsApproval) {
-		return problem.Problem{Code: problem.NeedsApproval, Message: fmt.Sprintf(unapprovedReason, i.name), Extension: i.owner}
+	if unapproved(cause) {
+		return problem.Of(i.refusal(problem.NeedsApproval, unapprovedReason))
 	}
+	said := i.said(cause)
 	if budget.Expired(cause) {
-		return problem.Problem{Code: problem.Timeout, Message: timedOutReason}
+		return problem.Problem{Code: problem.Timeout, Message: timeoutMessage(cause, said)}
 	}
-	failure := problem.Of(cause)
-	failure.Message = cause.Error()
+	failure := problem.Of(said)
+	failure.Message = said.Error()
 	return failure
+}
+
+func timeoutMessage(
+	cause error,
+	said error,
+) string {
+	var trap *crash.Error
+	if errors.As(cause, &trap) {
+		return said.Error()
+	}
+	return timedOutReason
 }

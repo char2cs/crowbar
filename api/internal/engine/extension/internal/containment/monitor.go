@@ -189,13 +189,13 @@ func (c *monitor) failed(
 	if !isCrash(cause, call) {
 		return "", false, cause
 	}
-	failure := fault.Failed{Reason: cause.Error(), Cause: typedCause(cause)}
+	failure := fault.Failed{Reason: told(cause), Cause: cause}
 	if spared(cause) {
 		return "", false, failure
 	}
 	now := c.now()
 	before := rec.State(now)
-	rec.Crash(now, cause.Error())
+	rec.Crash(now, told(cause))
 	state = rec.State(now)
 	return state, state != before, failure
 }
