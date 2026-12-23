@@ -11,9 +11,10 @@ export const TYPE = {
 }
 
 export function pane() {
-  const channel: PaneChannel = { post: () => undefined, onmessage: null }
+  const posted: string[] = []
+  const channel: PaneChannel = { post: (text) => posted.push(text), onmessage: null }
   const client = new PaneClient(channel, 'chat')
   const deliver = (frame: object) =>
     act(() => channel.onmessage?.(JSON.stringify({ sdk: 1, ...frame })))
-  return { client, deliver }
+  return { client, deliver, posted }
 }

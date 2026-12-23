@@ -22,6 +22,7 @@ interface SlotFeed {
   attachmentTypes: SlotAttachmentType[]
   blockRenderers: SlotBlockRenderer[]
   run: (action: SlotComposerAction) => void
+  openAttachment: (type: SlotAttachmentType, blobKey: string) => void
   onAttach: (listener: (attach: SlotComposerAttach) => void) => () => void
 }
 
@@ -31,6 +32,7 @@ function idle(): SlotFeed {
     attachmentTypes: [],
     blockRenderers: [],
     run: () => undefined,
+    openAttachment: () => undefined,
     onAttach: () => () => undefined,
   }
 }
@@ -43,6 +45,8 @@ export function followSlotFeed(client: SlotSource): () => void {
     attachmentTypes: client.attachmentTypeItems(),
     blockRenderers: client.blockRendererItems(),
     run: (action) => client.slotAction(action.extensionId, action.id, action.params),
+    openAttachment: (type, blob) =>
+      client.slotAction(type.extensionId, type.open, { type: type.id, blob }),
     onAttach: (listener) => client.onComposerAttach(listener),
   })
   const stops = [

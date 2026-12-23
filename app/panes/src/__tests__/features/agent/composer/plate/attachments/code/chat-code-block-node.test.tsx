@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
-import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
+import { followSlotFeed, useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
+import { pane, TYPE } from '@/__tests__/__fixtures__/sdk/slot-pane'
 
 const FENCE = '```'
 
@@ -42,5 +43,20 @@ describe('useCodeBlockPreview', () => {
   ])('draws a chip for $name', ({ lang, label }) => {
     render(<MarkdownMessageStatic>{`${FENCE}${lang}\nbody\n${FENCE}`}</MarkdownMessageStatic>)
     expect(screen.getByText(label)).toBeInTheDocument()
+  })
+
+  it('opens an extension attachment with the blob its fence names', () => {
+    const { client, deliver, posted } = pane()
+    const stop = followSlotFeed(client)
+    deliver({ kind: 'slot.attachment-types', items: [TYPE] })
+    render(
+      <MarkdownMessageStatic>{`${FENCE}attachment:draw.sketch:b7\nbody\n${FENCE}`}</MarkdownMessageStatic>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /sketch/i }))
+    expect(JSON.parse(posted.at(-1)!)).toMatchObject({
+      action: 'open',
+      params: { type: 'draw.sketch', blob: 'b7' },
+    })
+    stop()
   })
 })
