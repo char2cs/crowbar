@@ -82,7 +82,26 @@ func (d *watch) syncFolder(
 	if !slices.ContainsFunc(live, func(held space.Space) bool { return held.ID == fact.Space }) {
 		return nil
 	}
-	return d.syncSpace(ctx, fact.Space, folderID(fact.Target))
+	return d.syncOne(ctx, fact.Space, fact.Target)
+}
+
+func (d *watch) syncOne(
+	ctx context.Context,
+	spaceID string,
+	id string,
+) error {
+	held, found, err := d.folders.Folder(ctx, spaceID, id)
+	if err != nil {
+		return fmt.Errorf("delivery: read folder %s: %w", id, err)
+	}
+	if !found {
+		return nil
+	}
+	patterns, err := d.folders.IgnorePatternsOf(ctx, id)
+	if err != nil {
+		return fmt.Errorf("delivery: read ignore patterns of %s: %w", id, err)
+	}
+	return d.apply(held, patterns)
 }
 
 func (d *watch) syncOwner(
@@ -169,13 +188,5 @@ func ownedBy(
 ) func(held domainfolder.Folder) bool {
 	return func(held domainfolder.Folder) bool {
 		return held.Owner().String() == owner
-	}
-}
-
-func folderID(
-	id string,
-) func(held domainfolder.Folder) bool {
-	return func(held domainfolder.Folder) bool {
-		return held.ID == id
 	}
 }

@@ -94,16 +94,21 @@ func (r *Reads) Folder(
 	space string,
 	id string,
 ) (
-	found domainfolder.Folder,
-	ok bool,
-	err error,
+	domainfolder.Folder,
+	bool,
+	error,
 ) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return domainfolder.Folder{}, false, err
-	}
-	found, ok = held.Tree.Folder(id)
-	return found, ok, nil
+	return r.rows.FolderByID(ctx, space, id)
+}
+
+func (r *Reads) IgnorePatternsOf(
+	ctx context.Context,
+	folderID string,
+) (
+	[]string,
+	error,
+) {
+	return r.rows.IgnorePatternsOf(ctx, folderID)
 }
 
 func (r *Reads) NearestOwned(

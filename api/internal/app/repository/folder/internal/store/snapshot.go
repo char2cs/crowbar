@@ -62,6 +62,29 @@ func (s Store) FolderTree(
 	return folders, nil
 }
 
+func (s Store) FolderByID(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	stored folder.Folder,
+	found bool,
+	err error,
+) {
+	var rows []record.FolderRecord
+	err = s.db.WithContext(ctx).Where("space = ? AND id = ?", space, id).Limit(1).Find(&rows).Error
+	if err != nil {
+		return folder.Folder{}, false, fmt.Errorf("folder store: folder %s: %w", id, err)
+	}
+	if len(rows) == 0 {
+		return folder.Folder{}, false, nil
+	}
+	if stored, err = rows[0].Folder(); err != nil {
+		return folder.Folder{}, false, fmt.Errorf("folder store: folder %s: %w", id, err)
+	}
+	return stored, true, nil
+}
+
 func (s Store) OwnedFolder(
 	ctx context.Context,
 	space string,
