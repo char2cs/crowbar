@@ -4,7 +4,7 @@ import { PERMISSION_LEVEL_OPTIONS } from '@/features/agent/api/provider/agent-pr
 import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
 import { usePermissionLevel } from '@/features/agent/composer/permission/use-permission-level'
-import { CheckIcon, UpDownIcon } from '@/features/agent/shared/agent-icons'
+import { CheckIcon, UpDownIcon } from '@/features/agent/agent-icons'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 

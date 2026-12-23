@@ -1,10 +1,10 @@
 import type { CSSProperties, KeyboardEvent, Ref } from 'react'
 import { ChatMarkdownEditor } from '@/features/agent/composer/plate/editor/chat-markdown-editor'
-import type { CaretEdges } from '@/features/agent/composer/plate/move/caret-edges'
+import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
 import type { ShapeOrigin } from '@/features/agent/composer/plate/shape/shape-origin'
-import { COMPOSER_LINE_HEIGHT } from '@/features/agent/composer/handle/handle-geometry'
+import { COMPOSER_LINE_HEIGHT } from '@/features/agent/composer/handle-geometry'
 
 interface ComposerFieldProps {
   wsId: string

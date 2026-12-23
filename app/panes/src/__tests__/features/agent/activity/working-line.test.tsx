@@ -5,7 +5,7 @@ import { VERB_ROTATION_MS, verbAt } from '@/features/agent/activity/lib/verbs'
 import { WorkingLine } from '@/features/agent/activity/working-line'
 import type { ToolCallBody } from '@/features/agent/api/row/tool-call-body'
 import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
-import { toolFamily } from '@/features/agent/transcript/lib/tool/tool-family'
+import { toolFamily } from '@/features/agent/transcript/lib/tool-family'
 import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 

@@ -1,7 +1,7 @@
 import { memo, useState } from 'react'
 import { Button } from '@/components/ui/button/button'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { MarkerItem } from '@/features/agent/stores/item/kind/marker-item'
+import type { MarkerItem } from '@/features/agent/stores/item/dialogue/marker-item'
 import type { NoticeActions } from '@/features/agent/transcript/lib/notice/notice-actions'
 import { markerPill } from '@/features/agent/transcript/rows/notice/marker-pill'
 import {

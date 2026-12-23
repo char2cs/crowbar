@@ -1,6 +1,6 @@
 import { XIcon } from '@phosphor-icons/react'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
-import { PencilIcon } from '@/features/agent/shared/agent-icons'
+import { PencilIcon } from '@/features/agent/agent-icons'
 import { discardPrompt } from '@/features/agent/stores/outbox/chat-outbox'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 

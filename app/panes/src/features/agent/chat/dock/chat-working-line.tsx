@@ -1,5 +1,5 @@
 import { WorkingLine } from '@/features/agent/activity/working-line'
-import { useWorkingLineFacts } from '@/features/agent/chat/draft/use-composer-facts'
+import { useWorkingLineFacts } from '@/features/agent/chat/input/use-composer-facts'
 import { useDisplayRows } from '@/features/agent/hooks/chat/use-chat-feed'
 
 export function ChatWorkingLine({ chatId, connecting }: { chatId: string; connecting?: string }) {

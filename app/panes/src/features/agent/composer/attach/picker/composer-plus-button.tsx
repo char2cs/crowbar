@@ -23,7 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown/dropdown-menu'
-import { PlusIcon } from '@/features/agent/shared/agent-icons'
+import { PlusIcon } from '@/features/agent/agent-icons'
 import {
   ATTACH_SHORTCUT_LABEL,
   PASTE_SHORTCUT_LABEL,

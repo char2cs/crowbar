@@ -66,7 +66,7 @@ import * as chatMarkdownEditorMod from '@/features/agent/composer/plate/editor/c
 import { TextareaComposerEditor } from '@/__tests__/__fixtures__/composer/composer-editor'
 vi.spyOn(chatMarkdownEditorMod, 'ChatMarkdownEditor').mockImplementation(TextareaComposerEditor)
 
-import * as providerSwitchDropdownMod from '@/features/agent/components/frame/provider-switch-dropdown'
+import * as providerSwitchDropdownMod from '@/features/agent/pane/frame/provider-switch-dropdown'
 vi.spyOn(providerSwitchDropdownMod, 'ProviderSwitchDropdown').mockImplementation(
   ({
     providers,
@@ -92,7 +92,7 @@ vi.spyOn(providerSwitchDropdownMod, 'ProviderSwitchDropdown').mockImplementation
     ),
 )
 
-import { AgentChatPaneGate } from '@/features/agent/components/pane/agent-chat-pane-gate'
+import { AgentChatPaneGate } from '@/features/agent/pane/agent-chat-pane-gate'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { useZoomStore } from '@/features/window/stores/layout/zoom-store'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyRow, emptyFeed, FeedFold } from '@/features/agent/stores/fold/feed-fold'
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
-import type { TextItem } from '@/features/agent/stores/item/kind/text-item'
+import type { TextItem } from '@/features/agent/stores/item/dialogue/text-item'
 import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
 import { applyRows, ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 

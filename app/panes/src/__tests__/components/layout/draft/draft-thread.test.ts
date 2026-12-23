@@ -21,7 +21,7 @@ const { sendPrompt, setChatPermissionLevel, uploadDraftFiles } = vi.hoisted(() =
 }))
 vi.mock('@/features/agent/stores/outbox/chat-outbox', () => ({ sendPrompt }))
 vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({ setChatPermissionLevel }))
-vi.mock('@/features/agent/composer/attach/upload/upload-draft-files', () => ({ uploadDraftFiles }))
+vi.mock('@/features/agent/composer/attach/upload-draft-files', () => ({ uploadDraftFiles }))
 
 import { chatSession } from '@/entries/chat-pane/chat-session'
 import {

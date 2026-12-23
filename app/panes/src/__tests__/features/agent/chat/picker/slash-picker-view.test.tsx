@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { SlashPickerView } from '@/features/agent/chat/picker/slash-picker-view'
-import type { ChatInput } from '@/features/agent/chat/draft/chat-input'
-import type { ChatComposer } from '@/features/agent/chat/composer/chat-composer'
+import type { ChatInput } from '@/features/agent/chat/input/chat-input'
+import type { ChatComposer } from '@/features/agent/chat/send/chat-composer'
 
 vi.mock('@/features/agent/composer/draft/stash/composer-slash-picker', () => ({
   ComposerSlashPicker: (p: { variant: string; total: number }) => (

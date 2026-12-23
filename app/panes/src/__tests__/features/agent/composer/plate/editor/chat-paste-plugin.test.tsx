@@ -33,7 +33,7 @@ vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({
 }))
 
 const uploadAttachmentMarkdownMock = vi.hoisted(() => vi.fn())
-vi.mock('@/features/agent/composer/attach/upload/attachment-upload', () => ({
+vi.mock('@/features/agent/composer/attach/attachment-upload', () => ({
   uploadAttachmentMarkdown: uploadAttachmentMarkdownMock,
 }))
 

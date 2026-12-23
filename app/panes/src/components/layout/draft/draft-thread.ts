@@ -7,7 +7,7 @@ import { holdDraftFiles, type DraftFile } from '@/features/agent/composer/draft/
 import { forgetDraftPick } from '@/features/agent/composer/draft/persist/draft-pick'
 import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
-import { uploadDraftFiles } from '@/features/agent/composer/attach/upload/upload-draft-files'
+import { uploadDraftFiles } from '@/features/agent/composer/attach/upload-draft-files'
 import { sendPrompt } from '@/features/agent/stores/outbox/chat-outbox'
 import { chatSession } from '@/entries/chat-pane/chat-session'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

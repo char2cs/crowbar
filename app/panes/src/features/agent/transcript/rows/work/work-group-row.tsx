@@ -1,12 +1,12 @@
 import { memo, useMemo } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { formatClock } from '@/features/agent/activity/lib/text-clock'
-import { useWorkBlock } from '@/features/agent/hooks/work/use-work-block'
+import { useWorkBlock } from '@/features/agent/hooks/use-work-block'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import type { ChatStoreState } from '@/features/agent/stores/chat-store-state'
 import type { ItemMap } from '@/features/agent/stores/item/item-map'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
-import { workedSeconds } from '@/features/agent/transcript/lib/row/work-groups'
+import { workedSeconds } from '@/features/agent/transcript/lib/layout/work-groups'
 import { WorkMembers } from '@/features/agent/transcript/rows/work/work-members'
 
 const CARET_PX = 12

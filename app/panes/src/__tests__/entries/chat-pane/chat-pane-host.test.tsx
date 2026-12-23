@@ -13,7 +13,7 @@ vi.mock('@/features/agent/hooks/chat/use-chat-entity', () => ({
     pick({ workspaceId: chat.workspaceId, title: chat.title }),
 }))
 
-vi.mock('@/features/agent/components/pane/agent-chat-pane-gate', () => ({
+vi.mock('@/features/agent/pane/agent-chat-pane-gate', () => ({
   AgentChatPaneGate: (props: {
     belowOverlayHeader?: boolean
     draftSurface?: string

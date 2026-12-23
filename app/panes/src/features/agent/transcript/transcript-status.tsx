@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button/button'
 import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
-import { TerminalIcon } from '@/features/agent/shared/agent-icons'
+import { TerminalIcon } from '@/features/agent/agent-icons'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 
 interface TranscriptStatusProps {

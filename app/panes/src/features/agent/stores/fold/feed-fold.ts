@@ -10,13 +10,13 @@ import {
   reviveTurn,
   setPrompt,
   warningShown,
-} from '@/features/agent/stores/fold/part/fold-prompts'
+} from '@/features/agent/stores/fold/ledger/fold-prompts'
 import {
   applyAsk,
   applyAskResolved,
   applyToolCall,
   markOutput,
-} from '@/features/agent/stores/fold/part/fold-tools'
+} from '@/features/agent/stores/fold/ledger/fold-tools'
 import {
   applyReasoning,
   applySubagent,
@@ -24,11 +24,11 @@ import {
   interruptSubagents,
   notePlan,
   endPlan,
-} from '@/features/agent/stores/fold/part/fold-subagents'
+} from '@/features/agent/stores/fold/ledger/fold-subagents'
 import { ItemMap } from '@/features/agent/stores/item/item-map'
-import { placeMessage, settleRound } from '@/features/agent/stores/fold/part/fold-rounds'
-import { applyShell, stopShells } from '@/features/agent/stores/fold/part/fold-shells'
-import { applyMove } from '@/features/agent/stores/fold/part/fold-moves'
+import { placeMessage, settleRound } from '@/features/agent/stores/fold/ledger/fold-rounds'
+import { applyShell, stopShells } from '@/features/agent/stores/fold/ledger/fold-shells'
+import { applyMove } from '@/features/agent/stores/fold/ledger/fold-moves'
 import {
   liveKey,
   markerItemId,
@@ -36,13 +36,13 @@ import {
   upsertPlan,
 } from '@/features/agent/stores/item/transcript-items'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
-import type { MarkerItem } from '@/features/agent/stores/item/kind/marker-item'
-import type { MarkerName } from '@/features/agent/stores/item/kind/marker-name'
-import type { TextItem } from '@/features/agent/stores/item/kind/text-item'
+import type { MarkerItem } from '@/features/agent/stores/item/dialogue/marker-item'
+import type { MarkerName } from '@/features/agent/stores/item/dialogue/marker-name'
+import type { TextItem } from '@/features/agent/stores/item/dialogue/text-item'
 import type { ToolStatus } from '@/features/agent/stores/item/status/tool-status'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import type { TurnFacts } from '@/features/agent/stores/prompt/turn-facts'
-import { regroups } from '@/features/agent/transcript/lib/row/work-groups'
+import { regroups } from '@/features/agent/transcript/lib/layout/work-groups'
 
 const USER = 'user'
 const MARKER = 'marker'

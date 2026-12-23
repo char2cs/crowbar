@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
-import { workedSeconds } from '@/features/agent/transcript/lib/row/work-groups'
+import { workedSeconds } from '@/features/agent/transcript/lib/layout/work-groups'
 import { SubagentCard } from '@/features/agent/transcript/rows/work/subagent-card'
 import { ledger, subagentSessionRows } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
-vi.mock('@/features/agent/transcript/lib/row/work-groups', async (importOriginal) => {
+vi.mock('@/features/agent/transcript/lib/layout/work-groups', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@/features/agent/transcript/lib/row/work-groups')>()
+    await importOriginal<typeof import('@/features/agent/transcript/lib/layout/work-groups')>()
   return { ...actual, workedSeconds: vi.fn(actual.workedSeconds) }
 })
 

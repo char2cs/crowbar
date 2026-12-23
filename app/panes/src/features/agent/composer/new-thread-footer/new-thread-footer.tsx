@@ -15,7 +15,7 @@ import {
   useFooterValues,
   visibleFields,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
-import { useFittingCount } from '@/features/agent/composer/new-thread-footer/fit/use-fitting-count'
+import { useFittingCount } from '@/features/agent/composer/new-thread-footer/use-fitting-count'
 
 interface Placed {
   footer: SlotFooter

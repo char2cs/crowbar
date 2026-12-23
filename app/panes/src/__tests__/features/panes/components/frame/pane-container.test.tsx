@@ -22,7 +22,7 @@ import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-s
 
 import * as sidebar from '@/components/ui/sidebar/sidebar-context'
 import * as terminalPane from '@/features/panes/components/content/terminal-pane'
-import * as chatPaneGate from '@/features/agent/components/pane/agent-chat-pane-gate'
+import * as chatPaneGate from '@/features/agent/pane/agent-chat-pane-gate'
 import * as editorPane from '@/features/panes/components/editor/editor-pane'
 import * as newTabView from '@/features/panes/components/content/new-tab-view'
 import * as tabBar from '@/features/tabs/components/bar/tab-bar'

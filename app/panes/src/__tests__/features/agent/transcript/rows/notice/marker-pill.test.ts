@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { MarkerItem } from '@/features/agent/stores/item/kind/marker-item'
+import type { MarkerItem } from '@/features/agent/stores/item/dialogue/marker-item'
 import { markerPill } from '@/features/agent/transcript/rows/notice/marker-pill'
 
 const marker = (parts: Partial<MarkerItem>): MarkerItem =>

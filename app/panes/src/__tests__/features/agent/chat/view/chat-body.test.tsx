@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ChatBody } from '@/features/agent/chat/view/chat-body'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
-import type { ChatInput } from '@/features/agent/chat/draft/chat-input'
-import type { ChatState } from '@/features/agent/chat/state/chat-state'
+import type { ChatInput } from '@/features/agent/chat/input/chat-input'
+import type { ChatState } from '@/features/agent/chat/chat-state'
 
 vi.mock('@/features/agent/transcript/agent-transcript', () => ({
   AgentTranscript: () => <div>transcript</div>,
@@ -11,7 +11,7 @@ vi.mock('@/features/agent/transcript/agent-transcript', () => ({
 vi.mock('@/features/agent/chat/dock/chat-dock', () => ({
   ChatDock: (p: { note?: string }) => <div>{`dock ${p.note ?? ''}`}</div>,
 }))
-vi.mock('@/features/agent/chat/composer/chat-composer-props', () => ({
+vi.mock('@/features/agent/chat/send/chat-composer-props', () => ({
   composerProps: () => ({}),
   footerProps: () => ({}),
 }))

@@ -19,7 +19,7 @@ interface XtermStubProps {
 }
 
 export async function chatViewModule() {
-  const { ViewSwitch } = await import('@/features/agent/controls/view/view-switch')
+  const { ViewSwitch } = await import('@/features/agent/controls/view-switch')
   const AgentChatView = (props: ChatViewStubProps) => {
     handed.add(props.onOpenTerminal).add(props.onSelectPresentation)
     const attrs = {

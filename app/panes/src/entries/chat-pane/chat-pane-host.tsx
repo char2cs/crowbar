@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useStore } from 'zustand'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
-import { AgentChatPaneGate } from '@/features/agent/components/pane/agent-chat-pane-gate'
+import { AgentChatPaneGate } from '@/features/agent/pane/agent-chat-pane-gate'
 import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
 import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'

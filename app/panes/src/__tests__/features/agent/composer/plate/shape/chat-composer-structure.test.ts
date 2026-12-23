@@ -11,7 +11,7 @@ import {
   chatMarkdownToValue,
   chatValueToMarkdown,
 } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
-import { insertAttachmentMarkdownInto } from '@/features/agent/composer/plate/move/chat-attachment-insert'
+import { insertAttachmentMarkdownInto } from '@/features/agent/composer/plate/chat-attachment-insert'
 
 function composer(markdown = ''): PlateEditor {
   return createPlateEditor({

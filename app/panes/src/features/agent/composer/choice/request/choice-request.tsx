@@ -1,7 +1,7 @@
 import type { CodeLine } from '@/features/agent/composer/code/code-line'
 import type { RequestView } from '@/features/agent/composer/choice/flow/request-view'
 import { foldCode, showAllLabel } from '@/features/agent/composer/choice/ask/ask-request'
-import { positioned } from '@/features/agent/composer/handle/positioned'
+import { positioned } from '@/features/agent/composer/positioned'
 import { Visible } from '@/features/agent/composer/field/visible'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 

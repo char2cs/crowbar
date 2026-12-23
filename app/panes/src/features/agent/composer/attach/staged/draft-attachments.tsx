@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button/button'
 import type { DraftFile } from '@/features/agent/composer/draft/persist/draft-file'
-import { CloseIcon } from '@/features/agent/shared/agent-icons'
+import { CloseIcon } from '@/features/agent/agent-icons'
 
 const keys = new WeakMap<DraftFile, string>()
 

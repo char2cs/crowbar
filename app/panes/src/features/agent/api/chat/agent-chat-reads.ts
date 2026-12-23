@@ -1,7 +1,7 @@
 import { apiFetch, apiFetchRaw } from '@/lib/api/fetch'
 import { isNotFoundError } from '@/lib/errors/problem/api-error'
 import { chatBaseOn, threadsBaseForWorkspace } from '@/lib/workspace/capability-url'
-import type { SlashCatalog } from '@/features/agent/api/slash/slash-catalog'
+import type { SlashCatalog } from '@/features/agent/api/slash-catalog'
 
 export function chatBase(wsId: string): string {
   return threadsBaseForWorkspace(wsId)
