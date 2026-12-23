@@ -4,10 +4,10 @@ import { createStore } from 'zustand'
 import { createRef } from 'react'
 import { usePaneEditorController } from '@/features/editor/hooks/controller/use-pane-editor-controller'
 import type { PaneEditorControllerDeps } from '@/features/editor/hooks/controller/pane-editor-controller-deps'
-import type { ActiveEditorRegistry } from '@/features/editor/lib/active/active-editor-registry'
-import type { ActiveBufferInfo } from '@/features/editor/lib/active/active-buffer-info'
+import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor/active-editor-registry'
+import type { ActiveBufferInfo } from '@/features/editor/lib/active-editor/active-buffer-info'
 import type { PaneSwitchManager } from '@/features/editor/lib/pane/pane-switch-manager'
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
+import { documentUri } from '@/features/editor/documents/document-ref'
 import { workspaceRef } from '@/lib/api/document/documents'
 
 interface TestState {
@@ -44,7 +44,7 @@ function makeEditor() {
 let freshRegistry: ActiveEditorRegistry
 beforeEach(async () => {
   vi.resetModules()
-  freshRegistry = (await import('@/features/editor/lib/active/active-editor-registry'))
+  freshRegistry = (await import('@/features/editor/lib/active-editor/active-editor-registry'))
     .activeEditors
 })
 

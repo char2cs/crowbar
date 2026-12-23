@@ -1,5 +1,5 @@
 import type { Value } from 'platejs'
-import { createMarkdownCodec } from '@/features/editor/markdown/plate/source/markdown-codec'
+import { createMarkdownCodec } from '@/features/editor/markdown/source/markdown-codec'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
 
 const codec = createMarkdownCodec(chatComposerPlugins)

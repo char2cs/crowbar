@@ -1,8 +1,8 @@
 import { CancellationTokenSource } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import type * as Monaco from 'monaco-editor'
 import { SEMANTIC_TOKEN_LEGEND } from '@/features/editor/monaco/theme/semantic-tokens-legend'
-import { query } from '../client/lsp-query'
-import { toLspRange } from '../convert/lsp-to-monaco'
+import { query } from '../lsp-query'
+import { toLspRange } from '../conversion/lsp-to-monaco'
 
 interface WireTokens {
   resultId?: string

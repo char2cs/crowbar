@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useThemeVersion } from '@/features/editor/theme/use-theme-version'
+import { useThemeVersion } from '@/features/editor/palette/use-theme-version'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const opaque = (css: string) =>

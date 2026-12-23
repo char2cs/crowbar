@@ -18,7 +18,7 @@ import {
   validateLoadedBuffers,
 } from '@/features/panes/lib/layout/persisted-layout'
 import { getFirstLeafId } from '@/features/panes/lib/layout/pane-layout'
-import { putDrafts } from '@/features/editor/documents/registry/draft-store'
+import { putDrafts } from '@/features/editor/documents/draft-store'
 import { restoreDocuments } from '@/features/editor/documents/open/restore-documents'
 import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 

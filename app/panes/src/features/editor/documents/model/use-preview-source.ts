@@ -5,7 +5,7 @@ import type { DocumentRef } from '@/lib/api/document/documents'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { isEditorContent, type PaneContent } from '@/features/panes/types/content/pane-content'
-import { documentRefOf, documentUri, refFromUri } from '../registry/document-ref'
+import { documentRefOf, documentUri, refFromUri } from '../document-ref'
 import { useDocumentText } from './use-document-text'
 
 interface PreviewSource {

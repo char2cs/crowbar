@@ -8,7 +8,7 @@ import { useZoomStore } from '@/features/window/stores/viewport/zoom-store'
 import { defineMonacoTheme } from '@/features/editor/monaco/theme/define-theme'
 import { toMonacoLanguageId } from '@/features/editor/monaco/language/language'
 import { getLanguageIdFromPath } from '@/features/editor/lib/grammar/language-id'
-import { calculateLineHeight } from '@/features/editor/lib/adapter/line-height'
+import { calculateLineHeight } from '@/features/editor/lib/monaco-api/line-height'
 import { IS_MOBILE } from '@/lib/shell/platform'
 import type { EditorOptionInputs } from '@/features/editor/hooks/appearance/editor-option-inputs'
 

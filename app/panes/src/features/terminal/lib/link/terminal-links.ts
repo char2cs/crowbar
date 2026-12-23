@@ -8,7 +8,7 @@ import type {
   Terminal,
 } from '@xterm/xterm'
 import { revealInEditor } from '@/features/editor/lib/buffer/reveal'
-import { documentForPath } from '@/features/editor/documents/registry/document-for-path'
+import { documentForPath } from '@/features/editor/documents/document-for-path'
 import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { IS_MAC } from '@/lib/shell/platform'

@@ -10,7 +10,7 @@ const css = vi.hoisted(() => ({
   ansi: {} as Record<string, string>,
 }))
 
-vi.mock('@/features/editor/theme/resolve-css-color', () => ({
+vi.mock('@/features/editor/palette/resolve-css-color', () => ({
   readTerminalPalette: () => css.ansi,
   resolveCssVar: (name: string) => css.vars[name] ?? null,
 }))

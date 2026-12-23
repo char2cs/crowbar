@@ -10,7 +10,7 @@ import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
-import { useThemeVersion } from '@/features/editor/theme/use-theme-version'
+import { useThemeVersion } from '@/features/editor/palette/use-theme-version'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { useHostDotState } from '@/features/hosts/hooks/use-host-status'
 import { hostPlace } from '@/features/hosts/lib/placement/host-place'

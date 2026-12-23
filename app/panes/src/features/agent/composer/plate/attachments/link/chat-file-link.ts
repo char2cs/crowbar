@@ -1,4 +1,4 @@
-import { documentForPath } from '@/features/editor/documents/registry/document-for-path'
+import { documentForPath } from '@/features/editor/documents/document-for-path'
 import { openPreview } from '@/features/editor/documents/open/open-preview'
 import { resolveAssetPath } from '@/features/editor/lib/buffer/asset-data-url'
 import { toast } from '@/features/window/stores/notice/toast-store'

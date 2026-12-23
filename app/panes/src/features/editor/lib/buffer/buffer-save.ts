@@ -5,7 +5,7 @@ import {
   documentRefOf,
   documentUri,
   isUntitledRef,
-} from '@/features/editor/documents/registry/document-ref'
+} from '@/features/editor/documents/document-ref'
 import {
   applyExternalText,
   documentText,
@@ -14,11 +14,7 @@ import {
   replaceDocumentText,
   savedDocumentText,
 } from '@/features/editor/documents/model/document-text'
-import {
-  clearDraft,
-  noteDraftChanged,
-  writeDraft,
-} from '@/features/editor/documents/registry/draft-store'
+import { clearDraft, noteDraftChanged, writeDraft } from '@/features/editor/documents/draft-store'
 import {
   documentModelOpener,
   findDocumentBuffer,
@@ -232,7 +228,7 @@ function textToWrite(plan: WritePlan, reason: SaveReason): Promise<string | null
 }
 
 async function afterWorkspaceWrite(workspaceId: string, path: string): Promise<void> {
-  const { LspClient } = await import('@/features/editor/lsp/client/lsp-client')
+  const { LspClient } = await import('@/features/editor/lsp/lsp-client')
   void LspClient.getInstance().documentSave(workspaceId, path)
 }
 

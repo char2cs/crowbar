@@ -1,11 +1,11 @@
 import type * as Monaco from 'monaco-editor'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
-import { documentRefOf, documentUri } from '@/features/editor/documents/registry/document-ref'
+import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { openDocument } from '@/features/editor/documents/open/open-document'
 import type { RevealTarget } from '@/features/editor/lib/buffer/reveal-target'
-import type { ActiveEditorContext } from '@/features/editor/lib/active/active-editor-context'
-import { activeEditors } from '@/features/editor/lib/active/active-editor-registry'
+import type { ActiveEditorContext } from '@/features/editor/lib/active-editor/active-editor-context'
+import { activeEditors } from '@/features/editor/lib/active-editor/active-editor-registry'
 
 type CodeEditor = Monaco.editor.ICodeEditor
 

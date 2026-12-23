@@ -2,10 +2,10 @@ import { editor as monacoEditor, Uri } from 'monaco-editor/esm/vs/editor/editor.
 import type * as Monaco from 'monaco-editor'
 import { PREVIEW_ABSENT, readDocumentFromDisk, workspaceRef } from '@/lib/api/document/documents'
 import { getEditorHost } from '@/features/editor/host/editor-host'
-import { documentUri, refFromUri } from '@/features/editor/documents/registry/document-ref'
-import { langForUri } from '@/features/editor/lib/adapter/monaco-adapters'
-import type { DaemonLocation } from '../client/daemon-location'
-import { toMonacoRange } from '../convert/lsp-to-monaco'
+import { documentUri, refFromUri } from '@/features/editor/documents/document-ref'
+import { langForUri } from '@/features/editor/lib/monaco-api/monaco-adapters'
+import type { DaemonLocation } from '../daemon-location'
+import { toMonacoRange } from '../conversion/lsp-to-monaco'
 
 export function isOutsideWorkspace(path: string): boolean {
   return /^([A-Za-z]:)?[\\/]/.test(path)

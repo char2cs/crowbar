@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { EDITOR_CONSTANTS } from '@/features/editor/config/constants'
+import { EDITOR_CONSTANTS } from '@/features/editor/lib/constants'
 import type { Position } from '@/features/editor/types/position'
 import type { Range } from '@/features/editor/types/range'
 import { createSelectors } from '@/lib/store/zustand-selectors'

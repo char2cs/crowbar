@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { IModelLike } from '@/features/editor/documents/model/i-model-like'
 import { EditorManager } from '@/features/editor/lib/pane/editor-manager'
-import type { IEditorLike } from '@/features/editor/lib/adapter/i-editor-like'
-import type { MonacoEditorApi } from '@/features/editor/lib/adapter/monaco-editor-api'
+import type { IEditorLike } from '@/features/editor/lib/monaco-api/i-editor-like'
+import type { MonacoEditorApi } from '@/features/editor/lib/monaco-api/monaco-editor-api'
 
 function fakeDocuments(...uris: string[]) {
   const models = new Map(

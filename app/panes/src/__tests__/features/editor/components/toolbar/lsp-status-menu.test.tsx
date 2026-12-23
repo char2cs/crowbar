@@ -12,7 +12,7 @@ const { client, report, documentText } = vi.hoisted(() => ({
   report: vi.fn(),
   documentText: vi.fn(),
 }))
-vi.mock('@/features/editor/lsp/client/lsp-client', () => ({
+vi.mock('@/features/editor/lsp/lsp-client', () => ({
   LspClient: { getInstance: () => client },
 }))
 vi.mock('@/lib/errors/report', () => ({ report }))

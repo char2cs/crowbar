@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { CodeView } from '@pierre/diffs/react'
 import type { CodeViewHandle, CodeViewProps } from '@pierre/diffs/react'
 import type { Ref } from 'react'
-import { isDarkMode, useThemeVersion } from '@/features/editor/theme/use-theme-version'
+import { isDarkMode, useThemeVersion } from '@/features/editor/palette/use-theme-version'
 
 export function DiffCodeView<Annotation = undefined>({
   viewKey,

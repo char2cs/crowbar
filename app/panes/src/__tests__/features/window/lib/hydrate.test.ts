@@ -9,7 +9,7 @@ import {
   hydrateWindowPaneLayout,
   placeRestoredPanesOnceSynced,
 } from '@/features/window/lib/hydrate'
-import { loadDrafts } from '@/features/editor/documents/registry/draft-store'
+import { loadDrafts } from '@/features/editor/documents/draft-store'
 import { getDB } from '@/lib/persistence/idb/idb'
 import {
   WINDOW_LAYOUT_VERSION,

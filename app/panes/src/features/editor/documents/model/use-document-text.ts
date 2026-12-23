@@ -2,7 +2,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 import type { DocumentRef } from '@/lib/api/document/documents'
 import { getEditorHost } from '@/features/editor/host/editor-host'
 import { createRafCoalescer } from '@/features/editor/lib/selection/raf-coalescer'
-import { documentUri, refFromUri } from '../registry/document-ref'
+import { documentUri, refFromUri } from '../document-ref'
 import { onDocumentOpen } from './document-text'
 
 const RENDER_INTERVAL_MS = 150

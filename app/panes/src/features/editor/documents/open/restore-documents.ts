@@ -18,8 +18,8 @@ import {
   takeDiskText,
 } from '@/features/workspace/lib/external-buffer-sync'
 import { documentSaveMark, documentText, isDocumentDirty } from '../model/document-text'
-import { documentName, documentRefOf, documentUri } from '../registry/document-ref'
-import { clearDraft, loadDraft, loadDrafts } from '../registry/draft-store'
+import { documentName, documentRefOf, documentUri } from '../document-ref'
+import { clearDraft, loadDraft, loadDrafts } from '../draft-store'
 import type { EditorDraft } from '@/lib/persistence/editor-draft'
 import {
   documentModelOpener,

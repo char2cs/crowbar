@@ -4,7 +4,7 @@ import { windowPaneStore, type WindowPaneStore } from '@/features/panes/stores/w
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/editor/documents'
 import { ROOT_PANE_ID, BOTTOM_PANE_ID } from '@/features/panes/lib/pane-constants'
-import { useMarkdownViewStore } from '@/features/editor/markdown/plate/view/markdown-view-store'
+import { useMarkdownViewStore } from '@/features/editor/markdown/view/markdown-view-store'
 import { workspaceRef } from '@/lib/api/document/documents'
 import * as openDocumentModule from '@/features/editor/documents/open/open-document'
 import { toastManager } from '@/lib/interaction/toast-manager'

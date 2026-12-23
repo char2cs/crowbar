@@ -7,7 +7,7 @@ import type { BreadcrumbProps } from '@/features/editor/components/toolbar/bread
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
-import { documentRefOf, HOST_AUTHORITY } from '@/features/editor/documents/registry/document-ref'
+import { documentRefOf, HOST_AUTHORITY } from '@/features/editor/documents/document-ref'
 import { documentText } from '@/features/editor/documents/model/document-text'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { Button } from '@/components/ui/button/button'

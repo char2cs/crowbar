@@ -1,7 +1,7 @@
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
-import type { ActiveEditorContext } from '@/features/editor/lib/active/active-editor-context'
-import type { ActiveEditorRegistry } from '@/features/editor/lib/active/active-editor-registry'
-import type { ActiveBufferInfo } from '@/features/editor/lib/active/active-buffer-info'
+import { documentUri } from '@/features/editor/documents/document-ref'
+import type { ActiveEditorContext } from '@/features/editor/lib/active-editor/active-editor-context'
+import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor/active-editor-registry'
+import type { ActiveBufferInfo } from '@/features/editor/lib/active-editor/active-buffer-info'
 import type { PaneSwitchManager } from '@/features/editor/lib/pane/pane-switch-manager'
 
 interface EditorWithModel {

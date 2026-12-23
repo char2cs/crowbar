@@ -11,11 +11,11 @@ import {
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import type { DocumentUnavailable } from '@/features/panes/types/editor/document-unavailable'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
-import { documentRefOf, documentUri } from '@/features/editor/documents/registry/document-ref'
+import { documentRefOf, documentUri } from '@/features/editor/documents/document-ref'
 import { retryLoad } from '@/features/editor/documents/open/open-document'
 import { useDocumentOpen } from '@/features/editor/documents/open/use-document-open'
-import { isMarkdownPath } from '@/features/editor/markdown/plate/is-markdown-path'
-import { useMarkdownViewStore } from '@/features/editor/markdown/plate/view/markdown-view-store'
+import { isMarkdownPath } from '@/features/editor/markdown/is-markdown-path'
+import { useMarkdownViewStore } from '@/features/editor/markdown/view/markdown-view-store'
 
 const EditorSurface = lazy(() =>
   loadEditorSurface().then((m) => ({

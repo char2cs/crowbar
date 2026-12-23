@@ -13,7 +13,7 @@ import {
   documentRefOf,
   documentUri,
   sameDocument,
-} from '@/features/editor/documents/registry/document-ref'
+} from '@/features/editor/documents/document-ref'
 import {
   applyExternalText,
   documentSaveMark,

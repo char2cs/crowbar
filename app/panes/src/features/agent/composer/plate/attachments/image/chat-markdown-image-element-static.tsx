@@ -5,7 +5,7 @@ import {
   captionToAlt,
   useResolvedImageSrc,
   type MarkdownImageNode,
-} from '@/features/editor/markdown/plate/asset/markdown-image-node'
+} from '@/features/editor/markdown/asset/markdown-image-node'
 import { ZoomableChatImage } from '@/features/agent/composer/plate/attachments/image/zoomable-chat-image'
 
 export function ChatMarkdownImageElementStatic(props: PlateElementProps) {

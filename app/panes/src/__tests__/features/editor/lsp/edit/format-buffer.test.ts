@@ -4,7 +4,7 @@ const { client, report } = vi.hoisted(() => ({
   client: { flushChange: vi.fn(), request: vi.fn() },
   report: vi.fn(),
 }))
-vi.mock('@/features/editor/lsp/client/lsp-client', () => ({
+vi.mock('@/features/editor/lsp/lsp-client', () => ({
   LspClient: { getInstance: () => client },
 }))
 vi.mock('@/lib/errors/report', () => ({ report }))

@@ -9,7 +9,7 @@ import {
   setNativeChrome,
 } from '@/features/window/native-chrome/native-chrome-bridge'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
-import { useThemeVersion } from '@/features/editor/theme/use-theme-version'
+import { useThemeVersion } from '@/features/editor/palette/use-theme-version'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { readNativePalette } from '@/lib/native/native-palette'
 

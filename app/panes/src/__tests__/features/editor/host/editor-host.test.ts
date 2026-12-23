@@ -8,8 +8,8 @@ import {
   reopenDocument,
   type EditorHost,
 } from '@/features/editor/host/editor-host'
-import { activeEditors } from '@/features/editor/lib/active/active-editor-registry'
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
+import { activeEditors } from '@/features/editor/lib/active-editor/active-editor-registry'
+import { documentUri } from '@/features/editor/documents/document-ref'
 import { applyActiveBuffer } from '@/features/editor/lib/pane/pane-editor-controller'
 import { applyWorkspaceEdit } from '@/features/editor/lsp/edit/workspace-edit'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'

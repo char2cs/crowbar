@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { EDITOR_CONSTANTS } from '@/features/editor/config/constants'
+import { EDITOR_CONSTANTS } from '@/features/editor/lib/constants'
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
 
 const pos = (line: number, column = 0) => ({ line, column, offset: line * 100 + column })
