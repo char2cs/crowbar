@@ -29,8 +29,12 @@ func branchOut() world.Point {
 			world.Scenario,
 			error,
 		) {
-			scenario, err := w.WorktreeSpace(ctx)
+			scenario, err := w.RepoSpace(ctx)
 			if err != nil {
+				return world.Scenario{}, err
+			}
+			scenario.Thread = uuid.NewString()
+			if err = w.CreateThread(ctx, scenario.Space, scenario.Thread, scenario.Repo); err != nil {
 				return world.Scenario{}, err
 			}
 			return w.Remember(ctx, scenario)

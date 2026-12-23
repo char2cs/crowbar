@@ -21,7 +21,7 @@ func TestWorld_RefusesASeedItCannotBuild(t *testing.T) {
 		want  error
 	}{
 		{name: "space without a repository", point: point.DeleteRepo, flag: serving.NoRepo, want: world.ErrNoRepo},
-		{name: "branch without a thread", point: point.BranchOut, flag: serving.NoThread, want: world.ErrNoThread},
+		{name: "branch without a thread", point: point.Discard, flag: serving.NoThread, want: world.ErrNoThread},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -36,7 +36,11 @@ func paths() int {
 }
 
 func serve() int {
-	if err := fakedaemon.Serve(os.Getenv(fake.EnvScript)); err != nil {
+	behaviour, err := os.ReadFile(filepath.Clean(os.Getenv(fake.EnvScript)))
+	if err == nil {
+		err = fakedaemon.Serve(string(behaviour))
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return fakeServeFailed
 	}

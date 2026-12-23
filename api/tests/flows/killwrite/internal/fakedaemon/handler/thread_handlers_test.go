@@ -51,6 +51,7 @@ func TestThreadRoutes_BranchWithoutAThreadLeavesTheWorktree(t *testing.T) {
 }
 
 func TestThreadRoutes_PromptAddsAWorktree(t *testing.T) {
+	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	d := spaceDaemon(t)
 
 	testkit.Call(t, routes(d), http.MethodPost, "/v1/spaces/s/threads/t/prompts", "")
