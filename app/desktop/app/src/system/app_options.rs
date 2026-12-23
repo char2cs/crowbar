@@ -1,7 +1,10 @@
+use std::fs::DirBuilder;
+use std::os::unix::fs::DirBuilderExt as _;
 use std::path::{Path, PathBuf};
 
 use crate::error::{Error, Result};
 
+const HOME_MODE: u32 = 0o700;
 const DEFAULT_PANES_DIR: &str = "panes";
 const PACKAGED_PANES_DIRS: [&str; 2] = ["lib/crowbar/panes", "Resources/panes"];
 
@@ -49,6 +52,13 @@ impl AppOptions {
             .ok_or(Error::PanesMissing(first_entry))
     }
 
+    pub(crate) fn make_home(&self) -> std::io::Result<()> {
+        DirBuilder::new()
+            .recursive(true)
+            .mode(HOME_MODE)
+            .create(&self.home)
+    }
+
     pub(crate) fn state_dir(&self) -> PathBuf {
         self.home.join("shell")
     }
@@ -66,6 +76,8 @@ fn installed_panes_dirs(exe_dir: &Path) -> Vec<PathBuf> {
 
 #[cfg(test)]
 mod tests {
+    use std::os::unix::fs::PermissionsExt as _;
+
     use super::*;
 
     type Expected = (
@@ -229,5 +241,21 @@ mod tests {
     #[test]
     fn the_panes_directory_is_found_or_the_missing_entry_is_named() {
         RESOLVE_CASES.iter().for_each(run_case);
+    }
+
+    #[test]
+    fn a_new_home_is_open_to_its_owner_alone() {
+        let root = std::env::temp_dir().join(format!("crowbar-home-{}", std::process::id()));
+        let options = AppOptions {
+            home: root.join(".crowbar"),
+            ..options_with(None)
+        };
+        options.make_home().unwrap();
+        let mode = std::fs::metadata(&options.home)
+            .unwrap()
+            .permissions()
+            .mode();
+        std::fs::remove_dir_all(root).unwrap();
+        assert_eq!(mode & 0o777, 0o700);
     }
 }
