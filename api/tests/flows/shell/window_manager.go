@@ -11,6 +11,8 @@ import (
 	"slices"
 	"syscall"
 	"time"
+
+	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
 )
 
 const (
@@ -29,6 +31,7 @@ type WindowManager struct {
 	cmd    *exec.Cmd
 	exited chan struct{}
 	result error
+	stop   time.Duration
 }
 
 func StartWindowManager(
@@ -38,6 +41,7 @@ func StartWindowManager(
 	display string,
 	bus string,
 	env []string,
+	stop time.Duration,
 ) (
 	manager *WindowManager,
 	err error,
@@ -53,10 +57,11 @@ func StartWindowManager(
 	}
 	defer func() { err = errors.Join(err, said.Close(), os.Remove(said.Name())) }()
 	cmd.Stderr = said
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err = cmd.Start(); err != nil {
 		return nil, fmt.Errorf("start window manager: %w", err)
 	}
-	manager = &WindowManager{cmd: cmd, exited: make(chan struct{})}
+	manager = &WindowManager{cmd: cmd, exited: make(chan struct{}), stop: stop}
 	go manager.reap()
 	if err = manager.awaitReady(ctx, probe, display); err != nil {
 		return nil, errors.Join(err, manager.Stop(), quoted(said.Name()))
@@ -112,9 +117,17 @@ func owned(
 
 func (m *WindowManager) Stop() error {
 	err := m.cmd.Process.Signal(syscall.SIGTERM)
-	<-m.exited
 	if err != nil && !errors.Is(err, os.ErrProcessDone) {
 		return fmt.Errorf("stop window manager: %w", err)
 	}
+	select {
+	case <-m.exited:
+		return nil
+	case <-time.After(m.stop):
+	}
+	if err = reap.KillGroup(m.cmd.Process.Pid); err != nil {
+		return fmt.Errorf("stop window manager: %w", err)
+	}
+	<-m.exited
 	return nil
 }

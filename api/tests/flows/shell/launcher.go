@@ -160,7 +160,7 @@ func openDisplay(
 	if wm == "" || xprop == "" {
 		return display.Name(), display.Stop, nil
 	}
-	manager, err := StartWindowManager(ctx, wm, xprop, display.Name(), bus, env)
+	manager, err := StartWindowManager(ctx, wm, xprop, display.Name(), bus, env, config.Timeouts.Stop)
 	if err != nil {
 		return "", nil, errors.Join(err, display.Stop())
 	}
