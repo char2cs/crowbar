@@ -320,7 +320,8 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
 	screen := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
 	backing := fakestorage.NewStorage(fault.NewFaults())
-	var files entry.Files = disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: ".gitignore"}}}
+	walked := map[string]int{}
+	var files entry.Files = disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: ".gitignore"}}, listed: walked}
 	locks := lockwire.NewDeps(lockwire.Ports{
 		Store:       lockstore.New(storeOver(backing)),
 		Badges:      decorationlock.NewBadges(screen.decorationImports()),
@@ -386,6 +387,9 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	repoPatterns := pushed[repoKey]
 	keptGit := repoPatterns[len(repoPatterns)-1] == "!/.git/**"
 	onlyOwned := !placeholderPushed && len(pushed) == 2
+	if want := map[string]int{repoRoot: 1, treePath: 1}; !reflect.DeepEqual(walked, want) || len(source.pushed) != len(want) {
+		t.Errorf("walked = %v with %d pushes, want each checkout walked and pushed once", walked, len(source.pushed))
+	}
 	if !onlyOwned || !keptGit {
 		t.Errorf("pushed = %v", pushed)
 	}
@@ -397,6 +401,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 }
 
 type disk struct {
+	listed  map[string]int
 	content []byte
 	entries []entry.Entry
 	failure error
@@ -424,6 +429,9 @@ func (d disk) ReadDir(path string) (
 	entries []entry.Entry,
 	err error,
 ) {
+	if d.listed != nil {
+		d.listed[path]++
+	}
 	return d.entries, d.failure
 }
 
