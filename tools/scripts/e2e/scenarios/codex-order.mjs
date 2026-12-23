@@ -77,6 +77,13 @@ export default {
       last_assistant_message: 'BEFORE-TOOL AFTER-TOOL',
     })
     await untilShown(d, 'the tool call of the finished turn', 'ORDER-CHECK')
+    await d.until('the tool row to be filed in the finished turn', () =>
+      [
+        ...document.querySelectorAll(
+          '[data-view-root]:not([data-parked-view]) [data-index] [data-testid="agent-activity-tool"]',
+        ),
+      ].some((row) => row.textContent.includes('ORDER-CHECK')),
+    )
     const finished = await d.eval(order)
     assert(
       finished.message >= 0 && finished.tool >= 0,
