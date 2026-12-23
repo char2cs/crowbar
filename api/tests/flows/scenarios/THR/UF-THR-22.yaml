@@ -8,14 +8,32 @@ when:
   - key: mod+n
   - shell-wait: {id: modal, text: new-thread, deadline: 10s}
   - wait-for: {event: synced, scope: "space:${space.main.id}", deadline: 30s}
-  - type: hello
+  - type: first words
   - shell-wait: {id: "target:page:Start thread", deadline: 30s}
   - key: mod+enter
   - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /data/lastTurn/status: done}, deadline: 30s}
-  - shell-wait: {id: modal, present: false, deadline: 10s}
-  - key: mod+t
-  - key: mod+1
-  - key: enter
+  - shell-wait: {id: "tab:1", state: selected, deadline: 30s}
+  - key: mod+n
+  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
+  - type: second words
+  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
+  - key: mod+enter
+  - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /data/lastTurn/status: done}, deadline: 30s}
+  - shell-wait: {id: "tab:2", state: selected, deadline: 30s}
+  - click: {target: slot-1}
+  - shell-wait: {id: "tab:1", state: selected, deadline: 30s}
+  - shell-wait: {id: "pane:p1", state: selected, deadline: 30s}
+  - shell-wait: {id: "tab:3", present: false, deadline: 10s}
+  - click: {target: slot-2}
+  - shell-wait: {id: "tab:2", state: selected, deadline: 30s}
+  - drag: {from: slot-1, to: p2}
+  - shell-wait: {id: "pane-tab:p1", text: "2", deadline: 30s}
 then:
-  - wait-for: {event: entity, scope: spaces, match: {/kind: space, /id: "${space.main.id}"}, deadline: 30s}
-  - shell: {id: screen}
+  - shell: {id: "tab:1", present: false, deadline: 30s}
+  - shell: {id: "tab:2", state: selected, deadline: 30s}
+  - shell: {id: "pane-tab:p1", text: "2", deadline: 30s}
+  - shell: {id: "pane-tab:p2", text: "2", deadline: 30s}
+  - shell: {id: "pane-kind:p1", text: core.chat}
+  - shell: {id: "pane-kind:p2", text: core.chat}
+  - shell: {id: "pane:p1", text: "# first words", deadline: 30s}
+  - shell: {id: "pane:p2", text: "# second words", deadline: 30s}
