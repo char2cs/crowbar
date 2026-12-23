@@ -3,6 +3,8 @@ package decoration
 import (
 	"slices"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	witdecorations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/decorations"
@@ -155,6 +157,7 @@ func wireOf(item Decoration) types.Decoration {
 
 func Table(source *Fake) surface.Imports {
 	return surface.Imports{
+		Release: handover.Free,
 		Get: func(
 			target witdecorations.Target,
 			screen string,

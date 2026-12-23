@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	witnet "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/net"
@@ -31,9 +33,9 @@ func (f importedFetcher) Fetch(req avatar.FetchRequest) (
 ) {
 	response, failure := f.imports.Fetch(requestOf(req))
 	if failure != nil {
-		return avatar.FetchResponse{}, host.Error(*failure)
+		return avatar.FetchResponse{}, host.Error(f.imports.Release, *failure)
 	}
-	return responseOf(response), nil
+	return responseOf(f.imports.Release, response), nil
 }
 
 func requestOf(req avatar.FetchRequest) witnet.Request {
@@ -50,11 +52,14 @@ func requestOf(req avatar.FetchRequest) witnet.Request {
 	}
 }
 
-func responseOf(response witnet.Response) avatar.FetchResponse {
+func responseOf(
+	release handover.Release,
+	response witnet.Response,
+) avatar.FetchResponse {
 	return avatar.FetchResponse{
 		Status:      int(response.Status),
-		ContentType: headerValue(response.Headers.Slice(), contentTypeHeader),
-		Body:        response.Body.Slice(),
+		ContentType: headerValue(handover.Records(release, response.Headers, handover.Pair), contentTypeHeader),
+		Body:        handover.Values(release, response.Body),
 	}
 }
 

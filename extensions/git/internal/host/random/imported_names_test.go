@@ -2,6 +2,9 @@ package random_test
 
 import (
 	"testing"
+	"unsafe"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 
 	port "github.com/char2cs/crowbar/extensions/git/internal/provision/port"
 
@@ -56,7 +59,7 @@ type byteSource struct {
 }
 
 func (b *byteSource) imports() random.Imports {
-	return random.Imports{Bytes: b.next}
+	return random.Imports{Release: handover.Free, Bytes: b.next}
 }
 
 func (b *byteSource) next(length uint64) cm.List[uint8] {
@@ -64,4 +67,43 @@ func (b *byteSource) next(length uint64) cm.List[uint8] {
 	head := b.queue[0]
 	b.queue = b.queue[1:]
 	return cm.ToList(head)
+}
+
+func TestShortReleasesTheHostBytesOnce(t *testing.T) {
+	freed := released{}
+	names := random.New(random.Imports{
+		Release: freed.release,
+		Bytes: func(uint64) cm.List[uint8] {
+			return cm.ToList([]byte{1, 2, 3, 4})
+		},
+	})
+	if got := names.Short(); got != "01020304" {
+		t.Fatalf("got %q", got)
+	}
+	freed.requireOnce(t, 1)
+}
+
+type released map[unsafe.Pointer]int
+
+func (r released) release(held unsafe.Pointer) {
+	r[held]++
+}
+
+func (r released) requireOnce(
+	t *testing.T,
+	want int,
+) {
+	t.Helper()
+	if len(r) != want {
+		t.Fatalf("released %d buffers, want %d", len(r), want)
+	}
+	for _, times := range r {
+		if times != 1 {
+			t.Fatalf("a buffer was released %d times", times)
+		}
+	}
+}
+
+func handed(text string) string {
+	return string([]byte(text))
 }

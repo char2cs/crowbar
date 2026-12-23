@@ -15,21 +15,3 @@ func SomeText[T ~string](text *string) cm.Option[T] {
 	}
 	return cm.Some(T(*text))
 }
-
-func Pointer[T any](option cm.Option[T]) *T {
-	held := option.Some()
-	if held == nil {
-		return nil
-	}
-	copied := *held
-	return &copied
-}
-
-func TextPointer[T ~string](option cm.Option[T]) *string {
-	held := option.Some()
-	if held == nil {
-		return nil
-	}
-	text := string(*held)
-	return &text
-}

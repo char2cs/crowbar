@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	witcalls "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/calls"
@@ -140,6 +142,7 @@ func encodeFault(err error) types.Error {
 
 func Table(source *Fake) hostcall.Imports {
 	return hostcall.Imports{
+		Release: handover.Free,
 		Pending: func(
 			timeoutMs uint64,
 			onTimeout witcalls.ToolResult,

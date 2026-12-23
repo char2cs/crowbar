@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 
 	witguest "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/guest"
@@ -22,12 +24,12 @@ func requireEqual[T any](
 }
 
 func bound(routes guest.Routes) {
-	export.Bind(guest.NewRouter(routes))
+	export.Bind(guest.NewRouter(routes), handover.Free)
 }
 
 func TestBindReturnsTheRouterAndWiresEveryExport(t *testing.T) {
 	router := guest.NewRouter(guest.Routes{})
-	requireEqual(t, export.Bind(router), router)
+	requireEqual(t, export.Bind(router, handover.Free), router)
 	wired := map[string]bool{
 		"activate":   witguest.Exports.Activate != nil,
 		"deactivate": witguest.Exports.Deactivate != nil,

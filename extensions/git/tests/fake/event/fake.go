@@ -4,6 +4,8 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	witevents "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/events"
@@ -46,6 +48,7 @@ func encodeFault(err error) types.Error {
 
 func Table(source *Fake) hostevent.Imports {
 	return hostevent.Imports{
+		Release: handover.Free,
 		Emit: func(
 			name string,
 			payload witevents.JSON,

@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
 
@@ -220,6 +222,7 @@ func targetName(target witdecorations.Target) string {
 
 func (h *hostSurface) decorationImports() surface.Imports {
 	return surface.Imports{
+		Release: handover.Free,
 		Get: func(
 			target witdecorations.Target,
 			surfaceName string,
@@ -246,6 +249,7 @@ func (h *hostSurface) decorationImports() surface.Imports {
 
 func (h *hostSurface) constraintImports() constraint.Imports {
 	return constraint.Imports{
+		Release: handover.Free,
 		Set: func(
 			target witconstraints.Target,
 			rules cm.List[witconstraints.Constraint],
@@ -266,6 +270,7 @@ func (h *hostSurface) constraintImports() constraint.Imports {
 
 func storeOver(backing *fakestorage.Storage) kv.Imports {
 	return kv.Imports{
+		Release: handover.Free,
 		Get: func(key string) getResult {
 			item, found, _ := backing.Get(key)
 			if !found {
@@ -299,6 +304,7 @@ func storeOver(backing *fakestorage.Storage) kv.Imports {
 
 func noSettings() setting.Imports {
 	return setting.Imports{
+		Release: handover.Free,
 		Get: func(key string) cm.Option[witsettings.JSON] {
 			return cm.None[witsettings.JSON]()
 		},

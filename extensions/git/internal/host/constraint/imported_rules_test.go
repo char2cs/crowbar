@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	rule "github.com/char2cs/crowbar/extensions/git/internal/lock/rule"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
@@ -70,6 +72,7 @@ func fakeRulesOf(rules []witconstraints.Constraint) (mapped []domainconstraint.C
 
 func tableOf(source *domainconstraint.Fake) constraint.Imports {
 	return constraint.Imports{
+		Release: handover.Free,
 		Set: func(
 			target witconstraints.Target,
 			rules cm.List[witconstraints.Constraint],

@@ -9,6 +9,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	gitport "github.com/char2cs/crowbar/extensions/git/internal/wire/port"
 
 	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
@@ -96,11 +98,12 @@ func (c *children) wait(handle uint32) waitResult {
 func processOver(exec *fakeprocess.Exec) process.Imports {
 	table := &children{exec: exec, live: map[uint32]*fakeprocess.Child{}}
 	return process.Imports{
-		Run:  table.run,
-		Read: table.read,
-		Wait: table.wait,
-		Kill: func(handle uint32) { table.live[handle].Kill() },
-		Drop: func(uint32) {},
+		Release: handover.Free,
+		Run:     table.run,
+		Read:    table.read,
+		Wait:    table.wait,
+		Kill:    func(handle uint32) { table.live[handle].Kill() },
+		Drop:    func(uint32) {},
 	}
 }
 
@@ -110,6 +113,7 @@ func witEntry(item fakefs.Entry) witfs.Entry {
 
 func filesOver(origin *fakefs.Fs) fs.Imports {
 	return fs.Imports{
+		Release: handover.Free,
 		Read: func(
 			path string,
 			offset uint64,

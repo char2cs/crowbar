@@ -3,6 +3,8 @@ package process
 import (
 	"go.bytecodealliance.org/cm"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 	hostprocess "github.com/char2cs/crowbar/extensions/git/internal/host/process"
 	fakefault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
@@ -26,11 +28,12 @@ func Table(exec *Exec) hostprocess.Imports {
 
 func (tb *table) imports() hostprocess.Imports {
 	return hostprocess.Imports{
-		Run:  tb.run,
-		Read: tb.read,
-		Wait: tb.wait,
-		Kill: func(handle uint32) { tb.children[handle].Kill() },
-		Drop: func(handle uint32) { tb.dropped = append(tb.dropped, handle) },
+		Release: handover.Free,
+		Run:     tb.run,
+		Read:    tb.read,
+		Wait:    tb.wait,
+		Kill:    func(handle uint32) { tb.children[handle].Kill() },
+		Drop:    func(handle uint32) { tb.dropped = append(tb.dropped, handle) },
 	}
 }
 

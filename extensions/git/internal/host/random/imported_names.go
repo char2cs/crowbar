@@ -1,6 +1,10 @@
 package random
 
-import "encoding/hex"
+import (
+	"encoding/hex"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+)
 
 const shortBytes = 4
 
@@ -13,5 +17,5 @@ func New(imports Imports) Names {
 }
 
 func (n *importedNames) Short() string {
-	return hex.EncodeToString(n.imports.Bytes(shortBytes).Slice())
+	return hex.EncodeToString(handover.Values(n.imports.Release, n.imports.Bytes(shortBytes)))
 }

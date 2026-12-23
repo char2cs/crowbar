@@ -42,7 +42,7 @@ func (c importedRules) settle(outcome outcome) error {
 	if failure == nil {
 		return nil
 	}
-	decoded := host.Error(*failure)
+	decoded := host.Error(c.imports.Release, *failure)
 	var refused problem.Error
 	if errors.As(decoded, &refused) && refused.Kind == problem.KindRefused {
 		return veto.ConstraintRefusedError{Reason: refused.Message}

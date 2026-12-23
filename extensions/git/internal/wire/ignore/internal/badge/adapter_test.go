@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	ignorebadge "github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
@@ -33,6 +35,7 @@ type screen struct {
 
 func (s *screen) imports() surface.Imports {
 	return surface.Imports{
+		Release: handover.Free,
 		Set: func(
 			target witdecorations.Target,
 			surfaceName string,
