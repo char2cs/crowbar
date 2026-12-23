@@ -15,6 +15,8 @@ import (
 type booting struct {
 	ran       []string
 	restarted []string
+	failing   []string
+	listed    int
 	failure   error
 }
 
@@ -52,6 +54,7 @@ func (b *booting) List(
 	[]record.Record,
 	error,
 ) {
+	b.listed++
 	return []record.Record{{ID: "t1"}, {ID: "t2"}}, nil
 }
 
@@ -61,6 +64,15 @@ func (b *booting) Restarted(
 ) error {
 	b.restarted = append(b.restarted, threadID)
 	return nil
+}
+
+func (b *booting) Failing(
+	context.Context,
+) (
+	[]string,
+	error,
+) {
+	return b.failing, nil
 }
 
 func newRecovery(
@@ -79,4 +91,27 @@ func TestNew_RunExecutesEveryBootStepEvenWhenOneFails(t *testing.T) {
 
 	require.ErrorIs(t, err, failure)
 	assert.Equal(t, []string{"threads", "reconcile", "moves", "prompts"}, steps.ran)
+}
+
+func TestNew_RunClearsOnlyTheParkedReportsThereAre(t *testing.T) {
+	tests := []struct {
+		name      string
+		failing   []string
+		restarted []string
+		listed    int
+	}{
+		{name: "no report reads no thread"},
+		{name: "a report of a thread that exists is cleared", failing: []string{"t2"}, restarted: []string{"t2"}, listed: 1},
+		{name: "a report of a deleted thread is left alone", failing: []string{"gone"}, listed: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			steps := &booting{failing: tt.failing}
+
+			require.NoError(t, newRecovery(steps).Run(t.Context()))
+
+			assert.Equal(t, tt.restarted, steps.restarted)
+			assert.Equal(t, tt.listed, steps.listed)
+		})
+	}
 }
