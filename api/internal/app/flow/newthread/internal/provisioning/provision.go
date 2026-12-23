@@ -31,10 +31,20 @@ func (p *provision) Run(
 	ctx context.Context,
 	req request.Request,
 ) error {
-	who, err := p.roster.Of(ctx, req.Space, req.Folder)
-	if err != nil {
+	if err := p.attempt(ctx, req); err != nil {
 		cause := fmt.Errorf("newthread: provision %s: %w", req.ID, err)
 		return errors.Join(cause, p.failer.Run(ctx, req.ID, cause))
+	}
+	return nil
+}
+
+func (p *provision) attempt(
+	ctx context.Context,
+	req request.Request,
+) error {
+	who, err := p.roster.Of(ctx, req.Space, req.Folder)
+	if err != nil {
+		return err
 	}
 	outcome, err := p.submit.Run(ctx, input.Submission{
 		Request:  req,
@@ -46,8 +56,6 @@ func (p *provision) Run(
 	if err != nil {
 		return err
 	}
-	if _, err = p.start.Run(ctx, input.Launch{Space: req.Space, Thread: req.ID, Folder: outcome.Folder}); err != nil {
-		return fmt.Errorf("newthread: provision %s: %w", req.ID, err)
-	}
-	return nil
+	_, err = p.start.Run(ctx, input.Launch{Space: req.Space, Thread: req.ID, Folder: outcome.Folder})
+	return err
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/failure"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/input"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/provisioning"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/retrial"
 
@@ -235,6 +236,7 @@ type delivery struct {
 	start      launch.Starter
 	retry      retrial.Retrier
 	folders    *retryRig
+	provision  provisioning.Provisioner
 }
 
 func newDelivery(
@@ -261,7 +263,33 @@ func newDelivery(
 		start:      start,
 		retry:      retrial.New(operations, operations, threads, threads, driver, start, fail),
 		folders:    folders,
+		provision:  provisioning.New(noContributors{}, keptFolder{}, start, fail),
 	}
+}
+
+type noContributors struct{}
+
+func (noContributors) Of(
+	_ context.Context,
+	_ string,
+	_ string,
+) (
+	request.Contributors,
+	error,
+) {
+	return request.Contributors{}, nil
+}
+
+type keptFolder struct{}
+
+func (keptFolder) Run(
+	_ context.Context,
+	in input.Submission,
+) (
+	request.Outcome,
+	error,
+) {
+	return request.Outcome{Folder: in.Request.Folder}, nil
 }
 
 func (d delivery) again(
@@ -360,7 +388,7 @@ func createThenProvision(
 ) {
 	t.Helper()
 	require.Equal(t, "pending", d.threads.record.State)
-	_, err := d.start.Run(t.Context(), input.Launch{Space: spaceID, Thread: threadID, Folder: gitFolder})
+	err := d.provision.Run(t.Context(), createRequest(inFolder(gitFolder)))
 	require.ErrorIs(t, err, errUndeliverable)
 }
 

@@ -100,11 +100,22 @@ func (s *start) Heard(
 			return fmt.Errorf("newthread: start: placement of %s: %w", op.ID, err)
 		}
 		if placed && at == fact.Target {
-			_, err := s.advance(ctx, fact.Space, op.ID, fact.Target)
-			failures = append(failures, err)
+			failures = append(failures, s.resume(ctx, fact.Space, op.ID, fact.Target))
 		}
 	}
 	return errors.Join(failures...)
+}
+
+func (s *start) resume(
+	ctx context.Context,
+	space string,
+	subject string,
+	folder string,
+) error {
+	if _, err := s.advance(ctx, space, subject, folder); err != nil {
+		return errors.Join(err, s.failer.Run(ctx, subject, err))
+	}
+	return nil
 }
 
 func (s *start) advance(
@@ -128,7 +139,7 @@ func (s *start) advance(
 		err = s.launch(ctx, subject)
 		return err == nil, err
 	case domainfolder.StateFailed:
-		return false, s.failer.Run(ctx, subject, problem.New(problem.Conflict, held.State.Reason))
+		return false, problem.New(problem.Conflict, held.State.Reason)
 	case domainfolder.StateBusy:
 		return false, nil
 	}
@@ -139,10 +150,7 @@ func (s *start) launch(
 	ctx context.Context,
 	subject string,
 ) error {
-	held, err := s.threads.Start(ctx, subject)
-	if err != nil && held.State == request.FailedThread {
-		return fmt.Errorf("newthread: start %s: %w", subject, errors.Join(err, s.failer.Run(ctx, subject, err)))
-	}
+	_, err := s.threads.Start(ctx, subject)
 	if err != nil {
 		return fmt.Errorf("newthread: start %s: %w", subject, err)
 	}
