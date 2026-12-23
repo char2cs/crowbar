@@ -18,6 +18,7 @@ import { NativeHostPickerFeed } from '@/features/hosts/components/native-host-pi
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { IdeShellWorkspaceContent } from '../workspace/ide-shell-workspace-content'
 import { SidebarToastOverlay } from '../sidebar-panel/sidebar-toast-overlay'
+import { followPhoneFooter } from '@/features/agent/composer/new-thread-footer/slot-pull/follow-phone-footer'
 import { useShellRouteState } from '../use-shell-route-state'
 import { MobileIdeScreen } from './mobile-ide-screen'
 import { MobileTopBar } from './mobile-top-bar'
@@ -69,6 +70,7 @@ export function MobileShell() {
   const wsId = route.effectiveActiveWorkspaceId
   const hasChat = useStore(windowPaneStore, (s) => Boolean(s.panes[s.activePaneId]?.chatId))
   useLaunchDraft(route.activeProjectId, route.homeWorkspaceId, navigate)
+  useEffect(() => followPhoneFooter(), [])
   useCloseChatListOnNavigation()
   const { shownHost } = useNativeSidebar({
     activeProjectId: route.activeProjectId,

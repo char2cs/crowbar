@@ -33,7 +33,7 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', async (importOri
 
 const { MobileShell } = await import('@/components/layout/mobile/mobile-shell')
 
-const project = { id: 'p1', name: 'crowbar', path: '/c', hostId: 'h1' } as unknown as HostedSpace
+const project = { id: 'p1', name: 'crowbar', path: '/c', hostId: 'local' } as unknown as HostedSpace
 
 beforeEach(() => {
   chrome.native = false
@@ -48,6 +48,30 @@ describe('MobileShell', () => {
   it('shows the routed Space’s root as the one pane', () => {
     render(<MobileShell />)
     expect(screen.getByTestId('workspace-content')).toHaveAttribute('data-ws', 'p1')
+  })
+
+  it('asks for the footer of the new thread it shows', async () => {
+    resetWindowPaneStoreForTests()
+    const read = vi.fn(async (_url: string) => Response.json({ success: true, data: [] }))
+    vi.stubGlobal('fetch', read)
+    render(<MobileShell />)
+    act(() => {
+      const { paneActions } = windowPaneStore.getState()
+      paneActions.openChat('draft-1', { projectId: 'p1', workspaceId: 'p1' })
+      paneActions.holdDraftTarget('draft-1', {
+        spaceId: 'p1',
+        folderId: '',
+        parentThreadId: '',
+        mode: 'new',
+      })
+    })
+    await vi.waitFor(() =>
+      expect(read.mock.calls.map(([url]) => url)).toContainEqual(
+        expect.stringContaining('/v1/slots/new-thread.footer?space=p1'),
+      ),
+    )
+    vi.unstubAllGlobals()
+    resetWindowPaneStoreForTests()
   })
 
   it('pushes the focused chat’s IDE, and back returns to the chat', () => {
