@@ -1998,6 +1998,8 @@ func TestBoot_ABundledUpdateMigratesFromTheStoredVersion(t *testing.T) {
 	require.Equal(t, "1.1.0", r.heldGit(t).Current.Version.String())
 	require.Nil(t, r.heldGit(t).Staged)
 	require.Equal(t, 2, r.heldGit(t).StorageVersion)
+	require.True(t, r.ext.Registry.On(gitID))
+	require.Empty(t, r.listedReason(t, gitID))
 }
 
 func TestBoot_AFailedBundledUpdateKeepsThePreviousVersionRunning(t *testing.T) {
@@ -2095,4 +2097,41 @@ func TestUpdate_AFailingCloseAfterTheMigrationCommittedIsNotAFailure(t *testing.
 	require.Equal(t, nextVersion, updated.Current.Version.String())
 	require.Equal(t, 2, updated.StorageVersion)
 	require.Nil(t, updated.Staged)
+}
+
+func TestEnable_ASecondTurnOnDuringTheMigrationIsNotToldItWorked(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.guest.migrated = badSchema()
+	var second error
+	var once sync.Once
+	r.guest.during = func() {
+		once.Do(func() {
+			second = r.ext.Power.Enable(context.Background(), demoID, registry.Decision{Client: "local"})
+		})
+	}
+
+	require.Error(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+
+	require.ErrorContains(t, second, "already being applied")
+	require.Contains(t, r.listedReason(t, demoID), "bad schema")
+}
+
+func TestInstall_AnUpdateDuringAMigrationIsRefusedAndLeavesNothingStaged(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	update := packageAt(t, nextVersion, identity)
+	var refused error
+	var once sync.Once
+	r.guest.during = func() {
+		once.Do(func() { _, _, refused = r.ext.Package.Install(context.Background(), update) })
+	}
+
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+
+	require.ErrorContains(t, refused, "already being applied")
+	require.Nil(t, r.held(t).Staged)
+	_, _, err := r.ext.Package.Install(t.Context(), update)
+	require.NoError(t, err)
+	require.Equal(t, nextVersion, r.held(t).Current.Version.String())
 }

@@ -120,21 +120,44 @@ func (e *engine) Accept(
 	id domainextension.ID,
 	decision registry.Decision,
 ) error {
-	_, staged, err := e.staged(ctx, id)
+	err := e.exclusively(id, func() error {
+		return e.accept(ctx, id, decision)
+	})
 	if err != nil {
-		return fmt.Errorf(acceptFailure, id, err)
-	}
-	_, ask, _, err := e.offerOf(staged)
-	if err != nil {
-		return fmt.Errorf(acceptFailure, id, err)
-	}
-	if err = e.registry.Approvals.Grants().Accept(ctx, id, ask, decision); err != nil {
-		return fmt.Errorf(acceptFailure, id, err)
-	}
-	if err = e.apply(ctx, staged); err != nil {
 		return fmt.Errorf(acceptFailure, id, err)
 	}
 	return nil
+}
+
+func (e *engine) accept(
+	ctx context.Context,
+	id domainextension.ID,
+	decision registry.Decision,
+) error {
+	_, staged, err := e.staged(ctx, id)
+	if err != nil {
+		return err
+	}
+	_, ask, _, err := e.offerOf(staged)
+	if err != nil {
+		return err
+	}
+	if err = e.registry.Approvals.Grants().Accept(ctx, id, ask, decision); err != nil {
+		return err
+	}
+	return e.apply(ctx, staged)
+}
+
+func (e *engine) exclusively(
+	id domainextension.ID,
+	run func() error,
+) error {
+	resume, err := e.hosts.Suspend(id)
+	if err != nil {
+		return err
+	}
+	defer resume()
+	return run()
 }
 
 func (e *engine) staged(
@@ -159,15 +182,10 @@ func (e *engine) apply(
 	ctx context.Context,
 	staged unpack.Result,
 ) error {
-	resume, err := e.hosts.Suspend(staged.ID)
-	if err != nil {
+	if err := e.Drain(ctx, staged.ID); err != nil {
 		return err
 	}
-	defer resume()
-	if err = e.Drain(ctx, staged.ID); err != nil {
-		return err
-	}
-	if err = e.unpacker.Rotation.Activate(staged.ID, staged.Version); err != nil {
+	if err := e.unpacker.Rotation.Activate(staged.ID, staged.Version); err != nil {
 		return err
 	}
 	return e.finish(ctx, staged)
@@ -276,6 +294,20 @@ func (e *engine) update(
 	result domainextension.InstallResult,
 	err error,
 ) {
+	err = e.exclusively(unpacked.ID, func() error {
+		result, err = e.stageUpdate(ctx, unpacked)
+		return err
+	})
+	return result, err
+}
+
+func (e *engine) stageUpdate(
+	ctx context.Context,
+	unpacked unpack.Result,
+) (
+	result domainextension.InstallResult,
+	err error,
+) {
 	_, ask, _, err := e.offerOf(unpacked)
 	if err != nil {
 		return "", err
@@ -336,15 +368,12 @@ func (e *engine) recoverUpdate(
 		return err
 	}
 	staged := unpack.Result{ID: id, Version: current, Digest: held.Staged.Digest}
-	resume, err := e.hosts.Suspend(id)
-	if err != nil {
-		return err
-	}
-	defer resume()
-	if !slices.Contains(blamed, id) {
-		return e.finish(ctx, staged)
-	}
-	return e.finishBlamed(ctx, staged, held.StorageVersion)
+	return e.exclusively(id, func() error {
+		if !slices.Contains(blamed, id) {
+			return e.finish(ctx, staged)
+		}
+		return e.finishBlamed(ctx, staged, held.StorageVersion)
+	})
 }
 
 const rolledBack = "extension: update rolled back, its migration stopped the engine"
@@ -411,7 +440,10 @@ func (e *engine) goLive(
 	ctx context.Context,
 	id domainextension.ID,
 ) error {
-	if err := e.powerOn(ctx, id, e.registry.Powering.Withdraw); err != nil {
+	err := e.exclusively(id, func() error {
+		return e.powerOn(ctx, id, e.registry.Powering.Withdraw)
+	})
+	if err != nil {
 		return err
 	}
 	return e.register(id)
@@ -422,16 +454,11 @@ func (e *engine) powerOn(
 	id domainextension.ID,
 	undo func(ctx context.Context, id domainextension.ID) error,
 ) error {
-	resume, err := e.hosts.Suspend(id)
-	if err != nil {
-		return err
-	}
-	defer resume()
-	if err = e.registry.Powering.Enable(ctx, id); err != nil {
+	if err := e.registry.Powering.Enable(ctx, id); err != nil {
 		return err
 	}
 	name := e.displayName(id)
-	if err = e.migrateCurrent(ctx, id); err != nil {
+	if err := e.migrateCurrent(ctx, id); err != nil {
 		return errors.Join(err, undo(ctx, id), e.teardown(ctx, id, name, e.Drain))
 	}
 	return nil

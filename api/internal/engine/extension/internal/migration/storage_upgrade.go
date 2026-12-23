@@ -71,10 +71,8 @@ func (u *storageUpgrade) Run(
 	if err = u.raise(ctx, offer); err != nil {
 		return err
 	}
-	if err = u.migrate(ctx, offer.ID, held.StorageVersion, storage); err != nil {
-		return errors.Join(err, u.registry.Powering.Withdraw(ctx, offer.ID))
-	}
-	return nil
+	migrated := u.migrate(ctx, offer.ID, held.StorageVersion, storage)
+	return errors.Join(migrated, u.registry.Powering.Withdraw(ctx, offer.ID))
 }
 
 func (u *storageUpgrade) raise(

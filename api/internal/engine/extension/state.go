@@ -38,20 +38,15 @@ func (e *engine) Enable(
 	id domainextension.ID,
 	decision registry.Decision,
 ) error {
-	if e.enabled(id) {
-		return nil
-	}
-	if err := e.declare(ctx, id); err != nil {
+	turnedOn := false
+	err := e.exclusively(id, func() (err error) {
+		turnedOn, err = e.turnOn(ctx, id, decision)
+		return err
+	})
+	if err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
-	if err := e.approveListed(ctx, id, decision); err != nil {
-		return fmt.Errorf(enableFailure, id, err)
-	}
-	if err := e.powerOn(ctx, id, e.registry.Powering.Disable); err != nil {
-		e.registry.Records.Explain(id, err.Error())
-		return fmt.Errorf(enableFailure, id, err)
-	}
-	if e.crashed(id) {
+	if !turnedOn || e.crashed(id) {
 		return nil
 	}
 	if err := e.register(id); err != nil {
@@ -59,6 +54,30 @@ func (e *engine) Enable(
 	}
 	e.activate(ctx, id)
 	return nil
+}
+
+func (e *engine) turnOn(
+	ctx context.Context,
+	id domainextension.ID,
+	decision registry.Decision,
+) (
+	turnedOn bool,
+	err error,
+) {
+	if e.enabled(id) {
+		return false, nil
+	}
+	if err = e.declare(ctx, id); err != nil {
+		return false, err
+	}
+	if err = e.approveListed(ctx, id, decision); err != nil {
+		return false, err
+	}
+	if err = e.powerOn(ctx, id, e.registry.Powering.Disable); err != nil {
+		e.registry.Records.Explain(id, err.Error())
+		return false, err
+	}
+	return true, nil
 }
 
 func (e *engine) Disable(
