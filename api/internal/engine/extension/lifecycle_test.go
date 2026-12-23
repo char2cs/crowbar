@@ -2,6 +2,7 @@ package extension_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,12 +16,24 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	contentblob "github.com/char2cs/crowbar/api/internal/adapter/blob"
+	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
+	"github.com/char2cs/crowbar/api/internal/adapter/extension/blob"
+	"github.com/char2cs/crowbar/api/internal/adapter/extension/document"
+	"github.com/char2cs/crowbar/api/internal/adapter/extension/entry"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
+	domainstorage "github.com/char2cs/crowbar/api/internal/domain/storage"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	portstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
@@ -600,7 +613,7 @@ func TestBoot_GivesLegacyRecordsAnInstallID(t *testing.T) {
 	r.install(t)
 	legacy := r.held(t)
 	legacy.InstallID = ""
-	r.records.items[demoID] = *legacy
+	require.NoError(t, r.records.Save(context.Background(), *legacy))
 
 	_, err := r.ext.Process.Boot(context.Background())
 
@@ -1070,4 +1083,238 @@ func (tt waitingCase) check(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, found)
 	require.Equal(t, tt.on, r.ext.Registry.On(demoID))
+}
+
+type durable struct {
+	*rig
+	entries entry.Store
+	blobs   blob.Store
+	handoff portstore.Keyed[record.Migration, string]
+}
+
+func newDurableRig(
+	t *testing.T,
+) (
+	d *durable,
+) {
+	t.Helper()
+	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "extension.db"))
+	require.NoError(t, err)
+	content, err := contentblob.Open(filepath.Join(t.TempDir(), "content"))
+	require.NoError(t, err)
+	d = &durable{rig: newRig(t)}
+	d.entries, err = entry.New(db)
+	require.NoError(t, err)
+	d.blobs, err = blob.New(db, content, content)
+	require.NoError(t, err)
+	d.handoff, err = gormstore.NewFromDB[record.Migration, string](db)
+	require.NoError(t, err)
+	d.records, err = document.New(db, "registry_records", func(r registry.Record) domainextension.ID { return r.ID })
+	require.NoError(t, err)
+	d.books, err = document.New(db, "registry_books", func(b registry.Book) domainextension.ID { return b.Extension })
+	require.NoError(t, err)
+	d.ports.Stores.Migration = d.handoff
+	d.ports.Storage = wire.StoragePorts{
+		Entries: d.entries, Writes: d.entries, Batches: d.entries,
+		Blobs: d.blobs, Puts: d.blobs, Usage: adapterextension.NewUsage(db),
+		Commits: adapterextension.NewCommitter(d.blobs, func(owner domainextension.ID) any {
+			return &record.Migration{Extension: owner.String()}
+		}),
+	}
+	d.restart(t, nil)
+	return d
+}
+
+type stored struct {
+	entries map[string]domainstorage.Entry
+	blobs   map[string]string
+	handoff string
+	storage int
+	current string
+}
+
+func (d *durable) stored(
+	t *testing.T,
+) (
+	now stored,
+) {
+	t.Helper()
+	ctx := context.Background()
+	now = stored{entries: map[string]domainstorage.Entry{}, blobs: map[string]string{}}
+	for _, key := range []string{"kept", "gone", "fresh", "batched"} {
+		held, found, err := d.entries.Get(ctx, demoID, key)
+		require.NoError(t, err)
+		if found {
+			now.entries[key] = held
+		}
+	}
+	keys, err := d.blobs.ListBlobs(ctx, demoID, "")
+	require.NoError(t, err)
+	for _, key := range keys {
+		data, _, getErr := d.blobs.GetBlob(ctx, demoID, key)
+		require.NoError(t, getErr)
+		now.blobs[key] = string(data)
+	}
+	kept, err := d.handoff.FindByKey(ctx, demoID.String())
+	require.NoError(t, err)
+	if kept != nil {
+		now.handoff = string(kept.Entries)
+	}
+	installed := d.held(t)
+	now.storage = installed.StorageVersion
+	now.current = installed.Current.Version.String()
+	return now
+}
+
+func (d *durable) seed(
+	t *testing.T,
+) (
+	before stored,
+) {
+	t.Helper()
+	ctx := context.Background()
+	d.install(t)
+	_, err := d.entries.Set(ctx, demoID, "kept", []byte("original"), nil)
+	require.NoError(t, err)
+	_, err = d.entries.Set(ctx, demoID, "gone", []byte("bye"), nil)
+	require.NoError(t, err)
+	require.NoError(t, d.blobs.PutBlob(ctx, demoID, "icon", []byte("old icon")))
+	require.NoError(t, d.blobs.PutBlob(ctx, demoID, "old", []byte("legacy")))
+	require.NoError(t, d.handoff.Save(ctx, record.Migration{Extension: demoID.String(), Entries: []byte("{}")}))
+	return d.stored(t)
+}
+
+func (d *durable) rewrite(
+	t *testing.T,
+	ctx context.Context,
+) {
+	t.Helper()
+	d.guest.mu.Lock()
+	guestStorage := d.guest.hosts[len(d.guest.hosts)-1].Storage
+	d.guest.mu.Unlock()
+	one, two := uint64(1), uint64(2)
+	written, err := guestStorage.Set(ctx, "kept", []byte("changed"), &one)
+	require.NoError(t, err)
+	require.Equal(t, uint64(2), written.Ok)
+	stale, err := guestStorage.Set(ctx, "kept", []byte("stale"), &one)
+	require.NoError(t, err)
+	require.True(t, stale.Failed)
+	_, err = guestStorage.Set(ctx, "kept", []byte("changed twice"), &two)
+	require.NoError(t, err)
+	_, err = guestStorage.Set(ctx, "fresh", []byte("new"), nil)
+	require.NoError(t, err)
+	_, err = guestStorage.Delete(ctx, "gone", nil)
+	require.NoError(t, err)
+	_, err = guestStorage.Batch(ctx, []witstorage.Op{witstorage.OpSet{Value: witabi.Tuple3[string, []uint8, *uint64]{F0: "batched", F1: []byte("b")}}})
+	require.NoError(t, err)
+	_, err = guestStorage.BlobPut(ctx, "icon", []byte("new icon"))
+	require.NoError(t, err)
+	_, err = guestStorage.BlobPut(ctx, "picture", []byte("pixels"))
+	require.NoError(t, err)
+	_, err = guestStorage.BlobDelete(ctx, "old")
+	require.NoError(t, err)
+}
+
+func (d *durable) requireReadsItsWrites(
+	t *testing.T,
+	ctx context.Context,
+) {
+	t.Helper()
+	d.guest.mu.Lock()
+	guestStorage := d.guest.hosts[len(d.guest.hosts)-1].Storage
+	d.guest.mu.Unlock()
+	kept, err := guestStorage.Get(ctx, "kept")
+	require.NoError(t, err)
+	require.Equal(t, "changed twice", string(kept.Ok.Value))
+	require.Equal(t, uint64(3), kept.Ok.Revision)
+	gone, err := guestStorage.Get(ctx, "gone")
+	require.NoError(t, err)
+	require.Nil(t, gone.Ok)
+	keys, err := guestStorage.List(ctx, "")
+	require.NoError(t, err)
+	require.Equal(t, []string{"batched", "fresh", "kept"}, keys.Ok)
+	icon, err := guestStorage.BlobGet(ctx, "icon")
+	require.NoError(t, err)
+	require.Equal(t, "new icon", string(*icon.Ok))
+	old, err := guestStorage.BlobGet(ctx, "old")
+	require.NoError(t, err)
+	require.Nil(t, old.Ok)
+	blobs, err := guestStorage.BlobList(ctx, "")
+	require.NoError(t, err)
+	require.Equal(t, []string{"icon", "picture"}, blobs.Ok)
+}
+
+func migrated(
+	before stored,
+) (
+	after stored,
+) {
+	return stored{
+		entries: map[string]domainstorage.Entry{
+			"kept":    {Value: []byte("changed twice"), Revision: 3},
+			"fresh":   {Value: []byte("new"), Revision: 1},
+			"batched": {Value: []byte("b"), Revision: 1},
+		},
+		blobs:   map[string]string{"icon": "new icon", "picture": "pixels"},
+		storage: before.storage + 1,
+		current: nextVersion,
+	}
+}
+
+func TestMigrate_HoldsItsWritesUntilItReturns(t *testing.T) {
+	d := newDurableRig(t)
+	before := d.seed(t)
+	var during stored
+	d.guest.within = func(ctx context.Context) {
+		d.rewrite(t, ctx)
+		d.requireReadsItsWrites(t, ctx)
+		during = d.stored(t)
+	}
+
+	_, err := d.installAt(t, nextVersion, grownStorage)
+
+	require.NoError(t, err)
+	require.Equal(t, before.entries, during.entries)
+	require.Equal(t, before.blobs, during.blobs)
+	require.Equal(t, before.handoff, during.handoff)
+	require.Equal(t, before.storage, during.storage)
+	require.Equal(t, migrated(before), d.stored(t))
+}
+
+func TestMigrate_AFailureLeavesStorageUntouched(t *testing.T) {
+	tests := []struct {
+		name string
+		fail func(d *durable, cancel context.CancelFunc)
+	}{
+		{"the guest returns an error", func(d *durable, _ context.CancelFunc) {
+			d.guest.migrated = witabi.Result[witabi.Unit, string]{Err: "bad schema", Failed: true}
+		}},
+		{"the guest traps", func(d *durable, _ context.CancelFunc) {
+			d.guest.trap = errors.New("unreachable")
+		}},
+		{"the call is cancelled", func(_ *durable, cancel context.CancelFunc) {
+			cancel()
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := newDurableRig(t)
+			before := d.seed(t)
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			d.guest.within = func(inside context.Context) {
+				d.rewrite(t, inside)
+				tt.fail(d, cancel)
+			}
+
+			_, _, err := d.ext.Package.Install(ctx, packageAt(t, nextVersion, grownStorage))
+
+			require.Error(t, err)
+			after := d.stored(t)
+			require.Equal(t, before.entries, after.entries)
+			require.Equal(t, before.blobs, after.blobs)
+			require.Equal(t, before.handoff, after.handoff)
+			require.Equal(t, before.storage, after.storage)
+		})
+	}
 }

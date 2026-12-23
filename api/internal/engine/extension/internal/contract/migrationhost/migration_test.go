@@ -73,7 +73,7 @@ func handoffInside(
 	result handoffResult,
 ) {
 	t.Helper()
-	err := migrationhost.NewTransaction(store).Transact(context.Background(), owner, captureHandoff(handoff, &result))
+	err := newTransaction(newMemoryStorage()).Transact(context.Background(), owner, 1, captureHandoff(handoff, &result))
 	require.NoError(t, err)
 	return result
 }

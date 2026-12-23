@@ -44,6 +44,7 @@ type traceStorage struct{ trace *migrateTrace }
 func (s traceStorage) Transact(
 	ctx context.Context,
 	_ extension.ID,
+	_ int,
 	run func(ctx context.Context) error,
 ) error {
 	s.trace.steps = append(s.trace.steps, "begin")

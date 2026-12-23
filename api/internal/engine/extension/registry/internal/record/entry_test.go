@@ -179,6 +179,7 @@ func TestRecord_RollbackAndMigrated(t *testing.T) {
 
 	require.NoError(t, got.Upgrade(candidate("1.1.0", "b")))
 	got.Migrated(3)
+	got.Settle()
 	assert.Nil(t, got.Previous)
 	assert.Equal(t, 3, got.StorageVersion)
 	require.ErrorIs(t, got.Rollback(), fault.ErrInvalid)

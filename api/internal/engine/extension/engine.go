@@ -177,7 +177,7 @@ func New(
 		constraints:   constraint.New(ports.Stores.Constraints),
 		hosts:         host.NewTable(),
 		handoff:       handoff,
-		migrations:    migrationhost.NewTransaction(handoff),
+		migrations:    migrationhost.NewTransaction(ports.Storage, ports.Registry.Accepting),
 		operations:    ledger,
 		statusLines:   loghost.NewLogStatuses(ports.Signals),
 		replays:       replays,

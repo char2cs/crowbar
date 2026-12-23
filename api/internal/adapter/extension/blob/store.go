@@ -3,7 +3,10 @@ package blob
 import (
 	"context"
 
+	"gorm.io/gorm"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/held"
 )
 
 type Store interface {
@@ -34,6 +37,16 @@ type Store interface {
 		ctx context.Context,
 		owner extension.ID,
 		key string,
+	) error
+	Check(
+		key string,
+		data []byte,
+	) error
+	Replace(
+		ctx context.Context,
+		owner extension.ID,
+		changed []held.Blob,
+		commit func(write func(tx *gorm.DB) error) error,
 	) error
 	Purge(
 		ctx context.Context,

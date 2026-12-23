@@ -218,11 +218,11 @@ func (e *engine) finish(
 		return err
 	}
 	if storage > held.StorageVersion {
-		if err = e.migrate(ctx, staged.ID, held.StorageVersion); err != nil {
+		if err = e.migrate(ctx, staged.ID, held.StorageVersion, storage); err != nil {
 			return err
 		}
 	}
-	if err = e.registry.Accepting.Accept(ctx, staged.ID, storage); err != nil {
+	if err = e.registry.Accepting.Accept(ctx, staged.ID); err != nil {
 		return err
 	}
 	return errors.Join(e.unpacker.Rotation.Settle(staged.ID), e.redeclare(ctx, staged.ID, offer))
@@ -346,6 +346,7 @@ func (e *engine) migrate(
 	ctx context.Context,
 	id domainextension.ID,
 	from int,
+	to int,
 ) (
 	err error,
 ) {
@@ -375,6 +376,7 @@ func (e *engine) migrate(
 	_, err = migrating.Migrate(ctx, migrator.ExportMigrateRequest{
 		Extension: id,
 		From:      storageFrom(from),
+		To:        to,
 		Instance:  instance,
 	})
 	if err != nil {

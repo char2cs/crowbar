@@ -10,6 +10,7 @@ type ExportMigrateStorage interface {
 	Transact(
 		ctx context.Context,
 		extension extension.ID,
+		version int,
 		run func(ctx context.Context) error,
 	) error
 }

@@ -32,6 +32,15 @@ func New(
 	return &storage{owner: owner, ports: ports}
 }
 
+func (s *storage) current(
+	ctx context.Context,
+) storageport.StoragePorts {
+	if held, inside := storageport.HeldFor(ctx, s.owner); inside {
+		return held
+	}
+	return s.ports
+}
+
 func checkStorageKey(
 	key string,
 ) error {
@@ -48,7 +57,7 @@ func (s *storage) Admit(
 	if growth <= 0 {
 		return nil
 	}
-	used, err := s.ports.Usage.Used(ctx, s.owner)
+	used, err := s.current(ctx).Usage.Used(ctx, s.owner)
 	if err != nil {
 		return fmt.Errorf(storageFullShape, "usage", err)
 	}
@@ -68,7 +77,7 @@ func (s *storage) Get(
 	if err = checkStorageKey(key); err != nil {
 		return witresult.Failed[*witstorage.Entry](err), nil
 	}
-	entry, found, err := s.ports.Entries.Get(ctx, s.owner, key)
+	entry, found, err := s.current(ctx).Entries.Get(ctx, s.owner, key)
 	if err != nil {
 		return witresult.Failed[*witstorage.Entry](err), nil
 	}
@@ -85,6 +94,6 @@ func (s *storage) List(
 	result witabi.Result[[]string, wittypes.Error],
 	err error,
 ) {
-	keys, listErr := s.ports.Entries.List(ctx, s.owner, prefix)
+	keys, listErr := s.current(ctx).Entries.List(ctx, s.owner, prefix)
 	return witresult.Settled2(keys, listErr), nil
 }

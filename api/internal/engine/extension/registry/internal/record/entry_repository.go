@@ -93,6 +93,30 @@ func (r *entryRepository) Change(
 	})
 }
 
+func (r *entryRepository) Migrate(
+	ctx context.Context,
+	id domainextension.ID,
+	storageVersion int,
+	write func(native any) error,
+) error {
+	return r.atomically(ctx, id, func(
+		tx store.Tx[Entry, domainextension.ID],
+	) error {
+		found, err := tx.FindByKey(ctx, id)
+		if err != nil {
+			return err
+		}
+		if found == nil {
+			return fault.NotFound{What: "extension " + id.String()}
+		}
+		if err = write(tx.Native()); err != nil {
+			return err
+		}
+		found.Migrated(storageVersion)
+		return r.write(ctx, tx, *found)
+	})
+}
+
 func (r *entryRepository) Remove(
 	ctx context.Context,
 	id domainextension.ID,

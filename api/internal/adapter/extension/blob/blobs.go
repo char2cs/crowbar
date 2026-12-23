@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/held"
 
 	"gorm.io/gorm"
 
@@ -90,8 +91,8 @@ func (b *blobs) PutBlob(
 	key string,
 	data []byte,
 ) error {
-	if len(data) > maxBlobBytes {
-		return fmt.Errorf("extension blobs: put %s: %w", key, ErrTooLarge)
+	if err := b.Check(key, data); err != nil {
+		return err
 	}
 	prior, err := b.replace(ctx, Row{Owner: string(owner), Name: key, Size: int64(len(data))}, data)
 	if err != nil {
@@ -99,6 +100,93 @@ func (b *blobs) PutBlob(
 	}
 	b.collect(ctx, prior)
 	return nil
+}
+
+func (b *blobs) Check(
+	key string,
+	data []byte,
+) error {
+	if len(data) > maxBlobBytes {
+		return fmt.Errorf("extension blobs: put %s: %w", key, ErrTooLarge)
+	}
+	return nil
+}
+
+func (b *blobs) Replace(
+	ctx context.Context,
+	owner extension.ID,
+	changed []held.Blob,
+	commit func(write func(tx *gorm.DB) error) error,
+) error {
+	var touched []string
+	defer func() {
+		for _, ref := range touched {
+			b.collect(context.WithoutCancel(ctx), ref)
+		}
+	}()
+	release := b.store.Naming()
+	defer release()
+	rows, err := b.staged(string(owner), changed, &touched)
+	if err != nil {
+		return fmt.Errorf("extension blobs: replace %s: %w", owner, err)
+	}
+	return commit(func(tx *gorm.DB) error {
+		return writeRows(tx, string(owner), changed, rows, &touched)
+	})
+}
+
+func (b *blobs) staged(
+	owner string,
+	changed []held.Blob,
+	touched *[]string,
+) (
+	rows []Row,
+	err error,
+) {
+	rows = make([]Row, len(changed))
+	for i, next := range changed {
+		if next.Deleted {
+			continue
+		}
+		rows[i] = Row{Owner: owner, Name: next.Key, Size: int64(len(next.Data))}
+		if rows[i].Ref, err = b.store.Put(next.Data); err != nil {
+			return nil, fmt.Errorf("put %s: %w", next.Key, err)
+		}
+		*touched = append(*touched, rows[i].Ref)
+	}
+	return rows, nil
+}
+
+func writeRows(
+	tx *gorm.DB,
+	owner string,
+	changed []held.Blob,
+	rows []Row,
+	touched *[]string,
+) error {
+	for i, next := range changed {
+		prior, err := priorRef(tx, owner, next.Key)
+		if err != nil {
+			return fmt.Errorf("extension blobs: replace %s: %w", next.Key, err)
+		}
+		*touched = append(*touched, prior)
+		if err = writeRow(tx, owner, next, rows[i]); err != nil {
+			return fmt.Errorf("extension blobs: replace %s: %w", next.Key, err)
+		}
+	}
+	return nil
+}
+
+func writeRow(
+	tx *gorm.DB,
+	owner string,
+	next held.Blob,
+	row Row,
+) error {
+	if next.Deleted {
+		return tx.Where("owner = ? AND name = ?", owner, next.Key).Delete(&Row{}).Error
+	}
+	return tx.Save(&row).Error
 }
 
 func (b *blobs) DeleteBlob(

@@ -148,8 +148,11 @@ func (r *Entry) Rollback() error {
 func (r *Entry) Migrated(
 	storageVersion int,
 ) {
-	r.Previous = nil
 	r.StorageVersion = storageVersion
+}
+
+func (r *Entry) Settle() {
+	r.Previous = nil
 }
 
 func (r *Entry) BeginUninstall() error {

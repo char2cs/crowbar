@@ -28,6 +28,7 @@ type runningStorage struct{}
 func (runningStorage) Transact(
 	ctx context.Context,
 	_ extension.ID,
+	_ int,
 	run func(ctx context.Context) error,
 ) error {
 	return run(ctx)

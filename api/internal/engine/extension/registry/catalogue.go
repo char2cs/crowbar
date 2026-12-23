@@ -116,15 +116,25 @@ func (r *holdings) Stage(
 func (r *holdings) Accept(
 	ctx context.Context,
 	id extension.ID,
-	storageVersion int,
 ) error {
 	return r.records.Change(ctx, id, func(held *Record) error {
 		if err := held.Accept(); err != nil {
 			return err
 		}
-		held.Migrated(storageVersion)
+		held.Settle()
 		return nil
 	})
+}
+
+func (r *holdings) Migrate(
+	ctx context.Context,
+	id extension.ID,
+	storageVersion int,
+	write func(native any) error,
+) error {
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	return r.records.Migrate(ctx, id, storageVersion, write)
 }
 
 func (r *holdings) Unstage(

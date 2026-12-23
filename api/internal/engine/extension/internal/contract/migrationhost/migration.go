@@ -34,7 +34,7 @@ func (m *migration) Handoff(
 	result witabi.Result[[]witabi.Tuple2[string, []uint8], wittypes.Error],
 	err error,
 ) {
-	if _, inside := storageport.JournalFor(ctx, m.owner); !inside {
+	if _, inside := storageport.HeldFor(ctx, m.owner); !inside {
 		return witresult.Failed[[]witabi.Tuple2[string, []uint8]](fault.Invalid{Reason: outsideMigrate}), nil
 	}
 	kept, readErr := m.handoff.Read(ctx, m.owner)

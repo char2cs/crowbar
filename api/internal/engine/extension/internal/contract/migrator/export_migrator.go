@@ -45,7 +45,7 @@ func (m *exportMigrator) Migrate(
 	err error,
 ) {
 	err = m.pool.Exclusive(ctx, request.Extension, func(exclusive context.Context) error {
-		return m.storage.Transact(exclusive, request.Extension, func(inside context.Context) error {
+		return m.storage.Transact(exclusive, request.Extension, request.To, func(inside context.Context) error {
 			return m.run(inside, request)
 		})
 	})
