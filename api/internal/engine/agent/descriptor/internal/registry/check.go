@@ -1,6 +1,9 @@
 package registry
 
 import (
+	"slices"
+	"sync"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/parse"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/rule"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
@@ -12,7 +15,17 @@ func (r *registry) Validate(raw []byte) (
 	*spec.Descriptor,
 	[]RuleFailure,
 ) {
-	return check(raw)
+	return parsedOnce(&r.mu, r.checked, raw, checking)()
+}
+
+func checking(raw []byte) func() (*spec.Descriptor, []RuleFailure) {
+	held := slices.Clone(raw)
+	return sync.OnceValues(func() (
+		*spec.Descriptor,
+		[]RuleFailure,
+	) {
+		return check(held)
+	})
 }
 
 func check(raw []byte) (
