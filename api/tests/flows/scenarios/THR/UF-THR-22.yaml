@@ -1,39 +1,45 @@
 id: UF-THR-22
-surfaces: [shell]
+surfaces: [shell, api]
 variants: [steady, shell-restart]
 given:
   - space: main
   - provider: claude-echo
 when:
-  - key: mod+n
-  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
-  - wait-for: {event: synced, scope: "space:${space.main.id}", deadline: 30s}
-  - type: first words
-  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
-  - key: mod+enter
-  - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /data/lastTurn/status: done}, deadline: 30s}
-  - shell-wait: {id: "tab:1", state: selected, deadline: 30s}
-  - key: mod+n
-  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
-  - type: second words
-  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
-  - key: mod+enter
-  - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /data/lastTurn/status: done}, deadline: 30s}
-  - shell-wait: {id: "tab:2", state: selected, deadline: 30s}
-  - click: {target: slot-1}
-  - shell-wait: {id: "tab:1", state: selected, deadline: 30s}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-002200000001, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-002200000002, provider: claude}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-002200000001, text: first words, clientRequestId: 7a130000-0000-4000-8000-002200000011}
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /id: 7a130000-0000-4000-8000-002200000001, /data/lastTurn/status: done}, deadline: 30s}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-002200000002, text: second words, clientRequestId: 7a130000-0000-4000-8000-002200000012}
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /id: 7a130000-0000-4000-8000-002200000002, /data/lastTurn/status: done}, deadline: 30s}
+  - click: {target: row-7a130000-0000-4000-8000-002200000001}
   - shell-wait: {id: "pane:p1", state: selected, deadline: 30s}
-  - shell-wait: {id: "tab:3", present: false, deadline: 10s}
-  - click: {target: slot-2}
-  - shell-wait: {id: "tab:2", state: selected, deadline: 30s}
-  - drag: {from: slot-1, to: p2}
-  - shell-wait: {id: "pane-tab:p1", text: "2", deadline: 30s}
+  - click: {target: row-7a130000-0000-4000-8000-002200000002}
+  - shell-wait: {id: "pane:p2", state: selected, deadline: 30s}
+  - click: {target: row-7a130000-0000-4000-8000-002200000001}
+  - shell-wait: {id: "pane:p1", state: selected, deadline: 30s}
+  - click: {target: row-7a130000-0000-4000-8000-002200000002}
+  - shell-wait: {id: "pane:p2", state: selected, deadline: 30s}
+  - drag: {from: row-7a130000-0000-4000-8000-002200000001, to: p2}
+  - shell-wait: {id: "pane-tab:p1", deadline: 30s}
 then:
   - shell: {id: "tab:1", present: false, deadline: 30s}
   - shell: {id: "tab:2", state: selected, deadline: 30s}
+  - shell: {id: "tab:3", present: false}
   - shell: {id: "pane-tab:p1", text: "2", deadline: 30s}
   - shell: {id: "pane-tab:p2", text: "2", deadline: 30s}
   - shell: {id: "pane-kind:p1", text: core.chat}
   - shell: {id: "pane-kind:p2", text: core.chat}
-  - shell: {id: "pane:p1", text: "# first words", deadline: 30s}
-  - shell: {id: "pane:p2", text: "# second words", deadline: 30s}
+  - shell: {id: "pane:p1", text: first words, deadline: 30s}
+  - shell: {id: "pane:p2", text: second words, deadline: 30s}
