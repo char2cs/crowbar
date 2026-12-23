@@ -4,13 +4,18 @@ use serde_json::Value;
 use webview::Handle;
 
 use crate::system::automation::drive::outcome::Outcome;
+use crate::system::automation::input::keyboard::page_answer::PageAnswer;
+
+const NO_ANSWER: &str = "the pane's page did not answer";
 
 pub(super) fn query(
     pane: &Handle,
     label: &str,
     reply: Sender<Outcome>,
 ) -> webview::Result<()> {
-    pane.query(label, move |text| answer(&reply, elements_in(&text)))
+    let elements = Vec::new();
+    let pending = PageAnswer::new(reply, Outcome::Elements { elements });
+    pane.query(label, move |text| pending.give(elements_in(&text)))
 }
 
 pub(super) fn eval(
@@ -18,16 +23,8 @@ pub(super) fn eval(
     script: &str,
     reply: Sender<Outcome>,
 ) -> webview::Result<()> {
-    pane.ask(script, move |text| answer(&reply, value_in(text)))
-}
-
-fn answer(
-    reply: &Sender<Outcome>,
-    outcome: Outcome,
-) {
-    if reply.send(outcome).is_err() {
-        tracing::debug!("a driver client left before its pane answered");
-    }
+    let pending = PageAnswer::new(reply, Outcome::failed(NO_ANSWER));
+    pane.ask(script, move |text| pending.give(value_in(text)))
 }
 
 fn value_in(value: String) -> Outcome {
@@ -100,6 +97,21 @@ mod tests {
     #[test]
     fn a_reply_that_is_not_a_list_is_an_error() {
         assert!(matches!(answered("undefined"), Outcome::Failed { .. }));
+    }
+
+    #[test]
+    fn a_question_the_page_drops_while_loading_is_still_answered() {
+        let (_mock, handle) = pane();
+        let (queried, query_answers) = mpsc::channel();
+        query(&handle, "Send", queried).unwrap();
+        let (evaled, eval_answers) = mpsc::channel();
+        eval(&handle, "1+1", evaled).unwrap();
+        query(&handle, "Send", mpsc::channel().0).unwrap();
+        assert_eq!(
+            query_answers.try_recv(),
+            Ok(Outcome::Elements { elements: vec![] })
+        );
+        assert_eq!(eval_answers.try_recv(), Ok(Outcome::failed(NO_ANSWER)));
     }
 
     #[test]

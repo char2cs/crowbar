@@ -8,7 +8,6 @@ use objc2_foundation::MainThreadMarker;
 use crate::backend::desktop::color_scheme::ColorScheme;
 use crate::backend::host_config::HostConfig;
 use crate::backend::native::macos::surface::page::{Page, frame_of, inside};
-use crate::backend::native::question::Question;
 use crate::backend::native::wry_builder::to_rect;
 use crate::backend::platform::Platform;
 use crate::backend::view_driver::page_control::PageControl;
@@ -120,10 +119,7 @@ impl ViewProbe for AppkitPlatform {
         reply: Box<dyn Fn(String) + Send>,
     ) -> Result<()> {
         let page = self.page(id)?;
-        let question = Question::new(reply);
-        Ok(page
-            .view
-            .evaluate_script_with_callback(script, move |text| question.answer(text))?)
+        Ok(page.view.evaluate_script_with_callback(script, reply)?)
     }
 }
 
