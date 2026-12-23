@@ -210,13 +210,7 @@ func (o startOrder) check(
 	answers := map[string]chan error{o.first: make(chan error, 1), o.second: make(chan error, 1)}
 	records.read.Add(2)
 	for name, answered := range answers {
-		go func() {
-			got, err := starting.Start(context.WithValue(t.Context(), caller{}, name), threadID)
-			if err == nil && got.State != record.StateReady {
-				err = record.ErrNotPending
-			}
-			answered <- err
-		}()
+		go answerAs(context.WithValue(t.Context(), caller{}, name), starting, answered)
 	}
 	records.read.Wait()
 
@@ -226,6 +220,18 @@ func (o startOrder) check(
 
 	require.NoError(t, <-answers[o.second])
 	assert.Equal(t, 1, sending.times)
+}
+
+func answerAs(
+	ctx context.Context,
+	starting starter.Starter,
+	answered chan<- error,
+) {
+	got, err := starting.Start(ctx, threadID)
+	if err == nil && got.State != record.StateReady {
+		err = record.ErrNotPending
+	}
+	answered <- err
 }
 
 func TestStarterStart_TwoCallersThatBothReadAPendingThreadStartItOnce(t *testing.T) {
