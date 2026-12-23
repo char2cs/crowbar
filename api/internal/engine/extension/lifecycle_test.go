@@ -2135,3 +2135,25 @@ func TestInstall_AnUpdateDuringAMigrationIsRefusedAndLeavesNothingStaged(t *test
 	require.NoError(t, err)
 	require.Equal(t, nextVersion, r.held(t).Current.Version.String())
 }
+
+func TestInstall_AnUpdateStartsAnExtensionThatShouldBeOnAndIsNot(t *testing.T) {
+	cases := []struct {
+		name string
+		edit func(manifest string) string
+	}{
+		{"with the same storage", identity},
+		{"with grown storage", grownStorage},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.restart(t, nil)
+
+			_, err := r.installAt(t, nextVersion, tt.edit)
+
+			require.NoError(t, err)
+			require.True(t, r.ext.Registry.On(demoID))
+		})
+	}
+}

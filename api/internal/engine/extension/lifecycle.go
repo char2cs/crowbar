@@ -21,6 +21,7 @@ import (
 const (
 	installFailure = "extension: install: %w"
 	removeFailure  = "extension: remove %s: %w"
+	startWarning   = "extension: updated but not turned on"
 )
 
 func (e *engine) Install(
@@ -188,7 +189,31 @@ func (e *engine) apply(
 	if err := e.unpacker.Rotation.Activate(staged.ID, staged.Version); err != nil {
 		return err
 	}
-	return e.finish(ctx, staged)
+	if err := e.finish(ctx, staged); err != nil {
+		return err
+	}
+	return e.startIfLive(ctx, staged.ID)
+}
+
+func (e *engine) startIfLive(
+	ctx context.Context,
+	id domainextension.ID,
+) error {
+	held, err := e.registry.Records.Find(ctx, id)
+	if err != nil {
+		return err
+	}
+	if !held.Live() || e.enabled(id) {
+		return nil
+	}
+	if err = e.powerOn(ctx, id, e.registry.Powering.Withdraw); err == nil {
+		err = e.register(id)
+	}
+	if err != nil {
+		e.logger.WarnContext(ctx, startWarning, "extension", id, "error", err)
+		e.registry.Records.Explain(id, err.Error())
+	}
+	return nil
 }
 
 func (e *engine) finish(
