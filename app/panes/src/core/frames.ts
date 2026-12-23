@@ -51,6 +51,7 @@ const SHAPES: Record<Frame['t'], Record<string, Spec>> = {
   signal: {
     scope: { check: str },
     kind: { check: str },
+    id: { check: str, optional: true },
     data: { check: anything, optional: true },
   },
   closed: {

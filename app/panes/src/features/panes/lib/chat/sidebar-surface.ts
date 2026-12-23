@@ -12,6 +12,7 @@ const SURFACE_BY_TYPE: Record<PaneContent['type'], SidebarTab> = {
   terminal: CHATS,
   browser: CHATS,
   newTabPage: CHATS,
+  extensionPage: CHATS,
 }
 
 export function sidebarSurfaceOf(type: PaneContent['type']): SidebarTab {

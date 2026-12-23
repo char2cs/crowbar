@@ -6,6 +6,7 @@ import type { NewTabPageContent } from '@/features/panes/types/content/new-tab-p
 import type { OpenEditorTabSpec } from '@/features/panes/types/editor/open-editor-tab-spec'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import type { TerminalContent } from '@/features/panes/types/content/terminal-content'
+import { newExtensionPage } from '@/features/extension-page/extension-page-content'
 import { browserTabName } from '@/features/browser/lib/browser-tab-name'
 
 const EDITOR = 'editor'
@@ -103,6 +104,8 @@ export function newBuffer(
       return newBrowser(spec, id, workspaceId)
     case 'newTabPage':
       return newTabPage(id, workspaceId)
+    case 'extensionPage':
+      return newExtensionPage(spec, id)
     default:
       return newPreview(spec, id, workspaceId)
   }

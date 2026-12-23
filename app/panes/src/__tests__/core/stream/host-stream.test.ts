@@ -133,7 +133,9 @@ describe('HostStream', () => {
     stream.onSignal('chat:a', 'ping', wanted)
     stream.onSignal('chat:a', 'pong', other)
     wire.deliver({ t: 'signal', scope: 'chat:a', kind: 'ping', data: 7 })
-    expect(wanted).toHaveBeenCalledWith(7)
+    expect(wanted).toHaveBeenCalledWith(7, undefined)
+    wire.deliver({ t: 'signal', scope: 'chat:a', kind: 'ping', id: 'git', data: 8 })
+    expect(wanted).toHaveBeenLastCalledWith(8, 'git')
     expect(other).not.toHaveBeenCalled()
   })
 
