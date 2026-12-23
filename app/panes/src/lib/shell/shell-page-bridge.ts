@@ -1,11 +1,18 @@
+const SETTINGS = 'settings'
+
 const CHANNELS = {
   sidebar: { handler: 'sidebar', receiver: '__crowbarSidebar', ready: 'sidebarReady' },
   agents: {
-    handler: 'settings',
+    handler: SETTINGS,
     receiver: '__crowbarAgentsSettings',
     ready: 'agentsSettingsReady',
   },
-  tab: { handler: 'settings', receiver: '__crowbarSettingsTab', ready: 'settingsTabReady' },
+  extensions: {
+    handler: SETTINGS,
+    receiver: '__crowbarExtensionsSettings',
+    ready: 'extensionsSettingsReady',
+  },
+  tab: { handler: SETTINGS, receiver: '__crowbarSettingsTab', ready: 'settingsTabReady' },
   files: { handler: 'files', receiver: '__crowbarFiles', ready: 'filesReady' },
 } as const
 type Channel = keyof typeof CHANNELS

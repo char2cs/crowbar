@@ -15,6 +15,9 @@ const PHONE_TABS = {
   providers: lazy(() =>
     import('./mobile-agents-settings').then((m) => ({ default: m.MobileAgentsSettings })),
   ),
+  extensions: lazy(() =>
+    import('./mobile-extensions-settings').then((m) => ({ default: m.MobileExtensionsSettings })),
+  ),
 } satisfies Partial<Record<SettingsTab, unknown>>
 
 function PhoneTabContent({ tab }: { tab: SettingsTab }) {

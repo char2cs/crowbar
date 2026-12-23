@@ -5,6 +5,7 @@ export type SettingsTab =
   | 'browser'
   | 'file-explorer'
   | 'providers'
+  | 'extensions'
   | 'keybindings'
   | 'hosts'
   | 'devices'
