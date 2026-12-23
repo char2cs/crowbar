@@ -44,7 +44,6 @@ const SHAPES: Record<Frame['t'], Record<string, Spec>> = {
   synced: {
     scope: { check: str },
     seq: { check: num, optional: true },
-    unread: { check: (v) => Array.isArray(v) && v.every(str), optional: true },
   },
   row: { scope: { check: str }, row: { check: isRecord }, from: { check: num, optional: true } },
   delta: { scope: { check: str }, delta: { check: isRecord } },
