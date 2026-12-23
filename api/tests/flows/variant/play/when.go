@@ -8,7 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/invoke"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/desk"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/look"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/refuse"
@@ -96,8 +95,6 @@ func runStep(
 		return look.QueryPane(ctx, session, *step.PaneQuery)
 	case step.ShellWait != nil:
 		return look.CheckShell(ctx, session, step.ShellWait.ShellCheck)
-	case step.Relaunch:
-		return relaunch(ctx, session)
 	case step.Paste != nil:
 		return touch.PasteClipboard(ctx, session, *step.Paste)
 	case touch.IsPointerStep(step):
@@ -107,16 +104,6 @@ func runStep(
 	default:
 		return touch.TypeText(ctx, session, step.Type)
 	}
-}
-
-func relaunch(
-	ctx context.Context,
-	session stage.Session,
-) error {
-	if session.Shell.Restarter == nil {
-		return fmt.Errorf("relaunch: %w", desk.ErrNoShell)
-	}
-	return session.Shell.Restarter.Restart(ctx)
 }
 
 func waitFor(

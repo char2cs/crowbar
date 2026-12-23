@@ -46,7 +46,6 @@ type Step struct {
 	PaneEval     *inspect.PaneEval   `yaml:"pane.eval"`
 	PaneCheck    *inspect.PaneCheck  `yaml:"pane.check"`
 	ShellWait    *gesture.ShellWait  `yaml:"shell-wait"`
-	Relaunch     bool                `yaml:"relaunch"`
 
 	Versions map[daemon.APIVersion]StepVersion `yaml:"versions"`
 }
@@ -85,7 +84,6 @@ func (s Step) Members() []kind.Member {
 		{Name: "pane.eval", Set: s.PaneEval != nil, Surface: kind.SurfacePane, Validate: s.PaneEval.Validate},
 		{Name: "pane.check", Set: s.PaneCheck != nil, Surface: kind.SurfacePane, Validate: s.PaneCheck.Validate},
 		{Name: "shell-wait", Set: s.ShellWait != nil, Surface: kind.SurfaceShell, Validate: s.ShellWait.Validate},
-		{Name: "relaunch", Set: s.Relaunch, Surface: kind.SurfaceShell, Validate: kind.Accept},
 	}
 }
 
