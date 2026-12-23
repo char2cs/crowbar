@@ -37,7 +37,7 @@ func TestWriter_UpsertRefusesAStaleRev(t *testing.T) {
 		Spec:        commandowner.Spec{State: folder.Ready()},
 	})
 
-	assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
+	assert.Equal(t, problem.Conflict, problem.CodeOf(err))
 }
 
 func TestWriter_RemoveDeletesAReadyFolder(t *testing.T) {
