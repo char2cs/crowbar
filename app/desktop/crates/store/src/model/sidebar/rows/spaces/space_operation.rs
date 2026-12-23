@@ -1,8 +1,10 @@
-use sidebar::{OperationId, OperationPhase, SpaceOperation};
+use sidebar::{OperationId, OperationPhase, Row, SpaceOperation};
 
 use crate::model::live::Entities;
+use crate::model::live::HostSlot;
 use crate::model::live::OperationRecord;
-use crate::model::sidebar::rows::spaces::pending::{THREAD_CREATE, phase_of};
+use crate::model::live::State;
+use crate::model::sidebar::rows::spaces::pending::{self, SPACE_DELETE, THREAD_CREATE, phase_of};
 
 pub(crate) fn of(
     store: &Entities,
@@ -15,7 +17,48 @@ pub(crate) fn of(
         .find_map(operation)
 }
 
-pub(crate) fn has_failed(
+pub(crate) fn dismissed_by<'a>(
+    state: &'a State,
+    row: &str,
+) -> Option<(&'a HostSlot, String)> {
+    state
+        .hosts
+        .iter()
+        .find_map(|slot| operation_of(state, slot, row).map(|operation| (slot, operation)))
+}
+
+pub(crate) fn offer_dismissals(
+    state: &State,
+    rows: &mut [Row],
+) {
+    for row in rows {
+        offer_dismissal(state, row);
+    }
+}
+
+fn offer_dismissal(
+    state: &State,
+    row: &mut Row,
+) {
+    let id = row.id.as_str();
+    if let Some(operation) = row.operation.as_mut() {
+        operation.dismissible = state.holds_row(id) || dismissed_by(state, id).is_some();
+    }
+}
+
+fn operation_of(
+    state: &State,
+    slot: &HostSlot,
+    row: &str,
+) -> Option<String> {
+    pending::drawn(&slot.store, &state.local_rows)
+        .into_iter()
+        .find(|held| held.id == row)
+        .and_then(|held| held.operation)
+        .or_else(|| has_failed(&slot.store, row).then(|| row.to_owned()))
+}
+
+fn has_failed(
     store: &Entities,
     operation: &str,
 ) -> bool {
@@ -34,6 +77,9 @@ fn operation(op: &OperationRecord) -> Option<SpaceOperation> {
     let id = OperationId::from(op.id.as_str());
     let mut shown = SpaceOperation::new(id.clone(), op.label.clone(), phase);
     shown.operation.id = Some(id);
+    if op.kind != SPACE_DELETE {
+        shown = shown.without_retry();
+    }
     if shown.operation.phase == OperationPhase::Running {
         shown.operation.detail = op.progress.detail();
     }
@@ -132,6 +178,45 @@ mod tests {
             let store = store_with(std::slice::from_ref(&held));
             assert_eq!(has_failed(&store, "op0"), expected, "{held}");
         }
+    }
+
+    #[test]
+    fn a_failed_operation_without_a_folder_is_retried_only_if_it_deletes_the_space() {
+        for (kind, retries) in [("space.delete", true), ("git.import", false)] {
+            let shown = of(&store_with(&[op(kind, "failed")]), "p").unwrap();
+            assert_eq!(shown.retry().is_some(), retries, "{kind}");
+            assert!(shown.failed().is_some(), "{kind}");
+        }
+    }
+
+    fn refused() -> OperationPhase {
+        OperationPhase::Failed {
+            reason: "no".into(),
+        }
+    }
+
+    fn failed_row(id: &str) -> Row {
+        let mut row = Row::new(id, sidebar::RowKind::Folder, 0, id);
+        row.operation = Some(sidebar::Operation {
+            label: "w".into(),
+            phase: refused(),
+            id: None,
+            detail: None,
+            dismissible: true,
+        });
+        row
+    }
+
+    #[test]
+    fn a_failed_row_offers_dismiss_only_where_there_is_something_to_dismiss() {
+        let (mut state, _) = crate::test_support::state();
+        state.hosts[0]
+            .store
+            .apply(operation_frame(0, &op("git.import", "failed")));
+        let mut rows = [failed_row("op0"), failed_row("f")];
+        offer_dismissals(&state, &mut rows);
+        let offered = rows.map(|row| row.operation.is_some_and(|held| held.dismissible));
+        assert_eq!(offered, [true, false]);
     }
 
     #[test]

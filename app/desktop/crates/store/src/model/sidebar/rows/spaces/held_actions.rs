@@ -42,6 +42,7 @@ fn mark_row(
         phase,
         id: Some(OperationId::from(action.id.as_str())),
         detail: None,
+        dismissible: true,
     });
 }
 
@@ -78,7 +79,6 @@ mod tests {
             label: "Import".into(),
             call: Call::post("/v1/ext/git/action"),
             failure: failure.map(str::to_owned),
-            keeps_refusal: true,
         }
     }
 
@@ -105,6 +105,7 @@ mod tests {
             phase: OperationPhase::Running,
             id: None,
             detail: None,
+            dismissible: true,
         };
         let cases = [
             (vec![&running], None, (Activity::Working, None)),

@@ -229,6 +229,7 @@ mod tests {
             phase: sidebar::OperationPhase::Running,
             id: Some(OperationId::from("op")),
             detail: None,
+            dismissible: true,
         });
         (row, context)
     }

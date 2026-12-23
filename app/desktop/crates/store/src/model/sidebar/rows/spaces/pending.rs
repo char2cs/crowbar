@@ -6,6 +6,7 @@ use crate::model::live::OperationState;
 use crate::model::live::PendingRow;
 
 pub(crate) const THREAD_CREATE: &str = "thread.create";
+pub(crate) const SPACE_DELETE: &str = "space.delete";
 const PREPARING: &str = "Preparing…";
 pub(crate) const NOT_SAID: &str = "the daemon did not say why";
 
@@ -72,6 +73,7 @@ pub(crate) fn operation_shown(
         phase,
         id,
         detail: running.and_then(|operation| progress_of(store, operation)),
+        dismissible: true,
     }
 }
 

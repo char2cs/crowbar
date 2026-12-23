@@ -1,12 +1,10 @@
-use sidebar::ProjectId;
-
 use crate::extensions::ActionCall;
 use crate::extensions::declaration::views::entry_view::EntryView;
 use crate::model::live::{HeldAction, Intent, State};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
-use crate::model::sidebar::reads::{slot_of, tree};
+use crate::model::sidebar::reads::slot_of;
 
 pub(crate) fn tracked(
     state: &State,
@@ -23,7 +21,6 @@ pub(crate) fn tracked(
         id: daemonapi::Uuid::random().to_string(),
         extension: asked.extension.clone(),
         label: label_of(entries.as_deref().unwrap_or_default(), named),
-        keeps_refusal: !row.is_some_and(|row| is_extension_root(state, (&space, row))),
         row: row.map(str::to_owned),
         space,
         call,
@@ -56,15 +53,6 @@ fn label_of(
         .flat_map(|entry| &entry.actions)
         .find(|decl| decl.id == action && !decl.label.is_empty());
     declared.map_or_else(|| action.to_owned(), |decl| decl.label.clone())
-}
-
-fn is_extension_root(
-    state: &State,
-    (space, row): (&str, &str),
-) -> bool {
-    let rows = tree(state, &ProjectId::from(space)).rows;
-    rows.iter()
-        .any(|drawn| drawn.id.as_str() == row && drawn.owned_root)
 }
 
 #[cfg(test)]
@@ -220,6 +208,17 @@ mod tests {
             (row.activity, row.operation.map(|operation| operation.phase))
         }
 
+        fn operation_of(
+            &self,
+            id: &str,
+        ) -> OperationId {
+            let rows = self
+                .hub
+                .read(|state| tree(state, &ProjectId::from("p")).rows);
+            let row = rows.into_iter().find(|row| row.id.as_str() == id).unwrap();
+            row.operation.and_then(|operation| operation.id).unwrap()
+        }
+
         fn header(&self) -> Option<(String, String, OperationPhase)> {
             let tree = self.hub.read(|state| tree(state, &ProjectId::from("p")));
             tree.operation.map(shown)
@@ -316,13 +315,18 @@ mod tests {
         assert_eq!((sent.len(), &sent[0]), (2, &sent[1]));
     }
 
-    async fn a_refused_action_on_an_extensions_root_row_is_told_and_not_kept() {
+    async fn a_refused_action_on_an_extensions_root_row_stays_with_retry_and_dismiss() {
         let rig = rig().await;
-        let running = rig.send(&sync("rdo")).await;
-        assert_eq!(rig.row("rdo").0, Activity::Working);
-        rig.settle(running, 409).await;
+        rig.run_to(&sync("rdo"), 409).await;
+        assert_eq!(rig.row("rdo"), (Activity::Idle, Some(failed())));
+        assert_eq!(rig.refusals(), 0, "the row says it");
+        let id = rig.operation_of("rdo");
+        rig.run_to(&Command::RetryOperation(id), 409).await;
+        assert_eq!(rig.sent().len(), 2, "sent again");
+        assert_eq!(rig.row("rdo"), (Activity::Idle, Some(failed())));
+        rig.send_without_a_call(&Command::Dismiss(RowId::from("rdo")))
+            .await;
         assert_eq!(rig.row("rdo"), IDLE);
-        assert_eq!(rig.refusals(), 1);
     }
 
     async fn a_new_run_on_a_row_forgets_its_earlier_failure() {
@@ -379,7 +383,7 @@ mod tests {
         || Box::pin(a_refused_row_action_stays_failed_until_dismissed()),
         || Box::pin(a_space_item_is_the_headers_operation_until_it_is_dismissed_by_its_id()),
         || Box::pin(a_retry_sends_the_same_call_again_and_success_drops_it()),
-        || Box::pin(a_refused_action_on_an_extensions_root_row_is_told_and_not_kept()),
+        || Box::pin(a_refused_action_on_an_extensions_root_row_stays_with_retry_and_dismiss()),
         || Box::pin(a_new_run_on_a_row_forgets_its_earlier_failure()),
         || Box::pin(a_daemon_operation_wins_the_header()),
     ];

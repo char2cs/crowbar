@@ -80,7 +80,10 @@ impl Intent {
         reason: &str,
     ) -> bool {
         match self {
-            Self::ActionRun(action) => action.keeps(reason),
+            Self::ActionRun(action) => {
+                action.fail(reason);
+                true
+            },
             _ => false,
         }
     }

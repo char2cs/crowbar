@@ -86,6 +86,7 @@ mod tests {
             phase: OperationPhase::Running,
             id: None,
             detail: None,
+            dismissible: true,
         });
     }
 
