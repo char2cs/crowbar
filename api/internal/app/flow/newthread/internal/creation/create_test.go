@@ -220,22 +220,31 @@ func TestCreate_AFailedThreadThatCannotBeRecordedIsAnError(t *testing.T) {
 }
 
 func TestCreate_AFailedImmediateStartFailsTheOperationOnce(t *testing.T) {
-	for _, step := range []string{"start", "finish"} {
-		t.Run(step, func(t *testing.T) {
-			r := newRig(t)
-			r.threads.failOn = step
-			r.operations.failOn = "finish"
-			if step == "start" {
-				r.operations.failOn = ""
-			}
-
-			_, err := r.flow.Create(t.Context(), createRequest(nil))
-
-			require.ErrorIs(t, err, errStore)
-			require.Len(t, r.failer.causes, 1)
-			require.ErrorIs(t, r.failer.causes[0], errStore)
-		})
+	tests := []failedImmediate{
+		{name: "start", threads: "start"},
+		{name: "finish", operations: "finish"},
 	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+type failedImmediate struct {
+	name       string
+	threads    string
+	operations string
+}
+
+func (c failedImmediate) check(t *testing.T) {
+	r := newRig(t)
+	r.threads.failOn = c.threads
+	r.operations.failOn = c.operations
+
+	_, err := r.flow.Create(t.Context(), createRequest(nil))
+
+	require.ErrorIs(t, err, errStore)
+	require.Len(t, r.failer.causes, 1)
+	require.ErrorIs(t, r.failer.causes[0], errStore)
 }
 
 var errNeedsApproval = problem.New(problem.Conflict, "needs approval")
