@@ -54,6 +54,19 @@ when:
       action: home.thread.resume
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000061}
       expect: {status: 200}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000061
+        text: warm up
+        clientRequestId: 7a110000-0000-4000-8000-c00000000061
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000061, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: turn_ended, body: {status: done}}]}
+      deadline: 30s
   - get-until:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000061}
@@ -169,6 +182,11 @@ when:
         text: next
         clientRequestId: 7a110000-0000-4000-8000-a00000000061
       expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000061, before: 1000, bytes: 262144}
+      contains: {/rows: [{kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-a00000000061, sessionId: "${sessionX}"}}]}
+      deadline: 30s
 then:
   - get:
       action: home.thread.get
