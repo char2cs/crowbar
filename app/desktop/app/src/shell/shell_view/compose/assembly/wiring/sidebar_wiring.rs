@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use gpui::Entity;
 
 use crate::shell::inbox::request::shell_request::ShellRequest;
@@ -9,4 +11,5 @@ pub(crate) struct SidebarWiring<'a> {
     pub(crate) data: &'a store::Store,
     pub(crate) preferences: &'a dyn PreferencesStore,
     pub(crate) workspace: &'a Entity<Workspace>,
+    pub(crate) clock: &'a Rc<dyn layoutview::Clock>,
 }

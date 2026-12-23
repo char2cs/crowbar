@@ -9,7 +9,12 @@ use crate::test_support::Recorder;
 use crate::test_support::fixture::blank::Blank;
 use sidebar::{DemoShell, Preferences};
 
-use crate::sidebar::Sidebar;
+use crate::sidebar::{Clock, Sidebar};
+
+fn executor_clock(cx: &App) -> Rc<dyn Clock> {
+    let executor = cx.background_executor().clone();
+    Rc::new(move || executor.now())
+}
 
 pub(crate) fn open(
     cx: &mut TestAppContext,
@@ -28,11 +33,12 @@ pub(crate) fn open_over(
     let shared = Rc::clone(&recorder);
     let (sidebar, cx) = cx.add_window_view(move |_, cx| {
         let content = content(cx);
+        let clock = executor_clock(cx);
         Sidebar::new(
             Rc::clone(&shared) as _,
             shared,
             content,
-            (Preferences::default(), cx),
+            (Preferences::default(), clock, cx),
         )
     });
     cx.simulate_resize(size(px(1200.0), px(800.0)));
@@ -64,11 +70,12 @@ pub(crate) fn open_floating(
     let shared = Rc::clone(&recorder);
     let handle = cx.add_window(move |_, cx| {
         let content = cx.new(|_| Blank::default()).into();
+        let clock = executor_clock(cx);
         Sidebar::new(
             Rc::clone(&shared) as _,
             shared,
             content,
-            (Preferences::default(), cx),
+            (Preferences::default(), clock, cx),
         )
     });
     let sidebar = handle.entity(cx).expect("the window shows the sidebar");
