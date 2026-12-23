@@ -130,7 +130,7 @@ impl PaneHost {
         self.panes.get(pane).is_some_and(|runtime| {
             matches!(
                 runtime.phase,
-                PanePhase::Failed(_) | PanePhase::NeedsApproval(_)
+                PanePhase::Failed(_) | PanePhase::Withheld(_) | PanePhase::NeedsApproval(_)
             )
         })
     }

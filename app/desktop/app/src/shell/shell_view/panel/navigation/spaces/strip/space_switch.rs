@@ -20,6 +20,7 @@ impl ShellView {
             self.push_tabs(cx);
             return;
         }
+        self.follow_panel_status();
         self.refresh(cx);
     }
 }

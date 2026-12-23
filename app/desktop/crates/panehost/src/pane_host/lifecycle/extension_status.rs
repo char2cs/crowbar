@@ -44,7 +44,7 @@ impl PaneHost {
                     || format!("extension {:?}", status.status()),
                     ToString::to_string,
                 );
-                self.fail(pane, reason)
+                self.halt(pane, PanePhase::Withheld(reason))
             },
             StatusKind::NeedsApproval => {
                 let reason = status.reason().map_or_else(
@@ -67,7 +67,7 @@ impl PaneHost {
         };
         if !matches!(
             runtime.phase,
-            PanePhase::Failed(_) | PanePhase::NeedsApproval(_)
+            PanePhase::Withheld(_) | PanePhase::NeedsApproval(_)
         ) || runtime.slot.is_none()
         {
             return Ok(());
@@ -88,6 +88,21 @@ mod tests {
     use crate::pane_host::reconcile::PaneDisplay;
     use crate::test_support::{Fixture, fixture, instance, lifecycle_events, register};
 
+    fn a_pages_own_failure_outlives_a_status(
+        f: &mut Fixture,
+        git: ExtensionId,
+    ) {
+        let pane = PaneId::new("r").unwrap();
+        let running = ExtensionStatus::new(git, StatusKind::Running, None);
+        register(f, "r", "ext.git.other");
+        let failed = f.host.display(&pane);
+        f.host
+            .extension_status(&running, &|_| true, &f.layout)
+            .unwrap();
+        assert_eq!(f.host.display(&pane), failed, "it stays failed");
+        register(f, "r", "ext.git.review");
+    }
+
     #[test]
     fn extension_panes_get_their_own_web_view_kind_and_react_to_status() {
         let mut f = fixture();
@@ -95,6 +110,7 @@ mod tests {
         f.sync(&[review], &["r"], Some("r"));
         let git = ExtensionId::new("git").unwrap();
         register(&mut f, "r", "ext.git.review");
+        a_pages_own_failure_outlives_a_status(&mut f, git.clone());
         let down = ExtensionStatus::new(
             git.clone(),
             StatusKind::Unavailable,
@@ -123,7 +139,7 @@ mod tests {
             .iter()
             .filter(|e| **e == Lifecycle::Mount)
             .count();
-        assert_eq!(mounts, 2, "mount re-sent with the saved state");
+        assert_eq!(mounts, 3, "mount re-sent with the saved state");
     }
 
     fn created_kinds(f: &Fixture) -> Vec<webview::Kind> {

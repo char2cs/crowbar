@@ -5,6 +5,8 @@ use serde_json::Value;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_state::bridge::host::event::outcome::Outcome;
 
+type Reaches<'a> = dyn Fn(&PaneId, &str) -> bool + 'a;
+
 impl ShellState {
     pub(crate) fn answer_page(
         &mut self,
@@ -36,10 +38,10 @@ impl ShellState {
     pub(crate) fn show_extension_status(
         &mut self,
         status: &ExtensionStatus,
-        reaches: &dyn Fn(&str) -> bool,
+        reaches: &Reaches<'_>,
     ) {
         let layout = self.history.layout();
-        let in_space = |pane: &PaneId| reaches(space_in(layout, pane));
+        let in_space = |pane: &PaneId| reaches(pane, space_in(layout, pane));
         if let Err(error) = self.host.extension_status(status, &in_space, layout) {
             tracing::warn!(%error, "an extension status did not reach its pages");
         }

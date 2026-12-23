@@ -21,11 +21,12 @@ impl Store {
         self.hub.edit(sync);
     }
 
-    pub fn pair_empty_host(
+    pub fn pair_host(
         &self,
         id: &str,
+        spaces: &[&str],
     ) {
-        self.hub.edit(|state| pair_empty(state, id));
+        self.hub.edit(|state| pair(state, (id, spaces)));
     }
 
     pub fn list_chat(
@@ -75,9 +76,9 @@ fn synced(scope: &str) -> Frame {
     }
 }
 
-fn pair_empty(
+fn pair(
     state: &mut State,
-    id: &str,
+    (id, spaces): (&str, &[&str]),
 ) {
     let Some(client) = state.local_client() else {
         return;
@@ -92,6 +93,9 @@ fn pair_empty(
         crate::extensions::Changed::new(|_| {}),
     ));
     let mut slot = HostSlot::new(spec, client, extensions);
+    for (&space, order) in spaces.iter().zip(0..) {
+        slot.store.spaces.put(space, 1, named(space, order));
+    }
     slot.store.apply(synced(SPACES_SCOPE));
     slot.link = LinkState::Live;
     state.add_host(slot);

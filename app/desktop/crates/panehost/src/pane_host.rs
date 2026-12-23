@@ -158,7 +158,7 @@ impl PaneHost {
                 type_id: type_id.clone(),
             },
             _ if runtime.kind == PaneKind::Native => PaneDisplay::Native,
-            PanePhase::Failed(message) => PaneDisplay::Error {
+            PanePhase::Failed(message) | PanePhase::Withheld(message) => PaneDisplay::Error {
                 message: message.clone(),
             },
             PanePhase::NeedsApproval(message) => PaneDisplay::NeedsApproval {

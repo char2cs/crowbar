@@ -61,6 +61,7 @@ impl ShellView {
         (slots, documents): (SlotRequests, Vec<DocumentRequest>),
         cx: &mut Context<'_, Self>,
     ) {
+        self.halt_mounted(mounted);
         self.serve_slots(mounted, slots, cx);
         self.serve_page_documents(mounted, documents, cx);
     }

@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use gpui::{Context, Window};
 use panehost::{ExtensionEvent, HostEvent};
-use protocol::{EventName, ExtensionId, HostId, SpaceId};
+use protocol::{EventName, ExtensionId, HostId, PaneId, SpaceId, StatusKind};
 use store::extensions::PageCall;
 
 use crate::shell::shell_state::bridge::host::event::outcome::Outcome;
@@ -122,7 +122,7 @@ impl ShellView {
     ) {
         let data = Rc::clone(&self.data);
         let active = data.active_project();
-        let reaches = |space: &str| {
+        let reaches = |_: &PaneId, space: &str| {
             let space = Some(space).filter(|space| !space.is_empty());
             let held = space
                 .or(active.as_deref())
@@ -134,6 +134,49 @@ impl ShellView {
         }
         self.refresh(cx);
     }
+
+    pub(crate) fn halt_mounted(
+        &mut self,
+        mounted: &[PaneId],
+    ) {
+        for pane in mounted {
+            self.halt_page(pane);
+        }
+    }
+
+    fn halt_page(
+        &mut self,
+        pane: &PaneId,
+    ) {
+        let Some(host) = self.host_of_space(self.state.tab_space_of(pane)) else {
+            return;
+        };
+        let statuses = self.data.page_statuses(&host).into_iter();
+        let halting = statuses.filter(|status| status.status() != StatusKind::Running);
+        let only = |other: &PaneId, _: &str| other == pane;
+        for status in halting {
+            self.state.show_extension_status(&status, &only);
+        }
+    }
+
+    pub(crate) fn follow_panel_status(&mut self) {
+        let Some(host) = self.host_of_space("") else {
+            return;
+        };
+        let outside_the_tabs = |_: &PaneId, space: &str| space.is_empty();
+        for status in self.data.page_statuses(&host) {
+            self.state.show_extension_status(&status, &outside_the_tabs);
+        }
+    }
+
+    fn host_of_space(
+        &self,
+        space: &str,
+    ) -> Option<HostId> {
+        let named = Some(space.to_owned()).filter(|space| !space.is_empty());
+        let space = named.or_else(|| self.data.active_project())?;
+        HostId::new(self.data.project_host(&space)?).ok()
+    }
 }
 
 #[cfg(test)]
@@ -143,7 +186,7 @@ mod tests {
     use daemonapi::FakeDaemon;
     use gpui::TestAppContext;
     use protocol::{
-        MethodName, PaneFrame, PaneId, PaneTypeId, RequestId, RpcOutcome, RpcResponse, ShellFrame,
+        MethodName, PaneFrame, PaneTypeId, RequestId, RpcOutcome, RpcResponse, ShellFrame,
     };
     use serde_json::{Value, json};
     use store::extensions::HostExtensionSet;
@@ -151,12 +194,17 @@ mod tests {
 
     use super::*;
     use crate::shell::shell_view::test_support::{
-        Opened, SPACE, open_shell_to, panes_of, review_command, run_extension, tell_shell,
+        Opened, SPACE, open_shell_to, panes_of, pictured, review_command, run_extension, switch_to,
+        tell_shell,
     };
     use crate::system::test_support::{GIT_REVIEW, local};
 
     const ACTION: &str = "/v1/ext/git/action";
     const CHANGED: &str = "git.review-changed";
+    const PANELS: &str = concat!(
+        r#"{"extensions":[{"id":"git","name":"Git","sidebars":["#,
+        r#"{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}]}]}"#,
+    );
 
     struct Page {
         opened: Opened,
@@ -180,9 +228,7 @@ mod tests {
             shell.data.list_projects(&[SPACE]);
         });
         run_extension(&mut opened, &review_command());
-        let shell = opened.shell.clone();
-        let pane = shell.read_with(&opened.window, |shell, _| panes_of(shell, GIT_REVIEW));
-        let pane = pane.into_iter().next().expect("a review tab");
+        let pane = review_of(&opened);
         let register = PaneFrame::Register {
             type_id: PaneTypeId::new(GIT_REVIEW).unwrap(),
             sdk: protocol::SDK_VERSION,
@@ -326,10 +372,109 @@ mod tests {
         page.opened
             .shell
             .update(&mut page.opened.window, |shell, _| {
-                shell.data.pair_empty_host("h1");
+                shell.data.pair_host("h1", &[]);
             });
         let remote = HostId::new("h1").unwrap();
         record(&mut page, &remote, ("disabled", "off"));
         assert_eq!(display(&page), panehost::PaneDisplay::Web);
+    }
+
+    fn open_page(
+        page: &mut Page,
+        id: &str,
+        type_id: &str,
+    ) -> PaneId {
+        let pane = PaneId::new(id).unwrap();
+        let register = PaneFrame::Register {
+            type_id: PaneTypeId::new(type_id).unwrap(),
+            sdk: protocol::SDK_VERSION,
+        };
+        tell_shell(&mut page.opened, (&pane, register));
+        pane
+    }
+
+    fn shown_on(
+        page: &Page,
+        pane: &PaneId,
+    ) -> panehost::PaneDisplay {
+        let shell = &page.opened.shell;
+        shell.read_with(&page.opened.window, |shell, _| {
+            shell.state.host().display(pane)
+        })
+    }
+
+    fn off() -> panehost::PaneDisplay {
+        panehost::PaneDisplay::Error {
+            message: "extension Disabled".into(),
+        }
+    }
+
+    fn close_review(page: &mut Page) {
+        let pane = page.pane.clone();
+        let shell = page.opened.shell.clone();
+        shell.update(&mut page.opened.window, |shell, cx| {
+            shell.apply_guarded(vec![layout::Command::ClosePane { pane }], cx);
+        });
+    }
+
+    fn review_of(opened: &Opened) -> PaneId {
+        let read = |shell: &ShellView, _: &gpui::App| panes_of(shell, GIT_REVIEW);
+        let panes = opened.shell.read_with(&opened.window, read);
+        panes.into_iter().next().expect("a review tab")
+    }
+
+    #[gpui::test]
+    fn a_page_opened_after_its_extension_went_off_shows_that_too(cx: &mut TestAppContext) {
+        let mut page = page(cx);
+        record(&mut page, &local(), ("disabled", "off"));
+        close_review(&mut page);
+        run_extension(&mut page.opened, &review_command());
+        let reopened = review_of(&page.opened);
+        assert_ne!(reopened, page.pane, "a new page");
+        let reopened = open_page(&mut page, reopened.as_str(), GIT_REVIEW);
+        assert_eq!(shown_on(&page, &reopened), off());
+    }
+
+    fn open_changes(page: &mut Page) -> PaneId {
+        let shell = page.opened.shell.clone();
+        shell.update(&mut page.opened.window, |shell, cx| {
+            shell.data.list_chat((SPACE, "t1"), "t1");
+            shell.data.sync_projects();
+            shell.on_data_changed(cx);
+            shell.refresh(cx);
+            let panel = sidebar::ExtensionPanel::new("git", "changes");
+            let mode = sidebar::Mode::Extension(panel);
+            shell
+                .sidebar
+                .update(cx, |sidebar, cx| sidebar.choose_mode(mode, cx));
+        });
+        page.opened.window.run_until_parked();
+        pictured(&mut page.opened);
+        shell.update(&mut page.opened.window, ShellView::refresh);
+        page.opened.window.run_until_parked();
+        open_page(page, "sidebar:git.changes", "ext.git.changes")
+    }
+
+    #[gpui::test]
+    fn the_sidebar_panel_stands_as_the_host_of_the_shown_space_does(cx: &mut TestAppContext) {
+        let mut page = page(cx);
+        page.daemon
+            .ok("GET", "/v1/extensions/contributions", PANELS);
+        record(&mut page, &local(), ("enabled", "running"));
+        let panel = open_changes(&mut page);
+        assert_eq!(shown_on(&page, &panel), panehost::PaneDisplay::Web);
+        record(&mut page, &local(), ("disabled", "off"));
+        assert_eq!(shown_on(&page, &panel), off());
+        page.opened
+            .shell
+            .update(&mut page.opened.window, |shell, _| {
+                shell.data.pair_host("h1", &["r1"]);
+            });
+        let remote = HostId::new("h1").unwrap();
+        record(&mut page, &remote, ("enabled", "running"));
+        switch_to(&mut page.opened, "r1");
+        assert_ne!(shown_on(&page, &panel), off(), "not this host's record");
+        switch_to(&mut page.opened, SPACE);
+        assert_eq!(shown_on(&page, &panel), off());
     }
 }

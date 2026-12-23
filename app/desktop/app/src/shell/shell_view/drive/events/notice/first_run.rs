@@ -345,7 +345,7 @@ mod tests {
         cx: &mut Context<'_, ShellView>,
     ) {
         shell.data.sync_projects();
-        shell.data.pair_empty_host("box");
+        shell.data.pair_host("box", &[]);
         let chosen = sidebar::Command::SelectHost(sidebar::HostId::from("box"));
         sidebar::Sink::dispatch(&shell.data.commands(), chosen).unwrap();
         shell.on_data_changed(cx);
