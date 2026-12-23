@@ -7,18 +7,19 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 type rollbackSwap struct {
 	unpacker bundle.Unpacker
-	registry Unstager
+	registry registry.Registry
 }
 
 func NewSwap(
 	unpacker bundle.Unpacker,
-	registry Unstager,
+	installed registry.Registry,
 ) migratorport.ExportMigrateSwap {
-	return rollbackSwap{unpacker: unpacker, registry: registry}
+	return rollbackSwap{unpacker: unpacker, registry: installed}
 }
 
 func (s rollbackSwap) Restore(
@@ -28,10 +29,17 @@ func (s rollbackSwap) Restore(
 	restored bool,
 	err error,
 ) {
+	held, err := s.registry.Records.Find(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	if held == nil || held.Staged == nil {
+		return false, nil
+	}
 	if err = s.unpacker.Rotation.Rollback(id); err != nil {
 		return false, err
 	}
-	if err = s.registry.Unstage(ctx, id); err != nil {
+	if err = s.registry.Staging.Unstage(ctx, id); err != nil {
 		return false, err
 	}
 	return true, nil

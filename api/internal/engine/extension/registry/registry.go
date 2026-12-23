@@ -44,6 +44,11 @@ type Registry struct {
 			ctx context.Context,
 			id extension.ID,
 		) error
+
+		Withdraw(
+			ctx context.Context,
+			id extension.ID,
+		) error
 	}
 	Removing interface {
 		BeginRemoval(

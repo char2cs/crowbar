@@ -52,7 +52,7 @@ func (e *bundledEnroller) Enroll(
 	}
 	decision := grant.Decision{Client: bundledClient, At: e.now()}
 	if installed == nil || installed.Current.Version == "" {
-		return e.first(ctx, offer, ask, release, storage, decision)
+		return e.first(ctx, offer, ask, release, decision)
 	}
 	return e.later(ctx, installed, offer, ask, release, storage, decision)
 }
@@ -62,13 +62,12 @@ func (e *bundledEnroller) first(
 	offer Offer,
 	ask grant.Ask,
 	release record.Release,
-	storage int,
 	decision grant.Decision,
 ) error {
 	if err := e.registry.grants.RegisterBundled(ctx, offer.ID, ask, decision); err != nil {
 		return err
 	}
-	next := record.New(record.Candidate{ID: offer.ID, Release: release, Storage: storage, Compat: record.CompatSupported})
+	next := record.New(record.Candidate{ID: offer.ID, Release: release, Compat: record.CompatSupported})
 	if err := next.Enable(); err != nil {
 		return err
 	}
@@ -86,6 +85,9 @@ func (e *bundledEnroller) later(
 ) error {
 	moved := installed.Current != release
 	newer := installed.Current.Version.Compare(release.Version) < 0
+	if newer && installed.Live() && installed.StorageVersion > 0 && installed.StorageVersion < storage {
+		return e.stage(ctx, offer, ask, release, decision)
+	}
 	if newer && installed.StorageVersion <= storage {
 		if err := e.retire(ctx, installed, offer); err != nil {
 			return err
@@ -100,6 +102,22 @@ func (e *bundledEnroller) later(
 		return err
 	}
 	return e.registry.grants.Accept(ctx, offer.ID, ask, decision)
+}
+
+func (e *bundledEnroller) stage(
+	ctx context.Context,
+	offer Offer,
+	ask grant.Ask,
+	release record.Release,
+	decision grant.Decision,
+) error {
+	if err := e.registry.grants.Accept(ctx, offer.ID, ask, decision); err != nil {
+		return err
+	}
+	return e.registry.records.Change(ctx, offer.ID, func(held *record.Entry) error {
+		held.Staged = &release
+		return nil
+	})
 }
 
 func adopt(

@@ -7,14 +7,25 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-func TestSwap_RestoreRefusesAnExtensionWithNothingToRollBack(t *testing.T) {
-	swap := migration.NewSwap(bundle.NewUnpacker(t.TempDir(), nil, nil), nil)
+func TestSwap_RestoresNothingWithoutAStagedUpdate(t *testing.T) {
+	cases := []struct {
+		name string
+		held []registry.Record
+	}{
+		{name: "absent"},
+		{name: "a first install", held: []registry.Record{{ID: demoID}}},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			swap := migration.NewSwap(bundle.NewUnpacker(t.TempDir(), nil, nil), installed(t, tt.held...))
 
-	restored, err := swap.Restore(t.Context(), "absent")
+			restored, err := swap.Restore(t.Context(), demoID)
 
-	require.ErrorIs(t, err, fault.ErrNotFound)
-	require.False(t, restored)
+			require.NoError(t, err)
+			require.False(t, restored)
+		})
+	}
 }

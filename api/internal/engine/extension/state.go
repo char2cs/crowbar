@@ -46,7 +46,8 @@ func (e *engine) Enable(
 	if err := e.approveListed(ctx, id, decision); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
-	if err := e.registry.Powering.Enable(ctx, id); err != nil {
+	if err := e.powerOn(ctx, id, e.registry.Powering.Disable); err != nil {
+		e.registry.Records.Explain(id, err.Error())
 		return fmt.Errorf(enableFailure, id, err)
 	}
 	if e.crashed(id) {

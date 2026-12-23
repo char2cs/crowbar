@@ -296,6 +296,13 @@ func (g *guest) called(
 	return matching
 }
 
+func (g *guest) forget() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.calls, g.hosts = nil, nil
+	g.opened, g.compiles = 0, 0
+}
+
 func (g *guest) answer() string {
 	if g.value == "" {
 		return "done"
@@ -906,6 +913,8 @@ func (r *rig) turnOn(
 	t.Helper()
 	r.install(t)
 	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+	require.NoError(t, inflight.WriteMarker(r.state, inflight.Marker{Clean: true}))
+	r.guest.forget()
 }
 
 const (
@@ -948,7 +957,7 @@ func TestLifecycle(t *testing.T) {
 
 	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 	require.NoError(t, r.callTimes(t, 1))
-	require.Equal(t, 1, r.guest.instances())
+	require.Equal(t, 2, r.guest.instances())
 
 	r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("trap")}
 	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)

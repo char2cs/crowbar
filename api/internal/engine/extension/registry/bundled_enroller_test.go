@@ -386,5 +386,5 @@ func TestEnroll_FirstRunRecordsTheStorageVersion(t *testing.T) {
 
 	got, err := e.registry.Records.Find(context.Background(), gitID)
 	require.NoError(t, err)
-	require.Equal(t, 1, got.StorageVersion)
+	require.Zero(t, got.StorageVersion)
 }

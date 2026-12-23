@@ -29,6 +29,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
@@ -81,6 +82,7 @@ type engine struct {
 	hosts         host.Table
 	handoff       migrationhost.HandoffStore
 	migrations    migratorport.ExportMigrateStorage
+	upgrade       migration.Upgrade
 	operations    supplier.Ledger
 	gate          gate.Gate
 	replays       idempotency.Store
@@ -211,6 +213,8 @@ func New(
 		Denied:      impl.countDenial,
 	}, cover)
 	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
+	runner := migration.NewRunner(impl.opener, impl.migratorFor, impl.inflight, timer, impl.reporter)
+	impl.upgrade = migration.NewUpgrade(ports.Registry, impl.enabled, runner)
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
 	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll)
 	impl.startup = startup.New(startup.Ports{
@@ -470,14 +474,12 @@ func (e *engine) Display(
 
 func candidateOf(
 	unpacked unpack.Result,
-	storage int,
 ) (
 	offered registry.Candidate,
 ) {
 	offered.ID = unpacked.ID
 	offered.Release.Version = typed(offered.Release.Version, unpacked.Version)
 	offered.Release.Digest = unpacked.Digest
-	offered.Storage = storage
 	return offered
 }
 
