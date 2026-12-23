@@ -12,6 +12,7 @@ import {
 import type { DiscardRisk } from '@/discard/risk/discard-risk'
 import { useDiscardRisk } from './use-discard-risk'
 import { DISCARD_CONSENT } from '@/discard/risk/work-at-risk'
+import '@/discard/confirm.css'
 
 export function DiscardModal() {
   const [dropBranch, setDropBranch] = useState(false)
@@ -24,7 +25,7 @@ export function DiscardModal() {
   }, [label])
 
   return (
-    <section>
+    <section className="dc-root">
       {load.status === 'failed' && <p role="alert">{FAILED_LABEL}</p>}
       {risk && <RiskBody risk={risk} dropBranch={dropBranch} onDropBranch={setDropBranch} />}
       <footer>
@@ -33,6 +34,7 @@ export function DiscardModal() {
         </button>
         <button
           type="button"
+          data-destructive
           disabled={risk === undefined}
           onClick={() => modal.close({ value: { dropBranch }, consent: DISCARD_CONSENT })}
         >
