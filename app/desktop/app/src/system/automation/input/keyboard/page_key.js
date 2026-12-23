@@ -2,7 +2,7 @@
   const mounted = document.readyState === 'complete' && !!document.getElementById('root')?.firstElementChild;
   if (!mounted) return false;
   const editable = (target) => !!target && (target.matches('input,textarea') || target.isContentEditable);
-  const submitsStroke = (stroke) => !!stroke.text || stroke.key === 'enter';
+  const submitsStroke = (stroke) => !!stroke.text || stroke.key === 'enter' || !!stroke.paste;
   const submitsInput = strokes.some(submitsStroke);
   if (submitsInput && !editable(document.activeElement)) return false;
   const caretWithin = (target) => {

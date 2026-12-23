@@ -188,6 +188,15 @@ mod tests {
     }
 
     #[test]
+    fn the_page_script_refuses_a_paste_until_an_editable_element_has_focus() {
+        let built = script(&[stroke("left", None)], None);
+        assert!(
+            built.contains("!!stroke.text || stroke.key === 'enter' || !!stroke.paste"),
+            "{built}"
+        );
+    }
+
+    #[test]
     fn only_typed_text_needs_a_page_to_land_in() {
         let cases = [
             (
