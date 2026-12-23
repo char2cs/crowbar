@@ -195,11 +195,11 @@ function derive(s: EntityState): SidebarViews {
   for (const chat of Object.values(chats)) {
     if (chat.liveRunnerId) byRunner[chat.liveRunnerId] = chat.id
   }
-  const seen = new Set<string>()
-  const spaces = Object.entries(s.byKind.space)
-    .map(hostedSpaceOf)
-    .sort(byOrder)
-    .filter((space) => !seen.has(space.id) && !!seen.add(space.id))
+  const byId = new Map<string, HostedSpace>()
+  for (const space of Object.entries(s.byKind.space).map(hostedSpaceOf).sort(byOrder)) {
+    if (!byId.has(space.id)) byId.set(space.id, space)
+  }
+  const spaces = [...byId.values()]
   return {
     spaces,
     roots: shownRoots(s),
