@@ -34,6 +34,11 @@ interface AgentTranscriptProps {
 
 const DEFAULT_DOCK_TOP = 92
 
+function jumpToLatest(anchor: ReturnType<typeof useTranscriptFeed>['scroll']['anchor']) {
+  anchor.stick()
+  anchor.notifyReflow()
+}
+
 export function AgentTranscript(props: AgentTranscriptProps) {
   const { chatId } = props
   const feed = useTranscriptFeed(props)
@@ -42,10 +47,6 @@ export function AgentTranscript(props: AgentTranscriptProps) {
   const refusal = useFeedError(chatId)
   const [parsedMessages] = useState(createParsedMessages)
   const notices = useRowNotices(model)
-  const jumpToLatest = () => {
-    scroll.anchor.stick()
-    scroll.anchor.notifyReflow()
-  }
   return (
     <ScrollFrame anchor={scroll.anchor} floor={layout.floor} released={feed.released}>
       <TranscriptStatus
@@ -70,7 +71,7 @@ export function AgentTranscript(props: AgentTranscriptProps) {
       {props.tail}
       {feed.away && !layout.empty && props.visible !== false && (
         <JumpToLatest
-          onJump={jumpToLatest}
+          onJump={() => jumpToLatest(scroll.anchor)}
           dockTop={props.dockTop || props.dockHeight || DEFAULT_DOCK_TOP}
         />
       )}
