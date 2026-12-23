@@ -943,13 +943,12 @@ func (d daemonClient) install(
 
 func (d daemonClient) listed(
 	t *testing.T,
-	id string,
 ) map[string]any {
 	t.Helper()
 	answer := d.call(t, http.MethodGet, "/v1/extensions", "")
 	body, ok := answer["data"].(map[string]any)
 	require.True(t, ok, answer)
-	return namedIn(t, body["extensions"], "id", id)
+	return namedIn(t, body["extensions"], "id", "sample")
 }
 
 func (d daemonClient) settings(
@@ -992,11 +991,11 @@ func TestNew_AnUpdateIsReviewedAcceptedAndRetiresItsSettings(t *testing.T) {
 		"version": "2.0.0",
 		"adds":    []any{map[string]any{"kind": "decoration", "title": "thread-header.chips"}},
 		"grants":  []any{"net:other.org"},
-	}, daemon.listed(t, "sample")["staged"])
+	}, daemon.listed(t)["staged"])
 
 	daemon.call(t, http.MethodPost, "/v1/extensions/sample/accept", "")
 
-	accepted := daemon.listed(t, "sample")
+	accepted := daemon.listed(t)
 	assert.Equal(t, "2.0.0", accepted["version"])
 	assert.NotContains(t, accepted, "staged")
 	assert.Equal(t, "disabled", accepted["desired"])
@@ -1013,11 +1012,11 @@ func TestNew_AnEnabledExtensionIsServedAgainAfterARestart(t *testing.T) {
 	daemon := daemonClient{base: "http://" + strings.TrimPrefix(first.Address(), "tcp://")}
 	require.Equal(t, "installed", daemon.install(t, samplePackage(t, "1.0.0", sampleBefore)))
 	daemon.call(t, http.MethodPost, "/v1/extensions/sample/enable", "")
-	before := daemon.listed(t, "sample")
+	before := daemon.listed(t)
 	first.Close()
 	second, err := New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(dir))
 	require.NoError(t, err)
 	t.Cleanup(second.Close)
 	daemon = daemonClient{base: "http://" + strings.TrimPrefix(second.Address(), "tcp://")}
-	assert.Equal(t, before, daemon.listed(t, "sample"))
+	assert.Equal(t, before, daemon.listed(t))
 }

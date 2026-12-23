@@ -2,7 +2,6 @@ package extension_test
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -164,5 +163,5 @@ func TestCommitter_ChecksBlobsAsTheStoreDoes(t *testing.T) {
 	c := openCommit(t)
 
 	require.NoError(t, c.committer.Check("k", []byte("small")))
-	require.True(t, errors.Is(c.committer.Check("k", make([]byte, 8<<20+1)), blob.ErrTooLarge))
+	require.ErrorIs(t, c.committer.Check("k", make([]byte, 8<<20+1)), blob.ErrTooLarge)
 }

@@ -49,25 +49,24 @@ func runOutside(
 func runInsideOwner(
 	t *testing.T,
 	handoff witmigration.Host,
-	store migrationhost.HandoffStore,
+	_ migrationhost.HandoffStore,
 ) handoffResult {
 	t.Helper()
-	return handoffInside(t, handoff, store, owner)
+	return handoffInside(t, handoff, owner)
 }
 
 func runInsideOther(
 	t *testing.T,
 	handoff witmigration.Host,
-	store migrationhost.HandoffStore,
+	_ migrationhost.HandoffStore,
 ) handoffResult {
 	t.Helper()
-	return handoffInside(t, handoff, store, "other")
+	return handoffInside(t, handoff, "other")
 }
 
 func handoffInside(
 	t *testing.T,
 	handoff witmigration.Host,
-	store migrationhost.HandoffStore,
 	owner extension.ID,
 ) (
 	result handoffResult,
@@ -123,7 +122,7 @@ func TestMigrationHandoffSurfacesStoreFailure(t *testing.T) {
 	records.failure = errors.New("disk")
 	failing := migrationhost.New(owner, migrationhost.NewStore(records))
 
-	result := handoffInside(t, failing, migrationhost.NewStore(newMemoryRecords()), owner)
+	result := handoffInside(t, failing, owner)
 
 	require.True(t, result.Failed)
 	require.IsType(t, wittypes.ErrorFailed{}, result.Err)

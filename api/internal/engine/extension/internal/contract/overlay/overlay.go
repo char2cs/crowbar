@@ -55,8 +55,11 @@ func (o *overlay) Used(
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	total := int64(stored) + int64(growth(o.entries.held)) + int64(growth(o.blobs.held))
-	return uint64(max(total, 0)), nil
+	grown := growth(o.entries.held) + growth(o.blobs.held)
+	if grown >= 0 {
+		return stored + uint64(grown), nil
+	}
+	return stored - min(stored, uint64(-grown)), nil
 }
 
 func (o *overlay) Changes() changeset.Changes {

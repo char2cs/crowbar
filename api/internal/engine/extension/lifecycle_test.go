@@ -1162,12 +1162,12 @@ type stored struct {
 }
 
 func (d *durable) stored(
+	ctx context.Context,
 	t *testing.T,
 ) (
 	now stored,
 ) {
 	t.Helper()
-	ctx := context.Background()
 	now = stored{entries: map[string]domainstorage.Entry{}, blobs: map[string]string{}}
 	for _, key := range []string{"kept", "gone", "fresh", "batched"} {
 		held, found, err := d.entries.Get(ctx, demoID, key)
@@ -1188,7 +1188,8 @@ func (d *durable) stored(
 	if kept != nil {
 		now.handoff = string(kept.Entries)
 	}
-	installed := d.held(t)
+	installed, err := d.reg.Records.Find(ctx, demoID)
+	require.NoError(t, err)
 	now.storage = installed.StorageVersion
 	now.current = installed.Current.Version.String()
 	return now
@@ -1209,7 +1210,7 @@ func (d *durable) seed(
 	require.NoError(t, d.blobs.PutBlob(ctx, demoID, "icon", []byte("old icon")))
 	require.NoError(t, d.blobs.PutBlob(ctx, demoID, "old", []byte("legacy")))
 	require.NoError(t, d.handoff.Save(ctx, record.Migration{Extension: demoID.String(), Entries: []byte("{}")}))
-	return d.stored(t)
+	return d.stored(context.Background(), t)
 }
 
 func (d *durable) rewrite(
@@ -1296,7 +1297,7 @@ func TestMigrate_HoldsItsWritesUntilItReturns(t *testing.T) {
 	d.guest.within = func(ctx context.Context) {
 		d.rewrite(ctx, t)
 		d.requireReadsItsWrites(ctx, t)
-		during = d.stored(t)
+		during = d.stored(ctx, t)
 	}
 
 	_, err := d.installAt(t, nextVersion, grownStorage)
@@ -1306,7 +1307,7 @@ func TestMigrate_HoldsItsWritesUntilItReturns(t *testing.T) {
 	require.Equal(t, before.blobs, during.blobs)
 	require.Equal(t, before.handoff, during.handoff)
 	require.Equal(t, before.storage, during.storage)
-	require.Equal(t, migrated(before), d.stored(t))
+	require.Equal(t, migrated(before), d.stored(context.Background(), t))
 }
 
 type failureCase struct {
@@ -1359,7 +1360,7 @@ func (c failureCase) check(t *testing.T) {
 	_, _, err := d.ext.Package.Install(ctx, packageAt(t, nextVersion, grownStorage))
 
 	require.Error(t, err)
-	after := d.stored(t)
+	after := d.stored(context.Background(), t)
 	require.Equal(t, before.entries, after.entries)
 	require.Equal(t, before.blobs, after.blobs)
 	require.Equal(t, before.handoff, after.handoff)
@@ -1440,7 +1441,7 @@ func (c dyingCase) check(t *testing.T) {
 	if c.untouched {
 		want = before
 	}
-	require.Equal(t, want, d.stored(t))
+	require.Equal(t, want, d.stored(context.Background(), t))
 	require.Len(t, d.guest.called(migrateExit), calls+c.migrates)
 	require.Nil(t, d.held(t).Staged)
 }
