@@ -18,7 +18,7 @@ import {
   rowRect,
   stubRect,
   setUpDragHarness,
-} from '@/__tests__/components/sidebar/test-support/drag-harness'
+} from '@/__tests__/__fixtures__/sidebar-drag-harness'
 
 vi.mock('@/features/window/stores/notice/toast-store', () => ({
   toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() },

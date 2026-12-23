@@ -379,6 +379,104 @@ func TestRefreshReupsertsLabelAfterBranchSwitch(t *testing.T) {
 	}
 }
 
+var errStaleRev = errors.New("conflict")
+
+func (w *world) rewrite(
+	key string,
+	change func(spec *record.Spec),
+) {
+	stored := w.folders[key]
+	change(&stored.Spec)
+	stored.Rev++
+	w.folders[key] = stored
+}
+
+func appended(current *string) *string {
+	next := "v"
+	if current != nil {
+		next = *current + next
+	}
+	return &next
+}
+
+type rivalCase struct {
+	name    string
+	rivals  int
+	change  func(spec *record.Spec)
+	locked  bool
+	want    record.Style
+	upserts int
+	fails   bool
+}
+
+func (tc rivalCase) run(t *testing.T) {
+	w := newWorld()
+	w.addRepo()
+	key := w.addWorktree(wtPath, "old").Spec.Key
+	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
+	for range tc.rivals {
+		w.rivals = append(w.rivals, func(w *world) {
+			w.locked[key] = tc.locked
+			w.rewrite(key, tc.change)
+		})
+	}
+	err := w.service().Refresh(space, key)
+	var conflict failure.ConflictError
+	if errors.As(err, &conflict) != tc.fails {
+		t.Fatalf("err = %v, fails %v", err, tc.fails)
+	}
+	if got := w.folders[key].Spec.Style; !reflect.DeepEqual(got, tc.want) {
+		t.Fatalf("style = %+v, want %+v", got, tc.want)
+	}
+	if len(w.upserts) != tc.upserts {
+		t.Fatalf("upserts = %d, want %d", len(w.upserts), tc.upserts)
+	}
+}
+
+func TestAConflictingWriteIsReadAgainAndApplied(t *testing.T) {
+	mark, eight := "+", "vvvvvvvv"
+	plus := &mark
+	subtext := func(spec *record.Spec) { spec.Style.Subtext = plus }
+	busy := func(spec *record.Spec) { spec.State = record.State{Phase: record.PhaseBusy} }
+	untouched := record.Style{Label: "old", Font: record.FontText, TitleFrom: record.TitleFromThread}
+	rival := record.Style{Label: "feat", Font: record.FontText, TitleFrom: record.TitleFromThread, Subtext: plus}
+	lockedRival := record.Style{Label: "feat", Font: record.FontMono, TitleFrom: record.TitleFromLabel, Subtext: plus}
+	cases := []rivalCase{
+		{name: "keeps what the other writer wrote", rivals: 1, change: subtext, want: rival, upserts: 1},
+		{name: "reads the lock again", rivals: 1, change: subtext, locked: true, want: lockedRival, upserts: 1},
+		{name: "leaves a row that turned busy", rivals: 1, change: busy, want: untouched},
+		{name: "gives up on a row that never settles", rivals: 100, change: func(spec *record.Spec) { spec.Style.View = appended(spec.Style.View) }, fails: true, want: record.Style{Label: "old", Font: record.FontText, TitleFrom: record.TitleFromThread, View: &eight}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestAConflictingWriteReadsTheBranchAgain(t *testing.T) {
+	w := newWorld()
+	w.addRepo()
+	key := w.addWorktree(wtPath, "old").Spec.Key
+	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
+	w.rivals = []func(w *world){func(w *world) {
+		w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "renamed"}}
+		w.rewrite(key, func(spec *record.Spec) { spec.Style.Label = "renamed" })
+	}}
+	requireNoError(t, w.service().Refresh(space, key))
+	requireText(t, w.folders[key].Spec.Style.Label, "renamed")
+}
+
+func TestAConflictOnARemovedRowWritesNothing(t *testing.T) {
+	w := newWorld()
+	w.addRepo()
+	key := w.addWorktree(wtPath, "old").Spec.Key
+	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
+	w.rivals = []func(w *world){func(w *world) { delete(w.folders, key) }}
+	requireNoError(t, w.service().Reconcile(space))
+	if _, found := w.folders[key]; found || len(w.upserts) != 0 {
+		t.Fatalf("upserts = %v", w.upserts)
+	}
+}
+
 const (
 	space    = "space-1"
 	repoRoot = "/work/app"
@@ -403,6 +501,7 @@ type world struct {
 	reads     int
 	batches   int
 	syncs     func(key string)
+	rivals    []func(w *world)
 }
 
 func newWorld() *world {
@@ -489,9 +588,14 @@ func (w *world) Upsert(
 	stored store.Entry,
 	err error,
 ) {
+	if len(w.rivals) > 0 {
+		rival := w.rivals[0]
+		w.rivals = w.rivals[1:]
+		rival(w)
+	}
 	current := w.folders[spec.Key]
 	if current.Rev != rev {
-		return store.Entry{}, failure.RefusedError{Reason: "stale"}
+		return store.Entry{}, failure.ConflictError{Cause: errStaleRev}
 	}
 	w.upserts = append(w.upserts, spec)
 	stored = store.Entry{ID: current.ID, Rev: rev + 1, Detached: current.Detached, Spec: spec}

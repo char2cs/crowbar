@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/storage"
 )
 
 type Upsert struct {
@@ -111,7 +112,7 @@ func (c Upsert) create(
 	err error,
 ) {
 	if c.ExpectedRev != 0 {
-		return domaintree.Tree{}, owned.ErrStale
+		return domaintree.Tree{}, storage.Conflict{}
 	}
 	if err = c.checkPath(spec.Path, ""); err != nil {
 		return domaintree.Tree{}, err
@@ -137,7 +138,7 @@ func (c Upsert) update(
 	err error,
 ) {
 	if c.ExpectedRev != 0 && c.ExpectedRev != stored.Rev {
-		return domaintree.Tree{}, owned.ErrStale
+		return domaintree.Tree{}, storage.Conflict{Revision: stored.Rev}
 	}
 	if err = c.checkPath(spec.Path, stored.Path); err != nil {
 		return domaintree.Tree{}, err

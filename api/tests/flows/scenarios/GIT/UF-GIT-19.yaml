@@ -70,12 +70,13 @@ when:
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-001900000002
       expect: {status: 200}
+  - get-until:
+      action: git.slot
+      args: {slot: new-thread.footer, space: "${appSpace}", folder: "${repoFolder}", mode: new}
+      contains: {/: [{extension: git, status: ready}]}
+      deadline: 30s
 then:
   - get:
       action: decoration.list
       args: {projectId: "${appSpace}"}
       contains: {/entries: [{owner: git, targetId: "${worktreeFolder}", surface: row.badges}]}
-  - get:
-      action: git.slot
-      args: {slot: new-thread.footer, space: "${appSpace}", folder: "${repoFolder}", mode: new}
-      contains: {/: [{extension: git, status: ready}]}

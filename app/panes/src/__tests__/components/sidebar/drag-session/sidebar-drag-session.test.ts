@@ -14,7 +14,7 @@ import {
   release,
   renderDrag,
   setUpDragHarness,
-} from '@/__tests__/components/sidebar/test-support/drag-harness'
+} from '@/__tests__/__fixtures__/sidebar-drag-harness'
 
 const THRESHOLD_PX = 8
 
