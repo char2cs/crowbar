@@ -1,13 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
 
-class FakeNative {
-  static instances: FakeNative[] = []
-  readyState = 0
-  constructor(public url: string) {
-    FakeNative.instances.push(this)
-  }
-}
-vi.stubGlobal('WebSocket', FakeNative)
+vi.mock('@/lib/ws/socket/create-transport', async () => {
+  const { fakeSocket } = await import('@/__tests__/__fixtures__/daemon/ws-context')
+  return { createTransport: () => fakeSocket(0) }
+})
 
 const { openChannel, retryOf } = await import('@/lib/ws/waiter/open-channel')
 const { fakeChannel, fakeContext, fakePorts } =
@@ -35,12 +31,11 @@ describe('openChannel', () => {
     const onHostOutdated = vi.fn((_hostId: string, _listener: VoidFunction) => () => {})
     const ctx = fakeContext({ ports: fakePorts({ onHostOutdated }) })
     const ch = openChannel(ctx, 'crowbar://box/v1/ws/x')
-    const socket = Object.assign(ch.socket ?? {}, { close: vi.fn() })
     ch.outbox.push('queued')
 
     onHostOutdated.mock.calls[0]?.[1]()
 
-    expect(socket.close).toHaveBeenCalledTimes(1)
+    expect(ch.socket?.close).toHaveBeenCalledTimes(1)
     expect(ch.outbox).toHaveLength(0)
   })
 
