@@ -5,7 +5,27 @@ import { commit, getDB } from '@/lib/persistence/idb/idb'
 
 const DRAFT_STORE = 'editor-drafts'
 
-const unwritten = new Set<string>()
+class UnwrittenDrafts {
+  private readonly uris = new Set<string>()
+
+  add(uri: string): void {
+    this.uris.add(uri)
+  }
+
+  forget(written: readonly string[]): void {
+    for (const uri of written) this.uris.delete(uri)
+  }
+
+  all(): string[] {
+    return [...this.uris]
+  }
+}
+
+function createUnwrittenDrafts(): UnwrittenDrafts {
+  return new UnwrittenDrafts()
+}
+
+const unwritten = createUnwrittenDrafts()
 
 function draftOf(uri: string): EditorDraft | null {
   const documents = getEditorHost()?.documents
@@ -17,7 +37,7 @@ function draftOf(uri: string): EditorDraft | null {
 }
 
 function persist(uris: readonly string[]): void {
-  for (const uri of uris) unwritten.delete(uri)
+  unwritten.forget(uris)
   const drafts = uris.map(draftOf).filter((d): d is EditorDraft => d !== null)
   void putDrafts(drafts).catch((err: unknown) => report(err, { action: 'Keep the unsaved draft' }))
 }
@@ -31,14 +51,14 @@ export function writeDraft(uri: string): void {
 }
 
 export function clearDraft(uri: string): void {
-  unwritten.delete(uri)
+  unwritten.forget([uri])
   void getDB()
     .then((db) => db.delete(DRAFT_STORE, uri))
     .catch((err: unknown) => report(err, { action: 'Discard the saved draft' }))
 }
 
 function flushDrafts(): void {
-  persist([...unwritten])
+  persist(unwritten.all())
 }
 
 export async function loadDrafts(): Promise<Map<string, EditorDraft>> {
