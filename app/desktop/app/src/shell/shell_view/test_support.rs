@@ -10,14 +10,16 @@ pub(super) use boot::{
     PLACED, open_shell_over, open_shell_to, open_shell_unsettled, open_started_shell,
     own_keyboard_by_page, placed, ready, start, with_terminal,
 };
-pub(super) use command::{keys_of, review_command, run, run_extension};
+pub(crate) use command::run;
+pub(super) use command::{keys_of, review_command, run_extension};
 pub(crate) use opened::Opened;
 pub(super) use pane::{
-    composer, in_modal, keys_after, page_focuses, panes_of, pictured, register, register_chat,
-    shown_and_focused, tabs_of, tell, tell_shell, view_of, visibility_of,
+    composer, keys_after, page_focuses, panes_of, pictured, register_chat, shown_and_focused,
+    tabs_of, tell, tell_shell, view_of, visibility_of,
 };
+pub(crate) use pane::{in_modal, register};
 pub(super) use rig::shell_rig;
+pub(crate) use space::listed;
 pub(super) use space::{
-    OTHER, SPACE, drop_row, empty_space, list_tabs, listed, open_chats, strip, switch_to, tab_of,
-    tabs,
+    OTHER, SPACE, drop_row, empty_space, list_tabs, open_chats, strip, switch_to, tab_of, tabs,
 };

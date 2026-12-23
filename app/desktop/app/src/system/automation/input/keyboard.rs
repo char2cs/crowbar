@@ -1,3 +1,3 @@
 pub(crate) mod input;
-mod page_answer;
+pub(in crate::system::automation) mod page_answer;
 pub(crate) mod page_key;

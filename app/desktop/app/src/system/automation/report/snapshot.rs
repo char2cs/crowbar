@@ -46,6 +46,15 @@ pub(crate) struct Snapshot {
     window: WindowEntry,
 }
 
+impl Snapshot {
+    pub(crate) fn offer(
+        &mut self,
+        targets: impl Iterator<Item = String>,
+    ) {
+        self.targets.extend(targets);
+    }
+}
+
 pub(crate) fn of_window(
     window: gpui::AnyWindowHandle,
     cx: &mut App,

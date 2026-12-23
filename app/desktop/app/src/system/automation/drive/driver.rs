@@ -6,6 +6,7 @@ use gpui::{AnyWindowHandle, App, AsyncApp, Keystroke, Window};
 
 use crate::shell::shell_view::ShellView;
 use crate::system::adapters::storage::disk_files::DiskFiles;
+use crate::system::automation::drive::dialog_page;
 use crate::system::automation::drive::driven_clock::DrivenClock;
 use crate::system::automation::drive::outcome::Outcome;
 use crate::system::automation::drive::pane;
@@ -13,7 +14,6 @@ use crate::system::automation::input::keyboard::input;
 use crate::system::automation::input::keyboard::page_key;
 use crate::system::automation::input::menu;
 use crate::system::automation::input::pointer::mouse;
-use crate::system::automation::report::snapshot;
 use crate::system::automation::report::wire::job::Job;
 use crate::system::automation::report::wire::request::Request;
 
@@ -78,7 +78,12 @@ impl Driver {
                 self.ask_pane((&pane, reply), cx, ask);
             },
             Request::Keys { chord } => self.chord(&chord, reply, cx),
-            Request::Click(click) => finish(reply, mouse::click(self.window, &click, cx)),
+            Request::Click(click) => match dialog_page::control_of(&click.target) {
+                Some(control) => {
+                    dialog_page::press(self.window, (&click.target, control), reply, cx);
+                },
+                None => finish(reply, mouse::click(self.window, &click, cx)),
+            },
             Request::Drag(drag) => finish(reply, mouse::drag(self.window, &drag, cx)),
             Request::ClipboardSet(set) => finish(reply, set.write(&DiskFiles::default(), cx)),
             Request::Menu { path } => finish(reply, menu::activate(&path, cx)),
@@ -88,13 +93,7 @@ impl Driver {
                 cx.refresh_windows();
                 finish(reply, Outcome::Done);
             },
-            Request::Snapshot => {
-                let taken = snapshot::of_window(self.window, cx);
-                finish(
-                    reply,
-                    taken.map_or_else(Outcome::failed, |taken| Outcome::Snapshot(Box::new(taken))),
-                );
-            },
+            Request::Snapshot => dialog_page::report(self.window, reply, cx),
             Request::Quit => {
                 cx.quit();
                 finish(reply, Outcome::Done);
