@@ -18,6 +18,18 @@ func epoch() time.Time {
 	return time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 }
 
+func open(
+	t *testing.T,
+	path string,
+) (
+	buslog.Log,
+	error,
+) {
+	t.Helper()
+	db := openDB(t, path)
+	return buslog.New(db, db)
+}
+
 func openDB(
 	t *testing.T,
 	path string,
@@ -37,7 +49,7 @@ func openLog(
 	t *testing.T,
 ) buslog.Log {
 	t.Helper()
-	l, err := buslog.New(openDB(t, filepath.Join(t.TempDir(), "bus.db")))
+	l, err := open(t, filepath.Join(t.TempDir(), "bus.db"))
 	require.NoError(t, err)
 	return l
 }
@@ -83,12 +95,12 @@ func seqs(
 func TestNewPersistsAcrossReopen(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "bus.db")
 	ctx := context.Background()
-	first, err := buslog.New(openDB(t, path))
+	first, err := open(t, path)
 	require.NoError(t, err)
 	require.NoError(t, first.Append(ctx, fact("space", 1, epoch())))
 	require.NoError(t, first.Advance(ctx, "git", "space", 1))
 
-	second, err := buslog.New(openDB(t, path))
+	second, err := open(t, path)
 	require.NoError(t, err)
 
 	facts, err := second.ReadFrom(ctx, "space", 0, 10)
@@ -113,7 +125,7 @@ func schemaNames(
 func TestNewKeepsTheStoredSchemaNames(t *testing.T) {
 	db := openDB(t, filepath.Join(t.TempDir(), "bus.db"))
 
-	_, err := buslog.New(db)
+	_, err := buslog.New(db, db)
 
 	require.NoError(t, err)
 	require.Equal(t, []string{"idx_log_facts_created", "log_cursors", "log_dead_letters", "log_facts", "log_floors"}, schemaNames(t, db))

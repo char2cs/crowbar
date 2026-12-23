@@ -73,6 +73,7 @@ type Log interface {
 
 func New(
 	db *gorm.DB,
+	reads *gorm.DB,
 ) (
 	Log,
 	error,
@@ -91,9 +92,9 @@ func New(
 		*fact
 		*retention
 	}{
-		&cursor{db: db},
-		&deadLetter{db: db},
-		&fact{db: db},
+		&cursor{db: db, reads: reads},
+		&deadLetter{db: db, reads: reads},
+		&fact{db: db, reads: reads},
 		&retention{db: db},
 	}, nil
 }

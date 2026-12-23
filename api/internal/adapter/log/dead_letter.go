@@ -15,7 +15,8 @@ import (
 )
 
 type deadLetter struct {
-	db *gorm.DB
+	db    *gorm.DB
+	reads *gorm.DB
 }
 
 func (l *deadLetter) Put(
@@ -50,7 +51,7 @@ func (l *deadLetter) List(
 	err error,
 ) {
 	var rows []table.DeadLetter
-	err = l.db.WithContext(ctx).
+	err = l.reads.WithContext(ctx).
 		Where("subscriber = ?", subscriber).
 		Order("created ASC, source ASC, seq ASC").
 		Find(&rows).Error

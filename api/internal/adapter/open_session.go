@@ -56,13 +56,14 @@ func (o *openSession) owner(
 
 func (o *openSession) log(
 	db *gormdb.DB,
+	reads *gormdb.DB,
 ) (
 	bus buslog.Log,
 ) {
 	if o.err != nil {
 		return nil
 	}
-	l, err := buslog.New(db)
+	l, err := buslog.New(db, reads)
 	if err != nil {
 		o.err = fmt.Errorf("adapter: bus log: %w", err)
 		return nil

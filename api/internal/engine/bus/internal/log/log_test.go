@@ -96,7 +96,7 @@ func openStore(
 		require.NoError(t, err)
 		require.NoError(t, sqlDB.Close())
 	})
-	inner, err := adapterlog.New(db)
+	inner, err := adapterlog.New(db, db)
 	require.NoError(t, err)
 	return inner
 }

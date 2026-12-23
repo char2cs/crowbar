@@ -74,7 +74,7 @@ func openContainer(
 			opened.snapshots[owner] = o.snapshotStore(h.Store(), owner.file(), owner.name()+" snapshot store")
 		}
 	}
-	opened.log = o.log(opened.stores[Bus])
+	opened.log = o.log(opened.stores[Bus], o.viewDB(h.Store(), Bus.file(), "bus log reads"))
 	opened.ledger = o.ledger(ctx, filepath.Join(h.Store(), Agents.file()), cfg.clock)
 	opened.blobs = o.blobs(h.Content())
 	if o.err != nil {
