@@ -6,7 +6,7 @@ import type { RepoRisk } from '@/removerepo/repo-risk'
 
 vi.mock('@crowbar/pane-sdk', () => ({
   request: vi.fn(),
-  modal: { params: vi.fn(), close: vi.fn(), setTitle: vi.fn() },
+  modal: { close: vi.fn(), setTitle: vi.fn() },
 }))
 
 const requestMock = vi.mocked(request)
@@ -29,7 +29,6 @@ beforeEach(() => {
   requestMock.mockReset()
   closeMock.mockReset()
   setTitleMock.mockReset()
-  vi.mocked(modal.params).mockReturnValue({ folder: 'f-9' })
 })
 
 describe('RemoveRepoModal', () => {
@@ -51,7 +50,7 @@ describe('RemoveRepoModal', () => {
     fireEvent.click(screen.getByText('Delete repository'))
 
     await waitFor(() => expect(closeMock).toHaveBeenCalledWith({ value: {} }))
-    expect(requestMock).toHaveBeenLastCalledWith('git.work-at-risk', { folder: 'f-9' })
+    expect(requestMock).toHaveBeenLastCalledWith('git.work-at-risk', {})
     expect(requestMock).toHaveBeenCalledTimes(2)
   })
 

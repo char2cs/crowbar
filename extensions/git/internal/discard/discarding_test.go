@@ -495,7 +495,7 @@ func TestRequestConsentDecidesWhetherTheCheckRuns(t *testing.T) {
 }
 
 func TestMalformedValuesAreInvalid(t *testing.T) {
-	for _, id := range []string{discard.ActionDiscard, discard.ActionWorkAtRisk, discard.ActionFolderLabel} {
+	for _, id := range []string{discard.ActionDiscard, discard.ActionWorkAtRisk} {
 		t.Run(id, func(t *testing.T) {
 			_, err := invoke(t, newWorld(), id, invocation.Call{FolderKey: aKey}, `{`)
 			requireKind(t, err, problem.KindInvalid)

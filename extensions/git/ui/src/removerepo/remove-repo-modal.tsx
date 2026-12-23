@@ -5,7 +5,7 @@ import { CASCADE_LEAD, DELETE_LABEL, removeAtRiskTitle, removeTitle } from './re
 import { useRemoveRepo } from './use-remove-repo'
 
 export function RemoveRepoModal() {
-  const { label, step, confirm, deleteAnyway } = useRemoveRepo(modal.params().folder)
+  const { label, step, confirm, deleteAnyway } = useRemoveRepo()
   const atRisk = step === 'risk'
 
   useEffect(() => {

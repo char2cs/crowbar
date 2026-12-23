@@ -168,7 +168,7 @@ func (s *discarding) workAtRiskAction(
 	}
 	answer, err := s.Answer(request.CountRequest{
 		Space:      call.SpaceID,
-		Key:        values.Folder,
+		Key:        ownedKey(call),
 		DropBranch: values.DropBranch,
 	})
 	if err != nil {
@@ -179,16 +179,12 @@ func (s *discarding) workAtRiskAction(
 
 func (s *discarding) folderLabelAction(
 	call invocation.Call,
-	raw string,
+	_ string,
 ) (
 	result domainanswer.ActionResult,
 	err error,
 ) {
-	values, err := submission.DecodeValues[submission.FolderValues](raw)
-	if err != nil {
-		return domainanswer.ActionResult{}, err
-	}
-	label, err := s.Label(call.SpaceID, values.Folder)
+	label, err := s.Label(call.SpaceID, ownedKey(call))
 	if err != nil {
 		return domainanswer.ActionResult{}, fault.ActionError(err)
 	}

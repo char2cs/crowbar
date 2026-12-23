@@ -55,8 +55,8 @@ describe('a git page', () => {
   )
 
   it.each([
-    ['#discard', { folder: 'f-1', dropBranch: false }],
-    ['#remove-repo', { folder: 'f-1' }],
+    ['#discard', { dropBranch: false }],
+    ['#remove-repo', {}],
   ])('asks nothing on %s until the shell has mounted it', (hash, params) => {
     open(hash)
     expect(ofKind('request')).toEqual([])

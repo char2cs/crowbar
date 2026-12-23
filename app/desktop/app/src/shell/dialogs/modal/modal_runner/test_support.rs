@@ -13,7 +13,7 @@ pub(crate) fn opening(
         modal: decl(),
         on_close: on_close.map(str::to_owned),
         when: when.map(str::to_owned),
-        params: vec![("folderId".into(), "f".into())],
+        params: vec![("folder".into(), "f".into())],
         space: Some("p1".into()),
     }
 }

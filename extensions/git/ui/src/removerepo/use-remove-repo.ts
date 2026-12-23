@@ -17,15 +17,15 @@ interface RemoveRepo {
   deleteAnyway: () => void
 }
 
-export function useRemoveRepo(folder: string): RemoveRepo {
+export function useRemoveRepo(): RemoveRepo {
   const [step, setStep] = useState<RemoveRepoStep>('confirm')
   const [label, setLabel] = useState<string>()
 
-  useEffect(() => watchLabel(folder, setLabel, () => setStep('failed')), [folder])
+  useEffect(() => watchLabel(setLabel, () => setStep('failed')), [])
 
   async function confirm() {
     setStep('checking')
-    settle(await readRisk(folder), setStep)
+    settle(await readRisk(), setStep)
   }
 
   function deleteAnyway() {
@@ -47,28 +47,24 @@ function settle(risk: RepoRisk | undefined, setStep: (step: RemoveRepoStep) => v
   setStep('risk')
 }
 
-async function readRisk(folder: string): Promise<RepoRisk | undefined> {
+async function readRisk(): Promise<RepoRisk | undefined> {
   try {
-    const risk = await request(WORK_AT_RISK_ACTION, { folder })
+    const risk = await request(WORK_AT_RISK_ACTION, {})
     return isRepoRisk(risk) ? risk : undefined
   } catch {
     return undefined
   }
 }
 
-async function fetchLabel(folder: string): Promise<string> {
-  const label = await request(FOLDER_LABEL_ACTION, { folder })
+async function fetchLabel(): Promise<string> {
+  const label = await request(FOLDER_LABEL_ACTION, {})
   if (typeof label !== 'string') throw new Error('unexpected folder-label response')
   return label
 }
 
-function watchLabel(
-  folder: string,
-  onLabel: (label: string) => void,
-  onFailed: () => void,
-): () => void {
+function watchLabel(onLabel: (label: string) => void, onFailed: () => void): () => void {
   let current = true
-  fetchLabel(folder).then(
+  fetchLabel().then(
     (label) => {
       if (current) onLabel(label)
     },

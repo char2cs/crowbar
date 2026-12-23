@@ -14,9 +14,8 @@ import { useDiscardRisk } from './use-discard-risk'
 import { DISCARD_CONSENT } from '@/discard/risk/work-at-risk'
 
 export function DiscardModal() {
-  const folder = modal.params().folder
   const [dropBranch, setDropBranch] = useState(false)
-  const load = useDiscardRisk({ folder, dropBranch })
+  const load = useDiscardRisk({ dropBranch })
   const risk = load.status === 'ready' ? load.risk : undefined
   const label = risk?.label
 

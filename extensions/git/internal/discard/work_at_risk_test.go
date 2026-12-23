@@ -139,7 +139,7 @@ func TestDiscardRefusesWithTheSummedWorkAtRisk(t *testing.T) {
 func TestWorkAtRiskAnswersWithTheShapeThePageReads(t *testing.T) {
 	w := newWorld()
 	atRisk(w)
-	got, err := invoke(t, w, discard.ActionWorkAtRisk, invocation.Call{}, `{"folder":"wt:a","dropBranch":false}`)
+	got, err := invoke(t, w, discard.ActionWorkAtRisk, invocation.Call{FolderKey: "wt:a"}, `{"dropBranch":false}`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +152,7 @@ func TestWorkAtRiskAnswersWithTheShapeThePageReads(t *testing.T) {
 func TestFolderLabelAnswersAJSONString(t *testing.T) {
 	w := newWorld()
 	w.edit(aKey, func(folder *discardtree.Folder) { folder.Label = "Fix" })
-	got, err := invoke(t, w, discard.ActionFolderLabel, invocation.Call{}, `{"folder":"wt:a"}`)
+	got, err := invoke(t, w, discard.ActionFolderLabel, invocation.Call{FolderKey: "wt:a"}, ``)
 	if err != nil {
 		t.Fatal(err)
 	}
