@@ -34,7 +34,7 @@ func (s *bootStartup) Sweep(
 ) {
 	swept := errors.Join(
 		s.ports.Leftovers.Recover(),
-		incoming.New(s.ports.Home, s.ports.Logger).Sweep(),
+		incoming.New(s.ports.Home).Sweep(),
 	)
 	if swept != nil {
 		s.ports.Logger.WarnContext(ctx, "extension: leftovers not removed", "error", swept)

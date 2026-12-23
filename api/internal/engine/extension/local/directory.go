@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/url"
 	"os"
 	"slices"
@@ -32,7 +31,6 @@ type directory struct {
 	incoming incoming.Incoming
 	bundles  serve.Files
 	database string
-	logger   *slog.Logger
 }
 
 func (l *directory) Queue(
@@ -109,17 +107,15 @@ func (l *directory) Quarantine(
 	return l.incoming.Quarantine(path)
 }
 
-func (l *directory) Changes(
-	ctx context.Context,
-) (
-	changes <-chan struct{},
+func (l *directory) Folder() (
+	dir string,
+	err error,
 ) {
-	changes, err := l.incoming.Watch(ctx)
-	if err == nil {
-		return changes
+	dir, err = l.incoming.Folder()
+	if err != nil {
+		return "", fmt.Errorf(pendingFailure, err)
 	}
-	l.logger.ErrorContext(ctx, "extension: watch incoming", "err", err)
-	return closedChanges()
+	return dir, nil
 }
 
 func (l *directory) entryOf(
@@ -174,14 +170,6 @@ func typed[T ~string](
 	raw string,
 ) T {
 	return T(raw)
-}
-
-func closedChanges() (
-	closed <-chan struct{},
-) {
-	ended := make(chan struct{})
-	close(ended)
-	return ended
 }
 
 const (

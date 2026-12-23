@@ -58,7 +58,7 @@ func Start(
 		Env:         homeDir.Env(nil),
 		Stdout:      io.MultiWriter(log, ready),
 		Stderr:      log,
-		SysProcAttr: &syscall.SysProcAttr{Setpgid: true, Pdeathsig: syscall.SIGKILL},
+		SysProcAttr: ownGroup(),
 		WaitDelay:   pipeDrain,
 	}
 	started := make(chan error, 1)

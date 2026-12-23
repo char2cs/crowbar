@@ -1,19 +1,43 @@
 package queue
 
-import "context"
+import (
+	"context"
+	"fmt"
+)
+
+const watchFailure = "extensionlife: watch queue: %w"
 
 func (q *queue) Open(
 	ctx context.Context,
 ) (
 	follow func(report func(error)),
 ) {
-	changes := q.changes.Changes(ctx)
-	return func(report func(error)) {
-		q.drainReporting(ctx, report)
-		for q.awaitChange(ctx, changes) {
+	arrivals, err := q.arrivals(ctx)
+	if err != nil {
+		return func(report func(error)) {
+			report(fmt.Errorf(watchFailure, err))
 			q.drainReporting(ctx, report)
 		}
 	}
+	return func(report func(error)) {
+		q.drainReporting(ctx, report)
+		for q.awaitChange(ctx, arrivals) {
+			q.drainReporting(ctx, report)
+		}
+	}
+}
+
+func (q *queue) arrivals(
+	ctx context.Context,
+) (
+	signals <-chan struct{},
+	err error,
+) {
+	dir, err := q.files.Folder()
+	if err != nil {
+		return nil, err
+	}
+	return q.changes.Arrivals(ctx, dir)
 }
 
 func (q *queue) drainReporting(

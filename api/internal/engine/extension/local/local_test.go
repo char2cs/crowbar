@@ -1,8 +1,6 @@
 package local_test
 
 import (
-	"io"
-	"log/slog"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,7 +9,7 @@ import (
 )
 
 func TestNew(t *testing.T) {
-	opened := local.New(t.TempDir(), "", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	opened := local.New(t.TempDir(), "")
 
 	assert.NotNil(t, opened)
 	assert.NotNil(t, opened)
