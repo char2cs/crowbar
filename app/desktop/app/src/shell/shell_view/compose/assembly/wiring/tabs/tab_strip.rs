@@ -14,6 +14,7 @@ use crate::shell::shell_view::compose::assembly::wiring::tabs::tab_inputs::TabIn
 pub(crate) const TAB_LIST_SCOPE: &str = "tabListScope";
 const SETTINGS_LABEL: &str = "Settings";
 const THREAD_ID: &str = "threadId";
+const FOLDER_ID: &str = "folderId";
 
 impl ShellView {
     pub(crate) fn push_tabs(
@@ -32,7 +33,11 @@ impl ShellView {
             return;
         }
         let layout = self.state.layout();
-        let chats = |chat: &str| (self.data.chat_row(chat), self.data.chat_mark(chat));
+        let chats = |chat: &str| {
+            let row = self.data.chat_row(chat);
+            let row = row.or_else(|| self.data.folder_tab_row(chat));
+            (row, self.data.chat_mark(chat))
+        };
         let tabs: Vec<TabView> = layout
             .tabs()
             .iter()
@@ -92,7 +97,8 @@ fn member(
     if instance.is_some_and(|found| found.type_id.is_settings()) {
         return settings_member(pane);
     }
-    let thread = instance.and_then(|found| found.params.get(THREAD_ID));
+    let shown = |key| instance.and_then(|found| found.params.get(key));
+    let thread = shown(THREAD_ID).or_else(|| shown(FOLDER_ID));
     chat_member(pane, thread.map_or_default(chats))
 }
 
@@ -220,6 +226,18 @@ mod tests {
                 "{known:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_folder_s_view_reads_its_title_from_the_folder() {
+        let pane = PaneId::new("p7").unwrap();
+        let params = protocol::Params::default().with(FOLDER_ID, "f1").unwrap();
+        let layout = layout_holding(&pane, "core.folder", params);
+        let rows = |id: &str| {
+            let found = (id == "f1").then(|| row("Board", Titling::Final, Activity::Idle));
+            (found, None)
+        };
+        assert_eq!(member(&layout, &rows, &pane).label.as_ref(), "Board");
     }
 
     #[test]

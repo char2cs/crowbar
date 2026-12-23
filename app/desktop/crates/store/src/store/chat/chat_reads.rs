@@ -100,6 +100,25 @@ impl Store {
                 .find_map(|slot| chat_member::of(&state.intents.view(slot), chat))
         })
     }
+
+    pub fn folder_tab_row(
+        &self,
+        folder: &str,
+    ) -> Option<sidebar::Row> {
+        self.hub.read(|state| {
+            let held = state
+                .hosts
+                .iter()
+                .find_map(|slot| slot.store.folders.get(folder))?;
+            let label = held.style.label.clone();
+            Some(sidebar::Row::new(
+                folder,
+                sidebar::RowKind::Folder,
+                0,
+                label,
+            ))
+        })
+    }
 }
 
 #[cfg(test)]
@@ -125,6 +144,21 @@ mod tests {
         assert!(
             data.chat_row("gone").is_none(),
             "an unknown chat has no row"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_folder_s_tab_is_named_by_the_folder_s_label() {
+        let data = local_store(1);
+        let frame = Frame::decode(
+            r#"{"t":"entity","scope":"spaces","kind":"folder","id":"b","v":1,"data":{"id":"b","style":{"label":"Board"}}}"#,
+        )
+        .unwrap();
+        data.hub.edit(|state| state.apply("local", frame));
+        let labels = ["b", "gone"].map(|id| data.folder_tab_row(id).map(|row| row.label));
+        assert_eq!(
+            labels.map(|label| label.map(String::from)),
+            [Some("Board".to_owned()), None]
         );
     }
 
