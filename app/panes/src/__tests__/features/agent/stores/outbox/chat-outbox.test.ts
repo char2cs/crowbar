@@ -4,8 +4,11 @@ import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/led
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as feeds from '@/features/agent/stores/feed/chat-feed'
 import * as hosts from '@/lib/host/host-resolve'
+import { useLocalOperationsStore } from '@/lib/store/local-operations'
 import {
   discardUnsent,
+  dropCarriedPrompt,
+  recordCarriedPrompt,
   holdForTerminal,
   retractNewest,
   retryPrompt,
@@ -71,7 +74,51 @@ function streamThenInterrupt(l: ReturnType<typeof ledger>) {
   return { state: 'interrupted' as const, text: 'streamed twice' }
 }
 
+const creatingC1 = {
+  id: 'c1',
+  kind: 'thread.create',
+  label: 'New thread',
+  spaceId: 's1',
+  threadId: 'c1',
+  state: 'accepted' as const,
+  items: [],
+  dismissed: false,
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
+  local: true as const,
+}
+
 describe('chat outbox', () => {
+  it('holds a carried prompt without sending it, and queues what follows behind it', async () => {
+    seedFeed('c1', [])
+    recordCarriedPrompt('c1', 'first')
+    send('second')
+    await flush()
+    expect(submit).not.toHaveBeenCalled()
+    expect(outbox().map((item) => [item.text, item.state])).toEqual([
+      ['first', 'sending'],
+      ['second', 'queued'],
+    ])
+    dropCarriedPrompt('c1')
+    expect(outbox().map((item) => item.text)).toEqual(['second'])
+  })
+
+  it('follows no feed for a carried prompt whose thread the daemon has not answered for', () => {
+    useLocalOperationsStore.setState({ ops: { c1: creatingC1 } })
+    vi.spyOn(hosts, 'chatHostOf').mockReturnValue('local')
+    recordCarriedPrompt('c1', 'first')
+    expect(attach).not.toHaveBeenCalled()
+    expect(outbox()[0]?.enteredAt).toBeUndefined()
+    useLocalOperationsStore.setState({ ops: {} })
+  })
+
+  it('lets a carried prompt go once its row lands', async () => {
+    recordCarriedPrompt('c1', 'first')
+    seedFeed('c1', [ledger('c1').prompt('r9', 'first')])
+    await flush()
+    expect(outbox()).toEqual([])
+  })
+
   it('stops the turn without taking back a prompt the CLI already holds', async () => {
     seedFeed('c1', [busy().prompt('r1', 'then this')])
     await stopTurn('w1', 'c1')

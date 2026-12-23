@@ -7,6 +7,7 @@ import {
   pendingPromptMemo,
   newestRetractable,
   nextToSend,
+  onCarriedShown,
   onRowsApplied,
   onSendFailed,
   onSending,
@@ -207,7 +208,23 @@ describe('onRowsApplied', () => {
   })
 })
 
+describe('onCarriedShown', () => {
+  it('keeps a carried prompt until a prompt row lands in the feed', () => {
+    const items = [{ ...item('a'), carried: true as const }, item('b')]
+    const l = ledger()
+    const started = applyRows(emptyFeed(), [l.start('turn-0')])
+    expect(onCarriedShown(items, started)).toBe(items)
+    const landed = applyRows(started, [l.prompt('r9', 'text of a')])
+    expect(onCarriedShown(items, landed).map((left) => left.requestId)).toEqual(['b'])
+  })
+})
+
 describe('newestRetractable', () => {
+  it('cannot take back a prompt the daemon carries', () => {
+    const carried = [{ ...onSending([item('a')], 'a')[0]!, carried: true as const }]
+    expect(newestRetractable(carried, emptyFeed())).toBeNull()
+  })
+
   it('takes back the newest unsent prompt before anything the daemon holds', () => {
     const items = [onSent(onSending([item('a')], 'a'), 'a')[0]!, item('b')]
     expect(newestRetractable(items, emptyFeed())).toEqual({ kind: 'unsent', item: items[1] })

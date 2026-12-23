@@ -5,6 +5,8 @@ import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { fillPane } from '@/features/panes/lib/view/view-ops'
 import { initialViewState } from '@/features/panes/lib/view/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { recordCarriedPrompt } from '@/features/agent/stores/outbox/chat-outbox'
+import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const chat = vi.hoisted(() => ({ title: '', workspaceId: '' }))
 
@@ -69,6 +71,7 @@ function clientOf(over: Partial<Parameters<typeof ChatPaneHost>[0]['client']> = 
 afterEach(() => {
   chat.title = ''
   chat.workspaceId = ''
+  resetChatStore()
   chatSession.setState({ chatId: null, active: false, surface: 'pane', awaiting: false })
 })
 
@@ -78,9 +81,18 @@ describe('ChatPaneHost', () => {
     ['leaves the shell label alone while the chat is untitled', '', 0],
   ])('%s', (_name, title, sent) => {
     chat.title = title
+    chatSession.setState({ chatId: 'chat-1' })
     const setTitle = vi.fn()
     render(<ChatPaneHost client={clientOf({ setTitle })} />)
     expect(setTitle).toHaveBeenCalledTimes(sent)
+  })
+
+  it('names the tab after the sent prompt until the chat has a title', () => {
+    recordCarriedPrompt('chat-1', '\n  Fix pricing rounding  \nand tax')
+    chatSession.setState({ chatId: 'chat-1', active: true })
+    const setTitle = vi.fn()
+    render(<ChatPaneHost client={clientOf({ setTitle })} />)
+    expect(setTitle).toHaveBeenCalledExactlyOnceWith('Fix pricing rounding')
   })
 
   it('draws the chat surface under the identity row, not behind it', () => {

@@ -16,7 +16,11 @@ import {
   chatEntity,
   markProjectsSynced,
   putEntities,
+  projectDTO,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { putLocalOperation } from '@/core/entities/operation/list/operations'
+import type { Operation } from '@/core/entities/operation/operation'
+import { useLocalOperationsStore } from '@/lib/store/local-operations'
 
 async function coldStartAfter(hostId: string, paired: string[]) {
   const stop = startHostPlacementCache()
@@ -69,5 +73,39 @@ describe('the host a chat is recalled on before any list', () => {
     act(() => markProjectsSynced('host-1'))
 
     expect(result.current).toBeNull()
+  })
+})
+
+const creating: Operation = {
+  id: 'n1',
+  kind: 'thread.create',
+  label: 'New thread',
+  spaceId: 's1',
+  threadId: 'n1',
+  state: 'accepted',
+  items: [],
+  dismissed: false,
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
+  local: true,
+}
+
+describe('the feed host of a thread being created', () => {
+  beforeEach(() => {
+    useLocalOperationsStore.setState({ ops: {} })
+    putEntities('space', [projectDTO({ id: 's1' })])
+    markProjectsSynced('local')
+  })
+
+  it('is none until the daemon has answered the create', () => {
+    putLocalOperation(creating)
+    const host = renderHook(() => useFeedHost('n1')).result
+    expect(feedHostOf('n1')).toBeNull()
+    expect(host.current).toBeNull()
+
+    act(() => putLocalOperation({ ...creating, state: 'succeeded' }))
+
+    expect(feedHostOf('n1')).toBe('local')
+    expect(host.current).toBe('local')
   })
 })

@@ -16,11 +16,12 @@ import type { ThreadSignpost } from '@/features/agent/composer/signpost/thread-s
 
 const THREAD = 'thread'
 const FAILED = 'failed'
+const PENDING = 'pending'
 const ENDED_BADLY: readonly string[] = [FAILED, 'lapsed']
 
 function retryFailed(space: ThreadSpace, threadId: string): void {
   const key = entityKey(space.hostId, threadId)
-  const undo = patchEntities(THREAD, { [key]: { state: 'pending' } })
+  const undo = patchEntities(THREAD, { [key]: { state: PENDING } })
   void retryThread(space, threadId).catch((error: unknown) => {
     undo()
     report(error, { action: 'Could not retry that thread', fallback: UNREACHED })
@@ -46,6 +47,13 @@ function createFailureOf(threadId: string): Problem | undefined {
   return failed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.error
 }
 
+function isStarting(threadId: string): boolean {
+  return Object.values(operationsState().ops).some(
+    (op) =>
+      op.kind === 'thread.create' && op.threadId === threadId && !ENDED_BADLY.includes(op.state),
+  )
+}
+
 export function useThreadDeleting(threadId: string): boolean {
   return useSyncExternalStore(subscribeOperations, () =>
     deletingThreads(operationsState()).has(threadId),
@@ -59,7 +67,9 @@ export function useThreadLifecycle(
   const state = useStore(entityStore, (s) => entityOf(s, THREAD, hostId, threadId)?.state)
   const spaceId = useStore(entityStore, (s) => entityOf(s, THREAD, hostId, threadId)?.spaceId)
   const error = useSyncExternalStore(subscribeOperations, () => createFailureOf(threadId))
-  if (state === 'pending') return { state }
+  const starting = useSyncExternalStore(subscribeOperations, () => isStarting(threadId))
+  const unlisted = !state && starting
+  if (state === PENDING || unlisted) return { state: PENDING }
   if (state !== FAILED || !spaceId) return undefined
   const space = { id: spaceId, hostId }
   return {
