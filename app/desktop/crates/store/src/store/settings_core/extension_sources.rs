@@ -37,7 +37,7 @@ impl SettingsCore {
         };
         core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
         core.push(Change::Extensions);
-        core.announce_reset_values();
+        core.announce_values();
     }
 
     pub(crate) fn extension_specs(&self) -> Vec<ExtensionSpec> {
@@ -224,6 +224,26 @@ mod tests {
         let titled = spec_of(&entry, |decl| decl.key == WIDE);
         assert_eq!(rig.core.extension_specs(), [titled]);
         assert_ne!(rig.core.extension_specs(), [spec_of(&entry, |_| false)]);
+    }
+
+    #[tokio::test]
+    async fn an_extension_that_comes_back_announces_the_values_it_now_holds() {
+        let rig = rig_with_settings().await;
+        let wide = Key::new(WIDE);
+        rig.changes_until(|all| all.contains(&Change::Setting(wide.clone(), Value::Bool(true))))
+            .await;
+        let extensions = rig.core.host_extensions().unwrap();
+        rig.extensions.ok(
+            "GET",
+            "/v1/extensions/contributions",
+            r#"{"extensions":[]}"#,
+        );
+        extensions.connect().await.unwrap();
+        rig.core.take_changes();
+        serve(&rig, r#"[{"key":"git.wide","value":"false"}]"#);
+        extensions.connect().await.unwrap();
+        rig.changes_until(|all| all.contains(&Change::Setting(wide.clone(), Value::Bool(false))))
+            .await;
     }
 
     const STARTING: &str =

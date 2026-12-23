@@ -69,19 +69,12 @@ impl SettingsCore {
         }
     }
 
-    pub(super) fn announce_reset_values(&self) {
+    pub(super) fn announce_values(&self) {
         let Some(extensions) = self.host_extensions() else {
             return;
         };
-        let active = self.active_space();
         let entries = extensions.entries();
-        let reset = entries
-            .iter()
-            .flat_map(|entry| entry.settings.iter())
-            .filter(|decl| {
-                extensions.is_reset(&decl.key, decl.space_of(active.as_deref()).as_deref())
-            });
-        for decl in reset {
+        for decl in entries.iter().flat_map(|entry| entry.settings.iter()) {
             self.announce_value(&extensions, decl);
         }
     }
