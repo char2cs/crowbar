@@ -23,13 +23,28 @@ func Verify(
 	spec unpack.Spec,
 	archive map[string][]byte,
 ) error {
+	return verify(spec, archive, verifyFile)
+}
+
+func VerifyListing(
+	spec unpack.Spec,
+	members map[string][]byte,
+) error {
+	return verify(spec, members, requireMember)
+}
+
+func verify(
+	spec unpack.Spec,
+	archive map[string][]byte,
+	check func(name, digest string, archive map[string][]byte) error,
+) error {
 	for _, name := range slices.Sorted(maps.Keys(archive)) {
 		if _, listed := spec.Files[name]; !listed && name != layout.ManifestName {
 			return Reject(name, reasonNotInFiles)
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(spec.Files)) {
-		if err := verifyFile(name, spec.Files[name], archive); err != nil {
+		if err := check(name, spec.Files[name], archive); err != nil {
 			return err
 		}
 	}
@@ -38,6 +53,17 @@ func Verify(
 	}
 	if !version.UsableSegment(spec.Version) {
 		return Rejectf(spec.ID, reasonVersion, spec.Version)
+	}
+	return nil
+}
+
+func requireMember(
+	name string,
+	_ string,
+	members map[string][]byte,
+) error {
+	if _, present := members[name]; !present {
+		return Reject(name, reasonMissing)
 	}
 	return nil
 }

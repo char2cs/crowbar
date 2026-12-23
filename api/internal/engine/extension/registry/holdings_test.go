@@ -451,7 +451,7 @@ func (o ordering) updated(
 	next := candidate(offers[1].ID)
 	next.Release = registry.Release{Version: "1.1.0", Digest: "e"}
 	require.NoError(t, o.registry.Staging.Stage(ctx, next))
-	require.NoError(t, o.registry.Accepting.Accept(ctx, next.ID, 0))
+	require.NoError(t, o.registry.Accepting.Accept(ctx, next.ID))
 	require.NoError(t, o.registry.Installing.Redeclare(ctx, o.withTools(t, offers[1])))
 }
 

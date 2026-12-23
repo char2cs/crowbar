@@ -92,6 +92,16 @@ func (unmoved) State(
 
 type rootFolder struct{}
 
+func (rootFolder) OwnerOf(
+	context.Context,
+	domainthread.ID,
+) (
+	domainextension.ID,
+	error,
+) {
+	return "", nil
+}
+
 func (rootFolder) FolderOf(
 	context.Context,
 	domainthread.ID,

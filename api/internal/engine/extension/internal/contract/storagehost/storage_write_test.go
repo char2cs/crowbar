@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/overlay"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
@@ -80,4 +82,25 @@ func TestStorageDelete(t *testing.T) {
 			require.Equal(t, tt.remains, present)
 		})
 	}
+}
+
+func TestStorageSetCountsHeldWrites(t *testing.T) {
+	memory := newMemoryStorage()
+	memory.baseline = uint64(quota.MaxStorageBytes) - 10
+	storage := newStorage(memory)
+	ctx := overlay.With(context.Background(), overlay.New(owner, memory.ports()))
+
+	first, err := storage.Set(ctx, "a", []byte("12345678"), nil)
+	require.NoError(t, err)
+	full, err := storage.Set(ctx, "b", []byte("12345678"), nil)
+	require.NoError(t, err)
+	_, err = storage.Delete(ctx, "a", nil)
+	require.NoError(t, err)
+	freed, err := storage.Set(ctx, "b", []byte("12345678"), nil)
+	require.NoError(t, err)
+
+	require.False(t, first.Failed)
+	require.True(t, full.Failed)
+	require.False(t, freed.Failed)
+	require.Empty(t, memory.entries)
 }

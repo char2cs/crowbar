@@ -167,8 +167,38 @@ func (e *enrolment) enroll(
 	version string,
 ) error {
 	e.pack.version = version
-	enroller := registry.NewEnroll(e.registry, registry.NewReader(e.pack), stamp)
-	return enroller.Enroll(context.Background(), unpack.Result{ID: gitID, Version: version, Digest: "d-" + version})
+	enroller := registry.NewEnroll(e.registry, registry.NewReader(e.pack), stamp, retiresNothing)
+	unpacked := unpack.Result{ID: gitID, Version: version, Digest: "d-" + version}
+	if err := enroller.Enroll(context.Background(), unpacked); err != nil {
+		return err
+	}
+	return e.load(unpacked)
+}
+
+func retiresNothing(
+	context.Context,
+	*registry.Record,
+	registry.Offer,
+) error {
+	return nil
+}
+
+func (e *enrolment) load(
+	unpacked unpack.Result,
+) error {
+	ctx := context.Background()
+	offer, _, _, err := registry.NewReader(e.pack).Read(unpacked)
+	if err != nil {
+		return err
+	}
+	if err = e.registry.Installing.Declare(ctx, offer); err != nil {
+		return err
+	}
+	held, err := e.registry.Records.Find(ctx, unpacked.ID)
+	if err != nil || !held.Live() {
+		return err
+	}
+	return e.registry.Powering.Enable(ctx, unpacked.ID)
 }
 
 func (e *enrolment) state(

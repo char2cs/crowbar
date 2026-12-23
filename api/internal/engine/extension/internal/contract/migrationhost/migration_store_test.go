@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 )
 
@@ -64,20 +63,17 @@ func putAll(
 
 func TestMigrationStore(t *testing.T) {
 	tests := []struct {
-		name      string
-		puts      map[string]string
-		discarded extension.ID
-		want      map[string][]byte
+		name string
+		puts map[string]string
+		want map[string][]byte
 	}{
 		{name: "nothing kept reads empty", want: map[string][]byte{}},
 		{name: "puts accumulate per key", puts: map[string]string{"a": "1", "b": "2"}, want: map[string][]byte{"a": []byte("1"), "b": []byte("2")}},
-		{name: "discard drops every record", puts: map[string]string{"a": "1"}, discarded: owner, want: map[string][]byte{}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			store := migrationhost.NewStore(newMemoryRecords())
 			require.NoError(t, putAll(store, tt.puts))
-			require.NoError(t, store.Discard(context.Background(), tt.discarded))
 
 			got, err := store.Read(context.Background(), owner)
 
@@ -106,5 +102,4 @@ func TestMigrationStoreSurfacesStoreFailures(t *testing.T) {
 	require.ErrorIs(t, store.Put(context.Background(), owner, "a", nil), boom)
 	_, readErr := store.Read(context.Background(), owner)
 	require.ErrorIs(t, readErr, boom)
-	require.ErrorIs(t, store.Discard(context.Background(), owner), boom)
 }

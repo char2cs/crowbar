@@ -102,3 +102,15 @@ func (tt testManifestOfCase) run(
 	require.NoError(t, err)
 	assert.Equal(t, tt.want, got)
 }
+
+func TestListing(t *testing.T) {
+	members, err := archive.Listing(zipOf(t, member{layout.ManifestName, "manifest"}, member{"a", "content"}))
+
+	require.NoError(t, err)
+	require.Equal(t, map[string][]byte{layout.ManifestName: []byte("manifest"), "a": nil}, members)
+
+	_, err = archive.Listing([]byte("not a zip"))
+	require.ErrorIs(t, err, archive.ErrRejected)
+	_, err = archive.Listing(zipOf(t, member{"../a", "x"}))
+	require.ErrorIs(t, err, archive.ErrRejected)
+}

@@ -262,6 +262,20 @@ func TestRepository_RemoveRefusesWhatIsOn(t *testing.T) {
 	assert.NotNil(t, found)
 }
 
+func TestRepository_Migrate(t *testing.T) {
+	repo := repositoryOn(newBackend())
+	require.NoError(t, repo.Put(t.Context(), record.New(candidate("1.0.0", "a"))))
+	boom := errors.New("disk")
+
+	require.ErrorIs(t, repo.Migrate(t.Context(), "quill", 2, func(any) error { return boom }), boom)
+	require.NoError(t, repo.Migrate(t.Context(), "quill", 3, func(any) error { return nil }))
+	require.ErrorIs(t, repo.Migrate(t.Context(), "ghost", 3, func(any) error { return nil }), fault.ErrNotFound)
+
+	found, err := repo.Find(t.Context(), "quill")
+	require.NoError(t, err)
+	assert.Equal(t, 3, found.StorageVersion)
+}
+
 func TestRepository_EveryWriteIsAllOrNothing(t *testing.T) {
 	steps := []struct {
 		name   string

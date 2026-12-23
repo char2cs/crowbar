@@ -591,22 +591,42 @@ func (s unreadableSpaces) Get(
 	if strings.HasPrefix(id, "gone") {
 		return space.Space{}, fault.NotFound{What: id}
 	}
+	if strings.HasPrefix(id, "broken") {
+		return space.Space{}, errors.New(id + " cannot be read")
+	}
 	return s.Set.Get(ctx, id)
 }
 
-func TestAnnounceReportsEverySpaceItCannotReach(t *testing.T) {
-	r := newRig(t)
+func announceAcross(
+	t *testing.T,
+	opened ...string,
+) (
+	r *rig,
+	err error,
+) {
+	t.Helper()
+	r = newRig(t)
 	r.ports.Spaces = unreadableSpaces{Set: Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}}}}
 	r.restart(t, nil)
 	r.turnOn(t)
-	r.ext.Space.SpaceOpened("gone-1")
-	r.ext.Space.SpaceOpened("gone-2")
-	r.ext.Space.SpaceOpened(spaceOne)
+	for _, id := range opened {
+		r.ext.Space.SpaceOpened(id)
+	}
+	return r, r.ext.Space.Announce(t.Context(), demoID, "evt-1", grantedEvent, "{}")
+}
 
-	err := r.ext.Space.Announce(t.Context(), demoID, "evt-1", grantedEvent, "{}")
+func TestAnnounceReportsEverySpaceItCannotReach(t *testing.T) {
+	r, err := announceAcross(t, "broken-1", "broken-2", spaceOne)
 
-	require.ErrorContains(t, err, "gone-1")
-	require.ErrorContains(t, err, "gone-2")
+	require.ErrorContains(t, err, "broken-1")
+	require.ErrorContains(t, err, "broken-2")
+	require.Len(t, r.guest.called("on-event"), 1)
+}
+
+func TestAnnounceSkipsASpaceThatIsDeleted(t *testing.T) {
+	r, err := announceAcross(t, "gone-1", spaceOne)
+
+	require.NoError(t, err)
 	require.Len(t, r.guest.called("on-event"), 1)
 }
 

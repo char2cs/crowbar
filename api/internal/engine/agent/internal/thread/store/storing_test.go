@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/eventstore"
@@ -285,6 +287,16 @@ func TestRecords_LoadReadsTheEventLogAndGetTheProjection(t *testing.T) {
 }
 
 type unplaced struct{}
+
+func (unplaced) OwnerOf(
+	context.Context,
+	domainthread.ID,
+) (
+	extension.ID,
+	error,
+) {
+	return "", nil
+}
 
 func (unplaced) FolderOf(
 	context.Context,

@@ -40,7 +40,7 @@ func (s *storage) batch(
 	if err = s.Admit(ctx, growth); err != nil {
 		return err
 	}
-	return s.ports.Batches.Batch(ctx, s.owner, converted)
+	return s.current(ctx).Batches.Batch(ctx, s.owner, converted)
 }
 
 func (s *storage) batchGrowth(
@@ -71,11 +71,11 @@ func (s *storage) opGrowth(
 ) {
 	size, known := sizes[op.Key]
 	if !known {
-		prior, rememberErr := s.remember(ctx, op.Key)
-		if rememberErr != nil {
-			return 0, rememberErr
+		stored, sizeErr := s.size(ctx, op.Key)
+		if sizeErr != nil {
+			return 0, sizeErr
 		}
-		size = len(prior)
+		size = stored
 	}
 	next := 0
 	if op.Kind == storageop.StorageSet {

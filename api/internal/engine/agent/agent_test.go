@@ -1293,6 +1293,16 @@ type fakeThreadFolders struct {
 	in map[folder.Key][]thread.ID
 }
 
+func (f *fakeThreadFolders) OwnerOf(
+	context.Context,
+	thread.ID,
+) (
+	extension.ID,
+	error,
+) {
+	return "", nil
+}
+
 func (f *fakeThreadFolders) FolderOf(
 	_ context.Context,
 	id thread.ID,

@@ -56,18 +56,6 @@ func (s *migrationStore) Read(
 	return s.load(ctx, owner)
 }
 
-func (s *migrationStore) Discard(
-	ctx context.Context,
-	owner extension.ID,
-) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if err := s.records.Delete(ctx, owner.String()); err != nil {
-		return fmt.Errorf("handoff: delete %s: %w", owner, err)
-	}
-	return nil
-}
-
 func (s *migrationStore) load(
 	ctx context.Context,
 	owner extension.ID,
