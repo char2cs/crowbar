@@ -16,6 +16,7 @@ type State struct {
 	Theme    string                 `json:"theme"`
 	Toasts   []workbench.ToastEntry `json:"toasts"`
 	Modal    *chrome.ModalEntry     `json:"modal"`
+	Popover  string                 `json:"popover"`
 	Settings *chrome.SettingsEntry  `json:"settings"`
 	Focus    *chrome.FocusEntry     `json:"focus"`
 	Window   *chrome.WindowEntry    `json:"window"`

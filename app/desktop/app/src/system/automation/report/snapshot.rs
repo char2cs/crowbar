@@ -26,6 +26,7 @@ pub(crate) use overlay::cover::Cover;
 pub(crate) use overlay::modal::Modal;
 pub(crate) use sources::Sources;
 
+const THEME: &str = "theme";
 const NOT_THE_SHELL: &str = "the driven window is not the shell";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -41,6 +42,7 @@ pub(crate) struct Snapshot {
     theme: &'static str,
     toasts: Vec<ToastEntry>,
     modal: Option<Modal>,
+    popover: Option<&'static str>,
     settings: Option<SettingsEntry>,
     focus: FocusEntry,
     window: WindowEntry,
@@ -73,8 +75,14 @@ fn of_root(
     let Ok(shell) = root.clone().downcast::<ShellView>() else {
         anyhow::bail!(NOT_THE_SHELL);
     };
-    let sources = shell.read(cx).automation_sources(cx);
-    Ok(take(sources, (bounds, targets), cx))
+    let shell = shell.read(cx);
+    let sources = shell.automation_sources(cx);
+    let active = sources.data.active_project();
+    let popover = shell.popover_picker(active.as_deref()).map(|_| THEME);
+    Ok(Snapshot {
+        popover,
+        ..take(sources, (bounds, targets), cx)
+    })
 }
 
 fn take(
@@ -100,6 +108,7 @@ fn take(
         theme: appearance_name(Theme::of(cx).appearance()),
         toasts: ToastEntry::listed(sources.notices.read(cx).shown()),
         modal: sources.modal,
+        popover: None,
         settings: sources.settings.map(SettingsEntry::of),
         focus: FocusEntry::of(layout, (&space, preferences.mode)),
         window: WindowEntry::of(bounds),
@@ -115,11 +124,28 @@ fn appearance_name(appearance: Appearance) -> &'static str {
 
 #[cfg(test)]
 mod tests {
+    use gpui::TestAppContext;
+
     use super::*;
+    use crate::shell::shell_view::test_support::listed;
 
     #[test]
     fn appearances_are_named_light_and_dark() {
         assert_eq!(appearance_name(Appearance::Light), "light");
         assert_eq!(appearance_name(Appearance::Dark), "dark");
+    }
+
+    #[gpui::test]
+    fn the_open_theme_popover_is_reported_until_it_closes(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        let window = cx.update(|cx| cx.windows()[0]);
+        for expected in [Some("theme"), None] {
+            opened
+                .shell
+                .update_in(&mut opened.window, ShellView::toggle_theme_popover);
+            opened.window.run_until_parked();
+            let taken = cx.update(|cx| of_window(window, cx)).unwrap();
+            assert_eq!(taken.popover, expected);
+        }
     }
 }

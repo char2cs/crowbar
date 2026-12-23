@@ -15,6 +15,7 @@ type Controls struct {
 	PaneValue  string
 	Elements   []observe.Element
 	Late       int
+	Queued     [][]observe.Element
 	Restarted  bool
 	Relaunched []observe.Element
 }
@@ -93,6 +94,10 @@ func (c *Controls) Snapshot(
 	if c.Late > 0 {
 		c.Late--
 		return nil, err
+	}
+	if len(c.Queued) > 0 {
+		elements, c.Queued = c.Queued[0], c.Queued[1:]
+		return elements, err
 	}
 	if c.Restarted && c.Relaunched != nil {
 		return c.Relaunched, err

@@ -47,6 +47,15 @@ func TestStateListsItsPartsAsElements(t *testing.T) {
 			},
 		},
 		{
+			name:  "an open popover",
+			state: model.State{Screen: "workbench", Theme: "dark", Popover: "theme"},
+			want: []observe.Element{
+				{ID: "screen", Text: "workbench", States: []string{}},
+				{ID: "theme", Text: "dark", States: []string{}},
+				{ID: "popover", Text: "theme", States: []string{}},
+			},
+		},
+		{
 			name:  "failed spaces",
 			state: model.State{Screen: "spaces-failed", Theme: "light"},
 			want: []observe.Element{

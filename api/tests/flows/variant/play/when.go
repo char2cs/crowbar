@@ -17,40 +17,25 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant/treat"
 )
 
-const halves = 2
-
 func runWhen(
 	ctx context.Context,
 	session stage.Session,
 	steps []script.Step,
 	treatment treat.Plan,
 ) error {
-	middle := len(steps) / halves
-	if err := runSteps(ctx, session, steps[:middle], 0, treatment); err != nil {
-		return err
-	}
-	if err := treatment.Between(ctx); err != nil {
-		return err
-	}
-	return runSteps(ctx, session, steps[middle:], middle, treatment)
-}
-
-func runSteps(
-	ctx context.Context,
-	session stage.Session,
-	steps []script.Step,
-	done int,
-	treatment treat.Plan,
-) error {
-	for index, step := range steps {
+	total := len(steps)
+	for done, step := range steps {
+		if err := treatment.Between(ctx, done, total); err != nil {
+			return err
+		}
 		if err := runOrRefuse(ctx, session, step, treatment.Refused); err != nil {
-			return fmt.Errorf("when step %d: %w", done+index+1, err)
+			return fmt.Errorf("when step %d: %w", done+1, err)
 		}
 		if err := treatment.After(ctx, step.ID); err != nil {
-			return fmt.Errorf("when step %d: after %q: %w", done+index+1, step.ID, err)
+			return fmt.Errorf("when step %d: after %q: %w", done+1, step.ID, err)
 		}
 	}
-	return nil
+	return treatment.Between(ctx, total, total)
 }
 
 func runOrRefuse(

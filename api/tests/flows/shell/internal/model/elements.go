@@ -12,6 +12,7 @@ const (
 	idScreen          = "screen"
 	idTheme           = "theme"
 	idModal           = "modal"
+	idPopover         = "popover"
 	prefixSpace       = "space:"
 	prefixTree        = "tree:"
 	prefixTab         = "tab:"
@@ -40,6 +41,9 @@ func (s State) Listing() (elements []observe.Element) {
 		for _, field := range s.Modal.Fields {
 			elements = append(elements, element(prefixField+field.Name, field.Value, nil))
 		}
+	}
+	if s.Popover != "" {
+		elements = append(elements, element(idPopover, s.Popover, nil))
 	}
 	elements = append(elements, s.workbenchListing()...)
 	return append(elements, s.chromeListing()...)
