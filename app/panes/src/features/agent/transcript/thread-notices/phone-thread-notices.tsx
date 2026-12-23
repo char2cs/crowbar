@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { extensionStore } from '@/core/entities/extension/extension-store'
-import { useShownChatId } from '@/features/agent/pane/state/use-pane-state'
+import { useShownChatId } from '@/features/agent/hooks/chat/use-chat-entity'
 import { ThreadNoticesProvider } from '@/features/agent/transcript/rows/thread-notices-provider'
 import { useThreadPlace } from '@/features/window/lib/thread-branch'
 import { runAction } from '@/lib/api/extension/run-action'
@@ -44,9 +44,10 @@ function useNoticeActions({ spaceId, threadId }: Place) {
 }
 
 function offered(pushed: SlotNotice[], running: readonly string[]): SlotNotice[] {
+  const busy = new Set(running)
   return pushed.map((notice) => {
     const key = actionKey(notice.extensionId, notice.action, notice.params)
-    return running.includes(key) ? { ...notice, action: undefined } : notice
+    return busy.has(key) ? { ...notice, action: undefined } : notice
   })
 }
 

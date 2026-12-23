@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
-import { selectRunnerChat, useSelect } from '@/core/entities/selection/select'
 import { isBlankChat, useComposerFacts } from '@/features/agent/chat/input/use-composer-facts'
 import type { AgentChatPaneBodyProps } from '@/features/agent/pane/agent-chat-pane-body-props'
 import {
@@ -11,7 +10,7 @@ import {
 } from '@/features/agent/pane/state/pane-views'
 import { isHotswap } from '@/features/agent/terminal/use-terminal-escort'
 import { usePaneAttachment } from '@/features/agent/pane/state/use-pane-attachment'
-import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
+import { useChatField, useShownChatId } from '@/features/agent/hooks/chat/use-chat-entity'
 import { useChatListReady } from '@/features/agent/hooks/chat/use-chat-providers'
 import {
   useChatPresentation,
@@ -36,11 +35,6 @@ function usePaneOpened({ isVisible }: AgentChatPaneBodyProps): boolean {
   const [opened, setOpened] = useState(isVisible)
   if (isVisible && !opened) setOpened(true)
   return opened
-}
-
-export function useShownChatId(runnerId: string, chatId: string): string {
-  const runnerChatId = useSelect((s) => (runnerId ? selectRunnerChat(s, runnerId) : ''))
-  return runnerChatId || chatId
 }
 
 type PaneFields = ReturnType<typeof usePaneChatFields>

@@ -70,10 +70,10 @@ export function footersOf(list: Contributor[]): SlotFooter[] {
 }
 
 export function stateOf(list: Contributor[], nameOf: (id: string) => string): SlotFooterState {
-  const idsIn = (status: Contributor['status']) =>
-    list.filter((held) => held.status === status).map((held) => held.extensionId)
-  return {
-    waiting: idsIn(WAITING),
-    didNotAnswer: idsIn(SILENT).map((id) => ({ extensionId: id, name: nameOf(id) })),
+  const state: SlotFooterState = { waiting: [], didNotAnswer: [] }
+  for (const { extensionId, status } of list) {
+    if (status === WAITING) state.waiting.push(extensionId)
+    if (status === SILENT) state.didNotAnswer.push({ extensionId, name: nameOf(extensionId) })
   }
+  return state
 }
