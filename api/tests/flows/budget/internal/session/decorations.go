@@ -97,8 +97,8 @@ func says(
 ) {
 	var subtitle struct {
 		Segments []struct {
-			Text string
-		}
+			Text string `json:"text"`
+		} `json:"segments"`
 	}
 	if err = json.Unmarshal(data, &subtitle); err != nil {
 		return false, err

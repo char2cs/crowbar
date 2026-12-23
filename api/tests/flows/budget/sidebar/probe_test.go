@@ -105,7 +105,7 @@ func subtitles(
 ) string {
 	entries := []string{}
 	for _, folder := range folders {
-		entries = append(entries, fmt.Sprintf(`{"targetId":%q,"surface":"row.subtitle","items":[{"data":{"Segments":[{"Text":%q}]}}]}`, folder, text))
+		entries = append(entries, fmt.Sprintf(`{"targetId":%q,"surface":"row.subtitle","items":[{"data":{"segments":[{"text":%q}]}}]}`, folder, text))
 	}
 	return `{"entries":[` + strings.Join(entries, ",") + `]}`
 }
