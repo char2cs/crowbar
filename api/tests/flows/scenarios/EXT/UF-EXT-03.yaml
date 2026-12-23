@@ -10,6 +10,18 @@ when:
     click: {target: rail-extension-workflow}
   - only-in: [steady]
     click: {target: switch-workflow.showBadges}
+  - only-in: [steady]
+    shell-wait: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}
+  - only-in: [steady]
+    click: {target: rail-extensions}
+  - only-in: [steady]
+    click: {target: flag-workflow-enabled}
+  - only-in: [steady]
+    shell-wait: {id: "target:rail-extension-workflow", present: false, deadline: 10s}
+  - only-in: [steady]
+    click: {target: flag-workflow-enabled}
+  - only-in: [steady]
+    click: {target: rail-extension-workflow}
   - only-in: [ext-off]
     click: {target: rail-extensions}
 then:

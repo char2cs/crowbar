@@ -1,6 +1,6 @@
 id: UF-EXT-01
 surfaces: [api, cli]
-variants: [steady]
+variants: [steady, engine-shutdown-enabled]
 given:
   - extension: sample
 when:
@@ -10,7 +10,12 @@ when:
     capture: {installId: /extensions/1/installId}
   - cli: {args: [ext, install, "${fixture.extensions/sample.crowbar-ext}"], exit: 0}
   - post: {action: extension.disable, args: {id: workflow}, expect: {status: 200}}
-  - post: {action: extension.enable, args: {id: workflow}, expect: {status: 200}}
+  - id: enabled
+    post: {action: extension.enable, args: {id: workflow}, expect: {status: 200}}
+  - post:
+      action: extension.action
+      args: {id: workflow, actionId: workflow.revision, origin: user}
+      expect: {status: 200}
 then:
   - get:
       action: extension.list
