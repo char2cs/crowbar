@@ -858,7 +858,6 @@ world: crowbar:extension/extension@1.0.0
 wasm: extension.wasm
 files:
   extension.wasm: %s
-storage-version: 1
 %s`
 
 const (
