@@ -1,2 +1,3 @@
 permission.approve: {method: POST, path: "/v1/permissions"}
 permission.revoke: {method: DELETE, path: "/v1/permissions/{id}"}
+operation.list: {method: GET, path: "/v1/operations"}
