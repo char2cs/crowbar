@@ -39,11 +39,10 @@ function nearestOwned(byId: FolderById, at: Folder | undefined, depth = 0): Fold
 }
 
 function keyedByThread({ spaceId, hostId, folders }: Records): Map<string, Folder> {
-  const attached = Object.entries(folders)
-    .filter(([key, { data }]) => key === entityKey(hostId, data.id) && data.spaceId === spaceId)
-    .flatMap(([, { data }]) =>
-      data.forThread && !data.detached ? [[data.forThread, data] as const] : [],
-    )
+  const attached = Object.entries(folders).flatMap(([key, { data }]) => {
+    const here = key === entityKey(hostId, data.id) && data.spaceId === spaceId
+    return here && data.forThread && !data.detached ? [[data.forThread, data] as const] : []
+  })
   return new Map(attached)
 }
 

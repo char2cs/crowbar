@@ -234,11 +234,11 @@ export function SidebarRow({
       >
         <RowGlyph row={row} tab={tab} />
         <RowLabel row={row} hasViewIdle={hasViewIdle} tab={tab} />
-        {row.badges
-          ?.filter((badge) => !badge.lead)
-          .map((badge) => (
-            <RowBadgeMark key={`${badge.icon}:${badge.text}:${badge.tooltip}`} badge={badge} />
-          ))}
+        {row.badges?.flatMap((badge) =>
+          badge.lead
+            ? []
+            : [<RowBadgeMark key={`${badge.icon}:${badge.text}:${badge.tooltip}`} badge={badge} />],
+        )}
       </div>
     </div>
   )

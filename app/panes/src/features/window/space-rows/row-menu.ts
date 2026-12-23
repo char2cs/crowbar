@@ -87,7 +87,7 @@ function placed(core: NativeRowAction[], extension: ResolvedAction[]): NativeRow
   const early = new Set(core.flatMap(({ id }) => before(id)))
   return [
     ...core.flatMap((held) => [...before(held.id).map(native), held]),
-    ...extension.filter((action) => !early.has(action)).map(native),
+    ...extension.flatMap((action) => (early.has(action) ? [] : [native(action)])),
   ]
 }
 

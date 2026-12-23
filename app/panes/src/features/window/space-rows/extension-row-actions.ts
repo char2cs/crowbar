@@ -42,14 +42,10 @@ function isState(value: unknown): value is State {
 }
 
 function pushedStates(decorations: RowFacts['decorations']): Pushed[] {
-  return decorations
-    .filter(({ surface, kind }) => surface === 'row.actions' && kind === 'actions')
-    .flatMap(({ owner, data }) =>
-      [data]
-        .flat()
-        .filter(isState)
-        .map((state) => ({ owner, state })),
-    )
+  return decorations.flatMap(({ owner, surface, kind, data }) => {
+    if (surface !== 'row.actions' || kind !== 'actions') return []
+    return [data].flat().flatMap((state) => (isState(state) ? [{ owner, state }] : []))
+  })
 }
 
 function doesSomething({ input, opens }: Declared): boolean {

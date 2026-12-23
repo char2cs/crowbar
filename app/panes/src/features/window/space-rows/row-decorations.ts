@@ -27,10 +27,10 @@ const textOf = (value: unknown) => (typeof value === 'string' ? value : undefine
 
 function dataOn(decorations: Decorations, kind: typeof SUBTITLE | typeof BADGE): object[] {
   const surface = kind === BADGE ? 'row.badges' : 'row.subtitle'
-  return decorations
-    .filter((held) => held.surface === surface && held.kind === kind)
-    .map((held) => held.data)
-    .filter(isObject)
+  return decorations.flatMap((held) => {
+    const wanted = held.surface === surface && held.kind === kind
+    return wanted && isObject(held.data) ? [held.data] : []
+  })
 }
 
 function segmentOf(value: unknown): RowSegment[] {
