@@ -19,4 +19,10 @@ describe('inOwnerOrder', () => {
 
     expect(thread?.t1?.map((d) => d.data)).toEqual([3, 6, 5, 2, 1, 4])
   })
+
+  it('has nothing for a row it was told nothing about, whatever the row is called', () => {
+    const { file } = inOwnerOrder({ file: { 'a.go': HELD } }, [])
+
+    expect(file?.constructor).toBeUndefined()
+  })
 })

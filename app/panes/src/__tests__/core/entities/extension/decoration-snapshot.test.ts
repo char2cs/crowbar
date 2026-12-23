@@ -27,4 +27,17 @@ describe('decorationsByTarget', () => {
       thread: { t1: [drawn('subtitle')] },
     })
   })
+
+  it.each(['constructor', 'toString', '__proto__'])(
+    'files a file called %s like any other',
+    (id) => {
+      const { file } = decorationsByTarget({
+        revision: 1,
+        entries: [entry('file', id, [{ kind: 'badge' }])],
+      })
+
+      expect(Object.keys(file ?? {})).toEqual([id])
+      expect(file?.[id]).toHaveLength(1)
+    },
+  )
 })

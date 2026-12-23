@@ -11,8 +11,10 @@ export type SpaceDecorations = Readonly<
   Partial<Record<TargetKind, Readonly<Record<string, Decoration[]>>>>
 >
 
-const mapValues = <T>(record: object, map: (value: T) => T) =>
-  Object.fromEntries(Object.entries(record).map(([key, value]) => [key, map(value as T)]))
+function mapValues<T>(record: object, map: (value: T) => T): Record<string, T> {
+  const mapped = Object.entries(record).map(([key, value]) => [key, map(value as T)])
+  return Object.assign(Object.create(null), Object.fromEntries(mapped))
+}
 
 export function inOwnerOrder(
   decorations: SpaceDecorations,

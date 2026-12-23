@@ -33,7 +33,7 @@ function drawn({ owner, targetKind, targetId, surface, items }: Entry) {
 }
 
 function file(draft: Draft, { targetKind, targetId, decoration }: Drawn): Draft {
-  const byId = (draft[targetKind] ??= {})
+  const byId = (draft[targetKind] ??= Object.create(null) as NonNullable<Draft[TargetKind]>)
   ;(byId[targetId] ??= []).push(decoration)
   return draft
 }
