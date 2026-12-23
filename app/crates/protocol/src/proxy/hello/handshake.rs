@@ -61,7 +61,7 @@ mod tests {
     }
 
     #[test]
-    fn a_hello_inside_the_window_enables_only_the_features_both_sides_list() {
+    fn an_answer_is_welcomed_with_the_shared_features_unless_the_app_is_too_old() {
         let cases = [
             (r#"["pane-modal"]"#, vec!["pane-modal"]),
             (

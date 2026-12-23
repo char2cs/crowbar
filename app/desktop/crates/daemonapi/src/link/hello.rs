@@ -62,7 +62,7 @@ mod tests {
     }
 
     #[test]
-    fn the_hosts_answer_is_read_and_the_hello_is_all_that_goes_out() {
+    fn the_hello_goes_out_with_the_revision_and_features_the_app_understands() {
         let daemon = FakeDaemon::shared();
         daemon.ok(
             HELLO.0,
@@ -76,8 +76,11 @@ mod tests {
     }
 
     #[test]
-    fn a_host_without_a_hello_asks_for_an_update() {
+    fn a_host_outside_the_window_or_without_a_hello_asks_for_an_update() {
+        let newer = FakeDaemon::shared();
+        newer.ok(HELLO.0, HELLO.1, r#"{"min-client-revision":2}"#);
         let cases = [
+            ("below the minimum revision", newer),
             (
                 "a dev build answering in plain text",
                 answering(404, "404 page not found"),
@@ -91,6 +94,15 @@ mod tests {
             let outcome = handshake(&daemon).unwrap();
             assert_eq!(outcome, Handshake::UpdateRequired, "{name}");
         }
+    }
+
+    #[test]
+    fn only_features_both_sides_list_are_enabled() {
+        let daemon = FakeDaemon::shared();
+        let hello = r#"{"min-client-revision":1,"features":["pane-modal","other"]}"#;
+        daemon.ok(HELLO.0, HELLO.1, hello);
+        let enabled = Handshake::Welcomed(vec!["pane-modal".to_owned()]);
+        assert_eq!(handshake(&daemon).unwrap(), enabled);
     }
 
     #[test]
