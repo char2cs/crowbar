@@ -174,7 +174,7 @@ when:
       action: thread.row.list
       args: {projectId: "${appSpace}", chatId: 7a120000-0000-4000-8000-000000000701, before: 1000, bytes: 262144}
       deadline: 30s
-      contains: {/rows: [{kind: runner_started, body: {resumeSessionId: "${session}"}}, {kind: session_lost}]}
+      contains: {/rows: [{kind: runner_started, body: {resumeSessionId: "${session}"}}, {kind: turn_started, body: {requestId: 7a120000-0000-4000-8000-a00000000711, sessionId: "${session}"}}]}
   - post:
       action: thread.placement
       args:

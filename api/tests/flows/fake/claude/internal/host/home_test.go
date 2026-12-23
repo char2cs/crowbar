@@ -43,7 +43,38 @@ func TestHomeSessions(t *testing.T) {
 	require.False(t, home.HasSession("/ws/a", "s1"))
 	require.NoError(t, home.WriteSession("/ws/a", "s1"))
 	require.True(t, home.HasSession("/ws/a", "s1"))
-	require.False(t, home.HasSession("/ws/b", "s1"))
+	require.True(t, home.HasSession("/ws/b", "s1"))
+	require.False(t, home.HasSession("/ws/b", "s2"))
+}
+
+func TestHomeFindsASessionByIDFromAnyDirectory(t *testing.T) {
+	tests := []struct {
+		name  string
+		holds []string
+		from  string
+		found bool
+		kept  string
+	}{
+		{name: "its own directory", holds: []string{"/ws/a"}, from: "/ws/a", found: true, kept: "-ws-a"},
+		{name: "one other project", holds: []string{"/ws/a"}, from: "/ws/b", found: true, kept: "-ws-a"},
+		{name: "no project", from: "/ws/b", kept: "-ws-b"},
+		{name: "two other projects", holds: []string{"/ws/a", "/ws/c"}, from: "/ws/b", kept: "-ws-b"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			home, err := OpenHome(flowskit.Environ(map[string]string{"CLAUDE_CONFIG_DIR": root}).Lookup, filepath.Join(root, "script.yaml"))
+			require.NoError(t, err)
+			for _, cwd := range tc.holds {
+				transcript := home.TranscriptPath(cwd, "s1")
+				require.NoError(t, os.MkdirAll(filepath.Dir(transcript), DirectoryMode))
+				require.NoError(t, os.WriteFile(transcript, nil, FileMode))
+			}
+
+			require.Equal(t, tc.found, home.HasSession(tc.from, "s1"))
+			require.Equal(t, filepath.Join(home.Dir, "projects", tc.kept, "s1.jsonl"), home.SessionPath(tc.from, "s1"))
+		})
+	}
 }
 
 func TestHomeRefusals(t *testing.T) {
