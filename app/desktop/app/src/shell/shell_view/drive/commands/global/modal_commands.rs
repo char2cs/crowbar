@@ -496,11 +496,19 @@ mod tests {
         }
     }
 
+    fn saves_told(opened: &mut Opened) {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            shell.settings_backend().expect("the settings").flush();
+        });
+        opened.window.run_until_parked();
+    }
+
     fn hold_risky_item(
         opened: &mut Opened,
         (name, steps): (&str, &[Step]),
     ) -> usize {
         seeded(opened, &records("enabled", "running"));
+        saves_told(opened);
         let before = toasts(opened);
         click_item(opened, "git.risky");
         assert_eq!(open_pane(opened), None, "{name}: held first");
