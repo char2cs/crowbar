@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/core/svgicon"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/conform/report"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor/internal/spec"
 )
 
@@ -18,6 +19,7 @@ type registry struct {
 	mu      sync.Mutex
 	loaded  map[string]func() (*spec.Descriptor, error)
 	checked map[string]func() (*spec.Descriptor, []RuleFailure)
+	audited map[string]func() ([]report.Summary, error)
 }
 
 func New(
@@ -31,6 +33,7 @@ func New(
 		icons:   icons,
 		loaded:  map[string]func() (*spec.Descriptor, error){},
 		checked: map[string]func() (*spec.Descriptor, []RuleFailure){},
+		audited: map[string]func() ([]report.Summary, error){},
 	}
 }
 
