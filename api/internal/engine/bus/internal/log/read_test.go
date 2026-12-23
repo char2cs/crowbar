@@ -136,3 +136,13 @@ func (b behindRetention) ReadFrom(
 	}
 	return nil, b.head
 }
+
+func (b behindRetention) Head(
+	context.Context,
+	string,
+) (
+	int64,
+	error,
+) {
+	return b.floor, b.head
+}

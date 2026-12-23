@@ -39,9 +39,9 @@ func (b *bridge) Decode(
 
 func (b *bridge) Append(
 	ctx context.Context,
-	fact journal.LogFact,
+	facts ...journal.LogFact,
 ) error {
-	return b.record(ctx, fact)
+	return b.record(ctx, facts...)
 }
 
 func (b *bridge) Dead(
@@ -63,17 +63,19 @@ func (b *bridge) Dead(
 
 func (b *bridge) record(
 	ctx context.Context,
-	fact journal.LogFact,
+	facts ...journal.LogFact,
 ) error {
-	if err := b.log.Append(ctx, fact); err != nil {
-		return fmt.Errorf("bus: record %s/%d: %w", fact.Source, fact.Seq, err)
+	if err := b.log.Append(ctx, facts...); err != nil {
+		return fmt.Errorf("bus: record: %w", err)
 	}
-	b.live.Publish(fanout.Event{
-		Source:  fact.Source,
-		Seq:     fact.Seq,
-		ID:      fact.ID,
-		Name:    fact.Name,
-		Payload: fact.Payload,
-	})
+	for _, fact := range facts {
+		b.live.Publish(fanout.Event{
+			Source:  fact.Source,
+			Seq:     fact.Seq,
+			ID:      fact.ID,
+			Name:    fact.Name,
+			Payload: fact.Payload,
+		})
+	}
 	return nil
 }
