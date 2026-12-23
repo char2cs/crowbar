@@ -199,6 +199,7 @@ mod tests {
             phase: OperationPhase::Running,
             id: None,
             detail: None,
+            dismissible: true,
         });
         vec![
             owned(row(("repo", RowKind::Folder, 0), "acme"), ""),

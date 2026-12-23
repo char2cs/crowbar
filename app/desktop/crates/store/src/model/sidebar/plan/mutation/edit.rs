@@ -11,7 +11,6 @@ use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::mutation::taken::Taken;
 use crate::model::sidebar::reads::host_of;
 use crate::model::sidebar::rows::spaces::kind::Kind;
-use crate::model::sidebar::rows::spaces::pending as pending_rows;
 use crate::model::sidebar::rows::spaces::space_operation;
 use crate::model::sidebar::rows::spaces::target::{Target, resolve};
 
@@ -135,10 +134,8 @@ pub(crate) fn dismiss(
     state: &State,
     row: &str,
 ) -> Result<Plan, PlanError> {
-    state
-        .hosts
-        .iter()
-        .find_map(|slot| dismissal(state, slot, row))
+    space_operation::dismissed_by(state, row)
+        .map(|(slot, operation)| dismissal(state, (slot, operation), row))
         .or_else(|| local_dismissal(state, row))
         .ok_or(PlanError::NothingToDismiss)
 }
@@ -154,21 +151,16 @@ fn local_dismissal(
 
 fn dismissal(
     state: &State,
-    slot: &HostSlot,
+    (slot, operation): (&HostSlot, String),
     row: &str,
-) -> Option<Plan> {
-    let operation = pending_rows::drawn(&slot.store, &state.local_rows)
-        .into_iter()
-        .find(|held| held.id == row)
-        .and_then(|held| held.operation)
-        .or_else(|| space_operation::has_failed(&slot.store, row).then(|| row.to_owned()))?;
+) -> Plan {
     let mut plan = Plan::of(
         &slot.spec.id,
         vec![Call::delete(format!("/v1/operations/{operation}"))],
     )
     .intending(Intent::Dismissed { operation });
     plan.dropping = state.holds_row(row).then(|| row.to_owned());
-    Some(plan)
+    plan
 }
 
 #[cfg(test)]

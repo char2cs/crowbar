@@ -33,14 +33,19 @@ impl SettingDecl {
             ("path", default) => (SettingKind::Path, Held::Text(default.as_str()?.to_owned())),
             _ => return None,
         };
-        let title = Some(self.title.as_str()).filter(|title| !title.is_empty());
-        let spec = SettingSpec::new(self.key.as_str(), title.unwrap_or(&self.key), kind, default)
+        let spec = SettingSpec::new(self.key.as_str(), self.heading(), kind, default)
             .in_section(self.section.as_str())
             .described(self.description.as_str());
         if !self.space_scoped() {
             return Some(spec);
         }
         Some(spec.per_space())
+    }
+
+    pub(crate) fn heading(&self) -> &str {
+        Some(self.title.as_str())
+            .filter(|title| !title.is_empty())
+            .unwrap_or(&self.key)
     }
 
     pub(crate) fn space_scoped(&self) -> bool {

@@ -138,8 +138,10 @@ impl ShellView {
         action: &SlotAction,
         cx: &mut Context<'_, Self>,
     ) {
+        let declared = self.keymap.extension_command(&action.action);
+        let opens_nothing = declared.is_some_and(|command| command.opens.is_none());
         let named = (action.action.as_str(), opened_with(action));
-        if self.run_named_from(pane, named, cx) {
+        if !opens_nothing && self.run_named_from(pane, named, cx) {
             return;
         }
         let panes = chat_panes(self.state.layout());
@@ -389,6 +391,14 @@ mod tests {
         cx: &mut gpui::TestAppContext,
         action: &str,
     ) -> (Opened, Arc<FakeDaemon>) {
+        chip_pressed_where(cx, action, |_| {})
+    }
+
+    fn chip_pressed_where(
+        cx: &mut gpui::TestAppContext,
+        action: &str,
+        prepare: impl FnOnce(&mut Opened),
+    ) -> (Opened, Arc<FakeDaemon>) {
         let daemon = FakeDaemon::shared();
         daemon.ok("POST", "/v1/ext/git/action", r#"{"value":""}"#);
         let (mut opened, _) = open_shell_to(cx, &daemon);
@@ -397,6 +407,7 @@ mod tests {
             shell.data.list_chat((SPACE, "t1"), "t1");
         });
         register_chat(&mut opened);
+        prepare(&mut opened);
         let frame = PaneFrame::SlotAction {
             extension_id: ExtensionId::new("git").unwrap(),
             action: CommandId::new(action).unwrap(),
@@ -434,6 +445,34 @@ mod tests {
         let (opened, daemon) = chip_pressed(cx, "git.openReview");
         assert_eq!(reviews(&opened), [Some("a.rs".to_owned())]);
         assert_eq!(actions_posted(&daemon), Vec::<serde_json::Value>::new());
+    }
+
+    const COMMANDS: &str = r#"{"extensions":[{"id":"git","name":"Git","commands":[{"id":"git.sync","title":"Sync","when":"space"}]}]}"#;
+
+    fn declare_sync(opened: &mut Opened) {
+        let records = r#"{"extensions":[{"id":"git","desired":"enabled","state":"running"}],"safeMode":{"active":false,"blamed":[]}}"#;
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell
+                .data
+                .list_extension_folder((SPACE, "f"), (COMMANDS, records));
+            shell.on_data_changed(cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn a_chip_naming_a_command_that_opens_nothing_keeps_its_params_and_thread(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let (opened, daemon) = chip_pressed_where(cx, "git.sync", declare_sync);
+        let declared = opened.shell.read_with(&opened.window, |shell, _| {
+            shell.keymap.extension_command("git.sync").is_some()
+        });
+        assert!(declared, "the command is one the keymap lists");
+        let posted = actions_posted(&daemon);
+        assert_eq!(posted.len(), 1, "{posted:?}");
+        assert_eq!(posted[0]["threadId"], "t1");
+        assert_eq!(posted[0]["values"], serde_json::json!({"file": "a.rs"}));
     }
 
     #[gpui::test]

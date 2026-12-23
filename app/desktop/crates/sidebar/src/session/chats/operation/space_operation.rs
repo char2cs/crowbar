@@ -5,6 +5,7 @@ use crate::session::chats::row_display::{Operation, OperationPhase};
 pub struct SpaceOperation {
     pub id: OperationId,
     pub operation: Operation,
+    pub retryable: bool,
 }
 
 impl SpaceOperation {
@@ -18,12 +19,27 @@ impl SpaceOperation {
             phase,
             id: None,
             detail: None,
+            dismissible: true,
         };
-        Self { id, operation }
+        Self {
+            id,
+            operation,
+            retryable: true,
+        }
+    }
+
+    #[must_use]
+    pub fn without_retry(mut self) -> Self {
+        self.retryable = false;
+        self
+    }
+
+    pub fn failed(&self) -> Option<OperationId> {
+        matches!(self.operation.phase, OperationPhase::Failed { .. }).then(|| self.id.clone())
     }
 
     pub fn retry(&self) -> Option<OperationId> {
-        matches!(self.operation.phase, OperationPhase::Failed { .. }).then(|| self.id.clone())
+        self.failed().filter(|_| self.retryable)
     }
 
     pub fn cancel(&self) -> Option<OperationId> {
@@ -64,5 +80,10 @@ mod tests {
         assert_eq!(running.text(), "Import");
         assert_eq!(failed.retry(), Some(OperationId::from("op")));
         assert_eq!(failed.text(), "Import: not a repository");
+        let refused = failed.without_retry();
+        assert_eq!(
+            (refused.retry(), refused.failed()),
+            (None, Some(OperationId::from("op")))
+        );
     }
 }

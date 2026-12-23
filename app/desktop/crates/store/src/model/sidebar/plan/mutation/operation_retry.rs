@@ -8,9 +8,7 @@ use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::owner::tracked_action;
-use crate::model::sidebar::rows::spaces::pending::THREAD_CREATE;
-
-const SPACE_DELETE: &str = "space.delete";
+use crate::model::sidebar::rows::spaces::pending::{SPACE_DELETE, THREAD_CREATE};
 
 pub(crate) fn retry_operation(
     state: &State,

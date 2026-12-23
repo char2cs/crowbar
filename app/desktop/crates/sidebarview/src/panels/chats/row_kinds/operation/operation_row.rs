@@ -102,10 +102,7 @@ fn failure(
     reason: &str,
     (handler, palette): (&RowHandler, &Palette),
 ) -> Div {
-    let id = format!("dismiss-{}", row.id.as_str());
-    let command = Command::Dismiss(row.id.clone());
-    let click = report(handler, sending(command));
-    let dismiss = glyph_button((id, IconName::XBold), click, palette);
+    let dismiss = dismiss_control(row, (handler, palette));
     div()
         .flex()
         .flex_none()
@@ -121,7 +118,19 @@ fn failure(
                 .child(reason.to_owned()),
         )
         .children(retry_control(row, (handler, palette)))
-        .child(dismiss.debug_selector(|| "operation-dismiss".into()))
+        .children(dismiss)
+}
+
+fn dismiss_control(
+    row: &Row,
+    (handler, palette): (&RowHandler, &Palette),
+) -> Option<Stateful<Div>> {
+    row.operation.as_ref().filter(|held| held.dismissible)?;
+    let id = format!("dismiss-{}", row.id.as_str());
+    let command = Command::Dismiss(row.id.clone());
+    let click = report(handler, sending(command));
+    let dismiss = glyph_button((id, IconName::XBold), click, palette);
+    Some(dismiss.debug_selector(|| "operation-dismiss".into()))
 }
 
 fn retry_control(
@@ -211,6 +220,7 @@ mod tests {
             phase,
             id: None,
             detail: None,
+            dismissible: true,
         });
         row
     }
@@ -242,6 +252,19 @@ mod tests {
         let declared = Action::read_all(RETRY).unwrap_or_default();
         let owned = declared.into_iter().map(|it| it.of_extension("git", "Git"));
         owned.collect()
+    }
+
+    #[gpui::test]
+    fn a_failure_with_nothing_to_dismiss_draws_no_x_and_keeps_its_owners_actions(
+        cx: &mut TestAppContext
+    ) {
+        let mut row = unnamed();
+        if let Some(operation) = row.operation.as_mut() {
+            operation.dismissible = false;
+        }
+        let (_, cx) = drawn(cx, row);
+        assert!(cx.debug_bounds("operation-dismiss").is_none());
+        assert!(cx.debug_bounds("operation-actions").is_some());
     }
 
     type Press = (&'static str, fn() -> Row, &'static str, fn() -> Command);
