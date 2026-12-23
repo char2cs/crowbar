@@ -1,22 +1,18 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useStore } from 'zustand'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { useNativeReadout } from '@/components/layout/readout/use-readout-lines'
 import { hostNetStateOf } from '@/components/layout/readout/face/build-readout-lines'
 import { handleCreateHomeThread } from '@/components/layout/action/home-actions'
 import { openHomeChat } from '@/components/layout/action/open-actions'
 import { useSidebarHostFilter } from '@/components/layout/sidebar-panel/use-sidebar-host-filter'
-import { selectAgentChat, selectTrees, useSelect } from '@/core/entities/selection/select'
-import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
-import { UNTITLED_CHAT_LABEL } from '@/core/entities/wire/chat/agent-chat'
 import { hostStatusOf, subscribeHostStatusOf } from '@/features/hosts/lib/probe/host-status'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { type HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
 import { type Host } from '@/features/hosts/types/host'
-import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { isImageUrl, projectIconUrl } from '@/features/window/lib/project-icon-url'
+import { runRowIntent } from '@/features/window/row-commands/row-intents'
+import { useSpaceList } from '@/features/window/space-rows/use-space-list'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import {
@@ -25,10 +21,9 @@ import {
 } from '@/features/window/native-chrome/native-chrome-bridge'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 import type { NativeSidebar } from '@/features/window/native-chrome/screen/native-sidebar'
-import { useActiveSessionList } from '@/core/entities/selection/active-sessions'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 import type { HostedSpace } from '@/core/entities/hosted-space'
-import { useIconDataUris } from '@/lib/shell/icon-data-uri'
+import { LOCAL_HOST_ID } from '@/lib/ws/daemon/local-host-id'
 
 interface NativeSidebarProps {
   activeProjectId: string | undefined
@@ -44,50 +39,14 @@ const EMPTY: NativeSidebar = {
   rows: [],
   active: [],
   collapsed: [],
+  actions: {},
+  drop: null,
   readout: null,
 }
 
 const ADD_HOST_ROUTE = '/add-host'
 
 const closeChatList = () => useMobileScreenStore.getState().setChatListOpen(false)
-
-const EMPTY_TREE: TreeRow[] = []
-
-interface RowMarks {
-  spaceId: string | null
-  working: ReadonlySet<string>
-  focusedChatId: string | null
-}
-
-function homeRow(row: TreeRow, { spaceId, working, focusedChatId }: RowMarks): SidebarRow {
-  const isThread = row.kind === 'chat'
-  return {
-    id: row.id,
-    kind: row.kind,
-    rank: row.rank,
-    parentId: row.parentId,
-    order: row.order,
-    createdAt: row.createdAt,
-    label: row.label || (isThread ? UNTITLED_CHAT_LABEL : ''),
-    labelProvisional: isThread && !row.label,
-    workspaceId: isThread ? row.id : spaceId,
-    working: row.working || working.has(row.id),
-    hasView: isThread && row.id === focusedChatId,
-    failure: row.failure,
-  }
-}
-
-function useProjectIconsAsData(projects: readonly HostedSpace[]) {
-  const urls = projects.flatMap((p) => {
-    const url = projectIconUrl(p)
-    return isImageUrl(url) ? [url] : []
-  })
-  const icons = useIconDataUris(urls)
-  return (project: HostedSpace): HostedSpace => {
-    const url = projectIconUrl(project)
-    return url ? { ...project, avatarUrl: icons.get(url) ?? undefined } : project
-  }
-}
 
 function useHostStatusVersion(hostIds: readonly string[]): number {
   const [version, setVersion] = useState(0)
@@ -101,11 +60,6 @@ function useHostStatusVersion(hostIds: readonly string[]): number {
     return () => stops.forEach((stop) => stop())
   }, [hostKey])
   return version
-}
-
-function useWorkingChatIds(chatIds: readonly string[]): ReadonlySet<string> {
-  const key = useSelect((s) => chatIds.filter((id) => selectAgentChat(s, id)?.working).join('\n'))
-  return useMemo(() => new Set(key.split('\n')), [key])
 }
 
 function useFolds() {
@@ -146,6 +100,8 @@ interface SnapshotInput {
   hostConfigs: readonly Host[]
   hostStreams: HostStreams
   rows: SidebarRow[]
+  actions: NativeSidebar['actions']
+  drop: NativeSidebar['drop']
   runningIds: ReadonlySet<string>
   collapsed: ReadonlySet<string>
   readout: ReturnType<typeof useNativeReadout>
@@ -173,6 +129,8 @@ function nativeSidebarSnapshot(input: SnapshotInput): NativeSidebar {
     projects: input.shownProjects.map(input.toProject),
     hosts: hostEntries(input.hostIds, hostConfigs, hostStreams),
     rows,
+    actions: input.actions,
+    drop: input.drop,
     active: running.map((r) => ({ id: r.id })),
     collapsed: [...input.collapsed],
     readout: readoutWithHosts(input.readout, hostConfigs, hostStreams),
@@ -206,29 +164,11 @@ function openSettings(): void {
   useUIState.getState().openSettingsDialog()
 }
 
-function useSidebarRows(projectId: string | null) {
-  const trees = useSelect(selectTrees)
-  const tree = (projectId && trees[projectId]) || EMPTY_TREE
-  const focusedChatId = useStore(windowPaneStore, (s) => s.panes[s.activePaneId]?.chatId ?? null)
-  const working = useWorkingChatIds(tree.map((row) => row.id))
-  const rows = useMemo(
-    () => tree.map((row) => homeRow(row, { spaceId: projectId, working, focusedChatId })),
-    [tree, projectId, working, focusedChatId],
-  )
-  return { rows, focusedChatId }
-}
-
-function useRunningChatIds(): ReadonlySet<string> {
-  const sessions = useActiveSessionList()
-  return useMemo(() => new Set(sessions.map((s) => s.chatId)), [sessions])
-}
-
-function useHostInputs(projects: readonly HostedSpace[]) {
+function useHostInputs() {
   const hostConfigs = useHostConfigStore((s) => s.hosts)
   return {
     hostConfigs,
     hostStreams: useConnectionStore((s) => s.hostStreams),
-    toProject: useProjectIconsAsData(projects),
     readout: useNativeReadout(),
     hostVersion: useHostStatusVersion(hostConfigs.map((h) => h.id)),
   }
@@ -239,12 +179,14 @@ function usePushSnapshot(input: SnapshotInput, shown: string | undefined, hostVe
     setNativeSidebar(nativeSidebarSnapshot(input))
   })
   const { focusedChatId, projectId, shownProjects, toProject, hostIds } = input
-  const { hostConfigs, hostStreams, rows, runningIds, collapsed, readout } = input
+  const { hostConfigs, hostStreams, rows, actions, drop, runningIds, collapsed, readout } = input
   useEffect(
     () => push(),
     [
       readout,
       rows,
+      actions,
+      drop,
       collapsed,
       focusedChatId,
       projectId,
@@ -260,26 +202,39 @@ function usePushSnapshot(input: SnapshotInput, shown: string | undefined, hostVe
   )
 }
 
-export function useNativeSidebar({
-  activeProjectId,
-  projects,
-  onSelectProject,
-}: NativeSidebarProps) {
+type SpaceList = ReturnType<typeof useSpaceList>
+type RowContext = Parameters<typeof runRowIntent>[0]
+
+interface Listening {
+  projectId: string | null
+  hostId: string
+  list: SpaceList
+  toggle: (id: string) => void
+  selectHost: (id: string) => void
+  onSelectProject: (projectId: string) => void
+}
+
+function rowContext(spaceId: string, { hostId, list }: Listening, navigate: Navigate): RowContext {
+  return {
+    ...list,
+    space: { id: spaceId, hostId },
+    openThread: (chatId) => openHomeChat(spaceId, spaceId, chatId, navigate),
+    closeList: closeChatList,
+  }
+}
+
+function useSidebarIntents(listening: Listening): void {
   const navigate = useNavigate()
-  const projectId = activeProjectId ?? null
-  const filter = useSidebarHostFilter(projects, activeProjectId, onSelectProject)
-  const { rows, focusedChatId } = useSidebarRows(projectId)
-  const { collapsed, toggle } = useFolds()
-  const runningIds = useRunningChatIds()
-  const { hostVersion, ...host } = useHostInputs(projects)
-  const { hostIds, shown, shownProjects, selectHost } = filter
-  const input = { focusedChatId, projectId, shownProjects, hostIds, rows, runningIds, collapsed }
-  usePushSnapshot({ ...input, ...host }, shown, hostVersion)
-
-  useEffect(() => () => setNativeSidebar(EMPTY), [])
-
   const onIntent = useEffectEvent((intent: NativeChromeIntent) => {
+    const { projectId, list, toggle, selectHost, onSelectProject } = listening
     switch (intent.type) {
+      case 'rowAction':
+      case 'moveRow':
+        list.setDragged(null)
+        if (!projectId) return
+        return runRowIntent(rowContext(projectId, listening, navigate), intent)
+      case 'dragRow':
+        return list.setDragged(intent.rowId)
       case 'selectRow':
         return selectHomeRow(projectId, intent.id, navigate)
       case 'newThread':
@@ -299,6 +254,27 @@ export function useNativeSidebar({
     }
   })
   useEffect(() => onNativeChromeIntent(onIntent), [])
+}
+
+export function useNativeSidebar({
+  activeProjectId,
+  projects,
+  onSelectProject,
+}: NativeSidebarProps) {
+  const projectId = activeProjectId ?? null
+  const hostId = projects.find((p) => p.id === projectId)?.hostId ?? LOCAL_HOST_ID
+  const filter = useSidebarHostFilter(projects, activeProjectId, onSelectProject)
+  const list = useSpaceList(projectId, hostId, projects)
+  const { collapsed, toggle } = useFolds()
+  const runningIds = useMemo(() => new Set(list.running.keys()), [list.running])
+  const { hostVersion, ...host } = useHostInputs()
+  const { hostIds, shown, shownProjects, selectHost } = filter
+  const input = { ...list.snapshot, projectId, shownProjects, hostIds, runningIds, collapsed }
+  usePushSnapshot({ ...input, ...host }, shown, hostVersion)
+
+  useEffect(() => () => setNativeSidebar(EMPTY), [])
+
+  useSidebarIntents({ projectId, hostId, list, toggle, selectHost, onSelectProject })
 
   return { shownHost: shown ?? null }
 }

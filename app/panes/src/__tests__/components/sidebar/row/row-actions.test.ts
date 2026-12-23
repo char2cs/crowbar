@@ -12,6 +12,7 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
 import { toast } from '@/features/window/stores/notice/toast-store'
+import { entityStore } from '@/core/entities/entity/entity-store'
 import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 import type * as api from '@/lib/project/api'
 import * as agentApi from '@/features/agent/api/chat/agent-chat-commands'
@@ -41,6 +42,22 @@ describe('row-actions', () => {
   it('renaming a chat row calls renameChat, not renameWorkspaceBranch', async () => {
     await performRenameChat('chat-1', 'Parser rewrite')
     expect(agentApi.renameChat).toHaveBeenCalledWith('proj-1', 'chat-1', 'Parser rewrite')
+  })
+
+  it('shows the new title at once and the old one again when the rename is refused', async () => {
+    let refuse: (err: Error) => void = () => {}
+    vi.mocked(agentApi.renameChat).mockReturnValueOnce(
+      new Promise((_, reject) => {
+        refuse = reject
+      }),
+    )
+    const title = () => entityStore.getState().byKind.thread['chat-1']!.data.title
+
+    const renaming = performRenameChat('chat-1', 'Parser rewrite')
+    expect(title()).toBe('Parser rewrite')
+    refuse(new Error('no'))
+    await renaming
+    expect(title()).toBe('Fix the parser')
   })
 
   it('renaming a chat to its current title is a no-op', async () => {

@@ -32,6 +32,8 @@ const snapshot: NativeSidebar = {
   ],
   active: [],
   collapsed: [],
+  actions: {},
+  drop: null,
   readout: null,
 }
 
@@ -186,5 +188,19 @@ describe('MobileSidebarPage', () => {
       ],
     })
     expect(screen.queryByTestId('sidebar-host-picker')).toBeNull()
+  })
+
+  it('draws a row’s subtitle and lock glyph, and none without decorations', () => {
+    render(<MobileSidebarPage />)
+    const subtitle = [{ text: 'fix/pricing', tone: 'muted' as const, mono: true }]
+    const badges = [{ icon: 'lock-fill', tone: 'neutral' as const, lead: true }]
+    const [folder, ...rest] = snapshot.rows
+    push(snapshot)
+    expect(screen.queryByText('fix/pricing')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('row-glyph-lock-fill')).not.toBeInTheDocument()
+    push({ ...snapshot, rows: [{ ...folder!, subtitle }, ...rest] })
+    expect(screen.getByText('fix/pricing')).toBeVisible()
+    push({ ...snapshot, rows: [{ ...folder!, subtitle, badges }, ...rest] })
+    expect(screen.getByTestId('row-glyph-lock-fill')).toBeInTheDocument()
   })
 })
