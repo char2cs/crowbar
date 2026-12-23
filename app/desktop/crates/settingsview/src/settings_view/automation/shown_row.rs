@@ -1,4 +1,4 @@
-use settings::{Control, Row, Shortcut, ShortcutGroup, State};
+use settings::{Control, Line, Record, Row, Shortcut, ShortcutGroup, State};
 
 use crate::screen::pages::shortcuts::row::chord_text;
 
@@ -21,6 +21,21 @@ impl ShownRow {
             key: row.key().as_str().to_owned(),
             label: row.label().to_owned(),
             value: value_of(state, row),
+        }
+    }
+
+    pub(in crate::settings_view) fn of_record(record: &Record) -> Self {
+        let waiting = record.update_waiting_line();
+        let lines: Vec<&str> = record
+            .lines()
+            .iter()
+            .chain(waiting)
+            .map(Line::text)
+            .collect();
+        Self {
+            key: record.id().to_owned(),
+            label: record.title().to_owned(),
+            value: lines.join("\n"),
         }
     }
 
