@@ -11,11 +11,10 @@ const order = () => {
   const tool = [...view.querySelectorAll('[data-testid="agent-activity-tool"]')].find((row) =>
     row.textContent.includes('ORDER-CHECK'),
   )
+  const rowOf = (element) => Number(element.closest('[data-index]')?.dataset.index ?? Number.MAX_SAFE_INTEGER)
   return {
-    message: !!message,
-    tool: !!tool,
-    above:
-      !!message && !!tool && !!(message.compareDocumentPosition(tool) & Node.DOCUMENT_POSITION_FOLLOWING),
+    message: message ? rowOf(message) : -1,
+    tool: tool ? rowOf(tool) : -1,
   }
 }
 
@@ -65,8 +64,8 @@ export default {
     await untilShown(d, 'the tool call after the text grew', 'ORDER-CHECK')
 
     const running = await d.eval(order)
-    assert(running.message && running.tool, `both rows rendered (${JSON.stringify(running)})`)
-    assert(running.above, `the bubble must stay above the tool row (${JSON.stringify(running)})`)
+    assert(running.message >= 0 && running.tool >= 0, `both rows rendered (${JSON.stringify(running)})`)
+    assert(running.message < running.tool, `the bubble must stay above the tool row (${JSON.stringify(running)})`)
 
     await hook(daemon, home, thread, 'tool_post', {
       session_id: 's-order',
@@ -80,8 +79,12 @@ export default {
     await untilShown(d, 'the tool call of the finished turn', 'ORDER-CHECK')
     const finished = await d.eval(order)
     assert(
-      finished.message && finished.tool,
+      finished.message >= 0 && finished.tool >= 0,
       `both rows rendered when finished (${JSON.stringify(finished)})`,
+    )
+    assert(
+      finished.message < finished.tool,
+      `the finished bubble must stay above the tool row (${JSON.stringify(finished)})`,
     )
   },
 }

@@ -44,6 +44,12 @@ describe('pendingGreeting', () => {
     await expect(held).resolves.toBeUndefined()
   })
 
+  it('gives up at once for a caller that cancelled before asking', async () => {
+    pairRemoteHost('box')
+    const gone = AbortSignal.abort(new Error('already cancelled'))
+    await expect(pendingGreeting('box', gone)).rejects.toThrow('already cancelled')
+  })
+
   it('gives up with the abort reason when the caller cancels', async () => {
     pairRemoteHost('box')
     const caller = new AbortController()

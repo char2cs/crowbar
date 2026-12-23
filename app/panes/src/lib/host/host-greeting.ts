@@ -49,6 +49,7 @@ function holdUntilGreeted(
 
 export function pendingGreeting(hostId: string, signal?: AbortSignal | null): Promise<void> | null {
   if (!isUngreeted(hostId)) return null
+  if (signal?.aborted) return Promise.reject(signal.reason)
   return new Promise((answered, cancelled) => {
     holdUntilGreeted(hostId, signal, { answered, cancelled })
   })

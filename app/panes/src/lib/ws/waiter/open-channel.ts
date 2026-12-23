@@ -37,7 +37,7 @@ function park(ctx: ChannelContext, endpoint: string, hostId: string, retry?: Ret
 
 function hangUp(ctx: ChannelContext, hostId: string): void {
   for (const ch of ctx.channels.values()) {
-    if (ch.hostId !== hostId || !ch.socket) continue
+    if (ch.hostId !== hostId || !ch.socket || ch.socket.readyState > WebSocket.OPEN) continue
     ch.outbox.splice(0)
     ch.socket.close()
   }

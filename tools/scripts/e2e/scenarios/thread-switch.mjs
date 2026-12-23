@@ -3,6 +3,7 @@ import { assert, assertEqual } from '../lib/wait.mjs'
 
 const THREADS = 4
 const ROUNDS = 3
+const TIME_BUDGET_MS = 600
 const THREAD_STATE = /\/(files|git|review)(\/|\?|$)|\/threads(\?|$)|\/threads\/[^/]+(\?|$)/
 
 const recordFetches = () => {
@@ -40,6 +41,35 @@ const watchMounts = () => {
   return true
 }
 
+const startSwitching = (threads) => {
+  const run = { done: false, times: [], failures: [] }
+  let i = 0
+  const next = () => {
+    if (i >= threads.length) {
+      run.done = true
+      return
+    }
+    const { id, spaceId, view } = threads[i++]
+    const started = performance.now()
+    location.hash = `#/ide/${spaceId}`
+    const poll = () => {
+      const slot = document.querySelector('[data-workspace-slot][data-active="true"]')
+      const shown = document.querySelector('[data-view-root]:not([data-parked-view])')
+      if (slot?.dataset.workspaceSlot === id && shown?.dataset.viewRoot === view) {
+        run.times.push(Math.round(performance.now() - started))
+        requestAnimationFrame(next)
+      } else if (performance.now() - started > 5000) {
+        run.failures.push(id)
+        requestAnimationFrame(next)
+      } else requestAnimationFrame(poll)
+    }
+    requestAnimationFrame(poll)
+  }
+  window.__e2eSwitching = run
+  next()
+  return true
+}
+
 export default {
   name: 'thread-switch',
   async run({ d, space }) {
@@ -53,16 +83,30 @@ export default {
     for (const thread of threads) {
       await showSpace(d, thread.spaceId)
       await untilActive(d, thread.id)
+      thread.view = await d.until(
+        `thread ${thread.id} to have a shown view`,
+        () => document.querySelector('[data-view-root]:not([data-parked-view])')?.dataset.viewRoot,
+      )
     }
+
+    const mounted = await d.eval(() => document.querySelectorAll('[data-view-root]').length)
+    assert(mounted >= THREADS, `every thread's view stays mounted (saw ${mounted})`)
 
     await d.eval(recordFetches)
     await d.eval(watchMounts)
-    for (let round = 0; round < ROUNDS; round++) {
-      for (const thread of threads) {
-        await showSpace(d, thread.spaceId)
-        await untilActive(d, thread.id)
-      }
-    }
+    const order = Array.from({ length: ROUNDS }, () => threads).flat()
+    await d.eval(startSwitching, order)
+    const run = await d.until(
+      'the switching run to finish',
+      () => (window.__e2eSwitching.done ? window.__e2eSwitching : null),
+      null,
+      { timeout: 120_000 },
+    )
+    assertEqual(run.failures, [], 'every switch must make its thread visible')
+    assertEqual(run.times.length, order.length, 'every switch was timed')
+    const slowest = Math.max(...run.times)
+    console.log(`    thread-switch: ${run.times.length} switches, max ${slowest}ms`)
+    assert(slowest < TIME_BUDGET_MS, `slowest switch ${slowest}ms exceeds ${TIME_BUDGET_MS}ms`)
     const refetched = (await d.eval(fetched)).filter((url) => THREAD_STATE.test(url))
     assertEqual(refetched, [], 'switching among warm threads refetches no files/git/review/threads')
     assertEqual(

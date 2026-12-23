@@ -6,7 +6,7 @@ vi.mock('@/lib/ws/socket/create-transport', async () => {
 })
 
 const { openChannel, retryOf } = await import('@/lib/ws/waiter/open-channel')
-const { fakeChannel, fakeContext, fakePorts } =
+const { fakeChannel, fakeContext, fakePorts, fakeSocket } =
   await import('@/__tests__/__fixtures__/daemon/ws-context')
 
 describe('openChannel', () => {
@@ -26,6 +26,20 @@ describe('openChannel', () => {
     expect(ch.socket).toBeNull()
     expect(ctx.parked.watch).toHaveBeenCalledWith(hostId)
   })
+
+  it.each([2, 3])(
+    'does not close again a socket in state %s when the host needs an update',
+    (state) => {
+      const onHostOutdated = vi.fn((_hostId: string, _listener: VoidFunction) => () => {})
+      const ctx = fakeContext({ ports: fakePorts({ onHostOutdated }) })
+      const ch = openChannel(ctx, 'crowbar://box/v1/ws/x')
+      ch.socket = fakeSocket(state)
+
+      onHostOutdated.mock.calls[0]?.[1]()
+
+      expect(ch.socket.close).not.toHaveBeenCalled()
+    },
+  )
 
   it('closes a remote socket when its host comes to need an update, dropping what was queued', () => {
     const onHostOutdated = vi.fn((_hostId: string, _listener: VoidFunction) => () => {})
