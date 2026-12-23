@@ -2,7 +2,6 @@ package decorationwire
 
 import (
 	"fmt"
-	"slices"
 
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
@@ -48,11 +47,11 @@ func toneName(
 	name string,
 	err error,
 ) {
-	names := toneNames()
-	if int(tone) >= len(names) {
+	name, found := toneNames()[tone]
+	if !found {
 		return "", fmt.Errorf(unnamedTone, tone)
 	}
-	return names[tone], nil
+	return name, nil
 }
 
 func toneValue(
@@ -61,15 +60,16 @@ func toneValue(
 	tone wittypes.Tone,
 	err error,
 ) {
-	index := slices.Index(toneNames(), name)
-	if index < 0 {
-		return tone, fmt.Errorf(unknownTone, name)
+	for tone, known := range toneNames() {
+		if known == name {
+			return tone, nil
+		}
 	}
-	return wittypes.Tone(index), nil
+	return tone, fmt.Errorf(unknownTone, name)
 }
 
-func toneNames() []string {
-	return []string{
+func toneNames() map[wittypes.Tone]string {
+	return map[wittypes.Tone]string{
 		wittypes.ToneNeutral:  "neutral",
 		wittypes.ToneMuted:    "muted",
 		wittypes.TonePositive: "positive",
