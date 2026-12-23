@@ -34,6 +34,7 @@ func New(
 	snapshots asynxModels.SnapshotStore,
 	emitter event.Emitter,
 	parked Parked,
+	folders projection.Folders,
 ) (
 	records *Store,
 	err error,
@@ -46,7 +47,7 @@ func New(
 		WithEventStore(events).
 		WithSnapshotStore(snapshots).
 		WithShardingOpts(asynx.ShardingOpts{Shards: shards, QueueDepth: queueDepth}).
-		WithSyncProjection(modelrecord.AllEvents, projection.New(held, emitter).Project).
+		WithSyncProjection(modelrecord.AllEvents, projection.New(held, emitter, folders).Project).
 		WithDeliveryErrorHandler(ParkedHandler(parked))
 	RetiredFields(builder)
 	ax, err := builder.Build()

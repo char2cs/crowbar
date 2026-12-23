@@ -1,5 +1,7 @@
 use std::cell::{Cell, RefCell};
 
+use slotview::ActionState;
+
 use sidebar::{
     ActiveSpace, Command, CurrentChat, DemoShell, Error, ExtensionPanels, FileAccess, FileRow,
     FileTreeViewSource, FilesSource, Focus, FolderIcons, FolderPhase, FolderSource, Host,
@@ -35,6 +37,8 @@ pub(crate) struct Recorder {
     loading: RefCell<Vec<HostId>>,
     landing: RefCell<Vec<HostId>>,
     awaited: RefCell<Vec<ProjectId>>,
+    pushed: RefCell<Vec<(String, ActionState)>>,
+    locked: Cell<bool>,
 }
 
 impl Recorder {
@@ -58,7 +62,25 @@ impl Recorder {
             loading: RefCell::new(Vec::new()),
             landing: RefCell::new(Vec::new()),
             awaited: RefCell::new(Vec::new()),
+            pushed: RefCell::new(Vec::new()),
+            locked: Cell::new(false),
         }
+    }
+
+    pub(crate) fn lock_files(&self) {
+        self.locked.set(true);
+    }
+
+    pub(crate) fn push_state(
+        &self,
+        extension: &str,
+        json: &str,
+    ) {
+        let states = ActionState::read_all(json).unwrap_or_default();
+        let owned = states
+            .into_iter()
+            .map(|state| (extension.to_owned(), state));
+        self.pushed.borrow_mut().extend(owned);
     }
 
     pub(crate) fn sent(&self) -> Vec<Command> {
@@ -383,6 +405,13 @@ impl SpaceActions for Recorder {
     ) -> Vec<slotview::SpaceAction> {
         self.data.space_actions(project)
     }
+
+    fn space_action_states(
+        &self,
+        _project: &ProjectId,
+    ) -> Vec<(String, ActionState)> {
+        self.pushed.borrow().clone()
+    }
 }
 
 impl FilesSource for Recorder {
@@ -398,7 +427,11 @@ impl FilesSource for Recorder {
 
 impl FileTreeViewSource for Recorder {}
 
-impl FileAccess for Recorder {}
+impl FileAccess for Recorder {
+    fn files_locked(&self) -> bool {
+        self.locked.get()
+    }
+}
 
 impl FolderSource for Recorder {
     fn folder_phase(&self) -> FolderPhase {

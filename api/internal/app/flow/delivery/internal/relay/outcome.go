@@ -7,10 +7,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
+var errSpaceGone = errors.New("delivery: the space of the fact is gone")
+
 func settle(
 	err error,
 ) error {
-	if refused(err) {
+	if refused(err) || errors.Is(err, errSpaceGone) {
 		return nil
 	}
 	return err

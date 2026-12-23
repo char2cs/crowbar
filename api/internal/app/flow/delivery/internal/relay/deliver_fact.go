@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -44,10 +45,17 @@ func (r *deliverRelay) deliver(
 	if err != nil {
 		return fmt.Errorf("delivery: %s admission to %s: %w", id, fact.Name, err)
 	}
-	if !admitted || !addressed(id, fact) {
+	if !admitted {
 		return nil
 	}
-	if fact.Name == event.PermissionGranted {
+	fact, mine, err := r.addressed(ctx, id, fact)
+	if err != nil {
+		return fmt.Errorf("delivery: %s address of %s: %w", id, fact.Name, err)
+	}
+	if !mine {
+		return nil
+	}
+	if announced(fact) {
 		return r.announce(ctx, id, fact)
 	}
 	fact, err = r.located(ctx, fact)
@@ -65,6 +73,13 @@ func (r *deliverRelay) deliver(
 		return fmt.Errorf("delivery: deliver %s to %s: %w", fact.Name, id, err)
 	}
 	return nil
+}
+
+func announced(
+	fact event.Fact,
+) bool {
+	everywhere := fact.Name == event.SettingChanged && fact.Space == ""
+	return everywhere || fact.Name == event.PermissionGranted
 }
 
 func (r *deliverRelay) announce(
@@ -115,6 +130,9 @@ func (r *deliverRelay) callOf(
 		return deletedSpace(call, fact)
 	}
 	held, err := r.spaces.Get(ctx, fact.Space)
+	if problem.CodeOf(err) == problem.NotFound {
+		return call, errSpaceGone
+	}
 	if err != nil {
 		return call, fmt.Errorf("delivery: read space %s: %w", fact.Space, err)
 	}
@@ -232,18 +250,10 @@ func targetOf(
 	threadID thread.ID,
 ) {
 	folderFacts := []event.Name{event.FolderCreated, event.FolderChanged, event.FolderDeleted, event.FsChanged}
-	threadFacts := []event.Name{
-		event.ThreadCreated,
-		event.ThreadChanged,
-		event.ThreadMoved,
-		event.ThreadOpened,
-		event.ThreadDeleted,
-		event.ThreadMoveDue,
-	}
 	if slices.Contains(folderFacts, fact.Name) {
 		return fact.Target, ""
 	}
-	if slices.Contains(threadFacts, fact.Name) {
+	if slices.Contains(threadFacts(), fact.Name) {
 		return "", thread.ID(fact.Target)
 	}
 	return "", ""

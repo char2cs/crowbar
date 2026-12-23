@@ -18,4 +18,5 @@ type Record struct {
 	State                   string    `json:"state,omitempty"`
 	Reason                  string    `json:"reason,omitempty"`
 	Prompt                  string    `json:"prompt,omitempty"`
+	CreatedBy               string    `json:"createdBy,omitempty"`
 }

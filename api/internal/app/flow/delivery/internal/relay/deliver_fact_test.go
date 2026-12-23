@@ -2,10 +2,13 @@ package relay_test
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/assert"
@@ -32,9 +35,14 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 			want: []sentCall{{id: gitID, eventID: "f2", name: "thread.moved", payload: "{}", call: scoped("f2", "", "t1")}},
 		},
 		{
+			name: "an opened thread is delivered in the space of the thread",
+			fact: event.Fact{ID: "o1", Name: event.ThreadOpened, Target: "t1", Trace: "tr1"},
+			want: []sentCall{{id: gitID, eventID: "o1", name: "thread.opened", payload: "{}", call: scoped("o1", "", "t1")}},
+		},
+		{
 			name: "a fact without a space carries no space",
-			fact: event.Fact{ID: "f3", Name: event.SettingChanged, Target: "git.key"},
-			want: []sentCall{{id: gitID, eventID: "f3", name: "setting.changed", payload: "{}", call: shape.CallContext{IdempotencyKey: "f3"}}},
+			fact: event.Fact{ID: "f3", Name: event.ExtensionChanged, Target: "git"},
+			want: []sentCall{{id: gitID, eventID: "f3", name: "extension.changed", payload: "{}", call: shape.CallContext{IdempotencyKey: "f3"}}},
 		},
 		{
 			name: "a signal is coalesced per target and has no event id",
@@ -68,6 +76,8 @@ func TestDeliverRelayDeliversFacts(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			rig := newDeliverRig()
+			rig.roster.subs[gitID] = append(rig.roster.subs[gitID], event.ThreadOpened, event.ExtensionChanged)
+			rig.threads.held["t1"] = threadview.Info{ID: "t1", SpaceID: testSpace, CreatedBy: gitID}
 			require.NoError(t, rig.relay.Start(t.Context()))
 
 			require.NoError(t, rig.bus.subscriptions[gitName].handler(t.Context(), tc.fact))
@@ -122,6 +132,29 @@ func TestDeliverRelayFailuresReachTheBus(t *testing.T) {
 		},
 		{name: "the folder cannot be read", fact: fact, spoil: func(rig deliverRig) { rig.folders.err = boom }},
 		{
+			name:  "a thread fact carries no readable payload",
+			fact:  event.Fact{ID: "t1", Name: event.ThreadMoved, Target: "t1", Space: testSpace, Payload: []byte(`{`)},
+			spoil: func(deliverRig) {},
+		},
+		{
+			name:  "the thread cannot be read",
+			fact:  event.Fact{ID: "t1", Name: event.ThreadMoved, Target: "t1", Space: testSpace},
+			spoil: func(rig deliverRig) { rig.threads.err = boom },
+		},
+		{
+			name: "the folder of a thread cannot be read",
+			fact: event.Fact{ID: "t1", Name: event.ThreadMoved, Target: "t1", Space: testSpace},
+			spoil: func(rig deliverRig) {
+				rig.threads.held["t1"] = threadview.Info{ID: "t1", SpaceID: testSpace, FolderID: "repo"}
+				rig.folders.err = boom
+			},
+		},
+		{
+			name:  "the folder a thread left cannot be read",
+			fact:  event.Fact{ID: "t1", Name: event.ThreadMoved, Target: "t1", Space: testSpace, Payload: []byte(`{"from":"repo"}`)},
+			spoil: func(rig deliverRig) { rig.folders.err = boom },
+		},
+		{
 			name:  "the fact has no id to key the call",
 			fact:  event.Fact{Name: event.FolderChanged, Target: "repo", Payload: []byte(`{"owner":"git"}`)},
 			spoil: func(deliverRig) {},
@@ -164,6 +197,71 @@ func TestDeliverRelayAnnouncesAnApprovalToItsExtensionOnly(t *testing.T) {
 
 			assert.Equal(t, tc.want, rig.extensions.announced)
 			assert.Empty(t, rig.extensions.sent)
+		})
+	}
+}
+
+func TestDeliverRelayAcksAFactOfAGoneSpace(t *testing.T) {
+	gone := fmt.Errorf("space: %w", problem.ErrNotFound)
+	tests := []struct {
+		name string
+		fact event.Fact
+	}{
+		{name: "a folder fact", fact: event.Fact{ID: "f1", Name: event.FolderChanged, Target: "repo", Space: testSpace, Payload: []byte(`{"owner":"git"}`)}},
+		{name: "a thread fact", fact: event.Fact{ID: "f2", Name: event.ThreadMoved, Target: "t1", Space: testSpace}},
+		{name: "a signal", fact: event.Fact{Name: event.FsChanged, Target: "repo", Space: testSpace}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newDeliverRig()
+			rig.spaces.err = gone
+			rig.threads.held["t1"] = threadview.Info{ID: "t1", SpaceID: testSpace, CreatedBy: gitID}
+			require.NoError(t, rig.relay.Start(t.Context()))
+
+			require.NoError(t, rig.bus.subscriptions[gitName].handler(t.Context(), tc.fact))
+
+			assert.Empty(t, rig.extensions.sent)
+		})
+	}
+}
+
+func TestDeliverRelayAnnouncesAGlobalSetting(t *testing.T) {
+	payload := []byte(`{"key":"git.compactGitStatusBadges"}`)
+	global := event.Fact{ID: "s1", Name: event.SettingChanged, Target: "git.compactGitStatusBadges", Payload: payload}
+	spaced := global
+	spaced.Space, spaced.Trace = testSpace, "tr1"
+	tests := []struct {
+		name       string
+		subscriber string
+		fact       event.Fact
+		announced  []announcement
+		sent       []sentCall
+	}{
+		{
+			name:       "a global setting goes once to every open space of its extension",
+			subscriber: gitName,
+			fact:       global,
+			announced:  []announcement{{id: gitID, eventID: "s1", name: "setting.changed", payload: string(payload)}},
+		},
+		{name: "a global setting of another is not announced", subscriber: otherName, fact: global},
+		{
+			name:       "a space setting is one event",
+			subscriber: gitName,
+			fact:       spaced,
+			sent:       []sentCall{{id: gitID, eventID: "s1", name: "setting.changed", payload: string(payload), call: scoped("s1", "", "")}},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rig := newDeliverRig()
+			rig.roster.ids = []domainextension.ID{gitID, otherID}
+			rig.roster.subs[otherID] = []event.Name{event.SettingChanged}
+			require.NoError(t, rig.relay.Start(t.Context()))
+
+			require.NoError(t, rig.bus.subscriptions[tc.subscriber].handler(t.Context(), tc.fact))
+
+			assert.Equal(t, tc.announced, rig.extensions.announced)
+			assert.Equal(t, tc.sent, rig.extensions.sent)
 		})
 	}
 }

@@ -1,4 +1,4 @@
-use sidebar::{Operation, OperationPhase};
+use sidebar::{Operation, OperationId, OperationPhase};
 
 use crate::model::live::Entities;
 use crate::model::live::OperationRecord;
@@ -46,18 +46,32 @@ fn outlives_daemon(
     store.threads.get(&local.id).is_none() && !creates(store).any(|op| op.thread_id == local.id)
 }
 
-pub(crate) fn operation_shown(row: &PendingRow) -> Operation {
-    let (label, phase) = match (&row.failure, &row.operation) {
-        (Some(reason), _) => {
+pub(crate) fn progress_of(
+    store: &Entities,
+    operation: &str,
+) -> Option<String> {
+    store.operations.get(operation)?.progress.detail()
+}
+
+pub(crate) fn operation_shown(
+    store: &Entities,
+    row: &PendingRow,
+) -> Operation {
+    let (label, phase, id) = match (&row.failure, &row.operation) {
+        (Some(reason), operation) => {
             let reason = reason.clone();
-            (row.label.as_str(), OperationPhase::Failed { reason })
+            let id = operation.as_deref().map(OperationId::from);
+            (row.label.as_str(), OperationPhase::Failed { reason }, id)
         },
-        (None, Some(_)) => (PREPARING, OperationPhase::Running),
-        (None, None) => (row.label.as_str(), OperationPhase::Running),
+        (None, Some(_)) => (PREPARING, OperationPhase::Running, None),
+        (None, None) => (row.label.as_str(), OperationPhase::Running, None),
     };
+    let running = row.operation.as_deref().filter(|_| row.failure.is_none());
     Operation {
         label: label.to_owned(),
         phase,
+        id,
+        detail: running.and_then(|operation| progress_of(store, operation)),
     }
 }
 
@@ -146,8 +160,9 @@ mod tests {
     type Shown = (String, String, Option<String>);
 
     fn shown(rows: &[PendingRow]) -> Vec<Shown> {
+        let store = Entities::default();
         rows.iter()
-            .map(operation_shown)
+            .map(|row| operation_shown(&store, row))
             .zip(rows)
             .map(|(op, row)| (row.id.clone(), op.label, row.failure.clone()))
             .collect()
@@ -231,7 +246,36 @@ mod tests {
         }
     }
 
-    const CASES: [fn(); 6] = [
+    fn only_a_create_the_daemon_failed_names_its_operation() {
+        let named = |rows: &[PendingRow]| {
+            let store = Entities::default();
+            let shown = rows.iter().map(|row| operation_shown(&store, row).id);
+            shown.collect::<Vec<_>>()
+        };
+        let failed = of(&store_with(create("failed")));
+        let running = of(&store_with(create("running")));
+        assert_eq!(named(&failed), [Some(OperationId::from("op"))]);
+        assert_eq!(named(&running), [None]);
+        assert_eq!(named(&local(Some("refused"))), [None]);
+    }
+
+    fn only_a_running_create_says_how_far_it_is() {
+        let shown = |state: &str| {
+            let mut op = create(state);
+            op["progress"] = json!({"percent": 42, "text": "cloning"});
+            let store = store_with(op);
+            let rows = of(&store);
+            rows.iter()
+                .map(|row| operation_shown(&store, row).detail)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(shown("running"), [Some("42% · cloning".to_owned())]);
+        assert_eq!(shown("failed"), [None]);
+    }
+
+    const CASES: [fn(); 8] = [
+        only_a_running_create_says_how_far_it_is,
+        only_a_create_the_daemon_failed_names_its_operation,
         every_state_a_create_can_be_in_is_drawn_or_left_out,
         a_refusal_and_a_daemon_record_of_one_thread_draw_one_row,
         a_running_create_is_preparing_at_its_folder,

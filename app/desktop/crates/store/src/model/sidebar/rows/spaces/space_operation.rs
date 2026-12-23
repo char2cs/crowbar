@@ -1,4 +1,4 @@
-use sidebar::{OperationId, SpaceOperation};
+use sidebar::{OperationId, OperationPhase, SpaceOperation};
 
 use crate::model::live::Entities;
 use crate::model::live::OperationRecord;
@@ -15,6 +15,16 @@ pub(crate) fn of(
         .find_map(operation)
 }
 
+pub(crate) fn has_failed(
+    store: &Entities,
+    operation: &str,
+) -> bool {
+    let held = store.operations.get(operation);
+    held.filter(|op| is_space_level(op))
+        .and_then(phase_of)
+        .is_some_and(|phase| matches!(phase, OperationPhase::Failed { .. }))
+}
+
 fn is_space_level(op: &OperationRecord) -> bool {
     !op.dismissed && op.kind != THREAD_CREATE && op.folder_id.is_empty()
 }
@@ -22,7 +32,12 @@ fn is_space_level(op: &OperationRecord) -> bool {
 fn operation(op: &OperationRecord) -> Option<SpaceOperation> {
     let phase = phase_of(op)?;
     let id = OperationId::from(op.id.as_str());
-    Some(SpaceOperation::new(id, op.label.clone(), phase))
+    let mut shown = SpaceOperation::new(id.clone(), op.label.clone(), phase);
+    shown.operation.id = Some(id);
+    if shown.operation.phase == OperationPhase::Running {
+        shown.operation.detail = op.progress.detail();
+    }
+    Some(shown)
 }
 
 #[cfg(test)]
@@ -31,7 +46,6 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use sidebar::OperationPhase;
 
     fn operation_frame(
         at: usize,
@@ -68,6 +82,7 @@ mod tests {
         assert_eq!(running.operation.phase, OperationPhase::Running);
         assert_eq!(running.operation.label, "Import a repo");
         assert_eq!(running.id, OperationId::from("op"));
+        assert_eq!(running.operation.id, Some(OperationId::from("op")));
         let mut failed = op("git.import", "failed");
         failed["error"] = json!({"code": "x", "message": "not a repository"});
         let failed = of(&store_with(&[failed]), "p").unwrap();
@@ -93,6 +108,29 @@ mod tests {
             held["error"] = json!({"code": "x", "message": "no disk"});
             let shown = of(&store_with(&[held]), "p").map(|op| op.operation.phase);
             assert_eq!(shown, expected, "{state}");
+        }
+    }
+
+    #[test]
+    fn a_running_space_operation_says_how_far_it_is() {
+        let mut held = op("git.import", "running");
+        held["progress"] = json!({"text": "cloning"});
+        let shown = of(&store_with(&[held]), "p").unwrap();
+        assert_eq!(shown.operation.detail.as_deref(), Some("cloning"));
+    }
+
+    #[test]
+    fn only_a_failed_operation_of_the_space_itself_has_failed() {
+        let mut on_a_folder = op("git.lock", "failed");
+        on_a_folder["folderId"] = json!("f");
+        let cases = [
+            (op("git.import", "failed"), true),
+            (op("git.import", "running"), false),
+            (on_a_folder, false),
+        ];
+        for (held, expected) in cases {
+            let store = store_with(std::slice::from_ref(&held));
+            assert_eq!(has_failed(&store, "op0"), expected, "{held}");
         }
     }
 

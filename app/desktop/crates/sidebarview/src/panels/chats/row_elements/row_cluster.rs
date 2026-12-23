@@ -42,6 +42,16 @@ pub(crate) fn cluster(spec: &ClusterSpec<'_>) -> Div {
         .children(fold)
 }
 
+pub(crate) fn own_action_buttons(spec: &ClusterSpec<'_>) -> Vec<AnyElement> {
+    RowVerb::hover_items(spec.row)
+        .into_iter()
+        .filter_map(|item| match item {
+            Hover::Action(action) => Some(action_button(spec, &action)),
+            Hover::Core(_) => None,
+        })
+        .collect()
+}
+
 fn verb_button(
     spec: &ClusterSpec<'_>,
     verb: RowVerb,

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -106,7 +108,7 @@ func openAt(
 	snapshots, err := eventstore.NewSnapshotStore(path)
 	require.NoError(t, err)
 	box := &outbox{}
-	records, err := store.New(t.Context(), db, events, snapshots, box, ignoreParked)
+	records, err := store.New(t.Context(), db, events, snapshots, box, ignoreParked, unplaced{})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = records.Shutdown(context.WithoutCancel(t.Context())) })
 	return harness{Records: records, DB: db, Outbox: box}
@@ -280,4 +282,16 @@ func TestRecords_LoadReadsTheEventLogAndGetTheProjection(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, loaded, got)
+}
+
+type unplaced struct{}
+
+func (unplaced) FolderOf(
+	context.Context,
+	domainthread.ID,
+) (
+	string,
+	error,
+) {
+	return "", nil
 }
