@@ -131,7 +131,9 @@ async function greetConfirmed(fields: PairingFields) {
   try {
     await greetRemoteHost(target, fields.fingerprint)
   } catch (err) {
-    if (fields.dialed.current === target) fields.setError(pairingFailureText(err, target, name))
+    if (fields.dialed.current !== target) return
+    const words = pairingFailureText(err, target, name)
+    fields.setError((answered) => answered ?? words)
   }
 }
 
@@ -145,6 +147,7 @@ function goBack(fields: PairingFields, options: PairingFlowOptions) {
   if (options.pending) return
   const previous =
     fields.stage === PAIRING_STAGE.code ? PAIRING_STAGE.fingerprint : PAIRING_STAGE.address
+  if (previous === PAIRING_STAGE.address) fields.dialed.current = ''
   fields.setStage(previous)
 }
 

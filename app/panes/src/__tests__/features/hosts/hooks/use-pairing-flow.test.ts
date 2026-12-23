@@ -100,6 +100,40 @@ describe('usePairingFlow', () => {
     expect(pairRemoteHost).not.toHaveBeenCalled()
   })
 
+  it('drops a hello that fails after the person went back to the address', async () => {
+    let refuse: (why: Error) => void = () => {}
+    vi.mocked(greetRemoteHost).mockReturnValue(
+      new Promise((_, reject) => {
+        refuse = reject
+      }),
+    )
+    const hook = mount()
+    await reachCodeStage(hook)
+    act(() => hook.result.current.back())
+    act(() => hook.result.current.back())
+    await act(async () => refuse(new Error('Update Crowbar on this host')))
+    expect(hook.result.current).toMatchObject({ stage: 'address', error: null })
+  })
+
+  it('keeps what the code was answered when the hello fails after it', async () => {
+    let refuse: (why: Error) => void = () => {}
+    vi.mocked(greetRemoteHost).mockReturnValue(
+      new Promise((_, reject) => {
+        refuse = reject
+      }),
+    )
+    vi.mocked(pairRemoteHost).mockRejectedValue(
+      new Error('the host refused pairing (401 Unauthorized): no'),
+    )
+    const hook = mount()
+    await reachCodeStage(hook)
+    await act(async () => {
+      await hook.result.current.submitCode('123456')
+    })
+    await act(async () => refuse(new Error('cannot reach homelab.lan:3737')))
+    expect(hook.result.current.error).toContain('That code didn’t work')
+  })
+
   it('explains a failed probe and stays on the address step', async () => {
     vi.mocked(probeRemoteFingerprint).mockRejectedValue(new Error('cannot reach homelab.lan'))
     const hook = mount()

@@ -7,18 +7,22 @@ use crate::store::Store;
 use crate::test_support::{FakeDaemon, FakeFiles, desk, desk_on, quiet};
 
 pub(crate) fn local_store(hosts: usize) -> Store {
-    store_over(hosts, desk())
+    store_over((hosts, FakeDaemon::shared()), desk())
+}
+
+pub(crate) fn local_store_over(daemon: Arc<FakeDaemon>) -> Store {
+    store_over((1, daemon), desk())
 }
 
 pub(crate) fn local_store_on(files: &Arc<FakeFiles>) -> Store {
-    store_over(1, desk_on(files))
+    store_over((1, FakeDaemon::shared()), desk_on(files))
 }
 
 fn store_over(
-    hosts: usize,
+    (hosts, daemon): (usize, Arc<FakeDaemon>),
     desk: crate::model::live::HostDesk,
 ) -> Store {
-    let transport: Arc<dyn protocol::DaemonTransport> = FakeDaemon::shared();
+    let transport: Arc<dyn protocol::DaemonTransport> = daemon;
     let spec = HostSpec {
         id: "local".into(),
         name: "This computer".into(),
