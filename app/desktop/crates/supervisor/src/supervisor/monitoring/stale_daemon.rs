@@ -39,6 +39,7 @@ mod tests {
     async fn a_daemon_that_is_not_the_one_we_started_is_stopped_and_recovered_from() {
         let dir = tempfile::tempdir().unwrap();
         let paths = DaemonPaths {
+            home: dir.path().to_path_buf(),
             socket: dir.path().join("d.sock"),
             log: dir.path().join("d.log"),
         };

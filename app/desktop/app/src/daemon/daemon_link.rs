@@ -16,6 +16,7 @@ use crate::error::{Error, Result};
 use crate::system::app_options::AppOptions;
 
 mod boot;
+mod launched_paths;
 pub(crate) mod state;
 
 const LOCAL_HOST: &str = "local";
@@ -101,14 +102,6 @@ impl DaemonLink {
 
     pub(crate) fn phases(&self) -> async_channel::Receiver<startup::Input> {
         self.phases.clone()
-    }
-
-    pub(super) fn socket(&self) -> Option<PathBuf> {
-        self.state.socket()
-    }
-
-    pub(super) fn log(&self) -> Option<PathBuf> {
-        self.state.log()
     }
 }
 

@@ -38,8 +38,8 @@ impl LinkState {
     ) {
         let mut launched = self.lock();
         launched.supervisor = Some(supervisor);
-        launched.log = Some(paths.log);
-        self.socket.send_replace(Some(paths.socket));
+        self.socket.send_replace(Some(paths.socket.clone()));
+        launched.paths = Some(paths);
     }
 
     pub(crate) fn supervisor(&self) -> Option<Arc<Supervisor>> {
@@ -51,7 +51,13 @@ impl LinkState {
     }
 
     pub(crate) fn log(&self) -> Option<PathBuf> {
-        self.lock().log.clone()
+        let launched = self.lock();
+        launched.paths.as_ref().map(|paths| paths.log.clone())
+    }
+
+    pub(crate) fn home(&self) -> Option<PathBuf> {
+        let launched = self.lock();
+        launched.paths.as_ref().map(|paths| paths.home.clone())
     }
 
     pub(crate) fn socket(&self) -> Option<PathBuf> {
@@ -81,8 +87,13 @@ mod tests {
         assert!(state.supervisor().is_none(), "no supervisor");
         assert!(state.take_supervisor().is_none(), "nothing to take");
         assert_eq!(
-            (state.log(), state.socket(), locator.borrow().clone()),
-            (None, None, None),
+            (
+                state.log(),
+                state.home(),
+                state.socket(),
+                locator.borrow().clone()
+            ),
+            (None, None, None, None),
             "no paths"
         );
     }
@@ -92,6 +103,7 @@ mod tests {
         let runtime = runtime();
         let (state, locator) = linked();
         let paths = DaemonPaths {
+            home: PathBuf::from("/run"),
             socket: PathBuf::from("/run/daemon.sock"),
             log: PathBuf::from("/run/daemon.log"),
         };
@@ -104,6 +116,7 @@ mod tests {
         let supervisor = runtime.block_on(async { Arc::new(Supervisor::start(config)) });
         state.adopt(supervisor, paths.clone());
         assert_eq!(state.log(), Some(paths.log), "log");
+        assert_eq!(state.home(), Some(paths.home), "home");
         assert_eq!(state.socket(), Some(paths.socket.clone()), "socket");
         assert_eq!(*locator.borrow(), Some(paths.socket), "locator follows");
         assert!(state.supervisor().is_some(), "kept for restarts");

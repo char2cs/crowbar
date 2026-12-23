@@ -73,6 +73,7 @@ mod tests {
 
     fn supervised(link: &DaemonLink) -> (Arc<Supervisor>, Receiver<DaemonEvent>) {
         let paths = DaemonPaths {
+            home: "/nonexistent".into(),
             socket: "/nonexistent/daemon.sock".into(),
             log: "/nonexistent/daemon.log".into(),
         };

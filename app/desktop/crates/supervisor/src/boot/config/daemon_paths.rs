@@ -11,6 +11,7 @@ const PATHS_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DaemonPaths {
+    pub home: PathBuf,
     pub socket: PathBuf,
     pub log: PathBuf,
 }
@@ -37,6 +38,7 @@ impl DaemonPaths {
         let report: Value = serde_json::from_slice(stdout)
             .map_err(|e| Error::Paths(format!("paths output is not JSON: {e}")))?;
         Ok(Self {
+            home: absolute(&report, "home")?,
             socket: absolute(&report, "socket")?,
             log: absolute(&report, "log")?,
         })
@@ -79,9 +81,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parse_reads_socket_and_log() {
+    fn parse_reads_home_socket_and_log() {
         let out = br#"{"home":"/Users/a/.crowbar","socket":"/tmp/crowbar-1f.sock","log":"/Users/a/.crowbar/logs/daemon.log"}"#;
         let paths = DaemonPaths::parse(out).unwrap();
+        assert_eq!(paths.home, PathBuf::from("/Users/a/.crowbar"));
         assert_eq!(paths.socket, PathBuf::from("/tmp/crowbar-1f.sock"));
         assert_eq!(
             paths.log,
@@ -95,6 +98,7 @@ mod tests {
             r#"{"home":"/h","socket":"crowbar.sock","log":"/l"}"#,
             r#"{"home":"/h","socket":"/s.sock","log":"daemon.log"}"#,
             r#"{"home":"/h","log":"/l"}"#,
+            r#"{"socket":"/s.sock","log":"/l"}"#,
             r#"{"home":"/h","socket":"/s.sock"}"#,
             r#"{"home":"/h","socket":"/s.sock","log":""}"#,
             r#"{"home":"/h","socket":7,"log":"/l"}"#,

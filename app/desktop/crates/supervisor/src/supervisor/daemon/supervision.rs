@@ -68,6 +68,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("logs").join("daemon.log");
         let paths = DaemonPaths {
+            home: dir.path().to_path_buf(),
             socket: dir.path().join("d.sock"),
             log: log.clone(),
         };
