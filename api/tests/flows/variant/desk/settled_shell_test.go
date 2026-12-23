@@ -56,12 +56,23 @@ func TestSettledShellAwaitsItsSupervisorAtLaunchAndAfterARestart(t *testing.T) {
 			log := &journal{failOn: tc.failOn}
 			shell, err := desk.Settled(context.Background(), desk.Shell{Supervision: log, Restarter: log})
 			require.ErrorIs(t, err, tc.wantLaunch)
-			if err == nil {
-				require.ErrorIs(t, shell.Restarter.Restart(context.Background()), tc.wantRestart)
-			}
+			requireRestart(t, shell, err, tc.wantRestart)
 			require.Equal(t, tc.want, log.entries)
 		})
 	}
+}
+
+func requireRestart(
+	t *testing.T,
+	shell desk.Shell,
+	launched error,
+	want error,
+) {
+	t.Helper()
+	if launched != nil {
+		return
+	}
+	require.ErrorIs(t, shell.Restarter.Restart(context.Background()), want)
 }
 
 func TestSettledShellLeavesAShellWithoutASupervisorAlone(t *testing.T) {

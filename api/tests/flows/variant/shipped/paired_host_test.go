@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -78,19 +79,26 @@ func TestPairedHostRefusals(t *testing.T) {
 		{name: "no such action", link: paired, resolver: resolver{err: errBoom}, want: errBoom},
 		{name: "the host is unreachable", link: oldHost{err: errBoom}, want: errBoom},
 		{name: "the code is refused", link: oldHost{status: http.StatusUnauthorized}, want: shipped.ErrNotPaired},
-		{name: "no certificate", link: paired, spoil: func(old *shipped.Old) { old.Cert = filepath.Join(old.Cert, "no") }, want: nil},
+		{name: "no certificate", link: paired, spoil: loseCertificate, want: syscall.ENOTDIR},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			app, old := pairing(t, tc.link)
-			if tc.spoil != nil {
-				tc.spoil(&old)
-			}
-			err := shipped.PairedHost(context.Background(), tc.resolver, app, old)
-			require.Error(t, err)
-			if tc.want != nil {
-				require.ErrorIs(t, err, tc.want)
-			}
+			spoiled(tc.spoil, &old)
+			require.ErrorIs(t, shipped.PairedHost(context.Background(), tc.resolver, app, old), tc.want)
 		})
+	}
+}
+
+func loseCertificate(old *shipped.Old) {
+	old.Cert = filepath.Join(old.Cert, "no")
+}
+
+func spoiled(
+	spoil func(old *shipped.Old),
+	old *shipped.Old,
+) {
+	if spoil != nil {
+		spoil(old)
 	}
 }

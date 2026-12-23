@@ -16,15 +16,16 @@ import (
 func TestAppKill9KillsOnlyTheDaemonTheAppRuns(t *testing.T) {
 	errBoom := errors.New("boom")
 	tests := []struct {
-		name    string
-		boot    bool
-		killErr error
-		wantErr error
-		healthy int
+		name      string
+		prepare   func(t *testing.T, host *boot.Host)
+		killErr   error
+		wantErr   error
+		killed    []int
+		journaled int
 	}{
-		{name: "the daemon is killed and its successor awaited", boot: true, healthy: 2},
-		{name: "the kill fails", boot: true, killErr: errBoom, wantErr: errBoom, healthy: 1},
-		{name: "no daemon was booted", wantErr: boot.ErrNotBooted},
+		{name: "the daemon is killed and its successor awaited", prepare: booted, killed: []int{77}, journaled: 2},
+		{name: "the kill fails", prepare: booted, killErr: errBoom, wantErr: errBoom, killed: []int{77}, journaled: 1},
+		{name: "no daemon was booted", prepare: unbooted, wantErr: boot.ErrNotBooted, killed: []int{}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -32,23 +33,41 @@ func TestAppKill9KillsOnlyTheDaemonTheAppRuns(t *testing.T) {
 			daemon := &testkit.FakeEngine{Pid: 77, Journal: &journal}
 			starter := &testkit.QueuedStart{Engines: []*testkit.FakeEngine{daemon}}
 			host := boot.NewHost(engine.Spec{}, starter.Start)
-			if tc.boot {
-				require.NoError(t, host.Boot(context.Background()))
-			}
-			var killed []int
-			kill := func(pid int) error {
-				killed = append(killed, pid)
-				if tc.killErr == nil {
-					daemon.Pid = 78
-				}
-				return tc.killErr
-			}
+			tc.prepare(t, host)
+			killed := []int{}
+			kill := succeededBy(daemon, &killed, tc.killErr)
 			require.ErrorIs(t, crash.NewAppKill9(host, kill).Inject(context.Background(), ""), tc.wantErr)
 			require.NotContains(t, journal, "stop")
-			if tc.boot {
-				require.Equal(t, []int{77}, killed)
-				require.Len(t, journal, tc.healthy)
-			}
+			require.Equal(t, tc.killed, killed)
+			require.Len(t, journal, tc.journaled)
 		})
+	}
+}
+
+func booted(
+	t *testing.T,
+	host *boot.Host,
+) {
+	t.Helper()
+	require.NoError(t, host.Boot(context.Background()))
+}
+
+func unbooted(
+	*testing.T,
+	*boot.Host,
+) {
+}
+
+func succeededBy(
+	daemon *testkit.FakeEngine,
+	killed *[]int,
+	failure error,
+) func(int) error {
+	return func(pid int) error {
+		*killed = append(*killed, pid)
+		if failure == nil {
+			daemon.Pid = 78
+		}
+		return failure
 	}
 }
