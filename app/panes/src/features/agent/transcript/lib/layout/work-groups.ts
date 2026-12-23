@@ -4,7 +4,7 @@ import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import type { DisplayRow } from '@/features/agent/transcript/lib/layout/display-row'
 
-const HIDDEN = new Set<ToolItem['family']>(['meta', 'plan'])
+const HIDDEN: readonly ToolItem['family'][] = ['meta', 'plan']
 const MS_PER_SECOND = 1000
 
 interface OpenGroup {
@@ -20,7 +20,7 @@ const isThought = (item: TranscriptItem | undefined): item is ReasoningItem =>
 const asked = (item: ToolItem) => item.askId !== undefined || item.askNote !== undefined
 
 const hidden = (item: TranscriptItem | undefined) =>
-  isCall(item) && HIDDEN.has(item.family) && !asked(item)
+  isCall(item) && HIDDEN.includes(item.family) && !asked(item)
 
 function groupable(item: TranscriptItem | undefined): item is ToolItem | ReasoningItem {
   if (isThought(item)) return true
