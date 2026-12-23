@@ -129,14 +129,8 @@ func startsFromUser(
 	return call.Origin.IsUser()
 }
 
-func inMigrate(
-	call model.Context,
-) bool {
-	return call.Origin.Kind() == event.OriginKindEvent && call.Origin.Name() == scope.MigrateOrigin
-}
-
 func movesFrom(
 	call model.Context,
 ) bool {
-	return startsFromUserOrAgent(call) || inMigrate(call)
+	return startsFromUserOrAgent(call) || scope.Migrating(call.Origin)
 }

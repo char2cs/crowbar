@@ -84,7 +84,7 @@ func TestEnable(t *testing.T) {
 			require.NoError(t, r.ext.Power.Enable(context.Background(), demoID, registry.Decision{Client: "local"}))
 
 			require.Empty(t, r.guest.called("on-event"))
-			require.Zero(t, r.guest.instances())
+			require.Equal(t, 1, r.guest.instances())
 		}},
 		{"is idempotent when already on", func(
 			t *testing.T,

@@ -8,5 +8,4 @@ type Candidate struct {
 	ID      extension.ID
 	Release Artifact
 	Compat  Compat
-	Storage int
 }
