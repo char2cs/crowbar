@@ -33,11 +33,43 @@ import { problemOf } from '@/lib/errors/problem/problem'
 export const QUIET_PERIOD_MS = 1000
 
 class SaveQueue {
-  readonly quietTimers = new Map<string, ReturnType<typeof setTimeout>>()
-  readonly saveChains = new Map<string, Promise<boolean>>()
+  private readonly quietTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  private readonly saveChains = new Map<string, Promise<boolean>>()
+
+  cancelQuiet(uri: string): void {
+    const timer = this.quietTimers.get(uri)
+    if (timer === undefined) return
+    clearTimeout(timer)
+    this.quietTimers.delete(uri)
+  }
+
+  whenQuiet(uri: string, flush: () => void): void {
+    this.cancelQuiet(uri)
+    const fire = () => {
+      this.quietTimers.delete(uri)
+      flush()
+    }
+    this.quietTimers.set(uri, setTimeout(fire, QUIET_PERIOD_MS))
+  }
+
+  inOrder(bufferId: string, write: () => Promise<boolean>): Promise<boolean> {
+    const previous = this.saveChains.get(bufferId) ?? Promise.resolve(true)
+    const next = previous.then(write, write)
+    this.saveChains.set(bufferId, next)
+    void next.finally(() => this.forgetChain(bufferId, next))
+    return next
+  }
+
+  private forgetChain(bufferId: string, chain: Promise<boolean>): void {
+    if (this.saveChains.get(bufferId) === chain) this.saveChains.delete(bufferId)
+  }
 }
 
-const queue = new SaveQueue()
+function createSaveQueue(): SaveQueue {
+  return new SaveQueue()
+}
+
+const queue = createSaveQueue()
 
 const SAVE_REASON = { manual: 'manual', auto: 'auto' } as const
 
@@ -86,10 +118,7 @@ const isWorkspaceRef = (ref: DocumentRef) => ref.authority === WORKSPACE_AUTHORI
 const isUntitled = (buffer: PathedBuffer) => buffer.isVirtual || isUntitledRef(buffer)
 
 export function cancelPendingWrites(uri: string): void {
-  const timer = queue.quietTimers.get(uri)
-  if (timer === undefined) return
-  clearTimeout(timer)
-  queue.quietTimers.delete(uri)
+  queue.cancelQuiet(uri)
 }
 
 function shouldAutoSave(buffer: PathedBuffer): boolean {
@@ -97,18 +126,9 @@ function shouldAutoSave(buffer: PathedBuffer): boolean {
 }
 
 function flushQuietDocument(uri: string): void {
-  queue.quietTimers.delete(uri)
   writeDraft(uri)
   const buffer = bufferOfDocument(uri)
   if (buffer && shouldAutoSave(buffer)) void saveBuffer(buffer.id, { reason: SAVE_REASON.auto })
-}
-
-function whenQuiet(uri: string): void {
-  cancelPendingWrites(uri)
-  queue.quietTimers.set(
-    uri,
-    setTimeout(() => flushQuietDocument(uri), QUIET_PERIOD_MS),
-  )
 }
 
 export function markDocumentDirty(uri: string): void {
@@ -130,7 +150,7 @@ export function markDocumentClean(uri: string): void {
 export function noteDocumentEdited(uri: string): void {
   if (!getEditorHost()?.documents.isDirty(uri)) return
   noteDraftChanged(uri)
-  whenQuiet(uri)
+  queue.whenQuiet(uri, () => flushQuietDocument(uri))
 }
 
 async function formatBeforeSave(ref: DocumentRef, text: string): Promise<string | null> {
@@ -261,16 +281,7 @@ export function saveBuffer(
   bufferId: string,
   options: SaveOptions = { reason: SAVE_REASON.manual },
 ): Promise<boolean> {
-  const previous = queue.saveChains.get(bufferId) ?? Promise.resolve(true)
-  const next = previous.then(
-    () => writeToDisk(bufferId, options),
-    () => writeToDisk(bufferId, options),
-  )
-  queue.saveChains.set(bufferId, next)
-  void next.finally(() => {
-    if (queue.saveChains.get(bufferId) === next) queue.saveChains.delete(bufferId)
-  })
-  return next
+  return queue.inOrder(bufferId, () => writeToDisk(bufferId, options))
 }
 
 export async function saveActiveBuffer(): Promise<boolean> {
