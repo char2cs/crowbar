@@ -32,6 +32,7 @@ const (
 	defaultWM      = "xfwm4"
 	defaultXprop   = "xprop"
 	defaultDBus    = "dbus-daemon"
+	defaultKeyring = "gnome-keyring-daemon"
 	envBusAddress  = "DBUS_SESSION_BUS_ADDRESS"
 )
 
@@ -160,6 +161,13 @@ func openBus(
 	bus, err := desktop.StartBus(ctx, binary, env)
 	if err != nil {
 		return "", nil, err
+	}
+	keyring := toolOf(config.Keyring, defaultKeyring)
+	if keyring == "" {
+		return bus.Address(), bus.Stop, nil
+	}
+	if err = desktop.UnlockKeyring(ctx, keyring, bus.Address(), env); err != nil {
+		return "", nil, errors.Join(err, bus.Stop())
 	}
 	return bus.Address(), bus.Stop, nil
 }

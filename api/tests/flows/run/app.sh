@@ -15,6 +15,10 @@ CROWBAR_FLOWS_WM=$(tool_path "${CROWBAR_FLOWS_WM:-xfwm4}")
 CROWBAR_FLOWS_XPROP=$(tool_path xprop)
 CROWBAR_FLOWS_DBUS=$(tool_path dbus-daemon)
 CROWBAR_FLOWS_XWD=$(tool_path xwd)
+if [[ $(uname -s) == Linux ]]; then
+	CROWBAR_FLOWS_KEYRING=$(tool_path gnome-keyring-daemon)
+	export CROWBAR_FLOWS_KEYRING
+fi
 
 out=$(flows_out_dir)
 bin="$out/crowbar"
