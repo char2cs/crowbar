@@ -15,6 +15,7 @@ import type { Problem } from '@/lib/errors/problem/problem'
 import type { ThreadSignpost } from '@/features/agent/composer/signpost/thread-signpost'
 
 const THREAD = 'thread'
+const CREATE = 'thread.create'
 const FAILED = 'failed'
 const PENDING = 'pending'
 const STILL_OPEN: readonly string[] = ['accepted', 'running']
@@ -42,23 +43,20 @@ async function removeFailed(space: ThreadSpace, threadId: string): Promise<void>
 
 function createFailureOf(threadId: string): Problem | undefined {
   const failed = Object.values(operationsState().ops).filter(
-    (op) =>
-      op.kind === 'thread.create' && op.threadId === threadId && ENDED_BADLY.includes(op.state),
+    (op) => op.kind === CREATE && op.threadId === threadId && ENDED_BADLY.includes(op.state),
   )
   return failed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.error
 }
 
 function isStarting(threadId: string): boolean {
   return Object.values(operationsState().ops).some(
-    (op) =>
-      op.kind === 'thread.create' && op.threadId === threadId && !ENDED_BADLY.includes(op.state),
+    (op) => op.kind === CREATE && op.threadId === threadId && !ENDED_BADLY.includes(op.state),
   )
 }
 
 function isOpening(threadId: string): boolean {
   return Object.values(operationsState().ops).some(
-    (op) =>
-      op.kind === 'thread.create' && op.threadId === threadId && STILL_OPEN.includes(op.state),
+    (op) => op.kind === CREATE && op.threadId === threadId && STILL_OPEN.includes(op.state),
   )
 }
 
