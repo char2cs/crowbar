@@ -57,9 +57,9 @@ flows-killwrite:
 	@$(FLOWS_RUN)/killwrite.sh
 
 flows-budgets:
-	@test -n "$(BIN)" || (echo 'usage: make flows-budgets BIN=<testhooks crowbar binary> PACKAGE=<non-bundled extension package> (dedicated runner only)' && exit 1)
-	@test -n "$(PACKAGE)" || (echo 'usage: make flows-budgets BIN=<testhooks crowbar binary> PACKAGE=<non-bundled extension package> (dedicated runner only)' && exit 1)
-	@$(FLOWS_RUN)/budgets.sh "$(abspath $(BIN))" "$(abspath $(PACKAGE))"
+	@test -n "$(BIN)" || (echo 'usage: make flows-budgets BIN=<testhooks crowbar binary> PACKAGE=<non-bundled extension package> [APP=<desktop app binary>] (dedicated runner only)' && exit 1)
+	@test -n "$(PACKAGE)" || (echo 'usage: make flows-budgets BIN=<testhooks crowbar binary> PACKAGE=<non-bundled extension package> [APP=<desktop app binary>] (dedicated runner only)' && exit 1)
+	@$(FLOWS_RUN)/budgets.sh "$(abspath $(BIN))" "$(abspath $(PACKAGE))" "$(if $(APP),$(abspath $(APP)))"
 
 SOAK_DURATION ?= 5m
 SOAK_BACKSTOP ?= 15m

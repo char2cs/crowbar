@@ -96,3 +96,25 @@ report_outcome() {
 	fi
 	echo "flows: passed"
 }
+
+flows_tool() {
+	command -v "$1" || die "the app journeys need $1 on PATH"
+}
+
+flows_app_env() {
+	local app_root
+	app_root=$(cd "$api_root/../app" && pwd)
+	CROWBAR_FLOWS_XVFB=$(flows_tool Xvfb)
+	CROWBAR_FLOWS_WM=$(flows_tool "${CROWBAR_FLOWS_WM:-xfwm4}")
+	CROWBAR_FLOWS_XPROP=$(flows_tool xprop)
+	CROWBAR_FLOWS_DBUS=$(flows_tool dbus-daemon)
+	CROWBAR_FLOWS_XWD=$(flows_tool xwd)
+	CROWBAR_FLOWS_SHELL=$1
+	CROWBAR_FLOWS_PANES_DIR="$app_root/panes/dist-panes"
+	export CROWBAR_FLOWS_XVFB CROWBAR_FLOWS_WM CROWBAR_FLOWS_XPROP CROWBAR_FLOWS_DBUS CROWBAR_FLOWS_XWD
+	export CROWBAR_FLOWS_SHELL CROWBAR_FLOWS_PANES_DIR
+}
+
+flows_build_panes() {
+	(cd "$api_root/../app/panes" && bun install --frozen-lockfile && bun run build:panes)
+}
