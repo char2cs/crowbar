@@ -167,14 +167,20 @@ func (e *enrolment) enroll(
 	version string,
 ) error {
 	e.pack.version = version
-	enroller := registry.NewEnroll(e.registry, registry.NewReader(e.pack), stamp, func(context.Context, *registry.Record, registry.Offer) error {
-		return nil
-	})
+	enroller := registry.NewEnroll(e.registry, registry.NewReader(e.pack), stamp, retiresNothing)
 	unpacked := unpack.Result{ID: gitID, Version: version, Digest: "d-" + version}
 	if err := enroller.Enroll(context.Background(), unpacked); err != nil {
 		return err
 	}
 	return e.load(unpacked)
+}
+
+func retiresNothing(
+	context.Context,
+	*registry.Record,
+	registry.Offer,
+) error {
+	return nil
 }
 
 func (e *enrolment) load(

@@ -26,12 +26,12 @@ import (
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
 	"github.com/char2cs/crowbar/api/internal/adapter/extension/blob"
 	"github.com/char2cs/crowbar/api/internal/adapter/extension/document"
-	"github.com/char2cs/crowbar/api/internal/adapter/extension/entry"
+	entrystore "github.com/char2cs/crowbar/api/internal/adapter/extension/entry"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	domainstorage "github.com/char2cs/crowbar/api/internal/domain/storage"
-	"github.com/char2cs/crowbar/api/internal/domain/storage/held"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
@@ -1098,7 +1098,7 @@ func (tt waitingCase) check(t *testing.T) {
 
 type durable struct {
 	*rig
-	entries entry.Store
+	entries entrystore.Store
 	blobs   blob.Store
 	handoff portstore.Keyed[record.Migration, string]
 }
@@ -1110,7 +1110,7 @@ type diesAfterCommit struct {
 func (d diesAfterCommit) Commit(
 	ctx context.Context,
 	owner domainextension.ID,
-	changes held.Changes,
+	changes changeset.Changes,
 	transaction func(write func(native any) error) error,
 ) error {
 	if err := d.Committer.Commit(ctx, owner, changes, transaction); err != nil {
@@ -1131,7 +1131,7 @@ func newDurableRig(
 	content, err := contentblob.Open(filepath.Join(t.TempDir(), "content"))
 	require.NoError(t, err)
 	d = &durable{rig: newRig(t)}
-	d.entries, err = entry.New(db)
+	d.entries, err = entrystore.New(db)
 	require.NoError(t, err)
 	d.blobs, err = blob.New(db, content, content)
 	require.NoError(t, err)
@@ -1213,8 +1213,8 @@ func (d *durable) seed(
 }
 
 func (d *durable) rewrite(
-	t *testing.T,
 	ctx context.Context,
+	t *testing.T,
 ) {
 	t.Helper()
 	d.guest.mu.Lock()
@@ -1244,8 +1244,8 @@ func (d *durable) rewrite(
 }
 
 func (d *durable) requireReadsItsWrites(
-	t *testing.T,
 	ctx context.Context,
+	t *testing.T,
 ) {
 	t.Helper()
 	d.guest.mu.Lock()
@@ -1294,8 +1294,8 @@ func TestMigrate_HoldsItsWritesUntilItReturns(t *testing.T) {
 	before := d.seed(t)
 	var during stored
 	d.guest.within = func(ctx context.Context) {
-		d.rewrite(t, ctx)
-		d.requireReadsItsWrites(t, ctx)
+		d.rewrite(ctx, t)
+		d.requireReadsItsWrites(ctx, t)
 		during = d.stored(t)
 	}
 
@@ -1309,42 +1309,61 @@ func TestMigrate_HoldsItsWritesUntilItReturns(t *testing.T) {
 	require.Equal(t, migrated(before), d.stored(t))
 }
 
+type failureCase struct {
+	name string
+	fail func(d *durable, cancel context.CancelFunc)
+}
+
+func refusesMigrate(
+	d *durable,
+	_ context.CancelFunc,
+) {
+	d.guest.migrated = witabi.Result[witabi.Unit, string]{Err: "bad schema", Failed: true}
+}
+
+func trapsMigrate(
+	d *durable,
+	_ context.CancelFunc,
+) {
+	d.guest.trap = errors.New("unreachable")
+}
+
+func cancelsMigrate(
+	_ *durable,
+	cancel context.CancelFunc,
+) {
+	cancel()
+}
+
 func TestMigrate_AFailureLeavesStorageUntouched(t *testing.T) {
-	tests := []struct {
-		name string
-		fail func(d *durable, cancel context.CancelFunc)
-	}{
-		{"the guest returns an error", func(d *durable, _ context.CancelFunc) {
-			d.guest.migrated = witabi.Result[witabi.Unit, string]{Err: "bad schema", Failed: true}
-		}},
-		{"the guest traps", func(d *durable, _ context.CancelFunc) {
-			d.guest.trap = errors.New("unreachable")
-		}},
-		{"the call is cancelled", func(_ *durable, cancel context.CancelFunc) {
-			cancel()
-		}},
+	tests := []failureCase{
+		{"the guest returns an error", refusesMigrate},
+		{"the guest traps", trapsMigrate},
+		{"the call is cancelled", cancelsMigrate},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			d := newDurableRig(t)
-			before := d.seed(t)
-			ctx, cancel := context.WithCancel(context.Background())
-			defer cancel()
-			d.guest.within = func(inside context.Context) {
-				d.rewrite(t, inside)
-				tt.fail(d, cancel)
-			}
-
-			_, _, err := d.ext.Package.Install(ctx, packageAt(t, nextVersion, grownStorage))
-
-			require.Error(t, err)
-			after := d.stored(t)
-			require.Equal(t, before.entries, after.entries)
-			require.Equal(t, before.blobs, after.blobs)
-			require.Equal(t, before.handoff, after.handoff)
-			require.Equal(t, before.storage, after.storage)
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+func (c failureCase) check(t *testing.T) {
+	d := newDurableRig(t)
+	before := d.seed(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	d.guest.within = func(inside context.Context) {
+		d.rewrite(inside, t)
+		c.fail(d, cancel)
+	}
+
+	_, _, err := d.ext.Package.Install(ctx, packageAt(t, nextVersion, grownStorage))
+
+	require.Error(t, err)
+	after := d.stored(t)
+	require.Equal(t, before.entries, after.entries)
+	require.Equal(t, before.blobs, after.blobs)
+	require.Equal(t, before.handoff, after.handoff)
+	require.Equal(t, before.storage, after.storage)
 }
 
 func (d *durable) dies(
@@ -1362,51 +1381,68 @@ func (d *durable) dies(
 	require.NoError(t, inflight.WriteMarker(d.state, inflight.Marker{Clean: true}))
 }
 
+type dyingCase struct {
+	name      string
+	committed bool
+	blamed    bool
+	migrates  int
+	untouched bool
+}
+
 func TestMigrate_ADeathLeavesAllOrNothing(t *testing.T) {
-	blamedExits := strings.Repeat(time.Now().UTC().Format(time.RFC3339Nano)+" demo\n", 3)
-	tests := []struct {
-		name      string
-		committed bool
-		exits     string
-		migrates  int
-		want      func(before stored) stored
-	}{
-		{"before the commit, blamed", false, blamedExits, 0, func(before stored) stored { return before }},
-		{"before the commit, unblamed", false, "", 1, migrated},
-		{"right after the commit", true, "", 0, migrated},
-		{"right after the commit, blamed", true, blamedExits, 0, migrated},
+	tests := []dyingCase{
+		{name: "before the commit, blamed", blamed: true, untouched: true},
+		{name: "before the commit, unblamed", migrates: 1},
+		{name: "right after the commit", committed: true},
+		{name: "right after the commit, blamed", committed: true, blamed: true},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			d := newDurableRig(t)
-			before := d.seed(t)
-			commits := d.ports.Storage.Commits
-			dying := !tt.committed
-			d.guest.within = func(ctx context.Context) {
-				d.rewrite(t, ctx)
-				if dying {
-					runtime.Goexit()
-				}
-			}
-			if tt.committed {
-				d.ports.Storage.Commits = diesAfterCommit{commits}
-				d.restart(t, nil)
-			}
-			d.dies(t)
-			dying = false
-			d.ports.Storage.Commits = commits
-			d.restart(t, nil)
-			d.recordExits(t, tt.exits)
-			calls := len(d.guest.called(migrateExit))
-
-			_, err := d.ext.Process.Boot(context.Background())
-
-			require.NoError(t, err)
-			require.Equal(t, tt.want(before), d.stored(t))
-			require.Len(t, d.guest.called(migrateExit), calls+tt.migrates)
-			require.Nil(t, d.held(t).Staged)
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+func (c dyingCase) die(
+	t *testing.T,
+	d *durable,
+) {
+	t.Helper()
+	commits := d.ports.Storage.Commits
+	dying := !c.committed
+	d.guest.within = func(ctx context.Context) {
+		d.rewrite(ctx, t)
+		if dying {
+			runtime.Goexit()
+		}
+	}
+	if c.committed {
+		d.ports.Storage.Commits = diesAfterCommit{commits}
+		d.restart(t, nil)
+	}
+	d.dies(t)
+	dying = false
+	d.ports.Storage.Commits = commits
+	d.restart(t, nil)
+}
+
+func (c dyingCase) check(t *testing.T) {
+	d := newDurableRig(t)
+	before := d.seed(t)
+	c.die(t, d)
+	if c.blamed {
+		d.recordExits(t, strings.Repeat(time.Now().UTC().Format(time.RFC3339Nano)+" demo\n", 3))
+	}
+	calls := len(d.guest.called(migrateExit))
+
+	_, err := d.ext.Process.Boot(context.Background())
+
+	require.NoError(t, err)
+	want := migrated(before)
+	if c.untouched {
+		want = before
+	}
+	require.Equal(t, want, d.stored(t))
+	require.Len(t, d.guest.called(migrateExit), calls+c.migrates)
+	require.Nil(t, d.held(t).Staged)
 }
 
 func TestWaitingReadsTheCurrentVersionAfterARestart(t *testing.T) {

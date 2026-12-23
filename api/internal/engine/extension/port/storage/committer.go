@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/storage/held"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 )
 
 type Committer interface {
@@ -16,7 +16,7 @@ type Committer interface {
 	Commit(
 		ctx context.Context,
 		owner extension.ID,
-		changes held.Changes,
+		changes changeset.Changes,
 		transaction func(write func(native any) error) error,
 	) error
 }

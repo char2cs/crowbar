@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/overlay"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
@@ -27,8 +29,8 @@ func (t *migrationTransaction) Transact(
 	version int,
 	run func(ctx context.Context) error,
 ) error {
-	held := storageport.NewHeld(owner, t.ports)
-	if err := run(storageport.WithHeld(ctx, held)); err != nil {
+	held := overlay.New(owner, t.ports)
+	if err := run(overlay.With(ctx, held)); err != nil {
 		return err
 	}
 	err := t.ports.Commits.Commit(ctx, owner, held.Changes(), func(write func(native any) error) error {

@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/storage/held"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 
 	"gorm.io/gorm"
 
@@ -115,7 +115,7 @@ func (b *blobs) Check(
 func (b *blobs) Replace(
 	ctx context.Context,
 	owner extension.ID,
-	changed []held.Blob,
+	changed []changeset.Blob,
 	commit func(write func(tx *gorm.DB) error) error,
 ) error {
 	var touched []string
@@ -137,7 +137,7 @@ func (b *blobs) Replace(
 
 func (b *blobs) staged(
 	owner string,
-	changed []held.Blob,
+	changed []changeset.Blob,
 	touched *[]string,
 ) (
 	rows []Row,
@@ -160,7 +160,7 @@ func (b *blobs) staged(
 func writeRows(
 	tx *gorm.DB,
 	owner string,
-	changed []held.Blob,
+	changed []changeset.Blob,
 	rows []Row,
 	touched *[]string,
 ) error {
@@ -180,7 +180,7 @@ func writeRows(
 func writeRow(
 	tx *gorm.DB,
 	owner string,
-	next held.Blob,
+	next changeset.Blob,
 	row Row,
 ) error {
 	if next.Deleted {

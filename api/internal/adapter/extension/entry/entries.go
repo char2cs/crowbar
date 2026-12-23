@@ -8,7 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/storage"
-	"github.com/char2cs/crowbar/api/internal/domain/storage/held"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 
 	"gorm.io/gorm"
 )
@@ -209,7 +209,7 @@ func conflicts(
 func Apply(
 	tx *gorm.DB,
 	owner extension.ID,
-	changed []held.Entry,
+	changed []changeset.Entry,
 ) error {
 	for _, next := range changed {
 		row := entryRow{

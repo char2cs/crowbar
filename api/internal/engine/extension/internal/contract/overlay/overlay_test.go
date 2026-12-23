@@ -1,4 +1,4 @@
-package storageport_test
+package overlay_test
 
 import (
 	"context"
@@ -8,10 +8,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/overlay"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/storage/held"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 )
@@ -114,7 +116,7 @@ func (b *base) Check(
 func (b *base) Commit(
 	_ context.Context,
 	_ extension.ID,
-	_ held.Changes,
+	_ changeset.Changes,
 	_ func(write func(native any) error) error,
 ) error {
 	return b.failure
@@ -129,10 +131,10 @@ func prefixed(
 	return keys
 }
 
-func TestHeldStorageCountsWhatItHolds(t *testing.T) {
+func TestOverlayCountsWhatItHolds(t *testing.T) {
 	ctx := context.Background()
 	stored := newBase()
-	ports := storageport.NewHeld(owner, stored.ports()).Ports()
+	ports := overlay.New(owner, stored.ports()).Ports()
 	before, err := ports.Usage.Used(ctx, owner)
 	require.NoError(t, err)
 
@@ -147,11 +149,11 @@ func TestHeldStorageCountsWhatItHolds(t *testing.T) {
 	require.Equal(t, before+5-8-7-6, after)
 }
 
-func TestHeldStorageReportsAFailingStore(t *testing.T) {
+func TestOverlayReportsAFailingStore(t *testing.T) {
 	ctx := context.Background()
 	stored := newBase()
 	stored.failure = errors.New("disk")
-	ports := storageport.NewHeld(owner, stored.ports()).Ports()
+	ports := overlay.New(owner, stored.ports()).Ports()
 
 	_, usedErr := ports.Usage.Used(ctx, owner)
 	_, _, getErr := ports.Entries.Get(ctx, owner, "kept")

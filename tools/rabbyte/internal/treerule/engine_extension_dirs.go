@@ -103,6 +103,7 @@ func engineExtensionContractDirs() []string {
 		"internal/engine/extension/internal/contract/migrationhost",
 		"internal/engine/extension/internal/contract/migrator",
 		"internal/engine/extension/internal/contract/migratorport",
+		"internal/engine/extension/internal/contract/overlay",
 		"internal/engine/extension/internal/contract/networkhost",
 		"internal/engine/extension/internal/contract/operationhost",
 		"internal/engine/extension/internal/contract/operationport",

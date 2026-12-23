@@ -1,20 +1,21 @@
-package storageport_test
+package overlay_test
 
 import (
 	"context"
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/overlay"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/domain/storage/held"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 )
 
-func TestHeldBlobsShowTheirWritesAndKeepTheStoreAsItWas(t *testing.T) {
+func TestBlobsShowTheirWritesAndKeepTheStoreAsItWas(t *testing.T) {
 	ctx := context.Background()
 	stored := newBase()
-	subject := storageport.NewHeld(owner, stored.ports())
+	subject := overlay.New(owner, stored.ports())
 	ports := subject.Ports()
 	data := []byte("pixels")
 
@@ -30,13 +31,13 @@ func TestHeldBlobsShowTheirWritesAndKeepTheStoreAsItWas(t *testing.T) {
 	require.Equal(t, "pixels", string(got))
 	require.Equal(t, []string{"icon", "picture"}, keys)
 	require.Equal(t, newBase().blobs, stored.blobs)
-	require.Equal(t, []held.Blob{{Key: "old", Deleted: true}, {Key: "picture", Data: []byte("pixels")}}, subject.Changes().Blobs)
+	require.Equal(t, []changeset.Blob{{Key: "old", Deleted: true}, {Key: "picture", Data: []byte("pixels")}}, subject.Changes().Blobs)
 }
 
-func TestHeldBlobsRefuseWhatTheStoreWouldRefuse(t *testing.T) {
+func TestBlobsRefuseWhatTheStoreWouldRefuse(t *testing.T) {
 	stored := newBase()
 	stored.refusal = errors.New("too large")
-	subject := storageport.NewHeld(owner, stored.ports())
+	subject := overlay.New(owner, stored.ports())
 
 	err := subject.Ports().Puts.PutBlob(context.Background(), owner, "picture", []byte("v"))
 

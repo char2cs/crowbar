@@ -1007,15 +1007,15 @@ func TestNew_AnUpdateIsReviewedAcceptedAndRetiresItsSettings(t *testing.T) {
 }
 
 func TestNew_AnEnabledExtensionIsServedAgainAfterARestart(t *testing.T) {
-	home := t.TempDir()
-	first, err := New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(home))
+	dir := t.TempDir()
+	first, err := New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(dir))
 	require.NoError(t, err)
 	daemon := daemonClient{base: "http://" + strings.TrimPrefix(first.Address(), "tcp://")}
 	require.Equal(t, "installed", daemon.install(t, samplePackage(t, "1.0.0", sampleBefore)))
 	daemon.call(t, http.MethodPost, "/v1/extensions/sample/enable", "")
 	before := daemon.listed(t, "sample")
 	first.Close()
-	second, err := New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(home))
+	second, err := New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(dir))
 	require.NoError(t, err)
 	t.Cleanup(second.Close)
 	daemon = daemonClient{base: "http://" + strings.TrimPrefix(second.Address(), "tcp://")}

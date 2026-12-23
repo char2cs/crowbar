@@ -5,8 +5,9 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/overlay"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -34,7 +35,7 @@ func (m *migration) Handoff(
 	result witabi.Result[[]witabi.Tuple2[string, []uint8], wittypes.Error],
 	err error,
 ) {
-	if _, inside := storageport.HeldFor(ctx, m.owner); !inside {
+	if _, inside := overlay.For(ctx, m.owner); !inside {
 		return witresult.Failed[[]witabi.Tuple2[string, []uint8]](fault.Invalid{Reason: outsideMigrate}), nil
 	}
 	kept, readErr := m.handoff.Read(ctx, m.owner)

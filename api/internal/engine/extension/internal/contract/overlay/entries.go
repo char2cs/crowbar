@@ -1,4 +1,4 @@
-package storageport
+package overlay
 
 import (
 	"bytes"
@@ -6,29 +6,21 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/storage/held"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
 )
 
-type heldEntry struct {
-	value    []byte
-	revision uint64
-	deleted  bool
-	stored   int
-}
-
-type heldEntries struct {
+type entries struct {
 	mu   *sync.Mutex
 	base storage.EntryReader
-	held map[string]heldEntry
+	held map[string]record
 }
 
-func (e *heldEntries) Get(
+func (e *entries) Get(
 	ctx context.Context,
 	owner extension.ID,
 	key string,
@@ -46,12 +38,12 @@ func (e *heldEntries) Get(
 	return storageop.Entry{Value: bytes.Clone(current.value), Revision: current.revision}, !current.deleted, nil
 }
 
-func (e *heldEntries) current(
+func (e *entries) current(
 	ctx context.Context,
 	owner extension.ID,
 	key string,
 ) (
-	current heldEntry,
+	current record,
 	err error,
 ) {
 	if current, known := e.held[key]; known {
@@ -59,12 +51,12 @@ func (e *heldEntries) current(
 	}
 	entry, found, err := e.base.Get(ctx, owner, key)
 	if err != nil {
-		return heldEntry{}, fmt.Errorf("held storage: read %s: %w", key, err)
+		return record{}, fmt.Errorf("overlay: read %s: %w", key, err)
 	}
-	return heldEntry{value: entry.Value, revision: entry.Revision, deleted: !found, stored: len(entry.Value)}, nil
+	return record{value: entry.Value, revision: entry.Revision, deleted: !found, stored: len(entry.Value)}, nil
 }
 
-func (e *heldEntries) List(
+func (e *entries) List(
 	ctx context.Context,
 	owner extension.ID,
 	prefix string,
@@ -74,22 +66,14 @@ func (e *heldEntries) List(
 ) {
 	stored, err := e.base.List(ctx, owner, prefix)
 	if err != nil {
-		return nil, fmt.Errorf("held storage: list %q: %w", prefix, err)
+		return nil, fmt.Errorf("overlay: list %q: %w", prefix, err)
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	listed := map[string]bool{}
-	for _, key := range stored {
-		listed[key] = true
-	}
-	for key, current := range e.held {
-		listed[key] = !current.deleted && strings.HasPrefix(key, prefix)
-	}
-	maps.DeleteFunc(listed, func(_ string, live bool) bool { return !live })
-	return slices.Sorted(maps.Keys(listed)), nil
+	return merged(stored, prefix, e.held), nil
 }
 
-func (e *heldEntries) Set(
+func (e *entries) Set(
 	ctx context.Context,
 	owner extension.ID,
 	key string,
@@ -105,7 +89,7 @@ func (e *heldEntries) Set(
 	return e.apply(ctx, owner, e.held, op)
 }
 
-func (e *heldEntries) Delete(
+func (e *entries) Delete(
 	ctx context.Context,
 	owner extension.ID,
 	key string,
@@ -118,7 +102,7 @@ func (e *heldEntries) Delete(
 	return err
 }
 
-func (e *heldEntries) Batch(
+func (e *entries) Batch(
 	ctx context.Context,
 	owner extension.ID,
 	ops []storageop.StorageOp,
@@ -128,17 +112,17 @@ func (e *heldEntries) Batch(
 	next := maps.Clone(e.held)
 	for _, op := range ops {
 		if _, err := e.apply(ctx, owner, next, op); err != nil {
-			return fmt.Errorf("held storage: batch: %w", err)
+			return fmt.Errorf("overlay: batch: %w", err)
 		}
 	}
 	e.held = next
 	return nil
 }
 
-func (e *heldEntries) apply(
+func (e *entries) apply(
 	ctx context.Context,
 	owner extension.ID,
-	into map[string]heldEntry,
+	into map[string]record,
 	op storageop.StorageOp,
 ) (
 	revision uint64,
@@ -157,7 +141,7 @@ func (e *heldEntries) apply(
 	if removal && current.deleted {
 		return 0, nil
 	}
-	next := heldEntry{revision: current.revision + 1, deleted: removal, stored: current.stored}
+	next := record{revision: current.revision + 1, deleted: removal, stored: current.stored}
 	if !removal {
 		next.value = bytes.Clone(op.Value)
 	}
@@ -170,7 +154,7 @@ func (e *heldEntries) apply(
 
 func conflicts(
 	ifRevision *uint64,
-	current heldEntry,
+	current record,
 ) bool {
 	if ifRevision == nil || *ifRevision == current.revision {
 		return false
@@ -178,21 +162,12 @@ func conflicts(
 	return !current.deleted || current.revision == 0 || *ifRevision != 0
 }
 
-func (e *heldEntries) growth() (
-	bytes int,
-) {
-	for _, current := range e.held {
-		bytes += len(current.value) - current.stored
-	}
-	return bytes
-}
-
-func (e *heldEntries) changes() (
-	changed []held.Entry,
+func (e *entries) changes() (
+	changed []changeset.Entry,
 ) {
 	for _, key := range slices.Sorted(maps.Keys(e.held)) {
 		current := e.held[key]
-		changed = append(changed, held.Entry{Key: key, Value: current.value, Revision: current.revision, Deleted: current.deleted})
+		changed = append(changed, changeset.Entry{Key: key, Value: current.value, Revision: current.revision, Deleted: current.deleted})
 	}
 	return changed
 }

@@ -58,11 +58,14 @@ func (b bundled) installed(
 		return unpack.Result{}, false, err
 	}
 	current, err := b.Current(id)
-	if errors.Is(err, fault.ErrNotFound) || (err == nil && current != spec.Version) {
+	if errors.Is(err, fault.ErrNotFound) {
 		return unpack.Result{}, false, nil
 	}
 	if err != nil {
 		return unpack.Result{}, false, err
+	}
+	if current != spec.Version {
+		return unpack.Result{}, false, nil
 	}
 	digests := maps.Clone(spec.Files)
 	digests[layout.ManifestName] = hexSum(manifest)

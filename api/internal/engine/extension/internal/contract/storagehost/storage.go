@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/overlay"
+
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
@@ -35,7 +37,7 @@ func New(
 func (s *storage) current(
 	ctx context.Context,
 ) storageport.StoragePorts {
-	if held, inside := storageport.HeldFor(ctx, s.owner); inside {
+	if held, inside := overlay.For(ctx, s.owner); inside {
 		return held
 	}
 	return s.ports

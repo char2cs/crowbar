@@ -118,18 +118,16 @@ func TestReviveMakesLiveWhatMayBe(t *testing.T) {
 	tests := []struct {
 		name   string
 		blamed []extension.ID
-		halted bool
 		want   []extension.ID
 	}{
 		{name: "everything enabled", want: []extension.ID{"a", "b"}},
 		{name: "not the blamed", blamed: []extension.ID{"a"}, want: []extension.ID{"b"}},
-		{name: "nothing when safe mode could not decide", halted: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			w := newWorld(enabled("a"), enabled("b"), &registry.Record{ID: "failed"})
 
-			require.NoError(t, w.startup(t, nil).Revive(t.Context(), tt.blamed, tt.halted))
+			require.NoError(t, w.startup(t, nil).Revive(t.Context(), tt.blamed))
 
 			require.Equal(t, tt.want, w.live)
 			require.Empty(t, w.explained)
@@ -137,12 +135,22 @@ func TestReviveMakesLiveWhatMayBe(t *testing.T) {
 	}
 }
 
+func TestLoadDeclaresWithoutMakingAnythingLive(t *testing.T) {
+	w := newWorld(enabled("a"))
+	w.declaring["a"] = errors.New("no manifest")
+
+	require.NoError(t, w.startup(t, nil).Load(t.Context()))
+
+	require.Empty(t, w.live)
+	require.Contains(t, w.explained, extension.ID("a"))
+}
+
 func TestReviveExplainsWhatItCannotLoad(t *testing.T) {
 	w := newWorld(enabled("a"), enabled("b"), enabled("c"))
 	w.declaring["a"] = errors.New("no manifest")
 	w.going["b"] = errors.New("name taken")
 
-	require.NoError(t, w.startup(t, nil).Revive(t.Context(), nil, false))
+	require.NoError(t, w.startup(t, nil).Revive(t.Context(), nil))
 
 	require.Equal(t, []extension.ID{"c"}, w.live)
 	require.Equal(t, map[extension.ID]string{
@@ -155,7 +163,7 @@ func TestReviveReportsAListingFailure(t *testing.T) {
 	w := newWorld()
 	w.listing = errors.New("disk")
 
-	require.ErrorIs(t, w.startup(t, nil).Revive(t.Context(), nil, false), w.listing)
+	require.ErrorIs(t, w.startup(t, nil).Revive(t.Context(), nil), w.listing)
 }
 
 func TestSeedBundledMarksAPackageThatFails(t *testing.T) {

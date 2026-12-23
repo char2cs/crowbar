@@ -13,7 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/extension/entry"
 	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/storage/held"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 )
 
 type handoffRow struct {
@@ -61,21 +61,30 @@ func openCommit(
 func (c commitRig) commit(
 	ctx context.Context,
 ) error {
-	changes := held.Changes{
-		Entries: []held.Entry{{Key: "a", Value: []byte("new"), Revision: 4}},
-		Blobs: []held.Blob{
+	changes := changeset.Changes{
+		Entries: []changeset.Entry{{Key: "a", Value: []byte("new"), Revision: 4}},
+		Blobs: []changeset.Blob{
 			{Key: "drop", Deleted: true},
 			{Key: "icon", Data: []byte("new icon")},
 		},
 	}
 	return c.committer.Commit(ctx, git, changes, func(write func(native any) error) error {
-		return c.versions.Atomically(ctx, func(tx adapterstore.Tx[versioned, domainextension.ID]) error {
-			if err := write(tx.Native()); err != nil {
-				return err
-			}
-			return tx.Save(ctx, versioned{ID: git, Version: 2})
-		})
+		return c.versions.Atomically(ctx, stamped(ctx, write))
 	})
+}
+
+func stamped(
+	ctx context.Context,
+	write func(native any) error,
+) func(tx adapterstore.Tx[versioned, domainextension.ID]) error {
+	return func(
+		tx adapterstore.Tx[versioned, domainextension.ID],
+	) error {
+		if err := write(tx.Native()); err != nil {
+			return err
+		}
+		return tx.Save(ctx, versioned{ID: git, Version: 2})
+	}
 }
 
 type observed struct {
@@ -144,7 +153,7 @@ func TestCommitter_AFailedWriteRollsBackAll(t *testing.T) {
 func TestCommitter_RefusesWhatIsNotATransaction(t *testing.T) {
 	c := openCommit(t)
 
-	err := c.committer.Commit(context.Background(), git, held.Changes{}, func(write func(native any) error) error {
+	err := c.committer.Commit(context.Background(), git, changeset.Changes{}, func(write func(native any) error) error {
 		return write("nothing")
 	})
 

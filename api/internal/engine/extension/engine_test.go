@@ -45,7 +45,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/storage"
-	"github.com/char2cs/crowbar/api/internal/domain/storage/held"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
@@ -569,7 +569,7 @@ func (nothingToCommit) Check(
 func (nothingToCommit) Commit(
 	_ context.Context,
 	_ domainextension.ID,
-	_ held.Changes,
+	_ changeset.Changes,
 	transaction func(write func(native any) error) error,
 ) error {
 	return transaction(func(any) error { return nil })

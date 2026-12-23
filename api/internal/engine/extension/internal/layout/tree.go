@@ -1,7 +1,6 @@
 package layout
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -98,34 +97,16 @@ func Holds(
 	held bool,
 	err error,
 ) {
-	return holds(dir, len(files), func(name string) (func([]byte) bool, bool) {
-		want, listed := files[name]
-		return func(got []byte) bool { return bytes.Equal(got, want) }, listed
-	})
+	digests := make(map[string]string, len(files))
+	for name, content := range files {
+		digests[name] = digestOf(content)
+	}
+	return HoldsDigests(dir, digests)
 }
 
 func HoldsDigests(
 	dir string,
 	digests map[string]string,
-) (
-	held bool,
-	err error,
-) {
-	return holds(dir, len(digests), func(name string) (func([]byte) bool, bool) {
-		want, listed := digests[name]
-		return func(got []byte) bool {
-			sum := sha256.Sum256(got)
-			return hex.EncodeToString(sum[:]) == want
-		}, listed
-	})
-}
-
-type expectation func(name string) (matches func([]byte) bool, listed bool)
-
-func holds(
-	dir string,
-	count int,
-	expected expectation,
 ) (
 	held bool,
 	err error,
@@ -141,14 +122,20 @@ func holds(
 	if err != nil {
 		return false, err
 	}
-	held, err = matches(root, count, expected)
+	held, err = matches(root, digests)
 	return held, errors.Join(err, root.Close())
+}
+
+func digestOf(
+	content []byte,
+) string {
+	sum := sha256.Sum256(content)
+	return hex.EncodeToString(sum[:])
 }
 
 func matches(
 	root *os.Root,
-	count int,
-	expected expectation,
+	digests map[string]string,
 ) (
 	bool,
 	error,
@@ -163,26 +150,26 @@ func matches(
 			return err
 		}
 		found++
-		return compare(root, name, entry, expected)
+		return compare(root, name, entry, digests)
 	})
 	if errors.Is(err, errDiffers) {
 		return false, nil
 	}
-	return err == nil && found == count, err
+	return err == nil && found == len(digests), err
 }
 
 func compare(
 	root *os.Root,
 	name string,
 	entry fs.DirEntry,
-	expected expectation,
+	digests map[string]string,
 ) error {
-	equal, listed := expected(name)
+	want, listed := digests[name]
 	if !listed || !entry.Type().IsRegular() {
 		return errDiffers
 	}
 	got, err := root.ReadFile(filepath.FromSlash(name))
-	if err == nil && !equal(got) {
+	if err == nil && digestOf(got) != want {
 		return errDiffers
 	}
 	return err

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/storage/held"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
@@ -70,7 +70,7 @@ func (c *commits) Check(
 func (c *commits) Commit(
 	_ context.Context,
 	_ extension.ID,
-	changes held.Changes,
+	changes changeset.Changes,
 	transaction func(write func(native any) error) error,
 ) error {
 	c.calls++
@@ -84,7 +84,7 @@ func (c *commits) Commit(
 }
 
 func (c *commits) apply(
-	changes held.Changes,
+	changes changeset.Changes,
 ) {
 	for _, next := range changes.Entries {
 		c.memory.entries[next.Key] = storageop.Entry{Value: next.Value, Revision: next.Revision}

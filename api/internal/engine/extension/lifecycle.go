@@ -428,13 +428,23 @@ func (e *engine) Boot(
 	seeded := e.startup.SeedBundled(ctx)
 	identified := e.registry.Accepting.IdentifyAll(ctx)
 	blamed, err = e.safemode.Boot(ctx)
-	halted := err != nil
-	if !halted {
+	if err == nil {
 		e.keepBlame(blamed)
 	}
 	recovered := e.recoverUpdates(ctx, blamed)
-	revived := e.startup.Revive(ctx, blamed, halted)
+	revived := e.bringUp(ctx, blamed, err)
 	return blamed, errors.Join(seeded, identified, err, recovered, revived)
+}
+
+func (e *engine) bringUp(
+	ctx context.Context,
+	blamed []domainextension.ID,
+	undecided error,
+) error {
+	if undecided != nil {
+		return e.startup.Load(ctx)
+	}
+	return e.startup.Revive(ctx, blamed)
 }
 
 func (e *engine) goLive(

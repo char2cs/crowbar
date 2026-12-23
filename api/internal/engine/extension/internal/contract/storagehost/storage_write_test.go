@@ -4,9 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/overlay"
+
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -87,7 +88,7 @@ func TestStorageSetCountsHeldWrites(t *testing.T) {
 	memory := newMemoryStorage()
 	memory.baseline = uint64(quota.MaxStorageBytes) - 10
 	storage := newStorage(memory)
-	ctx := storageport.WithHeld(context.Background(), storageport.NewHeld(owner, memory.ports()))
+	ctx := overlay.With(context.Background(), overlay.New(owner, memory.ports()))
 
 	first, err := storage.Set(ctx, "a", []byte("12345678"), nil)
 	require.NoError(t, err)
