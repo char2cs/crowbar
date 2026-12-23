@@ -2,8 +2,10 @@ use crate::extensions::declaration::permissions::grant_state::GrantState;
 use crate::extensions::declaration::permissions::grant_view::GrantView;
 use crate::extensions::declaration::views::keychain::Keychain;
 use crate::extensions::declaration::views::settings_page::record_view::RecordView;
+use crate::extensions::declaration::views::settings_page::status_line_view::StatusLineView;
 use crate::extensions::runtime::lifecycle::state::desired::Desired;
 use crate::extensions::runtime::lifecycle::state::run_state::RunState;
+use crate::extensions::runtime::lifecycle::state::waiting_update::WaitingUpdate;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
@@ -15,9 +17,11 @@ pub struct Row {
     pub state: RunState,
     pub last_error: Option<String>,
     pub unreviewed: bool,
-    pub update_waiting: bool,
+    pub update: WaitingUpdate,
     pub grants: Vec<GrantView>,
     pub keychain: Keychain,
+    pub status: Vec<StatusLineView>,
+    pub hermes_left_out: bool,
 }
 
 impl Row {
@@ -41,9 +45,11 @@ impl Row {
             state: record.state,
             last_error: failure.or(reported).cloned(),
             unreviewed: !enabled && asks,
-            update_waiting: !record.staged_version.is_empty(),
+            update: WaitingUpdate::of(record),
             grants,
             keychain: Keychain::of(record),
+            status: record.status.clone(),
+            hermes_left_out: record.hermes_left_out,
         }
     }
 
@@ -51,8 +57,12 @@ impl Row {
         self.desired == Desired::Enabled
     }
 
+    pub fn reviewable(&self) -> bool {
+        self.unreviewed || self.update.is_reviewable()
+    }
+
     pub fn needs_attention(&self) -> bool {
-        self.unreviewed || self.update_waiting
+        self.unreviewed || self.update.is_waiting()
     }
 }
 
@@ -83,7 +93,6 @@ mod tests {
         Row::of(record, None, vec![grant(grant_state)], None)
     }
 
-    #[test]
     fn the_dots_follow_review_and_staged_updates() {
         let off = record("disabled", "", "");
         let on = record("enabled", "", "");
@@ -92,11 +101,22 @@ mod tests {
         assert!(!row(&off, "revoked").unreviewed);
         assert!(!row(&on, "needs-approval").unreviewed);
         let waiting = row(&record("enabled", "0.9.1", ""), "approved");
-        assert!(waiting.update_waiting && waiting.needs_attention());
+        assert!(waiting.update.is_waiting() && waiting.needs_attention());
         assert!(!row(&on, "approved").needs_attention());
     }
 
-    #[test]
+    fn a_row_carries_the_status_lines_and_an_update_it_can_review() {
+        let listed: RecordView = serde_json::from_str(
+            r#"{"id":"dw","desired":"enabled","state":"running","status":[{"tone":"muted","text":"a"}],"hermesLeftOut":true,"staged":{"version":"2"}}"#,
+        )
+        .unwrap();
+        let shown = Row::of(&listed, None, Vec::new(), None);
+        assert!(shown.update.is_reviewable() && shown.hermes_left_out);
+        assert_eq!(shown.status.len(), 1);
+        let unwaited = Row::of(&record("enabled", "2", ""), None, Vec::new(), None);
+        assert_eq!(unwaited.update, WaitingUpdate::Announced);
+    }
+
     fn a_row_shows_the_failure_then_the_engines_reason_and_is_named_by_its_entry_or_its_id() {
         let crashed = record("enabled", "", "crashed");
         let failure = "no space left".to_owned();
@@ -110,5 +130,18 @@ mod tests {
         assert_eq!(named.last_error, None);
         assert_eq!(Row::of(&calm, None, Vec::new(), None).name, "dw");
         assert!(!named.enabled());
+    }
+
+    const CASES: [fn(); 3] = [
+        the_dots_follow_review_and_staged_updates,
+        a_row_carries_the_status_lines_and_an_update_it_can_review,
+        a_row_shows_the_failure_then_the_engines_reason_and_is_named_by_its_entry_or_its_id,
+    ];
+
+    #[test]
+    fn a_row_shows_what_its_record_says() {
+        for case in CASES {
+            case();
+        }
     }
 }

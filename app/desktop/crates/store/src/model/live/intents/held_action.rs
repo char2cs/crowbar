@@ -9,7 +9,6 @@ pub(crate) struct HeldAction {
     pub(crate) label: String,
     pub(crate) call: Call,
     pub(crate) failure: Option<String>,
-    pub(crate) keeps_refusal: bool,
 }
 
 impl HeldAction {
@@ -29,14 +28,11 @@ impl HeldAction {
         self.failure.is_some() && named
     }
 
-    pub(crate) fn keeps(
+    pub(crate) fn fail(
         &mut self,
         reason: &str,
-    ) -> bool {
-        if self.keeps_refusal {
-            self.failure = Some(reason.to_owned());
-        }
-        self.keeps_refusal
+    ) {
+        self.failure = Some(reason.to_owned());
     }
 }
 
@@ -56,7 +52,6 @@ mod tests {
             label: "Sync".into(),
             call: Call::post("/v1/ext/git/action"),
             failure: failure.map(str::to_owned),
-            keeps_refusal: true,
         }
     }
 
@@ -88,17 +83,10 @@ mod tests {
         }
     }
 
-    fn refused(mut action: HeldAction) -> (bool, bool) {
-        (action.keeps("no"), action.failure.is_some())
-    }
-
     #[test]
-    fn a_refusal_is_kept_only_where_it_can_be_shown() {
-        let shown = held(Some("f"), None);
-        let hidden = HeldAction {
-            keeps_refusal: false,
-            ..shown.clone()
-        };
-        assert_eq!([shown, hidden].map(refused), [(true, true), (false, false)]);
+    fn a_refusal_is_kept_on_the_action() {
+        let mut action = held(Some("f"), None);
+        action.fail("no");
+        assert_eq!(action.failure.as_deref(), Some("no"));
     }
 }

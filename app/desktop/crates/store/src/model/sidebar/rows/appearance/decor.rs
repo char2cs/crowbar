@@ -7,7 +7,7 @@ use crate::model::live::FolderRecord;
 use crate::model::live::FolderStateKind;
 use crate::model::live::HostSlot;
 use crate::model::live::IconCache;
-use crate::slots::{Decoration, DecorationKind, SlotStore, Target, TargetKind};
+use crate::slots::{Decoration, DecorationKind, OwnerOrder, SlotStore, Target, TargetKind};
 
 const ACTIONS_SURFACE: &str = "row.actions";
 
@@ -18,6 +18,7 @@ pub(crate) struct Decor<'a> {
     space: &'a str,
     slots: &'a SlotStore,
     off: BTreeSet<String>,
+    order: OwnerOrder,
     names: BTreeMap<String, String>,
     declared: Vec<Action>,
     retries: Vec<Action>,
@@ -39,6 +40,7 @@ impl<'a> Decor<'a> {
         let entries = slot.extensions.entries();
         Self {
             names,
+            order: OwnerOrder::of(entries.iter().map(|entry| entry.id.as_str())),
             declared: crate::extensions::declared_row_actions(&entries),
             retries: crate::extensions::declared_retry_actions(&entries),
             ..Self::new((space, &slot.slots, icons), off)
@@ -54,6 +56,7 @@ impl<'a> Decor<'a> {
             space,
             slots,
             off,
+            order: OwnerOrder::default(),
             names: BTreeMap::new(),
             declared: Vec::new(),
             retries: Vec::new(),
@@ -160,7 +163,8 @@ impl<'a> Decor<'a> {
         target: &Target,
         surface: &str,
     ) -> Vec<Decoration> {
-        self.slots.items(self.space, target, surface)
+        let held = self.slots.items(self.space, target, surface);
+        self.order.arranged(held)
     }
 }
 
@@ -225,6 +229,26 @@ mod tests {
             .into_iter()
             .map(|action| format!("{}={}", action.id, action.enabled))
             .collect()
+    }
+
+    const BADGED: &str = r#"{"revision":1,"entries":[{"owner":"aa","targetKind":"folder","targetId":"f","surface":"row.badges","items":[{"kind":"badge"}]},{"owner":"git","targetKind":"folder","targetId":"f","surface":"row.badges","items":[{"kind":"badge"}]},{"owner":"zz","targetKind":"folder","targetId":"f","surface":"row.badges","items":[{"kind":"badge"}]}]}"#;
+
+    #[test]
+    fn a_rows_decorations_come_in_the_extensions_install_order() {
+        let (slots, icons) = (SlotStore::default(), IconCache::default());
+        slots.open_space("p");
+        slots.load("p", serde_json::from_str(BADGED).unwrap());
+        let decor = Decor {
+            order: OwnerOrder::of(["git", "zz", "aa"]),
+            ..Decor::new(("p", &slots, &icons), BTreeSet::new())
+        };
+        let target = Target::new(TargetKind::Folder, "f");
+        let owners: Vec<String> = decor
+            .items(&target, "row.badges")
+            .into_iter()
+            .map(|decoration| decoration.owner)
+            .collect();
+        assert_eq!(owners, ["git", "zz", "aa"]);
     }
 
     #[test]

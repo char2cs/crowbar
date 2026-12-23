@@ -7,6 +7,7 @@ pub struct Operation {
     pub phase: OperationPhase,
     pub id: Option<OperationId>,
     pub detail: Option<String>,
+    pub dismissible: bool,
 }
 
 impl Operation {
@@ -29,6 +30,7 @@ mod tests {
             phase,
             id: id.map(OperationId::from),
             detail: None,
+            dismissible: true,
         }
     }
 

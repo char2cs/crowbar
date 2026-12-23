@@ -6,6 +6,7 @@ use crate::extensions::declaration::views::keychain::Keychain;
 use crate::extensions::declaration::views::row::Row;
 use crate::extensions::runtime::lifecycle::state::desired::Desired;
 use crate::extensions::runtime::lifecycle::state::run_state::RunState;
+use crate::extensions::runtime::lifecycle::state::waiting_update::WaitingUpdate;
 
 pub(super) fn row(
     id: &str,
@@ -20,9 +21,11 @@ pub(super) fn row(
         state,
         last_error: None,
         unreviewed: false,
-        update_waiting: false,
+        update: WaitingUpdate::Absent,
         grants: Vec::new(),
         keychain: Keychain::Unneeded,
+        status: Vec::new(),
+        hermes_left_out: false,
     }
 }
 

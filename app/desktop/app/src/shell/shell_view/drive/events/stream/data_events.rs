@@ -122,12 +122,12 @@ impl ShellView {
             heard @ (DataOutcome::Attach { .. }
             | DataOutcome::Footer { .. }
             | DataOutcome::ExtensionsChanged(_)
+            | DataOutcome::NeedsApproval { .. }
             | DataOutcome::PageAnswered { .. }
             | DataOutcome::ExtensionEvent { .. }) => {
                 self.serve_extension_outcome(heard, window, cx);
             },
             DataOutcome::Added(folder) => self.folder_added(&folder, cx),
-            DataOutcome::NeedsApproval { message, .. } => self.ask_approval(message, cx),
             DataOutcome::RowKept(row) => self.row_kept(&row, cx),
         }
     }

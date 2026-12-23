@@ -14,6 +14,7 @@ pub(crate) struct ThemeMemory {
     pub(super) tints: WornTints,
     pub(crate) families: FamilyNames,
     pub(crate) followed: Followed,
+    pub(crate) panel_space: Option<String>,
 }
 
 impl ThemeMemory {

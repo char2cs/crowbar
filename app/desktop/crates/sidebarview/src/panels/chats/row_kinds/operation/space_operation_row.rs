@@ -38,7 +38,7 @@ impl RenderOnce for SpaceOperationRow {
             .map(|operation| cancel_button(operation, Rc::clone(&self.handler)));
         let dismiss = self
             .operation
-            .retry()
+            .failed()
             .map(|operation| dismiss_button(&operation, (&self.handler, &palette)));
         let retry = self
             .operation
@@ -216,6 +216,16 @@ mod tests {
             let cx = drawn(&mut *cx, operation);
             assert!(cx.debug_bounds("space-operation-cancel").is_none());
         }
+    }
+
+    #[gpui::test]
+    fn a_failure_that_cannot_be_retried_is_still_dismissed(cx: &mut TestAppContext) {
+        let failed = held(OperationPhase::Failed {
+            reason: "no".into(),
+        });
+        let cx = drawn(cx, failed.without_retry());
+        assert!(cx.debug_bounds("space-operation-retry").is_none());
+        assert!(cx.debug_bounds("space-operation-dismiss").is_some());
     }
 
     #[gpui::test]

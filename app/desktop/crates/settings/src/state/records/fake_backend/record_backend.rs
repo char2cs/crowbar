@@ -42,9 +42,11 @@ impl RecordBackend for FakeBackend {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::state::records::ReviewPurpose;
 
     fn workflows() -> Review {
         Review {
+            purpose: ReviewPurpose::TurnOn,
             name: "Workflows".to_owned(),
             version: "1.0.0".to_owned(),
             author: String::new(),
@@ -52,6 +54,7 @@ mod tests {
             adds: Vec::new(),
             asks: Vec::new(),
             tools: Vec::new(),
+            commands: Vec::new(),
         }
     }
 

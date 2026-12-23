@@ -42,6 +42,7 @@ mod tests {
     #[test]
     fn a_new_config_runs_with_production_timings() {
         let paths = DaemonPaths {
+            home: PathBuf::from("/h"),
             socket: PathBuf::from("/s.sock"),
             log: PathBuf::from("/l.log"),
         };

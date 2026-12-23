@@ -10,7 +10,7 @@ pub use fake_backend::FakeBackend;
 pub use look::{FlagLook, Tone};
 pub use record::{Line, Record, RecordAction, RecordCommand, RecordFlag};
 pub use record_backend::RecordBackend;
-pub use review::{Review, ReviewAsk, ReviewTool};
+pub use review::{Review, ReviewAsk, ReviewPurpose, ReviewTool};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Records {

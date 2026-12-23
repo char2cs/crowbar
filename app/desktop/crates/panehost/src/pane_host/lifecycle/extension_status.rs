@@ -38,6 +38,9 @@ impl PaneHost {
         if self.panes.get(pane).is_some_and(PaneRuntime::is_mounted) {
             self.send(pane, &ShellFrame::ExtensionStatus(status.clone()))?;
         }
+        if self.has_failed(pane) {
+            return Ok(());
+        }
         match status.status() {
             StatusKind::Unavailable | StatusKind::Disabled => {
                 let reason = status.reason().map_or_else(
@@ -55,6 +58,14 @@ impl PaneHost {
             },
             StatusKind::Running | StatusKind::Back => self.recover(pane, layout),
         }
+    }
+
+    fn has_failed(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let runtime = self.panes.get(pane);
+        runtime.is_some_and(|runtime| matches!(runtime.phase, PanePhase::Failed(_)))
     }
 
     fn recover(
@@ -100,6 +111,18 @@ mod tests {
             .extension_status(&running, &|_| true, &f.layout)
             .unwrap();
         assert_eq!(f.host.display(&pane), failed, "it stays failed");
+        let git = ExtensionId::new("git").unwrap();
+        for kind in [
+            StatusKind::Disabled,
+            StatusKind::NeedsApproval,
+            StatusKind::Back,
+        ] {
+            let status = ExtensionStatus::new(git.clone(), kind, None);
+            f.host
+                .extension_status(&status, &|_| true, &f.layout)
+                .unwrap();
+            assert_eq!(f.host.display(&pane), failed, "{kind:?}");
+        }
         register(f, "r", "ext.git.review");
     }
 

@@ -160,6 +160,7 @@ mod tests {
             phase: OperationPhase::Running,
             id: id.map(OperationId::from),
             detail: None,
+            dismissible: true,
         }
     }
 
