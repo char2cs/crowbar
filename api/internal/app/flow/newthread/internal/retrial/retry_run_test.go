@@ -5,8 +5,10 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/retrieval"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
@@ -91,4 +93,17 @@ func TestRetryAnswer_AnIntentThatCannotBeStoredFailsTheThread(t *testing.T) {
 	require.ErrorIs(t, err, errStore)
 	assert.Empty(t, rig.calls)
 	assert.Len(t, rig.failed, 1)
+}
+
+func TestRetryRun_AContributorWithNoFooterToOfferIsPassedOver(t *testing.T) {
+	t.Parallel()
+	rig := newRetryRig(t, []request.Footer{{Ext: gitExt, Submit: submitID}})
+	rig.pullErr = retrieval.ErrNoFooter
+
+	_, err := rig.retry(gitExt, []extension.ID{gitExt, "lint"})
+
+	require.NoError(t, err)
+	assert.Contains(t, rig.log, "pull:lint")
+	assert.NotContains(t, rig.log, "submit:lint")
+	assert.Empty(t, rig.failed)
 }
