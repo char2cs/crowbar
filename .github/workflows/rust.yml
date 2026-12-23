@@ -249,7 +249,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: '1.26.2'
-          cache-dependency-path: api/go.sum
+          cache-dependency-path: tools/rabbyte/go.mod
       - name: Rabbyte standards on changed files
         run: |
           bash tools/scripts/check-standards.sh --self-test
