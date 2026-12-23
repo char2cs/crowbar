@@ -88,6 +88,9 @@ func Child(
 		return value, found
 	case []any:
 		index, err := strconv.Atoi(token)
+		if index < 0 {
+			index += len(typed)
+		}
 		inRange := index >= 0 && index < len(typed)
 		if err != nil || !inRange {
 			return nil, false

@@ -78,7 +78,7 @@ func (l Live) startHost(
 	if err != nil {
 		return endpoint.Host{}, err
 	}
-	spec := engine.Spec{Binary: binary, Home: home, Version: version, Timeouts: l.config.Timeouts}
+	spec := engine.Spec{Binary: binary, Home: home, Dir: sandbox.LaunchDir, Version: version, Timeouts: l.config.Timeouts}
 	url, err := l.hostEndpoint(ctx, remote, &spec)
 	if err != nil {
 		return endpoint.Host{}, err
@@ -107,7 +107,7 @@ func (l Live) pairHost(
 	err error,
 ) {
 	home := prepared.Home
-	cli := domaincli.CLI{Binary: prepared.Binary.Path, Dir: home.Root, Env: home.Env(nil)}
+	cli := domaincli.CLI{Binary: prepared.Binary.Path, Dir: sandbox.LaunchDir, Env: home.Env(nil)}
 	code, err := mintFor(ctx, cli, prepared.Url)
 	if err != nil {
 		return endpoint.Host{}, err

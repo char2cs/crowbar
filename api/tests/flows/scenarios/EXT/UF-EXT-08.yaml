@@ -9,8 +9,13 @@ when:
       action: extension.action
       args: {id: workflow, actionId: workflow.create, origin: user, spaceId: "${space.main.id}", values: {name: board}}
       expect: {status: 200}
-    capture: {folderId: /value}
+    capture: {folderId: /value/@json}
   - click: {target: "row-${folderId}"}
 then:
   - shell: {id: "tab:1", state: selected, deadline: 10s}
   - shell: {id: "tree:${folderId}", present: true, deadline: 10s}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200}
+      contains: {/folders: [{id: "${folderId}"}]}

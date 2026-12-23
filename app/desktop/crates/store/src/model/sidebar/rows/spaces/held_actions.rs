@@ -40,6 +40,8 @@ fn mark_row(
     row.operation = Some(Operation {
         label: row.label.clone(),
         phase,
+        id: Some(OperationId::from(action.id.as_str())),
+        detail: None,
     });
 }
 
@@ -101,6 +103,8 @@ mod tests {
         let daemon = Operation {
             label: "Stuff".into(),
             phase: OperationPhase::Running,
+            id: None,
+            detail: None,
         };
         let cases = [
             (vec![&running], None, (Activity::Working, None)),
@@ -120,6 +124,18 @@ mod tests {
         for (actions, operation, wanted) in cases {
             assert_eq!(marked(&actions, operation), wanted, "{actions:?}");
         }
+    }
+
+    #[test]
+    fn a_refused_row_action_names_the_id_it_is_retried_with() {
+        let failed = held(Some("f"), Some("no"));
+        let mut rows = [Row::new("f", RowKind::Folder, 0, "Stuff")];
+        mark(&mut rows, &[&failed]);
+        let id = rows[0]
+            .operation
+            .as_ref()
+            .and_then(|shown| shown.id.clone());
+        assert_eq!(id, Some(OperationId::from("a")));
     }
 
     #[test]

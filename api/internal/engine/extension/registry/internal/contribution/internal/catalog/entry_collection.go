@@ -12,10 +12,13 @@ type entryCollection struct {
 	mu       sync.RWMutex
 	revision uint64
 	entries  []set.Entry
+	order    func(a, b string) int
 }
 
-func New() Collection {
-	return &entryCollection{}
+func New(
+	order func(a, b string) int,
+) Collection {
+	return &entryCollection{order: order}
 }
 
 func (c *entryCollection) Enable(entry set.Entry) error {
@@ -50,5 +53,14 @@ func (c *entryCollection) Disable(id string) {
 func (c *entryCollection) Snapshot() Snapshot {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	return Snapshot{Revision: c.revision, Entries: slices.Clone(c.entries)}
+	entries := slices.Clone(c.entries)
+	slices.SortStableFunc(entries, c.byOrder)
+	return Snapshot{Revision: c.revision, Entries: entries}
+}
+
+func (c *entryCollection) byOrder(
+	a set.Entry,
+	b set.Entry,
+) int {
+	return c.order(a.ID, b.ID)
 }

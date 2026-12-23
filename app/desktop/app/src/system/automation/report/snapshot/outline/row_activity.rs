@@ -32,6 +32,8 @@ mod tests {
         Operation {
             label: "Merging".into(),
             phase,
+            id: None,
+            detail: None,
         }
     }
 

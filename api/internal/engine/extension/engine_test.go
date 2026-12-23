@@ -2447,7 +2447,7 @@ func (c catalogueCase) check(t *testing.T) {
 	r := newRig(t)
 	if c.offer != nil {
 		require.NoError(t, r.reg.Installing.Install(t.Context(), registry.Candidate{ID: c.offer.ID, Release: registry.Release{Version: "1.0.0", Digest: "d"}}))
-		require.NoError(t, r.reg.Installing.Declare(*c.offer))
+		require.NoError(t, r.reg.Installing.Declare(t.Context(), *c.offer))
 	}
 
 	got := view.NewCatalogueSource(r.reg.Routing).Catalogue()

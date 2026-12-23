@@ -33,9 +33,10 @@ func (c *commandLog) run(
 func TestTmpfsMounterMountsASizedVolumeAndReleasesIt(t *testing.T) {
 	mount, unmount := &commandLog{}, &commandLog{}
 	mounter := volume.NewTmpfsMounter(1<<20, mount.run, unmount.run)
-	release, err := mounter.Mount(context.Background(), "/scratch/flow-1")
+	release, arm, err := mounter.Mount(context.Background(), "/scratch/flow-1")
 	require.NoError(t, err)
 	require.Equal(t, [][]string{{"-t", "tmpfs", "-o", "size=1048576", "tmpfs", "/scratch/flow-1"}}, mount.calls)
+	arm()
 	require.NoError(t, release(context.Background()))
 	require.Equal(t, [][]string{{"/scratch/flow-1"}}, unmount.calls)
 }
@@ -54,7 +55,7 @@ func TestTmpfsMounterFailures(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			mount := &commandLog{output: tc.output, err: errBoom}
-			_, err := volume.NewTmpfsMounter(1, mount.run, (&commandLog{}).run).Mount(context.Background(), "/d")
+			_, _, err := volume.NewTmpfsMounter(1, mount.run, (&commandLog{}).run).Mount(context.Background(), "/d")
 			require.ErrorIs(t, err, errBoom)
 			require.Equal(t, tc.skipped, errors.Is(err, verdict.ErrSkipped))
 			require.ErrorIs(t, err, tc.wantSent)

@@ -20,6 +20,8 @@ func TestSegmentPredicates(t *testing.T) {
 		{name: "a malformed predicate is a plain key", document: document, pointers: map[string]string{"x": "/odd[x"}, want: map[string]any{"x": "1"}},
 		{name: "the root document", document: `"v"`, pointers: map[string]string{"x": "/"}, want: map[string]any{"x": "v"}},
 		{name: "a top-level array with a predicate", document: `[{"id":"a","k":1},{"id":"b","k":2}]`, pointers: map[string]string{"x": "/[k=2]/id"}, want: map[string]any{"x": "b"}},
+		{name: "a negative index counts from the end", document: document, pointers: map[string]string{"seq": "/rows/-1/seq"}, want: map[string]any{"seq": "3"}},
+		{name: "a negative index past the start", document: document, pointers: map[string]string{"x": "/rows/-4/seq"}, wantErr: ledger.ErrNoPointerTarget},
 		{name: "a top-level array index", document: `[{"id":"a"},{"id":"b"}]`, pointers: map[string]string{"x": "/1/id"}, want: map[string]any{"x": "b"}},
 	}
 	for _, tc := range tests {

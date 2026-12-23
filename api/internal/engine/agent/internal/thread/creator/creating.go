@@ -193,6 +193,7 @@ func (o *creating) insert(
 		ProviderID: spec.ProviderID,
 		State:      state,
 		Prompt:     spec.Prompt,
+		CreatedBy:  spec.CreatedBy,
 		Now:        o.deps.Now(),
 	})
 	if problem.CodeOf(err) == problem.IDConflict {

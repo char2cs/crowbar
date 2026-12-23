@@ -1,4 +1,4 @@
-mod clicks;
+pub(super) mod clicks;
 mod drag_payload;
 mod editable_mark;
 mod glyph_box;

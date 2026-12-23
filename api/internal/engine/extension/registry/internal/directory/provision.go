@@ -51,7 +51,7 @@ func (d *declarationBook) provisions() (
 			})
 		}
 	}
-	slices.SortFunc(all, byInterface)
+	slices.SortFunc(all, d.byInterface)
 	return all
 }
 
@@ -93,9 +93,9 @@ func (d *declarationBook) RequireFree(
 	return nil
 }
 
-func byInterface(
+func (d *declarationBook) byInterface(
 	a Provision,
 	b Provision,
 ) int {
-	return cmp.Or(cmp.Compare(a.Interface, b.Interface), cmp.Compare(a.Provider, b.Provider))
+	return cmp.Or(cmp.Compare(a.Interface, b.Interface), d.compare(a.Provider, b.Provider))
 }

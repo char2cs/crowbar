@@ -48,8 +48,8 @@ func newHoldings(
 ) {
 	repository := record.NewRepository(records, records, emitter, uuid.NewString)
 	approvals := grant.New(grants, grants, emitter)
-	catalog := contribution.NewCatalog()
 	declarations := directory.New()
+	catalog := contribution.NewCatalog(declaredOrder(declarations))
 	held = &holdings{
 		declarations:  declarations,
 		contributions: enabled.New(catalog),
@@ -60,6 +60,17 @@ func newHoldings(
 	}
 	held.standing = profile.NewReader(held)
 	return held
+}
+
+func declaredOrder(
+	declarations directory.Declarations,
+) func(a, b string) int {
+	return func(
+		a string,
+		b string,
+	) int {
+		return declarations.Looking.Compare(extension.ID(a), extension.ID(b))
+	}
 }
 
 func (r *holdings) Install(
@@ -80,6 +91,7 @@ func (r *holdings) Install(
 }
 
 func (r *holdings) Declare(
+	ctx context.Context,
 	offer Offer,
 ) error {
 	r.writer.Lock()
@@ -87,7 +99,25 @@ func (r *holdings) Declare(
 	if err := r.validate(offer); err != nil {
 		return err
 	}
-	return r.declarations.Registering.Add(offer)
+	sequence, err := r.sequenceOf(ctx, offer.ID)
+	if err != nil {
+		return err
+	}
+	return r.declarations.Registering.Add(offer, sequence)
+}
+
+func (r *holdings) sequenceOf(
+	ctx context.Context,
+	id extension.ID,
+) (
+	sequence int,
+	err error,
+) {
+	held, err := r.records.Find(ctx, id)
+	if err != nil || held == nil {
+		return 0, err
+	}
+	return held.Sequence, nil
 }
 
 func (r *holdings) validate(
@@ -170,6 +200,7 @@ func (r *holdings) Remove(
 }
 
 func (r *holdings) Redeclare(
+	ctx context.Context,
 	offer Offer,
 ) error {
 	r.writer.Lock()
@@ -177,9 +208,13 @@ func (r *holdings) Redeclare(
 	if err := r.validate(offer); err != nil {
 		return err
 	}
+	sequence, err := r.sequenceOf(ctx, offer.ID)
+	if err != nil {
+		return err
+	}
 	held, found := r.declarations.Looking.Lookup(offer.ID)
 	if !found || !held.Available {
-		r.declarations.Registering.Hold(offer)
+		r.declarations.Registering.Hold(offer, sequence)
 		return nil
 	}
 	if err := r.declarations.Looking.RequireFree(offer); err != nil {
@@ -195,7 +230,7 @@ func (r *holdings) Redeclare(
 		return err
 	}
 	r.tools.Set(offer.ID.String(), definitions)
-	r.declarations.Activating.Serve(offer)
+	r.declarations.Activating.Serve(offer, sequence)
 	return nil
 }
 

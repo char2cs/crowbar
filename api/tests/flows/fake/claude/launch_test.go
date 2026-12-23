@@ -152,8 +152,9 @@ func TestOpenLaunchRefusesAPromptItCannotLaunchWith(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			env := host.Environment{Lookup: lookup, Cwd: root, Stdin: strings.NewReader(""), Sleeper: host.Sleep}
-			_, err := OpenLaunch(env, Invocation{Prompt: tc.prompt}, terminal.NewScreen(&strings.Builder{}))
-			require.ErrorIs(t, err, tc.wantErr)
+			launch, err := OpenLaunch(env, Invocation{Prompt: tc.prompt}, terminal.NewScreen(&strings.Builder{}))
+			require.NoError(t, err)
+			require.ErrorIs(t, launch.Refused, tc.wantErr)
 		})
 	}
 }

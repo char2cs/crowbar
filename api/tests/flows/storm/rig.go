@@ -4,9 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
-	"strings"
 	"sync"
 	"time"
 
@@ -20,14 +17,6 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/crash"
-)
-
-const (
-	loginProfile  = ".profile"
-	profileFormat = "export PATH=%s\n"
-	profileMode   = 0o600
-	envShell      = "SHELL"
-	loginShell    = "/bin/sh"
 )
 
 var ErrNoAddress = errors.New("storm: the running engine does not report an address")
@@ -55,7 +44,7 @@ func Start(
 	if err != nil {
 		return nil, fmt.Errorf("start rig: %w", err)
 	}
-	env, err := engineEnv(config, home.Root)
+	env, err := engineEnv(config)
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +65,6 @@ func Start(
 
 func engineEnv(
 	config Config,
-	homeRoot string,
 ) (
 	env map[string]string,
 	err error,
@@ -84,11 +72,6 @@ func engineEnv(
 	env = map[string]string{}
 	if config.Path != "" {
 		env[sandbox.EnvPath] = config.Path
-		shell, pinErr := pinLoginPath(homeRoot, config.Path)
-		if pinErr != nil {
-			return nil, pinErr
-		}
-		env[envShell] = shell
 	}
 	if config.Provider == "" {
 		return env, nil
@@ -100,20 +83,6 @@ func engineEnv(
 	env[fake.EnvScript] = isolated.Script
 	env[sandbox.EnvClaudeConfig] = isolated.ClaudeConfig
 	return env, nil
-}
-
-func pinLoginPath(
-	homeRoot string,
-	path string,
-) (
-	shell string,
-	err error,
-) {
-	profile := filepath.Join(homeRoot, loginProfile)
-	if err = os.WriteFile(profile, []byte(fmt.Sprintf(profileFormat, shellQuote(path))), profileMode); err != nil {
-		return "", fmt.Errorf("start rig: pin login path: %w", err)
-	}
-	return loginShell, nil
 }
 
 func (r *Rig) Do(
@@ -219,10 +188,4 @@ func (r *Rig) Endpoint() (
 		return endpoint, fmt.Errorf("rig endpoint: %w", err)
 	}
 	return endpoint, nil
-}
-
-func shellQuote(
-	value string,
-) string {
-	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
 }

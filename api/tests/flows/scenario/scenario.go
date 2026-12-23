@@ -116,6 +116,23 @@ func (s Scenario) validateHeader() error {
 	return s.validateVariants()
 }
 
+func (s Scenario) validateOnlyIn(
+	step script.Step,
+) error {
+	for _, variant := range step.OnlyIn {
+		if !slices.Contains(s.Variants, variant) {
+			return fmt.Errorf("validate step %q: only-in %q: %w", step.ID, string(variant), invoke.ErrUnlistedVariant)
+		}
+	}
+	return nil
+}
+
+func (s Scenario) ChecksOn(
+	surface kind.Surface,
+) bool {
+	return slices.ContainsFunc(s.Then, func(check script.Check) bool { return check.AppliesTo(surface) })
+}
+
 func (s Scenario) Real() bool {
 	return slices.Contains(s.Tags, kind.TagReal)
 }
@@ -156,6 +173,9 @@ func (s Scenario) validateBody() error {
 func (s Scenario) validateOverrides() error {
 	var calls []*invoke.Call
 	for _, step := range s.When {
+		if err := s.validateOnlyIn(step); err != nil {
+			return err
+		}
 		calls = append(calls, step.Calls()...)
 		for version := range step.Versions {
 			calls = append(calls, step.ForVersion(version).Calls()...)
@@ -178,7 +198,7 @@ func (s Scenario) ForVariant(
 	variant condition.Variant,
 	version daemon.APIVersion,
 ) Scenario {
-	s.When = slices.Clone(s.When)
+	s.When = slices.DeleteFunc(slices.Clone(s.When), func(step script.Step) bool { return !step.RunsIn(variant) })
 	for index := range s.When {
 		s.When[index] = s.When[index].ForVersion(version).ForVariant(variant)
 	}

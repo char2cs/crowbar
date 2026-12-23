@@ -67,7 +67,7 @@ func converse(
 ) int {
 	screen.Line(readyNotice)
 	startSession(ctx, launch)
-	if launch.Typing != nil {
+	if launch.Typing != nil && launch.Refused == nil {
 		screen.Paint(terminal.EnableBracketed)
 		terminal.PaintComposer(screen, launch.Typing.Ghost, utter.Draft{})
 		screen.Mute()
@@ -90,6 +90,9 @@ func serve(
 	launch Launch,
 	screen *terminal.Screen,
 ) error {
+	if launch.Refused != nil {
+		return launch.Refused
+	}
 	if launch.Prompt != "" {
 		if err := launch.Session.Prompt(ctx, launch.Prompt); err != nil {
 			return err

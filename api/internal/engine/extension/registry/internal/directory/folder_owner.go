@@ -1,11 +1,7 @@
 package directory
 
 import (
-	"cmp"
-	"slices"
-
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/record"
 )
 
 type FolderOwner struct {
@@ -31,22 +27,5 @@ func (d *declarationBook) FolderOwners() (
 			Remove:  folders.Remove,
 		})
 	}
-	slices.SortStableFunc(owners, bundledFirst)
 	return owners
-}
-
-func bundledFirst(
-	a FolderOwner,
-	b FolderOwner,
-) int {
-	return cmp.Compare(bundledRank(b), bundledRank(a))
-}
-
-func bundledRank(
-	owner FolderOwner,
-) int {
-	if owner.ID == record.ReservedID {
-		return 1
-	}
-	return 0
 }

@@ -2,7 +2,6 @@ package flow
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 	"time"
 
@@ -35,7 +34,7 @@ func PlanBaseline(
 	notApplicable []verdict.Outcome,
 	err error,
 ) {
-	planned, err := Plan(fsys, now, Baseline(settings))
+	planned, notApplicable, err := Plan(fsys, now, Baseline(settings))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -44,8 +43,7 @@ func PlanBaseline(
 			jobs = append(jobs, job)
 			continue
 		}
-		reason := fmt.Errorf("%s %s: %w: %w", job.Case.ID, job.Case.Name(), verdict.ErrSkipped, ErrNotInBaseline)
-		notApplicable = append(notApplicable, verdict.Outcome{Job: job, Status: verdict.StatusSkipped, Err: reason})
+		notApplicable = append(notApplicable, skippedFor(job, ErrNotInBaseline))
 	}
 	return jobs, notApplicable, nil
 }

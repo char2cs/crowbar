@@ -32,15 +32,11 @@ func (l *toolLister) Names(
 	if err != nil {
 		return nil, fmt.Errorf("toolset: names: %w", err)
 	}
-	var ids []string
-	for _, extension := range extensions {
-		if served(extension) {
-			ids = append(ids, extension.ID)
-		}
-	}
 	names = []string{CoreServer}
-	for _, id := range endpoint.Limit(providerID, ids) {
-		names = append(names, endpoint.ExtensionServer(id))
+	for _, extension := range extensions {
+		if served(extension) && endpoint.Listed(providerID, extension) {
+			names = append(names, endpoint.ExtensionServer(extension.ID))
+		}
 	}
 	return names, nil
 }

@@ -6,22 +6,23 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset/internal/endpoint"
+	"github.com/char2cs/crowbar/api/internal/domain/tool"
 )
 
 func TestHermes_Limit(t *testing.T) {
 	tests := []struct {
 		name       string
 		providerID string
-		extensions int
-		want       int
+		selected   bool
+		want       bool
 	}{
-		{name: "hermes at the cap", providerID: "hermes", extensions: 15, want: 15},
-		{name: "hermes over the cap", providerID: "hermes", extensions: 40, want: 15},
-		{name: "codex uncapped", providerID: "codex", extensions: 40, want: 40},
+		{name: "hermes takes a selected server", providerID: "hermes", selected: true, want: true},
+		{name: "hermes leaves an unselected server", providerID: "hermes"},
+		{name: "another provider takes an unselected server", providerID: "codex", want: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			assert.Len(t, endpoint.Limit(tc.providerID, make([]string, tc.extensions)), tc.want)
+			assert.Equal(t, tc.want, endpoint.Listed(tc.providerID, tool.Server{Hermes: tc.selected}))
 		})
 	}
 }

@@ -116,7 +116,7 @@ pub(crate) fn move_targets(
     let Some(at) = rows.iter().position(|candidate| &candidate.id == row) else {
         return Vec::new();
     };
-    if rows.get(at).is_some_and(stays_put) {
+    if rows.get(at).is_some_and(sidebar::Row::stays_put) {
         return Vec::new();
     }
     let depth = rows.get(at).map_or(0, |moved| moved.depth);
@@ -136,10 +136,6 @@ pub(crate) fn move_targets(
             kind: candidate.kind,
         })
         .collect()
-}
-
-fn stays_put(row: &sidebar::Row) -> bool {
-    row.kind == RowKind::Folder && row.owner_off.is_some()
 }
 
 pub(crate) fn files(state: &State) -> Vec<FileRow> {
@@ -224,6 +220,9 @@ mod tests {
         let (state, _) = crate::test_support::rigs::modal_rig::rig("disabled:stopped", None)
             .await
             .unwrap();
+        let mut state = state;
+        let top = r#"{"t":"entity","scope":"space:p","kind":"folder","id":"g","v":1,"data":{"id":"g","spaceId":"p","style":{"label":"Top"}}}"#;
+        state.apply("local", daemonapi::Frame::decode(top).unwrap());
         let targets = move_targets(&state, &RowId::from(row));
         targets
             .iter()
@@ -234,11 +233,25 @@ mod tests {
     #[tokio::test]
     async fn an_extension_that_is_off_takes_no_row_and_its_folders_stay_put() {
         let thread = targets_while_git_is_off("hc").await;
-        assert_eq!(thread, ["f"], "no folder of an off extension");
+        assert_eq!(
+            thread,
+            ["g"],
+            "no folder of an off extension, nor one inside it"
+        );
         let folder = targets_while_git_is_off("rdo").await;
         assert_eq!(folder, Vec::<String>::new(), "its folder stays put");
         let inside = targets_while_git_is_off("bo").await;
-        assert_eq!(inside, ["f"], "a thread row inside one still moves");
+        assert_eq!(
+            inside,
+            Vec::<String>::new(),
+            "its worktree's thread row stays put"
+        );
+        let users = targets_while_git_is_off("f").await;
+        assert_eq!(
+            users,
+            Vec::<String>::new(),
+            "a user's folder inside one stays"
+        );
     }
 
     fn an_unsynced_store_is_pending(state: &mut State) {

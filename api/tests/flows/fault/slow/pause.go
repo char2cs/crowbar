@@ -2,6 +2,7 @@ package slow
 
 import (
 	"context"
+	"sync/atomic"
 	"time"
 )
 
@@ -18,4 +19,19 @@ func Delay(
 		case <-ctx.Done():
 		}
 	}
+}
+
+func Armed(
+	pause Pause,
+) (
+	gated Pause,
+	arm func(),
+) {
+	armed := &atomic.Bool{}
+	gated = func(ctx context.Context) {
+		if armed.Load() {
+			pause(ctx)
+		}
+	}
+	return gated, func() { armed.Store(true) }
 }

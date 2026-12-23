@@ -97,3 +97,44 @@ func TestNewHomeRefusesABinaryThatReportsNoHome(t *testing.T) {
 	_, err := sandbox.NewHome(t.Context(), t.TempDir(), binary)
 	require.ErrorIs(t, err, sandbox.ErrNoCrowbarHome)
 }
+
+func TestHomeShellReadsNoLoginFile(t *testing.T) {
+	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
+	require.NoError(t, err)
+	other := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(other, "claude"), []byte("#!/bin/sh\n"), 0o700))
+	profile := "export PATH=" + other + ":$PATH\n"
+	for _, name := range []string{".profile", ".env-file"} {
+		require.NoError(t, os.WriteFile(filepath.Join(home.Root, name), []byte(profile), 0o600))
+	}
+	env := home.Env(map[string]string{"PATH": "/usr/bin:/bin", "ENV": filepath.Join(home.Root, ".env-file")})
+	tests := []struct {
+		name string
+		args []string
+	}{
+		{name: "login", args: []string{"-l", "-c"}},
+		{name: "long login", args: []string{"--login", "-c"}},
+		{name: "interactive", args: []string{"-i", "-c"}},
+		{name: "plain", args: []string{"-c"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cmd := exec.CommandContext(t.Context(), shellOf(env), append(tc.args, `printf %s "$PATH"`)...)
+			cmd.Env = env
+			out, runErr := cmd.Output()
+			require.NoError(t, runErr)
+			require.Equal(t, "/usr/bin:/bin", string(out))
+		})
+	}
+}
+
+func shellOf(
+	env []string,
+) string {
+	for _, pair := range env {
+		if value, ok := strings.CutPrefix(pair, "SHELL="); ok {
+			return value
+		}
+	}
+	return "/bin/sh"
+}

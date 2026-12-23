@@ -3,6 +3,7 @@ package projection_test
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
@@ -14,6 +15,7 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type nativeTx struct {
@@ -48,6 +50,21 @@ func (w *writer) Remove(
 	return nil
 }
 
+type folders struct {
+	at  map[thread.ID]string
+	err error
+}
+
+func (f folders) FolderOf(
+	_ context.Context,
+	id thread.ID,
+) (
+	string,
+	error,
+) {
+	return f.at[id], f.err
+}
+
 func openDB(
 	t *testing.T,
 ) *sql.DB {
@@ -62,7 +79,7 @@ func openDB(
 
 func TestProjection_NeedsTheWritersSQLTransaction(t *testing.T) {
 	rows := &writer{}
-	projecting := projection.New(rows, &outbox{})
+	projecting := projection.New(rows, &outbox{}, folders{})
 
 	err := projecting.Project(t.Context(), nativeTx{native: "not a transaction"}, asynxModels.Event[record.Record]{AggregateID: "t1"})
 
@@ -76,7 +93,7 @@ func TestProjection_SavesTheRowAndEmitsItsFact(t *testing.T) {
 	tx, err := db.BeginTx(t.Context(), &sql.TxOptions{})
 	require.NoError(t, err)
 
-	err = projection.New(rows, emitted).Project(t.Context(), nativeTx{native: tx}, asynxModels.Event[record.Record]{
+	err = projection.New(rows, emitted, folders{}).Project(t.Context(), nativeTx{native: tx}, asynxModels.Event[record.Record]{
 		AggregateID: "t1", EventName: "thread.created.t1", Version: 1, Aggregate: record.Record{ID: "t1", SpaceID: "s1"},
 	})
 	require.NoError(t, err)
@@ -85,4 +102,19 @@ func TestProjection_SavesTheRowAndEmitsItsFact(t *testing.T) {
 	require.Len(t, rows.saved, 1)
 	assert.Equal(t, "s1", rows.saved[0].SpaceID)
 	assert.Len(t, emitted.facts, 1)
+}
+
+func TestProjection_AFolderThatCannotBeReadFailsTheDelete(t *testing.T) {
+	db, emitted, boom := openDB(t), &outbox{}, errors.New("boom")
+	tx, err := db.BeginTx(t.Context(), &sql.TxOptions{})
+	require.NoError(t, err)
+	projecting := projection.New(&writer{}, emitted, folders{err: boom})
+
+	err = projecting.Project(t.Context(), nativeTx{native: tx}, asynxModels.Event[record.Record]{
+		AggregateID: "t1", EventName: asynxModels.ForgetEventName, Version: 2, Aggregate: record.Record{ID: "t1", SpaceID: "s1"},
+	})
+	require.NoError(t, tx.Rollback())
+
+	require.ErrorIs(t, err, boom)
+	assert.Empty(t, emitted.facts)
 }

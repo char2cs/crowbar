@@ -9,19 +9,23 @@ import (
 
 	asynxModels "github.com/char2cs/asynx/models"
 
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/event"
 )
 
 type projecting struct {
 	rows    Writer
 	emitter event.Emitter
+	folders Folders
 }
 
 func New(
 	rows Writer,
 	emitter event.Emitter,
+	folders Folders,
 ) Projection {
-	return projecting{rows: rows, emitter: emitter}
+	return projecting{rows: rows, emitter: emitter, folders: folders}
 }
 
 func (p projecting) Project(
@@ -36,7 +40,11 @@ func (p projecting) Project(
 	if err := p.write(ctx, conn, evt); err != nil {
 		return err
 	}
-	fact, err := factOf(evt)
+	folderID, err := p.deletedFrom(ctx, evt)
+	if err != nil {
+		return err
+	}
+	fact, err := factOf(evt, folderID)
 	if err != nil {
 		return err
 	}
@@ -55,4 +63,21 @@ func (p projecting) write(
 		return p.rows.Remove(ctx, conn, evt.AggregateID)
 	}
 	return p.rows.Save(ctx, conn, evt.Aggregate)
+}
+
+func (p projecting) deletedFrom(
+	ctx context.Context,
+	evt asynxModels.Event[record.Record],
+) (
+	string,
+	error,
+) {
+	if evt.EventName != asynxModels.ForgetEventName {
+		return "", nil
+	}
+	folderID, err := p.folders.FolderOf(ctx, thread.ID(evt.AggregateID))
+	if err != nil {
+		return "", fmt.Errorf("thread: project %s: folder: %w", evt.AggregateID, err)
+	}
+	return folderID, nil
 }

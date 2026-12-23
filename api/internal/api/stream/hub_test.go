@@ -1,10 +1,14 @@
 package stream_test
 
 import (
+	"context"
 	"encoding/json"
 	"net/http/httptest"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
@@ -352,4 +356,96 @@ func TestNewHub_AnExtensionEventReachesItsSpaceOnly(t *testing.T) {
 			runExtensionEventCase(t, tt)
 		})
 	}
+}
+
+func TestNewHub_ALookAgainFileSignalClosesTheHeldScope(t *testing.T) {
+	tests := []struct {
+		name     string
+		scope    string
+		target   string
+		released func(rig *wireRig) []string
+	}{
+		{"the files of a thread", "files:t1", "t1", func(rig *wireRig) []string { return rig.threads.entries() }},
+		{"an open document", "doc:/h/notes.md", "/h/notes.md", func(rig *wireRig) []string { return rig.docs.entries() }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newWireRig(t)
+			c := rig.connect()
+			c.next()
+			c.subscribe(tt.scope)
+
+			rig.bus.Signal(event.Signal{Name: event.FsChanged, Target: tt.target, Revision: 9})
+
+			assert.Equal(t, wire.Closed(tt.scope, wire.ReasonResync, nil), c.frame())
+			assert.Contains(t, tt.released(rig), "unwatch "+tt.target)
+			c.subscribe(tt.scope)
+		})
+	}
+}
+
+type gatedViewer struct {
+	recordingViewer
+	once    sync.Once
+	entered chan struct{}
+	release chan struct{}
+}
+
+func (v *gatedViewer) Watch(
+	ctx context.Context,
+	id string,
+	key string,
+) error {
+	v.once.Do(func() {
+		close(v.entered)
+		<-v.release
+	})
+	return v.recordingViewer.Watch(ctx, id, key)
+}
+
+func newGatedRig(
+	t *testing.T,
+	threads *gatedViewer,
+) *wireRig {
+	t.Helper()
+	held := newWireBus(t)
+	hub, err := stream.NewHub(t.Context(), stream.Config{
+		Bus:              held,
+		Runs:             fakeRuns{},
+		Tree:             wireTree{},
+		ExtensionThreads: wireInfos{},
+		OperationLister:  wireOperations{},
+		OperationReader:  fakeOperations{},
+		SpaceLister:      wireSpaces{},
+		ThreadDirs:       fakeDirs{"t1": "/w"},
+		SpaceRoots:       fakeRoots{},
+		ThreadFiles:      threads,
+		SpaceFiles:       &recordingViewer{},
+		DocumentAdmitter: fakeAdmitter{},
+		DocumentWatcher:  &recordingDocs{},
+		Diagnostics:      &wireDiagnostics{},
+		Threads:          wireThreads(),
+	})
+	require.NoError(t, err)
+	deadline, cancel := context.WithTimeout(t.Context(), wireDeadline)
+	t.Cleanup(cancel)
+	return &wireRig{t: t, bus: held, hub: hub, done: deadline.Done()}
+}
+
+func TestNewHub_ALookAgainStopsAFileScopeThatIsStillStarting(t *testing.T) {
+	threads := &gatedViewer{entered: make(chan struct{}), release: make(chan struct{})}
+	rig := newGatedRig(t, threads)
+	c := rig.connect()
+	c.next()
+	c.send(wire.OpSub, "files:t1")
+	<-threads.entered
+
+	rig.bus.Signal(event.Signal{Name: event.FsChanged, Target: "t1", Revision: 9})
+	require.Equal(t, wire.Closed("files:t1", wire.ReasonResync, nil), c.frame())
+	close(threads.release)
+
+	require.Eventually(t, func() bool {
+		return slices.Contains(threads.entries(), "unwatch t1")
+	}, wireDeadline, time.Millisecond)
+	c.subscribe("files:t1")
 }

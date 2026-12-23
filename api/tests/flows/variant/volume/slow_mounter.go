@@ -26,15 +26,17 @@ func (m slowMounter) Mount(
 	dir string,
 ) (
 	release func(ctx context.Context) error,
+	arm func(),
 	err error,
 ) {
 	backing := dir + BackingSuffix
 	if err = os.MkdirAll(backing, bundled.FileDirMode); err != nil {
-		return nil, fmt.Errorf("mount slow-fs volume: %w", err)
+		return nil, nil, fmt.Errorf("mount slow-fs volume: %w", err)
 	}
-	mounted, err := domainslow.NewFS(backing, m.pause).Mount(ctx, dir)
+	pause, arm := domainslow.Armed(m.pause)
+	mounted, err := domainslow.NewFS(backing, pause).Mount(ctx, dir)
 	if err != nil {
-		return nil, skipWhenUnavailable(fmt.Errorf("mount slow-fs volume: %w", err))
+		return nil, nil, skipWhenUnavailable(fmt.Errorf("mount slow-fs volume: %w", err))
 	}
-	return func(context.Context) error { return mounted.Unmount() }, nil
+	return func(context.Context) error { return mounted.Unmount() }, arm, nil
 }

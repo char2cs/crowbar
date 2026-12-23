@@ -42,7 +42,9 @@ impl Sidebar {
             project: project.clone(),
             icon: SpaceIcon::Default,
         });
-        let entries = space_menu(project, &self.data.space_actions(project))
+        let declared = self.data.space_actions(project);
+        let states = self.data.space_action_states(project);
+        let entries = space_menu(project, &declared, &states)
             .into_iter()
             .filter(|entry| offers_icon || !changes_icon(entry))
             .collect();

@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/slow"
+
+	"github.com/stretchr/testify/require"
 )
 
 func liveContext() (
@@ -40,4 +42,16 @@ func TestDelayWaitsOrStopsWithContext(t *testing.T) {
 			slow.Delay(tc.duration)(ctx)
 		})
 	}
+}
+
+func TestArmedPausesOnlyOnceArmed(t *testing.T) {
+	paused := 0
+	pause, arm := slow.Armed(func(context.Context) { paused++ })
+
+	pause(context.Background())
+	require.Zero(t, paused)
+	arm()
+	pause(context.Background())
+
+	require.Equal(t, 1, paused)
 }

@@ -25,7 +25,7 @@ func Develop(
 	err error,
 ) {
 	cmd := exec.CommandContext(ctx, binary, pathsCommand)
-	cmd.Dir = home.Root
+	cmd.Dir = sandbox.LaunchDir
 	cmd.Env = home.Env(env)
 	output, err := cmd.Output()
 	if err != nil {

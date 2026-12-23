@@ -342,6 +342,8 @@ func (b *Bus) fanOutSignal(
 	}
 	b.live.Publish(fanout.Event{
 		Name:        sig.Kind,
+		Space:       sig.Space,
+		Target:      sig.Target,
 		Payload:     raw,
 		Replaceable: sig.Kind == string(event.FsChanged) && len(sig.Payload) == 0,
 	})

@@ -146,20 +146,40 @@ func TestPlanByMode(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			jobs, err := flow.Plan(files, time.Now(), settings(t, tc.env))
+			jobs, _, err := flow.Plan(files, time.Now(), settings(t, tc.env))
 			require.NoError(t, err)
 			require.Equal(t, tc.want, ids(jobs))
 		})
 	}
 }
 
+func TestPlanReportsACaseWithoutACheckOnItsSurface(t *testing.T) {
+	files := twoFlowFiles()
+	files["SPC/UF-SPC-01.yaml"] = strings.Replace(
+		scenarioFile("UF-SPC-01", "[api, shell]", "[]"), "file: {path: README.md}", "shell: {id: screen, text: done}", 1,
+	)
+
+	jobs, unchecked, err := flow.Plan(suite("holds: []\n", files), time.Now(), settings(t, map[string]string{choice.EnvRepeat: "2"}))
+
+	require.NoError(t, err)
+	require.Equal(t, []string{
+		"UF-SPC-01 shell/steady", "UF-THR-03 api/steady",
+		"UF-SPC-01 shell/steady", "UF-THR-03 api/steady",
+	}, ids(jobs))
+	require.Len(t, unchecked, 1)
+	require.Equal(t, "api/steady", unchecked[0].Job.Case.Name())
+	require.Equal(t, verdict.StatusSkipped, unchecked[0].Status)
+	require.ErrorIs(t, unchecked[0].Err, flow.ErrNoCheck)
+	require.ErrorContains(t, unchecked[0].Err, "no check on this surface")
+}
+
 func TestPlanShardsPartitionTheSuite(t *testing.T) {
 	files := suite("holds: []\n", twoFlowFiles())
-	whole, err := flow.Plan(files, time.Now(), settings(t, map[string]string{choice.EnvMode: "nightly"}))
+	whole, _, err := flow.Plan(files, time.Now(), settings(t, map[string]string{choice.EnvMode: "nightly"}))
 	require.NoError(t, err)
 	var union []string
 	for _, shard := range []string{"1/3", "2/3", "3/3"} {
-		jobs, planErr := flow.Plan(files, time.Now(), settings(t, map[string]string{choice.EnvMode: "nightly", choice.EnvShard: shard}))
+		jobs, _, planErr := flow.Plan(files, time.Now(), settings(t, map[string]string{choice.EnvMode: "nightly", choice.EnvShard: shard}))
 		require.NoError(t, planErr)
 		union = append(union, ids(jobs)...)
 	}
@@ -168,9 +188,9 @@ func TestPlanShardsPartitionTheSuite(t *testing.T) {
 
 func TestPlanRepeatRunsTheWholeSelectionEachRound(t *testing.T) {
 	files := suite("holds: []\n", twoFlowFiles())
-	once, err := flow.Plan(files, time.Now(), settings(t, nil))
+	once, _, err := flow.Plan(files, time.Now(), settings(t, nil))
 	require.NoError(t, err)
-	jobs, err := flow.Plan(files, time.Now(), settings(t, map[string]string{choice.EnvRepeat: "20"}))
+	jobs, _, err := flow.Plan(files, time.Now(), settings(t, map[string]string{choice.EnvRepeat: "20"}))
 	require.NoError(t, err)
 	require.Len(t, jobs, 20*len(once))
 	require.Equal(t, 1, jobs[0].Repetition)
@@ -194,7 +214,7 @@ func TestPlanSelection(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			jobs, err := flow.Plan(files, time.Now(), settings(t, tc.env))
+			jobs, _, err := flow.Plan(files, time.Now(), settings(t, tc.env))
 			require.NoError(t, err)
 			require.Equal(t, tc.want, ids(jobs))
 		})
@@ -214,7 +234,7 @@ func TestPlanSelectionToleratesIDsWithoutScenario(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			jobs, err := flow.Plan(files, time.Now(), settings(t, tc.env))
+			jobs, _, err := flow.Plan(files, time.Now(), settings(t, tc.env))
 			require.ErrorIs(t, err, tc.wantErr)
 			require.Equal(t, tc.want, ids(jobs))
 		})
@@ -224,7 +244,7 @@ func TestPlanSelectionToleratesIDsWithoutScenario(t *testing.T) {
 func TestPlanSkipsQuarantinedFlows(t *testing.T) {
 	quarantine := fmt.Sprintf("holds:\n  - id: UF-THR-03\n    issue: https://example.com/issues/1\n    since: %s\n    expires: %s\n",
 		time.Now().Add(-time.Hour).Format(time.RFC3339), time.Now().Add(24*time.Hour).Format(time.RFC3339))
-	jobs, err := flow.Plan(suite(quarantine, twoFlowFiles()), time.Now(), settings(t, nil))
+	jobs, _, err := flow.Plan(suite(quarantine, twoFlowFiles()), time.Now(), settings(t, nil))
 	require.NoError(t, err)
 	for _, listed := range ids(jobs) {
 		require.False(t, strings.HasPrefix(listed, "UF-THR-03"), listed)
@@ -264,7 +284,7 @@ func TestPlanGate(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := flow.Plan(tc.files, time.Now(), settings(t, nil))
+			_, _, err := flow.Plan(tc.files, time.Now(), settings(t, nil))
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
@@ -272,7 +292,7 @@ func TestPlanGate(t *testing.T) {
 
 func TestPlanRefusesAMalformedScenario(t *testing.T) {
 	files := suite("holds: []\n", map[string]string{"SPC/UF-SPC-01.yaml": "id: [", "THR/UF-THR-03.yaml": ""})
-	_, err := flow.Plan(files, time.Now(), settings(t, nil))
+	_, _, err := flow.Plan(files, time.Now(), settings(t, nil))
 	require.Error(t, err)
 }
 
@@ -333,8 +353,7 @@ func planLive(
 	if config.Version == daemon.V0 {
 		return flow.PlanBaseline(os.DirFS("."), time.Now(), config)
 	}
-	jobs, err = flow.Plan(os.DirFS("."), time.Now(), config)
-	return jobs, nil, err
+	return flow.Plan(os.DirFS("."), time.Now(), config)
 }
 
 func runLive(

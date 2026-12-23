@@ -123,7 +123,7 @@ func newThreads(
 		string,
 		error,
 	) {
-	})
+	}, unplaced{})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = records.Shutdown(context.WithoutCancel(t.Context())) })
 	var prompts starter.Prompts
@@ -152,4 +152,16 @@ func TestThreadStage_CreatingAThreadPlacesItWhereItsFolderIs(t *testing.T) {
 
 	assert.Equal(t, folderDir, created.Cwd)
 	assert.Equal(t, "t1", created.ID)
+}
+
+type unplaced struct{}
+
+func (unplaced) FolderOf(
+	context.Context,
+	domainthread.ID,
+) (
+	string,
+	error,
+) {
+	return "", nil
 }

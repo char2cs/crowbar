@@ -15,7 +15,7 @@ fn menu_action(
     }
 }
 
-pub(super) fn with_menu(
+pub(in crate::panels::chats::row_kinds) fn with_menu(
     shell: Stateful<gpui::Div>,
     row: &RowId,
     handler: &RowHandler,

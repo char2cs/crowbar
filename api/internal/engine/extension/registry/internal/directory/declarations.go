@@ -12,10 +12,12 @@ type Declarations struct {
 	Registering interface {
 		Add(
 			offer contribution.Offer,
+			sequence int,
 		) error
 
 		Hold(
 			offer contribution.Offer,
+			sequence int,
 		)
 
 		Forget(
@@ -25,6 +27,7 @@ type Declarations struct {
 	Activating interface {
 		Serve(
 			offer contribution.Offer,
+			sequence int,
 		)
 
 		Activate(
@@ -44,6 +47,11 @@ type Declarations struct {
 		)
 
 		Installed() []domainextension.ID
+
+		Compare(
+			a domainextension.ID,
+			b domainextension.ID,
+		) int
 
 		RequireFree(
 			offer contribution.Offer,

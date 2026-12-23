@@ -59,7 +59,7 @@ func New(
 	err error,
 ) {
 	parked := due.NewParkedReports(ports.ParkedOperations)
-	records, err := store.New(ctx, ports.DB, ports.Events, ports.Snapshots, ports.Emitter, parked.Parked)
+	records, err := store.New(ctx, ports.DB, ports.Events, ports.Snapshots, ports.Emitter, parked.Parked, ports.ThreadFolders)
 	if err != nil {
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}

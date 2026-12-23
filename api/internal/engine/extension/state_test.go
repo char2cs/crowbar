@@ -23,7 +23,10 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -415,6 +418,18 @@ func (noFolders) FolderByPath(
 	return folder.Folder{}, false, nil
 }
 
+type noThreads struct{}
+
+func (noThreads) Get(
+	context.Context,
+	thread.ID,
+) (
+	threadview.Info,
+	error,
+) {
+	return threadview.Info{}, problem.ErrNotFound
+}
+
 func TestAnApprovalReachesEveryOpenSpace(t *testing.T) {
 	r := newRig(t)
 	log := &factLog{}
@@ -429,7 +444,7 @@ func TestAnApprovalReachesEveryOpenSpace(t *testing.T) {
 		extension.Space
 		extension.Grant
 	}{r.ext.Dispatch, r.ext.Space, r.ext.Grant}
-	require.NoError(t, delivery.NewRelay(bus, r.reg.Subscriptions, relayed, r.ports.Spaces, noFolders{}).Start(t.Context()))
+	require.NoError(t, delivery.NewRelay(bus, r.reg.Subscriptions, relayed, r.ports.Spaces, noFolders{}, noThreads{}).Start(t.Context()))
 	grantID := firstGrant(t, r)
 	require.NoError(t, r.ext.Grant.Revoke(t.Context(), grantID, decision()))
 

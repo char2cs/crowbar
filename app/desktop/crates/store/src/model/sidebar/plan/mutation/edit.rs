@@ -12,6 +12,7 @@ use crate::model::sidebar::plan::mutation::taken::Taken;
 use crate::model::sidebar::reads::host_of;
 use crate::model::sidebar::rows::spaces::kind::Kind;
 use crate::model::sidebar::rows::spaces::pending as pending_rows;
+use crate::model::sidebar::rows::spaces::space_operation;
 use crate::model::sidebar::rows::spaces::target::{Target, resolve};
 
 pub(crate) fn locate(
@@ -159,7 +160,8 @@ fn dismissal(
     let operation = pending_rows::drawn(&slot.store, &state.local_rows)
         .into_iter()
         .find(|held| held.id == row)
-        .and_then(|held| held.operation)?;
+        .and_then(|held| held.operation)
+        .or_else(|| space_operation::has_failed(&slot.store, row).then(|| row.to_owned()))?;
     let mut plan = Plan::of(
         &slot.spec.id,
         vec![Call::delete(format!("/v1/operations/{operation}"))],
@@ -177,6 +179,15 @@ mod tests {
 
     fn sent(plan: &Plan) -> (&str, &str) {
         (plan.calls[0].method, plan.calls[0].path.as_str())
+    }
+
+    #[test]
+    fn a_failed_space_operation_is_dismissed_by_its_own_id() {
+        let (mut state, _) = state();
+        let frame = r#"{"t":"entity","scope":"operations","kind":"operation","id":"sp","v":1,"data":{"id":"sp","kind":"space.delete","state":"failed","spaceId":"p"}}"#;
+        state.apply("local", daemonapi::Frame::decode(frame).unwrap());
+        let plan = dismiss(&state, "sp").unwrap();
+        assert_eq!(sent(&plan), ("DELETE", "/v1/operations/sp"));
     }
 
     #[test]
