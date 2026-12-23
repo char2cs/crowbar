@@ -366,7 +366,10 @@ func createThenProvision(
 
 type startOrder struct {
 	name string
-	hold func(d delivery, folderChange func())
+	hold func(
+		d delivery,
+		folderChange func(),
+	)
 }
 
 func (o startOrder) check(
@@ -392,10 +395,24 @@ func (o startOrder) check(
 	assert.Equal(t, domainoperation.Succeeded, d.operations.op.State)
 }
 
+func heldWhileReviving(
+	d delivery,
+	folderChange func(),
+) {
+	d.threads.revived = folderChange
+}
+
+func heldWhileDelivering(
+	d delivery,
+	folderChange func(),
+) {
+	d.threads.during = folderChange
+}
+
 func TestRetry_WithItsFolderChangingAtTheSameTimeStartsTheThreadOnce(t *testing.T) {
 	tests := []startOrder{
-		{name: "the folder change starts it first", hold: func(d delivery, folderChange func()) { d.threads.revived = folderChange }},
-		{name: "the retry starts it first", hold: func(d delivery, folderChange func()) { d.threads.during = folderChange }},
+		{name: "the folder change starts it first", hold: heldWhileReviving},
+		{name: "the retry starts it first", hold: heldWhileDelivering},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)
