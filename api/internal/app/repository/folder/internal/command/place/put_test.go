@@ -163,4 +163,8 @@ func TestPlaceThread_NoPositionAskedPutsAnotherThreadInFront(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"t-end", "t-front", "u-deep", "u-deep2", "t-a"}, Orders(moved, "u-a"))
+	before, after := gapped(t).Placements(), moved.Placements()
+	assert.Equal(t, before["t-front"], after["t-front"])
+	assert.Equal(t, before["t-a"], after["t-a"])
+	assert.Equal(t, before["t-front"].Order-1, after["t-end"].Order)
 }

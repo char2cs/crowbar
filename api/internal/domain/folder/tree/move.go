@@ -50,7 +50,12 @@ func (t Tree) MoveThread(
 	}
 	moved = t.clone()
 	moved.threads[id] = to
-	moved.arrange(row.Row{Kind: row.Thread, ID: id.String()}, to.Parent(), index)
+	moving := row.Row{Kind: row.Thread, ID: id.String()}
+	if index == folder.NoPosition {
+		moved.add(moving, to.Parent(), index)
+		return moved.revised(t), nil
+	}
+	moved.arrange(moving, to.Parent(), index)
 	return moved.revised(t), nil
 }
 

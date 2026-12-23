@@ -126,6 +126,19 @@ func TestMoveThread_Moves(t *testing.T) {
 	}
 }
 
+func TestMoveThread_WithNoPositionGoesFirstAndLeavesTheOthersAlone(t *testing.T) {
+	current := fixture(t)
+
+	got, err := current.MoveThread("t-ideas", folder.Placement{}, folder.NoPosition, workingSet{})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"t-ideas", "u-ideas", "repo", "repo2", "t-notes"}, ids(got.Children(noParent)))
+	assert.Equal(t, []int{-1, 0, 1, 2, 3}, ordersOf(got.Children(noParent)))
+	before, _ := current.Folder("repo")
+	after, _ := got.Folder("repo")
+	assert.Equal(t, before.Rev, after.Rev)
+}
+
 func TestMoveThread_TakesItsSubThreadsAlong(t *testing.T) {
 	got, err := fixture(t).MoveThread("t-a", folder.Placement{Folder: "wt-b"}, 0, workingSet{})
 
