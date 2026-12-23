@@ -10,6 +10,8 @@ when:
       args: {id: workflow, actionId: workflow.create, origin: user, spaceId: "${space.main.id}", values: {name: board}}
       expect: {status: 200}
     capture: {folderId: /value/@json}
+  - key: mod+w
+  - shell-wait: {id: modal, present: false, deadline: 10s}
   - click: {target: "row-${folderId}"}
 then:
   - shell: {id: "tab:1", state: selected, deadline: 10s}

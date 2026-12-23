@@ -44,6 +44,8 @@ when:
         title: feature search
       expect: {status: 204}
   - surface: shell
+    click: {target: "space-quick-${appSpace}"}
+  - surface: shell
     key: mod+f
   - surface: shell
     type: feature

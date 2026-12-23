@@ -6,7 +6,7 @@ given:
 when:
   - click: {target: sidebar-settings}
   - click: {target: rail-keybindings}
-  - click: {target: chord-navigation.sidebarGit}
+  - click: {target: chord-git.showChanges}
   - key: mod+shift+9
 then:
-  - shell: {id: "settings-row:navigation.sidebarGit", text: Ctrl+Shift+9, deadline: 10s}
+  - shell: {id: "settings-row:git.showChanges", text: Ctrl+Shift+9, deadline: 10s}
