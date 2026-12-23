@@ -1,4 +1,4 @@
-import { isSamePage } from '@/features/extension-page/extension-page-content'
+import { isSamePage } from '@/features/extension-page/content/page-type'
 import type { DocumentRef } from '@/lib/api/document/documents'
 import { documentRefOf, sameDocument } from '@/features/editor/documents/document-ref'
 import { isEditorContent, type PaneContent } from '@/features/panes/types/content/pane-content'

@@ -3,10 +3,8 @@ import { Button } from '@/components/ui/button/button'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { extensionStore } from '@/core/entities/extension/extension-store'
 import { spaceOfKey } from '@/core/entities/operation/list/space-of-key'
-import {
-  pageTypeId,
-  type ExtensionPageContent,
-} from '@/features/extension-page/extension-page-content'
+import { pageTypeId } from '@/features/extension-page/content/page-type'
+import type { ExtensionPageContent } from '@/features/extension-page/content/extension-page-content'
 import { PageFrame } from '@/features/extension-page/frame/page-frame'
 import { usePageFollowUps } from '@/features/extension-page/use-page-follow-ups'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -74,7 +72,8 @@ export function ExtensionPage(props: ExtensionPageProps) {
     .find((extension) => extension.id === extensionId)
     ?.ideTabs.find((declared) => declared.id === tabId)
 
-  if (!spaceId || !hostId || !host?.listed) return null
+  const answered = spaceId && hostId && host?.listed
+  if (!answered) return null
   if (!tab) return <SwitchedOff name={extensionName} />
   return <PlacedPage {...props} hostId={hostId} spaceId={spaceId} entry={tab.entry} />
 }

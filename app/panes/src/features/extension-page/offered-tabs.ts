@@ -1,10 +1,10 @@
 import type { ExtensionContribution } from '@/core/entities/extension/extension-contribution'
-import type { ExtensionPageSpec } from '@/features/extension-page/extension-page-content'
+import type { ExtensionPageSpec } from '@/features/extension-page/content/extension-page-spec'
 import type { PaneParams } from '@/sdk/pane/pane-params'
 
 type IdeTab = ExtensionContribution['ideTabs'][number]
 
-export interface OfferedTab {
+interface OfferedTab {
   extension: ExtensionContribution
   tab: IdeTab
 }

@@ -2,7 +2,7 @@ import type { SpaceDecorations } from '@/core/entities/extension/space-decoratio
 import type { NativeFilesEntry } from '@/features/window/native-chrome/screen/native-files-entry'
 
 type FileTargets = NonNullable<SpaceDecorations['file']>
-export type FileMark = Pick<NativeFilesEntry, 'git' | 'ignored'>
+type FileMark = Pick<NativeFilesEntry, 'git' | 'ignored'>
 
 interface Badge {
   text?: string
@@ -51,17 +51,21 @@ function relativeTo(root: string, target: string): string | null {
   return target.startsWith('/') ? null : target
 }
 
+function badgesAt(files: FileTargets, root: string) {
+  return Object.entries(files).flatMap(([target, decorations]) => {
+    const path = relativeTo(root, target)
+    return path === null ? [] : decorations.map((decoration) => ({ path, ...decoration }))
+  })
+}
+
 function badgesByOwner(files: FileTargets, root: string): Map<string, OwnerBadges> {
   const owners = new Map<string, OwnerBadges>()
-  for (const [target, decorations] of Object.entries(files)) {
-    const path = relativeTo(root, target)
-    if (path === null) continue
-    for (const { owner, surface, kind, data } of decorations) {
-      if (surface !== BADGE_SURFACE || kind !== 'badge' || !data) continue
-      const badges = owners.get(owner) ?? new OwnerBadges()
-      owners.set(owner, badges)
-      badges.add(path, data as Badge)
-    }
+  for (const { path, owner, surface, kind, data } of badgesAt(files, root)) {
+    const isBadge = surface === BADGE_SURFACE && kind === 'badge'
+    if (!isBadge || !data) continue
+    const badges = owners.get(owner) ?? new OwnerBadges()
+    owners.set(owner, badges)
+    badges.add(path, data as Badge)
   }
   return owners
 }

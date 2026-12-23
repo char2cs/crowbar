@@ -1,32 +1,6 @@
-import type { EditorTabBase } from '@/features/panes/types/editor/editor-tab-base'
-import type { PaneParams } from '@/sdk/pane/pane-params'
-
-export interface ExtensionPageSpec {
-  type: 'extensionPage'
-  extensionId: string
-  extensionName: string
-  tabId: string
-  title: string
-  icon: string
-  params: PaneParams
-  workspaceId: string
-}
-
-export interface ExtensionPageContent extends EditorTabBase {
-  type: 'extensionPage'
-  extensionId: string
-  extensionName: string
-  tabId: string
-  icon: string
-  params: PaneParams
-  state?: unknown
-}
-
-export interface ExtensionPagePatch {
-  title?: string
-  state?: unknown
-  params?: PaneParams
-}
+import type { ExtensionPageContent } from '@/features/extension-page/content/extension-page-content'
+import type { ExtensionPagePatch } from '@/features/extension-page/content/extension-page-patch'
+import type { ExtensionPageSpec } from '@/features/extension-page/content/extension-page-spec'
 
 export const pageTypeId = ({ extensionId, tabId }: { extensionId: string; tabId: string }) =>
   `ext.${extensionId}.${tabId}`

@@ -3,8 +3,8 @@ import { handleCreateHomeThread } from '@/components/layout/action/home-actions'
 import { openHomeChat } from '@/components/layout/action/open-actions'
 import { extensionStore } from '@/core/entities/extension/extension-store'
 import { pageSpec, threadTabs } from '@/features/extension-page/offered-tabs'
-import { askAsPage } from '@/features/extension-page/frame/page-actions'
-import type { PageOwner } from '@/features/extension-page/frame/page-session'
+import { askAsPage } from '@/features/extension-page/frame/session/page-actions'
+import type { PageOwner } from '@/features/extension-page/frame/session/page-owner'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
@@ -47,43 +47,50 @@ function openOwnTab(place: Place, tabId: unknown, params: Then['params'] = []): 
   windowPaneStore.getState().bufferActions.openContent(spec, { paneId: place.paneId })
 }
 
+type Navigate = ReturnType<typeof useNavigate>
+
+interface Following extends Place {
+  navigate: Navigate
+}
+
+function openThread({ owner, navigate }: Following, threadId: string): void {
+  showChat()
+  void openHomeChat(owner.spaceId, owner.spaceId, threadId, navigate)
+}
+
+function openNewThread({ owner, navigate }: Following): void {
+  showChat()
+  void handleCreateHomeThread(owner.spaceId, owner.spaceId, navigate)
+}
+
+function followThen(place: Following, answered: unknown): void {
+  const then = (answered ?? {}) as Then
+  if (then.kind === 'open-ide-tab') return openOwnTab(place, then.tab, then.params)
+  if (then.kind === 'open-thread' && typeof then.thread === 'string') openThread(place, then.thread)
+  if (then.kind === 'open-new-thread') openNewThread(place)
+}
+
+async function postCommand(place: Following, action: string): Promise<void> {
+  const answer = await askAsPage(place.owner, action, undefined)
+  if ('then' in answer) followThen(place, answer.then)
+  if ('error' in answer) {
+    report(new UserFacingError(answer.error.message), { action: 'Run the command' })
+  }
+}
+
+function runCommand(place: Following, name: string): void {
+  if (SETTINGS_COMMAND.test(name)) return useUIState.getState().openSettingsDialog('extensions')
+  const declared = ownExtension(place)?.commands.find((found) => found.id === name)
+  if (!declared) return
+  if (declared.opens?.ideTab) return openOwnTab(place, declared.opens.ideTab)
+  if (!declared.opens) void postCommand(place, declared.id)
+}
+
 export function usePageFollowUps(place: Place) {
   const navigate = useNavigate()
-  const { spaceId } = place.owner
-
-  const openThread = (threadId: string) => {
-    showChat()
-    void openHomeChat(spaceId, spaceId, threadId, navigate)
+  const following = { ...place, navigate }
+  return {
+    followUp: (then: unknown) => followThen(following, then),
+    command: (name: string) => runCommand(following, name),
   }
-  const openNewThread = () => {
-    showChat()
-    void handleCreateHomeThread(spaceId, spaceId, navigate)
-  }
-
-  const followUp = (answered: unknown) => {
-    const then = (answered ?? {}) as Then
-    if (then.kind === 'open-ide-tab') return openOwnTab(place, then.tab, then.params)
-    if (then.kind === 'open-thread' && typeof then.thread === 'string') openThread(then.thread)
-    if (then.kind === 'open-new-thread') openNewThread()
-  }
-
-  const post = async (action: string) => {
-    const answer = await askAsPage(place.owner, action, undefined)
-    if ('then' in answer) followUp(answer.then)
-    if ('error' in answer) {
-      report(new UserFacingError(answer.error.message), { action: 'Run the command' })
-    }
-  }
-
-  const command = (name: string) => {
-    if (SETTINGS_COMMAND.test(name)) {
-      return useUIState.getState().openSettingsDialog('extensions')
-    }
-    const declared = ownExtension(place)?.commands.find((found) => found.id === name)
-    if (!declared) return
-    if (declared.opens?.ideTab) return openOwnTab(place, declared.opens.ideTab)
-    if (!declared.opens) void post(declared.id)
-  }
-
-  return { followUp, command }
 }

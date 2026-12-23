@@ -1,4 +1,4 @@
-import type { ExtensionPageContent } from '@/features/extension-page/extension-page-content'
+import type { ExtensionPageContent } from '@/features/extension-page/content/extension-page-content'
 import type { BrowserContent } from './browser-content'
 import type { EditorContent } from '../editor/editor-content'
 import type { HtmlPreviewContent } from './html-preview-content'

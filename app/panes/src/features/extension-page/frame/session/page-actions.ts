@@ -1,3 +1,5 @@
+import type { PageOwner } from './page-owner'
+import type { ActionCall } from '@/lib/api/extension/action-call'
 import { runAction } from '@/lib/api/extension/run-action'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { problemOf } from '@/lib/errors/problem/problem'
@@ -14,14 +16,7 @@ const CODES: Readonly<Record<string, string>> = Object.freeze({
   unavailable: UNAVAILABLE,
 })
 
-export interface PageCaller {
-  extensionId: string
-  spaceId: string
-  folderId?: string
-  threadId?: string
-}
-
-export type PageAnswer = { result: unknown; then?: unknown } | { error: RpcFailure }
+type PageAnswer = { result: unknown; then?: unknown } | { error: RpcFailure }
 
 interface Answered {
   value?: unknown
@@ -48,23 +43,19 @@ function answerOf({ value, then }: Answered): PageAnswer {
   }
 }
 
+function callOf(owner: PageOwner, action: string, values: unknown): ActionCall {
+  const { extensionId, spaceId, folderId, threadId } = owner
+  const ids = { extensionId, spaceId, folderId, threadId }
+  return { ...ids, action, origin: 'page', values: values ?? undefined }
+}
+
 export async function askAsPage(
-  caller: PageCaller,
+  owner: PageOwner,
   action: string,
   values: unknown,
 ): Promise<PageAnswer> {
-  const { extensionId, spaceId, folderId, threadId } = caller
   try {
-    const answered = await runAction<Answered>({
-      extensionId,
-      action,
-      origin: 'page',
-      spaceId,
-      folderId,
-      threadId,
-      values: values ?? undefined,
-    })
-    return answerOf(answered)
+    return answerOf(await runAction<Answered>(callOf(owner, action, values)))
   } catch (error) {
     return { error: failureOf(error) }
   }

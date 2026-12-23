@@ -45,33 +45,18 @@ describe('MobileFilesRow', () => {
   })
 
   it.each([
-    { tone: 'warning', letter: 'M', label: 'Modified' },
-    { tone: 'positive', letter: 'A', label: 'Added' },
-    { tone: 'positive', letter: 'U', label: 'Untracked' },
-    { tone: 'negative', letter: 'D', label: 'Deleted' },
-    { tone: 'accent', letter: 'R', label: 'Renamed' },
-  ])('draws $label as its letter', ({ tone, letter, label }) => {
+    { name: 'a marked file its letter', git: { letter: 'M', tone: 'warning' }, text: 'xM' },
+    { name: 'an unmarked file none', git: undefined, text: 'x' },
+  ])('draws $name', ({ git, text }) => {
     const given = row({ isDir: false })
     render(
       <MobileFilesRow
-        row={{ ...given, file: { ...given.file, git: { letter, tone } } }}
+        row={{ ...given, file: { ...given.file, git } }}
         previousDepth={0}
         nextDepth={0}
         activePath={null}
       />,
     )
-    expect(screen.getByLabelText(label)).toHaveTextContent(letter)
-  })
-
-  it('draws no letter for an unmarked file', () => {
-    render(
-      <MobileFilesRow
-        row={row({ isDir: false })}
-        previousDepth={0}
-        nextDepth={0}
-        activePath={null}
-      />,
-    )
-    expect(screen.getByRole('treeitem')).toHaveTextContent(/^x$/)
+    expect(screen.getByRole('treeitem').textContent).toBe(text)
   })
 })

@@ -1,5 +1,5 @@
 import type { DocumentRef } from '@/lib/api/document/documents'
-import type { ExtensionPageSpec } from '@/features/extension-page/extension-page-content'
+import type { ExtensionPageSpec } from '@/features/extension-page/content/extension-page-spec'
 
 export type OpenEditorTabSpec =
   | {

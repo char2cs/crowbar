@@ -1,33 +1,22 @@
-import { askAsPage, type PageCaller } from './page-actions'
+import { askAsPage } from './page-actions'
+import type { PageHandlers } from './page-handlers'
+import type { PageOwner } from './page-owner'
 import { PageEvents } from './page-events'
 import { fitTitle } from '@/sdk/layout/fit-title'
 import { MAX_STATE_BYTES, SDK_MAJOR } from '@/sdk/sdk-limits'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
 import type { ShellFrame } from '@/sdk/shell/shell-frame'
 
-export type PageShown = Pick<LifecycleMessage, 'paneId' | 'params' | 'state'>
-
-export interface PageHandlers {
-  shown(): PageShown
-  registered(): void
-  keepState(state: unknown): void
-  keepTitle(title: string): void
-  command(command: string): void
-  followUp(then: unknown): void
-}
-
-export interface PageOwner extends PageCaller {
-  hostId: string
-  typeId: string
-}
-
 type Incoming = Readonly<Record<string, unknown>>
 type Serve = (frame: Incoming) => string | undefined
 
 const UNREADABLE = 'invalid message'
 
+const isText = (value: unknown): value is string => typeof value === 'string'
+const isCount = (value: unknown): value is number => typeof value === 'number'
+
 function parsed(data: unknown): Incoming | null {
-  if (typeof data !== 'string') return null
+  if (!isText(data)) return null
   try {
     const frame = JSON.parse(data) as Incoming | null
     return frame?.sdk === SDK_MAJOR ? frame : null
@@ -81,7 +70,7 @@ export class PageSession {
 
   private serve(frame: Incoming | null): string | undefined {
     const kind = frame?.kind
-    if (!frame || typeof kind !== 'string') return UNREADABLE
+    if (!frame || !isText(kind)) return UNREADABLE
     if (!Object.hasOwn(this.serves, kind)) return `${kind} is not served here`
     return this.serves[kind](frame)
   }
@@ -97,7 +86,7 @@ export class PageSession {
   }
 
   private request({ id, method, params }: Incoming): string | undefined {
-    if (typeof id !== 'number' || typeof method !== 'string') return UNREADABLE
+    if (!isCount(id) || !isText(method)) return UNREADABLE
     void askAsPage(this.owner, method, params).then((answer) => {
       if (this.stopped) return
       if ('error' in answer) return this.send({ kind: 'response', id, error: answer.error })
@@ -108,13 +97,13 @@ export class PageSession {
   }
 
   private subscribe({ id, event }: Incoming): string | undefined {
-    if (typeof id !== 'number' || typeof event !== 'string') return UNREADABLE
+    if (!isCount(id) || !isText(event)) return UNREADABLE
     this.events.subscribe(id, event)
     return undefined
   }
 
   private unsubscribe({ id }: Incoming): string | undefined {
-    if (typeof id !== 'number') return UNREADABLE
+    if (!isCount(id)) return UNREADABLE
     this.events.unsubscribe(id)
     return undefined
   }
@@ -127,13 +116,13 @@ export class PageSession {
   }
 
   private setTitle({ title }: Incoming): string | undefined {
-    if (typeof title !== 'string') return UNREADABLE
+    if (!isText(title)) return UNREADABLE
     this.handlers.keepTitle(fitTitle(title))
     return undefined
   }
 
   private command({ command }: Incoming): string | undefined {
-    if (typeof command !== 'string') return UNREADABLE
+    if (!isText(command)) return UNREADABLE
     this.handlers.command(command)
     return undefined
   }

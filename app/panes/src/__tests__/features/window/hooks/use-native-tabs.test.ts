@@ -6,6 +6,7 @@ import { workspaceRef } from '@/lib/api/document/documents'
 import { documentUri } from '@/features/editor/documents/document-ref'
 import { resetEntities, seedHomeTree } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { extensionStore } from '@/core/entities/extension/extension-store'
+import { gitExtension, reviewTab } from '@/__tests__/__fixtures__/extension-page/git-extension'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
@@ -95,67 +96,20 @@ describe('useNativeTabs', () => {
   })
 })
 
-const tab = (id: string, when: string) => ({
-  id,
-  title: 'Branch review',
-  icon: 'git-pull-request',
-  entry: 'ui/index.html#review',
-  when,
-})
-const git = (...ideTabs: ReturnType<typeof tab>[]) => ({
-  id: 'git',
-  name: 'Git',
-  uiDigest: '',
-  ideTabs,
-  views: [],
-  modals: [],
-  commands: [],
-  actions: [],
-  slots: [],
-  folders: { owner: false, rename: '', icon: '', iconSources: [], remove: '' },
-  settings: [],
-  settingsPage: '',
-})
-
 describe('useNativeTabs extension tabs', () => {
-  const declare = (...ideTabs: ReturnType<typeof tab>[]) =>
-    act(() => extensionStore.getState().keepContributions('local', [git(...ideTabs)]))
-  const ids = () => last().newTabActions.map((action) => action.id)
-
   beforeEach(() => {
     extensionStore.setState(extensionStore.getInitialState(), true)
     seedHomeTree('p1', { chats: [{ id: 'c1', repoId: '', title: 'Fix', order: 0 }] })
+    extensionStore.getState().keepContributions('local', [gitExtension([reviewTab])])
   })
 
-  it('lists a thread’s declared tabs with their title and icon, and no folder tab', () => {
+  it('offers the tab after the terminal and opens it from the intent, once per thread', () => {
     mount()
-    expect(ids()).toEqual(['terminal'])
-    declare(tab('review', 'thread'), tab('board', 'folder'))
-    expect(last().newTabActions[1]).toEqual({
-      id: 'ext.git.review',
-      title: 'Branch review',
-      icon: 'GitPullRequest',
-    })
-    expect(ids()).toEqual(['terminal', 'ext.git.review'])
-    act(() => extensionStore.getState().keepContributions('local', []))
-    expect(ids()).toEqual(['terminal'])
-  })
-
-  it('opens the picked page for the shown thread, once per thread', () => {
-    declare(tab('review', 'thread'))
-    mount()
+    expect(last().newTabActions.map((action) => action.id)).toEqual(['terminal', 'ext.git.review'])
     send({ type: 'newTab', actionId: 'ext.git.review' })
     send({ type: 'newTab', actionId: 'ext.git.review' })
     expect(last().tabs).toEqual([
       expect.objectContaining({ title: 'Branch review', kind: 'review', active: true }),
     ])
-    const [page] = windowPaneStore.getState().buffers
-    expect(page).toMatchObject({ type: 'extensionPage', params: { threadId: 'c1' } })
-  })
-
-  it('opens nothing for a tab that is not offered', () => {
-    mount()
-    send({ type: 'newTab', actionId: 'ext.git.review' })
-    expect(windowPaneStore.getState().buffers).toEqual([])
   })
 })

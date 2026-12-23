@@ -17,10 +17,8 @@ import { newBuffer } from './new-buffer'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { documentRefOf } from '@/features/editor/documents/document-ref'
 import { nanoid } from 'nanoid'
-import {
-  patchExtensionPage,
-  type ExtensionPagePatch,
-} from '@/features/extension-page/extension-page-content'
+import { patchExtensionPage } from '@/features/extension-page/content/page-type'
+import type { ExtensionPagePatch } from '@/features/extension-page/content/extension-page-patch'
 import { report } from '@/lib/errors/report'
 import { browserTabName } from '@/features/browser/lib/browser-tab-name'
 import type { BufferActions } from './buffer-actions'

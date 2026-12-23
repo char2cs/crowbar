@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { PageSession, type PageHandlers, type PageOwner } from './page-session'
+import { PageSession } from './session/page-session'
+import type { PageHandlers } from './session/page-handlers'
+import type { PageOwner } from './session/page-owner'
 import { pageUrl } from './page-url'
 import { readThemeTokens } from './theme-tokens'
 import { Button } from '@/components/ui/button/button'
@@ -9,7 +11,7 @@ import { SHELL_KEYS } from '@/features/settings/lib/shell/shell-settings'
 import { SETTINGS_FRAME_VERSION } from '@/sdk/sdk-limits'
 import type { PaneParams } from '@/sdk/pane/pane-params'
 
-export interface PageFrameProps extends Omit<PageHandlers, 'shown' | 'registered'> {
+interface PageFrameProps extends Omit<PageHandlers, 'shown' | 'registered'> {
   owner: PageOwner
   entry: string
   paneId: string
@@ -33,53 +35,70 @@ function sharedSettings(): Record<string, unknown> {
   return Object.fromEntries(SHELL_KEYS.map((key) => [key, settings[key]]))
 }
 
+interface Latest {
+  props: PageFrameProps
+  kept: unknown
+}
+
+function handlersOf(latest: RefObject<Latest>, registered: () => void): PageHandlers {
+  const shown = () => {
+    const { paneId, params } = latest.current.props
+    return { paneId, params, state: latest.current.kept }
+  }
+  const keepState = (state: unknown) => {
+    latest.current.kept = state
+    latest.current.props.keepState(state)
+  }
+  return {
+    shown,
+    registered,
+    keepState,
+    keepTitle: (title) => latest.current.props.keepTitle(title),
+    command: (command) => latest.current.props.command(command),
+    followUp: (then) => latest.current.props.followUp(then),
+  }
+}
+
+function listenTo(element: HTMLIFrameElement | null, session: PageSession): () => void {
+  const hear = (event: MessageEvent) => {
+    if (event.source && event.source === element?.contentWindow) session.receive(event.data)
+  }
+  window.addEventListener('message', hear)
+  return () => window.removeEventListener('message', hear)
+}
+
+function closingOf(session: PageSession, unlisten: () => void): () => void {
+  return () => {
+    unlisten()
+    session.lifecycle('destroy')
+    session.stop()
+  }
+}
+
 function usePageSession(props: PageFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null)
   const session = useRef<PageSession | null>(null)
-  const [registered, setRegistered] = useState(false)
-  const current = useRef(props)
-  const kept = useRef(props.state)
+  const [live, setLive] = useState<PageSession | null>(null)
+  const latest = useRef<Latest>({ props, kept: props.state })
 
   useLayoutEffect(() => {
-    current.current = props
-    kept.current = props.state
+    latest.current = { props, kept: props.state }
   })
 
   useLayoutEffect(() => {
     const element = frame.current
     const post = (text: string) => element?.contentWindow?.postMessage(text, '*')
-    const opened = new PageSession(current.current.owner, post, {
-      shown: () => {
-        const { paneId, params } = current.current
-        return { paneId, params, state: kept.current }
-      },
-      registered: () => setRegistered(true),
-      keepState: (state) => {
-        kept.current = state
-        current.current.keepState(state)
-      },
-      keepTitle: (title) => current.current.keepTitle(title),
-      command: (command) => current.current.command(command),
-      followUp: (then) => current.current.followUp(then),
-    })
-    const hear = (event: MessageEvent) => {
-      if (event.source && event.source === element?.contentWindow) opened.receive(event.data)
-    }
-    window.addEventListener('message', hear)
+    const handlers = handlersOf(latest, () => setLive(opened))
+    const opened = new PageSession(latest.current.props.owner, post, handlers)
     session.current = opened
-    return () => {
-      window.removeEventListener('message', hear)
-      opened.lifecycle('destroy')
-      opened.stop()
-    }
+    return closingOf(opened, listenTo(element, opened))
   }, [])
 
-  return { frame, session, registered }
+  return { frame, session, live }
 }
 
 function useShellFrames(
-  session: RefObject<PageSession | null>,
-  registered: boolean,
+  live: PageSession | null,
   { active, params }: Pick<PageFrameProps, 'active' | 'params'>,
 ) {
   const themeVersion = useThemeVersion()
@@ -87,25 +106,23 @@ function useShellFrames(
   const settings = useSettingsStore((s) => s.settings)
 
   useEffect(() => {
-    if (registered) session.current?.send({ kind: 'theme', tokens: readThemeTokens() })
-  }, [session, registered, themeVersion, theme])
+    live?.send({ kind: 'theme', tokens: readThemeTokens() })
+  }, [live, themeVersion, theme])
 
   useEffect(() => {
-    if (!registered) return
-    const values = sharedSettings()
-    session.current?.send({ kind: 'settings', version: SETTINGS_FRAME_VERSION, values })
-  }, [session, registered, settings])
+    live?.send({ kind: 'settings', version: SETTINGS_FRAME_VERSION, values: sharedSettings() })
+  }, [live, settings])
 
   useEffect(() => {
-    if (registered) session.current?.lifecycle(active ? 'activate' : 'deactivate')
-  }, [session, registered, active, params])
+    live?.lifecycle(active ? 'activate' : 'deactivate')
+  }, [live, active, params])
 }
 
 function LivePage({ src, onReload, ...props }: PageFrameProps & { src: string; onReload(): void }) {
-  const { frame, session, registered } = usePageSession(props)
+  const { frame, session, live } = usePageSession(props)
   const [strayed, setStrayed] = useState(false)
   const loads = useRef(0)
-  useShellFrames(session, registered, props)
+  useShellFrames(live, props)
 
   const loaded = () => {
     loads.current += 1

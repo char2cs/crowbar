@@ -5,7 +5,7 @@ import { extensionStore } from '@/core/entities/extension/extension-store'
 import { spaceOfKey } from '@/core/entities/operation/list/space-of-key'
 import type { SpaceDecorations } from '@/core/entities/extension/space-decorations'
 import { splitHostKey } from '@/core/stream/scope/host-scope'
-import type { HeaderBranch } from '@/features/tabs/hooks/chat-header-model'
+import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
 import { useResolvedHost } from '@/lib/host/host-resolve'
 
 type Decoration = NonNullable<SpaceDecorations['thread']>[string][number]
@@ -31,7 +31,7 @@ function segmentsOf(decorations: readonly Decoration[]): Segment[] {
   })
 }
 
-function branchOf(segments: readonly Segment[]): HeaderBranch | undefined {
+function branchOf(segments: readonly Segment[]): ChatHeaderModel['branch'] {
   const textOf = (tone: string) => segments.find((s) => s.mono && s.tone === tone)?.text
   const name = textOf('muted')
   if (!name) return undefined
@@ -40,7 +40,7 @@ function branchOf(segments: readonly Segment[]): HeaderBranch | undefined {
   return { name, ...(added && { added }), ...(deleted && { deleted }) }
 }
 
-export function useThreadBranch(threadId: string): HeaderBranch | undefined {
+export function useThreadBranch(threadId: string): ChatHeaderModel['branch'] {
   const { hostId, spaceId } = useThreadPlace(threadId)
   const folderId = useStore(entityStore, (s) => {
     const owned = Object.entries(s.byKind.folder).find(

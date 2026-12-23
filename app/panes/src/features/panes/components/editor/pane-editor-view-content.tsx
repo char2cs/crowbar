@@ -7,7 +7,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from 'react'
-import type { ExtensionPageContent } from '@/features/extension-page/extension-page-content'
+import type { ExtensionPageContent } from '@/features/extension-page/content/extension-page-content'
 import { useBuffersByIds } from '@/features/workspace/stores/hooks/use-buffer-store'
 import type { BrowserContent } from '@/features/panes/types/content/browser-content'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'

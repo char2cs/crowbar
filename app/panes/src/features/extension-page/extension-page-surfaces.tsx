@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ExtensionPageContent } from '@/features/extension-page/extension-page-content'
+import type { ExtensionPageContent } from '@/features/extension-page/content/extension-page-content'
 import { ExtensionPage } from '@/features/extension-page/extension-page'
 import { sidebarSurfaceOf, sidebarSurfaceRoot } from '@/features/panes/lib/chat/sidebar-surface'
 
@@ -14,11 +14,10 @@ interface ExtensionPageSurfacesProps {
 
 function useWarmPages(
   pages: readonly ExtensionPageContent[],
-  activeId: string | null,
-  showing: boolean,
+  visibleId: string | null,
 ): ExtensionPageContent[] {
   const [shown, setShown] = useState<readonly string[]>([])
-  const onScreen = showing && pages.some((page) => page.id === activeId) ? activeId : null
+  const onScreen = pages.some((page) => page.id === visibleId) ? visibleId : null
   if (onScreen && shown[0] !== onScreen) {
     setShown([onScreen, ...shown.filter((id) => id !== onScreen)])
   }
@@ -33,7 +32,7 @@ export function ExtensionPageSurfaces({
   activeId,
   showing,
 }: ExtensionPageSurfacesProps) {
-  return useWarmPages(pages, activeId, showing).map((page) => {
+  return useWarmPages(pages, showing ? activeId : null).map((page) => {
     const isActive = page.id === activeId
     return (
       <div

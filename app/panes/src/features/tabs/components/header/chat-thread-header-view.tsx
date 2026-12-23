@@ -49,15 +49,21 @@ export function ChatThreadHeaderView({
         {place && (
           <span className={cn(ROW_SUBLABEL, 'flex items-center gap-1')}>
             {glyph('sm')}
-            <span data-testid="chat-thread-header-route" className="flex min-w-0 whitespace-pre">
-              <span className="truncate">{place}</span>
-              {branch?.added && <span className="text-git-added"> {branch.added}</span>}
-              {branch?.deleted && <span className="text-git-deleted"> {branch.deleted}</span>}
-            </span>
+            <RouteLine place={place} branch={branch} />
           </span>
         )}
       </span>
     </div>
+  )
+}
+
+function RouteLine({ place, branch }: { place: string; branch: ChatHeaderModel['branch'] }) {
+  return (
+    <span data-testid="chat-thread-header-route" className="flex min-w-0 whitespace-pre">
+      <span className="truncate">{place}</span>
+      {branch?.added && <span className="text-git-added"> {branch.added}</span>}
+      {branch?.deleted && <span className="text-git-deleted"> {branch.deleted}</span>}
+    </span>
   )
 }
 

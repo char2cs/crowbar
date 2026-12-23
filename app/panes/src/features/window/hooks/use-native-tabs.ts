@@ -66,8 +66,8 @@ function snapshotOf(
 }
 
 function runNewTabAction(actionId: string, handlers: NewTabHandlers): void {
-  if (actionId === TERMINAL) handlers.onNewTerminal()
-  else handlers.onOpenPage(actionId)
+  if (actionId === TERMINAL) return handlers.onNewTerminal()
+  handlers.onOpenPage(actionId)
 }
 
 function handleIntent(intent: NativeChromeIntent, paneId: string, handlers: NewTabHandlers): void {

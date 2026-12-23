@@ -2,7 +2,7 @@ import { apiBaseFor } from '@/lib/api/fetch'
 
 const BUNDLE_DIR = /^\/?(ui\/)?/
 
-export interface PageAddress {
+interface PageAddress {
   hostId: string
   extensionId: string
   typeId: string

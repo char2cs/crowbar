@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useStore } from 'zustand'
 import { extensionStore } from '@/core/entities/extension/extension-store'
-import { fileMarks, type FileMark } from '@/features/window/lib/file-marks'
+import { fileMarks } from '@/features/window/lib/file-marks'
 import { useThreadBranch, useThreadPlace } from '@/features/window/lib/thread-branch'
 import { openDocument } from '@/features/editor/documents/open/open-document'
 import { workspaceRef } from '@/lib/api/document/documents'
@@ -38,7 +38,7 @@ const EMPTY: NativeFiles = {
   compactFolders: false,
 }
 
-function toEntries(files: FileEntry[], mark: (path: string) => FileMark): NativeFilesEntry[] {
+function toEntries(files: FileEntry[], mark: ReturnType<typeof fileMarks>): NativeFilesEntry[] {
   return files.flatMap((file) =>
     file.isNewItem || file.isEditing
       ? []
@@ -77,7 +77,7 @@ function useDrawerHeader(chatId: string): FilesHeader {
   )
 }
 
-function useFileMarks(chatId: string, root: string): (path: string) => FileMark {
+function useFileMarks(chatId: string, root: string): ReturnType<typeof fileMarks> {
   const { hostId, spaceId } = useThreadPlace(chatId)
   const files = useStore(extensionStore, (s) => s.hosts[hostId]?.spaces[spaceId]?.file)
   const contributions = useStore(extensionStore, (s) => s.hosts[hostId]?.contributions)
