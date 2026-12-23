@@ -24,6 +24,7 @@ when:
   - key: mod+shift+9
   - shell-wait: {id: "settings-row:workflow.openBoard", text: Ctrl+Shift+9, deadline: 10s}
   - key: mod+w
+  - shell-wait: {id: "tab:2", state: selected, deadline: 30s}
   - key: mod+shift+9
 then:
-  - shell: {id: "tab:2", state: selected, deadline: 10s}
+  - shell: {id: "tab:3", state: selected, deadline: 10s}

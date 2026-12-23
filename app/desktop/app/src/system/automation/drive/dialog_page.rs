@@ -112,6 +112,8 @@ mod tests {
     use super::*;
     use crate::shell::shell_view::test_support::{Opened, in_modal, listed, register, run};
 
+    const CASES: [(&str, Option<&str>); 2] = [("page:Attach", Some("Attach")), ("row-t1", None)];
+
     fn with_dialog(cx: &mut TestAppContext) -> (Opened, PaneId) {
         let mut opened = listed(cx);
         let chat = opened.pane.clone();
@@ -154,8 +156,9 @@ mod tests {
 
     #[test]
     fn a_page_target_names_its_control_and_another_target_does_not() {
-        assert_eq!(control_of("page:Attach"), Some("Attach"));
-        assert_eq!(control_of("row-t1"), None);
+        for (target, control) in CASES {
+            assert_eq!(control_of(target), control, "{target}");
+        }
     }
 
     #[gpui::test]

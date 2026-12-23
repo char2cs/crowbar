@@ -61,11 +61,9 @@ when:
       args: {projectId: "${appSpace}"}
       deadline: 30s
       contains: {/entries: [{owner: git, surface: thread-header.chips}]}
-  - surface: shell
-    click: {target: "space-quick-${appSpace}"}
+  - click: {target: "space-quick-${appSpace}"}
   - clock.advance: 1s
-  - surface: shell
-    click: {target: row-7a140000-0000-4000-8000-000000000006}
+  - click: {target: row-7a140000-0000-4000-8000-000000000006}
 then:
   - get:
       action: git.action

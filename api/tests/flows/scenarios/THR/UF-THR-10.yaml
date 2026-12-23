@@ -13,7 +13,9 @@ when:
   - key: mod+enter
   - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /data/lastTurn/status: done}, deadline: 30s}
   - key: mod+w
+  - shell-wait: {id: "tab:1", present: false, deadline: 30s}
   - key: mod+shift+t
 then:
   - wait-for: {event: entity, scope: spaces, match: {/kind: space, /id: "${space.main.id}"}, deadline: 30s}
   - shell: {id: "tab:1", state: selected, deadline: 30s}
+  - shell: {id: "pane:p1", text: "# hello", deadline: 30s}

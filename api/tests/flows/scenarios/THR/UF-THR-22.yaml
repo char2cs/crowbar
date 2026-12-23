@@ -18,3 +18,4 @@ when:
 then:
   - wait-for: {event: entity, scope: spaces, match: {/kind: space, /id: "${space.main.id}"}, deadline: 30s}
   - shell: {id: screen}
+  - shell: {id: modal, text: new-thread, deadline: 10s}
