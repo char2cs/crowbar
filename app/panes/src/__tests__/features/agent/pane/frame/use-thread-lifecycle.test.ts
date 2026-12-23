@@ -22,7 +22,12 @@ function setThread(state: Thread['state']) {
   putEntities('thread', [threadRecord({ thread: 'c1', spaceId: 'p1', state })])
 }
 
-function failCreate(id: string, message: string, updatedAt: string) {
+function failCreate(
+  id: string,
+  message: string,
+  updatedAt: string,
+  state: 'failed' | 'lapsed' = 'failed',
+) {
   putEntities('operation', [
     {
       id,
@@ -30,7 +35,7 @@ function failCreate(id: string, message: string, updatedAt: string) {
       label: 'New thread',
       spaceId: 'p1',
       threadId: 'c1',
-      state: 'failed',
+      state,
       items: [],
       error: { code: 'internal', message },
       dismissed: false,
@@ -69,6 +74,15 @@ describe('useThreadLifecycle', () => {
     const { failed } = failedThread()
     expect(failed().error?.message).toBe('second try')
   })
+
+  it.each(['failed' as const, 'lapsed' as const])(
+    'reads the reason of a thread.create that ended %s',
+    (state) => {
+      setThread('failed')
+      failCreate('op1', 'the daemon restarted', '2026-01-01T00:00:00Z', state)
+      expect(lifecycle().current).toMatchObject({ error: { message: 'the daemon restarted' } })
+    },
+  )
 
   it.each([
     {

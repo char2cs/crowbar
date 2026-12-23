@@ -16,6 +16,7 @@ import type { ThreadSignpost } from '@/features/agent/composer/signpost/thread-s
 
 const THREAD = 'thread'
 const FAILED = 'failed'
+const ENDED_BADLY: readonly string[] = [FAILED, 'lapsed']
 
 interface ThreadAddress {
   hostId: string
@@ -48,7 +49,8 @@ function deleteThread(address: ThreadAddress): void {
 
 function createFailureOf(threadId: string): Problem | undefined {
   const failed = Object.values(operationsState().ops).filter(
-    (op) => op.kind === 'thread.create' && op.threadId === threadId && op.state === FAILED,
+    (op) =>
+      op.kind === 'thread.create' && op.threadId === threadId && ENDED_BADLY.includes(op.state),
   )
   return failed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.error
 }
