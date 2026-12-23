@@ -78,12 +78,16 @@ impl Registry {
         id: &str,
         (version, staged): (String, Box<StagedView>),
     ) {
-        let unreplaced = |record: &&mut RecordView| {
-            record.id == id && record.staged.is_none() && record.staged_version.is_empty()
+        let same = |record: &&mut RecordView| {
+            record.id == id && [version.as_str(), ""].contains(&record.staged_version.as_str())
         };
-        if let Some(record) = self.records.iter_mut().find(unreplaced) {
-            record.staged_version = version;
-            record.staged = Some(*staged);
+        let Some(record) = self.records.iter_mut().find(same) else {
+            return;
+        };
+        record.staged_version = version;
+        match record.staged.as_mut() {
+            Some(read) => read.refused = staged.refused,
+            None => record.staged = Some(*staged),
         }
     }
 
@@ -232,6 +236,17 @@ mod tests {
         assert_eq!(loaded().flip(&accept), None);
     }
 
+    fn a_refusal_keeps_its_reason_when_the_same_update_was_read_meanwhile() {
+        let accept = Command::Accept("dw".to_owned());
+        let mut registry = waiting();
+        let undo = registry.flip(&accept);
+        registry.records[0].staged_version = "2".to_owned();
+        registry.records[0].staged = Some(StagedView::default());
+        registry.fail(&accept, (undo, "no".to_owned()));
+        let refused = Some("no".to_owned());
+        assert_eq!(update(&registry).0, WaitingUpdate::Reviewable { refused });
+    }
+
     fn a_refusal_never_puts_an_older_update_over_one_read_meanwhile() {
         let accept = Command::Accept("dw".to_owned());
         let mut registry = waiting();
@@ -274,7 +289,8 @@ mod tests {
         assert_eq!(registry.flip(&Command::Enable("none".to_owned())), None);
     }
 
-    const CASES: [fn(); 3] = [
+    const CASES: [fn(); 4] = [
+        a_refusal_keeps_its_reason_when_the_same_update_was_read_meanwhile,
         accepting_drops_the_waiting_line_at_once_and_a_refusal_returns_it_with_the_reason,
         a_refusal_never_puts_an_older_update_over_one_read_meanwhile,
         a_failed_command_puts_back_what_it_flipped_and_a_command_on_nothing_flips_nothing,

@@ -149,7 +149,6 @@ mod tests {
     type Listed = (ReviewPurpose, &'static str, Vec<&'static str>);
     type Case = (&'static str, &'static str, &'static str, Option<Listed>);
 
-    #[test]
     fn each_review_lists_the_permissions_of_the_version_it_is_about() {
         let fresh = (
             ReviewPurpose::TurnOn,
@@ -179,7 +178,6 @@ mod tests {
         }
     }
 
-    #[test]
     fn a_never_reviewed_extension_is_reviewed_to_be_turned_on_before_its_update() {
         let unreviewed = WAITING
             .replace(r#""desired":"enabled""#, r#""desired":"disabled""#)
@@ -191,7 +189,6 @@ mod tests {
         );
     }
 
-    #[test]
     fn an_update_lists_only_what_the_waiting_version_adds() {
         let review = registry(WAITING, GRANTS).review("dw", None).unwrap();
         let tools: Vec<&str> = review.tools.iter().map(|tool| tool.name.as_str()).collect();
@@ -200,7 +197,6 @@ mod tests {
         assert_eq!(review.commands, ["rm -rf build"]);
     }
 
-    #[test]
     fn review_carries_the_declared_identity_additions_tools_and_the_remote_host() {
         let review = registry(OFF, GRANTS)
             .review("dw", Some("build-box"))
@@ -224,5 +220,19 @@ mod tests {
             review.asks[0].sentence,
             "Workflows wants to run git on build-box. This lets Workflows run any command and read any file as you."
         );
+    }
+
+    const CASES: [fn(); 4] = [
+        each_review_lists_the_permissions_of_the_version_it_is_about,
+        a_never_reviewed_extension_is_reviewed_to_be_turned_on_before_its_update,
+        an_update_lists_only_what_the_waiting_version_adds,
+        review_carries_the_declared_identity_additions_tools_and_the_remote_host,
+    ];
+
+    #[test]
+    fn a_review_asks_about_the_version_it_is_for() {
+        for case in CASES {
+            case();
+        }
     }
 }

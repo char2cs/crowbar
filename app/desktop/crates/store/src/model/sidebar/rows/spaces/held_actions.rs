@@ -103,7 +103,6 @@ mod tests {
         (row.activity, row.operation.map(|shown| shown.phase))
     }
 
-    #[test]
     fn a_row_shows_its_latest_action_unless_the_daemon_already_says_something() {
         let (running, failed) = (held(Some("f"), None), held(Some("f"), Some("no")));
         let elsewhere = held(Some("g"), None);
@@ -137,7 +136,6 @@ mod tests {
         }
     }
 
-    #[test]
     fn a_refused_action_on_a_failed_folder_is_shown_over_the_folders_own_failure() {
         let failed = held(Some("f"), Some("no"));
         let folder = Operation {
@@ -151,7 +149,6 @@ mod tests {
         assert_eq!(shown, Some(refused_for("no")));
     }
 
-    #[test]
     fn a_refused_row_action_names_the_id_it_is_retried_with() {
         let failed = held(Some("f"), Some("no"));
         let mut rows = [Row::new("f", RowKind::Folder, 0, "Stuff")];
@@ -163,7 +160,6 @@ mod tests {
         assert_eq!(id, Some(OperationId::from("a")));
     }
 
-    #[test]
     fn a_header_shows_only_an_action_of_the_space_itself() {
         let (own, on_row) = (held(None, None), held(Some("f"), None));
         let cases = [
@@ -175,6 +171,20 @@ mod tests {
             let shown = header(&actions, space);
             let id = shown.as_ref().map(|held| held.id.as_str());
             assert_eq!(id, wanted, "{space}");
+        }
+    }
+
+    const CASES: [fn(); 4] = [
+        a_row_shows_its_latest_action_unless_the_daemon_already_says_something,
+        a_refused_action_on_a_failed_folder_is_shown_over_the_folders_own_failure,
+        a_refused_row_action_names_the_id_it_is_retried_with,
+        a_header_shows_only_an_action_of_the_space_itself,
+    ];
+
+    #[test]
+    fn a_held_action_shows_where_it_was_run() {
+        for case in CASES {
+            case();
         }
     }
 }
