@@ -61,13 +61,13 @@ func TestProject_RefusesATransactionWithoutASQLHandle(t *testing.T) {
 
 func placed(
 	thread string,
-	folder string,
+	in string,
 	order int,
 ) record.PlacementRecord {
 	return record.PlacementRecord{
 		Thread: thread,
 		Space:  TestSpace,
-		Folder: folder,
+		Folder: in,
 		Order:  order,
 	}
 }
@@ -200,12 +200,12 @@ func TestProject_ANewRowInALargeLevelWritesOnlyItsOwnFacts(t *testing.T) {
 	tests := []struct {
 		name   string
 		insert func(domaintree.Tree) (domaintree.Tree, error)
-		facts  int
+		wrote  []string
 	}{
-		{"a thread at the front", newThreadAt(0), 0},
-		{"a thread at the end", newThreadAt(1 << 20), 0},
-		{"a folder at the front", newFolderAt(t, 0), 1},
-		{"a folder at the end", newFolderAt(t, 1<<20), 1},
+		{"a thread at the front", newThreadAt(0), nil},
+		{"a thread at the end", newThreadAt(1 << 20), nil},
+		{"a folder at the front", newFolderAt(t, 0), []string{"new"}},
+		{"a folder at the end", newFolderAt(t, 1<<20), []string{"new"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -218,19 +218,40 @@ func TestProject_ANewRowInALargeLevelWritesOnlyItsOwnFacts(t *testing.T) {
 
 			require.NoError(t, f.Project(t, before, before.WithTree(created), 2))
 
-			facts := f.Facts(t)
-			require.Len(t, facts, tc.facts)
-			for _, fact := range facts {
-				assert.Contains(t, fact, `"target":"new"`)
-			}
+			assert.Equal(t, tc.wrote, targetsOf(t, f.Facts(t)))
 		})
 	}
 }
 
+func targetsOf(
+	t *testing.T,
+	facts []string,
+) (
+	targets []string,
+) {
+	t.Helper()
+	for _, fact := range facts {
+		var envelope journal.Envelope
+		require.NoError(t, json.Unmarshal([]byte(fact), &envelope))
+		targets = append(targets, envelope.Target)
+	}
+	return targets
+}
+
 func newThreadAt(
 	index int,
-) func(domaintree.Tree) (domaintree.Tree, error) {
-	return func(current domaintree.Tree) (domaintree.Tree, error) {
+) func(
+	domaintree.Tree,
+) (
+	domaintree.Tree,
+	error,
+) {
+	return func(
+		current domaintree.Tree,
+	) (
+		domaintree.Tree,
+		error,
+	) {
 		return current.InsertThread("new", folder.Placement{}, index)
 	}
 }
@@ -238,10 +259,20 @@ func newThreadAt(
 func newFolderAt(
 	t *testing.T,
 	index int,
-) func(domaintree.Tree) (domaintree.Tree, error) {
+) func(
+	domaintree.Tree,
+) (
+	domaintree.Tree,
+	error,
+) {
 	t.Helper()
 	created := UserFolder(t, "new")
-	return func(current domaintree.Tree) (domaintree.Tree, error) {
+	return func(
+		current domaintree.Tree,
+	) (
+		domaintree.Tree,
+		error,
+	) {
 		return current.InsertFolder(created, index)
 	}
 }

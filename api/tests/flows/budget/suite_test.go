@@ -136,6 +136,17 @@ func stubTools(
 	return dir
 }
 
+func requireExported(
+	t *testing.T,
+	written string,
+	names []string,
+) {
+	t.Helper()
+	for _, name := range names {
+		require.Contains(t, written, "CROWBAR_FLOWS_"+name)
+	}
+}
+
 func TestTheBudgetRunSetsUpTheDesktopAppItIsGiven(t *testing.T) {
 	const unmeasured = "'action to chat shown' was NOT measured"
 	tests := []struct {
@@ -158,9 +169,7 @@ func TestTheBudgetRunSetsUpTheDesktopAppItIsGiven(t *testing.T) {
 			require.NoError(t, err, string(out))
 			written, err := os.ReadFile(record)
 			require.NoError(t, err)
-			for _, name := range tc.set {
-				require.Contains(t, string(written), "CROWBAR_FLOWS_"+name)
-			}
+			requireExported(t, string(written), tc.set)
 			require.Equal(t, tc.app != "", strings.Contains(string(written), "CROWBAR_FLOWS_SHELL="))
 			require.Equal(t, tc.unmeasured, strings.Contains(string(out), unmeasured))
 		})

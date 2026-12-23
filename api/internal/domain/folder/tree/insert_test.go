@@ -175,8 +175,10 @@ func levelOf(
 
 func orderByID(
 	current tree.Tree,
-) map[string]int {
-	orders := map[string]int{}
+) (
+	orders map[string]int,
+) {
+	orders = map[string]int{}
 	for _, listed := range current.Children(noParent) {
 		orders[listed.ID] = listed.Order
 	}
@@ -202,12 +204,12 @@ func TestInsert_ANewRowRenumbersNoSibling(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			thread, err := levelOf(t, tc.level...).InsertThread("new", folder.Placement{}, tc.index)
+			placed, err := levelOf(t, tc.level...).InsertThread("new", folder.Placement{}, tc.index)
 			require.NoError(t, err)
 			folded, err := levelOf(t, tc.level...).InsertFolder(newFolder(t, "new", noParent, userOwner), tc.index)
 			require.NoError(t, err)
 
-			assert.Equal(t, tc.want, orderByID(thread))
+			assert.Equal(t, tc.want, orderByID(placed))
 			assert.Equal(t, tc.want, orderByID(folded))
 		})
 	}
