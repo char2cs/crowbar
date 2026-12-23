@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMountedViews } from '@/features/panes/hooks/view/use-mounted-views'
 import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfaces'
 import { createLeaf } from '@/features/panes/lib/layout/pane-layout'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
 const views = [
   { id: 'showing', showing: true, layout: createLeaf('p1') },
@@ -43,5 +45,19 @@ describe('useMountedViews', () => {
     await runIdleSlots()
 
     expect(ids(result.current)).toEqual(['showing', 'parked'])
+  })
+
+  it('leaves a parked view with nothing in it unmounted until it is shown', async () => {
+    resetWindowPaneStoreForTests()
+    const empty = { id: 'stage', showing: false, layout: createLeaf(ROOT_PANE_ID) }
+    const { result, rerender } = renderHook((slots) => useMountedViews(slots), {
+      initialProps: [...views, empty],
+    })
+
+    await runIdleSlots()
+    expect(ids(result.current)).toEqual(['showing', 'parked'])
+
+    rerender([...views, { ...empty, showing: true }])
+    expect(ids(result.current)).toEqual(['showing', 'parked', 'stage'])
   })
 })
