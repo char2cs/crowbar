@@ -66,13 +66,16 @@ func (r *runner) Run(
 	if err != nil {
 		return err
 	}
+	instances := pool.New(opener, r.sleeper, r.reporter)
+	defer func() {
+		err = errors.Join(err, instances.Lifecycle.Close(ctx))
+	}()
 	opened, err := opener.Open(ctx)
 	if err != nil {
 		return fmt.Errorf(migrateFailure, id, err)
 	}
-	instances := pool.New(opener, r.sleeper, r.reporter)
 	defer func() {
-		err = errors.Join(err, opened.Close(ctx), instances.Lifecycle.Close(ctx))
+		err = errors.Join(err, opened.Close(ctx))
 	}()
 	_, err = r.migrator(NewPool(instances)).Migrate(ctx, migrator.ExportMigrateRequest{
 		Extension: id,

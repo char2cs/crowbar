@@ -261,6 +261,9 @@ type guest struct {
 	opened     int
 	compiles   int
 	compileErr error
+	openErr    error
+	unloaded   int
+	loaded     int
 	hosts      []wit.Imports
 	during     func()
 	within     func(ctx context.Context)
@@ -300,7 +303,7 @@ func (g *guest) forget() {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.calls, g.hosts = nil, nil
-	g.opened, g.compiles = 0, 0
+	g.opened, g.compiles, g.unloaded, g.loaded = 0, 0, 0, 0
 }
 
 func (g *guest) answer() string {
@@ -308,6 +311,15 @@ func (g *guest) answer() string {
 		return "done"
 	}
 	return g.value
+}
+
+func (g *guest) modules() (
+	compiled int,
+	closed int,
+) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.loaded, g.unloaded
 }
 
 func (g *guest) instances() int {
@@ -380,14 +392,24 @@ func (f fakeWasm) Compile(
 	f.guest.mu.Lock()
 	defer f.guest.mu.Unlock()
 	f.guest.compiles++
-	return idleModule{}, f.guest.compileErr
+	if f.guest.compileErr != nil {
+		return nil, f.guest.compileErr
+	}
+	f.guest.loaded++
+	return idleModule{guest: f.guest}, nil
 }
 
-type idleModule struct{ loader.Module }
+type idleModule struct {
+	loader.Module
+	guest *guest
+}
 
-func (idleModule) Close(
+func (m idleModule) Close(
 	_ context.Context,
 ) error {
+	m.guest.mu.Lock()
+	defer m.guest.mu.Unlock()
+	m.guest.unloaded++
 	return nil
 }
 
@@ -402,6 +424,9 @@ func (f fakeWasm) Instantiate(
 ) {
 	f.guest.mu.Lock()
 	defer f.guest.mu.Unlock()
+	if f.guest.openErr != nil {
+		return nil, f.guest.openErr
+	}
 	f.guest.opened++
 	f.guest.hosts = append(f.guest.hosts, imports)
 	return guestInstance{guest: f.guest}, nil
@@ -2530,4 +2555,57 @@ func TestBootPassRun(t *testing.T) {
 	r.turnOn(t)
 
 	require.NoError(t, view.Boot(r.ext.Process)(t.Context()))
+}
+
+type moduleCase struct {
+	name string
+	run  func(t *testing.T, r *rig)
+}
+
+func TestModules_AreClosedOnceTheirInstancesAreGone(t *testing.T) {
+	cases := []moduleCase{
+		{"a start and a stop", func(t *testing.T, r *rig) {
+			t.Helper()
+			r.turnOn(t)
+			require.NoError(t, r.callTimes(t, 1))
+			require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+		}},
+		{"an update with a migration", func(t *testing.T, r *rig) {
+			t.Helper()
+			r.turnOn(t)
+			require.NoError(t, r.callTimes(t, 1))
+			_, err := r.installAt(t, nextVersion, grownStorage)
+			require.NoError(t, err)
+		}},
+		{"an instance that cannot open", func(t *testing.T, r *rig) {
+			t.Helper()
+			r.turnOn(t)
+			r.guest.openErr = errors.New("no memory left")
+			require.Error(t, r.callTimes(t, 1))
+			require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+		}},
+		{"a migration whose instance cannot open", func(t *testing.T, r *rig) {
+			t.Helper()
+			r.install(t)
+			r.guest.openErr = errors.New("no memory left")
+			require.Error(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+		}},
+		{"a shutdown", func(t *testing.T, r *rig) {
+			t.Helper()
+			r.turnOn(t)
+			require.NoError(t, r.callTimes(t, 1))
+			require.NoError(t, r.ext.Process.Shutdown(context.Background()))
+		}},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+
+			tt.run(t, r)
+
+			compiled, closed := r.guest.modules()
+			require.Positive(t, compiled)
+			require.Equal(t, compiled, closed)
+		})
+	}
 }

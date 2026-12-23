@@ -197,15 +197,16 @@ func (p *instances) instantiate(
 	instance, err := p.opener.Open(ctx)
 	if err != nil {
 		p.forget(m)
+		gone := p.gone(ctx)
 		if errors.Is(err, wasmmemory.ErrUnavailable) {
-			return nil, memory()
+			return nil, errors.Join(memory(), gone)
 		}
-		return nil, fmt.Errorf(openFailure, err)
+		return nil, errors.Join(fmt.Errorf(openFailure, err), gone)
 	}
 	p.mu.Lock()
 	if p.closed {
 		p.mu.Unlock()
-		return nil, errors.Join(closed(), instance.Close(ctx))
+		return nil, errors.Join(closed(), instance.Close(ctx), p.gone(ctx))
 	}
 	m.Instance = instance
 	p.mu.Unlock()
