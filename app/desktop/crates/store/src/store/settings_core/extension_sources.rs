@@ -187,8 +187,10 @@ mod tests {
         rig_holding(HELD).await
     }
 
-    pub(super) async fn rig_holding(held: &str) -> SettingsRig {
-        let rig = SettingsRig::open(&[]);
+    fn serve(
+        rig: &SettingsRig,
+        held: &str,
+    ) {
         let reads = [
             ("/v1/extensions/contributions", CONTRIBUTIONS),
             ("/v1/extensions", RECORDS),
@@ -198,6 +200,11 @@ mod tests {
         for (path, body) in reads {
             rig.extensions.ok("GET", path, body);
         }
+    }
+
+    pub(super) async fn rig_holding(held: &str) -> SettingsRig {
+        let rig = SettingsRig::open(&[]);
+        serve(&rig, held);
         for path in [DENSE_PATH, WIDE_PATH] {
             rig.extensions.ok("PUT", path, "{}");
         }
@@ -217,6 +224,25 @@ mod tests {
         let titled = spec_of(&entry, |decl| decl.key == WIDE);
         assert_eq!(rig.core.extension_specs(), [titled]);
         assert_ne!(rig.core.extension_specs(), [spec_of(&entry, |_| false)]);
+    }
+
+    const STARTING: &str =
+        r#"{"success":false,"error":"Crowbar is starting","code":"daemon_migrating"}"#;
+
+    #[tokio::test]
+    async fn a_page_the_first_read_could_not_list_is_shown_once_a_later_read_succeeds() {
+        let rig = SettingsRig::open(&[]);
+        rig.extensions
+            .answer(("GET", "/v1/extensions"), 503, STARTING);
+        let extensions = rig.core.host_extensions().unwrap();
+        assert!(extensions.connect().await.is_err());
+        assert_eq!(rig.core.extension_specs(), []);
+        serve(&rig, HELD);
+        extensions.connect().await.unwrap();
+        rig.changes_until(|all| all.contains(&Change::Extensions))
+            .await;
+        let entry = extensions.entries().remove(0);
+        assert_eq!(rig.core.extension_specs(), [spec_of(&entry, |_| false)]);
     }
 
     pub(super) fn choose(

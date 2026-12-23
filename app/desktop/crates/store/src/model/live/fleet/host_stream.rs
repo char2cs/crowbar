@@ -597,8 +597,7 @@ mod tests {
         reads_again_at_each(REREADS).await;
     }
 
-    #[tokio::test(start_paused = true)]
-    async fn a_read_that_failed_is_made_again_by_the_next_connect() {
+    async fn retried_at(moment: Moment) {
         let daemon = FakeDaemon::shared();
         daemon.answer(("GET", "/v1/extensions"), 503, BUSY);
         let (first, one) = pair();
@@ -606,9 +605,16 @@ mod tests {
         let rig = start_on(vec![first, second], Arc::clone(&daemon));
         one.frames.send(READY.into()).await.unwrap();
         asked(&daemon, "/v1/extensions").await;
-        assert_eq!(names(&rig).len(), 0);
+        assert_eq!(names(&rig).len(), 0, "{moment:?}");
         serve(&daemon, GIT);
-        redialled(&rig, one, &two).await;
+        let _open = happens(moment, (&rig, one), &two).await;
         named(&rig, &["Git"]).await;
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_first_read_that_failed_is_made_again_when_the_streams_are_reopened() {
+        for moment in [Moment::Redialled, Moment::Resynced] {
+            retried_at(moment).await;
+        }
     }
 }
