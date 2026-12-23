@@ -19,7 +19,7 @@ import { useConfirmedModel } from '@/features/agent/chat/send/use-confirmed-mode
 import { useComposerDraft } from '@/features/agent/chat/input/use-composer-draft'
 import {
   isBlankChat,
-  promptTexts,
+  promptTextsMemo,
   useComposerFacts,
 } from '@/features/agent/chat/input/use-composer-facts'
 import { useDock } from '@/features/agent/chat/dock/use-dock'
@@ -47,7 +47,8 @@ function useChatFeedState(chatId: string) {
 
 export function useChatDraft(props: AgentChatViewProps) {
   const { wsId, chatId, providerId, providers, active, visible } = props
-  const readPrompts = useCallback(() => promptTexts(chatId), [chatId])
+  const [promptTexts] = useState(promptTextsMemo)
+  const readPrompts = useCallback(() => promptTexts(chatId), [chatId, promptTexts])
   const history = usePromptHistory(readPrompts)
   const catalogActive = active && visible
   const composer = useComposerDraft({ wsId, chatId, providerId, catalogActive, history })

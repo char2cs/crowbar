@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type { ComposerFacts } from '@/features/agent/chat/input/composer-facts'
 import { useShallow } from 'zustand/react/shallow'
 import { useFeedStatus, useLiveReasoning } from '@/features/agent/hooks/chat/use-chat-feed'
@@ -45,8 +45,6 @@ function pendingAsks(feed: ChatFeed | undefined): AskItem[] {
     .filter((item): item is AskItem => item?.kind === 'ask' && item.choice.pending)
 }
 
-const heldBy = new WeakMap<ChatFeed['facts']['prompts'], string | null>()
-
 function earliestPending(feed: ChatFeed): string | null {
   const times = Object.entries(feed.facts.prompts).flatMap(([requestId, fact]) => {
     const at = fact.state === 'pending' && feed.items.get(userItemId(requestId, fact.seq))?.at
@@ -55,13 +53,17 @@ function earliestPending(feed: ChatFeed): string | null {
   return times.reduce<string | null>((first, at) => (first && first < at ? first : at), null)
 }
 
-function heldSince(feed: ChatFeed | undefined): string | undefined {
-  if (!feed) return undefined
-  const cached = heldBy.get(feed.facts.prompts)
-  if (cached !== undefined) return cached ?? undefined
-  const since = earliestPending(feed)
-  heldBy.set(feed.facts.prompts, since)
-  return since ?? undefined
+function heldSinceMemo() {
+  let read: ChatFeed['facts']['prompts'] | undefined
+  let since: string | undefined
+  return (feed: ChatFeed | undefined): string | undefined => {
+    if (!feed) return undefined
+    if (feed.facts.prompts !== read) {
+      read = feed.facts.prompts
+      since = earliestPending(feed) ?? undefined
+    }
+    return since
+  }
 }
 
 export function useComposerFacts(chatId: string): ComposerFacts {
@@ -106,6 +108,7 @@ export function useWorkingLineFacts(chatId: string): WorkingLineProps {
     const newest = s.outbox[chatId]?.at(-1)
     return newest?.state === 'sending' ? newest.enteredAt : undefined
   })
+  const [heldSince] = useState(heldSinceMemo)
   const held = useChatStore((s) => (feedOf(s)?.facts.running ? undefined : heldSince(feedOf(s))))
   const working = running != null || liveTail > 0 || agents > 0
   return {
@@ -122,8 +125,6 @@ export function useWorkingLineFacts(chatId: string): WorkingLineProps {
   }
 }
 
-const promptsBy = new WeakMap<string[], string[]>()
-
 const isPromptOrigin = (origin: string | undefined) => origin === 'crowbar' || origin === 'provider'
 
 function collectPromptTexts(feed: ChatFeed): string[] {
@@ -133,12 +134,16 @@ function collectPromptTexts(feed: ChatFeed): string[] {
   })
 }
 
-export function promptTexts(chatId: string): string[] {
-  const feed = chatStore.getState().feeds[chatId]
-  if (!feed) return []
-  const cached = promptsBy.get(feed.order)
-  if (cached) return cached
-  const texts = collectPromptTexts(feed)
-  promptsBy.set(feed.order, texts)
-  return texts
+export function promptTextsMemo() {
+  let read: string[] | undefined
+  let texts: string[] = []
+  return (chatId: string): string[] => {
+    const feed = chatStore.getState().feeds[chatId]
+    if (!feed) return []
+    if (feed.order !== read) {
+      read = feed.order
+      texts = collectPromptTexts(feed)
+    }
+    return texts
+  }
 }
