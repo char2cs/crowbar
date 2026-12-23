@@ -3,9 +3,11 @@ package serve
 import (
 	"bytes"
 	"context"
+	"io"
 	"os/exec"
 	"strconv"
 	"testing"
+	"time"
 
 	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
@@ -43,6 +45,22 @@ func TestRunServeStopsAtOnceWhenItsOwnerIsGone(t *testing.T) {
 		Exit:   func(int) {},
 	})
 	require.Equal(t, 0, got)
+}
+
+func TestUntilOwnerExitsEndsWhenTheOwnerIsAlreadyOver(t *testing.T) {
+	for range 200 {
+		owner := exec.CommandContext(context.Background(), "true")
+		output, err := owner.StdoutPipe()
+		require.NoError(t, err)
+		require.NoError(t, owner.Start())
+		_, err = io.ReadAll(output)
+		require.NoError(t, err)
+
+		ctx, cancel := untilOwnerExits(context.Background(), owner.Process.Pid)
+		require.Eventually(t, func() bool { return ctx.Err() != nil }, 5*time.Second, time.Millisecond)
+		cancel()
+		require.NoError(t, owner.Wait())
+	}
 }
 
 func TestUntilOwnerExitsKeepsRunningWhileTheOwnerLives(t *testing.T) {

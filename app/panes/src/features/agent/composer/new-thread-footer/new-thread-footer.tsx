@@ -3,7 +3,8 @@ import { useStore } from 'zustand'
 import { Popover, PopoverContent } from '@/components/ui/popover/popover'
 import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
 import { Skeleton } from '@/components/ui/decoration/skeleton'
-import { chatSession } from '@/entries/chat-pane/chat-session'
+import { NO_DRAFT } from '@/entries/document/draft-target'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
 import type { SlotUnanswered } from '@/sdk/slot/slot-unanswered'
@@ -16,6 +17,11 @@ import {
   visibleFields,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { useFittingCount } from '@/features/agent/composer/new-thread-footer/use-fitting-count'
+
+interface FooterDraft {
+  paneId: string
+  draftId: string
+}
 
 interface Placed {
   footer: SlotFooter
@@ -41,8 +47,8 @@ function useChips(draftId: string): Placed[] {
   )
 }
 
-function ChipOf({ placed, draftId }: { placed: Placed; draftId: string }) {
-  const target = useStore(chatSession, (state) => state.draft)
+function ChipOf({ placed, paneId, draftId }: FooterDraft & { placed: Placed }) {
+  const target = useStore(windowPaneStore, (state) => state.panes[paneId]?.draft ?? NO_DRAFT)
   const { footer, field } = placed
   const held = useFooterValues((state) => state[draftId]?.[footer.extensionId]?.[field.id])
   return (
@@ -56,7 +62,7 @@ function ChipOf({ placed, draftId }: { placed: Placed; draftId: string }) {
   )
 }
 
-function More({ hidden, draftId }: { hidden: Placed[]; draftId: string }) {
+function More({ hidden, ...draft }: FooterDraft & { hidden: Placed[] }) {
   return (
     <Popover>
       <PopoverTrigger
@@ -71,7 +77,7 @@ function More({ hidden, draftId }: { hidden: Placed[]; draftId: string }) {
           <ChipOf
             key={`${placed.footer.extensionId}/${placed.field.id}`}
             placed={placed}
-            draftId={draftId}
+            {...draft}
           />
         ))}
       </PopoverContent>
@@ -79,7 +85,7 @@ function More({ hidden, draftId }: { hidden: Placed[]; draftId: string }) {
   )
 }
 
-function Chips({ chips, draftId }: { chips: Placed[]; draftId: string }) {
+function Chips({ chips, ...draft }: FooterDraft & { chips: Placed[] }) {
   const row = useRef<HTMLDivElement>(null)
   const fit = useFittingCount(row, chips.length)
   return (
@@ -92,16 +98,15 @@ function Chips({ chips, draftId }: { chips: Placed[]; draftId: string }) {
           inert={at >= fit}
           className={at >= fit ? 'pointer-events-none invisible absolute' : undefined}
         >
-          <ChipOf placed={placed} draftId={draftId} />
+          <ChipOf placed={placed} {...draft} />
         </div>
       ))}
-      {fit < chips.length && <More hidden={chips.slice(fit)} draftId={draftId} />}
+      {fit < chips.length && <More hidden={chips.slice(fit)} {...draft} />}
     </div>
   )
 }
 
-export function NewThreadFooter() {
-  const draftId = useStore(chatSession, (state) => state.chatId) ?? ''
+export function NewThreadFooter({ paneId, draftId }: FooterDraft) {
   const state = useFooterFeed((feed) => feed.state)
   const retry = useFooterFeed((feed) => feed.retry)
   const chips = useChips(draftId)
@@ -113,7 +118,7 @@ export function NewThreadFooter() {
       {state.didNotAnswer.map((missing) => (
         <Unanswered key={missing.extensionId} name={missing.name} onRetry={retry} />
       ))}
-      <Chips chips={chips} draftId={draftId} />
+      <Chips chips={chips} paneId={paneId} draftId={draftId} />
     </div>
   )
 }

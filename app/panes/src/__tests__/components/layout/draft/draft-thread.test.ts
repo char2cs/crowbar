@@ -23,7 +23,6 @@ vi.mock('@/features/agent/stores/outbox/chat-outbox', () => ({ sendPrompt }))
 vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({ setChatPermissionLevel }))
 vi.mock('@/features/agent/composer/attach/upload-draft-files', () => ({ uploadDraftFiles }))
 
-import { chatSession } from '@/entries/chat-pane/chat-session'
 import {
   draftLanding,
   draftOfPane,
@@ -307,9 +306,8 @@ describe('draftOfPane', () => {
   ])('reads %s', (_name, chatId, draftTarget, expected) => {
     resetWindowPaneStoreForTests()
     if (chatId) seedChatPaneRecord(windowPaneStore, 'p1', chatId, null)
-    chatSession.setState({ draft: draftTarget })
+    windowPaneStore.getState().paneActions.holdDraftTarget(chatId ?? 'draft-1', draftTarget)
     expect(draftOfPane('p1')).toEqual(expected)
-    chatSession.setState(chatSession.getInitialState())
   })
 })
 

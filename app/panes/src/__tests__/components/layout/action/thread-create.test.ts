@@ -18,6 +18,7 @@ const presetChatLandingPresentation = vi
   .mockImplementation(() => {})
 
 import { createThread } from '@/__tests__/__fixtures__/chat/draft-thread'
+import { deferred } from '@/__tests__/__fixtures__/deferred'
 import { operationsState } from '@/core/entities/operation/list/operations'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
@@ -83,6 +84,59 @@ describe('starting a thread on a remote host with no provider enabled', () => {
     expect(toastError).toHaveBeenCalledExactlyOnceWith(
       'No agent provider is enabled on homelab',
       'Enable one on homelab itself: Settings → Providers sets up only this computer.',
+    )
+  })
+})
+
+describe('starting a thread before this machine’s providers are read', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  function sending() {
+    seedRepos([repo({ workspaces: [{ id: 'ws-a', branch: 'alpha', age: '', order: 0 }] })])
+    useAgentProvidersStore.setState({ status: 'idle', providers: [] })
+    const list = deferred<Response>()
+    const fetched = vi.fn(() => list.promise)
+    vi.stubGlobal('fetch', fetched)
+    const sent = [createThread('ws-a', vi.fn()), createThread('ws-a', vi.fn())]
+    return { list, fetched, sent: Promise.all(sent) }
+  }
+
+  const listed = (data: unknown[]) => Response.json({ success: true, data })
+
+  it('waits for the list and then creates once, however often it was sent', async () => {
+    const { list, fetched, sent } = sending()
+    expect(toastError).not.toHaveBeenCalled()
+    expect(createChat).not.toHaveBeenCalled()
+
+    list.resolve(listed([{ id: 'claude', enabled: true }]))
+    await sent
+
+    expect(fetched).toHaveBeenCalledOnce()
+    expect(createChat).toHaveBeenCalledOnce()
+    expect(toastError).not.toHaveBeenCalled()
+  })
+
+  it('says none is enabled once the list arrives empty', async () => {
+    const { list, sent } = sending()
+    list.resolve(listed([]))
+    await sent
+
+    expect(createChat).not.toHaveBeenCalled()
+    expect(toastError).toHaveBeenCalledExactlyOnceWith(
+      'No agent provider is enabled',
+      'Enable one in Settings → Providers to start a chat or fork a workspace.',
+    )
+  })
+
+  it('says the host was not reached when the read fails', async () => {
+    const { list, sent } = sending()
+    list.resolve(Response.json({ success: false, error: 'boom' }, { status: 500 }))
+    await sent
+
+    expect(createChat).not.toHaveBeenCalled()
+    expect(toastError).toHaveBeenCalledExactlyOnceWith(
+      'Couldn’t reach that host',
+      'Check that it is online in Settings → Hosts.',
     )
   })
 })

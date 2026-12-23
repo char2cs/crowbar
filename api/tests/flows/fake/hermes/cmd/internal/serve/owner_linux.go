@@ -3,6 +3,7 @@ package serve
 import (
 	"context"
 	"errors"
+	"math"
 	"os"
 	"syscall"
 
@@ -40,14 +41,19 @@ func waitReadable(
 	if err != nil {
 		return
 	}
-	waited := false
-	if raw.Read(func(uintptr) bool {
-		ready := waited
-		waited = true
-		return ready
-	}) != nil {
+	if raw.Read(hasExited) != nil {
 		return
 	}
+}
+
+func hasExited(
+	pidfd uintptr,
+) bool {
+	if pidfd > math.MaxInt32 {
+		return true
+	}
+	ready, err := unix.Poll([]unix.PollFd{{Fd: int32(pidfd), Events: unix.POLLIN}}, 0)
+	return err == nil && ready > 0
 }
 
 func releaseOwner(

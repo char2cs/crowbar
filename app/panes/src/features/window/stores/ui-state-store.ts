@@ -6,7 +6,7 @@ import type { UiState } from '@/features/window/stores/ui-state'
 
 const DEFAULT_SIDEBAR_WIDTH = 260
 const DEFAULT_BOTTOM_PANE_HEIGHT = 240
-const DEFAULT_SETTINGS_TAB: SettingsTab = 'appearance'
+export const DEFAULT_SETTINGS_TAB: SettingsTab = 'appearance'
 const DEFAULT_BOTTOM_TAB: BottomPaneTab = 'terminal'
 
 const terminalFocus = new TerminalFocusRegistry()
