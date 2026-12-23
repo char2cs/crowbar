@@ -150,7 +150,7 @@ impl EditorPanes {
         self.join(pane, window, cx);
         let mut panes = self.panes.borrow_mut();
         let followed = panes.get_mut(pane).filter(|f| self.draws_natively(f))?;
-        Some(followed.drawn((pane, &self.requests), window, cx))
+        Some(followed.draw((pane, &self.requests), window, cx))
     }
 
     fn access_of(
@@ -199,7 +199,7 @@ impl EditorPanes {
             return;
         }
         if let Some(followed) = self.panes.borrow_mut().get_mut(pane) {
-            followed.reading();
+            followed.begin_reading();
         }
     }
 }
