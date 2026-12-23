@@ -213,8 +213,7 @@ func New(
 		Denied:      impl.countDenial,
 	}, cover)
 	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
-	runner := migration.NewRunner(impl.opener, impl.migratorFor, impl.inflight, timer, impl.reporter)
-	impl.upgrade = migration.NewUpgrade(ports.Registry, impl.enabled, runner)
+	impl.upgrade = migration.NewUpgrade(ports.Registry, impl.enabled, impl.opener, impl.migratorFor, impl.inflight, timer, impl.reporter)
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
 	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll)
 	impl.startup = startup.New(startup.Ports{

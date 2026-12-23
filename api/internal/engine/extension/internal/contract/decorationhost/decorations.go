@@ -63,7 +63,8 @@ func (d *decorations) spaceOf(
 	err error,
 ) {
 	named, onThread := target.(wittypes.TargetThread)
-	if built.SpaceID != "" || !onThread || !scope.Migrating(built.Origin) {
+	spaceless := built.SpaceID == "" && scope.Migrating(built.Origin)
+	if !onThread || !spaceless {
 		return built.SpaceID, nil
 	}
 	info, err := d.ports.Threads.Get(ctx, thread.ID(named.Value))

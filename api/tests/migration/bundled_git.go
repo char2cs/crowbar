@@ -58,10 +58,11 @@ func ThreadFolder(
 	t *testing.T,
 	h home.Home,
 	threadID string,
-) string {
+) (
+	key string,
+) {
 	t.Helper()
 	db := probe.OpenRead(t, probe.StateFile(h.Root(), storeDir, folderStore))
-	var key string
 	require.NoError(t, db.QueryRowContext(t.Context(), placedIn, threadID).Scan(&key))
 	return key
 }

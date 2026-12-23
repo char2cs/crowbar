@@ -2565,33 +2565,48 @@ type moduleCase struct {
 
 func TestModules_AreClosedOnceTheirInstancesAreGone(t *testing.T) {
 	cases := []moduleCase{
-		{"a start and a stop", func(t *testing.T, r *rig) {
+		{"a start and a stop", func(
+			t *testing.T,
+			r *rig,
+		) {
 			t.Helper()
 			r.turnOn(t)
 			require.NoError(t, r.callTimes(t, 1))
 			require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
 		}},
-		{"an update with a migration", func(t *testing.T, r *rig) {
+		{"an update with a migration", func(
+			t *testing.T,
+			r *rig,
+		) {
 			t.Helper()
 			r.turnOn(t)
 			require.NoError(t, r.callTimes(t, 1))
 			_, err := r.installAt(t, nextVersion, grownStorage)
 			require.NoError(t, err)
 		}},
-		{"an instance that cannot open", func(t *testing.T, r *rig) {
+		{"an instance that cannot open", func(
+			t *testing.T,
+			r *rig,
+		) {
 			t.Helper()
 			r.turnOn(t)
 			r.guest.openErr = errors.New("no memory left")
 			require.Error(t, r.callTimes(t, 1))
 			require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
 		}},
-		{"a migration whose instance cannot open", func(t *testing.T, r *rig) {
+		{"a migration whose instance cannot open", func(
+			t *testing.T,
+			r *rig,
+		) {
 			t.Helper()
 			r.install(t)
 			r.guest.openErr = errors.New("no memory left")
 			require.Error(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 		}},
-		{"a shutdown", func(t *testing.T, r *rig) {
+		{"a shutdown", func(
+			t *testing.T,
+			r *rig,
+		) {
 			t.Helper()
 			r.turnOn(t)
 			require.NoError(t, r.callTimes(t, 1))

@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/report"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 const (
@@ -22,16 +23,9 @@ const (
 	closeFailure    = "extension: close after migrate of %s: %w"
 )
 
-type Runner interface {
-	Run(
-		ctx context.Context,
-		id extension.ID,
-		from int,
-		to int,
-	) error
-}
-
-type runner struct {
+type storageUpgrade struct {
+	registry registry.Registry
+	enabled  func(id extension.ID) bool
 	open     func(ctx context.Context, id extension.ID) (instance.Opener, error)
 	migrator func(exclusive migratorport.ExportMigratePool) migrator.Run
 	inflight inflight.Inflight
@@ -39,17 +33,61 @@ type runner struct {
 	reporter report.Sink
 }
 
-func NewRunner(
+func NewUpgrade(
+	installed registry.Registry,
+	enabled func(id extension.ID) bool,
 	open func(ctx context.Context, id extension.ID) (instance.Opener, error),
 	migrating func(exclusive migratorport.ExportMigratePool) migrator.Run,
 	marker inflight.Inflight,
 	sleeper clock.Sleeper,
 	reporter report.Sink,
-) Runner {
-	return &runner{open: open, migrator: migrating, inflight: marker, sleeper: sleeper, reporter: reporter}
+) Upgrade {
+	return &storageUpgrade{
+		registry: installed,
+		enabled:  enabled,
+		open:     open,
+		migrator: migrating,
+		inflight: marker,
+		sleeper:  sleeper,
+		reporter: reporter,
+	}
 }
 
-func (r *runner) Run(
+func (u *storageUpgrade) Run(
+	ctx context.Context,
+	offer registry.Offer,
+	storage int,
+) error {
+	held, err := u.registry.Records.Find(ctx, offer.ID)
+	if err != nil {
+		return err
+	}
+	if !held.Live() || storage <= held.StorageVersion {
+		return nil
+	}
+	if u.enabled(offer.ID) {
+		return u.migrate(ctx, offer.ID, held.StorageVersion, storage)
+	}
+	if err = u.raise(ctx, offer); err != nil {
+		return err
+	}
+	if err = u.migrate(ctx, offer.ID, held.StorageVersion, storage); err != nil {
+		return errors.Join(err, u.registry.Powering.Withdraw(ctx, offer.ID))
+	}
+	return nil
+}
+
+func (u *storageUpgrade) raise(
+	ctx context.Context,
+	offer registry.Offer,
+) error {
+	if err := u.registry.Installing.Declare(ctx, offer); err != nil {
+		return err
+	}
+	return u.registry.Powering.Enable(ctx, offer.ID)
+}
+
+func (u *storageUpgrade) migrate(
 	ctx context.Context,
 	id extension.ID,
 	from int,
@@ -57,28 +95,28 @@ func (r *runner) Run(
 ) (
 	err error,
 ) {
-	if err = r.inflight.Enter(id); err != nil {
+	if err = u.inflight.Enter(id); err != nil {
 		return fmt.Errorf(inflightFailure, id, err)
 	}
 	defer func() {
-		err = errors.Join(err, r.leave(id))
+		err = errors.Join(err, u.leave(id))
 	}()
-	opener, err := r.open(ctx, id)
+	opener, err := u.open(ctx, id)
 	if err != nil {
 		return err
 	}
-	instances := pool.New(opener, r.sleeper, r.reporter)
+	instances := pool.New(opener, u.sleeper, u.reporter)
 	defer func() {
-		err = r.afterwards(ctx, id, err, instances.Lifecycle.Close(ctx))
+		err = u.afterwards(ctx, id, err, instances.Lifecycle.Close(ctx))
 	}()
 	opened, err := opener.Open(ctx)
 	if err != nil {
 		return fmt.Errorf(migrateFailure, id, err)
 	}
 	defer func() {
-		err = r.afterwards(ctx, id, err, opened.Close(ctx))
+		err = u.afterwards(ctx, id, err, opened.Close(ctx))
 	}()
-	_, err = r.migrator(NewPool(instances)).Migrate(ctx, migrator.ExportMigrateRequest{
+	_, err = u.migrator(NewPool(instances)).Migrate(ctx, migrator.ExportMigrateRequest{
 		Extension: id,
 		From:      storageFrom(from),
 		To:        to,
@@ -90,7 +128,7 @@ func (r *runner) Run(
 	return nil
 }
 
-func (r *runner) afterwards(
+func (u *storageUpgrade) afterwards(
 	ctx context.Context,
 	id extension.ID,
 	migrated error,
@@ -99,14 +137,14 @@ func (r *runner) afterwards(
 	if migrated != nil || closing == nil {
 		return errors.Join(migrated, closing)
 	}
-	r.reporter.Report(ctx, fmt.Errorf(closeFailure, id, closing))
+	u.reporter.Report(ctx, fmt.Errorf(closeFailure, id, closing))
 	return nil
 }
 
-func (r *runner) leave(
+func (u *storageUpgrade) leave(
 	id extension.ID,
 ) error {
-	if err := r.inflight.Leave(id); err != nil {
+	if err := u.inflight.Leave(id); err != nil {
 		return fmt.Errorf(inflightFailure, id, err)
 	}
 	return nil
