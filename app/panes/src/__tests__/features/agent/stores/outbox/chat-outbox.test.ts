@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as feeds from '@/features/agent/stores/feed/chat-feed'
+import * as hosts from '@/lib/host/host-resolve'
 import {
   discardUnsent,
   holdForTerminal,
@@ -501,5 +502,23 @@ describe('chat outbox', () => {
 
     release()
     expect(submit).toHaveBeenCalledTimes(1)
+  })
+
+  it('holds and releases each chat’s feed and terminal wait on its own', async () => {
+    const hosted = vi.spyOn(hosts, 'chatHostOf').mockReturnValue('local')
+    const released: string[] = []
+    attach.mockImplementation((_host, chatId) => () => void released.push(chatId))
+    const release = holdForTerminal('c1')
+    holdForTerminal('c2')()
+    send('waits for the terminal')
+    sendPrompt('w1', 'c2', { text: 'waits for its feed', acceptsDuring: [] })
+    expect(attach.mock.calls.map(([, chatId]) => chatId)).toEqual(['c1', 'c2'])
+
+    discardUnsent('c2')
+    expect(released).toEqual(['c2'])
+    release()
+    discardUnsent('c1')
+    expect(released).toEqual(['c2', 'c1'])
+    hosted.mockRestore()
   })
 })

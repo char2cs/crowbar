@@ -53,13 +53,41 @@ interface Pending {
   resolve: (text: string | null) => void
 }
 
-class OutboxRegistry {
-  readonly feedHolds = new Map<string, () => void>()
-  readonly takeBackOnAck = new Map<string, Pending>()
-  readonly terminalHolds = new Map<string, number>()
+function createOutboxHolds() {
+  const feeds = new Map<string, () => void>()
+  const takeBacks = new Map<string, Pending>()
+  const terminals = new Map<string, number>()
+  return {
+    holdsFeed: (chatId: string) => feeds.has(chatId),
+    keepFeed(chatId: string, release: () => void): void {
+      feeds.set(chatId, release)
+    },
+    releaseFeed(chatId: string): void {
+      feeds.get(chatId)?.()
+      feeds.delete(chatId)
+    },
+    takeBackOf: (requestId: string) => takeBacks.get(requestId),
+    awaitTakeBack(requestId: string, pending: Pending): void {
+      takeBacks.set(requestId, pending)
+    },
+    claimTakeBack(requestId: string): Pending | undefined {
+      const pending = takeBacks.get(requestId)
+      takeBacks.delete(requestId)
+      return pending
+    },
+    heldByTerminal: (chatId: string) => terminals.has(chatId),
+    holdTerminal(chatId: string): void {
+      terminals.set(chatId, (terminals.get(chatId) ?? 0) + 1)
+    },
+    releaseTerminal(chatId: string): void {
+      const left = (terminals.get(chatId) ?? 1) - 1
+      if (left > 0) terminals.set(chatId, left)
+      if (left <= 0) terminals.delete(chatId)
+    },
+  }
 }
 
-const registry = new OutboxRegistry()
+const holds = createOutboxHolds()
 
 function itemsOf(chatId: string): OutboxItem[] {
   return chatStore.getState().outbox[chatId] ?? NO_ITEMS
@@ -92,12 +120,9 @@ function update(chatId: string, change: (items: OutboxItem[]) => OutboxItem[]) {
   stashUnsent(chatId, before, next)
   const { [chatId]: _old, ...rest } = chatStore.getState().outbox
   chatStore.setState({ outbox: next.length > 0 ? { ...rest, [chatId]: next } : rest })
-  const hostId = next.length > 0 && !registry.feedHolds.has(chatId) ? chatHostOf(chatId) : null
-  if (hostId) registry.feedHolds.set(chatId, attachFeed(hostId, chatId))
-  if (next.length === 0) {
-    registry.feedHolds.get(chatId)?.()
-    registry.feedHolds.delete(chatId)
-  }
+  const hostId = next.length > 0 && !holds.holdsFeed(chatId) ? chatHostOf(chatId) : null
+  if (hostId) holds.keepFeed(chatId, attachFeed(hostId, chatId))
+  if (next.length === 0) holds.releaseFeed(chatId)
 }
 
 const drop = (chatId: string, requestId: string) =>
@@ -111,7 +136,7 @@ function failureOf(error: unknown): SendFailure {
 
 function drain(chatId: string) {
   const feed = chatStore.getState().feeds[chatId]
-  if (feed?.status !== 'live' || registry.terminalHolds.has(chatId)) return
+  if (feed?.status !== 'live' || holds.heldByTerminal(chatId)) return
   const hostId = chatHostOf(chatId)
   const chat = hostId ? entityOf(entityStore.getState(), 'chat', hostId, chatId) : undefined
   if (chat?.terminalWait !== undefined) return
@@ -152,9 +177,8 @@ async function send(chatId: string, item: OutboxItem) {
     update(chatId, (items) => onSendFailed(items, item.requestId, failureOf(error)))
     if (failureOf(error).code !== 'chat_busy') drain(chatId)
   }
-  const waiting = registry.takeBackOnAck.get(item.requestId)
+  const waiting = holds.claimTakeBack(item.requestId)
   if (waiting) {
-    registry.takeBackOnAck.delete(item.requestId)
     waiting.resolve(await answerEsc(chatId, item, failure))
     return
   }
@@ -276,7 +300,7 @@ export function retractNewest(wsId: string, chatId: string): Promise<string | nu
       return Promise.resolve(target.item.text)
     case 'in_flight': {
       const { requestId } = target.item
-      const already = registry.takeBackOnAck.get(requestId)
+      const already = holds.takeBackOf(requestId)
       if (already) return already.promise
       update(chatId, (items) =>
         items.map((item) =>
@@ -285,7 +309,7 @@ export function retractNewest(wsId: string, chatId: string): Promise<string | nu
       )
       let resolve: (text: string | null) => void = () => {}
       const promise = new Promise<string | null>((settle) => (resolve = settle))
-      registry.takeBackOnAck.set(requestId, { promise, resolve })
+      holds.awaitTakeBack(requestId, { promise, resolve })
       return retracting(requestId, promise)
     }
     case 'held':
@@ -350,14 +374,12 @@ export function discardUnsent(chatId: string) {
 }
 
 export function holdForTerminal(chatId: string): () => void {
-  registry.terminalHolds.set(chatId, (registry.terminalHolds.get(chatId) ?? 0) + 1)
+  holds.holdTerminal(chatId)
   let held = true
   return () => {
     if (!held) return
     held = false
-    const left = (registry.terminalHolds.get(chatId) ?? 1) - 1
-    if (left > 0) registry.terminalHolds.set(chatId, left)
-    if (left <= 0) registry.terminalHolds.delete(chatId)
+    holds.releaseTerminal(chatId)
     drain(chatId)
   }
 }
