@@ -4,10 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/model/extuiview"
 	"github.com/char2cs/crowbar/api/internal/app/model/followupview"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -24,6 +28,7 @@ const (
 	unknownCaller   = "caller kind %q is not page or direct"
 	spaceFailure    = "extui: space %s: %w"
 	folderFailure   = "extui: folder %s: %w"
+	threadFailure   = "extui: folder of thread %s: %w"
 	actionFailure   = "extui: action %s of %s: %w"
 	heldNeedsFolder = "action %s is stored: folderId and spaceId are required"
 )
@@ -114,21 +119,70 @@ func (a *service) placed(
 	placed shape.CallContext,
 	err error,
 ) {
-	if req.FolderID == "" {
-		return built, nil
-	}
-	found, ok, err := a.folders.Folder(ctx, req.SpaceID, req.FolderID)
+	id, err := a.folderOf(ctx, req)
 	if err != nil {
-		return built, fmt.Errorf(folderFailure, req.FolderID, err)
+		return built, err
 	}
-	if !ok {
+	layout, err := a.lineAbove(ctx, req.SpaceID, id)
+	if err != nil {
+		return built, fmt.Errorf(folderFailure, id, err)
+	}
+	held, found := layout.Folder(id)
+	if !found {
 		return built, nil
 	}
-	built.Cwd = found.Path
-	if found.Owner().String() == req.Extension.String() {
-		built.FolderKey = shape.FolderKey(found.OwnerKey)
+	owner := domainfolder.ExtensionOwner(req.Extension)
+	built.FolderID = held.ID
+	built.Cwd = layout.PathOf(held.ID)
+	if held.Owner() == owner {
+		built.FolderKey = shape.FolderKey(held.OwnerKey)
 	}
+	owned, _ := layout.NearestOwnedBy(owner, held.ID)
+	built.OwnedFolder = shape.FolderKey(owned.OwnerKey)
 	return built, nil
+}
+
+func (a *service) folderOf(
+	ctx context.Context,
+	req extuiview.ActionRequest,
+) (
+	id string,
+	err error,
+) {
+	if req.FolderID != "" || req.ThreadID == "" {
+		return req.FolderID, nil
+	}
+	at, _, err := a.folders.Placement(ctx, req.SpaceID, thread.ID(req.ThreadID))
+	if err != nil {
+		return "", fmt.Errorf(threadFailure, req.ThreadID, err)
+	}
+	return at.Folder, nil
+}
+
+func (a *service) lineAbove(
+	ctx context.Context,
+	space string,
+	from string,
+) (
+	line tree.Tree,
+	err error,
+) {
+	read := map[string]domainfolder.Folder{}
+	for id := from; id != ""; {
+		if _, seen := read[id]; seen {
+			break
+		}
+		held, found, err := a.folders.Folder(ctx, space, id)
+		if err != nil {
+			return tree.Tree{}, err
+		}
+		if !found {
+			break
+		}
+		read[id] = held
+		id = held.Parent
+	}
+	return tree.Load(space, slices.Collect(maps.Values(read)), nil), nil
 }
 
 func (a *service) failure(
