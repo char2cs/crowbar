@@ -18,8 +18,8 @@ import { usePanePresentation } from '../hooks/view/use-pane-presentation'
 const TABS = 'tabs'
 const STACKED = 'stacked'
 
-export type Presentation = ReturnType<typeof usePanePresentation>
-export type PaneWorkspace = ReturnType<typeof usePaneWorkspace>
+type Presentation = ReturnType<typeof usePanePresentation>
+type PaneWorkspace = ReturnType<typeof usePaneWorkspace>
 
 interface PaneViewsProps {
   pane: PaneGroup

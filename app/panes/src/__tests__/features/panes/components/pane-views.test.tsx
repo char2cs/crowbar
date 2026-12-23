@@ -252,22 +252,6 @@ describe('PaneViews — chat/editor-view arrangement (spec §7.2)', () => {
     }
   }
 
-  it('a portrait pane stacks the two views vertically, with a horizontal-orientation divider', async () => {
-    await withPaneBox(500, 1200, async () => {
-      const store = createWorkspaceStore('w1')
-      windowPaneStore.getState().paneActions.openChat('chat-1', { runnerId: 'runner-1' })
-      seedEditorTab(store, ROOT_PANE_ID, 'tab-a')
-
-      await renderPane(store)
-
-      const chat = await screen.findByTestId('chat-chat-1')
-      const editorMarker = await screen.findByTestId('editor-marker-tab-a')
-      expect(chat.closest('[hidden]')).toBeNull()
-      expect(editorMarker.closest('[hidden]')).toBeNull()
-      expect(screen.getByRole('separator')).toHaveAttribute('aria-orientation', 'horizontal')
-    })
-  })
-
   it('confines TabBar to the editor’s own box in stacked too, not spanning the chat above it', async () => {
     await withPaneBox(500, 1200, async () => {
       const store = createWorkspaceStore('w1')
@@ -381,16 +365,22 @@ describe('PaneViews — chat/editor-view arrangement (spec §7.2)', () => {
     })
   })
 
-  it('a landscape pane presents the two views side by side, with a vertical-orientation divider', async () => {
-    await withPaneBox(1600, 500, async () => {
+  it.each([
+    ['a portrait pane stacks the two views vertically', 500, 1200, 'horizontal'],
+    ['a landscape pane presents the two views side by side', 1600, 500, 'vertical'],
+  ])('%s, both shown with a divider between them', async (_, width, height, orientation) => {
+    await withPaneBox(width, height, async () => {
       const store = createWorkspaceStore('w1')
       windowPaneStore.getState().paneActions.openChat('chat-1', { runnerId: 'runner-1' })
       seedEditorTab(store, ROOT_PANE_ID, 'tab-a')
 
       await renderPane(store)
 
-      await screen.findByTestId('chat-chat-1')
-      expect(screen.getByRole('separator')).toHaveAttribute('aria-orientation', 'vertical')
+      const chat = await screen.findByTestId('chat-chat-1')
+      const editorMarker = await screen.findByTestId('editor-marker-tab-a')
+      expect(chat.closest('[hidden]')).toBeNull()
+      expect(editorMarker.closest('[hidden]')).toBeNull()
+      expect(screen.getByRole('separator')).toHaveAttribute('aria-orientation', orientation)
     })
   })
 

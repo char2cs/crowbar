@@ -38,6 +38,13 @@ vi.mock('@/features/workspace/lib/external-buffer-sync', async (importOriginal) 
   reconcileWorkspaceDocuments: reconcileBuffers,
 }))
 
+const file = (path: string): AppFile => ({
+  name: path.split('/').at(-1) ?? path,
+  path,
+  isDir: false,
+})
+const dir = (path: string): AppFile => ({ ...file(path), isDir: true, children: undefined })
+
 const rootTree: AppFile[] = [
   { name: 'src', path: 'src', isDir: true, children: undefined },
   { name: 'README.md', path: 'README.md', isDir: false },
@@ -240,17 +247,6 @@ describe('useWorkspaceFileTree', () => {
   })
 
   it('re-lists every loaded folder once on a resync, keeping what is expanded', async () => {
-    const dir = (path: string): AppFile => ({
-      name: path.split('/').at(-1) ?? path,
-      path,
-      isDir: true,
-      children: undefined,
-    })
-    const file = (path: string): AppFile => ({
-      name: path.split('/').at(-1) ?? path,
-      path,
-      isDir: false,
-    })
     let listings: Record<string, AppFile[]> = {
       '': [dir('src'), file('README.md')],
       src: [dir('src/lib'), dir('src/old')],

@@ -46,11 +46,15 @@ async function selectPermissionLevelOption(
 }
 
 describe('DefaultPermissionLevelSetting', () => {
-  it('shows the level the daemon reports', async () => {
-    getDefaultPermissionLevelFn.mockResolvedValue('trusted')
+  it.each([
+    ['shows the level the daemon reports', 'trusted', 'Trusted'],
+    ['reflects whatever the backend returned on mount', 'full-auto', 'Full Auto'],
+  ])('%s', async (_, level, label) => {
+    getDefaultPermissionLevelFn.mockResolvedValue(level)
+
     render(<DefaultPermissionLevelSetting />)
 
-    await waitFor(() => expect(trigger()).toHaveTextContent(/trusted/i))
+    await waitFor(() => expect(trigger()).toHaveTextContent(label))
   })
 
   it('offers Guarded, Trusted and Full Auto', async () => {
@@ -63,14 +67,6 @@ describe('DefaultPermissionLevelSetting', () => {
       .getAllByTestId(/^default-permission-level-option-/)
       .map((el) => el.textContent)
     expect(options).toEqual(['Guarded', 'Trusted', 'Full Auto'])
-  })
-
-  it('reflects whatever the backend returned on mount', async () => {
-    getDefaultPermissionLevelFn.mockResolvedValue('trusted')
-
-    render(<DefaultPermissionLevelSetting />)
-
-    await waitFor(() => expect(trigger()).toHaveTextContent('Trusted'))
   })
 
   it('selecting Guarded PUTs it and updates the trigger', async () => {

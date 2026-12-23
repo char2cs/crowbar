@@ -22,9 +22,11 @@ import { usePaneWorkspace } from '../hooks/view/use-pane-workspace'
 import { usePaneDropHandlers } from '../hooks/use-pane-drop-handlers'
 import { usePanePresentation } from '../hooks/view/use-pane-presentation'
 import { usePaneActivation } from '../hooks/use-pane-activation'
-import { PaneViews, type PaneWorkspace, type Presentation } from './pane-views'
+import { PaneViews } from './pane-views'
 
+type Presentation = ReturnType<typeof usePanePresentation>
 type DropState = ReturnType<typeof usePaneDropHandlers>
+type PaneWorkspace = ReturnType<typeof usePaneWorkspace>
 
 interface PaneContainerProps {
   pane: PaneGroup
