@@ -49,8 +49,8 @@ func (p *probe) Measure(
 	verdicts []limit.Verdict,
 	err error,
 ) {
-	active, activeErr := p.take(ctx, activeDir, activeWorktrees, asBuilt, gitActive)
-	subtitle, subtitleErr := p.take(ctx, subtitleDir, writes, asBuilt, fileSubtitles)
+	active, activeErr := p.take(ctx, activeDir, activeWorktrees, asBuilt, watching(gitActive))
+	subtitle, subtitleErr := p.take(ctx, subtitleDir, writes, asBuilt, watching(fileSubtitles))
 	snapshot, snapshotErr := p.take(ctx, snapshotDir, writes, grow, snapshots)
 	verdicts = []limit.Verdict{
 		judged(limit.GitActive(), active, activeErr),
@@ -111,7 +111,7 @@ func (p *probe) take(
 	if err = arrange(ctx, held); err != nil {
 		return verdict, err
 	}
-	return watched(ctx, held, measure)
+	return measure(ctx, held)
 }
 
 func asBuilt(

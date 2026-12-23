@@ -30,36 +30,36 @@ type Fixture struct {
 }
 
 func Open(
-	t *testing.T,
+	tb testing.TB,
 ) Fixture {
-	t.Helper()
-	path := filepath.Join(t.TempDir(), "folder.db")
+	tb.Helper()
+	path := filepath.Join(tb.TempDir(), "folder.db")
 	db, err := sqlite.OpenDB(path)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	events, err := eventstore.NewEventStore(path)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	closer, ok := events.(io.Closer)
-	require.True(t, ok)
-	t.Cleanup(func() {
+	require.True(tb, ok)
+	tb.Cleanup(func() {
 		sqlDB, err := db.DB()
-		require.NoError(t, err)
-		require.NoError(t, sqlDB.Close())
-		require.NoError(t, closer.Close())
+		require.NoError(tb, err)
+		require.NoError(tb, sqlDB.Close())
+		require.NoError(tb, closer.Close())
 	})
 	opened, err := store.New(context.Background(), db)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	box, err := outbox.New(context.Background(), db)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	return Fixture{DB: db, Store: opened, Events: events, Box: box}
 }
 
 func (f Fixture) Project(
-	t *testing.T,
+	tb testing.TB,
 	before ledger.Aggregate,
 	after ledger.Aggregate,
 	version int64,
 ) error {
-	t.Helper()
+	tb.Helper()
 	ctx := context.Background()
 	return f.Events.Atomically(ctx, func(tx models.Tx) error {
 		return store.Project(ctx, tx, models.Event[ledger.Aggregate]{
@@ -72,13 +72,13 @@ func (f Fixture) Project(
 }
 
 func (f Fixture) Facts(
-	t *testing.T,
+	tb testing.TB,
 ) (
 	out []string,
 ) {
-	t.Helper()
+	tb.Helper()
 	entries, err := f.Box.ReadFrom(context.Background(), 0, 100)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	for _, entry := range entries {
 		out = append(out, string(entry.Fact))
 	}
@@ -86,26 +86,26 @@ func (f Fixture) Facts(
 }
 
 func UserFolder(
-	t *testing.T,
+	tb testing.TB,
 	id string,
 ) folder.Folder {
-	t.Helper()
+	tb.Helper()
 	created, err := folder.New(id, TestSpace, folder.UserOwner(), "")
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	created.Style.Label = id
 	return created
 }
 
 func AggregateOf(
-	t *testing.T,
+	tb testing.TB,
 	folders ...folder.Folder,
 ) ledger.Aggregate {
-	t.Helper()
+	tb.Helper()
 	tree := domaintree.Empty(TestSpace)
 	for _, created := range folders {
 		var err error
 		tree, err = tree.InsertFolder(created, 0)
-		require.NoError(t, err)
+		require.NoError(tb, err)
 	}
 	return ledger.NewAggregate(TestSpace).WithTree(tree)
 }

@@ -13,8 +13,11 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/budget/activation"
 	"github.com/char2cs/crowbar/api/tests/flows/budget/internal/limit"
 	"github.com/char2cs/crowbar/api/tests/flows/budget/process"
+	"github.com/char2cs/crowbar/api/tests/flows/budget/shown"
 	"github.com/char2cs/crowbar/api/tests/flows/budget/sidebar"
 	"github.com/char2cs/crowbar/api/tests/flows/budget/thread"
+	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/shell"
 )
 
 const (
@@ -29,6 +32,7 @@ func probes(
 	return []budget.Probe{
 		process.NewProbe(config, root),
 		activation.NewProbe(config, root),
+		shown.NewProbe(config, root, shell.NewLauncher(shell.ConfigFromEnv(os.Getenv, config.Binary, engine.DefaultTimeouts()))),
 		thread.NewProbe(config, root),
 		sidebar.NewProbe(config, root),
 	}

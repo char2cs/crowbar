@@ -24,29 +24,52 @@ const (
 	rowsBefore    = "1000"
 	rowsBytes     = "262144"
 	replyKind     = "assistant_text"
+	promptDetail  = "engine time; with the provider's start-up %s, start-up %s"
 )
+
+type prompted struct {
+	engine  limit.Samples
+	total   limit.Samples
+	startup limit.Samples
+}
+
+func (p prompted) verdict(
+	failure error,
+) limit.Verdict {
+	row := limit.PromptOverhead()
+	verdict := limit.Timed(row, p.engine, failure)
+	total, _ := p.total.Percentile(row.Percentile)
+	startup, found := p.startup.Percentile(row.Percentile)
+	if !found {
+		return verdict
+	}
+	verdict.Detail = fmt.Sprintf(promptDetail, row.Format(int64(total)), row.Format(int64(startup)))
+	return verdict
+}
 
 func (s scene) prompts(
 	ctx context.Context,
 ) (
-	samples limit.Samples,
+	measured prompted,
 	err error,
 ) {
 	id, first := uuid.NewString(), uuid.NewString()
 	if _, err = s.spawn(ctx, id, first); err != nil {
-		return nil, fmt.Errorf("prompt overhead: %w", err)
+		return prompted{}, fmt.Errorf("prompt overhead: %w", err)
 	}
 	if err = s.answered(ctx, id, first); err != nil {
-		return nil, fmt.Errorf("prompt overhead: %w", err)
+		return prompted{}, fmt.Errorf("prompt overhead: %w", err)
 	}
 	for range actions {
-		elapsed, promptErr := s.prompt(ctx, id, uuid.NewString())
+		elapsed, startup, promptErr := s.prompt(ctx, id, uuid.NewString())
 		if promptErr != nil {
-			return samples, fmt.Errorf("prompt overhead: %w", promptErr)
+			return measured, fmt.Errorf("prompt overhead: %w", promptErr)
 		}
-		samples = append(samples, elapsed)
+		measured.engine = append(measured.engine, elapsed-startup)
+		measured.total = append(measured.total, elapsed)
+		measured.startup = append(measured.startup, startup)
 	}
-	return samples, nil
+	return measured, nil
 }
 
 func (s scene) prompt(
@@ -55,24 +78,45 @@ func (s scene) prompt(
 	text string,
 ) (
 	elapsed time.Duration,
+	startup time.Duration,
 	err error,
 ) {
 	ctx, cancel := context.WithTimeout(ctx, stepTimeout)
 	defer cancel()
 	body, err := json.Marshal(map[string]string{"text": text, "clientRequestId": uuid.NewString()})
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	request := binding.Request{Method: http.MethodPost, Path: fmt.Sprintf(threadPathFmt, s.where.Space, id) + promptsSuffix, Body: body}
 	start := time.Now()
 	if _, err = s.open.Call(ctx, request); err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	at, err := s.awaitRecord(ctx, "the prompt at the provider", text, s.provider.Received)
+	at, startup, err := s.awaitArrival(ctx, text)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	return at.Sub(start), s.answered(ctx, id, text)
+	return at.Sub(start), startup, s.answered(ctx, id, text)
+}
+
+func (s scene) awaitArrival(
+	ctx context.Context,
+	text string,
+) (
+	at time.Time,
+	startup time.Duration,
+	err error,
+) {
+	err = session.Until(ctx, "the prompt at the provider", func(
+		context.Context,
+	) (
+		found bool,
+		lookErr error,
+	) {
+		at, startup, found, lookErr = s.provider.Received(text)
+		return found, lookErr
+	})
+	return at, startup, err
 }
 
 func (s scene) answered(

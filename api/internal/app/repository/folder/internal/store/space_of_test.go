@@ -69,3 +69,24 @@ func TestStore_SpaceOfThread(t *testing.T) {
 		})
 	}
 }
+
+func TestStore_FolderOfThread(t *testing.T) {
+	tests := []struct {
+		name    string
+		thread  domainthread.ID
+		want    string
+		wantErr error
+	}{
+		{"a placed thread", "t1", "holder", nil},
+		{"an unplaced thread", "ghost", "", store.ErrUnknownThread},
+	}
+	f := placedFixture(t)
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := f.Store.FolderOfThread(context.Background(), tc.thread)
+
+			require.ErrorIs(t, err, tc.wantErr)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}

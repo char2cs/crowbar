@@ -76,12 +76,14 @@ type folders struct {
 	removed   []removal
 	pushed    []patternPush
 	failure   error
+	lists     int
 }
 
 func (f *folders) List(space string) (
 	listed []spec.Folder,
 	err error,
 ) {
+	f.lists++
 	return f.listed, f.failure
 }
 
@@ -144,9 +146,9 @@ func (r *refreshed) OfferListed(
 
 func (r *refreshed) Refresh(
 	space string,
-	stored folderstore.Entry,
+	stored ...folderstore.Entry,
 ) error {
-	r.stored = append(r.stored, stored)
+	r.stored = append(r.stored, stored...)
 	return nil
 }
 
@@ -452,12 +454,16 @@ func (r *runner) Run(
 type lister struct {
 	entries []checkout.Entry
 	failure error
+	asked   *[]string
 }
 
 func (l lister) List(repo string) (
 	entries []checkout.Entry,
 	err error,
 ) {
+	if l.asked != nil {
+		*l.asked = append(*l.asked, repo)
+	}
 	return l.entries, l.failure
 }
 

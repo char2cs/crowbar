@@ -37,7 +37,11 @@ func Serve(
 	}
 	block := make(chan os.Signal, 1)
 	signal.Notify(block, syscall.SIGTERM)
-	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", filepath.Join(os.TempDir(), fmt.Sprintf(fakeSocketFmt, os.Getpid())))
+	socket := filepath.Join(os.TempDir(), fmt.Sprintf(fakeSocketFmt, os.Getpid()))
+	if err = os.Remove(socket); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("serve: remove stale socket: %w", err)
+	}
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", socket)
 	if err != nil {
 		return fmt.Errorf("serve: listen: %w", err)
 	}

@@ -2,6 +2,7 @@ package extension_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -9,6 +10,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/extension"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 )
 
@@ -41,5 +44,21 @@ func TestAllocationLister_ListsOnlyThePairsOwnPaths(t *testing.T) {
 			require.NoError(t, err)
 			assert.ElementsMatch(t, tt.want, got)
 		})
+	}
+}
+
+func BenchmarkAllocatedPathsInABusySpace(b *testing.B) {
+	ctx := context.Background()
+	repo := Seeded(b, Roots{Space: "/work"})
+	require.NoError(b, repo.RegisterAllocation(ctx, Space, Extension, "/a/wt"))
+	for index := range 500 {
+		id := thread.ID(fmt.Sprintf("busy-%d", index))
+		require.NoError(b, repo.Place(ctx, Space, id, domainfolder.Placement{Folder: Loose}, Idle{}))
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		paths, err := repo.Extension.Allocations.Allocated(ctx, Extension, Space)
+		require.NoError(b, err)
+		require.Equal(b, []string{"/a/wt"}, paths)
 	}
 }

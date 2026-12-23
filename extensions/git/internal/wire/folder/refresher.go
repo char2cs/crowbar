@@ -10,6 +10,7 @@ import (
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
+	worktreecheckout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	domaincheckout "github.com/char2cs/crowbar/extensions/git/internal/decorate/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
@@ -36,27 +37,69 @@ func NewRefresher(
 
 func (r Refresher) Refresh(
 	space string,
-	stored store.Entry,
+	stored ...store.Entry,
 ) error {
-	owner, owned := domainowner.ParseKey(stored.Spec.Key)
-	placed := stored.Spec.Path != nil && *stored.Spec.Path != ""
-	if !owned || !placed {
+	targets := placedTargets(space, stored)
+	if len(targets) == 0 {
 		return nil
 	}
-	at := refresh.Target{Space: space, Stored: stored, Owner: owner, Path: *stored.Spec.Path}
-	polled, decorateErr := r.decorate(at)
-	return errors.Join(decorateErr, r.sync(at), r.present(at, polled))
+	listed, listErr := r.refreshing.Index.List(space)
+	if listErr != nil {
+		listErr = fmt.Errorf("folder: list %s: %w", space, listErr)
+	}
+	worktrees := r.worktreesOnce()
+	var failures []error
+	for _, at := range targets {
+		polled, decorateErr := pull.State{}, listErr
+		if listErr == nil {
+			polled, decorateErr = r.decorate(at, listed, worktrees)
+		}
+		failures = append(failures, decorateErr, r.sync(at), r.present(at, polled))
+	}
+	return errors.Join(failures...)
 }
 
-func (r Refresher) decorate(at refresh.Target) (
+func placedTargets(
+	space string,
+	stored []store.Entry,
+) (
+	targets []refresh.Target,
+) {
+	for _, entry := range stored {
+		owner, owned := domainowner.ParseKey(entry.Spec.Key)
+		placed := entry.Spec.Path != nil && *entry.Spec.Path != ""
+		if !owned || !placed {
+			continue
+		}
+		targets = append(targets, refresh.Target{Space: space, Stored: entry, Owner: owner, Path: *entry.Spec.Path})
+	}
+	return targets
+}
+
+func (r Refresher) worktreesOnce() func(root string) []worktreecheckout.Entry {
+	asked := map[string][]worktreecheckout.Entry{}
+	return func(root string) []worktreecheckout.Entry {
+		if entries, found := asked[root]; found {
+			return entries
+		}
+		entries, err := r.refreshing.Lister.List(root)
+		if err != nil {
+			entries = nil
+		}
+		asked[root] = entries
+		return entries
+	}
+}
+
+func (r Refresher) decorate(
+	at refresh.Target,
+	listed []spec.Folder,
+	worktrees func(root string) []worktreecheckout.Entry,
+) (
 	polled pull.State,
 	err error,
 ) {
-	listed, err := r.refreshing.Index.List(at.Space)
-	if err != nil {
-		return polled, fmt.Errorf("folder: list %s: %w", at.Space, err)
-	}
-	place := r.placeOf(at, listed)
+	place := placeOf(at, listed, worktrees)
 	snap, err := r.refreshing.Statuses.Read(at.Path, place.Parent)
 	if err != nil {
 		return polled, fmt.Errorf("folder: status %s: %w", at.Path, err)
@@ -210,23 +253,25 @@ func userChildren(
 	return keys
 }
 
-func (r Refresher) placeOf(
+func placeOf(
 	at refresh.Target,
 	listed []spec.Folder,
+	worktrees func(root string) []worktreecheckout.Entry,
 ) (place domaincheckout.Place) {
 	if repo, found := find(listed, domainowner.RepoKey(at.Owner.Root)); found {
 		place.Repo = repo.Spec.Style.Label
 		place.RepoIcon = repo.Spec.Style.Icon
 	}
 	if at.Stored.Spec.Parent != nil {
-		place.Parent = r.branchOf(listed, *at.Stored.Spec.Parent)
+		place.Parent = branchOf(listed, *at.Stored.Spec.Parent, worktrees)
 	}
 	return place
 }
 
-func (r Refresher) branchOf(
+func branchOf(
 	listed []spec.Folder,
 	key string,
+	worktrees func(root string) []worktreecheckout.Entry,
 ) string {
 	parent, found := find(listed, key)
 	owner, owned := domainowner.ParseKey(key)
@@ -239,11 +284,7 @@ func (r Refresher) branchOf(
 	if parent.Spec.Path == nil {
 		return ""
 	}
-	entries, err := r.refreshing.Lister.List(owner.Root)
-	if err != nil {
-		return ""
-	}
-	for _, entry := range entries {
+	for _, entry := range worktrees(owner.Root) {
 		if entry.Path == *parent.Spec.Path {
 			return entry.Branch
 		}

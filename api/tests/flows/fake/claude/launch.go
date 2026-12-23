@@ -33,12 +33,14 @@ type Launch struct {
 	Dialog  string
 	Heard   func(line string) error
 	Refused error
+	Ready   func() error
 }
 
 func OpenLaunch(
 	env host.Environment,
 	invocation Invocation,
 	screen *terminal.Screen,
+	started time.Time,
 ) (
 	launch Launch,
 	err error,
@@ -61,7 +63,7 @@ func OpenLaunch(
 		return Launch{}, err
 	}
 	id := sessionID(invocation)
-	if err = home.RecordLaunch(id, env.Args, env.Cwd, os.Getpid(), time.Now()); err != nil {
+	if err = home.RecordLaunch(id, env.Args, env.Cwd, os.Getpid(), started); err != nil {
 		return Launch{}, err
 	}
 	if invocation.Resume != "" && !home.Resumable(env.Cwd, invocation.Resume) {
@@ -83,7 +85,8 @@ func OpenLaunch(
 		MCP:     mcp.NewMCPClient(servers),
 	})
 	heard := func(line string) error { return home.RecordInput(id, line, time.Now()) }
-	launch = Launch{Session: running, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Typing: selected.Composer, Heard: heard}
+	ready := func() error { return home.RecordReady(id, time.Now()) }
+	launch = Launch{Session: running, Input: input, Resumed: invocation.Resume != "", Prompt: invocation.Prompt, Typing: selected.Composer, Heard: heard, Ready: ready}
 	if selected.Refuses(invocation.Prompt) {
 		launch.Refused = fmt.Errorf("open launch: %q: %w", invocation.Prompt, ErrLaunchRefused)
 	}

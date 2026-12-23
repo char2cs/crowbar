@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
+	"github.com/char2cs/crowbar/api/tests/flows/fault/boot"
 )
 
 const (
@@ -63,7 +64,7 @@ type Session interface {
 }
 
 type session struct {
-	process *engine.Process
+	process boot.Engine
 	api     *client.Paired
 	logs    string
 }
@@ -82,11 +83,25 @@ func OpenSession(
 	if err = process.WaitHealthy(ctx); err != nil {
 		return nil, errors.Join(fmt.Errorf("open session: %w", err), process.Stop(ctx))
 	}
-	endpoint, err := client.NewEndpoint(process.Address())
-	if err != nil {
+	if open, err = Attach(process.Address(), process, spec.Home.Logs); err != nil {
 		return nil, errors.Join(fmt.Errorf("open session: %w", err), process.Stop(ctx))
 	}
-	return &session{process: process, api: client.Local(endpoint), logs: spec.Home.Logs}, nil
+	return open, nil
+}
+
+func Attach(
+	address string,
+	process boot.Engine,
+	logs string,
+) (
+	open Session,
+	err error,
+) {
+	endpoint, err := client.NewEndpoint(address)
+	if err != nil {
+		return nil, fmt.Errorf("attach session: %w", err)
+	}
+	return &session{process: process, api: client.Local(endpoint), logs: logs}, nil
 }
 
 func (s *session) Resident() (

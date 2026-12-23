@@ -36,11 +36,11 @@ func (e *Folders) List(
 	[]domainfolder.Folder,
 	error,
 ) {
-	held, err := e.look.OfSpace(ctx, spaceID)
+	held, err := e.look.FoldersOf(ctx, spaceID)
 	if err != nil {
 		return nil, fmt.Errorf("folder repository: list folders of %s: %w", owner, err)
 	}
-	return held.Tree.OwnedBy(domainfolder.ExtensionOwner(owner)), nil
+	return held.OwnedBy(domainfolder.ExtensionOwner(owner)), nil
 }
 
 func (e *Folders) Upsert(
