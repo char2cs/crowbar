@@ -122,8 +122,32 @@ func bootRun(
 			return world.Totals{}, end, err
 		}
 	}
-	totals, err = (&world.World{Session: open, Dir: dir}).Totals(ctx)
+	totals, killed, err := settledTotals(ctx, &world.World{Session: open, Dir: dir}, specFor(config, home))
+	if killed {
+		end = bootKilled
+	}
 	return totals, end, errors.Join(err, open.Close(ctx), os.RemoveAll(dir))
+}
+
+func settledTotals(
+	ctx context.Context,
+	rig *world.World,
+	undisturbed engine.Spec,
+) (
+	totals world.Totals,
+	killed bool,
+	err error,
+) {
+	totals, readErr := rig.Totals(ctx)
+	killed, err = rig.Session.Reap(ctx)
+	if err != nil || !killed {
+		return totals, false, errors.Join(readErr, err)
+	}
+	if err = rig.Session.RestartWith(ctx, undisturbed); err != nil {
+		return world.Totals{}, true, fmt.Errorf("restart: %w", err)
+	}
+	totals, err = rig.Totals(ctx)
+	return totals, true, err
 }
 
 func restartAfterBootKill(
