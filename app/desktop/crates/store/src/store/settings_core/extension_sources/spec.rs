@@ -1,8 +1,22 @@
 use settings::ExtensionSpec;
 
-use crate::extensions::{EntryView, SettingDecl};
+use crate::extensions::{EntryView, HostExtensions, SettingDecl};
 
-pub(super) fn spec_of(entry: &EntryView) -> ExtensionSpec {
+pub(super) fn spec_on(
+    extensions: &HostExtensions,
+    entry: &EntryView,
+    active: Option<&str>,
+) -> ExtensionSpec {
+    spec_of(entry, |decl| {
+        extensions.is_reset(&decl.key, decl.space_of(active).as_deref())
+    })
+}
+
+pub(super) fn spec_of(
+    entry: &EntryView,
+    is_reset: impl Fn(&SettingDecl) -> bool,
+) -> ExtensionSpec {
+    let reset = entry.settings.iter().filter(|decl| is_reset(decl));
     let spec = entry.settings.iter().filter_map(SettingDecl::spec).fold(
         ExtensionSpec::new(&entry.id, &entry.name),
         ExtensionSpec::setting,
@@ -10,6 +24,7 @@ pub(super) fn spec_of(entry: &EntryView) -> ExtensionSpec {
     let spec = entry.commands.iter().fold(spec, |spec, command| {
         spec.command(&command.id, &command.title, &command.keybinding)
     });
+    let spec = spec.reset_titles(reset.map(|decl| decl.heading().to_owned()));
     Some(entry.settings_page.as_str())
         .filter(|page| !page.is_empty())
         .into_iter()
@@ -19,6 +34,28 @@ pub(super) fn spec_of(entry: &EntryView) -> ExtensionSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn flag(
+        key: &str,
+        title: &str,
+    ) -> serde_json::Value {
+        serde_json::json!({"key": key, "title": title, "type": "boolean", "default": true})
+    }
+
+    #[test]
+    fn the_reset_settings_are_titled_for_the_pages_banner() {
+        let settings = [
+            flag("dw.fast", "Fast"),
+            flag("dw.plain", ""),
+            flag("dw.kept", "Kept"),
+        ];
+        let entry: EntryView =
+            serde_json::from_value(serde_json::json!({"id": "dw", "settings": settings})).unwrap();
+        let shown = spec_of(&entry, |decl| decl.key != "dw.kept");
+        let expected =
+            spec_of(&entry, |_| false).reset_titles(["Fast".to_owned(), "dw.plain".to_owned()]);
+        assert_eq!(shown, expected);
+    }
 
     #[test]
     fn an_entrys_settings_and_page_become_native_rows_and_a_webview_section() {
@@ -30,7 +67,7 @@ mod tests {
                "commands":[{"id":"dw.run","title":"Run","keybinding":"mod+4"}]}"#,
         )
         .unwrap();
-        let schema = settings::schema_with_extensions(&[spec_of(&entry)]).unwrap();
+        let schema = settings::schema_with_extensions(&[spec_of(&entry, |_| false)]).unwrap();
         let page = schema
             .pages()
             .iter()

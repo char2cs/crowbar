@@ -15,12 +15,13 @@ fn entry(row: &Row) -> Record {
         .line(Line::plain(identity(row)))
         .line(state_line(row));
     let review = row
-        .unreviewed
+        .reviewable()
         .then(|| RecordAction::new(REVIEW, "eye", "Review").labelled("Review"));
     let switch = (!row.unreviewed).then(|| switch(row));
     let waiting = row
-        .update_waiting
-        .then(|| Line::plain("Update waiting for review").toned(Tone::Pending));
+        .update
+        .is_waiting()
+        .then(|| update_line(row).toned(Tone::Pending));
     let record = review.into_iter().fold(record, Record::action);
     let record = switch.into_iter().fold(record, Record::flag);
     let record = waiting.into_iter().fold(record, Record::update_waiting);
@@ -43,6 +44,14 @@ fn with_approval(
     record
         .line(Line::plain(asks).toned(Tone::Warning))
         .action(RecordAction::new(approve, "check", "Approve").labelled("Approve"))
+}
+
+pub(super) fn update_line(row: &Row) -> Line {
+    let waiting = "Update waiting for review";
+    match row.update.refusal() {
+        Some(reason) => Line::plain(format!("{waiting}: {reason}")),
+        None => Line::plain(waiting),
+    }
 }
 
 pub(super) fn identity(row: &Row) -> String {
@@ -83,6 +92,7 @@ pub(super) fn switch(row: &Row) -> RecordFlag {
 mod tests {
     use super::*;
     use crate::extensions::declaration::settings_lists::test_support::{grant, row};
+    use crate::extensions::runtime::lifecycle::state::waiting_update::WaitingUpdate;
 
     type Fact<'a> = (&'a str, Option<&'a str>, usize, bool);
 
@@ -91,7 +101,7 @@ mod tests {
         crashed.last_error = Some("boom".to_owned());
         let mut unreviewed = row("rv", RunState::Off);
         unreviewed.unreviewed = true;
-        unreviewed.update_waiting = true;
+        unreviewed.update = WaitingUpdate::Announced;
         let listed = overview(&[row("git", RunState::Running), crashed, unreviewed]);
         let facts: Vec<Fact<'_>> = listed
             .iter()
@@ -151,6 +161,34 @@ mod tests {
         assert_eq!([with_grants(), waiting].map(asked), [reviewed, unreviewed]);
     }
 
+    fn a_reviewable_update_offers_review_beside_the_switch_and_words_a_refusal() {
+        let mut waiting = row("dw", RunState::Running);
+        waiting.update = WaitingUpdate::Reviewable { refused: None };
+        let mut refused = waiting.clone();
+        refused.update = WaitingUpdate::Reviewable {
+            refused: Some("no disk".to_owned()),
+        };
+        let shown = [waiting, refused].map(|extension| {
+            let record = overview(&[extension]).remove(0);
+            let action = record.offered_action().map(RecordAction::id);
+            let line = record.update_waiting_line().map(Line::text);
+            (
+                action.map(str::to_owned),
+                record.flags().len(),
+                line.map(str::to_owned),
+            )
+        });
+        let review = Some("review".to_owned());
+        let lines = [
+            "Update waiting for review",
+            "Update waiting for review: no disk",
+        ];
+        assert_eq!(
+            shown,
+            lines.map(|line| (review.clone(), 1, Some(line.to_owned())))
+        );
+    }
+
     fn states_read_as_the_page_words_them() {
         let mut failed = row("dw", RunState::QueueFailed);
         failed.last_error = Some("no disk".to_owned());
@@ -164,7 +202,8 @@ mod tests {
         assert_eq!(identity(&nameless), "1.0.0 · unknown author");
     }
 
-    const CASES: [fn(); 3] = [
+    const CASES: [fn(); 4] = [
+        a_reviewable_update_offers_review_beside_the_switch_and_words_a_refusal,
         a_listed_extension_shows_its_state_and_a_switch_or_review,
         a_reviewed_extension_asks_for_its_first_unapproved_grant_and_an_unreviewed_one_only_for_review,
         states_read_as_the_page_words_them,

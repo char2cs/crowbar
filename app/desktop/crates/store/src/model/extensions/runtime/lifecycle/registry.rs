@@ -10,10 +10,9 @@ use crate::extensions::declaration::views::settings_page::safe_mode_view::SafeMo
 use crate::extensions::runtime::follow::change_feed::change::Change;
 use crate::extensions::runtime::follow::handshake::reception::Reception;
 use crate::extensions::runtime::follow::handshake::snapshot::Snapshot;
+use crate::extensions::runtime::lifecycle::held_settings::HeldSettings;
 use crate::extensions::runtime::lifecycle::state::desired::Desired;
 use crate::extensions::runtime::lifecycle::state::stage::Stage;
-
-type SettingSlot = (String, Option<String>);
 
 #[derive(Debug, Default)]
 pub(crate) struct Registry {
@@ -21,7 +20,7 @@ pub(crate) struct Registry {
     pub(in crate::model::extensions) entries: Vec<EntryView>,
     pub(in crate::model::extensions) records: Vec<RecordView>,
     pub(in crate::model::extensions) grants: Vec<GrantView>,
-    pub(in crate::model::extensions) settings: BTreeMap<SettingSlot, Value>,
+    pub(in crate::model::extensions) settings: HeldSettings,
     pub(in crate::model::extensions) failures: BTreeMap<String, String>,
     pub(in crate::model::extensions) safe_mode: SafeModeView,
 }
@@ -49,11 +48,7 @@ impl Registry {
         self.records = snapshot.records;
         self.safe_mode = snapshot.safe_mode;
         self.grants = snapshot.grants;
-        self.settings = snapshot
-            .settings
-            .iter()
-            .map(|view| (view.slot(), view.decoded()))
-            .collect();
+        self.settings = HeldSettings::of(&snapshot.settings);
         let wanted: BTreeSet<String> = held.into_iter().map(|change| change.id).collect();
         wanted.into_iter().collect()
     }
@@ -84,6 +79,7 @@ impl Registry {
         self.replace_entry(id, entry);
         let record = snapshot.records.into_iter().find(|record| record.id == id);
         self.replace_record(id, record);
+        self.settings.replace(id, &snapshot.settings);
         self.grants.retain(|grant| grant.extension != id);
         self.grants.extend(
             snapshot
@@ -154,8 +150,7 @@ impl Registry {
         key: &str,
         space: Option<&str>,
     ) -> Option<Value> {
-        let slot = (key.to_owned(), space.map(str::to_owned));
-        self.settings.get(&slot).cloned()
+        self.settings.get(key, space).map(|held| held.value.clone())
     }
 
     pub(crate) fn blamed(&self) -> Vec<String> {

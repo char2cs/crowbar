@@ -7,6 +7,8 @@ pub(crate) struct SettingView {
     #[serde(default)]
     pub space: String,
     pub value: String,
+    #[serde(default)]
+    pub reset: bool,
 }
 
 impl SettingView {

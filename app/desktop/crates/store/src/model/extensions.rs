@@ -45,3 +45,4 @@ pub use runtime::host::view_target::ViewTarget;
 pub use runtime::lifecycle::state::desired::Desired;
 pub use runtime::lifecycle::state::run_state::RunState;
 pub use runtime::lifecycle::state::standing::Standing;
+pub use runtime::lifecycle::state::waiting_update::WaitingUpdate;

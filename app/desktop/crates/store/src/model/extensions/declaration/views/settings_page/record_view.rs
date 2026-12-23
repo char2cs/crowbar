@@ -2,6 +2,8 @@ use serde::Deserialize;
 
 use crate::extensions::declaration::permissions::add_view::AddView;
 use crate::extensions::declaration::views::placement::tool_view::ToolView;
+use crate::extensions::declaration::views::settings_page::staged_view::StagedView;
+use crate::extensions::declaration::views::settings_page::status_line_view::StatusLineView;
 use crate::extensions::runtime::lifecycle::state::desired::Desired;
 use crate::extensions::runtime::lifecycle::state::run_state::RunState;
 
@@ -27,13 +29,18 @@ pub(crate) struct RecordView {
     pub tools: Vec<ToolView>,
     #[serde(default)]
     pub needs_keychain: bool,
+    #[serde(default)]
+    pub status: Vec<StatusLineView>,
+    #[serde(default)]
+    pub hermes_left_out: bool,
+    #[serde(default)]
+    pub staged: Option<StagedView>,
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
     fn a_record_decodes_with_its_optional_fields_missing() {
         let bare: RecordView =
             serde_json::from_str(r#"{"id":"git","desired":"enabled","state":"running"}"#).unwrap();
@@ -52,7 +59,24 @@ mod tests {
         assert_eq!((bare.adds.len(), bare.tools.len()), (0, 0));
     }
 
-    #[test]
+    fn a_record_carries_its_status_lines_hermes_note_and_waiting_update() {
+        let listed: RecordView = serde_json::from_str(
+            r#"{"id":"dw","desired":"enabled","state":"running","status":[{"tone":"warning","text":"Not signed in"}],"hermesLeftOut":true,"staged":{"version":"2"}}"#,
+        )
+        .unwrap();
+        let lines: Vec<&str> = listed
+            .status
+            .iter()
+            .map(|line| line.text.as_str())
+            .collect();
+        assert_eq!(lines, ["Not signed in"]);
+        assert!(listed.hermes_left_out);
+        assert_eq!(
+            listed.staged.map(|staged| staged.version),
+            Some("2".to_owned())
+        );
+    }
+
     fn a_record_carries_what_the_manifest_adds_and_its_tools() {
         let listed: RecordView = serde_json::from_str(
             r#"{"id":"dw","desired":"disabled","state":"off","adds":[{"kind":"ide-tab","title":"Workflows"}],"tools":[{"name":"run","description":"Run one"},{"name":"stop"}]}"#,
@@ -70,5 +94,18 @@ mod tests {
             .map(|tool| (tool.name.as_str(), tool.description.as_str()))
             .collect();
         assert_eq!(tools, [("run", "Run one"), ("stop", "")]);
+    }
+
+    const CASES: [fn(); 3] = [
+        a_record_decodes_with_its_optional_fields_missing,
+        a_record_carries_its_status_lines_hermes_note_and_waiting_update,
+        a_record_carries_what_the_manifest_adds_and_its_tools,
+    ];
+
+    #[test]
+    fn a_record_decodes_what_the_daemon_lists() {
+        for case in CASES {
+            case();
+        }
     }
 }
