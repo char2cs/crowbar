@@ -36,7 +36,11 @@ export function useChatSend(
   const outbox = useChatStore((s) => s.outbox[chatId] ?? NO_ITEMS)
   const [promptPending] = useState(pendingPromptMemo)
   const sending = useChatStore((s) =>
-    deliveryPending(s.outbox[chatId], s.feeds[chatId]?.facts, promptPending),
+    deliveryPending(
+      s.outbox[chatId]?.filter((item) => !item.carried),
+      s.feeds[chatId]?.facts,
+      promptPending,
+    ),
   )
   const actions = useMemo<PromptActions>(
     () => ({

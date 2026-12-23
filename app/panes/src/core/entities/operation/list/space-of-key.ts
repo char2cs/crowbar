@@ -27,7 +27,7 @@ export function isAwaitingCreate(threadId: string): boolean {
   const op = Object.values(operationsState().ops).find(
     (held) => held.kind === 'thread.create' && held.threadId === threadId,
   )
-  return op?.local === true && op.state === 'accepted'
+  return op?.state === 'accepted' || op?.state === 'running'
 }
 
 export function isThreadKey(key: string): boolean {
