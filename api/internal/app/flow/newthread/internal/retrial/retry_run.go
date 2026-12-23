@@ -36,7 +36,11 @@ func (r *retryRun) owner(
 	if r.returned(r.in.Owner) {
 		return r.placement(ctx)
 	}
-	entry, err := r.answer(ctx, r.in.Owner)
+	held, err := r.heldIn(ctx)
+	if err != nil {
+		return "", err
+	}
+	entry, err := r.answer(ctx, r.in.Owner, held.OwnerKey)
 	if err != nil {
 		return "", err
 	}
@@ -67,7 +71,7 @@ func (r *retryRun) contributor(
 	if r.returned(ext) {
 		return nil
 	}
-	entry, err := r.answer(ctx, ext)
+	entry, err := r.answer(ctx, ext, "")
 	if err != nil {
 		return err
 	}
@@ -95,6 +99,7 @@ func (r *retryRun) placement(
 func (r *retryRun) answer(
 	ctx context.Context,
 	ext extension.ID,
+	ownerKey string,
 ) (
 	entry request.Footer,
 	err error,
@@ -103,7 +108,7 @@ func (r *retryRun) answer(
 	if at >= 0 {
 		return r.req.Footer[at], nil
 	}
-	entry, err = r.driver.puller.Entry(ctx, input.Retrieval{Ext: ext, Space: r.req.Space, Folder: r.req.Folder})
+	entry, err = r.driver.puller.Entry(ctx, input.Retrieval{Ext: ext, Space: r.req.Space, Folder: r.req.Folder, OwnerKey: ownerKey})
 	if err != nil {
 		return request.Footer{}, fmt.Errorf("newthread: retry %s: %w", r.req.ID, err)
 	}
@@ -200,9 +205,8 @@ func (r *retryRun) ownerCall(
 	if err != nil {
 		return call.RetryCall{}, fmt.Errorf("newthread: retry %s: read tree: %w", r.req.ID, err)
 	}
-	if held, placed := snapshot.Tree.Folder(r.req.Folder); placed {
-		outgoing.OwnerKey = held.OwnerKey
-	}
+	held, _ := snapshot.Tree.Folder(r.req.Folder)
+	outgoing.OwnerKey = held.OwnerKey
 	made, found := folderMadeFor(snapshot.Tree, entry.Ext, outgoing.Thread)
 	if found {
 		outgoing.Pending = ""
@@ -210,6 +214,20 @@ func (r *retryRun) ownerCall(
 		outgoing.RetryState = r.op.RetryState
 	}
 	return outgoing, nil
+}
+
+func (r *retryRun) heldIn(
+	ctx context.Context,
+) (
+	held domainfolder.Folder,
+	err error,
+) {
+	snapshot, err := r.driver.folders.Tree(ctx, r.req.Space)
+	if err != nil {
+		return domainfolder.Folder{}, fmt.Errorf("newthread: retry %s: read tree: %w", r.req.ID, err)
+	}
+	held, _ = snapshot.Tree.Folder(r.req.Folder)
+	return held, nil
 }
 
 func folderMadeFor(
