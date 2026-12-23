@@ -402,6 +402,39 @@ func TestDueMoveDueCallPlacesTheThread(t *testing.T) {
 	assert.Equal(t, shape.FolderKey("repo:/src"), call.OwnedFolder)
 }
 
+func TestDueMoveDueCallOfAThreadInAUserFolderRunsInTheCheckoutAbove(t *testing.T) {
+	rig := newDueRig(domainfolder.Ready())
+	repo := domainfolder.Restore(
+		domainfolder.Folder{ID: "repo", Space: spaceID, OwnerKey: "repo:/src", Path: "/src"},
+		domainfolder.ExtensionOwner(gitOwner),
+		"",
+	)
+	notes := domainfolder.Restore(
+		domainfolder.Folder{ID: "notes", Space: spaceID, Parent: "repo"},
+		domainfolder.UserOwner(),
+		"",
+	)
+	target := domainfolder.Restore(
+		domainfolder.Folder{ID: dueTarget, Space: spaceID, State: domainfolder.Ready()},
+		domainfolder.ExtensionOwner(gitOwner),
+		"",
+	)
+	rig.folders = fakeFolders{snapshot: folder.Snapshot{Tree: tree.Load(
+		spaceID,
+		[]domainfolder.Folder{repo, notes, target},
+		map[thread.ID]domainfolder.Placement{dueThread: {Folder: "notes"}},
+	)}}
+
+	require.NoError(t, rig.start(t)(context.Background(), moveDue(duePayload)))
+
+	require.Len(t, rig.extensions.calls, 1)
+	call := rig.extensions.calls[0]
+	assert.Equal(t, "notes", call.FolderID)
+	assert.Equal(t, "/src", call.Cwd)
+	assert.Empty(t, call.FolderKey)
+	assert.Equal(t, shape.FolderKey("repo:/src"), call.OwnedFolder)
+}
+
 func TestDueMoveDueErrors(t *testing.T) {
 	tests := []struct {
 		name    string

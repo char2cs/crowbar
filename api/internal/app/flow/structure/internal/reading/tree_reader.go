@@ -273,7 +273,6 @@ func (s *treeReader) folderViews(
 	views []listing.Folder,
 	err error,
 ) {
-	known := len(layout.Folders())
 	denies, err := s.fileWrites(ctx, layout, hidden)
 	if err != nil {
 		return nil, err
@@ -282,10 +281,11 @@ func (s *treeReader) folderViews(
 		if _, gone := hidden[stored.ID]; gone {
 			continue
 		}
+		owned, _ := layout.NearestOwned(stored.ID)
 		views = append(views, listing.Folder{
 			Folder:       stored,
 			OwnerEnabled: stored.Owner().IsUser() || s.owners.On(rule.OwnerOf(stored)),
-			FileWrite:    denies[nearestOwned(layout, stored, known).ID],
+			FileWrite:    denies[owned.ID],
 		})
 	}
 	return views, nil
@@ -305,25 +305,6 @@ func threadViews(
 		}
 	}
 	return views
-}
-
-func nearestOwned(
-	layout tree.Tree,
-	from domainfolder.Folder,
-	known int,
-) domainfolder.Folder {
-	current := from
-	for range known + 1 {
-		if !current.Owner().IsUser() {
-			return current
-		}
-		parent, found := layout.Folder(current.Parent)
-		if !found {
-			return domainfolder.Folder{}
-		}
-		current = parent
-	}
-	return domainfolder.Folder{}
 }
 
 func (s *treeReader) fileWrites(

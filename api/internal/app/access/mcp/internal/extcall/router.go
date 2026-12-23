@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/port"
 	"github.com/char2cs/crowbar/api/internal/app/flow/toolset"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
@@ -131,32 +132,15 @@ func (t *router) callContext(
 	built.SpaceRoot = found.SpaceRoot
 	built.FolderID = found.Caller.Folder.ID
 	built.ThreadID = thread.ID(found.Caller.ThreadID)
-	built.Cwd = found.Caller.Folder.Path
+	built.Cwd = found.Tree.PathOf(found.Caller.Folder.ID)
 	built.TraceID = traced
 	built.IdempotencyKey = key
 	if found.Caller.Folder.Owner().String() == id.String() {
 		built.FolderKey = extshape.FolderKey(found.Caller.Folder.OwnerKey)
 	}
-	built.OwnedFolder = nearestOwned(found, id)
+	owned, _ := found.Tree.NearestOwnedBy(folder.ExtensionOwner(id), found.Caller.Folder.ID)
+	built.OwnedFolder = extshape.FolderKey(owned.OwnerKey)
 	return built, nil
-}
-
-func nearestOwned(
-	found frame.Location,
-	id extension.ID,
-) extshape.FolderKey {
-	current := found.Caller.Folder
-	for range len(found.Tree.Folders()) {
-		if current.Owner().String() == id.String() {
-			return extshape.FolderKey(current.OwnerKey)
-		}
-		parent, exists := found.Tree.Folder(current.Parent)
-		if !exists {
-			return ""
-		}
-		current = parent
-	}
-	return ""
 }
 
 func refusalOf(

@@ -28,7 +28,7 @@ func RequireOwnerOnAt(
 	layout tree.Tree,
 	from string,
 ) error {
-	nearest, found := OwnedAtOrAbove(layout, from)
+	nearest, found := layout.NearestOwned(from)
 	if !found {
 		return nil
 	}
