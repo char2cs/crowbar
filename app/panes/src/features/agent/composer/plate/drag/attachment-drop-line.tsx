@@ -1,4 +1,4 @@
-import { DROP_LINE, type DropLine } from '@/features/agent/composer/plate/move/drop-line'
+import { DROP_LINE, type DropLine } from '@/features/agent/composer/plate/drop-line'
 import { cn } from '@/lib/styling/class-names'
 
 export function AttachmentDropLine({ line }: { line: DropLine | undefined }) {

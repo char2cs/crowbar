@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
-import { commandGroup } from '@/features/agent/hooks/input/use-slash-catalog'
-import { positioned } from '@/features/agent/composer/handle/positioned'
+import { commandGroup } from '@/features/agent/hooks/prompt-assist/use-slash-catalog'
+import { positioned } from '@/features/agent/composer/positioned'
 import type { PickerItem } from '@/features/agent/composer/draft/stash/picker-item'
 import { cn } from '@/lib/styling/class-names'
 

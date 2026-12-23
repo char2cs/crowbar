@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { toggleRow, useRowOpen } from '@/features/agent/stores/chat-store'
-import type { ReasoningItem } from '@/features/agent/stores/item/kind/reasoning-item'
+import type { ReasoningItem } from '@/features/agent/stores/item/dialogue/reasoning-item'
 import { ShowFull } from '@/features/agent/transcript/rows/show-full'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 

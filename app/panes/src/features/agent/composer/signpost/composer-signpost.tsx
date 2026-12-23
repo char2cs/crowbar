@@ -1,5 +1,5 @@
 import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
-import { StopIcon, TerminalIcon } from '@/features/agent/shared/agent-icons'
+import { StopIcon, TerminalIcon } from '@/features/agent/agent-icons'
 import { Button } from '@/components/ui/button/button'
 import { IS_MOBILE } from '@/lib/shell/platform'
 import type { AgentTerminalAnswer } from '@/core/entities/wire/chat/agent-terminal-answer'

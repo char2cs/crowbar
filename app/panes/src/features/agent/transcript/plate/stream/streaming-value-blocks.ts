@@ -1,7 +1,7 @@
 import type { Path, Value } from 'platejs'
-import type { LeafDiff } from '@/features/agent/transcript/plate/fresh/leaf-diff'
+import type { LeafDiff } from '@/features/agent/transcript/plate/leaf-diff'
 import type { Node } from '@/features/agent/transcript/plate/message/node'
-import type { TextDivergence } from '@/features/agent/transcript/plate/fresh/text-divergence'
+import type { TextDivergence } from '@/features/agent/transcript/plate/text-divergence'
 
 const IGNORED_KEYS = ['id', 'listStart']
 

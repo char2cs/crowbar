@@ -8,8 +8,8 @@ import {
   insertAttachmentMarkdownInto,
   insertPendingImageInto,
   settlePendingImageInto,
-} from '@/features/agent/composer/plate/move/chat-attachment-insert'
-import type { CaretEdges } from '@/features/agent/composer/plate/move/caret-edges'
+} from '@/features/agent/composer/plate/chat-attachment-insert'
+import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
 import { ChatComposerChipPlugin } from '@/features/agent/composer/plate/editor/chat-composer-chips'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
 import {

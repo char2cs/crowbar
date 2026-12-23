@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { useWorkHandover } from '@/features/agent/hooks/work/use-work-handover'
+import { useWorkHandover } from '@/features/agent/hooks/use-work-handover'
 import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-position'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import { useOutboxPin } from '@/features/agent/transcript/hooks/pin/use-outbox-pin'

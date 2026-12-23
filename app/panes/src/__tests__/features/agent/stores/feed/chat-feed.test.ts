@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PAGE_BYTES, openRows } from '@/features/agent/lib/turn/feed-window'
+import { PAGE_BYTES, openRows } from '@/features/agent/lib/feed-window'
 import { readRow } from '@/features/agent/api/feed/chat-rows-reads'
 import { attachFeed as attachReal, showFull } from '@/features/agent/stores/feed/chat-feed'
 import { forgetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'

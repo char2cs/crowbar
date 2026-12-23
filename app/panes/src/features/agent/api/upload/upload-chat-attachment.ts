@@ -33,7 +33,13 @@ export async function uploadChatAttachment(
   return { ref: data.ref, filename, size: data.size, contentType: data.contentType }
 }
 
-const ATTACHMENT_LIMIT = { bytes: 25 * 1024 * 1024, label: '25 MB attachment' }
+const BYTES_PER_KB = 1024
+const BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB
+const MAX_ATTACHMENT_MB = 25
+const ATTACHMENT_LIMIT = {
+  bytes: MAX_ATTACHMENT_MB * BYTES_PER_MB,
+  label: `${MAX_ATTACHMENT_MB} MB attachment`,
+}
 
 async function fileForRemoteChat(base: string, path: string): Promise<File | null> {
   if (splitHostPath(base).hostId === LOCAL_HOST.id) return null

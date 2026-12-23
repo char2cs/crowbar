@@ -9,12 +9,12 @@ import { type Path, PathApi, type TElement } from 'platejs'
 import { type PlateEditor, useComposedRef, useEditorRef } from 'platejs/react'
 import type { AttachmentDndData } from '@/features/agent/composer/plate/drag/attachment-dnd-data'
 import type { AttachmentHandleProps } from '@/features/agent/composer/plate/drag/attachment-handle-props'
-import type { AttachmentMove } from '@/features/agent/composer/plate/move/attachment-move'
+import type { AttachmentMove } from '@/features/agent/composer/plate/attachment-move'
 import {
   AttachmentDropTargetContext,
   type AttachmentDropTarget,
 } from '@/features/agent/composer/plate/drag/attachment-drop-target'
-import { DROP_LINE, type DropLine } from '@/features/agent/composer/plate/move/drop-line'
+import { DROP_LINE, type DropLine } from '@/features/agent/composer/plate/drop-line'
 
 function canDropAttachmentNode(dragPath: Path, dropPath: Path): boolean {
   return PathApi.equals(PathApi.parent(dragPath), PathApi.parent(dropPath))

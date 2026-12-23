@@ -1,7 +1,7 @@
 import type { DecoratedRange } from '@platejs/slate'
 import type { NodeEntry, Path, Point, Value } from 'platejs'
 import type { PlateEditor } from 'platejs/react'
-import type { LeafDiff } from '@/features/agent/transcript/plate/fresh/leaf-diff'
+import type { LeafDiff } from '@/features/agent/transcript/plate/leaf-diff'
 import type { Node } from '@/features/agent/transcript/plate/message/node'
 import {
   commonPrefixLength,
@@ -16,11 +16,8 @@ import {
   stableBlockCount,
   trailingTextDivergence,
 } from '@/features/agent/transcript/plate/stream/streaming-value-blocks'
-import type { TextDivergence } from '@/features/agent/transcript/plate/fresh/text-divergence'
-import {
-  splitIntoWords,
-  staggerDelay,
-} from '@/features/agent/transcript/plate/fresh/fresh-word-stagger'
+import type { TextDivergence } from '@/features/agent/transcript/plate/text-divergence'
+import { splitIntoWords, staggerDelay } from '@/features/agent/transcript/plate/fresh-word-stagger'
 
 export const CHAT_FRESH_MARK = 'chatFresh'
 export const CHAT_FRESH_DELAY_MARK = 'chatFreshDelay'

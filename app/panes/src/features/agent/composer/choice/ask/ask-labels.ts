@@ -1,7 +1,7 @@
 import type { AgentChoice } from '@/features/agent/api/choice/agent-choice'
 import type { AgentChoiceOption } from '@/features/agent/api/choice/agent-choice-option'
 import type { AgentChoiceQuestion } from '@/features/agent/api/choice/agent-choice-question'
-import type { ToolFamily } from '@/features/agent/transcript/lib/tool/tool-family'
+import type { ToolFamily } from '@/features/agent/transcript/lib/tool-family'
 
 export function choiceQuestions(choice: AgentChoice): AgentChoiceQuestion[] {
   if (choice.questions && choice.questions.length > 0) return choice.questions

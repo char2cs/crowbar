@@ -24,7 +24,7 @@ import {
   showStoredFeed,
 } from '@/features/agent/stores/feed/feed-folds'
 import type { LiveFrame } from '@/features/agent/stores/feed/live-frame'
-import { PAGE_BYTES, openRows } from '@/features/agent/lib/turn/feed-window'
+import { PAGE_BYTES, openRows } from '@/features/agent/lib/feed-window'
 import { readOlderRows, readRow } from '@/features/agent/api/feed/chat-rows-reads'
 import { report } from '@/lib/errors/report'
 import type { Problem } from '@/lib/errors/problem/problem'

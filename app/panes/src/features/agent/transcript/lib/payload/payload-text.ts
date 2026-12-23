@@ -1,5 +1,7 @@
-const ESC = String.fromCharCode(27)
-const BEL = String.fromCharCode(7)
+const ESC_CODE = 27
+const BEL_CODE = 7
+const ESC = String.fromCharCode(ESC_CODE)
+const BEL = String.fromCharCode(BEL_CODE)
 const ANSI = new RegExp(
   `${ESC}(?:\\[[0-?]*[ -/]*[@-~]|\\][^${BEL}${ESC}]*(?:${BEL}|${ESC}\\\\)|[@-Z\\\\-_])`,
   'g',

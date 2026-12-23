@@ -28,7 +28,7 @@ import { MarkdownImageKit } from '@/features/editor/markdown/asset/markdown-imag
 import { calloutMarkdownRules } from '@/features/editor/markdown/rule/markdown-callout-rules'
 import { htmlMarkdownRules } from '@/features/editor/markdown/rule/markdown-html-rules'
 import { underlineMarkdownRules } from '@/features/editor/markdown/rule/markdown-underline-rules'
-import { ChatFreshTextPlugin } from '@/features/agent/transcript/plate/fresh/chat-fresh-text-plugin'
+import { ChatFreshTextPlugin } from '@/features/agent/transcript/plate/chat-fresh-text-plugin'
 import { ChatMissingPathPlugin } from '@/features/agent/transcript/plate/message/chat-missing-path-plugin'
 import { TypographicLigaturePlugin } from '@/components/editor/plugins/basic/typographic-ligature-kit'
 import { createShikiLowlight } from '@/components/editor/plugins/code-block/shiki-lowlight'

@@ -6,8 +6,8 @@ import { liveKey } from '@/features/agent/stores/item/transcript-items'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import type { ItemMap } from '@/features/agent/stores/item/item-map'
-import { workRows } from '@/features/agent/transcript/lib/row/work-groups'
-import type { DisplayRow } from '@/features/agent/transcript/lib/row/display-row'
+import { workRows } from '@/features/agent/transcript/lib/layout/work-groups'
+import type { DisplayRow } from '@/features/agent/transcript/lib/layout/display-row'
 
 const EMPTY_IDS: string[] = []
 

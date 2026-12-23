@@ -16,7 +16,7 @@ import {
   SESSION_LOST_TEXT,
 } from '@/features/agent/stores/outbox/outbox'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
-import type { UserItem } from '@/features/agent/stores/item/kind/user-item'
+import type { UserItem } from '@/features/agent/stores/item/dialogue/user-item'
 
 const item = (requestId: string, extra: Partial<OutboxItem> = {}): OutboxItem => ({
   requestId,

@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 import { visibleParts } from '@/features/agent/composer/choice/ask/ask-request'
-import { positioned } from '@/features/agent/composer/handle/positioned'
+import { positioned } from '@/features/agent/composer/positioned'
 
 export function Visible({ text }: { text: string }) {
   return positioned(visibleParts(text)).map(({ position, item }) => (

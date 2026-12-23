@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { useChatShells } from '@/features/agent/hooks/chat/use-chat-shells'
-import { subagentAction } from '@/features/agent/hooks/work/use-subagent-action'
+import { subagentAction } from '@/features/agent/hooks/use-subagent-action'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import type { ShellItem } from '@/features/agent/stores/item/work/shell-item'

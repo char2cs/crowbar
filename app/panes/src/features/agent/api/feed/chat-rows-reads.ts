@@ -1,5 +1,5 @@
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
-import { PAGE_BYTES } from '@/features/agent/lib/turn/feed-window'
+import { PAGE_BYTES } from '@/features/agent/lib/feed-window'
 import { apiFetch } from '@/lib/api/fetch'
 import { chatBaseOn } from '@/lib/workspace/capability-url'
 import type { RowsPage } from '@/features/agent/api/feed/rows-page'

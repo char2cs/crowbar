@@ -1,4 +1,4 @@
-import type { MarkerItem } from '@/features/agent/stores/item/kind/marker-item'
+import type { MarkerItem } from '@/features/agent/stores/item/dialogue/marker-item'
 import type { FailureKind } from '@/features/agent/transcript/lib/failure/failure-kind'
 import type { MarkerFailureContext } from '@/features/agent/transcript/lib/failure/marker-failure-context'
 import type { NoticeTone } from '@/features/agent/transcript/lib/notice/notice-tone'

@@ -1,6 +1,6 @@
 import { Tab } from '@/components/tabs'
 import { useChatTitle } from '@/features/agent/hooks/chat/use-chat-title'
-import { AgentChatGlyph } from '@/features/agent/shared/agent-chat-glyph'
+import { AgentChatGlyph } from '@/features/agent/agent-chat-glyph'
 import { useChatField, useChatWorking } from '@/features/agent/hooks/chat/use-chat-entity'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 

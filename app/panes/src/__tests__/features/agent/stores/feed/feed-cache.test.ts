@@ -4,7 +4,7 @@ import { getDB } from '@/lib/persistence/idb/idb'
 import { applyRows, ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { applyReady } from '@/features/agent/stores/fold/fold-live'
 import { emptyFeed } from '@/features/agent/stores/fold/feed-fold'
-import { shellsOf } from '@/features/agent/stores/fold/part/fold-shells'
+import { shellsOf } from '@/features/agent/stores/fold/ledger/fold-shells'
 import { abortDuring, watchUnhandled } from '@/__tests__/__fixtures__/aborted-write'
 import {
   forgetChatFeeds,

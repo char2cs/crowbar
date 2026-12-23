@@ -8,7 +8,7 @@ import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level
 import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
 import { usePermissionLevel } from '@/features/agent/composer/permission/use-permission-level'
 import { useModelPickerOpen } from '@/features/agent/controls/model/model-picker-open'
-import { UpDownIcon } from '@/features/agent/shared/agent-icons'
+import { UpDownIcon } from '@/features/agent/agent-icons'
 import { isImeKey } from '@/lib/interaction/is-ime-key'
 import { cn } from '@/lib/styling/class-names'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
@@ -19,7 +19,7 @@ import {
   resolveEffort,
 } from '@/features/agent/controls/model/agent-selection-efforts'
 import { EffortSlider } from '@/features/agent/controls/provider/effort-slider'
-import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/view/menu-tick'
+import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/menu-tick'
 import { ModelSections } from '@/features/agent/controls/model/model-sections'
 import { NativeModelPicker } from '@/features/agent/controls/model/native-model-picker'
 import {

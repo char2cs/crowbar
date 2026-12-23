@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { createPlateEditor } from 'platejs/react'
+import { chatComposerPlugins } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
+import { chatMarkdownToValue } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
 import {
   stableBlockCount,
   trailingTextDivergence,
 } from '@/features/agent/transcript/plate/stream/streaming-value-blocks'
+import { applyStreamedValue } from '@/features/agent/transcript/plate/stream/streaming-value-patch'
 
 const p = (text: string, extra: Record<string, unknown> = {}) => ({
   type: 'p',
@@ -31,6 +35,23 @@ describe('stableBlockCount', () => {
     ['no more than the shorter array', [p('a'), p('b')], [p('a')], 1],
   ])('is %s', (_, prev, next, count) => {
     expect(stableBlockCount(prev, next)).toBe(count)
+  })
+
+  it('leaves the document agreeing with a fresh parse, list numbering aside', () => {
+    const markdown = Array.from({ length: 10 }, (_, i) => `${i + 1}. item ${i} body text`).join(
+      '\n',
+    )
+    const tokens = markdown.match(/\s*\S+/g) ?? []
+    const editor = createPlateEditor({
+      plugins: chatComposerPlugins,
+      value: chatMarkdownToValue(tokens.slice(0, 2).join('')),
+    })
+    for (let i = 4; i <= tokens.length; i += 2) {
+      applyStreamedValue(editor, chatMarkdownToValue(tokens.slice(0, i).join('')))
+    }
+
+    const parsed = chatMarkdownToValue(markdown)
+    expect(stableBlockCount(editor.children as never, parsed)).toBe(parsed.length)
   })
 })
 

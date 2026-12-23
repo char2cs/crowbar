@@ -20,7 +20,12 @@ type Container = { current: HTMLElement | null }
 export const SPLIT_MIN_HALF_PX = 340
 const SPLIT_SIDE_BY_SIDE_MIN_PX = 780
 export const SPLIT_MIN_STACKED_PX = 160
-export const SPLIT_DEFAULT_SIZES: [number, number] = [45, 55]
+const SPLIT_DEFAULT_CHAT_PERCENT = 45
+const SPLIT_DEFAULT_TERMINAL_PERCENT = 55
+export const SPLIT_DEFAULT_SIZES: [number, number] = [
+  SPLIT_DEFAULT_CHAT_PERCENT,
+  SPLIT_DEFAULT_TERMINAL_PERCENT,
+]
 
 const finiteOrZero = (size: number) => (Number.isFinite(size) ? size : 0)
 

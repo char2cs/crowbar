@@ -4,7 +4,7 @@ const apiFetch = vi.fn()
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
 
 import { readOlderRows, readRow } from '@/features/agent/api/feed/chat-rows-reads'
-import { PAGE_BYTES } from '@/features/agent/lib/turn/feed-window'
+import { PAGE_BYTES } from '@/features/agent/lib/feed-window'
 import { qualify } from '@/lib/host/host-path'
 import {
   chatEntity,

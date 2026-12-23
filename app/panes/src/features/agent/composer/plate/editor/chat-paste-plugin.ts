@@ -7,14 +7,14 @@ import { exceedsInlineSizeCap } from '@/features/agent/composer/attach/staged/in
 import {
   imageMarkdown,
   textAttachmentMarkdown,
-} from '@/features/agent/composer/attach/upload/attachment-markdown'
-import { uploadAttachmentMarkdown } from '@/features/agent/composer/attach/upload/attachment-upload'
+} from '@/features/agent/composer/attach/attachment-markdown'
+import { uploadAttachmentMarkdown } from '@/features/agent/composer/attach/attachment-upload'
 import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
 import {
   insertAttachmentMarkdownInto,
   insertPendingImageInto,
   settlePendingImageInto,
-} from '@/features/agent/composer/plate/move/chat-attachment-insert'
+} from '@/features/agent/composer/plate/chat-attachment-insert'
 import { report, UNREACHED } from '@/lib/errors/report'
 
 const PASTED = { image: 'image', file: 'file', text: 'text' } as const

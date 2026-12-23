@@ -2,11 +2,11 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
 import { ChatSurface } from '@/features/agent/chat/view/chat-surface'
-import type { ChatInput } from '@/features/agent/chat/draft/chat-input'
-import type { ChatState } from '@/features/agent/chat/state/chat-state'
+import type { ChatInput } from '@/features/agent/chat/input/chat-input'
+import type { ChatState } from '@/features/agent/chat/chat-state'
 
 vi.mock('@/features/agent/chat/view/chat-body', () => ({ ChatBody: () => <div>body</div> }))
-vi.mock('@/features/agent/controls/view/chat-view-switch', () => ({
+vi.mock('@/features/agent/controls/chat-view-switch', () => ({
   ChatViewSwitch: (p: { splitEnabled: boolean }) => (
     <div>{p.splitEnabled ? 'split on' : 'split off'}</div>
   ),

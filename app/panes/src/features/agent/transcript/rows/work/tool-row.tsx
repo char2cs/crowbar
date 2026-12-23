@@ -16,13 +16,13 @@ import { describeResolvedChoice } from '@/features/agent/composer/choice/ask/ask
 import { toggleRow, useRowOpen } from '@/features/agent/stores/chat-store'
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
 import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
-import { FAMILY_ICONS, OTHER_ICON } from '@/features/agent/transcript/lib/tool/family-icons'
+import { FAMILY_ICONS, OTHER_ICON } from '@/features/agent/transcript/lib/family-icons'
 import {
   diffStat,
   formatDuration,
   labelText,
   toolLabel,
-} from '@/features/agent/transcript/lib/tool/tool-label'
+} from '@/features/agent/transcript/lib/tool-label'
 import { McpServerBadge } from '@/features/agent/transcript/rows/work/mcp-server-badge'
 import { ShowFull } from '@/features/agent/transcript/rows/show-full'
 import { ToolPayload } from '@/features/agent/transcript/rows/work/tool-payload'

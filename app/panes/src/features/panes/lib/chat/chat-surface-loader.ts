@@ -1,5 +1,5 @@
 type AgentChatPaneComponent =
-  typeof import('@/features/agent/components/pane/agent-chat-pane-gate').AgentChatPaneGate
+  typeof import('@/features/agent/pane/agent-chat-pane-gate').AgentChatPaneGate
 
 class AgentChatPaneLoader {
   private loaded: AgentChatPaneComponent | null = null
@@ -9,7 +9,7 @@ class AgentChatPaneLoader {
   }
 
   async preload(): Promise<AgentChatPaneComponent> {
-    const module = await import('@/features/agent/components/pane/agent-chat-pane-gate')
+    const module = await import('@/features/agent/pane/agent-chat-pane-gate')
     this.loaded = module.AgentChatPaneGate
     return this.loaded
   }

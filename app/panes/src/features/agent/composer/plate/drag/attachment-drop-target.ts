@@ -1,6 +1,6 @@
 import { createContext } from 'react'
 import type { UniqueIdentifier } from '@dnd-kit/core'
-import type { DropLine } from '@/features/agent/composer/plate/move/drop-line'
+import type { DropLine } from '@/features/agent/composer/plate/drop-line'
 
 export interface AttachmentDropTarget {
   id: UniqueIdentifier

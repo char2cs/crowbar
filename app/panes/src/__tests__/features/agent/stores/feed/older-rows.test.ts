@@ -11,7 +11,7 @@ import { applyRows, ledger } from '@/__tests__/__fixtures__/transcript/ledger-ro
 import { applyReady } from '@/features/agent/stores/fold/fold-live'
 import { emptyFeed, FeedFold } from '@/features/agent/stores/fold/feed-fold'
 import { fillFull, prependOlder } from '@/features/agent/stores/feed/older-rows'
-import type { ReasoningItem } from '@/features/agent/stores/item/kind/reasoning-item'
+import type { ReasoningItem } from '@/features/agent/stores/item/dialogue/reasoning-item'
 import type { SubagentItem } from '@/features/agent/stores/item/work/subagent-item'
 import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
 

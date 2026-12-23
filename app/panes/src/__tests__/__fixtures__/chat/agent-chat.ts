@@ -1,6 +1,6 @@
 import type { AgentTerminalWait } from '@/core/entities/wire/chat/agent-terminal-wait'
-import type { SlashCatalog } from '@/features/agent/api/slash/slash-catalog'
-import type { SlashCatalogItem } from '@/features/agent/api/slash/slash-catalog-item'
+import type { SlashCatalog } from '@/features/agent/api/slash-catalog'
+import type { SlashCatalogItem } from '@/features/agent/api/slash-catalog-item'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { entityStore } from '@/core/entities/entity/entity-store'
