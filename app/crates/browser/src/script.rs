@@ -3,7 +3,7 @@ use serde_json::Value;
 const REPORT: &str = include_str!("script/agent_report.js");
 const PAGE_AGENT: &str = include_str!("../../../panes/src/features/browser/lib/dom/page-agent.js");
 const POINTER_AGENT: &str =
-    include_str!("../../../panes/src/features/browser/lib/pointer/pointer-agent.js");
+    include_str!("../../../panes/src/features/browser/lib/dom/pointer-agent.js");
 
 #[must_use]
 pub fn agent_script(
