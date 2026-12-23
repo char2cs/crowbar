@@ -183,7 +183,7 @@ func TestDecorationsSetThenGetRoundTripsEveryKind(t *testing.T) {
 		{name: "badge", target: wittypes.TargetFolder{Value: "repo-1"}, surface: "row.badges", items: []wittypes.Decoration{wittypes.DecorationBadge{Value: wittypes.Badge{Text: ptr("M"), Tone: wittypes.ToneWarning}}}},
 		{name: "chip", target: wittypes.TargetThread{Value: "t1"}, surface: "thread-header.chips", items: []wittypes.Decoration{wittypes.DecorationChip{Value: wittypes.Chip{Icon: ptr("pr"), Segments: []wittypes.Segment{{Text: "+3"}}}}}},
 		{name: "notice", target: wittypes.TargetThread{Value: "t1"}, surface: "thread.notices", items: []wittypes.Decoration{wittypes.DecorationNotice{Value: wittypes.Notice{Text: "Failed", Tone: wittypes.ToneNegative, Params: []witabi.Tuple2[string, string]{{F0: "branch", F1: "x"}}}}}},
-		{name: "actions", target: wittypes.TargetSpace{Value: "space-1"}, surface: "space.actions", items: []wittypes.Decoration{wittypes.DecorationActions{Value: []wittypes.ActionState{{Id: "import", Enabled: true, Checked: ptr(false)}}}}},
+		{name: "actions", target: wittypes.TargetSpace{Value: "space-1"}, surface: "space.actions", items: []wittypes.Decoration{wittypes.DecorationActions{Value: []wittypes.ActionState{{Id: "import", Enabled: true, Checked: ptr(false), Params: []witabi.Tuple2[string, string]{}}}}}},
 		{name: "panel", target: wittypes.TargetPanel{Value: "changes"}, surface: "row.subtitle", items: []wittypes.Decoration{subtitle("x")}},
 	}
 	for _, tt := range tests {

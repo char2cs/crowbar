@@ -631,10 +631,70 @@
               },
               "items": [
                 {
+                  "kind": "subtitle",
+                  "data": {
+                    "segments": [
+                      {
+                        "text": "main",
+                        "tone": "muted",
+                        "mono": true
+                      }
+                    ],
+                    "priority": 2
+                  }
+                },
+                {
                   "kind": "badge",
                   "data": {
-                    "text": "M"
+                    "text": "M",
+                    "tone": "warning",
+                    "lead": false,
+                    "compact": false
                   }
+                },
+                {
+                  "kind": "chip",
+                  "data": {
+                    "icon": "pr",
+                    "segments": [
+                      {
+                        "text": "main",
+                        "tone": "muted",
+                        "mono": true
+                      }
+                    ],
+                    "action": "git.openReview"
+                  }
+                },
+                {
+                  "kind": "notice",
+                  "data": {
+                    "text": "moved",
+                    "tone": "accent",
+                    "action": "git.openReview",
+                    "params": [
+                      [
+                        "path",
+                        "notes.txt"
+                      ]
+                    ]
+                  }
+                },
+                {
+                  "kind": "actions",
+                  "data": [
+                    {
+                      "id": "git.openReview",
+                      "enabled": true,
+                      "checked": false,
+                      "params": [
+                        [
+                          "path",
+                          "notes.txt"
+                        ]
+                      ]
+                    }
+                  ]
                 }
               ]
             }
@@ -819,10 +879,70 @@
             "surface": "row.badges",
             "items": [
               {
+                "kind": "subtitle",
+                "data": {
+                  "segments": [
+                    {
+                      "text": "main",
+                      "tone": "muted",
+                      "mono": true
+                    }
+                  ],
+                  "priority": 2
+                }
+              },
+              {
                 "kind": "badge",
                 "data": {
-                  "text": "M"
+                  "text": "M",
+                  "tone": "warning",
+                  "lead": false,
+                  "compact": false
                 }
+              },
+              {
+                "kind": "chip",
+                "data": {
+                  "icon": "pr",
+                  "segments": [
+                    {
+                      "text": "main",
+                      "tone": "muted",
+                      "mono": true
+                    }
+                  ],
+                  "action": "git.openReview"
+                }
+              },
+              {
+                "kind": "notice",
+                "data": {
+                  "text": "moved",
+                  "tone": "accent",
+                  "action": "git.openReview",
+                  "params": [
+                    [
+                      "path",
+                      "notes.txt"
+                    ]
+                  ]
+                }
+              },
+              {
+                "kind": "actions",
+                "data": [
+                  {
+                    "id": "git.openReview",
+                    "enabled": true,
+                    "checked": false,
+                    "params": [
+                      [
+                        "path",
+                        "notes.txt"
+                      ]
+                    ]
+                  }
+                ]
               }
             ]
           }

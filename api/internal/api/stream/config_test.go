@@ -500,8 +500,12 @@ func (wireDecorations) Snapshot(
 	view decorationview.SnapshotView,
 	err error,
 ) {
+	items, err := wireDecorationItems()
+	if err != nil {
+		return view, err
+	}
 	return decorationview.SnapshotView{Revision: 4, Entries: []decorationview.EntryView{{
 		Owner: "git", Space: spaceID, TargetKind: "thread", TargetID: "t-ready", Surface: "row.badges",
-		Items: []byte(`[{"kind":"badge","data":{"text":"M"}}]`),
+		Items: items,
 	}}}, nil
 }

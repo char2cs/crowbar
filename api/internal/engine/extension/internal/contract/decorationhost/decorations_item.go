@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/extension/decorationwire"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/constraintport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
@@ -48,15 +49,19 @@ func decorationPayload(
 ) {
 	switch value := item.(type) {
 	case wittypes.DecorationSubtitle:
-		return subject.KindSubtitle, value.Value, nil
+		payload, err = decorationwire.FromSubtitle(value.Value)
+		return subject.KindSubtitle, payload, err
 	case wittypes.DecorationBadge:
-		return subject.KindBadge, value.Value, nil
+		payload, err = decorationwire.FromBadge(value.Value)
+		return subject.KindBadge, payload, err
 	case wittypes.DecorationChip:
-		return subject.KindChip, value.Value, nil
+		payload, err = decorationwire.FromChip(value.Value)
+		return subject.KindChip, payload, err
 	case wittypes.DecorationNotice:
-		return subject.KindNotice, value.Value, nil
+		payload, err = decorationwire.FromNotice(value.Value)
+		return subject.KindNotice, payload, err
 	case wittypes.DecorationActions:
-		return subject.KindActions, value.Value, nil
+		return subject.KindActions, decorationwire.FromActionStates(value.Value), nil
 	}
 	return "", nil, fault.Invalid{Reason: unknownDecoration}
 }
@@ -69,22 +74,71 @@ func storedDecoration(
 ) {
 	switch item.Kind {
 	case subject.KindSubtitle:
-		return Restore[wittypes.Subtitle](item, func(v wittypes.Subtitle) wittypes.Decoration { return wittypes.DecorationSubtitle{Value: v} })
+		return Restore(item, restoredSubtitle)
 	case subject.KindBadge:
-		return Restore[wittypes.Badge](item, func(v wittypes.Badge) wittypes.Decoration { return wittypes.DecorationBadge{Value: v} })
+		return Restore(item, restoredBadge)
 	case subject.KindChip:
-		return Restore[wittypes.Chip](item, func(v wittypes.Chip) wittypes.Decoration { return wittypes.DecorationChip{Value: v} })
+		return Restore(item, restoredChip)
 	case subject.KindNotice:
-		return Restore[wittypes.Notice](item, func(v wittypes.Notice) wittypes.Decoration { return wittypes.DecorationNotice{Value: v} })
+		return Restore(item, restoredNotice)
 	case subject.KindActions:
-		return Restore[[]wittypes.ActionState](item, func(v []wittypes.ActionState) wittypes.Decoration { return wittypes.DecorationActions{Value: v} })
+		return Restore(item, restoredActions)
 	}
 	return nil, fmt.Errorf(storedUnreadable, item.Kind, fault.Invalid{Reason: unknownDecoration})
 }
 
+func restoredSubtitle(
+	wired decorationwire.Subtitle,
+) (
+	restored wittypes.Decoration,
+	err error,
+) {
+	value, err := wired.Wit()
+	return wittypes.DecorationSubtitle{Value: value}, err
+}
+
+func restoredBadge(
+	wired decorationwire.Badge,
+) (
+	restored wittypes.Decoration,
+	err error,
+) {
+	value, err := wired.Wit()
+	return wittypes.DecorationBadge{Value: value}, err
+}
+
+func restoredChip(
+	wired decorationwire.Chip,
+) (
+	restored wittypes.Decoration,
+	err error,
+) {
+	value, err := wired.Wit()
+	return wittypes.DecorationChip{Value: value}, err
+}
+
+func restoredNotice(
+	wired decorationwire.Notice,
+) (
+	restored wittypes.Decoration,
+	err error,
+) {
+	value, err := wired.Wit()
+	return wittypes.DecorationNotice{Value: value}, err
+}
+
+func restoredActions(
+	wired []decorationwire.ActionState,
+) (
+	restored wittypes.Decoration,
+	err error,
+) {
+	return wittypes.DecorationActions{Value: decorationwire.WitActionStates(wired)}, nil
+}
+
 func Restore[T any](
 	item stored.Item,
-	wrap func(T) wittypes.Decoration,
+	wrap func(T) (wittypes.Decoration, error),
 ) (
 	restored wittypes.Decoration,
 	err error,
@@ -93,7 +147,11 @@ func Restore[T any](
 	if err = json.Unmarshal(item.Data, &value); err != nil {
 		return nil, fmt.Errorf(storedUnreadable, item.Kind, err)
 	}
-	return wrap(value), nil
+	restored, err = wrap(value)
+	if err != nil {
+		return nil, fmt.Errorf(storedUnreadable, item.Kind, err)
+	}
+	return restored, nil
 }
 
 const (
@@ -191,11 +249,12 @@ func Dimming(
 	if item.Kind != subject.KindBadge {
 		return false, nil
 	}
-	var badge wittypes.Badge
-	if err = json.Unmarshal(item.Data, &badge); err != nil {
-		return false, fmt.Errorf(storedUnreadable, item.Kind, err)
+	restored, err := Restore(item, restoredBadge)
+	if err != nil {
+		return false, err
 	}
-	return dimsFile(target, badge), nil
+	badge, isBadge := restored.(wittypes.DecorationBadge)
+	return isBadge && dimsFile(target, badge.Value), nil
 }
 
 func dimsFile(

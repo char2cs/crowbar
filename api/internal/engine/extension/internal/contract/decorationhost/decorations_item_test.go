@@ -55,6 +55,7 @@ func TestDecorationsGetRejectsAStoredItemItCannotRead(t *testing.T) {
 	}{
 		{name: "unknown kind", item: stored.Item{Kind: "mystery", Data: []byte(`{}`)}},
 		{name: "unreadable data", item: stored.Item{Kind: subject.KindSubtitle, Data: []byte(`[`)}},
+		{name: "unknown tone", item: stored.Item{Kind: subject.KindBadge, Data: []byte(`{"tone":"loud"}`)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -64,6 +65,153 @@ func TestDecorationsGetRejectsAStoredItemItCannotRead(t *testing.T) {
 			_, err := rig.imports.Get(callContext(), wittypes.TargetFolder{Value: "repo-1"}, "row.subtitle")
 
 			require.Error(t, err)
+		})
+	}
+}
+
+func segments(
+	values ...wittypes.Segment,
+) []wittypes.Segment {
+	return append([]wittypes.Segment{}, values...)
+}
+
+func pairs(
+	values ...witabi.Tuple2[string, string],
+) []witabi.Tuple2[string, string] {
+	return append([]witabi.Tuple2[string, string]{}, values...)
+}
+
+func TestDecorationsItemIsStoredAsTheClientsReadIt(t *testing.T) {
+	param := witabi.Tuple2[string, string]{F0: "name", F1: "value"}
+	folder := wittypes.TargetFolder{Value: "repo-1"}
+	thread := wittypes.TargetThread{Value: "t1"}
+	tests := []struct {
+		name    string
+		target  wittypes.Target
+		surface string
+		item    wittypes.Decoration
+		want    string
+	}{
+		{
+			name:    "subtitle with everything",
+			target:  thread,
+			surface: "row.subtitle",
+			item: wittypes.DecorationSubtitle{Value: wittypes.Subtitle{
+				Segments: segments(wittypes.Segment{Text: "main", Tone: wittypes.ToneMuted, Mono: true}),
+				Priority: 2,
+			}},
+			want: `{"segments":[{"text":"main","tone":"muted","mono":true}],"priority":2}`,
+		},
+		{
+			name:    "subtitle with nothing",
+			target:  thread,
+			surface: "row.subtitle",
+			item:    wittypes.DecorationSubtitle{Value: wittypes.Subtitle{Segments: segments()}},
+			want:    `{"segments":[],"priority":0}`,
+		},
+		{
+			name:    "badge with everything",
+			target:  folder,
+			surface: "row.badges",
+			item: wittypes.DecorationBadge{Value: wittypes.Badge{
+				Icon:    ptr("lock"),
+				Text:    ptr("M"),
+				Tone:    wittypes.ToneWarning,
+				Tooltip: ptr("Modified"),
+				Lead:    true,
+				Compact: true,
+			}},
+			want: `{"icon":"lock","text":"M","tone":"warning","tooltip":"Modified","lead":true,"compact":true}`,
+		},
+		{
+			name:    "badge with nothing",
+			target:  thread,
+			surface: "row.badges",
+			item:    wittypes.DecorationBadge{},
+			want:    `{"tone":"neutral","lead":false,"compact":false}`,
+		},
+		{
+			name:    "chip with everything",
+			target:  thread,
+			surface: "thread-header.chips",
+			item: wittypes.DecorationChip{Value: wittypes.Chip{
+				Icon:     ptr("branch"),
+				Segments: segments(wittypes.Segment{Text: "+1", Tone: wittypes.TonePositive}, wittypes.Segment{Text: "-2", Tone: wittypes.ToneNegative}),
+				Tooltip:  ptr("Changes"),
+				Action:   ptr("git.openReview"),
+			}},
+			want: `{"icon":"branch","segments":[{"text":"+1","tone":"positive","mono":false},{"text":"-2","tone":"negative","mono":false}],"tooltip":"Changes","action":"git.openReview"}`,
+		},
+		{
+			name:    "chip with nothing",
+			target:  thread,
+			surface: "thread-header.chips",
+			item:    wittypes.DecorationChip{Value: wittypes.Chip{Segments: segments()}},
+			want:    `{"segments":[]}`,
+		},
+		{
+			name:    "notice with everything",
+			target:  thread,
+			surface: "thread.notices",
+			item: wittypes.DecorationNotice{Value: wittypes.Notice{
+				Text:   "moved",
+				Tone:   wittypes.ToneAccent,
+				Action: ptr("git.openReview"),
+				TurnId: ptr("turn-1"),
+				Params: pairs(param),
+			}},
+			want: `{"text":"moved","tone":"accent","action":"git.openReview","turnId":"turn-1","params":[["name","value"]]}`,
+		},
+		{
+			name:    "notice with nothing",
+			target:  thread,
+			surface: "thread.notices",
+			item:    wittypes.DecorationNotice{Value: wittypes.Notice{Text: "x", Params: pairs()}},
+			want:    `{"text":"x","tone":"neutral","params":[]}`,
+		},
+		{
+			name:    "actions with everything",
+			target:  thread,
+			surface: "composer.actions",
+			item: wittypes.DecorationActions{Value: []wittypes.ActionState{{
+				Id:      "git.x",
+				Enabled: true,
+				Checked: ptr(true),
+				Label:   ptr("Lock"),
+				Tooltip: ptr("Lock it"),
+				Params:  pairs(param),
+			}}},
+			want: `[{"id":"git.x","enabled":true,"checked":true,"label":"Lock","tooltip":"Lock it","params":[["name","value"]]}]`,
+		},
+		{
+			name:    "actions with nothing",
+			target:  thread,
+			surface: "composer.actions",
+			item:    wittypes.DecorationActions{Value: []wittypes.ActionState{{Id: "git.x", Params: pairs()}}},
+			want:    `[{"id":"git.x","enabled":false,"params":[]}]`,
+		},
+		{
+			name:    "no actions",
+			target:  thread,
+			surface: "composer.actions",
+			item:    wittypes.DecorationActions{Value: []wittypes.ActionState{}},
+			want:    `[]`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newDecorationRig()
+
+			result, err := rig.imports.Set(callContext(), tt.target, tt.surface, []wittypes.Decoration{tt.item})
+			require.NoError(t, err)
+			require.False(t, result.Failed, "%v", result.Err)
+			got, err := rig.imports.Get(callContext(), tt.target, tt.surface)
+			require.NoError(t, err)
+
+			kept := rig.store.items[firstKey(rig.store)]
+			require.Len(t, kept, 1)
+			require.Equal(t, tt.want, string(kept[0].Data))
+			require.Equal(t, []wittypes.Decoration{tt.item}, got)
 		})
 	}
 }
