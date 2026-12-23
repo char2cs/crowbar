@@ -25,9 +25,11 @@ func TestHandoffNames(t *testing.T) {
 		fail   error
 		want   bool
 	}{
-		{name: "a kept key naming the thread", puts: map[string]string{"t-1": "v"}, owner: owner, thread: "t-1", want: true},
-		{name: "another thread", puts: map[string]string{"t-1": "v"}, owner: owner, thread: "t-2", want: false},
-		{name: "another owner's records", puts: map[string]string{"t-1": "v"}, owner: "other", thread: "t-1", want: false},
+		{name: "a kept key naming the thread", puts: map[string]string{"move/repo:/work/app/t-1": "v"}, owner: owner, thread: "t-1", want: true},
+		{name: "another thread", puts: map[string]string{"move/repo:/work/app/t-1": "v"}, owner: owner, thread: "t-2", want: false},
+		{name: "another owner's records", puts: map[string]string{"move/repo:/work/app/t-1": "v"}, owner: "other", thread: "t-1", want: false},
+		{name: "a thread id that only ends the recorded one", puts: map[string]string{"move/repo:/work/app/at-1": "v"}, owner: owner, thread: "t-1", want: false},
+		{name: "a record that moves nothing", puts: map[string]string{"locks/repo:/work/t-1": "v"}, owner: owner, thread: "t-1", want: false},
 		{name: "nothing kept", owner: owner, thread: "t-1", want: false},
 	}
 	for _, tt := range tests {

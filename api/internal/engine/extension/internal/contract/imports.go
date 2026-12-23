@@ -77,6 +77,7 @@ func decorationPorts(
 ) {
 	wired = ports.Decorations
 	wired.Folders = ports.Folders.Lister
+	wired.Threads = ports.Folders.Threads
 	return wired
 }
 

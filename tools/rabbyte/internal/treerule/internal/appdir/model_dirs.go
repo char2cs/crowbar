@@ -1,0 +1,35 @@
+package appdir
+
+func Model() []string {
+	return []string{
+		"internal/app/model/actionview",
+		"internal/app/model/contributioncatalog",
+		"internal/app/model/contributionview",
+		"internal/app/model/decorationview",
+		"internal/app/model/extensionview",
+		"internal/app/model/feedview",
+		"internal/app/model/folderview",
+		"internal/app/model/followupview",
+		"internal/app/model/hookview",
+		"internal/app/model/operationview",
+		"internal/app/model/promptview",
+		"internal/app/model/providerview",
+		"internal/app/model/searchview",
+		"internal/app/model/settingsview",
+		"internal/app/model/slotview",
+		"internal/app/model/spaceview",
+		"internal/app/model/telemetryview",
+		"internal/app/model/terminalview",
+		"internal/app/model/threadview",
+		"internal/app/model/waitview",
+		"internal/app/model/documentview",
+		"internal/app/model/extuiview",
+		"internal/app/model/fileview",
+		"internal/app/model/mcpview",
+		"internal/app/model/folderargument",
+		"internal/app/model/settingdeclaration",
+		"internal/app/model/spaceargument",
+		"internal/app/model/threadargument",
+		"internal/app/model/threadmapper",
+	}
+}
