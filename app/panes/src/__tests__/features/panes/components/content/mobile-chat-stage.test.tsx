@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
-import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 

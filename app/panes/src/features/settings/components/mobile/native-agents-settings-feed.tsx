@@ -5,7 +5,7 @@ import {
   onNativeChromeIntent,
   setNativeAgentsSettings,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 
 export function NativeAgentsSettingsFeed({
   hostId,

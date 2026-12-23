@@ -3,12 +3,12 @@ import {
   onNativeChromeIntent,
   setNativeChrome,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { ChromeButton } from '@/features/window/native-chrome/types/chrome/chrome-button'
-import type { ChromeHeaders } from '@/features/window/native-chrome/types/chrome/chrome-headers'
-import type { ChromeReveal } from '@/features/window/native-chrome/types/chrome/chrome-reveal'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
+import type { ChromeButton } from '@/features/window/native-chrome/chrome/chrome-button'
+import type { ChromeHeaders } from '@/features/window/native-chrome/chrome/chrome-headers'
+import type { ChromeReveal } from '@/features/window/native-chrome/chrome/chrome-reveal'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
 import { useThemeVersion } from '@/features/editor/theme/use-theme-version'
 import { useSettingsStore } from '@/features/settings/store'

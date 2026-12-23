@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
+import { useZoomStore } from '@/features/window/stores/viewport/zoom-store'
 
 const RESET_STATE = { zoom: 1, editorZoomLevel: 1, terminalZoomLevel: 1 }
 

@@ -1,4 +1,4 @@
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 
 export type PageIntent = Extract<
   NativeChromeIntent,

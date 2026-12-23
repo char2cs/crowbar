@@ -17,7 +17,7 @@ vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
 import SettingsDialog from '@/features/settings/components/dialog/settings-dialog'
 import { SETTINGS_TAB_ITEMS } from '@/features/settings/components/nav/settings-tab-items'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import {
   destroyWorkspaceStore,
   getOrCreateWorkspaceStore,

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import type { SettingsTab } from '@/features/window/stores/ui/settings-tab'
+import type { SettingsTab } from '@/features/window/stores/settings-tab'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
 import { receiveShellSnapshots } from '@/lib/shell/shell-page-bridge'
 

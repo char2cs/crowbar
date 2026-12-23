@@ -95,7 +95,7 @@ vi.spyOn(providerSwitchDropdownMod, 'ProviderSwitchDropdown').mockImplementation
 import { AgentChatPaneGate } from '@/features/agent/components/pane/agent-chat-pane-gate'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
-import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
+import { useZoomStore } from '@/features/window/stores/viewport/zoom-store'
 import { useSettingsStore } from '@/features/settings/store'
 import {
   nextVersion,

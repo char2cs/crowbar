@@ -7,7 +7,7 @@ import { SidebarProjectSwitcher } from '@/components/layout/sidebar-panel/sideba
 import { performRenameProject } from '@/components/sidebar/row/row-actions'
 import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection/connection-store'
 import {
   loadProjects,

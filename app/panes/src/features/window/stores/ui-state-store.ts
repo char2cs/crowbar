@@ -1,8 +1,8 @@
 import { create } from 'zustand'
-import type { BottomPaneTab } from '@/features/window/stores/ui/bottom-pane-tab'
-import type { SettingsTab } from '@/features/window/stores/ui/settings-tab'
+import type { BottomPaneTab } from '@/features/window/stores/bottom-pane-tab'
+import type { SettingsTab } from '@/features/window/stores/settings-tab'
 import { TerminalFocusRegistry } from '@/features/window/stores/focus/terminal-focus-registry'
-import type { UiState } from '@/features/window/stores/ui/ui-state'
+import type { UiState } from '@/features/window/stores/ui-state'
 
 const DEFAULT_SIDEBAR_WIDTH = 260
 const DEFAULT_BOTTOM_PANE_HEIGHT = 240

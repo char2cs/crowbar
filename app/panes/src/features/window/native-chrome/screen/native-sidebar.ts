@@ -1,4 +1,4 @@
-import type { NativeReadout } from '@/features/window/native-chrome/types/control/native-readout'
+import type { NativeReadout } from '@/features/window/native-chrome/native-readout'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import type { HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
 import type { HostedSpace } from '@/core/entities/hosted-space'

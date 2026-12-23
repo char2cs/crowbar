@@ -1,6 +1,6 @@
 import { useStore } from 'zustand'
 import { getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import type { PaneActions } from '@/features/panes/types/pane/pane-actions'

@@ -7,7 +7,7 @@ import {
   usePaneActions,
   usePaneById,
 } from '@/features/workspace/stores/hooks/use-pane-store'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import { PaneContainer } from '../frame/pane-container'
 import { PaneNodeRenderer } from './pane-node-renderer'
 import { PaneBoundary } from '../frame/pane-boundary'

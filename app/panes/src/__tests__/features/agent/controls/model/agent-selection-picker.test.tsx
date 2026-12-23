@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import type { NativeModelPicker } from '@/features/window/native-chrome/types/sheet/native-model-picker'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
+import type { NativeModelPicker } from '@/features/window/native-chrome/sheet/native-model-picker'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const chrome = vi.hoisted(() => ({

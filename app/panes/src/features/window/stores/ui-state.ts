@@ -1,7 +1,7 @@
 import type { Dispatch } from 'react'
 import type { SidebarView } from '@/features/layout/stores/sidebar-view'
-import type { BottomPaneTab } from '@/features/window/stores/ui/bottom-pane-tab'
-import type { SettingsTab } from '@/features/window/stores/ui/settings-tab'
+import type { BottomPaneTab } from '@/features/window/stores/bottom-pane-tab'
+import type { SettingsTab } from '@/features/window/stores/settings-tab'
 
 type SidebarActivityItem = 'file-explorer' | 'git' | 'search' | 'extensions'
 

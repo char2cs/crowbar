@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { act } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { DaemonHaltGate } from '@/features/window/components/dialog/daemon-halt-gate'
+import { DaemonHaltGate } from '@/features/window/components/daemon-halt-gate'
 import { useDaemonHaltStore } from '@/features/window/stores/notice/daemon-halt-store'
 
 beforeEach(() => {

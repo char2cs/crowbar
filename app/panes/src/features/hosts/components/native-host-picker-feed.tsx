@@ -1,11 +1,11 @@
 import { useEffect, useEffectEvent } from 'react'
 import { useNativeHostsSnapshot } from '@/features/hosts/hooks/use-native-hosts-snapshot'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import {
   onNativeChromeIntent,
   setNativeHostPicker,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 
 const close = () => useUIState.getState().setIsHostPickerOpen(false)
 

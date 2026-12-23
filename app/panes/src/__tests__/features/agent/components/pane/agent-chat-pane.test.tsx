@@ -7,7 +7,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { heldScopes } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import { wsManager } from '@/core/stream/ws-manager'
 import { AgentChatPaneGate as AgentChatPane } from '@/features/agent/components/pane/agent-chat-pane-gate'
-import { useZoomStore } from '@/features/window/stores/layout/zoom-store'
+import { useZoomStore } from '@/features/window/stores/viewport/zoom-store'
 import {
   seedChats,
   setChatTerminalWait,

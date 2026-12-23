@@ -1,4 +1,4 @@
-import type { NativeFilesEntry } from '@/features/window/native-chrome/types/screen/native-files-entry'
+import type { NativeFilesEntry } from '@/features/window/native-chrome/screen/native-files-entry'
 import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
 
 export type NativeFiles = {

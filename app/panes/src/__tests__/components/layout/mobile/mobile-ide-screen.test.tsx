@@ -23,7 +23,8 @@ vi.mock('@/lib/shell/platform', async (importOriginal) => ({
   },
 }))
 
-const { useMobileScreenStore } = await import('@/features/window/stores/layout/mobile-screen-store')
+const { useMobileScreenStore } =
+  await import('@/features/window/stores/viewport/mobile-screen-store')
 const { MobileIdeScreen } = await import('@/components/layout/mobile/mobile-ide-screen')
 const { openNewTabPage } = await import('@/features/panes/lib/action/pane-command-actions')
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 
 beforeEach(() => {
   useMobileScreenStore.setState({ screen: 'chat', chatListOpen: false, filesOpen: false, ack: 0 })

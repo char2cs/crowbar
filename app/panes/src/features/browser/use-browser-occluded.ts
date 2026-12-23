@@ -1,7 +1,7 @@
 import { useNativeOverlayActive } from '@/features/browser/use-native-overlay-active'
 import { useConsoleStore } from '@/features/console/console-store'
 import { useFullscreenPaneId } from '@/features/workspace/stores/hooks/use-pane-store'
-import { useSidebarPeekStore } from '@/features/window/stores/layout/sidebar-peek-store'
+import { useSidebarPeekStore } from '@/features/window/stores/viewport/sidebar-peek-store'
 
 export function useBrowserOccluded(paneId: string): boolean {
   const overlay = useNativeOverlayActive()

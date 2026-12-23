@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import UnsavedChangesDialog from '@/features/window/components/dialog/unsaved-changes-dialog'
+import UnsavedChangesDialog from '@/features/window/components/unsaved-changes-dialog'
 
 describe('UnsavedChangesDialog', () => {
   it.each([

@@ -2,7 +2,7 @@ import { useStore } from 'zustand'
 import { saveBuffer } from '@/features/editor/lib/buffer/buffer-save'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useBufferActions } from '@/features/workspace/stores/hooks/use-buffer-store'
-import UnsavedChangesDialog from '@/features/window/components/dialog/unsaved-changes-dialog'
+import UnsavedChangesDialog from '@/features/window/components/unsaved-changes-dialog'
 
 export function TabCloseConfirm({ paneId }: { paneId?: string }) {
   const pendingClose = useStore(windowPaneStore, (s) =>

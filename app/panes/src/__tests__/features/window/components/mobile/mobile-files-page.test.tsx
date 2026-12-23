@@ -2,7 +2,7 @@ import { TOUCH_ROW_METRICS } from '@/components/sidebar/row/row-metrics'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MobileFilesPage } from '@/features/window/components/mobile/mobile-files-page'
-import type { NativeFiles } from '@/features/window/native-chrome/types/screen/native-files'
+import type { NativeFiles } from '@/features/window/native-chrome/screen/native-files'
 
 type Shell = { webkit?: { messageHandlers: { files: { postMessage: (m: unknown) => void } } } }
 type Receiver = { __crowbarFiles?: (snapshot: NativeFiles) => void }

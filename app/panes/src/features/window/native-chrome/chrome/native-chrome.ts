@@ -1,6 +1,6 @@
-import type { ConnectSheet } from '@/features/window/native-chrome/types/sheet/connect-sheet'
-import type { ChromeHeaders } from '@/features/window/native-chrome/types/chrome/chrome-headers'
-import type { ChromeReveal } from '@/features/window/native-chrome/types/chrome/chrome-reveal'
+import type { ConnectSheet } from '@/features/window/native-chrome/sheet/connect-sheet'
+import type { ChromeHeaders } from '@/features/window/native-chrome/chrome/chrome-headers'
+import type { ChromeReveal } from '@/features/window/native-chrome/chrome/chrome-reveal'
 import type { NativePalette } from '@/lib/native/native-palette'
 import type { HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
 export interface NativeChrome {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { useSidebarPeekStore } from '@/features/window/stores/layout/sidebar-peek-store'
+import { useSidebarPeekStore } from '@/features/window/stores/viewport/sidebar-peek-store'
 
 describe('sidebar peek store', () => {
   beforeEach(() => {

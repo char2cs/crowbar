@@ -15,16 +15,16 @@ import { report } from '@/lib/errors/report'
 import { useSettingsStore } from '@/features/settings/store'
 import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focus/focused-workspace-context-store'
 import { isImageUrl, projectIconUrl } from '@/features/window/lib/project-icon-url'
-import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useWorkspaceStoreById } from '@/features/workspace/stores/hooks/use-workspace-store-by-id'
 import { isFileTreeLoading } from '@/features/workspace/stores/slices/file-tree-slice'
 import {
   onNativeChromeIntent,
   setNativeFiles,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import type { NativeFiles } from '@/features/window/native-chrome/types/screen/native-files'
-import type { NativeFilesEntry } from '@/features/window/native-chrome/types/screen/native-files-entry'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
+import type { NativeFiles } from '@/features/window/native-chrome/screen/native-files'
+import type { NativeFilesEntry } from '@/features/window/native-chrome/screen/native-files-entry'
 
 const EMPTY: NativeFiles = {
   header: null,

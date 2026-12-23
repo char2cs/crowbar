@@ -1,6 +1,6 @@
 import type { AttachSummary } from '@/features/agent/composer/attach/staged/attach-summary'
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
-import type { NativeAttachSheet } from '@/features/window/native-chrome/types/sheet/native-attach-sheet'
+import type { NativeAttachSheet } from '@/features/window/native-chrome/sheet/native-attach-sheet'
 
 export const LIMIT_MB = 25
 
