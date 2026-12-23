@@ -89,6 +89,11 @@ when:
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000500000002
       expect: {status: 200}
+  - get-until:
+      action: decoration.list
+      args: {projectId: "${appSpace}"}
+      contains: {/entries: [{owner: git, targetKind: file, surface: row.badges}]}
+      deadline: 30s
 then:
   - get:
       action: git.action
@@ -108,10 +113,6 @@ then:
         folderId: "${worktreeFolder}"
         threadId: 7a130000-0000-4000-8000-000500000002
       expect: {status: 200, /value/@json/0/message: add kept}
-  - get:
-      action: decoration.list
-      args: {projectId: "${appSpace}"}
-      contains: {/entries: [{owner: git, targetKind: file, surface: row.badges}]}
   - get:
       action: git.action
       args:
