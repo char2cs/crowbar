@@ -13,4 +13,8 @@ type QueueFiles interface {
 		[]entry.QueueEntry,
 		error,
 	)
+	Folder() (
+		dir string,
+		err error,
+	)
 }

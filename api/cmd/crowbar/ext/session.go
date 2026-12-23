@@ -3,7 +3,6 @@ package ext
 import (
 	"fmt"
 	"io"
-	"log/slog"
 	"path/filepath"
 
 	"github.com/spf13/cobra"
@@ -41,7 +40,7 @@ func newSession(
 	if err != nil {
 		return session{}, usage(err)
 	}
-	installed := local.New(resolved.Extensions(), filepath.Join(resolved.Store(), extensionDatabase), slog.Default())
+	installed := local.New(resolved.Extensions(), filepath.Join(resolved.Store(), extensionDatabase))
 	deps = session{
 		transport: transport.New(socket, client.Timeout),
 		local:     installed,

@@ -1,8 +1,6 @@
 package local
 
 import (
-	"log/slog"
-
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
@@ -21,14 +19,12 @@ type Local interface {
 func New(
 	home string,
 	database string,
-	logger *slog.Logger,
 ) Local {
 	specs := declaration.Decoder(registry.Decode)
 	return &directory{
 		unpacker: bundle.NewUnpacker(home, specs, nil),
-		incoming: incoming.New(home, logger),
+		incoming: incoming.New(home),
 		bundles:  serve.New(home, specs),
 		database: database,
-		logger:   logger,
 	}
 }

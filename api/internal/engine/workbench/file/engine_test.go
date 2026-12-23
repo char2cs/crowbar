@@ -278,6 +278,17 @@ func TestEngine_WatchFileSignalsThePath(t *testing.T) {
 	engine.UnwatchFile(path)
 }
 
+func TestEngine_ArrivalsSignalsANewFile(t *testing.T) {
+	root := t.TempDir()
+	engine, _ := newEngine(t)
+	signals, err := engine.Arrivals(t.Context(), root)
+	require.NoError(t, err)
+
+	writeFile(t, root, "a.txt", "x")
+
+	require.Eventually(t, func() bool { return len(signals) == 1 }, signalDeadline, touchInterval)
+}
+
 func TestEngine_RoundTrip(t *testing.T) {
 	root := t.TempDir()
 	engine, sink := newEngine(t)

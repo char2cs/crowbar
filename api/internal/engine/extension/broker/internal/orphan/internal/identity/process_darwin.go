@@ -3,6 +3,7 @@ package identity
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"golang.org/x/sys/unix"
 )
@@ -30,7 +31,7 @@ func startTime(
 	err error,
 ) {
 	info, err := unix.SysctlKinfoProc(processByPID, pid)
-	if errors.Is(err, unix.ENOENT) || errors.Is(err, unix.ESRCH) {
+	if slices.ContainsFunc(endedAnswers(), func(answer error) bool { return errors.Is(err, answer) }) {
 		return "", false, nil
 	}
 	if err != nil {
@@ -38,4 +39,8 @@ func startTime(
 	}
 	stamp := info.Proc.P_starttime
 	return fmt.Sprintf(stampLabel, stamp.Sec, stamp.Usec), true, nil
+}
+
+func endedAnswers() []error {
+	return []error{unix.EIO, unix.ENOENT, unix.ESRCH}
 }

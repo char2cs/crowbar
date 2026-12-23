@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sys/unix"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
@@ -456,11 +457,20 @@ func TestRunProgramNotFound(t *testing.T) {
 
 func TestRunOwnSession(t *testing.T) {
 	fx := newFixture(t, testLimits())
-	proc := fx.run(t, fx.shell(ownerA, `ps -o pgid= -p $$; ps -o sid= -p $$; echo $$`))
-	fields := strings.Fields(collect(t, proc).stdout)
-	require.Len(t, fields, 3)
-	require.Equal(t, fields[2], fields[0])
-	require.Equal(t, fields[2], fields[1])
+	proc := fx.run(t, fx.shell(ownerA, `echo $$; read line < "$1"`, newGate(t)))
+	chunk, err := proc.Read(context.Background())
+	require.NoError(t, err)
+	pid, err := strconv.Atoi(strings.TrimSpace(string(chunk.Data)))
+	require.NoError(t, err)
+
+	group, groupErr := unix.Getpgid(pid)
+	session, sessionErr := unix.Getsid(pid)
+
+	proc.Drop()
+	require.NoError(t, groupErr)
+	require.NoError(t, sessionErr)
+	require.Equal(t, pid, group)
+	require.Equal(t, pid, session)
 }
 
 func processGone(

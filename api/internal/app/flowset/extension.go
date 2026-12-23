@@ -45,7 +45,7 @@ func newExtension(
 		Settler:  incoming,
 		Records:  in.Registry.Records,
 		Failures: in.Registry.Accepting,
-		Changes:  incoming,
+		Changes:  bench.File,
 		Sweep:    in.Broker.Sweeper,
 		Events:   events,
 		Listing:  registry.NewRecordList(in.Registry),

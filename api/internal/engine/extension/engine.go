@@ -170,7 +170,7 @@ func New(
 		unpacker:      unpacker,
 		home:          ports.Home,
 		bundles:       serve.New(ports.Home, declaration.Decoder(registry.Decode)),
-		local:         local.New(ports.Home, "", ports.Logger),
+		local:         local.New(ports.Home, ""),
 		wasm:          ports.Wasm,
 		cache:         ports.Wasm,
 		broker:        ports.Broker,

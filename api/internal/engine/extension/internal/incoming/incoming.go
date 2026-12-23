@@ -1,9 +1,5 @@
 package incoming
 
-import (
-	"context"
-)
-
 type Incoming interface {
 	Request(
 		request UninstallRequest,
@@ -24,10 +20,8 @@ type Incoming interface {
 
 	Sweep() error
 
-	Watch(
-		ctx context.Context,
-	) (
-		changes <-chan struct{},
+	Folder() (
+		dir string,
 		err error,
 	)
 }
