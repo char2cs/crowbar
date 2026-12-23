@@ -1,6 +1,6 @@
 use store::{FileDone, FileError};
 
-pub(crate) type Reply<T> = async_channel::Receiver<Result<T, FileError>>;
+pub(super) type Reply<T> = async_channel::Receiver<Result<T, FileError>>;
 
 fn hand_over<T>(
     sender: &async_channel::Sender<Result<T, FileError>>,
@@ -11,7 +11,7 @@ fn hand_over<T>(
     }
 }
 
-pub(crate) fn channel<T: Send + 'static>() -> (FileDone<T>, Reply<T>) {
+pub(super) fn channel<T: Send + 'static>() -> (FileDone<T>, Reply<T>) {
     let (sender, receiver) = async_channel::bounded(1);
     let done: FileDone<T> = Box::new(move |result| hand_over(&sender, result));
     (done, receiver)

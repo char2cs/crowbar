@@ -10,7 +10,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrationhost"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/storageport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
@@ -52,30 +54,109 @@ func seededStorage() *memoryStorage {
 	return memory
 }
 
+type commits struct {
+	memory  *memoryStorage
+	failure error
+	calls   int
+}
+
+func (c *commits) Check(
+	_ string,
+	_ []byte,
+) error {
+	return nil
+}
+
+func (c *commits) Commit(
+	_ context.Context,
+	_ extension.ID,
+	changes changeset.Changes,
+	transaction func(write func(native any) error) error,
+) error {
+	c.calls++
+	if c.failure != nil {
+		return c.failure
+	}
+	return transaction(func(any) error {
+		c.apply(changes)
+		return nil
+	})
+}
+
+func (c *commits) apply(
+	changes changeset.Changes,
+) {
+	for _, next := range changes.Entries {
+		c.memory.entries[next.Key] = storageop.Entry{Value: next.Value, Revision: next.Revision}
+		if next.Deleted {
+			delete(c.memory.entries, next.Key)
+		}
+	}
+	for _, next := range changes.Blobs {
+		c.memory.blobs[next.Key] = next.Data
+		if next.Deleted {
+			delete(c.memory.blobs, next.Key)
+		}
+	}
+}
+
+type versions struct {
+	stored []int
+}
+
+func (v *versions) Migrate(
+	_ context.Context,
+	_ extension.ID,
+	version int,
+	write func(native any) error,
+) error {
+	if err := write(nil); err != nil {
+		return err
+	}
+	v.stored = append(v.stored, version)
+	return nil
+}
+
+func newTransaction(
+	memory *memoryStorage,
+) migratorport.ExportMigrateStorage {
+	ports := memory.ports()
+	ports.Commits = &commits{memory: memory}
+	return migrationhost.NewTransaction(ports, &versions{})
+}
+
+func transaction(
+	memory *memoryStorage,
+	committer *commits,
+	stored *versions,
+) migratorport.ExportMigrateStorage {
+	ports := memory.ports()
+	ports.Commits = committer
+	return migrationhost.NewTransaction(ports, stored)
+}
+
 func TestMigrationTransactionCommits(t *testing.T) {
 	memory := seededStorage()
-	store := migrationhost.NewStore(newMemoryRecords())
-	require.NoError(t, store.Put(context.Background(), owner, "lock", []byte("1")))
+	stored := &versions{}
+	subject := transaction(memory, &commits{memory: memory}, stored)
 
-	err := migrationhost.NewTransaction(store).Transact(context.Background(), owner, writeAll(newStorage(memory)))
+	err := subject.Transact(context.Background(), owner, 2, writeAll(newStorage(memory)))
 
 	require.NoError(t, err)
 	require.Equal(t, []byte("new"), memory.entries["fresh"].Value)
 	require.NotContains(t, memory.entries, "kept")
 	require.NotContains(t, memory.blobs, "old")
-	kept, readErr := store.Read(context.Background(), owner)
-	require.NoError(t, readErr)
-	require.Empty(t, kept)
+	require.Equal(t, []int{2}, stored.stored)
 }
 
 func TestMigrationTransactionRollsBackStorageAndKeepsHandoff(t *testing.T) {
 	boom := errors.New("migrate trapped")
 	memory := seededStorage()
-	store := migrationhost.NewStore(newMemoryRecords())
-	require.NoError(t, store.Put(context.Background(), owner, "lock", []byte("1")))
+	committer := &commits{memory: memory}
+	stored := &versions{}
 	write := writeAll(newStorage(memory))
 
-	err := migrationhost.NewTransaction(store).Transact(context.Background(), owner, func(ctx context.Context) error {
+	err := transaction(memory, committer, stored).Transact(context.Background(), owner, 2, func(ctx context.Context) error {
 		if writeErr := write(ctx); writeErr != nil {
 			return writeErr
 		}
@@ -83,37 +164,31 @@ func TestMigrationTransactionRollsBackStorageAndKeepsHandoff(t *testing.T) {
 	})
 
 	require.ErrorIs(t, err, boom)
-	require.Equal(t, []byte("original"), memory.entries["kept"].Value)
-	require.Equal(t, []byte("bye"), memory.entries["gone"].Value)
-	require.NotContains(t, memory.entries, "fresh")
-	require.NotContains(t, memory.entries, "batched")
-	require.Equal(t, []byte("old icon"), memory.blobs["icon"])
-	require.Equal(t, []byte("legacy"), memory.blobs["old"])
-	kept, readErr := store.Read(context.Background(), owner)
-	require.NoError(t, readErr)
-	require.Len(t, kept, 1)
+	require.Zero(t, committer.calls)
+	require.Empty(t, stored.stored)
+	require.Equal(t, seededStorage().entries, memory.entries)
+	require.Equal(t, seededStorage().blobs, memory.blobs)
 }
 
 func TestMigrationTransactionRollsBackWhenTheHandoffCannotBeDropped(t *testing.T) {
+	boom := errors.New("disk")
 	memory := seededStorage()
-	records := newMemoryRecords()
-	store := migrationhost.NewStore(records)
-	records.failure = errors.New("disk")
+	stored := &versions{}
+	subject := transaction(memory, &commits{memory: memory, failure: boom}, stored)
 
-	err := migrationhost.NewTransaction(store).Transact(context.Background(), owner, writeAll(newStorage(memory)))
+	err := subject.Transact(context.Background(), owner, 2, writeAll(newStorage(memory)))
 
-	require.Error(t, err)
-	require.Equal(t, []byte("original"), memory.entries["kept"].Value)
-	require.NotContains(t, memory.entries, "fresh")
+	require.ErrorIs(t, err, boom)
+	require.Empty(t, stored.stored)
+	require.Equal(t, seededStorage().entries, memory.entries)
 }
 
 func TestMigrationTransactionJournalsOnlyItsOwnExtension(t *testing.T) {
 	memory := seededStorage()
-	store := migrationhost.NewStore(newMemoryRecords())
 	boom := errors.New("trapped")
 	write := writeAll(newStorage(memory))
 
-	err := migrationhost.NewTransaction(store).Transact(context.Background(), "other", func(ctx context.Context) error {
+	err := newTransaction(memory).Transact(context.Background(), "other", 2, func(ctx context.Context) error {
 		if writeErr := write(ctx); writeErr != nil {
 			return writeErr
 		}

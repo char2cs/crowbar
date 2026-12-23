@@ -51,6 +51,49 @@ func Unzip(
 	return archive, nil
 }
 
+func Listing(
+	raw []byte,
+) (
+	members map[string][]byte,
+	err error,
+) {
+	reader, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
+	if err != nil {
+		return nil, Reject(PackageKey, err.Error())
+	}
+	members = make(map[string][]byte, len(reader.File))
+	for _, entry := range reader.File {
+		if entry.FileInfo().IsDir() {
+			continue
+		}
+		if err = list(entry, members); err != nil {
+			return nil, err
+		}
+	}
+	return members, nil
+}
+
+func list(
+	entry *zip.File,
+	members map[string][]byte,
+) (
+	err error,
+) {
+	if entry.Name != layout.ManifestName {
+		if err = checkEntry(entry, members); err != nil {
+			return err
+		}
+		members[entry.Name] = nil
+		return nil
+	}
+	content, err := readEntry(entry, members, maxUnpackedBytes)
+	if err != nil {
+		return err
+	}
+	members[entry.Name] = content
+	return nil
+}
+
 func readEntry(
 	entry *zip.File,
 	taken map[string][]byte,

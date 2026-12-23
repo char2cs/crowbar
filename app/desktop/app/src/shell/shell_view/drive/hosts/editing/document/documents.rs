@@ -20,7 +20,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match request {
-            DocumentRequest::Read { pane, read } => self.read_landed((&pane, read), window, cx),
+            DocumentRequest::Read { pane, read } => self.land_read((&pane, read), window, cx),
             DocumentRequest::Retry { pane } => self.retry_document(&pane, cx),
             DocumentRequest::Dirty { pane, dirty: true } => {
                 self.state.mark_dirty(pane);
@@ -72,7 +72,7 @@ impl ShellView {
         }
     }
 
-    fn read_landed(
+    fn land_read(
         &mut self,
         (pane, read): (&PaneId, Result<String, editor::OpenFailure>),
         window: &mut Window,

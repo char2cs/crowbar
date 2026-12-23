@@ -20,7 +20,7 @@ impl PaneModal {
             .unwrap_or_else(|_| VisiblePane::whole(self.pane.clone(), body, body_corners()))
     }
 
-    pub(crate) fn card_bounds(
+    pub(super) fn card_bounds(
         &self,
         window: Size<Pixels>,
     ) -> Bounds<Pixels> {

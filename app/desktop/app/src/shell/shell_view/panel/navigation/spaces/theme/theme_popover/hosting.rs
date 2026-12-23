@@ -47,7 +47,7 @@ impl ShellView {
     }
 
     fn open_theme_popover(
-        &mut self,
+        &self,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<ThemePopover> {

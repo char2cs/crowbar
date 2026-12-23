@@ -2,6 +2,7 @@ package storagehost
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -33,14 +34,14 @@ func (s *storage) set(
 	if err = checkStorageKey(key); err != nil {
 		return 0, err
 	}
-	prior, err := s.remember(ctx, key)
+	stored, err := s.size(ctx, key)
 	if err != nil {
 		return 0, err
 	}
-	if err = s.Admit(ctx, len(value)-len(prior)); err != nil {
+	if err = s.Admit(ctx, len(value)-stored); err != nil {
 		return 0, err
 	}
-	return s.ports.Writes.Set(ctx, s.owner, key, value, ifRevision)
+	return s.current(ctx).Writes.Set(ctx, s.owner, key, value, ifRevision)
 }
 
 func (s *storage) Delete(
@@ -64,8 +65,19 @@ func (s *storage) remove(
 	if err = checkStorageKey(key); err != nil {
 		return err
 	}
-	if _, err = s.remember(ctx, key); err != nil {
-		return err
+	return s.current(ctx).Writes.Delete(ctx, s.owner, key, ifRevision)
+}
+
+func (s *storage) size(
+	ctx context.Context,
+	key string,
+) (
+	bytes int,
+	err error,
+) {
+	entry, _, err := s.current(ctx).Entries.Get(ctx, s.owner, key)
+	if err != nil {
+		return 0, fmt.Errorf("storage: read %s: %w", key, err)
 	}
-	return s.ports.Writes.Delete(ctx, s.owner, key, ifRevision)
+	return len(entry.Value), nil
 }

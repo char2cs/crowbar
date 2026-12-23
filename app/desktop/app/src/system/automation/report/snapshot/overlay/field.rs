@@ -7,7 +7,7 @@ pub(super) struct Field {
 }
 
 impl Field {
-    pub(crate) fn listed(values: Vec<(&'static str, String)>) -> Vec<Self> {
+    pub(super) fn listed(values: Vec<(&'static str, String)>) -> Vec<Self> {
         values
             .into_iter()
             .map(|(name, value)| Self { name, value })

@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/storage"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 
 	"gorm.io/gorm"
 )
@@ -203,6 +204,26 @@ func conflicts(
 		return false
 	}
 	return !row.Deleted || *ifRevision != 0
+}
+
+func Apply(
+	tx *gorm.DB,
+	owner extension.ID,
+	changed []changeset.Entry,
+) error {
+	for _, next := range changed {
+		row := entryRow{
+			Owner:    string(owner),
+			Name:     next.Key,
+			Value:    next.Value,
+			Revision: next.Revision,
+			Deleted:  next.Deleted,
+		}
+		if err := tx.Save(&row).Error; err != nil {
+			return fmt.Errorf("extension entries: apply %s: %w", next.Key, err)
+		}
+	}
+	return nil
 }
 
 func Sum(

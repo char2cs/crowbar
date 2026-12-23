@@ -40,6 +40,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/serve"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/space"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/startup"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persist"
@@ -60,7 +61,7 @@ type engine struct {
 	reader        registry.Reader
 	unpacker      bundle.Unpacker
 	home          string
-	bundled       []byte
+	startup       startup.Startup
 	bundles       serve.Files
 	local         local.Local
 	wasm          instance.Runtime
@@ -166,7 +167,6 @@ func New(
 		reader:        registry.NewReader(unpacker.Reader),
 		unpacker:      unpacker,
 		home:          ports.Home,
-		bundled:       ports.Bundled,
 		bundles:       serve.New(ports.Home, declaration.Decoder(registry.Decode)),
 		local:         local.New(ports.Home, "", ports.Logger),
 		wasm:          ports.Wasm,
@@ -179,7 +179,7 @@ func New(
 		constraints:   constraint.New(ports.Stores.Constraints),
 		hosts:         host.NewTable(),
 		handoff:       handoff,
-		migrations:    migrationhost.NewTransaction(handoff),
+		migrations:    migrationhost.NewTransaction(ports.Storage, ports.Registry.Accepting),
 		operations:    ledger,
 		statusLines:   loghost.NewLogStatuses(ports.Signals),
 		replays:       replays,
@@ -213,6 +213,18 @@ func New(
 	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
 	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll)
+	impl.startup = startup.New(startup.Ports{
+		Home:      ports.Home,
+		Logger:    ports.Logger,
+		Leftovers: unpacker.Removal,
+		Records:   ports.Registry.Records,
+		Failing:   ports.Registry.Accepting,
+		Installer: bundle.NewBundledUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm),
+		Enroller:  registry.NewEnroll(ports.Registry, impl.reader, timer.Now, startup.Retiring(ports.Logger, impl.currentOffer, impl.retire)),
+		Bundled:   ports.Bundled,
+		Declare:   impl.declare,
+		Live:      impl.goLive,
+	})
 	go impl.runTimers(background)
 	return Extension{
 		Action: impl, Dispatch: impl, Tool: impl, Wait: impl, Hook: impl, Space: impl,

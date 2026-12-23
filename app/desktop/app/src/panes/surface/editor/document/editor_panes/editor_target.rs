@@ -24,8 +24,8 @@ pub(crate) struct EditorTarget {
     pub(crate) chat: String,
     pub(crate) file: Option<DocumentPath>,
     pub(crate) label: String,
-    pub(crate) arrival: Arrival,
-    pub(crate) line: Option<u32>,
+    pub(super) arrival: Arrival,
+    pub(super) line: Option<u32>,
     pub(crate) preview: Option<editor::Preview>,
 }
 
@@ -70,7 +70,7 @@ impl EditorTarget {
         })
     }
 
-    pub(crate) fn view(&self) -> PaneView {
+    pub(super) fn view(&self) -> PaneView {
         if self.preview.is_some() {
             return PaneView::Preview;
         }
@@ -144,6 +144,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::panes::surface::editor::document::editor_panes::seen_target::SeenTarget;
 
     fn instance(state: Value) -> PaneInstance {
         PaneInstance {
@@ -154,41 +155,54 @@ mod tests {
         }
     }
 
-    type Case = (Value, Option<(Option<&'static str>, Arrival, Option<u32>)>);
+    type Case = (Value, Option<SeenTarget>);
 
     fn cases() -> [Case; 5] {
         [
             (
                 json!({"path": "src/a.ts", "fresh": true, "line": 4}),
-                Some((Some("src/a.ts"), Arrival::Fresh, Some(4))),
+                Some(seen_target(Some("src/a.ts"), Arrival::Fresh, Some(4))),
             ),
             (
                 json!({"path": "src/a.ts"}),
-                Some((Some("src/a.ts"), Arrival::Restored, None)),
+                Some(seen_target(Some("src/a.ts"), Arrival::Restored, None)),
             ),
             (
                 json!({"path": "/etc/hosts", "absolute": true}),
-                Some((Some("/etc/hosts"), Arrival::Restored, None)),
+                Some(seen_target(Some("/etc/hosts"), Arrival::Restored, None)),
             ),
             (
                 json!({"untitled": true}),
-                Some((None, Arrival::Restored, None)),
+                Some(seen_target(None, Arrival::Restored, None)),
             ),
             (json!({}), None),
         ]
     }
 
-    fn seen(target: EditorTarget) -> (Option<String>, Arrival, Option<u32>) {
-        let file = target.file.map(|file| file.as_str().to_owned());
-        (file, target.arrival, target.line)
+    fn seen_target(
+        file: Option<&str>,
+        arrival: Arrival,
+        line: Option<u32>,
+    ) -> SeenTarget {
+        SeenTarget {
+            file: file.map(str::to_owned),
+            arrival,
+            line,
+        }
+    }
+
+    fn seen(target: EditorTarget) -> SeenTarget {
+        SeenTarget {
+            file: target.file.map(|file| file.as_str().to_owned()),
+            arrival: target.arrival,
+            line: target.line,
+        }
     }
 
     #[test]
     fn a_file_pane_names_its_chat_file_and_how_it_arrived() {
         for (state, expected) in cases() {
             let seen = EditorTarget::of(&instance(state.clone())).map(seen);
-            let expected =
-                expected.map(|(file, arrival, line)| (file.map(str::to_owned), arrival, line));
             assert_eq!(seen, expected, "{state}");
         }
     }

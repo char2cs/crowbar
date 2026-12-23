@@ -336,7 +336,8 @@ func (e *engine) Waiting(
 	}
 	current, err := e.currentOffer(held)
 	if err != nil {
-		return review, false, fmt.Errorf(waitingFailure, id, err)
+		e.logger.WarnContext(ctx, "extension: waiting update not listed", "extension", id, "error", err)
+		return review, false, nil
 	}
 	review = notice.Review[registry.Entry]{Version: staged.Version, Entry: offer.Entry, Current: current.Entry, Commands: change.Templates, Tools: change.Tools}
 	review.Entry.ID = id.String()

@@ -79,7 +79,13 @@ type Registry struct {
 		Accept(
 			ctx context.Context,
 			id extension.ID,
+		) error
+
+		Migrate(
+			ctx context.Context,
+			id extension.ID,
 			storageVersion int,
+			write func(native any) error,
 		) error
 
 		Fail(
@@ -113,6 +119,11 @@ type Registry struct {
 		) (
 			entry Entry,
 			declared bool,
+		)
+
+		Explain(
+			id extension.ID,
+			reason string,
 		)
 	}
 	Cataloguing interface {

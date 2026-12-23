@@ -12,14 +12,14 @@ use ui::Portal;
 use ui::layer;
 
 impl ShellView {
-    pub(in crate::shell::shell_view) fn modal_open(
+    pub(crate) fn modal_open(
         &self,
         cx: &App,
     ) -> bool {
         self.new_thread.is_some() || self.pane_modal.is_some() || self.other_modal_open(cx)
     }
 
-    pub(in crate::shell::shell_view) fn floating(
+    pub(crate) fn floating(
         &self,
         cx: &mut Context<'_, Self>,
     ) -> Option<Portal> {
@@ -37,7 +37,7 @@ impl ShellView {
         Some(portal.float(ui::Float::Modal))
     }
 
-    pub(in crate::shell::shell_view) fn layers(
+    fn layers(
         &self,
         cx: &App,
     ) -> Div {
@@ -53,11 +53,11 @@ impl ShellView {
     }
 }
 
-pub(in crate::shell::shell_view) fn solid(content: impl IntoElement) -> ui::Shaped {
+fn solid(content: impl IntoElement) -> ui::Shaped {
     ui::Shaped::solid(content, gpui::px(0.0))
 }
 
-pub(in crate::shell::shell_view) fn layer<V: Render>(view: Option<&Entity<V>>) -> Option<Div> {
+pub(crate) fn layer<V: Render>(view: Option<&Entity<V>>) -> Option<Div> {
     view.map(|view| div().absolute().inset_0().child(view.clone()))
 }
 

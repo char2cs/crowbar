@@ -261,14 +261,12 @@ impl ShellView {
     }
 }
 
-fn save_failure<E: std::fmt::Display>(saved: &Result<(), E>) -> Option<String> {
+pub(super) fn save_failure<E: std::fmt::Display>(saved: &Result<(), E>) -> Option<String> {
     saved
         .as_ref()
         .err()
         .map(|error| format!("Sidebar preferences could not be saved: {error}"))
 }
-
-mod projects;
 
 #[cfg(test)]
 mod tests {

@@ -8,5 +8,6 @@ import (
 type ExportMigrateRequest struct {
 	Extension extension.ID
 	From      uint32
+	To        int
 	Instance  guest.Instance
 }

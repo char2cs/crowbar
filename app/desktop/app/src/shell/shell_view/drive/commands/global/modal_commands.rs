@@ -174,14 +174,20 @@ mod tests {
     use protocol::{ModalResult, PaneFrame, PaneId, PaneTitle};
     use store::extensions::ModalOpening;
 
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    use daemonapi::FakeDaemon;
+    use sidebar::RemovalTray;
+
     use super::*;
     use crate::shell::dialogs::modal::modal_runner::test_support::opening;
     use crate::shell::shell_view::test_support::{
-        Opened, SPACE, listed, panes_of, run, tell_shell,
+        Opened, SPACE, listed, open_shell_to, panes_of, run, tell_shell,
     };
     use crate::system::test_support::GIT_REVIEW;
 
-    pub(crate) fn open(
+    pub(super) fn open(
         opened: &mut Opened,
         opening: &ModalOpening,
     ) {
@@ -290,13 +296,13 @@ mod tests {
         }
     }
 
-    fn sidebar_mode(opened: &Opened) -> sidebar::Mode {
+    pub(super) fn sidebar_mode(opened: &Opened) -> sidebar::Mode {
         opened.shell.read_with(&opened.window, |shell, cx| {
             shell.sidebar.read(cx).preferences().mode
         })
     }
 
-    fn in_a_chat(cx: &mut TestAppContext) -> Opened {
+    pub(super) fn in_a_chat(cx: &mut TestAppContext) -> Opened {
         let mut opened = listed(cx);
         let shell = opened.shell.clone();
         shell.update(&mut opened.window, |shell, cx| {
@@ -375,6 +381,60 @@ mod tests {
         assert_eq!(toasts(&opened), before);
     }
 
+    fn posted_after(
+        opened: &mut Opened,
+        daemon: &FakeDaemon,
+        waited: Duration,
+    ) -> Vec<serde_json::Value> {
+        opened.window.executor().advance_clock(waited);
+        opened.window.run_until_parked();
+        let sent = opened.streams.spawn(async {});
+        opened.streams.block_on(sent).unwrap();
+        let seen = daemon.seen().into_iter();
+        seen.filter(|seen| seen.method == "POST")
+            .filter_map(|seen| seen.body)
+            .collect()
+    }
+
+    fn pruning(cx: &mut TestAppContext) -> (Opened, Arc<FakeDaemon>) {
+        let daemon = FakeDaemon::shared();
+        daemon.ok("POST", "/v1/ext/git/action", r#"{"value":""}"#);
+        let (mut opened, _) = open_shell_to(cx, &daemon);
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_projects(&[SPACE]);
+        });
+        seeded(&mut opened, &records("enabled", "running"));
+        click_item(&mut opened, "git.prune");
+        (opened, daemon)
+    }
+
+    #[gpui::test]
+    fn a_held_item_posts_once_with_both_consents_when_its_eight_seconds_run_out(
+        cx: &mut TestAppContext
+    ) {
+        let (mut opened, daemon) = pruning(cx);
+        let almost = RemovalTray::DRAIN.saturating_sub(Duration::from_millis(1));
+        assert_eq!(RemovalTray::DRAIN, Duration::from_secs(8));
+        assert_eq!(posted_after(&mut opened, &daemon, almost).len(), 0);
+        assert!(held_run(&opened).is_some(), "the row still offers Keep");
+        posted_after(&mut opened, &daemon, Duration::from_millis(1));
+        let posted = posted_after(&mut opened, &daemon, RemovalTray::DRAIN);
+        assert_eq!(posted.len(), 1, "{posted:?}");
+        assert_eq!(posted[0]["consent"], "keep-work-at-risk");
+        assert_eq!(posted[0]["resumeConsent"], "keep-work-at-risk");
+    }
+
+    #[gpui::test]
+    fn a_held_item_that_is_kept_posts_nothing(cx: &mut TestAppContext) {
+        let (mut opened, daemon) = pruning(cx);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.restore_held_row(&RowId::from("f"), cx);
+        });
+        let posted = posted_after(&mut opened, &daemon, RemovalTray::DRAIN);
+        assert_eq!((held_run(&opened), posted.len()), (None, 0));
+    }
+
     fn refuse(
         opened: &mut Opened,
         reason: &str,
@@ -436,11 +496,19 @@ mod tests {
         }
     }
 
+    fn saves_told(opened: &mut Opened) {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            shell.settings_backend().expect("the settings").flush();
+        });
+        opened.window.run_until_parked();
+    }
+
     fn hold_risky_item(
         opened: &mut Opened,
         (name, steps): (&str, &[Step]),
     ) -> usize {
         seeded(opened, &records("enabled", "running"));
+        saves_told(opened);
         let before = toasts(opened);
         click_item(opened, "git.risky");
         assert_eq!(open_pane(opened), None, "{name}: held first");

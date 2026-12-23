@@ -15,6 +15,7 @@ import (
 	asynxModels "github.com/char2cs/asynx/models"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -51,8 +52,20 @@ func (w *writer) Remove(
 }
 
 type folders struct {
-	at  map[thread.ID]string
-	err error
+	at       map[thread.ID]string
+	owners   map[thread.ID]extension.ID
+	err      error
+	ownerErr error
+}
+
+func (f folders) OwnerOf(
+	_ context.Context,
+	id thread.ID,
+) (
+	extension.ID,
+	error,
+) {
+	return f.owners[id], f.ownerErr
 }
 
 func (f folders) FolderOf(
@@ -109,6 +122,37 @@ func TestProjection_AFolderThatCannotBeReadFailsTheDelete(t *testing.T) {
 	tx, err := db.BeginTx(t.Context(), &sql.TxOptions{})
 	require.NoError(t, err)
 	projecting := projection.New(&writer{}, emitted, folders{err: boom})
+
+	err = projecting.Project(t.Context(), nativeTx{native: tx}, asynxModels.Event[record.Record]{
+		AggregateID: "t1", EventName: asynxModels.ForgetEventName, Version: 2, Aggregate: record.Record{ID: "t1", SpaceID: "s1"},
+	})
+	require.NoError(t, tx.Rollback())
+
+	require.ErrorIs(t, err, boom)
+	assert.Empty(t, emitted.facts)
+}
+
+func TestProjection_ADeleteNamesTheOwnerOfTheFolderItLeft(t *testing.T) {
+	db, emitted := openDB(t), &outbox{}
+	tx, err := db.BeginTx(t.Context(), &sql.TxOptions{})
+	require.NoError(t, err)
+	held := folders{at: map[thread.ID]string{"t1": "deep"}, owners: map[thread.ID]extension.ID{"t1": "git"}}
+
+	err = projection.New(&writer{}, emitted, held).Project(t.Context(), nativeTx{native: tx}, asynxModels.Event[record.Record]{
+		AggregateID: "t1", EventName: asynxModels.ForgetEventName, Version: 2, Aggregate: record.Record{ID: "t1", SpaceID: "s1"},
+	})
+	require.NoError(t, err)
+	require.NoError(t, tx.Commit())
+
+	require.Len(t, emitted.facts, 1)
+	assert.Contains(t, string(emitted.facts[0].Payload), `"folderOwner":"git"`)
+}
+
+func TestProjection_AnOwnerThatCannotBeReadFailsTheDelete(t *testing.T) {
+	db, emitted, boom := openDB(t), &outbox{}, errors.New("boom")
+	tx, err := db.BeginTx(t.Context(), &sql.TxOptions{})
+	require.NoError(t, err)
+	projecting := projection.New(&writer{}, emitted, folders{ownerErr: boom})
 
 	err = projecting.Project(t.Context(), nativeTx{native: tx}, asynxModels.Event[record.Record]{
 		AggregateID: "t1", EventName: asynxModels.ForgetEventName, Version: 2, Aggregate: record.Record{ID: "t1", SpaceID: "s1"},

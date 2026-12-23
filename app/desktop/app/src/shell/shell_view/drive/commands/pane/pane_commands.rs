@@ -3,11 +3,12 @@ use std::rc::Rc;
 use gpui::{App, Context, Window};
 use layout::Command;
 
-use crate::shell::shell_state::session::reopening::Reopened;
+use crate::shell::shell_state::session::reopened::Reopened;
 use crate::shell::shell_view::ShellView;
 
 mod extension_tabs;
 mod files;
+mod reveal_event;
 use crate::panes::strip::tracking::focus::focused_chat::{chat_of_pane, focused_chat_pane};
 use crate::panes::strip::tracking::focus::group_focus;
 use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
@@ -42,7 +43,7 @@ impl ShellView {
         });
     }
 
-    pub(crate) fn reopen_closed_file(
+    pub(super) fn reopen_closed_file(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {

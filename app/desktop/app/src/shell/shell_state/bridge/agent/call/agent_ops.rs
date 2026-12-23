@@ -13,8 +13,7 @@ use crate::shell::shell_state::bridge::agent::call::agent_call::AgentCall;
 use crate::shell::shell_state::bridge::agent::call::agent_progress::AgentProgress;
 use crate::shell::shell_state::change::placing::open::navigation_target::NavigationTarget;
 
-mod page_answer_event;
-use page_answer_event::PageAnswerEvent;
+use super::page_answer_event::PageAnswerEvent;
 
 const CHAT_NOT_OPEN: &str =
     "this chat is not open in the Crowbar window, so it has no pane to hold a browser";
@@ -39,7 +38,7 @@ impl ShellState {
         parent: Option<ParentWindow>,
     ) {
         let call = AgentCall { command, parent };
-        if let AgentProgress::Answered(answer) = self.agent_answer(&call) {
+        if let AgentProgress::Answered(answer) = self.answer_agent(&call) {
             let delivery = self.replies.complete(&command.id, answer);
             tracing::debug!(?delivery, id = %command.id, "an agent request was answered");
         }
@@ -62,22 +61,22 @@ impl ShellState {
         }
     }
 
-    fn agent_answer(
+    fn answer_agent(
         &mut self,
         call: &AgentCall<'_>,
     ) -> AgentProgress {
         let command = call.command;
         if matches!(command.op, AgentOp::Open { .. }) {
-            return self.agent_open(call);
+            return self.open_for_agent(call);
         }
         let owned = owned_browser(self.history.layout(), &command.chat_id, &command.tab);
         let Some(pane) = owned else {
             return failed(format!("no such tab {:?} in this chat", command.tab));
         };
-        self.agent_tab(call, &pane)
+        self.act_on_agent_tab(call, &pane)
     }
 
-    fn agent_open(
+    fn open_for_agent(
         &mut self,
         call: &AgentCall<'_>,
     ) -> AgentProgress {
@@ -92,17 +91,17 @@ impl ShellState {
         if let Some(pane) = existing {
             let answer = json!({ TAB: pane.as_str(), REUSED: true });
             return match url {
-                Some(url) => self.agent_navigate(call, &pane, NavigationTarget { url, answer }),
+                Some(url) => self.navigate_for_agent(call, &pane, NavigationTarget { url, answer }),
                 None => done(answer),
             };
         }
         match self.open_agent_browser(chat, url.as_ref()) {
-            Ok(pane) => self.agent_first_load(call, &pane),
+            Ok(pane) => self.load_for_agent(call, &pane),
             Err(error) => failed(format!("{NOT_OPENED}: {error:#}")),
         }
     }
 
-    fn agent_first_load(
+    fn load_for_agent(
         &mut self,
         call: &AgentCall<'_>,
         pane: &PaneId,
@@ -118,7 +117,7 @@ impl ShellState {
         self.wait_for_load(call, pane, answer)
     }
 
-    fn agent_tab(
+    fn act_on_agent_tab(
         &mut self,
         call: &AgentCall<'_>,
         pane: &PaneId,
@@ -130,13 +129,13 @@ impl ShellState {
             },
             AgentOp::Navigate { url } => {
                 let answer = json!({});
-                self.agent_navigate(call, pane, NavigationTarget { url, answer })
+                self.navigate_for_agent(call, pane, NavigationTarget { url, answer })
             },
-            _ => self.agent_in_page(call, pane),
+            _ => self.run_in_agent_page(call, pane),
         }
     }
 
-    fn agent_navigate(
+    fn navigate_for_agent(
         &mut self,
         call: &AgentCall<'_>,
         pane: &PaneId,

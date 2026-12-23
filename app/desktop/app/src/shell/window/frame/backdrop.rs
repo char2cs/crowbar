@@ -97,7 +97,7 @@ fn faded(
 }
 
 impl Backdrop {
-    fn layers(
+    fn weigh_layers(
         &mut self,
         window: &Window,
         cx: &Context<'_, Self>,
@@ -129,7 +129,7 @@ impl Render for Backdrop {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let layers = self.layers(window, cx);
+        let layers = self.weigh_layers(window, cx);
         let entity = cx.entity();
         let fills = layers.iter().map(|&(select, weight, _)| {
             faded(weight, sheet(entity.clone(), (select, Layer::paint_fill)))

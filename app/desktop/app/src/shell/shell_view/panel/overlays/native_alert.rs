@@ -3,7 +3,7 @@ use crate::shell::inbox::signal::request_queue::{Requests, send};
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
-    pub(in crate::shell::shell_view) fn ask_natively(
+    pub(crate) fn ask_natively(
         &self,
         request: webview::AlertRequest,
         answer: impl FnOnce(Option<usize>) -> Option<ShellRequest> + Clone + Send + 'static,

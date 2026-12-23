@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -155,6 +157,16 @@ func TestThreadStage_CreatingAThreadPlacesItWhereItsFolderIs(t *testing.T) {
 }
 
 type unplaced struct{}
+
+func (unplaced) OwnerOf(
+	context.Context,
+	domainthread.ID,
+) (
+	extension.ID,
+	error,
+) {
+	return "", nil
+}
 
 func (unplaced) FolderOf(
 	context.Context,

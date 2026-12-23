@@ -3,6 +3,7 @@ package registry_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -264,13 +265,31 @@ func TestStageThenAccept(t *testing.T) {
 	require.NotNil(t, staged.Staged)
 	assert.Equal(t, "1.0.0", staged.Current.Version.String())
 
-	require.NoError(t, reg.Accepting.Accept(ctx, "hub", 3))
+	require.NoError(t, reg.Accepting.Accept(ctx, "hub"))
 	accepted, err := reg.Records.Find(ctx, "hub")
 	require.NoError(t, err)
 	assert.Nil(t, accepted.Staged)
 	assert.Nil(t, accepted.Previous)
 	assert.Equal(t, "2.0.0", accepted.Current.Version.String())
-	assert.Equal(t, 3, accepted.StorageVersion)
+	assert.Zero(t, accepted.StorageVersion)
+}
+
+func TestMigrateStoresTheVersionWithTheWrite(t *testing.T) {
+	ctx := context.Background()
+	reg := registry.New(newBackend(), newShelf(), newBackend())
+	require.NoError(t, reg.Installing.Install(ctx, release("1.0.0")))
+	boom := errors.New("disk")
+
+	require.ErrorIs(t, reg.Accepting.Migrate(ctx, "hub", 3, func(any) error { return boom }), boom)
+	kept, err := reg.Records.Find(ctx, "hub")
+	require.NoError(t, err)
+	assert.Zero(t, kept.StorageVersion)
+
+	require.NoError(t, reg.Accepting.Migrate(ctx, "hub", 3, func(any) error { return nil }))
+	stored, err := reg.Records.Find(ctx, "hub")
+	require.NoError(t, err)
+	assert.Equal(t, 3, stored.StorageVersion)
+	require.Error(t, reg.Accepting.Migrate(ctx, "ghost", 3, func(any) error { return nil }))
 }
 
 func TestStageRefusesWhatIsNotAnUpdate(t *testing.T) {
@@ -287,7 +306,7 @@ func TestAcceptWithoutStageIsRefused(t *testing.T) {
 	reg := registry.New(newBackend(), newShelf(), newBackend())
 	require.NoError(t, reg.Installing.Install(ctx, release("1.0.0")))
 
-	require.Error(t, reg.Accepting.Accept(ctx, "hub", 1))
+	require.Error(t, reg.Accepting.Accept(ctx, "hub"))
 }
 
 func TestUnstageKeepsTheCurrentRelease(t *testing.T) {
@@ -381,4 +400,62 @@ func providedBy(
 		}
 	}
 	return ""
+}
+
+func TestListShowsWhyAnExtensionWasNotLoaded(t *testing.T) {
+	ctx := context.Background()
+	reg := registry.New(newBackend(), newShelf(), newBackend())
+	require.NoError(t, reg.Installing.Install(ctx, release("1.0.0")))
+
+	reg.Records.Explain("hub", "extension cannot be read: gone")
+
+	listed, err := reg.Records.List(ctx)
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	assert.Equal(t, "extension cannot be read: gone", listed[0].Reason)
+	held, err := reg.Records.Find(ctx, "hub")
+	require.NoError(t, err)
+	assert.Empty(t, held.Reason)
+}
+
+func redeclares(
+	ctx context.Context,
+	reg registry.Registry,
+) error {
+	return reg.Installing.Redeclare(ctx, offer("quill"))
+}
+
+func disables(
+	ctx context.Context,
+	reg registry.Registry,
+) error {
+	return reg.Powering.Disable(ctx, "quill")
+}
+
+type reasonCase struct {
+	name   string
+	change func(ctx context.Context, reg registry.Registry) error
+}
+
+func TestAReasonIsDroppedOnceTheExtensionChanges(t *testing.T) {
+	tests := []reasonCase{
+		{name: "declared again", change: redeclares},
+		{name: "turned off", change: disables},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (c reasonCase) check(t *testing.T) {
+	reg := registry.New(newBackend(), newShelf(), newBackend())
+	installed(t.Context(), t, reg, offer("quill"))
+	reg.Records.Explain("quill", "extension cannot be read: gone")
+
+	require.NoError(t, c.change(t.Context(), reg))
+
+	listed, err := reg.Records.List(t.Context())
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	assert.Empty(t, listed[0].Reason)
 }

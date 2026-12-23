@@ -21,9 +21,4 @@ type HandoffStore interface {
 		kept map[string][]byte,
 		err error,
 	)
-
-	Discard(
-		ctx context.Context,
-		owner extension.ID,
-	) error
 }

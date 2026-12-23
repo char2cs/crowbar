@@ -15,14 +15,14 @@ pub(crate) struct Click {
 }
 
 impl Click {
-    pub(crate) fn presses(&self) -> Option<usize> {
+    pub(super) fn presses(&self) -> Option<usize> {
         let count = self.count.unwrap_or(SINGLE_CLICK);
         (SINGLE_CLICK..=DOUBLE_CLICK)
             .contains(&count)
             .then_some(usize::from(count))
     }
 
-    pub(crate) fn moved(at: Point<Pixels>) -> PlatformInput {
+    pub(super) fn moved(at: Point<Pixels>) -> PlatformInput {
         PlatformInput::MouseMove(MouseMoveEvent {
             position: at,
             pressed_button: None,
@@ -30,7 +30,7 @@ impl Click {
         })
     }
 
-    pub(crate) fn down(
+    pub(super) fn down(
         &self,
         at: Point<Pixels>,
         click_count: usize,
@@ -44,7 +44,7 @@ impl Click {
         })
     }
 
-    pub(crate) fn up(
+    pub(super) fn up(
         &self,
         at: Point<Pixels>,
         click_count: usize,

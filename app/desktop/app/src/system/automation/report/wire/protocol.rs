@@ -2,7 +2,7 @@ use crate::system::automation::drive::outcome::Outcome;
 use crate::system::automation::report::wire::frame::Frame;
 use crate::system::automation::report::wire::reply::Reply;
 
-pub(crate) fn parse(line: &str) -> Result<Frame, Reply> {
+pub(super) fn parse(line: &str) -> Result<Frame, Reply> {
     serde_json::from_str::<Frame>(line).map_err(|error| Reply {
         id: id_of(line),
         outcome: Outcome::failed(error),

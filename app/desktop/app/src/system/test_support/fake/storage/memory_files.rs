@@ -107,4 +107,12 @@ impl ByteSource for MemoryFiles {
             .keys()
             .any(|held| held != path && held.starts_with(path))
     }
+
+    fn remove_file(
+        &self,
+        path: &Path,
+    ) -> Result<()> {
+        self.lock().remove(path);
+        Ok(())
+    }
 }

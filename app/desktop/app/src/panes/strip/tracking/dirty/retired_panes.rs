@@ -47,10 +47,19 @@ mod tests {
     use layout::{Command, Layout, PaneInstance, Tab, TabId};
     use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
+    use crate::panes::strip::tracking::dirty::saved_pane::SavedPane;
     use crate::shell::shell_state::ShellState;
     use crate::system::test_support::{FakeSpace, LAYOUT_PATH, MemoryFiles, mock_host};
 
-    fn open((name, kind, key): (&str, &str, &str)) -> Command {
+    const fn saved_pane(
+        name: &'static str,
+        kind: &'static str,
+        key: &'static str,
+    ) -> SavedPane {
+        SavedPane { name, kind, key }
+    }
+
+    fn open(SavedPane { name, kind, key }: SavedPane) -> Command {
         let instance = PaneInstance {
             pane_id: PaneId::new(name).unwrap(),
             type_id: PaneTypeId::new(kind).unwrap(),
@@ -64,7 +73,7 @@ mod tests {
         }
     }
 
-    fn saved(panes: &[(&str, &str, &str)]) -> Arc<MemoryFiles> {
+    fn saved(panes: &[SavedPane]) -> Arc<MemoryFiles> {
         let mut layout = Layout::default();
         let add = Command::AddTab {
             id: TabId(1),
@@ -81,7 +90,7 @@ mod tests {
         files
     }
 
-    fn loaded(panes: &[(&str, &str, &str)]) -> (Vec<String>, Vec<String>) {
+    fn loaded(panes: &[SavedPane]) -> (Vec<String>, Vec<String>) {
         let files = saved(panes);
         let host = mock_host(&Rc::new(webview::MockPlatform::default()));
         let space = Rc::new(FakeSpace::default());
@@ -99,21 +108,21 @@ mod tests {
     fn a_saved_new_tab_page_or_review_pane_or_a_terminal_or_console_with_no_chat_is_closed_on_load()
     {
         let cases = [
-            ("n1", "core.newtab", "threadId"),
-            ("h1", "core.terminal", "projectId"),
-            ("k1", "core.console", "unowned"),
-            ("r1", "core.review", "unowned"),
+            saved_pane("n1", "core.newtab", "threadId"),
+            saved_pane("h1", "core.terminal", "projectId"),
+            saved_pane("k1", "core.console", "unowned"),
+            saved_pane("r1", "core.review", "unowned"),
         ];
         for retired in cases {
             let kept = [
-                ("c1", "core.chat", "threadId"),
-                ("t1", "core.terminal", "threadId"),
-                ("k2", "core.console", "threadId"),
+                saved_pane("c1", "core.chat", "threadId"),
+                saved_pane("t1", "core.terminal", "threadId"),
+                saved_pane("k2", "core.console", "threadId"),
             ];
             let panes = [kept[0], retired, kept[1], kept[2]];
             let (open, closed) = loaded(&panes);
             assert_eq!(open, ["c1", "t1", "k2"], "{retired:?}");
-            assert_eq!(closed, [retired.0], "{retired:?}");
+            assert_eq!(closed, [retired.name], "{retired:?}");
         }
     }
 }

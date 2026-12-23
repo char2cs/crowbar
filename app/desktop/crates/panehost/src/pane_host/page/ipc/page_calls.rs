@@ -130,7 +130,7 @@ impl PaneHost {
         self.panes.get(pane).is_some_and(|runtime| {
             matches!(
                 runtime.phase,
-                PanePhase::Failed(_) | PanePhase::NeedsApproval(_)
+                PanePhase::Failed(_) | PanePhase::Withheld(_) | PanePhase::NeedsApproval(_)
             )
         })
     }
@@ -321,7 +321,9 @@ mod tests {
             let mut f = review(&[]);
             let git = ExtensionId::new("git").unwrap();
             let status = protocol::ExtensionStatus::new(git, kind, None);
-            f.host.extension_status(&status, &f.layout).unwrap();
+            f.host
+                .extension_status(&status, &|_| true, &f.layout)
+                .unwrap();
             let events = post(&mut f, "r", &request(3));
             assert!(
                 !events

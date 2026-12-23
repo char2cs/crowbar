@@ -94,7 +94,8 @@ func TestAddressedThreadFacts(t *testing.T) {
 		{name: "gone", fact: changed},
 		{name: "gone after a move out of an owned folder", fact: movedOut, to: git},
 		{name: "deleted and made by the extension", fact: fact(event.ThreadDeleted, `{"createdBy":"git"}`), to: git},
-		{name: "deleted from below an owned folder", fact: fact(event.ThreadDeleted, `{"folderId":"deep"}`), to: git},
+		{name: "deleted from below an owned folder", fact: fact(event.ThreadDeleted, `{"folderId":"deep","folderOwner":"git"}`), to: git},
+		{name: "deleted with a folder that is gone by delivery", fact: fact(event.ThreadDeleted, `{"folderId":"removed","folderOwner":"git"}`), to: git},
 		{name: "deleted from a folder of the user", fact: fact(event.ThreadDeleted, `{"folderId":"mine"}`)},
 	}
 	for _, tc := range tests {

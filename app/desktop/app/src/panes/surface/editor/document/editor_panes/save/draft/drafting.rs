@@ -34,7 +34,7 @@ impl EditorPanes {
         self.drafts.borrow_mut().keep(draft)
     }
 
-    pub(crate) fn draft_of(
+    pub(super) fn draft_of(
         &self,
         followed: &Followed,
         cx: &App,

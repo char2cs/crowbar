@@ -130,8 +130,6 @@ fn follows(stored: Option<Value>) -> bool {
     stored.and_then(|value| value.as_bool()).unwrap_or(true)
 }
 
-mod lit;
-
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;

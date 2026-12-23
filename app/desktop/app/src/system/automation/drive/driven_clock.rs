@@ -11,7 +11,7 @@ pub(crate) struct DrivenClock {
 }
 
 impl DrivenClock {
-    pub(crate) fn advance(
+    pub(super) fn advance(
         &self,
         by: Duration,
     ) {

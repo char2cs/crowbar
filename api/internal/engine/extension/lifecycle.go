@@ -9,15 +9,11 @@ import (
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrator"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/pool"
-	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -190,14 +186,14 @@ func (e *engine) finish(
 		return err
 	}
 	if storage > held.StorageVersion {
-		if err = e.migrate(ctx, staged.ID, held.StorageVersion); err != nil {
+		if err = e.migrate(ctx, staged.ID, held.StorageVersion, storage); err != nil {
 			return err
 		}
 	}
 	if err = e.retire(ctx, held, offer); err != nil {
 		return err
 	}
-	if err = e.registry.Accepting.Accept(ctx, staged.ID, storage); err != nil {
+	if err = e.registry.Accepting.Accept(ctx, staged.ID); err != nil {
 		return err
 	}
 	return errors.Join(e.unpacker.Rotation.Settle(staged.ID), e.redeclare(ctx, staged.ID, offer))
@@ -374,6 +370,7 @@ func (e *engine) migrate(
 	ctx context.Context,
 	id domainextension.ID,
 	from int,
+	to int,
 ) (
 	err error,
 ) {
@@ -403,6 +400,7 @@ func (e *engine) migrate(
 	_, err = migrating.Migrate(ctx, migrator.ExportMigrateRequest{
 		Extension: id,
 		From:      storageFrom(from),
+		To:        to,
 		Instance:  instance,
 	})
 	if err != nil {
@@ -426,41 +424,37 @@ func (e *engine) Boot(
 	blamed []domainextension.ID,
 	err error,
 ) {
-	e.sweepLeftovers(ctx)
-	seeded := e.seedBundled(ctx)
+	e.startup.Sweep(ctx)
+	seeded := e.startup.SeedBundled(ctx)
 	identified := e.registry.Accepting.IdentifyAll(ctx)
 	blamed, err = e.safemode.Boot(ctx)
 	if err == nil {
 		e.keepBlame(blamed)
 	}
 	recovered := e.recoverUpdates(ctx, blamed)
-	return blamed, errors.Join(seeded, identified, recovered, err)
+	revived := e.bringUp(ctx, blamed, err)
+	return blamed, errors.Join(seeded, identified, err, recovered, revived)
 }
 
-func (e *engine) sweepLeftovers(
+func (e *engine) bringUp(
 	ctx context.Context,
-) {
-	swept := errors.Join(
-		e.unpacker.Removal.Recover(),
-		incoming.New(e.home, e.logger).Sweep(),
-	)
-	if swept != nil {
-		e.logger.WarnContext(ctx, "extension: leftovers not removed", "error", swept)
-	}
-}
-
-func (e *engine) seedBundled(
-	ctx context.Context,
+	blamed []domainextension.ID,
+	undecided error,
 ) error {
-	installer := bundle.NewBundledUnpacker(e.home, declaration.Decoder(registry.Decode), e.wasm)
-	enroller := registry.NewEnroll(e.registry, e.reader, e.clock.Now)
-	err := seed.Seed(ctx, installer, enroller, e.bundled)
-	if err == nil {
-		return nil
+	if undecided != nil {
+		return e.startup.Load(ctx)
 	}
-	e.logger.ErrorContext(ctx, "bundled git not installed", "error", err)
-	marked := e.registry.Accepting.Fail(ctx, bundle.GitID, err.Error())
-	return errors.Join(fmt.Errorf("boot: %w", err), marked)
+	return e.startup.Revive(ctx, blamed)
+}
+
+func (e *engine) goLive(
+	ctx context.Context,
+	id domainextension.ID,
+) error {
+	if err := e.registry.Powering.Enable(ctx, id); err != nil {
+		return err
+	}
+	return e.register(id)
 }
 
 const drainFailure = "extension: drain %s: %w"

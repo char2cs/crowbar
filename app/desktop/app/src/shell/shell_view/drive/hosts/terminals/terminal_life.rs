@@ -9,8 +9,7 @@ use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;
 
-mod session_event;
-use session_event::SessionEvent;
+use super::session_event::SessionEvent;
 
 const UNAVAILABLE: &str = "Terminal unavailable";
 const TRY_AGAIN: &str = "Could not start the terminal. Try reopening the tab.";
