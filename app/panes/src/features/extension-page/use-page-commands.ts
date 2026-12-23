@@ -3,7 +3,7 @@ import { handleCreateHomeThread } from '@/components/layout/action/home-actions'
 import { openHomeChat } from '@/components/layout/action/open-actions'
 import { extensionStore } from '@/core/entities/extension/extension-store'
 import { pageSpec, threadTabs } from '@/features/extension-page/offered-tabs'
-import { askAsPage } from '@/features/extension-page/frame/session/page-actions'
+import { postAction } from '@/features/extension-page/frame/session/page-actions'
 import type { PageOwner } from '@/features/extension-page/frame/session/page-owner'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
@@ -71,7 +71,7 @@ function followThen(place: Following, answered: unknown): void {
 }
 
 async function postCommand(place: Following, action: string): Promise<void> {
-  const answer = await askAsPage(place.owner, action, undefined)
+  const answer = await postAction(place.owner, { action, origin: 'user' })
   if ('then' in answer) followThen(place, answer.then)
   if ('error' in answer) {
     report(new UserFacingError(answer.error.message), { action: 'Run the command' })
@@ -86,11 +86,7 @@ function runCommand(place: Following, name: string): void {
   if (!declared.opens) void postCommand(place, declared.id)
 }
 
-export function usePageFollowUps(place: Place) {
+export function usePageCommands(place: Place) {
   const navigate = useNavigate()
-  const following = { ...place, navigate }
-  return {
-    followUp: (then: unknown) => followThen(following, then),
-    command: (name: string) => runCommand(following, name),
-  }
+  return (name: string) => runCommand({ ...place, navigate }, name)
 }

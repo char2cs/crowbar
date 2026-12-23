@@ -11,6 +11,9 @@ const REJECTED = 'Rejected'
 
 const CODES: Readonly<Record<string, string>> = Object.freeze({
   needs_approval: 'NeedsApproval',
+  host_unreachable: UNAVAILABLE,
+  host_identity_changed: UNAVAILABLE,
+  daemon_unavailable: UNAVAILABLE,
   forbidden: 'PermissionDenied',
   invalid_argument: 'InvalidParams',
   unavailable: UNAVAILABLE,
@@ -43,19 +46,17 @@ function answerOf({ value, then }: Answered): PageAnswer {
   }
 }
 
-function callOf(owner: PageOwner, action: string, values: unknown): ActionCall {
+type Asked = Pick<ActionCall, 'action' | 'origin' | 'values'>
+
+function callOf(owner: PageOwner, { action, origin, values }: Asked): ActionCall {
   const { extensionId, spaceId, folderId, threadId } = owner
   const ids = { extensionId, spaceId, folderId, threadId }
-  return { ...ids, action, origin: 'page', values: values ?? undefined }
+  return { ...ids, action, origin, values: values ?? undefined }
 }
 
-export async function askAsPage(
-  owner: PageOwner,
-  action: string,
-  values: unknown,
-): Promise<PageAnswer> {
+export async function postAction(owner: PageOwner, asked: Asked): Promise<PageAnswer> {
   try {
-    return answerOf(await runAction<Answered>(callOf(owner, action, values)))
+    return answerOf(await runAction<Answered>(callOf(owner, asked)))
   } catch (error) {
     return { error: failureOf(error) }
   }

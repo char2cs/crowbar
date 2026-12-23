@@ -1,4 +1,4 @@
-import { askAsPage } from './page-actions'
+import { postAction } from './page-actions'
 import type { PageHandlers } from './page-handlers'
 import type { PageOwner } from './page-owner'
 import { PageEvents } from './page-events'
@@ -87,12 +87,12 @@ export class PageSession {
 
   private request({ id, method, params }: Incoming): string | undefined {
     if (!isCount(id) || !isText(method)) return UNREADABLE
-    void askAsPage(this.owner, method, params).then((answer) => {
-      if (this.stopped) return
-      if ('error' in answer) return this.send({ kind: 'response', id, error: answer.error })
-      this.send({ kind: 'response', id, result: answer.result })
-      if (answer.then !== undefined) this.handlers.followUp(answer.then)
-    })
+    void postAction(this.owner, { action: method, origin: 'page', values: params }).then(
+      (answer) => {
+        if ('error' in answer) return this.send({ kind: 'response', id, error: answer.error })
+        this.send({ kind: 'response', id, result: answer.result })
+      },
+    )
     return undefined
   }
 

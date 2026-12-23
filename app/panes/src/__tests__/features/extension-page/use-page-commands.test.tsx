@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as homeActions from '@/components/layout/action/home-actions'
 import * as openActions from '@/components/layout/action/open-actions'
 import { extensionStore } from '@/core/entities/extension/extension-store'
-import { usePageFollowUps } from '@/features/extension-page/use-page-follow-ups'
+import { usePageCommands } from '@/features/extension-page/use-page-commands'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
@@ -34,7 +34,7 @@ const opened = () =>
     .buffers.flatMap((b) => (b.type === 'extensionPage' ? [[b.tabId, b.params]] : []))
 const mount = () =>
   renderHook(() =>
-    usePageFollowUps({
+    usePageCommands({
       owner: gitOwner,
       paneId: windowPaneStore.getState().activePaneId,
       workspaceId: 'w1',
@@ -56,59 +56,65 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-describe('usePageFollowUps', () => {
+const run = (name: string) => {
+  const command = mount()
+  act(() => command(name))
+}
+
+const followed = async (then: unknown) => {
+  fetched.mockImplementation(() => actionAnswer(then))
+  run('git.fetch')
+  await waitFor(() => expect(fetched).toHaveBeenCalledTimes(1))
+}
+
+describe('usePageCommands', () => {
+  it('runs a command of its own as the user, so the daemon says what follows', async () => {
+    await followed(undefined)
+    expect(JSON.parse(fetched.mock.calls[0][1]!.body as string)).toMatchObject({
+      id: 'git.fetch',
+      origin: 'user',
+    })
+  })
+
   it.each([
     [{ kind: 'open-thread', thread: 't2' }, openThread, ['s1', 's1', 't2']],
     [{ kind: 'open-new-thread', parent: '', mode: 'new' }, newThread, ['s1', 's1']],
-  ])('follows %o to the chat screen', (then, followed, args) => {
-    const follow = mount()
-    act(() => follow.followUp(then))
-    expect(followed).toHaveBeenCalledWith(...args, router.navigate)
+  ])('follows %o to the chat screen', async (then, opener, args) => {
+    await followed(then)
+    await waitFor(() => expect(opener).toHaveBeenCalledWith(...args, router.navigate))
     expect(useMobileScreenStore.getState().screen).toBe('chat')
   })
 
-  it('follows an IDE tab with its params, keeping the thread its own', () => {
+  it('follows an IDE tab with its params, keeping the thread its own', async () => {
     const params = [
       { id: 'path', value: 'a.rs' },
       { id: 'threadId', value: 'other' },
     ]
-    const follow = mount()
-    act(() => follow.followUp({ kind: 'open-ide-tab', tab: 'log', params }))
-    expect(opened()).toEqual([['log', { threadId: 't1', path: 'a.rs' }]])
+    await followed({ kind: 'open-ide-tab', tab: 'log', params })
+    await waitFor(() => expect(opened()).toEqual([['log', { threadId: 't1', path: 'a.rs' }]]))
   })
 
   it.each([
     [{ kind: 'show-panel', panel: 'changes' }],
     [{ kind: 'enter-folder', folder: 'f' }],
     [{ kind: 'open-ide-tab', tab: 'unknown' }],
-    [null],
-  ])('ignores %o', (then) => {
-    const follow = mount()
-    act(() => follow.followUp(then))
+  ])('ignores %o', async (then) => {
+    await followed(then)
+    await act(async () => {})
     expect(opened()).toEqual([])
     expect(useMobileScreenStore.getState().screen).toBe('ide')
   })
 
-  it('runs a page’s command: its own tab, its settings, or its action', async () => {
-    const follow = mount()
-    act(() => follow.command('git.openLog'))
-    expect(opened()).toEqual([['log', { threadId: 't1' }]])
-    act(() => follow.command('settings.extensions.git'))
-    expect(useUIState.getState().isSettingsOpen).toBe(true)
-    fetched.mockImplementation(() => actionAnswer({ kind: 'open-thread', thread: 't2' }))
-    act(() => follow.command('git.fetch'))
-    await waitFor(() => expect(openThread).toHaveBeenCalledTimes(1))
-    expect(JSON.parse(fetched.mock.calls[0][1]!.body as string)).toMatchObject({ id: 'git.fetch' })
+  it.each([
+    ['git.openLog', [['log', { threadId: 't1' }]], false],
+    ['settings.extensions.git', [], true],
+    ['git.showChanges', [], false],
+    ['other.openLog', [], false],
+    ['settings.extensions.Git', [], false],
+  ])('takes %s where it names, posting nothing', (name, tabs, settings) => {
+    run(name)
+    expect(opened()).toEqual(tabs)
+    expect(useUIState.getState().isSettingsOpen).toBe(settings)
+    expect(fetched).not.toHaveBeenCalled()
   })
-
-  it.each([['git.showChanges'], ['other.openLog'], ['settings.extensions.Git']])(
-    'does nothing for %s',
-    (name) => {
-      const follow = mount()
-      act(() => follow.command(name))
-      expect(opened()).toEqual([])
-      expect(fetched).not.toHaveBeenCalled()
-      expect(useUIState.getState().isSettingsOpen).toBe(false)
-    },
-  )
 })

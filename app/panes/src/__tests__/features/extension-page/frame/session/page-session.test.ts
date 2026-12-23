@@ -13,7 +13,6 @@ function open() {
     keepState: vi.fn(),
     keepTitle: vi.fn(),
     command: vi.fn(),
-    followUp: vi.fn(),
   }
   const session = new PageSession(gitOwner, (text) => sent.push(JSON.parse(text)), handlers)
   const say = (body: object) => session.receive(JSON.stringify({ sdk: 1, ...body }))
@@ -26,7 +25,7 @@ const request = { kind: 'request', id: 3, method: 'git.diff' }
 beforeEach(() => {
   resetEntities()
   fetched.mockReset()
-  fetched.mockImplementation(() => actionAnswer({ kind: 'open-thread', thread: 't9' }))
+  fetched.mockImplementation(() => actionAnswer())
   vi.stubGlobal('fetch', fetched)
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -74,25 +73,24 @@ describe('PageSession', () => {
     expect(of('protocol.error')).toHaveLength(1)
   })
 
-  it('hands a follow-up on once, and a command as it was named', async () => {
+  it('answers once as the page, and passes a command on as it was named', async () => {
     const { say, of, handlers } = open()
     say(request)
     say({ kind: 'command.run', command: 'git.openReview' })
-    await vi.waitFor(() => expect(handlers.followUp).toHaveBeenCalledTimes(1))
-    expect(handlers.followUp).toHaveBeenCalledWith({ kind: 'open-thread', thread: 't9' })
-    expect(handlers.command).toHaveBeenCalledWith('git.openReview')
+    await vi.waitFor(() => expect(of('response')).toHaveLength(1))
     expect(of('response')).toEqual([expect.objectContaining({ id: 3, result: null })])
+    expect(JSON.parse(fetched.mock.calls[0][1]!.body as string)).toMatchObject({ origin: 'page' })
+    expect(handlers.command).toHaveBeenCalledWith('git.openReview')
   })
 
   it('drops an answer that arrives after it stopped', async () => {
-    const { session, say, sent, handlers } = open()
+    const { session, say, sent } = open()
     say(request)
     session.stop()
     await vi.waitFor(() => expect(fetched).toHaveBeenCalled())
     await Promise.resolve()
     say(request)
     expect(sent).toEqual([])
-    expect(handlers.followUp).not.toHaveBeenCalled()
     expect(fetched).toHaveBeenCalledTimes(1)
   })
 })

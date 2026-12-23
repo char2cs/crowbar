@@ -55,7 +55,6 @@ function handlersOf(latest: RefObject<Latest>, registered: () => void): PageHand
     keepState,
     keepTitle: (title) => latest.current.props.keepTitle(title),
     command: (command) => latest.current.props.command(command),
-    followUp: (then) => latest.current.props.followUp(then),
   }
 }
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { askAsPage } from '@/features/extension-page/frame/session/page-actions'
+import { postAction } from '@/features/extension-page/frame/session/page-actions'
 import { resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import {
   actionAnswer,
@@ -8,7 +8,8 @@ import {
 } from '@/__tests__/__fixtures__/extension-page/git-extension'
 
 const fetched = vi.fn<typeof fetch>()
-const ask = (values: unknown = { path: 'a' }) => askAsPage(gitOwner, 'git.diff', values)
+const ask = (values: unknown = { path: 'a' }) =>
+  postAction(gitOwner, { action: 'git.diff', origin: 'page', values })
 
 beforeEach(() => {
   resetEntities()
@@ -17,8 +18,8 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-describe('askAsPage', () => {
-  it('posts to its own extension with the host’s ids, as the page', async () => {
+describe('postAction', () => {
+  it('posts to its own extension with the host’s ids and the given origin', async () => {
     fetched.mockImplementation(() => actionAnswer(undefined, '{"n":1}'))
     await expect(ask()).resolves.toEqual({ result: { n: 1 }, then: undefined })
     const [url, init] = fetched.mock.calls[0]
@@ -34,6 +35,8 @@ describe('askAsPage', () => {
 
   it.each([
     ['needs_approval', 403, 'NeedsApproval'],
+    ['host_unreachable', 502, 'Unavailable'],
+    ['daemon_unavailable', 503, 'Unavailable'],
     ['forbidden', 403, 'PermissionDenied'],
     ['invalid_argument', 400, 'InvalidParams'],
     ['unavailable', 503, 'Unavailable'],

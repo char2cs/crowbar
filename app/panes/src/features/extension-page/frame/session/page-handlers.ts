@@ -6,5 +6,4 @@ export interface PageHandlers {
   keepState(state: unknown): void
   keepTitle(title: string): void
   command(command: string): void
-  followUp(then: unknown): void
 }

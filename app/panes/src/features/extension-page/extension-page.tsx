@@ -6,7 +6,7 @@ import { spaceOfKey } from '@/core/entities/operation/list/space-of-key'
 import { pageTypeId } from '@/features/extension-page/content/page-type'
 import type { ExtensionPageContent } from '@/features/extension-page/content/extension-page-content'
 import { PageFrame } from '@/features/extension-page/frame/page-frame'
-import { usePageFollowUps } from '@/features/extension-page/use-page-follow-ups'
+import { usePageCommands } from '@/features/extension-page/use-page-commands'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { useResolvedHost } from '@/lib/host/host-resolve'
@@ -43,7 +43,7 @@ function PlacedPage({ content, paneId, active, hostId, spaceId, entry }: PlacedP
   const threadId = params.threadId
   const typeId = pageTypeId(content)
   const owner = { extensionId, typeId, hostId, spaceId, threadId }
-  const follow = usePageFollowUps({ owner, paneId, workspaceId })
+  const command = usePageCommands({ owner, paneId, workspaceId })
   const keep = windowPaneStore.getState().bufferActions.patchExtensionPage
 
   return (
@@ -57,8 +57,7 @@ function PlacedPage({ content, paneId, active, hostId, spaceId, entry }: PlacedP
       active={active}
       keepState={(next) => keep(id, { state: next })}
       keepTitle={(title) => keep(id, { title })}
-      command={follow.command}
-      followUp={follow.followUp}
+      command={command}
     />
   )
 }
