@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useHostExtensions } from '@/features/settings/lib/extensions/use-host-extensions'
 import { ExtensionDaemon, grantOf } from '@/__tests__/__fixtures__/daemon/extension-daemon'
-import { streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
+import { reconnectStream, streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 
 const api = vi.hoisted(() => ({ fetch: vi.fn() }))
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: api.fetch }))
@@ -41,6 +41,17 @@ describe('useHostExtensions', () => {
     daemon.grants = [grantOf('git', 'process:git', 'approved')]
 
     signalChange()
+
+    await waitFor(() =>
+      expect(hook.result.current.extensions[0].permissions[0].approved).toBe(true),
+    )
+  })
+
+  it('reads again after the stream reconnects', async () => {
+    const hook = await shown()
+    daemon.grants = [grantOf('git', 'process:git', 'approved')]
+
+    act(() => reconnectStream())
 
     await waitFor(() =>
       expect(hook.result.current.extensions[0].permissions[0].approved).toBe(true),

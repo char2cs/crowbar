@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { holdScope, onSignal } from '@/core/stream/stream'
+import { holdScope, onSignal, watchScope } from '@/core/stream/stream'
 import { applyChange, sendChange } from '@/features/settings/lib/extensions/extension-change'
 import type { ExtensionChange } from '@/features/settings/lib/extensions/extension-change'
 import { extensionRows } from '@/features/settings/lib/extensions/extension-rows'
@@ -22,13 +22,16 @@ const answered = (read: ExtensionsRead): Held => ({ read, status: 'ready' })
 const unanswered = (held: Held): Held => (held.read ? held : { read: null, status: 'failed' })
 
 function followChanges(hostId: string, reload: () => void): () => void {
-  const release = holdScope(hostId, SPACES_SCOPE)
-  const stop = onSignal(hostId, SPACES_SCOPE, 'extension.changed', () => {
+  const reread = () => {
     noteDaemonChange()
     reload()
-  })
+  }
+  const release = holdScope(hostId, SPACES_SCOPE)
+  const stopSignals = onSignal(hostId, SPACES_SCOPE, 'extension.changed', reread)
+  const stopWatch = watchScope(hostId, SPACES_SCOPE, { synced: reread })
   return () => {
-    stop()
+    stopSignals()
+    stopWatch()
     release()
   }
 }

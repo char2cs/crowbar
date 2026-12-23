@@ -90,6 +90,30 @@ describe('MobileExtensionsSettings', () => {
     expect(bridge.post).toHaveBeenCalledWith('extensions', { type, extension: 'git', capability })
   })
 
+  it.each([
+    { where: 'the list', needsReview: false },
+    { where: 'the list, unreviewed', needsReview: true },
+  ])('opens the details, changing nothing, on a tap on row text in $where', ({ needsReview }) => {
+    show(extension({ needsReview }))
+
+    fireEvent.click(screen.getByText('1.0.0 · Ada'))
+
+    expect(screen.getByText('Run git')).toBeInTheDocument()
+    expect(bridge.post).not.toHaveBeenCalled()
+  })
+
+  it.each([['Run git'], ['Needs approval'], ['Approved']])(
+    'decides no permission on a tap on the text %s',
+    (text) => {
+      show(extension())
+      click('Git details')
+
+      fireEvent.click(screen.getByText(text))
+
+      expect(bridge.post).not.toHaveBeenCalled()
+    },
+  )
+
   it('offers Review instead of a switch, and Turn on enables', () => {
     show(extension({ needsReview: true }))
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
