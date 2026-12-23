@@ -6,7 +6,6 @@ import { spaceOfKey } from '@/core/entities/operation/list/space-of-key'
 import { pageTypeId } from '@/features/extension-page/content/page-type'
 import type { ExtensionPageContent } from '@/features/extension-page/content/extension-page-content'
 import { PageFrame } from '@/features/extension-page/frame/page-frame'
-import { threadFolderId } from '@/features/extension-page/thread-folder'
 import { usePageCommands } from '@/features/extension-page/use-page-commands'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
@@ -43,8 +42,7 @@ function PlacedPage({ content, paneId, active, hostId, spaceId, entry }: PlacedP
   const { extensionId, params, state, name, id, workspaceId } = content
   const threadId = params.threadId
   const typeId = pageTypeId(content)
-  const folderId = useStore(entityStore, (s) => threadFolderId(s, hostId, threadId ?? ''))
-  const owner = { extensionId, typeId, hostId, spaceId, folderId, threadId }
+  const owner = { extensionId, typeId, hostId, spaceId, threadId }
   const command = usePageCommands({ owner, paneId, workspaceId })
   const keep = windowPaneStore.getState().bufferActions.patchExtensionPage
 

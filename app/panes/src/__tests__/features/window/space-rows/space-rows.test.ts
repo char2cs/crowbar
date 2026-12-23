@@ -161,6 +161,12 @@ describe('spaceRows', () => {
     expect(shape(operation)).toEqual(left)
   })
 
+  it('hides a held row with everything under it while its action runs', () => {
+    const held = removal({ kind: 'row.hold', folderId: 'inner' })
+
+    expect(shape(held)).toEqual([['f', null]])
+  })
+
   it('stops hiding a held row once its folder is gone', () => {
     const operation = removal({ kind: 'row.hold', folderId: 'w', threadId: 't' })
     expect(shape(operation, owned)).toEqual([])

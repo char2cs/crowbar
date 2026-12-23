@@ -134,3 +134,18 @@ describe('rowMenu', () => {
     ])
   })
 })
+
+describe('a repository row’s menu', () => {
+  it('has Delete Repo, last with the destructive items', () => {
+    const repository = owned({ decorations: pushed([{ id: 'git.remove' }]) })
+    const menu = rowMenu(row({ id: 'w', kind: 'folder', label: 'crowbar' }), repository, context)
+
+    expect(menu.at(-1)).toMatchObject({
+      id: 'git.remove',
+      title: 'Delete Repo',
+      icon: 'Trash',
+      destructive: true,
+      confirm: null,
+    })
+  })
+})

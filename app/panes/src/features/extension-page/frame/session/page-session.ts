@@ -1,3 +1,4 @@
+import { modalServes } from './modal-handlers'
 import { postAction } from './page-actions'
 import type { PageHandlers } from './page-handlers'
 import type { PageOwner } from './page-owner'
@@ -30,7 +31,8 @@ export class PageSession {
   private isRegistered = false
   private stopped = false
 
-  private readonly serves: Readonly<Record<string, Serve>> = {
+  private readonly serves: Readonly<Record<string, Serve>>
+  private readonly pageServes: Readonly<Record<string, Serve>> = {
     'pane.register': (frame) => this.register(frame),
     request: (frame) => this.request(frame),
     subscribe: (frame) => this.subscribe(frame),
@@ -46,6 +48,10 @@ export class PageSession {
     private readonly handlers: PageHandlers,
   ) {
     this.events = new PageEvents(owner, (frame) => this.send(frame))
+    const ask = () => this.send({ kind: 'modal.dismissRequest' })
+    const modal =
+      handlers.modal && modalServes({ modal: handlers.modal, ask, unreadable: UNREADABLE })
+    this.serves = { ...this.pageServes, ...modal }
   }
 
   receive(data: unknown): void {

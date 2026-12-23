@@ -1,6 +1,7 @@
 import type { ThemeMode } from '@/features/settings/types/theme-mode'
 import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import type { DropMode } from '@/components/tree-dnd/drop-mode'
+import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/extension-intent'
 import type { NativeSidebar } from '@/features/window/native-chrome/screen/native-sidebar'
 
 type RowRect = { x: number; y: number; width: number; height: number }
@@ -31,9 +32,7 @@ export type NativeChromeIntent =
   | { type: 'toggleProviderTools'; id: string; enabled: boolean }
   | { type: 'reorderProviders'; ids: string[] }
   | { type: 'setDefaultPermission'; level: PermissionLevel }
-  | { type: 'setExtensionEnabled'; id: string; enabled: boolean }
-  | { type: 'approveGrant'; extension: string; capability: string }
-  | { type: 'revokeGrant'; extension: string; capability: string }
+  | ExtensionIntent
   | { type: 'setThemeMode'; mode: ThemeMode }
   | { type: 'setTheme'; id: string }
   | { type: 'openSettings' }

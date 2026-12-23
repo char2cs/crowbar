@@ -19,6 +19,8 @@ export type PageIntent = Extract<
       | 'setExtensionEnabled'
       | 'approveGrant'
       | 'revokeGrant'
+      | 'acceptUpdate'
+      | 'setExtensionSetting'
       | 'toggleDir'
       | 'openFile'
   }

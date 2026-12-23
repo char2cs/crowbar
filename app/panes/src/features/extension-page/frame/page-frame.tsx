@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { PageSession } from './session/page-session'
+import type { ModalHandlers } from './session/modal-handlers'
 import type { PageHandlers } from './session/page-handlers'
 import type { PageOwner } from './session/page-owner'
 import { pageUrl } from './page-url'
@@ -40,6 +41,18 @@ interface Latest {
   kept: unknown
 }
 
+function modalOf(latest: RefObject<Latest>): ModalHandlers {
+  const held = () => latest.current.props.modal
+  return {
+    close: (result) => held()?.close(result),
+    workStarted: () => held()?.workStarted(),
+    workFinished: () => held()?.workFinished(),
+    title: (title) => held()?.title(title),
+    fit: (height) => held()?.fit(height),
+    handlesDismiss: (ask) => held()?.handlesDismiss(ask),
+  }
+}
+
 function handlersOf(latest: RefObject<Latest>, registered: () => void): PageHandlers {
   const shown = () => {
     const { paneId, params } = latest.current.props
@@ -55,6 +68,7 @@ function handlersOf(latest: RefObject<Latest>, registered: () => void): PageHand
     keepState,
     keepTitle: (title) => latest.current.props.keepTitle(title),
     command: (command) => latest.current.props.command(command),
+    modal: latest.current.props.modal && modalOf(latest),
   }
 }
 

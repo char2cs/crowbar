@@ -24,7 +24,7 @@ type Removal = typeof SUBTREE | typeof LIFT
 const REMOVALS: Readonly<Record<string, Removal>> = {
   'thread.remove': SUBTREE,
   'folder.remove': LIFT,
-  'row.hold': LIFT,
+  'row.hold': SUBTREE,
 }
 
 function stillStored({ hostId, folders, threads }: Input, { folderId, threadId }: Operation) {

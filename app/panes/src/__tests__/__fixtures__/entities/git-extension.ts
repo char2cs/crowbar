@@ -30,7 +30,22 @@ export const git: ExtensionContribution = {
   uiDigest: '',
   ideTabs: [],
   views: [],
-  modals: [],
+  modals: [
+    {
+      id: 'discard',
+      title: 'Discard worktree',
+      entry: 'ui/index.html#discard',
+      size: 'small',
+      params: ['folder'],
+    },
+    {
+      id: 'remove-repo',
+      title: 'Delete repository',
+      entry: 'ui/index.html#remove-repo',
+      size: 'small',
+      params: ['folder'],
+    },
+  ],
   commands: [],
   slots: [],
   folders: { owner: true, rename: 'git.rename', icon: '', iconSources: [], remove: 'git.remove' },

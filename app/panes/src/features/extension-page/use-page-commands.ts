@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
-import { handleCreateHomeThread } from '@/components/layout/action/home-actions'
+import { declaredDraft, openDraftThread } from '@/components/layout/action/home-actions'
 import { openHomeChat } from '@/components/layout/action/open-actions'
 import { extensionStore } from '@/core/entities/extension/extension-store'
 import { pageSpec, threadTabs } from '@/features/extension-page/offered-tabs'
@@ -11,6 +11,7 @@ import { useUIState } from '@/features/window/stores/ui-state-store'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 
+const COMMAND_FAILED = 'Run the command'
 const SETTINGS_COMMAND = /^settings\.extensions\.[a-z][a-z0-9-]*$/
 
 interface Then {
@@ -18,7 +19,8 @@ interface Then {
   tab?: unknown
   params?: { id: string; value: string }[]
   thread?: unknown
-  mode?: unknown
+  parent?: string
+  mode?: string
 }
 
 interface Place {
@@ -58,23 +60,26 @@ function openThread({ owner, navigate }: Following, threadId: string): void {
   void openHomeChat(owner.spaceId, owner.spaceId, threadId, navigate)
 }
 
-function openNewThread({ owner, navigate }: Following): void {
+function openNewThread({ owner, navigate }: Following, { parent, mode }: Then): void {
+  const at = { spaceId: owner.spaceId, folderId: parent ?? '', parentThreadId: '' }
+  const draft = declaredDraft(at, mode, COMMAND_FAILED)
+  if (!draft) return
   showChat()
-  void handleCreateHomeThread(owner.spaceId, owner.spaceId, navigate)
+  void openDraftThread(draft, navigate)
 }
 
 function followThen(place: Following, answered: unknown): void {
   const then = (answered ?? {}) as Then
   if (then.kind === 'open-ide-tab') return openOwnTab(place, then.tab, then.params)
   if (then.kind === 'open-thread' && typeof then.thread === 'string') openThread(place, then.thread)
-  if (then.kind === 'open-new-thread') openNewThread(place)
+  if (then.kind === 'open-new-thread') openNewThread(place, then)
 }
 
 async function postCommand(place: Following, action: string): Promise<void> {
   const answer = await postAction(place.owner, { action, origin: 'user' })
   if ('then' in answer) followThen(place, answer.then)
   if ('error' in answer) {
-    report(new UserFacingError(answer.error.message), { action: 'Run the command' })
+    report(new UserFacingError(answer.error.message), { action: COMMAND_FAILED })
   }
 }
 
