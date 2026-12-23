@@ -7,6 +7,7 @@ import (
 
 type State struct {
 	Screen   string                 `json:"screen"`
+	Hosts    []HostEntry            `json:"hosts"`
 	Spaces   []workbench.SpaceEntry `json:"spaces"`
 	Tree     []workbench.TreeEntry  `json:"tree"`
 	Tabs     []workbench.TabEntry   `json:"tabs"`
@@ -16,6 +17,7 @@ type State struct {
 	Theme    string                 `json:"theme"`
 	Toasts   []workbench.ToastEntry `json:"toasts"`
 	Modal    *chrome.ModalEntry     `json:"modal"`
+	Popover  string                 `json:"popover"`
 	Settings *chrome.SettingsEntry  `json:"settings"`
 	Focus    *chrome.FocusEntry     `json:"focus"`
 	Window   *chrome.WindowEntry    `json:"window"`

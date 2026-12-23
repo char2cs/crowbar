@@ -16,10 +16,35 @@ use crate::net::tls_pin::{certificate_digest, CertificateDigest, Pin};
 use redeemed::Redeemed;
 use request::Request;
 
+mod greeting;
 mod redeemed;
 mod request;
 
 const PAIR_TIMEOUT: Duration = Duration::from_secs(30);
+
+#[tauri::command]
+pub(crate) async fn greet_remote_host(
+    endpoint: String,
+    fingerprint: String,
+) -> Result<(), HostError> {
+    let host = Host {
+        endpoint: parse_endpoint(&endpoint)?,
+        pin: Pin::Confirmed(fingerprint),
+    };
+    within_deadline(&host, greet_pinned(&host)).await
+}
+
+async fn greet_pinned(host: &Host) -> Result<(), HostError> {
+    let endpoint = host.endpoint.to_string();
+    let tls = dial(host).await.map_err(|e| HostError::Dial(Box::new(e)))?;
+    let mut channel = open_channel(tls)
+        .await
+        .map_err(|source| HostError::PairingTransport {
+            endpoint: endpoint.clone(),
+            source,
+        })?;
+    greeting::greet(&mut channel, &endpoint).await
+}
 
 #[tauri::command]
 pub(crate) async fn pair_remote_host(
@@ -121,6 +146,7 @@ async fn redeem(
         source,
     };
     let mut channel = open_channel(tls).await.map_err(failed)?;
+    greeting::greet(&mut channel, &endpoint).await?;
     let resp = send(&mut channel, request, REMOTE_BODY_LIMIT)
         .await
         .map_err(failed)?;
@@ -181,8 +207,8 @@ mod tests {
     use super::*;
     use crate::net::tls_pin::fingerprint_of;
     use crate::test_support::proxy_fakes::{
-        header, identity, kept_alive, registry, response, serve_once_tls, serve_tls_exchanges,
-        Keychain, HOST_ID,
+        header, identity, kept_alive, registry, response, serve_greeted_tls, serve_once_tls,
+        serve_tls_exchanges, Keychain, GREETING, HOST_ID,
     };
 
     const PAIRED: &str = r#"{"success":true,"data":{"token":"minted-token","clientId":"c1"}}"#;
@@ -214,8 +240,29 @@ mod tests {
         tokio::sync::oneshot::Receiver<Result<String, String>>,
     ) {
         let (cert, key): (_, PrivateKeyDer<'static>) = identity();
-        let (addr, reported) = serve_once_tls(cert.clone(), key, replies).await;
+        let (addr, reported) = serve_greeted_tls(cert.clone(), key, replies).await;
         (cert, addr, reported)
+    }
+
+    #[tokio::test]
+    async fn a_host_without_a_hello_is_asked_for_an_update_and_never_sent_the_code() {
+        let _serialised = crate::test_support::fd_tests().await;
+        let (cert, key) = identity();
+        let page = response("200 OK", "<!doctype html><html></html>");
+        let (addr, reported) = serve_once_tls(cert.clone(), key, Some(page)).await;
+        let registry = Hosts::default();
+        let keychain = Keychain::holding(&[]);
+
+        let request = request(HOST_ID, addr.to_string(), &cert);
+        let err = pair(&registry, &keychain, request)
+            .await
+            .expect_err("an older host");
+
+        assert_eq!(err.to_string(), "Update Crowbar on this host");
+        let sent = reported.await.unwrap().expect("handshake");
+        assert!(sent.starts_with("GET /v1/hello?"), "{sent}");
+        assert_eq!(keychain.get(HOST_ID).unwrap(), None);
+        assert!(registry.get(HOST_ID).is_none());
     }
 
     #[tokio::test]
@@ -343,7 +390,11 @@ mod tests {
         let _serialised = crate::test_support::fd_tests().await;
         let (cert, key) = identity();
         let revoked = r#"{"success":true,"data":{"revoked":true}}"#;
-        let replies = vec![kept_alive("200 OK", PAIRED), kept_alive("200 OK", revoked)];
+        let replies = vec![
+            kept_alive("200 OK", GREETING),
+            kept_alive("200 OK", PAIRED),
+            kept_alive("200 OK", revoked),
+        ];
         let (addr, mut reported) = serve_tls_exchanges(cert.clone(), key, replies).await;
         let registry = Hosts::default();
         let keychain = Keychain::broken("keychain is locked");
@@ -356,6 +407,8 @@ mod tests {
         assert!(err.to_string().contains("keychain is locked"), "{err}");
         assert!(err.to_string().ends_with("the host revoked it"), "{err}");
         assert!(registry.get(HOST_ID).is_none());
+        let hello = reported.recv().await.expect("the host was greeted");
+        assert!(hello.starts_with("GET /v1/hello?"), "{hello}");
         let redeem = reported.recv().await.expect("the code was redeemed");
         assert!(redeem.starts_with("POST /v1/pair "), "{redeem}");
         let revoke = reported.recv().await.expect("the client was revoked");

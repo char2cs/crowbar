@@ -17,6 +17,10 @@ export async function probeRemoteFingerprint(endpoint: string): Promise<string> 
   return tauriInvoke<string>('probe_remote_fingerprint', { endpoint })
 }
 
+export async function greetRemoteHost(endpoint: string, fingerprint: string): Promise<void> {
+  await tauriInvoke('greet_remote_host', { endpoint, fingerprint })
+}
+
 export async function pairRemoteHost(request: PairRemoteHostRequest): Promise<string> {
   return tauriInvoke<string>('pair_remote_host', { ...request })
 }

@@ -35,6 +35,7 @@ impl Store {
         if let Some(host) = host {
             self.fleet
                 .steer(Some(&host), crate::model::live::StreamControl::Resubscribe);
+            self.fleet.redial(&host);
         }
     }
 }
@@ -57,7 +58,9 @@ mod tests {
     use daemonapi::Frame;
 
     use super::*;
-    use crate::test_support::local_store;
+    use crate::test_support::{FakeDaemon, local_store, local_store_over};
+
+    const YIELDS: usize = 1000;
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     enum Step {
@@ -116,5 +119,29 @@ mod tests {
         assert!(!data.local_spaces_synced(), "not yet");
         take(&data, Sync);
         assert!(data.local_spaces_synced());
+    }
+
+    async fn yield_until_dialled(
+        daemon: &FakeDaemon,
+        before: usize,
+    ) {
+        let mut left = YIELDS;
+        while daemon.seen().len() == before && left > 0 {
+            left -= 1;
+            tokio::task::yield_now().await;
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_retry_dials_at_once_instead_of_waiting_out_the_backoff() {
+        let daemon = FakeDaemon::shared();
+        let data = local_store_over(std::sync::Arc::clone(&daemon));
+        tokio::time::sleep(std::time::Duration::from_secs(100)).await;
+        let dialled = daemon.seen().len();
+        let pressed = tokio::time::Instant::now();
+        data.retry_projects();
+        yield_until_dialled(&daemon, dialled).await;
+        assert!(daemon.seen().len() > dialled, "dialled again");
+        assert_eq!(pressed.elapsed(), std::time::Duration::ZERO);
     }
 }

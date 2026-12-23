@@ -71,6 +71,7 @@ impl HostStream {
             outgoing,
         } = connection;
         let mut files = None;
+        self.hub.edit(|state| state.begin_snapshot(&self.host));
         loop {
             match next_step(&mut incoming, controls).await {
                 Step::Frame(None) => return Ended::Dropped,
@@ -467,21 +468,35 @@ mod tests {
     }
 
     #[tokio::test(start_paused = true)]
-    async fn a_host_to_update_is_not_dialled_again_until_a_retry() {
+    async fn a_host_to_update_is_asked_again_as_one_that_is_down_is() {
         let dial = Arc::new(Outdated(std::sync::atomic::AtomicUsize::new(0)));
         let rig = start_dialling(Arc::clone(&dial) as Arc<dyn Dial>, FakeDaemon::shared());
         rig.until(|state| state.hosts[0].link == LinkState::UpdateRequired)
             .await;
-        tokio::time::sleep(Duration::from_secs(3600)).await;
         let opened = || dial.0.load(std::sync::atomic::Ordering::SeqCst);
-        assert_eq!(opened(), 1);
-        rig.redial.notify_one();
-        tokio::time::sleep(Duration::from_secs(3600)).await;
-        assert_eq!(opened(), 2);
+        tokio::time::sleep(Duration::from_secs(120)).await;
+        assert!(opened() > 1, "an updated host is found without a restart");
         assert_eq!(
             rig.hub.read(|state| state.hosts[0].link),
             LinkState::UpdateRequired
         );
+    }
+
+    struct RefusedUpgrade;
+
+    impl Dial for RefusedUpgrade {
+        fn open(&self) -> Opening<'_> {
+            let (_, incoming) = mpsc::channel(1);
+            let (outgoing, _) = mpsc::unbounded_channel();
+            Box::pin(std::future::ready(Ok(Connection { incoming, outgoing })))
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_stream_refused_twice_reads_as_spaces_that_could_not_load() {
+        let rig = start_dialling(Arc::new(RefusedUpgrade), FakeDaemon::shared());
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        assert!(rig.hub.read(|state| state.hosts[0].snapshot_failures) >= 2);
     }
 
     const CONTRIBUTIONS_PATH: &str = "/v1/extensions/contributions";

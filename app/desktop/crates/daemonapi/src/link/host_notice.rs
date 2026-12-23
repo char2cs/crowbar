@@ -1,5 +1,4 @@
 use crate::error::Error;
-use crate::link::hello::UPDATE_REQUIRED;
 use crate::link::host_failure::HostFailure;
 
 const PAIR_AGAIN: &str = "To use it again, remove it here, then add it back in Settings \u{2192} Hosts with a new code from Settings \u{2192} Devices on that host (or crowbar pair on a headless host).";
@@ -33,7 +32,7 @@ impl HostNotice {
     #[must_use]
     pub fn update_required() -> Self {
         Self {
-            message: UPDATE_REQUIRED.to_owned(),
+            message: protocol::UPDATE_THIS_HOST.to_owned(),
             description: None,
         }
     }

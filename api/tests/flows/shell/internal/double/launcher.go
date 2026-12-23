@@ -61,6 +61,7 @@ func StubConfig() shell.Config {
 	return shell.Config{
 		Binary:   os.Args[0],
 		DBus:     os.Args[0],
+		Keyring:  "/bin/true",
 		Env:      map[string]string{StubEnv: StubShell, "GORACE": "atexit_sleep_ms=0"},
 		Timeouts: engine.Timeouts{Ready: TestTimeout, Stop: TestTimeout, Poll: TestPoll},
 	}

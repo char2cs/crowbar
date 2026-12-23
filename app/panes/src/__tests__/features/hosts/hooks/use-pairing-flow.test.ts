@@ -1,16 +1,21 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/host/remote/remote-host-commands', () => ({
   probeRemoteFingerprint: vi.fn(),
   pairRemoteHost: vi.fn(),
+  greetRemoteHost: vi.fn(),
 }))
 vi.mock('@/features/hosts/lib/pairing/device-access', () => ({
   localDaemonFingerprint: vi.fn(),
 }))
 
-import { pairRemoteHost, probeRemoteFingerprint } from '@/lib/host/remote/remote-host-commands'
+import {
+  greetRemoteHost,
+  pairRemoteHost,
+  probeRemoteFingerprint,
+} from '@/lib/host/remote/remote-host-commands'
 import { localDaemonFingerprint } from '@/features/hosts/lib/pairing/device-access'
 import { CODE_SHAPE_NOTICE, usePairingFlow } from '@/features/hosts/hooks/use-pairing-flow'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
@@ -42,6 +47,7 @@ beforeEach(() => {
   resetHostWorld()
   vi.mocked(probeRemoteFingerprint).mockReset().mockResolvedValue('SHA256:remote')
   vi.mocked(pairRemoteHost).mockReset().mockResolvedValue('client-1')
+  vi.mocked(greetRemoteHost).mockReset().mockResolvedValue(undefined)
   vi.mocked(localDaemonFingerprint).mockReset().mockResolvedValue('SHA256:local')
 })
 
@@ -82,6 +88,50 @@ describe('usePairingFlow', () => {
     })
     expect(probeRemoteFingerprint).not.toHaveBeenCalled()
     expect(hook.result.current.error).toContain('Enter a host name')
+  })
+
+  it('asks a confirmed host for its hello and says it needs an update before a code is typed', async () => {
+    vi.mocked(greetRemoteHost).mockRejectedValue(new Error('Update Crowbar on this host'))
+    const hook = mount()
+    await reachCodeStage(hook)
+    expect(greetRemoteHost).toHaveBeenCalledWith('homelab.lan:3737', 'SHA256:remote')
+    await waitFor(() => expect(hook.result.current.error).toBe('Update Crowbar on this host'))
+    expect(hook.result.current.stage).toBe('code')
+    expect(pairRemoteHost).not.toHaveBeenCalled()
+  })
+
+  it('drops a hello that fails after the person went back to the address', async () => {
+    let refuse: (why: Error) => void = () => {}
+    vi.mocked(greetRemoteHost).mockReturnValue(
+      new Promise((_, reject) => {
+        refuse = reject
+      }),
+    )
+    const hook = mount()
+    await reachCodeStage(hook)
+    act(() => hook.result.current.back())
+    act(() => hook.result.current.back())
+    await act(async () => refuse(new Error('Update Crowbar on this host')))
+    expect(hook.result.current).toMatchObject({ stage: 'address', error: null })
+  })
+
+  it('keeps what the code was answered when the hello fails after it', async () => {
+    let refuse: (why: Error) => void = () => {}
+    vi.mocked(greetRemoteHost).mockReturnValue(
+      new Promise((_, reject) => {
+        refuse = reject
+      }),
+    )
+    vi.mocked(pairRemoteHost).mockRejectedValue(
+      new Error('the host refused pairing (401 Unauthorized): no'),
+    )
+    const hook = mount()
+    await reachCodeStage(hook)
+    await act(async () => {
+      await hook.result.current.submitCode('123456')
+    })
+    await act(async () => refuse(new Error('cannot reach homelab.lan:3737')))
+    expect(hook.result.current.error).toContain('That code didn’t work')
   })
 
   it('explains a failed probe and stays on the address step', async () => {
