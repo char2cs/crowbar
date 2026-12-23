@@ -19,6 +19,7 @@ export interface NativeChrome {
     theme: string
     themes: { id: string; name: string }[]
     pages: { id: string; label: string; icon: string }[]
+    page?: string
   }
   palette: NativePalette
 }
