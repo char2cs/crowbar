@@ -92,3 +92,23 @@ func TestClose_PropagatesAStoreCloseError(t *testing.T) {
 
 	assert.ErrorIs(t, c.Close(), errClose)
 }
+
+func TestOpenContainer_TheLogIsReadWhileWritersHoldEveryConnection(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	opened, err := New(WithHomeDir(t.TempDir()))
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, opened.Close()) })
+	writers, err := opened.Store(Bus).DB()
+	require.NoError(t, err)
+	for range writers.Stats().MaxOpenConnections {
+		held, err := writers.Conn(ctx)
+		require.NoError(t, err)
+		t.Cleanup(func() { require.NoError(t, held.Close()) })
+	}
+
+	head, err := opened.Log().Head(ctx, "space")
+
+	require.NoError(t, err)
+	assert.Zero(t, head)
+}

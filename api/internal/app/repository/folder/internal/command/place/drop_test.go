@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
 	commandtree "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -29,7 +30,7 @@ func TestDropThread_RemovesAPlacedThread(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, Orders(tree, "u-a"))
-			GapFree(t, tree)
+			Ordered(t, tree)
 		})
 	}
 }
@@ -76,7 +77,27 @@ func TestDropThread_LiftsTheSubThreadsToTheDroppedParent(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, dropped.Placements())
-			GapFree(t, dropped)
+			Ordered(t, dropped)
 		})
 	}
+}
+
+func gapped(
+	t *testing.T,
+) domaintree.Tree {
+	t.Helper()
+	tree := Fixture(t, TestSpace)
+	front, err := tree.InsertThread("t-front", folder.Placement{Folder: "u-a"}, 0)
+	require.NoError(t, err)
+	return WithThread(t, front, "t-end", folder.Placement{Folder: "u-a"})
+}
+
+func TestDropThread_LiftsTheSubThreadsToItsPlaceInAGappedLevel(t *testing.T) {
+	ax := NewAsynx(t)
+	Seed(t, ax, WithThread(t, gapped(t), "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"}))
+
+	dropped, err := Send(t, ax, place.DropThread(TestSpace, "t-a", WorkingSet{}))
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"t-front", "u-deep", "u-deep2", "t-sub", "t-end"}, Orders(dropped, "u-a"))
 }

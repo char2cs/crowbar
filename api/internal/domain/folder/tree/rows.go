@@ -60,22 +60,57 @@ func (t Tree) inside(
 	})
 }
 
+func (t Tree) add(
+	added row.Row,
+	parent string,
+	index int,
+) {
+	level, index := t.slot(added.ID, parent, index)
+	if order, free := freeOrder(level, index); free {
+		t.setOrder(added, order)
+		return
+	}
+	t.number(slices.Insert(level, index, added))
+}
+
 func (t Tree) arrange(
 	moving row.Row,
 	parent string,
 	index int,
 ) {
-	level := slices.DeleteFunc(t.Children(parent), func(item row.Row) bool {
-		return item.ID == moving.ID
-	})
-	index = max(0, min(index, len(level)))
+	level, index := t.slot(moving.ID, parent, index)
 	t.number(slices.Insert(level, index, moving))
 }
 
-func (t Tree) renumber(
+func (t Tree) slot(
+	id string,
 	parent string,
+	index int,
+) (
+	level []row.Row,
+	clamped int,
 ) {
-	t.number(t.Children(parent))
+	level = slices.DeleteFunc(t.Children(parent), func(item row.Row) bool {
+		return item.ID == id
+	})
+	return level, max(0, min(index, len(level)))
+}
+
+func freeOrder(
+	level []row.Row,
+	index int,
+) (
+	order int,
+	free bool,
+) {
+	if len(level) == 0 {
+		return 0, true
+	}
+	if index == 0 {
+		return level[0].Order - 1, true
+	}
+	order = level[index-1].Order + 1
+	return order, index == len(level) || order < level[index].Order
 }
 
 func (t Tree) number(

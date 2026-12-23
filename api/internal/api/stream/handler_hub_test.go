@@ -103,7 +103,7 @@ func newWireBus(
 	t.Helper()
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
-	held, err := log.New(db)
+	held, err := log.New(db, db)
 	require.NoError(t, err)
 	opened := bus.New(held, held, wireSpaceIDs{}, map[string]port.Source{}, discardWrite, wireClock{})
 	t.Cleanup(func() { require.NoError(t, opened.Close()) })

@@ -35,7 +35,7 @@ func TestPlaceThread_PlacesAtTheRequestedPosition(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, Orders(tree, tc.level))
-			GapFree(t, tree)
+			Ordered(t, tree)
 		})
 	}
 }
@@ -61,7 +61,7 @@ func TestPlaceThread_AMovedSubThreadKeepsItsParent(t *testing.T) {
 			got, placed := moved.Placement("t-sub")
 			assert.True(t, placed)
 			assert.Equal(t, tc.want, got)
-			GapFree(t, moved)
+			Ordered(t, moved)
 		})
 	}
 }
@@ -120,4 +120,47 @@ func TestPlaceThread_StartsFromAnEmptySpace(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"t-1"}, Orders(tree, NoParent))
+}
+
+func TestPlaceThread_APositionIsNotAnOrder(t *testing.T) {
+	cases := []struct {
+		name string
+		id   domainthread.ID
+		at   folder.Placement
+		want []string
+	}{
+		{"moves to the position", "t-a", folder.Placement{Folder: "u-a", Order: 2}, []string{"t-front", "u-deep", "t-a", "u-deep2", "t-end"}},
+		{"numbers a move that keeps its position", "t-end", folder.Placement{Folder: "u-a", Order: 4}, []string{"t-front", "u-deep", "u-deep2", "t-a", "t-end"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ax := NewAsynx(t)
+			Seed(t, ax, gapped(t))
+
+			moved, err := Send(t, ax, place.Thread(TestSpace, tc.id, tc.at, WorkingSet{}))
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, Orders(moved, "u-a"))
+			Numbered(t, moved, "u-a")
+		})
+	}
+}
+
+func TestPlaceThread_NoPositionAskedKeepsTheThreadAtTheFront(t *testing.T) {
+	ax := NewAsynx(t)
+	Seed(t, ax, gapped(t))
+
+	_, err := Send(t, ax, place.Thread(TestSpace, "t-front", folder.Placement{Folder: "u-a", Order: folder.NoPosition}, WorkingSet{}))
+
+	require.ErrorIs(t, err, commandtree.ErrUnchanged)
+}
+
+func TestPlaceThread_NoPositionAskedPutsAnotherThreadInFront(t *testing.T) {
+	ax := NewAsynx(t)
+	Seed(t, ax, gapped(t))
+
+	moved, err := Send(t, ax, place.Thread(TestSpace, "t-end", folder.Placement{Folder: "u-a", Order: folder.NoPosition}, WorkingSet{}))
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"t-end", "t-front", "u-deep", "u-deep2", "t-a"}, Orders(moved, "u-a"))
 }

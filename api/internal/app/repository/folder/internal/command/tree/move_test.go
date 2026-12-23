@@ -35,7 +35,8 @@ func TestMoveFolder_ReparentsAndRenumbersBothLevels(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, Orders(tree, tc.level))
 			assert.Equal(t, tc.left, Orders(tree, tc.source))
-			GapFree(t, tree)
+			Numbered(t, tree, tc.level)
+			Ordered(t, tree)
 		})
 	}
 }

@@ -122,3 +122,18 @@ func TestStore_OwnedFolderFindsOnlyTheOwnersKey(t *testing.T) {
 		})
 	}
 }
+
+func TestGet_ReadsAPlacementWithoutReflectingOnIt(t *testing.T) {
+	const rows = 2000
+	const perRow = 13
+	f := Open(t)
+	require.NoError(t, f.Project(t, ledger.NewAggregate(TestSpace), CrowdedAggregate(t, rows), 1))
+
+	allocations := testing.AllocsPerRun(3, func() {
+		snapshot, err := f.Store.Get(context.Background(), TestSpace)
+		require.NoError(t, err)
+		require.Len(t, snapshot.Tree.Placements(), rows)
+	})
+
+	assert.LessOrEqual(t, allocations, float64(perRow*rows))
+}

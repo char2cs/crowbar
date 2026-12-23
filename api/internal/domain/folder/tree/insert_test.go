@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -31,7 +32,6 @@ func TestInsertFolder_AtAnIndexShiftsLaterSiblings(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, ids(got.Children("repo")))
-			requireDense(t, got, "repo")
 		})
 	}
 }
@@ -157,6 +157,83 @@ func TestInsertThread_Refused(t *testing.T) {
 			_, err := fixture(t).InsertThread(tc.id, tc.at, 0)
 
 			requireCode(t, tc.wantErr, err)
+		})
+	}
+}
+
+func levelOf(
+	t *testing.T,
+	orders ...int,
+) tree.Tree {
+	t.Helper()
+	placed := map[thread.ID]folder.Placement{}
+	for at, order := range orders {
+		placed[thread.ID(string(rune('a'+at)))] = folder.Placement{Order: order}
+	}
+	return tree.Load(testSpace, nil, placed)
+}
+
+func orderByID(
+	current tree.Tree,
+) (
+	orders map[string]int,
+) {
+	orders = map[string]int{}
+	for _, listed := range current.Children(noParent) {
+		orders[listed.ID] = listed.Order
+	}
+	return orders
+}
+
+func TestInsert_ANewRowRenumbersNoSibling(t *testing.T) {
+	tests := []struct {
+		name  string
+		level []int
+		index int
+		want  map[string]int
+	}{
+		{"an empty level", nil, 0, map[string]int{"new": 0}},
+		{"at the front", []int{0, 1, 2}, 0, map[string]int{"new": -1, "a": 0, "b": 1, "c": 2}},
+		{"at the front again", []int{-4, 1}, 0, map[string]int{"new": -5, "a": -4, "b": 1}},
+		{"at the end", []int{0, 1, 2}, 3, map[string]int{"a": 0, "b": 1, "c": 2, "new": 3}},
+		{"past the end of a gapped level", []int{-2, 7}, 99, map[string]int{"a": -2, "b": 7, "new": 8}},
+		{"into a gap", []int{0, 2, 3}, 1, map[string]int{"a": 0, "new": 1, "b": 2, "c": 3}},
+		{"into a wide gap", []int{-3, 5}, 1, map[string]int{"a": -3, "new": -2, "b": 5}},
+		{"between neighbours numbers the level", []int{4, 5, 9}, 1, map[string]int{"a": 0, "new": 1, "b": 2, "c": 3}},
+		{"between equal orders numbers the level", []int{2, 2}, 1, map[string]int{"a": 0, "new": 1, "b": 2}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			placed, err := levelOf(t, tc.level...).InsertThread("new", folder.Placement{}, tc.index)
+			require.NoError(t, err)
+			folded, err := levelOf(t, tc.level...).InsertFolder(newFolder(t, "new", noParent, userOwner), tc.index)
+			require.NoError(t, err)
+
+			assert.Equal(t, tc.want, orderByID(placed))
+			assert.Equal(t, tc.want, orderByID(folded))
+		})
+	}
+}
+
+func TestInsert_AfterARemovalTheGapIsLeft(t *testing.T) {
+	tests := []struct {
+		name  string
+		index int
+		want  map[string]int
+	}{
+		{"in the gap", 1, map[string]int{"a": 0, "new": 1, "c": 2}},
+		{"at the front", 0, map[string]int{"new": -1, "a": 0, "c": 2}},
+		{"at the end", 2, map[string]int{"a": 0, "c": 2, "new": 3}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			removed, _, err := levelOf(t, 0, 1, 2).RemoveThread("b", workingSet{})
+			require.NoError(t, err)
+
+			got, err := removed.InsertThread("new", folder.Placement{}, tc.index)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, orderByID(got))
 		})
 	}
 }

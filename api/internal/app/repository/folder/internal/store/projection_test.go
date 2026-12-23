@@ -17,6 +17,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 var errAbort = errors.New("abort")
@@ -59,13 +61,13 @@ func TestProject_RefusesATransactionWithoutASQLHandle(t *testing.T) {
 
 func placed(
 	thread string,
-	folder string,
+	in string,
 	order int,
 ) record.PlacementRecord {
 	return record.PlacementRecord{
 		Thread: thread,
 		Space:  TestSpace,
-		Folder: folder,
+		Folder: in,
 		Order:  order,
 	}
 }
@@ -191,5 +193,86 @@ func BenchmarkProjectShiftingEveryThread(b *testing.B) {
 		version++
 		before, after := shifted(2000, int(version%2)), shifted(2000, int((version+1)%2))
 		require.NoError(b, f.Project(b, before, after, version))
+	}
+}
+
+func TestProject_ANewRowInALargeLevelWritesOnlyItsOwnFacts(t *testing.T) {
+	tests := []struct {
+		name   string
+		insert func(domaintree.Tree) (domaintree.Tree, error)
+		wrote  []string
+	}{
+		{"a thread at the front", newThreadAt(0), nil},
+		{"a thread at the end", newThreadAt(1 << 20), nil},
+		{"a folder at the front", newFolderAt(t, 0), []string{"new"}},
+		{"a folder at the end", newFolderAt(t, 1<<20), []string{"new"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := Open(t)
+			before := CrowdedAggregate(t, 2000)
+			current, err := before.Tree()
+			require.NoError(t, err)
+			created, err := tc.insert(current)
+			require.NoError(t, err)
+
+			require.NoError(t, f.Project(t, before, before.WithTree(created), 2))
+
+			assert.Equal(t, tc.wrote, targetsOf(t, f.Facts(t)))
+		})
+	}
+}
+
+func targetsOf(
+	t *testing.T,
+	facts []string,
+) (
+	targets []string,
+) {
+	t.Helper()
+	for _, fact := range facts {
+		var envelope journal.Envelope
+		require.NoError(t, json.Unmarshal([]byte(fact), &envelope))
+		targets = append(targets, envelope.Target)
+	}
+	return targets
+}
+
+func newThreadAt(
+	index int,
+) func(
+	domaintree.Tree,
+) (
+	domaintree.Tree,
+	error,
+) {
+	return func(
+		current domaintree.Tree,
+	) (
+		domaintree.Tree,
+		error,
+	) {
+		return current.InsertThread("new", folder.Placement{}, index)
+	}
+}
+
+func newFolderAt(
+	t *testing.T,
+	index int,
+) func(
+	domaintree.Tree,
+) (
+	domaintree.Tree,
+	error,
+) {
+	t.Helper()
+	created := UserFolder(t, "new")
+	return func(
+		current domaintree.Tree,
+	) (
+		domaintree.Tree,
+		error,
+	) {
+		return current.InsertFolder(created, index)
 	}
 }

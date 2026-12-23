@@ -36,6 +36,16 @@ func TestMoverApplyMove_PlacesTheThreadSetsItsCwdAndRecordsDone(t *testing.T) {
 	assert.Contains(t, state.MoveNote(), folderDir)
 }
 
+func TestMoverApplyMove_AMoveWithoutAnOrderAsksForNoPosition(t *testing.T) {
+	w := newWorld(record.StatePending)
+	requestUnorderedMove(t, w)
+
+	require.NoError(t, w.moving.ApplyMove(t.Context(), threadID, requestID, ""))
+
+	require.Len(t, w.placement.placed, 1)
+	assert.Equal(t, folder.NoPosition, w.placement.placed[0].Placement.Order)
+}
+
 func TestMoverApplyMove_AFolderWithoutAPathGivesTheThreadTheSpaceRoot(t *testing.T) {
 	w := newWorld(record.StatePending)
 	requestMove(t, w, runner.MoveRequested)

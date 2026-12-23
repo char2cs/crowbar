@@ -22,6 +22,7 @@ import (
 
 const (
 	shards     = 8
+	workers    = 2
 	queueDepth = 1000
 	allEvents  = `^folder\.`
 )
@@ -45,7 +46,7 @@ func New(
 	ax, err := asynx.New[ledger.Aggregate]().
 		WithEventStore(events).
 		WithSnapshotStore(snapshots).
-		WithShardingOpts(asynx.ShardingOpts{Shards: shards, QueueDepth: queueDepth}).
+		WithShardingOpts(asynx.ShardingOpts{Shards: shards, WorkersPerShard: workers, QueueDepth: queueDepth}).
 		WithSyncProjection(allEvents, store.Project).
 		Build()
 	if err != nil {

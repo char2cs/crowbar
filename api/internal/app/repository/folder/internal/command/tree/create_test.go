@@ -31,7 +31,7 @@ func TestCreateFolder_PlacesAUserFolderAtTheDropIndex(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, Orders(tree, tc.parent))
-			GapFree(t, tree)
+			Ordered(t, tree)
 			created, _ := tree.Folder("new")
 			assert.True(t, created.Owner().IsUser())
 			assert.Equal(t, "Fresh", created.Style.Label)

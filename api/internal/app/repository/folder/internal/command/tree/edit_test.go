@@ -64,7 +64,7 @@ func TestTreeEdit_ConcurrentEditsInOneSpaceNeverInterleave(t *testing.T) {
 	final, err := Send(t, ax, commandtree.RenameFolder(TestSpace, "u-00", "Last"))
 	require.NoError(t, err)
 	assert.Len(t, final.Children(NoParent), folders)
-	GapFree(t, final)
+	Ordered(t, final)
 }
 
 func TestTreeEdit_DifferentSpacesEditInParallel(t *testing.T) {
@@ -94,7 +94,7 @@ func applyAndCheck(
 	t.Helper()
 	tree, err := Send(t, ax, edit)
 	if err == nil {
-		GapFree(t, tree)
+		Ordered(t, tree)
 	}
 }
 

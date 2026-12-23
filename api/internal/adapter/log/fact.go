@@ -17,7 +17,8 @@ import (
 const appendBatch = 500
 
 type fact struct {
-	db *gorm.DB
+	db    *gorm.DB
+	reads *gorm.DB
 }
 
 func (l *fact) Append(
@@ -63,11 +64,11 @@ func (l *fact) Head(
 	seq int64,
 	err error,
 ) {
-	floor, err := floorOf(ctx, l.db, source)
+	floor, err := floorOf(ctx, l.reads, source)
 	if err != nil {
 		return 0, err
 	}
-	err = l.db.WithContext(ctx).
+	err = l.reads.WithContext(ctx).
 		Model(&table.Fact{}).
 		Where("source = ?", source).
 		Select("COALESCE(MAX(seq), 0)").
@@ -87,7 +88,7 @@ func (l *fact) ReadFrom(
 	facts []journal.LogFact,
 	err error,
 ) {
-	floor, err := floorOf(ctx, l.db, source)
+	floor, err := floorOf(ctx, l.reads, source)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +96,7 @@ func (l *fact) ReadFrom(
 		return nil, journal.ErrBehindRetention
 	}
 	var rows []table.Fact
-	err = l.db.WithContext(ctx).
+	err = l.reads.WithContext(ctx).
 		Where("source = ? AND seq > ?", source, after).
 		Order("seq ASC").
 		Limit(limit).

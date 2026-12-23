@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -117,4 +120,58 @@ func TestBudgets(t *testing.T) {
 		})
 	}
 	require.NoError(t, err)
+}
+
+func stubTools(
+	t *testing.T,
+	record string,
+) string {
+	t.Helper()
+	dir := t.TempDir()
+	for _, name := range []string{"make", "bun", "Xvfb", "xfwm4", "xprop", "dbus-daemon", "xwd"} {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\n"), 0o700))
+	}
+	golang := "#!/bin/sh\n[ \"$1\" = test ] && env >" + record + "\nexit 0\n"
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "go"), []byte(golang), 0o700))
+	return dir
+}
+
+func requireExported(
+	t *testing.T,
+	written string,
+	names []string,
+) {
+	t.Helper()
+	for _, name := range names {
+		require.Contains(t, written, "CROWBAR_FLOWS_"+name)
+	}
+}
+
+func TestTheBudgetRunSetsUpTheDesktopAppItIsGiven(t *testing.T) {
+	const unmeasured = "'action to chat shown' was NOT measured"
+	tests := []struct {
+		name       string
+		app        string
+		set        []string
+		unmeasured bool
+	}{
+		{"without an app binary", "", nil, true},
+		{"with an app binary", "/opt/app/crowbar", []string{"SHELL=/opt/app/crowbar", "XVFB=", "WM=", "XPROP=", "DBUS=", "XWD=", "PANES_DIR="}, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			record := filepath.Join(t.TempDir(), "env")
+			run := exec.CommandContext(t.Context(), "bash", "../run/budgets.sh", "engine", "package", tc.app)
+			run.Env = []string{"PATH=" + stubTools(t, record) + ":/usr/bin:/bin", "HOME=" + t.TempDir(), "FLOWS_OUT=" + t.TempDir()}
+
+			out, err := run.CombinedOutput()
+
+			require.NoError(t, err, string(out))
+			written, err := os.ReadFile(record)
+			require.NoError(t, err)
+			requireExported(t, string(written), tc.set)
+			require.Equal(t, tc.app != "", strings.Contains(string(written), "CROWBAR_FLOWS_SHELL="))
+			require.Equal(t, tc.unmeasured, strings.Contains(string(out), unmeasured))
+		})
+	}
 }

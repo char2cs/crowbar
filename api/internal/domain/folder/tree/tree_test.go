@@ -111,6 +111,13 @@ func ids(rows []row.Row) (out []string) {
 	return out
 }
 
+func ordersOf(rows []row.Row) (out []int) {
+	for _, listed := range rows {
+		out = append(out, listed.Order)
+	}
+	return out
+}
+
 func requireDense(
 	t *testing.T,
 	current tree.Tree,

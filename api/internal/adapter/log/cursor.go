@@ -11,7 +11,8 @@ import (
 )
 
 type cursor struct {
-	db *gorm.DB
+	db    *gorm.DB
+	reads *gorm.DB
 }
 
 func (l *cursor) Advance(
@@ -42,7 +43,7 @@ func (l *cursor) Cursor(
 	err error,
 ) {
 	var rows []table.Cursor
-	err = l.db.WithContext(ctx).
+	err = l.reads.WithContext(ctx).
 		Where("subscriber = ? AND source = ?", subscriber, source).
 		Find(&rows).Error
 	if err != nil {

@@ -2,6 +2,7 @@ package persist
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"gorm.io/gorm"
@@ -10,6 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
+
+const scannedColumns = "owner, space, target_kind, target_id, surface, items, revision"
 
 type gormScanner struct {
 	db *gorm.DB
@@ -22,18 +25,32 @@ func (s gormScanner) Scan(
 	found []stored.Entry,
 	err error,
 ) {
-	var records []persisted.EntryRecord
-	query := s.db.WithContext(ctx)
+	query := s.db.WithContext(ctx).Model(&persisted.EntryRecord{}).Select(scannedColumns)
 	for column, value := range scopeFilters(scope) {
 		query = query.Where(column+" = ?", value)
 	}
-	if err = query.Find(&records).Error; err != nil {
+	rows, err := query.Rows()
+	if err != nil {
 		return nil, fmt.Errorf("decoration: scan: %w", err)
 	}
-	for _, record := range records {
+	defer func() { err = errors.Join(err, rows.Close()) }()
+	var record persisted.EntryRecord
+	targets := []any{
+		&record.Owner,
+		&record.Space,
+		&record.TargetKind,
+		&record.TargetID,
+		&record.Surface,
+		&record.Items,
+		&record.Revision,
+	}
+	for rows.Next() {
+		if err = rows.Scan(targets...); err != nil {
+			return nil, fmt.Errorf("decoration: scan: %w", err)
+		}
 		found = append(found, record.Entry())
 	}
-	return found, nil
+	return found, rows.Err()
 }
 
 func scopeFilters(

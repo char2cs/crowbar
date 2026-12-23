@@ -332,7 +332,7 @@ func openBus(
 	t.Helper()
 	db, err := sqlite.OpenDB(":memory:")
 	require.NoError(t, err)
-	held, err := log.New(db)
+	held, err := log.New(db, db)
 	require.NoError(t, err)
 	opened := enginebus.New(held, held, noOpenSpaces{}, map[string]port.Source{}, discardFact, wallClock{})
 	t.Cleanup(func() { require.NoError(t, opened.Close()) })

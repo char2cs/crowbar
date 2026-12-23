@@ -6,26 +6,15 @@ journeys=$(grep -lE '^surfaces: .*\bshell\b' "$api_root"/tests/flows/scenarios/*
 app_root=$(cd "$api_root/../app" && pwd)
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-$app_root/target}
 
-tool_path() {
-	command -v "$1" || die "the app journeys need $1 on PATH"
-}
-
-CROWBAR_FLOWS_XVFB=$(tool_path Xvfb)
-CROWBAR_FLOWS_WM=$(tool_path "${CROWBAR_FLOWS_WM:-xfwm4}")
-CROWBAR_FLOWS_XPROP=$(tool_path xprop)
-CROWBAR_FLOWS_DBUS=$(tool_path dbus-daemon)
-CROWBAR_FLOWS_XWD=$(tool_path xwd)
+flows_app_env "$CARGO_TARGET_DIR/debug/crowbar"
 
 out=$(flows_out_dir)
 bin="$out/crowbar"
 flows_build "$bin"
 flows_build_fakes "$out/fakes"
-(cd "$app_root/panes" && bun install --frozen-lockfile && bun run build:panes)
+flows_build_panes
 (cd "$app_root" && cargo build --locked -p crowbar --features automation)
 
-export CROWBAR_FLOWS_XVFB CROWBAR_FLOWS_WM CROWBAR_FLOWS_XPROP CROWBAR_FLOWS_DBUS CROWBAR_FLOWS_XWD
-export CROWBAR_FLOWS_SHELL="$CARGO_TARGET_DIR/debug/crowbar"
-export CROWBAR_FLOWS_PANES_DIR="$app_root/panes/dist-panes"
 export CROWBAR_FLOWS_IDS=$journeys
 export CROWBAR_FLOWS_SMOKE=$journeys
 

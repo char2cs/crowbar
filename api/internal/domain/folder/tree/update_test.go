@@ -141,7 +141,7 @@ func TestUpdate_ReparentsToTheEndOfTheNewLevel(t *testing.T) {
 
 	assert.Equal(t, []string{"t-in", "wt-b"}, ids(got.Children("u-in")))
 	assert.Equal(t, []string{"wt-a", "u-in"}, ids(got.Children("repo")))
-	requireDense(t, got, "repo")
+	assert.Equal(t, []int{0, 2}, ordersOf(got.Children("repo")), "the level a row leaves keeps its numbers")
 	requireDense(t, got, "u-in")
 }
 

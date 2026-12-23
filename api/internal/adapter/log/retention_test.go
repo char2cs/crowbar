@@ -8,7 +8,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
@@ -53,7 +52,7 @@ func TestRetainDropsFactsOlderThanSevenDays(t *testing.T) {
 func TestRetainKeepsTenThousandNewestPerSource(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "bus.db")
-	l, err := buslog.New(openDB(t, path))
+	l, err := open(t, path)
 	require.NoError(t, err)
 	const total = keepCount + 3
 	seed(t, path, total)

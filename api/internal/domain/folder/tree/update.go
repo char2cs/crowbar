@@ -29,7 +29,6 @@ func (t Tree) Update(
 	updated = t.clone()
 	updated.folders[id] = stored
 	if previousParent != update.Parent {
-		updated.renumber(previousParent)
 		updated.arrange(row.Row{Kind: row.Folder, ID: id}, update.Parent, len(t.Children(update.Parent)))
 	}
 	return updated.revised(t), nil

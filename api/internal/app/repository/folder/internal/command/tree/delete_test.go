@@ -20,7 +20,7 @@ func TestDeleteFolder_PromotesChildrenInPlaceOfTheFolder(t *testing.T) {
 	assert.Equal(t, []string{"u-deep", "u-deep2", "t-a", "u-b", "repo"}, Orders(tree, NoParent))
 	_, found := tree.Folder("u-a")
 	assert.False(t, found)
-	GapFree(t, tree)
+	Ordered(t, tree)
 }
 
 func TestDeleteFolder_InsideAnOwnedFolderPromotesToItsParent(t *testing.T) {

@@ -47,11 +47,12 @@ func liftSubThreads(
 	err error,
 ) {
 	dropped, _ := tree.Placement(thread)
+	position := positionOf(tree, thread)
 	lifted = tree
 	for offset, row := range subThreadRows(tree, thread) {
 		child, _ := tree.Placement(domainthread.ID(row.ID))
 		child.ParentThread = dropped.ParentThread
-		lifted, err = lifted.MoveThread(domainthread.ID(row.ID), child, dropped.Order+offset, working)
+		lifted, err = lifted.MoveThread(domainthread.ID(row.ID), child, position+offset, working)
 		if err != nil {
 			return domaintree.Tree{}, err
 		}

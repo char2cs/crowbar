@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 
 	"gorm.io/gorm"
@@ -20,6 +21,8 @@ const (
 	readonceKey  = "folder:"
 	offsetQuery  = "SELECT COALESCE(MAX(seq), 0) FROM " + outbox.Table
 	rowsOrdering = "folder, position"
+	placedQuery  = "SELECT thread, space, COALESCE(folder, ''), COALESCE(parent_thread, ''), COALESCE(ord, 0) " +
+		"FROM " + record.PlacementsTable + " WHERE space = ? ORDER BY thread"
 )
 
 type Snapshot struct {
@@ -180,7 +183,10 @@ func readRows(
 	var ignored []record.IgnoreRow
 	reads := []func() error{
 		func() error { return tx.Where("space = ?", space).Order("id").Find(&aggregate.Folders).Error },
-		func() error { return tx.Where("space = ?", space).Order("thread").Find(&aggregate.Threads).Error },
+		func() (readErr error) {
+			aggregate.Threads, readErr = readPlacements(tx, space)
+			return readErr
+		},
 		func() error { return tx.Where("space = ?", space).Order("path").Find(&aggregate.Allocations).Error },
 		func() error { return tx.Where("space = ?", space).Order(rowsOrdering).Find(&ignored).Error },
 		func() error { return tx.Where("space = ?", space).Find(&revisions).Error },
@@ -201,4 +207,26 @@ func readRows(
 		rev = row.Rev
 	}
 	return aggregate, rev, offset, nil
+}
+
+func readPlacements(
+	tx *gorm.DB,
+	space string,
+) (
+	placements []record.PlacementRecord,
+	err error,
+) {
+	rows, err := tx.Raw(placedQuery, space).Rows()
+	if err != nil {
+		return nil, fmt.Errorf("placements: %w", err)
+	}
+	defer func() { err = errors.Join(err, rows.Close()) }()
+	var row record.PlacementRecord
+	for rows.Next() {
+		if err = rows.Scan(&row.Thread, &row.Space, &row.Folder, &row.ParentThread, &row.Order); err != nil {
+			return nil, fmt.Errorf("placements: %w", err)
+		}
+		placements = append(placements, row)
+	}
+	return placements, rows.Err()
 }

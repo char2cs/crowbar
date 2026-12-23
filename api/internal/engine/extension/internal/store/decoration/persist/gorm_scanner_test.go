@@ -2,6 +2,7 @@ package persist_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -61,4 +62,19 @@ func TestGormSnapshotIsScopedToItsSpace(t *testing.T) {
 	g.set(t, keyOf(gitOwner, spaceTwo, subject.TargetFolder, "f9", "row.badges"), `{}`)
 
 	require.Len(t, g.keys(t), 4)
+}
+
+func TestGormSnapshotReadsAnEntryWithoutReflectingOnIt(t *testing.T) {
+	const entries = 500
+	const perEntry = 27
+	g := newGormRig(t)
+	for i := range entries {
+		g.set(t, badge(gitOwner, fmt.Sprintf("folder-%04d", i)), `{"text":"M"}`)
+	}
+
+	allocations := testing.AllocsPerRun(3, func() {
+		require.Len(t, g.keys(t), entries)
+	})
+
+	require.LessOrEqual(t, allocations, float64(perEntry*entries))
 }
