@@ -8,6 +8,7 @@ import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { spaceRows } from '@/features/window/space-rows/space-rows'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import * as fetchApi from '@/lib/api/fetch'
@@ -69,6 +70,9 @@ function failedThread() {
   return { result, failed }
 }
 
+const PLACE = { id: 'c1', kind: 'chat' as const, rank: 2 as const, parentId: null, order: 0 }
+const TREE_ROW = { ...PLACE, label: 'c1', working: false }
+
 describe('useThreadLifecycle', () => {
   it.each([
     { state: 'pending' as const, shown: 'pending' },
@@ -129,6 +133,29 @@ describe('useThreadLifecycle', () => {
       expect.objectContaining({ title: 'Could not delete that thread' }),
     )
     stop()
+  })
+
+  it('drops the phone’s row at once on the banner’s delete and brings it back when refused', async () => {
+    const answer = deferred<unknown>()
+    apiFetch.mockReturnValue(answer.promise)
+    const { failed } = failedThread()
+    const rows = () =>
+      spaceRows({
+        spaceId: 'p1',
+        hostId: 'local',
+        tree: [TREE_ROW],
+        folders: {},
+        threads: entityStore.getState().byKind.thread,
+        decorations: undefined,
+        operations: useLocalOperationsStore.getState().ops,
+      }).rows.map((row) => row.id)
+    expect(rows()).toEqual(['c1'])
+
+    act(() => failed().remove())
+    expect(rows()).toEqual([])
+
+    await act(async () => answer.reject(new Error('refused')))
+    expect(rows()).toEqual(['c1'])
   })
 
   it('keeps reading as deleting once the daemon has accepted the delete', async () => {

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ThreadSignpost } from '@/features/agent/composer/signpost/thread-signpost'
 import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import type { Problem } from '@/lib/errors/problem/problem'
 
 const BROKE: Problem = { code: 'internal', message: 'The worktree could not be made' }
@@ -52,13 +53,6 @@ describe('ThreadSignpost', () => {
       commands: ['settings.extensions.git'],
     },
     {
-      name: 'offers no settings button without a shell client',
-      error: APPROVAL,
-      client: false,
-      shown: APPROVAL.message,
-      commands: [],
-    },
-    {
       name: 'shows the message when no extension is named',
       error: { code: 'needs_approval', message: 'Approve it first' } satisfies Problem,
       client: true,
@@ -76,5 +70,23 @@ describe('ThreadSignpost', () => {
     expect(settings !== null).toBe(commands.length > 0)
     if (settings) fireEvent.click(settings)
     expect(runCommand.mock.calls.flat()).toEqual(commands)
+  })
+
+  it('opens Settings on the Extensions page on a phone, approving nothing', () => {
+    const asked = vi.fn()
+    vi.stubGlobal('fetch', asked)
+    renderFailed(APPROVAL)
+    fireEvent.click(screen.getByRole('button', { name: 'Open settings' }))
+    expect(useUIState.getState()).toMatchObject({
+      isSettingsOpen: true,
+      settingsInitialTab: 'extensions',
+    })
+    expect(asked).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  it('offers no settings button on a phone when no extension is named', () => {
+    renderFailed({ code: 'needs_approval', message: 'Approve it first' })
+    expect(screen.queryByRole('button', { name: 'Open settings' })).toBeNull()
   })
 })

@@ -1,4 +1,6 @@
 import { useEffect, useMemo } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import type { UiState } from '@/features/window/stores/ui-state'
 import {
   onNativeChromeIntent,
   setNativeChrome,
@@ -8,7 +10,7 @@ import type { ChromeHeaders } from '@/features/window/native-chrome/chrome/chrom
 import type { ChromeReveal } from '@/features/window/native-chrome/chrome/chrome-reveal'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
-import { useUIState } from '@/features/window/stores/ui-state-store'
+import { DEFAULT_SETTINGS_TAB, useUIState } from '@/features/window/stores/ui-state-store'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
 import { useThemeVersion } from '@/features/editor/palette/use-theme-version'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
@@ -110,6 +112,7 @@ interface ChromeInputs {
   filesOpen: boolean
   ack: number
   settingsOpen: boolean
+  settingsTab: string
   ide: boolean
   shownHost: string | null
   hostStatus: HostDotState
@@ -134,9 +137,14 @@ function chromeHeaders({ settingsOpen, ide }: ChromeInputs): ChromeHeaders {
   }
 }
 
-function nativeSettings({ settingsOpen, theme }: Pick<ChromeInputs, 'settingsOpen' | 'theme'>) {
+function nativeSettings({
+  settingsOpen,
+  settingsTab,
+  theme,
+}: Pick<ChromeInputs, 'settingsOpen' | 'settingsTab' | 'theme'>) {
   return {
     open: settingsOpen,
+    page: settingsTab === DEFAULT_SETTINGS_TAB ? undefined : settingsTab,
     theme,
     themes: themeRegistry.getAllThemes().map(({ id, name }) => ({ id, name })),
     pages: PHONE_SETTINGS_PAGES,
@@ -169,12 +177,16 @@ function bindNativeChromeIntents() {
   }
 }
 
+function settingsSheetOf(s: UiState) {
+  return { settingsOpen: s.isSettingsOpen, settingsTab: s.settingsInitialTab }
+}
+
 function useChromeInputs({ ide, shownHost }: Workspaces): ChromeInputs {
   const screen = useMobileScreenStore((s) => s.screen)
   const listOpen = useMobileScreenStore((s) => s.chatListOpen)
   const filesOpen = useMobileScreenStore((s) => s.filesOpen)
   const ack = useMobileScreenStore((s) => s.ack)
-  const settingsOpen = useUIState((s) => s.isSettingsOpen)
+  const sheet = useUIState(useShallow(settingsSheetOf))
   const appearance = useSettingsStore((s) => s.settings.themeMode)
   const theme = useSettingsStore((s) => s.settings.theme)
   const hostStatus = useHostDotState(shownHost ?? LOCAL_HOST.id)
@@ -186,7 +198,7 @@ function useChromeInputs({ ide, shownHost }: Workspaces): ChromeInputs {
       listOpen,
       filesOpen,
       ack,
-      settingsOpen,
+      ...sheet,
       ide,
       shownHost,
       hostStatus,
@@ -199,7 +211,7 @@ function useChromeInputs({ ide, shownHost }: Workspaces): ChromeInputs {
       listOpen,
       filesOpen,
       ack,
-      settingsOpen,
+      sheet,
       ide,
       shownHost,
       hostStatus,

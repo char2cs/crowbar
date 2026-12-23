@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   deleteFolder,
-  deleteThread,
   patchFolder,
-  postCancelMove,
   postFolder,
   retryFolder,
 } from '@/features/window/row-commands/tree-calls'
@@ -23,8 +21,6 @@ describe('tree calls', () => {
     ['PATCH', '/folders/f', () => patchFolder(space, 'f', { name: 'n' }), { name: 'n' }],
     ['DELETE', '/folders/f', () => deleteFolder(space, 'f'), null],
     ['POST', '/folders/f/retry', () => retryFolder(space, 'f'), null],
-    ['DELETE', '/threads/t', () => deleteThread(space, 't'), null],
-    ['POST', '/threads/t/move/cancel', () => postCancelMove(space, 't'), null],
   ])('sends %s %s to the Space’s host', async (method, path, call, body) => {
     await call()
 
