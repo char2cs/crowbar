@@ -34,6 +34,14 @@ when:
   - drag: {from: row-7a130000-0000-4000-8000-002200000001, to: p2}
   - shell-wait: {id: "pane-tab:p1", deadline: 30s}
 then:
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-002200000001}
+      expect: {status: 200}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-002200000002}
+      expect: {status: 200}
   - shell: {id: "tab:1", present: false, deadline: 30s}
   - shell: {id: "tab:2", state: selected, deadline: 30s}
   - shell: {id: "tab:3", present: false}
