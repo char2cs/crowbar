@@ -84,14 +84,18 @@ function settleStoredPicture(chatId: string, objectUrl: string, markdown: string
   keepDraft(chatId, editor.children as Value)
 }
 
+function settleWhereHeld(chatId: string, objectUrl: string, markdown: string | null): void {
+  const box = boxes.of(chatId)
+  if (box) return box.settlePicture(objectUrl, markdown)
+  settleStoredPicture(chatId, objectUrl, markdown)
+}
+
 export function settleDraftPicture(
   chatId: string,
   objectUrl: string,
   markdown: string | null,
 ): void {
-  const box = boxes.of(chatId)
-  if (box) box.settlePicture(objectUrl, markdown)
-  else settleStoredPicture(chatId, objectUrl, markdown)
+  settleWhereHeld(chatId, objectUrl, markdown)
   boxes.uploading.delete(objectUrl)
 }
 
