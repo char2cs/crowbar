@@ -1130,7 +1130,7 @@ func TestThreadsSnapshot_ListsTheThreadsOfOneSpaceWithTheOffsetOfTheirStream(t *
 
 	require.NoError(t, err)
 	require.NoError(t, otherErr)
-	assert.Len(t, threads, 2)
+	assert.Equal(t, []string{"t1", "t2"}, threads)
 	assert.Equal(t, int64(offsetSeq), offset)
 	assert.Empty(t, other)
 }

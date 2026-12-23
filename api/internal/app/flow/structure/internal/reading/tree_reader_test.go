@@ -17,7 +17,6 @@ import (
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -49,20 +48,20 @@ func (f fakeFolders) Tree(
 }
 
 type fakeThreads struct {
-	records []agent.Thread
-	offset  int64
-	err     error
+	ids    []string
+	offset int64
+	err    error
 }
 
 func (f fakeThreads) Snapshot(
 	context.Context,
 	string,
 ) (
-	threads []agent.Thread,
+	ids []string,
 	offset int64,
 	err error,
 ) {
-	return f.records, f.offset, f.err
+	return f.ids, f.offset, f.err
 }
 
 type fakeExtensions struct {
@@ -152,7 +151,7 @@ func user(
 func newWorld(
 	folders []domainfolder.Folder,
 	placements map[domainthread.ID]domainfolder.Placement,
-	records ...agent.Thread,
+	ids ...string,
 ) world {
 	return world{
 		folders: fakeFolders{snapshot: folder.Snapshot{
@@ -160,18 +159,12 @@ func newWorld(
 			Rev:    folderRev,
 			Offset: folderSeq,
 		}},
-		threads: fakeThreads{records: records, offset: threadSeq},
+		threads: fakeThreads{ids: ids, offset: threadSeq},
 		extensions: fakeExtensions{
 			on:    []domainextension.ID{gitOwner},
 			rules: map[string][]shape.ConstraintRule{},
 		},
 	}
-}
-
-func record(
-	id string,
-) agent.Thread {
-	return agent.Thread{ID: id, SpaceID: spaceID}
 }
 
 func folderIDs(
@@ -212,8 +205,8 @@ func TestTree_ThreadsComeWithTheirPlacement(t *testing.T) {
 	w := newWorld(
 		[]domainfolder.Folder{user("u", "")},
 		map[domainthread.ID]domainfolder.Placement{"t1": placement},
-		record("t1"),
-		record("unplaced"),
+		"t1",
+		"unplaced",
 	)
 
 	got, err := w.tree(t)
@@ -353,7 +346,7 @@ func TestTree_UnfinishedDeleteHidesTheSubtree(t *testing.T) {
 					"t-wt":   {Folder: "wt"},
 					"t-sub":  {ParentThread: "t-wt"},
 				},
-				record("t-root"), record("t-wt"), record("t-sub"),
+				"t-root", "t-wt", "t-sub",
 			)
 			w.operations.targets = tc.targets
 

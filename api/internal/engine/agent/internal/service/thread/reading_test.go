@@ -14,7 +14,7 @@ func TestReadingSnapshot_ListsTheSpaceAtTheReadOffset(t *testing.T) {
 	listed, offset, err := newReader(counted{offset: 7}).Snapshot(t.Context(), "s1")
 
 	require.NoError(t, err)
-	assert.Len(t, listed, 1)
+	assert.Equal(t, []string{"t1"}, listed)
 	assert.Equal(t, int64(7), offset)
 }
 

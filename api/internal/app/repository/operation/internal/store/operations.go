@@ -46,6 +46,34 @@ func (o Operations) All(
 	return decodeAll(rows)
 }
 
+func (o Operations) Unfinished(
+	ctx context.Context,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	var unfinished []row
+	for _, match := range unfinishedMatches() {
+		found, err := o.rows.FindWhere(ctx, match)
+		if err != nil {
+			return nil, fmt.Errorf("repository/operation: list unfinished: %w", err)
+		}
+		unfinished = append(unfinished, found...)
+	}
+	return decodeAll(unfinished)
+}
+
+func unfinishedMatches() []row {
+	matches := []row{
+		{State: string(domainoperation.Lapsed)},
+		{State: string(domainoperation.Failed), Kind: domainoperation.ThreadCreate.String()},
+	}
+	for _, state := range domainoperation.OpenStates() {
+		matches = append(matches, row{State: string(state)})
+	}
+	return matches
+}
+
 func (o Operations) Open(
 	ctx context.Context,
 	kind domainoperation.Kind,

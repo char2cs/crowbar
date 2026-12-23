@@ -10,7 +10,6 @@ import (
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
-	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 const spaceLevel = ""
@@ -44,7 +43,7 @@ func (s *treeReader) Tree(
 	if err != nil {
 		return listing.Snapshot{}, fmt.Errorf("structure: tree %s: folders: %w", space, err)
 	}
-	records, offset, err := s.threads.Snapshot(ctx, space)
+	ids, offset, err := s.threads.Snapshot(ctx, space)
 	if err != nil {
 		return listing.Snapshot{}, fmt.Errorf("structure: tree %s: threads: %w", space, err)
 	}
@@ -62,7 +61,7 @@ func (s *treeReader) Tree(
 		Rev:     held.Rev,
 		Offsets: listing.Offsets{Folders: held.Offset, Threads: offset},
 		Folders: folders,
-		Threads: threadViews(held.Tree, records, hidden),
+		Threads: threadViews(held.Tree, ids, hidden),
 	}, nil
 }
 
@@ -151,15 +150,15 @@ func (s *treeReader) folderViews(
 
 func threadViews(
 	layout tree.Tree,
-	records []agent.Thread,
+	ids []string,
 	hidden map[string]struct{},
 ) (
 	views []listing.Thread,
 ) {
-	for _, record := range records {
-		placement, placed := layout.Placement(thread.ID(record.ID))
-		if _, gone := hidden[record.ID]; placed && !gone {
-			views = append(views, listing.Thread{Thread: record, Placement: placement})
+	for _, id := range ids {
+		placement, placed := layout.Placement(thread.ID(id))
+		if _, gone := hidden[id]; placed && !gone {
+			views = append(views, listing.Thread{ID: id, Placement: placement})
 		}
 	}
 	return views
