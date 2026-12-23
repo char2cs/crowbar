@@ -74,6 +74,20 @@ function streamThenInterrupt(l: ReturnType<typeof ledger>) {
   return { state: 'interrupted' as const, text: 'streamed twice' }
 }
 
+const creatingC1 = {
+  id: 'c1',
+  kind: 'thread.create',
+  label: 'New thread',
+  spaceId: 's1',
+  threadId: 'c1',
+  state: 'accepted' as const,
+  items: [],
+  dismissed: false,
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
+  local: true as const,
+}
+
 describe('chat outbox', () => {
   it('holds a carried prompt without sending it, and queues what follows behind it', async () => {
     seedFeed('c1', [])
@@ -90,23 +104,7 @@ describe('chat outbox', () => {
   })
 
   it('follows no feed for a carried prompt whose thread the daemon has not answered for', () => {
-    useLocalOperationsStore.setState({
-      ops: {
-        c1: {
-          id: 'c1',
-          kind: 'thread.create',
-          label: 'New thread',
-          spaceId: 's1',
-          threadId: 'c1',
-          state: 'accepted',
-          items: [],
-          dismissed: false,
-          createdAt: '2026-01-01T00:00:00Z',
-          updatedAt: '2026-01-01T00:00:00Z',
-          local: true,
-        },
-      },
-    })
+    useLocalOperationsStore.setState({ ops: { c1: creatingC1 } })
     vi.spyOn(hosts, 'chatHostOf').mockReturnValue('local')
     recordCarriedPrompt('c1', 'first')
     expect(attach).not.toHaveBeenCalled()

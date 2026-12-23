@@ -47,6 +47,7 @@ import type { PromptInput } from '@/features/agent/stores/prompt/prompt-input'
 import type { SendResult } from '@/features/agent/stores/outbox/send-result'
 
 const QUEUED = 'queued'
+const SENDING = 'sending'
 const FAILED = 'failed'
 const CONFLICT_STATUS = 409
 const NO_ITEMS: OutboxItem[] = []
@@ -308,7 +309,7 @@ export function recordCarriedPrompt(chatId: string, text: string): void {
     requestId: mintRequestId(),
     wsId: chatId,
     text,
-    state: 'sending',
+    state: SENDING,
     carried: true,
     acceptsDuring: [],
   }
@@ -394,12 +395,12 @@ export function retryPrompt(
 
 export function discardPrompt(chatId: string, requestId: string) {
   update(chatId, (items) =>
-    items.filter((item) => item.requestId !== requestId || item.state === 'sending'),
+    items.filter((item) => item.requestId !== requestId || item.state === SENDING),
   )
 }
 
 export function discardUnsent(chatId: string) {
-  update(chatId, (items) => items.filter((item) => item.state === 'sending'))
+  update(chatId, (items) => items.filter((item) => item.state === SENDING))
 }
 
 export function holdForTerminal(chatId: string): () => void {

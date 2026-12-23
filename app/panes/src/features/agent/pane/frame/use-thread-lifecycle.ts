@@ -16,11 +16,12 @@ import type { ThreadSignpost } from '@/features/agent/composer/signpost/thread-s
 
 const THREAD = 'thread'
 const FAILED = 'failed'
+const PENDING = 'pending'
 const ENDED_BADLY: readonly string[] = [FAILED, 'lapsed']
 
 function retryFailed(space: ThreadSpace, threadId: string): void {
   const key = entityKey(space.hostId, threadId)
-  const undo = patchEntities(THREAD, { [key]: { state: 'pending' } })
+  const undo = patchEntities(THREAD, { [key]: { state: PENDING } })
   void retryThread(space, threadId).catch((error: unknown) => {
     undo()
     report(error, { action: 'Could not retry that thread', fallback: UNREACHED })
@@ -67,7 +68,8 @@ export function useThreadLifecycle(
   const spaceId = useStore(entityStore, (s) => entityOf(s, THREAD, hostId, threadId)?.spaceId)
   const error = useSyncExternalStore(subscribeOperations, () => createFailureOf(threadId))
   const starting = useSyncExternalStore(subscribeOperations, () => isStarting(threadId))
-  if (state === 'pending' || (!state && starting)) return { state: 'pending' }
+  const unlisted = !state && starting
+  if (state === PENDING || unlisted) return { state: PENDING }
   if (state !== FAILED || !spaceId) return undefined
   const space = { id: spaceId, hostId }
   return {

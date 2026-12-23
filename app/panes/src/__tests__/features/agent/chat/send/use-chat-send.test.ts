@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
+import { chatStore } from '@/features/agent/stores/chat-store'
 import { useChatSend } from '@/features/agent/chat/send/use-chat-send'
 import { recordCarriedPrompt } from '@/features/agent/stores/outbox/chat-outbox'
 import { ApiError } from '@/lib/errors/problem/api-error'
@@ -10,18 +11,37 @@ import { toastManager } from '@/lib/interaction/toast-manager'
 
 const withProvider = new ApiError('agent: retract: with its provider', 409, 'prompt_with_provider')
 
+const underWay = {
+  requestId: 'r9',
+  wsId: 'w1',
+  text: 'first',
+  state: 'sending' as const,
+  acceptsDuring: [],
+}
+
 beforeEach(() => {
   resetChatStore()
   vi.spyOn(toastManager, 'add').mockReturnValue('')
 })
 afterEach(() => vi.restoreAllMocks())
 
-describe('useChatSend — a carried prompt', () => {
-  it('is no send of the composer’s, so there is nothing to stop yet', () => {
-    recordCarriedPrompt('c1', 'first')
+describe('useChatSend — sending', () => {
+  it.each([
+    {
+      name: 'a prompt the daemon carries is nothing to stop yet',
+      record: () => recordCarriedPrompt('c1', 'first'),
+      sending: false,
+    },
+    {
+      name: 'a prompt the composer sent is under way',
+      record: () => chatStore.setState({ outbox: { c1: [underWay] } }),
+      sending: true,
+    },
+  ])('$name', ({ record, sending }) => {
+    record()
     const send = renderHook(() => useChatSend('w1', 'c1', [], () => {})).result
     expect(send.current.queued).toBe(1)
-    expect(send.current.sending).toBe(false)
+    expect(send.current.sending).toBe(sending)
   })
 })
 
