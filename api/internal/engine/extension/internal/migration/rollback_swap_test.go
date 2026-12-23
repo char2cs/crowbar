@@ -10,7 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
-func TestSwap_RestoresNothingWithoutAStagedUpdate(t *testing.T) {
+func TestSwap_RestoreRefusesAnExtensionWithNothingToRollBack(t *testing.T) {
 	cases := []struct {
 		name string
 		held []registry.Record
