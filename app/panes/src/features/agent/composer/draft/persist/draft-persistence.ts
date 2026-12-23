@@ -11,7 +11,20 @@ interface DraftBox {
   write: (markdown: string) => void
 }
 
-const openBoxes = new Map<string, DraftBox>()
+function createDraftBoxes() {
+  const boxes = new Map<string, DraftBox>()
+  return {
+    open(chatId: string, box: DraftBox): () => void {
+      boxes.set(chatId, box)
+      return () => {
+        if (boxes.get(chatId) === box) boxes.delete(chatId)
+      }
+    },
+    of: (chatId: string) => boxes.get(chatId),
+  }
+}
+
+const boxes = createDraftBoxes()
 
 const draftKey = (chatId: string) => `crowbar:agent-draft:v2:${encodeURIComponent(chatId)}`
 
@@ -30,19 +43,14 @@ function storedMarkdown(chatId: string): string {
   return value ? chatValueToMarkdown(value) : ''
 }
 
-export function openDraftBox(chatId: string, box: DraftBox): () => void {
-  openBoxes.set(chatId, box)
-  return () => {
-    if (openBoxes.get(chatId) === box) openBoxes.delete(chatId)
-  }
-}
+export const openDraftBox = boxes.open
 
 export function readDraft(chatId: string): string {
-  return openBoxes.get(chatId)?.read() ?? storedMarkdown(chatId)
+  return boxes.of(chatId)?.read() ?? storedMarkdown(chatId)
 }
 
 export function writeDraft(chatId: string, markdown: string): void {
-  const box = openBoxes.get(chatId)
+  const box = boxes.of(chatId)
   if (box) return box.write(markdown)
   keepDraft(chatId, chatMarkdownToValue(markdown))
 }
