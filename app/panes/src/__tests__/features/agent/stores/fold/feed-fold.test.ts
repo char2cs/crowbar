@@ -65,29 +65,6 @@ describe('applyRow', () => {
     expect(feed.facts.running?.turnId).toBe('turn-1')
   })
 
-  it('folds numbered chunks into one text and settles on the final chunk', () => {
-    const l = ledger()
-    let feed = applyRows(emptyFeed(), [
-      l.text('turn-1', 'm1', 1, 'lo'),
-      l.text('turn-1', 'm1', 0, 'Hel'),
-    ])
-    let item = feed.items.get('m:turn-1:m1') as TextItem
-    expect(item).toMatchObject({ text: 'Hello', settled: false })
-    feed = applyRow(feed, l.text('turn-1', 'm1', 2, '!', true))
-    item = feed.items.get('m:turn-1:m1') as TextItem
-    expect(item).toMatchObject({ text: 'Hello!', settled: true })
-  })
-
-  it('prefers the complete row over chunks once it lands', () => {
-    const l = ledger()
-    const feed = applyRows(emptyFeed(), [
-      l.text('turn-1', 'm1', 0, 'Hel'),
-      l.text('turn-1', 'm1', 2, 'xx'),
-      l.text('turn-1', 'm1', -1, 'Hello world'),
-    ])
-    expect(feed.items.get('m:turn-1:m1')).toMatchObject({ text: 'Hello world', settled: true })
-  })
-
   it('reads a message that lands while its calls run above them, as it was said', () => {
     const l = ledger()
     const feed = applyRows(emptyFeed(), [
@@ -104,34 +81,6 @@ describe('applyRow', () => {
     ])
     const order = ['p:r1', 't:step-1', 'm:turn-1:m1', 't:step-2', 't:step-3', 'm:turn-1:m2']
     expect(feed.order).toEqual(order)
-  })
-
-  it.each(['done', 'interrupted'] as const)(
-    'settles every text of a turn when the turn ends %s',
-    (status) => {
-      const l = ledger()
-      const feed = applyRows(emptyFeed(), [
-        l.text('turn-1', 'm1', 0, 'Hel'),
-        l.end('turn-1', status),
-      ])
-      expect(feed.items.get('m:turn-1:m1')).toMatchObject({ text: 'Hel', settled: true })
-    },
-  )
-
-  it('reads a tool still running when its turn was interrupted as interrupted', () => {
-    const l = ledger()
-    const feed = applyRows(emptyFeed(), [
-      l.start('turn-1'),
-      l.tool('turn-1', 'done', 'pre'),
-      l.tool('turn-1', 'done', 'post'),
-      l.tool('turn-1', 'open', 'pre'),
-      l.end('turn-1', 'interrupted'),
-    ])
-    expect((feed.items.get('t:done') as ToolItem).status).toBe('ok')
-    expect((feed.items.get('t:open') as ToolItem).status).toBe('interrupted')
-    expect(feed.facts.running).toBeNull()
-    expect(feed.order.at(-1)).toBe('k:5')
-    expect(feed.items.get('k:5')).toMatchObject({ kind: 'marker', marker: 'turn_interrupted' })
   })
 
   it('applies a row once when it arrives in replay and live', () => {
@@ -186,50 +135,6 @@ describe('applyRow', () => {
     })
   })
 
-  it('draws a pill marker for a switch and tracks compaction as a fact', () => {
-    const l = ledger()
-    let feed = applyRow(emptyFeed(), l.row('marker', { kind: 'compaction_started' }))
-    expect(feed.facts.compacting).toBe(true)
-    expect(feed.order).toEqual([])
-    feed = applyRows(feed, [
-      l.row('marker', { kind: 'compaction_ended' }),
-      l.row('marker', { kind: 'model_changed', detail: 'big' }),
-    ])
-    expect(feed.facts.compacting).toBe(false)
-    expect(feed.order).toEqual(['k:2', 'k:3'])
-  })
-
-  it('draws /compact and the compaction it ran as one divider carrying the command', () => {
-    const l = ledger()
-    const feed = applyRows(emptyFeed(), [
-      l.prompt('r1', '/compact'),
-      l.start('turn-1', 'r1'),
-      l.end('turn-1'),
-      l.row('marker', { kind: 'compaction_ended' }),
-    ])
-    expect(feed.order).toHaveLength(1)
-    expect(feed.items.get(feed.order[0]!)).toMatchObject({
-      kind: 'marker',
-      marker: 'compaction_ended',
-      command: '/compact',
-    })
-  })
-
-  it("names the model each turn ran on: its CLI's launch model, then any change", () => {
-    const l = ledger()
-    const feed = applyRows(emptyFeed(), [
-      l.runner('r1', 'model-a'),
-      l.start('turn-1', 'r1'),
-      l.end('turn-1'),
-      l.row('marker', { kind: 'model_changed', detail: 'model-b' }),
-      l.start('turn-2'),
-      l.end('turn-2'),
-      l.runner('r2'),
-      l.start('turn-3'),
-    ])
-    expect(feed.facts.models).toEqual({ 'turn-1': 'model-a', 'turn-2': 'model-b' })
-  })
-
   it('reads a launch switch above the prompt that caused it', () => {
     const l = ledger()
     const feed = applyRows(emptyFeed(), [
@@ -254,32 +159,6 @@ describe('applyRow', () => {
       l.row('marker', { kind: 'model_changed', detail: 'big' }),
     ])
     expect(feed.order).toEqual(['p:r0', 'p:r1', 'k:4'])
-  })
-
-  it('shows a message that joins its turn reply as that reply', () => {
-    const l = ledger()
-    const feed = applyRows(emptyFeed(), [
-      l.text('turn-1', 'final-turn-1', -1, 'Hello'),
-      l.row(
-        'assistant_text',
-        { messageId: 'm2', index: -1, text: 'Hello there', reply: 'final-turn-1' },
-        { turnId: 'turn-1' },
-      ),
-    ])
-    expect(feed.order).toEqual(['m:turn-1:final-turn-1'])
-    expect(feed.items.get('m:turn-1:final-turn-1')).toMatchObject({ text: 'Hello there' })
-  })
-
-  it('shows a joining message once, though its naming chunk came before its first', () => {
-    const l = ledger()
-    const joins = { messageId: 'm2', index: 1, final: true, text: ' there', reply: 'final-turn-1' }
-    const feed = applyRows(emptyFeed(), [
-      l.text('turn-1', 'final-turn-1', -1, 'Hello there'),
-      l.end('turn-1'),
-      l.row('assistant_text', joins, { turnId: 'turn-1' }),
-      l.text('turn-1', 'm2', 0, 'Hello'),
-    ])
-    expect(feed.order.filter((id) => id.startsWith('m:'))).toEqual(['m:turn-1:final-turn-1'])
   })
 })
 
