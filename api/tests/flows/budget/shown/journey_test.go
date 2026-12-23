@@ -3,6 +3,8 @@ package shown
 import (
 	"context"
 	"errors"
+	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -18,6 +20,9 @@ var errKey = errors.New("no key")
 type drawnApp struct {
 	elements []observe.Element
 	draws    string
+	silent   bool
+	refusals int
+	typed    string
 	refused  error
 	chords   []string
 	looks    int
@@ -29,16 +34,26 @@ func (a *drawnApp) Key(
 	chord string,
 ) error {
 	a.chords = append(a.chords, chord)
+	if chord == newThread && !a.silent {
+		a.elements = append(a.elements, observe.Element{ID: dialogID, Text: dialog})
+	}
+	if chord == sendChord && a.refusals > 0 {
+		a.refusals--
+		a.elements = append(a.elements, observe.Element{ID: toastPrefix + strconv.Itoa(a.refusals)})
+		return a.refused
+	}
 	if chord == sendChord && a.draws != "" {
-		a.elements = append(a.elements, observe.Element{ID: "row", Text: a.draws})
+		a.elements = slices.DeleteFunc(a.elements, func(element observe.Element) bool { return element.ID == dialogID })
+		a.elements = append(a.elements, observe.Element{ID: a.draws, Text: "# " + a.typed})
 	}
 	return a.refused
 }
 
 func (a *drawnApp) Type(
-	context.Context,
-	string,
+	_ context.Context,
+	text string,
 ) error {
+	a.typed = text
 	return nil
 }
 
@@ -67,11 +82,11 @@ func space() []observe.Element {
 }
 
 func TestSendsTimeEveryNewChatDrawnAsPreparing(t *testing.T) {
-	app := &drawnApp{elements: space(), draws: "new chat " + preparing}
+	app := &drawnApp{elements: space(), draws: panePrefix + "p1"}
 	samples, err := journeyOn(app).sends(context.Background(), "s")
 	require.NoError(t, err)
 	require.Len(t, samples, sends)
-	require.Equal(t, []string{newThread, sendChord}, app.chords[:2])
+	require.Equal(t, []string{newThread, sendChord, newThread, sendChord}, app.chords[:4])
 }
 
 func TestSendsMeasureNothingTheAppDoesNotDraw(t *testing.T) {
@@ -81,7 +96,8 @@ func TestSendsMeasureNothingTheAppDoesNotDraw(t *testing.T) {
 		wantErr error
 	}{
 		{name: "no Space row", app: &drawnApp{}, wantErr: context.Canceled},
-		{name: "no new chat", app: &drawnApp{elements: space(), draws: "new chat"}, wantErr: context.Canceled},
+		{name: "no dialog", app: &drawnApp{elements: space(), silent: true}, wantErr: context.Canceled},
+		{name: "only a sidebar row", app: &drawnApp{elements: space(), draws: "tree:t"}, wantErr: context.Canceled},
 		{name: "a key that fails", app: &drawnApp{elements: space(), refused: errKey}, wantErr: errKey},
 	}
 	for _, tc := range tests {
@@ -94,4 +110,14 @@ func TestSendsMeasureNothingTheAppDoesNotDraw(t *testing.T) {
 			require.Empty(t, samples)
 		})
 	}
+}
+
+func TestSendsPressSendAgainWhenTheAppRefusesIt(t *testing.T) {
+	app := &drawnApp{elements: space(), draws: panePrefix + "p1", refusals: 2}
+
+	samples, err := journeyOn(app).sends(context.Background(), "s")
+
+	require.NoError(t, err)
+	require.Len(t, samples, sends)
+	require.Equal(t, []string{newThread, sendChord, sendChord, sendChord, newThread}, app.chords[:5])
 }
