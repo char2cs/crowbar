@@ -17,15 +17,17 @@ interface MarkdownMessageStaticProps {
   className?: string
 }
 
-const parsedValueCache = new Map<string, Value>()
-
-function parsedValue(md: string, grammarsReady: number): Value {
-  const key = `${grammarsReady}:${md}`
-  const cached = parsedValueCache.get(key)
-  if (cached) return structuredClone(cached)
-  const value = chatMarkdownToValue(md)
-  parsedValueCache.set(key, value)
-  return structuredClone(value)
+function parsedValueMemo() {
+  let read: string | undefined
+  let value: Value = []
+  return (md: string, grammarsReady: number): Value => {
+    const key = `${grammarsReady}:${md}`
+    if (key !== read) {
+      read = key
+      value = chatMarkdownToValue(md)
+    }
+    return value
+  }
 }
 
 export function MarkdownMessageStatic({
@@ -36,7 +38,8 @@ export function MarkdownMessageStatic({
 }: MarkdownMessageStaticProps) {
   const grammarsReady = useSyncExternalStore(onGrammarReady, () => readyLanguageIds().length)
   const [editor] = useState(() => createStaticEditor({ plugins: chatComposerPluginsStatic }))
-  const value = useMemo(() => parsedValue(children, grammarsReady), [children, grammarsReady])
+  const [parsedValue] = useState(parsedValueMemo)
+  const value = parsedValue(children, grammarsReady)
   const openFence = useMemo(
     () => (diagrams ? openDiagramFence(children, 0) : null),
     [diagrams, children],
