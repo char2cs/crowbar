@@ -1,5 +1,5 @@
 id: UF-REV-01
-surfaces: [api]
+surfaces: [api, shell, pane]
 variants: [steady, ext-off, ext-on-after-off, ext-crash]
 given:
   - provider: claude-echo
@@ -70,7 +70,54 @@ when:
       action: document.put
       args: {workspaceId: 7a140000-0000-4000-8000-000000000001, path: README.md, content: "edited line\n"}
       expect: {status: 200}
+  - post:
+      action: home.folder.create
+      args: {projectId: "${appSpace}", id: 7a140000-0000-4000-8000-0000000000f1, name: Notes, parentId: "${worktreeFolder}"}
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a140000-0000-4000-8000-000000000201
+        folder: 7a140000-0000-4000-8000-0000000000f1
+        provider: claude
+      expect: {status: 201}
+  - click: {target: "space-quick-${appSpace}"}
+  - clock.advance: 1s
+  - click: {target: row-7a140000-0000-4000-8000-000000000001}
+  - pane.check:
+      label: "Message the agent"
+      script: "(() => { const chip = document.querySelector('[aria-label=\"Review changes\"]'); chip?.click(); return { pressed: chip !== null }; })()"
+      expect: {/pressed: true}
+      deadline: 30s
+  - pane.check:
+      label: "Review view"
+      script: "(() => { const tab = [...document.querySelectorAll('[role=\"tab\"], button')].find((button) => button.textContent.startsWith('Files changed')); tab?.click(); return { pressed: tab !== undefined }; })()"
+      expect: {/pressed: true}
+      deadline: 30s
 then:
+  - pane.check:
+      label: "Review view"
+      script: "(() => { const read = (node) => node.nodeType === 3 ? node.data : [node.shadowRoot, ...node.childNodes].filter(Boolean).map(read).join(''); const shown = read(document.body); return { file: shown.includes('notes.txt'), diff: shown.includes('alpha') && shown.includes('edited line') }; })()"
+      expect: {/file: true, /diff: true}
+      deadline: 30s
+  - get:
+      action: git.action
+      args:
+        actionId: git.review-scope
+        origin: user
+        spaceId: "${appSpace}"
+        threadId: 7a140000-0000-4000-8000-000000000201
+      expect: {status: 200}
+  - get:
+      action: git.action
+      args:
+        actionId: git.diff
+        origin: user
+        spaceId: "${appSpace}"
+        threadId: 7a140000-0000-4000-8000-000000000201
+        values: {view: sides, path: README.md}
+      expect: {status: 200, /value/@json/new: "edited line\n"}
   - get:
       action: git.action
       args:
