@@ -60,6 +60,8 @@ mod tests {
     use super::*;
     use crate::test_support::{FakeDaemon, local_store, local_store_over};
 
+    const YIELDS: usize = 1000;
+
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     enum Step {
         Lose,
@@ -127,9 +129,12 @@ mod tests {
         let dialled = daemon.seen().len();
         let pressed = tokio::time::Instant::now();
         data.retry_projects();
-        while daemon.seen().len() == dialled {
+        let mut left = YIELDS;
+        while daemon.seen().len() == dialled && left > 0 {
+            left -= 1;
             tokio::task::yield_now().await;
         }
+        assert!(daemon.seen().len() > dialled, "dialled again");
         assert_eq!(pressed.elapsed(), std::time::Duration::ZERO);
     }
 }
