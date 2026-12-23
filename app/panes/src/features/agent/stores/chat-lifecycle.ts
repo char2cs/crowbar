@@ -7,14 +7,26 @@ import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 
-const forgetters = new Set<(chatId: string) => void>()
+type Forget = (chatId: string) => void
 
-export function forgetWithChat(forget: (chatId: string) => void): void {
-  forgetters.add(forget)
+function createForgetters() {
+  const forgetters = new Set<Forget>()
+  return {
+    add(forget: Forget): void {
+      forgetters.add(forget)
+    },
+    run(chatId: string): void {
+      for (const drop of forgetters) drop(chatId)
+    },
+  }
 }
 
+const forgetters = createForgetters()
+
+export const forgetWithChat = forgetters.add
+
 function forget(chatId: string) {
-  for (const drop of forgetters) drop(chatId)
+  forgetters.run(chatId)
   windowPaneStore.getState().paneActions.forgetChat(chatId)
 }
 
