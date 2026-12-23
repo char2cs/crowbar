@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -16,6 +17,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/stretchr/testify/assert"
+
 	contentblob "github.com/char2cs/crowbar/api/internal/adapter/blob"
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
 	"github.com/char2cs/crowbar/api/internal/adapter/extension/blob"
@@ -25,10 +28,12 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
 	domainstorage "github.com/char2cs/crowbar/api/internal/domain/storage"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/held"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	portstorage "github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
 	portstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -1092,6 +1097,23 @@ type durable struct {
 	handoff portstore.Keyed[record.Migration, string]
 }
 
+type diesAfterCommit struct {
+	portstorage.Committer
+}
+
+func (d diesAfterCommit) Commit(
+	ctx context.Context,
+	owner domainextension.ID,
+	changes held.Changes,
+	transaction func(write func(native any) error) error,
+) error {
+	if err := d.Committer.Commit(ctx, owner, changes, transaction); err != nil {
+		return err
+	}
+	runtime.Goexit()
+	return nil
+}
+
 func newDurableRig(
 	t *testing.T,
 ) (
@@ -1315,6 +1337,68 @@ func TestMigrate_AFailureLeavesStorageUntouched(t *testing.T) {
 			require.Equal(t, before.blobs, after.blobs)
 			require.Equal(t, before.handoff, after.handoff)
 			require.Equal(t, before.storage, after.storage)
+		})
+	}
+}
+
+func (d *durable) dies(
+	t *testing.T,
+) {
+	t.Helper()
+	path := packageAt(t, nextVersion, grownStorage)
+	died := make(chan struct{})
+	go func() {
+		defer close(died)
+		_, _, err := d.ext.Package.Install(context.Background(), path)
+		assert.Fail(t, "the engine did not die", err)
+	}()
+	<-died
+	require.NoError(t, inflight.WriteMarker(d.state, inflight.Marker{Clean: true}))
+}
+
+func TestMigrate_ADeathLeavesAllOrNothing(t *testing.T) {
+	blamedExits := strings.Repeat(time.Now().UTC().Format(time.RFC3339Nano)+" demo\n", 3)
+	tests := []struct {
+		name      string
+		committed bool
+		exits     string
+		migrates  int
+		want      func(before stored) stored
+	}{
+		{"before the commit, blamed", false, blamedExits, 0, func(before stored) stored { return before }},
+		{"before the commit, unblamed", false, "", 1, migrated},
+		{"right after the commit", true, "", 0, migrated},
+		{"right after the commit, blamed", true, blamedExits, 0, migrated},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := newDurableRig(t)
+			before := d.seed(t)
+			commits := d.ports.Storage.Commits
+			dying := !tt.committed
+			d.guest.within = func(ctx context.Context) {
+				d.rewrite(t, ctx)
+				if dying {
+					runtime.Goexit()
+				}
+			}
+			if tt.committed {
+				d.ports.Storage.Commits = diesAfterCommit{commits}
+				d.restart(t, nil)
+			}
+			d.dies(t)
+			dying = false
+			d.ports.Storage.Commits = commits
+			d.restart(t, nil)
+			d.recordExits(t, tt.exits)
+			calls := len(d.guest.called(migrateExit))
+
+			_, err := d.ext.Process.Boot(context.Background())
+
+			require.NoError(t, err)
+			require.Equal(t, tt.want(before), d.stored(t))
+			require.Len(t, d.guest.called(migrateExit), calls+tt.migrates)
+			require.Nil(t, d.held(t).Staged)
 		})
 	}
 }
