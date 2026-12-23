@@ -17,11 +17,11 @@ impl Intent {
             Self::ThreadPlaced { placing, .. } => store
                 .threads
                 .get(id)
-                .is_none_or(|thread| thread_is_at(thread, placing)),
+                .is_none_or(|thread| thread_is_at(store, thread, placing)),
             Self::FolderPlaced { placing, .. } => store
                 .folders
                 .get(id)
-                .is_none_or(|folder| folder_is_at(folder, placing)),
+                .is_none_or(|folder| folder_is_at(store, folder, placing)),
             Self::FolderMade { .. } => store.folders.get(id).is_some(),
             Self::OperationRetried { .. } => store
                 .operations
@@ -70,25 +70,47 @@ impl Intent {
 }
 
 fn thread_is_at(
+    store: &Entities,
     thread: &ThreadRecord,
     placing: &Placing,
 ) -> bool {
-    let filed = Some(&thread.parent_thread_id).filter(|parent| !parent.is_empty());
-    filed.unwrap_or(&thread.folder_id) == &placing.parent && is_nth(thread.order, placing)
+    let level = (thread.space_id.as_str(), parent_of(thread));
+    level.1 == placing.parent && rows_before(store, level, thread.order) == placing.index
 }
 
 fn folder_is_at(
+    store: &Entities,
     folder: &FolderRecord,
     placing: &Placing,
 ) -> bool {
-    folder.parent_id == placing.parent && is_nth(folder.order, placing)
+    let level = (folder.space_id.as_str(), folder.parent_id.as_str());
+    level.1 == placing.parent && rows_before(store, level, folder.order) == placing.index
 }
 
-fn is_nth(
+fn parent_of(thread: &ThreadRecord) -> &str {
+    let filed = Some(&thread.parent_thread_id).filter(|parent| !parent.is_empty());
+    filed.unwrap_or(&thread.folder_id)
+}
+
+fn rows_before(
+    store: &Entities,
+    level: (&str, &str),
     order: i64,
-    placing: &Placing,
-) -> bool {
-    usize::try_from(order).is_ok_and(|order| order == placing.index)
+) -> usize {
+    let threads = store
+        .threads
+        .values()
+        .filter(|thread| (thread.space_id.as_str(), parent_of(thread)) == level)
+        .map(|thread| thread.order);
+    let folders = store
+        .folders
+        .values()
+        .filter(|folder| (folder.space_id.as_str(), folder.parent_id.as_str()) == level)
+        .map(|folder| folder.order);
+    threads
+        .chain(folders)
+        .filter(|other| *other < order)
+        .count()
 }
 
 fn is_open(operation: &OperationRecord) -> bool {
@@ -194,34 +216,62 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_placed_row_is_recorded_once_it_has_that_parent_and_position() {
-        let store = store_of(&[
-            ("thread", "t", r#"{"thread":"t","folderId":"f","order":1}"#),
+    fn placed_rows() -> Entities {
+        store_of(&[
+            (
+                "thread",
+                "new",
+                r#"{"thread":"new","folderId":"f","order":-1}"#,
+            ),
+            ("thread", "t", r#"{"thread":"t","folderId":"f","order":0}"#),
+            ("folder", "g", r#"{"id":"g","parentId":"f","order":3}"#),
+            (
+                "thread",
+                "other",
+                r#"{"thread":"other","spaceId":"q","folderId":"f","order":-2}"#,
+            ),
             (
                 "thread",
                 "c",
                 r#"{"thread":"c","folderId":"f","parentThreadId":"t"}"#,
             ),
-            ("folder", "f", r#"{"id":"f","parentId":"r","order":2}"#),
-        ]);
-        let thread = |id: &str, placing| Intent::ThreadPlaced {
-            thread: id.into(),
-            placing,
-        };
-        let folder = |placing| Intent::FolderPlaced {
-            folder: "f".into(),
-            placing,
-        };
-        let cases = [
-            (thread("t", placing("f", 1)), true),
-            (thread("t", placing("f", 0)), false),
-            (thread("t", placing("g", 1)), false),
-            (thread("c", placing("t", 0)), true),
-            (folder(placing("r", 2)), true),
-            (folder(placing("", 2)), false),
-        ];
-        for (intent, recorded) in cases {
+            ("folder", "f", r#"{"id":"f","parentId":"r","order":7}"#),
+        ])
+    }
+
+    fn placed_intent((id, parent, index): Placed) -> Intent {
+        let (id, placing) = (id.to_owned(), placing(parent, index));
+        match id.as_str() {
+            "f" | "g" => Intent::FolderPlaced {
+                folder: id,
+                placing,
+            },
+            _ => Intent::ThreadPlaced {
+                thread: id,
+                placing,
+            },
+        }
+    }
+
+    type Placed = (&'static str, &'static str, usize);
+
+    const CASES: [(Placed, bool); 9] = [
+        (("t", "f", 1), true),
+        (("t", "f", 0), false),
+        (("t", "g", 1), false),
+        (("new", "f", 0), true),
+        (("c", "t", 0), true),
+        (("g", "f", 2), true),
+        (("g", "f", 3), false),
+        (("f", "r", 0), true),
+        (("f", "", 0), false),
+    ];
+
+    #[test]
+    fn a_placed_row_is_recorded_once_it_has_that_parent_and_position() {
+        let store = placed_rows();
+        for (placed, recorded) in CASES {
+            let intent = placed_intent(placed);
             assert_eq!(intent.is_recorded(&store), recorded, "{intent:?}");
             let listed = intent.placing().map(|placing| placing.row.as_str());
             assert_eq!(listed, Some("t"));
