@@ -86,10 +86,9 @@ export function extensionRows(
   host?: string,
 ): Row[] {
   const { names } = read
-  return read.records
-    .filter((record) => record.desired !== 'uninstalling')
-    .map((record) => {
-      const grants = read.grants.filter((g) => g.extension === record.id)
-      return rowOf(record, { names, grants, failures, host })
-    })
+  return read.records.flatMap((record) => {
+    if (record.desired === 'uninstalling') return []
+    const grants = read.grants.filter((g) => g.extension === record.id)
+    return [rowOf(record, { names, grants, failures, host })]
+  })
 }
