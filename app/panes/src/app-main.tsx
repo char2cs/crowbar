@@ -17,6 +17,7 @@ import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopbac
 import { installGlobalReporting } from '@/lib/errors/report'
 import { startStream } from '@/core/stream/stream'
 import { followSpaces } from '@/core/entities/entity/follow-spaces'
+import { followExtensions } from '@/core/entities/extension/follow-extensions'
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import '@/core/entities/entity/entity-store'
 import { installAppEditor } from '@/features/editor/host/app-editor'
@@ -30,6 +31,7 @@ disposeOnHotReload(import.meta.hot, installGlobalReporting())
 
 disposeOnHotReload(import.meta.hot, startStream())
 disposeOnHotReload(import.meta.hot, followSpaces())
+disposeOnHotReload(import.meta.hot, followExtensions())
 disposeOnHotReload(import.meta.hot, followChatLifecycle())
 
 enableMapSet()
