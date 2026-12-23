@@ -24,7 +24,7 @@ when:
   - get:
       action: home.folder.list
       args: {projectId: "${space.main.id}"}
-      expect: {status: 200, "/folders/[id=7a120000-0000-4000-8000-0000000006a1]/order": 2, "/folders/[id=7a120000-0000-4000-8000-0000000006a2]/order": 3}
+      expect: {status: 200, "/folders/[id=7a120000-0000-4000-8000-0000000006a1]/order": 1, "/folders/[id=7a120000-0000-4000-8000-0000000006a2]/order": 2}
   - id: reorder
     post:
       action: home.folder.update
