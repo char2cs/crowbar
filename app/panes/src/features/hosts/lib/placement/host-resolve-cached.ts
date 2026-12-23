@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { isHostSynced } from '@/core/entities/sidebar/host-synced'
+import { isAwaitingCreate } from '@/core/entities/operation/list/space-of-key'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { hasLocalDaemon } from '@/features/hosts/lib/transport/local-daemon'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
@@ -33,11 +34,12 @@ export function isChatRecalled(chatId: string): boolean {
 }
 
 export function feedHostOf(chatId: string): string | null {
-  return chatHostOf(chatId) ?? cachedHost('', chatId)
+  return isAwaitingCreate(chatId) ? null : (chatHostOf(chatId) ?? cachedHost('', chatId))
 }
 
 export function useFeedHost(chatId: string): string | null {
   const resolved = useChatHost(chatId)
   const cached = useSyncExternalStore(subscribeHostResolution, () => cachedHost('', chatId))
-  return resolved ?? cached
+  const awaiting = useSyncExternalStore(subscribeHostResolution, () => isAwaitingCreate(chatId))
+  return awaiting ? null : (resolved ?? cached)
 }

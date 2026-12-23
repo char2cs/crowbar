@@ -9,6 +9,7 @@ import {
 } from '@/features/agent/api/chat/agent-chat-commands'
 import { attachFeed } from '@/features/agent/stores/feed/chat-feed'
 import { chatHostOf } from '@/lib/host/host-resolve'
+import { feedHostOf } from '@/features/hosts/lib/placement/host-resolve-cached'
 import { promptStashRegistry } from '@/features/agent/stores/prompt/prompt-stash-registry'
 import {
   addPromptStash,
@@ -29,6 +30,7 @@ import {
   mayBeHeld,
   newestRetractable,
   nextToSend,
+  onCarriedShown,
   onRowsApplied,
   onSendFailed,
   onSending,
@@ -45,6 +47,7 @@ import type { PromptInput } from '@/features/agent/stores/prompt/prompt-input'
 import type { SendResult } from '@/features/agent/stores/outbox/send-result'
 
 const QUEUED = 'queued'
+const SENDING = 'sending'
 const FAILED = 'failed'
 const CONFLICT_STATUS = 409
 const NO_ITEMS: OutboxItem[] = []
@@ -129,7 +132,7 @@ function update(chatId: string, change: (items: OutboxItem[]) => OutboxItem[]) {
   stashUnsent(chatId, before, next)
   const { [chatId]: _old, ...rest } = chatStore.getState().outbox
   chatStore.setState({ outbox: next.length > 0 ? { ...rest, [chatId]: next } : rest })
-  const hostId = next.length > 0 && !feedHolds.has(chatId) ? chatHostOf(chatId) : null
+  const hostId = next.length > 0 && !feedHolds.has(chatId) ? feedHostOf(chatId) : null
   if (hostId) feedHolds.keep(chatId, attachFeed(hostId, chatId))
   if (next.length === 0) feedHolds.release(chatId)
 }
@@ -252,8 +255,9 @@ function redrainOnFeedChange(state: ChatStoreState, prev: ChatStoreState) {
   for (const chatId of Object.keys(state.outbox)) {
     const feed = state.feeds[chatId]
     const was = prev.feeds[chatId]
-    if (feed?.facts === was?.facts && feed?.status === was?.status) continue
-    if (feed) update(chatId, (items) => onRowsApplied(items, feed.facts))
+    const unchanged = feed?.facts === was?.facts && feed?.status === was?.status
+    if (unchanged && feed?.order === was?.order) continue
+    if (feed) update(chatId, (items) => onCarriedShown(onRowsApplied(items, feed.facts), feed))
     drain(chatId)
   }
 }
@@ -297,6 +301,23 @@ export function sendPrompt(wsId: string, chatId: string, input: PromptInput): Se
   update(chatId, (items) => [...items, item])
   drain(chatId)
   return { ok: true }
+}
+
+export function recordCarriedPrompt(chatId: string, text: string): void {
+  watch()
+  const item: OutboxItem = {
+    requestId: mintRequestId(),
+    wsId: chatId,
+    text,
+    state: SENDING,
+    carried: true,
+    acceptsDuring: [],
+  }
+  update(chatId, (items) => [...items, item])
+}
+
+export function dropCarriedPrompt(chatId: string): void {
+  update(chatId, (items) => items.filter((item) => !item.carried))
 }
 
 export function retractNewest(wsId: string, chatId: string): Promise<string | null> | null {
@@ -374,12 +395,12 @@ export function retryPrompt(
 
 export function discardPrompt(chatId: string, requestId: string) {
   update(chatId, (items) =>
-    items.filter((item) => item.requestId !== requestId || item.state === 'sending'),
+    items.filter((item) => item.requestId !== requestId || item.state === SENDING),
   )
 }
 
 export function discardUnsent(chatId: string) {
-  update(chatId, (items) => items.filter((item) => item.state === 'sending'))
+  update(chatId, (items) => items.filter((item) => item.state === SENDING))
 }
 
 export function holdForTerminal(chatId: string): () => void {

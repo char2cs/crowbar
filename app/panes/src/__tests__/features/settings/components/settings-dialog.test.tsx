@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
@@ -14,6 +14,17 @@ vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
   ],
 }))
 
+const api = vi.hoisted(() => ({ fetch: vi.fn() }))
+vi.mock('@/lib/api/fetch', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/fetch')>()),
+  apiFetch: api.fetch,
+}))
+
+import {
+  ExtensionDaemon,
+  extensionRecord,
+  grantOf,
+} from '@/__tests__/__fixtures__/daemon/extension-daemon'
 import SettingsDialog from '@/features/settings/components/settings-dialog'
 import { SETTINGS_TAB_ITEMS } from '@/features/settings/components/nav/settings-tab-items'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
@@ -75,5 +86,62 @@ describe('Settings dialog — Agents tab registration', () => {
     render(<SettingsDialog isOpen onClose={() => {}} />)
     expect(screen.getByTestId('provider-connected-claude')).toBeInTheDocument()
     expect(screen.getByTestId('provider-toggle-claude')).toBeInTheDocument()
+  })
+})
+
+describe('Settings dialog — Extensions', () => {
+  let daemon: ExtensionDaemon
+
+  beforeEach(() => {
+    daemon = new ExtensionDaemon()
+    daemon.records = [extensionRecord('git', { desired: 'enabled', state: 'running' })]
+    daemon.grants = [grantOf('git', 'process:git')]
+    api.fetch.mockImplementation(daemon.fetch)
+  })
+
+  const open = async () => {
+    act(() => useUIState.getState().openSettingsDialog('extensions'))
+    render(<SettingsDialog isOpen onClose={() => {}} />)
+    return screen.findByRole('switch', { name: 'Turn Git on' })
+  }
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+  it('shows the page it was asked for', async () => {
+    expect(await open()).toBeChecked()
+    expect(SETTINGS_TAB_ITEMS.find((t) => t.id === 'extensions')?.label).toBe('Extensions')
+  })
+
+  it('turns one off at once, and back on when the daemon refuses', async () => {
+    daemon.grants = [grantOf('git', 'process:git', 'approved')]
+    const toggle = await open()
+
+    fireEvent.click(toggle)
+
+    expect(toggle).not.toBeChecked()
+    expect(daemon.writes).toEqual([
+      expect.objectContaining({ path: '/v1/extensions/git/disable', method: 'POST' }),
+    ])
+    await act(async () => daemon.held[0].reject(new Error('no disk')))
+    await waitFor(() => expect(toggle).toBeChecked())
+    expect(screen.getByRole('alert')).toHaveTextContent('no disk')
+  })
+
+  it('approves a permission at once and takes it back when refused', async () => {
+    await open()
+    click('Git details')
+
+    click('Approve Run git')
+
+    expect(screen.getByRole('button', { name: 'Revoke Run git' })).toBeInTheDocument()
+    expect(daemon.writes).toEqual([
+      expect.objectContaining({
+        path: '/v1/permissions',
+        body: { extension: 'git', grant: 'process:git' },
+      }),
+    ])
+    await act(async () => daemon.held[0].reject(new Error('no disk')))
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Approve Run git' })).toBeInTheDocument(),
+    )
   })
 })

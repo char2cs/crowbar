@@ -5,10 +5,9 @@ import { report, UNREACHED } from '@/lib/errors/report'
 import { putLocalOperation } from '@/core/entities/operation/list/operations'
 import type { Operation } from '@/core/entities/operation/operation'
 import { forgetLocalOperation } from '@/lib/store/local-operations'
-import { createSurfaceFor } from '@/features/agent/api/provider/agent-providers-api'
-import { presetChatLandingPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import type { DraftSpec } from './draft-spec'
+import { showSentThread, takeBackSentThread } from './draft-thread'
 import { enabledProvider, readUnreadHostProviders } from '../action/thread-create'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 
@@ -23,6 +22,7 @@ interface DraftStart {
   providerId: string
   presentation: LandingChatPresentation
   prompt: string
+  sent: string
   footers: FooterSubmit[]
   onCreated: (chatId: string) => Promise<void>
 }
@@ -78,21 +78,28 @@ function creating({ draft }: DraftStart, id: string): Operation {
   }
 }
 
+function takeBack({ draft }: DraftStart, id: string): void {
+  forgetLocalOperation(id)
+  takeBackSentThread(draft, id)
+}
+
+async function posted(start: DraftStart, id: string): Promise<boolean> {
+  try {
+    const provider = await chosenProvider(start.draft.spaceId, start.providerId)
+    if (provider) await post(start, { id, provider: provider.id, surface: start.presentation })
+    return !!provider
+  } catch (err) {
+    report(err, { action: COULD_NOT_START, fallback: UNREACHED })
+    return false
+  }
+}
+
 export async function startDraftThread(start: DraftStart): Promise<void> {
-  const provider = await chosenProvider(start.draft.spaceId, start.providerId)
-  if (!provider) return
-  const surface = createSurfaceFor(provider, start.presentation)
   const id = crypto.randomUUID()
   const local = creating(start, id)
   putLocalOperation(local)
-  try {
-    await post(start, { id, provider: provider.id, surface })
-  } catch (err) {
-    forgetLocalOperation(id)
-    report(err, { action: COULD_NOT_START, fallback: UNREACHED })
-    return
-  }
+  showSentThread(start.draft, id, { text: start.sent, presentation: start.presentation })
+  if (!(await posted(start, id))) return takeBack(start, id)
   putLocalOperation({ ...local, state: 'succeeded' })
-  if (surface) presetChatLandingPresentation(id, surface)
   await start.onCreated(id)
 }

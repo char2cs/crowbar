@@ -9,7 +9,7 @@ final class RowMenu: NSObject {
     let icon: String?
     let destructive: Bool
     let enabled: Bool
-    let confirm: (title: String, message: String)?
+    let confirm: (title: String, message: String, label: String)?
 
     var attributes: UIMenuElement.Attributes {
       let danger: UIMenuElement.Attributes = destructive ? .destructive : []
@@ -94,7 +94,11 @@ final class RowMenu: NSObject {
     guard let id = raw["id"] as? String, let title = raw["title"] as? String else { return nil }
     let confirm = (raw["confirm"] as? [String: Any])
       .map {
-        (title: $0["title"] as? String ?? title, message: $0["message"] as? String ?? "")
+        (
+          title: $0["title"] as? String ?? title,
+          message: $0["message"] as? String ?? "",
+          label: $0["confirmLabel"] as? String ?? title
+        )
       }
     return Action(
       id: id,
@@ -170,7 +174,7 @@ final class RowMenu: NSObject {
     alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
     alert.addAction(
       UIAlertAction(
-        title: action.title,
+        title: confirm.label,
         style: action.destructive ? .destructive : .default,
         handler: { [weak self] _ in self?.send(picked) }
       )

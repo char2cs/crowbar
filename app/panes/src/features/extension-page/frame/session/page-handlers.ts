@@ -1,3 +1,4 @@
+import type { ModalHandlers } from './modal-handlers'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
 
 export interface PageHandlers {
@@ -6,4 +7,5 @@ export interface PageHandlers {
   keepState(state: unknown): void
   keepTitle(title: string): void
   command(command: string): void
+  modal?: ModalHandlers
 }

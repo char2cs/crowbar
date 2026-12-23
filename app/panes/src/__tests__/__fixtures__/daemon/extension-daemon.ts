@@ -20,7 +20,8 @@ export const grantOf = (extension: string, capability: string, state = 'needs-ap
 export class ExtensionDaemon {
   records = [extensionRecord('git')]
   grants = [grantOf('git', 'process:git')]
-  names = [{ id: 'git', name: 'Git' }]
+  names: { id: string; name: string; settings?: unknown[] }[] = [{ id: 'git', name: 'Git' }]
+  stored: { key: string; space?: string; value: string }[] = []
   writes: { path: string; method: string; body?: unknown; hostId?: string }[] = []
   reads: string[] = []
   held: ReturnType<typeof deferred<void>>[] = []
@@ -44,6 +45,7 @@ export class ExtensionDaemon {
     this.reads.push(`${hostId} ${path}`)
     if (this.down) throw new Error('unreachable')
     if (path === '/v1/permissions') return structuredClone(this.grants)
+    if (path === '/v1/settings') return structuredClone(this.stored)
     if (path === '/v1/extensions') return { extensions: structuredClone(this.records) }
     return { extensions: this.names }
   }

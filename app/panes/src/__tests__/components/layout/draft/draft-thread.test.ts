@@ -19,7 +19,11 @@ const { sendPrompt, setChatPermissionLevel, uploadDraftFiles } = vi.hoisted(() =
   setChatPermissionLevel: vi.fn(),
   uploadDraftFiles: vi.fn(),
 }))
-vi.mock('@/features/agent/stores/outbox/chat-outbox', () => ({ sendPrompt }))
+vi.mock('@/features/agent/stores/outbox/chat-outbox', () => ({
+  sendPrompt,
+  recordCarriedPrompt: vi.fn(),
+  dropCarriedPrompt: vi.fn(),
+}))
 vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({ setChatPermissionLevel }))
 vi.mock('@/features/agent/composer/attach/upload-draft-files', () => ({ uploadDraftFiles }))
 
@@ -27,6 +31,7 @@ import {
   draftLanding,
   draftOfPane,
   finishDraftThread,
+  showSentThread,
   useDraftSendingStore,
 } from '@/components/layout/draft/draft-thread'
 import type { DraftSpec } from '@/components/layout/draft/draft-spec'
@@ -64,13 +69,18 @@ beforeEach(() => {
   })
 })
 
-function watchRetarget(): void {
-  seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
-  const stop = windowPaneStore.subscribe((state) => {
-    if (state.panes[held.paneId]?.chatId !== 'c1') return
-    calls.push('retarget')
+function watchLeave(): void {
+  pickForDraft(held.draftId, { model: 'sonnet' })
+  const stop = useDraftPickStore.subscribe((picks) => {
+    if (picks[held.draftId]) return
+    calls.push('leave')
     stop()
   })
+}
+
+function sendFromPane(chatId: string): void {
+  seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
+  showSentThread(held, chatId, { text: 'hello', presentation: 'chat' })
 }
 
 describe('finishDraftThread', () => {
@@ -99,7 +109,7 @@ describe('finishDraftThread', () => {
   })
 
   it('moves the pane to the new chat even when the hand-over throws', async () => {
-    seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
+    sendFromPane('c1')
     sendPrompt.mockImplementation(() => {
       throw new Error('broken')
     })
@@ -112,15 +122,14 @@ describe('finishDraftThread', () => {
   })
 
   it('queues the prompt behind the permission write before leaving the draft', async () => {
-    watchRetarget()
+    watchLeave()
     await finishDraftThread(held, 'c1', { ...prompt, permissionLevel: 'trusted' }, () => '')
-    expect(calls).toEqual(['level', 'send', 'retarget'])
+    expect(calls).toEqual(['level', 'send', 'leave'])
   })
 
   it('uploads to the new chat, sends the links with the prompt, then leaves the draft', async () => {
-    watchRetarget()
+    watchLeave()
     holdDraftFiles(held.draftId, files)
-    pickForDraft(held.draftId, { model: 'sonnet' })
 
     await finishDraftThread(held, 'c1', { ...prompt, files }, () => 'and more')
 
@@ -130,7 +139,7 @@ describe('finishDraftThread', () => {
       text: 'hello\n\n[a.txt](ref)',
       acceptsDuring: [],
     })
-    expect(calls).toEqual(['upload', 'send', 'retarget'])
+    expect(calls).toEqual(['upload', 'send', 'leave'])
     expect(readDraft('c1')).toBe('and more')
     expect(useDraftFilesStore.getState()[held.draftId]).toEqual([])
     expect(useDraftPickStore.getState()[held.draftId]).toBeUndefined()
@@ -161,11 +170,11 @@ describe('finishDraftThread', () => {
 
   it('locks the new chat’s composer for the hand-over, and unlocks it before leaving', async () => {
     const release = holdUpload()
-    seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
-    const lockedAtRetarget: unknown[] = []
-    const stop = windowPaneStore.subscribe((state) => {
-      if (state.panes[held.paneId]?.chatId !== 'c1') return
-      lockedAtRetarget.push(useDraftSendingStore.getState().c1)
+    pickForDraft(held.draftId, { model: 'sonnet' })
+    const lockedAtLeave: unknown[] = []
+    const stop = useDraftPickStore.subscribe((picks) => {
+      if (picks[held.draftId]) return
+      lockedAtLeave.push(useDraftSendingStore.getState().c1)
       stop()
     })
 
@@ -174,7 +183,7 @@ describe('finishDraftThread', () => {
     expect(useDraftSendingStore.getState().c1).toBe(true)
     release()
     await finished
-    expect(lockedAtRetarget).toEqual([false])
+    expect(lockedAtLeave).toEqual([false])
   })
 
   it('keeps text already in the new chat’s draft, behind the prompt until it is sent', async () => {
@@ -240,7 +249,7 @@ describe('finishDraftThread', () => {
       arrange: uploadFails,
       from: draft,
       first: prompt,
-      kept: 'hello',
+      kept: 'hello\n\nand more',
       toast: { title: 'Could not attach that file' },
     },
     {
@@ -260,7 +269,6 @@ describe('finishDraftThread', () => {
       toast: null,
     },
   ])('$behaviour', async ({ arrange, from, first, kept, toast }) => {
-    watchRetarget()
     arrange()
     const added = vi.spyOn(toastManager, 'add')
 
@@ -274,12 +282,12 @@ describe('finishDraftThread', () => {
 
   it('sends nothing when an upload fails or the chat opens on its terminal', async () => {
     uploadFails()
-    watchRetarget()
+    watchLeave()
     await finishDraftThread(held, 'c1', { ...prompt, files }, () => '')
     await finishDraftThread(draft, 'c2', { ...terminal, files }, () => '')
 
     expect(sendPrompt).not.toHaveBeenCalled()
-    expect(calls).toEqual(['retarget'])
+    expect(calls).toEqual(['leave'])
   })
 
   it('opens on the terminal without sending when the draft chose it', async () => {

@@ -118,6 +118,13 @@ export function onRowsApplied(items: OutboxItem[], facts: TurnFacts): OutboxItem
   return left.length === items.length ? items : left
 }
 
+const hasUserRow = (feed: ChatFeed) => feed.order.some((id) => feed.items.get(id)?.kind === 'user')
+
+export function onCarriedShown(items: OutboxItem[], feed: ChatFeed): OutboxItem[] {
+  if (!items.some((item) => item.carried) || !hasUserRow(feed)) return items
+  return items.filter((item) => !item.carried)
+}
+
 const spoke = (feed: ChatFeed, turnId: string) =>
   feed.facts.output[turnId] === true ||
   feed.liveTail.some((id) => feed.items.get(id)?.turnId === turnId)
@@ -168,6 +175,7 @@ function retractablePrompt(feed: ChatFeed, item: UserItem | undefined): Retracta
 
 export function newestRetractable(items: OutboxItem[], feed: ChatFeed): Retractable | null {
   const newest = items.at(-1)
+  if (newest?.carried) return stopIfRunning(feed)
   if (newest) return retractableItem(newest)
   return retractablePrompt(feed, lastCrowbarPrompt(feed))
 }

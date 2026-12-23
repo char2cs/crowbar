@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent } from 'react'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
+import { changeOf } from '@/features/settings/lib/extensions/extension-change'
 import { useHostExtensions } from '@/features/settings/lib/extensions/use-host-extensions'
 import {
   onNativeChromeIntent,
@@ -10,12 +11,14 @@ import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/
 export function NativeExtensionsSettingsFeed({
   hostId,
   hostName,
+  spaceId,
 }: {
   hostId: string
   hostName: string
+  spaceId?: string
 }) {
   const remoteName = hostId === LOCAL_HOST.id ? undefined : hostName
-  const { status, extensions, change } = useHostExtensions(hostId, remoteName)
+  const { status, extensions, change } = useHostExtensions(hostId, remoteName, spaceId)
 
   useEffect(() => {
     setNativeExtensionsSettings({ hostId, hostName, status, extensions })
@@ -24,14 +27,11 @@ export function NativeExtensionsSettingsFeed({
   const onIntent = useEffectEvent((intent: NativeChromeIntent) => {
     switch (intent.type) {
       case 'setExtensionEnabled':
-        change({ id: intent.id, enabled: intent.enabled })
-        return
       case 'approveGrant':
-        change({ id: intent.extension, capability: intent.capability, approved: true })
-        return
       case 'revokeGrant':
-        change({ id: intent.extension, capability: intent.capability, approved: false })
-        return
+      case 'acceptUpdate':
+      case 'setExtensionSetting':
+        return change(changeOf(intent))
     }
   })
   useEffect(() => onNativeChromeIntent(onIntent), [])

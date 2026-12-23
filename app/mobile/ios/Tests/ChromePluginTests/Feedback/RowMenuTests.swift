@@ -14,6 +14,12 @@ final class RowMenuTests: XCTestCase {
     XCTAssertEqual(full?.destructive, true)
     XCTAssertEqual(full?.confirm?.title, "Delete")
     XCTAssertEqual(full?.confirm?.message, "Sure?")
+    XCTAssertEqual(full?.confirm?.label, "Delete")
+
+    let labelled = RowMenu.action([
+      "id": "detach", "title": "Detach main", "confirm": ["confirmLabel": "Detach"],
+    ])
+    XCTAssertEqual(labelled?.confirm?.label, "Detach")
 
     let plain = RowMenu.action(["id": "rename", "title": "Rename"])
     XCTAssertEqual(plain?.destructive, false)

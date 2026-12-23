@@ -1,8 +1,8 @@
-import { startThread } from '@/components/layout/action/thread-create'
 import { performRenameChat } from '@/components/sidebar/row/row-actions'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { applyEntityFrame, patchEntities } from '@/core/entities/entity/entity-store'
 import type { Folder } from '@/core/entities/wire/folder'
+import type { DraftTarget } from '@/entries/document/draft-target'
 import { entityKey } from '@/core/stream/scope/host-scope'
 import { nativePrompt } from '@/features/window/native-chrome/native-chrome-bridge'
 import { deleteFolder, patchFolder, postFolder } from '@/features/window/row-commands/tree-calls'
@@ -80,15 +80,13 @@ export function newThread(
   space: SpaceRef,
   row: SidebarRow,
   facts: RowFacts,
-  onCreated: (chatId: string) => Promise<void>,
-): Promise<void> {
-  return startThread({
-    inFlightKey: `thread:${row.id}`,
-    projectId: space.id,
-    workspaceId: space.id,
-    folderId: facts.thread?.folderId || facts.folder?.id,
-    parentThreadId: row.kind === CHAT ? row.id : undefined,
-    onCreated,
+  open: (target: DraftTarget) => void,
+): void {
+  open({
+    spaceId: space.id,
+    folderId: facts.thread?.folderId || facts.folder?.id || '',
+    parentThreadId: row.kind === CHAT ? row.id : '',
+    mode: 'new',
   })
 }
 

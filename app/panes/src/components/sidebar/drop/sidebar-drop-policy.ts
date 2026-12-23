@@ -10,7 +10,7 @@ function allowedModes(subjects: readonly SidebarRow[], target: DropTargetRow): A
   if (subjects.length === 0) return NO_MODES
   const ops = operationsState()
   if (subjects.some((s) => s.workspaceId && selectEntityBusy(ops, s.workspaceId))) return NO_MODES
-  if (subjects.some((s) => s.working)) return NO_MODES
+  if (!target.inTree && subjects.some((s) => s.working)) return NO_MODES
   if (subjects.some((s) => s.id === target.id)) return NO_MODES
   const movable = target.inTree || subjects.every((s) => s.kind === 'chat')
   return movable ? ALL_MODES : NO_MODES

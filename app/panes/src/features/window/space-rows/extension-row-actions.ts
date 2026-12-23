@@ -13,7 +13,8 @@ interface ResolvedAction {
   hold: boolean
   retry: boolean
   order: string
-  confirm: { title: string; message: string } | null
+  opens: Declared['opens']
+  confirm: { title: string; message: string; confirmLabel?: string } | null
 }
 
 interface ActionSubject {
@@ -50,10 +51,9 @@ function pushedStates(decorations: RowFacts['decorations']): Pushed[] {
 
 function doesSomething({ input, opens }: Declared): boolean {
   if (input) return false
-  if (!opens) return true
-  const opensElsewhere = Boolean(opens.newThread ?? (opens.ideTab || opens.sidebar))
-  if (opensElsewhere) return false
-  return !opens.modal || Boolean(opens.when)
+  const actsHere = !opens || opens.newThread || opens.modal
+  if (actsHere) return true
+  return !opens.ideTab && !opens.sidebar
 }
 
 function pascalCase(name: string): string {
@@ -72,10 +72,12 @@ function confirmOf(
   label: string,
   rowLabel: string,
 ): ResolvedAction['confirm'] {
-  const { confirm, hold } = declared
+  const { confirm, hold, opens } = declared
+  if (opens?.modal && !opens.when) return null
   if (confirm) {
     const params = state?.params ?? []
-    return { title: filled(confirm.title, params), message: filled(confirm.body, params) }
+    const words = { title: filled(confirm.title, params), message: filled(confirm.body, params) }
+    return confirm.confirmLabel ? { ...words, confirmLabel: confirm.confirmLabel } : words
   }
   if (!hold) return null
   return { title: `${label.replace(ELLIPSIS, '').trim()} ${rowLabel}?`, message: '' }
@@ -98,6 +100,7 @@ function resolved(
     hold: declared.hold,
     retry: declared.retry,
     order: declared.order,
+    opens: declared.opens,
     confirm: confirmOf(declared, state, label, rowLabel),
   }
 }

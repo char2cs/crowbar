@@ -3,6 +3,7 @@ import { useStore } from 'zustand'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
 import { AgentChatPaneGate } from '@/features/agent/pane/agent-chat-pane-gate'
 import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
+import { useChatStore } from '@/features/agent/stores/chat-store'
 import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -29,11 +30,6 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
   const active = useStore(chatSession, (s) => s.active)
   const surface = useStore(chatSession, (s) => s.surface)
   const wsId = usePaneWorkspace(chatId)
-  const title = useChatField(chatId ?? '', (c) => c?.title ?? '')
-
-  useEffect(() => {
-    if (title) client.setTitle(title)
-  }, [client, title])
 
   useEffect(() => {
     if (wsId) setActiveWorkspaceId(wsId)
@@ -44,6 +40,7 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
     <WorkspaceStoreContext.Provider value={paneStore(wsId)}>
       <ChatHeaderSlotProvider>
         <div className="chat-pane-host relative flex h-full min-h-0 w-full flex-col overflow-hidden">
+          <TabTitle chatId={chatId} client={client} />
           {!isDraftChatId(chatId) && <HostHeader chatId={chatId} wsId={wsId} client={client} />}
           <div className="min-h-0 flex-1">
             <AgentChatPaneGate
@@ -62,6 +59,16 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
       </ChatHeaderSlotProvider>
     </WorkspaceStoreContext.Provider>
   )
+}
+
+function TabTitle({ chatId, client }: { chatId: string; client: Pick<PaneClient, 'setTitle'> }) {
+  const named = useChatField(chatId, (c) => c?.title ?? '')
+  const sent = useChatStore((s) => s.outbox[chatId]?.find((item) => item.carried)?.text)
+  const title = named || (sent?.trim().split('\n', 1)[0]?.trim() ?? '')
+  useEffect(() => {
+    if (title) client.setTitle(title)
+  }, [client, title])
+  return null
 }
 
 function HostHeader({

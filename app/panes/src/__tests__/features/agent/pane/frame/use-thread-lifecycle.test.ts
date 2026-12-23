@@ -55,6 +55,19 @@ function failCreate(
   ])
 }
 
+const localCreate = {
+  id: 'c1',
+  kind: 'thread.create',
+  label: 'New thread',
+  spaceId: 'p1',
+  threadId: 'c1',
+  items: [],
+  dismissed: false,
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
+  local: true as const,
+}
+
 const lifecycle = () => renderHook(() => useThreadLifecycle('local', 'c1')).result
 const held = () => entityStore.getState().byKind.thread.c1?.data.state
 
@@ -80,6 +93,17 @@ describe('useThreadLifecycle', () => {
     { state: 'running' as const, shown: undefined },
   ])('reads a $state thread as $shown', ({ state, shown }) => {
     setThread(state)
+    expect(lifecycle().current?.state).toBe(shown)
+  })
+
+  it.each([
+    { state: 'accepted' as const, shown: 'pending' },
+    { state: 'succeeded' as const, shown: 'pending' },
+    { state: 'failed' as const, shown: undefined },
+  ])('reads a $state create of a thread not listed yet as $shown', ({ state, shown }) => {
+    useLocalOperationsStore.setState({
+      ops: { c1: { ...localCreate, state } },
+    })
     expect(lifecycle().current?.state).toBe(shown)
   })
 

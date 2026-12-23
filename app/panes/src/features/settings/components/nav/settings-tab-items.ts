@@ -1,4 +1,5 @@
 import {
+  Books,
   Bug,
   DeviceMobile,
   CodeBlock,
@@ -25,6 +26,7 @@ const SHARED_TAB_ITEMS: SettingsTabItem[] = [
   { id: 'terminal', label: 'Terminal', icon: TerminalWindow },
   { id: 'browser', label: 'Browser', icon: Globe },
   { id: 'providers', label: 'Agents', icon: Robot },
+  { id: 'extensions', label: 'Extensions', icon: Books },
   { id: 'active-sessions', label: 'Active sessions', icon: Pulse },
   { id: 'keybindings', label: 'Keybindings', icon: Keyboard },
 ]

@@ -1,8 +1,13 @@
+import { declaredDraft } from '@/components/layout/action/home-actions'
+import { declaredDialog } from '@/features/extension-page/dialog/dialog-request'
+import { useExtensionDialogStore } from '@/features/extension-page/dialog/dialog-store'
+import { report } from '@/lib/errors/report'
 import { treeDropTargets } from '@/components/sidebar/drop/tree-drop-targets'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import type { ExtensionContribution } from '@/core/entities/extension/extension-contribution'
 import type { HostedSpace } from '@/core/entities/hosted-space'
 import type { ActiveSession } from '@/core/entities/selection/active-session'
+import type { DraftTarget } from '@/entries/document/draft-target'
 import { killAgent } from '@/features/agent/lib/chat/kill-agent'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 import type { NativeSidebar } from '@/features/window/native-chrome/screen/native-sidebar'
@@ -13,7 +18,10 @@ import {
   removeRow,
   renameRow,
 } from '@/features/window/row-commands/core-row-commands'
-import { runExtensionRowAction } from '@/features/window/row-commands/extension-row-command'
+import {
+  actionFailure,
+  runExtensionRowAction,
+} from '@/features/window/row-commands/extension-row-command'
 import { moveRow } from '@/features/window/row-commands/row-move'
 import type { RowFacts } from '@/features/window/space-rows/row-facts'
 import { CORE_ROW_ACTION, extensionRowActions } from '@/features/window/space-rows/row-menu'
@@ -29,7 +37,7 @@ interface RowContext extends SpaceRows {
   menus: NativeSidebar['actions']
   contributions: readonly ExtensionContribution[]
   running: ReadonlyMap<string, ActiveSession>
-  openThread: (chatId: string) => Promise<void>
+  openDraft: (target: DraftTarget) => void
   closeList: () => void
 }
 
@@ -48,6 +56,47 @@ export function treeLocks({ rows, facts }: SpaceRows) {
   }
 }
 
+function drafted(context: RowContext, target: DraftTarget): void {
+  context.closeList()
+  context.openDraft(target)
+}
+
+type RowAction = ReturnType<typeof extensionRowActions>[number]
+
+interface Picked {
+  action: RowAction
+  row: SidebarRow
+  folderId?: string
+  folderKey?: string
+  threadId?: string
+}
+
+function draftFrom(context: RowContext, { action, row, folderId }: Picked): void {
+  const at = { spaceId: context.space.id, folderId: folderId ?? '', parentThreadId: '' }
+  const mode = action.opens?.newThread?.mode
+  const draft = declaredDraft(at, mode, actionFailure(action, row.label))
+  if (draft) drafted(context, draft)
+}
+
+function dialogFrom(context: RowContext, picked: Picked): boolean {
+  const { action, row, folderId, folderKey, threadId } = picked
+  if (!action.opens) return false
+  const { space, contributions } = context
+  const failed = actionFailure(action, row.label)
+  const target = { hostId: space.hostId, spaceId: space.id, threadId, folderKey, failed }
+  const extension = contributions.find((held) => held.id === action.extensionId)
+  try {
+    const at = { ...target, row: { rowId: row.id, folderId } }
+    const dialog = declaredDialog(extension, action.opens, at)
+    const opened = useExtensionDialogStore.getState().open(dialog)
+    context.closeList()
+    return opened
+  } catch (err) {
+    report(err, { action: failed })
+    return true
+  }
+}
+
 function runExtension(context: RowContext, row: SidebarRow, facts: RowFacts, actionId: string) {
   const action = extensionRowActions(row, facts, context.contributions).find(
     (held) => held.id === actionId,
@@ -55,8 +104,14 @@ function runExtension(context: RowContext, row: SidebarRow, facts: RowFacts, act
   if (!action) return
   const folderId = row.kind === 'folder' || facts.owner !== null ? facts.folder?.id : undefined
   const threadId = row.kind === 'chat' ? row.id : undefined
+  const owns = facts.folder?.owner === action.extensionId
+  const folderKey = owns ? facts.folder?.ownerKey : undefined
+  const picked = { action, row, folderId, folderKey, threadId }
+  if (action.opens?.newThread) return draftFrom(context, picked)
+  if (action.opens?.modal && !action.opens.when) return void dialogFrom(context, picked)
   const target = { space: context.space, rowId: row.id, label: row.label, folderId, threadId }
-  void runExtensionRowAction(action, target)
+  const reopen = () => dialogFrom(context, picked)
+  void runExtensionRowAction(action, { ...target, reopen })
 }
 
 function offeredRow(context: RowContext, rowId: string, actionId: string) {
@@ -74,8 +129,7 @@ function runMenuAction(context: RowContext, rowId: string, actionId: string): vo
   const { space } = context
   switch (actionId) {
     case CORE_ROW_ACTION.newThread:
-      context.closeList()
-      return void newThread(space, row, facts, context.openThread)
+      return newThread(space, row, facts, (target) => drafted(context, target))
     case CORE_ROW_ACTION.rename:
       return void renameRow(space, row, facts)
     case CORE_ROW_ACTION.newFolder:

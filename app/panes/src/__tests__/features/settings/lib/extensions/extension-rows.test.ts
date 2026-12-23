@@ -8,9 +8,8 @@ const rows = (
   failures: Record<string, string> = {},
 ) =>
   extensionRows(
-    { records: [extensionRecord('git', patch)], grants, names: {} },
-    failures,
-    'build-box',
+    { records: [extensionRecord('git', patch)], grants, names: {}, declared: {}, values: [] },
+    { failures, host: 'build-box' },
   )
 const row = (...args: Parameters<typeof rows>) => rows(...args)[0]
 
@@ -43,6 +42,40 @@ describe('extensionRows', () => {
   it('says an update waits when a version is staged', () => {
     expect(row({ stagedVersion: '2.0.0' }).updateWaiting).toBe(true)
     expect(row().updateWaiting).toBe(false)
+  })
+
+  it('lists what a waiting update asks for', () => {
+    const staged = {
+      version: '2.0.0',
+      adds: [{ kind: 'command', title: 'Prune' }],
+      grants: ['process:rm'],
+      templates: ['rm -rf build'],
+    }
+
+    expect(row({ staged, stagedVersion: '2.0.0' }).update).toEqual({
+      version: '2.0.0',
+      adds: ['A Prune command'],
+      asks: [{ label: 'run rm', sentence: expect.stringContaining('on build-box') }],
+      tools: [],
+      commands: ['rm -rf build'],
+    })
+    expect(row().update).toBeUndefined()
+  })
+
+  it('carries the extension’s own settings with their stored values', () => {
+    const declared = { key: 'git.x', section: 'S', title: 'T', description: '', scope: 'global' }
+    const [shown] = extensionRows(
+      {
+        records: [extensionRecord('git')],
+        grants: [],
+        names: {},
+        declared: { git: [{ ...declared, type: 'boolean', default: false }] },
+        values: [{ key: 'git.x', value: 'true' }],
+      },
+      { failures: {} },
+    )
+
+    expect(shown.settings).toEqual([expect.objectContaining({ key: 'git.x', value: true })])
   })
 
   it('lists what a review shows, naming the tools agents get and the host', () => {

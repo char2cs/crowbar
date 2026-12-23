@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { useNativeReadout } from '@/components/layout/readout/use-readout-lines'
 import { hostNetStateOf } from '@/components/layout/readout/face/build-readout-lines'
-import { handleCreateHomeThread } from '@/components/layout/action/home-actions'
+import { handleCreateHomeThread, openDraftThread } from '@/components/layout/action/home-actions'
 import { openHomeChat } from '@/components/layout/action/open-actions'
 import { useSidebarHostFilter } from '@/components/layout/sidebar-panel/use-sidebar-host-filter'
 import { hostStatusOf, subscribeHostStatusOf } from '@/features/hosts/lib/probe/host-status'
@@ -218,7 +218,7 @@ function rowContext(spaceId: string, { hostId, list }: Listening, navigate: Navi
   return {
     ...list,
     space: { id: spaceId, hostId },
-    openThread: (chatId) => openHomeChat(spaceId, spaceId, chatId, navigate),
+    openDraft: (target) => void openDraftThread(target, navigate),
     closeList: closeChatList,
   }
 }

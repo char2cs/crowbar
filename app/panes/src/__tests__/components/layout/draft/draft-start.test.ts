@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { startDraftThread } from '@/components/layout/draft/draft-start'
 import { filesBaseForWorkspace } from '@/lib/workspace/capability-url'
+import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { deferred } from '@/__tests__/__fixtures__/deferred'
 
 const calls = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -9,6 +16,7 @@ const calls = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: calls.apiFetch }))
 vi.mock('@/lib/host/host-resolve', () => ({
+  chatHostOf: () => null,
   hostIdForProject: () => 'local',
   hostIdForWorkspace: () => 'local',
 }))
@@ -33,6 +41,7 @@ const start = (over = {}) =>
     providerId: 'claude',
     presentation: 'chat',
     prompt: 'hello',
+    sent: 'hello',
     footers,
     onCreated,
     ...over,
@@ -44,7 +53,16 @@ beforeEach(() => {
   calls.enabledProvider.mockReturnValue({ id: 'claude', enabled: true })
   calls.apiFetch.mockResolvedValue({ id: 'x' })
   vi.spyOn(console, 'error').mockImplementation(() => {})
+  resetChatStore()
+  resetWindowPaneStoreForTests()
+  localStorage.clear()
+  seedChatPaneRecord(windowPaneStore, 'p1', 'draft-1', null)
 })
+
+const pane = () => windowPaneStore.getState().panes.p1
+const sentId = () => String(JSON.parse(calls.apiFetch.mock.calls[0]?.[1].body as string).id)
+const sentTexts = (chatId: string) =>
+  (chatStore.getState().outbox[chatId] ?? []).map((item) => item.text)
 
 describe('startDraftThread', () => {
   it('posts the folder, parent, prompt and footer values to the space and hands over the new id', async () => {
@@ -78,6 +96,60 @@ describe('startDraftThread', () => {
     arrange()
     await start()
     expect(onCreated).not.toHaveBeenCalled()
+  })
+
+  it('draws the sent prompt on the new thread before the daemon answers', async () => {
+    const answer = deferred<unknown>()
+    calls.apiFetch.mockReturnValue(answer.promise)
+    const started = start()
+
+    const id = String(pane()?.chatId)
+    expect(id).not.toBe('draft-1')
+    expect(sentTexts(id)).toEqual(['hello'])
+
+    answer.resolve({ id })
+    await started
+    expect(sentId()).toBe(id)
+    expect(pane()?.chatId).toBe(id)
+  })
+
+  it('takes the pane back to its draft when the create is refused', async () => {
+    calls.apiFetch.mockRejectedValue(new Error('refused'))
+
+    await start()
+
+    expect(pane()?.chatId).toBe('draft-1')
+    expect(pane()?.draft).toEqual({
+      spaceId: 's 1',
+      folderId: 'f1',
+      parentThreadId: 't1',
+      mode: 'new',
+    })
+    expect(sentTexts(sentId())).toEqual([])
+  })
+
+  it('brings back to the draft what was typed on a thread the daemon then refused', async () => {
+    const answer = deferred<unknown>()
+    calls.apiFetch.mockReturnValue(answer.promise)
+    const started = start()
+    writeDraft(String(pane()?.chatId), 'typed ahead')
+
+    answer.reject(new Error('refused'))
+    await started
+
+    expect(readDraft('draft-1')).toBe('typed ahead')
+  })
+
+  it('leaves a pane that has moved on where it is when the create is refused', async () => {
+    const answer = deferred<unknown>()
+    calls.apiFetch.mockReturnValue(answer.promise)
+    const started = start()
+    windowPaneStore.getState().paneActions.retargetPane('p1', 'other', null)
+
+    answer.reject(new Error('refused'))
+    await started
+
+    expect(pane()?.chatId).toBe('other')
   })
 
   it('asks for the provider of the prompt, once the host list is read', async () => {

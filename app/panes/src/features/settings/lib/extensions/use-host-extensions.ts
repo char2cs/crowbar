@@ -65,7 +65,7 @@ function useExtensionsRead(hostId: string) {
 const without = (failures: Failures, id: string): Failures =>
   Object.fromEntries(Object.entries(failures).filter(([held]) => held !== id))
 
-export function useHostExtensions(hostId: string, host?: string) {
+export function useHostExtensions(hostId: string, host?: string, spaceId?: string) {
   const { read, status, reload, commit } = useExtensionsRead(hostId)
   const [pending, setPending] = useState<ExtensionChange[]>([])
   const [failures, setFailures] = useState<Failures>({})
@@ -91,10 +91,10 @@ export function useHostExtensions(hostId: string, host?: string) {
     [hostId, settle, commit],
   )
 
-  const extensions = useMemo(
-    () => (read ? extensionRows(pending.reduce(applyChange, read), failures, host) : []),
-    [read, pending, failures, host],
-  )
+  const extensions = useMemo(() => {
+    if (!read) return []
+    return extensionRows(pending.reduce(applyChange, read), { failures, host, spaceId })
+  }, [read, pending, failures, host, spaceId])
 
   return { status, extensions, change }
 }

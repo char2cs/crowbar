@@ -31,6 +31,7 @@ interface SettingRowProps {
   canReset?: boolean
   resetLabel?: string
   layout?: RowLayout
+  activatesOnTap?: boolean
 }
 
 interface RowTextProps {
@@ -221,6 +222,7 @@ export function SettingRow({
   canReset = !!onReset,
   resetLabel,
   layout = LAYOUT_INLINE,
+  activatesOnTap = true,
 }: SettingRowProps) {
   const controlRef = React.useRef<HTMLDivElement>(null)
   const rowId = React.useId()
@@ -237,7 +239,7 @@ export function SettingRow({
       role="presentation"
       data-setting-layout={IS_MOBILE ? layout : undefined}
       className={rowClassName(layout, className)}
-      onClick={(event) => activateRow(event, controlRef.current)}
+      onClick={(event) => activatesOnTap && activateRow(event, controlRef.current)}
     >
       <RowText
         label={label}

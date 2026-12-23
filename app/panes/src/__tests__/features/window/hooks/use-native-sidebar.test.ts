@@ -23,6 +23,11 @@ import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/sp
 import { refusal, expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
 import { putEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import type { LiveChat } from '@/core/entities/wire/live-chat'
+import { useExtensionDialogStore } from '@/features/extension-page/dialog/dialog-store'
+import {
+  footerPath,
+  shownQuestion,
+} from '@/features/agent/composer/new-thread-footer/slot-pull/footer-question'
 
 const chrome = vi.hoisted(() => ({
   pushed: [] as NativeSidebar[],
@@ -373,7 +378,7 @@ describe('useNativeSidebar', () => {
       const toasts = watchToasts()
       mount()
       worktree([{ id: 'git.discard' }])
-      daemon.apiFetch.mockRejectedValue(refusal('2 commits are only here', 'work_at_risk'))
+      daemon.apiFetch.mockRejectedValue(refusal('2 commits are only here'))
       pick('c-a', 'git.discard')
       expect(rowIds()).not.toContain('c-a')
       await waitFor(() =>
@@ -381,6 +386,26 @@ describe('useNativeSidebar', () => {
       )
       expect(rowIds()).toContain('c-a')
       expect(calls()[0]![2]).toMatchObject({ consent: 'keep-work-at-risk' })
+    })
+
+    it('opens the discard dialog over a closed list when work is at risk', async () => {
+      const toasts = watchToasts()
+      mount()
+      worktree([{ id: 'git.discard' }])
+      daemon.apiFetch.mockRejectedValue(
+        refusal('git.discard on folder w-1 of git: work-at-risk 2 uncommitted files', 'forbidden'),
+      )
+      pick('c-a', 'git.discard')
+
+      await waitFor(() =>
+        expect(useExtensionDialogStore.getState().dialog).toMatchObject({
+          params: { folder: 'w-1' },
+          onClose: 'git.discard-done',
+        }),
+      )
+      expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
+      expect(rowIds()).toContain('c-a')
+      expect(toasts).not.toHaveBeenCalled()
     })
 
     it('sends nothing for an item the row does not offer', () => {
@@ -419,11 +444,30 @@ describe('useNativeSidebar', () => {
       expect(rowIds()).toEqual(['f-1', 'c-b', 'c-a'])
     })
 
-    it('opens a new thread under the row', async () => {
+    it('drafts a new thread under the row and sends nothing before Send', async () => {
       mount()
       pick('f-1', 'new-thread')
       expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
+      await waitFor(() =>
+        expect(shownQuestion()).toMatchObject({ spaceId: 'p1', folderId: 'f-1', mode: 'new' }),
+      )
+      expect(calls()).toEqual([])
     })
+
+    it.each(['git.import', 'git.import-branches'])(
+      'drafts an importing thread with its footer from %s',
+      async (actionId) => {
+        mount()
+        worktree([{ id: actionId }])
+        pick('c-a', actionId)
+        await waitFor(() =>
+          expect(shownQuestion()).toMatchObject({ spaceId: 'p1', folderId: 'w-1', mode: 'import' }),
+        )
+        expect(footerPath(shownQuestion()!)).toContain('folder=w-1&mode=import')
+        expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
+        expect(calls()).toEqual([])
+      },
+    )
   })
 
   describe('running agents', () => {

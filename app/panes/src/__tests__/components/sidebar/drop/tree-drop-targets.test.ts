@@ -44,11 +44,14 @@ describe('treeDropTargets', () => {
     expect(modes('f', 'b')).toEqual(NO_MODES)
   })
 
-  it('moves nothing that is busy or running, and drops on nothing busy', () => {
+  it('moves nothing that is busy, and drops on nothing busy', () => {
     expect(modes('a', 'c', { busy: new Set(['a']) })).toEqual(NO_MODES)
     expect(modes('a', 'c', { busy: new Set(['c']) })).toEqual(NO_MODES)
+  })
+
+  it('lets a running thread be moved, which the daemon holds until the turn ends', () => {
     const working = rows.map((r) => (r.id === 'a' ? { ...r, working: true } : r))
-    expect(treeDropTargets(working, 'a', free)!.targets.c!.modes).toEqual(NO_MODES)
+    expect(treeDropTargets(working, 'a', free)!.targets.c!.modes).toEqual(ALL_MODES)
   })
 
   it('takes no drop into a switched-off folder and lets a thread leave it', () => {

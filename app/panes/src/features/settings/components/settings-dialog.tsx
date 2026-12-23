@@ -13,6 +13,7 @@ import { FileTreeSettings } from './tabs/files/file-tree-settings'
 import { TerminalSettings } from './tabs/terminal/terminal-settings'
 import { BrowserSettings } from './tabs/browser/browser-settings'
 import { ProvidersSettings } from './tabs/provider/providers-settings'
+import { ExtensionsTab } from './extensions/extensions-tab'
 import { DeveloperSettings } from './tabs/developer/developer-settings'
 import { KeybindingsSettings } from './tabs/keybinding/keybindings-settings'
 import { ActiveSessionsSettings } from './tabs/device/active-sessions-settings'
@@ -95,6 +96,8 @@ function SettingsTabContent({ tab }: { tab: SettingsTab }) {
       return <BrowserSettings />
     case 'providers':
       return <ProvidersSettings />
+    case 'extensions':
+      return <ExtensionsTab />
     case 'keybindings':
       return <KeybindingsSettings />
     case 'active-sessions':
