@@ -186,6 +186,14 @@ mod tests {
         }
     }
 
+    fn note(
+        tall: &mut Tall,
+        event: &MouseDownEvent,
+    ) {
+        let heard = (event.button, event.click_count);
+        tall.heard.borrow_mut().push(heard);
+    }
+
     struct Tall {
         heard: Heard,
     }
@@ -198,10 +206,7 @@ mod tests {
         ) -> impl IntoElement {
             let below = window.viewport_size().height * 2.0;
             let pressed = div()
-                .on_any_mouse_down(cx.listener(|tall, event: &MouseDownEvent, _, _| {
-                    let heard = (event.button, event.click_count);
-                    tall.heard.borrow_mut().push(heard);
-                }))
+                .on_any_mouse_down(cx.listener(|tall, event, _, _| note(tall, event)))
                 .child(ui::Button::new("far", "Far"));
             div()
                 .id("tall")

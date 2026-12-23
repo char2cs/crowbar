@@ -25,40 +25,55 @@ pub(super) fn report(
         Ok(taken) => Box::new(taken),
         Err(error) => return answer(reply, Outcome::failed(error)),
     };
-    let without_dialog = Outcome::Snapshot(taken.clone());
-    let asked = ask_dialog(window, cx, |page| {
-        let pending = PageAnswer::new(reply.clone(), Outcome::Snapshot(taken.clone()));
-        page.ask(&script(&Value::Null), move |listed| {
-            pending.give(with_controls(taken.clone(), &listed));
-        })
-    });
+    let asked = ask_dialog(window, cx, |page| list_controls(page, reply, &taken));
     match asked {
         Some(Err(error)) => answer(reply, Outcome::failed(error)),
         Some(Ok(())) => {},
-        None => answer(reply, without_dialog),
+        None => answer(reply, Outcome::Snapshot(taken)),
     }
+}
+
+fn list_controls(
+    page: &webview::Handle,
+    reply: &Sender<Outcome>,
+    taken: &snapshot::Snapshot,
+) -> webview::Result<()> {
+    let pending = PageAnswer::new(reply.clone(), Outcome::Snapshot(Box::new(taken.clone())));
+    let listing = Box::new(taken.clone());
+    page.ask(&script(&Value::Null), move |listed| {
+        pending.give(with_controls(listing.clone(), &listed));
+    })
 }
 
 pub(super) fn press(
     window: AnyWindowHandle,
-    (target, control): (&str, &str),
+    target: &str,
     reply: &Sender<Outcome>,
     cx: &mut App,
 ) {
     let absent = Outcome::failed(format!("{target:?} is not rendered"));
     let asked = ask_dialog(window, cx, |page| {
-        let pending = PageAnswer::new(reply.clone(), absent.clone());
-        let refused = absent.clone();
-        page.ask(&script(&Value::from(control)), move |pressed| {
-            let done = (pressed == PRESSED).then_some(Outcome::Done);
-            pending.give(done.unwrap_or_else(|| refused.clone()));
-        })
+        press_control(page, target, (reply, &absent))
     });
     match asked {
         Some(Err(error)) => answer(reply, Outcome::failed(error)),
         Some(Ok(())) => {},
         None => answer(reply, absent),
     }
+}
+
+fn press_control(
+    page: &webview::Handle,
+    target: &str,
+    (reply, absent): (&Sender<Outcome>, &Outcome),
+) -> webview::Result<()> {
+    let pending = PageAnswer::new(reply.clone(), absent.clone());
+    let refused = absent.clone();
+    let control = Value::from(control_of(target));
+    page.ask(&script(&control), move |pressed| {
+        let done = (pressed == PRESSED).then_some(Outcome::Done);
+        pending.give(done.unwrap_or_else(|| refused.clone()));
+    })
 }
 
 fn ask_dialog(
@@ -142,7 +157,7 @@ mod tests {
     ) -> Outcome {
         let (reply, answer) = mpsc::channel();
         let window = cx.update(|cx| cx.windows()[0]);
-        cx.update(|cx| press(window, ("page:Start thread", "Start thread"), &reply, cx));
+        cx.update(|cx| press(window, "page:Start thread", &reply, cx));
         opened
             .mock
             .answer(view_of(opened, pane), page_reply)

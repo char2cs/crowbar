@@ -127,6 +127,8 @@ mod tests {
 
     use crate::test_support::local_store;
 
+    const FOLDER: &str = r#"{"t":"entity","scope":"spaces","kind":"folder","id":"b","v":1,"data":{"id":"b","style":{"label":"Board"}}}"#;
+
     #[tokio::test]
     async fn a_loaded_thread_reads_its_project_and_its_tab_row() {
         let data = local_store(1);
@@ -145,21 +147,11 @@ mod tests {
             data.chat_row("gone").is_none(),
             "an unknown chat has no row"
         );
-    }
-
-    #[tokio::test]
-    async fn a_folder_s_tab_is_named_by_the_folder_s_label() {
-        let data = local_store(1);
-        let frame = Frame::decode(
-            r#"{"t":"entity","scope":"spaces","kind":"folder","id":"b","v":1,"data":{"id":"b","style":{"label":"Board"}}}"#,
-        )
-        .unwrap();
-        data.hub.edit(|state| state.apply("local", frame));
+        let folder = Frame::decode(FOLDER).unwrap();
+        data.hub.edit(|state| state.apply("local", folder));
         let labels = ["b", "gone"].map(|id| data.folder_tab_row(id).map(|row| row.label));
-        assert_eq!(
-            labels.map(|label| label.map(String::from)),
-            [Some("Board".to_owned()), None]
-        );
+        let shown = labels.each_ref().map(Option::as_deref);
+        assert_eq!(shown, [Some("Board"), None]);
     }
 
     fn heard(

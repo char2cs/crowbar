@@ -3,13 +3,13 @@ use std::sync::mpsc::Sender;
 
 use crate::system::automation::drive::outcome::Outcome;
 
-pub(in crate::system::automation) struct PageAnswer {
+pub(crate) struct PageAnswer {
     sink: Cell<Option<Sender<Outcome>>>,
     unanswered: Outcome,
 }
 
 impl PageAnswer {
-    pub(in crate::system::automation) fn new(
+    pub(crate) fn new(
         sink: Sender<Outcome>,
         unanswered: Outcome,
     ) -> Self {
@@ -19,7 +19,7 @@ impl PageAnswer {
         }
     }
 
-    pub(in crate::system::automation) fn give(
+    pub(crate) fn give(
         &self,
         outcome: Outcome,
     ) {

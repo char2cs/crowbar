@@ -13,6 +13,7 @@ use crate::system::automation::drive::pane;
 use crate::system::automation::input::keyboard::input;
 use crate::system::automation::input::keyboard::page_key;
 use crate::system::automation::input::menu;
+use crate::system::automation::input::pointer::click::Click;
 use crate::system::automation::input::pointer::mouse;
 use crate::system::automation::report::wire::job::Job;
 use crate::system::automation::report::wire::request::Request;
@@ -78,12 +79,7 @@ impl Driver {
                 self.ask_pane((&pane, reply), cx, ask);
             },
             Request::Keys { chord } => self.chord(&chord, reply, cx),
-            Request::Click(click) => match dialog_page::control_of(&click.target) {
-                Some(control) => {
-                    dialog_page::press(self.window, (&click.target, control), reply, cx);
-                },
-                None => finish(reply, mouse::click(self.window, &click, cx)),
-            },
+            Request::Click(click) => self.click(&click, reply, cx),
             Request::Drag(drag) => finish(reply, mouse::drag(self.window, &drag, cx)),
             Request::ClipboardSet(set) => finish(reply, set.write(&DiskFiles::default(), cx)),
             Request::Menu { path } => finish(reply, menu::activate(&path, cx)),
@@ -100,6 +96,18 @@ impl Driver {
             },
             Request::Ready => finish(reply, Outcome::Done),
         }
+    }
+
+    fn click(
+        &self,
+        click: &Click,
+        reply: &Sender<Outcome>,
+        cx: &mut App,
+    ) {
+        if dialog_page::control_of(&click.target).is_some() {
+            return dialog_page::press(self.window, &click.target, reply, cx);
+        }
+        finish(reply, mouse::click(self.window, click, cx));
     }
 
     fn chord(
@@ -297,7 +305,7 @@ mod tests {
     #[gpui::test]
     fn a_click_on_an_id_that_is_not_rendered_is_an_error_outcome(cx: &mut TestAppContext) {
         let rig = rig(cx);
-        let click = Request::Click(crate::system::automation::input::pointer::click::Click {
+        let click = Request::Click(Click {
             target: "go".into(),
             button: crate::system::automation::input::pointer::click_button::ClickButton::Left,
             count: None,

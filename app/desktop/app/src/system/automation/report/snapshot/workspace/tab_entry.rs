@@ -1,6 +1,8 @@
 use layout::{Layout, Tab, TabId};
 use serde::Serialize;
 
+type Drawn<'a> = dyn Fn(TabId) -> Option<String> + 'a;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct TabEntry {
     id: String,
@@ -11,7 +13,7 @@ pub(crate) struct TabEntry {
 impl TabEntry {
     pub(crate) fn listed(
         layout: &Layout,
-        (space, drawn): (&str, &dyn Fn(TabId) -> Option<String>),
+        (space, drawn): (&str, &Drawn<'_>),
     ) -> Vec<Self> {
         let showing = layout.showing(space).map(Tab::id);
         layout
