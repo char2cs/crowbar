@@ -2,11 +2,36 @@ id: UF-VER-01
 surfaces: [api, shell]
 variants: [steady]
 given:
-  - hosts: [{name: old, build: develop-release}]
+  - space: main
+  - hosts: [{name: old, build: develop-release, tls: true}]
 when:
   - host: old
     get: {action: hello.get, args: {client-revision: 1}, expect: {status: 200}}
+  - surface: shell
+    click: {target: sidebar-settings}
+  - surface: shell
+    click: {target: rail-hosts}
+  - surface: shell
+    click: {target: "block-Add host"}
+  - surface: shell
+    shell-wait: {id: modal, text: pairing, deadline: 10s}
+  - surface: shell
+    type: old
+  - surface: shell
+    key: tab
+  - surface: shell
+    type: "${host.old.url}"
+  - surface: shell
+    key: enter
+  - surface: shell
+    shell-wait: {id: "target:pair-secondary", deadline: 10s}
+  - surface: shell
+    click: {target: pair-primary}
+  - surface: shell
+    type: "${host.old.code}"
+  - surface: shell
+    key: enter
 then:
-  - shell: {id: overview-host-note, text: Update Crowbar on this host, deadline: 30s}
+  - shell: {id: "host:old", text: Update Crowbar on this host, deadline: 30s}
   - host: old
     get: {action: hello.get, args: {client-revision: 1}, expect: {status: 200}}
