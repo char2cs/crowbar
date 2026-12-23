@@ -5,7 +5,7 @@ body:has(.dc-root) {
 
 .dc-root {
   --dc-surface: var(--surface, #ffffff);
-  --dc-foreground: var(--neutral, #1f2328);
+  --dc-foreground: var(--neutral, var(--muted, #1f2328));
   --dc-muted: var(--muted, #6b7280);
   --dc-border: var(--border, #d8dee4);
   --dc-accent: var(--accent, #2563eb);
