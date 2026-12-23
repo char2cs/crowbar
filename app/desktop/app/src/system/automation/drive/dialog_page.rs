@@ -27,8 +27,7 @@ pub(super) fn report(
     };
     let without_dialog = Outcome::Snapshot(taken.clone());
     let asked = ask_dialog(window, cx, |page| {
-        let unread = Outcome::failed("the dialog's page did not list its controls");
-        let pending = PageAnswer::new(reply.clone(), unread);
+        let pending = PageAnswer::new(reply.clone(), Outcome::Snapshot(taken.clone()));
         page.ask(&script(&Value::Null), move |listed| {
             pending.give(with_controls(taken.clone(), &listed));
         })
@@ -175,6 +174,19 @@ mod tests {
         for target in ["page:Attach", "page:Start thread"] {
             assert!(targets.iter().any(|held| held == target), "{targets:?}");
         }
+    }
+
+    #[gpui::test]
+    fn a_page_that_drops_the_question_leaves_the_snapshot_without_its_controls(
+        cx: &mut TestAppContext
+    ) {
+        let (_opened, _) = with_dialog(cx);
+        let window = cx.update(|cx| cx.windows()[0]);
+        let (reply, answer) = mpsc::channel();
+        cx.update(|cx| report(window, &reply, cx));
+        cx.update(|cx| report(window, &reply, cx));
+        let text = serde_json::to_value(taken(&answer)).unwrap();
+        assert_eq!(text["modal"]["name"], "new-thread");
     }
 
     #[gpui::test]
