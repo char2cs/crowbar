@@ -19,7 +19,7 @@ import {
 import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
 import { extensionStore } from '@/core/entities/extension/extension-store'
 import { git, pushed } from '@/__tests__/__fixtures__/entities/git-extension'
-import { folderRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { refusal, expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
 import { putEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import type { LiveChat } from '@/core/entities/wire/live-chat'
@@ -235,6 +235,13 @@ describe('useNativeSidebar', () => {
     pendingMove: { requestId: 'r' },
   }
 
+  const WAITING_THREAD = threadRecord({
+    thread: 'c-a',
+    spaceId: 'p1',
+    title: 'Alpha',
+    pendingMove: 'r',
+  })
+
   describe('the row menu', () => {
     const menuOf = (rowId: string) => (last().actions[rowId] ?? []).map((a) => a.id)
     const pick = (rowId: string, actionId: string) => send({ type: 'rowAction', rowId, actionId })
@@ -328,6 +335,18 @@ describe('useNativeSidebar', () => {
         ['POST', `${SPACE}/threads/c-a/move/cancel`, null],
         ['POST', `${SPACE}/threads/c-a/kill`, null],
       ])
+    })
+
+    it('cancels a move only the thread record names, and offers it again when refused', async () => {
+      const toasts = watchToasts()
+      mount()
+      act(() => putEntities('thread', [WAITING_THREAD], 'h1'))
+      expect(menuOf('c-a')).toContain('cancel-move')
+      refuse()
+      pick('c-a', 'cancel-move')
+      expect(menuOf('c-a')).not.toContain('cancel-move')
+      await waitFor(() => expectReported(toasts, 'Cancel move', 'not now'))
+      expect(menuOf('c-a')).toContain('cancel-move')
     })
 
     it('posts an extension’s item on the row’s Space, folder and thread', () => {

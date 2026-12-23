@@ -117,11 +117,14 @@ export async function removeRow(space: SpaceRef, row: SidebarRow, facts: RowFact
 
 export async function cancelMove(space: SpaceRef, threadId: string): Promise<void> {
   const key = entityKey(space.hostId, threadId)
-  const undo = patchEntities('chat', { [key]: { pendingMove: undefined } })
+  const undo = [
+    patchEntities('thread', { [key]: { pendingMove: undefined } }),
+    patchEntities('chat', { [key]: { pendingMove: undefined } }),
+  ]
   try {
     await postCancelMove(space, threadId)
   } catch (err) {
-    undo()
+    undo.forEach((restore) => restore())
     report(err, { action: 'Cancel move' })
   }
 }

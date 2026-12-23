@@ -116,7 +116,8 @@ function runningByChat(sessions: ReturnType<typeof useActiveSessionList>) {
 function menusOf({ rows, facts }: SpaceRows, { contributions, moving, running }: MenuSources) {
   const menuOf = (row: SidebarRow) => {
     const held = facts.get(row.id)
-    const at = { contributions, moving: moving.has(row.id), running: running.get(row.id) }
+    const waiting = moving.has(row.id) || Boolean(held?.thread?.pendingMove)
+    const at = { contributions, moving: waiting, running: running.get(row.id) }
     return held ? [[row.id, rowMenu(row, held, at)] as const] : []
   }
   return Object.fromEntries(rows.flatMap(menuOf))
