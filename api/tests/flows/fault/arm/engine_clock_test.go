@@ -99,3 +99,25 @@ func TestEngineClockAdvanceFailures(t *testing.T) {
 		})
 	}
 }
+
+func TestEngineClockAdvanceWithoutARunningEngine(t *testing.T) {
+	abandoned := filepath.Join(t.TempDir(), "k.sock")
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: abandoned, Net: "unix"})
+	require.NoError(t, err)
+	listener.SetUnlinkOnClose(false)
+	require.NoError(t, listener.Close())
+	cases := []struct {
+		name   string
+		socket string
+	}{
+		{name: "killed engine left its socket", socket: abandoned},
+		{name: "engine never started", socket: filepath.Join(t.TempDir(), "none.sock")},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			clock := arm.NewEngineClock(locator{address: "unix://" + tc.socket}.locate)
+
+			require.NoError(t, clock.Advance(t.Context(), time.Second))
+		})
+	}
+}
