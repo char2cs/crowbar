@@ -28,5 +28,5 @@ func (o *profileBootOwners) Standing(
 	if err != nil {
 		return extension.BootOpStanding{}, err
 	}
-	return extension.BootOpStanding{Name: held.Name, On: held.On, Approved: held.Approved}, nil
+	return extension.BootOpStanding{ID: id, Name: held.Name, On: held.On, Approved: held.Approved}, nil
 }

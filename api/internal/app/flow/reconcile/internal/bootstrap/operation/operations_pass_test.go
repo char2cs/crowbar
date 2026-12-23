@@ -438,6 +438,7 @@ func orEmpty(
 
 func TestBootOperationsSettlesInnerOperationsWithTheResume(t *testing.T) {
 	failure := problem.Problem{Code: problem.Conflict, Message: "work at risk"}
+	unapproved := problem.Problem{Code: problem.NeedsApproval, Message: "Git needs approval in Settings › Extensions", Extension: "git"}
 	tests := []struct {
 		name         string
 		standing     extension.BootOpStanding
@@ -445,7 +446,15 @@ func TestBootOperationsSettlesInnerOperationsWithTheResume(t *testing.T) {
 		wantFinished []string
 		wantCancel   []string
 		wantFailed   map[string]string
+		wantInner    *problem.Problem
 	}{
+		{
+			name:       "a delete refused for approval hands on the whole problem",
+			standing:   extension.BootOpStanding{On: true, Approved: true},
+			final:      domainoperation.Operation{ID: "rm", State: domainoperation.Failed, Error: &unapproved},
+			wantFailed: map[string]string{"inner": unapproved.Message},
+			wantInner:  &unapproved,
+		},
 		{
 			name:         "a finished delete finishes the operation started inside it",
 			standing:     extension.BootOpStanding{On: true, Approved: true},
@@ -500,6 +509,9 @@ func TestBootOperationsSettlesInnerOperationsWithTheResume(t *testing.T) {
 			assert.Equal(t, orEmpty(tc.wantFailed), fake.reasons())
 			assert.Equal(t, tc.wantFinished, fake.finished)
 			assert.Equal(t, tc.wantCancel, fake.cancelled)
+			if tc.wantInner != nil {
+				assert.Equal(t, *tc.wantInner, problem.Of(fake.failed["inner"]))
+			}
 		})
 	}
 }

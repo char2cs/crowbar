@@ -16,10 +16,22 @@ func Refusal(
 	standing extension.BootOpStanding,
 ) error {
 	if !standing.On {
-		return problem.New(problem.FailedDependency, fmt.Sprintf(offMessage, standing.Name))
+		return refused(standing, problem.FailedDependency, offMessage)
 	}
 	if !standing.Approved {
-		return problem.New(problem.Forbidden, fmt.Sprintf(approvalMessage, standing.Name))
+		return refused(standing, problem.NeedsApproval, approvalMessage)
 	}
 	return nil
+}
+
+func refused(
+	standing extension.BootOpStanding,
+	code problem.Code,
+	format string,
+) error {
+	return &problem.Error{
+		Code:    code,
+		Message: fmt.Sprintf(format, standing.Name),
+		Data:    map[string]any{problem.ExtensionDataKey: standing.ID.String()},
+	}
 }
