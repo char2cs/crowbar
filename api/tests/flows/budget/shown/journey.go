@@ -20,6 +20,8 @@ const (
 	sendChord   = "mod+enter"
 	dialogID    = "modal"
 	dialog      = "new-thread"
+	screenID    = "screen"
+	workbench   = "workbench"
 	panePrefix  = "pane:"
 	toastPrefix = "toast:"
 	promptFmt   = "shown %02d"
@@ -36,11 +38,7 @@ func (j journey) sends(
 	samples limit.Samples,
 	err error,
 ) {
-	_, err = j.await(ctx, "the row of the Space", func(
-		elements []observe.Element,
-	) bool {
-		return slices.ContainsFunc(elements, func(element observe.Element) bool { return element.ID == spacePrefix+space })
-	})
+	_, err = j.await(ctx, "the workbench with the row of the Space", ready(space))
 	if err != nil {
 		return nil, err
 	}
@@ -118,6 +116,19 @@ func (j journey) openDialog(
 	}
 	_, err = j.await(ctx, "the new-thread dialog", shows)
 	return err
+}
+
+func ready(
+	space string,
+) func([]observe.Element) bool {
+	return func(elements []observe.Element) bool {
+		uncovered := slices.ContainsFunc(elements, func(element observe.Element) bool {
+			return element.ID == screenID && element.Text == workbench
+		})
+		return uncovered && slices.ContainsFunc(elements, func(element observe.Element) bool {
+			return element.ID == spacePrefix+space
+		})
+	}
 }
 
 func shows(

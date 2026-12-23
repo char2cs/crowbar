@@ -24,6 +24,8 @@ type drawnApp struct {
 	refusals int
 	typed    string
 	refused  error
+	covered  int
+	ignored  []string
 	chords   []string
 	looks    int
 	giveUp   context.CancelFunc
@@ -34,6 +36,10 @@ func (a *drawnApp) Key(
 	chord string,
 ) error {
 	a.chords = append(a.chords, chord)
+	if a.covered > 0 {
+		a.ignored = append(a.ignored, chord)
+		return a.refused
+	}
 	if chord == newThread && !a.silent {
 		a.elements = append(a.elements, observe.Element{ID: dialogID, Text: dialog})
 	}
@@ -64,11 +70,22 @@ func (a *drawnApp) Snapshot(
 	error,
 ) {
 	a.looks++
+	a.uncover()
 	gaveUp := a.giveUp != nil && a.looks > patience
 	if gaveUp {
 		a.giveUp()
 	}
 	return a.elements, nil
+}
+
+func (a *drawnApp) uncover() {
+	if a.covered == 0 {
+		return
+	}
+	a.covered--
+	if a.covered == 0 {
+		a.elements = space()
+	}
 }
 
 func journeyOn(
@@ -78,7 +95,11 @@ func journeyOn(
 }
 
 func space() []observe.Element {
-	return []observe.Element{{ID: spacePrefix + "s"}}
+	return []observe.Element{{ID: screenID, Text: workbench}, {ID: spacePrefix + "s"}}
+}
+
+func startingUp() []observe.Element {
+	return []observe.Element{{ID: screenID, Text: "starting"}, {ID: spacePrefix + "s"}}
 }
 
 func TestSendsTimeEveryNewChatDrawnAsPreparing(t *testing.T) {
@@ -120,4 +141,16 @@ func TestSendsPressSendAgainWhenTheAppRefusesIt(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, samples, sends)
 	require.Equal(t, []string{newThread, sendChord, sendChord, sendChord, newThread}, app.chords[:5])
+}
+
+func TestSendsPressNoKeyWhileTheStartupScreenCoversTheListedSpace(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	app := &drawnApp{elements: startingUp(), draws: panePrefix + "p1", covered: patience}
+
+	samples, err := journeyOn(app).sends(ctx, "s")
+
+	require.NoError(t, err)
+	require.Len(t, samples, sends)
+	require.Empty(t, app.ignored)
 }
