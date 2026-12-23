@@ -22,7 +22,7 @@ use crate::shell::shell_view::drive::hosts::browser::search_engine_setting::{
 impl ShellView {
     pub(crate) fn attach_agent_peer(&mut self) {
         let commands = Arc::new(AgentRequests::new(self.requests.clone()));
-        let session = self.state.peer_session(commands);
+        let session = self.state.open_peer_session(commands);
         let peer = DaemonPeer::new(Arc::clone(&self.link.daemon));
         self.link.handle().spawn(async move {
             run_peer(&peer, session).await;
@@ -93,7 +93,7 @@ impl ShellView {
         self.refresh(cx);
     }
 
-    pub(crate) fn homepage_state(&mut self) -> protocol::PaneState {
+    pub(crate) fn homepage_state(&self) -> protocol::PaneState {
         let engine = self.search_engine();
         let stored = self
             .settings_backend()
@@ -101,7 +101,7 @@ impl ShellView {
         homepage_state(stored.as_ref().and_then(Value::as_text), &engine)
     }
 
-    fn search_engine(&mut self) -> SearchEngine {
+    fn search_engine(&self) -> SearchEngine {
         let Some(backend) = self.settings_backend() else {
             return SearchEngine::DuckDuckGo;
         };

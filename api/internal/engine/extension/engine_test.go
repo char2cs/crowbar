@@ -119,6 +119,7 @@ type memory[T any, K comparable] struct {
 	mu    sync.Mutex
 	items map[K]T
 	key   func(T) K
+	found func()
 }
 
 func newMemory[T any, K comparable](
@@ -134,6 +135,9 @@ func (m *memory[T, K]) FindByKey(
 	*T,
 	error,
 ) {
+	if m.found != nil {
+		m.found()
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	item, found := m.items[id]
@@ -573,6 +577,7 @@ type rig struct {
 	emits   *txEmitter
 	signals *signaler
 	grants  portsignal.Emitter
+	retirer *settingRetirer
 }
 
 func newRig(
@@ -603,6 +608,7 @@ func newRig(
 	lease := &operationLease{lapsed: map[string]string{}}
 	taken := &guest{outcome: wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
+	retirer := &settingRetirer{}
 	ports := wire.Ports{
 		Registry: reg,
 		Wasm:     fakeWasm{guest: taken, entries: 3},
@@ -649,10 +655,11 @@ func newRig(
 		},
 		Spaces:   spaces,
 		Settings: settingReader{},
+		Retirer:  retirer,
 		Emitter:  emits,
 		Signals:  signals,
 	}
-	r = &rig{grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, lease: lease, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals}
+	r = &rig{grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, lease: lease, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals, retirer: retirer}
 	r.restart(t, nil)
 	return r
 }
@@ -869,7 +876,7 @@ func (r *rig) turnOn(
 ) {
 	t.Helper()
 	r.install(t)
-	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 }
 
 const (
@@ -910,7 +917,7 @@ func TestLifecycle(t *testing.T) {
 
 	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrUnavailable)
 
-	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 	require.NoError(t, r.callTimes(t, 1))
 	require.Equal(t, 1, r.guest.instances())
 
@@ -1497,7 +1504,7 @@ func (c displayCase) check(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 	if !c.off {
-		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 	}
 
 	name, enabled := r.ext.Display.Display(c.id)

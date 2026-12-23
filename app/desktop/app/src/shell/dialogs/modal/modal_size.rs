@@ -25,7 +25,7 @@ impl ModalSize {
         }
     }
 
-    pub(crate) fn extent(
+    pub(super) fn extent(
         self,
         window: Size<Pixels>,
         wanted: Pixels,
@@ -45,7 +45,7 @@ impl ModalSize {
         (width.min(width_room), height.min(height_room))
     }
 
-    pub(crate) fn top(
+    pub(super) fn top(
         self,
         window: Pixels,
         height: Pixels,

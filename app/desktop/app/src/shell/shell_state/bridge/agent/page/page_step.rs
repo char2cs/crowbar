@@ -11,7 +11,7 @@ pub(super) enum PageStep {
 }
 
 impl PageStep {
-    pub(crate) fn of(command: &AgentCommand) -> Self {
+    pub(super) fn of(command: &AgentCommand) -> Self {
         match &command.op {
             AgentOp::Back => Self::Browse(BrowseAction::Back, "went back"),
             AgentOp::Forward => Self::Browse(BrowseAction::Forward, "went forward"),

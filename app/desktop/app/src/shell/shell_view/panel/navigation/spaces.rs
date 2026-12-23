@@ -1,2 +1,2 @@
-pub(crate) mod strip;
+mod strip;
 pub(crate) mod theme;

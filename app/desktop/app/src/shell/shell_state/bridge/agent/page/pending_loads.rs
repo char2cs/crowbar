@@ -9,7 +9,7 @@ pub(crate) struct PendingLoads {
 }
 
 impl PendingLoads {
-    pub(crate) fn defer(
+    pub(super) fn defer(
         &mut self,
         pane: PaneId,
         command: AgentCommand,

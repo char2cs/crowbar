@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/power"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 const extensionID = extension.ID("flow")
@@ -34,8 +35,9 @@ type fakePower struct {
 func (f *fakePower) Enable(
 	_ context.Context,
 	id extension.ID,
+	decision registry.Decision,
 ) error {
-	f.journal.add("enable " + id.String())
+	f.journal.add("enable " + id.String() + " by " + decision.Client)
 	return f.fail
 }
 
@@ -92,7 +94,9 @@ func TestSwitching(t *testing.T) {
 		run  func(switcher power.Switcher) error
 		want []string
 	}{
-		{"enable", func(s power.Switcher) error { return s.Enable(context.Background(), extensionID) }, []string{"cancel flow", "enable flow"}},
+		{"enable", func(s power.Switcher) error {
+			return s.Enable(context.Background(), extensionID, registry.Decision{Client: "phone"})
+		}, []string{"cancel flow", "enable flow by phone"}},
 		{"disable", func(s power.Switcher) error { return s.Disable(context.Background(), extensionID) }, []string{"disable flow"}},
 	}
 	for _, tt := range tests {

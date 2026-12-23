@@ -1,14 +1,14 @@
 use daemonapi::Call;
 use serde_json::{Map, Value, json};
 
+use crate::extensions::invocation::actions::request::action_origin::ActionOrigin;
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
-
-const ORIGIN: &str = "user";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ActionCall {
     pub extension: String,
     pub action: String,
+    pub origin: ActionOrigin,
     pub values: Option<Value>,
     pub target: ActionTarget,
     pub operation: Option<String>,
@@ -36,7 +36,7 @@ impl ActionCall {
     pub fn call(&self) -> Call {
         let mut body = Map::new();
         body.insert("id".to_owned(), json!(self.action));
-        body.insert("origin".to_owned(), json!(ORIGIN));
+        body.insert("origin".to_owned(), json!(self.origin.wire()));
         if let Some(values) = &self.values {
             body.insert("values".to_owned(), values.clone());
         }
@@ -59,6 +59,7 @@ mod tests {
         ActionCall {
             extension: "git".to_owned(),
             action: "git.diff".to_owned(),
+            origin: ActionOrigin::User,
             values,
             target: ActionTarget::default(),
             operation: None,

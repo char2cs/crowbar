@@ -39,7 +39,7 @@ func NewProbe(
 }
 
 func (p *probe) Rows() []limit.Row {
-	return []limit.Row{limit.ChatShown(), limit.RunnerSpawned(), limit.PromptOverhead()}
+	return []limit.Row{limit.RunnerSpawned(), limit.PromptOverhead()}
 }
 
 func (p *probe) Measure(
@@ -78,11 +78,9 @@ func measure(
 ) {
 	prompts, promptErr := at.prompts(ctx)
 	spawns, spawnErr := at.spawns(ctx)
-	shown, shownErr := at.shown(ctx)
 	verdicts = []limit.Verdict{
-		limit.Timed(limit.ChatShown(), shown, shownErr),
 		limit.Timed(limit.RunnerSpawned(), spawns, spawnErr),
-		limit.Timed(limit.PromptOverhead(), prompts, promptErr),
+		prompts.verdict(promptErr),
 	}
-	return verdicts, errors.Join(shownErr, spawnErr, promptErr)
+	return verdicts, errors.Join(spawnErr, promptErr)
 }

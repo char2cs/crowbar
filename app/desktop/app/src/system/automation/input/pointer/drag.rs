@@ -20,7 +20,7 @@ impl Drag {
         from + (to - from) * HALF
     }
 
-    pub(crate) fn hover(at: Point<Pixels>) -> PlatformInput {
+    pub(super) fn hover(at: Point<Pixels>) -> PlatformInput {
         PlatformInput::MouseMove(MouseMoveEvent {
             position: at,
             pressed_button: None,
@@ -28,7 +28,7 @@ impl Drag {
         })
     }
 
-    pub(crate) fn press(at: Point<Pixels>) -> PlatformInput {
+    pub(super) fn press(at: Point<Pixels>) -> PlatformInput {
         PlatformInput::MouseDown(MouseDownEvent {
             button: MouseButton::Left,
             position: at,
@@ -38,7 +38,7 @@ impl Drag {
         })
     }
 
-    pub(crate) fn pull(at: Point<Pixels>) -> PlatformInput {
+    pub(super) fn pull(at: Point<Pixels>) -> PlatformInput {
         PlatformInput::MouseMove(MouseMoveEvent {
             position: at,
             pressed_button: Some(MouseButton::Left),
@@ -46,7 +46,7 @@ impl Drag {
         })
     }
 
-    pub(crate) fn release(at: Point<Pixels>) -> PlatformInput {
+    pub(super) fn release(at: Point<Pixels>) -> PlatformInput {
         PlatformInput::MouseUp(MouseUpEvent {
             button: MouseButton::Left,
             position: at,

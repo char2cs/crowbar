@@ -2,15 +2,15 @@
 pub(crate) struct PendingWrites(usize);
 
 impl PendingWrites {
-    pub(crate) const fn started(&mut self) {
+    pub(super) const fn started(&mut self) {
         self.0 += 1;
     }
 
-    pub(crate) const fn ended(&mut self) {
+    pub(super) const fn ended(&mut self) {
         self.0 = self.0.saturating_sub(1);
     }
 
-    pub(crate) const fn any(&self) -> bool {
+    pub(super) const fn any(&self) -> bool {
         self.0 > 0
     }
 }

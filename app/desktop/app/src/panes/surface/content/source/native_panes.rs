@@ -1,5 +1,6 @@
 use gpui::{AnyElement, App, IntoElement as _, Window, div};
 use keymap::Keymap;
+use layout::ScrollFacts;
 use protocol::PaneId;
 
 use crate::panes::surface::content::setting::settings_panes::SettingsPanes;
@@ -7,8 +8,6 @@ use crate::panes::surface::content::source::disabled_view::DisabledView;
 use crate::panes::surface::content::source::ide_menu::ide_menu_panes::IdeMenuPanes;
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
 use crate::panes::surface::terminals::session::terminal_panes::TerminalPanes;
-
-mod native_scroll;
 
 pub(crate) struct NativePanes {
     terminals: TerminalPanes,
@@ -109,7 +108,21 @@ impl NativePanes {
         }
     }
 
-    pub(crate) fn content(
+    pub(crate) fn scroll_facts(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) -> ScrollFacts {
+        if let Some(facts) = self.terminals.scroll_facts(pane, cx) {
+            return facts;
+        }
+        if self.editors.draws(pane) {
+            return self.editors.scroll_facts(pane, cx);
+        }
+        ScrollFacts::KEEPS
+    }
+
+    pub(super) fn content(
         &self,
         pane: &PaneId,
         window: &mut Window,
@@ -133,17 +146,10 @@ impl NativePanes {
 
 ui::opaque_debug!(NativePanes);
 
-impl panehost::PaneKinds for NativePanes {
-    fn kind_of(
-        &self,
-        pane: &PaneId,
-    ) -> Option<panehost::PaneKind> {
-        self.editors.kind_of(pane)
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use gpui::TestAppContext;
+
     use super::*;
     use crate::panes::surface::terminals::session::terminal_ids::TerminalIds;
     use crate::system::test_support::idle_terminals;
@@ -158,7 +164,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn following_a_layout_without_a_terminal_drops_its_view(cx: &mut gpui::TestAppContext) {
+    fn following_a_layout_without_a_terminal_drops_its_view(cx: &mut TestAppContext) {
         cx.executor().allow_parking();
         cx.update(|cx| ui::init(cx).unwrap());
         let ids = TerminalIds::default();
@@ -183,9 +189,12 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_pane_nobody_registered_is_a_web_pane() {
+    #[gpui::test]
+    fn a_pane_nobody_registered_is_a_web_pane_that_keeps_its_swipes(cx: &mut TestAppContext) {
         let pane = PaneId::new("p1").unwrap();
-        assert!(!native().is_native(&pane), "unknown pane");
+        let native = native();
+        assert!(!native.is_native(&pane), "unknown pane");
+        let facts = cx.update(|cx| native.scroll_facts(&pane, cx));
+        assert_eq!(facts, ScrollFacts::KEEPS);
     }
 }

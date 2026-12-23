@@ -81,7 +81,7 @@ fn family_of(
         .and_then(|name| names.intern(ui::font::registered_family(name)))
 }
 
-pub(crate) fn themed(
+fn themed(
     base: Theme,
     (stored, names): (Stored<'_>, &mut FamilyNames),
 ) -> Theme {

@@ -67,10 +67,11 @@ func (f *fakeQueueInstaller) Install(
 	path string,
 ) (
 	*registry.Record,
+	extension.InstallResult,
 	error,
 ) {
 	f.journal.add("install " + path)
-	return &registry.Record{}, f.installs[path]
+	return &registry.Record{}, extension.Installed, f.installs[path]
 }
 
 func (f *fakeQueueInstaller) Uninstall(

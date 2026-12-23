@@ -1,4 +1,4 @@
-pub(super) mod current_event;
+mod current_event;
 mod host_specs;
 pub(super) mod link_state;
 pub(super) mod phase_input;

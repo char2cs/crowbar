@@ -13,14 +13,14 @@ pub(crate) struct BrowserIds {
 }
 
 impl BrowserIds {
-    pub(crate) fn contains(
+    pub(super) fn contains(
         &self,
         pane: &PaneId,
     ) -> bool {
         self.panes.borrow().contains_key(pane)
     }
 
-    pub(crate) fn address(
+    pub(super) fn address(
         &self,
         pane: &PaneId,
     ) -> Option<String> {

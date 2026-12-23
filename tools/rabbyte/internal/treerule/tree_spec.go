@@ -241,6 +241,7 @@ func usecaseDirs() []string {
 		"internal/app/usecase/operation",
 		"internal/app/usecase/extension/contribution",
 		"internal/app/usecase/extension/installation",
+		"internal/app/usecase/extension/installation/internal/view",
 		"internal/app/usecase/extension/power",
 		"internal/app/usecase/extension/slot",
 		"internal/app/usecase/folder/arrangement",

@@ -11,7 +11,7 @@ pub(super) struct WornTints {
 }
 
 impl WornTints {
-    pub(crate) fn of(
+    pub(super) fn of(
         &mut self,
         (theme, conditions): (&SpaceTheme, Conditions),
         solve: impl FnOnce() -> SpaceTint,

@@ -2,6 +2,7 @@ package extension_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,6 +12,7 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainowned "github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 )
 
@@ -181,5 +183,20 @@ func TestGranted_PathsTheExtensionEngineAdmittedAreNotCheckedAgain(t *testing.T)
 			require.NoError(t, err)
 			assert.Equal(t, tc.path, written.Path)
 		})
+	}
+}
+
+func BenchmarkListFoldersInABusySpace(b *testing.B) {
+	ctx := context.Background()
+	repo := Seeded(b, Roots{Space: "/work"})
+	for index := range 500 {
+		id := thread.ID(fmt.Sprintf("busy-%d", index))
+		require.NoError(b, repo.Place(ctx, Space, id, domainfolder.Placement{Folder: Loose}, Idle{}))
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		listed, err := repo.Extension.Folders.List(ctx, Extension, Space)
+		require.NoError(b, err)
+		require.Len(b, listed, 1)
 	}
 }

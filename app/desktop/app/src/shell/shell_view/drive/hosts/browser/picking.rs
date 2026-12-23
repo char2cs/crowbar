@@ -7,7 +7,7 @@ use crate::shell::shell_view::drive::hosts::browser::pick_effect::PickEffect;
 use crate::shell::window::notice::notice_key::NoticeKey;
 
 impl ShellView {
-    pub(crate) fn toggle_pick(
+    pub(super) fn toggle_pick(
         &mut self,
         pane: &PaneId,
         cx: &mut Context<'_, Self>,

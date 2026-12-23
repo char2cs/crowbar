@@ -49,7 +49,7 @@ impl ShellView {
         self.tab_inputs = Some(inputs);
     }
 
-    pub(crate) fn tab_scope(&mut self) -> TabScope {
+    pub(crate) fn tab_scope(&self) -> TabScope {
         let stored = self
             .settings_backend()
             .and_then(|backend| backend.get(&Key::new(TAB_LIST_SCOPE)));

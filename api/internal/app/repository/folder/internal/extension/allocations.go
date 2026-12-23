@@ -25,14 +25,5 @@ func (l *Allocations) Allocated(
 	paths []string,
 	err error,
 ) {
-	held, err := l.look.OfSpace(ctx, space)
-	if err != nil {
-		return nil, err
-	}
-	for _, record := range held.Allocations {
-		if record.Extension == string(extension) {
-			paths = append(paths, record.Path)
-		}
-	}
-	return paths, nil
+	return l.look.PathsOf(ctx, space, string(extension))
 }

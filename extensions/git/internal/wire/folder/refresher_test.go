@@ -214,6 +214,35 @@ func (tc parentCase) run(t *testing.T) {
 	}
 }
 
+func TestRefresherReadsEachListOnceForAllTheFoldersOfACall(t *testing.T) {
+	asked := []string{}
+	source := &folders{listed: []spec.Folder{
+		hostFolder("f1", repoKey, repoRoot, "crowbar"),
+		hostFolder("f2", treeKey, treePath, "feat"),
+	}}
+	run := &recorder{snapshot: porcelain.Snapshot{Branch: "feat"}}
+	refresher := wire.NewRefresher(refresh.Refresh{
+		Index:       source,
+		Lister:      lister{entries: []worktreecheckout.Entry{{Path: repoRoot, Branch: "main"}}, asked: &asked},
+		Statuses:    run,
+		Decorations: run,
+		Ignores:     run,
+		Locks:       run,
+		Threads:     run,
+		Pulls:       run,
+	}, run)
+	stored := []store.Entry{storedTree(), storedTree(), storedTree()}
+	if err := refresher.Refresh(spaceID, stored...); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if source.lists != 1 || !reflect.DeepEqual(asked, []string{repoRoot}) {
+		t.Fatalf("folder lists = %d, worktree listings = %v", source.lists, asked)
+	}
+	if !reflect.DeepEqual(run.bases, []string{"main", "main", "main"}) {
+		t.Fatalf("bases = %v", run.bases)
+	}
+}
+
 func TestRefresherTreatsRepoAndPlaceholderParents(t *testing.T) {
 	placeholderKey := owner.BranchKey(repoRoot, "dev")
 	cases := []parentCase{

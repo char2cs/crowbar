@@ -35,6 +35,24 @@ func (s Store) SpaceOfFolder(
 	return record.Space, nil
 }
 
+func (s Store) FolderOfThread(
+	ctx context.Context,
+	thread domainthread.ID,
+) (
+	folder string,
+	err error,
+) {
+	var record recordpkg.PlacementRecord
+	err = s.db.WithContext(ctx).Select("folder").Where("thread = ?", thread.String()).Take(&record).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return "", fmt.Errorf("folder store: folder of thread %s: %w", thread, ErrUnknownThread)
+	}
+	if err != nil {
+		return "", fmt.Errorf("folder store: folder of thread %s: %w", thread, err)
+	}
+	return record.Folder, nil
+}
+
 func (s Store) SpaceOfThread(
 	ctx context.Context,
 	thread domainthread.ID,

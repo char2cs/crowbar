@@ -15,6 +15,14 @@ type Records interface {
 		error,
 	)
 
+	Find(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		*registry.Record,
+		error,
+	)
+
 	Entry(
 		id extension.ID,
 	) (

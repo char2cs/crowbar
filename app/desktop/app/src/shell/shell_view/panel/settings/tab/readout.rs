@@ -11,6 +11,7 @@ use crate::panes::surface::kinds::core::core_panes::TERMINAL;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice::readout::meter::readout_net::ReadoutNet;
 use crate::shell::window::notice::readout::meter::reconnect_count::recount;
+use crate::shell::window::notice::readout::view::readout_counts::ReadoutCounts;
 use crate::shell::window::notice::readout::view::readout_dock::ReadoutDock;
 use crate::shell::window::notice::readout::view::readout_lines::lines_of;
 use crate::shell::window::notice::readout::view::readout_snapshot::ReadoutSnapshot;
@@ -102,7 +103,7 @@ impl ShellView {
             build: build_text(CHANNEL),
             net,
             reconnects: self.readout.reconnects,
-            frame: self.readout.clock.stats(self.ports.clock.instant()),
+            frame: self.readout.clock.sample_stats(self.ports.clock.instant()),
             counts: self.readout_counts(),
         };
         let dock = ReadoutDock::of(&self.sidebar.read(cx).preferences());
@@ -118,7 +119,7 @@ impl ShellView {
             .map_or(ReadoutNet::Idle, |host| ReadoutNet::of(host.state))
     }
 
-    fn readout_counts(&self) -> (usize, usize, usize) {
+    fn readout_counts(&self) -> ReadoutCounts {
         let layout = self.state.layout();
         let panes: Vec<&layout::PaneInstance> = layout.tabs().iter().flat_map(panes_of).collect();
         let terminals = panes
@@ -130,11 +131,11 @@ impl ShellView {
             .filter_map(|pane| pane.params.get("threadId"))
             .filter_map(|chat| self.data.chat_project(chat))
             .collect();
-        (
+        ReadoutCounts {
             terminals,
-            self.data.view().running_agents().len(),
-            spaces.len(),
-        )
+            agents: self.data.view().running_agents().len(),
+            spaces: spaces.len(),
+        }
     }
 }
 

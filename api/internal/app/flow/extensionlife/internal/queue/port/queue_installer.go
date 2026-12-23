@@ -13,6 +13,7 @@ type QueueInstaller interface {
 		path string,
 	) (
 		*registry.Record,
+		extension.InstallResult,
 		error,
 	)
 	Uninstall(

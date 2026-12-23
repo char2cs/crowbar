@@ -44,7 +44,7 @@ pub(crate) struct ShellState {
     terminals: TerminalIds,
     serials: Serials,
     closed: ClosedHistory,
-    pub(crate) keyboard: KeyboardOwner,
+    pub(super) keyboard: KeyboardOwner,
     pages: BrowserPages,
     replies: Arc<Replies>,
     pending_loads: bridge::agent::page::pending_loads::PendingLoads,
@@ -167,7 +167,7 @@ impl ShellState {
         }
     }
 
-    pub(crate) fn run(
+    pub(super) fn run(
         &mut self,
         commands: Vec<Command>,
     ) {

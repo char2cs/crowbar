@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"slices"
 	"time"
@@ -34,6 +35,7 @@ const (
 func (e *engine) Enable(
 	ctx context.Context,
 	id domainextension.ID,
+	decision registry.Decision,
 ) error {
 	if e.enabled(id) {
 		return nil
@@ -41,7 +43,7 @@ func (e *engine) Enable(
 	if err := e.declare(ctx, id); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
-	if err := e.approveListed(ctx, id); err != nil {
+	if err := e.approveListed(ctx, id, decision); err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
 	if err := e.registry.Powering.Enable(ctx, id); err != nil {
@@ -145,10 +147,11 @@ func (e *engine) declare(
 func (e *engine) approveListed(
 	ctx context.Context,
 	id domainextension.ID,
+	decision registry.Decision,
 ) error {
 	return e.registry.Approvals.Grants().TurnOn(ctx, registry.Turn{
 		Extension: id,
-		Decision:  registry.Decision{At: e.clock.Now()},
+		Decision:  decision,
 		Providers: e.providers(id),
 	})
 }
@@ -309,7 +312,7 @@ func (e *engine) Waiting(
 	found bool,
 	err error,
 ) {
-	staged, err := e.staged(ctx, id)
+	held, staged, err := e.staged(ctx, id)
 	var missing fault.NotFound
 	if errors.As(err, &missing) {
 		return review, false, nil
@@ -318,6 +321,9 @@ func (e *engine) Waiting(
 		return review, false, fmt.Errorf(waitingFailure, id, err)
 	}
 	offer, ask, _, err := e.offerOf(staged)
+	if errors.Is(err, fs.ErrNotExist) || errors.As(err, &missing) {
+		return review, false, nil
+	}
 	if err != nil {
 		return review, false, fmt.Errorf(waitingFailure, id, err)
 	}
@@ -325,8 +331,16 @@ func (e *engine) Waiting(
 	if err != nil {
 		return review, false, fmt.Errorf(waitingFailure, id, err)
 	}
-	review = notice.Review[registry.Entry]{Version: staged.Version, Entry: offer.Entry, Commands: change.Templates, Tools: change.Tools}
+	if change.Empty() {
+		return review, false, nil
+	}
+	current, err := e.currentOffer(held)
+	if err != nil {
+		return review, false, fmt.Errorf(waitingFailure, id, err)
+	}
+	review = notice.Review[registry.Entry]{Version: staged.Version, Entry: offer.Entry, Current: current.Entry, Commands: change.Templates, Tools: change.Tools}
 	review.Entry.ID = id.String()
+	review.Current.ID = id.String()
 	for _, capability := range change.Grants {
 		review.Grants = append(review.Grants, string(capability))
 	}
@@ -453,4 +467,14 @@ func (e *engine) Status(
 	status.P50, status.P95 = e.containment.Status.Latency(id)
 	status.Instances, status.Memory = e.hosts.Usage(id)
 	return status, nil
+}
+
+func wrapRemoval(
+	id domainextension.ID,
+	err error,
+) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf(removeFailure, id, err)
 }

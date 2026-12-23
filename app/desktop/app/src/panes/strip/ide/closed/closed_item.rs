@@ -15,7 +15,7 @@ pub(crate) enum ClosedItem {
 }
 
 impl ClosedItem {
-    pub(crate) fn tab(&self) -> Option<&Tab> {
+    pub(super) fn tab(&self) -> Option<&Tab> {
         let Self::View(closed) = self else {
             return None;
         };

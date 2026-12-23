@@ -2,8 +2,8 @@ use gpui::{Entity, Subscription};
 
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_editor::ThemeEditor;
 
-pub(crate) struct FirstRunStage {
-    pub(crate) view: Entity<oobe::View>,
-    pub(crate) editor: ThemeEditor,
-    pub(crate) _events: [Subscription; 2],
+pub(super) struct FirstRunStage {
+    pub(super) view: Entity<oobe::View>,
+    pub(super) editor: ThemeEditor,
+    pub(super) _events: [Subscription; 2],
 }

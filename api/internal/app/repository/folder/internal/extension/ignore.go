@@ -3,6 +3,7 @@ package extension
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/ignore"
@@ -31,14 +32,20 @@ func (e *Ignore) SetIgnorePatterns(
 	key domainfolder.Key,
 	patterns []string,
 ) error {
-	held, err := e.look.OfSpace(ctx, spaceID)
+	extensionOwner := domainfolder.ExtensionOwner(owner)
+	stored, found, err := e.look.OwnedFolder(ctx, spaceID, extensionOwner, key)
 	if err != nil {
 		return fmt.Errorf("folder repository: set ignore patterns of %s: %w", key, err)
 	}
-	extensionOwner := domainfolder.ExtensionOwner(owner)
-	stored, found := held.Tree.Owned(extensionOwner, key)
 	if !found {
 		return fmt.Errorf("folder repository: set ignore patterns of %s: %w", key, store.ErrUnknownFolder)
+	}
+	current, err := e.look.IgnorePatternsOf(ctx, stored.ID)
+	if err != nil {
+		return fmt.Errorf("folder repository: set ignore patterns of %s: %w", key, err)
+	}
+	if slices.Equal(current, patterns) {
+		return nil
 	}
 	_, err = e.writer.SetIgnorePatterns(ctx, ignore.Set{
 		Space:    spaceID,

@@ -37,7 +37,7 @@ impl LayoutStore {
         )
     }
 
-    pub(crate) fn load(&self) -> Result<Restored> {
+    pub(super) fn load(&self) -> Result<Restored> {
         let text = match self.files.read(&self.path) {
             Ok(text) => text,
             Err(source) if source.kind() == std::io::ErrorKind::NotFound => {
@@ -92,7 +92,7 @@ impl LayoutStore {
             .map(|()| aside)
     }
 
-    pub(crate) fn save(
+    pub(super) fn save(
         &self,
         snapshot: &LayoutSnapshot,
     ) -> Result<()> {

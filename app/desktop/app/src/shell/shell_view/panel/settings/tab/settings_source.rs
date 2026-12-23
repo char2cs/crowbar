@@ -14,7 +14,7 @@ use crate::shell::shell_view::compose::assembly::part::shell_parts::ShellParts;
 use crate::shell::shell_view::panel::settings::font::installed_fonts;
 use crate::shell::shell_view::panel::settings::tab::settings_webviews::SettingsWebviews;
 
-pub(crate) const NOT_OPENED: &str = "could not open settings";
+const NOT_OPENED: &str = "could not open settings";
 const SETTINGS_FILE: &str = "settings.json";
 
 pub(crate) fn open_settings_backend(

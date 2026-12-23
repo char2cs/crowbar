@@ -3,6 +3,7 @@ use std::sync::Arc;
 
 use serde_json::json;
 
+use crate::extensions::ActionOrigin;
 use crate::extensions::declaration::views::entry_view::shell_opens;
 use crate::extensions::invocation::actions::action_call::ActionCall;
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
@@ -56,6 +57,7 @@ fn plan_of(
     let failure = format!("Failed to run {}", action.action);
     let values = (!action.params.is_empty()).then(|| json!(action.params));
     let call = ActionCall {
+        origin: ActionOrigin::User,
         extension: action.extension.clone(),
         action: action.action.clone(),
         values,

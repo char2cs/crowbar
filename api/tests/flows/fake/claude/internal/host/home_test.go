@@ -92,10 +92,11 @@ func TestHomeRecordLaunchAppendsEachLaunchOfASession(t *testing.T) {
 	home, err := OpenHome(flowskit.Environ(map[string]string{"CLAUDE_CONFIG_DIR": root}).Lookup, filepath.Join(root, "script.yaml"))
 	require.NoError(t, err)
 	require.NoError(t, home.RecordLaunch("s1", []string{"--session-id", "s1"}, "/work", 7, time.Unix(0, 11)))
-	require.NoError(t, home.RecordLaunch("s1", []string{"--resume", "s1"}, "/other", 8, time.Unix(0, 12)))
+	require.NoError(t, home.RecordReady("s1", time.Unix(0, 13)))
+	require.NoError(t, home.RecordLaunch("s1", []string{"--resume", "s1"}, "/other", 8, time.Unix(0, 14)))
 	recorded, err := os.ReadFile(filepath.Join(root, "fake-claude-launches", "s1"))
 	require.NoError(t, err)
-	require.Equal(t, "argv: --session-id s1\ncwd: /work\npid: 7\nat: 11\nargv: --resume s1\ncwd: /other\npid: 8\nat: 12\n", string(recorded))
+	require.Equal(t, "argv: --session-id s1\ncwd: /work\npid: 7\nat: 11\nready: 13\nargv: --resume s1\ncwd: /other\npid: 8\nat: 14\n", string(recorded))
 }
 
 func TestHomeRecordInputAppendsEachLineOfASession(t *testing.T) {

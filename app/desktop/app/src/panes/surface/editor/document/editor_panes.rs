@@ -13,6 +13,7 @@ use crate::shell::inbox::request::shell_request::ShellRequest;
 mod editor_target;
 mod load;
 mod save;
+mod seen_target;
 mod view;
 
 pub(crate) use load::follow::chat_reads::ChatReads;
@@ -149,7 +150,7 @@ impl EditorPanes {
         self.join(pane, window, cx);
         let mut panes = self.panes.borrow_mut();
         let followed = panes.get_mut(pane).filter(|f| self.draws_natively(f))?;
-        Some(followed.drawn((pane, &self.requests), window, cx))
+        Some(followed.draw((pane, &self.requests), window, cx))
     }
 
     fn access_of(
@@ -198,7 +199,7 @@ impl EditorPanes {
             return;
         }
         if let Some(followed) = self.panes.borrow_mut().get_mut(pane) {
-            followed.reading();
+            followed.begin_reading();
         }
     }
 }
@@ -309,7 +310,7 @@ mod tests {
         )
     }
 
-    pub(crate) fn landed(
+    pub(super) fn landed(
         panes: &EditorPanes,
         heard: &async_channel::Receiver<ShellRequest>,
     ) -> Landing {
@@ -400,10 +401,10 @@ mod tests {
         }
     }
 
-    pub(crate) struct Opened<'cx> {
-        pub(crate) panes: Rc<EditorPanes>,
-        pub(crate) heard: async_channel::Receiver<ShellRequest>,
-        pub(crate) view: Entity<editorview::EditorView>,
+    pub(super) struct Opened<'cx> {
+        pub(super) panes: Rc<EditorPanes>,
+        pub(super) heard: async_channel::Receiver<ShellRequest>,
+        pub(super) view: Entity<editorview::EditorView>,
         pub(crate) window: &'cx mut gpui::VisualTestContext,
     }
 

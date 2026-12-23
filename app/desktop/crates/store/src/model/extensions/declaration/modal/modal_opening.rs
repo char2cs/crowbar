@@ -16,6 +16,7 @@ pub struct ModalOpening {
     pub on_close: Option<String>,
     pub when: Option<String>,
     pub params: ModalParams,
+    pub space: Option<String>,
 }
 
 impl ModalOpening {
@@ -60,6 +61,7 @@ impl ModalOpening {
             on_close: named(&opens.on_close),
             when: named(&opens.when),
             params: resolve(modal, target)?,
+            space: target.space.clone(),
             modal: modal.clone(),
         }))
     }

@@ -1,3 +1,4 @@
+use crate::shell::shell_state::session::reopened::Reopened;
 use layout::{Command, SpaceId, Tab, TabId};
 use protocol::{PaneId, PaneTypeId, Params};
 
@@ -7,9 +8,6 @@ use crate::panes::strip::ide::closed::known_chats::KnownChats;
 use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
 use crate::panes::surface::terminals::session::terminal_ids::without_session;
 use crate::shell::shell_state::ShellState;
-
-mod reopened;
-pub(crate) use reopened::Reopened;
 
 impl ShellState {
     pub(crate) fn reopenable(&self) -> bool {

@@ -220,7 +220,7 @@ func TestEnableCancelsAQueuedUninstall(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, queued, 1)
 
-	require.Error(t, container.Usecases.ExtensionPower.Enable(t.Context(), "alpha"))
+	require.Error(t, container.Usecases.ExtensionPower.Enable(t.Context(), "alpha", "local"))
 
 	left, err := incoming.Pending(t.Context())
 	require.NoError(t, err)

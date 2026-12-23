@@ -1,12 +1,9 @@
 package agent
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
-	"slices"
-	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -31,15 +28,14 @@ func (t *Folders) FolderOf(
 	folderID string,
 	err error,
 ) {
-	held, err := t.look.OfThread(ctx, thread)
+	folderID, err = t.look.FolderOfThread(ctx, thread)
 	if errors.Is(err, store.ErrUnknownThread) {
 		return "", nil
 	}
 	if err != nil {
 		return "", fmt.Errorf("folder repository: folder of %s: %w", thread, err)
 	}
-	placed, _ := held.Tree.Placement(thread)
-	return placed.Folder, nil
+	return folderID, nil
 }
 
 func (t *Folders) ThreadsIn(
@@ -51,34 +47,19 @@ func (t *Folders) ThreadsIn(
 	threads []domainthread.ID,
 	err error,
 ) {
-	held, err := t.look.OfSpace(ctx, space)
+	stored, found, err := t.look.OwnedFolder(ctx, space, domainfolder.ExtensionOwner(owner), key)
 	if err != nil {
 		return nil, fmt.Errorf("folder repository: threads in %s: %w", key, err)
 	}
-	stored, found := held.Tree.Owned(domainfolder.ExtensionOwner(owner), key)
 	if !found {
 		return nil, fmt.Errorf("folder repository: threads in %s: %w", key, store.ErrUnknownFolder)
 	}
-	placements := held.Tree.Placements()
-	for thread, placed := range placements {
-		if placed.Folder == stored.ID {
-			threads = append(threads, thread)
-		}
+	threads, err = t.look.PlacedIn(ctx, space, stored.ID)
+	if err != nil {
+		return nil, fmt.Errorf("folder repository: threads in %s: %w", key, err)
 	}
-	slices.SortFunc(threads, byOrder(placements))
+	if len(threads) == 0 {
+		return nil, nil
+	}
 	return threads, nil
-}
-
-func byOrder(
-	placements map[domainthread.ID]domainfolder.Placement,
-) func(
-	a domainthread.ID,
-	b domainthread.ID,
-) int {
-	return func(
-		a domainthread.ID,
-		b domainthread.ID,
-	) int {
-		return cmp.Or(placements[a].Order-placements[b].Order, strings.Compare(a.String(), b.String()))
-	}
 }

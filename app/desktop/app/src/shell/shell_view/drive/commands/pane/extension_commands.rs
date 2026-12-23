@@ -1,6 +1,7 @@
 use gpui::Context;
 use keymap::{ExtensionCommand, Opens};
-use protocol::Params;
+use layout::Command;
+use protocol::{PaneId, Params};
 use sidebar::{ExtensionPanel, Mode};
 
 use crate::shell::shell_view::ShellView;
@@ -12,6 +13,27 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         self.following_focus(cx, |this, cx| this.perform_extension_command(command, cx));
+    }
+
+    pub(crate) fn run_named_from(
+        &mut self,
+        sender: &PaneId,
+        (name, params): (&str, Params),
+        cx: &mut Context<'_, Self>,
+    ) -> bool {
+        let opens = self.state.host().ide_tab_opened_by(name);
+        let declared = self.keymap.extension_command(name).cloned();
+        if opens.is_none() && declared.is_none() {
+            return false;
+        }
+        let pane = sender.clone();
+        self.apply_guarded(vec![Command::FocusPane { pane }], cx);
+        match (opens, declared) {
+            (Some(tab), _) => self.open_tab_from(sender, (&tab, params), cx),
+            (None, Some(declared)) => self.run_extension_command(&declared, cx),
+            (None, None) => {},
+        }
+        true
     }
 
     fn perform_extension_command(

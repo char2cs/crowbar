@@ -15,7 +15,7 @@ const DUMPS: &[(&str, &str)] = &[
     ("heap-profile.txt", "/debug/pprof/heap?debug=1"),
 ];
 
-pub(crate) fn destination(
+fn destination(
     home: Option<&Path>,
     scratch: &Path,
     is_dir: impl Fn(&Path) -> bool,

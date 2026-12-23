@@ -6,9 +6,9 @@ given:
   - engine: {owner: app}
 when:
   - click: {target: sidebar-settings}
-  - click: {target: rail-git}
-  - click: {target: switch-compactGitStatusBadges}
+  - click: {target: rail-extension-git}
+  - click: {target: switch-git.compactGitStatusBadges}
 then:
-  - shell: {id: settings, text: git, deadline: 10s}
-  - shell: {id: "settings-row:compactGitStatusBadges", text: "on", deadline: 10s}
-  - shell: {id: "settings-row:showGitStatusInFileTree", text: "on", deadline: 10s}
+  - shell: {id: settings, text: extension-git, deadline: 10s}
+  - shell: {id: "settings-row:git.compactGitStatusBadges", text: "on", deadline: 10s}
+  - shell: {id: "settings-row:git.showGitStatusInFileTree", text: "on", deadline: 10s}

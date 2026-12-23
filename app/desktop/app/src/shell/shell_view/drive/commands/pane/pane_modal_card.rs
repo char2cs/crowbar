@@ -123,7 +123,7 @@ impl ShellView {
     }
 
     pub(crate) fn escape_pane_modal(
-        &mut self,
+        &self,
         cx: &mut Context<'_, Self>,
     ) -> bool {
         let Some((modal, _)) = &self.pane_modal else {
@@ -183,6 +183,7 @@ mod tests {
     use super::*;
     use crate::shell::dialogs::modal::modal_attribution::ModalAttribution;
     use crate::shell::dialogs::modal::modal_size::ModalSize;
+    use crate::shell::shell_view::drive::commands::pane::split_behind_modal::SplitBehindModal;
     use crate::shell::shell_view::test_support::{
         Opened, PLACED, listed, pictured, register, tell_shell, view_of, visibility_of,
     };
@@ -195,7 +196,7 @@ mod tests {
         })
     }
 
-    fn modal_over_a_split(cx: &mut TestAppContext) -> (Opened, PaneId, PaneId) {
+    fn modal_over_a_split(cx: &mut TestAppContext) -> SplitBehindModal {
         let mut opened = listed(cx);
         opened.shell.update(&mut opened.window, |shell, cx| {
             open_chat_beside(&mut shell.state, "t2");
@@ -219,7 +220,11 @@ mod tests {
         });
         assert!(shown, "opened");
         opened.window.run_until_parked();
-        (opened, behind, page)
+        SplitBehindModal {
+            opened,
+            behind,
+            page,
+        }
     }
 
     fn visibility(
@@ -246,7 +251,11 @@ mod tests {
 
     #[gpui::test]
     fn the_modal_s_page_stays_shown_while_every_other_pane_is_covered(cx: &mut TestAppContext) {
-        let (mut opened, behind, page) = modal_over_a_split(cx);
+        let SplitBehindModal {
+            mut opened,
+            behind,
+            page,
+        } = modal_over_a_split(cx);
         pictured(&mut opened);
         assert_eq!(visibility(&mut opened, &behind), Some(Visibility::Covered));
         assert_eq!(visibility(&mut opened, &page), Some(Visibility::Shown));
@@ -266,7 +275,9 @@ mod tests {
 
     #[gpui::test]
     fn only_one_modal_opens_per_window(cx: &mut TestAppContext) {
-        let (mut opened, _, page) = modal_over_a_split(cx);
+        let SplitBehindModal {
+            mut opened, page, ..
+        } = modal_over_a_split(cx);
         let attribution = ModalAttribution {
             extension: "Other".into(),
             host: None,
@@ -282,7 +293,11 @@ mod tests {
 
     #[gpui::test]
     fn a_dismiss_is_honoured_only_from_the_modal_s_own_pane(cx: &mut TestAppContext) {
-        let (mut opened, behind, page) = modal_over_a_split(cx);
+        let SplitBehindModal {
+            mut opened,
+            behind,
+            page,
+        } = modal_over_a_split(cx);
         tell_shell(&mut opened, (&behind, dismiss()));
         assert_eq!(open_pane(&opened), Some(page.clone()), "not its own");
         tell_shell(&mut opened, (&page, dismiss()));
@@ -291,7 +306,7 @@ mod tests {
 
     #[gpui::test]
     fn escape_closes_a_modal_whose_page_never_asked(cx: &mut TestAppContext) {
-        let (mut opened, _, _) = modal_over_a_split(cx);
+        let SplitBehindModal { mut opened, .. } = modal_over_a_split(cx);
         opened.window.simulate_keystrokes("escape");
         assert_eq!(open_pane(&opened), None);
     }
@@ -300,7 +315,11 @@ mod tests {
     fn closing_returns_the_keys_to_where_they_were_and_the_page_title_follows_the_page(
         cx: &mut TestAppContext
     ) {
-        let (mut opened, behind, page) = modal_over_a_split(cx);
+        let SplitBehindModal {
+            mut opened,
+            behind,
+            page,
+        } = modal_over_a_split(cx);
         tell_shell(
             &mut opened,
             (
@@ -331,7 +350,11 @@ mod tests {
 
     #[gpui::test]
     fn a_page_closes_only_its_own_modal(cx: &mut TestAppContext) {
-        let (mut opened, behind, page) = modal_over_a_split(cx);
+        let SplitBehindModal {
+            mut opened,
+            behind,
+            page,
+        } = modal_over_a_split(cx);
         tell_shell(
             &mut opened,
             (&behind, PaneFrame::ModalClose { result: None }),
@@ -343,7 +366,9 @@ mod tests {
 
     #[gpui::test]
     fn a_page_that_handles_dismissal_is_asked_and_decides(cx: &mut TestAppContext) {
-        let (mut opened, _, page) = modal_over_a_split(cx);
+        let SplitBehindModal {
+            mut opened, page, ..
+        } = modal_over_a_split(cx);
         tell_shell(&mut opened, (&page, PaneFrame::ModalHandlesDismiss));
         opened.window.simulate_keystrokes("escape");
         assert_eq!(asked_to_dismiss(&opened), 1, "asked");

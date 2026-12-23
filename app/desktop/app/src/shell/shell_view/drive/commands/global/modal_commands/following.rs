@@ -1,61 +1,24 @@
 use gpui::{Context, Window};
-use sidebar::ActiveSpace as _;
-use store::footer::Mode;
+use serde_json::Value;
 
-use crate::shell::dialogs::modal::modal_runner::{FollowUp, Refusal, Then};
+use crate::panes::strip::tracking::focus::focused_chat::focused_chat_pane;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
     pub(super) fn run_modal_then(
         &mut self,
-        (extension, then): (&str, Option<Then>),
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
+        asked: (&str, Option<&str>),
+        then: Option<Value>,
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) {
         let Some(then) = then else {
             return;
         };
-        let outcome = then.and_then(|follow_up| self.outcome_of(extension, follow_up));
-        match outcome {
-            Ok(outcome) => self.on_data_outcome(outcome, window, cx),
-            Err(refusal) => {
-                self.show_refusal(
-                    "The follow-up was not run".to_owned(),
-                    refusal.to_string(),
-                    cx,
-                );
-            },
+        let pane = focused_chat_pane(self.state.layout(), &self.state.space());
+        let pane = pane.as_ref().map(protocol::PaneId::as_str);
+        if let Some(outcome) = self.data.follow_dialog(asked, pane, &then) {
+            self.on_data_outcome(outcome, window, cx);
         }
-    }
-
-    fn outcome_of(
-        &self,
-        extension: &str,
-        follow_up: FollowUp,
-    ) -> Result<store::Outcome, Refusal> {
-        match follow_up {
-            FollowUp::IdeTab { tab, params } => Ok(store::Outcome::OpenIdeTab {
-                extension: extension.to_owned(),
-                tab,
-                params,
-            }),
-            FollowUp::NewThread { parent, mode } => self.new_thread_outcome(parent, mode),
-        }
-    }
-
-    fn new_thread_outcome(
-        &self,
-        parent: String,
-        mode: Mode,
-    ) -> Result<store::Outcome, Refusal> {
-        let project = self.data.view().active_project();
-        let home = project.and_then(|project| self.data.home_draft(&project));
-        let draft = home.ok_or(Refusal::NoSpace)?;
-        Ok(store::Outcome::OpenDraft(store::DraftThread {
-            folder: parent,
-            mode,
-            ..draft
-        }))
     }
 }
 
@@ -65,13 +28,15 @@ mod tests {
     use protocol::ModalResult;
     use serde_json::json;
 
+    use crate::panes::strip::tracking::focus::open_chats::chat_panes;
     use crate::shell::dialogs::modal::modal_runner::test_support::opening;
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::drive::commands::global::modal_commands::tests::{
-        click_item, open, open_pane, page, page_says, records, seeded, toasts,
+        click_item, in_a_chat, open, open_pane, page, page_says, records, seeded, sidebar_mode,
+        toasts,
     };
-    use crate::shell::shell_view::test_support::{Opened, listed, panes_of};
-    use crate::system::test_support::GIT_REVIEW;
+    use crate::shell::shell_view::test_support::{Opened, SPACE, listed, panes_of, register_chat};
+    use crate::system::test_support::{DW_BOARD, GIT_REVIEW};
 
     fn close_with(
         opened: &mut Opened,
@@ -119,11 +84,115 @@ mod tests {
         assert_eq!(reviews(&opened), 0);
     }
 
+    fn chats(
+        opened: &Opened,
+        chat: &str,
+    ) -> usize {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            let layout = shell.state.layout();
+            let shown = chat_panes(layout).into_iter();
+            shown.filter(|(_, held)| held == chat).count()
+        })
+    }
+
+    fn boards(opened: &Opened) -> usize {
+        opened
+            .shell
+            .read_with(&opened.window, |shell, _| panes_of(shell, DW_BOARD).len())
+    }
+
+    fn attached(opened: &Opened) -> bool {
+        let calls = opened.mock.calls().into_iter();
+        let mut scripts = calls.filter_map(|call| match call {
+            webview::Call::Eval { script, .. } => Some(script),
+            _ => None,
+        });
+        scripts.any(|script| script.contains("slot.composer.attach"))
+    }
+
+    fn on_a_panel(opened: &mut Opened) {
+        let panel = sidebar::ExtensionPanel::new("git", "changes");
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            let mode = sidebar::Mode::Extension(panel);
+            shell
+                .sidebar
+                .update(cx, |sidebar, cx| sidebar.choose_mode(mode, cx));
+        });
+    }
+
+    fn revealed(opened: &Opened) -> bool {
+        sidebar_mode(opened) == sidebar::Mode::Chats
+    }
+
+    fn paneled(opened: &Opened) -> bool {
+        let panel = sidebar::ExtensionPanel::new("git", "changes");
+        sidebar_mode(opened) == sidebar::Mode::Extension(panel)
+    }
+
+    fn threaded(opened: &Opened) -> bool {
+        chats(opened, "t2") == 1
+    }
+
+    fn entered(opened: &Opened) -> bool {
+        boards(opened) == 1
+    }
+
+    fn tabbed(opened: &Opened) -> bool {
+        reviews(opened) == 1
+    }
+
+    type Case = (&'static str, fn(&Opened) -> bool);
+
+    const CASES: [Case; 7] = [
+        (r#"{"kind":"reveal-folder","folder":"f"}"#, revealed),
+        (r#"{"kind":"show-panel","panel":"changes"}"#, paneled),
+        (r#"{"kind":"open-thread","thread":"t2"}"#, threaded),
+        (r#"{"kind":"enter-folder","folder":"f1"}"#, entered),
+        (
+            r#"{"kind":"attach","attachmentType":"drawing","blob":"b"}"#,
+            attached,
+        ),
+        (r#"{"kind":"open-ide-tab","tab":"review"}"#, tabbed),
+        (
+            r#"{"kind":"open-new-thread","parent":"f","mode":"import"}"#,
+            new_thread_open,
+        ),
+    ];
+
+    fn offering(
+        cx: &mut TestAppContext,
+        then: &str,
+    ) -> Opened {
+        let mut opened = in_a_chat(cx);
+        register_chat(&mut opened);
+        if then.contains("reveal-folder") {
+            on_a_panel(&mut opened);
+        }
+        opened.space.show_view(("f1", board()));
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_chat((SPACE, "t2"), "t2");
+        });
+        opened
+    }
+
     #[gpui::test]
-    fn every_other_follow_up_is_refused_with_a_toast_and_opens_nothing(cx: &mut TestAppContext) {
+    fn every_follow_up_of_a_dialog_is_run(cx: &mut TestAppContext) {
+        for (then, happened) in CASES {
+            let mut opened = offering(&mut *cx, then);
+            assert!(!happened(&opened), "not before the dialog closes: {then}");
+            let before = toasts(&opened);
+            close_with(&mut opened, serde_json::from_str(then).unwrap());
+            assert!(happened(&opened), "{then}");
+            assert_eq!(toasts(&opened), before, "{then}");
+            assert_eq!(open_pane(&opened), None, "{then}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_follow_up_the_shell_does_not_know_does_nothing_and_says_nothing(cx: &mut TestAppContext) {
         let cases = [
-            json!({"kind": "open-thread", "thread": "t"}),
-            json!({"kind": "show-panel", "panel": "changes"}),
+            json!({"kind": "unheard-of"}),
             json!({"kind": "open-new-thread", "parent": "f", "mode": "clone"}),
         ];
         for then in cases {
@@ -131,9 +200,18 @@ mod tests {
             seeded(&mut opened, &records("enabled", "running"));
             let before = toasts(&opened);
             close_with(&mut opened, then.clone());
-            assert_eq!(toasts(&opened) - before, 1, "{then}");
+            assert_eq!(toasts(&opened), before, "{then}");
             assert_eq!(open_pane(&opened), None, "{then}");
             assert!(!new_thread_open(&opened), "{then}");
+        }
+    }
+
+    fn board() -> store::extensions::ViewTarget {
+        store::extensions::ViewTarget {
+            extension: "dw".into(),
+            name: "Deterministic Workflows".into(),
+            view: "board".into(),
+            on: true,
         }
     }
 

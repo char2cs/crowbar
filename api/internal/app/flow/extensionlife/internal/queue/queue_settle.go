@@ -44,7 +44,7 @@ func (q *queue) settleInstall(
 	ctx context.Context,
 	item entry.QueueEntry,
 ) error {
-	if _, err := q.installer.Install(ctx, item.Path); err != nil {
+	if _, _, err := q.installer.Install(ctx, item.Path); err != nil {
 		if ctx.Err() != nil {
 			return fmt.Errorf(settleFailure, item.Path, err)
 		}

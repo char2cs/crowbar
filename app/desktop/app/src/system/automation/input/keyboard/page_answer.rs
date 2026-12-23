@@ -9,7 +9,7 @@ pub(super) struct PageAnswer {
 }
 
 impl PageAnswer {
-    pub(crate) fn new(
+    pub(super) fn new(
         sink: Sender<Outcome>,
         unanswered: Outcome,
     ) -> Self {
@@ -19,7 +19,7 @@ impl PageAnswer {
         }
     }
 
-    pub(crate) fn give(
+    pub(super) fn give(
         &self,
         outcome: Outcome,
     ) {

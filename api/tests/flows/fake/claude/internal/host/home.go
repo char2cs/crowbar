@@ -120,6 +120,16 @@ func (h Home) RecordLaunch(
 	return nil
 }
 
+func (h Home) RecordReady(
+	sessionID string,
+	at time.Time,
+) error {
+	if err := h.record(launchDir, sessionID, fmt.Sprintf("ready: %d\n", at.UnixNano())); err != nil {
+		return fmt.Errorf("record ready: %w", err)
+	}
+	return nil
+}
+
 func (h Home) RecordInput(
 	sessionID string,
 	line string,

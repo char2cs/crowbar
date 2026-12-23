@@ -44,6 +44,7 @@ func (j *journal) add(
 }
 
 type fakePackages struct {
+	result  extension.InstallResult
 	journal *journal
 	record  *registry.Record
 	fail    error
@@ -58,7 +59,16 @@ func (f *fakePackages) Install(
 	error,
 ) {
 	f.journal.add("install " + path)
-	return f.record, extension.Installed, f.fail
+	return f.record, f.result, f.fail
+}
+
+func (f *fakePackages) Accept(
+	_ context.Context,
+	id extension.ID,
+	decision registry.Decision,
+) error {
+	f.journal.add("accept " + id.String() + " by " + decision.Client)
+	return f.fail
 }
 
 func (f *fakePackages) BeginRemoval(
@@ -208,11 +218,13 @@ func (r *rig) life() installation.Installer {
 func TestInstallReturnsTheRecord(t *testing.T) {
 	t.Parallel()
 	setup := newRig()
+	setup.packages.result = extension.Updated
 
-	got, err := setup.life().Install(context.Background(), "a.crowbar-ext")
+	got, result, err := setup.life().Install(context.Background(), "a.crowbar-ext")
 
 	require.NoError(t, err)
 	assert.Same(t, setup.packages.record, got)
+	assert.Equal(t, extension.Updated, result)
 	assert.Equal(t, []string{"install a.crowbar-ext", "cancel flow"}, setup.journal.steps)
 }
 
@@ -221,10 +233,11 @@ func TestInstallWrapsTheEngineFailure(t *testing.T) {
 	setup := newRig()
 	setup.packages.fail = errBoom
 
-	got, err := setup.life().Install(context.Background(), "a.crowbar-ext")
+	got, result, err := setup.life().Install(context.Background(), "a.crowbar-ext")
 
 	require.ErrorIs(t, err, errBoom)
 	assert.Nil(t, got)
+	assert.Empty(t, result)
 	assert.Equal(t, []string{"install a.crowbar-ext"}, setup.journal.steps)
 }
 
@@ -233,10 +246,11 @@ func TestInstallReportsACancelFailure(t *testing.T) {
 	setup := newRig()
 	setup.cancel.fail = errBoom
 
-	got, err := setup.life().Install(context.Background(), "a.crowbar-ext")
+	got, result, err := setup.life().Install(context.Background(), "a.crowbar-ext")
 
 	require.ErrorIs(t, err, errBoom)
 	assert.Same(t, setup.packages.record, got)
+	assert.Empty(t, result)
 }
 
 func TestUninstallRemovesTheRecordAfterTheCleanup(t *testing.T) {

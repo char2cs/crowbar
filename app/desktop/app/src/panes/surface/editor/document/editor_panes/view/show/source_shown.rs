@@ -9,14 +9,14 @@ pub(crate) struct SourceShown {
 }
 
 impl SourceShown {
-    pub(crate) fn contains(
+    pub(super) fn contains(
         &self,
         uri: &str,
     ) -> bool {
         self.uris.borrow().contains(uri)
     }
 
-    pub(crate) fn show(
+    pub(super) fn show(
         &self,
         uri: String,
         view: PaneView,

@@ -12,4 +12,9 @@ pub(crate) trait ByteSource: Debug + Send + Sync {
         &self,
         path: &Path,
     ) -> bool;
+
+    fn remove_file(
+        &self,
+        path: &Path,
+    ) -> io::Result<()>;
 }

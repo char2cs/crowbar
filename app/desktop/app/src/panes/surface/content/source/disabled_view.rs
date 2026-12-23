@@ -29,7 +29,7 @@ pub(crate) fn settings_page(extension: &str) -> PageId {
 }
 
 impl DisabledView {
-    pub(crate) fn new(
+    fn new(
         standings: Standings,
         requests: async_channel::Sender<ShellRequest>,
     ) -> Self {
@@ -55,7 +55,7 @@ impl DisabledView {
         Self::new(Rc::new(|_, _| None), async_channel::unbounded().0)
     }
 
-    pub(crate) fn follow(
+    pub(super) fn follow(
         &self,
         layout: &Layout,
     ) {
@@ -69,7 +69,7 @@ impl DisabledView {
         self.off(pane).is_some()
     }
 
-    pub(crate) fn view(
+    pub(super) fn view(
         &self,
         pane: &PaneId,
         cx: &App,

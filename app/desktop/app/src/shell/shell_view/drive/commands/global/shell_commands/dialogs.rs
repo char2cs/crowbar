@@ -9,7 +9,7 @@ use crate::shell::inbox::signal::data_signal;
 use crate::shell::shell_view::drive::commands::global::shell_commands::ShellView;
 
 impl ShellView {
-    pub(in crate::shell::shell_view) fn show_pairing(
+    pub(crate) fn show_pairing(
         &mut self,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
@@ -29,7 +29,7 @@ impl ShellView {
         cx.notify();
     }
 
-    pub(in crate::shell::shell_view) fn show_device_offer(
+    pub(crate) fn show_device_offer(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
@@ -80,7 +80,7 @@ impl ShellView {
         );
     }
 
-    pub(in crate::shell::shell_view) fn open_log(&self) {
+    pub(super) fn open_log(&self) {
         let data_dir = data_dir_of(&self.preferences_path);
         let log = LogPaths::in_data_dir(data_dir).current();
         if let Err(error) = platform::open_path(&log) {

@@ -44,7 +44,7 @@ impl Wash {
             self.discard(window);
             return window.paint_quad(gpui::fill(bounds, color_of(color)));
         }
-        let Some(image) = self.image((fill, bounds.size), window) else {
+        let Some(image) = self.rasterize((fill, bounds.size), window) else {
             return;
         };
         let grown = grown(bounds, &image);
@@ -54,7 +54,7 @@ impl Wash {
         }
     }
 
-    fn image(
+    fn rasterize(
         &mut self,
         (fill, area): Source,
         window: &mut Window,

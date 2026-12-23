@@ -7,6 +7,7 @@ use sidebar::{Mode, Sink as _, SpaceList as _};
 use crate::shell::shell_view::ShellView;
 
 mod dialogs;
+mod new_chat_event;
 mod new_chats;
 use crate::panes::strip::tracking::focus::group_focus;
 use crate::shell::shell_view::drive::commands::create::project_slot::project_at;
@@ -50,7 +51,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.behind_gate(command, cx) || self.new_thread_takes(command, window, cx) {
+        if self.behind_gate(command, cx) || self.take_for_new_thread(command, window, cx) {
             return;
         }
         match command {
@@ -161,7 +162,7 @@ impl ShellView {
     }
 }
 
-pub(crate) fn heard(
+fn heard(
     stroke: &gpui::Keystroke,
     cx: &App,
 ) -> Keystroke {

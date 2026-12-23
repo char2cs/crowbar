@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 #[derive(Debug, thiserror::Error)]
-pub(crate) enum Error {
+pub(super) enum Error {
     #[error("reading {0}: {1}")]
     Read(PathBuf, #[source] std::io::Error),
     #[error("writing {0}: {1}")]
@@ -28,4 +28,4 @@ pub(crate) enum Error {
     Page(#[from] browser::Error),
 }
 
-pub(crate) type Result<T> = std::result::Result<T, Error>;
+pub(super) type Result<T> = std::result::Result<T, Error>;

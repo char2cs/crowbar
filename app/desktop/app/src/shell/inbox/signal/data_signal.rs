@@ -2,6 +2,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use store::extensions::HostExtensionSet;
 use store::{ChangeSignal, Outcome, OutcomeSink};
 use tokio::runtime::Handle;
 
@@ -40,6 +41,16 @@ fn pass_outcome(
     }
 }
 
+pub(crate) fn follow_extensions(
+    extensions: &HostExtensionSet,
+    requests: &async_channel::Sender<ShellRequest>,
+) {
+    let requests = requests.clone();
+    extensions.on_contributions(move |host, _| {
+        pass_outcome(&requests, Outcome::ExtensionsChanged(host.clone()));
+    });
+}
+
 pub(crate) fn start_data(
     link: &DaemonLink,
     streams: &Handle,
@@ -47,8 +58,10 @@ pub(crate) fn start_data(
 ) -> (Rc<store::Store>, Arc<AtomicBool>) {
     let queued = Arc::new(AtomicBool::new(false));
     let (signal, outcome) = callbacks(requests, &queued);
+    let desk = link.desk();
+    follow_extensions(&desk.extensions, requests);
     let wiring = store::Ports {
-        desk: link.desk(),
+        desk,
         signal,
         outcome,
     };

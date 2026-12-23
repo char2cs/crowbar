@@ -20,7 +20,7 @@ impl FrameClock {
         self.forget_before(at);
     }
 
-    pub(crate) fn stats(
+    pub(crate) fn sample_stats(
         &mut self,
         now: Instant,
     ) -> FrameStats {
@@ -63,13 +63,13 @@ mod tests {
     fn the_stats_cover_the_last_second_with_its_longest_gap_and_slow_frames() {
         let start = Instant::now();
         let mut clock = FrameClock::default();
-        assert_eq!(clock.stats(start), FrameStats::default());
+        assert_eq!(clock.sample_stats(start), FrameStats::default());
         for offset_ms in [0, 16, 32, 100, 116] {
             clock.record(start + Duration::from_millis(offset_ms));
         }
         let now = start + Duration::from_millis(120);
         assert_eq!(
-            clock.stats(now),
+            clock.sample_stats(now),
             FrameStats {
                 fps: 5,
                 max_gap_ms: 68,
@@ -77,7 +77,7 @@ mod tests {
             }
         );
         let later = start + Duration::from_millis(1110);
-        assert_eq!(clock.stats(later).fps, 1);
-        assert_eq!(clock.stats(start + Duration::from_secs(5)).fps, 0);
+        assert_eq!(clock.sample_stats(later).fps, 1);
+        assert_eq!(clock.sample_stats(start + Duration::from_secs(5)).fps, 0);
     }
 }

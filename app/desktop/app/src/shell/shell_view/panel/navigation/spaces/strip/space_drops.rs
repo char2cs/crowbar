@@ -19,7 +19,7 @@ impl ShellView {
     ) {
         let dragged = self.data.chat_project(chat).unwrap_or_default();
         let target = space_of(self.state.layout(), tab).to_owned();
-        if !self.refuses((&dragged, &target), cx) {
+        if !self.refuse_crossing((&dragged, &target), cx) {
             self.state.open_chat_at(chat, (tab, placement.clone()));
         }
     }
@@ -30,7 +30,7 @@ impl ShellView {
         at: TabDrop,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.refuses_merge(chat, at, cx) {
+        if self.refuse_merge(chat, at, cx) {
             return;
         }
         let open = panes_showing(self.state.layout(), &[chat.to_owned()]);
@@ -67,14 +67,14 @@ impl ShellView {
     ) -> Option<TabId> {
         let dragged = self.data.chat_project(chat).unwrap_or_default();
         let target = self.state.space();
-        if self.refuses((&dragged, &target), cx) {
+        if self.refuse_crossing((&dragged, &target), cx) {
             return None;
         }
         let listed: Vec<TabId> = self.tabs.read(cx).listed().collect();
         self.state.open_chat_between(chat, (&listed, gap))
     }
 
-    fn refuses_merge(
+    fn refuse_merge(
         &mut self,
         chat: &str,
         at: TabDrop,
@@ -85,7 +85,7 @@ impl ShellView {
         };
         let dragged = self.data.chat_project(chat).unwrap_or_default();
         let target = space_of(self.state.layout(), tab).to_owned();
-        self.refuses((&dragged, &target), cx)
+        self.refuse_crossing((&dragged, &target), cx)
     }
 
     pub(crate) fn drop_view(
@@ -97,12 +97,12 @@ impl ShellView {
         let layout = self.state.layout();
         let (dragged, target) = (space_of(layout, tab), space_of(layout, onto));
         let (dragged, target) = (dragged.to_owned(), target.to_owned());
-        if !self.refuses((&dragged, &target), cx) {
+        if !self.refuse_crossing((&dragged, &target), cx) {
             self.state.drop_tab(tab, (onto, placement.clone()));
         }
     }
 
-    fn refuses(
+    fn refuse_crossing(
         &mut self,
         (dragged, target): (&str, &str),
         cx: &mut Context<'_, Self>,
@@ -117,7 +117,7 @@ impl ShellView {
     }
 }
 
-fn after_last_pane(
+pub(super) fn after_last_pane(
     layout: &Layout,
     tab: TabId,
 ) -> Option<Placement> {
@@ -128,104 +128,28 @@ fn after_last_pane(
     })
 }
 
-fn space_of(
+pub(super) fn space_of(
     layout: &Layout,
     tab: TabId,
 ) -> &str {
     layout.tab(tab).map_or("", layout::Tab::space)
 }
 
-fn crosses(
+pub(super) fn crosses(
     dragged: &str,
     target: &str,
 ) -> bool {
     !dragged.is_empty() && !target.is_empty() && dragged != target
 }
 
-mod mixed;
-
 #[cfg(test)]
 mod tests {
+    use crate::shell::shell_view::test_support::{drop_row, open_chats, strip, tab_of, tabs};
     use gpui::TestAppContext;
-    use protocol::PaneId;
 
     use super::*;
-    use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
 
-    use crate::shell::shell_view::test_support::{Opened, open_shell};
-
-    pub(super) fn open_chats(
-        opened: &mut Opened,
-        chats: &[&str],
-    ) {
-        let views: Vec<_> = chats
-            .iter()
-            .map(|chat| {
-                (
-                    chat_type().expect("type"),
-                    chat_params(chat).expect("params"),
-                )
-            })
-            .collect();
-        opened.shell.update(&mut opened.window, |shell, cx| {
-            open_views(&mut shell.state, views);
-            shell.refresh(cx);
-        });
-    }
-
-    fn open_views(
-        state: &mut crate::shell::shell_state::ShellState,
-        views: Vec<(protocol::PaneTypeId, protocol::Params)>,
-    ) {
-        for (type_id, params) in views {
-            state.open_view(type_id, params);
-        }
-    }
-
-    pub(super) fn tab_of(
-        opened: &mut Opened,
-        chat: &str,
-    ) -> TabId {
-        opened.shell.read_with(&opened.window, |shell, _| {
-            let layout = shell.state.layout();
-            let pane = panes_showing(layout, &[chat.to_owned()]);
-            let holds = |tab: &&layout::Tab| pane.first().is_some_and(|p| tab.pane(p).is_some());
-            layout
-                .tabs()
-                .iter()
-                .find(holds)
-                .map(layout::Tab::id)
-                .expect("a tab shows the chat")
-        })
-    }
-
-    pub(super) fn tabs(opened: &mut Opened) -> Vec<Vec<PaneId>> {
-        opened.shell.read_with(&opened.window, |shell, _| {
-            shell
-                .state
-                .layout()
-                .tabs()
-                .iter()
-                .map(layout::Tab::pane_ids)
-                .collect()
-        })
-    }
-
-    pub(super) fn drop_row(
-        opened: &mut Opened,
-        chat: &str,
-        at: TabDrop,
-    ) {
-        let bar = opened
-            .shell
-            .read_with(&opened.window, |shell, _| shell.tabs.clone());
-        let event = viewtabs::Event::DropChat {
-            chat: chat.to_owned(),
-            at,
-        };
-        bar.update(&mut opened.window, |_, cx| cx.emit(event));
-        opened.window.run_until_parked();
-    }
+    use crate::shell::shell_view::test_support::open_shell;
 
     #[gpui::test]
     fn a_row_of_an_open_chat_dropped_on_a_tab_middle_moves_the_chat_into_that_tab(
@@ -261,14 +185,6 @@ mod tests {
             shell.state.layout().tabs().first().map(layout::Tab::id)
         });
         assert_eq!(first, Some(moved), "t2's tab leads the strip");
-    }
-
-    pub(super) fn strip(opened: &mut Opened) -> Vec<TabId> {
-        opened.shell.read_with(&opened.window, |shell, cx| {
-            let layout = shell.state.layout().tabs().iter().map(layout::Tab::id);
-            let listed = shell.tabs.read(cx).listed().collect::<Vec<_>>();
-            layout.filter(|tab| listed.contains(tab)).collect()
-        })
     }
 
     #[gpui::test]

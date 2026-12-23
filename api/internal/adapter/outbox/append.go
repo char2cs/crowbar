@@ -5,11 +5,16 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 
 	"gorm.io/gorm"
 )
 
-const insertFact = "INSERT INTO outbox (fact) VALUES (?)"
+const (
+	insertFact = "INSERT INTO outbox (fact) VALUES (?)"
+	batchRows  = 100
+)
 
 var ErrUnsupportedTx = errors.New("outbox: transaction is neither gorm nor sql")
 
@@ -17,6 +22,14 @@ func Append(
 	ctx context.Context,
 	tx any,
 	fact []byte,
+) error {
+	return AppendAll(ctx, tx, [][]byte{fact})
+}
+
+func AppendAll(
+	ctx context.Context,
+	tx any,
+	facts [][]byte,
 ) error {
 	native := tx
 	if typed, ok := tx.(Tx); ok {
@@ -26,10 +39,25 @@ func Append(
 	if err != nil {
 		return fmt.Errorf("outbox: append: %w", err)
 	}
-	if _, err := conn.ExecContext(ctx, insertFact, fact); err != nil {
-		return fmt.Errorf("outbox: append: %w", err)
+	for batch := range slices.Chunk(facts, batchRows) {
+		if err := insert(ctx, conn, batch); err != nil {
+			return fmt.Errorf("outbox: append: %w", err)
+		}
 	}
 	return nil
+}
+
+func insert(
+	ctx context.Context,
+	conn execer,
+	facts [][]byte,
+) error {
+	args := make([]any, 0, len(facts))
+	for _, fact := range facts {
+		args = append(args, fact)
+	}
+	_, err := conn.ExecContext(ctx, insertFact+strings.Repeat(", (?)", len(facts)-1), args...)
+	return err
 }
 
 func connOf(

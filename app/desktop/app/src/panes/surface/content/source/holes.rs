@@ -117,9 +117,26 @@ mod tests {
         }
     }
 
-    fn read(pane: &VisiblePane) -> (f64, f64, f64, f32) {
-        let across = (pane.page.x, pane.page.width, pane.bounds.width);
-        (across.0, across.1, across.2, pane.opacity)
+    fn shown(
+        page: Rect,
+        clip: Rect,
+        opacity: f32,
+    ) -> VisiblePane {
+        let across = |part: Rect| Bounds {
+            x: AREA.x + f64::from(part.x),
+            y: AREA.y + f64::from(part.y),
+            width: f64::from(part.width),
+            height: f64::from(part.height),
+        };
+        VisiblePane {
+            pane: PaneId::new("p1").unwrap(),
+            page: across(page),
+            bounds: across(clip),
+            corners: rounded(Corners::default()),
+            opacity,
+            panel: None,
+            modal: None,
+        }
     }
 
     #[test]
@@ -130,10 +147,8 @@ mod tests {
         ];
         for (page, clip, opacity) in cases {
             let holes = vec![hole((page, clip), opacity)];
-            let seen: Vec<_> = visible_panes(holes, AREA).iter().map(read).collect();
-            let x = AREA.x + f64::from(page.x);
-            let expected = (x, f64::from(page.width), f64::from(clip.width), opacity);
-            assert_eq!(seen, [expected], "{page:?}");
+            let seen = visible_panes(holes, AREA);
+            assert_eq!(seen, [shown(page, clip, opacity)], "{page:?}");
         }
     }
 }

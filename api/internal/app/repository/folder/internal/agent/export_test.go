@@ -46,95 +46,95 @@ const Loose = "u-loose"
 const RepoKey = "repo-key"
 
 func Open(
-	t *testing.T,
+	tb testing.TB,
 	roots folder.Roots,
 ) *folder.Repository {
-	t.Helper()
+	tb.Helper()
 	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "folder.db")
+	path := filepath.Join(tb.TempDir(), "folder.db")
 	db, err := sqlite.OpenDB(path)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	events, err := eventstore.NewEventStore(path)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	snapshots, err := eventstore.NewSnapshotStore(path)
-	require.NoError(t, err)
-	blobs, err := blob.Open(filepath.Join(t.TempDir(), "blobs"))
-	require.NoError(t, err)
+	require.NoError(tb, err)
+	blobs, err := blob.Open(filepath.Join(tb.TempDir(), "blobs"))
+	require.NoError(tb, err)
 	repo, err := folder.New(ctx, db, events, snapshots, blobs, Home, roots)
-	require.NoError(t, err)
-	t.Cleanup(func() {
-		require.NoError(t, repo.Close(ctx))
-		closeStores(t, db, events, snapshots)
+	require.NoError(tb, err)
+	tb.Cleanup(func() {
+		require.NoError(tb, repo.Close(ctx))
+		closeStores(tb, db, events, snapshots)
 	})
 	return repo
 }
 
 func closeStores(
-	t *testing.T,
+	tb testing.TB,
 	db *gorm.DB,
 	opened ...any,
 ) {
-	t.Helper()
+	tb.Helper()
 	sqlDB, err := db.DB()
-	require.NoError(t, err)
-	require.NoError(t, sqlDB.Close())
+	require.NoError(tb, err)
+	require.NoError(tb, sqlDB.Close())
 	for _, one := range opened {
-		closeOne(t, one)
+		closeOne(tb, one)
 	}
 }
 
 func closeOne(
-	t *testing.T,
+	tb testing.TB,
 	opened any,
 ) {
-	t.Helper()
+	tb.Helper()
 	closer, ok := opened.(io.Closer)
 	if ok {
-		require.NoError(t, closer.Close())
+		require.NoError(tb, closer.Close())
 	}
 }
 
 func Owner(
-	t *testing.T,
+	tb testing.TB,
 ) domainfolder.Owner {
-	t.Helper()
+	tb.Helper()
 	parsed, err := domainfolder.ParseOwner(Extension)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	return parsed
 }
 
 func Upsert(
-	t *testing.T,
+	tb testing.TB,
 	repo *folder.Repository,
 	id string,
 ) {
-	t.Helper()
+	tb.Helper()
 	_, err := repo.Upsert(context.Background(), folder.Upsert{
 		Space: Space,
-		Owner: Owner(t),
+		Owner: Owner(tb),
 		Key:   id + "-key",
 		ID:    id,
 		Spec:  folder.Spec{Path: RepoPath, State: domainfolder.Ready()},
 		Paths: Allowed{RepoPath: true},
 	})
-	require.NoError(t, err)
+	require.NoError(tb, err)
 }
 
 func Seeded(
-	t *testing.T,
+	tb testing.TB,
 	roots folder.Roots,
 ) *folder.Repository {
-	t.Helper()
+	tb.Helper()
 	ctx := context.Background()
-	repo := Open(t, roots)
-	Upsert(t, repo, "repo")
+	repo := Open(tb, roots)
+	Upsert(tb, repo, "repo")
 	_, err := repo.Create(ctx, Space, InsideRepo, "repo", "In", 0)
-	require.NoError(t, err)
+	require.NoError(tb, err)
 	_, err = repo.Create(ctx, Space, Loose, NoParent, "Loose", 1)
-	require.NoError(t, err)
-	require.NoError(t, repo.Place(ctx, Space, "t1", domainfolder.Placement{Folder: InsideRepo}, Idle{}))
-	require.NoError(t, repo.Place(ctx, Space, "t2", domainfolder.Placement{Folder: InsideRepo, ParentThread: "t1"}, Idle{}))
-	require.NoError(t, repo.Place(ctx, Space, "t3", domainfolder.Placement{Folder: Loose}, Idle{}))
+	require.NoError(tb, err)
+	require.NoError(tb, repo.Place(ctx, Space, "t1", domainfolder.Placement{Folder: InsideRepo}, Idle{}))
+	require.NoError(tb, repo.Place(ctx, Space, "t2", domainfolder.Placement{Folder: InsideRepo, ParentThread: "t1"}, Idle{}))
+	require.NoError(tb, repo.Place(ctx, Space, "t3", domainfolder.Placement{Folder: Loose}, Idle{}))
 	return repo
 }
 

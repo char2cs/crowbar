@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use gpui::{App, AsyncApp, Global};
 
-pub(crate) type Report<T> = Arc<dyn Fn(T) + Send + Sync + 'static>;
+type Report<T> = Arc<dyn Fn(T) + Send + Sync + 'static>;
 
 pub(crate) fn channel<T: Send + 'static>() -> (Report<T>, async_channel::Receiver<T>) {
     let (sender, changes) = async_channel::unbounded();
