@@ -20,6 +20,7 @@ type Deps struct {
 	Running   remover.Running
 	Placement placement.Placer
 	Owners    placement.Owner
+	Folders   placement.Threads
 	Ledger    ledger.Ledger
 	Footers   interface {
 		DeclaresFooter(ctx context.Context, owner extension.ID) (bool, error)

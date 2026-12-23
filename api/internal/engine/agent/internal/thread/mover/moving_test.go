@@ -25,6 +25,8 @@ const (
 	rootDir   = "/space"
 	targetKey = "f2"
 	targetDir = "/space/wt2"
+	originKey = "f0"
+	originDir = "/space/repo"
 	requestID = "req-1"
 )
 
@@ -136,9 +138,10 @@ type placed struct {
 }
 
 type placement struct {
-	paths  map[string]string
-	states map[string]folder.State
-	placed []placed
+	current string
+	paths   map[string]string
+	states  map[string]folder.State
+	placed  []placed
 }
 
 func (p *placement) Place(
@@ -149,6 +152,16 @@ func (p *placement) Place(
 ) error {
 	p.placed = append(p.placed, placed{Space: space, Thread: id, Placement: at})
 	return nil
+}
+
+func (p *placement) FolderOf(
+	_ context.Context,
+	_ domainthread.ID,
+) (
+	string,
+	error,
+) {
+	return p.current, nil
 }
 
 func (p *placement) Path(
@@ -189,10 +202,11 @@ func newWorld(
 	w = &world{
 		records:   &memory{rows: map[string]record.Record{threadID: {ID: threadID, SpaceID: spaceID, Cwd: folderDir, State: state}}},
 		ledger:    &fakeLedger{states: map[string]ledger.State{}},
-		placement: &placement{paths: map[string]string{targetKey: targetDir}, states: map[string]folder.State{}},
+		placement: &placement{paths: map[string]string{targetKey: targetDir, originKey: originDir}, states: map[string]folder.State{}},
 	}
 	w.moving = mover.New(
 		w.ledger,
+		w.placement,
 		w.placement,
 		w.records,
 		func(
