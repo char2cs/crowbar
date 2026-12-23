@@ -35,8 +35,9 @@ when:
         folder: "${repoFolder}"
         provider: claude
       expect: {status: 201}
+  - click: {target: space-button}
   - click: {target: "space-quick-${appSpace}"}
-  - clock.advance: 1s
+  - shell-wait: {id: "tree:7a150000-0000-4000-8000-000000000003", deadline: 30s}
   - click: {target: row-7a150000-0000-4000-8000-000000000003}
   - shell-wait: {id: "tab:1", state: selected, deadline: 30s}
   - key: mod+3
@@ -51,10 +52,10 @@ when:
   - shell-wait: {id: "target:page:Start thread", deadline: 30s}
   - key: mod+enter
   - shell-wait: {id: "tab:2", state: selected, deadline: 30s}
-  - drag: {from: slot-1, to: p3}
-  - shell-wait: {id: "pane-tab:p2", text: "2", deadline: 30s}
+  - drag: {from: slot-1, to: p2}
+  - shell-wait: {id: "pane-tab:p1", text: "2", deadline: 30s}
   - key: mod+alt+arrowleft
-  - shell-wait: {id: "focus:pane", text: p3, deadline: 30s}
+  - shell-wait: {id: "focus:pane", text: p2, deadline: 30s}
   - key: mod+alt+arrowright
 then:
-  - shell: {id: "focus:pane", text: p2, deadline: 30s}
+  - shell: {id: "focus:pane", text: p1, deadline: 30s}
