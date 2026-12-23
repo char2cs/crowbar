@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from 'zustand'
@@ -45,5 +45,29 @@ describe('PaneEditorViewContent New Tab page', () => {
     expect(buffers.map((b) => b.type)).toEqual(['terminal'])
     expect(buffers.some((b) => b.id === page)).toBe(false)
     expect(screen.getByLabelText('terminal input')).toBeInTheDocument()
+  })
+})
+
+describe('PaneEditorViewContent extension page', () => {
+  beforeEach(() => {
+    resetWindowPaneStoreForTests()
+    windowPaneStore.getState().paneActions.openChat('chat-1')
+  })
+
+  it('draws an extension page tab in its own surface', async () => {
+    windowPaneStore.getState().bufferActions.openContent({
+      type: 'extensionPage',
+      extensionId: 'git',
+      extensionName: 'Git',
+      tabId: 'review',
+      title: 'Branch review',
+      icon: 'git-pull-request',
+      params: { threadId: 'chat-1' },
+      workspaceId: 'w1',
+    })
+    const { container } = render(<LivePane />)
+
+    await waitFor(() => expect(container.querySelector('[data-active="true"]')).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: /new terminal/i })).toBeNull()
   })
 })

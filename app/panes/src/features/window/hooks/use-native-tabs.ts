@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useStore } from 'zustand'
+import { useThreadTabs } from '@/features/extension-page/use-thread-tabs'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { hasUnsavedEdits, type PaneContent } from '@/features/panes/types/content/pane-content'
 import { usePaneNewTabActions } from '@/features/tabs/hooks/tab/use-pane-new-tab-actions'
@@ -16,10 +17,11 @@ type NativeTab = NativeTabs['tabs'][number]
 const TERMINAL = 'terminal'
 const NEW_TAB = 'newTab'
 const TERMINAL_ACTION = { id: TERMINAL, title: 'New Terminal', icon: 'TerminalWindow' }
-const NEW_TAB_ACTIONS = [TERMINAL_ACTION]
+const REVIEW_ICON = 'git-pull-request'
 
 interface NewTabHandlers {
   onNewTerminal: () => void
+  onOpenPage: (actionId: string) => void
 }
 
 function kindOf(buffer: PaneContent): Pick<NativeTab, 'kind' | 'path'> {
@@ -33,6 +35,8 @@ function kindOf(buffer: PaneContent): Pick<NativeTab, 'kind' | 'path'> {
     case 'markdownPreview':
     case 'htmlPreview':
       return { kind: 'preview', path: buffer.source.path }
+    case 'extensionPage':
+      return { kind: buffer.icon === REVIEW_ICON ? 'review' : 'file', path: null }
     default:
       return { kind: 'file', path: buffer.path ?? null }
   }
@@ -62,7 +66,8 @@ function snapshotOf(
 }
 
 function runNewTabAction(actionId: string, handlers: NewTabHandlers): void {
-  if (actionId === TERMINAL) handlers.onNewTerminal()
+  if (actionId === TERMINAL) return handlers.onNewTerminal()
+  handlers.onOpenPage(actionId)
 }
 
 function handleIntent(intent: NativeChromeIntent, paneId: string, handlers: NewTabHandlers): void {
@@ -83,10 +88,11 @@ export function useNativeTabs(paneId: string, wsId: string) {
   const activeId = useStore(windowPaneStore, (s) => s.panes[paneId]?.activeEditorTabId ?? null)
   const buffers = useBuffersByIds(tabIds ?? [])
   const { onNewTerminal } = usePaneNewTabActions(wsId, paneId)
+  const { offered, onOpenPage } = useThreadTabs(paneId, wsId)
 
   const snapshot = useMemo<NativeTabs>(
-    () => snapshotOf(buffers, activeId, NEW_TAB_ACTIONS),
-    [buffers, activeId],
+    () => snapshotOf(buffers, activeId, [TERMINAL_ACTION, ...offered]),
+    [buffers, activeId, offered],
   )
   useEffect(() => {
     setNativeTabs(snapshot)
@@ -99,7 +105,8 @@ export function useNativeTabs(paneId: string, wsId: string) {
   )
 
   useEffect(
-    () => onNativeChromeIntent((intent) => handleIntent(intent, paneId, { onNewTerminal })),
-    [paneId, onNewTerminal],
+    () =>
+      onNativeChromeIntent((intent) => handleIntent(intent, paneId, { onNewTerminal, onOpenPage })),
+    [paneId, onNewTerminal, onOpenPage],
   )
 }

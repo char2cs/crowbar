@@ -39,9 +39,9 @@ export function onSignal<T>(
   hostId: string,
   scope: string,
   kind: string,
-  cb: (data: T) => void,
+  cb: (data: T, id?: string) => void,
 ): () => void {
-  return streamOf(hostId).onSignal(scope, kind, (data) => cb(data as T))
+  return streamOf(hostId).onSignal(scope, kind, (data, id) => cb(data as T, id))
 }
 
 export function streamOpened(hostId: string): Promise<void> {

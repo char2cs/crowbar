@@ -1,3 +1,4 @@
+import { GitStatusLetter, gitColourOf } from './git-status-letter'
 import { SidebarFileRow } from '@/components/sidebar/row/sidebar-file-row'
 import { TreeGuides } from '@/components/sidebar/tree-guides'
 import { TOUCH_ROW_METRICS } from '@/components/sidebar/row/row-metrics'
@@ -64,6 +65,8 @@ export function MobileFilesRow({ row, previousDepth, nextDepth, activePath }: Mo
       leading={<DirectoryChevron isDir={file.isDir} isExpanded={isExpanded} />}
       icon={<RowIcon file={file} isExpanded={isExpanded} />}
       label={row.displayName ?? file.name}
+      labelClassName={file.git && gitColourOf(file.git)}
+      badge={file.git && <GitStatusLetter {...file.git} />}
       onClick={open}
     />
   )

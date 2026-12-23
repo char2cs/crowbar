@@ -141,9 +141,9 @@ export class HostStream {
     return stop
   }
 
-  onSignal(scope: string, kind: string, cb: (data: unknown) => void): () => void {
+  onSignal(scope: string, kind: string, cb: (data: unknown, id?: string) => void): () => void {
     return listen(this.signals, scope, (f: SignalFrame) => {
-      if (f.kind === kind) cb(f.data)
+      if (f.kind === kind) cb(f.data, f.id)
     })
   }
 

@@ -7,6 +7,7 @@ import {
   type CSSProperties,
   type RefObject,
 } from 'react'
+import type { ExtensionPageContent } from '@/features/extension-page/content/extension-page-content'
 import { useBuffersByIds } from '@/features/workspace/stores/hooks/use-buffer-store'
 import type { BrowserContent } from '@/features/panes/types/content/browser-content'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
@@ -25,7 +26,14 @@ const BrowserPane = lazy(() =>
   import('@/features/browser/browser-pane').then((m) => ({ default: m.BrowserPane })),
 )
 
+const ExtensionPageSurfaces = lazy(() =>
+  import('@/features/extension-page/extension-page-surfaces').then((m) => ({
+    default: m.ExtensionPageSurfaces,
+  })),
+)
+
 const EDITOR = 'editor'
+const EXTENSION_PAGE = 'extensionPage'
 const TERMINAL = 'terminal'
 const BROWSER = 'browser'
 const SURFACE_CLASS = 'absolute inset-0 outline-none'
@@ -33,7 +41,10 @@ const HIDDEN_STYLE: CSSProperties = { visibility: 'hidden' }
 
 type EditorBufferShell = Pick<EditorContent, 'id' | 'path' | 'name' | 'type'>
 type PaneRenderBuffer = Exclude<PaneContent, EditorContent> | EditorBufferShell
-type GenericBuffer = Exclude<PaneRenderBuffer, TerminalContent | BrowserContent | EditorBufferShell>
+type GenericBuffer = Exclude<
+  PaneRenderBuffer,
+  TerminalContent | BrowserContent | ExtensionPageContent | EditorBufferShell
+>
 
 interface PaneEditorViewContentProps {
   paneId: string
@@ -70,8 +81,12 @@ function isBrowser(buffer: PaneRenderBuffer): buffer is BrowserContent {
   return buffer.type === BROWSER
 }
 
+function isExtensionPage(buffer: PaneRenderBuffer): buffer is ExtensionPageContent {
+  return buffer.type === EXTENSION_PAGE
+}
+
 function isGeneric(buffer: PaneRenderBuffer): buffer is GenericBuffer {
-  return buffer.type !== TERMINAL && buffer.type !== BROWSER && buffer.type !== EDITOR
+  return ![TERMINAL, BROWSER, EDITOR, EXTENSION_PAGE].includes(buffer.type)
 }
 
 function publishEditorSurface(
@@ -227,6 +242,21 @@ function BrowserSurfaces({ buffers, paneId, activeBufferId, ...rest }: SurfaceLi
   })
 }
 
+function ExtensionSurfaces({ buffers, paneId, activeBufferId, ...rest }: SurfaceListProps) {
+  const pages = buffers.filter(isExtensionPage)
+  if (pages.length === 0) return null
+  return (
+    <Suspense fallback={null}>
+      <ExtensionPageSurfaces
+        pages={pages}
+        paneId={paneId}
+        activeId={rest.editorViewHidden ? null : activeBufferId}
+        showing={rest.showing}
+      />
+    </Suspense>
+  )
+}
+
 function EditorPortalHost({
   paneId,
   shown,
@@ -281,6 +311,7 @@ export function PaneEditorViewContent({
       <TerminalSurfaces {...list} />
       <EditorPortalHost paneId={paneId} shown={shown} isActivePane={isActivePane} />
       <BrowserSurfaces {...list} />
+      <ExtensionSurfaces {...list} />
       <Suspense fallback={null}>
         {genericBuffer && (
           <div

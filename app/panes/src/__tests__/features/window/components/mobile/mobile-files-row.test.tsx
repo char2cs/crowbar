@@ -43,4 +43,20 @@ describe('MobileFilesRow', () => {
     )
     expect(screen.getByRole('treeitem')).toHaveAttribute('aria-selected', selected)
   })
+
+  it.each([
+    { name: 'a marked file its letter', git: { letter: 'M', tone: 'warning' }, text: 'xM' },
+    { name: 'an unmarked file none', git: undefined, text: 'x' },
+  ])('draws $name', ({ git, text }) => {
+    const given = row({ isDir: false })
+    render(
+      <MobileFilesRow
+        row={{ ...given, file: { ...given.file, git } }}
+        previousDepth={0}
+        nextDepth={0}
+        activePath={null}
+      />,
+    )
+    expect(screen.getByRole('treeitem').textContent).toBe(text)
+  })
 })

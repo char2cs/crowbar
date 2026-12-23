@@ -17,6 +17,8 @@ import { newBuffer } from './new-buffer'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { documentRefOf } from '@/features/editor/documents/document-ref'
 import { nanoid } from 'nanoid'
+import { patchExtensionPage } from '@/features/extension-page/content/page-type'
+import type { ExtensionPagePatch } from '@/features/extension-page/content/extension-page-patch'
 import { report } from '@/lib/errors/report'
 import { browserTabName } from '@/features/browser/lib/browser-tab-name'
 import type { BufferActions } from './buffer-actions'
@@ -111,6 +113,12 @@ function replacementTarget(
   return existing ? replaceTabId : undefined
 }
 
+function repatchedTo(patch: ExtensionPagePatch) {
+  return (buffer: PaneContent): void => {
+    if (buffer.type === 'extensionPage') patchExtensionPage(buffer, patch)
+  }
+}
+
 function openContent(
   set: SliceSet,
   get: SliceGet,
@@ -121,6 +129,9 @@ function openContent(
   const workspaceId = specWorkspaceId(spec)
   const existing = findOpenBuffer(get().buffers, spec, get().panes[paneId]?.editorTabIds ?? [])
   const replaceTabId = replacementTarget(existing, opts.replaceTabId)
+  if (existing && spec.type === 'extensionPage') {
+    patchBuffer(set, existing.id, repatchedTo({ params: spec.params }))
+  }
   if (existing && replaceTabId) return replaceExistingTab(set, existing, paneId, replaceTabId)
   if (existing) return focusExistingTab(get, existing, paneId)
 
@@ -240,6 +251,7 @@ function createBufferActions(set: SliceSet, get: SliceGet): BufferActions {
     openContent: (spec, opts = {}) => openContent(set, get, spec, opts),
     closeBuffer: (id) => closeBuffer(set, get, id),
     renameBuffer: (id, name) => patchBuffer(set, id, renamedTo(name)),
+    patchExtensionPage: (id, patch) => patchBuffer(set, id, repatchedTo(patch)),
     rebindEditorBuffer: (id, doc, name) => patchBuffer(set, id, reboundTo(doc, name)),
     setBrowserLocation: (id, patch) => patchBuffer(set, id, locatedAt(patch)),
     pinBuffer: (id) => patchBuffer(set, id, pin),

@@ -24,6 +24,16 @@ describe('ChatThreadHeaderView', () => {
       icon: 'chat-thread-header-chat-icon',
       route: null,
     },
+    {
+      name: 'names the branch and its counts in place of the project',
+      over: {
+        lead: { kind: 'project' as const, project: { id: 'p1', name: 'Rabbyte' } },
+        route: { kind: 'project' as const, name: 'Rabbyte' },
+        branch: { name: 'feat/x', added: '+12', deleted: '-3' },
+      },
+      icon: 'chat-thread-header-project-icon',
+      route: 'feat/x +12 -3',
+    },
   ])('$name', ({ over, icon, route }) => {
     render(<ChatThreadHeaderView model={model(over)} />)
     expect(screen.getByTestId('chat-thread-header-title')).toHaveTextContent('Fix pricing')

@@ -4,5 +4,6 @@ export type NativeFilesEntry = {
   isDir: boolean
   isSymlink?: boolean
   ignored?: boolean
+  git?: { letter: string; tone: string }
   children?: NativeFilesEntry[]
 }

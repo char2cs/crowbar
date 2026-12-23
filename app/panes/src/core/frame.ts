@@ -14,7 +14,7 @@ export type Frame =
   | { t: 'synced'; scope: string; seq?: number; unread?: string[] }
   | { t: 'row'; scope: string; row: Record<string, unknown>; from?: number }
   | { t: 'delta'; scope: string; delta: Record<string, unknown> }
-  | { t: 'signal'; scope: string; kind: string; data?: unknown }
+  | { t: 'signal'; scope: string; kind: string; id?: string; data?: unknown }
   | {
       t: 'closed'
       scope: string

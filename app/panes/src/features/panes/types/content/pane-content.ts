@@ -1,3 +1,4 @@
+import type { ExtensionPageContent } from '@/features/extension-page/content/extension-page-content'
 import type { BrowserContent } from './browser-content'
 import type { EditorContent } from '../editor/editor-content'
 import type { HtmlPreviewContent } from './html-preview-content'
@@ -12,8 +13,14 @@ export type PaneContent =
   | HtmlPreviewContent
   | BrowserContent
   | NewTabPageContent
+  | ExtensionPageContent
 
-const VIRTUAL_TYPES: readonly PaneContent['type'][] = ['terminal', 'browser', 'newTabPage']
+const VIRTUAL_TYPES: readonly PaneContent['type'][] = [
+  'terminal',
+  'browser',
+  'newTabPage',
+  'extensionPage',
+]
 
 export function isEditorContent(c: PaneContent): c is EditorContent {
   return c.type === 'editor'

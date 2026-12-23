@@ -3,6 +3,7 @@ import type { ExtensionContribution } from '@/core/entities/extension/extension-
 import { inOwnerOrder, type SpaceDecorations } from '@/core/entities/extension/space-decorations'
 
 interface HostExtensions {
+  listed: boolean
   contributions: readonly ExtensionContribution[]
   spaces: Readonly<Record<string, SpaceDecorations>>
 }
@@ -17,7 +18,7 @@ interface ExtensionState {
   forgetHost(hostId: string): void
 }
 
-const NO_HOST: HostExtensions = { contributions: [], spaces: {} }
+const NO_HOST: HostExtensions = { listed: false, contributions: [], spaces: {} }
 
 const ownersOf = (contributions: readonly ExtensionContribution[]) =>
   contributions.map((extension) => extension.id)
@@ -30,16 +31,16 @@ function withContributions(
   const arranged = Object.entries(spaces).map(
     ([spaceId, held]) => [spaceId, inOwnerOrder(held, owners)] as const,
   )
-  return { contributions, spaces: Object.fromEntries(arranged) }
+  return { listed: true, contributions, spaces: Object.fromEntries(arranged) }
 }
 
 function withDecorations(
-  { contributions, spaces }: HostExtensions,
+  { listed, contributions, spaces }: HostExtensions,
   spaceId: string,
   decorations: SpaceDecorations,
 ): HostExtensions {
   const arranged = inOwnerOrder(decorations, ownersOf(contributions))
-  return { contributions, spaces: { ...spaces, [spaceId]: arranged } }
+  return { listed, contributions, spaces: { ...spaces, [spaceId]: arranged } }
 }
 
 function withoutKey<T>(record: Readonly<Record<string, T>>, key: string): Record<string, T> {
