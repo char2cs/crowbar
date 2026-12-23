@@ -46,7 +46,7 @@ describe('ExtensionPage', () => {
     )
   })
 
-  it('asks as the page from the folder its thread runs in', async () => {
+  it('asks as the page naming only its thread, whose folder the daemon fills', async () => {
     const fetched = vi.fn<typeof fetch>(() => actionAnswer())
     vi.stubGlobal('fetch', fetched)
     putEntities('folder', [folderRecord({ id: 'f1', spaceId: 'p1', path: '/r' })])
@@ -59,10 +59,9 @@ describe('ExtensionPage', () => {
       method: 'git.log',
     })
     await waitFor(() => expect(fetched).toHaveBeenCalled())
-    expect(JSON.parse(fetched.mock.calls[0][1]!.body as string)).toMatchObject({
-      folderId: 'f1',
-      threadId: 't1',
-    })
+    const sent = JSON.parse(fetched.mock.calls[0][1]!.body as string) as object
+    expect(sent).toMatchObject({ threadId: 't1' })
+    expect(sent).not.toHaveProperty('folderId')
     vi.unstubAllGlobals()
   })
 

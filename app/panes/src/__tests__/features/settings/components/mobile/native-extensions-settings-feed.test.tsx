@@ -3,7 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 import { NativeExtensionsSettingsFeed } from '@/features/settings/components/mobile/native-extensions-settings-feed'
-import { ExtensionDaemon, grantOf } from '@/__tests__/__fixtures__/daemon/extension-daemon'
+import {
+  ExtensionDaemon,
+  extensionRecord,
+  grantOf,
+} from '@/__tests__/__fixtures__/daemon/extension-daemon'
 
 const chrome = vi.hoisted(() => ({
   pushed: [] as NativeExtensionsSettings[],
@@ -68,6 +72,37 @@ describe('NativeExtensionsSettingsFeed', () => {
     const reads = daemon.reads.length
     await act(async () => daemon.held[0].resolve())
     await waitFor(() => expect(daemon.reads.length).toBeGreaterThan(reads))
+  })
+
+  it('accepts a waiting update and writes a setting of the shown Space', async () => {
+    const declared = { key: 'git.x', section: 'S', title: 'T', description: '', type: 'boolean' }
+    daemon.records = [extensionRecord('git', { stagedVersion: '2', staged: { version: '2' } })]
+    daemon.names = [
+      { id: 'git', name: 'Git', settings: [{ ...declared, default: false, scope: 'space' }] },
+    ]
+    render(<NativeExtensionsSettingsFeed hostId="h1" hostName="dockerlab" spaceId="s1" />)
+    await waitFor(() => expect(last().status).toBe('ready'))
+    const [shown] = git().settings
+
+    send({ type: 'acceptUpdate', id: 'git' })
+    send({
+      type: 'setExtensionSetting',
+      extension: 'git',
+      key: shown.key,
+      space: shown.space,
+      value: true,
+    })
+
+    expect(git().update).toBeUndefined()
+    expect(git().settings[0]).toMatchObject({ value: true, changed: true })
+    expect(daemon.writes).toEqual([
+      expect.objectContaining({ path: '/v1/extensions/git/accept', method: 'POST' }),
+      expect.objectContaining({
+        path: '/v1/settings/git.x',
+        method: 'PUT',
+        body: { value: true, space: 's1' },
+      }),
+    ])
   })
 
   it('rolls a refused revoke back and says why', async () => {

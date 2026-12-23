@@ -10,7 +10,7 @@ type NativeRowAction = {
   icon: string
   destructive: boolean
   enabled: boolean
-  confirm: { title: string; message: string } | null
+  confirm: { title: string; message: string; confirmLabel?: string } | null
 }
 
 export type NativeSidebar = {

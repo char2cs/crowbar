@@ -1,3 +1,6 @@
+type Ask = { label: string; sentence: string }
+type Tool = { name: string; description: string }
+
 export type NativeExtensionsSettings = {
   hostId: string
   hostName: string
@@ -13,7 +16,18 @@ export type NativeExtensionsSettings = {
     failure?: string
     permissions: { capability: string; label: string; status: string; approved: boolean }[]
     adds: string[]
-    asks: { label: string; sentence: string }[]
-    tools: { name: string; description: string }[]
+    asks: Ask[]
+    tools: Tool[]
+    update?: { version: string; adds: string[]; asks: Ask[]; tools: Tool[]; commands: string[] }
+    settings: {
+      key: string
+      space?: string
+      section: string
+      title: string
+      description: string
+      type: string
+      value: string | number | boolean
+      changed: boolean
+    }[]
   }[]
 }

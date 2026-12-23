@@ -3,6 +3,7 @@ import { runExtensionRowAction } from '@/features/window/row-commands/extension-
 import { rowActions } from '@/features/window/space-rows/extension-row-actions'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { git, pushed } from '@/__tests__/__fixtures__/entities/git-extension'
 import { folderRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { putEntities, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
@@ -82,6 +83,34 @@ describe('runExtensionRowAction', () => {
 
     expect(removals()).toEqual([])
     expect(reported.report).toHaveBeenCalledWith(refusal, { action: title })
+  })
+
+  const atRisk =
+    'structure: run git.discard: extension: git.discard on folder f1 of git: work-at-risk 2 uncommitted files'
+  const refused = (message: string) => new ApiError(message, 403, 'forbidden')
+
+  it('opens the dialog instead of a toast when a discard is refused over work at risk', async () => {
+    fetched.apiFetch.mockRejectedValue(refused(atRisk))
+    const reopen = vi.fn(() => true)
+
+    await runExtensionRowAction(discard!, { ...row, reopen })
+
+    expect(reopen).toHaveBeenCalledOnce()
+    expect(reported.report).not.toHaveBeenCalled()
+    expect(removals()).toEqual([])
+  })
+
+  it.each([
+    ['another reason', discard!, 'extension: git.discard of git: the folder is busy'],
+    ['an action that declares no dialog for it', detach!, atRisk],
+  ])('toasts a refusal for %s', async (_, action, message) => {
+    fetched.apiFetch.mockRejectedValue(refused(message))
+    const reopen = vi.fn(() => true)
+
+    await runExtensionRowAction(action, { ...row, reopen })
+
+    expect(reopen).not.toHaveBeenCalled()
+    expect(reported.report).toHaveBeenCalledOnce()
   })
 
   it('posts the folder’s retry for a retry action and shows the folder busy at once', async () => {

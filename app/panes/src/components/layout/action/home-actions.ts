@@ -1,4 +1,7 @@
 import { openHomeChat } from './open-actions'
+import { draftModeOf, type DraftTarget } from '@/entries/document/draft-target'
+import { report } from '@/lib/errors/report'
+import { UserFacingError } from '@/lib/errors/user-facing-error'
 import type { NavigateFn } from './navigate-fn'
 import { newDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 import { createSurfaceFor } from '@/features/agent/api/provider/agent-providers-api'
@@ -7,18 +10,29 @@ import { IS_MOBILE } from '@/lib/shell/platform'
 import { startThread, startingProvider } from './thread-create'
 
 async function openDraft(
-  projectId: string,
+  target: DraftTarget,
   homeWorkspaceId: string,
   navigate: NavigateFn,
 ): Promise<void> {
   const draftId = newDraftChatId()
-  await openHomeChat(projectId, homeWorkspaceId, draftId, navigate)
-  windowPaneStore.getState().paneActions.holdDraftTarget(draftId, {
-    spaceId: projectId,
-    folderId: '',
-    parentThreadId: '',
-    mode: 'new',
-  })
+  await openHomeChat(target.spaceId, homeWorkspaceId, draftId, navigate)
+  windowPaneStore.getState().paneActions.holdDraftTarget(draftId, target)
+}
+
+export function openDraftThread(target: DraftTarget, navigate: NavigateFn): Promise<void> {
+  return openDraft(target, target.spaceId, navigate)
+}
+
+export function declaredDraft(
+  at: Omit<DraftTarget, 'mode'>,
+  declared: string | undefined,
+  failed: string,
+): DraftTarget | null {
+  const mode = draftModeOf(declared)
+  if (mode) return { ...at, mode }
+  const reason = `the new-thread mode "${declared ?? ''}" is not known`
+  report(new UserFacingError(reason), { action: failed })
+  return null
 }
 
 export function handleCreateHomeThread(
@@ -27,7 +41,8 @@ export function handleCreateHomeThread(
   navigate: NavigateFn,
 ): Promise<void> {
   if (IS_MOBILE || createSurfaceFor(startingProvider(projectId)) !== 'terminal') {
-    return openDraft(projectId, homeWorkspaceId, navigate)
+    const target = { spaceId: projectId, folderId: '', parentThreadId: '' }
+    return openDraft({ ...target, mode: 'new' }, homeWorkspaceId, navigate)
   }
   return startThread({
     inFlightKey: `thread:home:${homeWorkspaceId}`,

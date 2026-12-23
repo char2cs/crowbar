@@ -4,6 +4,7 @@ import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { CodeIcon } from '@phosphor-icons/react'
 import { SidebarProvider } from '@/components/ui/sidebar/sidebar-provider'
 import SettingsDialog from '@/features/settings/components/settings-dialog'
+import { ExtensionDialog } from '@/features/extension-page/dialog/extension-dialog'
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
@@ -33,18 +34,19 @@ const IDE = {
 type ShownHost = ReturnType<typeof useNativeSidebar>['shownHost']
 
 interface NativeSettingsFeedsProps {
+  spaceId: string | undefined
   agentsHostId: string | undefined
   shownHost: ShownHost
 }
 
-function NativeSettingsFeeds({ agentsHostId, shownHost }: NativeSettingsFeedsProps) {
+function NativeSettingsFeeds({ spaceId, agentsHostId, shownHost }: NativeSettingsFeedsProps) {
   const isSettingsOpen = useUIState((s) => s.isSettingsOpen)
   const isHostPickerOpen = useUIState((s) => s.isHostPickerOpen)
   if (!hasNativeChrome()) return null
   return (
     <>
       {isSettingsOpen && agentsHostId && (
-        <HostSettingsFeeds key={agentsHostId} hostId={agentsHostId} />
+        <HostSettingsFeeds key={agentsHostId} hostId={agentsHostId} spaceId={spaceId} />
       )}
       {isSettingsOpen && <NativeHostsSettingsFeed shownHost={shownHost} />}
       {isHostPickerOpen && <NativeHostPickerFeed shownHost={shownHost} />}
@@ -53,8 +55,14 @@ function NativeSettingsFeeds({ agentsHostId, shownHost }: NativeSettingsFeedsPro
 }
 
 function ShellChrome() {
+  const isSettingsOpen = useUIState((s) => s.isSettingsOpen)
   return (
     <>
+      <ExtensionDialog />
+      <SettingsDialog
+        isOpen={isSettingsOpen && !hasNativeChrome()}
+        onClose={() => useUIState.getState().setIsSettingsDialogVisible(false)}
+      />
       <FontStyleInjector />
       <SidebarToastOverlay sidebarOpen={false} sidebarSide="left" />
     </>
@@ -65,7 +73,6 @@ export function MobileShell() {
   const route = useShellRouteState()
   const navigate = useNavigate()
   const screen = useMobileScreenStore((s) => s.screen)
-  const isSettingsOpen = useUIState((s) => s.isSettingsOpen)
   const agentsHostId = route.allProjects.find((p) => p.id === route.activeProjectId)?.hostId
   const wsId = route.effectiveActiveWorkspaceId
   const hasChat = useStore(windowPaneStore, (s) => Boolean(s.panes[s.activePaneId]?.chatId))
@@ -91,22 +98,22 @@ export function MobileShell() {
         </div>
       </div>
       <MobileIdeScreen hidden={screen !== 'ide'} />
-      <NativeSettingsFeeds agentsHostId={agentsHostId} shownHost={shownHost} />
-      <SettingsDialog
-        isOpen={isSettingsOpen && !hasNativeChrome()}
-        onClose={() => useUIState.getState().setIsSettingsDialogVisible(false)}
+      <NativeSettingsFeeds
+        spaceId={route.activeProjectId}
+        agentsHostId={agentsHostId}
+        shownHost={shownHost}
       />
       <ShellChrome />
     </SidebarProvider>
   )
 }
 
-function HostSettingsFeeds({ hostId }: { hostId: string }) {
+function HostSettingsFeeds({ hostId, spaceId }: { hostId: string; spaceId?: string }) {
   const hostName = useHostConfigStore((s) => s.hosts.find((h) => h.id === hostId)?.name ?? '')
   return (
     <>
       <NativeAgentsSettingsFeed hostId={hostId} hostName={hostName} />
-      <NativeExtensionsSettingsFeed hostId={hostId} hostName={hostName} />
+      <NativeExtensionsSettingsFeed hostId={hostId} hostName={hostName} spaceId={spaceId} />
     </>
   )
 }

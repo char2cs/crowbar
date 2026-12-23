@@ -5,6 +5,7 @@ import {
   permissionLabel,
   permissionSentence,
 } from '@/features/settings/lib/extensions/extension-words'
+import { settingRows } from '@/features/settings/lib/extensions/extension-settings'
 import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
 
 type Row = NativeExtensionsSettings['extensions'][number]
@@ -16,6 +17,7 @@ interface RowContext {
   grants: Grant[]
   failures: Readonly<Record<string, string>>
   host?: string
+  settings: Row['settings']
 }
 
 const PLAIN_STATES: Readonly<Record<string, Row['state']>> = Object.freeze({
@@ -57,7 +59,8 @@ function askOf(capability: string, tools: Row['tools'], subject: string, host?: 
   }
 }
 
-function rowOf(record: ExtensionRecord, { names, grants, failures, host }: RowContext): Row {
+function rowOf(record: ExtensionRecord, context: RowContext): Row {
+  const { names, grants, failures, host, settings } = context
   const name = names[record.id] || record.id
   const failure = failures[record.id]
   const state = stateLine(record.state, failure ?? (record.reason || undefined))
@@ -77,18 +80,35 @@ function rowOf(record: ExtensionRecord, { names, grants, failures, host }: RowCo
     adds: (record.adds ?? []).map(addSentence),
     asks: grants.map((g) => askOf(g.capability, tools, name, host)),
     tools,
+    update: updateOf(record, name, host),
+    settings,
   }
 }
 
-export function extensionRows(
-  read: ExtensionsRead,
-  failures: Readonly<Record<string, string>>,
-  host?: string,
-): Row[] {
-  const { names } = read
+function updateOf({ staged }: ExtensionRecord, name: string, host?: string): Row['update'] {
+  if (!staged) return undefined
+  const tools = staged.tools ?? []
+  return {
+    version: staged.version ?? '',
+    adds: (staged.adds ?? []).map(addSentence),
+    asks: (staged.grants ?? []).map((grant) => askOf(grant, tools, name, host)),
+    tools,
+    commands: staged.templates ?? [],
+  }
+}
+
+interface Shown {
+  failures: Readonly<Record<string, string>>
+  host?: string
+  spaceId?: string
+}
+
+export function extensionRows(read: ExtensionsRead, { failures, host, spaceId }: Shown): Row[] {
+  const { names, declared, values } = read
   return read.records.flatMap((record) => {
     if (record.desired === 'uninstalling') return []
     const grants = read.grants.filter((g) => g.extension === record.id)
-    return [rowOf(record, { names, grants, failures, host })]
+    const settings = settingRows(declared[record.id] ?? [], values, spaceId)
+    return [rowOf(record, { names, grants, failures, host, settings })]
   })
 }
