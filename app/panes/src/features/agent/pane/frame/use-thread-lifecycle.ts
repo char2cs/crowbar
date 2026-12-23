@@ -4,15 +4,12 @@ import { entityOf, entityStore, patchEntities } from '@/core/entities/entity/ent
 import {
   deletingThreads,
   operationsState,
-  putLocalOperation,
   subscribeOperations,
-  THREAD_DELETE,
 } from '@/core/entities/operation/list/operations'
-import { forgetLocalOperation } from '@/lib/store/local-operations'
-import type { Operation } from '@/core/entities/operation/operation'
+import { holdRowRemoval } from '@/lib/store/local-operations'
 import { entityKey } from '@/core/stream/scope/host-scope'
-import { apiFetch } from '@/lib/api/fetch'
-import { qualify } from '@/lib/host/host-path'
+import { deleteThread, retryThread } from '@/lib/api/thread/thread-calls'
+import type { ThreadSpace } from '@/lib/api/thread/thread-path'
 import { report, UNREACHED } from '@/lib/errors/report'
 import type { Problem } from '@/lib/errors/problem/problem'
 import type { ThreadSignpost } from '@/features/agent/composer/signpost/thread-signpost'
@@ -21,59 +18,24 @@ const THREAD = 'thread'
 const FAILED = 'failed'
 const ENDED_BADLY: readonly string[] = [FAILED, 'lapsed']
 
-interface ThreadAddress {
-  hostId: string
-  spaceId: string
-  threadId: string
-}
-
-function threadPath({ hostId, spaceId, threadId }: ThreadAddress): string {
-  const space = encodeURIComponent(spaceId)
-  return qualify(hostId, `/v1/spaces/${space}/threads/${encodeURIComponent(threadId)}`)
-}
-
-function send(path: string, method: string, undo: () => void, action: string): Promise<boolean> {
-  return apiFetch(path, { method }).then(
-    () => true,
-    (error: unknown) => {
-      undo()
-      report(error, { action, fallback: UNREACHED })
-      return false
-    },
-  )
-}
-
-function retryThread(address: ThreadAddress): void {
-  const key = entityKey(address.hostId, address.threadId)
+function retryFailed(space: ThreadSpace, threadId: string): void {
+  const key = entityKey(space.hostId, threadId)
   const undo = patchEntities(THREAD, { [key]: { state: 'pending' } })
-  void send(`${threadPath(address)}/retry`, 'POST', undo, 'Could not retry that thread')
+  void retryThread(space, threadId).catch((error: unknown) => {
+    undo()
+    report(error, { action: 'Could not retry that thread', fallback: UNREACHED })
+  })
 }
 
-function deletion({ spaceId, threadId }: ThreadAddress): Operation {
-  const now = new Date().toISOString()
-  return {
-    id: crypto.randomUUID(),
-    kind: THREAD_DELETE,
-    label: 'Delete thread',
-    spaceId,
-    threadId,
-    state: 'accepted',
-    items: [],
-    dismissed: false,
-    version: 0,
-    createdAt: now,
-    updatedAt: now,
-    local: true,
+async function removeFailed(space: ThreadSpace, threadId: string): Promise<void> {
+  const removal = holdRowRemoval({ kind: 'thread.remove', spaceId: space.id, threadId })
+  try {
+    await deleteThread(space, threadId)
+    removal.settle()
+  } catch (error) {
+    removal.restore()
+    report(error, { action: 'Could not delete that thread', fallback: UNREACHED })
   }
-}
-
-async function deleteThread(address: ThreadAddress): Promise<void> {
-  const op = deletion(address)
-  putLocalOperation(op)
-  const undo = () => forgetLocalOperation(op.id)
-  const path = threadPath(address)
-  const accepted = await send(path, 'DELETE', undo, 'Could not delete that thread')
-  if (accepted) putLocalOperation({ ...op, state: 'succeeded' })
 }
 
 function createFailureOf(threadId: string): Problem | undefined {
@@ -99,11 +61,11 @@ export function useThreadLifecycle(
   const error = useSyncExternalStore(subscribeOperations, () => createFailureOf(threadId))
   if (state === 'pending') return { state }
   if (state !== FAILED || !spaceId) return undefined
-  const address = { hostId, spaceId, threadId }
+  const space = { id: spaceId, hostId }
   return {
     state,
     error,
-    retry: () => retryThread(address),
-    remove: () => void deleteThread(address),
+    retry: () => retryFailed(space, threadId),
+    remove: () => void removeFailed(space, threadId),
   }
 }
