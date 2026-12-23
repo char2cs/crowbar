@@ -38,6 +38,26 @@ func TestThreadFolders_FolderOf(t *testing.T) {
 	}
 }
 
+func TestThreadFolders_OwnerOf(t *testing.T) {
+	tests := []struct {
+		name   string
+		thread domainthread.ID
+		want   domainextension.ID
+	}{
+		{"a thread in an owned folder", "t1", Extension},
+		{"a thread outside every owned folder", "t3", ""},
+		{"a thread with no placement", "ghost", ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := Seeded(t, Roots{}).Agent.Folders.OwnerOf(context.Background(), tc.thread)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
 func TestThreadFolders_ThreadsIn(t *testing.T) {
 	tests := []struct {
 		name    string

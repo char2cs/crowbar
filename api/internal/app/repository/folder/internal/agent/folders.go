@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -40,6 +41,28 @@ func (t *Folders) FolderOf(
 	}
 	placed, _ := held.Tree.Placement(thread)
 	return placed.Folder, nil
+}
+
+func (t *Folders) OwnerOf(
+	ctx context.Context,
+	thread domainthread.ID,
+) (
+	owner extension.ID,
+	err error,
+) {
+	held, err := t.look.OfThread(ctx, thread)
+	if errors.Is(err, store.ErrUnknownThread) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("folder repository: owner of %s: %w", thread, err)
+	}
+	placed, _ := held.Tree.Placement(thread)
+	nearest, found := place.NearestOwnedFolder(held.Tree, placed.Folder)
+	if !found {
+		return "", nil
+	}
+	return extension.ID(nearest.Owner().String()), nil
 }
 
 func (t *Folders) ThreadsIn(

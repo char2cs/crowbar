@@ -40,11 +40,11 @@ func (p projecting) Project(
 	if err := p.write(ctx, conn, evt); err != nil {
 		return err
 	}
-	folderID, err := p.deletedFrom(ctx, evt)
+	left, err := p.deletedFrom(ctx, evt)
 	if err != nil {
 		return err
 	}
-	fact, err := factOf(evt, folderID)
+	fact, err := factOf(evt, left)
 	if err != nil {
 		return err
 	}
@@ -69,15 +69,18 @@ func (p projecting) deletedFrom(
 	ctx context.Context,
 	evt asynxModels.Event[record.Record],
 ) (
-	string,
-	error,
+	left placing,
+	err error,
 ) {
 	if evt.EventName != asynxModels.ForgetEventName {
-		return "", nil
+		return placing{}, nil
 	}
-	folderID, err := p.folders.FolderOf(ctx, thread.ID(evt.AggregateID))
-	if err != nil {
-		return "", fmt.Errorf("thread: project %s: folder: %w", evt.AggregateID, err)
+	id := thread.ID(evt.AggregateID)
+	if left.FolderID, err = p.folders.FolderOf(ctx, id); err != nil {
+		return placing{}, fmt.Errorf("thread: project %s: folder: %w", evt.AggregateID, err)
 	}
-	return folderID, nil
+	if left.FolderOwner, err = p.folders.OwnerOf(ctx, id); err != nil {
+		return placing{}, fmt.Errorf("thread: project %s: folder owner: %w", evt.AggregateID, err)
+	}
+	return left, nil
 }

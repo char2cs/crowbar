@@ -70,15 +70,15 @@ func (r *deliverRelay) ofThread(
 	error,
 ) {
 	var record struct {
-		CreatedBy extension.ID `json:"createdBy"`
-		FolderID  string       `json:"folderId"`
-		From      string       `json:"from"`
+		CreatedBy   extension.ID `json:"createdBy"`
+		FolderOwner extension.ID `json:"folderOwner"`
+		From        string       `json:"from"`
 	}
 	if err := json.Unmarshal([]byte(payloadOf(fact)), &record); err != nil {
 		return fact, false, fmt.Errorf("delivery: read payload of %s: %w", fact.Name, err)
 	}
 	if fact.Name == event.ThreadDeleted {
-		return r.madeOrHeld(ctx, id, fact, record.CreatedBy, record.FolderID)
+		return fact, record.CreatedBy == id || record.FolderOwner == id, nil
 	}
 	info, err := r.threads.Get(ctx, thread.ID(fact.Target))
 	if problem.CodeOf(err) == problem.NotFound {
