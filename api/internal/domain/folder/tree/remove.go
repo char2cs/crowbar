@@ -27,7 +27,9 @@ func (t Tree) RemoveFolder(
 	removed = t.clone()
 	delete(removed.folders, id)
 	removed.adopt(id, stored.Parent)
-	removed.number(promoted(level, children, id))
+	if len(children) > 0 {
+		removed.number(promoted(level, children, id))
+	}
 	return removed.revised(t), nil
 }
 
@@ -39,7 +41,7 @@ func (t Tree) RemoveThread(
 	gone []thread.ID,
 	err error,
 ) {
-	stored, found := t.threads[id]
+	_, found := t.threads[id]
 	operation := "remove thread " + id.String()
 	if !found {
 		return Tree{}, nil, row.Missing(operation)
@@ -53,7 +55,6 @@ func (t Tree) RemoveThread(
 		delete(removed.threads, thread.ID(member.ID))
 		gone = append(gone, thread.ID(member.ID))
 	}
-	removed.renumber(stored.Parent())
 	return removed.revised(t), gone, nil
 }
 

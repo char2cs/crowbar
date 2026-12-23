@@ -17,6 +17,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
 
 var errAbort = errors.New("abort")
@@ -191,5 +193,55 @@ func BenchmarkProjectShiftingEveryThread(b *testing.B) {
 		version++
 		before, after := shifted(2000, int(version%2)), shifted(2000, int((version+1)%2))
 		require.NoError(b, f.Project(b, before, after, version))
+	}
+}
+
+func TestProject_ANewRowInALargeLevelWritesOnlyItsOwnFacts(t *testing.T) {
+	tests := []struct {
+		name   string
+		insert func(domaintree.Tree) (domaintree.Tree, error)
+		facts  int
+	}{
+		{"a thread at the front", newThreadAt(0), 0},
+		{"a thread at the end", newThreadAt(1 << 20), 0},
+		{"a folder at the front", newFolderAt(t, 0), 1},
+		{"a folder at the end", newFolderAt(t, 1<<20), 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := Open(t)
+			before := CrowdedAggregate(t, 2000)
+			current, err := before.Tree()
+			require.NoError(t, err)
+			created, err := tc.insert(current)
+			require.NoError(t, err)
+
+			require.NoError(t, f.Project(t, before, before.WithTree(created), 2))
+
+			facts := f.Facts(t)
+			require.Len(t, facts, tc.facts)
+			for _, fact := range facts {
+				assert.Contains(t, fact, `"target":"new"`)
+			}
+		})
+	}
+}
+
+func newThreadAt(
+	index int,
+) func(domaintree.Tree) (domaintree.Tree, error) {
+	return func(current domaintree.Tree) (domaintree.Tree, error) {
+		return current.InsertThread("new", folder.Placement{}, index)
+	}
+}
+
+func newFolderAt(
+	t *testing.T,
+	index int,
+) func(domaintree.Tree) (domaintree.Tree, error) {
+	t.Helper()
+	created := UserFolder(t, "new")
+	return func(current domaintree.Tree) (domaintree.Tree, error) {
+		return current.InsertFolder(created, index)
 	}
 }

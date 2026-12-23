@@ -20,7 +20,8 @@ func TestMoveFolder_RenumbersBothLevelsDensely(t *testing.T) {
 	assert.Equal(t, []string{"u-ideas", "u-deep", "repo", "repo2", "t-notes"}, ids(got.Children(noParent)))
 	assert.Equal(t, []string{"t-ideas"}, ids(got.Children("u-ideas")))
 	requireDense(t, got, noParent)
-	requireDense(t, got, "u-ideas")
+	left, _ := got.Placement("t-ideas")
+	assert.Equal(t, 1, left.Order, "the level a row leaves keeps its numbers")
 }
 
 func TestMoveFolder_WithinOneLevelReorders(t *testing.T) {

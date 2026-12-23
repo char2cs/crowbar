@@ -47,7 +47,7 @@ func Fixture(
 	return tree
 }
 
-func GapFree(
+func Ordered(
 	t *testing.T,
 	tree domaintree.Tree,
 ) {
@@ -60,9 +60,21 @@ func GapFree(
 		parents[placed.Parent()] = true
 	}
 	for parent := range parents {
-		for want, row := range tree.Children(parent) {
-			assert.Equal(t, want, row.Order, "level %q", parent)
+		rows := tree.Children(parent)
+		for at := 1; at < len(rows); at++ {
+			assert.Less(t, rows[at-1].Order, rows[at].Order, "level %q", parent)
 		}
+	}
+}
+
+func Numbered(
+	t *testing.T,
+	tree domaintree.Tree,
+	parent string,
+) {
+	t.Helper()
+	for want, row := range tree.Children(parent) {
+		assert.Equal(t, want, row.Order, "level %q", parent)
 	}
 }
 

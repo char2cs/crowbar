@@ -91,7 +91,7 @@ func TestRemoveThread_RenumbersItsLevel(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []thread.ID{"t-ideas"}, gone)
 	assert.Equal(t, []string{"u-deep"}, ids(got.Children("u-ideas")))
-	requireDense(t, got, "u-ideas")
+	assert.Equal(t, []int{0}, ordersOf(got.Children("u-ideas")))
 }
 
 func TestRemoveThread_Refused(t *testing.T) {

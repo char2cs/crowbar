@@ -31,7 +31,7 @@ func Thread(
 				return tree.InsertThread(thread, at, at.Order)
 			}
 			at = keepingParent(current, at)
-			if current == at {
+			if current == at && positionOf(tree, thread) == at.Order {
 				return tree, nil
 			}
 			return tree.MoveThread(thread, at, at.Order, working)

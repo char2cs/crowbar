@@ -1,7 +1,10 @@
 package place
 
 import (
+	"slices"
+
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -40,4 +43,14 @@ func NearestOwnedFolder(
 		id = stored.Parent
 	}
 	return folder.Folder{}, false
+}
+
+func positionOf(
+	layout tree.Tree,
+	id thread.ID,
+) int {
+	at, _ := layout.Placement(id)
+	return slices.IndexFunc(layout.Children(at.Parent()), func(item row.Row) bool {
+		return item.ID == id.String()
+	})
 }

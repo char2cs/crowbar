@@ -24,11 +24,9 @@ func (t Tree) MoveFolder(
 	if err = t.checkFolderMove(stored, parent, working, operation); err != nil {
 		return Tree{}, err
 	}
-	previousParent := stored.Parent
 	stored.Parent = parent
 	moved = t.clone()
 	moved.folders[id] = stored
-	moved.renumber(previousParent)
 	moved.arrange(row.Row{Kind: row.Folder, ID: id}, parent, index)
 	return moved.revised(t), nil
 }
@@ -42,7 +40,7 @@ func (t Tree) MoveThread(
 	moved Tree,
 	err error,
 ) {
-	stored, found := t.threads[id]
+	_, found := t.threads[id]
 	operation := "move thread " + id.String() + " under " + to.Parent()
 	if !found {
 		return Tree{}, row.Missing(operation)
@@ -52,7 +50,6 @@ func (t Tree) MoveThread(
 	}
 	moved = t.clone()
 	moved.threads[id] = to
-	moved.renumber(stored.Parent())
 	moved.arrange(row.Row{Kind: row.Thread, ID: id.String()}, to.Parent(), index)
 	return moved.revised(t), nil
 }

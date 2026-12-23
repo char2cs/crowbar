@@ -33,7 +33,7 @@ func TestReorderFolder_MovesWithinItsParent(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, Orders(tree, tc.parent))
-			GapFree(t, tree)
+			Ordered(t, tree)
 		})
 	}
 }

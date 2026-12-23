@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"path/filepath"
 	"testing"
@@ -18,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const TestSpace = "space-1"
@@ -108,4 +110,16 @@ func AggregateOf(
 		require.NoError(tb, err)
 	}
 	return ledger.NewAggregate(TestSpace).WithTree(tree)
+}
+
+func CrowdedAggregate(
+	tb testing.TB,
+	rows int,
+) ledger.Aggregate {
+	tb.Helper()
+	placed := map[thread.ID]folder.Placement{}
+	for at := range rows {
+		placed[thread.ID(fmt.Sprintf("thread-%04d", at))] = folder.Placement{Order: at}
+	}
+	return ledger.NewAggregate(TestSpace).WithTree(domaintree.Load(TestSpace, nil, placed))
 }

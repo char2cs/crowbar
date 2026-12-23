@@ -25,7 +25,7 @@ func (t Tree) InsertFolder(
 	}
 	inserted = t.clone()
 	inserted.folders[added.ID] = added
-	inserted.arrange(row.Row{Kind: row.Folder, ID: added.ID}, added.Parent, index)
+	inserted.add(row.Row{Kind: row.Folder, ID: added.ID}, added.Parent, index)
 	return inserted.revised(t), nil
 }
 
@@ -43,7 +43,7 @@ func (t Tree) InsertThread(
 	}
 	inserted = t.clone()
 	inserted.threads[id] = at
-	inserted.arrange(row.Row{Kind: row.Thread, ID: id.String()}, at.Parent(), index)
+	inserted.add(row.Row{Kind: row.Thread, ID: id.String()}, at.Parent(), index)
 	return inserted.revised(t), nil
 }
 
