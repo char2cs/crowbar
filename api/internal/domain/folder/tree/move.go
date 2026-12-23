@@ -103,8 +103,8 @@ func (t Tree) checkUserDrag(
 	parent string,
 	operation string,
 ) error {
-	before, _ := t.nearestOwned(moved.Parent)
-	after, _ := t.nearestOwned(parent)
+	before, _ := t.NearestOwned(moved.Parent)
+	after, _ := t.NearestOwned(parent)
 	if before.ID != after.ID {
 		return row.CrossOwner(operation)
 	}
@@ -116,8 +116,8 @@ func (t Tree) checkOwnedDrag(
 	parent string,
 	operation string,
 ) error {
-	target, owned := t.nearestOwned(parent)
-	_, nested := t.nearestOwned(moved.Parent)
+	target, owned := t.NearestOwned(parent)
+	_, nested := t.NearestOwned(moved.Parent)
 	if !nested && owned {
 		return row.CrossOwner(operation)
 	}
@@ -138,26 +138,6 @@ func (t Tree) sameOwnedTree(
 	return target.ID == parent || t.ownedRoot(target).ID == t.ownedRoot(moved).ID
 }
 
-func (t Tree) nearestOwned(
-	from string,
-) (
-	nearest folder.Folder,
-	found bool,
-) {
-	id := from
-	for range len(t.folders) + 1 {
-		stored, known := t.folders[id]
-		if !known {
-			return folder.Folder{}, false
-		}
-		if !stored.Owner().IsUser() {
-			return stored, true
-		}
-		id = stored.Parent
-	}
-	return folder.Folder{}, false
-}
-
 func (t Tree) ownedRoot(
 	owned folder.Folder,
 ) (
@@ -165,7 +145,7 @@ func (t Tree) ownedRoot(
 ) {
 	root = owned
 	for range len(t.folders) + 1 {
-		above, found := t.nearestOwned(root.Parent)
+		above, found := t.NearestOwned(root.Parent)
 		if !found {
 			return root
 		}

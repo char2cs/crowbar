@@ -8,6 +8,10 @@ vi.mock('@/features/agent/api/chat/agent-chat-creates', async (importOriginal) =
 }))
 
 import { useLaunchDraft } from '@/components/layout/mobile/use-launch-draft'
+import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
+import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
+import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
@@ -49,6 +53,25 @@ describe('useLaunchDraft', () => {
       .paneActions.openChat('picked', { projectId: 'p1', workspaceId: 'home-1' })
     rerender()
     expect(activeChatId()).toBe('picked')
+  })
+
+  it('starts the thread in the Space it opened from and sends the first message', async () => {
+    resetEntities()
+    seedProjects([{ id: 'p1', name: 'crowbar', path: '/c' } as unknown as HostedSpace])
+    useAgentProvidersStore.getState().setProviders([{ id: 'claude', enabled: true } as never])
+    const posted = vi.fn(async () => Response.json({ success: true, data: {} }, { status: 201 }))
+    vi.stubGlobal('fetch', posted)
+    renderHook(() => useLaunchDraft('p1', 'p1', navigate))
+    await vi.waitFor(() => expect(isDraftChatId(activeChatId())).toBe(true))
+
+    const prompt = { text: 'hello', provider: 'claude', model: '', effort: '' }
+    const paneId = windowPaneStore.getState().activePaneId
+    await expect(promoteDraftThread(paneId, prompt, () => '')).resolves.toBe(true)
+
+    const [url, init] = posted.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toContain('/v1/spaces/p1/threads')
+    expect(JSON.parse(init.body as string)).toMatchObject({ folder: '', prompt: 'hello' })
+    vi.unstubAllGlobals()
   })
 
   it.each([

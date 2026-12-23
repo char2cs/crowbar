@@ -1,10 +1,12 @@
+import type { DraftTarget } from '@/entries/document/draft-target'
+
 export interface PaneGroup {
   id: string
   type: 'group'
   chatId: string | null
   runnerId: string | null
   workspaceId?: string | null
-  draftParentId?: string
+  draft?: DraftTarget
   editorTabIds: string[]
   activeEditorTabId: string | null
   editorOpen: boolean

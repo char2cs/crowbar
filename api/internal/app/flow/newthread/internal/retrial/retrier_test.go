@@ -24,8 +24,11 @@ import (
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
+
+var errNotPending = problem.New(problem.Conflict, "thread: not pending")
 
 var errUndeliverable = problem.New(problem.FailedDependency, "provider process exited during startup")
 
@@ -34,6 +37,7 @@ type engineThreads struct {
 	delivered []string
 	refusals  int
 	during    func()
+	revived   func()
 }
 
 func (e *engineThreads) Get(
@@ -67,6 +71,12 @@ func (e *engineThreads) Start(
 	agent.Thread,
 	error,
 ) {
+	if e.record.State == "ready" {
+		return e.record, nil
+	}
+	if e.record.State != "pending" {
+		return agent.Thread{}, errNotPending
+	}
 	e.record.State = "ready"
 	if e.during != nil {
 		e.during()
@@ -102,6 +112,9 @@ func (e *engineThreads) Retry(
 	error,
 ) {
 	e.record.State, e.record.Reason = "pending", ""
+	if e.revived != nil {
+		e.revived()
+	}
 	return e.record, nil
 }
 
@@ -200,6 +213,9 @@ func (l *operationLog) Progress(
 	domainoperation.Operation,
 	error,
 ) {
+	if !l.op.State.Open() {
+		return l.op, problem.ErrConflict
+	}
 	l.op.Items = append(l.op.Items, item)
 	return l.op, nil
 }
@@ -218,6 +234,7 @@ type delivery struct {
 	create     creation.Creator
 	start      launch.Starter
 	retry      retrial.Retrier
+	folders    *retryRig
 }
 
 func newDelivery(
@@ -243,6 +260,7 @@ func newDelivery(
 		create:     creation.New(threads, threads, operations, operations, folders, extensions, fail),
 		start:      start,
 		retry:      retrial.New(operations, operations, threads, threads, driver, start, fail),
+		folders:    folders,
 	}
 }
 
@@ -344,6 +362,79 @@ func createThenProvision(
 	require.Equal(t, "pending", d.threads.record.State)
 	_, err := d.start.Run(t.Context(), input.Launch{Space: spaceID, Thread: threadID, Folder: gitFolder})
 	require.ErrorIs(t, err, errUndeliverable)
+}
+
+type startOrder struct {
+	name string
+	hold func(
+		d delivery,
+		folderChange func(),
+	)
+}
+
+func (o startOrder) check(
+	t *testing.T,
+) {
+	d := newDelivery(t, 1)
+	_, err := d.create.Create(t.Context(), createRequest(inFolder(gitFolder)))
+	require.NoError(t, err)
+	createThenProvision(t, d)
+	d.requireBothFailed(t)
+	placed, err := d.folders.tree.InsertThread(thread.ID(threadID), domainfolder.Placement{Folder: gitFolder}, 0)
+	require.NoError(t, err)
+	d.folders.tree = placed
+	o.hold(d, func() {
+		require.NoError(t, d.start.Heard(t.Context(), event.Fact{Name: event.FolderChanged, Space: spaceID, Target: gitFolder}))
+	})
+
+	got, err := d.again(t)
+
+	require.NoError(t, err)
+	assert.Equal(t, "ready", got.State)
+	assert.Equal(t, []string{"hello"}, d.threads.delivered)
+	assert.Equal(t, domainoperation.Succeeded, d.operations.op.State)
+}
+
+func heldWhileReviving(
+	d delivery,
+	folderChange func(),
+) {
+	d.threads.revived = folderChange
+}
+
+func heldWhileDelivering(
+	d delivery,
+	folderChange func(),
+) {
+	d.threads.during = folderChange
+}
+
+func TestRetry_WithItsFolderChangingAtTheSameTimeStartsTheThreadOnce(t *testing.T) {
+	tests := []startOrder{
+		{name: "the folder change starts it first", hold: heldWhileReviving},
+		{name: "the retry starts it first", hold: heldWhileDelivering},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func TestStart_AClosedOperationThatDidNotSucceedStartsNothing(t *testing.T) {
+	states := []domainoperation.State{domainoperation.Cancelled, domainoperation.Lapsed}
+	for _, state := range states {
+		t.Run(string(state), func(t *testing.T) {
+			d := newDelivery(t, 0)
+			_, err := d.create.Create(t.Context(), createRequest(inFolder(gitFolder)))
+			require.NoError(t, err)
+			d.operations.op.State = state
+
+			_, err = d.start.Run(t.Context(), input.Launch{Space: spaceID, Thread: threadID, Folder: gitFolder})
+
+			require.ErrorIs(t, err, problem.ErrConflict)
+			assert.Equal(t, "pending", d.threads.record.State)
+			assert.Empty(t, d.threads.delivered)
+		})
+	}
 }
 
 type declaredExtensions struct{}

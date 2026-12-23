@@ -21,6 +21,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -156,6 +157,52 @@ func (f fakeFolders) Folder(
 	owners := map[string]folder.Owner{"owned": folder.ExtensionOwner(gitID), "foreign": folder.ExtensionOwner(otherID), "user": folder.UserOwner()}
 	owner, known := owners[id]
 	return folder.Restore(folder.Folder{ID: id, Space: held, OwnerKey: "worktree-a", Path: "/work/worktree-a"}, owner, ""), known, f.err
+}
+
+func (f fakeFolders) Placement(
+	context.Context,
+	string,
+	thread.ID,
+) (
+	folder.Placement,
+	bool,
+	error,
+) {
+	return folder.Placement{}, false, f.err
+}
+
+type placedFolders struct {
+	held      map[string]folder.Folder
+	threads   map[thread.ID]folder.Placement
+	threadErr error
+	read      *[]string
+}
+
+func (p placedFolders) Folder(
+	_ context.Context,
+	_ string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	*p.read = append(*p.read, id)
+	held, found := p.held[id]
+	return held, found, nil
+}
+
+func (p placedFolders) Placement(
+	_ context.Context,
+	_ string,
+	id thread.ID,
+) (
+	folder.Placement,
+	bool,
+	error,
+) {
+	at, found := p.threads[id]
+	return at, found, p.threadErr
 }
 
 type rig struct {

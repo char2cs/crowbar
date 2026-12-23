@@ -56,15 +56,7 @@ jobs:
         with:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
-      - uses: oven-sh/setup-bun@v2
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: wasm-tools@1.263.0,cargo-binstall
-      - uses: acifani/setup-tinygo@v2
-        with:
-          tinygo-version: 0.44.0
-      - name: Install WIT toolchain
-        run: cargo binstall --no-confirm --locked wkg@0.16.3 wit-bindgen-cli@0.53.1
+      - uses: ./.github/actions/extension-toolchain
       - name: Build frontend
         env:
           NODE_OPTIONS: --max-old-space-size=6144
@@ -73,16 +65,7 @@ jobs:
         run: cd app/panes && bun install --frozen-lockfile && bun run build
       - name: Stage web assets for embedding
         run: cd api && make embed-web
-      - name: Build and pin the git extension
-        run: |
-          make -C api wit-package
-          make -C app pane-sdk
-          make -C extensions/git pack
-          version=$(sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' extensions/git/crowbar.extension.yaml)
-          sha=$(tools/scripts/artifact.sh publish extension git "$version" ".artifacts/.work/git/package/git-$version.crowbar-ext")
-          printf 'name=git\nversion=%s\nsha256=%s\n' "$version" "$sha" >api/bundled-extensions.lock
-      - name: Bundle the pinned git extension
-        run: make -C api bundle-git
+      - uses: ./.github/actions/bundled-git
       - name: Build daemon
         run: |
           mkdir -p dist

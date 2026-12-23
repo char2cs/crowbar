@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Folders interface {
@@ -14,6 +15,15 @@ type Folders interface {
 	) (
 		found folder.Folder,
 		ok bool,
+		err error,
+	)
+	Placement(
+		ctx context.Context,
+		space string,
+		id thread.ID,
+	) (
+		at folder.Placement,
+		found bool,
 		err error,
 	)
 }

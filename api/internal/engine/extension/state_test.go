@@ -870,8 +870,8 @@ type crashCase struct {
 
 func TestACrashedExtensionIsLikeOneThatIsOff(t *testing.T) {
 	tests := []crashCase{
-		{name: "backing off changes only the health", crashes: 1, want: domainhealth.StateBackoff, reason: "action crashed: unreachable"},
-		{name: "the third crash tears it down", crashes: 3, want: domainhealth.StateCrashed, reason: "action crashed: unreachable", tornDown: true},
+		{name: "backing off changes only the health", crashes: 1, want: domainhealth.StateBackoff, reason: "action crashed: trapped"},
+		{name: "the third crash tears it down", crashes: 3, want: domainhealth.StateCrashed, reason: "action crashed: trapped", tornDown: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)

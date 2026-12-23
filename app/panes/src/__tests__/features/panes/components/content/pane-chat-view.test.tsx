@@ -23,6 +23,8 @@ await Promise.all([
 
 async function freshModule(): Promise<Module> {
   vi.resetModules()
+  const { bindCore } = await import('@/entries/bind-core')
+  bindCore()
   const [view, loader] = await Promise.all([
     import('@/features/panes/components/content/pane-chat-view'),
     import('@/features/panes/lib/chat/chat-surface-loader'),

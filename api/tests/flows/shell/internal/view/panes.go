@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/wire"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/observe"
 )
 
 const (
@@ -17,7 +18,7 @@ const (
 	noElements  = "[]"
 )
 
-var ErrNoPane = errors.New("shell: no pane in the shown tab answered")
+var ErrNoPane = observe.ErrNoPane
 
 type Panes struct {
 	driver wire.Caller

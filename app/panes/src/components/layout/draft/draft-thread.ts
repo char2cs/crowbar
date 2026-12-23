@@ -9,7 +9,6 @@ import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { uploadDraftFiles } from '@/features/agent/composer/attach/upload-draft-files'
 import { sendPrompt } from '@/features/agent/stores/outbox/chat-outbox'
-import { chatSession } from '@/entries/chat-pane/chat-session'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import type { DraftPrompt } from './draft-prompt'
@@ -18,10 +17,9 @@ import type { DraftSpec } from './draft-spec'
 type FirstMessage = Omit<DraftPrompt, 'permissionLevel' | 'files'>
 
 export function draftOfPane(paneId: string): DraftSpec | null {
-  const draftId = windowPaneStore.getState().panes[paneId]?.chatId
-  const { draft } = chatSession.getState()
-  if (!draftId || !draft.spaceId) return null
-  return { ...draft, paneId, draftId }
+  const pane = windowPaneStore.getState().panes[paneId]
+  if (!pane?.chatId || !pane.draft?.spaceId) return null
+  return { ...pane.draft, paneId, draftId: pane.chatId }
 }
 
 export function draftLanding(prompt: DraftPrompt): {

@@ -59,6 +59,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/storageop"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/threadview"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/schedule"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
@@ -2753,7 +2754,26 @@ func TestARevokedProcessGrantEndsAnUntracedBranchCut(t *testing.T) {
 
 	_, err := r.ext.Action.Prepare(t.Context(), gitID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
 
-	require.ErrorIs(t, err, fault.ErrFailed)
+	require.Equal(t, problem.NeedsApproval, problem.CodeOf(err))
 	require.Equal(t, map[string]problem.Problem{"op-1": {Code: problem.NeedsApproval, Message: "Git needs approval in Settings › Extensions", Extension: "git"}}, r.lease.reasons())
 	require.Empty(t, r.finish.reasonOf("op-1"))
+}
+
+func TestAKillForAMissingApprovalIsNotACrashAndACrashKeepsItsStackToItself(t *testing.T) {
+	stack := errors.New("wasm error: unreachable\nwasm stack trace:\n\tmain.action()")
+	r := newRig(t)
+	r.turnOn(t)
+
+	r.guest.failure = &crash.Error{Action: "action", Cause: errors.Join(stack, verdict.Unapproved{Reason: "needs approval: process:git"})}
+	unapproved := r.callTimes(t, 1)
+	r.guest.failure = &crash.Error{Action: "action", Cause: stack}
+	trapped := r.callTimes(t, 1)
+
+	status, err := r.ext.Registry.Status(demoID)
+	require.NoError(t, err)
+	require.Equal(t, problem.NeedsApproval, problem.CodeOf(unapproved))
+	require.Equal(t, "Demo needs approval in Settings › Extensions", problem.Of(unapproved).Message)
+	require.NotContains(t, trapped.Error(), "wasm stack trace")
+	require.Contains(t, trapped.Error(), "Demo crashed: trapped")
+	require.Equal(t, uint64(1), status.Crashes)
 }

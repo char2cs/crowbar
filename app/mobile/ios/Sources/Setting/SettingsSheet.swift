@@ -19,6 +19,12 @@ struct SettingsSheet: View {
     NavigationStack(path: $path) {
       root.navigationDestination(for: SettingsRoute.self, destination: destination)
     }
+    .onAppear(perform: openRequestedPage)
+  }
+
+  private func openRequestedPage() {
+    guard path.isEmpty, let item = pages.first(where: { $0.id == model.state?.page }) else { return }
+    path = [.page(id: item.id, label: item.label)]
   }
 
   private var destination: (SettingsRoute) -> Destination {

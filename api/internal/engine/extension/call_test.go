@@ -637,8 +637,8 @@ func TestADeadActionLapsesItsOperation(t *testing.T) {
 		failure error
 		want    problem.Problem
 	}{
-		{"a wall clock trap", &crash.Error{Action: "action", Cause: budget.ErrWallClock}, problem.Problem{Code: problem.Timeout, Message: "timed out"}},
-		{"a plain trap", &crash.Error{Action: "action", Cause: errors.New("unreachable")}, problem.Problem{Code: problem.Internal, Message: "failed: action crashed: unreachable"}},
+		{"a wall clock trap", &crash.Error{Action: "action", Cause: budget.ErrWallClock}, problem.Problem{Code: problem.Timeout, Message: "Demo crashed: timed out"}},
+		{"a plain trap", &crash.Error{Action: "action", Cause: errors.New("unreachable")}, problem.Problem{Code: problem.Internal, Message: "Demo crashed: trapped"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -670,9 +670,9 @@ func goPanic() {
 
 func TestTheThirdCrashTellsTheDeadCallWhyItDied(t *testing.T) {
 	tests := []deathCase{
-		{name: "a trap", failure: &crash.Error{Action: "action", Cause: errors.New("unreachable")}, want: problem.Problem{Code: problem.Internal, Message: "failed: action crashed: unreachable"}},
-		{name: "a wall clock stop", failure: &crash.Error{Action: "action", Cause: budget.ErrWallClock}, want: problem.Problem{Code: problem.Timeout, Message: "timed out"}},
-		{name: "a go panic", during: goPanic, want: problem.Problem{Code: problem.Internal, Message: "failed: call crashed: panic: runtime error: index out of range [0] with length 0"}},
+		{name: "a trap", failure: &crash.Error{Action: "action", Cause: errors.New("unreachable")}, want: problem.Problem{Code: problem.Internal, Message: "Demo crashed: trapped"}},
+		{name: "a wall clock stop", failure: &crash.Error{Action: "action", Cause: budget.ErrWallClock}, want: problem.Problem{Code: problem.Timeout, Message: "Demo crashed: timed out"}},
+		{name: "a go panic", during: goPanic, want: problem.Problem{Code: problem.Internal, Message: "Demo crashed: trapped"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)

@@ -1,4 +1,5 @@
 import { nanoid } from 'nanoid'
+import type { DraftTarget } from '@/entries/document/draft-target'
 import { insertPane, keepUnsavedTabs, removePane } from '@/features/panes/lib/view/view-ops'
 import { makePane } from '@/features/panes/lib/view/view-state'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
@@ -10,7 +11,7 @@ import type { WindowPaneState } from '../../window-pane-state'
 type RunnerActions = Pick<
   PaneActions,
   | 'setPaneRunner'
-  | 'tagDraftThread'
+  | 'holdDraftTarget'
   | 'retargetPane'
   | 'forgetChat'
   | 'placeRestoredMembers'
@@ -22,9 +23,9 @@ function setPaneRunner(state: ViewState, paneId: string, runnerId: string | null
   if (pane && pane.runnerId !== runnerId) pane.runnerId = runnerId
 }
 
-function tagDraftThread(state: ViewState, chatId: string, parentId: string): void {
+function holdDraftTarget(state: ViewState, chatId: string, target: DraftTarget): void {
   const paneId = chatPaneIndex(state.panes).get(chatId)
-  if (paneId) state.panes[paneId].draftParentId = parentId
+  if (paneId) state.panes[paneId].draft = target
 }
 
 function retargetPane(
@@ -40,7 +41,7 @@ function retargetPane(
   const taker = state.panes[paneId]
   if (!taker) return
   taker.chatId = chatId
-  delete taker.draftParentId
+  delete taker.draft
   taker.runnerId = runnerId
 }
 
@@ -84,7 +85,7 @@ function adoptBackgroundChat(
 export function createRunnerActions(set: PaneSet): RunnerActions {
   return {
     setPaneRunner: (paneId, runnerId) => set((state) => setPaneRunner(state, paneId, runnerId)),
-    tagDraftThread: (chatId, parentId) => set((state) => tagDraftThread(state, chatId, parentId)),
+    holdDraftTarget: (chatId, target) => set((state) => holdDraftTarget(state, chatId, target)),
     retargetPane: (paneId, chatId, runnerId) =>
       set((state) => retargetPane(state, paneId, chatId, runnerId)),
     forgetChat: (chatId) => set((state) => forgetChat(state, chatId)),

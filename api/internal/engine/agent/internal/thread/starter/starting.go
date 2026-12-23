@@ -2,6 +2,7 @@ package starter
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -40,6 +41,9 @@ func (o *starting) Start(
 		return modelrecord.Record{}, fmt.Errorf("thread: start %s: %w", id, modelrecord.ErrNotPending)
 	}
 	ready, err := o.records.Apply(ctx, Ready{ThreadID: id})
+	if errors.Is(err, errStarted) {
+		return o.records.Get(ctx, id)
+	}
 	if err != nil {
 		return modelrecord.Record{}, fmt.Errorf("thread: start %s: %w", id, err)
 	}

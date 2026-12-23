@@ -82,7 +82,7 @@ func (m *treeMover) destinationCwd(
 	cwd string,
 	err error,
 ) {
-	cwd = rule.InheritedPath(layout, at.Folder)
+	cwd = layout.PathOf(at.Folder)
 	if cwd != "" {
 		return cwd, nil
 	}

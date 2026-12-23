@@ -14,9 +14,6 @@ const pathIn = ({ id, hostId }: SpaceRef, rest: string) =>
 const folderPath = (space: SpaceRef, folderId: string, rest = '') =>
   pathIn(space, `/folders/${encodeURIComponent(folderId)}${rest}`)
 
-const threadPath = (space: SpaceRef, threadId: string, rest = '') =>
-  pathIn(space, `/threads/${encodeURIComponent(threadId)}${rest}`)
-
 export function postFolder(
   space: SpaceRef,
   folder: { id: string; name: string; parentId: string },
@@ -42,12 +39,4 @@ export function deleteFolder(space: SpaceRef, folderId: string): Promise<unknown
 export function retryFolder(space: SpaceRef, folderId: string): Promise<unknown> {
   const headers = { 'Idempotency-Key': crypto.randomUUID() }
   return apiFetch(folderPath(space, folderId, '/retry'), { method: POST, headers })
-}
-
-export function deleteThread(space: SpaceRef, threadId: string): Promise<unknown> {
-  return apiFetch(threadPath(space, threadId), { method: 'DELETE' })
-}
-
-export function postCancelMove(space: SpaceRef, threadId: string): Promise<unknown> {
-  return apiFetch(threadPath(space, threadId, '/move/cancel'), { method: POST })
 }

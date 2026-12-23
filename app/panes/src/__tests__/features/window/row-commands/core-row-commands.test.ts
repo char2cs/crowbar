@@ -1,7 +1,11 @@
+import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useThreadDeleting } from '@/features/agent/pane/frame/use-thread-lifecycle'
+import { deferred } from '@/__tests__/__fixtures__/deferred'
 import {
   createFolder,
   newThread,
+  removeRow,
   renameRow,
 } from '@/features/window/row-commands/core-row-commands'
 import type { RowFacts } from '@/features/window/space-rows/row-facts'
@@ -98,5 +102,23 @@ describe('row commands', () => {
     daemon.prompt.mockResolvedValue(answer)
     await renameRow(space, row('f', 'folder'), folderRow)
     expect(daemon.apiFetch).not.toHaveBeenCalled()
+  })
+
+  it('hides the thread’s pane at once on a row-menu delete and shows it when refused', async () => {
+    const answer = deferred<unknown>()
+    daemon.apiFetch.mockReturnValue(answer.promise)
+    const deleting = renderHook(() => useThreadDeleting('t')).result
+
+    let removed = Promise.resolve()
+    act(() => {
+      removed = removeRow(space, row('t', 'chat'), plainThread)
+    })
+    expect(deleting.current).toBe(true)
+
+    await act(async () => {
+      answer.reject(new Error('refused'))
+      await removed
+    })
+    expect(deleting.current).toBe(false)
   })
 })

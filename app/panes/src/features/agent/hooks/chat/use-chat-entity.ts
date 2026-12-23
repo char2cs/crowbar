@@ -3,10 +3,15 @@ import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
 import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
 import { entityOf, entityStore } from '@/core/entities/entity/entity-store'
 import { useChatHost } from '@/lib/host/host-resolve'
-import { selectAgentChat, useSelect } from '@/core/entities/selection/select'
+import { selectAgentChat, selectRunnerChat, useSelect } from '@/core/entities/selection/select'
 
 export function useChatField<T>(chatId: string, pick: (chat: AgentChat | undefined) => T): T {
   return useSelect((s) => pick(selectAgentChat(s, chatId)))
+}
+
+export function useShownChatId(runnerId: string, chatId: string): string {
+  const runnerChatId = useSelect((s) => (runnerId ? selectRunnerChat(s, runnerId) : ''))
+  return runnerChatId || chatId
 }
 
 export function useChatWorking(chatId: string): boolean {
