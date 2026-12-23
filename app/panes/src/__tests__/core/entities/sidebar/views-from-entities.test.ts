@@ -9,6 +9,8 @@ import {
   putEntities,
   resetEntities,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { useLocalOperationsStore } from '@/lib/store/local-operations'
+import type { Operation } from '@/core/entities/operation/operation'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const viewsFromEntities = createViewsFromEntities()
@@ -71,6 +73,26 @@ describe('the sidebar views of the entity store', () => {
     putEntities('thread', [threadRecord({ thread: 'deep', spaceId: 'p1', folderId: 'leaf' })])
     expect(views().roots.deep).toEqual({ path: '/wt/mid', readOnly: true })
     expect(views().roots['c-fork']).toEqual({ path: views().roots.p1.path, readOnly: false })
+  })
+
+  it('drops the row of a thread being deleted and draws it again when the delete is forgotten', () => {
+    const op = (kind: string, state: Operation['state']): Operation => ({
+      ...{ id: kind, kind, state, label: kind, spaceId: 'p1', threadId: 'gone' },
+      ...{ items: [], dismissed: false, createdAt: '', updatedAt: '' },
+    })
+    putEntities('thread', [threadRecord({ thread: 'gone', spaceId: 'p1', state: 'failed' })])
+    const ids = () => views().trees.p1?.map((row) => row.id)
+    const create = { ...op('thread.create', 'failed') }
+    useLocalOperationsStore.setState({ ops: { create } })
+    expect(ids()).toContain('gone')
+
+    const deletion = op('thread.delete', 'accepted')
+    useLocalOperationsStore.setState({ ops: { create, deletion } })
+    expect(ids()).not.toContain('gone')
+
+    useLocalOperationsStore.setState({ ops: { create } })
+    expect(ids()).toContain('gone')
+    useLocalOperationsStore.setState({ ops: {} })
   })
 
   it('is synced only once the projects scope has landed', () => {

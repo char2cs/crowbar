@@ -1,5 +1,5 @@
 import type { EntityState } from '@/core/entities/entity/entity-state'
-import { operationsState } from '@/core/entities/operation/list/operations'
+import { deletingThreads, operationsState } from '@/core/entities/operation/list/operations'
 import type { Operation } from '@/core/entities/operation/operation'
 import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import type { LiveChat } from '@/core/entities/wire/live-chat'
@@ -166,14 +166,16 @@ const onHost = <T>(rows: Filed<T>[] | undefined, hostId: string): T[] =>
 function treesOf(s: EntityState, spaces: HostedSpace[]): Record<string, TreeRow[]> {
   const folders = filedBySpace<Folder>(s.byKind.folder)
   const threads = filedBySpace<Thread>(s.byKind.thread)
-  const ops: Operation[] = Object.values(operationsState().ops)
+  const state = operationsState()
+  const ops: Operation[] = Object.values(state.ops)
+  const deleting = deletingThreads(state)
   return Object.fromEntries(
     spaces.map(({ id, hostId }) => [
       id,
       spaceTree(
         onHost(folders.get(id), hostId),
-        onHost(threads.get(id), hostId),
-        pendingThreads(ops, id),
+        onHost(threads.get(id), hostId).filter((thread) => !deleting.has(thread.thread)),
+        pendingThreads(ops, id).filter((pending) => !deleting.has(pending.id)),
       ),
     ]),
   )
