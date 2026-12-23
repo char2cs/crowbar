@@ -18,7 +18,7 @@ import {
   press,
   release,
   renderDrag,
-  useDragHarness,
+  setUpDragHarness,
 } from '@/__tests__/components/sidebar/test-support/drag-harness'
 
 const hit = (paneId: string, zone: SidebarPaneHit['zone']): SidebarPaneHit => ({
@@ -55,7 +55,7 @@ describe('drop line tracking', () => {
 })
 
 describe('hovering a pane during a drag', () => {
-  useDragHarness()
+  setUpDragHarness()
 
   describe('the pane-hit indicator (spec §8.2)', () => {
     it('marks the hovered pane with PANE_HIT_ATTR, and only that pane', () => {

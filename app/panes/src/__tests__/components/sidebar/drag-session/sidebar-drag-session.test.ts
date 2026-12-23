@@ -13,7 +13,7 @@ import {
   press,
   release,
   renderDrag,
-  useDragHarness,
+  setUpDragHarness,
 } from '@/__tests__/components/sidebar/test-support/drag-harness'
 
 const THRESHOLD_PX = 8
@@ -121,7 +121,7 @@ describe('SidebarDragSession', () => {
 })
 
 describe('the session behind the drag hook', () => {
-  useDragHarness()
+  setUpDragHarness()
 
   describe('wheel-lock during a drag', () => {
     it('prevents wheel scrolling of the list while a drag is in flight', () => {

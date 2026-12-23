@@ -160,7 +160,7 @@ export function release(x: number, y: number) {
   })
 }
 
-export function useDragHarness(): void {
+export function setUpDragHarness(): void {
   beforeEach(() => {
     rowRegistry.clear()
     Element.prototype.setPointerCapture = () => {}

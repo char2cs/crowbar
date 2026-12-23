@@ -31,6 +31,19 @@ describe('openChannel', () => {
     expect(ctx.parked.watch).toHaveBeenCalledWith(hostId)
   })
 
+  it('closes a remote socket when its host comes to need an update, dropping what was queued', () => {
+    const onHostOutdated = vi.fn((_hostId: string, _listener: VoidFunction) => () => {})
+    const ctx = fakeContext({ ports: fakePorts({ onHostOutdated }) })
+    const ch = openChannel(ctx, 'crowbar://box/v1/ws/x')
+    const socket = Object.assign(ch.socket ?? {}, { close: vi.fn() })
+    ch.outbox.push('queued')
+
+    onHostOutdated.mock.calls[0]?.[1]()
+
+    expect(socket.close).toHaveBeenCalledTimes(1)
+    expect(ch.outbox).toHaveLength(0)
+  })
+
   it('takes subscribers and waiters over from a retry', () => {
     const old = fakeChannel({
       callbacks: new Set([vi.fn()]),

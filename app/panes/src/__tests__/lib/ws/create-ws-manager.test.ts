@@ -61,8 +61,6 @@ const { hostPorts } = await import('@/features/hosts/lib/transport/ws-host-ports
 const { useConnectionStore } = await import('@/lib/ws/connection/connection-store')
 const { pairRemoteHost, greetRemoteHost, resetHostWorld } =
   await import('@/__tests__/__fixtures__/entities/remote-host')
-const { destroyHostRuntime, getOrCreateHostRuntime } =
-  await import('@/features/hosts/host-runtime-registry')
 
 describe('WSManager with no local daemon', () => {
   beforeEach(() => {
@@ -581,35 +579,5 @@ describe('WSManager over a transport', () => {
         expect(tauriInstances).toHaveLength(0)
       },
     )
-  })
-})
-
-describe('WSManager with a host that comes to need an update', () => {
-  it('closes the open socket and dials it again only once the host is up', () => {
-    vi.useFakeTimers()
-    try {
-      isTauri.mockReturnValue(true)
-      pairRemoteHost('box')
-      const set = getOrCreateHostRuntime('box').getState().setStatus
-      set('up')
-      const mgr = createWSManager(hostPorts)
-      const unsubscribe = mgr.subscribe('crowbar://box/v1/stream', vi.fn())
-      const socket = tauriInstances[0]
-      socket.onopen?.()
-
-      set('update-required')
-      expect(socket.close).toHaveBeenCalledTimes(1)
-      socket.onclose?.()
-      vi.runOnlyPendingTimers()
-      expect(tauriInstances).toHaveLength(1)
-
-      set('up')
-      expect(tauriInstances).toHaveLength(2)
-      unsubscribe()
-    } finally {
-      destroyHostRuntime('box')
-      resetHostWorld()
-      vi.useRealTimers()
-    }
   })
 })

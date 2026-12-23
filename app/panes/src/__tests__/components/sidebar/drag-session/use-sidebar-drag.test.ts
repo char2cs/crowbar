@@ -17,14 +17,14 @@ import {
   rowRegistry,
   rowRect,
   stubRect,
-  useDragHarness,
+  setUpDragHarness,
 } from '@/__tests__/components/sidebar/test-support/drag-harness'
 
 vi.mock('@/features/window/stores/notice/toast-store', () => ({
   toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() },
 }))
 
-useDragHarness()
+setUpDragHarness()
 
 beforeEach(() => {
   vi.mocked(toast.error).mockClear()

@@ -6,7 +6,6 @@ import tseslint from 'typescript-eslint'
 import globals from 'globals'
 
 const MAX_LINES_BASELINE = [
-  'src/__tests__/components/sidebar/hooks/use-sidebar-drag.test.ts',
   'src/__tests__/features/agent/transcript/plate/stream/streaming-value-patch.test.ts',
   'src/__tests__/features/panes/components/frame/pane-container.test.tsx',
   'src/__tests__/features/settings/components/tabs/provider/providers-settings.test.tsx',
