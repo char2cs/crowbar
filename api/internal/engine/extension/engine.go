@@ -45,6 +45,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persist"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/wiring"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
@@ -89,6 +90,7 @@ type engine struct {
 	reporter      report.Sink
 	logger        *slog.Logger
 	spaces        portspace.Reader
+	retirer       portspace.SettingRetirer
 	reach         space.Pruner
 	ignores       space.Clearer
 	stop          context.CancelFunc
@@ -186,6 +188,7 @@ func New(
 		reporter:      report.NewSlog(ports.Logger),
 		logger:        ports.Logger,
 		spaces:        ports.Spaces,
+		retirer:       ports.Retirer,
 		ignores:       space.NewClearer(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore),
 		stop:          stop,
 		stopped:       make(chan struct{}),
@@ -451,4 +454,24 @@ func (e *engine) Display(
 	enabled bool,
 ) {
 	return e.registry.Reading.Display(id)
+}
+
+func candidateOf(
+	unpacked unpack.Result,
+	storage int,
+) (
+	offered registry.Candidate,
+) {
+	offered.ID = unpacked.ID
+	offered.Release.Version = typed(offered.Release.Version, unpacked.Version)
+	offered.Release.Digest = unpacked.Digest
+	offered.Storage = storage
+	return offered
+}
+
+func typed[T ~string](
+	_ T,
+	raw string,
+) T {
+	return T(raw)
 }

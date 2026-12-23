@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
+
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -42,7 +44,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-var _ extensionlife.CommandPackages = extension.Extension{}.Package
+var _ extensionlife.CommandPackages = struct {
+	extension.Package
+	extension.Decision
+}{}
 
 func TestInstall(t *testing.T) {
 	tests := []struct {
@@ -1062,7 +1067,7 @@ func (tt waitingCase) check(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 	if tt.on {
-		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 	}
 	none, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
 	require.NoError(t, err)
@@ -1401,4 +1406,192 @@ func TestMigrate_ADeathLeavesAllOrNothing(t *testing.T) {
 			require.Nil(t, d.held(t).Staged)
 		})
 	}
+}
+
+func TestWaitingReadsTheCurrentVersionAfterARestart(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, renamed)
+	r.restart(t, nil)
+
+	waiting, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, "Demo", waiting.Current.Name)
+	require.Equal(t, []string{"row.badges"}, waiting.Current.Contributions.Decorations)
+	require.Equal(t, "Demo Two", waiting.Entry.Name)
+}
+
+func TestWaitingAnswersNothingWhileAnUpdateIsApplied(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	var found bool
+	var failed error
+	var once sync.Once
+	r.guest.during = func() {
+		once.Do(func() { _, found, failed = r.ext.Decision.Waiting(context.Background(), demoID) })
+	}
+
+	_, err := r.installAt(t, nextVersion, grownStorage)
+
+	require.NoError(t, err)
+	require.Len(t, r.guest.called(migrateExit), 1)
+	require.NoError(t, failed)
+	require.False(t, found)
+}
+
+func TestWaitingAnswersNothingWhenTheStagedPackageIsGone(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, identity)
+	require.NoError(t, os.RemoveAll(filepath.Join(r.home, string(demoID), nextVersion)))
+
+	_, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.False(t, found)
+}
+
+func TestWaitingSurvivesARemovalWhileItReads(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, identity)
+	books, ok := r.books.(*memory[registry.Book, domainextension.ID])
+	require.True(t, ok)
+	books.found = func() {
+		books.found = nil
+		require.NoError(t, r.records.Delete(context.Background(), demoID))
+	}
+
+	_, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.True(t, found)
+}
+
+func TestWaitingAnswersNothingWhenTheStagedManifestIsGone(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, identity)
+	require.NoError(t, os.Remove(filepath.Join(r.home, string(demoID), nextVersion, "crowbar.extension.yaml")))
+
+	_, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.False(t, found)
+}
+
+var errRetire = errors.New("retire refused")
+
+type retirement struct {
+	extension domainextension.ID
+	dropped   []setting.Key
+	retyped   []setting.Key
+}
+
+type settingRetirer struct {
+	calls []retirement
+	fail  error
+}
+
+func (s *settingRetirer) Retire(
+	_ context.Context,
+	id domainextension.ID,
+	dropped []setting.Key,
+	retyped []setting.Key,
+) error {
+	s.calls = append(s.calls, retirement{extension: id, dropped: dropped, retyped: retyped})
+	return s.fail
+}
+
+const (
+	declaredBefore = "contributes:\n  settings:\n" +
+		"    - { key: demo.compact, section: Demo, title: Compact, type: boolean, default: false, scope: global }\n" +
+		"    - { key: demo.gone, section: Demo, title: Gone, type: string, default: x, scope: space }\n" +
+		"    - { key: demo.kept, section: Demo, title: Kept, type: string, default: x, scope: global }\n"
+	declaredAfter = "contributes:\n  settings:\n" +
+		"    - { key: demo.compact, section: Demo, title: Compact, type: string, default: dense, scope: global }\n" +
+		"    - { key: demo.kept, section: Demo, title: Kept, type: string, default: y, scope: global }\n" +
+		"    - { key: demo.added, section: Demo, title: Added, type: boolean, default: true, scope: global }\n"
+)
+
+func declaring(
+	block string,
+	edits ...func(manifest string) string,
+) func(manifest string) string {
+	return func(manifest string) string {
+		for _, edit := range edits {
+			manifest = edit(manifest)
+		}
+		return strings.Replace(manifest, "contributes:\n", block, 1)
+	}
+}
+
+func retiredOnce() []retirement {
+	return []retirement{{
+		extension: demoID,
+		dropped:   []setting.Key{"demo.gone"},
+		retyped:   []setting.Key{"demo.compact"},
+	}}
+}
+
+func (r *rig) installBefore(
+	t *testing.T,
+) {
+	t.Helper()
+	_, _, err := r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, declaring(declaredBefore)))
+	require.NoError(t, err)
+}
+
+func TestUpdateRetiresTheSettingsItNoLongerDeclares(t *testing.T) {
+	r := newRig(t)
+	r.installBefore(t)
+	require.Empty(t, r.retirer.calls)
+
+	_, err := r.installAt(t, nextVersion, declaring(declaredAfter))
+
+	require.NoError(t, err)
+	require.Equal(t, retiredOnce(), r.retirer.calls)
+}
+
+func TestAcceptRetiresOnlyWhenTheUpdateIsApplied(t *testing.T) {
+	r := newRig(t)
+	r.installBefore(t)
+	_, err := r.installAt(t, nextVersion, declaring(declaredAfter, widened))
+	require.NoError(t, err)
+	require.Empty(t, r.retirer.calls)
+
+	require.NoError(t, r.ext.Decision.Accept(t.Context(), demoID, decision()))
+
+	require.Equal(t, retiredOnce(), r.retirer.calls)
+}
+
+func TestAFailedMigrationRetiresNothing(t *testing.T) {
+	r := newRig(t)
+	r.installBefore(t)
+	r.guest.migrated = witabi.Result[witabi.Unit, string]{Err: "bad schema", Failed: true}
+
+	_, err := r.installAt(t, nextVersion, declaring(declaredAfter, grownStorage))
+
+	require.ErrorContains(t, err, "bad schema")
+	require.Empty(t, r.retirer.calls)
+}
+
+func TestARefusedRetirementKeepsTheUpdateUnaccepted(t *testing.T) {
+	r := newRig(t)
+	r.installBefore(t)
+	r.retirer.fail = errRetire
+
+	_, err := r.installAt(t, nextVersion, declaring(declaredAfter))
+
+	require.ErrorIs(t, err, errRetire)
+	held := r.held(t)
+	require.Equal(t, demoVersion, held.Current.Version.String())
+	require.NotNil(t, held.Staged)
+
+	r.retirer.fail = nil
+	_, err = r.ext.Process.Boot(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, nextVersion, r.held(t).Current.Version.String())
 }

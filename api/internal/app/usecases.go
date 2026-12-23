@@ -28,6 +28,7 @@ import (
 	spaceread "github.com/char2cs/crowbar/api/internal/app/usecase/space/reading"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/space/removal"
 	threadusecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/extension"
 )
 
 type Usecases struct {
@@ -75,7 +76,12 @@ func newUsecases(
 		in.Engines.Agents.Providers, in.Engines.Agents.Providers, in.Engines.Agents.Providers)
 	cases.PairCodes, cases.Clients = pairingusecase.New(repos.ClientReader, repos.ClientWriter)
 	cases.Permissions = permissionusecase.New(host.Grant, in.Registry.Records, in.Clock)
-	extensions := extensionusecase.New(flows.Extension.Life.Install, flows.Extension.Life.Switch, in.Registry.Records, host.Contribution, host.View)
+	extensionReads := struct {
+		extension.Decision
+		extension.Registry
+		extension.Grant
+	}{host.Decision, host.Registry, host.Grant}
+	extensions := extensionusecase.New(flows.Extension.Life.Install, flows.Extension.Life.Switch, in.Registry.Records, host.Contribution, host.View, in.Clock, extensionReads)
 	cases.ExtensionInstalls, cases.ExtensionPower, cases.ExtensionReader = extensions.Installs, extensions.Power, extensions.Reads
 	cases.Slots = slot.New(flows.Extension.Slot)
 	if cases.SettingReader, cases.SettingWriter, err = settingusecase.New(repos.SettingValues, host.Registry, host.Contribution, nil); err != nil {

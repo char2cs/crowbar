@@ -1,12 +1,14 @@
 package ext
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"os"
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/cmd/crowbar/ext/internal/transport"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	"github.com/spf13/cobra"
 )
@@ -47,12 +49,23 @@ func runInstall(
 	}
 	installed, err := transport.Call[list](ctx, deps.transport, http.MethodPost, extensionsPath, map[string]string{keyPath: absolute})
 	if err == nil {
-		return deps.report(installed.ID, installed.Version, installed.State)
+		return reportInstalled(deps, installed)
 	}
 	if !transport.IsNotRunning(err) {
 		return err
 	}
 	return queueInstall(ctx, deps, absolute)
+}
+
+func reportInstalled(
+	deps session,
+	installed list,
+) error {
+	version := installed.Version
+	if installed.Outcome == string(extension.AwaitingReview) {
+		version = installed.StagedVersion
+	}
+	return deps.report(installed.ID, version, cmp.Or(installed.Outcome, installed.State))
 }
 
 func queueInstall(

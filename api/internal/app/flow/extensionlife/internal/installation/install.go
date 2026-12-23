@@ -48,16 +48,17 @@ func (l *install) Install(
 	path string,
 ) (
 	installed *registry.Record,
+	result extension.InstallResult,
 	err error,
 ) {
-	installed, _, err = l.packages.Install(ctx, path)
+	installed, result, err = l.packages.Install(ctx, path)
 	if err != nil {
-		return nil, fmt.Errorf("extensionlife: install %s: %w", path, err)
+		return nil, "", fmt.Errorf("extensionlife: install %s: %w", path, err)
 	}
 	if err = l.cancel.Cancel(ctx, installed.ID); err != nil {
-		return installed, fmt.Errorf("extensionlife: install %s: %w", path, err)
+		return installed, "", fmt.Errorf("extensionlife: install %s: %w", path, err)
 	}
-	return installed, nil
+	return installed, result, nil
 }
 
 func (l *install) Uninstall(

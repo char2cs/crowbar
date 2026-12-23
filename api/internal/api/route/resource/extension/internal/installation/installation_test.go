@@ -21,6 +21,7 @@ type fakeInstalls struct {
 	err          error
 	installPaths []string
 	uninstalled  []string
+	accepted     []string
 }
 
 func (f *fakeInstalls) List(
@@ -40,6 +41,18 @@ func (f *fakeInstalls) Install(
 	error,
 ) {
 	f.installPaths = append(f.installPaths, path)
+	return f.installed, f.err
+}
+
+func (f *fakeInstalls) Accept(
+	_ context.Context,
+	id string,
+	client string,
+) (
+	extensionview.View,
+	error,
+) {
+	f.accepted = append(f.accepted, id+" by "+client)
 	return f.installed, f.err
 }
 

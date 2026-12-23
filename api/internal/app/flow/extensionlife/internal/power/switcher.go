@@ -4,12 +4,14 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 type Switcher interface {
 	Enable(
 		ctx context.Context,
 		id extension.ID,
+		decision registry.Decision,
 	) error
 	Disable(
 		ctx context.Context,

@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migrator"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/declaration"
@@ -113,36 +114,6 @@ func (e *engine) Remove(
 	)
 }
 
-func wrapRemoval(
-	id domainextension.ID,
-	err error,
-) error {
-	if err == nil {
-		return nil
-	}
-	return fmt.Errorf(removeFailure, id, err)
-}
-
-func candidateOf(
-	unpacked unpack.Result,
-	storage int,
-) (
-	offered registry.Candidate,
-) {
-	offered.ID = unpacked.ID
-	offered.Release.Version = typed(offered.Release.Version, unpacked.Version)
-	offered.Release.Digest = unpacked.Digest
-	offered.Storage = storage
-	return offered
-}
-
-func typed[T ~string](
-	_ T,
-	raw string,
-) T {
-	return T(raw)
-}
-
 const (
 	acceptFailure = "extension: accept update of %s: %w"
 	noStagedFmt   = "staged update of %s"
@@ -153,7 +124,7 @@ func (e *engine) Accept(
 	id domainextension.ID,
 	decision registry.Decision,
 ) error {
-	staged, err := e.staged(ctx, id)
+	_, staged, err := e.staged(ctx, id)
 	if err != nil {
 		return fmt.Errorf(acceptFailure, id, err)
 	}
@@ -174,17 +145,18 @@ func (e *engine) staged(
 	ctx context.Context,
 	id domainextension.ID,
 ) (
+	held *registry.Record,
 	unpacked unpack.Result,
 	err error,
 ) {
-	held, err := e.registry.Records.Find(ctx, id)
+	held, err = e.registry.Records.Find(ctx, id)
 	if err != nil {
-		return unpacked, err
+		return nil, unpacked, err
 	}
 	if held == nil || held.Staged == nil {
-		return unpacked, fault.NotFound{What: fmt.Sprintf(noStagedFmt, id)}
+		return nil, unpacked, fault.NotFound{What: fmt.Sprintf(noStagedFmt, id)}
 	}
-	return unpack.Result{ID: id, Version: held.Staged.Version.String(), Digest: held.Staged.Digest}, nil
+	return held, unpack.Result{ID: id, Version: held.Staged.Version.String(), Digest: held.Staged.Digest}, nil
 }
 
 func (e *engine) apply(
@@ -222,10 +194,66 @@ func (e *engine) finish(
 			return err
 		}
 	}
+	if err = e.retire(ctx, held, offer); err != nil {
+		return err
+	}
 	if err = e.registry.Accepting.Accept(ctx, staged.ID); err != nil {
 		return err
 	}
 	return errors.Join(e.unpacker.Rotation.Settle(staged.ID), e.redeclare(ctx, staged.ID, offer))
+}
+
+const retireFailure = "extension: retire settings of %s: %w"
+
+func (e *engine) retire(
+	ctx context.Context,
+	held *registry.Record,
+	next registry.Offer,
+) error {
+	offer, err := e.currentOffer(held)
+	if err != nil {
+		return fmt.Errorf(retireFailure, held.ID, err)
+	}
+	dropped, retyped := retired(offer.Entry.Contributions.Settings, next.Entry.Contributions.Settings)
+	if err = e.retirer.Retire(ctx, held.ID, dropped, retyped); err != nil {
+		return fmt.Errorf(retireFailure, held.ID, err)
+	}
+	return nil
+}
+
+func (e *engine) currentOffer(
+	held *registry.Record,
+) (
+	offer registry.Offer,
+	err error,
+) {
+	current := unpack.Result{ID: held.ID, Version: held.Current.Version.String(), Digest: held.Current.Digest}
+	offer, _, _, err = e.offerOf(current)
+	return offer, err
+}
+
+func retired(
+	current []registry.Setting,
+	next []registry.Setting,
+) (
+	dropped []setting.Key,
+	retyped []setting.Key,
+) {
+	kinds := make(map[string]string, len(next))
+	for _, declared := range next {
+		kinds[declared.Key] = declared.Type
+	}
+	for _, declared := range current {
+		kind, kept := kinds[declared.Key]
+		if !kept {
+			dropped = append(dropped, setting.Key(declared.Key))
+			continue
+		}
+		if kind != declared.Type {
+			retyped = append(retyped, setting.Key(declared.Key))
+		}
+	}
+	return dropped, retyped
 }
 
 func (e *engine) redeclare(

@@ -115,10 +115,10 @@ func (s *readService) read(
 	if err != nil {
 		return domainsetting.Value{}, fmt.Errorf("setting %s: read: %w", decl.Key, err)
 	}
-	if stored != nil {
+	if stored != nil && !stored.Reset {
 		return *stored, nil
 	}
-	return domainsetting.Value{Key: decl.Key, Space: space, Raw: decl.Fallback}, nil
+	return domainsetting.Value{Key: decl.Key, Space: space, Raw: decl.Fallback, Reset: stored != nil}, nil
 }
 
 func New(

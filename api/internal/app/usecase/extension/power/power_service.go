@@ -4,21 +4,30 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
+
+var ErrClientRequired = problem.New(problem.InvalidArgument, "approving client is required")
 
 type powerService struct {
 	switcher Switcher
+	clock    Clock
 }
 
 func (s *powerService) Enable(
 	ctx context.Context,
 	id string,
+	client string,
 ) error {
 	parsed, err := extension.NewID(id)
 	if err != nil {
 		return err
 	}
-	return s.switcher.Enable(ctx, parsed)
+	if client == "" {
+		return ErrClientRequired
+	}
+	return s.switcher.Enable(ctx, parsed, registry.Decision{Client: client, At: s.clock.Now()})
 }
 
 func (s *powerService) Disable(
@@ -45,6 +54,7 @@ func (s *powerService) Restart(
 
 func New(
 	switcher Switcher,
+	clock Clock,
 ) Power {
-	return &powerService{switcher: switcher}
+	return &powerService{switcher: switcher, clock: clock}
 }

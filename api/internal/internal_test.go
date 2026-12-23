@@ -1,10 +1,13 @@
 package internal
 
 import (
+	"archive/zip"
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -843,4 +846,162 @@ func TestBootReport_RefusalCodesAreProblemCodes(t *testing.T) {
 	assert.Equal(t, "daemon_"+string(bootgate.StateMigrating), string(problem.DaemonMigrating))
 	assert.Equal(t, "daemon_"+string(bootgate.StateHalted), string(problem.DaemonHalted))
 	assert.Equal(t, http.StatusServiceUnavailable, problem.DaemonMigrating.Status())
+}
+
+const sampleManifest = `manifest: 1
+id: sample
+name: Sample
+version: %s
+author: Tester
+description: A sample extension.
+world: crowbar:extension/extension@1.0.0
+wasm: extension.wasm
+files:
+  extension.wasm: %s
+storage-version: 1
+%s`
+
+const (
+	sampleBefore = `grants:
+  - net: [example.org]
+contributes:
+  decorations: [row.badges]
+  settings:
+    - { key: sample.gone, section: Sample, title: Gone, type: string, default: old, scope: global }
+    - { key: sample.compact, section: Sample, title: Compact, type: boolean, default: false, scope: global }
+`
+	sampleAfter = `grants:
+  - net: [example.org, other.org]
+contributes:
+  decorations: [row.badges, thread-header.chips]
+  settings:
+    - { key: sample.compact, section: Sample, title: Compact, type: string, default: roomy, scope: global }
+`
+)
+
+func samplePackage(
+	t *testing.T,
+	version string,
+	declares string,
+) (
+	path string,
+) {
+	t.Helper()
+	wasm := []byte("\x00asm\x0d\x00\x01\x00")
+	sum := sha256.Sum256(wasm)
+	manifest := fmt.Sprintf(sampleManifest, version, hex.EncodeToString(sum[:]), declares)
+	path = filepath.Join(t.TempDir(), "sample-"+version+".crowbar-ext")
+	var buffer bytes.Buffer
+	writer := zip.NewWriter(&buffer)
+	for name, content := range map[string][]byte{"extension.wasm": wasm, "crowbar.extension.yaml": []byte(manifest)} {
+		member, err := writer.Create(name)
+		require.NoError(t, err)
+		_, err = member.Write(content)
+		require.NoError(t, err)
+	}
+	require.NoError(t, writer.Close())
+	require.NoError(t, os.WriteFile(path, buffer.Bytes(), 0o600))
+	return path
+}
+
+type daemonClient struct {
+	base string
+}
+
+func (d daemonClient) call(
+	t *testing.T,
+	method string,
+	path string,
+	body string,
+) (
+	decoded map[string]any,
+) {
+	t.Helper()
+	request, err := http.NewRequestWithContext(t.Context(), method, d.base+path, strings.NewReader(body))
+	require.NoError(t, err)
+	request.Header.Set("Content-Type", "application/json")
+	response, err := http.DefaultClient.Do(request)
+	require.NoError(t, err)
+	defer func() { require.NoError(t, response.Body.Close()) }()
+	require.NoError(t, json.NewDecoder(response.Body).Decode(&decoded))
+	require.Less(t, response.StatusCode, http.StatusBadRequest, decoded)
+	return decoded
+}
+
+func (d daemonClient) install(
+	t *testing.T,
+	path string,
+) string {
+	t.Helper()
+	encoded, err := json.Marshal(map[string]string{"path": path})
+	require.NoError(t, err)
+	answer := d.call(t, http.MethodPost, "/v1/extensions", string(encoded))
+	view, ok := answer["data"].(map[string]any)
+	require.True(t, ok, answer)
+	return fmt.Sprint(view["outcome"])
+}
+
+func (d daemonClient) listed(
+	t *testing.T,
+	id string,
+) map[string]any {
+	t.Helper()
+	answer := d.call(t, http.MethodGet, "/v1/extensions", "")
+	body, ok := answer["data"].(map[string]any)
+	require.True(t, ok, answer)
+	return namedIn(t, body["extensions"], "id", id)
+}
+
+func (d daemonClient) settings(
+	t *testing.T,
+) any {
+	t.Helper()
+	return d.call(t, http.MethodGet, "/v1/settings", "")["data"]
+}
+
+func namedIn(
+	t *testing.T,
+	list any,
+	field string,
+	value string,
+) map[string]any {
+	t.Helper()
+	items, ok := list.([]any)
+	require.True(t, ok, list)
+	for _, item := range items {
+		held, isObject := item.(map[string]any)
+		if isObject && held[field] == value {
+			return held
+		}
+	}
+	return nil
+}
+
+func TestNew_AnUpdateIsReviewedAcceptedAndRetiresItsSettings(t *testing.T) {
+	c, err := New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(t.TempDir()))
+	require.NoError(t, err)
+	t.Cleanup(c.Close)
+	daemon := daemonClient{base: "http://" + strings.TrimPrefix(c.Address(), "tcp://")}
+
+	require.Equal(t, "installed", daemon.install(t, samplePackage(t, "1.0.0", sampleBefore)))
+	daemon.call(t, http.MethodPut, "/v1/settings/sample.gone", `{"value":"kept"}`)
+	daemon.call(t, http.MethodPut, "/v1/settings/sample.compact", `{"value":true}`)
+	require.Equal(t, "awaiting-review", daemon.install(t, samplePackage(t, "2.0.0", sampleAfter)))
+
+	assert.Equal(t, map[string]any{
+		"version": "2.0.0",
+		"adds":    []any{map[string]any{"kind": "decoration", "title": "thread-header.chips"}},
+		"grants":  []any{"net:other.org"},
+	}, daemon.listed(t, "sample")["staged"])
+
+	daemon.call(t, http.MethodPost, "/v1/extensions/sample/accept", "")
+
+	accepted := daemon.listed(t, "sample")
+	assert.Equal(t, "2.0.0", accepted["version"])
+	assert.NotContains(t, accepted, "staged")
+	assert.Equal(t, "disabled", accepted["desired"])
+	assert.Nil(t, namedIn(t, daemon.settings(t), "key", "sample.gone"))
+	compact := namedIn(t, daemon.settings(t), "key", "sample.compact")
+	assert.Equal(t, "roomy", compact["value"])
+	assert.Equal(t, true, compact["reset"])
 }

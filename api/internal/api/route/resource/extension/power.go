@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	extensionpower "github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 )
@@ -15,7 +16,15 @@ func enable(
 ) (
 	handler gin.HandlerFunc,
 ) {
-	return switched(power.Enable, http.StatusOK)
+	return switched(
+		func(
+			ctx context.Context,
+			id string,
+		) error {
+			return power.Enable(ctx, id, paired.ClientID(ctx))
+		},
+		http.StatusOK,
+	)
 }
 
 func disable(

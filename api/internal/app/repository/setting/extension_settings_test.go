@@ -25,6 +25,7 @@ func TestExtensionSettingsGet(t *testing.T) {
 		{"global value", []domainsetting.Value{value("git.a", "", "g")}, "git.a", "", true, "g"},
 		{"space value", []domainsetting.Value{value("git.a", "s1", "s")}, "git.a", "s1", true, "s"},
 		{"other space", []domainsetting.Value{value("git.a", "s1", "s")}, "git.a", "s2", false, ""},
+		{"reset marker", []domainsetting.Value{{Key: "git.a", Reset: true}}, "git.a", "", false, ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

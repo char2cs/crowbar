@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -11,19 +12,29 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/power"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 var errBoom = errors.New("boom")
 
 type fakeSwitcher struct {
-	steps []string
-	fail  error
+	steps     []string
+	decisions []registry.Decision
+	fail      error
+}
+
+type fixedClock struct{}
+
+func (fixedClock) Now() time.Time {
+	return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 }
 
 func (f *fakeSwitcher) Enable(
 	_ context.Context,
 	id extension.ID,
+	decision registry.Decision,
 ) error {
+	f.decisions = append(f.decisions, decision)
 	f.steps = append(f.steps, "enable "+id.String())
 	return f.fail
 }
@@ -51,7 +62,7 @@ func enable(
 	p power.Power,
 	id string,
 ) error {
-	return p.Enable(context.Background(), id)
+	return p.Enable(context.Background(), id, "local")
 }
 
 func disable(
@@ -83,7 +94,7 @@ func TestCommandsReachTheFlow(t *testing.T) {
 			t.Parallel()
 			switcher := &fakeSwitcher{}
 
-			require.NoError(t, tc.run(power.New(switcher), "demo"))
+			require.NoError(t, tc.run(power.New(switcher, fixedClock{}), "demo"))
 
 			assert.Equal(t, []string{tc.name + " demo"}, switcher.steps)
 		})
@@ -113,10 +124,34 @@ func TestCommandsRejectABadID(t *testing.T) {
 			t.Parallel()
 			switcher := &fakeSwitcher{}
 
-			err := tc.run(power.New(switcher), tc.id)
+			err := tc.run(power.New(switcher, fixedClock{}), tc.id)
 
 			assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
 			assert.Empty(t, switcher.steps)
+		})
+	}
+}
+
+func TestEnableRecordsTheApprovingClient(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name   string
+		client string
+		fail   error
+		want   []registry.Decision
+	}{
+		{name: "named", client: "phone", want: []registry.Decision{{Client: "phone", At: fixedClock{}.Now()}}},
+		{name: "unnamed", fail: power.ErrClientRequired},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			switcher := &fakeSwitcher{}
+
+			err := power.New(switcher, fixedClock{}).Enable(context.Background(), "demo", tc.client)
+
+			assert.Equal(t, tc.want, switcher.decisions)
+			assert.ErrorIs(t, err, tc.fail)
 		})
 	}
 }
@@ -127,7 +162,7 @@ func TestCommandsReturnTheFlowRefusal(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			require.ErrorIs(t, tc.run(power.New(&fakeSwitcher{fail: errBoom}), "git"), errBoom)
+			require.ErrorIs(t, tc.run(power.New(&fakeSwitcher{fail: errBoom}, fixedClock{}), "git"), errBoom)
 		})
 	}
 }
