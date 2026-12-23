@@ -21,6 +21,7 @@ func TestSupervisionSettles(t *testing.T) {
 		{name: "the supervisor gave up", log: "daemon: Starting\ndaemon: GaveUp { report: x }\n"},
 		{name: "the supervisor is still respawning", log: "daemon: Recovering { attempt: 1 }\n", wantErr: proc.ErrNeverSettled},
 		{name: "a relaunched supervisor is still respawning", log: "daemon: Starting\ndaemon: GaveUp\ndaemon: Starting\n", wantErr: proc.ErrNeverSettled},
+		{name: "the gave up of a run that has quit does not count", log: "daemon: Starting\ndaemon: GaveUp\ndaemon: Stopped\n", wantErr: proc.ErrNeverSettled},
 		{name: "a relaunched supervisor gave up", log: "daemon: Starting\ndaemon: GaveUp\ndaemon: Starting\ndaemon: GaveUp\n"},
 	}
 	for _, tc := range tests {
