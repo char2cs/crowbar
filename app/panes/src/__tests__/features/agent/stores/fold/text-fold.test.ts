@@ -58,7 +58,7 @@ describe('text fold', () => {
     },
   ])('$title', ({ rows, id, item }) => {
     const feed = applyRows(emptyFeed(), rows(ledger()))
-    expect(feed.order.filter((placed) => placed.startsWith('m:'))).toEqual([id])
+    expect(feed.order).toEqual([id])
     expect(feed.items.get(id)).toMatchObject(item)
   })
 })
