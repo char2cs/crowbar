@@ -74,7 +74,9 @@ interface AgentComposerProps {
 
 const DOCUMENT = 'document'
 const SINGLE_LINE_FIELD_PX = 20
-const RAIN_WIDTH_PX = IS_MOBILE ? 330 : 720
+const PHONE_RAIN_WIDTH_PX = 330
+const WIDE_RAIN_WIDTH_PX = 720
+const RAIN_WIDTH_PX = IS_MOBILE ? PHONE_RAIN_WIDTH_PX : WIDE_RAIN_WIDTH_PX
 
 const LOCKED_DROP = 'This message is still being sent. Drop the file again in a moment.'
 

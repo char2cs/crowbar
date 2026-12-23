@@ -23,7 +23,8 @@ interface PaneSplitAreaProps {
 }
 
 const COMPACT_CLEARANCE_PX = 8
-const CHAT_BLUR_ZONE_PX = CHROME_ROW_HEIGHT_PX + 56
+const BLUR_BELOW_CHROME_PX = 56
+const CHAT_BLUR_ZONE_PX = CHROME_ROW_HEIGHT_PX + BLUR_BELOW_CHROME_PX
 
 function identityProps({ props, state, actions }: PaneSplitAreaProps) {
   const { fields, attach, view } = state

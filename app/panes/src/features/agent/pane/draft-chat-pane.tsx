@@ -64,12 +64,14 @@ interface DraftChatPaneProps {
   onHeight?: (height: number) => void
 }
 
+const HEADER_GAP_PX = 8
 const BELOW_OVERLAY_HEADER = {
-  '--agent-header-clearance': `${CHROME_ROW_HEIGHT_PX + 8}px`,
+  '--agent-header-clearance': `${CHROME_ROW_HEIGHT_PX + HEADER_GAP_PX}px`,
 } as CSSProperties
 
 const NO_FILES: DraftFile[] = []
-const LIMIT_BYTES = LIMIT_MB * 1024 * 1024
+const BYTES_PER_KB = 1024
+const LIMIT_BYTES = LIMIT_MB * BYTES_PER_KB * BYTES_PER_KB
 
 type EditorRef = RefObject<ChatMarkdownEditorHandle | null>
 

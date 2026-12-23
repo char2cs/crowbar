@@ -6,12 +6,17 @@ const VERSION_4 = 0x40
 const VARIANT_MASK = 0x3f
 const VARIANT_RFC_4122 = 0x80
 const HEX_RADIX = 16
+const TIME_LOW_END = 8
+const TIME_MID_END = 12
+const TIME_HIGH_END = 16
+const CLOCK_SEQUENCE_END = 20
+const NODE_END = 32
 const UUID_GROUPS = [
-  [0, 8],
-  [8, 12],
-  [12, 16],
-  [16, 20],
-  [20, 32],
+  [0, TIME_LOW_END],
+  [TIME_LOW_END, TIME_MID_END],
+  [TIME_MID_END, TIME_HIGH_END],
+  [TIME_HIGH_END, CLOCK_SEQUENCE_END],
+  [CLOCK_SEQUENCE_END, NODE_END],
 ]
 
 function uuidFromBytes(bytes: Uint8Array): string {

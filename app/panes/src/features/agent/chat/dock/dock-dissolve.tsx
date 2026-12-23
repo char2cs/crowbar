@@ -1,4 +1,5 @@
-const DISSOLVE_LAYERS = [0, 1, 2, 3, 4, 5, 6]
+const DISSOLVE_LAYER_COUNT = 7
+const DISSOLVE_LAYERS = Array.from({ length: DISSOLVE_LAYER_COUNT }, (_, layer) => layer)
 
 export function DockDissolve() {
   return (

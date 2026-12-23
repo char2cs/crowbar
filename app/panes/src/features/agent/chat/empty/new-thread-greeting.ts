@@ -13,8 +13,10 @@ const PROGRAMMERS_DAY_OF_YEAR = 256
 const FRIDAY = 5
 const UNLUCKY_DATE = 13
 const MS_PER_DAY = 86_400_000
-const DATED_ODDS = 1 / 4
-const GAMES_ODDS = 1 / 5
+const DATED_ONE_IN = 4
+const GAMES_ONE_IN = 5
+const DATED_ODDS = 1 / DATED_ONE_IN
+const GAMES_ODDS = 1 / GAMES_ONE_IN
 
 function dayOfYear(now: Date): number {
   const year = now.getFullYear()

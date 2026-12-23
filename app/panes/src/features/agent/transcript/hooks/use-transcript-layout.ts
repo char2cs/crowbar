@@ -8,7 +8,9 @@ import { ROW_GAP } from '@/features/agent/transcript/lib/layout/row-reach'
 import type { RowVirtualizer } from '@/features/agent/transcript/lib/layout/row-virtualizer'
 import { pinFloor } from '@/features/agent/transcript/lib/layout/scroll-observers'
 
-const DOCK_ROOM = IS_MOBILE ? 14 : 32
+const PHONE_DOCK_ROOM_PX = 14
+const WIDE_DOCK_ROOM_PX = 32
+const DOCK_ROOM = IS_MOBILE ? PHONE_DOCK_ROOM_PX : WIDE_DOCK_ROOM_PX
 
 interface LayoutQuery {
   chatId: string

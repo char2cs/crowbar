@@ -7,7 +7,8 @@ import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/sta
 import { fileNameOf } from '@/lib/shell/desktop-file-upload'
 import { UNREACHED, userWords } from '@/lib/errors/report'
 
-const BYTES_PER_MB = 1024 * 1024
+const BYTES_PER_KB = 1024
+const BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB
 const RESTARTED: Partial<Staged> = {
   status: UPLOAD_STATUS.uploading,
   loaded: undefined,

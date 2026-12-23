@@ -7,7 +7,9 @@ import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 import type { SendFailure } from '@/features/agent/stores/outbox/send-failure'
 import type { Retractable } from '@/features/agent/stores/outbox/retractable'
 
-const MAX_PROMPT_TEXT_BYTES = 64 * 1024
+const BYTES_PER_KB = 1024
+const MAX_PROMPT_TEXT_KB = 64
+const MAX_PROMPT_TEXT_BYTES = MAX_PROMPT_TEXT_KB * BYTES_PER_KB
 const SERVER_ERROR_STATUS = 500
 const QUEUED = 'queued'
 const SENDING = 'sending'
