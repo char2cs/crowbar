@@ -5,6 +5,7 @@ import { useStore } from 'zustand'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
 import { PrimitiveDialogProvider } from '@/components/ui/dialog-host/primitive-dialog-provider'
+import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { initialViewState } from '@/features/panes/lib/view/view-state'
 import { fillPane } from '@/features/panes/lib/view/view-ops'
@@ -56,11 +57,11 @@ export class ChatPaneMount {
       chatId,
       active: false,
       ...composerOf(params),
-      draft: draftOf(params),
     })
     this.stopFooter ??= followFooterFeed(this.client)
     this.stopSlots ??= followSlotFeed(this.client)
     seedPane(chatId)
+    holdTarget(chatId, params)
     this.render()
   }
 
@@ -107,6 +108,11 @@ function seedPane(chatId: string): void {
     fillPane(state, ROOT_PANE_ID, { chatId, runnerId: null, projectId: '' })
     return state
   })
+}
+
+function holdTarget(chatId: string, params: PaneParams): void {
+  if (!isDraftChatId(chatId)) return
+  windowPaneStore.getState().paneActions.holdDraftTarget(chatId, draftOf(params))
 }
 
 function AnnounceChat({ client }: { client: Pick<PaneClient, 'setParams'> }) {

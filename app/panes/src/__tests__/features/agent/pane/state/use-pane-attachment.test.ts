@@ -4,6 +4,8 @@ import * as commandsApi from '@/features/agent/api/chat/agent-chat-commands'
 import { usePaneAttachment } from '@/features/agent/pane/state/use-pane-attachment'
 import { resetChatStore, seedChats } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
+import { putEntities, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
@@ -126,6 +128,33 @@ describe('usePaneAttachment', () => {
       expect(resume).not.toHaveBeenCalled()
     })
   })
+
+  it.each(['pending', 'failed'] as const)(
+    'starts no session while the thread is %s, and starts one as usual once it is ready',
+    (state) => {
+      const resume = vi.spyOn(commandsApi, 'resumeChat').mockResolvedValue('r1')
+      const thread = (held: 'pending' | 'failed' | 'ready') =>
+        putEntities('thread', [threadRecord({ thread: 'c1', state: held })], 'local')
+      resetEntities()
+      seedChats([{ id: 'c1' }])
+      seedFeed('c1')
+      thread('ready')
+      const result = attachmentOn('c1')
+      const heldFromReady = result.current.startSession
+
+      act(() => thread(state))
+      expect(result.current.attachment).toEqual({ state: 'pending' })
+      heldFromReady()
+      result.current.startSession()
+      expect(resume).not.toHaveBeenCalled()
+
+      act(() => thread('ready'))
+      expect(result.current.attachment).toEqual({ state: 'idle' })
+      result.current.startSession()
+      expect(resume).toHaveBeenCalledExactlyOnceWith('w1', 'c1')
+      resetEntities()
+    },
+  )
 
   it('starts a session from the chat as it is when called, never a live or unknown one', () => {
     const resume = vi.spyOn(commandsApi, 'resumeChat').mockResolvedValue('r1')

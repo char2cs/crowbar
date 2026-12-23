@@ -90,13 +90,12 @@ const ACTIVE_STATES: Readonly<Partial<Record<OperationState, true>>> = {
   running: true,
 }
 
-export const THREAD_DELETE = 'thread.delete'
 const DELETE_UNDONE: readonly OperationState[] = ['failed', 'lapsed', 'cancelled']
 
 export function deletingThreads(s: OperationsState): Set<string> {
   return new Set(
     Object.values(s.ops).flatMap((op) =>
-      op.kind === THREAD_DELETE && !DELETE_UNDONE.includes(op.state) && op.threadId
+      op.kind === 'thread.remove' && !DELETE_UNDONE.includes(op.state) && op.threadId
         ? [op.threadId]
         : [],
     ),

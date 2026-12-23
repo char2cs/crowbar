@@ -176,9 +176,18 @@ function reportUnreachableHost(name: string | undefined, err: unknown): boolean 
   return false
 }
 
+function readUnreadLocalProviders(): Promise<boolean> | null {
+  const { status, whenLocalRead } = useAgentProvidersStore.getState()
+  if (status === 'ready') return null
+  return whenLocalRead().then(
+    (read) => read || reportUnreachableHost(hostNameOf(LOCAL_HOST.id), undefined),
+  )
+}
+
 export function readUnreadHostProviders(projectId: string): Promise<boolean> | null {
   const hostId = resolvedHostOf({ projectId })
-  if (hostId === null || hostId === LOCAL_HOST.id) return null
+  if (hostId === null) return null
+  if (hostId === LOCAL_HOST.id) return readUnreadLocalProviders()
   if (useAgentProvidersStore.getState().remote[hostId] !== undefined) return null
   const name = hostNameOf(hostId)
   return listGlobalProviders(hostId).then(

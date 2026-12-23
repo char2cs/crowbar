@@ -5,15 +5,10 @@ import { applyEntityFrame, patchEntities } from '@/core/entities/entity/entity-s
 import type { Folder } from '@/core/entities/wire/folder'
 import { entityKey } from '@/core/stream/scope/host-scope'
 import { nativePrompt } from '@/features/window/native-chrome/native-chrome-bridge'
-import {
-  deleteFolder,
-  deleteThread,
-  patchFolder,
-  postCancelMove,
-  postFolder,
-} from '@/features/window/row-commands/tree-calls'
+import { deleteFolder, patchFolder, postFolder } from '@/features/window/row-commands/tree-calls'
 import type { RowFacts } from '@/features/window/space-rows/row-facts'
 import type { HostedSpace } from '@/core/entities/hosted-space'
+import { cancelThreadMove, deleteThread } from '@/lib/api/thread/thread-calls'
 import { report } from '@/lib/errors/report'
 import { holdRowRemoval } from '@/lib/store/local-operations'
 
@@ -122,7 +117,7 @@ export async function cancelMove(space: SpaceRef, threadId: string): Promise<voi
     patchEntities('chat', { [key]: { pendingMove: undefined } }),
   ]
   try {
-    await postCancelMove(space, threadId)
+    await cancelThreadMove(space, threadId)
   } catch (err) {
     undo.forEach((restore) => restore())
     report(err, { action: 'Cancel move' })

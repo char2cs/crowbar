@@ -6,6 +6,7 @@ import {
   type Dispatch,
   type DragEvent,
   type KeyboardEvent,
+  type ReactNode,
   type RefObject,
   type SetStateAction,
 } from 'react'
@@ -193,6 +194,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           onHeight={props.surface === 'modal' ? props.onHeight : undefined}
         />
         <DraftBar
+          footer={<NewThreadFooter paneId={props.paneId} draftId={props.chatId} />}
           wsId={props.wsId}
           hostId={props.hostId}
           pick={pick}
@@ -253,11 +255,13 @@ function DraftDocument({
 }
 
 function DraftBar({
+  footer,
   draft,
   hasText,
   onSend,
   ...selection
 }: {
+  footer: ReactNode
   wsId: string
   hostId: string
   pick: DraftPick
@@ -279,7 +283,7 @@ function DraftBar({
           sending={draft.sending}
           onOpenTerminal={draft.openTerminal}
         />
-        <NewThreadFooter />
+        {footer}
         <AttachButton disabled={draft.sending} onChoose={draft.attach} />
         <ComposerActionButton
           idleLabel="Start thread"

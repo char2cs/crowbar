@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       go: ${{ steps.filter.outputs.go }}
+      app: ${{ steps.filter.outputs.app }}
       web: ${{ steps.filter.outputs.web }}
       ios: ${{ steps.filter.outputs.ios }}
       website: ${{ steps.filter.outputs.website }}
@@ -43,17 +44,20 @@ jobs:
               - 'tools/rabbyte/**'
               - 'tools/scripts/artifact.sh'
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
+            app:
+              - 'app/**'
             web:
               - 'app/panes/**'
               - 'app/Makefile'
-              - 'api/internal/api/stream/testdata/**'
-              - 'api/internal/core/terminal/internal/model/testdata/**'
             ios:
               - 'app/mobile/**'
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
             website:
               - 'website/**'
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
             ext:
               - 'extensions/git/**'
               - 'api/wit/**'
@@ -64,15 +68,18 @@ jobs:
               - 'app/panes/sdk-package/**'
               - 'tools/scripts/artifact.sh'
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
             tools:
               - 'tools/rabbyte/**'
               - 'tools/scripts/**'
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
             migration:
               - 'api/tests/migration/**'
               - 'api/internal/adapter/migration/**'
               - 'api/internal/core/migrate/**'
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
             durable:
               - 'api/internal/adapter/**'
               - 'api/internal/app/repository/**'
@@ -82,6 +89,7 @@ jobs:
               - 'api/internal/engine/bus/**'
               - 'api/tests/flows/killwrite/**'
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
             storm:
               - 'api/internal/api/middleware/idempotency/**'
               - 'api/internal/adapter/**'
@@ -96,13 +104,15 @@ jobs:
               - 'api/tests/flows/binding/**'
               - 'api/tests/flows/flows.mk'
               - '.github/workflows/ci.yml'
+              - '.github/actions/**'
 
   validate-branch:
     runs-on: ubuntu-latest
     steps:
       - name: Validate branch naming convention
+        env:
+          BRANCH: ${{ github.head_ref }}
         run: |
-          BRANCH="${{ github.head_ref }}"
           if echo "$BRANCH" | grep -qE '^release-please'; then
             echo "✅ Release Please branch, skipping validation"
             exit 0
@@ -247,10 +257,6 @@ jobs:
     needs: changes
     if: needs.changes.outputs.ext == 'true'
     runs-on: ubuntu-latest
-    env:
-      TINYGO_VERSION: 0.44.0
-      WASM_TOOLS_VERSION: 1.263.0
-      WIT_BINDGEN_VERSION: 0.53.1
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -259,20 +265,21 @@ jobs:
           cache-dependency-path: |
             api/go.sum
             extensions/git/go.sum
-      - uses: oven-sh/setup-bun@v2
-      - uses: cargo-bins/cargo-binstall@main
-      - name: Install TinyGo
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/tinygo.deb" "https://github.com/tinygo-org/tinygo/releases/download/v${TINYGO_VERSION}/tinygo_${TINYGO_VERSION}_amd64.deb"
-          sudo dpkg -i "$RUNNER_TEMP/tinygo.deb"
-      - name: Install wasm-tools, wit-bindgen and wkg
-        run: cargo binstall --no-confirm --locked wasm-tools@${WASM_TOOLS_VERSION} wit-bindgen-cli@${WIT_BINDGEN_VERSION} wkg
+      - uses: ./.github/actions/extension-toolchain
       - name: Publish the WIT package, extkit and pane-sdk artifacts
         run: |
           make -C api wit-package extkit-package
           make -C app pane-sdk
       - name: Git extension tests
         run: make -C extensions/git verify
+      - name: Git extension page (types, lint, dead code, tests)
+        run: |
+          make -C extensions/git ui
+          cd extensions/git/ui
+          bun run typecheck
+          bun run lint
+          bun run knip
+          bun run test
       - name: Build the git package and the bundled Engine, then run extkit against them
         run: make -C extensions/git extkit
 
@@ -286,12 +293,42 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@v7
         with:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
       - name: User-flow fast set
         run: make -C api flows-pr
+
+  app-flows:
+    needs: changes
+    if: needs.changes.outputs.go == 'true' || needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.2'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
+      - uses: ./.github/actions/desktop-deps
+        with:
+          extra: fuse3 xvfb xfwm4 x11-utils x11-apps dbus-daemon mesa-vulkan-drivers libgl1-mesa-dri libegl1 fonts-dejavu-core
+      - name: Install Rust toolchain (app/rust-toolchain.toml)
+        working-directory: app
+        run: rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+          cache-on-failure: true
+      - name: User flows in the desktop app
+        run: make -C api flows-app
 
   versions:
     needs: changes
@@ -299,13 +336,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-go@v7
         with:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
       - name: Version boundary scenarios
         run: |
-          export CROWBAR_FLOWS_IDS=$(ls api/tests/flows/scenarios/VERSION | sed 's/\.yaml$//' | paste -sd, -)
+          export CROWBAR_FLOWS_IDS=$(ls api/tests/flows/scenarios/VER | sed 's/\.yaml$//' | paste -sd, -)
           make -C api flows-pr
 
   fuzz-short:
@@ -345,10 +385,6 @@ jobs:
     needs: changes
     if: needs.changes.outputs.durable == 'true'
     runs-on: ubuntu-latest
-    env:
-      TINYGO_VERSION: 0.44.0
-      WASM_TOOLS_VERSION: 1.263.0
-      WIT_BINDGEN_VERSION: 0.53.1
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -357,14 +393,7 @@ jobs:
           cache-dependency-path: |
             api/go.sum
             extensions/git/go.sum
-      - uses: oven-sh/setup-bun@v2
-      - uses: cargo-bins/cargo-binstall@main
-      - name: Install TinyGo
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/tinygo.deb" "https://github.com/tinygo-org/tinygo/releases/download/v${TINYGO_VERSION}/tinygo_${TINYGO_VERSION}_amd64.deb"
-          sudo dpkg -i "$RUNNER_TEMP/tinygo.deb"
-      - name: Install wasm-tools, wit-bindgen and wkg
-        run: cargo binstall --no-confirm --locked wasm-tools@${WASM_TOOLS_VERSION} wit-bindgen-cli@${WIT_BINDGEN_VERSION} wkg
+      - uses: ./.github/actions/extension-toolchain
       - name: Add the wasip2 Rust target
         run: rustup target add wasm32-wasip2
       - name: Publish the WIT package, extkit and pane-sdk artifacts, then the git package
@@ -385,6 +414,7 @@ jobs:
         with:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/extension-toolchain
       - name: Install FUSE
         run: sudo apt-get update && sudo apt-get install -y fuse3
       - name: Retry storms, hanging git, silent provider, disk full, slow fs, kill -9 chaos

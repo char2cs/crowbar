@@ -215,6 +215,14 @@ describe('useMobileNativeChrome', () => {
     ])
   })
 
+  it('names the page the sheet opens on, and none when Settings opens at its root', () => {
+    renderHook(() => useMobileNativeChrome(workspaces))
+    act(() => useUIState.getState().openSettingsDialog('extensions'))
+    expect(chrome.models.at(-1)?.settings?.page).toBe('extensions')
+    act(() => useUIState.getState().openSettingsDialog())
+    expect(chrome.models.at(-1)?.settings?.page).toBeUndefined()
+  })
+
   it('applies the theme mode and theme the sheet picks', () => {
     renderHook(() => useMobileNativeChrome(workspaces))
     send({ type: 'setThemeMode', mode: 'dark' })

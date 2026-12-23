@@ -1,5 +1,6 @@
 import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import { ComposerSignpost } from '@/features/agent/composer/signpost/composer-signpost'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import { Button } from '@/components/ui/button/button'
 import { IS_MOBILE } from '@/lib/shell/platform'
 import type { Problem } from '@/lib/errors/problem/problem'
@@ -21,14 +22,22 @@ function approvalNeededBy(error: Problem | undefined): string | undefined {
   return error?.code === NEEDS_APPROVAL ? error.extension : undefined
 }
 
-function FailedThread({ error, retry, remove }: Failed) {
+function useOpenSettingsOf(): (extension: string) => void {
   const runCommand = useSlotFeed((state) => state.runCommand)
+  return (extension) => {
+    if (runCommand) return runCommand(`settings.extensions.${extension}`)
+    useUIState.getState().openSettingsDialog('extensions')
+  }
+}
+
+function FailedThread({ error, retry, remove }: Failed) {
+  const openSettingsOf = useOpenSettingsOf()
   const extension = approvalNeededBy(error)
   return (
     <div className="pill halted" role="status" data-touch={IS_MOBILE || undefined}>
       <span className="msg">{error?.message ?? UNEXPLAINED_FAILURE}</span>
-      {extension && runCommand && (
-        <Button pill size="xs" onClick={() => runCommand(`settings.extensions.${extension}`)}>
+      {extension && (
+        <Button pill size="xs" onClick={() => openSettingsOf(extension)}>
           Open settings
         </Button>
       )}
