@@ -93,7 +93,7 @@ function DialogPage({ dialog, handlers }: { dialog: DialogRequest; handlers: Mod
     typeId,
     hostId,
     spaceId,
-    folderId: params.folder,
+    folderId: dialog.row.folderId,
     threadId: params.thread,
   }
   return (

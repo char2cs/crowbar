@@ -7,10 +7,14 @@ interface Asked {
   onClose: string
 }
 
-type Target = Pick<DialogRequest, 'hostId' | 'spaceId' | 'row' | 'failed'> & { threadId?: string }
+type Target = Pick<DialogRequest, 'hostId' | 'spaceId' | 'row' | 'failed'> & {
+  threadId?: string
+  folderKey?: string
+}
 
-function paramOf(name: string, { spaceId, row, threadId }: Target): string | undefined {
-  if (name === 'folder') return row.folderId
+function paramOf(name: string, target: Target): string | undefined {
+  const { spaceId, row, threadId, folderKey } = target
+  if (name === 'folder') return folderKey ?? row.folderId
   if (name === 'thread') return threadId
   if (name === 'space') return spaceId
   throw new UserFacingError(`the modal parameter "${name}" is not known`)

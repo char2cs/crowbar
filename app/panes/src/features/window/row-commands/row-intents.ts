@@ -67,6 +67,7 @@ interface Picked {
   action: RowAction
   row: SidebarRow
   folderId?: string
+  folderKey?: string
   threadId?: string
 }
 
@@ -77,11 +78,12 @@ function draftFrom(context: RowContext, { action, row, folderId }: Picked): void
   if (draft) drafted(context, draft)
 }
 
-function dialogFrom(context: RowContext, { action, row, folderId, threadId }: Picked): void {
+function dialogFrom(context: RowContext, picked: Picked): void {
+  const { action, row, folderId, folderKey, threadId } = picked
   if (!action.opens) return
   const { space, contributions } = context
   const failed = actionFailure(action, row.label)
-  const target = { hostId: space.hostId, spaceId: space.id, threadId, failed }
+  const target = { hostId: space.hostId, spaceId: space.id, threadId, folderKey, failed }
   const extension = contributions.find((held) => held.id === action.extensionId)
   try {
     const at = { ...target, row: { rowId: row.id, folderId } }
@@ -100,7 +102,9 @@ function runExtension(context: RowContext, row: SidebarRow, facts: RowFacts, act
   if (!action) return
   const folderId = row.kind === 'folder' || facts.owner !== null ? facts.folder?.id : undefined
   const threadId = row.kind === 'chat' ? row.id : undefined
-  const picked = { action, row, folderId, threadId }
+  const owns = facts.folder?.owner === action.extensionId
+  const folderKey = owns ? facts.folder?.ownerKey : undefined
+  const picked = { action, row, folderId, folderKey, threadId }
   if (action.opens?.newThread) return draftFrom(context, picked)
   if (action.opens?.modal && !action.opens.when) return dialogFrom(context, picked)
   const target = { space: context.space, rowId: row.id, label: row.label, folderId, threadId }

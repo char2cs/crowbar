@@ -69,8 +69,8 @@ describe('ExtensionDialog', () => {
     expect(page.of('lifecycle')[0]).toMatchObject({ event: 'mount', params: { folder: 'f1' } })
   })
 
-  it('asks as the page from the folder it was opened on', async () => {
-    open().say({ kind: 'request', id: 1, method: 'git.work-at-risk' })
+  it('asks as the page from the row’s folder, however its params name it', async () => {
+    open({ params: { folder: 'repo:/w' } }).say({ kind: 'request', id: 1, method: 'git.work-at-risk' })
 
     await waitFor(() => expect(fetched).toHaveBeenCalled())
     expect(bodies()[0]).toMatchObject({ origin: 'page', spaceId: 's1', folderId: 'f1' })

@@ -137,7 +137,7 @@ describe('an item that opens a dialog', () => {
   const decorations = pushed([{ id: 'git.remove' }])
   const held = facts({
     owner: 'git',
-    folder: folderRecord({ id: 'w', owner: 'git', path: '/w' }),
+    folder: folderRecord({ id: 'w', owner: 'git', ownerKey: 'repo:/w', path: '/w' }),
     decorations,
   })
   const declared = { id: 'remove-repo', title: 'Delete repository', entry: 'ui/x', size: 'small' }
@@ -168,7 +168,7 @@ describe('an item that opens a dialog', () => {
       extensionId: 'git',
       extensionName: 'Git',
       modal: declared,
-      params: { folder: 'w' },
+      params: { folder: 'repo:/w' },
       row: { rowId: 'w', folderId: 'w' },
       onClose: 'git.remove-done',
       failed: 'Couldn’t Delete Repo w',
@@ -191,5 +191,22 @@ describe('an item that opens a dialog', () => {
     expectReported(toasts, 'Couldn’t Delete Repo w', reason)
     expect(useExtensionDialogStore.getState().dialog).toBeNull()
     expect(daemon.apiFetch).not.toHaveBeenCalled()
+  })
+  it('names the folder by its id to an extension that does not own it', () => {
+    const unowned = facts({
+      folder: folderRecord({ id: 'w' }),
+      decorations: pushed([{ id: 'git.remove' }]),
+    })
+    const shown = {
+      ...context(item('git.remove')),
+      rows: [row('w', 'folder')],
+      facts: new Map([['w', unowned]]),
+      menus: { w: [item('git.remove')] },
+      contributions: [{ ...git, modals: [{ ...declared, params: ['folder'] }] }],
+    }
+
+    runRowIntent(shown, { type: 'rowAction', rowId: 'w', actionId: 'git.remove' })
+
+    expect(useExtensionDialogStore.getState().dialog?.params).toEqual({ folder: 'w' })
   })
 })
