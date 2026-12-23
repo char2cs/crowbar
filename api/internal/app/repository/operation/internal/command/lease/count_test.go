@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lease"
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func TestCountExpired(t *testing.T) {
@@ -53,7 +54,7 @@ func lapseIt(
 	ops store.Operations,
 	clock StepClock,
 ) error {
-	_, err := lapse.Lapse(ctx, ops, clock, "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d503", "timed out")
+	_, err := lapse.Lapse(ctx, ops, clock, "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d503", problem.Problem{Code: problem.Timeout, Message: "timed out"})
 	return err
 }
 

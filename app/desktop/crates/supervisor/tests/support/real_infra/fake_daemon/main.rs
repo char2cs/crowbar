@@ -139,6 +139,7 @@ fn answer_paths() -> ExitCode {
         return ExitCode::from(EXIT_USAGE);
     };
     let report = serde_json::json!({
+        "home": home,
         "socket": home.join("d.sock"),
         "log": home.join("logs").join("daemon.log"),
     });

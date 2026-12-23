@@ -2,8 +2,9 @@ import { afterEach, describe, it, expect, beforeEach } from 'vitest'
 import { isRedirect } from '@tanstack/react-router'
 import { Route } from '@/routes/_shell/index'
 import { useProjectStore } from '@/core/entities/selection/active-project'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
+  markProjectsSynced,
   projectDTO,
   resetEntities,
   seedProjects,
@@ -38,13 +39,18 @@ describe('_shell/index beforeLoad', () => {
     const err = runBeforeLoad()
     expect(isRedirect(err)).toBe(true)
     expect(target(err)).toMatchObject({
-      to: '/ide/$projectId/home',
-      params: { projectId: expected },
+      to: '/ide/$spaceId',
+      params: { spaceId: expected },
     })
   })
 
   it('sends an install with no host to the add-host screen', () => {
+    markProjectsSynced()
     expect(target(runBeforeLoad())).toMatchObject({ to: '/add-host' })
+  })
+
+  it('stays on the landing while the local daemon has not listed its Spaces', () => {
+    expect(runBeforeLoad()).toBeNull()
   })
 
   it('stays on the landing while a paired host has listed no project yet', () => {

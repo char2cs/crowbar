@@ -15,7 +15,7 @@ pub(crate) struct SwipeWire {
 }
 
 impl SwipeWire {
-    pub(crate) fn open() -> (Self, Receiver<SwipeInput>) {
+    pub(super) fn open() -> (Self, Receiver<SwipeInput>) {
         let (inputs, heard) = async_channel::unbounded();
         let wire = Self {
             window_view: Cell::default(),
@@ -54,7 +54,7 @@ impl SwipeWire {
         }
     }
 
-    pub(crate) fn claim(
+    pub(super) fn claim(
         &self,
         gesture: u64,
     ) {

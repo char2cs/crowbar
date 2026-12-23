@@ -13,7 +13,7 @@ import {
   documentRefOf,
   documentUri,
   sameDocument,
-} from '@/features/editor/documents/registry/document-ref'
+} from '@/features/editor/documents/document-ref'
 import {
   applyExternalText,
   documentSaveMark,
@@ -28,7 +28,7 @@ import {
   setDocumentUnavailable,
 } from '@/features/editor/documents/open/open-document'
 import { getEditorHost, releaseWithDocument } from '@/features/editor/host/editor-host'
-import { useFileWatcherStore } from '@/features/file-system/controllers/file-watcher-store'
+import { useFileWatcherStore } from '@/features/file-system/watcher/file-watcher-store'
 import {
   isEditorContent,
   isPersistableContent,

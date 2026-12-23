@@ -3,8 +3,8 @@ import {
   onNativeChromeIntent,
   setNativePlusMenu,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import type { NativePlusMenu } from '@/features/window/native-chrome/types/sheet/native-plus-menu'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
+import type { NativePlusMenu } from '@/features/window/native-chrome/sheet/native-plus-menu'
 
 type NativePlusItem = NativePlusMenu['items'][number]
 

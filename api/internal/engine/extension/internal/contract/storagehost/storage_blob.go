@@ -2,6 +2,7 @@ package storagehost
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/witresult"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
@@ -29,14 +30,14 @@ func (s *storage) putBlob(
 	if err = checkStorageKey(key); err != nil {
 		return err
 	}
-	prior, err := s.rememberBlob(ctx, key)
+	prior, _, err := s.current(ctx).Blobs.GetBlob(ctx, s.owner, key)
 	if err != nil {
-		return err
+		return fmt.Errorf("storage: read blob %s: %w", key, err)
 	}
 	if err = s.Admit(ctx, len(data)-len(prior)); err != nil {
 		return err
 	}
-	return s.ports.Puts.PutBlob(ctx, s.owner, key, data)
+	return s.current(ctx).Puts.PutBlob(ctx, s.owner, key, data)
 }
 
 func (s *storage) BlobGet(
@@ -49,7 +50,7 @@ func (s *storage) BlobGet(
 	if err = checkStorageKey(key); err != nil {
 		return witresult.Failed[*[]uint8](err), nil
 	}
-	data, found, err := s.ports.Blobs.GetBlob(ctx, s.owner, key)
+	data, found, err := s.current(ctx).Blobs.GetBlob(ctx, s.owner, key)
 	if err != nil {
 		return witresult.Failed[*[]uint8](err), nil
 	}
@@ -78,10 +79,7 @@ func (s *storage) dropBlob(
 	if err = checkStorageKey(key); err != nil {
 		return err
 	}
-	if _, err = s.rememberBlob(ctx, key); err != nil {
-		return err
-	}
-	return s.ports.Puts.DeleteBlob(ctx, s.owner, key)
+	return s.current(ctx).Puts.DeleteBlob(ctx, s.owner, key)
 }
 
 func (s *storage) BlobList(
@@ -91,6 +89,6 @@ func (s *storage) BlobList(
 	result witabi.Result[[]string, wittypes.Error],
 	err error,
 ) {
-	keys, listErr := s.ports.Blobs.ListBlobs(ctx, s.owner, prefix)
+	keys, listErr := s.current(ctx).Blobs.ListBlobs(ctx, s.owner, prefix)
 	return witresult.Settled2(keys, listErr), nil
 }

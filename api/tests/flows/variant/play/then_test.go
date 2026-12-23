@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -50,7 +51,7 @@ func TestThenChecksRunInOrderAndNameTheFailingOne(t *testing.T) {
 	r.FailOn["read:second"] = client.ErrEventNotSeen
 	then := []script.Check{
 		{Stream: "first"},
-		{Stream: "second"},
+		{WaitFor: &invoke.WaitFor{Event: "second", Deadline: time.Minute}},
 		{Get: &invoke.Call{Action: "thread.get"}},
 	}
 	err := play.NewActor(daemon.V1, r).Execute(context.Background(), playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, then))

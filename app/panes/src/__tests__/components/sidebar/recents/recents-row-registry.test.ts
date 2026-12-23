@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { recentsRowOf, registerRecentsRow } from '@/components/sidebar/recents/recents-row-registry'
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 
 const chatRow = (label: string): SidebarRow => ({
   id: 'chat-1',

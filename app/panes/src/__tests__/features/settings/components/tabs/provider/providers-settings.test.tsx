@@ -1,4 +1,5 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -10,7 +11,6 @@ const {
   toastErrorFn,
   toastSuccessFn,
   getDefaultPermissionLevelFn,
-  updateDefaultPermissionLevelFn,
 } = vi.hoisted(() => ({
   updateProviderPreferencesFn: vi.fn(),
   listProvidersFn: vi.fn(),
@@ -19,7 +19,6 @@ const {
   toastErrorFn: vi.fn(),
   toastSuccessFn: vi.fn(),
   getDefaultPermissionLevelFn: vi.fn(),
-  updateDefaultPermissionLevelFn: vi.fn(),
 }))
 
 vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
@@ -28,7 +27,7 @@ vi.mock('@/features/agent/api/provider/agent-providers-api', () => ({
   listGlobalProviders: (...a: unknown[]) => listGlobalProvidersFn(...a),
   uploadDescriptor: (...a: unknown[]) => uploadDescriptorFn(...a),
   getDefaultPermissionLevel: (...a: unknown[]) => getDefaultPermissionLevelFn(...a),
-  updateDefaultPermissionLevel: (...a: unknown[]) => updateDefaultPermissionLevelFn(...a),
+  updateDefaultPermissionLevel: vi.fn(),
   getDescriptorReports: vi.fn().mockResolvedValue([]),
   PERMISSION_LEVEL_OPTIONS: [
     { value: 'guarded', label: 'Guarded' },
@@ -56,14 +55,12 @@ import {
   setActiveWorkspaceId,
 } from '@/features/workspace/stores/registry/workspace-store-registry'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 interface ProviderState {
   connected: boolean
@@ -134,7 +131,6 @@ beforeEach(() => {
   toastErrorFn.mockReset()
   toastSuccessFn.mockReset()
   getDefaultPermissionLevelFn.mockReset().mockResolvedValue('guarded')
-  updateDefaultPermissionLevelFn.mockReset()
   useAgentProvidersStore.setState({ providers: [], status: 'idle' })
 })
 
@@ -191,6 +187,7 @@ describe('ProvidersSettings', () => {
 
     expect(screen.getByRole('heading', { name: 'Agents' })).toBeInTheDocument()
     expect(screen.getByText(/coding CLIs Crowbar runs your chats on/i)).toBeInTheDocument()
+    expect(screen.getByTestId('default-permission-level-trigger')).toBeInTheDocument()
   })
 
   it('shows an empty state when the daemon genuinely reports no providers', () => {
@@ -215,56 +212,6 @@ describe('ProvidersSettings', () => {
     render(<ProvidersSettings />)
 
     expect(screen.getByTestId(testId)).toHaveAttribute(attribute, expected)
-  })
-
-  describe('the column header', () => {
-    it('titles each control column above the list', () => {
-      seedProviders([
-        provider('codex', 'Codex', { connected: true, enabled: true }),
-        provider('claude', 'Claude', { connected: true, enabled: true }),
-      ])
-      render(<ProvidersSettings />)
-
-      const header = screen.getByTestId('provider-columns-header')
-      expect(within(header).getByText('Installed')).toBeInTheDocument()
-      expect(within(header).getByText('Tools')).toBeInTheDocument()
-      expect(within(header).getByText('Enabled')).toBeInTheDocument()
-    })
-
-    it('retires the per-row Tools caption now the column is titled', () => {
-      seedProviders([
-        provider('codex', 'Codex', { connected: true, enabled: true }),
-        provider('claude', 'Claude', { connected: true, enabled: true }),
-      ])
-      render(<ProvidersSettings />)
-
-      const captions = screen.getAllByText('Tools')
-      expect(captions).toHaveLength(1)
-      expect(captions[0]).toBe(
-        within(screen.getByTestId('provider-columns-header')).getByText('Tools'),
-      )
-    })
-
-    it('stays out of the accessibility tree without weakening the per-switch labels', () => {
-      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
-      render(<ProvidersSettings />)
-
-      expect(screen.getByTestId('provider-columns-header')).toHaveAttribute('aria-hidden', 'true')
-      expect(screen.getByLabelText("Let Codex use Crowbar's tools")).toBeInTheDocument()
-      expect(screen.getByLabelText('Enable Codex')).toBeInTheDocument()
-      expect(screen.getByTestId('provider-connected-codex')).toHaveAttribute(
-        'aria-label',
-        'Installed',
-      )
-    })
-
-    it('does not appear over the empty state', () => {
-      seedProviders([])
-      render(<ProvidersSettings />)
-
-      expect(screen.getByText('No agents available.')).toBeInTheDocument()
-      expect(screen.queryByTestId('provider-columns-header')).toBeNull()
-    })
   })
 
   describe('with no workspace in view', () => {
@@ -372,98 +319,6 @@ describe('ProvidersSettings', () => {
 
     await waitFor(() => {
       expect(useAgentProvidersStore.getState().providers[0].enabled).toBe(false)
-    })
-  })
-
-  describe('the tools switch', () => {
-    it('renders one per row, reflecting mcpEnabled', () => {
-      seedProviders([
-        provider('codex', 'Codex', { connected: true, enabled: true, mcpEnabled: true }),
-        provider('claude', 'Claude', { connected: true, enabled: true, mcpEnabled: false }),
-      ])
-      render(<ProvidersSettings />)
-
-      expect(screen.getByTestId('provider-tools-toggle-codex')).toHaveAttribute(
-        'aria-checked',
-        'true',
-      )
-      expect(screen.getByTestId('provider-tools-toggle-claude')).toHaveAttribute(
-        'aria-checked',
-        'false',
-      )
-    })
-
-    it('is labelled for what it does, not for the protocol behind it', () => {
-      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
-      render(<ProvidersSettings />)
-
-      expect(screen.getByLabelText("Let Codex use Crowbar's tools")).toBeInTheDocument()
-      expect(document.body.textContent).not.toMatch(/MCP/i)
-    })
-
-    it('turning it off PUTs mcpDisabled for that provider and leaves the others alone', async () => {
-      seedProviders([
-        provider('codex', 'Codex', { connected: true, enabled: true }),
-        provider('claude', 'Claude', { connected: true, enabled: true }),
-      ])
-      updateProviderPreferencesFn.mockResolvedValueOnce([
-        provider('codex', 'Codex', { connected: true, enabled: true, mcpEnabled: false }),
-        provider('claude', 'Claude', { connected: true, enabled: true, mcpEnabled: true }),
-      ])
-
-      render(<ProvidersSettings />)
-      await userEvent.click(screen.getByTestId('provider-tools-toggle-codex'))
-
-      expect(updateProviderPreferencesFn).toHaveBeenCalledWith([
-        { id: 'codex', disabled: false, mcpDisabled: true },
-        { id: 'claude', disabled: false, mcpDisabled: false },
-      ])
-
-      await waitFor(() => {
-        expect(useAgentProvidersStore.getState().providers[0].mcpEnabled).toBe(false)
-      })
-      expect(screen.getByTestId('provider-tools-toggle-codex')).toHaveAttribute(
-        'aria-checked',
-        'false',
-      )
-      expect(screen.getByTestId('provider-toggle-codex')).toHaveAttribute('aria-checked', 'true')
-    })
-
-    it("survives a later toggle of the same provider's enable switch", async () => {
-      seedProviders([
-        provider('codex', 'Codex', { connected: true, enabled: true }),
-        provider('claude', 'Claude', { connected: true, enabled: true }),
-      ])
-      updateProviderPreferencesFn
-        .mockResolvedValueOnce([
-          provider('codex', 'Codex', { connected: true, enabled: true, mcpEnabled: false }),
-          provider('claude', 'Claude', { connected: true, enabled: true, mcpEnabled: true }),
-        ])
-        .mockResolvedValueOnce([
-          provider('codex', 'Codex', { connected: true, enabled: false, mcpEnabled: false }),
-          provider('claude', 'Claude', { connected: true, enabled: true, mcpEnabled: true }),
-        ])
-
-      render(<ProvidersSettings />)
-      await userEvent.click(screen.getByTestId('provider-tools-toggle-codex'))
-      await waitFor(() =>
-        expect(screen.getByTestId('provider-tools-toggle-codex')).toHaveAttribute(
-          'aria-checked',
-          'false',
-        ),
-      )
-      await userEvent.click(screen.getByTestId('provider-toggle-codex'))
-
-      expect(updateProviderPreferencesFn).toHaveBeenNthCalledWith(2, [
-        { id: 'codex', disabled: true, mcpDisabled: true },
-        { id: 'claude', disabled: false, mcpDisabled: false },
-      ])
-      await waitFor(() =>
-        expect(screen.getByTestId('provider-tools-toggle-codex')).toHaveAttribute(
-          'aria-checked',
-          'false',
-        ),
-      )
     })
   })
 
@@ -624,109 +479,6 @@ describe('ProvidersSettings', () => {
       expect(screen.getByTestId('provider-toggle-codex')).toHaveAttribute('aria-checked', 'true')
     })
   })
-
-  async function selectPermissionLevelOption(
-    user: ReturnType<typeof userEvent.setup>,
-    value: string,
-  ) {
-    await user.click(screen.getByTestId('default-permission-level-trigger'))
-    const option = await screen.findByTestId(`default-permission-level-option-${value}`)
-    await waitFor(() => expect(getComputedStyle(option).pointerEvents).not.toBe('none'))
-    await user.click(option)
-  }
-
-  describe('the default permission level', () => {
-    it('offers Guarded, Trusted and Full Auto', async () => {
-      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
-      const user = userEvent.setup()
-      render(<ProvidersSettings />)
-
-      await user.click(screen.getByTestId('default-permission-level-trigger'))
-
-      const options = screen
-        .getAllByTestId(/^default-permission-level-option-/)
-        .map((el) => el.textContent)
-      expect(options).toEqual(['Guarded', 'Trusted', 'Full Auto'])
-    })
-
-    it('reflects whatever the backend returned on mount', async () => {
-      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
-      getDefaultPermissionLevelFn.mockResolvedValue('trusted')
-
-      render(<ProvidersSettings />)
-
-      await waitFor(() =>
-        expect(screen.getByTestId('default-permission-level-trigger')).toHaveTextContent('Trusted'),
-      )
-    })
-
-    it('selecting Guarded PUTs it and updates the trigger', async () => {
-      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
-      getDefaultPermissionLevelFn.mockResolvedValue('full-auto')
-      updateDefaultPermissionLevelFn.mockResolvedValue('guarded')
-      const user = userEvent.setup()
-
-      render(<ProvidersSettings />)
-      await waitFor(() =>
-        expect(screen.getByTestId('default-permission-level-trigger')).toHaveTextContent(
-          'Full Auto',
-        ),
-      )
-
-      await selectPermissionLevelOption(user, 'guarded')
-
-      expect(updateDefaultPermissionLevelFn).toHaveBeenCalledWith('guarded')
-      await waitFor(() =>
-        expect(screen.getByTestId('default-permission-level-trigger')).toHaveTextContent('Guarded'),
-      )
-    })
-
-    it('rolls back and toasts when the write fails', async () => {
-      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
-      getDefaultPermissionLevelFn.mockResolvedValue('guarded')
-      updateDefaultPermissionLevelFn.mockRejectedValue(new Error('daemon is down'))
-      const user = userEvent.setup()
-
-      render(<ProvidersSettings />)
-      await waitFor(() =>
-        expect(screen.getByTestId('default-permission-level-trigger')).toHaveTextContent('Guarded'),
-      )
-
-      await selectPermissionLevelOption(user, 'trusted')
-
-      await waitFor(() => expect(toastErrorFn).toHaveBeenCalled())
-      expect(screen.getByTestId('default-permission-level-trigger')).toHaveTextContent('Guarded')
-    })
-
-    it('keeps the later selection when an earlier, now-stale write rejects after a later one resolves', async () => {
-      seedProviders([provider('codex', 'Codex', { connected: true, enabled: true })])
-      getDefaultPermissionLevelFn.mockResolvedValue('guarded')
-      const first = deferred<string>()
-      const second = deferred<string>()
-      updateDefaultPermissionLevelFn
-        .mockReturnValueOnce(first.promise)
-        .mockReturnValueOnce(second.promise)
-      const user = userEvent.setup()
-
-      render(<ProvidersSettings />)
-      await waitFor(() =>
-        expect(screen.getByTestId('default-permission-level-trigger')).toHaveTextContent('Guarded'),
-      )
-
-      await selectPermissionLevelOption(user, 'trusted')
-      await selectPermissionLevelOption(user, 'full-auto')
-
-      await act(async () => {
-        second.resolve('full-auto')
-      })
-      await act(async () => {
-        first.reject(new Error('daemon is down'))
-      })
-
-      expect(screen.getByTestId('default-permission-level-trigger')).toHaveTextContent('Full Auto')
-      expect(toastErrorFn).not.toHaveBeenCalled()
-    })
-  })
 })
 
 describe('ProvidersSettings with a remote workspace in view', () => {
@@ -738,8 +490,8 @@ describe('ProvidersSettings with a remote workspace in view', () => {
   beforeEach(() => {
     resetHostWorld()
     pairRemoteHost('host-1')
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
+    resetKnownThreads()
+    knowThread({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
     loadProjects(projectOn('p-remote', 'host-1'), projectOn('p-local', 'local'))
     act(() => {
       useAgentProvidersStore

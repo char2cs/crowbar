@@ -35,6 +35,8 @@ when:
         folder: "${repoFolder}"
         provider: claude
       expect: {status: 201}
+  - click: {target: "space-quick-${appSpace}"}
+  - clock.advance: 1s
   - click: {target: row-7a130000-0000-4000-8000-001800000001}
   - shell-wait: {id: "tree:7a130000-0000-4000-8000-001800000001", state: selected, deadline: 15s}
   - key: mod+2

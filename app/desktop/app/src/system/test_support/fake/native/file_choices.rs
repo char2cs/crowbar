@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use gpui::{Task, TestAppContext};
 
-pub(crate) type Asked = Rc<RefCell<Vec<ui::FileChoice>>>;
+type Asked = Rc<RefCell<Vec<ui::FileChoice>>>;
 
 pub(crate) fn answer_choices_with(
     cx: &mut TestAppContext,

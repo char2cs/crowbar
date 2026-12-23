@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const decorated = `{"data":{"entries":[{"targetId":"f1","surface":"row.subtitle","items":[{"data":{"Segments":[{"Text":"main"},{"Text":"+2"}]}}]},{"targetId":"a","surface":"row.actions","items":[{"data":[{"Id":"x"}]}]},{"targetId":"f2","surface":"row.badges","items":[{"data":{"Segments":[{"Text":"+2"}]}}]}]}}`
+const decorated = `{"data":{"entries":[{"targetId":"f1","surface":"row.subtitle","items":[{"data":{"segments":[{"text":"main"},{"text":"+2"}]}}]},{"targetId":"a","surface":"row.actions","items":[{"data":[{"Id":"x"}]}]},{"targetId":"f2","surface":"row.badges","items":[{"data":{"segments":[{"text":"+2"}]}}]}]}}`
 
 func TestReadDecorations(t *testing.T) {
 	held, err := ReadDecorations(context.Background(), sessionOn(t, spaceServer(decorated)), "s1")

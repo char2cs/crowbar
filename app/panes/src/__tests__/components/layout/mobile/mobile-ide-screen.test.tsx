@@ -23,9 +23,10 @@ vi.mock('@/lib/shell/platform', async (importOriginal) => ({
   },
 }))
 
-const { useMobileScreenStore } = await import('@/features/window/stores/layout/mobile-screen-store')
+const { useMobileScreenStore } =
+  await import('@/features/window/stores/viewport/mobile-screen-store')
 const { MobileIdeScreen } = await import('@/components/layout/mobile/mobile-ide-screen')
-const { openNewTabPage } = await import('@/features/panes/lib/action/pane-command-actions')
+const { openNewTabPage } = await import('@/features/panes/lib/pane-command-actions')
 
 beforeEach(() => {
   resetWindowPaneStoreForTests()
@@ -74,11 +75,11 @@ describe('MobileIdeScreen', () => {
     expect(useMobileScreenStore.getState().screen).toBe('ide')
   })
 
-  it('opens a moved chat’s tabs in the worktree it runs in now', () => {
-    act(() => writeChat({ id: 'c1', workspaceId: 'ws-2' }))
+  it('opens a listed chat’s tabs under its own thread', () => {
+    act(() => writeChat({ id: 'c1' }))
     render(<MobileIdeScreen hidden={false} />)
     fireEvent.click(screen.getByRole('button', { name: /new terminal/i }))
-    expect(windowPaneStore.getState().buffers.map((b) => b.workspaceId)).toEqual(['ws-2'])
+    expect(windowPaneStore.getState().buffers.map((b) => b.workspaceId)).toEqual(['c1'])
   })
 
   it('renders nothing while no chat is focused', () => {

@@ -4,7 +4,7 @@ const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
 vi.mock('@/features/window/stores/notice/toast-store', () => ({ toast: { error: toastError } }))
 
 import { toastSpawnFailure } from '@/features/agent/lib/chat/spawn-error'
-import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { proxyMarkerError } from '@/lib/api/errors'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { UNREACHED } from '@/lib/errors/report'

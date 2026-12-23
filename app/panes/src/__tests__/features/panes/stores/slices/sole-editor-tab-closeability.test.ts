@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { freshWindowPaneStore } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import type { WindowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { workspaceRef } from '@/lib/api/document/documents'
 
 const editor = (path: string) => ({

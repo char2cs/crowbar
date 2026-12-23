@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FileExplorerFilterMenu } from '@/features/file-explorer/components/search/file-explorer-filter-menu'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const updateSetting = vi.fn()
 

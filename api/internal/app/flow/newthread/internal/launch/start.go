@@ -11,7 +11,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -58,11 +57,7 @@ func (s *start) Run(
 	if _, err := s.progress.Progress(ctx, in.Thread, item); err != nil {
 		return false, fmt.Errorf("newthread: start %s: record submits: %w", in.Thread, err)
 	}
-	snapshot, err := s.folders.Tree(ctx, in.Space)
-	if err != nil {
-		return false, fmt.Errorf("newthread: start %s: read tree: %w", in.Thread, err)
-	}
-	return s.advance(ctx, snapshot.Tree, in.Thread, in.Folder)
+	return s.advance(ctx, in.Space, in.Thread, in.Folder)
 }
 
 func (s *start) Heard(
@@ -76,17 +71,17 @@ func (s *start) Heard(
 	if err != nil {
 		return fmt.Errorf("newthread: start: list operations: %w", err)
 	}
-	if len(operations) == 0 {
-		return nil
-	}
-	snapshot, err := s.folders.Tree(ctx, fact.Space)
-	if err != nil {
-		return fmt.Errorf("newthread: start: read tree: %w", err)
-	}
 	var failures []error
 	for _, op := range operations {
-		if waitingOn(op, fact, snapshot.Tree) {
-			_, err := s.advance(ctx, snapshot.Tree, op.ID, fact.Target)
+		if !submitted(op) {
+			continue
+		}
+		at, placed, err := s.folders.PlacedFolder(ctx, thread.ID(op.ID))
+		if err != nil {
+			return fmt.Errorf("newthread: start: placement of %s: %w", op.ID, err)
+		}
+		if placed && at == fact.Target {
+			_, err := s.advance(ctx, fact.Space, op.ID, fact.Target)
 			failures = append(failures, err)
 		}
 	}
@@ -95,14 +90,17 @@ func (s *start) Heard(
 
 func (s *start) advance(
 	ctx context.Context,
-	layout tree.Tree,
+	space string,
 	subject string,
 	folder string,
 ) (
 	started bool,
 	err error,
 ) {
-	held, found := layout.Folder(folder)
+	held, found, err := s.folders.Folder(ctx, space, folder)
+	if err != nil {
+		return false, fmt.Errorf("newthread: start %s: read folder %s: %w", subject, folder, err)
+	}
 	if !found {
 		return false, fmt.Errorf("newthread: start %s: folder %s: %w", subject, folder, request.ErrUnknownFolder)
 	}
@@ -134,18 +132,6 @@ func (s *start) launch(
 		return fmt.Errorf("newthread: start %s: finish: %w", subject, err)
 	}
 	return nil
-}
-
-func waitingOn(
-	op domainoperation.Operation,
-	fact event.Fact,
-	layout tree.Tree,
-) bool {
-	if !submitted(op) {
-		return false
-	}
-	at, placed := layout.Placement(thread.ID(op.ID))
-	return placed && at.Folder == fact.Target
 }
 
 func submitted(

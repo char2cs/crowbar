@@ -4,7 +4,7 @@ import {
   listFonts,
   withCustomFontOption,
 } from '@/features/settings/lib/font/font-options'
-import type { FontInfo } from '@/features/settings/stores/types/font-info'
+import type { FontInfo } from '@/features/settings/types/font-info'
 
 const system = (family: string, isMonospace = false): FontInfo => ({
   name: family,

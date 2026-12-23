@@ -4,7 +4,7 @@ import { PushPinIcon, XIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib/styling/class-names'
 import { Button } from '@/components/ui/button/button'
 import { SidebarRow } from '@/components/sidebar/row/sidebar-row'
-import { TAB_IDLE } from '@/components/layout/sidebar-panel/workspace-row-base'
+import { TAB_IDLE } from '@/components/sidebar/workspace-row-base'
 import { useRecentsChat } from '@/components/sidebar/recents/use-recents-chat'
 import {
   TAB_ACTIVE,
@@ -13,9 +13,9 @@ import {
   TAB_FADE,
   TAB_SHELL,
 } from '@/components/sidebar/view-tab/view-tab-classes'
-import type { SidebarDrag } from '@/components/sidebar/hooks/sidebar-drag'
-import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
-import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
+import type { SidebarDrag } from '@/components/sidebar/drag-session/sidebar-drag'
+import type { SidebarRow as SidebarRowType } from '@/components/sidebar/sidebar-row'
+import { UNTITLED_CHAT_LABEL } from '@/core/entities/wire/chat/agent-chat'
 import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { viewMembers } from '@/features/panes/lib/view/view-state'
@@ -179,7 +179,7 @@ function RecentsMemberRow({
         row={row}
         onOpen={onOpen}
         dragProps={drag.dragProps(row, { inRecents: true })}
-        isDragging={drag.draggingIds.has(row.id)}
+        isDragging={drag.draggingIds.includes(row.id)}
         isNestTarget={drag.nestTargetId === row.id}
         onPointerDownDrag={(e) => drag.onPointerDownDrag(row, e)}
         tab={isSet ? 'tab-member' : 'tab'}

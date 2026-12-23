@@ -1,4 +1,4 @@
-import type { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
+import type { useFileClipboardStore } from '@/features/file-explorer/file-explorer-clipboard-store'
 import type { ExplorerMenuOptions } from './explorer-menu-options'
 import type { FileFeedbackKind } from '../file-feedback-kind'
 

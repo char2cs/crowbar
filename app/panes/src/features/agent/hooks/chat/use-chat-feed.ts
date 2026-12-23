@@ -6,8 +6,8 @@ import { liveKey } from '@/features/agent/stores/item/transcript-items'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import type { ItemMap } from '@/features/agent/stores/item/item-map'
-import { workRows } from '@/features/agent/transcript/lib/row/work-groups'
-import type { DisplayRow } from '@/features/agent/transcript/lib/row/display-row'
+import { workRows } from '@/features/agent/transcript/lib/layout/work-groups'
+import type { DisplayRow } from '@/features/agent/transcript/lib/layout/display-row'
 
 const EMPTY_IDS: string[] = []
 
@@ -21,28 +21,22 @@ const feedOf = (feeds: Record<string, ChatFeed>, chatId: string | undefined) =>
 
 const NO_ROWS: DisplayRow[] = []
 
-const grouped = new WeakMap<
-  string[],
-  { grouping: number; openTurn: string | null; rows: DisplayRow[] }
->()
-
-function groupedOnce(
-  order: string[],
-  { items, grouping }: ChatFeed,
-  openTurn: string | null,
-  prev: DisplayRow[],
-): DisplayRow[] {
-  const held = grouped.get(order)
-  if (held?.grouping === grouping && held.openTurn === openTurn) return held.rows
-  const rows = workRows(order, items, openTurn, prev)
-  grouped.set(order, { grouping, openTurn, rows })
-  return rows
+interface Grouped {
+  order: string[]
+  grouping: number
+  openTurn: string | null
+  rows: DisplayRow[]
 }
 
 function rowsMemo() {
-  let rows = NO_ROWS
-  return (order: string[], feed: ChatFeed, openTurn: string | null) =>
-    (rows = groupedOnce(order, feed, openTurn, rows))
+  let held: Grouped | undefined
+  return (order: string[], { items, grouping }: ChatFeed, openTurn: string | null) => {
+    const same = held?.order === order && held.grouping === grouping && held.openTurn === openTurn
+    if (held && same) return held.rows
+    const rows = workRows(order, items, openTurn, held?.rows ?? NO_ROWS)
+    held = { order, grouping, openTurn, rows }
+    return rows
+  }
 }
 
 export function useDisplayRows(chatId: string | undefined): DisplayRow[] {

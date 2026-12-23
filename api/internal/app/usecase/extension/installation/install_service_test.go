@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainhealth "github.com/char2cs/crowbar/api/internal/domain/extension/health"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
@@ -19,8 +22,79 @@ var errBoom = errors.New("boom")
 type fakeLife struct {
 	Steps    []string
 	Record   *registry.Record
+	Result   extension.InstallResult
 	Declared *registry.Entry
 	Fail     error
+	FindFail error
+
+	Records   []*registry.Record
+	Lines     []notice.StatusLine
+	Left      bool
+	LeftFail  error
+	Sick      domainhealth.Health
+	Review    *notice.Review[registry.Entry]
+	ReadFail  error
+	Keychain  bool
+	KeyFail   error
+	KeyAsked  int
+	Granted   []registry.Grant
+	GrantFail error
+}
+
+func (f *fakeLife) Waiting(
+	context.Context,
+	extension.ID,
+) (
+	notice.Review[registry.Entry],
+	bool,
+	error,
+) {
+	if f.Review == nil {
+		return notice.Review[registry.Entry]{}, false, f.ReadFail
+	}
+	return *f.Review, true, f.ReadFail
+}
+
+func (f *fakeLife) StatusLines(
+	extension.ID,
+) []notice.StatusLine {
+	return f.Lines
+}
+
+func (f *fakeLife) LeftOutOfHermes(
+	context.Context,
+	extension.ID,
+) (
+	bool,
+	error,
+) {
+	return f.Left, f.LeftFail
+}
+
+func (f *fakeLife) Health(
+	extension.ID,
+) domainhealth.Health {
+	return f.Sick
+}
+
+func (f *fakeLife) KeychainAvailable(
+	context.Context,
+) (
+	bool,
+	error,
+) {
+	f.KeyAsked++
+	return f.Keychain, f.KeyFail
+}
+
+func (f *fakeLife) Grants(
+	context.Context,
+	extension.ID,
+) (
+	[]registry.Grant,
+	error,
+) {
+	return f.Granted, f.GrantFail
 }
 
 func (f *fakeLife) Install(
@@ -28,10 +102,34 @@ func (f *fakeLife) Install(
 	path string,
 ) (
 	*registry.Record,
+	extension.InstallResult,
 	error,
 ) {
 	f.Steps = append(f.Steps, "install "+path)
-	return f.Record, f.Fail
+	return f.Record, f.Result, f.Fail
+}
+
+func (f *fakeLife) Accept(
+	_ context.Context,
+	id extension.ID,
+	decision registry.Decision,
+) error {
+	f.Steps = append(f.Steps, "accept "+id.String()+" by "+decision.Client+" at "+decision.At.UTC().Format(time.RFC3339))
+	return f.Fail
+}
+
+func (f *fakeLife) Find(
+	context.Context,
+	extension.ID,
+) (
+	*registry.Record,
+	error,
+) {
+	return f.Record, f.FindFail
+}
+
+func (f *fakeLife) Now() time.Time {
+	return time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 }
 
 func (f *fakeLife) Uninstall(
@@ -48,6 +146,9 @@ func (f *fakeLife) List(
 	[]*registry.Record,
 	error,
 ) {
+	if f.Records != nil {
+		return f.Records, f.Fail
+	}
 	return []*registry.Record{f.Record}, f.Fail
 }
 
@@ -66,7 +167,7 @@ func (f *fakeLife) Entry(
 func newInstalls(
 	life *fakeLife,
 ) installation.Installs {
-	return installation.New(life, life)
+	return installation.New(life, life, life, life)
 }
 
 func TestInstallRequiresAnAbsolutePath(t *testing.T) {
@@ -112,6 +213,60 @@ func TestInstallReturnsTheView(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "demo", view.ID)
 	assert.Equal(t, []string{"install /tmp/a.crowbar-ext"}, life.Steps)
+}
+
+func TestInstallAnswersItsOutcome(t *testing.T) {
+	t.Parallel()
+	for _, result := range []extension.InstallResult{
+		extension.Installed,
+		extension.AlreadyInstalled,
+		extension.Updated,
+		extension.AwaitingReview,
+	} {
+		t.Run(string(result), func(t *testing.T) {
+			t.Parallel()
+			life := &fakeLife{Record: &registry.Record{ID: "demo"}, Result: result}
+
+			view, err := newInstalls(life).Install(context.Background(), "/tmp/a.crowbar-ext")
+
+			require.NoError(t, err)
+			assert.Equal(t, string(result), view.Outcome)
+		})
+	}
+}
+
+func TestAccept(t *testing.T) {
+	t.Parallel()
+	const accepted = "accept demo by phone at 2026-01-02T03:04:05Z"
+	tests := []struct {
+		name     string
+		id       string
+		client   string
+		fail     error
+		findFail error
+		steps    []string
+		wantErr  error
+		wantCode problem.Code
+	}{
+		{name: "applies", id: "demo", client: "phone", steps: []string{accepted}},
+		{name: "bad id", id: "Bad Id", client: "phone", wantCode: problem.InvalidArgument},
+		{name: "unnamed client", id: "demo", wantCode: problem.InvalidArgument},
+		{name: "flow refusal", id: "demo", client: "phone", fail: errBoom, steps: []string{accepted}, wantErr: errBoom},
+		{name: "unreadable record", id: "demo", client: "phone", findFail: errBoom, steps: []string{accepted}, wantErr: errBoom},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			life := &fakeLife{Fail: tc.fail, FindFail: tc.findFail, Record: &registry.Record{ID: "demo"}}
+
+			view, err := newInstalls(life).Accept(context.Background(), tc.id, tc.client)
+
+			assert.Equal(t, tc.wantErr != nil, errors.Is(err, errBoom))
+			assert.Equal(t, tc.wantCode, codeOf(err))
+			assert.Equal(t, tc.steps, life.Steps)
+			assert.Equal(t, err == nil, view.ID == "demo")
+		})
+	}
 }
 
 func TestUninstall(t *testing.T) {
@@ -162,4 +317,84 @@ func TestListWrapsTheFailure(t *testing.T) {
 
 	require.ErrorIs(t, err, errBoom)
 	assert.Nil(t, views)
+}
+
+func TestListReadsWhatEachExtensionIsDoing(t *testing.T) {
+	t.Parallel()
+	record := &registry.Record{ID: "demo", Desired: "enabled", State: "idle", Staged: &registry.Release{Version: "2.0.0"}}
+	life := &fakeLife{
+		Record:  record,
+		Lines:   []notice.StatusLine{{Tone: "info", Text: "ready"}},
+		Left:    true,
+		Sick:    domainhealth.Health{State: domainhealth.StateCrashed, Reason: "gave up"},
+		Review:  &notice.Review[registry.Entry]{Version: "2.0.0", Grants: []string{"mcp"}},
+		Granted: []registry.Grant{{Capability: registry.SecretCapability}},
+	}
+
+	views, err := newInstalls(life).List(context.Background())
+
+	require.NoError(t, err)
+	assert.Len(t, views[0].Status, 1)
+	assert.True(t, views[0].HermesLeftOut)
+	assert.Equal(t, "crashed", views[0].State)
+	assert.True(t, views[0].NeedsKeychain)
+	require.NotNil(t, views[0].Staged)
+	assert.Equal(t, []string{"mcp"}, views[0].Staged.Grants)
+	assert.Equal(t, "2.0.0", views[0].StagedVersion)
+	assert.Equal(t, "idle", string(record.State))
+}
+
+func TestListShowsNoStagedWithoutAWaitingUpdate(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name   string
+		record *registry.Record
+	}{
+		{name: "nothing staged", record: &registry.Record{ID: "demo"}},
+		{name: "nothing waiting", record: &registry.Record{ID: "demo", Staged: &registry.Release{Version: "2.0.0"}}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			views, err := newInstalls(&fakeLife{Record: tc.record}).List(context.Background())
+
+			require.NoError(t, err)
+			assert.Nil(t, views[0].Staged)
+		})
+	}
+}
+
+func TestListAsksForTheKeychainOnce(t *testing.T) {
+	t.Parallel()
+	life := &fakeLife{Records: []*registry.Record{{ID: "a"}, {ID: "b"}}}
+
+	views, err := newInstalls(life).List(context.Background())
+
+	require.NoError(t, err)
+	assert.Len(t, views, 2)
+	assert.Equal(t, 1, life.KeyAsked)
+}
+
+func TestListFailsWhenAReadFails(t *testing.T) {
+	t.Parallel()
+	staged := &registry.Record{ID: "demo", Staged: &registry.Release{Version: "2.0.0"}}
+	tests := []struct {
+		name string
+		life *fakeLife
+	}{
+		{name: "keychain", life: &fakeLife{Record: staged, KeyFail: errBoom}},
+		{name: "hermes", life: &fakeLife{Record: staged, LeftFail: errBoom}},
+		{name: "grants", life: &fakeLife{Record: staged, GrantFail: errBoom}},
+		{name: "waiting", life: &fakeLife{Record: staged, ReadFail: errBoom}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := newInstalls(tc.life).List(context.Background())
+
+			require.ErrorIs(t, err, errBoom)
+		})
+	}
 }

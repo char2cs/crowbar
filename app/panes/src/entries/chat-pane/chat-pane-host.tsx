@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 import { useStore } from 'zustand'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
-import { AgentChatPaneGate } from '@/features/agent/components/pane/agent-chat-pane-gate'
+import { AgentChatPaneGate } from '@/features/agent/pane/agent-chat-pane-gate'
 import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
 import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import {
   detachedWorkspaceStore,
@@ -21,7 +21,7 @@ const DISMISS_NEW_THREAD = 'newThread.dismiss'
 
 type HostClient = Pick<
   PaneClient,
-  'setTitle' | 'runCommand' | 'setHeight' | 'threadChips' | 'onThreadChips'
+  'setTitle' | 'runCommand' | 'slotAction' | 'setHeight' | 'threadChips' | 'onThreadChips'
 >
 
 export function ChatPaneHost({ client }: { client: HostClient }) {
@@ -71,7 +71,7 @@ function HostHeader({
 }: {
   chatId: string
   wsId: string | null
-  client: Pick<PaneClient, 'runCommand' | 'threadChips' | 'onThreadChips'>
+  client: Pick<PaneClient, 'runCommand' | 'slotAction' | 'threadChips' | 'onThreadChips'>
 }) {
   const chips = useThreadChips(client)
   const awaiting = useStore(chatSession, (s) => s.awaiting)
@@ -80,7 +80,7 @@ function HostHeader({
       chatId={chatId}
       wsId={wsId}
       chips={chips}
-      onChip={awaiting ? undefined : (action) => client.runCommand(action)}
+      onChip={awaiting ? undefined : (chip) => client.slotAction(chip.extensionId, chip.action)}
       onToggleIde={awaiting ? undefined : () => client.runCommand(TOGGLE_IDE)}
     />
   )

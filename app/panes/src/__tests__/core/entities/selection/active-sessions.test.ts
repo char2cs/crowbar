@@ -5,14 +5,14 @@ import { useActiveSessionList, viewersLabel } from '@/core/entities/selection/ac
 import { streamDaemon, streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import { chatEntity, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 
 let v = 0
 const daemon = (hostId: string) => (hostId === 'local' ? streamDaemon : streamDaemonFor(hostId))
 const chat = (hostId: string, id: string, liveRunnerId: string, title = id) =>
   daemon(hostId).deliver({
     t: 'entity',
-    scope: 'projects',
+    scope: 'spaces',
     kind: 'chat',
     id,
     v: ++v,
@@ -21,8 +21,8 @@ const chat = (hostId: string, id: string, liveRunnerId: string, title = id) =>
 const viewers = (hostId: string, id: string, n: number) =>
   daemon(hostId).deliver(
     n === 0
-      ? { t: 'entity', scope: 'projects', kind: 'presence', id, v: ++v, gone: true }
-      : { t: 'entity', scope: 'projects', kind: 'presence', id, v: ++v, data: { viewers: n } },
+      ? { t: 'entity', scope: 'spaces', kind: 'presence', id, v: ++v, gone: true }
+      : { t: 'entity', scope: 'spaces', kind: 'presence', id, v: ++v, data: { viewers: n } },
   )
 const sessions = () => renderHook(() => useActiveSessionList()).result.current
 
@@ -47,7 +47,7 @@ describe('the active sessions', () => {
     chat('local', 'c1', 'run-1')
     viewers('local', 'c1', 2)
     expect(sessions()).toEqual([
-      { hostId: 'local', chatId: 'c1', workspaceId: 'ws-c1', title: 'c1', viewers: 2 },
+      { hostId: 'local', chatId: 'c1', workspaceId: 'c1', title: 'c1', viewers: 2 },
     ])
   })
 
@@ -58,7 +58,7 @@ describe('the active sessions', () => {
     act(() => {
       chat('host-1', 'c-r', 'run-r', 'Beta')
       viewers('host-1', 'c-r', 1)
-      streamDaemonFor('host-1').deliver({ t: 'synced', scope: 'projects' })
+      streamDaemonFor('host-1').deliver({ t: 'synced', scope: 'spaces' })
     })
     expect(sessions().map((s) => [s.hostId, s.chatId, s.viewers])).toEqual([
       ['local', 'c-l', 0],
@@ -79,7 +79,7 @@ describe('the active sessions', () => {
     chat('local', 'c1', '')
     streamDaemon.deliver({
       t: 'entity',
-      scope: 'projects',
+      scope: 'spaces',
       kind: 'chat',
       id: 'c2',
       v: ++v,
@@ -93,7 +93,7 @@ describe('the active sessions', () => {
     await act(async () => {})
     act(() => {
       chat('host-1', 'c-r', 'run-r')
-      streamDaemonFor('host-1').deliver({ t: 'synced', scope: 'projects' })
+      streamDaemonFor('host-1').deliver({ t: 'synced', scope: 'spaces' })
     })
     expect(sessions()).toHaveLength(1)
     act(() => useHostConfigStore.getState().removeHost('host-1'))

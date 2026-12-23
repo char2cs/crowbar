@@ -14,6 +14,7 @@ export function createWSManager(ports: WsHostPorts): WsManager {
   const ctx: ChannelContext = {
     channels,
     dropListeners: new Map(),
+    outdated: new Map(),
     ports,
     parked: createParkedHosts(channels, ports, (ch, delay) => ctx.reopen(ch, delay)),
     reopen: (ch, delay) => openChannel(ctx, ch.endpoint, retryOf(ch, delay)),

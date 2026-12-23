@@ -4,7 +4,7 @@ use sidebar::{Command, Focus, FolderPhase};
 
 use crate::model::live::HostSlot;
 use crate::model::live::State;
-use crate::slots::SlotStore;
+use crate::slots::{OwnerOrder, SlotStore};
 
 pub(crate) fn host_of_followed(state: &State) -> Option<&HostSlot> {
     let chat = state.panels.chat.as_deref()?;
@@ -14,10 +14,12 @@ pub(crate) fn host_of_followed(state: &State) -> Option<&HostSlot> {
         .find(|slot| slot.store.threads.get(chat).is_some())
 }
 
-pub(crate) fn followed_decorations(state: &State) -> Option<(&SlotStore, &str)> {
+pub(crate) fn followed_decorations(state: &State) -> Option<(&SlotStore, &str, OwnerOrder)> {
     let slot = host_of_followed(state)?;
     let thread = slot.store.threads.get(state.panels.chat.as_deref()?)?;
-    Some((&slot.slots, thread.space_id.as_str()))
+    let entries = slot.extensions.entries();
+    let order = OwnerOrder::of(entries.iter().map(|entry| entry.id.as_str()));
+    Some((&slot.slots, thread.space_id.as_str(), order))
 }
 
 pub(crate) fn panel_stamp(state: &State) -> u64 {

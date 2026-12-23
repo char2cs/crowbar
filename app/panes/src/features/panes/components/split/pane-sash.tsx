@@ -7,9 +7,9 @@ import {
   type RefObject,
 } from 'react'
 import { cn } from '@/lib/styling/class-names'
-import { MIN_PANE_SIZE } from '../../constants/pane'
+import { MIN_PANE_SIZE } from '../../lib/pane-constants'
 import { percentsToPx, pxToPercents } from '../../lib/layout/split-sizing'
-import type { SplitDirection } from '../../types/drop/split-direction'
+import type { SplitDirection } from '../../types/split-direction'
 
 const HORIZONTAL = 'horizontal'
 const VERTICAL = 'vertical'

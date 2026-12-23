@@ -12,8 +12,8 @@ function op(over: Partial<Operation>): Operation {
   return {
     id: 'op1',
     kind: 'git.push',
-    subject: { kind: 'workspace', id: 'ws1' },
-    projectId: 'p1',
+    spaceId: 's1',
+    threadId: 'ws1',
     label: 'Push main',
     state: 'accepted',
     items: [],
@@ -30,13 +30,21 @@ const state = () => operationsState()
 beforeEach(() => resetOperations())
 
 describe('operations store', () => {
-  it('a frame inserts an operation and indexes it under its subject and items', () => {
-    streamOperation(
-      op({ items: [{ ref: { kind: 'chat', id: 'c1' }, label: 'a', state: 'running' }] }),
-    )
+  it('a frame inserts an operation that is busy for its thread and items', () => {
+    streamOperation(op({ items: [{ id: 'c1', label: 'a', state: 'running' }] }))
 
     expect(state().ops.op1.label).toBe('Push main')
-    expect(state().latestFor).toEqual({ ws1: 'op1', c1: 'op1' })
+    expect(selectEntityBusy(state(), 'ws1')).toBe(true)
+    expect(selectEntityBusy(state(), 'c1')).toBe(true)
+    expect(selectEntityBusy(state(), 's1')).toBe(false)
+  })
+
+  it.each([
+    [{ threadId: undefined, folderId: 'f1' }, 'f1'],
+    [{ threadId: undefined }, 's1'],
+  ])('an operation %j names %s', (subject, named) => {
+    streamOperation(op(subject))
+    expect(selectEntityBusy(state(), named)).toBe(true)
   })
 
   it('an older daemon reply never replaces a newer one', () => {
@@ -77,6 +85,8 @@ describe('operations store', () => {
     ['running', 2, true],
     ['succeeded', 3, false],
     ['failed', 4, false],
+    ['lapsed', 5, false],
+    ['cancelled', 6, false],
   ] as const)(
     'selectEntityBusy for an operation %s at version %i is %s',
     (opState, version, busy) => {
@@ -85,15 +95,4 @@ describe('operations store', () => {
       expect(selectEntityBusy(state(), 'ws2')).toBe(false)
     },
   )
-
-  it('the newest operation is by time, whatever the offset or precision its timestamp is written in', () => {
-    streamOperation(op({ id: 'later', state: 'failed', createdAt: '2026-10-28T12:30:00Z' }))
-    streamOperation(
-      op({ id: 'earlier', state: 'succeeded', createdAt: '2026-10-28T21:00:00.5+09:00' }),
-    )
-    expect(state().latestFor.ws1).toBe('later')
-
-    streamOperation(op({ id: 'newest', state: 'succeeded', createdAt: '2026-10-28T12:30:00.1Z' }))
-    expect(state().latestFor.ws1).toBe('newest')
-  })
 })

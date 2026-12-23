@@ -66,6 +66,19 @@ pub enum Outcome {
     AlsoRemoved {
         titles: Vec<String>,
     },
+    PageAnswered {
+        pane: String,
+        request: protocol::RequestId,
+        result: Result<serde_json::Value, protocol::RpcError>,
+    },
+    ExtensionsChanged(protocol::HostId),
+    ExtensionEvent {
+        host: String,
+        extension: String,
+        space: String,
+        name: String,
+        payload: serde_json::Value,
+    },
 }
 
 pub type OutcomeSink = Arc<dyn Fn(Outcome) + Send + Sync>;

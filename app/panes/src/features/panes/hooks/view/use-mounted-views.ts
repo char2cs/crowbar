@@ -3,6 +3,7 @@ import { useStore } from 'zustand'
 import { scheduleIdleTask } from '@/features/editor/lib/selection/idle-task'
 import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfaces'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import type { LayoutNode } from '@/features/panes/types/layout/layout-node'
 import { getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
 
@@ -23,6 +24,13 @@ function recencyRank(view: ViewSlot, recentPaneIds: readonly string[]): number {
   return rank === -1 ? recentPaneIds.length : rank
 }
 
+function hasNothingToWarm(view: ViewSlot, panes: Record<string, PaneGroup>): boolean {
+  return getAllLeafIds(view.layout).every((id) => {
+    const pane = panes[id]
+    return !!pane && !pane.chatId && pane.editorTabIds.length === 0
+  })
+}
+
 type SetMounted = (update: (prev: ReadonlySet<string>) => ReadonlySet<string>) => void
 
 function mountWhenIdle(
@@ -30,9 +38,9 @@ function mountWhenIdle(
   mounted: ReadonlySet<string>,
   setMounted: SetMounted,
 ): (() => void) | undefined {
-  const recent = windowPaneStore.getState().mostRecentActivePaneIds
+  const { mostRecentActivePaneIds: recent, panes } = windowPaneStore.getState()
   const next = views
-    .filter((v) => !mounted.has(v.id))
+    .filter((v) => !mounted.has(v.id) && !hasNothingToWarm(v, panes))
     .sort((a, b) => recencyRank(a, recent) - recencyRank(b, recent))[0]
   if (!next) return undefined
   return scheduleIdleTask(() => startTransition(() => setMounted(withIds([next])))).cancel

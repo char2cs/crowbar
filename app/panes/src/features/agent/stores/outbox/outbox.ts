@@ -1,13 +1,16 @@
 import type { ProblemCode } from '@/lib/errors/problem/problem-code'
+import { lastResult } from '@/features/agent/lib/last-result'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import type { TurnFacts } from '@/features/agent/stores/prompt/turn-facts'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
-import type { UserItem } from '@/features/agent/stores/item/kind/user-item'
+import type { UserItem } from '@/features/agent/stores/item/dialogue/user-item'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 import type { SendFailure } from '@/features/agent/stores/outbox/send-failure'
 import type { Retractable } from '@/features/agent/stores/outbox/retractable'
 
-const MAX_PROMPT_TEXT_BYTES = 64 * 1024
+const BYTES_PER_KB = 1024
+const MAX_PROMPT_TEXT_KB = 64
+const MAX_PROMPT_TEXT_BYTES = MAX_PROMPT_TEXT_KB * BYTES_PER_KB
 const SERVER_ERROR_STATUS = 500
 const QUEUED = 'queued'
 const SENDING = 'sending'
@@ -18,9 +21,9 @@ const FINISHED_STATES: readonly string[] = ['settled', 'refused', 'retracted']
 
 export const SESSION_LOST_TEXT = 'The session was lost. Start a new conversation to send this.'
 
-const RECORDED_CODES = new Set<ProblemCode>(['request_outcome_uncertain', 'session_lost'])
+const RECORDED_CODES: readonly ProblemCode[] = ['request_outcome_uncertain', 'session_lost']
 
-const recorded = (code?: ProblemCode) => code !== undefined && RECORDED_CODES.has(code)
+const recorded = (code?: ProblemCode) => code !== undefined && RECORDED_CODES.includes(code)
 const unknownOutcome = (failure: SendFailure) =>
   failure.status === undefined || failure.status >= SERVER_ERROR_STATUS
 
@@ -169,15 +172,18 @@ export function newestRetractable(items: OutboxItem[], feed: ChatFeed): Retracta
   return retractablePrompt(feed, lastCrowbarPrompt(feed))
 }
 
-const pendingByPrompts = new WeakMap<TurnFacts['prompts'], boolean>()
+export function pendingPromptMemo() {
+  return lastResult(
+    (prompts: TurnFacts['prompts']) => prompts,
+    (prompts) => Object.values(prompts).some((fact) => fact.state === PENDING),
+  )
+}
 
-export function deliveryPending(items: OutboxItem[] | undefined, facts: TurnFacts | undefined) {
+export function deliveryPending(
+  items: OutboxItem[] | undefined,
+  facts: TurnFacts | undefined,
+  promptPending: ReturnType<typeof pendingPromptMemo>,
+) {
   if (items?.some((item) => item.state === SENDING)) return true
-  if (!facts) return false
-  let pending = pendingByPrompts.get(facts.prompts)
-  if (pending === undefined) {
-    pending = Object.values(facts.prompts).some((fact) => fact.state === PENDING)
-    pendingByPrompts.set(facts.prompts, pending)
-  }
-  return pending
+  return facts ? promptPending(facts.prompts) : false
 }

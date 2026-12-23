@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SettingsVerticalTabs } from '@/features/settings/components/nav/settings-vertical-tabs'
 import type { SettingsTabItem } from '@/features/settings/components/nav/settings-tab-item'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const Icon = () => <svg />
 const tabs: SettingsTabItem[] = [

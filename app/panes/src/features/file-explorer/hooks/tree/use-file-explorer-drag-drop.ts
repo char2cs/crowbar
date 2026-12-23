@@ -9,8 +9,8 @@ import {
   type RefObject,
   type SetStateAction,
 } from 'react'
-import { moveFile } from '@/features/file-system/controllers/platform'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import { moveFile } from '@/features/file-system/directory/platform'
+import type { FileEntry } from '@/features/file-system/file-entry'
 import {
   endFileDrag,
   resolveDropTarget,
@@ -19,7 +19,7 @@ import {
   startFileDrag,
 } from '@/features/panes/stores/drag-store'
 import { openDocument } from '@/features/editor/documents/open/open-document'
-import { actionErrorMessage } from '@/features/hosts/lib/failure/host-failure-notice'
+import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
 import { workspaceRef } from '@/lib/api/document/documents'
 import { getDirName, getPathSeparator, joinPath } from '@/lib/file/file-paths'
 

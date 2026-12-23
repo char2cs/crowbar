@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
-import { LinkKit } from '@/components/editor/plugins/inline/link-kit'
+import { LinkKit } from '@/components/editor/link-kit'
 
 const openWorkspaceLinkInBrowserTab = vi.hoisted(() => vi.fn(async () => {}))
 

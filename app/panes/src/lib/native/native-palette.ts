@@ -14,7 +14,7 @@ export interface NativePalette {
   } | null
 }
 
-function colorOf(host: Element, name: string): string {
+export function colorOf(host: Element, name: string): string {
   const raw = getComputedStyle(host).getPropertyValue(name).trim()
   const probe = document.createElement('span')
   probe.style.color = raw

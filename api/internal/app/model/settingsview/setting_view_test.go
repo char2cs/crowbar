@@ -25,6 +25,11 @@ func TestSettingViewOf(t *testing.T) {
 			setting.Value{Key: "git.mode", Space: "s1", Raw: "slow"},
 			settingsview.SettingView{Key: "git.mode", Space: "s1", Value: "slow"},
 		},
+		{
+			"reset value",
+			setting.Value{Key: "git.mode", Raw: "fast", Reset: true},
+			settingsview.SettingView{Key: "git.mode", Value: "fast", Reset: true},
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

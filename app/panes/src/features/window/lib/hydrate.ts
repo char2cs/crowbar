@@ -7,6 +7,8 @@ import {
 } from '@/lib/persistence/layout/workspace-layout'
 import { entityOf, entityStore, type EntityState } from '@/core/entities/entity/entity-store'
 import { chatHostOf } from '@/lib/host/host-resolve'
+import { isHostSynced } from '@/core/entities/sidebar/host-synced'
+import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { restoreWindowPaneState } from '@/features/panes/lib/view/view-repair'
@@ -16,7 +18,7 @@ import {
   validateLoadedBuffers,
 } from '@/features/panes/lib/layout/persisted-layout'
 import { getFirstLeafId } from '@/features/panes/lib/layout/pane-layout'
-import { putDrafts } from '@/features/editor/documents/registry/draft-store'
+import { putDrafts } from '@/features/editor/documents/draft-store'
 import { restoreDocuments } from '@/features/editor/documents/open/restore-documents'
 import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 
@@ -69,8 +71,19 @@ function unplaceChatPanes(layout: WorkspaceLayout): WorkspaceLayout {
   return { ...layout, panes }
 }
 
-function placeFrom(s: EntityState): boolean {
-  const definitive = !s.unread.projects?.length
+interface Restored {
+  hostId: string
+  chatId: string
+  placed: Map<string, string>
+  gone: Set<string>
+}
+
+function sortRestored(s: EntityState, { hostId, chatId, placed, gone }: Restored): void {
+  if (entityOf(s, 'thread', hostId, chatId)) return void placed.set(chatId, chatId)
+  if (!entityOf(s, 'chat', hostId, chatId)) gone.add(chatId)
+}
+
+function placeFrom(s: EntityState): void {
   const { panes, views } = windowPaneStore.getState()
   const placed = new Map<string, string>()
   const gone = new Set<string>()
@@ -79,26 +92,19 @@ function placeFrom(s: EntityState): boolean {
     const chatId = !pane.workspaceId && inView ? pane.chatId : null
     if (!chatId) continue
     const hostId = chatHostOf(chatId)
-    if (!hostId) continue
-    const chat = entityOf(s, 'chat', hostId, chatId)
-    if (chat?.workspaceId) placed.set(chatId, chat.workspaceId)
-    if (!chat && definitive) gone.add(chatId)
+    if (hostId) sortRestored(s, { hostId, chatId, placed, gone })
   }
   if (placed.size > 0 || gone.size > 0) {
     windowPaneStore.getState().paneActions.placeRestoredMembers(placed, gone)
   }
-  return definitive
-}
-
-function projectsUnchanged(s: EntityState, prev: EntityState): boolean {
-  return prev.loaded.projects && s.unread === prev.unread
 }
 
 export function placeRestoredPanesOnceSynced(): void {
   const now = entityStore.getState()
-  if (now.loaded.projects && placeFrom(now)) return
-  const stop = entityStore.subscribe((s, prev) => {
-    if (!s.loaded.projects || projectsUnchanged(s, prev)) return
-    if (placeFrom(s)) stop()
+  if (isHostSynced(now, LOCAL_HOST.id)) return placeFrom(now)
+  const stop = entityStore.subscribe((s) => {
+    if (!isHostSynced(s, LOCAL_HOST.id)) return
+    stop()
+    placeFrom(s)
   })
 }

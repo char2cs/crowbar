@@ -5,6 +5,9 @@ import (
 	"errors"
 	"slices"
 	"testing"
+	"unsafe"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 
 	"go.bytecodealliance.org/cm"
 
@@ -48,7 +51,7 @@ func encodeError(failure fault.Error) types.Error {
 }
 
 func table(source *domainmigration.Migration) migration.Imports {
-	return migration.Imports{Handoff: func() result {
+	return migration.Imports{Release: handover.Free, Handoff: func() result {
 		entries, err := source.Handoff()
 		if err != nil {
 			var failure fault.Error
@@ -140,4 +143,43 @@ func (tc failureCase) check(t *testing.T) {
 	if !errors.As(err, &got) || got != tc.want {
 		t.Fatalf("Handoff() error = %+v, want %+v", got, tc.want)
 	}
+}
+
+func TestHandoffReleasesEveryHostBufferOnce(t *testing.T) {
+	freed := released{}
+	records := []cm.Tuple[string, cm.List[uint8]]{{F0: handed("locks"), F1: cm.ToList([]byte("kept"))}}
+	source := migration.New(migration.Imports{Release: freed.release, Handoff: func() result {
+		return cm.OK[result](cm.ToList(records))
+	}})
+	got, err := source.Handoff()
+	carried := len(got) == 1 && got[0].Key == "locks"
+	if err != nil || !carried {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	freed.requireOnce(t, 3)
+}
+
+type released map[unsafe.Pointer]int
+
+func (r released) release(held unsafe.Pointer) {
+	r[held]++
+}
+
+func (r released) requireOnce(
+	t *testing.T,
+	want int,
+) {
+	t.Helper()
+	if len(r) != want {
+		t.Fatalf("released %d buffers, want %d", len(r), want)
+	}
+	for _, times := range r {
+		if times != 1 {
+			t.Fatalf("a buffer was released %d times", times)
+		}
+	}
+}
+
+func handed(text string) string {
+	return string([]byte(text))
 }

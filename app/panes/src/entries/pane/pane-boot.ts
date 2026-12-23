@@ -1,15 +1,15 @@
-import '../../index.css'
+import '@/index.css'
 import '@/styles/shell/shell-crossfade.css'
 import '@/lib/transport/polyfill'
 import { enableMapSet } from 'immer'
 import { connectDaemonEvents } from '@/lib/events/connect'
 import { ensureStartupAppearanceApplied } from '@/features/settings/lib/appearance/appearance-bootstrap'
-import { initializeIconThemes } from '@/extensions/icon-themes/icon-theme-initializer'
-import { installHostHooks } from '@/features/hosts/lib/transport/install-host-hooks'
-import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
+import { initializeIconThemes } from '@/extensions/icon-theme-initializer'
+import { bindCore } from '@/entries/bind-core'
+import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { installGlobalReporting } from '@/lib/errors/report'
 import { startStream } from '@/core/stream/stream'
-import { followWorkspaceScopes } from '@/lib/workspace/scope/follow-workspace-scopes'
+import { followSpaces } from '@/core/entities/entity/follow-spaces'
 import { shellChannel } from '@/sdk/shell/shell-channel'
 import { PaneClient } from '@/sdk/pane/pane-client'
 import { followTheme } from '@/sdk/theme/theme'
@@ -33,11 +33,11 @@ export function bootPane(typeId: string): BootedPane {
   ensureStartupAppearanceApplied()
   paintPaneSurface(document.body, typeId)
   enableMapSet()
-  installHostHooks()
+  bindCore()
   installRemoteLoopbackNotice()
   installGlobalReporting()
-  followWorkspaceScopes()
   startStream()
+  followSpaces()
   connectDaemonEvents()
   initializeIconThemes()
 

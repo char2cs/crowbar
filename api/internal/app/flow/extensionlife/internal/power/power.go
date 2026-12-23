@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/apply"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
 type power struct {
@@ -26,11 +27,12 @@ func New(
 func (l *power) Enable(
 	ctx context.Context,
 	id extension.ID,
+	decision registry.Decision,
 ) error {
 	if err := l.cancel.Cancel(ctx, id); err != nil {
 		return fmt.Errorf("extensionlife: enable %s: %w", id, err)
 	}
-	if err := l.power.Enable(ctx, id); err != nil {
+	if err := l.power.Enable(ctx, id, decision); err != nil {
 		return fmt.Errorf("extensionlife: enable %s: %w", id, err)
 	}
 	return nil

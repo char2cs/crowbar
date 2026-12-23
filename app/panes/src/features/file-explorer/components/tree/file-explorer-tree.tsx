@@ -1,21 +1,24 @@
 import type React from 'react'
 import { memo, useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useEventListener } from '@/hooks/use-event-listener'
-import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
+import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
 import { fileOpenBenchmark } from '@/features/editor/lib/file-open-benchmark'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
-import { selectWorkspaces, useSelect } from '@/core/entities/selection/select'
+import type { FileEntry } from '@/features/file-system/file-entry'
+import { selectRoots, useSelect } from '@/core/entities/selection/select'
 import { SidebarEmptyActionState } from '@/components/ui/sidebar/sidebar-empty-action-state'
 import { cn } from '@/lib/styling/class-names'
-import { useFileExplorerContextMenu } from '../../hooks/action/use-file-explorer-context-menu'
-import { useFileExplorerDialogs } from '../../hooks/action/use-file-explorer-dialogs'
-import { useFileExplorerDragDrop } from '../../hooks/tree/use-file-explorer-drag-drop'
-import { useFileExplorerInlineEditing } from '../../hooks/action/use-file-explorer-inline-editing'
-import { useFileExplorerSync } from '../../hooks/tree/use-file-explorer-sync'
-import { useFileExplorerVisibleRows } from '../../hooks/tree/use-file-explorer-visible-rows'
-import { useFilteredFileTree } from '../../hooks/search/use-filtered-file-tree'
-import { useTreeContainerEvents } from '../../hooks/tree/use-tree-container-events'
-import { useTreeSearch, useTreeSearchNavigation } from '../../hooks/search/use-tree-search'
+import { useFileExplorerContextMenu } from '@/features/file-explorer/hooks/action/use-file-explorer-context-menu'
+import { useFileExplorerDialogs } from '@/features/file-explorer/hooks/action/use-file-explorer-dialogs'
+import { useFileExplorerDragDrop } from '@/features/file-explorer/hooks/tree/use-file-explorer-drag-drop'
+import { useFileExplorerInlineEditing } from '@/features/file-explorer/hooks/action/use-file-explorer-inline-editing'
+import { useFileExplorerSync } from '@/features/file-explorer/hooks/tree/use-file-explorer-sync'
+import { useFileExplorerVisibleRows } from '@/features/file-explorer/hooks/tree/use-file-explorer-visible-rows'
+import { useFilteredFileTree } from '@/features/file-explorer/hooks/use-filtered-file-tree'
+import { useTreeContainerEvents } from '@/features/file-explorer/hooks/tree/use-tree-container-events'
+import {
+  useTreeSearch,
+  useTreeSearchNavigation,
+} from '@/features/file-explorer/hooks/use-tree-search'
 import { FileExplorerDialogs } from '../dialog/file-explorer-dialogs'
 import { FileExplorerSearchHeader } from '../search/file-explorer-search-header'
 import { FileExplorerTreeRows, getFileTreeRowId } from './file-explorer-tree-rows'
@@ -165,7 +168,7 @@ function useExplorerMenu(
   startInlineEditing: ReturnType<typeof useFileExplorerInlineEditing>['startInlineEditing'],
 ) {
   const { workspaceId, rootFolderPath } = props
-  const isLocked = useSelect((s) => selectWorkspaces(s)[workspaceId ?? '']?.status === 'locked')
+  const isLocked = useSelect((s) => selectRoots(s)[workspaceId ?? '']?.readOnly === true)
   return useFileExplorerContextMenu({
     workspaceId,
     rootFolderPath,

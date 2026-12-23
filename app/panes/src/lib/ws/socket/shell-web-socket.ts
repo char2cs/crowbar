@@ -84,6 +84,8 @@ export class ShellWebSocket {
       this.socket.close()
       return
     }
+    if (this.readyState === CLOSED) return
     this.readyState = CLOSED
+    this.onclose?.()
   }
 }

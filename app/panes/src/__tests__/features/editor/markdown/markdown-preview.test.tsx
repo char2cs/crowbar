@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { fireEvent, render, waitFor } from '@testing-library/react'
 import { createElement, StrictMode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -11,7 +12,7 @@ vi.mock('@/features/editor/documents/open/open-document', async (importOriginal)
   ...(await importOriginal<typeof import('@/features/editor/documents/open/open-document')>()),
   openDocument,
 }))
-vi.mock('@/features/file-system/controllers/platform', () => ({ exists }))
+vi.mock('@/features/file-system/directory/platform', () => ({ exists }))
 vi.mock('@/lib/native/external-open', () => ({ openExternalUrl }))
 
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/editor/documents'
@@ -21,7 +22,7 @@ import { MarkdownPreview } from '@/features/editor/markdown/markdown-preview'
 import { installPreviewOpener } from '@/features/editor/documents/open/open-preview'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import type { MarkdownPreviewContent } from '@/features/panes/types/content/markdown-preview-content'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
@@ -30,15 +31,13 @@ import { createWorkspaceStore } from '@/features/workspace/stores/workspace-stor
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const MARKDOWN = Array.from({ length: 10 }, (_, i) => `# Heading ${i}\n\nBody ${i}\n`).join('\n')
 
@@ -243,12 +242,12 @@ describe('MarkdownPreview links to a loopback address', () => {
     installRemoteLoopbackNotice()
     vi.clearAllMocks()
     resetHostWorld()
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+    resetKnownThreads()
     vi.spyOn(toast, 'info').mockReturnValue('')
     pairRemoteHost('h1', 'Build box')
     loadProjects(projectOn('p-remote', 'h1'), projectOn('p-local', 'local'))
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
-    recordWorkspaceScope({ projectId: 'p-local', repoId: 'r', wsId: 'w-local' })
+    knowThread({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-local', repoId: 'r', wsId: 'w-local' })
   })
   afterEach(() => {
     vi.restoreAllMocks()

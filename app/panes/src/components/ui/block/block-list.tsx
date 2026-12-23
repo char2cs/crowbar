@@ -7,8 +7,8 @@ import type { TListElement } from 'platejs'
 import { isOrderedList } from '@platejs/list'
 import type { PlateElementProps, RenderNodeWrapper } from 'platejs/react'
 
-import { TodoLi } from '@/components/ui/todo/todo-li'
-import { TodoMarker } from '@/components/ui/todo/todo-marker'
+import { TodoLi } from '@/components/ui/todo-li'
+import { TodoMarker } from '@/components/ui/todo-marker'
 
 const config: Record<
   string,

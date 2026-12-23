@@ -72,11 +72,13 @@ func (s *readService) installedEntries(
 		if declErr != nil {
 			return nil, declErr
 		}
-		value, readErr := s.read(ctx, decl, settingdeclaration.ScopedSpace(decl, space))
+		values, readErr := s.listed(ctx, decl, space)
 		if readErr != nil {
 			return nil, readErr
 		}
-		entries = append(entries, ExtensionEntry{Extension: id, Setting: registered, Value: value})
+		for _, value := range values {
+			entries = append(entries, ExtensionEntry{Extension: id, Setting: registered, Value: value})
+		}
 	}
 	return entries, nil
 }
@@ -91,11 +93,49 @@ func (s *readService) list(
 ) {
 	values = make([]domainsetting.Value, 0, len(decls))
 	for _, decl := range decls {
-		value, readErr := s.read(ctx, decl, settingdeclaration.ScopedSpace(decl, space))
+		listed, readErr := s.listed(ctx, decl, space)
 		if readErr != nil {
 			return nil, readErr
 		}
-		values = append(values, value)
+		values = append(values, listed...)
+	}
+	return values, nil
+}
+
+func (s *readService) listed(
+	ctx context.Context,
+	decl settingdeclaration.Declaration,
+	space string,
+) (
+	values []domainsetting.Value,
+	err error,
+) {
+	if decl.Scope == domainsetting.ScopeSpace && space == "" {
+		return s.everySpace(ctx, decl)
+	}
+	value, err := s.read(ctx, decl, settingdeclaration.ScopedSpace(decl, space))
+	if err != nil {
+		return nil, err
+	}
+	return []domainsetting.Value{value}, nil
+}
+
+func (s *readService) everySpace(
+	ctx context.Context,
+	decl settingdeclaration.Declaration,
+) (
+	values []domainsetting.Value,
+	err error,
+) {
+	stored, err := s.store.ListByPrefix(ctx, extension.ID(decl.Key.Prefix()))
+	if err != nil {
+		return nil, fmt.Errorf("setting %s: list: %w", decl.Key, err)
+	}
+	for _, value := range stored {
+		if value.Key != decl.Key || value.Space == "" {
+			continue
+		}
+		values = append(values, effective(decl, value.Space, &value))
 	}
 	return values, nil
 }
@@ -115,10 +155,18 @@ func (s *readService) read(
 	if err != nil {
 		return domainsetting.Value{}, fmt.Errorf("setting %s: read: %w", decl.Key, err)
 	}
-	if stored != nil {
-		return *stored, nil
+	return effective(decl, space, stored), nil
+}
+
+func effective(
+	decl settingdeclaration.Declaration,
+	space string,
+	stored *domainsetting.Value,
+) domainsetting.Value {
+	if stored != nil && !stored.Reset {
+		return *stored
 	}
-	return domainsetting.Value{Key: decl.Key, Space: space, Raw: decl.Fallback}, nil
+	return domainsetting.Value{Key: decl.Key, Space: space, Raw: decl.Fallback, Reset: stored != nil}
 }
 
 func New(

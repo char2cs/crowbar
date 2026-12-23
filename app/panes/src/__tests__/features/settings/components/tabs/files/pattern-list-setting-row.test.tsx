@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { PatternListSettingRow } from '@/features/settings/components/tabs/files/pattern-list-setting-row'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const patterns = () => useSettingsStore.getState().settings.hiddenFilePatterns
 

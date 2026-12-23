@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 )
@@ -25,6 +26,7 @@ type recovering struct {
 		List(ctx context.Context) ([]record.Record, error)
 	}
 	parked interface {
+		Failing(ctx context.Context) ([]string, error)
 		Restarted(ctx context.Context, threadID string) error
 	}
 }
@@ -44,13 +46,22 @@ func (r recovering) Run(
 func (r recovering) clearParked(
 	ctx context.Context,
 ) error {
+	failing, err := r.parked.Failing(ctx)
+	if err != nil {
+		return fmt.Errorf("agent: recover: list parked reports: %w", err)
+	}
+	if len(failing) == 0 {
+		return nil
+	}
 	records, err := r.records.List(ctx)
 	if err != nil {
 		return fmt.Errorf("agent: recover: list threads: %w", err)
 	}
 	var failures []error
 	for _, found := range records {
-		failures = append(failures, r.parked.Restarted(ctx, found.ID))
+		if slices.Contains(failing, found.ID) {
+			failures = append(failures, r.parked.Restarted(ctx, found.ID))
+		}
 	}
 	return errors.Join(failures...)
 }

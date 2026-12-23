@@ -8,7 +8,7 @@ pub(crate) enum Dismissal {
 }
 
 impl Dismissal {
-    pub(crate) fn ask(&mut self) -> PaneModalEvent {
+    pub(super) fn ask(&mut self) -> PaneModalEvent {
         if *self == Self::Immediate {
             return PaneModalEvent::Close;
         }

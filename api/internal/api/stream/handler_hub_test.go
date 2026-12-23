@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -32,6 +33,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/bus"
 	"github.com/char2cs/crowbar/api/internal/engine/bus/port"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/decorationwire"
+	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 )
 
 const (
@@ -151,9 +155,62 @@ func (s *wireSocket) CloseWith(
 }
 
 const wireDecorationChange = `{"revision":4,
-	"changed":[{"key":{"owner":"git","space":"s1","target":{"kind":"thread","id":"t-ready"},"surface":"row.badges"},
-		"items":[{"kind":"badge","data":{"text":"M"}}]}],
+	"changed":%s,
 	"removed":[{"owner":"git","space":"s1","target":{"kind":"folder","id":"f-owned"},"surface":"row.subtitle"}]}`
+
+type wireItem struct {
+	Kind string `json:"kind"`
+	Data any    `json:"data"`
+}
+
+type wirePlacement struct {
+	surface string
+	item    wireItem
+}
+
+func wireDecorationPlacements() (
+	placed []wirePlacement,
+	err error,
+) {
+	named, path := "git.openReview", "notes.txt"
+	params := []witabi.Tuple2[string, string]{{F0: "path", F1: path}}
+	segments := []wittypes.Segment{{Text: "main", Tone: wittypes.ToneMuted, Mono: true}}
+	subtitle, subtitleErr := decorationwire.FromSubtitle(wittypes.Subtitle{Segments: segments, Priority: 2})
+	badge, badgeErr := decorationwire.FromBadge(wittypes.Badge{Text: new("M"), Tone: wittypes.ToneWarning})
+	chip, chipErr := decorationwire.FromChip(wittypes.Chip{Icon: new("pr"), Segments: segments, Action: &named})
+	notice, noticeErr := decorationwire.FromNotice(wittypes.Notice{Text: "moved", Tone: wittypes.ToneAccent, Action: &named, Params: params})
+	actions := decorationwire.FromActionStates([]wittypes.ActionState{{Id: named, Enabled: true, Checked: new(false), Params: params}})
+	return []wirePlacement{
+		{surface: "row.badges", item: wireItem{Kind: "badge", Data: badge}},
+		{surface: "row.subtitle", item: wireItem{Kind: "subtitle", Data: subtitle}},
+		{surface: "thread-header.chips", item: wireItem{Kind: "chip", Data: chip}},
+		{surface: "thread.notices", item: wireItem{Kind: "notice", Data: notice}},
+		{surface: "composer.actions", item: wireItem{Kind: "actions", Data: actions}},
+	}, errors.Join(subtitleErr, badgeErr, chipErr, noticeErr)
+}
+
+func wireDecorationChanges() (
+	changed []byte,
+	err error,
+) {
+	placed, err := wireDecorationPlacements()
+	if err != nil {
+		return nil, err
+	}
+	entries := make([]map[string]any, 0, len(placed))
+	for _, one := range placed {
+		entries = append(entries, map[string]any{
+			"key": map[string]any{
+				"owner":   "git",
+				"space":   "s1",
+				"target":  map[string]string{"kind": "thread", "id": "t-ready"},
+				"surface": one.surface,
+			},
+			"items": []wireItem{one.item},
+		})
+	}
+	return json.Marshal(entries)
+}
 
 type wireExample struct {
 	Name string          `json:"name"`
@@ -356,7 +413,10 @@ func (r *wireRig) spaceFrames() {
 	c.record("folder gone")
 	require.NoError(r.t, r.bus.Append(ctx, event.Fact{ID: "e2", Name: event.ThreadDeleted, Target: "t-ready", Space: "s1"}))
 	c.record("thread gone")
-	r.bus.Signal(event.Signal{Name: event.DecorationsChanged, Target: "s1", Revision: 4, Payload: []byte(wireDecorationChange)})
+	changed, err := wireDecorationChanges()
+	require.NoError(r.t, err)
+	change := fmt.Appendf(nil, wireDecorationChange, changed)
+	r.bus.Signal(event.Signal{Name: event.DecorationsChanged, Target: "s1", Revision: 4, Payload: change})
 	c.record("signal decorations.changed")
 	r.bus.Signal(event.Signal{Name: event.SlotChanged, Target: "s1", Revision: 5})
 	c.record("signal slot.changed")

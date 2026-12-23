@@ -1,7 +1,7 @@
-import type { DocumentRegistry } from '@/features/editor/documents/registry/document-registry'
+import type { DocumentRegistry } from '@/features/editor/documents/document-registry'
 import type { IModelLike } from '@/features/editor/documents/model/i-model-like'
-import type { IEditorLike } from '@/features/editor/lib/adapter/i-editor-like'
-import type { MonacoEditorApi } from '@/features/editor/lib/adapter/monaco-editor-api'
+import type { IEditorLike } from '@/features/editor/lib/monaco-api/i-editor-like'
+import type { MonacoEditorApi } from '@/features/editor/lib/monaco-api/monaco-editor-api'
 
 interface PaneState {
   editor: IEditorLike

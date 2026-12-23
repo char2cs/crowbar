@@ -1,6 +1,6 @@
 import { hasWindow } from '@/features/settings/lib/shell/browser-environment'
 import { DARK_SCHEME_QUERY, SYSTEM } from '@/features/settings/lib/appearance/system-theme'
-import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
+import type { ThemeMode } from '@/features/settings/types/theme-mode'
 
 export class SystemThemeSync {
   private removeListener: (() => void) | null = null

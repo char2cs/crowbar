@@ -1,11 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HostStream } from '@/core/stream/host-stream'
-import type { Frame } from '@/core/stream/frame/frame'
+import type { Frame } from '@/core/frame'
 import type { ScopeKindHandler } from '@/core/stream/scope/scope-kind-handler'
+import { startStream } from '@/core/stream/stream'
+import { followSpaces } from '@/core/entities/entity/follow-spaces'
+import { resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const wire = vi.hoisted(() => {
   const state = {
     sent: [] as unknown[],
+    sentTo: {} as Record<string, unknown[]>,
+    by: {} as Record<string, (raw: unknown) => void>,
     deliver: (_raw: unknown) => {},
     drop: () => {},
     stopped: 0,
@@ -13,11 +19,15 @@ const wire = vi.hoisted(() => {
   const stop = () => {
     state.stopped++
   }
-  const subscribe = (_endpoint: string, cb: (raw: unknown) => void) => {
+  const subscribe = (endpoint: string, cb: (raw: unknown) => void) => {
     state.deliver = cb
+    state.by[endpoint] = cb
     return stop
   }
-  const send = (_endpoint: string, data: unknown) => void state.sent.push(data)
+  const send = (endpoint: string, data: unknown) => {
+    state.sent.push(data)
+    ;(state.sentTo[endpoint] ??= []).push(data)
+  }
   const onDrop = (_endpoint: string, listener: () => void) => {
     state.drop = listener
     return () => {}
@@ -31,13 +41,14 @@ vi.mock('@/core/stream/ws-manager', () => ({ wsManager: wire.wsManager }))
 let stream: HostStream
 const frames: Frame[] = []
 const handler: ScopeKindHandler = { frame: (_hostId, f) => void frames.push(f) }
-const sentOps = () => wire.sent.filter((m) => (m as { scope?: string }).scope !== 'projects')
+const HOST_SCOPES = ['spaces', 'operations']
+const sentOps = () => wire.sent.filter((m) => !HOST_SCOPES.includes((m as { scope: string }).scope))
 
 beforeEach(() => {
   wire.sent.length = 0
   wire.stopped = 0
   frames.length = 0
-  stream = new HostStream('local', new Map([['chat', handler]]))
+  stream = new HostStream('local', () => ({ chat: handler }))
   stream.start()
   wire.deliver({ t: 'ready', epoch: 'e1' })
   wire.sent.length = 0
@@ -122,8 +133,20 @@ describe('HostStream', () => {
     stream.onSignal('chat:a', 'ping', wanted)
     stream.onSignal('chat:a', 'pong', other)
     wire.deliver({ t: 'signal', scope: 'chat:a', kind: 'ping', data: 7 })
-    expect(wanted).toHaveBeenCalledWith(7)
+    expect(wanted).toHaveBeenCalledWith(7, undefined)
+    wire.deliver({ t: 'signal', scope: 'chat:a', kind: 'ping', id: 'git', data: 8 })
+    expect(wanted).toHaveBeenLastCalledWith(8, 'git')
     expect(other).not.toHaveBeenCalled()
+  })
+
+  it('reports an entity kind it does not know and keeps the scope', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    stream.hold('chat:a')
+    wire.deliver({ t: 'entity', scope: 'chat:a', kind: 'widget', id: 'x' })
+    wire.deliver({ t: 'synced', scope: 'chat:a' })
+    expect(logged).toHaveBeenCalledWith('Stream chat:a:', expect.anything())
+    expect(stream.holding('chat:a')).toBe(true)
+    expect(frames.at(-1)).toEqual({ t: 'synced', scope: 'chat:a' })
   })
 
   it('frames for a scope nobody holds are ignored', () => {
@@ -134,5 +157,50 @@ describe('HostStream', () => {
   it.each([1, 2, 3])('stop called %i times lets go of the socket once', (calls) => {
     for (let i = 0; i < calls; i++) stream.stop()
     expect(wire.stopped).toBe(1)
+  })
+})
+
+describe('the spaces a host lists', () => {
+  const LOCAL = '/v1/stream'
+  const REMOTE = 'crowbar://host-1/v1/stream'
+  const space = (id: string, gone?: true) => ({
+    t: 'entity',
+    scope: 'spaces',
+    kind: 'space',
+    id,
+    ...(gone ? { gone } : { data: { id, name: id, root: `/${id}`, order: 0 } }),
+  })
+  let stops: (() => void)[] = []
+
+  beforeEach(() => {
+    stream.stop()
+    wire.sentTo = {}
+    resetEntities()
+    pairRemoteHost('host-1')
+    stops = [startStream(), followSpaces()]
+    wire.by[LOCAL]({ t: 'ready', epoch: 'e1' })
+    wire.by[REMOTE]({ t: 'ready', epoch: 'h1' })
+  })
+
+  afterEach(() => {
+    for (const stop of stops) stop()
+    resetHostWorld()
+  })
+
+  it('holds spaces and operations, then one scope per space, per host, until it is gone', () => {
+    const boot = [
+      { op: 'sub', scope: 'spaces' },
+      { op: 'sub', scope: 'operations' },
+    ]
+    expect(wire.sentTo[LOCAL]).toEqual(boot)
+    expect(wire.sentTo[REMOTE]).toEqual(boot)
+
+    wire.by[LOCAL](space('s1'))
+    wire.by[LOCAL]({ t: 'synced', scope: 'spaces' })
+    expect(wire.sentTo[LOCAL].slice(2)).toEqual([{ op: 'sub', scope: 'space:s1' }])
+    expect(wire.sentTo[REMOTE]).toEqual(boot)
+
+    wire.by[LOCAL](space('s1', true))
+    expect(wire.sentTo[LOCAL].slice(3)).toEqual([{ op: 'unsub', scope: 'space:s1' }])
   })
 })

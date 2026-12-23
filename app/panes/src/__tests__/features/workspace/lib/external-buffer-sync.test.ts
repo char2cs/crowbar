@@ -40,8 +40,7 @@ const { findDocumentBuffer, openDocument } =
   await import('@/features/editor/documents/open/open-document')
 const { reconnectStream, streamDaemon } =
   await import('@/__tests__/__fixtures__/daemon/stream-daemon')
-const { useFileWatcherStore } =
-  await import('@/features/file-system/controllers/file-watcher-store')
+const { useFileWatcherStore } = await import('@/features/file-system/watcher/file-watcher-store')
 const { loadEditorHost } = await import('@/features/editor/host/editor-host')
 
 const README = workspaceRef('ws-1', 'README.md')

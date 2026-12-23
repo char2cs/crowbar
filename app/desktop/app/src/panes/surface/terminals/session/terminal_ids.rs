@@ -27,7 +27,7 @@ pub(crate) struct TerminalIds {
 }
 
 impl TerminalIds {
-    pub(crate) fn contains(
+    pub(super) fn contains(
         &self,
         pane: &PaneId,
     ) -> bool {

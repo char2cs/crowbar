@@ -1,6 +1,6 @@
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
 import type { StepPosition } from '@/features/agent/composer/choice/option/step-position'
-import { positioned } from '@/features/agent/composer/handle/positioned'
+import { positioned } from '@/features/agent/composer/positioned'
 
 const CARET_SIZE = 14
 

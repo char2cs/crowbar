@@ -73,8 +73,4 @@ export class CdpDriver {
     })
     writeFileSync(file, Buffer.from(data, 'base64'))
   }
-
-  async reload() {
-    await this.send('Page.reload')
-  }
 }

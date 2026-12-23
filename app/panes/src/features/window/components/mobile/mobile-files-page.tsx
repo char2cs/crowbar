@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { FolderSimpleIcon } from '@phosphor-icons/react'
 import { ChatThreadHeaderView } from '@/features/tabs/components/header/chat-thread-header-view'
-import type { NativeFiles } from '@/features/window/native-chrome/types/screen/native-files'
+import type { NativeFiles } from '@/features/window/native-chrome/screen/native-files'
 import { receiveShellSnapshots } from '@/lib/shell/shell-page-bridge'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
 import { MobileFilesList } from './mobile-files-list'

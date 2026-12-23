@@ -1,4 +1,4 @@
-import type { Settings } from '@/features/settings/types/state/settings'
+import type { Settings } from '@/features/settings/types/settings'
 
 const SAVE_DEBOUNCE_MS = 300
 

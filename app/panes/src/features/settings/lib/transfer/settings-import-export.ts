@@ -4,7 +4,7 @@ import {
 } from '@/features/settings/config/default-settings'
 import { normalizeSettings } from '@/features/settings/lib/storage/settings-normalization'
 import type { SettingsExportPayload } from '@/features/settings/lib/transfer/settings-export-payload'
-import type { Settings } from '@/features/settings/types/state/settings'
+import type { Settings } from '@/features/settings/types/settings'
 
 const SETTINGS_EXPORT_FORMAT = 'crowbar.settings'
 const SETTINGS_EXPORT_VERSION = 1

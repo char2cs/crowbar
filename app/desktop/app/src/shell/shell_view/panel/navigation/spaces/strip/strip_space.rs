@@ -4,7 +4,10 @@ use sidebar::Sink as _;
 
 use crate::shell::shell_view::ShellView;
 
+mod reopen;
 mod tab_menu;
+#[cfg(test)]
+mod test_support;
 
 impl ShellView {
     pub(crate) fn apply_listed(

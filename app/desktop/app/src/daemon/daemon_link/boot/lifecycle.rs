@@ -1,8 +1,6 @@
 use std::sync::Arc;
 
-mod answer_event;
-
-use answer_event::AnswerEvent;
+use super::answer_event::AnswerEvent;
 
 use crate::daemon::daemon_link::DaemonLink;
 use crate::daemon::daemon_link::boot::launch::try_launch;
@@ -75,6 +73,7 @@ mod tests {
 
     fn supervised(link: &DaemonLink) -> (Arc<Supervisor>, Receiver<DaemonEvent>) {
         let paths = DaemonPaths {
+            home: "/nonexistent".into(),
             socket: "/nonexistent/daemon.sock".into(),
             log: "/nonexistent/daemon.log".into(),
         };

@@ -551,6 +551,7 @@ func inventory() []route {
 		{http.MethodDelete, "/v1/extensions/:id", guarded},
 		{http.MethodPost, "/v1/extensions/:id/enable", guarded},
 		{http.MethodPost, "/v1/extensions/:id/disable", guarded},
+		{http.MethodPost, "/v1/extensions/:id/accept", guarded},
 		{http.MethodPost, "/v1/extensions/:id/restart", guarded},
 		{http.MethodGet, "/v1/settings", guarded},
 		{http.MethodGet, "/v1/settings/:key", guarded},
@@ -797,6 +798,7 @@ func TestNew_RunnerTokenReachesNoPermissionOrExtensionRoute(t *testing.T) {
 		{name: "enable an extension", method: http.MethodPost, path: "/v1/extensions/git/enable"},
 		{name: "disable an extension", method: http.MethodPost, path: "/v1/extensions/git/disable"},
 		{name: "install an extension", method: http.MethodPost, path: "/v1/extensions"},
+		{name: "accept an update", method: http.MethodPost, path: "/v1/extensions/git/accept"},
 		{name: "approve a permission", method: http.MethodPost, path: "/v1/permissions"},
 		{name: "revoke a permission", method: http.MethodDelete, path: "/v1/permissions/p1"},
 	}

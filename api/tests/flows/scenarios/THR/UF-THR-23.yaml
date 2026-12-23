@@ -6,7 +6,12 @@ given:
   - provider: claude-echo
 when:
   - key: mod+n
-  - wait-for: {event: entity, match: {/kind: chat}, deadline: 30s}
+  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
+  - wait-for: {event: synced, scope: "space:${space.main.id}", deadline: 30s}
+  - type: hello
+  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
+  - key: mod+enter
+  - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /data/lastTurn/status: done}, deadline: 30s}
   - key: mod+=
   - key: mod+-
   - key: mod+0

@@ -14,8 +14,8 @@ describe('paneChatWorkspaceId', () => {
     expect(paneChatWorkspaceId(pane)).toBe(expected)
   })
 
-  it('prefers the workspace the chat entity moved to over the pane record', () => {
-    writeChat({ id: 'c1', workspaceId: 'ws-b' })
-    expect(paneChatWorkspaceId({ chatId: 'c1', workspaceId: 'ws-a' })).toBe('ws-b')
+  it('prefers the chat’s own thread over the pane record', () => {
+    writeChat({ id: 'c1' })
+    expect(paneChatWorkspaceId({ chatId: 'c1', workspaceId: 'ws-a' })).toBe('c1')
   })
 })

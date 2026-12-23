@@ -1,7 +1,7 @@
 import type { FeedDelta } from '@/features/agent/api/feed/feed-delta'
 import { liveKey, textItemId } from '@/features/agent/stores/item/transcript-items'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
-import type { TextItem } from '@/features/agent/stores/item/kind/text-item'
+import type { TextItem } from '@/features/agent/stores/item/dialogue/text-item'
 
 export function fuller(text: string, next: string): string {
   const extendsText = next.length > text.length && next.startsWith(text)

@@ -45,3 +45,23 @@ func TestDismissFailed(t *testing.T) {
 	assert.Equal(t, domainoperation.Running, MustFind(t, ops, running).State)
 	assert.False(t, MustFind(t, ops, running).Dismissed)
 }
+
+func TestDismissFailedReadsOnlyTheFailuresItCanDismiss(t *testing.T) {
+	t.Parallel()
+
+	const (
+		matching = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d014"
+		unread   = "0b8f3a52-1f0e-4a8e-9a53-3a52f4c4d015"
+	)
+	ops, db := NewOps(t)
+	clock := NewClock()
+	_, err := startpkg.Record(context.Background(), ops, clock, SpecOf(matching), errors.New("boom"))
+	require.NoError(t, err)
+	MustStart(t, ops, clock, SpecOf(unread))
+	require.NoError(t, db.Exec("UPDATE operations SET items = ? WHERE id = ?", "not json", unread).Error)
+
+	err = dismiss.Failed(context.Background(), ops, clock, TestKind, SpecOf("").Subject)
+
+	require.NoError(t, err)
+	assert.True(t, MustFind(t, ops, matching).Dismissed)
+}

@@ -1,7 +1,12 @@
 package random
 
-import "go.bytecodealliance.org/cm"
+import (
+	"go.bytecodealliance.org/cm"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+)
 
 type Imports struct {
-	Bytes func(length uint64) cm.List[uint8]
+	Release handover.Release
+	Bytes   func(length uint64) cm.List[uint8]
 }

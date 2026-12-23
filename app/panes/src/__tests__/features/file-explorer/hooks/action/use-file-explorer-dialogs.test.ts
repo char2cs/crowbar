@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { readDirectory } = vi.hoisted(() => ({ readDirectory: vi.fn() }))
-vi.mock('@/features/file-system/controllers/platform', () => ({ readDirectory }))
+vi.mock('@/features/file-system/directory/platform', () => ({ readDirectory }))
 
 import { useFileExplorerDialogs } from '@/features/file-explorer/hooks/action/use-file-explorer-dialogs'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import type { SettingsTab } from '@/features/window/stores/ui/settings-tab'
+import type { SettingsTab } from '@/features/window/stores/settings-tab'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
 import { receiveShellSnapshots } from '@/lib/shell/shell-page-bridge'
 
@@ -14,6 +14,9 @@ const PHONE_TABS = {
   ),
   providers: lazy(() =>
     import('./mobile-agents-settings').then((m) => ({ default: m.MobileAgentsSettings })),
+  ),
+  extensions: lazy(() =>
+    import('./mobile-extensions-settings').then((m) => ({ default: m.MobileExtensionsSettings })),
   ),
 } satisfies Partial<Record<SettingsTab, unknown>>
 

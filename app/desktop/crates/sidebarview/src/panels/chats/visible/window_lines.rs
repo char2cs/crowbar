@@ -31,11 +31,10 @@ fn pitched(element: AnyElement) -> AnyElement {
 }
 
 fn draws_as_operation(row: &Row) -> bool {
-    let failed = matches!(
-        row.operation.as_ref().map(|operation| &operation.phase),
-        Some(OperationPhase::Failed { .. })
-    );
-    row.operation.is_some() && !(row.owned_root && failed)
+    let own_failure = row.operation.as_ref().is_some_and(|operation| {
+        matches!(operation.phase, OperationPhase::Failed { .. }) && operation.id.is_none()
+    });
+    row.operation.is_some() && !(row.owned_root && own_failure)
 }
 
 fn glides(
@@ -192,7 +191,7 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::RowKind;
+    use sidebar::{OperationId, RowKind};
 
     use super::*;
 
@@ -216,6 +215,7 @@ mod tests {
             phase,
             id: None,
             detail: None,
+            dismissible: true,
         });
         row
     }
@@ -236,6 +236,12 @@ mod tests {
             row.owned_root = owned_root;
             assert_eq!(draws_as_operation(&row), as_operation);
         }
+        let mut held = operation_row(failed());
+        held.owned_root = true;
+        if let Some(operation) = held.operation.as_mut() {
+            operation.id = Some(OperationId::from("action"));
+        }
+        assert!(draws_as_operation(&held), "a failed action of the root row");
     }
 
     #[test]

@@ -53,7 +53,7 @@ func newServices(
 		Feed:            newFeed(stage),
 		ChatReader:      feed.NewChatReader(stage.Records, stage.Transcript.Turns),
 		Recover:         newRecover(stage, parked),
-		DueMoves:        due.New(due.Deps{Ledger: ports.Ledger, Records: stage.Records}),
+		DueMoves:        due.New(due.Deps{Ledger: ports.Ledger, Sweep: ports.LedgerSweep, Records: stage.Records}),
 		ExtensionThreads: extension.New(extension.Deps{
 			Reader:    reader,
 			Writer:    writer,

@@ -1,5 +1,5 @@
 import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 
 export interface AgentProvider {
   id: string

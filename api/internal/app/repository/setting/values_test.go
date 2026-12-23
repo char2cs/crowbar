@@ -235,3 +235,19 @@ func assertValue(
 	require.NotNil(t, got)
 	assert.Equal(t, *want, got.Raw)
 }
+
+func TestSetOfAResetMarkerEmitsNothing(t *testing.T) {
+	t.Parallel()
+
+	repo, _, db := newRepos(t)
+	ctx := context.Background()
+	require.NoError(t, repo.Set(ctx, value("git.a", "s1", "1")))
+	before := len(facts(t, db))
+
+	require.NoError(t, repo.Set(ctx, domainsetting.Value{Key: "git.a", Space: "s1", Reset: true}))
+
+	assert.Len(t, facts(t, db), before)
+	stored, err := repo.Get(ctx, "git.a", "s1")
+	require.NoError(t, err)
+	require.True(t, stored.Reset)
+}

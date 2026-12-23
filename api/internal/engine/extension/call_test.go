@@ -17,11 +17,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -254,7 +256,7 @@ func (r *rig) turnOnEdited(
 	t.Helper()
 	_, _, err := r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, edit))
 	require.NoError(t, err)
-	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 }
 
 type folderActionsCase struct {
@@ -326,7 +328,7 @@ func TestSpaces(t *testing.T) {
 			r.install(t)
 			tt.run(t, r)
 
-			require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+			require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 
 			require.Len(t, r.guest.called("on-event"), tt.want)
 		})
@@ -572,7 +574,7 @@ func (c announceCase) turnOn(
 ) {
 	t.Helper()
 	if c.on {
-		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 	}
 }
 
@@ -590,22 +592,42 @@ func (s unreadableSpaces) Get(
 	if strings.HasPrefix(id, "gone") {
 		return space.Space{}, fault.NotFound{What: id}
 	}
+	if strings.HasPrefix(id, "broken") {
+		return space.Space{}, errors.New(id + " cannot be read")
+	}
 	return s.Set.Get(ctx, id)
 }
 
-func TestAnnounceReportsEverySpaceItCannotReach(t *testing.T) {
-	r := newRig(t)
+func announceAcross(
+	t *testing.T,
+	opened ...string,
+) (
+	r *rig,
+	err error,
+) {
+	t.Helper()
+	r = newRig(t)
 	r.ports.Spaces = unreadableSpaces{Set: Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}}}}
 	r.restart(t, nil)
 	r.turnOn(t)
-	r.ext.Space.SpaceOpened("gone-1")
-	r.ext.Space.SpaceOpened("gone-2")
-	r.ext.Space.SpaceOpened(spaceOne)
+	for _, id := range opened {
+		r.ext.Space.SpaceOpened(id)
+	}
+	return r, r.ext.Space.Announce(t.Context(), demoID, "evt-1", grantedEvent, "{}")
+}
 
-	err := r.ext.Space.Announce(t.Context(), demoID, "evt-1", grantedEvent, "{}")
+func TestAnnounceReportsEverySpaceItCannotReach(t *testing.T) {
+	r, err := announceAcross(t, "broken-1", "broken-2", spaceOne)
 
-	require.ErrorContains(t, err, "gone-1")
-	require.ErrorContains(t, err, "gone-2")
+	require.ErrorContains(t, err, "broken-1")
+	require.ErrorContains(t, err, "broken-2")
+	require.Len(t, r.guest.called("on-event"), 1)
+}
+
+func TestAnnounceSkipsASpaceThatIsDeleted(t *testing.T) {
+	r, err := announceAcross(t, "gone-1", spaceOne)
+
+	require.NoError(t, err)
 	require.Len(t, r.guest.called("on-event"), 1)
 }
 
@@ -613,10 +635,10 @@ func TestADeadActionLapsesItsOperation(t *testing.T) {
 	tests := []struct {
 		name    string
 		failure error
-		want    string
+		want    problem.Problem
 	}{
-		{"a wall clock trap", &crash.Error{Action: "action", Cause: budget.ErrWallClock}, "timed out"},
-		{"a plain trap", &crash.Error{Action: "action", Cause: errors.New("unreachable")}, "failed: action crashed: unreachable"},
+		{"a wall clock trap", &crash.Error{Action: "action", Cause: budget.ErrWallClock}, problem.Problem{Code: problem.Timeout, Message: "timed out"}},
+		{"a plain trap", &crash.Error{Action: "action", Cause: errors.New("unreachable")}, problem.Problem{Code: problem.Internal, Message: "failed: action crashed: unreachable"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -629,7 +651,7 @@ func TestADeadActionLapsesItsOperation(t *testing.T) {
 			_, err := r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), call, "{}")
 
 			require.ErrorIs(t, err, fault.ErrFailed)
-			require.Equal(t, map[string]string{"op-1": tt.want}, r.lease.reasons())
+			require.Equal(t, map[string]problem.Problem{"op-1": tt.want}, r.lease.reasons())
 		})
 	}
 }
@@ -638,7 +660,7 @@ type deathCase struct {
 	name    string
 	failure error
 	during  func()
-	want    string
+	want    problem.Problem
 }
 
 func goPanic() {
@@ -648,9 +670,9 @@ func goPanic() {
 
 func TestTheThirdCrashTellsTheDeadCallWhyItDied(t *testing.T) {
 	tests := []deathCase{
-		{name: "a trap", failure: &crash.Error{Action: "action", Cause: errors.New("unreachable")}, want: "failed: action crashed: unreachable"},
-		{name: "a wall clock stop", failure: &crash.Error{Action: "action", Cause: budget.ErrWallClock}, want: "timed out"},
-		{name: "a go panic", during: goPanic, want: "failed: call crashed: panic: runtime error: index out of range [0] with length 0"},
+		{name: "a trap", failure: &crash.Error{Action: "action", Cause: errors.New("unreachable")}, want: problem.Problem{Code: problem.Internal, Message: "failed: action crashed: unreachable"}},
+		{name: "a wall clock stop", failure: &crash.Error{Action: "action", Cause: budget.ErrWallClock}, want: problem.Problem{Code: problem.Timeout, Message: "timed out"}},
+		{name: "a go panic", during: goPanic, want: problem.Problem{Code: problem.Internal, Message: "failed: call crashed: panic: runtime error: index out of range [0] with length 0"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)
@@ -678,7 +700,7 @@ func (tt deathCase) check(t *testing.T) {
 	_, err = r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), call, "{}")
 
 	require.ErrorIs(t, err, fault.ErrFailed)
-	require.Equal(t, map[string]string{dead: tt.want}, r.lease.reasons())
+	require.Equal(t, map[string]problem.Problem{dead: tt.want}, r.lease.reasons())
 	require.Empty(t, r.finish.reasonOf(dead))
 	require.Equal(t, "Demo is off", r.finish.reasonOf(idle))
 }
@@ -782,7 +804,7 @@ func (tt secondCall) check(t *testing.T) {
 		second = "other"
 		_, err := r.installAt(t, demoVersion, renamedToOther)
 		require.NoError(t, err)
-		require.NoError(t, r.ext.Power.Enable(t.Context(), second))
+		require.NoError(t, r.ext.Power.Enable(t.Context(), second, registry.Decision{Client: "local"}))
 	}
 	require.NoError(t, (<-callTool(t.Context(), r, demoID, "claude", tt.first)).err)
 

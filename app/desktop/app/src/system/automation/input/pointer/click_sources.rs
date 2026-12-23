@@ -1,10 +1,7 @@
 #[cfg(test)]
-mod test_support;
-
-#[cfg(test)]
 mod tests {
-    use super::test_support::exempt::EXEMPT;
-    use super::test_support::list::SOURCES;
+    use super::super::test_support::exempt::EXEMPT;
+    use super::super::test_support::list::SOURCES;
 
     const HANDLERS: [&str; 3] = [".on_click(", ".on_mouse_down(", "on_any_mouse_down("];
     const TARGETS: [&str; 6] = [

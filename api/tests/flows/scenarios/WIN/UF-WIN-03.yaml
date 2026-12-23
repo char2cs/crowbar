@@ -35,15 +35,21 @@ when:
         folder: "${repoFolder}"
         provider: claude
       expect: {status: 201}
+  - click: {target: "space-quick-${appSpace}"}
+  - clock.advance: 1s
   - click: {target: row-7a150000-0000-4000-8000-000000000003}
   - shell-wait: {id: "tab:1", state: selected, deadline: 30s}
   - key: mod+3
-  - shell-wait: {id: "focus:section", text: changes, deadline: 30s}
+  - shell-wait: {id: "focus:section", text: ext.git.changes, deadline: 30s}
   - key: mod+2
   - shell-wait: {id: "focus:section", text: files, deadline: 30s}
   - key: mod+1
   - shell-wait: {id: "focus:section", text: chats, deadline: 30s}
   - key: mod+n
+  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
+  - type: hello
+  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
+  - key: mod+enter
   - shell-wait: {id: "tab:2", state: selected, deadline: 30s}
   - drag: {from: slot-1, to: p3}
   - shell-wait: {id: "pane-tab:p2", text: "2", deadline: 30s}

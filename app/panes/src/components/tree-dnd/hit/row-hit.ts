@@ -1,4 +1,4 @@
-import type { DropMode } from '../policy/drop-mode'
+import type { DropMode } from '../drop-mode'
 import type { RowRect } from './row-rect'
 
 export interface RowHit<Row> {

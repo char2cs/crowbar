@@ -7,6 +7,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/budget/internal/session"
 )
 
+const stepTimeout = 30 * time.Second
+
 type scene struct {
 	open     session.Session
 	where    session.Target

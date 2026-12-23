@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FileExplorerEditRow } from '@/features/file-explorer/components/tree/file-explorer-edit-row'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import type { FileEntry } from '@/features/file-system/file-entry'
 
 const geometry = { depth: 0, indentSize: 14, height: 24, guides: null }
 

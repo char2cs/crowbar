@@ -3,29 +3,34 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { useDisplayRows } from '@/features/agent/hooks/chat/use-chat-feed'
-import { workRows } from '@/features/agent/transcript/lib/row/work-groups'
+import { workRows } from '@/features/agent/transcript/lib/layout/work-groups'
 
-vi.mock('@/features/agent/transcript/lib/row/work-groups', async (importOriginal) => {
+vi.mock('@/features/agent/transcript/lib/layout/work-groups', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@/features/agent/transcript/lib/row/work-groups')>()
+    await importOriginal<typeof import('@/features/agent/transcript/lib/layout/work-groups')>()
   return { ...actual, workRows: vi.fn(actual.workRows) }
 })
 
 beforeEach(resetChatStore)
 
 describe('useDisplayRows', () => {
-  it('groups a feed once for all who read it', () => {
+  it('groups a feed once for each reader, however often it renders', () => {
     const l = ledger()
     seedFeed('chat-1', [l.start('turn-1'), l.tool('turn-1', 'a', 'pre')])
     const first = renderHook(() => useDisplayRows('chat-1'))
     const second = renderHook(() => useDisplayRows('chat-1'))
-    expect(second.result.current).toBe(first.result.current)
+    expect(second.result.current).toEqual(first.result.current)
+    vi.mocked(workRows).mockClear()
 
-    seedFeed('chat-1', [l.tool('turn-1', 'b', 'pre')])
+    act(() => seedFeed('chat-1', [l.tool('turn-1', 'b', 'pre')]))
+    const rows = first.result.current
     first.rerender()
     second.rerender()
-    expect(first.result.current[0]!.members).toEqual(['t:a', 't:b'])
-    expect(second.result.current).toBe(first.result.current)
+
+    expect(rows[0]!.members).toEqual(['t:a', 't:b'])
+    expect(first.result.current).toBe(rows)
+    expect(second.result.current).toEqual(rows)
+    expect(workRows).toHaveBeenCalledTimes(2)
   })
 
   it('regroups only for a row that changes what grouping reads', () => {

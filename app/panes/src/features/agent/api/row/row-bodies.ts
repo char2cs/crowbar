@@ -2,7 +2,7 @@ import type { MarkerKind } from '@/features/agent/api/row/marker-kind'
 import type { ToolCallBody } from '@/features/agent/api/row/tool-call-body'
 import type { AskBody } from '@/features/agent/api/choice/ask-body'
 import type { PlanItem } from '@/features/agent/api/row/plan-item'
-import type { MoveBody } from '@/features/agent/api/folder/move-body'
+import type { MoveBody } from '@/features/agent/api/chat/move-body'
 
 export interface RowBodies {
   user_message: {

@@ -60,3 +60,39 @@ func TestExtensionIgnore_SetIgnorePatternsNeedsAFolderTheOwnerHolds(t *testing.T
 		})
 	}
 }
+
+func TestExtensionIgnore_UnchangedPatternsWriteNothing(t *testing.T) {
+	tests := []struct {
+		name   string
+		first  []string
+		second []string
+		writes int64
+	}{
+		{"the same patterns", []string{"build/", "dist/"}, []string{"build/", "dist/"}, 0},
+		{"none twice", nil, []string{}, 0},
+		{"another order", []string{"build/", "dist/"}, []string{"dist/", "build/"}, 1},
+		{"one more", []string{"build/"}, []string{"build/", "dist/"}, 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			repo := Seeded(t, Roots{})
+			require.NoError(t, repo.Extension.Ignore.SetIgnorePatterns(ctx, Extension, Space, RepoKey, tc.first))
+			before := revision(t, repo)
+
+			require.NoError(t, repo.Extension.Ignore.SetIgnorePatterns(ctx, Extension, Space, RepoKey, tc.second))
+
+			assert.Equal(t, before+tc.writes, revision(t, repo))
+		})
+	}
+}
+
+func revision(
+	t *testing.T,
+	repo *folder.Repository,
+) int64 {
+	t.Helper()
+	snapshot, err := repo.Tree(context.Background(), Space)
+	require.NoError(t, err)
+	return snapshot.Rev
+}

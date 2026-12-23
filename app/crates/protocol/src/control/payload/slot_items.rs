@@ -54,6 +54,22 @@ mod tests {
         assert_round_trips::<Footer>(footers);
     }
 
+    #[test]
+    fn the_wire_contracts_notice_is_accepted() {
+        let wire: Value =
+            serde_json::from_str(include_str!("../../../../../testdata/wire.json")).unwrap();
+        let entries = wire["rest"]["decorations"]["data"]["entries"]
+            .as_array()
+            .unwrap();
+        let notice = entries
+            .iter()
+            .flat_map(|entry| entry["items"].as_array().unwrap())
+            .find(|item| item["kind"] == "notice")
+            .unwrap();
+        let notice: Notice = serde_json::from_value(notice["data"].clone()).unwrap();
+        assert_eq!(notice.params["path"], "notes.txt");
+    }
+
     fn assert_round_trips<T>(text: &str)
     where
         T: Serialize + DeserializeOwned,

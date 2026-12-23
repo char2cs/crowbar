@@ -3,9 +3,9 @@ import { fillPane, insertPane, movePane } from '@/features/panes/lib/view/view-o
 import { getPaneSplitDropOptions } from '@/features/panes/lib/layout/pane-drop-zones'
 import { focusPane, homeOf, makePane, projectOf } from '@/features/panes/lib/view/view-state'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
-import type { InsertAt } from '@/features/panes/types/drop/insert-at'
+import type { InsertAt } from '@/features/panes/types/insert-at'
 import type { PaneActions } from '@/features/panes/types/pane/pane-actions'
-import type { PaneDropZone } from '@/features/panes/types/drop/pane-drop-zone'
+import type { PaneDropZone } from '@/features/panes/types/pane-drop-zone'
 import type { PaneSet } from '@/features/panes/types/pane/pane-set'
 import type { ViewState } from '@/features/panes/types/view/view-state'
 

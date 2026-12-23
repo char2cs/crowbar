@@ -7,7 +7,7 @@ import {
   redeemPairingCode,
 } from '@/features/hosts/lib/pairing/pairing'
 import { localDaemonFingerprint } from '@/features/hosts/lib/pairing/device-access'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import type { CodeOutcome } from '@/features/hosts/types/device/code-outcome'
 import type { PairingFlow } from '@/features/hosts/types/pairing/pairing-flow'
 import type { PairingFlowOptions } from '@/features/hosts/types/pairing/pairing-flow-options'

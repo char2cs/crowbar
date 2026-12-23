@@ -4,6 +4,7 @@ use sidebar::{Row, RowKind};
 
 use crate::model::live::Entities;
 use crate::model::live::PendingRow;
+use crate::model::sidebar::reads::owner_of::is_owned;
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::appearance::look::{
     activity_of, label_of, move_label, nesting_of, title_of, titling_of,
@@ -63,6 +64,9 @@ impl Emitter<'_> {
         depth: u8,
     ) -> Row {
         let held = self.store.folders.get(&tree.id);
+        if let Some(folder) = held.filter(|folder| is_owned(folder)) {
+            return self.owned(folder, depth);
+        }
         let label = held.map(label_of);
         let mut row = Row::new(
             tree.id.as_str(),
@@ -370,7 +374,31 @@ mod tests {
         assert_eq!(detail, Some("7%"));
     }
 
-    const CASES: [fn(); 5] = [
+    fn an_extensions_folder_without_a_thread_keeps_its_owner_and_the_view_it_is_entered_by() {
+        let mut store = Entities::default();
+        let style = json!({"label": "Board", "view": "board"});
+        let folder = json!({"id": "b", "owner": "workflow", "style": style});
+        put(&mut store, ("folder", "b"), folder);
+        let rows = emit(
+            &store,
+            &[],
+            &HashMap::new(),
+            &[node("b", ItemKind::Folder, vec![])],
+        );
+        let row = &rows[0];
+        assert_eq!(
+            (
+                row.kind,
+                row.label.as_str(),
+                row.owner.as_deref(),
+                row.view.as_deref()
+            ),
+            (RowKind::Folder, "Board", Some("workflow"), Some("board"))
+        );
+    }
+
+    const CASES: [fn(); 6] = [
+        an_extensions_folder_without_a_thread_keeps_its_owner_and_the_view_it_is_entered_by,
         a_busy_folder_says_how_far_its_operation_is,
         a_users_folder_reads_the_off_extension_it_lies_in_and_stays_the_users,
         rows_carry_kind_label_depth_state_and_nesting,

@@ -13,8 +13,14 @@ type Installer interface {
 		path string,
 	) (
 		installed *registry.Record,
+		result extension.InstallResult,
 		err error,
 	)
+	Accept(
+		ctx context.Context,
+		id extension.ID,
+		decision registry.Decision,
+	) error
 	Uninstall(
 		ctx context.Context,
 		id extension.ID,

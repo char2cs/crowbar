@@ -1,11 +1,11 @@
 import { useEffect, useEffectEvent } from 'react'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import { useNativeHostsSnapshot } from '@/features/hosts/hooks/use-native-hosts-snapshot'
 import {
   onNativeChromeIntent,
   setNativeHostsSettings,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 
 export function NativeHostsSettingsFeed({ shownHost }: { shownHost: string | null }) {
   const { snapshot, revoke } = useNativeHostsSnapshot(shownHost)

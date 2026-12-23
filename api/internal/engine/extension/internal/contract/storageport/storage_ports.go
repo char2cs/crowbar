@@ -11,4 +11,5 @@ type StoragePorts struct {
 	Blobs   storage.BlobReader
 	Puts    storage.BlobWriter
 	Usage   StorageUsage
+	Commits storage.Committer
 }

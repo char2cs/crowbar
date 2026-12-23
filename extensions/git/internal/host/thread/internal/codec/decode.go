@@ -4,37 +4,42 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/state"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/turn"
 )
 
-func DecodeThread(info types.ThreadInfo) state.Thread {
+func DecodeThread(
+	release handover.Release,
+	info types.ThreadInfo,
+) state.Thread {
 	return state.Thread{
-		ID:          info.ID,
-		SpaceID:     info.SpaceID,
-		FolderID:    host.Pointer(info.FolderID),
-		Title:       info.Title,
-		Provider:    info.Provider,
+		ID:          handover.Text(release, info.ID),
+		SpaceID:     handover.Text(release, info.SpaceID),
+		FolderID:    handover.Optional(release, info.FolderID),
+		Title:       handover.Text(release, info.Title),
+		Provider:    handover.Text(release, info.Provider),
 		State:       state.State(info.State.String()),
-		LastTurn:    decodeTurn(info.LastTurn),
-		PendingMove: host.TextPointer(info.PendingMove),
-		MoveFailed:  host.Pointer(info.MoveFailed),
+		LastTurn:    decodeTurn(release, info.LastTurn),
+		PendingMove: handover.Optional(release, info.PendingMove),
+		MoveFailed:  handover.Optional(release, info.MoveFailed),
 	}
 }
 
-func DecodeThreads(infos cm.List[types.ThreadInfo]) (decoded []state.Thread) {
-	decoded = make([]state.Thread, 0, infos.Len())
-	for _, info := range infos.Slice() {
-		decoded = append(decoded, DecodeThread(info))
-	}
-	return decoded
+func DecodeThreads(
+	release handover.Release,
+	infos cm.List[types.ThreadInfo],
+) []state.Thread {
+	return handover.Records(release, infos, DecodeThread)
 }
 
-func decodeTurn(turnValue cm.Option[types.TurnInfo]) *turn.Turn {
+func decodeTurn(
+	release handover.Release,
+	turnValue cm.Option[types.TurnInfo],
+) *turn.Turn {
 	held := turnValue.Some()
 	if held == nil {
 		return nil
 	}
-	return &turn.Turn{ID: held.ID, Status: turn.Status(held.Status.String()), Text: host.Pointer(held.Text)}
+	return &turn.Turn{ID: handover.Text(release, held.ID), Status: turn.Status(held.Status.String()), Text: handover.Optional(release, held.Text)}
 }

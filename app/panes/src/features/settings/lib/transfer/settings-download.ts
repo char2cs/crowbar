@@ -1,5 +1,5 @@
 import { createSettingsExportPayload } from '@/features/settings/lib/transfer/settings-import-export'
-import type { Settings } from '@/features/settings/types/state/settings'
+import type { Settings } from '@/features/settings/types/settings'
 
 const SETTINGS_EXPORT_FILENAME = 'crowbar-settings.json'
 

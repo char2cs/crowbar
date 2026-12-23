@@ -29,6 +29,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/instance"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/migration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/health"
@@ -40,11 +41,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/serve"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/space"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/startup"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/constraint"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persist"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/idempotency"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/supplier"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/unpack"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/wiring"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/local"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port/signal"
@@ -59,7 +62,7 @@ type engine struct {
 	reader        registry.Reader
 	unpacker      bundle.Unpacker
 	home          string
-	bundled       []byte
+	startup       startup.Startup
 	bundles       serve.Files
 	local         local.Local
 	wasm          instance.Runtime
@@ -79,6 +82,7 @@ type engine struct {
 	hosts         host.Table
 	handoff       migrationhost.HandoffStore
 	migrations    migratorport.ExportMigrateStorage
+	upgrade       migration.Upgrade
 	operations    supplier.Ledger
 	gate          gate.Gate
 	replays       idempotency.Store
@@ -89,6 +93,7 @@ type engine struct {
 	reporter      report.Sink
 	logger        *slog.Logger
 	spaces        portspace.Reader
+	retirer       portspace.SettingRetirer
 	reach         space.Pruner
 	ignores       space.Clearer
 	stop          context.CancelFunc
@@ -164,20 +169,19 @@ func New(
 		reader:        registry.NewReader(unpacker.Reader),
 		unpacker:      unpacker,
 		home:          ports.Home,
-		bundled:       ports.Bundled,
 		bundles:       serve.New(ports.Home, declaration.Decoder(registry.Decode)),
 		local:         local.New(ports.Home, "", ports.Logger),
 		wasm:          ports.Wasm,
 		cache:         ports.Wasm,
 		broker:        ports.Broker,
-		contract:      contract.New(timer, replays, ledger),
+		contract:      contract.New(timer, replays, ledger, ports.Identifiers),
 		inflight:      inflight.New(ports.State),
 		continuations: continuation.New(timer),
 		decorations:   decoration.New(persist.NewGormAtomic(ports.Stores.Revisions), ports.Signals),
 		constraints:   constraint.New(ports.Stores.Constraints),
 		hosts:         host.NewTable(),
 		handoff:       handoff,
-		migrations:    migrationhost.NewTransaction(handoff),
+		migrations:    migrationhost.NewTransaction(ports.Storage, ports.Registry.Accepting),
 		operations:    ledger,
 		statusLines:   loghost.NewLogStatuses(ports.Signals),
 		replays:       replays,
@@ -186,6 +190,7 @@ func New(
 		reporter:      report.NewSlog(ports.Logger),
 		logger:        ports.Logger,
 		spaces:        ports.Spaces,
+		retirer:       ports.Retirer,
 		ignores:       space.NewClearer(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore),
 		stop:          stop,
 		stopped:       make(chan struct{}),
@@ -208,8 +213,21 @@ func New(
 		Denied:      impl.countDenial,
 	}, cover)
 	impl.reach = space.NewPruner(ports.Spaces, ports.Folders.Lister, ports.Folders.Ignore, cover, impl.constraints, impl.decorations)
+	impl.upgrade = migration.NewUpgrade(ports.Registry, impl.enabled, impl.opener, impl.migratorFor, impl.inflight, timer, impl.reporter)
 	impl.timers = schedule.New(timer, schedule.DispatchFunc(impl.dispatch))
 	impl.safemode = safemode.NewBooter(ports.State, timer.Now, impl.disableAll)
+	impl.startup = startup.New(startup.Ports{
+		Home:      ports.Home,
+		Logger:    ports.Logger,
+		Leftovers: unpacker.Removal,
+		Records:   ports.Registry.Records,
+		Failing:   ports.Registry.Accepting,
+		Installer: bundle.NewBundledUnpacker(ports.Home, declaration.Decoder(registry.Decode), ports.Wasm),
+		Enroller:  registry.NewEnroll(ports.Registry, impl.reader, timer.Now, startup.Retiring(ports.Logger, impl.currentOffer, impl.retire)),
+		Bundled:   ports.Bundled,
+		Declare:   impl.declare,
+		Live:      impl.goLive,
+	})
 	go impl.runTimers(background)
 	return Extension{
 		Action: impl, Dispatch: impl, Tool: impl, Wait: impl, Hook: impl, Space: impl,
@@ -451,4 +469,22 @@ func (e *engine) Display(
 	enabled bool,
 ) {
 	return e.registry.Reading.Display(id)
+}
+
+func candidateOf(
+	unpacked unpack.Result,
+) (
+	offered registry.Candidate,
+) {
+	offered.ID = unpacked.ID
+	offered.Release.Version = typed(offered.Release.Version, unpacked.Version)
+	offered.Release.Digest = unpacked.Digest
+	return offered
+}
+
+func typed[T ~string](
+	_ T,
+	raw string,
+) T {
+	return T(raw)
 }

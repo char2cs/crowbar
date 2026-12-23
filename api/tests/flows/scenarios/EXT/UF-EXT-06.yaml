@@ -13,8 +13,9 @@ when:
   - click: {target: row-7a130000-0000-4000-8000-003600000006}
   - key: mod+t
   - shell-wait: {id: modal, text: new-thread, deadline: 10s}
-  - click: {target: new-thread-card}
+  - click: {target: "page:New thread"}
   - type: feature
+  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
   - key: mod+enter
 then:
   - shell: {id: modal, present: false, deadline: 20s}

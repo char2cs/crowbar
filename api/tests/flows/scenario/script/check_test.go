@@ -2,6 +2,7 @@ package script_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -23,6 +24,8 @@ func TestCheckValidate(t *testing.T) {
 	}{
 		{name: "get", check: script.Check{Get: &invoke.Call{Action: "thread.get"}}, declared: all},
 		{name: "stream", check: script.Check{Stream: "turn.finished"}, declared: apiOnly},
+		{name: "wait-for", check: script.Check{WaitFor: &invoke.WaitFor{Event: "entity", Deadline: time.Second}}, declared: apiOnly},
+		{name: "wait-for without a deadline", check: script.Check{WaitFor: &invoke.WaitFor{Event: "entity"}}, declared: apiOnly, wantErr: invoke.ErrNoDeadline},
 		{name: "file", check: script.Check{File: &invoke.FileCheck{Path: "README.md"}}, declared: apiOnly},
 		{name: "cli", check: script.Check{CLI: &invoke.CLICall{Args: []string{"pair"}}}, declared: all},
 		{name: "pane", check: script.Check{Pane: &inspect.PaneQuery{Label: "Chat"}}, declared: all},

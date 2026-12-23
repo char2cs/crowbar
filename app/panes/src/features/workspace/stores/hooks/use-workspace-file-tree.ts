@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useStore } from 'zustand'
-import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
-import { fetchFileTree, findNode, mergeChildren } from '@/features/files/lib/file-tree-api'
-import { refreshDirectory } from '@/features/files/lib/file-tree-handlers'
+import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
+import { fetchFileTree, findNode, mergeChildren } from '@/features/files/file-tree-api'
+import { refreshDirectory } from '@/features/file-explorer/file-tree-handlers'
 import {
   reconcileWorkspaceDocuments,
   syncBufferWithDisk,
@@ -16,15 +16,13 @@ import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { isNotFoundError } from '@/lib/errors/problem/api-error'
 import type { WorkspaceFileTreeOptions } from '@/features/workspace/types/workspace-file-tree-options'
 import type { WorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import type { AppFile } from '@/features/file-system/types/app-file'
+import type { AppFile } from '@/features/file-system/app-file'
 import type { Problem } from '@/lib/errors/problem/problem'
 
 const IDLE = 'idle'
 const LOADING = 'loading'
 const READY = 'ready'
 const FAILED = 'failed'
-
-const EMPTY_EXPANDED_PATHS: ReadonlySet<string> = new Set<string>()
 
 interface FileTreeSession {
   store: WorkspaceStore
@@ -54,15 +52,25 @@ function reconcileDocuments(wsId: string): void {
   )
 }
 
+function loadedDirs(files: AppFile[]): string[] {
+  return files.flatMap((node) =>
+    node.isDir && node.children ? [node.path, ...loadedDirs(node.children)] : [],
+  )
+}
+
+function relistLoadedTree(wsId: string, store: WorkspaceStore): void {
+  void refreshDirectory(wsId, store)
+  for (const path of loadedDirs(store.getState().files)) void refreshDirectory(wsId, store, path)
+}
+
 function onTreeSynced({ store, wsId, syncs }: FileTreeSession) {
   syncs.current++
   if (store.getState().fileTreeStatus !== READY) return
-  void refreshDirectory(wsId, store)
+  relistLoadedTree(wsId, store)
   reconcileDocuments(wsId)
 }
 
-function onTreeRefused(store: WorkspaceStore, scope: string, problem: Problem | undefined) {
-  store.getState().fileTreeActions.setFileTreeStatus(FAILED)
+function onTreeRefused(scope: string, problem: Problem | undefined) {
   const failure = new UserFacingError(problem?.message ?? `${scope} was refused`)
   reportBackground(failure, { action: 'Follow the file tree' })
 }
@@ -82,7 +90,7 @@ function followFileTree(session: FileTreeSession, hostId: string): () => void {
   const scope = `files:${wsId}`
   const stopWatch = watchScope(hostId, scope, {
     synced: () => onTreeSynced(session),
-    refused: (problem) => onTreeRefused(store, scope, problem),
+    refused: (problem) => onTreeRefused(scope, problem),
   })
   const stopSignals = onSignal<FileChangeEvent>(hostId, scope, 'file_change', (evt) =>
     onFileChange(store, wsId, evt),
@@ -142,10 +150,10 @@ function needsChildren({ loadingDirs }: FileTreeSession, files: AppFile[], path:
 
 function loadExpandedDirs(
   session: FileTreeSession,
-  expandedPaths: ReadonlySet<string>,
+  expandedPaths: ReadonlySet<string> | undefined,
   files: AppFile[],
 ) {
-  for (const path of expandedPaths) {
+  for (const path of expandedPaths ?? []) {
     if (needsChildren(session, files, path)) loadChildren(session, path)
   }
 }
@@ -156,9 +164,7 @@ export function useWorkspaceFileTree({ wsId, active, chatScopeReady }: Workspace
   const addressable = hostId !== null && chatScopeReady
   const status = useStore(store, (s) => s.fileTreeStatus)
   const files = useStore(store, (s) => s.files)
-  const expandedPaths = useFileTreeStore(
-    (state) => state.expandedPathsByWorkspace[wsId] ?? EMPTY_EXPANDED_PATHS,
-  )
+  const expandedPaths = useFileTreeStore((state) => state.expandedPathsByWorkspace[wsId])
   const loadingDirs = useRef<Set<string>>(new Set())
   const syncs = useRef(0)
   const session = useMemo(() => ({ store, wsId, syncs, loadingDirs }), [store, wsId])

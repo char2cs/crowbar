@@ -9,6 +9,8 @@ import (
 	"math"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
@@ -431,6 +433,16 @@ func (e *engine) Constraints(
 	return e.constraints.Constraints(ctx, owner.String(), folder)
 }
 
+func (e *engine) ConstraintsByFolder(
+	ctx context.Context,
+	owner domainextension.ID,
+) (
+	rules map[string][]constraint.Rule,
+	err error,
+) {
+	return e.constraints.ByFolder(ctx, owner.String())
+}
+
 func (e *engine) Contributions() registry.Snapshot {
 	return e.registry.Cataloguing.Contributions()
 }
@@ -463,6 +475,9 @@ func (e *engine) announceIn(
 	payload string,
 ) error {
 	call, err := e.scope(ctx, spaceID)
+	if problem.CodeOf(err) == problem.NotFound {
+		return nil
+	}
 	if err != nil {
 		return err
 	}

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
+import { documentUri } from '@/features/editor/documents/document-ref'
 import { applyActiveBuffer } from '@/features/editor/lib/pane/pane-editor-controller'
 import type { PaneEditorControllerDeps } from '@/features/editor/hooks/controller/pane-editor-controller-deps'
 

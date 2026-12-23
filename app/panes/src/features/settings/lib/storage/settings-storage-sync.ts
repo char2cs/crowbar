@@ -5,8 +5,8 @@ import {
   STORAGE_PREFIX,
   mergeStoredSetting,
 } from '@/features/settings/lib/storage/settings-persistence'
-import { useSettingsStore } from '@/features/settings/store'
-import type { Settings } from '@/features/settings/types/state/settings'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
+import type { Settings } from '@/features/settings/types/settings'
 
 function parse(raw: string | null): unknown {
   if (raw === null) return null

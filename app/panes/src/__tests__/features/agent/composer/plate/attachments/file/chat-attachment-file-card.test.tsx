@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -5,13 +6,11 @@ import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/image/chat-markdown-asset-provider'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
 import { resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 beforeEach(() => {
   resetHostWorld()
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
+  resetKnownThreads()
+  knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 200 })))
 })
 

@@ -40,7 +40,9 @@ const attrsOf = (source: string): Attrs =>
 
 const get = (attrs: Attrs, name: string) => attrs.find(([n]) => n === name)?.[1]
 
-const num = (n: number) => String(Number(n.toFixed(4)))
+const COORDINATE_DECIMALS = 4
+
+const num = (n: number) => String(Number(n.toFixed(COORDINATE_DECIMALS)))
 
 const escapeAttr = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')

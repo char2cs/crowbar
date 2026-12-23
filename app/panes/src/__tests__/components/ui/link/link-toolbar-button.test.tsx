@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
-import { LinkKit } from '@/components/editor/plugins/inline/link-kit'
+import { LinkKit } from '@/components/editor/link-kit'
 import { LinkToolbarButton } from '@/components/ui/link/link-toolbar-button'
 import { Toolbar } from '@/components/ui/toolbar/toolbar'
 import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'

@@ -176,15 +176,23 @@ func (s *reconciliation) markRepo(
 	marked store.Entry,
 	err error,
 ) {
-	next := member.Spec
 	var missing failure.NotRepositoryError
-	switch {
-	case errors.As(verified, &missing):
-		next.State = record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}
-	case next.State == record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}:
-		next.State = record.State{Phase: record.PhaseReady}
+	broken := errors.As(verified, &missing)
+	mark := func(
+		next record.Spec,
+	) (
+		record.Spec,
+		error,
+	) {
+		switch {
+		case broken:
+			next.State = record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}
+		case next.State == record.State{Phase: record.PhaseFailed, Detail: failure.NotRepositoryReason}:
+			next.State = record.State{Phase: record.PhaseReady}
+		}
+		return next, nil
 	}
-	return s.apply(space, member.Entry, next)
+	return s.apply(space, member.Entry, mark, func() error { return nil })
 }
 
 func (s *reconciliation) Refresh(
@@ -199,51 +207,65 @@ func (s *reconciliation) Refresh(
 	if !found {
 		return nil
 	}
-	worktrees, err := s.deps.Git.Worktrees(source.Owner.Root)
-	if err != nil {
-		return fmt.Errorf("folder: worktrees %s: %w", source.Owner.Root, err)
-	}
 	targets := []folderowner.Member{source}
 	if source.Owner.Kind == folderowner.KindRepo {
 		targets = append(targets, treeOf(members, source)...)
 	}
-	var failures []error
+	placed, failures := s.refreshPlaced(space, targets)
+	current := members
+	if len(placed) > 0 {
+		if current, err = s.members(space); err != nil {
+			return errors.Join(append(failures, err)...)
+		}
+	}
+	worktrees, err := s.deps.Git.Worktrees(source.Owner.Root)
+	if err != nil {
+		return errors.Join(append(failures, fmt.Errorf("folder: worktrees %s: %w", source.Owner.Root, err))...)
+	}
 	for _, target := range targets {
-		failures = append(failures, s.refreshOne(space, target, worktrees))
+		failures = append(failures, s.show(space, target, current, worktrees))
 	}
 	return errors.Join(failures...)
 }
 
-func (s *reconciliation) refreshOne(
+func (s *reconciliation) refreshPlaced(
 	space string,
-	m folderowner.Member,
+	targets []folderowner.Member,
+) (
+	placed []store.Entry,
+	failures []error,
+) {
+	for _, target := range targets {
+		if _, found := pathOf(target); found {
+			placed = append(placed, target.Entry)
+		}
+	}
+	if len(placed) == 0 {
+		return nil, nil
+	}
+	return placed, []error{s.deps.Refresher.Refresh(space, placed...)}
+}
+
+func (s *reconciliation) show(
+	space string,
+	target folderowner.Member,
+	current []folderowner.Member,
 	worktrees []repo.Worktree,
-) error {
-	if _, placed := pathOf(m); !placed {
-		restyled, err := s.restyle(space, m, worktrees)
+) (
+	err error,
+) {
+	if _, placed := pathOf(target); !placed {
+		restyled, err := s.restyle(space, target, worktrees)
 		s.deps.Rows.OfferListed(space, restyled, worktrees)
 		return err
 	}
-	failures := []error{s.pushIgnores(space, m), s.deps.Refresher.Refresh(space, m.Entry)}
-	return errors.Join(append(failures, s.showRefreshed(space, m.Spec.Key, worktrees))...)
-}
-
-func (s *reconciliation) showRefreshed(
-	space string,
-	key string,
-	worktrees []repo.Worktree,
-) error {
-	members, err := s.members(space)
-	if err != nil {
-		return err
-	}
-	current, found := find(members, key)
+	held, found := find(current, target.Spec.Key)
 	if !found {
 		return nil
 	}
-	shown := current.Entry
-	if current.Owner.Kind != folderowner.KindRepo {
-		shown, err = s.restyle(space, current, worktrees)
+	shown := held.Entry
+	if held.Owner.Kind != folderowner.KindRepo {
+		shown, err = s.restyle(space, held, worktrees)
 	}
 	s.deps.Rows.OfferListed(space, shown, worktrees)
 	return err
@@ -263,6 +285,8 @@ func find(
 	}
 	return folderowner.Member{}, false
 }
+
+const maxApplyAttempts = 8
 
 type reconciliation struct {
 	deps Deps
@@ -292,13 +316,45 @@ func (s *reconciliation) members(space string) (
 func (s *reconciliation) apply(
 	space string,
 	current store.Entry,
-	next record.Spec,
+	change func(record.Spec) (record.Spec, error),
+	reread func() error,
 ) (
 	applied store.Entry,
 	err error,
 ) {
-	if reflect.DeepEqual(current.Spec, next) {
-		return current, nil
+	for range maxApplyAttempts {
+		applied, err = s.attempt(space, current, change)
+		var conflict failure.ConflictError
+		if !errors.As(err, &conflict) {
+			return applied, err
+		}
+		members, listErr := s.members(space)
+		if listErr != nil {
+			return current, listErr
+		}
+		moved, found := find(members, current.Spec.Key)
+		if !found {
+			return current, nil
+		}
+		if readErr := reread(); readErr != nil {
+			return current, readErr
+		}
+		current = moved.Entry
+	}
+	return current, err
+}
+
+func (s *reconciliation) attempt(
+	space string,
+	current store.Entry,
+	change func(record.Spec) (record.Spec, error),
+) (
+	applied store.Entry,
+	err error,
+) {
+	next, err := change(current.Spec)
+	if err != nil || reflect.DeepEqual(current.Spec, next) {
+		return current, err
 	}
 	applied, err = s.deps.Upserts.Upsert(space, next, current.Rev)
 	if err != nil {

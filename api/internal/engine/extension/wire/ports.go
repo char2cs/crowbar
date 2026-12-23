@@ -35,6 +35,8 @@ type Ports struct {
 	Stores      Stores
 	Spaces      space.Reader
 	Settings    space.SettingReader
+	Retirer     space.SettingRetirer
+	Identifiers port.Identifiers
 	Emitter     signal.Emitter
 	Signals     signal.Sender
 }

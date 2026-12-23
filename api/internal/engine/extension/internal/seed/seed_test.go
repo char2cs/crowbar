@@ -128,7 +128,15 @@ func (fakeCompiler) Compile(
 	loader.Module,
 	error,
 ) {
-	return nil, nil
+	return idleModule{}, nil
+}
+
+type idleModule struct{ loader.Module }
+
+func (idleModule) Close(
+	_ context.Context,
+) error {
+	return nil
 }
 
 func gitPackage(

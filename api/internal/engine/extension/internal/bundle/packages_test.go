@@ -470,9 +470,11 @@ func (failingSpecs) Decode(
 }
 
 type fakeCompiler struct {
-	err  error
-	dies bool
-	seen [][]byte
+	err      error
+	closeErr error
+	dies     bool
+	seen     [][]byte
+	closed   int
 }
 
 func (c *fakeCompiler) Compile(
@@ -486,7 +488,22 @@ func (c *fakeCompiler) Compile(
 	if c.dies {
 		goruntime.Goexit()
 	}
-	return nil, c.err
+	if c.err != nil {
+		return nil, c.err
+	}
+	return compiledModule{compiler: c}, nil
+}
+
+type compiledModule struct {
+	loader.Module
+	compiler *fakeCompiler
+}
+
+func (m compiledModule) Close(
+	_ context.Context,
+) error {
+	m.compiler.closed++
+	return m.compiler.closeErr
 }
 
 type zipEntry struct {
@@ -822,4 +839,23 @@ func requireNoStaged(
 	}
 	require.NoError(t, err)
 	require.Empty(t, entries)
+}
+
+func TestInstall_ClosesWhatItCompiled(t *testing.T) {
+	compiler := &fakeCompiler{}
+	unpacker, _ := newUnpacker(t, compiler)
+
+	_, err := unpacker.Install(context.Background(), good("1.0.0").build(t))
+
+	require.NoError(t, err)
+	require.Equal(t, len(compiler.seen), compiler.closed)
+}
+
+func TestInstall_ReportsAFailedClose(t *testing.T) {
+	failure := errors.New("close")
+	unpacker, _ := newUnpacker(t, &fakeCompiler{closeErr: failure})
+
+	_, err := unpacker.Install(context.Background(), good("1.0.0").build(t))
+
+	require.ErrorIs(t, err, failure)
 }

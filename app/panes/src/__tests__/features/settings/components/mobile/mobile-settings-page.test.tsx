@@ -1,14 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/screen/native-agents-settings'
+import type { NativeAgentsSettings } from '@/features/window/native-chrome/screen/settings/native-agents-settings'
 import { MobileSettingsPage } from '@/features/settings/components/mobile/mobile-settings-page'
-import { getDefaultSetting, useSettingsStore } from '@/features/settings/store'
+import { getDefaultSetting, useSettingsStore } from '@/features/settings/stores/settings-store'
 
 await Promise.all([
   import('@/features/settings/components/tabs/appearance/appearance-settings'),
   import('@/features/settings/components/tabs/terminal/terminal-settings'),
   import('@/features/settings/components/mobile/mobile-agents-settings'),
+  import('@/features/settings/components/mobile/mobile-extensions-settings'),
 ])
 
 type Shell = {
@@ -91,5 +92,12 @@ describe('MobileSettingsPage', () => {
     expect(screen.getByTestId('default-permission-level-trigger')).toHaveTextContent('Trusted')
     fireEvent.click(screen.getByRole('switch', { name: 'Enable Claude Code' }))
     expect(posted).toHaveBeenCalledWith({ type: 'toggleProvider', id: 'claude', enabled: false })
+  })
+
+  it('asks the shell for extensions on their tab', async () => {
+    render(<MobileSettingsPage />)
+    showTab('extensions')
+    await waitFor(() => expect(posted).toHaveBeenCalledWith({ type: 'extensionsSettingsReady' }))
+    expect(screen.getByText('Loading extensions…')).toBeInTheDocument()
   })
 })

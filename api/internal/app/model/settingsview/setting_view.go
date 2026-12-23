@@ -18,6 +18,7 @@ type SettingView struct {
 	Scope       string `json:"scope,omitempty"`
 	Space       string `json:"space,omitempty"`
 	Value       string `json:"value"`
+	Reset       bool   `json:"reset,omitempty"`
 }
 
 func SettingViewOf(
@@ -27,6 +28,7 @@ func SettingViewOf(
 		Key:   source.Key.String(),
 		Space: source.Space,
 		Value: source.Raw,
+		Reset: source.Reset,
 	}
 }
 

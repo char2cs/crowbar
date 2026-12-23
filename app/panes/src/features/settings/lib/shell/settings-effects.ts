@@ -11,8 +11,8 @@ import {
 } from '@/features/settings/lib/appearance/system-theme'
 import { SystemThemeSync } from '@/features/settings/lib/appearance/system-theme-sync'
 import { setMacOSWindowAppearance } from '@/lib/shell/window-appearance'
-import type { Settings } from '@/features/settings/types/state/settings'
-import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
+import type { Settings } from '@/features/settings/types/settings'
+import type { ThemeMode } from '@/features/settings/types/theme-mode'
 
 const ALL_THEME_CLASSES = [
   'force-crowbar-light',
@@ -34,7 +34,7 @@ const WINDOW_TRANSPARENCY_ATTRIBUTE = 'data-window-transparency'
 
 const systemThemeSync = new SystemThemeSync()
 
-type ThemeRegistry = typeof import('@/extensions/themes/theme-registry').themeRegistry
+type ThemeRegistry = typeof import('@/extensions/theme-registry').themeRegistry
 
 function applyFallbackTheme(theme: string) {
   const root = document.documentElement
@@ -76,7 +76,7 @@ function syncAppliedTheme(registry: ThemeRegistry, theme: string) {
 }
 
 async function applyThemeViaRegistry(theme: string) {
-  const { themeRegistry } = await import('@/extensions/themes/theme-registry')
+  const { themeRegistry } = await import('@/extensions/theme-registry')
   if (!themeRegistry.isRegistryReady()) {
     themeRegistry.onReady(() => syncAppliedTheme(themeRegistry, theme))
     return

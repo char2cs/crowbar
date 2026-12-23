@@ -1,39 +1,25 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
-import { EDITOR_CONSTANTS } from '@/features/editor/config/constants'
-
-const MAX_ENTRIES = EDITOR_CONSTANTS.MAX_POSITION_CACHE_SIZE
+import { useScrollOffsetsStore } from '@/features/editor/stores/scroll-offsets-store'
 
 const SCROLL_EVENT = 'scroll'
-
-const scrollOffsets = new Map<string, number>()
 
 interface ScrollState {
   restoredKey: string | null
   pendingTarget: number | null
 }
 
-function rememberScroll(key: string, scrollTop: number): void {
-  scrollOffsets.delete(key)
-  scrollOffsets.set(key, scrollTop)
-  if (scrollOffsets.size <= MAX_ENTRIES) return
-  const oldest = scrollOffsets.keys().next().value
-  if (oldest !== undefined) scrollOffsets.delete(oldest)
-}
-
-function getPreservedScroll(key: string): number {
-  return scrollOffsets.get(key) ?? 0
-}
-
 function trackScroll(container: HTMLElement, key: string, state: ScrollState): () => void {
   const onScroll = () => {
-    if (state.pendingTarget === null) rememberScroll(key, container.scrollTop)
+    if (state.pendingTarget === null)
+      useScrollOffsetsStore.getState().remember(key, container.scrollTop)
   }
   container.addEventListener(SCROLL_EVENT, onScroll, { passive: true })
 
   return () => {
     container.removeEventListener(SCROLL_EVENT, onScroll)
     const settled = state.restoredKey === key && state.pendingTarget === null
-    if (settled && container.isConnected) rememberScroll(key, container.scrollTop)
+    if (settled && container.isConnected)
+      useScrollOffsetsStore.getState().remember(key, container.scrollTop)
   }
 }
 
@@ -42,7 +28,7 @@ function restoreOnKeyChange(container: HTMLElement, key: string, state: ScrollSt
   state.restoredKey = key
   state.pendingTarget = null
 
-  const target = getPreservedScroll(key)
+  const target = useScrollOffsetsStore.getState().offsets.get(key) ?? 0
   container.scrollTop = target
   if (container.scrollTop < target) state.pendingTarget = target
 }

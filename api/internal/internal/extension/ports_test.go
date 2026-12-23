@@ -23,6 +23,7 @@ func TestExtensionPorts_CarryTheHomeAndTheBoundLayers(t *testing.T) {
 	assert.Equal(t, filepath.Join(env.Home.Root(), "extensions"), ports.Home)
 	assert.NotNil(t, ports.Threads.Reader)
 	assert.NotNil(t, ports.Operations.Starter)
+	assert.NotNil(t, ports.Identifiers)
 }
 
 const (

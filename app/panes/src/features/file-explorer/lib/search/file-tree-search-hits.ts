@@ -1,4 +1,4 @@
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import type { FileEntry } from '@/features/file-system/file-entry'
 import type { FileTreeSearchHit } from './file-tree-search-hit'
 import type { FilterFileTreeForSearchResult } from './filter-file-tree-for-search-result'
 

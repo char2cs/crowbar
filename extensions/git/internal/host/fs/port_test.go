@@ -4,6 +4,13 @@ import (
 	"bytes"
 	"slices"
 	"testing"
+	"unsafe"
+
+	"go.bytecodealliance.org/cm"
+
+	witfs "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/fs"
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/fs"
 
 	fsfake "github.com/char2cs/crowbar/extensions/git/tests/fake/fs"
 
@@ -134,4 +141,62 @@ func TestViewsSurfaceListFailures(t *testing.T) {
 	requireKind(t, folderErr, problem.KindNotFound)
 	_, ignoreErr := view.Ignore(files).ReadDir("/missing")
 	requireKind(t, ignoreErr, problem.KindNotFound)
+}
+
+func TestPortReleasesEveryHostBufferOnce(t *testing.T) {
+	freed := released{}
+	files := fs.New(fs.Imports{
+		Release: freed.release,
+		Read: func(
+			string,
+			uint64,
+			uint32,
+		) cm.Result[witfs.ErrorShape, cm.List[uint8], types.Error] {
+			return cm.OK[cm.Result[witfs.ErrorShape, cm.List[uint8], types.Error]](cm.ToList([]byte("content")))
+		},
+		List: func(string) cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], types.Error] {
+			listed := []witfs.Entry{{Name: handed("one")}, {Name: handed("two"), Dir: true}}
+			return cm.OK[cm.Result[witfs.ErrorShape, cm.List[witfs.Entry], types.Error]](cm.ToList(listed))
+		},
+		Stat: func(string) cm.Result[witfs.EntryShape, witfs.Entry, types.Error] {
+			return cm.OK[cm.Result[witfs.EntryShape, witfs.Entry, types.Error]](witfs.Entry{Name: handed("six")})
+		},
+	})
+	if _, err := files.ReadFile("/r/a"); err != nil {
+		t.Fatal(err)
+	}
+	freed.requireOnce(t, 1)
+	if _, err := files.ReadDir("/r"); err != nil {
+		t.Fatal(err)
+	}
+	freed.requireOnce(t, 4)
+	if _, err := files.Stat("/r/a"); err != nil {
+		t.Fatal(err)
+	}
+	freed.requireOnce(t, 5)
+}
+
+type released map[unsafe.Pointer]int
+
+func (r released) release(held unsafe.Pointer) {
+	r[held]++
+}
+
+func (r released) requireOnce(
+	t *testing.T,
+	want int,
+) {
+	t.Helper()
+	if len(r) != want {
+		t.Fatalf("released %d buffers, want %d", len(r), want)
+	}
+	for _, times := range r {
+		if times != 1 {
+			t.Fatalf("a buffer was released %d times", times)
+		}
+	}
+}
+
+func handed(text string) string {
+	return string([]byte(text))
 }

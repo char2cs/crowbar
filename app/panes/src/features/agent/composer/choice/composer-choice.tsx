@@ -6,7 +6,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import type { ToolFamily } from '@/features/agent/transcript/lib/tool/tool-family'
+import type { ToolFamily } from '@/features/agent/transcript/lib/tool-family'
 import { Button } from '@/components/ui/button/button'
 import type { AgentChoice } from '@/features/agent/api/choice/agent-choice'
 import { ChoiceButtons } from '@/features/agent/composer/choice/option/choice-buttons'

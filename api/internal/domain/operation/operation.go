@@ -86,7 +86,7 @@ func (o Operation) Fail(
 
 func (o Operation) Lapse(
 	now time.Time,
-	reason string,
+	failure problem.Problem,
 ) (
 	Operation,
 	error,
@@ -94,8 +94,7 @@ func (o Operation) Lapse(
 	if !o.State.Open() {
 		return o, o.refuse("lapse")
 	}
-	o.Lease = o.Lease.Lapse(reason)
-	failure := o.Lease.Problem()
+	o.Lease = o.Lease.Lapse(failure.Message)
 	o.State = Lapsed
 	o.Error = &failure
 	return o.touch(now), nil

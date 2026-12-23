@@ -4,6 +4,7 @@ import { applyDelta } from '@/features/agent/stores/fold/fold-live'
 import { emptyFeed } from '@/features/agent/stores/fold/feed-fold'
 import {
   deliveryPending,
+  pendingPromptMemo,
   newestRetractable,
   nextToSend,
   onRowsApplied,
@@ -16,7 +17,7 @@ import {
   SESSION_LOST_TEXT,
 } from '@/features/agent/stores/outbox/outbox'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
-import type { UserItem } from '@/features/agent/stores/item/kind/user-item'
+import type { UserItem } from '@/features/agent/stores/item/dialogue/user-item'
 
 const item = (requestId: string, extra: Partial<OutboxItem> = {}): OutboxItem => ({
   requestId,
@@ -250,9 +251,11 @@ describe('deliveryPending', () => {
   it('is true from the send until a turn takes the prompt', () => {
     const l = ledger()
     const pending = applyRows(emptyFeed(), [l.prompt('r1', 'one')])
-    expect(deliveryPending(onSending([item('a')], 'a'), idle())).toBe(true)
-    expect(deliveryPending([], pending.facts)).toBe(true)
-    expect(deliveryPending([item('a')], applyRows(pending, [l.start('t', 'r1')]).facts)).toBe(false)
+    const memo = pendingPromptMemo()
+    expect(deliveryPending(onSending([item('a')], 'a'), idle(), memo)).toBe(true)
+    expect(deliveryPending([], pending.facts, memo)).toBe(true)
+    const taken = applyRows(pending, [l.start('t', 'r1')]).facts
+    expect(deliveryPending([item('a')], taken, memo)).toBe(false)
   })
 
   it('reads the prompts once until one of them changes', () => {
@@ -263,7 +266,8 @@ describe('deliveryPending', () => {
       ownKeys: (target) => (reads++, Reflect.ownKeys(target)),
     })
     const facts = { ...feed.facts, prompts }
-    for (let i = 0; i < 3; i++) expect(deliveryPending([], facts)).toBe(false)
+    const memo = pendingPromptMemo()
+    for (let i = 0; i < 3; i++) expect(deliveryPending([], facts, memo)).toBe(false)
     expect(reads).toBe(1)
   })
 })

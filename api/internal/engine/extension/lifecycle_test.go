@@ -2,12 +2,17 @@ package extension_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/api/internal/domain/setting"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -15,16 +20,35 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/stretchr/testify/assert"
+
+	contentblob "github.com/char2cs/crowbar/api/internal/adapter/blob"
+	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
+	"github.com/char2cs/crowbar/api/internal/adapter/extension/blob"
+	"github.com/char2cs/crowbar/api/internal/adapter/extension/document"
+	entrystore "github.com/char2cs/crowbar/api/internal/adapter/extension/entry"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite/gormstore"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife"
+	domainstorage "github.com/char2cs/crowbar/api/internal/domain/storage"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	portstorage "github.com/char2cs/crowbar/api/internal/engine/extension/port/storage"
+	portstore "github.com/char2cs/crowbar/api/internal/engine/extension/port/store"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
+	witstorage "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/storage"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
-var _ extensionlife.CommandPackages = extension.Extension{}.Package
+var _ extensionlife.CommandPackages = struct {
+	extension.Package
+	extension.Decision
+}{}
 
 func TestInstall(t *testing.T) {
 	tests := []struct {
@@ -315,7 +339,7 @@ func TestUpdate_AppliesWhenGrantsAreNotWidened(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			r.install(t)
+			r.turnOn(t)
 
 			updated, err := r.installAt(t, nextVersion, tt.edit)
 
@@ -405,7 +429,7 @@ func TestRecover_FinishesAnUpdateWhoseSwapWasWritten(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			r.install(t)
+			r.turnOn(t)
 			r.stageWidened(t, tt.edit)
 			r.crashAfterPointerSwap(t)
 
@@ -436,7 +460,7 @@ func TestRecover_LeavesAStagedUpdateWhoseSwapWasNeverWritten(t *testing.T) {
 
 func TestRecover_AFailedMigrateSwapsBack(t *testing.T) {
 	r := newRig(t)
-	r.install(t)
+	r.turnOn(t)
 	r.stageWidened(t, grownStorage)
 	r.crashAfterPointerSwap(t)
 	r.guest.migrated.Failed = true
@@ -452,7 +476,7 @@ func TestRecover_AFailedMigrateSwapsBack(t *testing.T) {
 
 func TestUpdate_MigratesFromTheStoredVersion(t *testing.T) {
 	r := newRig(t)
-	r.install(t)
+	r.turnOn(t)
 
 	_, err := r.installAt(t, nextVersion, grownStorage)
 
@@ -464,7 +488,7 @@ func TestUpdate_MigratesFromTheStoredVersion(t *testing.T) {
 
 func TestAccept_MigratesWhenStorageGrew(t *testing.T) {
 	r := newRig(t)
-	r.install(t)
+	r.turnOn(t)
 	r.stageWidened(t, grownStorage)
 
 	require.NoError(t, r.ext.Decision.Accept(context.Background(), demoID, decision()))
@@ -555,7 +579,7 @@ func TestMigrate_IsMarkedInFlight(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := newRig(t)
-			r.install(t)
+			r.turnOn(t)
 			var seen []inflight.Marker
 			r.guest.within = r.keepMarkers(t, &seen)
 
@@ -600,7 +624,7 @@ func TestBoot_GivesLegacyRecordsAnInstallID(t *testing.T) {
 	r.install(t)
 	legacy := r.held(t)
 	legacy.InstallID = ""
-	r.records.items[demoID] = *legacy
+	require.NoError(t, r.records.Save(context.Background(), *legacy))
 
 	_, err := r.ext.Process.Boot(context.Background())
 
@@ -940,7 +964,7 @@ func TestUpdate_FailedMigrateSwapsBack(t *testing.T) {
 
 func TestAccept_FailedMigrateSwapsBack(t *testing.T) {
 	r := newRig(t)
-	r.install(t)
+	r.turnOn(t)
 	r.stageWidened(t, grownStorage)
 	r.guest.migrated = witabi.Result[witabi.Unit, string]{Err: "bad schema", Failed: true}
 
@@ -1044,7 +1068,7 @@ func (tt waitingCase) check(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 	if tt.on {
-		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 	}
 	none, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
 	require.NoError(t, err)
@@ -1070,4 +1094,1066 @@ func (tt waitingCase) check(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, found)
 	require.Equal(t, tt.on, r.ext.Registry.On(demoID))
+}
+
+type durable struct {
+	*rig
+	entries entrystore.Store
+	blobs   blob.Store
+	handoff portstore.Keyed[record.Migration, string]
+}
+
+type diesAfterCommit struct {
+	portstorage.Committer
+}
+
+func (d diesAfterCommit) Commit(
+	ctx context.Context,
+	owner domainextension.ID,
+	changes changeset.Changes,
+	transaction func(write func(native any) error) error,
+) error {
+	if err := d.Committer.Commit(ctx, owner, changes, transaction); err != nil {
+		return err
+	}
+	runtime.Goexit()
+	return nil
+}
+
+func newDurableRig(
+	t *testing.T,
+) (
+	d *durable,
+) {
+	t.Helper()
+	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "extension.db"))
+	require.NoError(t, err)
+	content, err := contentblob.Open(filepath.Join(t.TempDir(), "content"))
+	require.NoError(t, err)
+	d = &durable{rig: newRig(t)}
+	d.entries, err = entrystore.New(db)
+	require.NoError(t, err)
+	d.blobs, err = blob.New(db, content, content)
+	require.NoError(t, err)
+	d.handoff, err = gormstore.NewFromDB[record.Migration, string](db)
+	require.NoError(t, err)
+	d.records, err = document.New(db, "registry_records", func(r registry.Record) domainextension.ID { return r.ID })
+	require.NoError(t, err)
+	d.books, err = document.New(db, "registry_books", func(b registry.Book) domainextension.ID { return b.Extension })
+	require.NoError(t, err)
+	d.ports.Stores.Migration = d.handoff
+	d.ports.Storage = wire.StoragePorts{
+		Entries: d.entries, Writes: d.entries, Batches: d.entries,
+		Blobs: d.blobs, Puts: d.blobs, Usage: adapterextension.NewUsage(db),
+		Commits: adapterextension.NewCommitter(d.blobs, func(owner domainextension.ID) any {
+			return &record.Migration{Extension: owner.String()}
+		}),
+	}
+	d.restart(t, nil)
+	return d
+}
+
+type stored struct {
+	entries map[string]domainstorage.Entry
+	blobs   map[string]string
+	handoff string
+	storage int
+	current string
+}
+
+func (d *durable) stored(
+	ctx context.Context,
+	t *testing.T,
+) (
+	now stored,
+) {
+	t.Helper()
+	now = stored{entries: map[string]domainstorage.Entry{}, blobs: map[string]string{}}
+	for _, key := range []string{"kept", "gone", "fresh", "batched"} {
+		held, found, err := d.entries.Get(ctx, demoID, key)
+		require.NoError(t, err)
+		if found {
+			now.entries[key] = held
+		}
+	}
+	keys, err := d.blobs.ListBlobs(ctx, demoID, "")
+	require.NoError(t, err)
+	for _, key := range keys {
+		data, _, getErr := d.blobs.GetBlob(ctx, demoID, key)
+		require.NoError(t, getErr)
+		now.blobs[key] = string(data)
+	}
+	kept, err := d.handoff.FindByKey(ctx, demoID.String())
+	require.NoError(t, err)
+	if kept != nil {
+		now.handoff = string(kept.Entries)
+	}
+	installed, err := d.reg.Records.Find(ctx, demoID)
+	require.NoError(t, err)
+	now.storage = installed.StorageVersion
+	now.current = installed.Current.Version.String()
+	return now
+}
+
+func (d *durable) seed(
+	t *testing.T,
+) (
+	before stored,
+) {
+	t.Helper()
+	ctx := context.Background()
+	d.turnOn(t)
+	_, err := d.entries.Set(ctx, demoID, "kept", []byte("original"), nil)
+	require.NoError(t, err)
+	_, err = d.entries.Set(ctx, demoID, "gone", []byte("bye"), nil)
+	require.NoError(t, err)
+	require.NoError(t, d.blobs.PutBlob(ctx, demoID, "icon", []byte("old icon")))
+	require.NoError(t, d.blobs.PutBlob(ctx, demoID, "old", []byte("legacy")))
+	require.NoError(t, d.handoff.Save(ctx, record.Migration{Extension: demoID.String(), Entries: []byte("{}")}))
+	return d.stored(context.Background(), t)
+}
+
+func (d *durable) rewrite(
+	ctx context.Context,
+	t *testing.T,
+) {
+	t.Helper()
+	d.guest.mu.Lock()
+	guestStorage := d.guest.hosts[len(d.guest.hosts)-1].Storage
+	d.guest.mu.Unlock()
+	one, two := uint64(1), uint64(2)
+	written, err := guestStorage.Set(ctx, "kept", []byte("changed"), &one)
+	require.NoError(t, err)
+	require.Equal(t, uint64(2), written.Ok)
+	stale, err := guestStorage.Set(ctx, "kept", []byte("stale"), &one)
+	require.NoError(t, err)
+	require.True(t, stale.Failed)
+	_, err = guestStorage.Set(ctx, "kept", []byte("changed twice"), &two)
+	require.NoError(t, err)
+	_, err = guestStorage.Set(ctx, "fresh", []byte("new"), nil)
+	require.NoError(t, err)
+	_, err = guestStorage.Delete(ctx, "gone", nil)
+	require.NoError(t, err)
+	_, err = guestStorage.Batch(ctx, []witstorage.Op{witstorage.OpSet{Value: witabi.Tuple3[string, []uint8, *uint64]{F0: "batched", F1: []byte("b")}}})
+	require.NoError(t, err)
+	_, err = guestStorage.BlobPut(ctx, "icon", []byte("new icon"))
+	require.NoError(t, err)
+	_, err = guestStorage.BlobPut(ctx, "picture", []byte("pixels"))
+	require.NoError(t, err)
+	_, err = guestStorage.BlobDelete(ctx, "old")
+	require.NoError(t, err)
+}
+
+func (d *durable) requireReadsItsWrites(
+	ctx context.Context,
+	t *testing.T,
+) {
+	t.Helper()
+	d.guest.mu.Lock()
+	guestStorage := d.guest.hosts[len(d.guest.hosts)-1].Storage
+	d.guest.mu.Unlock()
+	kept, err := guestStorage.Get(ctx, "kept")
+	require.NoError(t, err)
+	require.Equal(t, "changed twice", string(kept.Ok.Value))
+	require.Equal(t, uint64(3), kept.Ok.Revision)
+	gone, err := guestStorage.Get(ctx, "gone")
+	require.NoError(t, err)
+	require.Nil(t, gone.Ok)
+	keys, err := guestStorage.List(ctx, "")
+	require.NoError(t, err)
+	require.Equal(t, []string{"batched", "fresh", "kept"}, keys.Ok)
+	icon, err := guestStorage.BlobGet(ctx, "icon")
+	require.NoError(t, err)
+	require.Equal(t, "new icon", string(*icon.Ok))
+	old, err := guestStorage.BlobGet(ctx, "old")
+	require.NoError(t, err)
+	require.Nil(t, old.Ok)
+	blobs, err := guestStorage.BlobList(ctx, "")
+	require.NoError(t, err)
+	require.Equal(t, []string{"icon", "picture"}, blobs.Ok)
+}
+
+func migrated(
+	before stored,
+) (
+	after stored,
+) {
+	return stored{
+		entries: map[string]domainstorage.Entry{
+			"kept":    {Value: []byte("changed twice"), Revision: 3},
+			"fresh":   {Value: []byte("new"), Revision: 1},
+			"batched": {Value: []byte("b"), Revision: 1},
+		},
+		blobs:   map[string]string{"icon": "new icon", "picture": "pixels"},
+		storage: before.storage + 1,
+		current: nextVersion,
+	}
+}
+
+func TestMigrate_HoldsItsWritesUntilItReturns(t *testing.T) {
+	d := newDurableRig(t)
+	before := d.seed(t)
+	var during stored
+	d.guest.within = func(ctx context.Context) {
+		d.rewrite(ctx, t)
+		d.requireReadsItsWrites(ctx, t)
+		during = d.stored(ctx, t)
+	}
+
+	_, err := d.installAt(t, nextVersion, grownStorage)
+
+	require.NoError(t, err)
+	require.Equal(t, before.entries, during.entries)
+	require.Equal(t, before.blobs, during.blobs)
+	require.Equal(t, before.handoff, during.handoff)
+	require.Equal(t, before.storage, during.storage)
+	require.Equal(t, migrated(before), d.stored(context.Background(), t))
+}
+
+type failureCase struct {
+	name string
+	fail func(d *durable, cancel context.CancelFunc)
+}
+
+func refusesMigrate(
+	d *durable,
+	_ context.CancelFunc,
+) {
+	d.guest.migrated = witabi.Result[witabi.Unit, string]{Err: "bad schema", Failed: true}
+}
+
+func trapsMigrate(
+	d *durable,
+	_ context.CancelFunc,
+) {
+	d.guest.trap = errors.New("unreachable")
+}
+
+func cancelsMigrate(
+	_ *durable,
+	cancel context.CancelFunc,
+) {
+	cancel()
+}
+
+func TestMigrate_AFailureLeavesStorageUntouched(t *testing.T) {
+	tests := []failureCase{
+		{"the guest returns an error", refusesMigrate},
+		{"the guest traps", trapsMigrate},
+		{"the call is cancelled", cancelsMigrate},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (c failureCase) check(t *testing.T) {
+	d := newDurableRig(t)
+	before := d.seed(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	d.guest.within = func(inside context.Context) {
+		d.rewrite(inside, t)
+		c.fail(d, cancel)
+	}
+
+	_, _, err := d.ext.Package.Install(ctx, packageAt(t, nextVersion, grownStorage))
+
+	require.Error(t, err)
+	after := d.stored(context.Background(), t)
+	require.Equal(t, before.entries, after.entries)
+	require.Equal(t, before.blobs, after.blobs)
+	require.Equal(t, before.handoff, after.handoff)
+	require.Equal(t, before.storage, after.storage)
+}
+
+func (d *durable) dies(
+	t *testing.T,
+) {
+	t.Helper()
+	path := packageAt(t, nextVersion, grownStorage)
+	died := make(chan struct{})
+	go func() {
+		defer close(died)
+		_, _, err := d.ext.Package.Install(context.Background(), path)
+		assert.Fail(t, "the engine did not die", err)
+	}()
+	<-died
+	require.NoError(t, inflight.WriteMarker(d.state, inflight.Marker{Clean: true}))
+}
+
+type dyingCase struct {
+	name      string
+	committed bool
+	blamed    bool
+	migrates  int
+	untouched bool
+}
+
+func TestMigrate_ADeathLeavesAllOrNothing(t *testing.T) {
+	tests := []dyingCase{
+		{name: "before the commit, blamed", blamed: true, untouched: true},
+		{name: "before the commit, unblamed", migrates: 1},
+		{name: "right after the commit", committed: true},
+		{name: "right after the commit, blamed", committed: true, blamed: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (c dyingCase) die(
+	t *testing.T,
+	d *durable,
+) {
+	t.Helper()
+	commits := d.ports.Storage.Commits
+	dying := !c.committed
+	d.guest.within = func(ctx context.Context) {
+		d.rewrite(ctx, t)
+		if dying {
+			runtime.Goexit()
+		}
+	}
+	if c.committed {
+		d.ports.Storage.Commits = diesAfterCommit{commits}
+		d.restart(t, nil)
+	}
+	d.dies(t)
+	dying = false
+	d.ports.Storage.Commits = commits
+	d.restart(t, nil)
+}
+
+func (c dyingCase) check(t *testing.T) {
+	d := newDurableRig(t)
+	before := d.seed(t)
+	c.die(t, d)
+	if c.blamed {
+		d.recordExits(t, strings.Repeat(time.Now().UTC().Format(time.RFC3339Nano)+" demo\n", 3))
+	}
+	calls := len(d.guest.called(migrateExit))
+
+	_, err := d.ext.Process.Boot(context.Background())
+
+	require.NoError(t, err)
+	want := migrated(before)
+	if c.untouched {
+		want = before
+	}
+	require.Equal(t, want, d.stored(context.Background(), t))
+	require.Len(t, d.guest.called(migrateExit), calls+c.migrates)
+	require.Nil(t, d.held(t).Staged)
+}
+
+func TestWaitingReadsTheCurrentVersionAfterARestart(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, renamed)
+	r.restart(t, nil)
+
+	waiting, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, "Demo", waiting.Current.Name)
+	require.Equal(t, []string{"row.badges"}, waiting.Current.Contributions.Decorations)
+	require.Equal(t, "Demo Two", waiting.Entry.Name)
+}
+
+func TestWaitingAnswersNothingWhileAnUpdateIsApplied(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	var found bool
+	var failed error
+	var once sync.Once
+	r.guest.during = func() {
+		once.Do(func() { _, found, failed = r.ext.Decision.Waiting(context.Background(), demoID) })
+	}
+
+	_, err := r.installAt(t, nextVersion, grownStorage)
+
+	require.NoError(t, err)
+	require.Len(t, r.guest.called(migrateExit), 1)
+	require.NoError(t, failed)
+	require.False(t, found)
+}
+
+func TestWaitingAnswersNothingWhenTheStagedPackageIsGone(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, identity)
+	require.NoError(t, os.RemoveAll(filepath.Join(r.home, string(demoID), nextVersion)))
+
+	_, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.False(t, found)
+}
+
+func TestWaitingSurvivesARemovalWhileItReads(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, identity)
+	books, ok := r.books.(*memory[registry.Book, domainextension.ID])
+	require.True(t, ok)
+	books.found = func() {
+		books.found = nil
+		require.NoError(t, r.records.Delete(context.Background(), demoID))
+	}
+
+	_, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.True(t, found)
+}
+
+func TestWaitingAnswersNothingWhenTheStagedManifestIsGone(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, identity)
+	require.NoError(t, os.Remove(filepath.Join(r.home, string(demoID), nextVersion, "crowbar.extension.yaml")))
+
+	_, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.False(t, found)
+}
+
+var errRetire = errors.New("retire refused")
+
+type retirement struct {
+	extension domainextension.ID
+	dropped   []setting.Key
+	retyped   []setting.Key
+}
+
+type settingRetirer struct {
+	calls []retirement
+	fail  error
+}
+
+func (s *settingRetirer) Retire(
+	_ context.Context,
+	id domainextension.ID,
+	dropped []setting.Key,
+	retyped []setting.Key,
+) error {
+	s.calls = append(s.calls, retirement{extension: id, dropped: dropped, retyped: retyped})
+	return s.fail
+}
+
+const (
+	declaredBefore = "contributes:\n  settings:\n" +
+		"    - { key: demo.compact, section: Demo, title: Compact, type: boolean, default: false, scope: global }\n" +
+		"    - { key: demo.gone, section: Demo, title: Gone, type: string, default: x, scope: space }\n" +
+		"    - { key: demo.kept, section: Demo, title: Kept, type: string, default: x, scope: global }\n"
+	declaredAfter = "contributes:\n  settings:\n" +
+		"    - { key: demo.compact, section: Demo, title: Compact, type: string, default: dense, scope: global }\n" +
+		"    - { key: demo.kept, section: Demo, title: Kept, type: string, default: y, scope: global }\n" +
+		"    - { key: demo.added, section: Demo, title: Added, type: boolean, default: true, scope: global }\n"
+)
+
+func declaring(
+	block string,
+	edits ...func(manifest string) string,
+) func(manifest string) string {
+	return func(manifest string) string {
+		for _, edit := range edits {
+			manifest = edit(manifest)
+		}
+		return strings.Replace(manifest, "contributes:\n", block, 1)
+	}
+}
+
+func retiredOnce() []retirement {
+	return []retirement{{
+		extension: demoID,
+		dropped:   []setting.Key{"demo.gone"},
+		retyped:   []setting.Key{"demo.compact"},
+	}}
+}
+
+func (r *rig) installBefore(
+	t *testing.T,
+) {
+	t.Helper()
+	_, _, err := r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, declaring(declaredBefore)))
+	require.NoError(t, err)
+}
+
+func TestUpdateRetiresTheSettingsItNoLongerDeclares(t *testing.T) {
+	r := newRig(t)
+	r.installBefore(t)
+	require.Empty(t, r.retirer.calls)
+
+	_, err := r.installAt(t, nextVersion, declaring(declaredAfter))
+
+	require.NoError(t, err)
+	require.Equal(t, retiredOnce(), r.retirer.calls)
+}
+
+func TestAcceptRetiresOnlyWhenTheUpdateIsApplied(t *testing.T) {
+	r := newRig(t)
+	r.installBefore(t)
+	_, err := r.installAt(t, nextVersion, declaring(declaredAfter, widened))
+	require.NoError(t, err)
+	require.Empty(t, r.retirer.calls)
+
+	require.NoError(t, r.ext.Decision.Accept(t.Context(), demoID, decision()))
+
+	require.Equal(t, retiredOnce(), r.retirer.calls)
+}
+
+func TestAFailedMigrationRetiresNothing(t *testing.T) {
+	r := newRig(t)
+	r.installBefore(t)
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+	r.guest.migrated = witabi.Result[witabi.Unit, string]{Err: "bad schema", Failed: true}
+
+	_, err := r.installAt(t, nextVersion, declaring(declaredAfter, grownStorage))
+
+	require.ErrorContains(t, err, "bad schema")
+	require.Empty(t, r.retirer.calls)
+}
+
+func TestARefusedRetirementKeepsTheUpdateUnaccepted(t *testing.T) {
+	r := newRig(t)
+	r.installBefore(t)
+	r.retirer.fail = errRetire
+
+	_, err := r.installAt(t, nextVersion, declaring(declaredAfter))
+
+	require.ErrorIs(t, err, errRetire)
+	held := r.held(t)
+	require.Equal(t, demoVersion, held.Current.Version.String())
+	require.NotNil(t, held.Staged)
+
+	r.retirer.fail = nil
+	_, err = r.ext.Process.Boot(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, nextVersion, r.held(t).Current.Version.String())
+}
+
+type bootCase struct {
+	name     string
+	arrange  func(t *testing.T, r *rig)
+	declared bool
+	live     bool
+}
+
+func (r *rig) turnOff(
+	t *testing.T,
+) {
+	t.Helper()
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+}
+
+func turnedOn(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+}
+
+func turnedOff(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+	r.turnOff(t)
+}
+
+func blamedBySafeMode(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+	r.recordExits(t, strings.Repeat(time.Now().UTC().Format(time.RFC3339Nano)+" demo\n", 3))
+}
+
+func uninstalling(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.install(t)
+	require.NoError(t, r.ext.Package.BeginRemoval(t.Context(), demoID))
+}
+
+func needsNewer(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+	held := r.held(t)
+	held.State = "needs-newer-crowbar"
+	require.NoError(t, r.records.Save(t.Context(), *held))
+}
+
+func damaged(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+	require.NoError(t, os.RemoveAll(filepath.Join(r.home, string(demoID), demoVersion)))
+}
+
+func TestBoot_DeclaresWhatIsInstalledAndMakesTheEnabledLive(t *testing.T) {
+	tests := []bootCase{
+		{name: "an enabled one is live", arrange: turnedOn, declared: true, live: true},
+		{name: "a disabled one is declared only", arrange: turnedOff, declared: true},
+		{name: "a blamed one is declared only", arrange: blamedBySafeMode, declared: true},
+		{name: "one being uninstalled is declared only", arrange: uninstalling, declared: true},
+		{name: "one needing a newer Crowbar is declared only", arrange: needsNewer, declared: true},
+		{name: "an unreadable one keeps its record", arrange: damaged},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (c bootCase) check(t *testing.T) {
+	r := newRig(t)
+	c.arrange(t, r)
+	before, err := r.books.FindByKey(t.Context(), demoID)
+	require.NoError(t, err)
+	installed := r.held(t).Current
+	r.restart(t, nil)
+	timers := extension.RecordTimers(t, r.ext)
+	compiled, opened := r.guest.compiles, r.guest.instances()
+
+	_, err = r.ext.Process.Boot(t.Context())
+
+	require.NoError(t, err)
+	entry, declared := r.reg.Records.Entry(demoID)
+	require.Equal(t, c.declared, declared)
+	require.Equal(t, c.live, r.ext.Registry.On(demoID))
+	require.Equal(t, c.live, slices.Contains(timers.Events(), "register demo"))
+	require.Equal(t, compiled, r.guest.compiles)
+	require.Equal(t, opened, r.guest.instances())
+	require.Equal(t, installed, r.held(t).Current)
+	after, err := r.books.FindByKey(t.Context(), demoID)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+	if declared {
+		require.Equal(t, "Demo", entry.Name)
+		return
+	}
+	listed, err := registry.NewRecordList(r.reg).List(t.Context())
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	require.Contains(t, listed[0].Reason, "cannot be read")
+}
+
+func TestBoot_AnUnreadableExtensionDoesNotStopTheOthers(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.restart(t, gitPackage(t, "1.0.0", identity))
+	require.NoError(t, os.RemoveAll(filepath.Join(r.home, string(demoID), demoVersion)))
+	timers := extension.RecordTimers(t, r.ext)
+
+	_, err := r.ext.Process.Boot(t.Context())
+
+	require.NoError(t, err)
+	require.True(t, r.ext.Registry.On(gitID))
+	require.False(t, r.ext.Registry.On(demoID))
+	require.Contains(t, timers.Events(), "register git")
+}
+
+func TestBoot_TheBundledGitRetiresTheSettingsItNoLongerDeclares(t *testing.T) {
+	r := newRig(t)
+	forGit := func(block string) func(manifest string) string {
+		return declaring(strings.ReplaceAll(block, "demo.", "git."))
+	}
+	r.bootGit(t, "1.0.0", forGit(declaredBefore))
+	require.Empty(t, r.retirer.calls)
+
+	r.bootGit(t, "1.1.0", forGit(declaredAfter))
+
+	require.Equal(t, []retirement{{
+		extension: gitID,
+		dropped:   []setting.Key{"git.gone"},
+		retyped:   []setting.Key{"git.compact"},
+	}}, r.retirer.calls)
+}
+
+func TestBoot_ARefusedRetirementKeepsTheBundledGitAtItsVersion(t *testing.T) {
+	r := newRig(t)
+	forGit := func(block string) func(manifest string) string {
+		return declaring(strings.ReplaceAll(block, "demo.", "git."))
+	}
+	r.bootGit(t, "1.0.0", forGit(declaredBefore))
+	r.retirer.fail = errRetire
+	r.restart(t, gitPackage(t, "1.1.0", forGit(declaredAfter)))
+
+	_, err := r.ext.Process.Boot(t.Context())
+
+	require.ErrorIs(t, err, errRetire)
+	held, err := r.reg.Records.Find(t.Context(), gitID)
+	require.NoError(t, err)
+	require.Equal(t, "1.0.0", held.Current.Version.String())
+}
+
+func TestBoot_AnOlderOrNeedsNewerBundledGitRetiresNothing(t *testing.T) {
+	before := strings.ReplaceAll(declaredBefore, "demo.", "git.")
+	after := strings.ReplaceAll(declaredAfter, "demo.", "git.")
+	tests := []struct {
+		name   string
+		first  string
+		before func(manifest string) string
+		second string
+		after  func(manifest string) string
+	}{
+		{name: "an older engine", first: "1.1.0", before: declaring(before), second: "1.0.0", after: declaring(after)},
+		{name: "older storage", first: "1.0.0", before: declaring(before, grownStorage), second: "1.1.0", after: declaring(after)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.bootGit(t, tt.first, tt.before)
+
+			r.bootGit(t, tt.second, tt.after)
+
+			require.Empty(t, r.retirer.calls)
+		})
+	}
+}
+
+func TestBoot_ADamagedOldBundledGitDoesNotBlockTheNewOne(t *testing.T) {
+	r := newRig(t)
+	r.bootGit(t, "1.0.0", identity)
+	require.NoError(t, os.Remove(filepath.Join(r.home, string(gitID), "1.0.0", "crowbar.extension.yaml")))
+
+	r.bootGit(t, "1.1.0", identity)
+
+	held, err := r.reg.Records.Find(t.Context(), gitID)
+	require.NoError(t, err)
+	require.Equal(t, "1.1.0", held.Current.Version.String())
+	require.True(t, r.ext.Registry.On(gitID))
+}
+
+func TestWaitingAnswersNothingWhenTheCurrentVersionCannotBeRead(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.stageWidened(t, identity)
+	require.NoError(t, os.WriteFile(filepath.Join(r.home, string(demoID), demoVersion, "crowbar.extension.yaml"), []byte("{"), 0o600))
+
+	waiting, found, err := r.ext.Decision.Waiting(t.Context(), demoID)
+
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, demoID.String(), waiting.Current.ID)
+	require.Empty(t, waiting.Current.Name)
+}
+
+func migratedFrom(
+	r *rig,
+) (
+	from []any,
+) {
+	for _, held := range r.guest.called(migrateExit) {
+		from = append(from, held.args...)
+	}
+	return from
+}
+
+func (r *rig) heldGit(
+	t *testing.T,
+) *registry.Record {
+	t.Helper()
+	held, err := r.reg.Records.Find(context.Background(), gitID)
+	require.NoError(t, err)
+	return held
+}
+
+func (r *rig) listedReason(
+	t *testing.T,
+	id domainextension.ID,
+) string {
+	t.Helper()
+	listed, err := r.reg.Records.List(context.Background())
+	require.NoError(t, err)
+	index := slices.IndexFunc(listed, func(held *registry.Record) bool { return held.ID == id })
+	require.GreaterOrEqual(t, index, 0)
+	return listed[index].Reason
+}
+
+func badSchema() witabi.Result[witabi.Unit, string] {
+	return witabi.Result[witabi.Unit, string]{Err: "bad schema", Failed: true}
+}
+
+func TestInstall_LeavesTheStorageUnmigrated(t *testing.T) {
+	r := newRig(t)
+
+	r.install(t)
+
+	require.Zero(t, r.held(t).StorageVersion)
+	require.Empty(t, migratedFrom(r))
+}
+
+func TestEnable_MigratesAFirstInstallOnce(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+
+	require.Equal(t, []any{uint32(0)}, migratedFrom(r))
+	require.Equal(t, 1, r.held(t).StorageVersion)
+}
+
+func TestEnable_AFailedFirstMigrationLeavesItOff(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.guest.migrated = badSchema()
+
+	err := r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"})
+
+	require.ErrorContains(t, err, "bad schema")
+	require.False(t, r.ext.Registry.On(demoID))
+	require.Equal(t, "disabled", string(r.held(t).Desired))
+	require.Zero(t, r.held(t).StorageVersion)
+	require.Contains(t, r.listedReason(t, demoID), "bad schema")
+
+	r.guest.migrated = witabi.Result[witabi.Unit, string]{}
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+	require.Equal(t, 1, r.held(t).StorageVersion)
+}
+
+func TestEnable_NoOtherCallRunsWhileItMigrates(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	var refused error
+	var once sync.Once
+	r.guest.during = func() {
+		once.Do(func() { refused = r.callTimes(t, 1) })
+	}
+
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+
+	require.ErrorContains(t, refused, "updating")
+}
+
+func TestBoot_MigratesBundledGitOnTheFirstStartOnly(t *testing.T) {
+	r := newRig(t)
+
+	r.bootGit(t, "1.0.0", identity)
+
+	require.Equal(t, []any{uint32(0)}, migratedFrom(r))
+	require.Equal(t, 1, r.heldGit(t).StorageVersion)
+
+	r.bootGit(t, "1.0.0", identity)
+
+	require.Len(t, r.guest.called(migrateExit), 1)
+}
+
+func TestBoot_AFailedFirstMigrationIsTriedAgainAtTheNextStart(t *testing.T) {
+	r := newRig(t)
+	r.guest.migrated = badSchema()
+	r.restart(t, gitPackage(t, "1.0.0", identity))
+
+	_, err := r.ext.Process.Boot(context.Background())
+
+	require.NoError(t, err)
+	require.False(t, r.ext.Registry.On(gitID))
+	require.Zero(t, r.heldGit(t).StorageVersion)
+	require.Equal(t, "enabled", string(r.heldGit(t).Desired))
+	require.Contains(t, r.listedReason(t, gitID), "bad schema")
+
+	r.guest.migrated = witabi.Result[witabi.Unit, string]{}
+	r.bootGit(t, "1.0.0", identity)
+
+	require.True(t, r.ext.Registry.On(gitID))
+	require.Equal(t, 1, r.heldGit(t).StorageVersion)
+	require.Equal(t, []any{uint32(0), uint32(0)}, migratedFrom(r))
+}
+
+func TestEnable_MigratesBundledGitThatWasOffWhenItsStorageGrew(t *testing.T) {
+	r := newRig(t)
+	r.bootGit(t, "1.0.0", identity)
+	turnGitOff(t, r)
+
+	r.bootGit(t, "1.1.0", grownStorage)
+
+	require.Len(t, r.guest.called(migrateExit), 1)
+	require.NoError(t, r.ext.Power.Enable(t.Context(), gitID, registry.Decision{Client: "local"}))
+	require.Equal(t, []any{uint32(0), uint32(1)}, migratedFrom(r))
+	require.Equal(t, 2, r.heldGit(t).StorageVersion)
+}
+
+func TestBoot_ABundledUpdateMigratesFromTheStoredVersion(t *testing.T) {
+	r := newRig(t)
+	r.bootGit(t, "1.0.0", identity)
+
+	r.bootGit(t, "1.1.0", grownStorage)
+
+	require.Equal(t, []any{uint32(0), uint32(1)}, migratedFrom(r))
+	require.Equal(t, "1.1.0", r.heldGit(t).Current.Version.String())
+	require.Nil(t, r.heldGit(t).Staged)
+	require.Equal(t, 2, r.heldGit(t).StorageVersion)
+	require.True(t, r.ext.Registry.On(gitID))
+	require.Empty(t, r.listedReason(t, gitID))
+}
+
+func TestBoot_AFailedBundledUpdateKeepsThePreviousVersionRunning(t *testing.T) {
+	r := newRig(t)
+	r.bootGit(t, "1.0.0", identity)
+	r.guest.migrated = badSchema()
+	r.restart(t, gitPackage(t, "1.1.0", grownStorage))
+
+	_, err := r.ext.Process.Boot(context.Background())
+
+	require.ErrorContains(t, err, "bad schema")
+	require.True(t, r.ext.Registry.On(gitID))
+	require.Equal(t, "1.0.0", r.heldGit(t).Current.Version.String())
+	require.Nil(t, r.heldGit(t).Staged)
+	require.Equal(t, 1, r.heldGit(t).StorageVersion)
+	require.NoDirExists(t, filepath.Join(r.home, string(gitID), "1.1.0"))
+}
+
+func TestUpdate_AnExtensionThatIsOffDoesNotMigrate(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+
+	updated, err := r.installAt(t, nextVersion, grownStorage)
+
+	require.NoError(t, err)
+	require.Equal(t, nextVersion, updated.Current.Version.String())
+	require.Zero(t, updated.StorageVersion)
+	require.Empty(t, migratedFrom(r))
+}
+
+func TestBoot_ADeathInTheFirstMigrationLeavesItToTheNextStart(t *testing.T) {
+	r := newRig(t)
+	r.guest.within = func(context.Context) { runtime.Goexit() }
+	r.restart(t, gitPackage(t, "1.0.0", identity))
+	died := make(chan struct{})
+	go func() {
+		defer close(died)
+		_, err := r.ext.Process.Boot(context.Background())
+		assert.Fail(t, "the engine did not die", err)
+	}()
+	<-died
+	require.Zero(t, r.heldGit(t).StorageVersion)
+	require.NoError(t, inflight.WriteMarker(r.state, inflight.Marker{Clean: true}))
+	r.guest.within = nil
+
+	r.bootGit(t, "1.0.0", identity)
+	r.bootGit(t, "1.0.0", identity)
+
+	require.Equal(t, []any{uint32(0), uint32(0)}, migratedFrom(r))
+	require.Equal(t, 1, r.heldGit(t).StorageVersion)
+}
+
+func (r *rig) breakManifest(
+	t *testing.T,
+	version string,
+) {
+	t.Helper()
+	path := filepath.Join(r.home, string(demoID), version, "crowbar.extension.yaml")
+	require.NoError(t, os.Chmod(path, 0o600))
+	require.NoError(t, os.WriteFile(path, []byte("manifest: ["), 0o600))
+}
+
+func TestAccept_AnUpdateRepairsAVersionThatCannotBeRead(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.stageWidened(t, identity)
+	r.breakManifest(t, demoVersion)
+
+	require.NoError(t, r.ext.Decision.Accept(t.Context(), demoID, decision()))
+
+	require.Equal(t, nextVersion, r.held(t).Current.Version.String())
+	require.Nil(t, r.held(t).Staged)
+}
+
+func TestInstall_AnUpdateRepairsAVersionThatCannotBeRead(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.breakManifest(t, demoVersion)
+
+	updated, err := r.installAt(t, nextVersion, identity)
+
+	require.NoError(t, err)
+	require.Equal(t, nextVersion, updated.Current.Version.String())
+	require.Empty(t, r.retirer.calls)
+}
+
+func TestUpdate_AFailingCloseAfterTheMigrationCommittedIsNotAFailure(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.guest.closeErr = errors.New("instance would not close")
+
+	updated, err := r.installAt(t, nextVersion, grownStorage)
+
+	require.NoError(t, err)
+	require.Equal(t, nextVersion, updated.Current.Version.String())
+	require.Equal(t, 2, updated.StorageVersion)
+	require.Nil(t, updated.Staged)
+}
+
+func TestEnable_ASecondTurnOnDuringTheMigrationIsNotToldItWorked(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	r.guest.migrated = badSchema()
+	var second error
+	var once sync.Once
+	r.guest.during = func() {
+		once.Do(func() {
+			second = r.ext.Power.Enable(context.Background(), demoID, registry.Decision{Client: "local"})
+		})
+	}
+
+	require.Error(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+
+	require.ErrorContains(t, second, "already being applied")
+	require.Contains(t, r.listedReason(t, demoID), "bad schema")
+}
+
+func TestInstall_AnUpdateDuringAMigrationIsRefusedAndLeavesNothingStaged(t *testing.T) {
+	r := newRig(t)
+	r.install(t)
+	update := packageAt(t, nextVersion, identity)
+	var refused error
+	var once sync.Once
+	r.guest.during = func() {
+		once.Do(func() { _, _, refused = r.ext.Package.Install(context.Background(), update) })
+	}
+
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+
+	require.ErrorContains(t, refused, "already being applied")
+	require.Nil(t, r.held(t).Staged)
+	_, _, err := r.ext.Package.Install(t.Context(), update)
+	require.NoError(t, err)
+	require.Equal(t, nextVersion, r.held(t).Current.Version.String())
+}
+
+func TestInstall_AnUpdateStartsAnExtensionThatShouldBeOnAndIsNot(t *testing.T) {
+	cases := []struct {
+		name string
+		edit func(manifest string) string
+	}{
+		{"with the same storage", identity},
+		{"with grown storage", grownStorage},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.turnOn(t)
+			r.restart(t, nil)
+
+			_, err := r.installAt(t, nextVersion, tt.edit)
+
+			require.NoError(t, err)
+			require.True(t, r.ext.Registry.On(demoID))
+		})
+	}
 }

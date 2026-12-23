@@ -1,5 +1,5 @@
 import type { CSSProperties, KeyboardEvent, Ref } from 'react'
-import type { CaretEdges } from '@/features/agent/composer/plate/move/caret-edges'
+import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
 import type { ShapeOrigin } from '@/features/agent/composer/plate/shape/shape-origin'

@@ -3,7 +3,6 @@ package push
 import (
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/badge"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/collect"
@@ -12,7 +11,6 @@ import (
 
 type pusher struct {
 	deps    Deps
-	pushed  map[slot][]string
 	flagged map[slot]struct{}
 }
 
@@ -43,10 +41,6 @@ func (s *pusher) push(
 	checkout listing.Checkout,
 	patterns []string,
 ) error {
-	at := slot{space: space, key: checkout.Key}
-	if slices.Equal(s.pushed[at], patterns) {
-		return s.unflag(space, checkout)
-	}
 	err := s.deps.Patterns.SetIgnorePatterns(space, checkout.Key, patterns)
 	var refused RefusedError
 	if errors.As(err, &refused) {
@@ -55,7 +49,6 @@ func (s *pusher) push(
 	if err != nil {
 		return fmt.Errorf("ignore: push %s: %w", checkout.Key, err)
 	}
-	s.pushed[at] = slices.Clone(patterns)
 	return s.unflag(space, checkout)
 }
 
@@ -88,5 +81,5 @@ func (s *pusher) unflag(
 }
 
 func New(deps Deps) Syncer {
-	return &pusher{deps: deps, pushed: map[slot][]string{}, flagged: map[slot]struct{}{}}
+	return &pusher{deps: deps, flagged: map[slot]struct{}{}}
 }

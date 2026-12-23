@@ -19,8 +19,8 @@ import {
   STATUS_FAILED,
   STATUS_LOADING,
   STATUS_READY,
-} from '@/features/settings/stores/types/agent-providers-status'
-import type { AgentProvidersStatus } from '@/features/settings/stores/types/agent-providers-status'
+} from '@/features/settings/types/agent-providers-status'
+import type { AgentProvidersStatus } from '@/features/settings/types/agent-providers-status'
 import { toast } from '@/features/window/stores/notice/toast-store'
 
 type FlagsById = Record<string, ProviderFlags>

@@ -3,7 +3,7 @@ import { useStore } from 'zustand'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
-import { documentRefOf } from '@/features/editor/documents/registry/document-ref'
+import { documentRefOf } from '@/features/editor/documents/document-ref'
 
 function activeEditorBuffer(state: WindowPaneState, paneId: string) {
   const id = state.panes[paneId]?.activeEditorTabId

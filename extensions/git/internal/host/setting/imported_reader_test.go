@@ -2,6 +2,11 @@ package setting_test
 
 import (
 	"testing"
+	"unsafe"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 
 	"go.bytecodealliance.org/cm"
 
@@ -12,6 +17,7 @@ import (
 
 func tableOf(source *fakesetting.Fake) setting.Imports {
 	return setting.Imports{
+		Release: handover.Free,
 		Get: func(key string) cm.Option[witsettings.JSON] {
 			value, found := source.Get(key)
 			if !found {
@@ -55,4 +61,43 @@ func TestReaderGetReturnsTheValueAndWhetherItWasFound(t *testing.T) {
 			requireEqual(t, found, tc.wantFound)
 		})
 	}
+}
+
+func TestGetReleasesTheHostTextOnce(t *testing.T) {
+	freed := released{}
+	reader := setting.New(setting.Imports{
+		Release: freed.release,
+		Get: func(string) cm.Option[types.JSON] {
+			return cm.Some(types.JSON(handed("true")))
+		},
+	})
+	if value, found := reader.Get("git.a"); !found || value != "true" {
+		t.Fatalf("value = %q found = %v", value, found)
+	}
+	freed.requireOnce(t, 1)
+}
+
+type released map[unsafe.Pointer]int
+
+func (r released) release(held unsafe.Pointer) {
+	r[held]++
+}
+
+func (r released) requireOnce(
+	t *testing.T,
+	want int,
+) {
+	t.Helper()
+	if len(r) != want {
+		t.Fatalf("released %d buffers, want %d", len(r), want)
+	}
+	for _, times := range r {
+		if times != 1 {
+			t.Fatalf("a buffer was released %d times", times)
+		}
+	}
+}
+
+func handed(text string) string {
+	return string([]byte(text))
 }

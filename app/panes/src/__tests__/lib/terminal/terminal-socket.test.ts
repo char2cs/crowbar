@@ -12,7 +12,7 @@ vi.mock('@/lib/ws/socket/tauri-web-socket', () => ({
   },
 }))
 
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { openTerminalSocket } from '@/lib/terminal/terminal-socket'
 
 const HALF_OPEN_FLOOR_MS = 45_000

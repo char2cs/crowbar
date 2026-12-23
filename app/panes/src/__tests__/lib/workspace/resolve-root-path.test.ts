@@ -1,48 +1,41 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import {
+  projectDTO,
   putEntities,
   resetEntities,
   seedProjects,
-  workspaceDTO,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
+import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 
 beforeEach(() => {
   resetEntities()
-  putEntities('workspace', [workspaceDTO({ id: 'ws-feature', localPath: '/disk/worktrees/feat' })])
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+  putEntities('folder', [folderRecord({ id: 'wt', path: '/disk/worktrees/feat' })])
+  putEntities('thread', [threadRecord({ thread: 'ws-feature', folderId: 'wt' })])
   setActiveWorkspaceId('ws-in-view')
 })
 
-function seedHomeWorkspace() {
-  recordWorkspaceScope({ projectId: 'p1', repoId: '', wsId: 'ws-home' })
-  seedProjects([{ id: 'p1', path: '/disk/project' }] as never)
+function seedSpaceRoot() {
+  seedProjects([projectDTO({ id: 'p1', root: '/disk/project' })])
 }
 
-function seedPathlessWorkspace() {
-  putEntities('workspace', [workspaceDTO({ id: 'ws-no-path' })])
+function seedPathlessThread() {
+  putEntities('thread', [threadRecord({ thread: 'ws-no-path', spaceId: 'unlisted' })])
 }
 
 describe('workspaceRootPath', () => {
   it.each([
     [
-      'returns the path of the workspace it is given',
+      'returns the path of the folder a thread is filed in',
       () => {},
       'ws-feature',
       '/disk/worktrees/feat',
     ],
-    [
-      "maps a project's home workspace to the project's own path",
-      seedHomeWorkspace,
-      'ws-home',
-      '/disk/project',
-    ],
+    ["maps a Space's root key to the Space's own root", seedSpaceRoot, 'p1', '/disk/project'],
     [
       'returns undefined for a workspace without a path',
-      seedPathlessWorkspace,
+      seedPathlessThread,
       'ws-no-path',
       undefined,
     ],

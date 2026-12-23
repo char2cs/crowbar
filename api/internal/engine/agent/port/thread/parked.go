@@ -15,6 +15,13 @@ type Parked interface {
 		thread thread.ID,
 		cause error,
 	) error
+	Failing(
+		ctx context.Context,
+		kind operation.Kind,
+	) (
+		[]thread.ID,
+		error,
+	)
 	Dismiss(
 		ctx context.Context,
 		kind operation.Kind,

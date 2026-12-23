@@ -5,11 +5,11 @@ use slotview::{Ancestor, Badge};
 
 use crate::model::live::FileEntry;
 use crate::model::live::PanelState;
-use crate::slots::{Decoration, DecorationKind, SlotStore, Target, TargetKind};
+use crate::slots::{Decoration, DecorationKind, OwnerOrder, SlotStore, Target, TargetKind};
 
 const BADGES: &str = "row.badges";
 
-type Decorations<'a> = Option<(&'a SlotStore, &'a str)>;
+type Decorations<'a> = Option<(&'a SlotStore, &'a str, OwnerOrder)>;
 type Held = (String, Vec<Badge>);
 type Owned = (String, Held);
 
@@ -43,7 +43,7 @@ fn ancestors_of(
     panel: &PanelState,
     decorations: Decorations<'_>,
 ) -> Vec<Ancestor> {
-    let Some((store, space)) = decorations else {
+    let Some((store, space, order)) = decorations else {
         return Vec::new();
     };
     let reported = panel
@@ -51,10 +51,19 @@ fn ancestors_of(
         .values()
         .flatten()
         .flat_map(|entry| badges_at(store, space, &entry.path));
-    by_owner(reported)
-        .into_values()
-        .map(Ancestor::new)
+    in_order(by_owner(reported), &order)
+        .into_iter()
+        .map(|(_, held)| Ancestor::new(held))
         .collect()
+}
+
+fn in_order(
+    owners: BTreeMap<String, Vec<Held>>,
+    order: &OwnerOrder,
+) -> Vec<(String, Vec<Held>)> {
+    let mut owners: Vec<_> = owners.into_iter().collect();
+    owners.sort_by(|(left, _), (right, _)| order.place(left).cmp(&order.place(right)));
+    owners
 }
 
 fn by_owner(reported: impl Iterator<Item = Owned>) -> BTreeMap<String, Vec<Held>> {
@@ -226,10 +235,27 @@ mod tests {
         panel: &PanelState,
         store: &SlotStore,
     ) -> Vec<usize> {
-        of(panel, W, Some((store, SPACE)))
+        of(panel, W, Some((store, SPACE, OwnerOrder::default())))
             .iter()
             .map(|row| row.badges.len())
             .collect()
+    }
+
+    #[test]
+    fn a_files_badges_come_in_the_extensions_install_order() {
+        let store = slots(&[
+            ("aa", "a.txt", marked("a")),
+            ("git", "a.txt", marked("g")),
+            ("zz", "a.txt", marked("z")),
+        ]);
+        let order = OwnerOrder::of(["git", "zz", "aa"]);
+        let rows = of(&panel(), W, Some((&store, SPACE, order)));
+        let drawn: Vec<Option<&str>> = rows[2]
+            .badges
+            .iter()
+            .map(|badge| badge.text.as_deref())
+            .collect();
+        assert_eq!(drawn, [Some("g"), Some("z"), Some("a")]);
     }
 
     #[test]
@@ -284,7 +310,7 @@ mod tests {
     #[test]
     fn a_row_inherits_the_ignored_badge_and_keeps_it_text_less() {
         let store = slots(&[("git", "src", dimmed())]);
-        let rows = of(&panel(), W, Some((&store, SPACE)));
+        let rows = of(&panel(), W, Some((&store, SPACE, OwnerOrder::default())));
         let inherited = &rows[1].badges;
         assert_eq!(inherited.len(), 1);
         assert_eq!(
@@ -304,7 +330,11 @@ mod tests {
         assert_eq!(drawn, [2, 2, 1]);
         let none = of(&panel(), W, None);
         assert!(none.iter().all(|row| row.badges.is_empty()));
-        let other_space = of(&panel(), W, Some((&store, "elsewhere")));
+        let other_space = of(
+            &panel(),
+            W,
+            Some((&store, "elsewhere", OwnerOrder::default())),
+        );
         assert!(other_space.iter().all(|row| row.badges.is_empty()));
     }
 }

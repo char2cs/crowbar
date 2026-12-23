@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MobileSidebarPage } from '@/features/window/components/mobile/mobile-sidebar-page'
-import type { NativeSidebar } from '@/features/window/native-chrome/types/screen/native-sidebar'
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
-import type { Project } from '@/lib/project/project'
+import type { NativeSidebar } from '@/features/window/native-chrome/screen/native-sidebar'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 
 type Shell = { webkit?: { messageHandlers: { sidebar: { postMessage: (m: unknown) => void } } } }
 type Receiver = { __crowbarSidebar?: (snapshot: NativeSidebar) => void }
@@ -22,7 +22,7 @@ const row = (over: Partial<SidebarRow> & { id: string; label: string }): Sidebar
 const snapshot: NativeSidebar = {
   focusedChatId: 'c-pricing',
   activeProjectId: 'p1',
-  projects: [{ id: 'p1', name: 'Crowbar Seed', hostId: 'h1' } as Project],
+  projects: [{ id: 'p1', name: 'Crowbar Seed', hostId: 'h1' } as HostedSpace],
   hosts: [{ id: 'h1', name: 'dockerlab', state: 'up' }],
   rows: [
     row({ id: 'f-ideas', kind: 'folder', label: 'Ideas' }),
@@ -32,6 +32,8 @@ const snapshot: NativeSidebar = {
   ],
   active: [],
   collapsed: [],
+  actions: {},
+  drop: null,
   readout: null,
 }
 
@@ -186,5 +188,19 @@ describe('MobileSidebarPage', () => {
       ],
     })
     expect(screen.queryByTestId('sidebar-host-picker')).toBeNull()
+  })
+
+  it('draws a row’s subtitle and lock glyph, and none without decorations', () => {
+    render(<MobileSidebarPage />)
+    const subtitle = [{ text: 'fix/pricing', tone: 'muted' as const, mono: true }]
+    const badges = [{ icon: 'lock-fill', tone: 'neutral' as const, lead: true }]
+    const [folder, ...rest] = snapshot.rows
+    push(snapshot)
+    expect(screen.queryByText('fix/pricing')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('row-glyph-lock-fill')).not.toBeInTheDocument()
+    push({ ...snapshot, rows: [{ ...folder!, subtitle }, ...rest] })
+    expect(screen.getByText('fix/pricing')).toBeVisible()
+    push({ ...snapshot, rows: [{ ...folder!, subtitle, badges }, ...rest] })
+    expect(screen.getByTestId('row-glyph-lock-fill')).toBeInTheDocument()
   })
 })

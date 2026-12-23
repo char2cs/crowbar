@@ -2,10 +2,12 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use gpui::{AsyncApp, ClipboardItem, Context, WeakEntity, Window};
+use panehost::PageNotice;
 use std::sync::atomic::Ordering;
-use store::{Outcome as DataOutcome, SettingsAdapter};
+use store::Outcome as DataOutcome;
 use ui::ToastKind;
 
+use crate::panes::strip::frozen::page_painted::PagePainted;
 use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
 use crate::shell::inbox::signal::logged::closed_view;
 use crate::shell::ports::file::byte_source::ByteSource;
@@ -61,7 +63,7 @@ impl ShellView {
         self.close_withdrawn_extension_tabs(cx);
         self.request_keymap_when_extension_commands_moved();
         self.source.native().data_changed(cx);
-        self.update_landing(cx);
+        self.follow_loaded_data(cx);
         self.follow_backend(cx);
         self.follow_thread_slots();
         self.state.adopt_unowned();
@@ -117,16 +119,46 @@ impl ShellView {
             | DataOutcome::ShowPanel(_)
             | DataOutcome::EnterFolder(_)
             | DataOutcome::RevealFolder(_)) => self.run_follow_up(followed, cx),
-            attached @ DataOutcome::Attach { .. } => self.attach_followed(attached),
+            heard @ (DataOutcome::Attach { .. }
+            | DataOutcome::Footer { .. }
+            | DataOutcome::ExtensionsChanged(_)
+            | DataOutcome::NeedsApproval { .. }
+            | DataOutcome::PageAnswered { .. }
+            | DataOutcome::ExtensionEvent { .. }) => {
+                self.serve_extension_outcome(heard, window, cx);
+            },
             DataOutcome::Added(folder) => self.folder_added(&folder, cx),
-            DataOutcome::NeedsApproval { message, .. } => self.ask_approval(message, cx),
             DataOutcome::RowKept(row) => self.row_kept(&row, cx),
-            DataOutcome::Footer {
-                pane,
-                space,
-                contributors,
-            } => self.relay_footer((&pane, &space), &contributors),
         }
+    }
+
+    pub(super) fn on_page_notice(
+        &mut self,
+        notice: PageNotice,
+        _: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.state.hear_page(notice);
+        self.show_frozen(cx);
+    }
+
+    pub(super) fn on_page_painted(
+        &mut self,
+        painted: &PagePainted,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.state.page_painted(&painted.pane, painted.ticket);
+        self.show_frozen(cx);
+    }
+
+    pub(crate) fn show_frozen(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let pages = self.state.frozen_pages();
+        self.pane_area
+            .frozen
+            .update(cx, |layer, cx| layer.show(pages, cx));
     }
 
     fn tell_also_removed(
@@ -194,36 +226,49 @@ impl ShellView {
             (Ok(_), None) => tracing::warn!("the settings are not open; the descriptor is dropped"),
         }
     }
-
-    pub(crate) fn settings_backend(&self) -> Option<SettingsAdapter> {
-        self.settings_backend.clone()
-    }
-
-    pub(crate) fn flush_settings_on_quit(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let quit = cx.on_app_quit(|this, _| {
-            this.settings_backend
-                .iter()
-                .for_each(SettingsAdapter::flush);
-            std::future::ready(())
-        });
-        self.subscriptions.push(quit);
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use std::path::Path;
 
+    use gpui::TestAppContext;
+
     use super::*;
+    use crate::shell::shell_view::test_support::{Opened, open_started_shell, pictured};
     use crate::system::test_support::MemoryFiles;
 
     const DESCRIPTOR: &str = "/picked/agent.yaml";
 
     fn chosen(paths: Vec<&str>) -> Vec<PathBuf> {
         paths.into_iter().map(PathBuf::from).collect()
+    }
+
+    fn covers(call: &webview::Call) -> bool {
+        let covered = Some(webview::Visibility::Covered);
+        let set = match call {
+            webview::Call::SetVisibility { visibility, .. } => Some(*visibility),
+            _ => None,
+        };
+        set == covered
+    }
+
+    fn covered(mock: &webview::MockPlatform) -> usize {
+        mock.calls().iter().filter(|call| covers(call)).count()
+    }
+
+    fn last_visibility(mock: &webview::MockPlatform) -> Option<webview::Visibility> {
+        mock.calls().into_iter().rev().find_map(|call| match call {
+            webview::Call::SetVisibility { visibility, .. } => Some(visibility),
+            _ => None,
+        })
+    }
+
+    fn frozen(opened: &mut Opened) -> Vec<bool> {
+        let pages = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.state.frozen_pages());
+        pages.iter().map(|page| page.settled).collect()
     }
 
     #[test]
@@ -235,5 +280,45 @@ mod tests {
         assert!(first_read(&[], &files).is_none(), "cancelled");
         let missing = first_read(&chosen(vec!["/picked/none.yaml"]), &files);
         assert!(missing.unwrap().is_err(), "unreadable");
+    }
+
+    #[gpui::test]
+    fn a_prompt_freezes_the_page_under_it_as_a_picture_and_thaws_it_when_it_closes(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_started_shell(cx);
+        let before = covered(&opened.mock);
+        let pane = opened.pane.clone();
+        opened
+            .shell
+            .update_in(&mut opened.window, |shell, window, cx| {
+                shell.ask_rename((&pane, "Chat"), window, cx);
+            });
+        opened.window.run_until_parked();
+        assert!(
+            opened.window.debug_bounds("ui-dialog").is_some(),
+            "drawn in the window"
+        );
+        let shown = Some(webview::Visibility::Shown);
+        assert_eq!(last_visibility(&opened.mock), shown, "live until pictured");
+        pictured(&mut opened);
+        assert_eq!(frozen(&mut opened), [true], "its picture is on screen");
+        assert_eq!(
+            covered(&opened.mock),
+            before + 1,
+            "the chat is covered under it"
+        );
+        opened.window.simulate_keystrokes("escape");
+        opened.window.run_until_parked();
+        assert_eq!(opened.window.debug_bounds("ui-dialog"), None, "closed");
+        assert_eq!(last_visibility(&opened.mock), shown, "the chat shows again");
+        assert_eq!(frozen(&mut opened), [true], "drawn until the page is back");
+        let view = opened.mock.live_views()[0];
+        opened.mock.finish_reveal(view).unwrap();
+        opened.window.run_until_parked();
+        assert!(
+            frozen(&mut opened).is_empty(),
+            "the picture went after the page"
+        );
     }
 }

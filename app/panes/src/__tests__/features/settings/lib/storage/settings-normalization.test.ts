@@ -8,7 +8,7 @@ import {
   normalizeSettings,
   normalizeSettingValue,
 } from '@/features/settings/lib/storage/settings-normalization'
-import type { Settings } from '@/features/settings/types/state/settings'
+import type { Settings } from '@/features/settings/types/settings'
 
 const valueCases: [keyof Settings, unknown, unknown][] = [
   ['fontFamily', 'JetBrains Mono', 'JetBrains Mono'],

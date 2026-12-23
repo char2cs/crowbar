@@ -4,6 +4,7 @@ export type ProblemCode =
   | 'forbidden'
   | 'not_found'
   | 'conflict'
+  | 'needs_approval'
   | 'locked'
   | 'too_large'
   | 'unprocessable'

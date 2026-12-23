@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { startHostProber } from '@/features/hosts/lib/probe/host-prober'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
   destroyHostRuntime,
   getHostRuntime,
   subscribeHostStatuses,
-} from '@/features/hosts/stores/host-runtime-registry'
+} from '@/features/hosts/host-runtime-registry'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const INTERVAL = 15_000
@@ -15,12 +15,15 @@ let fetchMock: ReturnType<typeof vi.fn>
 let stop: (() => void) | undefined
 
 const healthy = async () =>
-  new Response(JSON.stringify({ success: true, data: {} }), { status: 200 })
+  new Response(JSON.stringify({ success: true, data: { 'min-client-revision': 1 } }), {
+    status: 200,
+  })
 const refused = async () => new Response(null, { status: 401 })
 const unreachable = async () =>
   new Response(null, { status: 502, headers: { 'x-crowbar-proxy': 'host-unreachable' } })
 const probesOf = (hostId: string) =>
-  fetchMock.mock.calls.filter(([url]) => url === `crowbar://${hostId}/v1/health`).length
+  fetchMock.mock.calls.filter(([url]) => url === `crowbar://${hostId}/v1/hello?client-revision=1`)
+    .length
 const statusOf = (hostId: string) => getHostRuntime(hostId)?.getState().status
 
 function parked(): { answer: () => Promise<Response>; release: () => void } {
@@ -283,7 +286,7 @@ describe('startHostProber', () => {
       invoke: registration.answer,
     }
     vi.resetModules()
-    const config = await import('@/features/hosts/stores/host-config-store')
+    const config = await import('@/features/hosts/host-config-store')
     config.useHostConfigStore.setState({
       hosts: [{ id: 'h1', name: 'h1', endpoint: 'h1:1', pairedFingerprint: '', clientId: 'c' }],
     })

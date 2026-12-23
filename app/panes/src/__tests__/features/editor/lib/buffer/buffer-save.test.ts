@@ -30,15 +30,15 @@ import {
   replaceDocumentText,
   savedDocumentText,
 } from '@/features/editor/documents/model/document-text'
-import { useSettingsStore } from '@/features/settings/store'
-import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
+import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import * as reports from '@/__tests__/__fixtures__/daemon/reports'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
-import { useFileWatcherStore } from '@/features/file-system/controllers/file-watcher-store'
+import { useFileWatcherStore } from '@/features/file-system/watcher/file-watcher-store'
 
 const mockFetch = apiFetch as ReturnType<typeof vi.fn>
 

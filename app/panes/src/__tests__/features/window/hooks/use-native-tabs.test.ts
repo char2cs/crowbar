@@ -1,10 +1,12 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import type { NativeTabs } from '@/features/window/native-chrome/types/screen/native-tabs'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
+import type { NativeTabs } from '@/features/window/native-chrome/screen/native-tabs'
 import { workspaceRef } from '@/lib/api/document/documents'
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
-import { resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { documentUri } from '@/features/editor/documents/document-ref'
+import { resetEntities, seedHomeTree } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { extensionStore } from '@/core/entities/extension/extension-store'
+import { gitExtension, reviewTab } from '@/__tests__/__fixtures__/extension-page/git-extension'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
@@ -90,6 +92,24 @@ describe('useNativeTabs', () => {
         path: 'src/pricing.ts',
         dirty: true,
       }),
+    ])
+  })
+})
+
+describe('useNativeTabs extension tabs', () => {
+  beforeEach(() => {
+    extensionStore.setState(extensionStore.getInitialState(), true)
+    seedHomeTree('p1', { chats: [{ id: 'c1', repoId: '', title: 'Fix', order: 0 }] })
+    extensionStore.getState().keepContributions('local', [gitExtension([reviewTab])])
+  })
+
+  it('offers the tab after the terminal and opens it from the intent, once per thread', () => {
+    mount()
+    expect(last().newTabActions.map((action) => action.id)).toEqual(['terminal', 'ext.git.review'])
+    send({ type: 'newTab', actionId: 'ext.git.review' })
+    send({ type: 'newTab', actionId: 'ext.git.review' })
+    expect(last().tabs).toEqual([
+      expect.objectContaining({ title: 'Branch review', kind: 'review', active: true }),
     ])
   })
 })

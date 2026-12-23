@@ -13,7 +13,7 @@ import { redeemPairingCode } from '@/features/hosts/lib/pairing/pairing'
 import { localDaemonFingerprint } from '@/features/hosts/lib/pairing/device-access'
 import { probeRemoteFingerprint } from '@/lib/host/remote/remote-host-commands'
 import { AddHostDialog } from '@/features/hosts/components/dialog/add-host-dialog'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 
 function fillAddressStage(address = '1.2.3.4:3737') {
   fireEvent.change(screen.getByLabelText(/name/i), { target: { value: 'homelab' } })

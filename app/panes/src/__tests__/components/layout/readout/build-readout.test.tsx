@@ -1,9 +1,6 @@
 import { act, render } from '@testing-library/react'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import {
-  destroyHostRuntime,
-  getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
 import {
   reportChannelOpened,
@@ -21,7 +18,7 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', async (importOri
   >()),
   hasNativeChrome: () => chrome.phone,
 }))
-vi.mock('@/features/settings/store', () => ({
+vi.mock('@/features/settings/stores/settings-store', () => ({
   useSettingsStore: (sel: (s: unknown) => unknown) =>
     sel({ settings: { buildBadgeOverride, buildReadout } }),
 }))

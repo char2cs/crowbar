@@ -3,6 +3,7 @@ use std::sync::{Arc, Weak};
 use settings::Change;
 
 use super::values::held_value;
+use crate::extensions::{HostExtensions, SettingDecl};
 use crate::model::live::Hub;
 use crate::model::sidebar::reads::active_project;
 use crate::store::settings_core::SettingsCore;
@@ -51,22 +52,47 @@ impl SettingsCore {
         let Some(extensions) = self.host_extensions() else {
             return;
         };
-        let active = self.active_space();
         let entries = extensions.entries();
-        let scoped = entries
+        let scoped: Vec<&SettingDecl> = entries
             .iter()
             .flat_map(|entry| entry.settings.iter())
-            .filter(|decl| decl.space_scoped());
-        for decl in scoped {
-            let held = extensions
-                .setting(&decl.key, active.as_deref())
-                .and_then(|json| held_value(&json));
-            let key = settings::Key::new(decl.key.as_str());
-            self.push(match held {
-                Some(value) => Change::Setting(key, value),
-                None => Change::Cleared(key),
-            });
+            .filter(|decl| decl.space_scoped())
+            .collect();
+        if scoped
+            .iter()
+            .any(|decl| extensions.reset_anywhere(&decl.key))
+        {
+            self.push(Change::Extensions);
         }
+        for decl in scoped {
+            self.announce_value(&extensions, decl);
+        }
+    }
+
+    pub(super) fn announce_values(&self) {
+        let Some(extensions) = self.host_extensions() else {
+            return;
+        };
+        let entries = extensions.entries();
+        for decl in entries.iter().flat_map(|entry| entry.settings.iter()) {
+            self.announce_value(&extensions, decl);
+        }
+    }
+
+    fn announce_value(
+        &self,
+        extensions: &HostExtensions,
+        decl: &SettingDecl,
+    ) {
+        let space = decl.space_of(self.active_space().as_deref());
+        let held = extensions
+            .setting(&decl.key, space.as_deref())
+            .and_then(|json| held_value(&json));
+        let key = settings::Key::new(decl.key.as_str());
+        self.push(match held {
+            Some(value) => Change::Setting(key, value),
+            None => Change::Cleared(key),
+        });
     }
 }
 
@@ -74,7 +100,19 @@ impl SettingsCore {
 mod tests {
     use settings::{Change, Key, Value};
 
-    use super::super::tests::{DENSE, WIDE, choose, rig_with_settings};
+    use super::super::tests::{DENSE, WIDE, choose, rig_holding, rig_with_settings};
+
+    #[tokio::test]
+    async fn leaving_a_space_whose_setting_was_reset_rebuilds_the_pages() {
+        let rig =
+            rig_holding(r#"[{"key":"git.dense","space":"p","value":"false","reset":true}]"#).await;
+        rig.changes_until(|all| all.contains(&Change::Extensions))
+            .await;
+        rig.core.take_changes();
+        choose(&rig, "q");
+        rig.changes_until(|all| all.contains(&Change::Extensions))
+            .await;
+    }
 
     #[tokio::test]
     async fn switching_the_active_space_announces_each_space_scoped_value_to_an_open_page() {

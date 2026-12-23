@@ -1,6 +1,7 @@
 package reading_test
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"maps"
@@ -38,8 +39,33 @@ type cell struct {
 }
 
 type fakeStore struct {
-	values map[cell]domainsetting.Value
-	getErr error
+	values  map[cell]domainsetting.Value
+	getErr  error
+	listErr error
+}
+
+func (f *fakeStore) ListByPrefix(
+	_ context.Context,
+	id domainextension.ID,
+) (
+	held []domainsetting.Value,
+	err error,
+) {
+	if f.listErr != nil {
+		return nil, f.listErr
+	}
+	for _, value := range f.values {
+		if value.Key.Prefix() == id.String() {
+			held = append(held, value)
+		}
+	}
+	slices.SortFunc(held, func(
+		a domainsetting.Value,
+		b domainsetting.Value,
+	) int {
+		return cmp.Or(cmp.Compare(a.Key, b.Key), cmp.Compare(a.Space, b.Space))
+	})
+	return held, nil
 }
 
 func (f *fakeStore) Get(
@@ -223,6 +249,46 @@ func TestStoreFailuresAreWrapped(t *testing.T) {
 	t.Parallel()
 
 	_, err := newReader(&fakeStore{getErr: errStore}, gitDeclarations()).Get(context.Background(), gitCompact, "")
+
+	require.ErrorIs(t, err, errStore)
+}
+
+func TestAResetMarkerReadsAsTheDeclaredDefault(t *testing.T) {
+	t.Parallel()
+	store := &fakeStore{values: map[cell]domainsetting.Value{
+		{key: gitTree}: {Key: gitTree, Reset: true},
+	}}
+
+	value, err := newReader(store, gitDeclarations()).Get(context.Background(), gitTree, "")
+
+	require.NoError(t, err)
+	assert.Equal(t, domainsetting.Value{Key: gitTree, Raw: "true", Reset: true}, value)
+}
+
+func TestListInstalledWithoutASpaceNamesEveryStoredSpace(t *testing.T) {
+	t.Parallel()
+	declarations := gitDeclarations()
+	store := &fakeStore{values: map[cell]domainsetting.Value{
+		{key: gitTabWidth, space: spaceTwo}: {Key: gitTabWidth, Space: spaceTwo, Reset: true},
+		{key: gitTabWidth, space: spaceOne}: {Key: gitTabWidth, Space: spaceOne, Raw: "8"},
+		{key: gitTabWidth}:                  {Key: gitTabWidth, Raw: "2"},
+	}}
+
+	entries, err := newReader(store, declarations).ListInstalled(context.Background(), "")
+
+	require.NoError(t, err)
+	assert.Equal(t, []reading.ExtensionEntry{
+		{Extension: gitID, Setting: declarations[gitID][0], Value: domainsetting.Value{Key: gitCompact, Raw: "false"}},
+		{Extension: gitID, Setting: declarations[gitID][1], Value: domainsetting.Value{Key: gitTree, Raw: "true"}},
+		{Extension: gitID, Setting: declarations[gitID][2], Value: domainsetting.Value{Key: gitTabWidth, Space: spaceOne, Raw: "8"}},
+		{Extension: gitID, Setting: declarations[gitID][2], Value: domainsetting.Value{Key: gitTabWidth, Space: spaceTwo, Raw: "4", Reset: true}},
+	}, entries)
+}
+
+func TestListWithoutASpaceWrapsAStoreFailure(t *testing.T) {
+	t.Parallel()
+
+	_, err := newReader(&fakeStore{listErr: errStore}, gitDeclarations()).ListInstalled(context.Background(), "")
 
 	require.ErrorIs(t, err, errStore)
 }

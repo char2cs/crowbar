@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/features/agent/components/pane/agent-chat-pane-gate', () => ({
+vi.mock('@/features/agent/pane/agent-chat-pane-gate', () => ({
   AgentChatPaneGate: () => null,
 }))
 

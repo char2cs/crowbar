@@ -1,6 +1,8 @@
 package layout_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"testing"
@@ -16,6 +18,19 @@ func members() map[string][]byte {
 		"ui/assets/b.js":  []byte("two"),
 		"ui/assets/empty": {},
 	}
+}
+
+func digests(
+	files map[string][]byte,
+) (
+	sums map[string]string,
+) {
+	sums = map[string]string{}
+	for name, content := range files {
+		sum := sha256.Sum256(content)
+		sums[name] = hex.EncodeToString(sum[:])
+	}
+	return sums
 }
 
 func TestWriteTree(t *testing.T) {
@@ -90,9 +105,12 @@ func TestHolds(t *testing.T) {
 			require.NoError(t, tt.damage(dir))
 
 			held, err := layout.Holds(dir, members())
+			byDigest, digestErr := layout.HoldsDigests(dir, digests(members()))
 
 			require.Equal(t, tt.wantErr, err != nil)
 			require.Equal(t, tt.want, held)
+			require.Equal(t, tt.wantErr, digestErr != nil)
+			require.Equal(t, tt.want, byDigest)
 		})
 	}
 }

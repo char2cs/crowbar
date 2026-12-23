@@ -16,7 +16,7 @@ fn shows_type(
     content.as_ref().unwrap_or(&instance.type_id).as_str() == type_id
 }
 
-pub(in crate::shell::shell_view) fn panes_of(
+pub(crate) fn panes_of(
     shell: &ShellView,
     type_id: &str,
 ) -> Vec<PaneId> {
@@ -33,7 +33,7 @@ pub(in crate::shell::shell_view) fn panes_of(
         .collect()
 }
 
-pub(in crate::shell::shell_view) fn tell(
+pub(crate) fn tell(
     opened: &mut Opened,
     (pane, event): (&PaneId, Event),
 ) {
@@ -44,7 +44,7 @@ pub(in crate::shell::shell_view) fn tell(
     opened.window.run_until_parked();
 }
 
-pub(in crate::shell::shell_view) fn tell_shell(
+pub(crate) fn tell_shell(
     opened: &mut Opened,
     (pane, frame): (&PaneId, protocol::PaneFrame),
 ) {
@@ -59,7 +59,7 @@ pub(in crate::shell::shell_view) fn tell_shell(
     opened.window.run_until_parked();
 }
 
-pub(in crate::shell::shell_view) fn register(
+pub(crate) fn register(
     opened: &mut Opened,
     pane: &PaneId,
 ) {
@@ -78,7 +78,7 @@ pub(in crate::shell::shell_view) fn register(
     opened.window.run_until_parked();
 }
 
-pub(in crate::shell::shell_view) fn register_chat(opened: &mut Opened) {
+pub(crate) fn register_chat(opened: &mut Opened) {
     let register = protocol::PaneFrame::Register {
         type_id: crate::panes::surface::kinds::core::core_panes::chat_type()
             .unwrap_or_else(|error| panic!("{error}")),
@@ -92,13 +92,13 @@ pub(in crate::shell::shell_view) fn register_chat(opened: &mut Opened) {
     });
 }
 
-pub(in crate::shell::shell_view) fn in_modal(opened: &Opened) -> Option<PaneId> {
+pub(crate) fn in_modal(opened: &Opened) -> Option<PaneId> {
     opened.shell.read_with(&opened.window, |shell, cx| {
         shell.new_thread_pane(cx).cloned()
     })
 }
 
-pub(in crate::shell::shell_view) fn composer(
+pub(crate) fn composer(
     opened: &Opened,
     space: &str,
 ) -> Option<(PaneId, Params)> {
@@ -109,7 +109,7 @@ pub(in crate::shell::shell_view) fn composer(
     })
 }
 
-pub(in crate::shell::shell_view) fn tabs_of(
+pub(crate) fn tabs_of(
     opened: &Opened,
     space: &str,
 ) -> usize {
@@ -119,7 +119,7 @@ pub(in crate::shell::shell_view) fn tabs_of(
     })
 }
 
-pub(in crate::shell::shell_view) fn view_of(
+pub(crate) fn view_of(
     opened: &mut Opened,
     pane: &PaneId,
 ) -> webview::Id {
@@ -137,7 +137,7 @@ pub(in crate::shell::shell_view) fn view_of(
     evals.next().expect("the page was just told")
 }
 
-pub(in crate::shell::shell_view) fn visibility_of(
+pub(crate) fn visibility_of(
     call: &Call,
     view: webview::Id,
 ) -> Option<Visibility> {
@@ -150,7 +150,7 @@ pub(in crate::shell::shell_view) fn visibility_of(
     }
 }
 
-pub(in crate::shell::shell_view) fn keys_after(
+pub(crate) fn keys_after(
     held: Option<webview::Id>,
     call: &Call,
 ) -> Option<webview::Id> {
@@ -161,7 +161,7 @@ pub(in crate::shell::shell_view) fn keys_after(
     }
 }
 
-pub(in crate::shell::shell_view) fn shown_and_focused(
+pub(crate) fn shown_and_focused(
     opened: &mut Opened,
     pane: &PaneId,
 ) -> (bool, bool) {
@@ -175,7 +175,7 @@ pub(in crate::shell::shell_view) fn shown_and_focused(
     (seen == Some(Visibility::Shown), focused == Some(view))
 }
 
-pub(in crate::shell::shell_view) fn pictured(opened: &mut Opened) {
+pub(crate) fn pictured(opened: &mut Opened) {
     let shot = || webview::Snapshot::new((1, 1), vec![0, 0, 0, 255]);
     for view in opened.mock.live_views() {
         opened.mock.answer_capture(view, shot()).unwrap_or_default();
@@ -188,7 +188,7 @@ pub(in crate::shell::shell_view) fn pictured(opened: &mut Opened) {
     opened.window.run_until_parked();
 }
 
-pub(in crate::shell::shell_view) fn page_focuses(mock: &webview::MockPlatform) -> usize {
+pub(crate) fn page_focuses(mock: &webview::MockPlatform) -> usize {
     let focuses = |call: &&Call| matches!(call, Call::Focus { .. });
     mock.calls().iter().filter(focuses).count()
 }

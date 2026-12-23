@@ -1,3 +1,4 @@
+import { resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   chatFileHref,
@@ -6,9 +7,7 @@ import {
 import { installPreviewOpener } from '@/features/editor/documents/open/open-preview'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
-import { seedRepos, type Repo } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { threadAt } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import {
   loadProjects,
   pairRemoteHost,
@@ -23,21 +22,13 @@ function workspaceOn(hostId: string) {
   if (hostId !== 'local') pairRemoteHost(hostId)
   loadProjects(projectOn('p1', hostId))
   if (hostId !== 'local') return
-  seedRepos([
-    {
-      id: 'r1',
-      defaultWorkspaceId: 'ws1',
-      localPath: '/disk/repo',
-      workspaces: [{ id: 'ws1', branch: 'ws1', localPath: '/disk/ws1' }],
-    } as unknown as Repo,
-  ])
+  threadAt('ws1', '/disk/ws1')
 }
 
 beforeEach(() => {
   opened.mockClear()
   installPreviewOpener(opened)
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
+  resetKnownThreads()
 })
 
 afterEach(() => vi.restoreAllMocks())

@@ -23,7 +23,7 @@ fn requested(
 }
 
 impl SlotRequests {
-    pub(crate) fn note(
+    pub(super) fn note(
         &mut self,
         event: HostEvent,
     ) -> Option<HostEvent> {

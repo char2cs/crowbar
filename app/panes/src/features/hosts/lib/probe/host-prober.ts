@@ -1,13 +1,13 @@
 import { hostsRegistered } from '@/features/hosts/lib/pairing/host-registration'
 import { probeHost } from '@/features/hosts/lib/probe/host-probe'
 import type { ProbeScope } from '@/features/hosts/lib/probe/probe-scope'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
   destroyHostRuntime,
   getHostRuntime,
   getOrCreateHostRuntime,
   subscribeHostStatus,
-} from '@/features/hosts/stores/host-runtime-registry'
+} from '@/features/hosts/host-runtime-registry'
 import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
 const HOST_PROBE_INTERVAL_MS = 15_000
 

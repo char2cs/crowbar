@@ -22,11 +22,10 @@ func New(
 	offered Candidate,
 ) Entry {
 	return Entry{
-		ID:             offered.ID,
-		Desired:        DesiredDisabled,
-		State:          StateOff,
-		Current:        offered.Release,
-		StorageVersion: offered.Storage,
+		ID:      offered.ID,
+		Desired: DesiredDisabled,
+		State:   StateOff,
+		Current: offered.Release,
 	}
 }
 
@@ -70,6 +69,11 @@ func (r *Entry) Place(
 		highest = max(highest, other.Sequence)
 	}
 	r.Sequence = highest + 1
+}
+
+func (r *Entry) Live() bool {
+	unfit := r.State == StateNeedsNewerCrowbar || r.State == StateQueueFailed
+	return r.Desired == DesiredEnabled && !unfit
 }
 
 func (r *Entry) Enable() error {
@@ -148,8 +152,11 @@ func (r *Entry) Rollback() error {
 func (r *Entry) Migrated(
 	storageVersion int,
 ) {
-	r.Previous = nil
 	r.StorageVersion = storageVersion
+}
+
+func (r *Entry) Settle() {
+	r.Previous = nil
 }
 
 func (r *Entry) BeginUninstall() error {

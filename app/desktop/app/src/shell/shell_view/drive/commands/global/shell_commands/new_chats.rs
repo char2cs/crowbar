@@ -6,10 +6,9 @@ use store::DraftThread;
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_view::drive::commands::global::shell_commands::ShellView;
 
-mod new_chat_event;
+use super::new_chat_event::NewChatEvent;
 use crate::panes::strip::tracking::focus::focused_chat::focused_chat;
 use crate::panes::strip::tracking::focus::group_focus;
-use new_chat_event::NewChatEvent;
 
 impl ShellView {
     pub(super) fn new_chat(

@@ -7,6 +7,7 @@ pub enum Command {
     Disable(String),
     Uninstall(String),
     Restart(String),
+    Accept(String),
     Approve {
         extension: String,
         capability: String,
@@ -25,9 +26,11 @@ pub enum Command {
 impl Command {
     pub(crate) fn extension(&self) -> Option<&str> {
         match self {
-            Self::Enable(id) | Self::Disable(id) | Self::Uninstall(id) | Self::Restart(id) => {
-                Some(id)
-            },
+            Self::Enable(id)
+            | Self::Disable(id)
+            | Self::Uninstall(id)
+            | Self::Restart(id)
+            | Self::Accept(id) => Some(id),
             Self::Approve { extension, .. } | Self::Revoke { extension, .. } => Some(extension),
             Self::PutSetting { .. } => None,
         }
@@ -41,6 +44,7 @@ impl Command {
             Self::Enable(id) => Call::post(format!("/v1/extensions/{id}/enable")),
             Self::Disable(id) => Call::post(format!("/v1/extensions/{id}/disable")),
             Self::Restart(id) => Call::post(format!("/v1/extensions/{id}/restart")),
+            Self::Accept(id) => Call::post(format!("/v1/extensions/{id}/accept")),
             Self::Uninstall(id) => Call::delete(format!("/v1/extensions/{id}")),
             Self::Approve {
                 extension,
@@ -112,6 +116,12 @@ mod tests {
                 Command::Restart(id("git")),
                 "POST",
                 "/v1/extensions/git/restart",
+                None,
+            ),
+            (
+                Command::Accept(id("dw")),
+                "POST",
+                "/v1/extensions/dw/accept",
                 None,
             ),
             (

@@ -45,7 +45,7 @@ func NewSession(
 		background: &payload.Background{},
 		Wire: wire.Wire{
 			SessionID:      config.ID,
-			TranscriptPath: config.Home.TranscriptPath(config.Cwd, config.ID),
+			TranscriptPath: config.Home.SessionPath(config.Cwd, config.ID),
 			Cwd:            config.Cwd,
 			PermissionMode: defaultPermissionMode,
 			Effort:         defaultEffort,

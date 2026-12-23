@@ -3,8 +3,8 @@ import { createRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { stubLayout } from '@/__tests__/__mocks__/stub-layout'
 import { useFileExplorerVisibleRows } from '@/features/file-explorer/hooks/tree/use-file-explorer-visible-rows'
-import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
+import type { FileEntry } from '@/features/file-system/file-entry'
 
 const files: FileEntry[] = [
   { name: 'src', path: 'src', isDir: true, children: [{ name: 'a.ts', path: 'src/a.ts' }] },

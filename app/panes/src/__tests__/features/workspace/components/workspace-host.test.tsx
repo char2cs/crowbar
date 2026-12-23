@@ -1,3 +1,4 @@
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, act, cleanup } from '@testing-library/react'
 
@@ -20,6 +21,7 @@ import { WorkspaceHost } from '@/features/workspace/components/workspace-host'
 import { requestWorkspaceEviction } from '@/features/workspace/lib/workspace-eviction-request'
 import {
   resetEntities,
+  putEntities,
   seedRepos,
   type Repo,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
@@ -46,6 +48,12 @@ function seedSidebar(ids: string[], opts: { defaultWorkspaceId?: string } = {}) 
   }
   act(() => {
     seedRepos([repo])
+    putEntities(
+      'thread',
+      [...ids, ...(opts.defaultWorkspaceId ? [opts.defaultWorkspaceId] : [])].map((thread) =>
+        threadRecord({ thread }),
+      ),
+    )
   })
 }
 

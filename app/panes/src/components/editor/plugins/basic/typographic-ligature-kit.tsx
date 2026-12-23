@@ -43,20 +43,20 @@ const SEQUENCE_PATTERN = new RegExp(
   'g',
 )
 
-const VERBATIM_ELEMENTS = new Set<string>([
+const VERBATIM_ELEMENTS: readonly string[] = [
   KEYS.codeBlock,
   KEYS.codeLine,
   KEYS.link,
   KEYS.equation,
   KEYS.inlineEquation,
-])
+] as const
 
 const VERBATIM_MARKS = [KEYS.code, KEYS.kbd]
 
 function insideVerbatim(editor: SlateEditor, path: Path) {
   for (const [node] of NodeApi.ancestors(editor, path)) {
     if (!ElementApi.isElement(node)) continue
-    if (VERBATIM_ELEMENTS.has(node.type) || editor.api.isVoid(node)) return true
+    if (VERBATIM_ELEMENTS.includes(node.type) || editor.api.isVoid(node)) return true
   }
   return false
 }

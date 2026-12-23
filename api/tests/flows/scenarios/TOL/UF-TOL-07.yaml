@@ -6,8 +6,10 @@ given:
   - provider: claude-tool
 when:
   - key: mod+n
+  - shell-wait: {id: modal, text: new-thread, deadline: 10s}
+  - wait-for: {event: synced, scope: "space:${space.main.id}", deadline: 30s}
   - type: open the in-app browser and take a snapshot
-  - key: enter
-  - wait-for: {event: turn.finished, deadline: 60s}
+  - shell-wait: {id: "target:page:Start thread", deadline: 30s}
+  - key: mod+enter
 then:
-  - stream: turn.finished
+  - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /data/lastTurn/status: done}, deadline: 60s}

@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -10,14 +11,13 @@ import { bridge } from '@/__tests__/__fixtures__/terminal/terminal-bridge'
 import { useTerminalAttachment } from '@/features/terminal/hooks/attachment/use-terminal-attachment'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { reportChannelOpened, useConnectionStore } from '@/lib/ws/connection/connection-store'
 import {
   destroyHostRuntime,
   getHostRuntime,
   getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+} from '@/features/hosts/host-runtime-registry'
 import { proxyMarkerError } from '@/lib/api/errors'
 import {
   loadProjects,
@@ -25,13 +25,12 @@ import {
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 import { required } from '@/__tests__/__fixtures__/required'
 
 type Props = Parameters<typeof useTerminalAttachment>[0]
 
 const scope = (projectId: string, wsId: string, owningChatId: string) =>
-  recordWorkspaceScope({ projectId, repoId: 'r', wsId, owningChatId })
+  knowThread({ projectId, repoId: 'r', wsId, owningChatId })
 
 function hold(install: (gate: Promise<void>) => void): () => void {
   let release = () => {}
@@ -59,8 +58,8 @@ beforeEach(() => {
   localStorage.clear()
   resetHostWorld()
   useTerminalStore.setState({ sessions: new Map() })
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  scope('p', 'ws-1', 'chat-1')
+  resetKnownThreads()
+  scope('p', 'ws-1', 'ws-1')
   useConnectionStore.setState({ status: 'connected' })
 })
 
@@ -71,7 +70,7 @@ describe('useTerminalAttachment', () => {
     expect(bridge.opened).toHaveLength(1)
     expect(bridge.opened[0]).toMatchObject({
       sessionId: 'fresh-1',
-      base: '/v1/threads/chat-1/terminals',
+      base: '/v1/threads/ws-1/terminals',
     })
     expect(result.current.connection).toBe(bridge.opened[0])
     expect(result.current.created).toBe(true)
@@ -228,16 +227,16 @@ describe('useTerminalAttachment', () => {
 })
 
 describe('on an install that has paired a remote host', () => {
-  const REMOTE_TERMINALS = 'crowbar://host-1/v1/threads/chat-r/terminals'
-  const LOCAL_TERMINALS = '/v1/threads/chat-l/terminals'
-  const REMOTE_CHANNEL = 'crowbar://host-1/v1/threads/chat-r/ws'
+  const REMOTE_TERMINALS = 'crowbar://host-1/v1/threads/ws-remote/terminals'
+  const LOCAL_TERMINALS = '/v1/threads/ws-local/terminals'
+  const REMOTE_CHANNEL = 'crowbar://host-1/v1/threads/ws-remote/ws'
 
   beforeEach(() => {
     pairRemoteHost('host-1')
     useConnectionStore.setState(useConnectionStore.getInitialState())
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-    scope('p-remote', 'ws-remote', 'chat-r')
-    scope('p-local', 'ws-local', 'chat-l')
+    resetKnownThreads()
+    scope('p-remote', 'ws-remote', 'ws-remote')
+    scope('p-local', 'ws-local', 'ws-local')
     useTerminalStore.getState().updateSession('tab-1', { connectionId: 'pty-1' })
   })
 

@@ -29,8 +29,12 @@ func newExtension(
 	events := in.Engines.Bus
 	slots := footer.NewSlotCaller(host.Space, host.Dispatch)
 	incoming := host.Display.Local()
+	packages := struct {
+		extension.Package
+		extension.Decision
+	}{host.Package, host.Decision}
 	flows.Life = extensionlife.New(extensionlife.Deps{
-		Packages: host.Package,
+		Packages: packages,
 		Power:    host.Power,
 		Spaces:   repos.Space.Reader,
 		Folders:  repos.Folder,

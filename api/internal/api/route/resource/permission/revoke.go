@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/permission"
 )
@@ -16,7 +17,7 @@ func revoke(
 ) {
 	return func(c *gin.Context) {
 		id := c.Param(idParam)
-		if err := approvals.Revoke(c.Request.Context(), id, clientID(c)); err != nil {
+		if err := approvals.Revoke(c.Request.Context(), id, paired.ClientID(c.Request.Context())); err != nil {
 			response.Fail(c, err)
 			return
 		}

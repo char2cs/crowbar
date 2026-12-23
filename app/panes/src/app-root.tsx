@@ -4,7 +4,7 @@ import { MotionConfig } from 'framer-motion'
 import { RouterProvider } from '@tanstack/react-router'
 import type { AnyRouter } from '@tanstack/react-router'
 import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
-import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog/primitive-dialog-provider'
+import { PrimitiveDialogProvider } from '@/components/ui/dialog-host/primitive-dialog-provider'
 import { hydrateCriticalStores } from '@/features/window/lib/boot'
 import { report } from '@/lib/errors/report'
 

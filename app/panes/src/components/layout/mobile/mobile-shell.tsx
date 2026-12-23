@@ -3,21 +3,22 @@ import { useStore } from 'zustand'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { CodeIcon } from '@phosphor-icons/react'
 import { SidebarProvider } from '@/components/ui/sidebar/sidebar-provider'
-import SettingsDialog from '@/features/settings/components/dialog/settings-dialog'
-import { FontStyleInjector } from '@/features/settings/components/font/font-style-injector'
+import SettingsDialog from '@/features/settings/components/settings-dialog'
+import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useMobileNativeChrome } from '@/features/window/hooks/use-mobile-native-chrome'
 import { useNativeSidebar } from '@/features/window/hooks/use-native-sidebar'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
+import { NativeExtensionsSettingsFeed } from '@/features/settings/components/mobile/native-extensions-settings-feed'
 import { NativeAgentsSettingsFeed } from '@/features/settings/components/mobile/native-agents-settings-feed'
 import { NativeHostsSettingsFeed } from '@/features/settings/components/mobile/native-hosts-settings-feed'
 import { NativeHostPickerFeed } from '@/features/hosts/components/native-host-picker-feed'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { IdeShellWorkspaceContent } from '../workspace/ide-shell-workspace-content'
 import { SidebarToastOverlay } from '../sidebar-panel/sidebar-toast-overlay'
-import { useShellRouteState } from '../shell/use-shell-route-state'
+import { useShellRouteState } from '../use-shell-route-state'
 import { MobileIdeScreen } from './mobile-ide-screen'
 import { MobileTopBar } from './mobile-top-bar'
 import { useLaunchDraft } from './use-launch-draft'
@@ -42,7 +43,7 @@ function NativeSettingsFeeds({ agentsHostId, shownHost }: NativeSettingsFeedsPro
   return (
     <>
       {isSettingsOpen && agentsHostId && (
-        <AgentsSettingsFeed key={agentsHostId} hostId={agentsHostId} />
+        <HostSettingsFeeds key={agentsHostId} hostId={agentsHostId} />
       )}
       {isSettingsOpen && <NativeHostsSettingsFeed shownHost={shownHost} />}
       {isHostPickerOpen && <NativeHostPickerFeed shownHost={shownHost} />}
@@ -100,9 +101,14 @@ export function MobileShell() {
   )
 }
 
-function AgentsSettingsFeed({ hostId }: { hostId: string }) {
+function HostSettingsFeeds({ hostId }: { hostId: string }) {
   const hostName = useHostConfigStore((s) => s.hosts.find((h) => h.id === hostId)?.name ?? '')
-  return <NativeAgentsSettingsFeed hostId={hostId} hostName={hostName} />
+  return (
+    <>
+      <NativeAgentsSettingsFeed hostId={hostId} hostName={hostName} />
+      <NativeExtensionsSettingsFeed hostId={hostId} hostName={hostName} />
+    </>
+  )
 }
 
 function useCloseChatListOnNavigation() {

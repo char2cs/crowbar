@@ -1,5 +1,5 @@
 use gpui::{Context, TaskExt as _, Window};
-use settings::{EXTENSION_RECORDS, Effect, Prompt, RecordCommand, Review};
+use settings::{EXTENSION_RECORDS, Effect, Prompt, RecordCommand, Review, ReviewPurpose};
 use ui::{AlertButton, AlertRequest, AlertRole, NativeAlert};
 
 use crate::interaction::Intent;
@@ -19,17 +19,21 @@ fn prompt_request(prompt: &Prompt) -> AlertRequest {
 
 const NOT_NOW: &str = "Not now";
 const TURN_ON: &str = "Turn on";
+const UPDATE: &str = "Update";
 const ENABLED_FLAG: &str = "enabled";
+const ACCEPT_ACTION: &str = "accept";
 const UNKNOWN_AUTHOR: &str = "unknown author";
 
 fn review_request(review: &Review) -> AlertRequest {
-    let go = AlertButton::new(TURN_ON, AlertRole::Accept);
-    AlertRequest::confirm(
-        format!("Turn on {}?", review.name),
-        review_message(review),
-        NOT_NOW,
-        go,
-    )
+    let (title, go) = match review.purpose {
+        ReviewPurpose::TurnOn => (format!("Turn on {}?", review.name), TURN_ON),
+        ReviewPurpose::Update => (
+            format!("Update {} to {}?", review.name, review.version),
+            UPDATE,
+        ),
+    };
+    let go = AlertButton::new(go, AlertRole::Accept);
+    AlertRequest::confirm(title, review_message(review), NOT_NOW, go)
 }
 
 fn review_message(review: &Review) -> String {
@@ -48,6 +52,11 @@ fn review_message(review: &Review) -> String {
         .iter()
         .map(|ask| format!("• {}: {}", ask.label, ask.sentence))
         .collect();
+    let commands: Vec<String> = review
+        .commands
+        .iter()
+        .map(|command| format!("• {command}"))
+        .collect();
     let tools: Vec<String> = review
         .tools
         .iter()
@@ -56,6 +65,7 @@ fn review_message(review: &Review) -> String {
     let sections = [
         section("Adds", &adds),
         section("Asks for", &asks),
+        section("Commands", &commands),
         section("Agent tools", &tools),
     ];
     std::iter::once(identity)
@@ -64,14 +74,23 @@ fn review_message(review: &Review) -> String {
         .join("\n\n")
 }
 
-fn turn_on(extension: &str) -> Effect {
-    Effect::Record {
-        source: EXTENSION_RECORDS.to_owned(),
-        record: extension.to_owned(),
-        command: RecordCommand::SetFlag {
+fn confirmed(
+    purpose: ReviewPurpose,
+    extension: &str,
+) -> Effect {
+    let command = match purpose {
+        ReviewPurpose::TurnOn => RecordCommand::SetFlag {
             flag: ENABLED_FLAG.to_owned(),
             on: true,
         },
+        ReviewPurpose::Update => RecordCommand::Run {
+            action: ACCEPT_ACTION.to_owned(),
+        },
+    };
+    Effect::Record {
+        source: EXTENSION_RECORDS.to_owned(),
+        record: extension.to_owned(),
+        command,
     }
 }
 
@@ -98,24 +117,24 @@ impl SettingsView {
         };
         self.reviewing = true;
         cx.notify();
-        let extension = extension.to_owned();
+        let go = confirmed(review.purpose, extension);
         let answer = NativeAlert::ask(review_request(&review), window, cx);
         cx.spawn_in(window, async move |this, cx| {
             let answer = ReviewAnswer::of(answer.await);
-            this.update(cx, |this, cx| this.review_answered(&extension, answer, cx))
+            this.update(cx, |this, cx| this.review_answered(go, answer, cx))
         })
         .detach_and_log_err(cx);
     }
 
     fn review_answered(
         &mut self,
-        extension: &str,
+        go: Effect,
         answer: ReviewAnswer,
         cx: &mut Context<'_, Self>,
     ) {
         self.reviewing = false;
-        if answer == ReviewAnswer::TurnOn {
-            self.perform(Some(turn_on(extension)));
+        if answer == ReviewAnswer::Go {
+            self.perform(Some(go));
         }
         self.sync_webview();
         cx.notify();
@@ -148,7 +167,8 @@ mod tests {
 
     use gpui::TestAppContext;
     use settings::{
-        Control, EXTENSION_RECORDS, RecordAction, RecordCommand, Review, ReviewAsk, ReviewTool,
+        Control, EXTENSION_RECORDS, RecordAction, RecordCommand, Review, ReviewAsk, ReviewPurpose,
+        ReviewTool,
     };
 
     use crate::interaction::Intent;
@@ -218,6 +238,7 @@ mod tests {
 
     fn workflows() -> Review {
         Review {
+            purpose: ReviewPurpose::TurnOn,
             name: "Workflows".to_owned(),
             version: "0.9.0".to_owned(),
             author: "Ada".to_owned(),
@@ -225,6 +246,7 @@ mod tests {
             adds: vec!["A Workflows tab".to_owned()],
             asks: vec![ask()],
             tools: vec![tool()],
+            commands: Vec::new(),
         }
     }
 
@@ -276,6 +298,49 @@ mod tests {
         let sent = (EXTENSION_RECORDS.to_owned(), "dw".to_owned(), enable);
         assert_eq!(harness.backend.commands(), [sent]);
         assert!(!inspect(&harness, cx, |view| view.reviewing));
+    }
+
+    fn update() -> Review {
+        Review {
+            purpose: ReviewPurpose::Update,
+            version: "1.3.0".to_owned(),
+            host: None,
+            commands: vec!["git clean -fd".to_owned()],
+            ..workflows()
+        }
+    }
+
+    #[gpui::test]
+    fn an_update_review_lists_what_is_new_and_update_accepts_it_once(cx: &mut TestAppContext) {
+        let asked = answering(cx, Some(1));
+        let (harness, cx) = open_with(cx, "browser", backend().with_review("dw", update()));
+        run(&harness, review_intent(), cx);
+        let request = asked.borrow().first().cloned().unwrap();
+        let buttons: Vec<String> = request
+            .buttons
+            .iter()
+            .map(|b| b.label.to_string())
+            .collect();
+        assert_eq!(request.title.as_deref(), Some("Update Workflows to 1.3.0?"));
+        assert_eq!(buttons, ["Not now", "Update"]);
+        assert_eq!(
+            request.message.as_ref(),
+            "1.3.0 · Ada\n\nAdds\n• A Workflows tab\n\nAsks for\n• run git: Workflows wants to run git on build-box.\n\nCommands\n• git clean -fd\n\nAgent tools\n• run: Run one"
+        );
+        let accept = RecordCommand::Run {
+            action: "accept".to_owned(),
+        };
+        let sent = (EXTENSION_RECORDS.to_owned(), "dw".to_owned(), accept);
+        assert_eq!(harness.backend.commands(), [sent]);
+    }
+
+    #[gpui::test]
+    fn an_update_answered_not_now_sends_nothing(cx: &mut TestAppContext) {
+        let asked = answering(cx, Some(0));
+        let (harness, cx) = open_with(cx, "browser", backend().with_review("dw", update()));
+        run(&harness, review_intent(), cx);
+        assert_eq!(asked.borrow().len(), 1);
+        assert_eq!(harness.backend.commands(), []);
     }
 
     #[gpui::test]

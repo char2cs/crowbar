@@ -1,10 +1,11 @@
-import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 
 export interface CreateChatOptions {
   id: string
   opId: string
   wsId: string
   provider: string
-  parentId?: string
+  folderId?: string
+  parentThreadId?: string
   surface?: LandingChatPresentation
 }

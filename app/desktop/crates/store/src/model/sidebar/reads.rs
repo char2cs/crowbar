@@ -76,6 +76,7 @@ pub(crate) fn tree(
         .filter_map(|(host, action)| (host == slot.spec.id).then_some(action))
         .collect();
     held_actions::mark(&mut rows, &actions);
+    space_operation::offer_dismissals(state, &mut rows);
     ProjectTree {
         rows,
         notice: notice(slot, project.as_str()),

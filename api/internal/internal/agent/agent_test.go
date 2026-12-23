@@ -83,7 +83,7 @@ func TestOpen_LogsTheFindingsOfABlockedDescriptorOverride(t *testing.T) {
 	require.NoError(t, os.MkdirAll(dir, 0o750))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "hermes.yaml"), []byte("id: hermes\nruntime: [unterminated\n"), 0o600))
 
-	openAgent(t, e)
+	require.NoError(t, openAgent(t, e).Close(context.Background()))
 
 	assert.Contains(t, logs.String(), "descriptor override refused")
 	assert.Contains(t, logs.String(), "provider=hermes")

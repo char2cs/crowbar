@@ -1,3 +1,4 @@
+import { createStore } from 'zustand'
 import { createChat } from '@/features/agent/api/chat/agent-chat-creates'
 import {
   createSurfaceFor,
@@ -11,25 +12,32 @@ import {
   useAgentProvidersStore,
 } from '@/features/settings/stores/agent-providers-store'
 import { hostUnavailability, resolvedHostOf } from '@/lib/host/host-resolve'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { presetChatLandingPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
-import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
-import { runOperation } from '@/core/entities/operation/run-operation'
-import type { EntityRef } from '@/core/entities/entity/entity-ref'
+import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
+import { runOperation } from '@/core/entities/operation/list/run-operation'
 import type { OperationItem } from '@/core/entities/operation/operation-item'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import {
-  toastHostFailure,
-  toastUnresolvedHost,
-} from '@/features/hosts/lib/failure/host-failure-notice'
+import { toastHostFailure, toastUnresolvedHost } from '@/features/hosts/lib/host-failure-notice'
 
-const createInFlight = new Set<string>()
+const creating = createStore<{ inFlight: readonly string[] }>()(() => ({ inFlight: [] }))
+
+const isCreating = (key: string) => creating.getState().inFlight.includes(key)
+
+function beginCreate(key: string): void {
+  creating.setState((s) => ({ inFlight: [...s.inFlight, key] }))
+}
+
+function endCreate(key: string): void {
+  creating.setState((s) => ({ inFlight: s.inFlight.filter((held) => held !== key) }))
+}
 
 export interface ThreadCreate {
   inFlightKey: string
   projectId: string
   workspaceId: string
-  parentId: string
+  folderId?: string
+  parentThreadId?: string
   presentation?: LandingChatPresentation
   providerId?: string
   onCreated?: (chatId: string) => void | Promise<void>
@@ -39,16 +47,8 @@ const THREAD_LABEL = 'New thread'
 
 const UNREACHABLE_HOST_FALLBACK = 'that host'
 
-function entityRef(kind: EntityRef['kind'], id: string): EntityRef {
-  return { kind, id }
-}
-
-function threadItem(
-  chatId: string,
-  parentId: string,
-  state: OperationItem['state'],
-): OperationItem {
-  return { ref: entityRef('chat', chatId), label: THREAD_LABEL, state, parentId }
+function threadItem(chatId: string, state: OperationItem['state']): OperationItem {
+  return { id: chatId, label: THREAD_LABEL, state }
 }
 
 async function providerOnceHostsRead(
@@ -70,7 +70,8 @@ function chatRequest(
     opId: ids.opId,
     wsId: spec.workspaceId,
     provider: provider.id,
-    parentId: spec.parentId,
+    folderId: spec.folderId,
+    parentThreadId: spec.parentThreadId,
     surface,
   }
 }
@@ -81,33 +82,35 @@ function createThreadChat(
   chatId: string,
   surface: LandingChatPresentation | undefined,
 ): Promise<string> | undefined {
-  const { projectId, workspaceId, parentId } = spec
   let created: Promise<string> | undefined
   runOperation(
     {
-      kind: 'chat.create',
-      subject: entityRef('workspace', workspaceId),
-      projectId,
+      id: chatId,
+      kind: 'thread.create',
+      spaceId: spec.projectId,
+      threadId: chatId,
+      folderId: spec.folderId,
+      parentThreadId: spec.parentThreadId,
       label: THREAD_LABEL,
-      items: [threadItem(chatId, parentId, 'accepted')],
+      items: [threadItem(chatId, 'accepted')],
     },
     (opId) => {
       created = createChat(chatRequest(spec, provider, { chatId, opId }, surface))
-      return created.then(() => ({ items: [threadItem(chatId, parentId, 'succeeded')] }))
+      return created.then(() => ({ items: [threadItem(chatId, 'succeeded')] }))
     },
   )
   return created
 }
 
 export async function startThread(spec: ThreadCreate): Promise<void> {
-  if (createInFlight.has(spec.inFlightKey)) return
-  createInFlight.add(spec.inFlightKey)
+  if (isCreating(spec.inFlightKey)) return
+  beginCreate(spec.inFlightKey)
   const read = readUnreadHostProviders(spec.projectId)
   const provider = read
     ? await providerOnceHostsRead(spec, read)
     : enabledProvider(spec.projectId, spec.providerId)
   if (!provider) {
-    createInFlight.delete(spec.inFlightKey)
+    endCreate(spec.inFlightKey)
     return
   }
   const surface = createSurfaceFor(provider, spec.presentation)
@@ -116,7 +119,7 @@ export async function startThread(spec: ThreadCreate): Promise<void> {
     () => true,
     () => false,
   )
-  createInFlight.delete(spec.inFlightKey)
+  endCreate(spec.inFlightKey)
   if (!ok) return
   if (surface) presetChatLandingPresentation(chatId, surface)
   await spec.onCreated?.(chatId)

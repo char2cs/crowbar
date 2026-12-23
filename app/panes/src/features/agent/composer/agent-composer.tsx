@@ -1,16 +1,16 @@
 import type { DragEvent, KeyboardEvent, ReactNode, Ref, RefObject } from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { AgentTerminalWait } from '@/features/agent/api/prompt/agent-terminal-wait'
-import { useAnswerTerminalWait } from '@/features/agent/hooks/work/use-answer-terminal-wait'
+import type { AgentTerminalWait } from '@/core/entities/wire/chat/agent-terminal-wait'
+import { useAnswerTerminalWait } from '@/features/agent/hooks/use-answer-terminal-wait'
 import { useAttachFollow } from '@/features/agent/composer/slot/use-attach-follow'
 import { AttachFileModal } from '@/features/agent/composer/attach/picker/attach-file-modal'
 import { ComposerChoiceCarousel } from '@/features/agent/composer/choice/composer-choice-carousel'
 import { ComposerField } from '@/features/agent/composer/field/composer-field'
 import { CompactionRain } from '@/features/agent/composer/field/compaction-rain'
-import { ComposerHandle } from '@/features/agent/composer/handle/composer-handle'
+import { ComposerHandle } from '@/features/agent/composer/composer-handle'
 import { ComposerSignpost } from '@/features/agent/composer/signpost/composer-signpost'
-import type { CaretEdges } from '@/features/agent/composer/plate/move/caret-edges'
+import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
 import type { ShapeOrigin } from '@/features/agent/composer/plate/shape/shape-origin'
@@ -24,10 +24,10 @@ import {
 import { AgentEmptyDocument } from '@/features/agent/chat/empty/agent-empty-document'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 import { isAttachShortcut } from '@/features/agent/composer/attach/picker/plus-menu'
-import { isMultiline } from '@/features/agent/composer/handle/handle-geometry'
+import { isMultiline } from '@/features/agent/composer/handle-geometry'
 import { IS_MOBILE } from '@/lib/shell/platform'
-import { useAttachmentUpload } from '@/features/agent/composer/attach/upload/use-attachment-upload'
-import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
+import { useAttachmentUpload } from '@/features/agent/composer/attach/use-attachment-upload'
+import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
 import { useKeyboardTarget } from '@/features/agent/composer/field/use-keyboard-target'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
@@ -74,7 +74,9 @@ interface AgentComposerProps {
 
 const DOCUMENT = 'document'
 const SINGLE_LINE_FIELD_PX = 20
-const RAIN_WIDTH_PX = IS_MOBILE ? 330 : 720
+const PHONE_RAIN_WIDTH_PX = 330
+const WIDE_RAIN_WIDTH_PX = 720
+const RAIN_WIDTH_PX = IS_MOBILE ? PHONE_RAIN_WIDTH_PX : WIDE_RAIN_WIDTH_PX
 
 const LOCKED_DROP = 'This message is still being sent. Drop the file again in a moment.'
 
@@ -340,7 +342,7 @@ export function AgentComposer(props: AgentComposerProps) {
   }
   return (
     <>
-      {!input && <ComposerOccupant state={state} {...occupantOf(props)} />}
+      {!input && (props.banner ?? <ComposerOccupant state={state} {...occupantOf(props)} />)}
       <ComposerPill {...pill} />
       {attachOpen && (
         <AttachDialog props={props} drops={drops} onClose={() => setAttachOpen(false)} />

@@ -6,7 +6,7 @@ import {
 import { loadWindowPaneLayout } from '@/lib/persistence/layout/workspace-layout'
 import type { WorkspaceLayout } from '@/features/panes/types/layout/workspace-layout'
 import { IDBFactory } from 'fake-indexeddb'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { createLeaf } from '@/features/panes/lib/layout/pane-layout'
 
 const WINDOW_SESSION_ID = 'window'

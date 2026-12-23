@@ -1,4 +1,4 @@
-import { themeRegistry } from '@/extensions/themes/theme-registry'
+import { themeRegistry } from '@/extensions/theme-registry'
 import { normalizeFileTreeDensity } from '@/features/file-explorer/lib/row/file-tree-density'
 import { getDefaultSetting } from '@/features/settings/config/default-settings'
 import {
@@ -11,8 +11,8 @@ import { normalizeMarkdownFontSize } from '@/features/settings/lib/appearance/ma
 import { normalizeUiFontSize } from '@/features/settings/lib/appearance/ui-font-size'
 import { SEARCH_ENGINE_OPTIONS } from '@/features/browser/lib/address/search-engines'
 import { SYSTEM } from '@/features/settings/lib/appearance/system-theme'
-import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
-import type { Settings } from '@/features/settings/types/state/settings'
+import type { ThemeMode } from '@/features/settings/types/theme-mode'
+import type { Settings } from '@/features/settings/types/settings'
 import { roundToTenth } from '@/lib/styling/round-to-tenth'
 
 type RenderWhitespaceMode = Settings['renderWhitespace']
@@ -28,12 +28,12 @@ export const BROWSER_ZOOM_MIN = 50
 export const BROWSER_ZOOM_MAX = 300
 const FILE_TREE_INDENT_SIZE_MIN = 8
 const FILE_TREE_INDENT_SIZE_MAX = 32
-const RENDER_WHITESPACE_MODES = new Set<RenderWhitespaceMode>([
+const RENDER_WHITESPACE_MODES: readonly string[] = [
   'none',
   'boundary',
   'trailing',
   'all',
-])
+] as const satisfies readonly RenderWhitespaceMode[]
 const REMOVED_STATIC_GEIST_MONO = /^(\s*)(['"]?)Geist Mono\2(\s*(?:,|$))/i
 
 function normalizeMonoFontFamily(fontFamily: string): string {
@@ -82,7 +82,7 @@ function normalizeBrowserSearchEngine(value: unknown): Settings['browserSearchEn
 }
 
 function isRenderWhitespaceMode(value: unknown): value is RenderWhitespaceMode {
-  return typeof value === 'string' && RENDER_WHITESPACE_MODES.has(value as RenderWhitespaceMode)
+  return typeof value === 'string' && RENDER_WHITESPACE_MODES.includes(value)
 }
 
 function normalizeRenderWhitespace(value: unknown): RenderWhitespaceMode {

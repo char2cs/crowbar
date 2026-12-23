@@ -71,6 +71,7 @@ mod tests {
     async fn a_binary_that_cannot_run_is_a_typed_spawn_error() {
         let dir = tempfile::tempdir().unwrap();
         let paths = DaemonPaths {
+            home: dir.path().to_path_buf(),
             socket: dir.path().join("run").join("d.sock"),
             log: dir.path().join("d.log"),
         };
@@ -98,6 +99,7 @@ mod tests {
         )
         .unwrap();
         let paths = DaemonPaths {
+            home: dir.path().to_path_buf(),
             socket: dir.path().join("run").join("d.sock"),
             log: dir.path().to_path_buf(),
         };

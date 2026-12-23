@@ -14,14 +14,14 @@ import type {
 } from 'vscode-languageserver-types'
 import { useJumpListStore } from '@/features/editor/stores/jump-list-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { refFromUri } from '@/features/editor/documents/registry/document-ref'
+import { refFromUri } from '@/features/editor/documents/document-ref'
 import { findDocumentBuffer } from '@/features/editor/documents/open/open-document'
 import { revealInEditor } from '@/features/editor/lib/buffer/reveal'
-import type { DaemonLocation } from '../client/daemon-location'
+import type { DaemonLocation } from '../daemon-location'
 import type { DaemonWorkspaceEdit } from '../edit/daemon-workspace-edit'
-import { LspClient } from '../client/lsp-client'
-import { query } from '../client/lsp-query'
-import type { ModelTarget } from '../convert/model-target'
+import { LspClient } from '../lsp-client'
+import { query } from '../lsp-query'
+import type { ModelTarget } from '../conversion/model-target'
 import {
   ensurePreviewModels,
   isOutsideWorkspace,
@@ -41,7 +41,7 @@ import {
   toMonacoRange,
   toMonacoTextEdit,
   workspaceEditByPath,
-} from '../convert/lsp-to-monaco'
+} from '../conversion/lsp-to-monaco'
 import { applyWorkspaceEdit } from '../edit/workspace-edit'
 import { report } from '@/lib/errors/report'
 

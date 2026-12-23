@@ -1,7 +1,7 @@
 import { useMemo, type ComponentProps } from 'react'
 import type { VisibleFileTreeRow } from '@/features/file-explorer/lib/row/visible-file-tree-row'
 import { FILE_TREE_DENSITY_CONFIG } from '@/features/file-explorer/lib/row/file-tree-density'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import type { useFileExplorerVisibleRows } from '@/features/file-explorer/hooks/tree/use-file-explorer-visible-rows'
 import { computeGuideTargets } from '@/features/file-explorer/lib/sticky/file-tree-guide-targets'
 import { computeStickyLayout } from '@/features/file-explorer/lib/sticky/file-tree-sticky-layout'

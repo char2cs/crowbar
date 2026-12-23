@@ -7,7 +7,8 @@ import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript
 import type { TranscriptAnchor } from '@/features/agent/hooks/transcript/transcript-anchor'
 
 const STICK_SLACK = 96
-const AWAY_VIEWPORTS = 1 / 3
+const AWAY_VIEWPORT_DIVISOR = 3
+const AWAY_VIEWPORTS = 1 / AWAY_VIEWPORT_DIVISOR
 const EASE_DONE_PX = 1
 const SCROLL_ECHO_PX = 1
 const READ_UP_KEYS = ['ArrowUp', 'PageUp', 'Home']

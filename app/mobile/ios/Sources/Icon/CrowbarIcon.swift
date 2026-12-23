@@ -33,6 +33,7 @@ enum CrowbarIcon: String, CaseIterable {
   case pencilSimpleLine = "PencilSimpleLine"
   case plus = "Plus"
   case prohibit = "Prohibit"
+  case puzzlePiece = "PuzzlePiece"
   case robot = "Robot"
   case terminal = "Terminal"
   case terminalWindow = "TerminalWindow"
@@ -95,6 +96,7 @@ extension CrowbarIcon {
     .pencilSimpleLine: CrowbarIconPathsThird.pencilSimpleLine,
     .plus: CrowbarIconPathsThird.plus,
     .prohibit: CrowbarIconPathsThird.prohibit,
+    .puzzlePiece: CrowbarIconPathsThird.puzzlePiece,
     .robot: CrowbarIconPathsThird.robot,
     .terminal: CrowbarIconPathsThird.terminal,
     .terminalWindow: CrowbarIconPathsThird.terminalWindow,

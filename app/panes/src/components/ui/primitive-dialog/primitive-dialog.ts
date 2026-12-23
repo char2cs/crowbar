@@ -1,6 +1,6 @@
 import type { Dispatch, ReactNode } from 'react'
-import { dialogQueue } from '@/components/ui/dialog-host/dialog-queue'
-import type { DialogRequest } from '@/components/ui/dialog-host/dialog-request'
+import { dialogQueue } from '@/components/ui/primitive-dialog/dialog-queue'
+import type { DialogRequest } from '@/components/ui/primitive-dialog/dialog-request'
 import {
   hasNativeChrome,
   nativeConfirm,

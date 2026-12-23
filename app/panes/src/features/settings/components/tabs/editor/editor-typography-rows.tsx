@@ -1,5 +1,5 @@
 import { FontFamilySettingRow } from '../appearance/font-family-setting-row'
-import { NumberSettingRow } from '../control/number-setting-row'
+import { NumberSettingRow } from '../number-setting-row'
 
 const LINE_HEIGHT_STEP = 0.1
 

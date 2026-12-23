@@ -10,8 +10,6 @@ use crate::panes::surface::kinds::core::serials::Serials;
 use crate::panes::surface::kinds::host::pane_opener::into_chat;
 use crate::panes::surface::terminals::session::terminal_ids::opened_state;
 
-mod file_specs;
-
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(crate) struct PaneSpec {
     #[serde(rename = "type")]
@@ -36,7 +34,7 @@ impl PaneSpec {
         Ok(into_chat(layout, &host, instance))
     }
 
-    fn new(
+    pub(super) fn new(
         type_id: &str,
         params: Params,
         state: PaneState,

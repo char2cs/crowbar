@@ -33,7 +33,7 @@ func newLapsedFixture(
 	ops, db := NewOps(t)
 	clock := NewClock()
 	MustStart(t, ops, clock, SpecOf(LeaseID))
-	_, err := lapse.Lapse(context.Background(), ops, clock, LeaseID, "timed out")
+	_, err := lapse.Lapse(context.Background(), ops, clock, LeaseID, problem.Problem{Code: problem.Timeout, Message: "timed out"})
 	require.NoError(t, err)
 	return opsFixture{ops: ops, db: db, clock: clock}
 }
@@ -91,7 +91,7 @@ func (c lapseCase) check(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	op, err := lapse.Lapse(context.Background(), ops, clock, c.id, "Crowbar restarted")
+	op, err := lapse.Lapse(context.Background(), ops, clock, c.id, problem.Problem{Code: problem.Timeout, Message: "Crowbar restarted"})
 
 	assert.Equal(t, c.wantCode, CodeOf(err))
 	assert.Equal(t, c.wantNames, namesOf(FactsOf(t, db)))
@@ -138,7 +138,7 @@ func (c lapsedBytesCase) check(t *testing.T) {
 	spec.Subject.Space = c.space
 	MustStart(t, ops, clock, spec)
 
-	_, err := lapse.Lapse(ctx, ops, clock, LeaseID, "timed out")
+	_, err := lapse.Lapse(ctx, ops, clock, LeaseID, problem.Problem{Code: problem.Timeout, Message: "timed out"})
 
 	require.NoError(t, err)
 	box, err := outbox.New(ctx, db)

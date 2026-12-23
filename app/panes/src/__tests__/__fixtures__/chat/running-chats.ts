@@ -14,10 +14,10 @@ export function runChat(id: string, over: Running = {}): void {
   const { title = id, workspaceId = 'ws-1', viewers = 0, hostId = 'local' } = over
   const daemon = streamDaemonFor(hostId)
   const data = chatEntity({ id, title, workspaceId, liveRunnerId: `run-${id}` })
-  daemon.deliver({ t: 'entity', scope: 'projects', kind: 'chat', id, v: ++v, data })
+  daemon.deliver({ t: 'entity', scope: 'spaces', kind: 'chat', id, v: ++v, data })
   if (viewers > 0) {
     const presence = { viewers }
-    daemon.deliver({ t: 'entity', scope: 'projects', kind: 'presence', id, v: ++v, data: presence })
+    daemon.deliver({ t: 'entity', scope: 'spaces', kind: 'presence', id, v: ++v, data: presence })
   }
-  if (hostId !== 'local') daemon.deliver({ t: 'synced', scope: 'projects' })
+  if (hostId !== 'local') daemon.deliver({ t: 'synced', scope: 'spaces' })
 }

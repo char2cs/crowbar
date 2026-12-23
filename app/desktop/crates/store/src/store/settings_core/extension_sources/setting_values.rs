@@ -60,10 +60,10 @@ impl SettingsCore {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use settings::{Key, Value};
+    use settings::{Change, Key, Value};
 
     use crate::store::settings_core::extension_sources::tests::{
-        DENSE, DENSE_PATH, WIDE, WIDE_PATH, choose, rig_with_settings, written,
+        DENSE, DENSE_PATH, WIDE, WIDE_PATH, choose, rig_with_settings, serve, written,
     };
 
     #[tokio::test]
@@ -86,5 +86,25 @@ mod tests {
         let wide_body = json!({"value": false});
         assert!(sent.contains(&(DENSE_PATH.to_owned(), Some(dense_body))));
         assert!(sent.contains(&(WIDE_PATH.to_owned(), Some(wide_body))));
+    }
+
+    #[tokio::test]
+    async fn an_extension_that_comes_back_announces_the_values_it_now_holds() {
+        let rig = rig_with_settings().await;
+        let wide = Key::new(WIDE);
+        rig.changes_until(|all| all.contains(&Change::Setting(wide.clone(), Value::Bool(true))))
+            .await;
+        let extensions = rig.core.host_extensions().unwrap();
+        rig.extensions.ok(
+            "GET",
+            "/v1/extensions/contributions",
+            r#"{"extensions":[]}"#,
+        );
+        extensions.connect().await.unwrap();
+        rig.core.take_changes();
+        serve(&rig, r#"[{"key":"git.wide","value":"false"}]"#);
+        extensions.connect().await.unwrap();
+        rig.changes_until(|all| all.contains(&Change::Setting(wide.clone(), Value::Bool(false))))
+            .await;
     }
 }

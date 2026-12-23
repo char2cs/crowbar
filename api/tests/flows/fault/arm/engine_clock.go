@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/http"
+	"syscall"
 	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/proxy"
@@ -54,6 +56,9 @@ func (c EngineClock) Advance(
 		return fmt.Errorf("advance engine clock: %w", err)
 	}
 	response, err := endpoint.HTTPClient().Do(request)
+	if notRunning(err) {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("advance engine clock: %w", err)
 	}
@@ -62,4 +67,10 @@ func (c EngineClock) Advance(
 		return fmt.Errorf("advance engine clock: status %d: %w", response.StatusCode, ErrEngineClockRefused)
 	}
 	return nil
+}
+
+func notRunning(
+	err error,
+) bool {
+	return errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, fs.ErrNotExist)
 }

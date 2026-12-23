@@ -82,7 +82,7 @@ func (t *threads) movable(
 	if own || t.ports.Creations.CreatedThread(ctx, id) {
 		return true
 	}
-	return inMigrate(call) && t.ports.Handoffs.Names(ctx, t.owner, id)
+	return scope.Migrating(call.Origin) && t.ports.Handoffs.Names(ctx, t.owner, id)
 }
 
 func rawJSON(

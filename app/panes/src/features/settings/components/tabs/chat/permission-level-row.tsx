@@ -1,11 +1,11 @@
 import { PERMISSION_LEVEL_OPTIONS } from '@/features/agent/api/provider/agent-providers-api'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import { Select, SelectContent } from '@/components/ui/select/select'
 import { SelectItem } from '@/components/ui/select/select-item'
 import { SelectTrigger } from '@/components/ui/select/select-trigger'
 import { SelectValue } from '@/components/ui/select/select-value'
-import { SettingRow } from '@/features/settings/components/row/setting-row'
-import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/row/settings-control-widths'
+import { SettingRow } from '@/features/settings/components/form/setting-row'
+import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/form/settings-control-widths'
 
 interface PermissionLevelRowProps {
   level: PermissionLevel

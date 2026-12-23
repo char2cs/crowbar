@@ -1,4 +1,4 @@
-import { loadReconnect, clearReconnect } from '../../lib/session/terminal-reconnect-map'
+import { loadReconnect, clearReconnect } from '../../lib/terminal-reconnect-map'
 import type { ResolvedTerminal } from './resolved-terminal'
 
 interface ResolveArgs {

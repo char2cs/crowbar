@@ -1,11 +1,12 @@
+import { GitStatusLetter, gitColourOf } from './git-status-letter'
 import { SidebarFileRow } from '@/components/sidebar/row/sidebar-file-row'
-import { TreeGuides } from '@/components/sidebar/tree-guide/tree-guides'
+import { TreeGuides } from '@/components/sidebar/tree-guides'
 import { TOUCH_ROW_METRICS } from '@/components/sidebar/row/row-metrics'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import { DirectoryChevron } from '@/features/file-explorer/components/directory-chevron'
 import type { VisibleFileTreeRow } from '@/features/file-explorer/lib/row/visible-file-tree-row'
-import type { NativeFilesEntry } from '@/features/window/native-chrome/types/screen/native-files-entry'
-import type { PageIntent } from '@/features/window/native-chrome/types/chrome/page-intent'
+import type { NativeFilesEntry } from '@/features/window/native-chrome/screen/native-files-entry'
+import type { PageIntent } from '@/features/window/native-chrome/chrome/page-intent'
 import { postToShell } from '@/lib/shell/shell-page-bridge'
 
 const M = TOUCH_ROW_METRICS
@@ -64,6 +65,8 @@ export function MobileFilesRow({ row, previousDepth, nextDepth, activePath }: Mo
       leading={<DirectoryChevron isDir={file.isDir} isExpanded={isExpanded} />}
       icon={<RowIcon file={file} isExpanded={isExpanded} />}
       label={row.displayName ?? file.name}
+      labelClassName={file.git && gitColourOf(file.git)}
+      badge={file.git && <GitStatusLetter {...file.git} />}
       onClick={open}
     />
   )

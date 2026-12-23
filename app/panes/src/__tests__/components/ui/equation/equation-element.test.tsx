@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
-import { MathKit } from '@/components/editor/plugins/insert/math-kit'
+import { MathKit } from '@/components/editor/plugins/math-kit'
 
 function renderEquation(texExpression: string) {
   const editor = createPlateEditor({

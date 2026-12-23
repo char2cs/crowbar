@@ -9,7 +9,7 @@ use crate::shell::dialogs::modal::modal_size::ModalSize;
 use crate::shell::dialogs::modal::pane_modal::PaneModal;
 use crate::shell::dialogs::modal::pane_modal_event::PaneModalEvent;
 
-pub(super) type Heard = Rc<RefCell<Vec<PaneModalEvent>>>;
+type Heard = Rc<RefCell<Vec<PaneModalEvent>>>;
 
 pub(super) fn modal() -> PaneModal {
     let attribution = ModalAttribution {

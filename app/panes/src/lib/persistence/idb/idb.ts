@@ -1,20 +1,30 @@
 import { openDB } from 'idb'
+import { createStore } from 'zustand'
 import type { IDBPDatabase, IDBPTransaction, OpenDBCallbacks, StoreNames } from 'idb'
 import type { CrowbarDb } from './crowbar-db'
 import { SCHEMA_VERSION, upgradeSchema } from './idb-schema'
 
-const connections = new WeakMap<IDBFactory, Promise<IDBPDatabase<CrowbarDb>>>()
+interface Connection {
+  factory: IDBFactory
+  opening: Promise<IDBPDatabase<CrowbarDb>>
+}
+
+const connections = createStore<{ held: readonly Connection[] }>()(() => ({ held: [] }))
+
+function forget(factory: IDBFactory, opening?: Promise<IDBPDatabase<CrowbarDb>>): void {
+  connections.setState((s) => ({
+    held: s.held.filter((c) => c.factory !== factory || (opening && c.opening !== opening)),
+  }))
+}
 
 export async function getDB(): Promise<IDBPDatabase<CrowbarDb>> {
   const factory = globalThis.indexedDB
   if (!factory) throw new Error('IndexedDB is unavailable')
-  const held = connections.get(factory)
-  if (held) return held
-  const opening: Promise<IDBPDatabase<CrowbarDb>> = openDatabase(() => {
-    if (connections.get(factory) === opening) connections.delete(factory)
-  })
-  connections.set(factory, opening)
-  opening.catch(() => connections.delete(factory))
+  const held = connections.getState().held.find((c) => c.factory === factory)
+  if (held) return held.opening
+  const opening: Promise<IDBPDatabase<CrowbarDb>> = openDatabase(() => forget(factory, opening))
+  connections.setState((s) => ({ held: [...s.held, { factory, opening }] }))
+  opening.catch(() => forget(factory))
   return opening
 }
 

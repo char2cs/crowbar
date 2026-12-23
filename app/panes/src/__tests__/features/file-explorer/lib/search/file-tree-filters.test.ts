@@ -5,7 +5,7 @@ import {
   filterFileTree,
   isUserHiddenPath,
 } from '@/features/file-explorer/lib/search/file-tree-filters'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import type { FileEntry } from '@/features/file-system/file-entry'
 
 describe('collectWorkspaceRoots', () => {
   it.each([

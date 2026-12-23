@@ -2,19 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HostNotResolvedError } from '@/lib/host/host-not-resolved-error'
 import { projectAssetURL, projectBase } from '@/lib/project/project-url'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { recordWorkspaceScope, type WorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import * as api from '@/lib/project/api'
 import { apiUrl } from '@/lib/api/fetch'
 import type { Host } from '@/features/hosts/types/host'
-import type { Project } from '@/lib/project/project'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
+import type { HostedSpace } from '@/core/entities/hosted-space'
+import { greetRemoteHost } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const P = 'p1'
-const R = 'r1'
-const W = 'ws-1'
-const C = 'c1'
-const SCOPE: WorkspaceScope = { projectId: P, repoId: R, wsId: W, owningChatId: C }
 
 const host = (id: string): Host => ({
   id,
@@ -23,16 +18,16 @@ const host = (id: string): Host => ({
   pairedFingerprint: 'SHA256:aaaa',
   clientId: `client-${id}`,
 })
-const project = (id: string, hostId: string): Project => ({
+const project = (id: string, hostId: string): HostedSpace => ({
   id,
   name: id,
-  path: `/work/${id}`,
-  lastActivity: new Date(0),
+  root: `/work/${id}`,
+  order: 0,
   hostId,
 })
 const pair = (...ids: string[]) =>
   ids.forEach((id) => useHostConfigStore.getState().addHost(host(id)))
-const loadProjects = (...rows: Project[]) => seedProjects(rows)
+const loadProjects = (...rows: HostedSpace[]) => seedProjects(rows)
 
 function resolution(call: () => unknown): HostNotResolvedError {
   try {
@@ -47,8 +42,6 @@ function resolution(call: () => unknown): HostNotResolvedError {
 beforeEach(() => {
   useHostConfigStore.setState({ hosts: [], remoteEverPaired: false })
   resetEntities()
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  recordWorkspaceScope(SCOPE)
 })
 
 afterEach(() => {
@@ -174,7 +167,6 @@ describe.each([
     ;(window as { __CROWBAR__?: unknown }).__CROWBAR__ = { api: base }
     const mods: Mods = { api: await import('@/lib/project/api') }
     await (await import('@/features/hosts/lib/transport/install-host-hooks')).installHostHooks()
-    ;(await import('@/lib/workspace/scope/workspace-scope')).recordWorkspaceScope(SCOPE)
     expect((await import('@/lib/api/fetch')).apiBaseFor('local')).toBe(base)
     expect(await requested(() => call(mods))).toEqual([`${base}${path}`, method])
   })
@@ -186,6 +178,7 @@ describe('a remote project: every project-scoped call lands on its own host', ()
     stubFetch()
     ;(window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {}
     pair('host-2')
+    greetRemoteHost('host-2')
     loadProjects(project(P, 'host-2'))
   })
 

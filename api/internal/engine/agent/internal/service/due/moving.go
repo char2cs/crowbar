@@ -2,6 +2,7 @@ package due
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -20,8 +21,11 @@ type moving struct {
 		) ([]modelledger.Row, modelledger.State, error)
 		State(ctx context.Context, chatID string) (modelledger.State, error)
 	}
+	sweep interface {
+		OpenChats(ctx context.Context) ([]string, error)
+	}
 	records interface {
-		ListBySpace(ctx context.Context, spaceID string) ([]record.Record, error)
+		Get(ctx context.Context, id string) (record.Record, error)
 	}
 }
 
@@ -77,20 +81,45 @@ func (m moving) Waiting(
 	waiting []extension.DueMove,
 	err error,
 ) {
-	records, err := m.records.ListBySpace(ctx, space)
+	open, err := m.sweep.OpenChats(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("agent: due moves: waiting in %s: %w", space, err)
 	}
-	for _, found := range records {
-		move, parked, err := m.parkedFor(ctx, found.ID, folder)
+	for _, chatID := range open {
+		move, parked, err := m.parkedFor(ctx, chatID, folder)
 		if err != nil {
 			return nil, err
 		}
-		if parked {
+		if !parked {
+			continue
+		}
+		held, err := m.heldBy(ctx, space, chatID)
+		if err != nil {
+			return nil, err
+		}
+		if held {
 			waiting = append(waiting, move)
 		}
 	}
 	return waiting, nil
+}
+
+func (m moving) heldBy(
+	ctx context.Context,
+	space string,
+	threadID string,
+) (
+	held bool,
+	err error,
+) {
+	found, err := m.records.Get(ctx, threadID)
+	if errors.Is(err, record.ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("agent: due moves: record of %s: %w", threadID, err)
+	}
+	return found.SpaceID == space, nil
 }
 
 func (m moving) parkedFor(

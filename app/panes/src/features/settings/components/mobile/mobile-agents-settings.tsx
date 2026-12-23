@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import { PermissionLevelRow } from '@/features/settings/components/tabs/chat/permission-level-row'
 import { ProvidersSettingsView } from '@/features/settings/components/tabs/provider/providers-settings-view'
-import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/screen/native-agents-settings'
-import type { PageIntent } from '@/features/window/native-chrome/types/chrome/page-intent'
+import type { NativeAgentsSettings } from '@/features/window/native-chrome/screen/settings/native-agents-settings'
+import type { PageIntent } from '@/features/window/native-chrome/chrome/page-intent'
 import { postToShell, receiveShellSnapshots } from '@/lib/shell/shell-page-bridge'
 
 const send = (intent: PageIntent) => postToShell('agents', intent)

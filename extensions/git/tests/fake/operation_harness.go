@@ -3,6 +3,8 @@ package fake
 import (
 	"math"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
@@ -19,6 +21,7 @@ type operationHarness struct {
 
 func (h *operationHarness) imports() operation.Imports {
 	return operation.Imports{
+		Release: handover.Free,
 		Start: func(
 			kind string,
 			label string,

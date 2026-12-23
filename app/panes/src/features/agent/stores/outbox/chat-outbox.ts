@@ -1,6 +1,6 @@
 import { ApiError, isNotFoundError } from '@/lib/errors/problem/api-error'
 import { report } from '@/lib/errors/report'
-import { actionErrorMessage } from '@/features/hosts/lib/failure/host-failure-notice'
+import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
 import { toastManager } from '@/lib/interaction/toast-manager'
 import {
   retractPrompt,
@@ -48,13 +48,55 @@ const QUEUED = 'queued'
 const FAILED = 'failed'
 const CONFLICT_STATUS = 409
 const NO_ITEMS: OutboxItem[] = []
-const feedHolds = new Map<string, () => void>()
 interface Pending {
   promise: Promise<string | null>
   resolve: (text: string | null) => void
 }
-const takeBackOnAck = new Map<string, Pending>()
-const terminalHolds = new Map<string, number>()
+
+function createFeedHolds() {
+  const feeds = new Map<string, () => void>()
+  const has = (chatId: string) => feeds.has(chatId)
+  function keep(chatId: string, release: () => void): void {
+    feeds.set(chatId, release)
+  }
+  function release(chatId: string): void {
+    feeds.get(chatId)?.()
+    feeds.delete(chatId)
+  }
+  return { has, keep, release }
+}
+
+function createTakeBacks() {
+  const takeBacks = new Map<string, Pending>()
+  const of = (requestId: string) => takeBacks.get(requestId)
+  function add(requestId: string, pending: Pending): void {
+    takeBacks.set(requestId, pending)
+  }
+  function claim(requestId: string): Pending | undefined {
+    const pending = takeBacks.get(requestId)
+    takeBacks.delete(requestId)
+    return pending
+  }
+  return { of, add, claim }
+}
+
+function createTerminalHolds() {
+  const terminals = new Map<string, number>()
+  const has = (chatId: string) => terminals.has(chatId)
+  function hold(chatId: string): void {
+    terminals.set(chatId, (terminals.get(chatId) ?? 0) + 1)
+  }
+  function release(chatId: string): void {
+    const left = (terminals.get(chatId) ?? 1) - 1
+    if (left > 0) terminals.set(chatId, left)
+    if (left <= 0) terminals.delete(chatId)
+  }
+  return { has, hold, release }
+}
+
+const feedHolds = createFeedHolds()
+const takeBacks = createTakeBacks()
+const terminalHolds = createTerminalHolds()
 
 function itemsOf(chatId: string): OutboxItem[] {
   return chatStore.getState().outbox[chatId] ?? NO_ITEMS
@@ -88,11 +130,8 @@ function update(chatId: string, change: (items: OutboxItem[]) => OutboxItem[]) {
   const { [chatId]: _old, ...rest } = chatStore.getState().outbox
   chatStore.setState({ outbox: next.length > 0 ? { ...rest, [chatId]: next } : rest })
   const hostId = next.length > 0 && !feedHolds.has(chatId) ? chatHostOf(chatId) : null
-  if (hostId) feedHolds.set(chatId, attachFeed(hostId, chatId))
-  if (next.length === 0) {
-    feedHolds.get(chatId)?.()
-    feedHolds.delete(chatId)
-  }
+  if (hostId) feedHolds.keep(chatId, attachFeed(hostId, chatId))
+  if (next.length === 0) feedHolds.release(chatId)
 }
 
 const drop = (chatId: string, requestId: string) =>
@@ -147,9 +186,8 @@ async function send(chatId: string, item: OutboxItem) {
     update(chatId, (items) => onSendFailed(items, item.requestId, failureOf(error)))
     if (failureOf(error).code !== 'chat_busy') drain(chatId)
   }
-  const waiting = takeBackOnAck.get(item.requestId)
+  const waiting = takeBacks.claim(item.requestId)
   if (waiting) {
-    takeBackOnAck.delete(item.requestId)
     waiting.resolve(await answerEsc(chatId, item, failure))
     return
   }
@@ -271,7 +309,7 @@ export function retractNewest(wsId: string, chatId: string): Promise<string | nu
       return Promise.resolve(target.item.text)
     case 'in_flight': {
       const { requestId } = target.item
-      const already = takeBackOnAck.get(requestId)
+      const already = takeBacks.of(requestId)
       if (already) return already.promise
       update(chatId, (items) =>
         items.map((item) =>
@@ -280,7 +318,7 @@ export function retractNewest(wsId: string, chatId: string): Promise<string | nu
       )
       let resolve: (text: string | null) => void = () => {}
       const promise = new Promise<string | null>((settle) => (resolve = settle))
-      takeBackOnAck.set(requestId, { promise, resolve })
+      takeBacks.add(requestId, { promise, resolve })
       return retracting(requestId, promise)
     }
     case 'held':
@@ -345,14 +383,12 @@ export function discardUnsent(chatId: string) {
 }
 
 export function holdForTerminal(chatId: string): () => void {
-  terminalHolds.set(chatId, (terminalHolds.get(chatId) ?? 0) + 1)
+  terminalHolds.hold(chatId)
   let held = true
   return () => {
     if (!held) return
     held = false
-    const left = (terminalHolds.get(chatId) ?? 1) - 1
-    if (left > 0) terminalHolds.set(chatId, left)
-    if (left <= 0) terminalHolds.delete(chatId)
+    terminalHolds.release(chatId)
     drain(chatId)
   }
 }

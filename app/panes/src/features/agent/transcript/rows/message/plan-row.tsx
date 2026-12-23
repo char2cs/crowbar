@@ -1,6 +1,6 @@
 import { memo, useState } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
-import type { PlanSnapshotItem } from '@/features/agent/stores/item/kind/plan-snapshot-item'
+import type { PlanSnapshotItem } from '@/features/agent/stores/item/dialogue/plan-snapshot-item'
 
 const CARET_SIZE = 12
 

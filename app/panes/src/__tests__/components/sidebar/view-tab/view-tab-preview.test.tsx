@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { ViewTabPreview } from '@/components/sidebar/view-tab/view-tab-preview'
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 
 const row: SidebarRow = {
   id: 'chat-1',

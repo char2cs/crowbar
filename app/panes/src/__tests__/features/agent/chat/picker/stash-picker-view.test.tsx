@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { StashPickerView } from '@/features/agent/chat/picker/stash-picker-view'
-import type { ChatComposer } from '@/features/agent/chat/composer/chat-composer'
+import type { ChatComposer } from '@/features/agent/chat/send/chat-composer'
 
 const composerOf = (over: Record<string, unknown>) =>
   ({

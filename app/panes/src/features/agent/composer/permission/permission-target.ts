@@ -1,4 +1,4 @@
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 
 interface PermissionDraft {
   hostId: string

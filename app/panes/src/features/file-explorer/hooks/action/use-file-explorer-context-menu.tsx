@@ -6,8 +6,8 @@ import { buildExplorerMenuItems } from '@/features/file-explorer/lib/menu/explor
 import type { ExplorerMenuOptions } from '@/features/file-explorer/lib/menu/explorer-menu-options'
 import type { FileFeedbackKind } from '@/features/file-explorer/lib/file-feedback-kind'
 import { fileProperties, type FileProperties } from '@/features/file-explorer/lib/file-properties'
-import { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
-import type { ContextMenuState } from '@/features/file-system/types/context-menu-state'
+import { useFileClipboardStore } from '@/features/file-explorer/file-explorer-clipboard-store'
+import type { ContextMenuState } from '@/features/file-system/context-menu-state'
 import { ContextMenu } from '@/components/ui/context-menu/context-menu'
 
 const MENU_WIDTH = 250

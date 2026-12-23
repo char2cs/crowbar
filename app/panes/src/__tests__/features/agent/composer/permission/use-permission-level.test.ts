@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
 import { usePermissionLevel } from '@/features/agent/composer/permission/use-permission-level'
 import { toast } from '@/features/window/stores/notice/toast-store'

@@ -64,5 +64,5 @@ func (o *importedOperation) finish(outcome witoperations.Outcome) error {
 	o.finished = true
 	result := o.imports.Finish(o.handle, outcome)
 	o.imports.Drop(o.handle)
-	return host.Unit(result)
+	return host.Unit(o.imports.Release, result)
 }

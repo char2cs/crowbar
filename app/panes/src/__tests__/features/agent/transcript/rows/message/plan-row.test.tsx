@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { PlanSnapshotItem } from '@/features/agent/stores/item/kind/plan-snapshot-item'
+import type { PlanSnapshotItem } from '@/features/agent/stores/item/dialogue/plan-snapshot-item'
 import { PlanRow } from '@/features/agent/transcript/rows/message/plan-row'
 
 const plan = (steps: PlanSnapshotItem['items']): PlanSnapshotItem =>

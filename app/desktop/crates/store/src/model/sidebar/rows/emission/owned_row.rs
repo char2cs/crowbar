@@ -162,6 +162,7 @@ fn operation_of(
         phase,
         id,
         detail,
+        dismissible: true,
     })
 }
 

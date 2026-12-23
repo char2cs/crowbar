@@ -1,8 +1,10 @@
 package folder
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	folderstore "github.com/char2cs/crowbar/extensions/git/internal/folder/store"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
@@ -26,9 +28,16 @@ func (u Upserts) Upsert(
 ) {
 	upserted, err := u.upserter.Upsert(hostSpecOf(space, item), expectedRev(rev))
 	if err != nil {
-		return folderstore.Entry{}, err
+		return folderstore.Entry{}, named(err)
 	}
 	return storedOf(upserted), nil
+}
+
+func named(err error) error {
+	if problem.AsError(err).Kind != problem.KindConflict {
+		return err
+	}
+	return failure.ConflictError{Cause: err}
 }
 
 func expectedRev(rev uint64) *uint64 {

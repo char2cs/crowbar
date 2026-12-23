@@ -1,11 +1,11 @@
 import { CONTENT_TYPE, JSON_HEADERS } from '@/features/agent/api/json-headers'
-import { getDefaultChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
-import { type LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
+import { getDefaultChatPresentation } from '@/features/settings/lib/chat-presentation'
+import { type LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { apiFetch } from '@/lib/api/fetch'
-import { chatBase } from '@/features/agent/api/chat/agent-chat-reads'
+import { hostIdForWorkspace } from '@/lib/host/host-resolve'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { ProviderPreference } from '@/features/agent/api/provider/provider-preference'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import type { DescriptorReport } from '@/features/agent/api/provider/descriptor-report'
 
 function mapProvider(p: AgentProvider): AgentProvider {
@@ -18,8 +18,7 @@ function mapProvider(p: AgentProvider): AgentProvider {
 }
 
 export async function listProviders(wsId: string): Promise<AgentProvider[]> {
-  const raw = await apiFetch<AgentProvider[]>(`${chatBase(wsId)}/providers`)
-  return (raw ?? []).map(mapProvider)
+  return listGlobalProviders(hostIdForWorkspace(wsId))
 }
 
 export function defaultProvider(

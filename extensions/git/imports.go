@@ -5,6 +5,8 @@ package main
 import (
 	"time"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
@@ -68,6 +70,8 @@ func realImports() port.Imports {
 
 func callImports() call.Imports {
 	return call.Imports{
+		Release: handover.Free,
+
 		Pending:  witcalls.Pending,
 		Complete: witcalls.Complete,
 		List:     witcalls.List,
@@ -76,6 +80,8 @@ func callImports() call.Imports {
 
 func constraintImports() constraint.Imports {
 	return constraint.Imports{
+		Release: handover.Free,
+
 		Set:   witconstraints.Set,
 		Clear: witconstraints.Clear,
 	}
@@ -83,6 +89,8 @@ func constraintImports() constraint.Imports {
 
 func decorationImports() surface.Imports {
 	return surface.Imports{
+		Release: handover.Free,
+
 		Get:   witdecorations.Get,
 		Set:   witdecorations.Set,
 		Clear: witdecorations.Clear,
@@ -91,12 +99,16 @@ func decorationImports() surface.Imports {
 
 func eventImports() event.Imports {
 	return event.Imports{
+		Release: handover.Free,
+
 		Emit: witevents.Emit,
 	}
 }
 
 func folderImports() folder.Imports {
 	return folder.Imports{
+		Release: handover.Free,
+
 		Upsert:            witfolders.Upsert,
 		Remove:            witfolders.Remove,
 		List:              witfolders.List,
@@ -108,6 +120,8 @@ func folderImports() folder.Imports {
 
 func fsImports() fs.Imports {
 	return fs.Imports{
+		Release: handover.Free,
+
 		Read:   witfs.Read,
 		List:   witfs.List,
 		Stat:   witfs.Stat,
@@ -124,18 +138,24 @@ func logImports() log.Imports {
 
 func migrationImports() migration.Imports {
 	return migration.Imports{
+		Release: handover.Free,
+
 		Handoff: witmigration.Handoff,
 	}
 }
 
 func settingImports() setting.Imports {
 	return setting.Imports{
+		Release: handover.Free,
+
 		Get: witsettings.Get,
 	}
 }
 
 func spaceImports() space.Imports {
 	return space.Imports{
+		Release: handover.Free,
+
 		Get:  witspaces.Get,
 		List: witspaces.List,
 	}
@@ -143,6 +163,8 @@ func spaceImports() space.Imports {
 
 func storageImports() kv.Imports {
 	return kv.Imports{
+		Release: handover.Free,
+
 		Get:    witstorage.Get,
 		Set:    witstorage.Set,
 		Delete: witstorage.Delete,
@@ -152,6 +174,8 @@ func storageImports() kv.Imports {
 
 func threadImports() thread.Imports {
 	return thread.Imports{
+		Release: handover.Free,
+
 		Create: witthreads.Create,
 		List:   witthreads.List,
 		Move:   witthreads.Move,
@@ -169,11 +193,11 @@ func clockImports() clock.Imports {
 }
 
 func randomImports() random.Imports {
-	return random.Imports{Bytes: wasirandom.GetRandomBytes}
+	return random.Imports{Release: handover.Free, Bytes: wasirandom.GetRandomBytes}
 }
 
 func netImports() net.Imports {
-	return net.Imports{Fetch: fetch}
+	return net.Imports{Release: handover.Free, Fetch: fetch}
 }
 
 func fetch(req witnet.Request) (
@@ -189,6 +213,8 @@ func fetch(req witnet.Request) (
 
 func operationImports() operation.Imports {
 	return operation.Imports{
+		Release: handover.Free,
+
 		Start:     witoperations.Start,
 		ID:        witoperations.Operation.ID,
 		SaveState: witoperations.Operation.SaveState,
@@ -201,6 +227,8 @@ func operationImports() operation.Imports {
 
 func processImports() process.Imports {
 	return process.Imports{
+		Release: handover.Free,
+
 		Run:  run,
 		Read: read,
 		Wait: wait,

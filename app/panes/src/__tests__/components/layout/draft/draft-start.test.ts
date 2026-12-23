@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { startDraftThread } from '@/components/layout/draft/draft-start'
-import { getWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { filesBaseForWorkspace } from '@/lib/workspace/capability-url'
 
 const calls = vi.hoisted(() => ({
   apiFetch: vi.fn(),
@@ -8,7 +8,10 @@ const calls = vi.hoisted(() => ({
   readUnreadHostProviders: vi.fn(),
 }))
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: calls.apiFetch }))
-vi.mock('@/lib/host/host-resolve', () => ({ hostIdForProject: () => 'local' }))
+vi.mock('@/lib/host/host-resolve', () => ({
+  hostIdForProject: () => 'local',
+  hostIdForWorkspace: () => 'local',
+}))
 vi.mock('@/components/layout/action/thread-create', () => ({
   enabledProvider: calls.enabledProvider,
   readUnreadHostProviders: calls.readUnreadHostProviders,
@@ -61,7 +64,7 @@ describe('startDraftThread', () => {
       footers,
     })
     expect(onCreated).toHaveBeenCalledExactlyOnceWith(body.id)
-    expect(getWorkspaceScope(body.id)).toMatchObject({ projectId: 's 1' })
+    expect(filesBaseForWorkspace(body.id)).toBe(`/v1/threads/${body.id}/files`)
   })
 
   it.each([

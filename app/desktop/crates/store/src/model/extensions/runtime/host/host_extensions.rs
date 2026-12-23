@@ -223,7 +223,7 @@ mod tests {
         let (extensions, _) = connected().await;
         assert!(extensions.needs_attention());
         let dw = row(&extensions, "dw");
-        assert!(dw.unreviewed && dw.update_waiting);
+        assert!(dw.unreviewed && dw.update.is_waiting());
         assert!(!row(&extensions, "git").needs_attention());
         assert_eq!(extensions.blamed(), ["dw"]);
         assert!(extensions.safe_mode_active());

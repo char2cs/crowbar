@@ -86,7 +86,7 @@ func (c attemptCase) end(
 	ctx := context.Background()
 	switch {
 	case c.lapse:
-		_, err := lapsepkg.Lapse(ctx, ops, clock, attemptID, "Crowbar restarted")
+		_, err := lapsepkg.Lapse(ctx, ops, clock, attemptID, problem.Problem{Code: problem.Timeout, Message: "Crowbar restarted"})
 		require.NoError(t, err)
 	case c.fail:
 		_, err := finishpkg.Fail(ctx, ops, clock, attemptID, problem.New(problem.Conflict, "boom"))

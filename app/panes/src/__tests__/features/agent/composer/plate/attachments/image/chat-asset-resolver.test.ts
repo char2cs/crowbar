@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   chatAttachmentUrl,
@@ -5,10 +6,8 @@ import {
   fetchChatAttachmentMetadata,
   parseChatAttachmentRef,
 } from '@/features/agent/composer/plate/attachments/image/chat-asset-resolver'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
-import * as scopeUrl from '@/lib/workspace/scope/workspace-scope-url'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import * as scopeUrl from '@/lib/workspace/capability-url'
 
 function fetchChatAttachmentDataUrl(wsId: string, ref: string, signal?: AbortSignal) {
   const asset = chatMarkdownAssetInfo(wsId)
@@ -16,8 +15,8 @@ function fetchChatAttachmentDataUrl(wsId: string, ref: string, signal?: AbortSig
 }
 
 beforeEach(() => {
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  recordWorkspaceScope({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
+  resetKnownThreads()
+  knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws1' })
 })
 
 function failingRead(this: FileReader) {
@@ -35,6 +34,13 @@ describe('parseChatAttachmentRef', () => {
     ],
   ])('extracts %s', (_, ref, filename) => {
     expect(parseChatAttachmentRef(ref)).toEqual({ chatId: 'c1', filename })
+  })
+
+  it('reads the reference the daemon issues for an upload', () => {
+    expect(parseChatAttachmentRef('threads/c1/attachments/a-x-pasted')).toEqual({
+      chatId: 'c1',
+      filename: 'a-x-pasted',
+    })
   })
 
   it.each([

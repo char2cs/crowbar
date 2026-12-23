@@ -1,5 +1,5 @@
 import { nanoid } from 'nanoid'
-import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import type { LayoutNode } from '@/features/panes/types/layout/layout-node'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import type { PaneHome } from '@/features/panes/types/pane/pane-home'

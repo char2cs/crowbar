@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 
-vi.mock('@/features/terminal/components/view/terminal-tab', () => ({
+vi.mock('@/features/terminal/components/terminal-tab', () => ({
   TerminalTab: (props: { sessionId: string; isActive: boolean }) =>
     createElement('div', { 'data-testid': 'terminal-tab', 'data-session': props.sessionId }),
 }))

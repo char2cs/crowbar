@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { TerminalFontFamilyRow } from '@/features/settings/components/tabs/terminal/terminal-font-family-row'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { useFontStore } from '@/features/settings/stores/font-store'
 
 const mono = (family: string) => ({ name: family, family, style: 'Regular', is_monospace: true })

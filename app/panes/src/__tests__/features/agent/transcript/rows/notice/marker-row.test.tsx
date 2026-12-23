@@ -311,10 +311,7 @@ describe('MarkerRow', () => {
     })
 
     it('says why a move failed and asks for it again where its request named', () => {
-      const place = vi.spyOn(chatCommands, 'setChatPlacement').mockResolvedValue({
-        chat: {} as never,
-        shifted: [],
-      })
+      const place = vi.spyOn(chatCommands, 'setChatPlacement').mockResolvedValue({ id: 'chat-1' })
       writeChat({ id: 'chat-1', workspaceId: 'ws-a' })
       const l = ledger()
       const failed = { phase: 'failed' as const, requestId: 'm1', reason: 'branch is gone' }
@@ -323,11 +320,10 @@ describe('MarkerRow', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
-      expect(place).toHaveBeenCalledWith('ws-a', 'chat-1', {
+      expect(place).toHaveBeenCalledWith('chat-1', 'chat-1', {
         parentId: 'folder-b',
-        order: 2,
-        workspaceId: 'ws-b',
-        label: 'feature-b',
+        index: 2,
+        requestId: expect.any(String),
       })
     })
 

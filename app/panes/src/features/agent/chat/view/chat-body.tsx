@@ -2,12 +2,12 @@ import { DockDissolve } from '@/features/agent/chat/dock/dock-dissolve'
 import { ChatDock } from '@/features/agent/chat/dock/chat-dock'
 import { ChatWorkingLine } from '@/features/agent/chat/dock/chat-working-line'
 import { AgentTranscript } from '@/features/agent/transcript/agent-transcript'
-import { setScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-positions'
-import { composerProps, footerProps } from '@/features/agent/chat/composer/chat-composer-props'
+import { setScrollPosition } from '@/features/agent/stores/chat-store'
+import { composerProps, footerProps } from '@/features/agent/chat/send/chat-composer-props'
 import { SlashPickerView } from '@/features/agent/chat/picker/slash-picker-view'
 import { StashPickerView } from '@/features/agent/chat/picker/stash-picker-view'
 import type { PartProps } from '@/features/agent/chat/picker/part-props'
-import { missingAgentNote } from '@/features/agent/chat/draft/use-chat-input'
+import { missingAgentNote } from '@/features/agent/chat/input/use-chat-input'
 
 function ChatTranscript({ props, state }: Omit<PartProps, 'input'>) {
   const { chatId, providers, active, visible, onOpenTerminal } = props

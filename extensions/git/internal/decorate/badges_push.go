@@ -32,6 +32,9 @@ func (s *decorator) pushBadges(current checkout.Checkout) error {
 	if err := s.clearStale(current.Space, previous, pushed); err != nil {
 		return err
 	}
+	if slices.Equal(previous, pushed) {
+		return nil
+	}
 	if err := s.deps.Marked.Record(current.Folder, pushed); err != nil {
 		return fmt.Errorf("decorate: record %s: %w", current.Folder, err)
 	}

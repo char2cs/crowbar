@@ -76,6 +76,9 @@ when:
         threadId: 7a140000-0000-4000-8000-000000000004
         values: {workspace: "${wsKey}", mark: [{path: notes.txt, signature: sig-1}]}
       expect: {status: 200}
+  - click: {target: "space-quick-${appSpace}"}
+  - clock.advance: 1s
+  - click: {target: row-7a140000-0000-4000-8000-000000000004}
 then:
   - get:
       action: git.action

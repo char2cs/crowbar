@@ -1,30 +1,33 @@
 import { useEffect, useMemo } from 'react'
 import { useStore } from 'zustand'
+import { extensionStore } from '@/core/entities/extension/extension-store'
+import { fileMarks } from '@/features/window/lib/file-marks'
+import { useThreadBranch, useThreadPlace } from '@/features/window/lib/thread-branch'
 import { openDocument } from '@/features/editor/documents/open/open-document'
 import { workspaceRef } from '@/lib/api/document/documents'
-import { useFilteredFileTree } from '@/features/file-explorer/hooks/search/use-filtered-file-tree'
-import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
+import { useFilteredFileTree } from '@/features/file-explorer/hooks/use-filtered-file-tree'
+import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
 import { getExplorerTargetPath } from '@/features/file-explorer/lib/menu/explorer-target-path'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import type { FileEntry } from '@/features/file-system/file-entry'
 import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/chat/pane-chat-workspace'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { preloadEditorFor } from '@/features/panes/lib/buffer/editor-surface-loader'
-import { useChatThreadHeaderModel } from '@/features/tabs/hooks/header/use-chat-thread-header-model'
+import { useChatThreadHeaderModel } from '@/features/tabs/hooks/use-chat-thread-header-model'
 import { useIconDataUris } from '@/lib/shell/icon-data-uri'
 import { report } from '@/lib/errors/report'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focus/focused-workspace-context-store'
 import { isImageUrl, projectIconUrl } from '@/features/window/lib/project-icon-url'
-import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useWorkspaceStoreById } from '@/features/workspace/stores/hooks/use-workspace-store-by-id'
 import { isFileTreeLoading } from '@/features/workspace/stores/slices/file-tree-slice'
 import {
   onNativeChromeIntent,
   setNativeFiles,
 } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import type { NativeFiles } from '@/features/window/native-chrome/types/screen/native-files'
-import type { NativeFilesEntry } from '@/features/window/native-chrome/types/screen/native-files-entry'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
+import type { NativeFiles } from '@/features/window/native-chrome/screen/native-files'
+import type { NativeFilesEntry } from '@/features/window/native-chrome/screen/native-files-entry'
 
 const EMPTY: NativeFiles = {
   header: null,
@@ -35,7 +38,7 @@ const EMPTY: NativeFiles = {
   compactFolders: false,
 }
 
-function toEntries(files: FileEntry[]): NativeFilesEntry[] {
+function toEntries(files: FileEntry[], mark: ReturnType<typeof fileMarks>): NativeFilesEntry[] {
   return files.flatMap((file) =>
     file.isNewItem || file.isEditing
       ? []
@@ -46,7 +49,8 @@ function toEntries(files: FileEntry[]): NativeFilesEntry[] {
             isDir: file.isDir ?? false,
             isSymlink: file.isSymlink,
             ignored: file.ignored,
-            children: file.children && toEntries(file.children),
+            ...mark(file.path),
+            children: file.children && toEntries(file.children, mark),
           },
         ],
   )
@@ -61,7 +65,9 @@ function withInlinedAvatar(model: FilesHeader, avatarUrl: string | undefined): F
 }
 
 function useDrawerHeader(chatId: string): FilesHeader {
-  const model = useChatThreadHeaderModel(chatId)
+  const chat = useChatThreadHeaderModel(chatId)
+  const branch = useThreadBranch(chatId)
+  const model = useMemo(() => (branch ? { ...chat, branch } : chat), [chat, branch])
   const { lead } = model
   const url = lead ? projectIconUrl(lead.project) : undefined
   const icons = useIconDataUris(isImageUrl(url) ? [url] : [])
@@ -69,6 +75,16 @@ function useDrawerHeader(chatId: string): FilesHeader {
     () => (isImageUrl(url) ? withInlinedAvatar(model, icons.get(url) ?? undefined) : model),
     [model, url, icons],
   )
+}
+
+function useFileMarks(chatId: string, root: string): ReturnType<typeof fileMarks> {
+  const { hostId, spaceId } = useThreadPlace(chatId)
+  const files = useStore(extensionStore, (s) => s.hosts[hostId]?.spaces[spaceId]?.file)
+  const contributions = useStore(extensionStore, (s) => s.hosts[hostId]?.contributions)
+  return useMemo(() => {
+    const owners = contributions?.map((extension) => extension.id) ?? []
+    return fileMarks(files, { root, owners })
+  }, [files, contributions, root])
 }
 
 function useActiveFilePath(): string | null {
@@ -91,17 +107,18 @@ function useFilesSnapshot(wsId: string, chatId: string): NativeFiles {
     files,
     rootFolderPath: rootPath,
   })
+  const mark = useFileMarks(chatId, rootPath)
 
   return useMemo<NativeFiles>(
     () => ({
       header,
       loading,
-      files: toEntries(filteredFiles),
+      files: toEntries(filteredFiles, mark),
       expanded: [...expanded],
       activePath,
       compactFolders,
     }),
-    [header, loading, filteredFiles, expanded, activePath, compactFolders],
+    [header, loading, filteredFiles, mark, expanded, activePath, compactFolders],
   )
 }
 

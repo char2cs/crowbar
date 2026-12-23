@@ -46,6 +46,15 @@ pub(crate) struct Snapshot {
     window: WindowEntry,
 }
 
+impl Snapshot {
+    pub(crate) fn offer(
+        &mut self,
+        targets: impl Iterator<Item = String>,
+    ) {
+        self.targets.extend(targets);
+    }
+}
+
 pub(crate) fn of_window(
     window: gpui::AnyWindowHandle,
     cx: &mut App,
@@ -83,7 +92,7 @@ fn take(
         screen: Screen::of(sources.cover, sources.data.projects_load()),
         spaces: SpaceEntry::listed(&view),
         tree: TreeEntry::listed(&view, (&folds, chat.as_deref())),
-        tabs: TabEntry::listed(layout, &space),
+        tabs: TabEntry::listed(layout, (&space, &|id| sources.tabs.read(cx).label_of(id))),
         panes: PaneEntry::listed(layout, (&space, &sources.state.titles())),
         files: FileEntry::listed(&preferences.mode, || view.files()),
         sidebar: SidebarEntry::of(preferences.visibility),

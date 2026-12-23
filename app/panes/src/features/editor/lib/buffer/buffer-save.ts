@@ -1,11 +1,11 @@
-import { useFileWatcherStore } from '@/features/file-system/controllers/file-watcher-store'
+import { useFileWatcherStore } from '@/features/file-system/watcher/file-watcher-store'
 import { workspaceRef, writeDocument, type DocumentRef } from '@/lib/api/document/documents'
 import {
   documentName,
   documentRefOf,
   documentUri,
   isUntitledRef,
-} from '@/features/editor/documents/registry/document-ref'
+} from '@/features/editor/documents/document-ref'
 import {
   applyExternalText,
   documentText,
@@ -14,11 +14,7 @@ import {
   replaceDocumentText,
   savedDocumentText,
 } from '@/features/editor/documents/model/document-text'
-import {
-  clearDraft,
-  noteDraftChanged,
-  writeDraft,
-} from '@/features/editor/documents/registry/draft-store'
+import { clearDraft, noteDraftChanged, writeDraft } from '@/features/editor/documents/draft-store'
 import {
   documentModelOpener,
   findDocumentBuffer,
@@ -27,7 +23,7 @@ import { getEditorHost } from '@/features/editor/host/editor-host'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { flagExternalChange } from '@/features/workspace/lib/external-buffer-sync'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import type { PathedBuffer } from './pathed-buffer'
@@ -36,8 +32,44 @@ import { problemOf } from '@/lib/errors/problem/problem'
 
 export const QUIET_PERIOD_MS = 1000
 
-const quietTimers = new Map<string, ReturnType<typeof setTimeout>>()
-const saveChains = new Map<string, Promise<boolean>>()
+class SaveQueue {
+  private readonly quietTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  private readonly saveChains = new Map<string, Promise<boolean>>()
+
+  cancelQuiet(uri: string): void {
+    const timer = this.quietTimers.get(uri)
+    if (timer === undefined) return
+    clearTimeout(timer)
+    this.quietTimers.delete(uri)
+  }
+
+  whenQuiet(uri: string, flush: () => void): void {
+    this.cancelQuiet(uri)
+    const fire = () => {
+      this.quietTimers.delete(uri)
+      flush()
+    }
+    this.quietTimers.set(uri, setTimeout(fire, QUIET_PERIOD_MS))
+  }
+
+  inOrder(bufferId: string, write: () => Promise<boolean>): Promise<boolean> {
+    const previous = this.saveChains.get(bufferId) ?? Promise.resolve(true)
+    const next = previous.then(write, write)
+    this.saveChains.set(bufferId, next)
+    void next.finally(() => this.forgetChain(bufferId, next))
+    return next
+  }
+
+  private forgetChain(bufferId: string, chain: Promise<boolean>): void {
+    if (this.saveChains.get(bufferId) === chain) this.saveChains.delete(bufferId)
+  }
+}
+
+function createSaveQueue(): SaveQueue {
+  return new SaveQueue()
+}
+
+const queue = createSaveQueue()
 
 const SAVE_REASON = { manual: 'manual', auto: 'auto' } as const
 
@@ -86,10 +118,7 @@ const isWorkspaceRef = (ref: DocumentRef) => ref.authority === WORKSPACE_AUTHORI
 const isUntitled = (buffer: PathedBuffer) => buffer.isVirtual || isUntitledRef(buffer)
 
 export function cancelPendingWrites(uri: string): void {
-  const timer = quietTimers.get(uri)
-  if (timer === undefined) return
-  clearTimeout(timer)
-  quietTimers.delete(uri)
+  queue.cancelQuiet(uri)
 }
 
 function shouldAutoSave(buffer: PathedBuffer): boolean {
@@ -97,18 +126,9 @@ function shouldAutoSave(buffer: PathedBuffer): boolean {
 }
 
 function flushQuietDocument(uri: string): void {
-  quietTimers.delete(uri)
   writeDraft(uri)
   const buffer = bufferOfDocument(uri)
   if (buffer && shouldAutoSave(buffer)) void saveBuffer(buffer.id, { reason: SAVE_REASON.auto })
-}
-
-function whenQuiet(uri: string): void {
-  cancelPendingWrites(uri)
-  quietTimers.set(
-    uri,
-    setTimeout(() => flushQuietDocument(uri), QUIET_PERIOD_MS),
-  )
 }
 
 export function markDocumentDirty(uri: string): void {
@@ -130,7 +150,7 @@ export function markDocumentClean(uri: string): void {
 export function noteDocumentEdited(uri: string): void {
   if (!getEditorHost()?.documents.isDirty(uri)) return
   noteDraftChanged(uri)
-  whenQuiet(uri)
+  queue.whenQuiet(uri, () => flushQuietDocument(uri))
 }
 
 async function formatBeforeSave(ref: DocumentRef, text: string): Promise<string | null> {
@@ -228,7 +248,7 @@ function textToWrite(plan: WritePlan, reason: SaveReason): Promise<string | null
 }
 
 async function afterWorkspaceWrite(workspaceId: string, path: string): Promise<void> {
-  const { LspClient } = await import('@/features/editor/lsp/client/lsp-client')
+  const { LspClient } = await import('@/features/editor/lsp/lsp-client')
   void LspClient.getInstance().documentSave(workspaceId, path)
 }
 
@@ -261,16 +281,7 @@ export function saveBuffer(
   bufferId: string,
   options: SaveOptions = { reason: SAVE_REASON.manual },
 ): Promise<boolean> {
-  const previous = saveChains.get(bufferId) ?? Promise.resolve(true)
-  const next = previous.then(
-    () => writeToDisk(bufferId, options),
-    () => writeToDisk(bufferId, options),
-  )
-  saveChains.set(bufferId, next)
-  void next.finally(() => {
-    if (saveChains.get(bufferId) === next) saveChains.delete(bufferId)
-  })
-  return next
+  return queue.inOrder(bufferId, () => writeToDisk(bufferId, options))
 }
 
 export async function saveActiveBuffer(): Promise<boolean> {

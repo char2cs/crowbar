@@ -1,9 +1,5 @@
 const POLL_MS = 50
 
-export class Fatal extends Error {
-  name = 'Fatal'
-}
-
 export async function until(describe, condition, { timeout = 15_000 } = {}) {
   const deadline = Date.now() + timeout
   let last
@@ -12,7 +8,6 @@ export async function until(describe, condition, { timeout = 15_000 } = {}) {
       last = await condition()
       if (last) return last
     } catch (err) {
-      if (err instanceof Fatal) throw err
       last = err
     }
     if (Date.now() > deadline) {

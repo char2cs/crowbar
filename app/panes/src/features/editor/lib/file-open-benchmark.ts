@@ -18,7 +18,6 @@ interface FileOpenBenchmarkMeta {
   largeContentMode?: boolean
 }
 
-const sessions = new Map<string, FileOpenBenchmarkSession>()
 const DEV_ENABLED = import.meta.env.DEV
 const BUILD_ENABLED = import.meta.env.VITE_FILE_OPEN_BENCHMARK === '1'
 const MS_PER_SECOND = 1000
@@ -138,58 +137,66 @@ function reportFinished(
   })
 }
 
-export const fileOpenBenchmark = {
+class FileOpenBenchmark {
+  private readonly sessions = new Map<string, FileOpenBenchmarkSession>()
+
   ensureStarted(path: string, detail?: string): void {
     if (!isEnabled()) return
 
-    if (sessions.has(path)) return
+    if (this.sessions.has(path)) return
 
-    sessions.set(path, {
+    this.sessions.set(path, {
       path,
       startedAt: now(),
       marks: detail ? [{ label: 'start', at: now(), detail }] : [],
     })
-  },
+  }
 
   start(path: string, detail?: string): void {
     if (!isEnabled()) return
 
-    sessions.delete(path)
+    this.sessions.delete(path)
     this.ensureStarted(path, detail)
-  },
+  }
 
   mark(path: string, label: string, detail?: string): void {
     if (!isEnabled()) return
 
-    const session = sessions.get(path)
+    const session = this.sessions.get(path)
     if (!session) return
 
     pushMark(session, label, detail)
-  },
+  }
 
   finish(path: string, label = 'done', detail?: string, meta: FileOpenBenchmarkMeta = {}): void {
     if (!isEnabled()) return
 
-    const session = sessions.get(path)
+    const session = this.sessions.get(path)
     if (!session) return
 
     pushMark(session, label, detail)
     reportFinished(path, summarize(session), meta)
-    sessions.delete(path)
-  },
+    this.sessions.delete(path)
+  }
 
   cancel(path: string, reason = 'cancelled'): void {
     if (!isEnabled()) return
 
-    const session = sessions.get(path)
+    const session = this.sessions.get(path)
     if (!session) return
 
     pushMark(session, reason)
     logger.debug('FileOpenBenchmark', `${path} -> ${summarize(session).text}`)
-    sessions.delete(path)
-  },
+    this.sessions.delete(path)
+  }
 
   has(path: string): boolean {
-    return sessions.has(path)
-  },
+    return this.sessions.has(path)
+  }
 }
+
+function createFileOpenBenchmark(): FileOpenBenchmark {
+  return new FileOpenBenchmark()
+}
+
+export const fileOpenBenchmark = createFileOpenBenchmark()

@@ -39,6 +39,40 @@ func (f *fakeSpaceTree) Tree(
 	return f.snapshot, f.err
 }
 
+func (f *fakeSpaceTree) ShownFolder(
+	_ context.Context,
+	_ string,
+	id string,
+) (
+	folderview.View,
+	bool,
+	error,
+) {
+	for _, view := range f.snapshot.Tree.Folders {
+		if view.ID == id {
+			return view, true, f.err
+		}
+	}
+	return folderview.View{}, false, f.err
+}
+
+func (f *fakeSpaceTree) ShownThread(
+	_ context.Context,
+	_ string,
+	id string,
+) (
+	folderview.ThreadView,
+	bool,
+	error,
+) {
+	for _, view := range f.snapshot.Tree.Threads {
+		if view.Thread == id {
+			return view, true, f.err
+		}
+	}
+	return folderview.ThreadView{}, false, f.err
+}
+
 func spaceTree() folderread.Snapshot {
 	return folderread.Snapshot{
 		Offsets: structure.ReadOffsets{Folders: 5, Threads: 8},

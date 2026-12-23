@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MobileFilesList } from '@/features/window/components/mobile/mobile-files-list'
-import type { NativeFiles } from '@/features/window/native-chrome/types/screen/native-files'
+import type { NativeFiles } from '@/features/window/native-chrome/screen/native-files'
 
 const snapshot: NativeFiles = {
   header: null,

@@ -1,4 +1,4 @@
-import { revealInFolder } from '@/features/files/lib/file-tree-handlers'
+import { revealInFolder } from '@/features/file-explorer/file-tree-handlers'
 import { reloadBufferFromDisk } from '@/features/editor/lib/buffer/reload-buffer'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { PaneContent } from '@/features/panes/types/content/pane-content'
@@ -7,7 +7,7 @@ import { usePaneActions } from '@/features/workspace/stores/hooks/use-pane-store
 import { useWorkspaceIsLocal } from '@/lib/host/host-resolve'
 import { getRelativePath } from '@/lib/file/file-paths'
 import TabContextMenu from './tab-context-menu'
-import type { TabMenuState } from '../../types/tab-menu-state'
+import type { TabMenuState } from '@/features/tabs/lib/tab-menu-state'
 
 const writeText = (text: string) => navigator.clipboard.writeText(text)
 

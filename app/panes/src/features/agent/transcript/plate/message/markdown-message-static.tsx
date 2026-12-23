@@ -1,7 +1,8 @@
-import { useMemo, useState, useSyncExternalStore } from 'react'
-import type { Value } from 'platejs'
+import { useContext, useMemo, useState, useSyncExternalStore } from 'react'
+import { ParsedMessagesContext } from '@/features/agent/transcript/plate/parsed-messages'
 import { createStaticEditor, PlateStatic } from 'platejs/static'
 
+import { lastResult } from '@/features/agent/lib/last-result'
 import { chatComposerPluginsStatic } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
 import { chatMarkdownToValue } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
 import { CHAT_PROSE_STYLE } from '@/features/agent/transcript/plate/message/chat-prose-style'
@@ -17,15 +18,16 @@ interface MarkdownMessageStaticProps {
   className?: string
 }
 
-const parsedValueCache = new Map<string, Value>()
+interface Source {
+  md: string
+  grammarsReady: number
+}
 
-function parsedValue(md: string, grammarsReady: number): Value {
-  const key = `${grammarsReady}:${md}`
-  const cached = parsedValueCache.get(key)
-  if (cached) return structuredClone(cached)
-  const value = chatMarkdownToValue(md)
-  parsedValueCache.set(key, value)
-  return structuredClone(value)
+function parsedValueMemo() {
+  return lastResult(
+    ({ md, grammarsReady }: Source) => `${grammarsReady}:${md}`,
+    ({ md }) => chatMarkdownToValue(md),
+  )
 }
 
 export function MarkdownMessageStatic({
@@ -36,7 +38,15 @@ export function MarkdownMessageStatic({
 }: MarkdownMessageStaticProps) {
   const grammarsReady = useSyncExternalStore(onGrammarReady, () => readyLanguageIds().length)
   const [editor] = useState(() => createStaticEditor({ plugins: chatComposerPluginsStatic }))
-  const value = useMemo(() => parsedValue(children, grammarsReady), [children, grammarsReady])
+  const [parsedValue] = useState(parsedValueMemo)
+  const transcript = useContext(ParsedMessagesContext)
+  const value = useMemo(
+    () =>
+      transcript
+        ? transcript.read(children, grammarsReady)
+        : parsedValue({ md: children, grammarsReady }),
+    [transcript, parsedValue, children, grammarsReady],
+  )
   const openFence = useMemo(
     () => (diagrams ? openDiagramFence(children, 0) : null),
     [diagrams, children],

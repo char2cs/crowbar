@@ -3,8 +3,7 @@ use settings::{Key, Value, Write as _};
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_view::ShellView;
 
-mod zoom_event;
-use zoom_event::ZoomEvent;
+use super::zoom_event::ZoomEvent;
 
 const FONT_SIZE: &str = "terminalFontSize";
 

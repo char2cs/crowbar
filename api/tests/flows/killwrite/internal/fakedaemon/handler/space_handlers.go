@@ -35,6 +35,11 @@ func (d *spaceHandlers) listSpaces(
 	w http.ResponseWriter,
 	_ *http.Request,
 ) error {
+	if d.Behaviour.Later {
+		if err := d.Store.FinishBoot(); err != nil {
+			return err
+		}
+	}
 	listed := []map[string]string{}
 	for _, held := range d.Store.State.Spaces {
 		listed = append(listed, map[string]string{"id": held.ID})

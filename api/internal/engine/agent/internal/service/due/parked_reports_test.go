@@ -31,6 +31,18 @@ type fakeParkedOperations struct {
 	fails      []recordedFail
 	dismisses  []recordedDismiss
 	dismissErr error
+	failing    []thread.ID
+	listErr    error
+}
+
+func (f *fakeParkedOperations) Failing(
+	context.Context,
+	operation.Kind,
+) (
+	[]thread.ID,
+	error,
+) {
+	return f.failing, f.listErr
 }
 
 func (f *fakeParkedOperations) Fail(
@@ -112,4 +124,17 @@ func TestParkedReports_Restarted(t *testing.T) {
 			assert.Equal(t, []recordedDismiss{{kind: "thread.save", thread: "t1"}}, ops.dismisses)
 		})
 	}
+}
+
+func TestParkedReports_Failing(t *testing.T) {
+	ops := &fakeParkedOperations{failing: []thread.ID{"t1", "t2"}}
+
+	ids, err := due.NewParkedReports(ops).Failing(t.Context())
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"t1", "t2"}, ids)
+
+	ops.listErr = errors.New("db down")
+	_, err = due.NewParkedReports(ops).Failing(t.Context())
+	require.ErrorIs(t, err, ops.listErr)
 }

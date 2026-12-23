@@ -88,7 +88,7 @@ impl Grain {
         window: &mut Window,
     ) {
         let scale = window.scale_factor();
-        let Some(image) = self.tile((self.kind, scale)) else {
+        let Some(image) = self.cache_tile((self.kind, scale)) else {
             return;
         };
         let side = px(single_of(u32::from(image.size(0).width)) / scale);
@@ -111,7 +111,7 @@ impl Grain {
         }
     }
 
-    fn tile(
+    fn cache_tile(
         &mut self,
         key: Key,
     ) -> Option<Arc<RenderImage>> {
@@ -212,7 +212,7 @@ mod tests {
     fn a_tile_is_painted_in_blocks_of_nine() {
         let key = (TextureKind::Sand, 1.0);
         let tile = key.0.tile(key.1).expect("readable").expect("a tile");
-        let block = Grain::default().tile(key).expect("a block");
+        let block = Grain::default().cache_tile(key).expect("a block");
         let sides = block.size(0).map(u32::from);
         assert_eq!((sides.width, sides.height), (300, 300));
         let bytes = block.as_bytes(0).expect("a frame");
@@ -235,7 +235,7 @@ mod tests {
             (TextureKind::Grain, 1.0),
             (TextureKind::Sand, 1.0),
         ];
-        let [first, again, ..] = keys.map(|key| grain.tile(key).expect("a tile"));
+        let [first, again, ..] = keys.map(|key| grain.cache_tile(key).expect("a tile"));
         assert!(Arc::ptr_eq(&first, &again), "kept");
         assert_eq!(grain.tiles.len(), 3);
     }

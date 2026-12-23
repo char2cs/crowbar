@@ -7,7 +7,7 @@ import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/work
 import { useRegisteredWorkspaceStore } from '@/features/workspace/stores/hooks/use-workspace-store-by-id'
 import { CaretLeftIcon, FolderSimpleIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button/button'
-import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
 import { MobileFilesScreen } from './mobile-files-screen'
 import { useNativeFiles } from '@/features/window/hooks/use-native-files'

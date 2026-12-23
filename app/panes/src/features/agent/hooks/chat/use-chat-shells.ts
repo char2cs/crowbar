@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import { shellsOf } from '@/features/agent/stores/fold/part/fold-shells'
+import { shellsOf } from '@/features/agent/stores/fold/ledger/fold-shells'
 import type { ShellItem } from '@/features/agent/stores/item/work/shell-item'
 
 const NONE: ShellItem[] = []

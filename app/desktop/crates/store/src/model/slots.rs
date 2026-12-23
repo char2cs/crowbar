@@ -1,4 +1,5 @@
 pub(crate) mod marking;
+mod owner_order;
 mod slot_store;
 pub(crate) mod slot_sync;
 mod space_slots;
@@ -8,6 +9,7 @@ pub use marking::decoration::Decoration;
 pub use marking::decoration_kind::DecorationKind;
 pub use marking::target::Target;
 pub use marking::target_kind::TargetKind;
+pub(crate) use owner_order::OwnerOrder;
 pub use slot_store::SlotStore;
 pub use slot_sync::change::Change;
 pub use slot_sync::changed_entry::ChangedEntry;

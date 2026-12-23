@@ -4,7 +4,7 @@ import type { PaneContent } from '@/features/panes/types/content/pane-content'
 import { sidebarSurfaceOf } from '@/features/panes/lib/chat/sidebar-surface'
 import { sameRenderedBuffer } from '../../lib/same-rendered-buffer'
 import { useTabItemHandlers } from '../../hooks/tab/use-tab-item-handlers'
-import { TabCloseButton } from '../control/tab-close-button'
+import { TabCloseButton } from '../button/tab-close-button'
 import { TabWithTooltip } from '../tab/tab-with-tooltip'
 
 interface TabBarItemProps {

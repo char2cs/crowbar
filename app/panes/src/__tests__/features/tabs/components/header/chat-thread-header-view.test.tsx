@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ChatThreadHeaderView } from '@/features/tabs/components/header/chat-thread-header-view'
-import type { ChatHeaderModel } from '@/features/tabs/hooks/header/chat-header-model'
+import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
 
 function model(over: Partial<ChatHeaderModel> = {}): ChatHeaderModel {
   return { title: 'Fix pricing', working: false, lead: null, route: null, ...over }
@@ -23,6 +23,16 @@ describe('ChatThreadHeaderView', () => {
       over: {},
       icon: 'chat-thread-header-chat-icon',
       route: null,
+    },
+    {
+      name: 'names the branch and its counts in place of the project',
+      over: {
+        lead: { kind: 'project' as const, project: { id: 'p1', name: 'Rabbyte' } },
+        route: { kind: 'project' as const, name: 'Rabbyte' },
+        branch: { name: 'feat/x', added: '+12', deleted: '-3' },
+      },
+      icon: 'chat-thread-header-project-icon',
+      route: 'feat/x +12 -3',
     },
   ])('$name', ({ over, icon, route }) => {
     render(<ChatThreadHeaderView model={model(over)} />)

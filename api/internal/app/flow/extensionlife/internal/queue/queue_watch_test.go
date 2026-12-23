@@ -27,6 +27,7 @@ func (b blockingInstaller) Install(
 	path string,
 ) (
 	*registry.Record,
+	extension.InstallResult,
 	error,
 ) {
 	b.entered <- path

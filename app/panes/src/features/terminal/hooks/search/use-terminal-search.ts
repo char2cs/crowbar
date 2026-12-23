@@ -1,7 +1,7 @@
 import type { ISearchOptions } from '@xterm/addon-search'
 import type { Terminal } from '@xterm/xterm'
 import { useCallback, useEffect, useState } from 'react'
-import { resolveCssVar } from '@/features/editor/theme/resolve-css-color'
+import { resolveCssVar } from '@/features/editor/palette/resolve-css-color'
 import type { TerminalSearchOptions } from '../../components/search/terminal-search-options'
 import type { TerminalAddons } from '../addon/terminal-addons'
 import type { TerminalSearchState } from './terminal-search-state'

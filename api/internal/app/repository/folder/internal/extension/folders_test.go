@@ -2,6 +2,7 @@ package extension_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,6 +12,7 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainowned "github.com/char2cs/crowbar/api/internal/domain/folder/owned"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	extensionfolder "github.com/char2cs/crowbar/api/internal/engine/extension/port/folder"
 )
 
@@ -181,5 +183,63 @@ func TestGranted_PathsTheExtensionEngineAdmittedAreNotCheckedAgain(t *testing.T)
 			require.NoError(t, err)
 			assert.Equal(t, tc.path, written.Path)
 		})
+	}
+}
+
+func BenchmarkListFoldersInABusySpace(b *testing.B) {
+	ctx := context.Background()
+	repo := Seeded(b, Roots{Space: "/work"})
+	for index := range 500 {
+		id := thread.ID(fmt.Sprintf("busy-%d", index))
+		require.NoError(b, repo.Place(ctx, Space, id, domainfolder.Placement{Folder: Loose}, Idle{}))
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		listed, err := repo.Extension.Folders.List(ctx, Extension, Space)
+		require.NoError(b, err)
+		require.Len(b, listed, 1)
+	}
+}
+
+type oneCase struct {
+	name  string
+	owner domainextension.ID
+	space string
+	found bool
+}
+
+func (tc oneCase) check(
+	t *testing.T,
+	folders extensionfolder.Lister,
+	held domainfolder.Folder,
+) {
+	t.Helper()
+	ctx := context.Background()
+	byKey, keyed, err := folders.ByKey(ctx, tc.owner, tc.space, domainfolder.Key(RepoKey))
+	require.NoError(t, err)
+	byID, identified, err := folders.ByID(ctx, tc.owner, tc.space, held.ID)
+	require.NoError(t, err)
+
+	assert.Equal(t, tc.found, keyed)
+	assert.Equal(t, tc.found, identified)
+	if !tc.found {
+		held = domainfolder.Folder{}
+	}
+	assert.Equal(t, held, byKey)
+	assert.Equal(t, held, byID)
+}
+
+func TestExtensionFolders_OneIsFoundByKeyOrID(t *testing.T) {
+	folders := Seeded(t, Roots{}).Extension.Folders
+	listed, err := folders.List(context.Background(), Extension, Space)
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	tests := []oneCase{
+		{"the owner's folder", Extension, Space, true},
+		{"another extension", "flow", Space, false},
+		{"another space", Extension, Other, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) { tc.check(t, folders, listed[0]) })
 	}
 }

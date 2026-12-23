@@ -1,3 +1,4 @@
+import { parseChatAttachmentRef } from '@/features/agent/composer/plate/attachments/image/chat-asset-resolver'
 import type { PromptStash } from '@/features/agent/composer/draft/stash/prompt-stash'
 import type { StashRegistry } from '@/features/agent/composer/draft/stash/stash-registry'
 import { IS_MAC } from '@/lib/shell/platform'
@@ -10,9 +11,14 @@ interface StoredPromptStashesV1 {
 }
 
 const MAX_PROMPT_STASHES = 20
-const MAX_PROMPT_STASH_BYTES = 64 * 1024
-const MAX_PROMPT_STASH_VALUE_BYTES = 512 * 1024
-const MAX_PROMPT_STASHES_TOTAL_BYTES = 2 * 1024 * 1024
+const BYTES_PER_KB = 1024
+const BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB
+const MAX_PROMPT_STASH_KB = 64
+const MAX_PROMPT_STASH_VALUE_KB = 512
+const MAX_PROMPT_STASHES_TOTAL_MB = 2
+const MAX_PROMPT_STASH_BYTES = MAX_PROMPT_STASH_KB * BYTES_PER_KB
+const MAX_PROMPT_STASH_VALUE_BYTES = MAX_PROMPT_STASH_VALUE_KB * BYTES_PER_KB
+const MAX_PROMPT_STASHES_TOTAL_BYTES = MAX_PROMPT_STASHES_TOTAL_MB * BYTES_PER_MB
 const MAX_STASH_ID_LENGTH = 128
 const KEY_PREFIX = 'crowbar:agent-prompt-stashes:v1:'
 
@@ -98,8 +104,8 @@ function invalidRefNotice(label: string): string {
 function stashedLink(whole: string, imageMarker: string, label: string, ref: string): string {
   const normalizedRef = ref.trim().replace(/^<|>$/g, '')
   if (normalizedRef.startsWith('blob:')) return blobNotice(imageMarker, label)
-  const crowbarRef = normalizedRef.startsWith('chats/')
-  if (crowbarRef && !/^chats\/[^/]+\/attachments\/.+/.test(normalizedRef)) {
+  const crowbarRef = /^(?:chats|threads)\//.test(normalizedRef)
+  if (crowbarRef && !parseChatAttachmentRef(normalizedRef)) {
     return invalidRefNotice(label)
   }
   return whole

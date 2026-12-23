@@ -3,7 +3,7 @@ import {
   MARKDOWN_FONT_SIZE_MIN,
   MARKDOWN_FONT_SIZE_STEP,
 } from '@/features/settings/lib/appearance/markdown-font-size'
-import { NumberSettingRow } from '../control/number-setting-row'
+import { NumberSettingRow } from '../number-setting-row'
 
 const ariaLabelOf = (size: number) => `Markdown font size: ${size} pixels`
 

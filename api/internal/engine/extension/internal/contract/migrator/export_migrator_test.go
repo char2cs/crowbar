@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
@@ -44,6 +45,7 @@ type traceStorage struct{ trace *migrateTrace }
 func (s traceStorage) Transact(
 	ctx context.Context,
 	_ extension.ID,
+	_ int,
 	run func(ctx context.Context) error,
 ) error {
 	s.trace.steps = append(s.trace.steps, "begin")
@@ -175,7 +177,7 @@ func (discardLedger) Remember(
 }
 
 func newContract() contract.Contract {
-	return contract.New(fixedClock{now: epoch()}, discardLedger{}, idleLease{})
+	return contract.New(fixedClock{now: epoch()}, discardLedger{}, idleLease{}, noIdentifiers{})
 }
 
 type fakeInstance struct {
@@ -257,10 +259,14 @@ func (idleLease) SaveState(
 func (idleLease) Lapse(
 	context.Context,
 	string,
-	string,
+	problem.Problem,
 ) error {
 	return nil
 }
+
+type noIdentifiers struct{}
+
+func (noIdentifiers) New() string { return "trace" }
 
 func (idleLease) Hold(
 	string,

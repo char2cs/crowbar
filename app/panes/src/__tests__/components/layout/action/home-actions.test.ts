@@ -1,10 +1,9 @@
 import { act } from '@testing-library/react'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 
-const { createChat, toastError, getHomeWorkspaceId } = vi.hoisted(() => ({
+const { createChat, toastError } = vi.hoisted(() => ({
   createChat: vi.fn((id: string) => Promise.resolve(id)),
   toastError: vi.fn(),
-  getHomeWorkspaceId: vi.fn(),
 }))
 
 vi.mock('@/features/agent/api/chat/agent-chat-creates', async (importOriginal) => ({
@@ -13,10 +12,6 @@ vi.mock('@/features/agent/api/chat/agent-chat-creates', async (importOriginal) =
 }))
 vi.mock('@/features/window/stores/notice/toast-store', () => ({
   toast: { error: toastError, success: vi.fn(), info: vi.fn() },
-}))
-vi.mock('@/features/workspace/lib/home-workspace-resolver', () => ({
-  getHomeWorkspaceId,
-  getHomeOwningChatId: () => null,
 }))
 import * as chatPresentation from '@/features/agent/hooks/chat/use-chat-presentation'
 const presetChatLandingPresentation = vi
@@ -31,16 +26,16 @@ import { handleCreateHomeThread as openHomeDraft } from '@/components/layout/act
 import { startThread } from '@/components/layout/action/thread-create'
 import { draftPaneId } from '@/__tests__/__fixtures__/chat/draft-thread'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import { destroyHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { proxyMarkerError } from '@/lib/api/errors'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
 import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import {
   loadProjects,
@@ -48,12 +43,6 @@ import {
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-
-const HOME_OF: Record<string, string> = {
-  p1: 'home-ws-1',
-  'p-local': 'home-local',
-  'p-remote': 'home-remote',
-}
 
 afterEach(() => {
   resetChatStore()
@@ -64,7 +53,6 @@ afterEach(() => {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  getHomeWorkspaceId.mockImplementation((projectId: string) => HOME_OF[projectId])
   resetWindowPaneStoreForTests()
   resetEntities()
   resetOperations()
@@ -88,14 +76,12 @@ function handleCreateHomeThread(projectId: string, homeWorkspaceId: string): Pro
     inFlightKey: `thread:${projectId}`,
     projectId,
     workspaceId: homeWorkspaceId,
-    parentId: '',
     presentation: 'chat',
   })
 }
 
 describe('a project-home thread started on the terminal', () => {
   it('presets Terminal when asked for one', async () => {
-    getHomeWorkspaceId.mockReturnValue('home-ws-1')
     useAgentProvidersStore.setState({
       status: 'ready',
       providers: [{ id: 'claude', enabled: true }] as never,
@@ -105,7 +91,7 @@ describe('a project-home thread started on the terminal', () => {
       inFlightKey: 'thread:c1',
       projectId: 'p1',
       workspaceId: 'home-ws-1',
-      parentId: 'c1',
+      parentThreadId: 'c1',
       presentation: 'terminal',
     })
 
@@ -134,7 +120,8 @@ describe('handleCreateHomeThread', () => {
       opId: ANY,
       wsId: 'home-ws-1',
       provider: 'claude',
-      parentId: '',
+      folderId: undefined,
+      parentThreadId: undefined,
       surface: 'chat',
     })
   })
@@ -158,7 +145,8 @@ describe('handleCreateHomeThread', () => {
       opId: ANY,
       wsId: 'home-ws-1',
       provider: 'claude',
-      parentId: '',
+      folderId: undefined,
+      parentThreadId: undefined,
       surface: 'terminal',
     })
     expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId).toBe(mintedChatId())

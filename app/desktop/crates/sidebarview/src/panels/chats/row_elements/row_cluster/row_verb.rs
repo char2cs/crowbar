@@ -127,6 +127,7 @@ mod tests {
             phase: refused(),
             id: None,
             detail: None,
+            dismissible: true,
         });
         row
     }

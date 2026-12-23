@@ -26,10 +26,10 @@ const { TauriWebSocket } = await import('@/lib/ws/socket/tauri-web-socket')
 const { createWSManager } = await import('@/lib/ws/create-ws-manager')
 const { hostPorts } = await import('@/features/hosts/lib/transport/ws-host-ports')
 const { useConnectionStore } = await import('@/lib/ws/connection/connection-store')
-const { followStreamFailures } = await import('@/features/hosts/lib/failure/host-failures')
+const { followStreamFailures } = await import('@/features/hosts/lib/host-failures')
 const { destroyHostRuntime, getHostRuntime, getOrCreateHostRuntime } =
-  await import('@/features/hosts/stores/host-runtime-registry')
-const { pairRemoteHost, resetHostWorld } =
+  await import('@/features/hosts/host-runtime-registry')
+const { pairRemoteHost, greetRemoteHost, resetHostWorld } =
   await import('@/__tests__/__fixtures__/entities/remote-host')
 const { startHostStatus } = await import('@/features/hosts/lib/probe/host-status')
 
@@ -57,7 +57,9 @@ function record(sock: InstanceType<typeof TauriWebSocket>) {
 
 const hostAnswer = (host: { up: unknown }) =>
   host.up
-    ? new Response(JSON.stringify({ success: true, data: {} }), { status: 200 })
+    ? new Response(JSON.stringify({ success: true, data: { 'min-client-revision': 1 } }), {
+        status: 200,
+      })
     : new Response(null, { status: 502, headers: { 'x-crowbar-proxy': 'host-unreachable' } })
 
 function hostThatCanGoDown() {
@@ -83,7 +85,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('invokes ws_open with the conn id, path, and Channel, then fires onopen and goes OPEN', async () => {
-    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/spaces/p/threads')
     const onopen = vi.fn()
     sock.onopen = onopen
 
@@ -92,7 +94,7 @@ describe('TauriWebSocket', () => {
 
     expect(invoke).toHaveBeenCalledWith('ws_open', {
       connId: 'conn-fixed-id',
-      path: '/v1/projects/p/repos/r/workspaces',
+      path: '/v1/spaces/p/threads',
       onMessage: channels[0],
       idleTimeoutMs: null,
     })
@@ -101,7 +103,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('forwards a raw DTO frame from the Channel to onmessage without extracting .data', async () => {
-    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/spaces/p/threads')
     const onmessage = vi.fn()
     sock.onmessage = onmessage
 
@@ -113,7 +115,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('treats the close sentinel as a close (fires onclose, goes CLOSED) — not a message', async () => {
-    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/spaces/p/threads')
     const events = record(sock)
 
     await opened(sock)
@@ -125,7 +127,7 @@ describe('TauriWebSocket', () => {
 
   it.each([
     ['a read-idle timeout', '/v1/chats/c/terminals/s/ws', { idleTimeoutMs: 90_000 }],
-    ['a non-local hostId', '/v1/projects/p/repos/r/workspaces', { hostId: 'h1' }],
+    ['a non-local hostId', '/v1/spaces/p/threads', { hostId: 'h1' }],
   ])('passes %s through to ws_open', async (_name, path, options) => {
     new TauriWebSocket(path, options)
     await vi.waitFor(() =>
@@ -134,11 +136,11 @@ describe('TauriWebSocket', () => {
   })
 
   it('omits hostId from ws_open when the host is "local" (the default)', async () => {
-    new TauriWebSocket('/v1/projects/p/repos/r/workspaces', { hostId: 'local' })
+    new TauriWebSocket('/v1/spaces/p/threads', { hostId: 'local' })
     await vi.waitFor(() =>
       expect(invoke).toHaveBeenCalledWith('ws_open', {
         connId: 'conn-fixed-id',
-        path: '/v1/projects/p/repos/r/workspaces',
+        path: '/v1/spaces/p/threads',
         onMessage: expect.anything(),
         idleTimeoutMs: null,
       }),
@@ -167,6 +169,8 @@ describe('TauriWebSocket', () => {
       useConnectionStore.setState(useConnectionStore.getInitialState())
       pairRemoteHost('h1')
       pairRemoteHost('h2')
+      greetRemoteHost('h1')
+      greetRemoteHost('h2')
     })
     afterEach(() => {
       delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
@@ -221,7 +225,7 @@ describe('TauriWebSocket', () => {
         await vi.waitFor(() => expect(getHostRuntime('h1')?.getState().status).toBe('needs-repair'))
 
         await vi.advanceTimersByTimeAsync(120_000)
-        mgr.subscribe('crowbar://h1/v1/projects/p/repos', vi.fn())
+        mgr.subscribe('crowbar://h1/v1/spaces/p/tree', vi.fn())
         expect(opensOf()).toBe(1)
 
         getHostRuntime('h1')!.getState().setStatus('up')
@@ -244,7 +248,7 @@ describe('TauriWebSocket', () => {
       try {
         await vi.waitFor(() => expect(status()).toBe('up'))
         const frames = vi.fn()
-        stops.push(createWSManager(hostPorts).subscribe('crowbar://h1/v1/projects/p/repos', frames))
+        stops.push(createWSManager(hostPorts).subscribe('crowbar://h1/v1/spaces/p/tree', frames))
         await vi.waitFor(() => expect(channels).toHaveLength(1))
 
         host.goDown()
@@ -280,7 +284,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('send() invokes ws_send with the conn id and raw data', async () => {
-    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/spaces/p/threads')
     await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('ws_open', expect.anything()))
     invoke.mockClear()
 
@@ -290,7 +294,7 @@ describe('TauriWebSocket', () => {
   })
 
   it('close() invokes ws_close, fires onclose, and goes CLOSED', async () => {
-    const sock = new TauriWebSocket('/v1/projects/p/repos/r/workspaces')
+    const sock = new TauriWebSocket('/v1/spaces/p/threads')
     const onclose = vi.fn()
     sock.onclose = onclose
     await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('ws_open', expect.anything()))
@@ -313,12 +317,12 @@ describe('TauriWebSocket', () => {
 
       gate.resolve()
       await opened(sock)
-      channels[0].onmessage?.('{"t":"synced","scope":"projects"}')
+      channels[0].onmessage?.('{"t":"synced","scope":"spaces"}')
 
       expect(events).toEqual([
         'open@1',
         'msg {"t":"ready","epoch":"e1"}@1',
-        'msg {"t":"synced","scope":"projects"}@1',
+        'msg {"t":"synced","scope":"spaces"}@1',
       ])
     })
 
@@ -403,17 +407,18 @@ describe('the stream over the desktop transport', () => {
       .map(([, args]) => JSON.parse(args.data) as unknown)
 
   const SUBS = [
-    { op: 'sub', scope: 'projects' },
-    { op: 'sub', scope: 'ws:w1' },
+    { op: 'sub', scope: 'spaces' },
+    { op: 'sub', scope: 'space:w1' },
+    { op: 'sub', scope: 'operations' },
   ]
 
   const operationEntity = JSON.stringify({
     t: 'entity',
-    scope: 'projects',
+    scope: 'spaces',
     kind: 'operation',
     id: 'op1',
     v: 1,
-    data: { id: 'op1', kind: 'repo.add', subject: { kind: 'project', id: 'p1' }, items: [] },
+    data: { id: 'op1', kind: 'repo.add', spaceId: 's1', items: [] },
   })
 
   function restartDaemon() {
@@ -442,31 +447,33 @@ describe('the stream over the desktop transport', () => {
     vi.doUnmock('@/core/stream/ws-manager')
     vi.doUnmock('@/core/stream/stream')
     vi.resetModules()
+    const { bindCore } = await import('@/entries/bind-core')
+    bindCore()
     const stream = await import('@/core/stream/stream')
     const frames: string[] = []
     const releases = [
-      stream.registerScopeKind('projects', { frame: (_h, f) => void frames.push(f.t) }),
+      stream.registerScopeKind('spaces', { frame: (_h, f) => void frames.push(f.t) }),
       stream.registerScopeKind('ws', { frame: () => {} }),
-      stream.holdScope('local', 'projects'),
-      stream.holdScope('local', 'ws:w1'),
+      stream.holdScope('local', 'spaces'),
+      stream.holdScope('local', 'space:w1'),
     ]
     const synced = vi.fn()
-    releases.push(stream.watchScope('local', 'projects', { synced }))
+    releases.push(stream.watchScope('local', 'spaces', { synced }))
 
     const first = gateOpen()
     releases.push(stream.startStream())
     channels[0].onmessage?.('{"t":"ready","epoch":"e1"}')
     first.resolve()
-    await vi.waitFor(() => expect(sent()).toHaveLength(2))
+    await vi.waitFor(() => expect(sent()).toHaveLength(3))
     expect(sent()).toEqual(SUBS)
 
     channels[0].onmessage?.(operationEntity)
-    channels[0].onmessage?.('{"t":"synced","scope":"projects"}')
+    channels[0].onmessage?.('{"t":"synced","scope":"spaces"}')
     expect(frames).toEqual(['entity', 'synced'])
     expect(synced).toHaveBeenCalledTimes(1)
 
     restartDaemon()
-    await vi.waitFor(() => expect(sent()).toHaveLength(2))
+    await vi.waitFor(() => expect(sent()).toHaveLength(3))
     expect(sent()).toEqual(SUBS)
     releases.reverse().forEach((release) => release())
   })

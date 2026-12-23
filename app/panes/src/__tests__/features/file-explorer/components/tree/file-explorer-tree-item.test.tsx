@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { SIDEBAR_FILE_ROW_HEIGHT } from '@/components/sidebar/row/sidebar-file-row-height'
 import { FileExplorerTreeItem } from '@/features/file-explorer/components/tree/file-explorer-tree-item'
 import { FILE_TREE_DENSITY_CONFIG } from '@/features/file-explorer/lib/row/file-tree-density'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import type { FileEntry } from '@/features/file-system/file-entry'
 
-vi.mock('@/features/file-explorer/stores/file-explorer-clipboard-store', () => ({
+vi.mock('@/features/file-explorer/file-explorer-clipboard-store', () => ({
   useFileClipboardStore: () => false,
 }))
 

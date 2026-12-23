@@ -5,12 +5,12 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import { TabBarContextMenu } from '@/features/tabs/components/bar/tab-bar-context-menu'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 
 vi.mock('@/lib/host/host-resolve', () => ({ useWorkspaceIsLocal: () => true }))
-vi.mock('@/features/files/lib/file-tree-handlers', () => ({ revealInFolder: vi.fn() }))
+vi.mock('@/features/file-explorer/file-tree-handlers', () => ({ revealInFolder: vi.fn() }))
 
 function tab(id: string, extra: Partial<EditorContent> = {}): EditorContent {
   return {

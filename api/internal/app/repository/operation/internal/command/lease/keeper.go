@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type Keeper struct {
@@ -69,12 +70,12 @@ func (l *Keeper) Renew(
 func (l *Keeper) Lapse(
 	ctx context.Context,
 	id string,
-	reason string,
+	failure problem.Problem,
 ) (
 	domainoperation.Operation,
 	error,
 ) {
-	return lapse.Lapse(ctx, l.rows, l.clock, id, reason)
+	return lapse.Lapse(ctx, l.rows, l.clock, id, failure)
 }
 
 func (l *Keeper) LapseAllOpen(

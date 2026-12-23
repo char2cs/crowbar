@@ -89,6 +89,7 @@ describe('createPromptStash', () => {
 
   it.each([
     ['a stored attachment', '![a](chats/c1/attachments/x-a.png)'],
+    ['an uploaded attachment', '![a](threads/c1/attachments/x-a.png)'],
     ['an ordinary link', '[docs](https://example.com)'],
   ])('keeps %s as it is', (_, markdown) => {
     expect(createPromptStash(markdown)?.markdown).toBe(markdown)

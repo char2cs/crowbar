@@ -106,6 +106,18 @@ mod tests {
     }
 
     #[test]
+    fn a_query_leaves_the_list_for_the_platform_to_write_out_once() {
+        let (mock, view) = handle();
+        view.query("Send", |_| {}).unwrap();
+        let asked = mock.calls().into_iter().find_map(|call| match call {
+            Call::Ask { script, .. } => Some(script),
+            _ => None,
+        });
+        let asked = asked.expect("the page is asked");
+        assert!(!asked.contains("JSON.stringify"), "{asked}");
+    }
+
+    #[test]
     fn post_message_escapes_the_text_into_a_script_literal() {
         for (name, text, expected) in CASES {
             let (mock, view) = handle();

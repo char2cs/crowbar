@@ -7,8 +7,12 @@ pub(crate) fn mark(
     actions: &[&HeldAction],
 ) {
     rows.iter_mut()
-        .filter(|row| row.operation.is_none())
+        .filter(|row| row.operation.as_ref().is_none_or(is_folder_failure))
         .for_each(|row| mark_row(row, actions));
+}
+
+fn is_folder_failure(operation: &Operation) -> bool {
+    matches!(operation.phase, OperationPhase::Failed { .. }) && operation.id.is_none()
 }
 
 pub(crate) fn header(
@@ -42,6 +46,7 @@ fn mark_row(
         phase,
         id: Some(OperationId::from(action.id.as_str())),
         detail: None,
+        dismissible: true,
     });
 }
 
@@ -78,7 +83,12 @@ mod tests {
             label: "Import".into(),
             call: Call::post("/v1/ext/git/action"),
             failure: failure.map(str::to_owned),
-            keeps_refusal: true,
+        }
+    }
+
+    fn refused_for(reason: &str) -> OperationPhase {
+        OperationPhase::Failed {
+            reason: reason.into(),
         }
     }
 
@@ -93,7 +103,6 @@ mod tests {
         (row.activity, row.operation.map(|shown| shown.phase))
     }
 
-    #[test]
     fn a_row_shows_its_latest_action_unless_the_daemon_already_says_something() {
         let (running, failed) = (held(Some("f"), None), held(Some("f"), Some("no")));
         let elsewhere = held(Some("g"), None);
@@ -105,6 +114,7 @@ mod tests {
             phase: OperationPhase::Running,
             id: None,
             detail: None,
+            dismissible: true,
         };
         let cases = [
             (vec![&running], None, (Activity::Working, None)),
@@ -126,7 +136,19 @@ mod tests {
         }
     }
 
-    #[test]
+    fn a_refused_action_on_a_failed_folder_is_shown_over_the_folders_own_failure() {
+        let failed = held(Some("f"), Some("no"));
+        let folder = Operation {
+            label: "Stuff".into(),
+            phase: refused_for("clone"),
+            id: None,
+            detail: None,
+            dismissible: true,
+        };
+        let shown = marked(&[&failed], Some(folder)).1;
+        assert_eq!(shown, Some(refused_for("no")));
+    }
+
     fn a_refused_row_action_names_the_id_it_is_retried_with() {
         let failed = held(Some("f"), Some("no"));
         let mut rows = [Row::new("f", RowKind::Folder, 0, "Stuff")];
@@ -138,7 +160,6 @@ mod tests {
         assert_eq!(id, Some(OperationId::from("a")));
     }
 
-    #[test]
     fn a_header_shows_only_an_action_of_the_space_itself() {
         let (own, on_row) = (held(None, None), held(Some("f"), None));
         let cases = [
@@ -150,6 +171,20 @@ mod tests {
             let shown = header(&actions, space);
             let id = shown.as_ref().map(|held| held.id.as_str());
             assert_eq!(id, wanted, "{space}");
+        }
+    }
+
+    const CASES: [fn(); 4] = [
+        a_row_shows_its_latest_action_unless_the_daemon_already_says_something,
+        a_refused_action_on_a_failed_folder_is_shown_over_the_folders_own_failure,
+        a_refused_row_action_names_the_id_it_is_retried_with,
+        a_header_shows_only_an_action_of_the_space_itself,
+    ];
+
+    #[test]
+    fn a_held_action_shows_where_it_was_run() {
+        for case in CASES {
+            case();
         }
     }
 }

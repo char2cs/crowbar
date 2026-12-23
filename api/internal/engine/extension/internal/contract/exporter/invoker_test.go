@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/callstate"
@@ -90,7 +91,7 @@ func (discardLedger) Remember(
 }
 
 func newContract() contract.Contract {
-	return contract.New(fixedClock{now: epoch()}, discardLedger{}, idleLease{})
+	return contract.New(fixedClock{now: epoch()}, discardLedger{}, idleLease{}, fixedTrace{})
 }
 
 func newExports(
@@ -504,6 +505,10 @@ func sampleCall() scope.ContextCall {
 	}
 }
 
+type fixedTrace struct{}
+
+func (fixedTrace) New() string { return "trace" }
+
 type idleLease struct{}
 
 func (idleLease) Progress(
@@ -526,7 +531,7 @@ func (idleLease) SaveState(
 func (idleLease) Lapse(
 	context.Context,
 	string,
-	string,
+	problem.Problem,
 ) error {
 	return nil
 }

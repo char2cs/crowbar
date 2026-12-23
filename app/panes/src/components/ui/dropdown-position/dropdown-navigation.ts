@@ -1,6 +1,6 @@
 import type { Dispatch, KeyboardEvent, SetStateAction } from 'react'
-import type { DropdownProps } from '@/components/ui/dropdown/dropdown-props'
-import type { DropdownSection } from '@/components/ui/dropdown/dropdown-section'
+import type { DropdownProps } from '@/components/ui/dropdown-position/dropdown-props'
+import type { DropdownSection } from '@/components/ui/dropdown-position/dropdown-section'
 import type { MenuItem } from '@/components/ui/context-menu/menu-item'
 import { matchesSearchQuery } from '@/lib/search/search-match'
 

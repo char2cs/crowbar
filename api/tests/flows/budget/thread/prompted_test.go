@@ -48,9 +48,14 @@ func TestPromptsTimeEveryPromptReachingTheProvider(t *testing.T) {
 		}
 		return read(request.Path, said)
 	}}
-	samples, err := sceneOn(open, provider).prompts(context.Background())
+	measured, err := sceneOn(open, provider).prompts(context.Background())
 	require.NoError(t, err)
-	require.Len(t, samples, actions)
+	require.Len(t, measured.engine, actions)
+	for index, engine := range measured.engine {
+		require.Equal(t, measured.total[index], engine+measured.startup[index])
+		require.Equal(t, providerStartup, measured.startup[index])
+	}
+	require.Contains(t, measured.verdict(nil).Detail, "start-up "+providerStartup.String())
 }
 
 func cancelling(

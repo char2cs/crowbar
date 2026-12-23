@@ -11,7 +11,7 @@ import {
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const paneActions = () => windowPaneStore.getState().paneActions
@@ -22,9 +22,9 @@ beforeEach(() => {
 })
 
 const openOnScreen = () => paneActions().openChat('c1', { workspaceId: 'ws-a' })
-const openThenMoved = () => {
+const openThenListed = () => {
   openOnScreen()
-  writeChat({ id: 'c1', workspaceId: 'ws-b' })
+  writeChat({ id: 'c1' })
 }
 const nothingOpen = () => {}
 
@@ -45,11 +45,11 @@ describe('resolveChatWorkspaceId', () => {
       'ws-a',
     ],
     [
-      'answers with the workspace the chat moved to, not the pane record',
-      openThenMoved,
+      'answers with the chat’s own thread once listed, not the pane record',
+      openThenListed,
       'c1',
       'ws-a',
-      'ws-b',
+      'c1',
     ],
     ['falls back to the hint for a chat not on screen', nothingOpen, 'c1', 'ws-a', 'ws-a'],
     [
@@ -97,14 +97,14 @@ describe('resolveOnscreenPaneForWorkspace', () => {
     expect(resolveOnscreenPaneForWorkspace('ws-b')).toBeNull()
   })
 
-  it('targets the pane of a chat that moved INTO the workspace, not out of it', () => {
-    paneActions().openChat('c1', { workspaceId: 'ws-a' })
+  it('targets the pane of a listed chat by its thread, not the pane record', () => {
+    paneActions().openChat('t-b', { workspaceId: 'ws-a' })
     paneActions().setActivePane(ROOT_PANE_ID)
-    writeChat({ id: 'c1', workspaceId: 'ws-b' })
+    writeChat({ id: 't-b' })
 
-    expect(resolveOnscreenPaneForWorkspace('ws-b')).toBeNull()
+    expect(resolveOnscreenPaneForWorkspace('t-b')).toBeNull()
     paneActions().dropChatOnPane('c2', ROOT_PANE_ID, 'right', 'ws-c')
     expect(resolveOnscreenPaneForWorkspace('ws-a')).toBeNull()
-    expect(resolveOnscreenPaneForWorkspace('ws-b')).toBe(ROOT_PANE_ID)
+    expect(resolveOnscreenPaneForWorkspace('t-b')).toBe(ROOT_PANE_ID)
   })
 })

@@ -23,15 +23,12 @@ func (a *lifecycle) WarmCatalog(
 ) {
 	warm, stop := context.WithCancel(context.WithoutCancel(ctx))
 	a.warmStop = stop
+	a.warm.Go(func() { a.stage.Descriptors.LogAll(warm) })
 	a.warm.Go(func() {
 		if _, err := a.providers.List(warm); err != nil && warm.Err() == nil {
 			slog.WarnContext(warm, "agent: model discovery warmup", "err", err)
 		}
 	})
-}
-
-func (a *lifecycle) LogDescriptorFindings(ctx context.Context) {
-	a.stage.Descriptors.LogAll(ctx)
 }
 
 func (a *lifecycle) Shutdown(

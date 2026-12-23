@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { MarkerItem } from '@/features/agent/stores/item/kind/marker-item'
+import type { MarkerItem } from '@/features/agent/stores/item/dialogue/marker-item'
 import {
   isNotice,
   noticeAction,

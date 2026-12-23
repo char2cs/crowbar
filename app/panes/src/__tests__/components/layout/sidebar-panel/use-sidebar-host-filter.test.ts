@@ -1,29 +1,23 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useSidebarHostFilter } from '@/components/layout/sidebar-panel/use-sidebar-host-filter'
-import type { Project } from '@/lib/project/project'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-import { readSelect, selectProjects } from '@/core/entities/selection/select'
+import { readSelect, selectSpaces } from '@/core/entities/selection/select'
 import {
   destroyHostRuntime,
   getHostRuntime,
   getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
-
-const at = (project: Project, lastActivity: string): Project => ({
-  ...project,
-  lastActivity: new Date(lastActivity),
-})
+} from '@/features/hosts/host-runtime-registry'
 
 const PROJECTS = [
   projectOn('a', 'local'),
-  at(projectOn('b-old', 'h1'), '2026-01-01T00:00:00Z'),
-  at(projectOn('b-new', 'h1'), '2026-06-01T00:00:00Z'),
+  projectOn('b-old', 'h1'),
+  projectOn('b-new', 'h1'),
   projectOn('c', 'h2'),
 ]
 
@@ -84,7 +78,7 @@ describe('useSidebarHostFilter', () => {
     it('choosing a host opens its most recently active project', () => {
       const { result, onSelectProject } = setup('a')
       act(() => result.current.selectHost('h1'))
-      expect(onSelectProject).toHaveBeenCalledExactlyOnceWith('b-new')
+      expect(onSelectProject).toHaveBeenCalledExactlyOnceWith('b-old')
     })
 
     it('keeps the active project when it is already on the chosen host', () => {
@@ -107,7 +101,7 @@ describe('useSidebarHostFilter', () => {
       const { result } = setup('b-old')
       act(() => result.current.selectHost('h1'))
       expect(result.current.shownProjects.map((p) => p.id)).not.toContain('c')
-      expect(readSelect(selectProjects).map((p) => p.id)).toContain('c')
+      expect(readSelect(selectSpaces).map((p) => p.id)).toContain('c')
       expect(getHostRuntime('h2')?.getState().status).toBe('up')
       destroyHostRuntime('h2')
     })

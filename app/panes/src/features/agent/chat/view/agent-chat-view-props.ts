@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import type { AgentTerminalAnswer } from '@/features/agent/api/prompt/agent-terminal-answer'
+import type { AgentTerminalAnswer } from '@/core/entities/wire/chat/agent-terminal-answer'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
+import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
 
 export interface AgentChatViewProps {
   wsId: string
@@ -12,6 +12,7 @@ export interface AgentChatViewProps {
   switchDisabled?: boolean
   live: boolean
   canSend: boolean
+  threadBlocked?: boolean
   offline?: boolean
   connecting?: string
   active: boolean

@@ -5,10 +5,7 @@ vi.mock('@/features/hosts/lib/pairing/host-revoke', () => ({ revokeHost: vi.fn()
 
 import { revokeHost } from '@/features/hosts/lib/pairing/host-revoke'
 import { useNativeHostsSnapshot } from '@/features/hosts/hooks/use-native-hosts-snapshot'
-import {
-  destroyHostRuntime,
-  getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 

@@ -9,7 +9,6 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
-	"github.com/char2cs/crowbar/extensions/git/internal/host"
 )
 
 const surfaceBadges = "row.badges"
@@ -35,12 +34,8 @@ func (b Adapter) Set(
 	if err != nil {
 		return err
 	}
-	items := cm.ToList([]types.Decoration{types.DecorationBadge(encode(mark))})
-	result := b.imports.Set(types.TargetFolder(id), surfaceBadges, items)
-	if failure := result.Err(); failure != nil {
-		return host.Error(*failure)
-	}
-	return nil
+	items := []types.Decoration{types.DecorationBadge(encode(mark))}
+	return surface.New(b.imports).Set(types.TargetFolder(id), surfaceBadges, items)
 }
 
 func (b Adapter) Clear(
@@ -51,11 +46,7 @@ func (b Adapter) Clear(
 	if err != nil {
 		return err
 	}
-	result := b.imports.Clear(types.TargetFolder(id), surfaceBadges)
-	if failure := result.Err(); failure != nil {
-		return host.Error(*failure)
-	}
-	return nil
+	return surface.New(b.imports).Clear(types.TargetFolder(id), surfaceBadges)
 }
 
 func (b Adapter) idOf(

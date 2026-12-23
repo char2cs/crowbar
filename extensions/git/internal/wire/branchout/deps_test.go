@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	witoperations "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/operations"
@@ -287,6 +289,7 @@ func (h hostOperations) Start(
 
 func (h hostOperations) imports() hostoperation.Imports {
 	return hostoperation.Imports{
+		Release: handover.Free,
 		Start: func(
 			kind string,
 			label string,
@@ -434,8 +437,10 @@ type refresher struct {
 
 func (r *refresher) Refresh(
 	_ string,
-	stored store.Entry,
+	stored ...store.Entry,
 ) error {
-	r.Keys = append(r.Keys, stored.Spec.Key)
+	for _, entry := range stored {
+		r.Keys = append(r.Keys, entry.Spec.Key)
+	}
 	return r.Failure
 }

@@ -26,7 +26,7 @@ type Reader interface {
 		ctx context.Context,
 		space string,
 	) (
-		threads []record.Record,
+		ids []string,
 		offset int64,
 		err error,
 	)

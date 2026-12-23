@@ -23,6 +23,7 @@ type lapsingInstance struct {
 	guest.Instance
 	calls  callstate.States
 	leases lapser
+	owner  string
 	name   string
 }
 
@@ -60,22 +61,24 @@ func (i lapsingInstance) lapseOne(
 	id string,
 	cause error,
 ) error {
-	err := i.leases.Lapse(context.WithoutCancel(ctx), id, i.reason(cause))
+	err := i.leases.Lapse(context.WithoutCancel(ctx), id, i.failure(cause))
 	if err == nil || problem.CodeOf(err) == problem.Conflict {
 		return nil
 	}
 	return fmt.Errorf(lapseFailure, id, err)
 }
 
-func (i lapsingInstance) reason(
+func (i lapsingInstance) failure(
 	cause error,
-) string {
+) problem.Problem {
 	var unapproved verdict.Unapproved
-	if errors.As(cause, &unapproved) {
-		return fmt.Sprintf(unapprovedReason, i.name)
+	if errors.As(cause, &unapproved) || errors.Is(cause, verdict.ErrNeedsApproval) {
+		return problem.Problem{Code: problem.NeedsApproval, Message: fmt.Sprintf(unapprovedReason, i.name), Extension: i.owner}
 	}
 	if budget.Expired(cause) {
-		return timedOutReason
+		return problem.Problem{Code: problem.Timeout, Message: timedOutReason}
 	}
-	return cause.Error()
+	failure := problem.Of(cause)
+	failure.Message = cause.Error()
+	return failure
 }

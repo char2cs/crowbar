@@ -11,11 +11,9 @@ import (
 )
 
 func TestNew_StartsInstalledAndOff(t *testing.T) {
-	offered := candidate("1.0.0", "a")
-	offered.Storage = 2
-	got := record.New(offered)
+	got := record.New(candidate("1.0.0", "a"))
 
-	assert.Equal(t, 2, got.StorageVersion)
+	assert.Zero(t, got.StorageVersion)
 	assert.Equal(t, record.DesiredDisabled, got.Desired)
 	assert.Equal(t, record.StateOff, got.State)
 	assert.Equal(t, record.Release{Version: "1.0.0", Digest: "a"}, got.Current)
@@ -179,6 +177,7 @@ func TestRecord_RollbackAndMigrated(t *testing.T) {
 
 	require.NoError(t, got.Upgrade(candidate("1.1.0", "b")))
 	got.Migrated(3)
+	got.Settle()
 	assert.Nil(t, got.Previous)
 	assert.Equal(t, 3, got.StorageVersion)
 	require.ErrorIs(t, got.Rollback(), fault.ErrInvalid)
@@ -211,4 +210,15 @@ func TestRecord_BeginUninstall(t *testing.T) {
 			assert.ErrorIs(t, err, tt.wantErr)
 		})
 	}
+}
+
+func TestRecord_LiveWhenEnabledAndFit(t *testing.T) {
+	held := record.New(candidate("1.0.0", "a"))
+	assert.False(t, held.Live())
+
+	require.NoError(t, held.Enable())
+	assert.True(t, held.Live())
+
+	held.State = record.StateNeedsNewerCrowbar
+	assert.False(t, held.Live())
 }

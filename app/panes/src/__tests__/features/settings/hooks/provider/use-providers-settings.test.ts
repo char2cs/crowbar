@@ -95,4 +95,42 @@ describe('useProvidersSettings', () => {
       expect(updateProviderPreferences).toHaveBeenCalledWith(expect.any(Array), 'h1'),
     )
   })
+
+  it('turning tools off PUTs mcpDisabled for that provider and leaves the others alone', async () => {
+    vi.mocked(updateProviderPreferences).mockResolvedValue([
+      { ...provider('claude'), mcpEnabled: false },
+      provider('codex'),
+    ])
+    const { result } = renderHook(() => useProvidersSettings())
+
+    act(() => result.current.toggleTools({ id: 'claude', enabled: false }))
+
+    expect(updateProviderPreferences).toHaveBeenCalledWith([
+      { id: 'claude', disabled: false, mcpDisabled: true },
+      { id: 'codex', disabled: false, mcpDisabled: false },
+    ])
+    await waitFor(() => expect(result.current.providers[0].mcpEnabled).toBe(false))
+    expect(result.current.providers[0].enabled).toBe(true)
+  })
+
+  it("keeps the tools switch off across a later toggle of the same provider's enable switch", async () => {
+    vi.mocked(updateProviderPreferences)
+      .mockResolvedValueOnce([{ ...provider('claude'), mcpEnabled: false }, provider('codex')])
+      .mockResolvedValueOnce([
+        { ...provider('claude'), enabled: false, mcpEnabled: false },
+        provider('codex'),
+      ])
+    const { result } = renderHook(() => useProvidersSettings())
+
+    act(() => result.current.toggleTools({ id: 'claude', enabled: false }))
+    await waitFor(() => expect(result.current.providers[0].mcpEnabled).toBe(false))
+    act(() => result.current.toggle({ id: 'claude', enabled: false }))
+
+    expect(updateProviderPreferences).toHaveBeenNthCalledWith(2, [
+      { id: 'claude', disabled: true, mcpDisabled: true },
+      { id: 'codex', disabled: false, mcpDisabled: false },
+    ])
+    await waitFor(() => expect(result.current.providers[0].enabled).toBe(false))
+    expect(result.current.providers[0].mcpEnabled).toBe(false)
+  })
 })

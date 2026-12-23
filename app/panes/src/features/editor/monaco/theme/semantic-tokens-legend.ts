@@ -1,4 +1,4 @@
-import type { SyntaxTokenKey } from '@/features/editor/theme/syntax-token-key'
+import type { SyntaxTokenKey } from '@/features/editor/palette/syntax-token-key'
 import { SHIKI_CATEGORY } from './scope-category'
 import type { ShikiToken } from './shiki-token'
 

@@ -1,0 +1,94 @@
+import type { ExtensionsRead } from '@/features/settings/lib/extensions/extensions-read'
+import {
+  addSentence,
+  approvedWhen,
+  permissionLabel,
+  permissionSentence,
+} from '@/features/settings/lib/extensions/extension-words'
+import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+
+type Row = NativeExtensionsSettings['extensions'][number]
+type ExtensionRecord = ExtensionsRead['records'][number]
+type Grant = ExtensionsRead['grants'][number]
+
+interface RowContext {
+  names: ExtensionsRead['names']
+  grants: Grant[]
+  failures: Readonly<Record<string, string>>
+  host?: string
+}
+
+const PLAIN_STATES: Readonly<Record<string, Row['state']>> = Object.freeze({
+  'needs-newer-crowbar': { tone: 'warning', text: 'Needs a newer Crowbar' },
+  backoff: { tone: 'pending', text: 'Restarting' },
+  running: { tone: 'success', text: 'On' },
+  idle: { tone: 'success', text: 'On' },
+})
+
+const FAILED_STATES: Readonly<Record<string, string>> = Object.freeze({
+  crashed: 'Crashed',
+  'queue-failed': 'queue-failed',
+})
+
+function stateLine(state: string, reason: string | undefined): Row['state'] {
+  if (Object.hasOwn(FAILED_STATES, state)) {
+    return { tone: 'error', text: `${FAILED_STATES[state]}: ${reason ?? ''}` }
+  }
+  if (Object.hasOwn(PLAIN_STATES, state)) return PLAIN_STATES[state]
+  return reason ? { tone: 'error', text: `Off: ${reason}` } : { tone: 'plain', text: 'Off' }
+}
+
+function permissionOf(grant: Grant): Row['permissions'][number] {
+  const approved = grant.state === 'approved'
+  return {
+    capability: grant.capability,
+    label: permissionLabel(grant.capability),
+    status: approved ? approvedWhen(grant) : 'Needs approval',
+    approved,
+  }
+}
+
+function askOf(capability: string, tools: Row['tools'], subject: string, host?: string) {
+  const label = permissionLabel(capability).toLowerCase()
+  const named = capability === 'mcp' && tools.length > 0
+  return {
+    label: named ? `${label}: ${tools.map((t) => t.name).join(', ')}` : label,
+    sentence: permissionSentence(capability, subject, host),
+  }
+}
+
+function rowOf(record: ExtensionRecord, { names, grants, failures, host }: RowContext): Row {
+  const name = names[record.id] || record.id
+  const failure = failures[record.id]
+  const state = stateLine(record.state, failure ?? (record.reason || undefined))
+  const enabled = record.desired === 'enabled'
+  const asks = grants.some((g) => g.state === 'needs-approval')
+  const tools = record.tools ?? []
+  return {
+    id: record.id,
+    name,
+    identity: `${record.version} · ${record.author || 'unknown author'}`,
+    state,
+    enabled,
+    needsReview: !enabled && asks,
+    updateWaiting: Boolean(record.stagedVersion),
+    failure: failure && !state.text.includes(failure) ? failure : undefined,
+    permissions: grants.map(permissionOf),
+    adds: (record.adds ?? []).map(addSentence),
+    asks: grants.map((g) => askOf(g.capability, tools, name, host)),
+    tools,
+  }
+}
+
+export function extensionRows(
+  read: ExtensionsRead,
+  failures: Readonly<Record<string, string>>,
+  host?: string,
+): Row[] {
+  const { names } = read
+  return read.records.flatMap((record) => {
+    if (record.desired === 'uninstalling') return []
+    const grants = read.grants.filter((g) => g.extension === record.id)
+    return [rowOf(record, { names, grants, failures, host })]
+  })
+}

@@ -2,13 +2,15 @@ import { apiFetch } from '@/lib/api/fetch'
 import { qualify } from '@/lib/host/host-path'
 import { hostIdForProject } from '@/lib/host/host-resolve'
 import { report, UNREACHED } from '@/lib/errors/report'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { putLocalOperation } from '@/core/entities/operation/list/operations'
+import type { Operation } from '@/core/entities/operation/operation'
+import { forgetLocalOperation } from '@/lib/store/local-operations'
 import { createSurfaceFor } from '@/features/agent/api/provider/agent-providers-api'
 import { presetChatLandingPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import type { DraftSpec } from './draft-spec'
 import { enabledProvider, readUnreadHostProviders } from '../action/thread-create'
-import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
+import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 
 interface FooterSubmit {
   ext: string
@@ -56,18 +58,41 @@ function post(
   return apiFetch(path, { method: 'POST', headers, body: bodyOf(start, thread) })
 }
 
+function creating({ draft }: DraftStart, id: string): Operation {
+  const now = new Date().toISOString()
+  return {
+    id,
+    kind: 'thread.create',
+    label: 'New thread',
+    spaceId: draft.spaceId,
+    threadId: id,
+    folderId: draft.folderId,
+    parentThreadId: draft.parentThreadId,
+    state: 'accepted',
+    items: [],
+    dismissed: false,
+    version: 0,
+    createdAt: now,
+    updatedAt: now,
+    local: true,
+  }
+}
+
 export async function startDraftThread(start: DraftStart): Promise<void> {
   const provider = await chosenProvider(start.draft.spaceId, start.providerId)
   if (!provider) return
   const surface = createSurfaceFor(provider, start.presentation)
   const id = crypto.randomUUID()
+  const local = creating(start, id)
+  putLocalOperation(local)
   try {
     await post(start, { id, provider: provider.id, surface })
   } catch (err) {
+    forgetLocalOperation(id)
     report(err, { action: COULD_NOT_START, fallback: UNREACHED })
     return
   }
+  putLocalOperation({ ...local, state: 'succeeded' })
   if (surface) presetChatLandingPresentation(id, surface)
-  recordWorkspaceScope({ projectId: start.draft.spaceId, repoId: '', wsId: id })
   await start.onCreated(id)
 }

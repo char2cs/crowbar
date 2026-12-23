@@ -8,6 +8,8 @@ use store::extensions::{ModalOpening, RowOpening};
 use crate::shell::dialogs::modal::modal_runner::{ModalRun, Waiting, attribution_of, page_of};
 use crate::shell::dialogs::modal::modal_size::ModalSize;
 use crate::shell::dialogs::modal::pane_modal::PaneModal;
+use crate::shell::inbox::request::shell_request::ShellRequest;
+use crate::shell::inbox::signal::request_queue::{Requests, send};
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -88,11 +90,18 @@ impl ShellView {
     }
 
     pub(crate) fn ask_approval(
-        &mut self,
-        message: String,
+        &self,
+        (extension, message): (String, String),
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
-        self.show_refusal("Needs approval".to_owned(), message, cx);
+        let open = ui::AlertButton::new("Open Settings", ui::AlertRole::Accept);
+        let request = ui::AlertRequest::confirm("Needs approval", message, "OK", open);
+        let answer = ui::NativeAlert::ask(request, window, cx);
+        let requests = self.requests.clone();
+        cx.foreground_executor()
+            .spawn(settings_when_chosen(answer, requests, extension))
+            .detach();
     }
 
     pub(crate) fn row_kept(
@@ -155,6 +164,16 @@ impl ShellView {
     }
 }
 
+async fn settings_when_chosen(
+    answer: gpui::Task<Option<usize>>,
+    requests: Requests,
+    extension: String,
+) {
+    if answer.await == Some(ui::AlertRequest::GO) {
+        send(&requests, ShellRequest::ExtensionSettings(extension));
+    }
+}
+
 fn followed_tab(
     extension: &str,
     tab: String,
@@ -174,14 +193,23 @@ mod tests {
     use protocol::{ModalResult, PaneFrame, PaneId, PaneTitle};
     use store::extensions::ModalOpening;
 
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    use daemonapi::FakeDaemon;
+    use sidebar::RemovalTray;
+
     use super::*;
+    use crate::panes::surface::content::setting::settings_lookup::is_settings;
     use crate::shell::dialogs::modal::modal_runner::test_support::opening;
     use crate::shell::shell_view::test_support::{
-        Opened, SPACE, listed, panes_of, run, tell_shell,
+        Opened, SPACE, listed, open_shell_to, panes_of, run, tell_shell,
     };
     use crate::system::test_support::GIT_REVIEW;
 
-    pub(crate) fn open(
+    pub(super) fn open(
         opened: &mut Opened,
         opening: &ModalOpening,
     ) {
@@ -290,13 +318,13 @@ mod tests {
         }
     }
 
-    fn sidebar_mode(opened: &Opened) -> sidebar::Mode {
+    pub(super) fn sidebar_mode(opened: &Opened) -> sidebar::Mode {
         opened.shell.read_with(&opened.window, |shell, cx| {
             shell.sidebar.read(cx).preferences().mode
         })
     }
 
-    fn in_a_chat(cx: &mut TestAppContext) -> Opened {
+    pub(super) fn in_a_chat(cx: &mut TestAppContext) -> Opened {
         let mut opened = listed(cx);
         let shell = opened.shell.clone();
         shell.update(&mut opened.window, |shell, cx| {
@@ -342,8 +370,61 @@ mod tests {
         opened.window.run_until_parked();
     }
 
+    type Asked = Rc<RefCell<Vec<ui::AlertRequest>>>;
+
+    fn answering(
+        cx: &mut TestAppContext,
+        pressed: usize,
+    ) -> Asked {
+        let asked = Asked::default();
+        let heard = Rc::clone(&asked);
+        let ask: ui::AskAlert = Rc::new(move |request, _, _| {
+            heard.borrow_mut().push(request);
+            gpui::Task::ready(Some(pressed))
+        });
+        cx.update(|cx| cx.set_global(ui::NativeAlert::new(ask)));
+        asked
+    }
+
+    fn wanting_approval() -> store::Outcome {
+        store::Outcome::NeedsApproval {
+            extension: "git".to_owned(),
+            message: "git may not do that yet".to_owned(),
+        }
+    }
+
+    fn settings_panes(opened: &Opened) -> usize {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            let layout = shell.state.layout();
+            let panes = layout.tabs().iter().flat_map(layout::Tab::pane_ids);
+            panes.filter(|pane| is_settings(layout, pane)).count()
+        })
+    }
+
+    const ANSWERS: [(usize, usize); 2] = [(0, 0), (ui::AlertRequest::GO, 1)];
+
+    #[gpui::test]
+    fn the_approval_alert_opens_settings_only_when_asked_to(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        for (pressed, opens) in ANSWERS {
+            let asked = answering(&mut opened.window.cx, pressed);
+            outcome(&mut opened, wanting_approval());
+            let request = asked.borrow().first().cloned().unwrap();
+            let buttons: Vec<String> = request
+                .buttons
+                .iter()
+                .map(|button| button.label.to_string())
+                .collect();
+            assert_eq!(request.title.as_deref(), Some("Needs approval"));
+            assert_eq!(request.message.as_ref(), "git may not do that yet");
+            assert_eq!(buttons, ["OK", "Open Settings"]);
+            assert_eq!(settings_panes(&opened), opens, "button {pressed}");
+        }
+    }
+
     #[gpui::test]
     fn an_action_wanting_approval_brings_its_held_row_back_and_says_so(cx: &mut TestAppContext) {
+        let asked = answering(cx, 0);
         let mut opened = listed(cx);
         seeded(&mut opened, &records("enabled", "running"));
         click_item(&mut opened, "git.prune");
@@ -351,12 +432,9 @@ mod tests {
         outcome(&mut opened, store::Outcome::RowKept(RowId::from("f")));
         assert_eq!(held_run(&opened), None);
         assert_eq!(toasts(&opened), before, "nothing said by the row itself");
-        let asked = store::Outcome::NeedsApproval {
-            extension: "git".to_owned(),
-            message: "git may not do that yet".to_owned(),
-        };
-        outcome(&mut opened, asked);
-        assert_eq!(toasts(&opened), before + 1);
+        outcome(&mut opened, wanting_approval());
+        assert_eq!(asked.borrow().len(), 1);
+        assert_eq!(toasts(&opened), before);
     }
 
     #[gpui::test]
@@ -373,6 +451,60 @@ mod tests {
         assert_eq!(held_run(&opened), Some(held));
         assert_eq!(open_pane(&opened), None);
         assert_eq!(toasts(&opened), before);
+    }
+
+    fn posted_after(
+        opened: &mut Opened,
+        daemon: &FakeDaemon,
+        waited: Duration,
+    ) -> Vec<serde_json::Value> {
+        opened.window.executor().advance_clock(waited);
+        opened.window.run_until_parked();
+        let sent = opened.streams.spawn(async {});
+        opened.streams.block_on(sent).unwrap();
+        let seen = daemon.seen().into_iter();
+        seen.filter(|seen| seen.method == "POST")
+            .filter_map(|seen| seen.body)
+            .collect()
+    }
+
+    fn pruning(cx: &mut TestAppContext) -> (Opened, Arc<FakeDaemon>) {
+        let daemon = FakeDaemon::shared();
+        daemon.ok("POST", "/v1/ext/git/action", r#"{"value":""}"#);
+        let (mut opened, _) = open_shell_to(cx, &daemon);
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_projects(&[SPACE]);
+        });
+        seeded(&mut opened, &records("enabled", "running"));
+        click_item(&mut opened, "git.prune");
+        (opened, daemon)
+    }
+
+    #[gpui::test]
+    fn a_held_item_posts_once_with_both_consents_when_its_eight_seconds_run_out(
+        cx: &mut TestAppContext
+    ) {
+        let (mut opened, daemon) = pruning(cx);
+        let almost = RemovalTray::DRAIN.saturating_sub(Duration::from_millis(1));
+        assert_eq!(RemovalTray::DRAIN, Duration::from_secs(8));
+        assert_eq!(posted_after(&mut opened, &daemon, almost).len(), 0);
+        assert!(held_run(&opened).is_some(), "the row still offers Keep");
+        posted_after(&mut opened, &daemon, Duration::from_millis(1));
+        let posted = posted_after(&mut opened, &daemon, RemovalTray::DRAIN);
+        assert_eq!(posted.len(), 1, "{posted:?}");
+        assert_eq!(posted[0]["consent"], "keep-work-at-risk");
+        assert_eq!(posted[0]["resumeConsent"], "keep-work-at-risk");
+    }
+
+    #[gpui::test]
+    fn a_held_item_that_is_kept_posts_nothing(cx: &mut TestAppContext) {
+        let (mut opened, daemon) = pruning(cx);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.restore_held_row(&RowId::from("f"), cx);
+        });
+        let posted = posted_after(&mut opened, &daemon, RemovalTray::DRAIN);
+        assert_eq!((held_run(&opened), posted.len()), (None, 0));
     }
 
     fn refuse(
@@ -436,11 +568,19 @@ mod tests {
         }
     }
 
+    fn saves_told(opened: &mut Opened) {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            shell.settings_backend().expect("the settings").flush();
+        });
+        opened.window.run_until_parked();
+    }
+
     fn hold_risky_item(
         opened: &mut Opened,
         (name, steps): (&str, &[Step]),
     ) -> usize {
         seeded(opened, &records("enabled", "running"));
+        saves_told(opened);
         let before = toasts(opened);
         click_item(opened, "git.risky");
         assert_eq!(open_pane(opened), None, "{name}: held first");

@@ -1,0 +1,144 @@
+import type { ExtensionContribution } from '@/core/entities/extension/extension-contribution'
+import type { RowFacts } from '@/features/window/space-rows/row-facts'
+
+type Declared = ExtensionContribution['actions'][number]
+
+interface ResolvedAction {
+  extensionId: string
+  id: string
+  label: string
+  icon: string
+  destructive: boolean
+  enabled: boolean
+  hold: boolean
+  retry: boolean
+  order: string
+  confirm: { title: string; message: string } | null
+}
+
+interface ActionSubject {
+  label: string
+  owner: string | null
+  retryable: boolean
+  decorations: RowFacts['decorations']
+}
+
+interface State {
+  id: string
+  enabled?: boolean
+  label?: string
+  params?: [string, string][]
+}
+
+interface Pushed {
+  owner: string
+  state: State
+}
+
+const ELLIPSIS = /…|\.\.\./g
+
+function isState(value: unknown): value is State {
+  return typeof value === 'object' && value !== null && 'id' in value
+}
+
+function pushedStates(decorations: RowFacts['decorations']): Pushed[] {
+  return decorations.flatMap(({ owner, surface, kind, data }) => {
+    if (surface !== 'row.actions' || kind !== 'actions') return []
+    return [data].flat().flatMap((state) => (isState(state) ? [{ owner, state }] : []))
+  })
+}
+
+function doesSomething({ input, opens }: Declared): boolean {
+  if (input) return false
+  if (!opens) return true
+  const opensElsewhere = Boolean(opens.newThread ?? (opens.ideTab || opens.sidebar))
+  if (opensElsewhere) return false
+  return !opens.modal || Boolean(opens.when)
+}
+
+function pascalCase(name: string): string {
+  return name
+    .split('-')
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join('')
+}
+
+const filled = (text: string, params: readonly [string, string][]) =>
+  params.reduce((held, [name, value]) => held.replaceAll(`{${name}}`, value), text)
+
+function confirmOf(
+  declared: Declared,
+  state: State | undefined,
+  label: string,
+  rowLabel: string,
+): ResolvedAction['confirm'] {
+  const { confirm, hold } = declared
+  if (confirm) {
+    const params = state?.params ?? []
+    return { title: filled(confirm.title, params), message: filled(confirm.body, params) }
+  }
+  if (!hold) return null
+  return { title: `${label.replace(ELLIPSIS, '').trim()} ${rowLabel}?`, message: '' }
+}
+
+function resolved(
+  extensionId: string,
+  declared: Declared,
+  state: State | undefined,
+  rowLabel: string,
+): ResolvedAction {
+  const label = state?.label || declared.label
+  return {
+    extensionId,
+    id: declared.id,
+    label,
+    icon: pascalCase(declared.icon),
+    destructive: declared.hold || Boolean(declared.confirm?.destructive),
+    enabled: state?.enabled ?? true,
+    hold: declared.hold,
+    retry: declared.retry,
+    order: declared.order,
+    confirm: confirmOf(declared, state, label, rowLabel),
+  }
+}
+
+interface Ownership {
+  extensionId: string
+  owner: string | null
+}
+
+function isShown(
+  declared: Declared,
+  state: State | undefined,
+  { extensionId, owner }: Ownership,
+): boolean {
+  if (declared.on === 'always') return true
+  if (declared.on === 'owned') return extensionId === owner
+  return state !== undefined
+}
+
+function actionsOf(
+  extension: ExtensionContribution,
+  { label, owner, retryable }: ActionSubject,
+  states: readonly Pushed[],
+): ResolvedAction[] {
+  const at = { extensionId: extension.id, owner }
+  const ownerSpeaks = states.some((pushed) => pushed.owner === owner)
+  const retries = retryable && extension.id === owner && !ownerSpeaks
+  return extension.actions.flatMap((declared) => {
+    if (declared.surface !== 'row' || !doesSomething(declared)) return []
+    const state = states.find(
+      (pushed) => pushed.owner === extension.id && pushed.state.id === declared.id,
+    )?.state
+    const shown = isShown(declared, state, at) || (retries && declared.retry)
+    return shown ? [resolved(extension.id, declared, state, label)] : []
+  })
+}
+
+export function rowActions(
+  contributions: readonly ExtensionContribution[],
+  subject: ActionSubject,
+): ResolvedAction[] {
+  const states = pushedStates(subject.decorations)
+  return contributions.flatMap((extension) => actionsOf(extension, subject, states))
+}

@@ -14,18 +14,39 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 )
 
+const appendBatch = 500
+
 type fact struct {
 	db *gorm.DB
 }
 
 func (l *fact) Append(
 	ctx context.Context,
-	fact journal.LogFact,
+	facts ...journal.LogFact,
 ) error {
-	if isSignal(fact.Name) {
-		return ErrSignal
+	rows := make([]table.Fact, 0, len(facts))
+	for _, fact := range facts {
+		if isSignal(fact.Name) {
+			return ErrSignal
+		}
+		rows = append(rows, rowOf(fact))
 	}
-	row := table.Fact{
+	if len(rows) == 0 {
+		return nil
+	}
+	err := l.db.WithContext(ctx).
+		Clauses(clause.OnConflict{DoNothing: true}).
+		CreateInBatches(&rows, appendBatch).Error
+	if err != nil {
+		return fmt.Errorf("log: append: %s/%d: %w", rows[0].Source, rows[0].Seq, err)
+	}
+	return nil
+}
+
+func rowOf(
+	fact journal.LogFact,
+) table.Fact {
+	return table.Fact{
 		Source:  fact.Source,
 		Seq:     fact.Seq,
 		ID:      fact.ID,
@@ -33,13 +54,28 @@ func (l *fact) Append(
 		Payload: fact.Payload,
 		Created: fact.Created.UnixNano(),
 	}
-	err := l.db.WithContext(ctx).
-		Clauses(clause.OnConflict{DoNothing: true}).
-		Create(&row).Error
+}
+
+func (l *fact) Head(
+	ctx context.Context,
+	source string,
+) (
+	seq int64,
+	err error,
+) {
+	floor, err := floorOf(ctx, l.db, source)
 	if err != nil {
-		return fmt.Errorf("log: append: %s/%d: %w", fact.Source, fact.Seq, err)
+		return 0, err
 	}
-	return nil
+	err = l.db.WithContext(ctx).
+		Model(&table.Fact{}).
+		Where("source = ?", source).
+		Select("COALESCE(MAX(seq), 0)").
+		Scan(&seq).Error
+	if err != nil {
+		return 0, fmt.Errorf("log: head: %s: %w", source, err)
+	}
+	return max(floor, seq), nil
 }
 
 func (l *fact) ReadFrom(

@@ -1,30 +1,37 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import type { NativeSidebar } from '@/features/window/native-chrome/types/screen/native-sidebar'
-import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
+import type { NativeSidebar } from '@/features/window/native-chrome/screen/native-sidebar'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import {
   projectDTO,
-  seedHome,
   seedHomeTree,
   seedProjects,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
+import { extensionStore } from '@/core/entities/extension/extension-store'
+import { git, pushed } from '@/__tests__/__fixtures__/entities/git-extension'
+import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+import { refusal, expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
+import { putEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import type { LiveChat } from '@/core/entities/wire/live-chat'
 
 const chrome = vi.hoisted(() => ({
   pushed: [] as NativeSidebar[],
+  prompted: vi.fn(async (): Promise<string | null> => null),
   listeners: new Set<(intent: NativeChromeIntent) => void>(),
 }))
 vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
   setNativeSidebar: (sidebar: NativeSidebar) => chrome.pushed.push(sidebar),
+  nativePrompt: chrome.prompted,
   onNativeChromeIntent: (cb: (intent: NativeChromeIntent) => void) => {
     chrome.listeners.add(cb)
     return () => chrome.listeners.delete(cb)
@@ -36,9 +43,15 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   useNavigate: () => navigate,
 }))
 
+const daemon = vi.hoisted(() => ({ apiFetch: vi.fn() }))
+vi.mock('@/lib/api/fetch', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/fetch')>()),
+  apiFetch: daemon.apiFetch,
+}))
+
 const { useNativeSidebar } = await import('@/features/window/hooks/use-native-sidebar')
 
-const projects: Project[] = [projectDTO({ id: 'p1', name: 'Crowbar Seed', hostId: 'h1' })]
+const projects: HostedSpace[] = [projectDTO({ id: 'p1', name: 'Crowbar Seed', hostId: 'h1' })]
 const send = (intent: NativeChromeIntent) =>
   act(() => chrome.listeners.forEach((listener) => listener(intent)))
 const last = () => chrome.pushed.at(-1)!
@@ -47,11 +60,13 @@ beforeEach(() => {
   chrome.pushed.length = 0
   chrome.listeners.clear()
   navigate.mockClear()
+  daemon.apiFetch.mockReset().mockResolvedValue({})
+  chrome.prompted.mockReset().mockResolvedValue(null)
+  extensionStore.setState(extensionStore.getInitialState(), true)
   resetWindowPaneStoreForTests()
   resetHostWorld()
   resetOperations()
   seedProjects(projects)
-  seedHome('p1', 'home-1')
   seedHomeTree('p1', {
     folders: [{ id: 'f-1', repoId: '', name: 'Ideas', order: 0 }],
     chats: [
@@ -85,6 +100,8 @@ describe('useNativeSidebar', () => {
       rows: [],
       active: [],
       collapsed: [],
+      actions: {},
+      drop: null,
       readout: null,
     })
   })
@@ -133,8 +150,8 @@ describe('useNativeSidebar', () => {
     mount()
     send({ type: 'selectRow', id: 'c-a' })
     expect(navigate).toHaveBeenCalledWith({
-      to: '/ide/$projectId/home',
-      params: { projectId: 'p1' },
+      to: '/ide/$spaceId',
+      params: { spaceId: 'p1' },
     })
     expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
   })
@@ -143,8 +160,8 @@ describe('useNativeSidebar', () => {
     mount()
     send({ type: 'newThread' })
     expect(navigate).toHaveBeenCalledWith({
-      to: '/ide/$projectId/home',
-      params: { projectId: 'p1' },
+      to: '/ide/$spaceId',
+      params: { spaceId: 'p1' },
     })
   })
 
@@ -156,9 +173,8 @@ describe('useNativeSidebar', () => {
   })
 
   describe('host filter', () => {
-    const on = (id: string, hostId: string, lastActivity: number) =>
-      ({ id, name: id, hostId, lastActivity: new Date(lastActivity) }) as Project
-    const spread = [on('p1', 'local', 0), on('p2', 'h1', 1), on('p3', 'h1', 2)]
+    const on = (id: string, hostId: string) => ({ id, name: id, root: `/${id}`, order: 0, hostId })
+    const spread: HostedSpace[] = [on('p1', 'local'), on('p2', 'h1'), on('p3', 'h1')]
     const mountSpread = (activeProjectId: string, onSelectProject = vi.fn()) =>
       renderHook(
         (props: { active: string }) =>
@@ -175,12 +191,12 @@ describe('useNativeSidebar', () => {
       expect(last().hosts.map((h) => h.id)).toEqual(['local', 'h1'])
     })
 
-    it('opens the chosen host’s latest project and says so in the next push', () => {
+    it('opens the chosen host’s first project and says so in the next push', () => {
       const onSelectProject = vi.fn()
       const { rerender } = mountSpread('p1', onSelectProject)
       send({ type: 'selectHost', id: 'h1' })
-      expect(onSelectProject).toHaveBeenCalledExactlyOnceWith('p3')
-      rerender({ active: 'p3' })
+      expect(onSelectProject).toHaveBeenCalledExactlyOnceWith('p2')
+      rerender({ active: 'p2' })
       expect(last().projects.map((p) => p.id)).toEqual(['p2', 'p3'])
     })
   })
@@ -211,14 +227,213 @@ describe('useNativeSidebar', () => {
     expect(useUIState.getState().isSettingsOpen).toBe(false)
     expect(navigate).toHaveBeenCalledWith({ to: '/add-host' })
   })
+  const MOVING_RUNNER = {
+    id: 'c-a',
+    spaceId: 'p1',
+    title: 'Alpha',
+    liveRunnerId: 'run',
+    pendingMove: { requestId: 'r' },
+  }
+
+  const WAITING_THREAD = threadRecord({
+    thread: 'c-a',
+    spaceId: 'p1',
+    title: 'Alpha',
+    pendingMove: 'r',
+  })
+
+  describe('the row menu', () => {
+    const menuOf = (rowId: string) => (last().actions[rowId] ?? []).map((a) => a.id)
+    const pick = (rowId: string, actionId: string) => send({ type: 'rowAction', rowId, actionId })
+    const calls = () =>
+      daemon.apiFetch.mock.calls.map(([path, init]) => {
+        const { method, body } = init as RequestInit
+        return [method, path, body ? (JSON.parse(body as string) as unknown) : null]
+      })
+    const SPACE = 'crowbar://h1/v1/spaces/p1'
+    const rowIds = () => last().rows.map((r) => r.id)
+    const refuse = () => daemon.apiFetch.mockRejectedValue(refusal('not now'))
+
+    const worktree = (states: object[]) =>
+      act(() => {
+        const folder = folderRecord({
+          id: 'w-1',
+          spaceId: 'p1',
+          owner: 'git',
+          path: '/w',
+          forThread: 'c-a',
+          order: 2,
+          style: { label: 'feature' },
+        })
+        putEntities('folder', [folder], 'h1')
+        extensionStore.getState().keepContributions('h1', [git])
+        extensionStore.getState().keepDecorations('h1', 'p1', { folder: { 'w-1': pushed(states) } })
+      })
+
+    beforeEach(() => pairRemoteHost('h1', 'lab'))
+
+    it('carries each row’s menu', () => {
+      mount()
+      expect(menuOf('f-1')).toEqual(['new-thread', 'rename', 'new-folder', 'remove'])
+      expect(menuOf('c-a')).toEqual(['new-thread', 'rename', 'new-folder', 'remove'])
+    })
+
+    it('renames a folder at once from the native prompt, and puts the name back when refused', async () => {
+      const toasts = watchToasts()
+      chrome.prompted.mockResolvedValue('  Plans ')
+      mount()
+      refuse()
+      pick('f-1', 'rename')
+      await waitFor(() => expectReported(toasts, 'Failed to rename folder', 'not now'))
+      expect(chrome.prompted).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Rename', value: 'Ideas', confirmLabel: 'Rename' }),
+      )
+      expect(calls()).toEqual([['PATCH', `${SPACE}/folders/f-1`, { name: 'Plans' }]])
+      expect(last().rows.find((r) => r.id === 'f-1')?.label).toBe('Ideas')
+    })
+
+    it('shows a new folder before the daemon answers', () => {
+      daemon.apiFetch.mockReturnValue(new Promise(() => {}))
+      mount()
+      pick('f-1', 'new-folder')
+      const made = last().rows.find((r) => r.label === 'New folder')!
+      expect(made).toMatchObject({ kind: 'folder', parentId: 'f-1' })
+      expect(calls()).toEqual([
+        ['POST', `${SPACE}/folders`, { id: made.id, name: 'New folder', parentId: 'f-1' }],
+      ])
+    })
+
+    it.each([
+      ['a thread', 'c-b', 'threads/c-b', ['f-1', 'c-a']],
+      ['a folder, moving what is inside up', 'f-1', 'folders/f-1', ['c-b', 'c-a']],
+    ])('removes %s at once', (_, rowId, path, left) => {
+      daemon.apiFetch.mockReturnValue(new Promise(() => {}))
+      mount()
+      pick(rowId, 'remove')
+      expect(calls()).toEqual([['DELETE', `${SPACE}/${path}`, null]])
+      expect(rowIds()).toEqual(left)
+    })
+
+    it('brings a row back and says why when its removal is refused', async () => {
+      const toasts = watchToasts()
+      mount()
+      refuse()
+      pick('c-b', 'remove')
+      await waitFor(() => expectReported(toasts, 'Couldn’t remove Untitled chat', 'not now'))
+      expect(rowIds()).toEqual(['f-1', 'c-b', 'c-a'])
+    })
+
+    it('cancels a pending move and kills a running agent', () => {
+      mount()
+      act(() => putEntities('chat', [MOVING_RUNNER as LiveChat], 'h1'))
+      expect(menuOf('c-a')).toContain('cancel-move')
+      pick('c-a', 'cancel-move')
+      expect(menuOf('c-a')).not.toContain('cancel-move')
+      expect(menuOf('c-a')).toContain('kill-agent')
+      pick('c-a', 'kill-agent')
+      expect(calls()).toEqual([
+        ['POST', `${SPACE}/threads/c-a/move/cancel`, null],
+        ['POST', `${SPACE}/threads/c-a/kill`, null],
+      ])
+    })
+
+    it('cancels a move only the thread record names, and offers it again when refused', async () => {
+      const toasts = watchToasts()
+      mount()
+      act(() => putEntities('thread', [WAITING_THREAD], 'h1'))
+      expect(menuOf('c-a')).toContain('cancel-move')
+      refuse()
+      pick('c-a', 'cancel-move')
+      expect(menuOf('c-a')).not.toContain('cancel-move')
+      await waitFor(() => expectReported(toasts, 'Cancel move', 'not now'))
+      expect(menuOf('c-a')).toContain('cancel-move')
+    })
+
+    it('posts an extension’s item on the row’s Space, folder and thread', () => {
+      mount()
+      worktree([{ id: 'git.lock' }])
+      expect(menuOf('c-a')).toEqual(['new-thread', 'rename', 'new-folder', 'git.lock'])
+      pick('c-a', 'git.lock')
+      expect(calls()).toEqual([
+        [
+          'POST',
+          'crowbar://h1/v1/ext/git/action',
+          {
+            id: 'git.lock',
+            origin: 'user',
+            spaceId: 'p1',
+            folderId: 'w-1',
+            threadId: 'c-a',
+          },
+        ],
+      ])
+    })
+
+    it('hides a row on a held item and returns it with the daemon’s words when refused', async () => {
+      const toasts = watchToasts()
+      mount()
+      worktree([{ id: 'git.discard' }])
+      daemon.apiFetch.mockRejectedValue(refusal('2 commits are only here', 'work_at_risk'))
+      pick('c-a', 'git.discard')
+      expect(rowIds()).not.toContain('c-a')
+      await waitFor(() =>
+        expectReported(toasts, 'Couldn’t Discard Alpha', '2 commits are only here'),
+      )
+      expect(rowIds()).toContain('c-a')
+      expect(calls()[0]![2]).toMatchObject({ consent: 'keep-work-at-risk' })
+    })
+
+    it('sends nothing for an item the row does not offer', () => {
+      mount()
+      pick('f-1', 'git.lock')
+      expect(calls()).toEqual([])
+    })
+
+    it('offers the drops of the row being dragged and moves it only to one of them', () => {
+      mount()
+      send({ type: 'dragRow', rowId: 'c-a' })
+      expect(last().drop?.subjectId).toBe('c-a')
+      expect(last().drop?.targets['f-1']?.modes.into).toBe(true)
+      expect(last().drop?.targets['c-a']?.modes.into).toBe(false)
+      send({ type: 'moveRow', rowId: 'c-a', targetId: 'c-a', position: 'into' })
+      expect(calls()).toEqual([])
+      expect(last().drop).toBeNull()
+      send({ type: 'moveRow', rowId: 'c-a', targetId: 'f-1', position: 'into' })
+      expect(calls()).toEqual([
+        [
+          'PATCH',
+          `${SPACE}/threads/c-a/placement`,
+          { parentId: 'f-1', index: 1, requestId: expect.any(String) },
+        ],
+      ])
+      expect(last().rows.find((r) => r.id === 'c-a')?.parentId).toBe('f-1')
+    })
+
+    it('moves a folder by its own call and puts it back when refused', async () => {
+      const toasts = watchToasts()
+      mount()
+      refuse()
+      send({ type: 'moveRow', rowId: 'f-1', targetId: 'c-a', position: 'after' })
+      await waitFor(() => expectReported(toasts, 'Move', 'not now'))
+      expect(calls()).toEqual([['PATCH', `${SPACE}/folders/f-1`, { order: 1 }]])
+      expect(rowIds()).toEqual(['f-1', 'c-b', 'c-a'])
+    })
+
+    it('opens a new thread under the row', async () => {
+      mount()
+      pick('f-1', 'new-thread')
+      expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
+    })
+  })
+
   describe('running agents', () => {
     const run = () =>
       act(() => {
-        const held = entityStore.getState().byKind.chat['c-a']!
+        const held = entityStore.getState().byKind.chat['h1~c-a']!
         const data = { ...held.data, liveRunnerId: 'run-a' }
         streamDaemon.deliver({
           t: 'entity',
-          scope: 'projects',
+          scope: 'spaces',
           kind: 'chat',
           id: 'c-a',
           v: held.v + 1,
@@ -227,7 +442,7 @@ describe('useNativeSidebar', () => {
         const viewers = { viewers: 2 }
         streamDaemon.deliver({
           t: 'entity',
-          scope: 'projects',
+          scope: 'spaces',
           kind: 'presence',
           id: 'c-a',
           v: 1,

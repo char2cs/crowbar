@@ -1,17 +1,16 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ContextMenuItem } from '@/lib/interaction/context-menu-item'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
+import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { showTerminalUrlMenu } from '@/features/terminal/lib/link/terminal-url-menu'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const shown = vi.hoisted(() => ({
   items: [] as ContextMenuItem[],
@@ -111,12 +110,12 @@ describe('a loopback link printed in a terminal', () => {
   beforeEach(() => {
     resetHostWorld()
     installRemoteLoopbackNotice()
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+    resetKnownThreads()
     vi.spyOn(toast, 'info').mockReturnValue('')
     pairRemoteHost('h1', 'Build box')
     loadProjects(projectOn('p-remote', 'h1'), projectOn('p-local', 'local'))
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
-    recordWorkspaceScope({ projectId: 'p-local', repoId: 'r', wsId: 'w-local' })
+    knowThread({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-local', repoId: 'r', wsId: 'w-local' })
   })
 
   afterEach(() => resetHostWorld())

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { stubLayout } from '@/__tests__/__mocks__/stub-layout'
 import { ConsoleLog } from '@/features/console/components/console-log'
-import type { ConsoleEntry } from '@/features/console/lib/dock/console-entry'
+import type { ConsoleEntry } from '@/features/console/lib/console-entry'
 
 function entries(n: number): ConsoleEntry[] {
   return Array.from({ length: n }, (_, i) => ({

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
-import { useConsoleStore } from '@/features/console/stores/console-store'
+import { useConsoleStore } from '@/features/console/console-store'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
 import { lifecycleDriver } from '../../__fixtures__/sdk/lifecycle-client'
 

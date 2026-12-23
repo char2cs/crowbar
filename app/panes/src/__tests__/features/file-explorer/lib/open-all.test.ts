@@ -4,7 +4,7 @@ import {
   collectLocalFilesInDirectory,
   getPathBaseName,
 } from '@/features/file-explorer/lib/open-all'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import type { FileEntry } from '@/features/file-system/file-entry'
 
 const tree: FileEntry[] = [
   {

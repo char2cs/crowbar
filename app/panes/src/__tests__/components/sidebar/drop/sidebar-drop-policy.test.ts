@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { SIDEBAR_DROP_POLICY } from '@/components/sidebar/drop/sidebar-drop-policy'
 import { ALL_MODES, EDGE_BAND_HEAVY, NO_MODES } from '@/components/tree-dnd/policy/drop-core'
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
-import { runOperation } from '@/core/entities/operation/run-operation'
+import { runOperation } from '@/core/entities/operation/list/run-operation'
 import { type OperationReply } from '@/core/entities/operation/operation-reply'
 
 function row(over: Partial<SidebarRow> & { id: string }): SidebarRow {
@@ -38,8 +38,8 @@ describe('SIDEBAR_DROP_POLICY', () => {
     runOperation(
       {
         kind: 'workspace.reparent',
-        subject: { kind: 'workspace', id: 'ws-1' },
-        projectId: 'p1',
+        spaceId: 'p1',
+        threadId: 'ws-1',
         label: 'Move',
       },
       () => new Promise<OperationReply>(() => reply),

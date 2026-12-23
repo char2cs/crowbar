@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/lockstore"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/storage/markstore"
 
@@ -76,12 +78,14 @@ type folders struct {
 	removed   []removal
 	pushed    []patternPush
 	failure   error
+	lists     int
 }
 
 func (f *folders) List(space string) (
 	listed []spec.Folder,
 	err error,
 ) {
+	f.lists++
 	return f.listed, f.failure
 }
 
@@ -144,9 +148,9 @@ func (r *refreshed) OfferListed(
 
 func (r *refreshed) Refresh(
 	space string,
-	stored folderstore.Entry,
+	stored ...folderstore.Entry,
 ) error {
-	r.stored = append(r.stored, stored)
+	r.stored = append(r.stored, stored...)
 	return nil
 }
 
@@ -218,6 +222,7 @@ func targetName(target witdecorations.Target) string {
 
 func (h *hostSurface) decorationImports() surface.Imports {
 	return surface.Imports{
+		Release: handover.Free,
 		Get: func(
 			target witdecorations.Target,
 			surfaceName string,
@@ -244,6 +249,7 @@ func (h *hostSurface) decorationImports() surface.Imports {
 
 func (h *hostSurface) constraintImports() constraint.Imports {
 	return constraint.Imports{
+		Release: handover.Free,
 		Set: func(
 			target witconstraints.Target,
 			rules cm.List[witconstraints.Constraint],
@@ -264,6 +270,7 @@ func (h *hostSurface) constraintImports() constraint.Imports {
 
 func storeOver(backing *fakestorage.Storage) kv.Imports {
 	return kv.Imports{
+		Release: handover.Free,
 		Get: func(key string) getResult {
 			item, found, _ := backing.Get(key)
 			if !found {
@@ -297,28 +304,25 @@ func storeOver(backing *fakestorage.Storage) kv.Imports {
 
 func noSettings() setting.Imports {
 	return setting.Imports{
+		Release: handover.Free,
 		Get: func(key string) cm.Option[witsettings.JSON] {
 			return cm.None[witsettings.JSON]()
 		},
 	}
 }
 
-func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *testing.T) {
-	placeholderKey := owner.BranchKey(repoRoot, "dev")
-	placeholder := hostFolder("f3", placeholderKey, "", "dev")
-	placeholder.Spec.Parent = pointerTo(repoKey)
-	tree := hostFolder("f2", treeKey, treePath, "feat")
-	tree.Spec.Parent = pointerTo(repoKey)
-	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
-	screen := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
-	backing := fakestorage.NewStorage(fault.NewFaults())
-	var files entry.Files = disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: ".gitignore"}}}
+func refreshing(
+	source *folders,
+	screen *hostSurface,
+	backing *fakestorage.Storage,
+	files entry.Files,
+) folder.Service {
 	locks := lockwire.NewDeps(lockwire.Ports{
 		Store:       lockstore.New(storeOver(backing)),
 		Badges:      decorationlock.NewBadges(screen.decorationImports()),
 		Constraints: constraint.New(screen.constraintImports()),
 	})
-	service := lock.New(locks, wire.NewListing(source), unoffered{})
+	locking := lock.New(locks, wire.NewListing(source), unoffered{})
 	run := &recorder{
 		snapshot: porcelain.Snapshot{Branch: "feat", Added: 2, Entries: []porcelain.Entry{{Path: "a.go", Kind: porcelain.KindModified}}},
 		threads:  map[string][]state.Thread{treeKey: {{ID: "t1"}}},
@@ -340,7 +344,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 			Git:         &runner{},
 			Decorations: screen.decorationImports(),
 		})),
-		Locks:   service,
+		Locks:   locking,
 		Threads: run,
 		Pulls:   run,
 	}, run)
@@ -352,11 +356,42 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 		Files:     files,
 		Runner:    &runner{},
 		Lister:    lister{entries: []checkout.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
-		Locks:     service,
+		Locks:     locking,
 		Refresher: refresher,
 		Rows:      &refreshed{},
 	})
-	if err := folder.New(deps).Refresh(spaceID, repoKey); err != nil {
+	return folder.New(deps)
+}
+
+func TestIgnorePatternsPushedOnEveryRefresh(t *testing.T) {
+	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
+	screen := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
+	var files entry.Files = disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: ".gitignore"}}}
+	service := refreshing(source, screen, fakestorage.NewStorage(fault.NewFaults()), files)
+	for attempt := range 2 {
+		source.pushed = nil
+		if err := service.Refresh(spaceID, repoKey); err != nil {
+			t.Fatalf("refresh %d: %v", attempt, err)
+		}
+		if len(source.pushed) != 1 || source.pushed[0].key != repoKey {
+			t.Fatalf("refresh %d pushed %v, want the repo's patterns again", attempt, source.pushed)
+		}
+	}
+}
+
+func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *testing.T) {
+	placeholderKey := owner.BranchKey(repoRoot, "dev")
+	placeholder := hostFolder("f3", placeholderKey, "", "dev")
+	placeholder.Spec.Parent = pointerTo(repoKey)
+	tree := hostFolder("f2", treeKey, treePath, "feat")
+	tree.Spec.Parent = pointerTo(repoKey)
+	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
+	screen := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
+	backing := fakestorage.NewStorage(fault.NewFaults())
+	walked := map[string]int{}
+	var files entry.Files = disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: ".gitignore"}}, listed: walked}
+	service := refreshing(source, screen, backing, files)
+	if err := service.Refresh(spaceID, repoKey); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
 	for _, name := range []string{"folder:f2 row.subtitle", "file:space/w/a.go row.badges", "thread:t1 thread-header.chips"} {
@@ -378,6 +413,9 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	repoPatterns := pushed[repoKey]
 	keptGit := repoPatterns[len(repoPatterns)-1] == "!/.git/**"
 	onlyOwned := !placeholderPushed && len(pushed) == 2
+	if want := map[string]int{repoRoot: 1, treePath: 1}; !reflect.DeepEqual(walked, want) || len(source.pushed) != len(want) {
+		t.Errorf("walked = %v with %d pushes, want each checkout walked and pushed once", walked, len(source.pushed))
+	}
 	if !onlyOwned || !keptGit {
 		t.Errorf("pushed = %v", pushed)
 	}
@@ -389,6 +427,7 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 }
 
 type disk struct {
+	listed  map[string]int
 	content []byte
 	entries []entry.Entry
 	failure error
@@ -416,6 +455,9 @@ func (d disk) ReadDir(path string) (
 	entries []entry.Entry,
 	err error,
 ) {
+	if d.listed != nil {
+		d.listed[path]++
+	}
 	return d.entries, d.failure
 }
 
@@ -452,12 +494,16 @@ func (r *runner) Run(
 type lister struct {
 	entries []checkout.Entry
 	failure error
+	asked   *[]string
 }
 
 func (l lister) List(repo string) (
 	entries []checkout.Entry,
 	err error,
 ) {
+	if l.asked != nil {
+		*l.asked = append(*l.asked, repo)
+	}
 	return l.entries, l.failure
 }
 

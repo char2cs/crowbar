@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"slices"
 	"time"
@@ -22,32 +23,30 @@ import (
 )
 
 const (
-	activatedEvent  = "extension.activated"
-	enableFailure   = "extension: enable %s: %w"
-	disableFailure  = "extension: disable %s: %w"
-	scheduleFailure = "extension: schedule of %s: %w"
-	activateWarning = "extension: activation failed"
-	notInstalled    = "extension %s"
-	waitingFailure  = "extension: waiting update of %s: %w"
+	activatedEvent    = "extension.activated"
+	enableFailure     = "extension: enable %s: %w"
+	disableFailure    = "extension: disable %s: %w"
+	scheduleFailure   = "extension: schedule of %s: %w"
+	activateWarning   = "extension: activation failed"
+	notInstalled      = "extension %s"
+	waitingFailure    = "extension: waiting update of %s: %w"
+	unreadableCurrent = "extension: current version cannot be read, treated as declaring nothing"
 )
 
 func (e *engine) Enable(
 	ctx context.Context,
 	id domainextension.ID,
+	decision registry.Decision,
 ) error {
-	if e.enabled(id) {
-		return nil
-	}
-	if err := e.declare(ctx, id); err != nil {
+	turnedOn := false
+	err := e.exclusively(id, func() (err error) {
+		turnedOn, err = e.turnOn(ctx, id, decision)
+		return err
+	})
+	if err != nil {
 		return fmt.Errorf(enableFailure, id, err)
 	}
-	if err := e.approveListed(ctx, id); err != nil {
-		return fmt.Errorf(enableFailure, id, err)
-	}
-	if err := e.registry.Powering.Enable(ctx, id); err != nil {
-		return fmt.Errorf(enableFailure, id, err)
-	}
-	if e.crashed(id) {
+	if !turnedOn || e.crashed(id) {
 		return nil
 	}
 	if err := e.register(id); err != nil {
@@ -55,6 +54,30 @@ func (e *engine) Enable(
 	}
 	e.activate(ctx, id)
 	return nil
+}
+
+func (e *engine) turnOn(
+	ctx context.Context,
+	id domainextension.ID,
+	decision registry.Decision,
+) (
+	turnedOn bool,
+	err error,
+) {
+	if e.enabled(id) {
+		return false, nil
+	}
+	if err = e.declare(ctx, id); err != nil {
+		return false, err
+	}
+	if err = e.approveListed(ctx, id, decision); err != nil {
+		return false, err
+	}
+	if err = e.powerOn(ctx, id, e.registry.Powering.Disable); err != nil {
+		e.registry.Records.Explain(id, err.Error())
+		return false, err
+	}
+	return true, nil
 }
 
 func (e *engine) Disable(
@@ -145,10 +168,11 @@ func (e *engine) declare(
 func (e *engine) approveListed(
 	ctx context.Context,
 	id domainextension.ID,
+	decision registry.Decision,
 ) error {
 	return e.registry.Approvals.Grants().TurnOn(ctx, registry.Turn{
 		Extension: id,
-		Decision:  registry.Decision{At: e.clock.Now()},
+		Decision:  decision,
 		Providers: e.providers(id),
 	})
 }
@@ -309,7 +333,7 @@ func (e *engine) Waiting(
 	found bool,
 	err error,
 ) {
-	staged, err := e.staged(ctx, id)
+	held, staged, err := e.staged(ctx, id)
 	var missing fault.NotFound
 	if errors.As(err, &missing) {
 		return review, false, nil
@@ -318,6 +342,9 @@ func (e *engine) Waiting(
 		return review, false, fmt.Errorf(waitingFailure, id, err)
 	}
 	offer, ask, _, err := e.offerOf(staged)
+	if errors.Is(err, fs.ErrNotExist) || errors.As(err, &missing) {
+		return review, false, nil
+	}
 	if err != nil {
 		return review, false, fmt.Errorf(waitingFailure, id, err)
 	}
@@ -325,8 +352,16 @@ func (e *engine) Waiting(
 	if err != nil {
 		return review, false, fmt.Errorf(waitingFailure, id, err)
 	}
-	review = notice.Review[registry.Entry]{Version: staged.Version, Entry: offer.Entry, Commands: change.Templates, Tools: change.Tools}
+	if change.Empty() {
+		return review, false, nil
+	}
+	current, err := e.currentOffer(held)
+	if err != nil {
+		e.logger.WarnContext(ctx, unreadableCurrent, "extension", id, "error", err)
+	}
+	review = notice.Review[registry.Entry]{Version: staged.Version, Entry: offer.Entry, Current: current.Entry, Commands: change.Templates, Tools: change.Tools}
 	review.Entry.ID = id.String()
+	review.Current.ID = id.String()
 	for _, capability := range change.Grants {
 		review.Grants = append(review.Grants, string(capability))
 	}
@@ -453,4 +488,14 @@ func (e *engine) Status(
 	status.P50, status.P95 = e.containment.Status.Latency(id)
 	status.Instances, status.Memory = e.hosts.Usage(id)
 	return status, nil
+}
+
+func wrapRemoval(
+	id domainextension.ID,
+	err error,
+) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf(removeFailure, id, err)
 }

@@ -6,7 +6,7 @@ import { ViewTabsRow } from '@/features/tabs/components/bar/view-tabs-row'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { seedRepos, type Repo } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const sidebar = vi.hoisted(() => ({ open: true }))

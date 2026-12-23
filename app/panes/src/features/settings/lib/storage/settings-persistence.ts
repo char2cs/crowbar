@@ -3,7 +3,7 @@ import {
   getDefaultSettingsSnapshot,
 } from '@/features/settings/config/default-settings'
 import { DebouncedSettingsWriter } from '@/features/settings/lib/storage/debounced-settings-writer'
-import type { Settings } from '@/features/settings/types/state/settings'
+import type { Settings } from '@/features/settings/types/settings'
 
 export const STORAGE_PREFIX = 'crowbar:settings:'
 

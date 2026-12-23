@@ -14,7 +14,7 @@ import {
 } from '@dnd-kit/sortable'
 import { useCallback, useMemo } from 'react'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { SettingsCard } from '@/features/settings/components/row/settings-card'
+import { SettingsCard } from '@/features/settings/components/form/settings-card'
 import { ProviderColumnHeader } from '@/features/settings/components/tabs/provider/provider-column-header'
 import { reorderProviderIds } from '@/features/settings/components/tabs/provider/provider-preferences'
 import { SortableProviderRow } from '@/features/settings/components/tabs/provider-order/sortable-provider-row'

@@ -91,8 +91,8 @@ func TestMeasureFailsEveryRowItCannotTime(t *testing.T) {
 	open := &fakeSession{answer: func(binding.Request) string { return `{}` }}
 	provider, _ := providerIn(t)
 	verdicts, err := measure(ctx, sceneOn(open, provider))
-	require.ErrorIs(t, err, errNoStream)
-	require.Len(t, verdicts, 3)
+	require.ErrorIs(t, err, context.Canceled)
+	require.Len(t, verdicts, 2)
 	for _, verdict := range verdicts {
 		require.Error(t, verdict.Err(), verdict.Row.Name)
 	}

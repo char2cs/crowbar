@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { startSettingsStorageSync } from '@/features/settings/lib/storage/settings-storage-sync'
-import { getDefaultSetting, useSettingsStore } from '@/features/settings/store'
+import { getDefaultSetting, useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const written = (key: string, value: unknown) =>
   window.dispatchEvent(

@@ -1,9 +1,9 @@
 import { create } from 'zustand'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
 import { normalizeSettings } from '@/features/settings/lib/storage/settings-normalization'
-import type { Settings } from '@/features/settings/types/state/settings'
+import type { Settings } from '@/features/settings/types/settings'
 
-const SHELL_KEYS: readonly string[] = [
+export const SHELL_KEYS: readonly string[] = [
   'autoSave',
   'fontFamily',
   'fontSize',

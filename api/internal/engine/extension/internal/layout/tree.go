@@ -1,7 +1,8 @@
 package layout
 
 import (
-	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"io/fs"
 	"maps"
@@ -96,6 +97,20 @@ func Holds(
 	held bool,
 	err error,
 ) {
+	digests := make(map[string]string, len(files))
+	for name, content := range files {
+		digests[name] = digestOf(content)
+	}
+	return HoldsDigests(dir, digests)
+}
+
+func HoldsDigests(
+	dir string,
+	digests map[string]string,
+) (
+	held bool,
+	err error,
+) {
 	info, err := os.Lstat(dir)
 	if errors.Is(err, os.ErrNotExist) {
 		return false, nil
@@ -107,13 +122,20 @@ func Holds(
 	if err != nil {
 		return false, err
 	}
-	held, err = matches(root, files)
+	held, err = matches(root, digests)
 	return held, errors.Join(err, root.Close())
+}
+
+func digestOf(
+	content []byte,
+) string {
+	sum := sha256.Sum256(content)
+	return hex.EncodeToString(sum[:])
 }
 
 func matches(
 	root *os.Root,
-	files map[string][]byte,
+	digests map[string]string,
 ) (
 	bool,
 	error,
@@ -128,26 +150,26 @@ func matches(
 			return err
 		}
 		found++
-		return compare(root, name, entry, files)
+		return compare(root, name, entry, digests)
 	})
 	if errors.Is(err, errDiffers) {
 		return false, nil
 	}
-	return err == nil && found == len(files), err
+	return err == nil && found == len(digests), err
 }
 
 func compare(
 	root *os.Root,
 	name string,
 	entry fs.DirEntry,
-	files map[string][]byte,
+	digests map[string]string,
 ) error {
-	want, listed := files[name]
+	want, listed := digests[name]
 	if !listed || !entry.Type().IsRegular() {
 		return errDiffers
 	}
 	got, err := root.ReadFile(filepath.FromSlash(name))
-	if err == nil && !bytes.Equal(got, want) {
+	if err == nil && digestOf(got) != want {
 		return errDiffers
 	}
 	return err

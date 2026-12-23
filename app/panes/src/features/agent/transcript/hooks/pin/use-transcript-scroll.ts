@@ -4,7 +4,7 @@ import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript
 import {
   observeScrollOffsetFor,
   observeScrollRectFor,
-} from '@/features/agent/transcript/lib/row/scroll-observers'
+} from '@/features/agent/transcript/lib/layout/scroll-observers'
 
 interface ScrollQuery {
   loadingHistory: boolean

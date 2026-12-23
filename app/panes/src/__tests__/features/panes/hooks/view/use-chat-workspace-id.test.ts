@@ -12,7 +12,7 @@ import {
 } from '@/features/panes/hooks/view/use-chat-workspace-id'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 
 const editorTab = (id: string, wsId: string): EditorContent => ({

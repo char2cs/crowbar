@@ -1,6 +1,6 @@
 import { isUsableSearchTemplate } from '@/features/browser/lib/address/search-engines'
-import { TextSettingRow } from '@/features/settings/components/tabs/control/text-setting-row'
-import { useSettingsStore } from '@/features/settings/store'
+import { TextSettingRow } from '@/features/settings/components/tabs/text-setting-row'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const INVALID_DESCRIPTION =
   'Must be an http(s) address containing %s; DuckDuckGo is used until it is'

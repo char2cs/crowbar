@@ -9,6 +9,6 @@ import (
 type Log interface {
 	Append(
 		ctx context.Context,
-		fact journal.LogFact,
+		facts ...journal.LogFact,
 	) error
 }

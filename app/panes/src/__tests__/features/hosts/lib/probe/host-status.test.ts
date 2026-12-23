@@ -4,7 +4,7 @@ import {
   destroyHostRuntime,
   getHostRuntime,
   getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+} from '@/features/hosts/host-runtime-registry'
 import { proxyMarkerError } from '@/lib/api/errors'
 import {
   reportChannelFailure,
@@ -45,7 +45,9 @@ describe('startHostStatus', () => {
             status: 502,
             headers: { 'x-crowbar-proxy': 'host-identity-changed' },
           })
-        : new Response(JSON.stringify({ success: true, data: {} }), { status: 200 }),
+        : new Response(JSON.stringify({ success: true, data: { 'min-client-revision': 1 } }), {
+            status: 200,
+          }),
     )
     vi.stubGlobal('fetch', health)
     stop = startHostStatus()

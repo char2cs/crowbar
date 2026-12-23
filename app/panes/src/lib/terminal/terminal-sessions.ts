@@ -1,8 +1,23 @@
+import { createStore } from 'zustand'
 import { apiFetch } from '@/lib/api/fetch'
 import { problemOf } from '@/lib/errors/problem/problem'
 import { TerminalConnection } from '@/lib/terminal/terminal-connection'
 
-const sessionBases = new Map<string, string>()
+const sessions = createStore<{ bases: Readonly<Record<string, string>> }>()(() => ({ bases: {} }))
+
+function rememberBase(sessionId: string, base: string): void {
+  sessions.setState((s) => ({ bases: { ...s.bases, [sessionId]: base } }))
+}
+
+function takeBase(sessionId: string): string | undefined {
+  const base = sessions.getState().bases[sessionId]
+  sessions.setState((s) => {
+    const bases = { ...s.bases }
+    delete bases[sessionId]
+    return { bases }
+  })
+  return base
+}
 
 interface SessionSummary {
   id: string
@@ -14,7 +29,7 @@ export function openTerminal(sessionId: string, base: string): TerminalConnectio
     sessionId,
     `${base}/${encodeURIComponent(sessionId)}/ws`,
   )
-  sessionBases.set(sessionId, base)
+  rememberBase(sessionId, base)
   return connection
 }
 
@@ -24,13 +39,12 @@ export async function terminalCreate(base: string, profileId?: string): Promise<
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(profileId ? { profileId } : {}),
   })
-  sessionBases.set(sessionId, base)
+  rememberBase(sessionId, base)
   return sessionId
 }
 
 export async function terminalKill(sessionId: string): Promise<void> {
-  const base = sessionBases.get(sessionId)
-  sessionBases.delete(sessionId)
+  const base = takeBase(sessionId)
   if (!base) return
   try {
     await apiFetch(`${base}/${encodeURIComponent(sessionId)}`, { method: 'DELETE' })

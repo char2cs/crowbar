@@ -92,7 +92,7 @@ func TestBootOwnersStanding(t *testing.T) {
 		want    domainextension.BootOpStanding
 		failure error
 	}{
-		{"an enabled extension", records, domainextension.BootOpStanding{Name: "Alpha", On: true, Approved: true}, nil},
+		{"an enabled extension", records, domainextension.BootOpStanding{ID: "alpha", Name: "Alpha", On: true, Approved: true}, nil},
 		{"a read failure", fakeRecords{err: errRead}, domainextension.BootOpStanding{}, errRead},
 	}
 	for _, tt := range tests {

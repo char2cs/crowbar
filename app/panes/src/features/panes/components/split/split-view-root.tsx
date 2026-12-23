@@ -7,10 +7,10 @@ import {
   usePaneActions,
   usePaneById,
 } from '@/features/workspace/stores/hooks/use-pane-store'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
-import { PaneContainer } from '../frame/pane-container'
+import { useUIState } from '@/features/window/stores/ui-state-store'
+import { PaneContainer } from '../pane-container'
 import { PaneNodeRenderer } from './pane-node-renderer'
-import { PaneBoundary } from '../frame/pane-boundary'
+import { PaneBoundary } from '../pane-boundary'
 import { ROOT_PANE_POSITION } from '../../types/pane/pane-position'
 import { getFirstLeafId } from '../../lib/layout/pane-layout'
 import { useMountedViews } from '../../hooks/view/use-mounted-views'

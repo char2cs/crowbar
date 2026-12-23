@@ -4,9 +4,9 @@ import type { WorkspaceStore } from '../stores/workspace-store'
 import { markStart, markEnd } from '@/lib/perf/instrumentation'
 import { useWorkspaceEffects } from '../stores/hooks/use-workspace-effects'
 import { useChatProviders } from '@/features/agent/hooks/chat/use-chat-providers'
-import { useSaveAllKeyboard, useSaveKeyboard } from '@/features/keymaps/hooks/use-save-keyboard'
-import { usePaneKeyboard } from '@/features/panes/hooks/input/use-pane-keyboard'
-import { useZoomKeyboard } from '@/features/keymaps/hooks/use-zoom-keyboard'
+import { useSaveAllKeyboard, useSaveKeyboard } from '@/features/keymaps/use-save-keyboard'
+import { usePaneKeyboard } from '@/features/panes/hooks/use-pane-keyboard'
+import { useZoomKeyboard } from '@/features/keymaps/use-zoom-keyboard'
 
 interface WorkspaceViewProps {
   wsId: string

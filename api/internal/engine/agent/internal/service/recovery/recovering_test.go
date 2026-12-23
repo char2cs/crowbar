@@ -8,7 +8,7 @@ import (
 )
 
 func TestRecoveringRun_ClearsTheParkedReportOfEveryThread(t *testing.T) {
-	steps := &booting{}
+	steps := &booting{failing: []string{"t1", "t2"}}
 
 	require.NoError(t, newRecovery(steps).Run(t.Context()))
 

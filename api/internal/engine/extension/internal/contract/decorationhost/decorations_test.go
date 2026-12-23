@@ -25,6 +25,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderhost"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/folderport"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
@@ -95,6 +96,34 @@ func (d *declaredFake) Names(
 	return slices.Contains(d.ids, id)
 }
 
+type threadSpaces map[thread.ID]string
+
+func (s threadSpaces) Get(
+	_ context.Context,
+	id thread.ID,
+) (
+	threadview.ThreadInfo,
+	error,
+) {
+	held, found := s[id]
+	if !found {
+		return threadview.ThreadInfo{}, fault.NotFound{What: id.String()}
+	}
+	return threadview.ThreadInfo{ID: id, SpaceID: held}, nil
+}
+
+func (s threadSpaces) List(
+	context.Context,
+	extension.ID,
+	string,
+	model.FolderKey,
+) (
+	[]threadview.ThreadInfo,
+	error,
+) {
+	return nil, nil
+}
+
 type decorationRig struct {
 	store    *memoryDecorations
 	folders  *memoryFolders
@@ -124,6 +153,7 @@ func newDecorationRig() (
 		Folders:  rig.folders,
 		Cover:    rig.cover,
 		Declared: rig.declared,
+		Threads:  threadSpaces{"t1": "space-9"},
 	})
 	return rig
 }
@@ -153,7 +183,7 @@ func TestDecorationsSetThenGetRoundTripsEveryKind(t *testing.T) {
 		{name: "badge", target: wittypes.TargetFolder{Value: "repo-1"}, surface: "row.badges", items: []wittypes.Decoration{wittypes.DecorationBadge{Value: wittypes.Badge{Text: ptr("M"), Tone: wittypes.ToneWarning}}}},
 		{name: "chip", target: wittypes.TargetThread{Value: "t1"}, surface: "thread-header.chips", items: []wittypes.Decoration{wittypes.DecorationChip{Value: wittypes.Chip{Icon: ptr("pr"), Segments: []wittypes.Segment{{Text: "+3"}}}}}},
 		{name: "notice", target: wittypes.TargetThread{Value: "t1"}, surface: "thread.notices", items: []wittypes.Decoration{wittypes.DecorationNotice{Value: wittypes.Notice{Text: "Failed", Tone: wittypes.ToneNegative, Params: []witabi.Tuple2[string, string]{{F0: "branch", F1: "x"}}}}}},
-		{name: "actions", target: wittypes.TargetSpace{Value: "space-1"}, surface: "space.actions", items: []wittypes.Decoration{wittypes.DecorationActions{Value: []wittypes.ActionState{{Id: "import", Enabled: true, Checked: ptr(false)}}}}},
+		{name: "actions", target: wittypes.TargetSpace{Value: "space-1"}, surface: "space.actions", items: []wittypes.Decoration{wittypes.DecorationActions{Value: []wittypes.ActionState{{Id: "import", Enabled: true, Checked: ptr(false), Params: []witabi.Tuple2[string, string]{}}}}}},
 		{name: "panel", target: wittypes.TargetPanel{Value: "changes"}, surface: "row.subtitle", items: []wittypes.Decoration{subtitle("x")}},
 	}
 	for _, tt := range tests {
@@ -727,4 +757,118 @@ func (r spaceReader) List(
 	error,
 ) {
 	return r.world.ListSpaces(ctx)
+}
+
+func (m *memoryFolders) ByKey(
+	ctx context.Context,
+	owner extension.ID,
+	spaceID string,
+	key folder.Key,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := m.List(ctx, owner, spaceID)
+	for _, one := range listed {
+		if one.OwnerKey == string(key) {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (m *memoryFolders) ByID(
+	ctx context.Context,
+	owner extension.ID,
+	spaceID string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := m.List(ctx, owner, spaceID)
+	for _, one := range listed {
+		if one.ID == id {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (w *world) ByKey(
+	ctx context.Context,
+	owner extension.ID,
+	spaceID string,
+	key folder.Key,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := w.List(ctx, owner, spaceID)
+	for _, one := range listed {
+		if one.OwnerKey == string(key) {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (w *world) ByID(
+	ctx context.Context,
+	owner extension.ID,
+	spaceID string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := w.List(ctx, owner, spaceID)
+	for _, one := range listed {
+		if one.ID == id {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+type spacelessCase struct {
+	name   string
+	origin event.Origin
+	thread thread.ID
+	failed bool
+	space  string
+}
+
+func (tt spacelessCase) run(t *testing.T) {
+	rig := newDecorationRig()
+	ctx := bound.Bind(t.Context(), model.Context{Origin: tt.origin})
+	notice := []wittypes.Decoration{wittypes.DecorationNotice{Value: wittypes.Notice{Text: "Moving", Tone: wittypes.ToneNeutral}}}
+
+	set, err := rig.imports.Set(ctx, wittypes.TargetThread{Value: tt.thread.String()}, "thread.notices", notice)
+
+	require.NoError(t, err)
+	require.Equal(t, tt.failed, set.Failed, "%v", set.Err)
+	if tt.failed {
+		require.Empty(t, rig.store.items)
+		return
+	}
+	want := subject.Key{Owner: owner, Space: tt.space, Target: subject.Target{Kind: subject.TargetThread, ID: "t1"}, Surface: "thread.notices"}
+	require.Contains(t, rig.store.items, want)
+}
+
+func TestDecorationsOfAThreadFromACallWithoutASpace(t *testing.T) {
+	migrating, err := event.NewOrigin(event.OriginKindEvent, scope.MigrateOrigin)
+	require.NoError(t, err)
+	cases := []spacelessCase{
+		{name: "migrate uses the thread's space", origin: migrating, thread: "t1", space: "space-9"},
+		{name: "migrate names a thread that is gone", origin: migrating, thread: "t2", failed: true},
+		{name: "any other call keeps its own", origin: event.UserOrigin(), thread: "t1"},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, tt.run)
+	}
 }

@@ -112,7 +112,7 @@ describe('hydrateCriticalStores on an install that has paired a remote host', ()
 
   async function freshBoot() {
     vi.resetModules()
-    const { useHostConfigStore } = await import('@/features/hosts/stores/host-config-store')
+    const { useHostConfigStore } = await import('@/features/hosts/host-config-store')
     useHostConfigStore.setState({ hosts: [remoteHost], remoteEverPaired: true })
     return (await import('@/features/window/lib/boot')).hydrateCriticalStores
   }

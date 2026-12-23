@@ -1,11 +1,18 @@
 export type EditorTabContentType =
-  'editor' | 'terminal' | 'markdownPreview' | 'htmlPreview' | 'browser' | 'newTabPage'
+  | 'editor'
+  | 'terminal'
+  | 'markdownPreview'
+  | 'htmlPreview'
+  | 'browser'
+  | 'newTabPage'
+  | 'extensionPage'
 
-export const PANE_CONTENT_TYPES: ReadonlySet<EditorTabContentType> = new Set<EditorTabContentType>([
+export const PANE_CONTENT_TYPES: readonly EditorTabContentType[] = Object.freeze([
   'editor',
   'terminal',
   'markdownPreview',
   'htmlPreview',
   'browser',
   'newTabPage',
+  'extensionPage',
 ])

@@ -6,14 +6,15 @@ use gpui::{AnyWindowHandle, App, AsyncApp, Keystroke, Window};
 
 use crate::shell::shell_view::ShellView;
 use crate::system::adapters::storage::disk_files::DiskFiles;
+use crate::system::automation::drive::dialog_page;
 use crate::system::automation::drive::driven_clock::DrivenClock;
 use crate::system::automation::drive::outcome::Outcome;
 use crate::system::automation::drive::pane;
 use crate::system::automation::input::keyboard::input;
 use crate::system::automation::input::keyboard::page_key;
 use crate::system::automation::input::menu;
+use crate::system::automation::input::pointer::click::Click;
 use crate::system::automation::input::pointer::mouse;
-use crate::system::automation::report::snapshot;
 use crate::system::automation::report::wire::job::Job;
 use crate::system::automation::report::wire::request::Request;
 
@@ -60,7 +61,7 @@ impl Driver {
         cx.update(|cx| self.execute(job.request, &job.reply, cx));
     }
 
-    fn execute(
+    pub(super) fn execute(
         &self,
         request: Request,
         reply: &Sender<Outcome>,
@@ -78,7 +79,7 @@ impl Driver {
                 self.ask_pane((&pane, reply), cx, ask);
             },
             Request::Keys { chord } => self.chord(&chord, reply, cx),
-            Request::Click(click) => finish(reply, mouse::click(self.window, &click, cx)),
+            Request::Click(click) => self.click(&click, reply, cx),
             Request::Drag(drag) => finish(reply, mouse::drag(self.window, &drag, cx)),
             Request::ClipboardSet(set) => finish(reply, set.write(&DiskFiles::default(), cx)),
             Request::Menu { path } => finish(reply, menu::activate(&path, cx)),
@@ -88,19 +89,25 @@ impl Driver {
                 cx.refresh_windows();
                 finish(reply, Outcome::Done);
             },
-            Request::Snapshot => {
-                let taken = snapshot::of_window(self.window, cx);
-                finish(
-                    reply,
-                    taken.map_or_else(Outcome::failed, |taken| Outcome::Snapshot(Box::new(taken))),
-                );
-            },
+            Request::Snapshot => dialog_page::report(self.window, reply, cx),
             Request::Quit => {
                 cx.quit();
                 finish(reply, Outcome::Done);
             },
             Request::Ready => finish(reply, Outcome::Done),
         }
+    }
+
+    fn click(
+        &self,
+        click: &Click,
+        reply: &Sender<Outcome>,
+        cx: &mut App,
+    ) {
+        if dialog_page::control_of(&click.target).is_some() {
+            return dialog_page::press(self.window, &click.target, reply, cx);
+        }
+        finish(reply, mouse::click(self.window, click, cx));
     }
 
     fn chord(
@@ -190,8 +197,6 @@ fn dispatch_all(
         .filter(|stroke| !window.dispatch_keystroke(stroke.clone(), cx))
         .collect()
 }
-
-mod page;
 
 #[cfg(test)]
 mod tests {
@@ -300,7 +305,7 @@ mod tests {
     #[gpui::test]
     fn a_click_on_an_id_that_is_not_rendered_is_an_error_outcome(cx: &mut TestAppContext) {
         let rig = rig(cx);
-        let click = Request::Click(crate::system::automation::input::pointer::click::Click {
+        let click = Request::Click(Click {
             target: "go".into(),
             button: crate::system::automation::input::pointer::click_button::ClickButton::Left,
             count: None,

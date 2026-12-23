@@ -2,11 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { probeHost } from '@/features/hosts/lib/probe/host-probe'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
+const HELLO = { success: true, data: { 'min-client-revision': 1 } }
 const health = (status: number, headers: Record<string, string> = {}) =>
-  new Response(status === 200 ? JSON.stringify({ success: true, data: {} }) : null, {
-    status,
-    headers,
-  })
+  new Response(status === 200 ? JSON.stringify(HELLO) : null, { status, headers })
 
 let fetchMock: ReturnType<typeof vi.fn>
 
@@ -25,13 +23,15 @@ afterEach(() => {
 })
 
 describe('probeHost', () => {
-  it('reads the host’s own /v1/health once and says it is up', async () => {
+  it('says hello to the host once and says it is up', async () => {
     fetchMock.mockResolvedValue(health(200))
 
     const probe = await probeHost('h1')
 
     expect(probe).toEqual({ status: 'up' })
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['crowbar://h1/v1/health'])
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'crowbar://h1/v1/hello?client-revision=1',
+    ])
   })
 
   it.each([
@@ -53,6 +53,15 @@ describe('probeHost', () => {
 
     expect(await probeHost('h1')).toEqual({ status })
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['update-required when the hello route is not there', 404, 'update-required'],
+    ['down on a server error', 500, 'down'],
+  ])('says %s', async (_name, code, status) => {
+    fetchMock.mockImplementation(async () => new Response('404 page not found', { status: code }))
+
+    expect(await probeHost('h1')).toEqual({ status })
   })
 
   it('says down when the host never answers, without waiting on the proxy’s own timeout', async () => {

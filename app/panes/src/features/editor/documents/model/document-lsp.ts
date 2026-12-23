@@ -1,13 +1,13 @@
 import { editor as monacoEditor } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import type * as Monaco from 'monaco-editor'
 import type { DocumentRef } from '@/lib/api/document/documents'
-import { isHomeWorkspace } from '@/lib/workspace/scope/workspace-scope-url'
+import { isSpaceKey } from '@/core/entities/operation/list/space-of-key'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import { scheduleIdleTask } from '@/features/editor/lib/selection/idle-task'
-import { LSP_MARKER_OWNER, LspClient } from '@/features/editor/lsp/client/lsp-client'
-import type { LspDiagnostic } from '@/features/editor/lsp/convert/lsp-diagnostic'
+import { LSP_MARKER_OWNER, LspClient } from '@/features/editor/lsp/lsp-client'
+import type { LspDiagnostic } from '@/features/editor/lsp/conversion/lsp-diagnostic'
 import { pathsMatch, toMonacoMarker } from '@/features/editor/monaco/editor-conversions'
 import { getLanguageIdFromPath } from '@/features/editor/lib/grammar/language-id'
 import {
@@ -15,7 +15,7 @@ import {
   HOST_AUTHORITY,
   isUntitledRef,
   sameDocument,
-} from '@/features/editor/documents/registry/document-ref'
+} from '@/features/editor/documents/document-ref'
 
 const DEFAULT_LANGUAGE = 'plaintext'
 
@@ -113,6 +113,6 @@ class LspDocumentSession {
 export function attachDocumentLsp(ref: DocumentRef, model: Monaco.editor.ITextModel): void {
   if (ref.authority === HOST_AUTHORITY || isUntitledRef(ref)) return
   const { workspaceId, path } = ref
-  if (isHomeWorkspace(workspaceId)) return
+  if (isSpaceKey(workspaceId)) return
   new LspDocumentSession(ref, workspaceId, path, model).start()
 }

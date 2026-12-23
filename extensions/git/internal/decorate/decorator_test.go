@@ -260,7 +260,8 @@ func hostSegments(segments []view.Segment) (shown []fakeview.Segment) {
 }
 
 type marked struct {
-	paths map[string][]string
+	records int
+	paths   map[string][]string
 }
 
 func (m *marked) Badged(folder string) (
@@ -274,6 +275,7 @@ func (m *marked) Record(
 	folder string,
 	paths []string,
 ) error {
+	m.records++
 	m.paths[folder] = paths
 	return nil
 }
@@ -403,6 +405,23 @@ func TestRefreshDimsIgnoredPathsWithATextlessMutedBadge(t *testing.T) {
 	r := newRig(t)
 	requireNoError(t, r.service.Refresh(checkout(mark.Entry{Path: "node_modules/", Kind: mark.KindIgnored}), nil))
 	requireEqual(t, r.badge("node_modules"), []decoration.Decoration{{Badge: &decoration.Badge{Tone: "muted"}}})
+}
+
+func TestRefreshRecordsTheBadgedPathsOnlyWhenTheyChange(t *testing.T) {
+	held := &marked{paths: map[string][]string{}}
+	host := fake.NewHost("/decoratehost")
+	service := decorate.New(decorate.Deps{
+		Decorations: decorationsAdapter{decorations: host.Decorations},
+		Settings:    host.Settings,
+		Marked:      held,
+	})
+	modified := checkout(mark.Entry{Path: "f", Kind: mark.KindModified})
+	for range 2 {
+		requireNoError(t, service.Refresh(modified, nil))
+	}
+	requireEqual(t, held.records, 1)
+	requireNoError(t, service.Refresh(checkout(), nil))
+	requireEqual(t, held.records, 2)
 }
 
 type rollupCase struct {

@@ -5,7 +5,7 @@ import {
   listProviders,
 } from '@/features/agent/api/provider/agent-providers-api'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { onHostRemoved, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { onHostRemoved, useHostConfigStore } from '@/features/hosts/host-config-store'
 import { ProviderRequestSequence } from '@/features/settings/stores/provider-request-sequence'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { resolvedHostOf } from '@/lib/host/host-resolve'
@@ -14,8 +14,8 @@ import {
   STATUS_IDLE,
   STATUS_LOADING,
   STATUS_READY,
-} from '@/features/settings/stores/types/agent-providers-status'
-import type { AgentProvidersStatus } from '@/features/settings/stores/types/agent-providers-status'
+} from '@/features/settings/types/agent-providers-status'
+import type { AgentProvidersStatus } from '@/features/settings/types/agent-providers-status'
 
 interface AgentProvidersState {
   status: AgentProvidersStatus

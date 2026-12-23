@@ -1,6 +1,6 @@
 import { LockIcon } from '@phosphor-icons/react'
 import type { ComponentProps } from 'react'
-import { Tab } from '@/components/ui/tabs/tabs'
+import { Tab } from '@/components/tabs'
 import { cn } from '@/lib/styling/class-names'
 import { isEditorContent, type PaneContent } from '@/features/panes/types/content/pane-content'
 import { TabTitle } from './tab-title'

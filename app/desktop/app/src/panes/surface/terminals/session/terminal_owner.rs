@@ -7,7 +7,7 @@ use crate::panes::surface::kinds::core::core_panes::THREAD_ID;
 pub(crate) struct TerminalOwner(String);
 
 impl TerminalOwner {
-    pub(crate) fn of(params: &Params) -> Option<Self> {
+    pub(super) fn of(params: &Params) -> Option<Self> {
         params.get(THREAD_ID).map(|chat| Self(chat.to_owned()))
     }
 
@@ -15,7 +15,7 @@ impl TerminalOwner {
         &self.0
     }
 
-    pub(crate) fn base(&self) -> ptysession::Result<SessionPaths> {
+    pub(super) fn base(&self) -> ptysession::Result<SessionPaths> {
         SessionPaths::chat(&self.0)
     }
 }

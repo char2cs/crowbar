@@ -168,7 +168,8 @@ func TestWatchOnFolderFactReadsTheSpaceOnce(t *testing.T) {
 
 	require.NoError(t, bus.handler(t.Context(), event.Fact{Name: event.FolderChanged, Target: "repo", Space: spaceID}))
 
-	assert.Equal(t, 1, reads)
+	assert.Zero(t, reads)
+	assert.Len(t, files.watches, 2)
 }
 
 type announcingFiles struct {

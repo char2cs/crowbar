@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { MoveBody } from '@/features/agent/api/folder/move-body'
+import type { MoveBody } from '@/features/agent/api/chat/move-body'
 import * as chatCommands from '@/features/agent/api/chat/agent-chat-commands'
 import { MoveMarker, moveLabel } from '@/features/agent/transcript/rows/notice/move-marker'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
@@ -29,7 +29,8 @@ describe('the move marker', () => {
   it.each<[string, MoveBody, boolean]>([
     ['a failed move that named a target', failed, true],
     ['a move still waiting', { ...failed, phase: 'requested' }, false],
-    ['a failed move with no target', { ...failed, to: undefined }, false],
+    ['a failed move that named only its parent', { ...failed, to: undefined }, true],
+    ['a failed move with no target', { ...failed, to: undefined, parentId: undefined }, false],
   ])('offers Retry for %s: %s', (_name, move, offered) => {
     writeChat({ id: 'chat-1', workspaceId: 'ws-a' })
     render(<MoveMarker chatId="chat-1" move={move} />)
@@ -37,17 +38,14 @@ describe('the move marker', () => {
   })
 
   it('sends the move again where its request named', () => {
-    const place = vi.spyOn(chatCommands, 'setChatPlacement').mockResolvedValue({
-      chat: {} as never,
-      shifted: [],
-    })
+    const place = vi.spyOn(chatCommands, 'setChatPlacement').mockResolvedValue({ id: 'chat-1' })
     writeChat({ id: 'chat-1', workspaceId: 'ws-a' })
     render(<MoveMarker chatId="chat-1" move={failed} />)
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    expect(place).toHaveBeenCalledWith('ws-a', 'chat-1', {
+    expect(place).toHaveBeenCalledWith('chat-1', 'chat-1', {
       parentId: 'folder-b',
-      workspaceId: 'ws-b',
-      label: 'feature-b',
+      index: 0,
+      requestId: expect.any(String),
     })
   })
 })

@@ -10,7 +10,7 @@ pub(super) struct PickingPanes {
 }
 
 impl PickingPanes {
-    pub(crate) fn toggle(
+    pub(super) fn toggle(
         &self,
         pane: &PaneId,
     ) -> BrowseAction {
@@ -21,7 +21,7 @@ impl PickingPanes {
         BrowseAction::Pick
     }
 
-    pub(crate) fn finish(
+    pub(super) fn finish(
         &self,
         pane: &PaneId,
     ) -> bool {

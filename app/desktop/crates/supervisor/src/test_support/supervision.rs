@@ -14,6 +14,7 @@ use crate::supervisor::daemon::restart_state::restart_budget::RestartBudget;
 
 pub(crate) fn supervision() -> Supervision {
     let paths = DaemonPaths {
+        home: "/nonexistent".into(),
         socket: "/nonexistent/d.sock".into(),
         log: "/nonexistent/daemon.log".into(),
     };
@@ -32,6 +33,7 @@ pub(crate) fn supervision() -> Supervision {
 
 pub(crate) fn missing_binary() -> Config {
     let paths = DaemonPaths {
+        home: PathBuf::from("/crowbar-test-missing"),
         socket: PathBuf::from("/crowbar-test-missing/d.sock"),
         log: PathBuf::from("/crowbar-test-missing/d.log"),
     };

@@ -3,6 +3,12 @@ package codec_test
 import (
 	"reflect"
 	"testing"
+	"unsafe"
+
+	"go.bytecodealliance.org/cm"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
+	"github.com/char2cs/crowbar/extensions/git/internal/host/thread/internal/codec"
 
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 
@@ -74,4 +80,48 @@ func requireNoError(
 
 func text(value string) *string {
 	return &value
+}
+
+func TestDecodingThreadsReleasesEveryHostBufferOnce(t *testing.T) {
+	freed := released{}
+	info := types.ThreadInfo{
+		ID:          handed("id"),
+		SpaceID:     handed("space"),
+		FolderID:    cm.Some(handed("folder")),
+		Title:       handed("title"),
+		Provider:    handed("provider"),
+		LastTurn:    cm.Some(types.TurnInfo{ID: handed("turn"), Text: cm.Some(handed("said"))}),
+		PendingMove: cm.Some(types.FolderKey(handed("move"))),
+		MoveFailed:  cm.Some(handed("why")),
+	}
+	decoded := codec.DecodeThreads(freed.release, cm.ToList([]types.ThreadInfo{info}))
+	if len(decoded) != 1 || decoded[0].Title != "title" {
+		t.Fatalf("decoded = %+v", decoded)
+	}
+	freed.requireOnce(t, 10)
+}
+
+type released map[unsafe.Pointer]int
+
+func (r released) release(held unsafe.Pointer) {
+	r[held]++
+}
+
+func (r released) requireOnce(
+	t *testing.T,
+	want int,
+) {
+	t.Helper()
+	if len(r) != want {
+		t.Fatalf("released %d buffers, want %d", len(r), want)
+	}
+	for _, times := range r {
+		if times != 1 {
+			t.Fatalf("a buffer was released %d times", times)
+		}
+	}
+}
+
+func handed(text string) string {
+	return string([]byte(text))
 }

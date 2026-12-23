@@ -1,4 +1,4 @@
-use settings::{Block, Page, ShortcutGroup, State};
+use settings::{Block, ListBlock, Page, RecordBackend, Records, ShortcutGroup, State};
 
 use crate::settings_view::SettingsView;
 use crate::settings_view::automation::ShownRow;
@@ -11,18 +11,22 @@ pub struct Shown {
 }
 
 impl Shown {
-    fn of(state: &State) -> Self {
+    fn of(
+        state: &State,
+        records: &dyn RecordBackend,
+    ) -> Self {
         let page = state.page();
         Self {
             page: page.map_or_default(|page| page.id().as_str().to_owned()),
             search: state.query().to_owned(),
-            rows: page.map_or_default(|page| listed(state, page)),
+            rows: page.map_or_default(|page| listed(state, records, page)),
         }
     }
 }
 
 fn listed(
     state: &State,
+    records: &dyn RecordBackend,
     page: &Page,
 ) -> Vec<ShownRow> {
     let settings = page
@@ -30,7 +34,32 @@ fn listed(
         .filter(|row| state.row_visible(row))
         .map(|row| ShownRow::of_setting(state, row));
     let shortcuts = shown_groups(state, page).flat_map(|group| of_group(state, group));
-    settings.chain(shortcuts).collect()
+    let listed = shown_lists(state, page).flat_map(|list| of_list(records, list));
+    settings.chain(shortcuts).chain(listed).collect()
+}
+
+fn shown_lists<'a>(
+    state: &'a State,
+    page: &'a Page,
+) -> impl Iterator<Item = &'a ListBlock> {
+    page.blocks()
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| state.block_visible(*index))
+        .filter_map(|(_, block)| match block {
+            Block::List(list) => Some(list),
+            _ => None,
+        })
+}
+
+fn of_list(
+    records: &dyn RecordBackend,
+    list: &ListBlock,
+) -> Vec<ShownRow> {
+    let Records::Ready(listed) = records.records(list.source()) else {
+        return Vec::new();
+    };
+    listed.iter().map(ShownRow::of_record).collect()
 }
 
 fn shown_groups<'a>(
@@ -60,7 +89,7 @@ fn of_group(
 
 impl SettingsView {
     pub fn shown(&self) -> Shown {
-        Shown::of(&self.state)
+        Shown::of(&self.state, self.records.as_ref())
     }
 }
 
@@ -68,7 +97,10 @@ impl SettingsView {
 mod tests {
     use gpui::TestAppContext;
 
+    use settings::{Line, Record};
+
     use super::*;
+    use crate::screen::pages::records::test_support::open_extensions;
     use crate::test_support::{inspect, open};
 
     #[gpui::test]
@@ -123,5 +155,17 @@ mod tests {
             .iter()
             .find(|row| row.key == key)
             .map(|row| (row.label.clone(), row.value.clone()))
+    }
+
+    #[gpui::test]
+    fn a_record_of_a_shown_list_is_a_row_saying_what_its_lines_say(cx: &mut TestAppContext) {
+        let grant = Record::new("mcp", "Give agents its tools")
+            .line(Line::plain("Needs approval"))
+            .line(Line::plain("Agents cannot call it"));
+        let (view, cx) = open_extensions(cx, "extensions", vec![grant]);
+        let shown = view.read_with(cx, |view, _| view.shown());
+        let row = shown.rows.iter().find(|row| row.key == "mcp").unwrap();
+        assert_eq!(row.label, "Give agents its tools");
+        assert_eq!(row.value, "Needs approval\nAgents cannot call it");
     }
 }

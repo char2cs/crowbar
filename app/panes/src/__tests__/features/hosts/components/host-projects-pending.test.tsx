@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { HostProjectsPending } from '@/features/hosts/components/host-projects-pending'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { useProjectStore } from '@/core/entities/selection/active-project'
 import {
   projectDTO,
@@ -10,6 +10,7 @@ import {
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import { streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
+import { followSpaces } from '@/core/entities/entity/follow-spaces'
 import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'
 
 beforeEach(() => {
@@ -66,14 +67,14 @@ function deliverProjects(
   projects: readonly (readonly [string, number])[],
 ) {
   projects.forEach(([id, order]) => deliverProject(daemon, id, order))
-  daemon.deliver({ t: 'synced', scope: 'projects' })
+  daemon.deliver({ t: 'synced', scope: 'spaces' })
 }
 
 function deliverProject(daemon: ReturnType<typeof streamDaemonFor>, id: string, order: number) {
   daemon.deliver({
     t: 'entity',
-    scope: 'projects',
-    kind: 'project',
+    scope: 'spaces',
+    kind: 'space',
     id,
     v: 1,
     data: projectDTO({ id, order }),
@@ -82,12 +83,15 @@ function deliverProject(daemon: ReturnType<typeof streamDaemonFor>, id: string, 
 
 describe('on the phone', () => {
   const h1 = streamDaemonFor('host-1')
+  let stopFollowing = () => {}
   beforeEach(() => {
     vi.spyOn(localDaemon, 'hasLocalDaemon').mockReturnValue(false)
     resetHostWorld()
+    stopFollowing = followSpaces()
     pairRemoteHost('host-1', 'Studio')
   })
   afterEach(() => {
+    stopFollowing()
     vi.restoreAllMocks()
     resetHostWorld()
   })
@@ -112,7 +116,7 @@ describe('on the phone', () => {
     render(<HostProjectsPending onProject={vi.fn()} onAddHost={vi.fn()} />)
     await act(async () => {})
 
-    act(() => h1.deliver({ t: 'synced', scope: 'projects' }))
+    act(() => h1.deliver({ t: 'synced', scope: 'spaces' }))
 
     expect(screen.getByText('Studio').closest('li')).toHaveTextContent('No projects')
     expect(screen.getByText('Laptop').closest('li')).not.toHaveTextContent('No projects')

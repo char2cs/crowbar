@@ -4,7 +4,7 @@ import {
   destroyHostRuntime,
   getHostRuntime,
   getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+} from '@/features/hosts/host-runtime-registry'
 import {
   loadProjects,
   pairRemoteHost,
@@ -12,15 +12,12 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
 import { toast } from '@/features/window/stores/notice/toast-store'
+import { entityStore } from '@/core/entities/entity/entity-store'
 import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 import type * as api from '@/lib/project/api'
 import * as agentApi from '@/features/agent/api/chat/agent-chat-commands'
 import { expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
-import {
-  resetEntities,
-  seedHome,
-  seedHomeTree,
-} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { resetEntities, seedHomeTree } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 vi.mock('@/features/agent/api/chat/agent-chat-commands', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/agent/api/chat/agent-chat-commands')>()),
@@ -40,12 +37,27 @@ describe('row-actions', () => {
     resetChatStore()
     resetEntities()
     seedHomeTree('proj-1', { chats: [{ id: 'chat-1', title: 'Fix the parser', order: 0 }] })
-    seedHome('proj-1', 'ws-home')
   })
 
   it('renaming a chat row calls renameChat, not renameWorkspaceBranch', async () => {
     await performRenameChat('chat-1', 'Parser rewrite')
-    expect(agentApi.renameChat).toHaveBeenCalledWith('ws-home', 'chat-1', 'Parser rewrite')
+    expect(agentApi.renameChat).toHaveBeenCalledWith('proj-1', 'chat-1', 'Parser rewrite')
+  })
+
+  it('shows the new title at once and the old one again when the rename is refused', async () => {
+    let refuse: (err: Error) => void = () => {}
+    vi.mocked(agentApi.renameChat).mockReturnValueOnce(
+      new Promise((_, reject) => {
+        refuse = reject
+      }),
+    )
+    const title = () => entityStore.getState().byKind.thread['chat-1']!.data.title
+
+    const renaming = performRenameChat('chat-1', 'Parser rewrite')
+    expect(title()).toBe('Parser rewrite')
+    refuse(new Error('no'))
+    await renaming
+    expect(title()).toBe('Fix the parser')
   })
 
   it('renaming a chat to its current title is a no-op', async () => {

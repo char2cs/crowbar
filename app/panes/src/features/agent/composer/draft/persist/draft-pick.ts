@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 
 export interface DraftPick {
   provider: string

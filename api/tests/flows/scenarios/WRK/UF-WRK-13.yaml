@@ -10,8 +10,9 @@ when:
       args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-001300000013, provider: claude}
       expect: {status: 201}
   - click: {target: row-7a130000-0000-4000-8000-001300000013}
-  - key: mod+n
-  - click: {target: ide-menu-Browser-7a130000-0000-4000-8000-001300000013}
+  - shell-wait: {id: "pane:p1", state: selected, deadline: 30s}
+  - key: mod+/
+  - click: {target: ide-menu-Browser-p1}
   - click: {target: browser-reload}
 then:
   - shell: {id: "target:browser-back", text: browser-back}

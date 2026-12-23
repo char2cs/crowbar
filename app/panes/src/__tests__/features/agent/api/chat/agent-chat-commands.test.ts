@@ -1,18 +1,15 @@
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const apiFetch = vi.fn()
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
-vi.mock('@/lib/workspace/scope/workspace-scope', () => ({
-  bindActiveWorkspaceId: () => {},
-  getWorkspaceScope: (id: string) => {
-    if (id === 'w1') return { projectId: 'p1', repoId: 'r1', wsId: 'w1' }
-    if (id === 'ws-home') return { projectId: 'p1', repoId: '', wsId: 'ws-home' }
-    return null
-  },
-  getOwningChatId: (id: string) => (id === 'w1' ? 'chat-w1' : null),
-}))
 
-import { chatEntity, putEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import {
+  chatEntity,
+  projectDTO,
+  putEntities,
+  resetEntities,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import * as api from '@/features/agent/api/chat/agent-chat-commands'
 import * as providersApi from '@/features/agent/api/provider/agent-providers-api'
 
@@ -20,15 +17,11 @@ type SubmitArgs = Parameters<typeof api.submitAgentPrompt>[0]
 type AnswerBody = Parameters<typeof api.answerChoice>[3]
 
 const PROMPTS = '/v1/spaces/p1/threads/c1/prompts'
-const PLACED_CHAT = {
-  id: 'c1',
-  workspaceId: 'w1',
-  title: 'T',
-  liveRunnerId: '',
-  terminalSessionId: '',
-  activeProviderId: 'provider-a',
-  createdAt: '2026-01-01T00:00:00Z',
-}
+beforeEach(() => {
+  resetEntities()
+  putEntities('space', [projectDTO({ id: 'p1' })])
+  putEntities('thread', [threadRecord({ thread: 'w1', spaceId: 'p1' })])
+})
 
 describe('agent-chat-commands', () => {
   beforeEach(() => apiFetch.mockReset())
@@ -119,7 +112,7 @@ describe('agent-chat-commands', () => {
   it('listProviders GETs', async () => {
     apiFetch.mockResolvedValue([{ id: 'provider-a', displayName: 'Provider A', icon: '<svg/>' }])
     const p = await providersApi.listProviders('w1')
-    expect(apiFetch.mock.calls[0][0]).toBe('/v1/spaces/p1/threads/providers')
+    expect(apiFetch.mock.calls[0][0]).toBe('/v1/providers')
     expect(p[0]).toMatchObject({ id: 'provider-a', displayName: 'Provider A' })
   })
 
@@ -153,24 +146,16 @@ describe('agent-chat-commands', () => {
     expect(JSON.parse(apiFetch.mock.calls[0]?.[1]?.body)).toEqual(body)
   })
 
-  describe('chat folders + placement', () => {
-    it('setChatPlacement PATCHes {parentId, order} to the placement route and unwraps {chat, shifted}', async () => {
-      const folder = { id: 'f1', workspaceId: 'w1', title: 'F1', parentId: '', order: 3 }
-      apiFetch.mockResolvedValueOnce({ chat: PLACED_CHAT, shifted: [folder] })
-      const { chat, shifted } = await api.setChatPlacement('w1', 'c1', { parentId: 'f1', order: 2 })
+  describe('placement', () => {
+    it('setChatPlacement PATCHes {parentId, index, requestId} and answers the id', async () => {
+      apiFetch.mockResolvedValueOnce({ id: 'c1' })
+      const move = { parentId: 'f1', index: 2, requestId: 'req-1' }
+      await expect(api.setChatPlacement('w1', 'c1', move)).resolves.toEqual({ id: 'c1' })
       expect(apiFetch.mock.calls[0][0]).toBe('/v1/spaces/p1/threads/c1/placement')
       expect(apiFetch.mock.calls[0][1]).toMatchObject({
         method: 'PATCH',
-        body: JSON.stringify({ parentId: 'f1', order: 2 }),
+        body: JSON.stringify(move),
       })
-      expect(chat).toMatchObject({ id: 'c1', parentId: '', order: 0 })
-      expect(shifted[0]).toMatchObject({ id: 'f1', order: 3 })
-    })
-
-    it('setChatPlacement defaults shifted to [] when the backend omits it', async () => {
-      apiFetch.mockResolvedValueOnce({ chat: PLACED_CHAT })
-      const { shifted } = await api.setChatPlacement('w1', 'c1', { parentId: '', order: 0 })
-      expect(shifted).toEqual([])
     })
   })
 })

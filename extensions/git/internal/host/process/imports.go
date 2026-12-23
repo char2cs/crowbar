@@ -3,11 +3,14 @@ package process
 import (
 	"go.bytecodealliance.org/cm"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	witprocess "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/process"
 )
 
 type Imports struct {
-	Run func(
+	Release handover.Release
+	Run     func(
 		cmd witprocess.Command,
 	) cm.Result[witprocess.ErrorShape, uint32, witprocess.Error]
 	Read func(

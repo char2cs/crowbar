@@ -8,7 +8,7 @@ const { openPreview, exists, openWorkspaceLinkInBrowserTab } = vi.hoisted(() => 
   openWorkspaceLinkInBrowserTab: vi.fn(async () => {}),
 }))
 vi.mock('@/features/editor/documents/open/open-preview', () => ({ openPreview }))
-vi.mock('@/features/file-system/controllers/platform', () => ({ exists }))
+vi.mock('@/features/file-system/directory/platform', () => ({ exists }))
 vi.mock('@/lib/workspace/workspace-link', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/workspace/workspace-link')>()),
   openWorkspaceLinkInBrowserTab,

@@ -1,6 +1,7 @@
 package setting_test
 
 import (
+	"cmp"
 	"context"
 	"maps"
 	"net/http"
@@ -27,6 +28,27 @@ type storeKey struct {
 
 type fakeStore struct {
 	values map[storeKey]domainsetting.Value
+}
+
+func (f *fakeStore) ListByPrefix(
+	_ context.Context,
+	id extension.ID,
+) (
+	held []domainsetting.Value,
+	err error,
+) {
+	for _, value := range f.values {
+		if value.Key.Prefix() == id.String() {
+			held = append(held, value)
+		}
+	}
+	slices.SortFunc(held, func(
+		a domainsetting.Value,
+		b domainsetting.Value,
+	) int {
+		return cmp.Or(cmp.Compare(a.Key, b.Key), cmp.Compare(a.Space, b.Space))
+	})
+	return held, nil
 }
 
 func (f *fakeStore) Get(

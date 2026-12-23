@@ -186,7 +186,11 @@ describe('ShellWebSocket', () => {
     const lookup = vi.fn(async () => new Response(RELAY, { status: 200 }))
     vi.stubGlobal('fetch', lookup)
     const shell = new ShellWebSocket('/v1/stream', 'local')
+    const onclose = vi.fn()
+    shell.onclose = onclose
     shell.close()
+    shell.close()
+    expect(onclose).toHaveBeenCalledTimes(1)
     await vi.waitFor(() => expect(lookup).toHaveBeenCalled())
     await lookup.mock.results[0]!.value
     expect(shell.readyState).toBe(3)

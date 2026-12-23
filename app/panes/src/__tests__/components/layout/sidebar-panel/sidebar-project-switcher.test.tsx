@@ -1,16 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 import { RowMetricsContext, TOUCH_ROW_METRICS } from '@/components/sidebar/row/row-metrics'
 import { SidebarProjectSwitcher } from '@/components/layout/sidebar-panel/sidebar-project-switcher'
 import { performRenameProject } from '@/components/sidebar/row/row-actions'
-import {
-  destroyHostRuntime,
-  getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection/connection-store'
 import {
   loadProjects,
@@ -18,9 +15,10 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
 import { streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
+import { followSpaces } from '@/core/entities/entity/follow-spaces'
 import { projectDTO } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { selectProjects, useSelect } from '@/core/entities/selection/select'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { selectSpaces, useSelect } from '@/core/entities/selection/select'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 
 vi.mock('@/components/sidebar/row/row-actions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/components/sidebar/row/row-actions')>()),
@@ -38,11 +36,11 @@ beforeEach(() => {
   apiFetch.mockResolvedValue(undefined)
 })
 
-const project = (id: string, name = id): Project => ({
+const project = (id: string, name = id): HostedSpace => ({
   id,
   name,
-  path: `/repos/${id}`,
-  lastActivity: new Date('2026-08-28T00:00:00Z'),
+  root: `/repos/${id}`,
+  order: 0,
   hostId: 'local',
 })
 
@@ -127,7 +125,7 @@ describe('SidebarProjectSwitcher', () => {
   })
 
   describe('the leading + is revealed by hover only once the host has several projects', () => {
-    const plusFor = (projects: Project[]) => {
+    const plusFor = (projects: HostedSpace[]) => {
       render(
         <SidebarProjectSwitcher
           projects={projects}
@@ -214,13 +212,13 @@ describe('SidebarProjectSwitcher', () => {
   })
 
   describe('the active project’s host', () => {
-    const onHost = (id: string, name: string, hostId: string): Project => ({
+    const onHost = (id: string, name: string, hostId: string): HostedSpace => ({
       ...project(id, name),
       hostId,
     })
     const setStatus = (hostId: string, status: HostStatus) =>
       act(() => getOrCreateHostRuntime(hostId).getState().setStatus(status))
-    const renderSwitcher = (projects: Project[]) =>
+    const renderSwitcher = (projects: HostedSpace[]) =>
       render(
         <SidebarProjectSwitcher
           projects={projects}
@@ -347,13 +345,13 @@ describe('SidebarProjectSwitcher', () => {
   })
 
   describe('another project’s host', () => {
-    const onHost = (id: string, name: string, hostId: string): Project => ({
+    const onHost = (id: string, name: string, hostId: string): HostedSpace => ({
       ...project(id, name),
       hostId,
     })
     const setStatus = (status: HostStatus) =>
       act(() => getOrCreateHostRuntime('h1').getState().setStatus(status))
-    const renderSwitcher = (projects: Project[]) =>
+    const renderSwitcher = (projects: HostedSpace[]) =>
       render(
         <SidebarProjectSwitcher
           projects={projects}
@@ -425,7 +423,7 @@ describe('SidebarProjectSwitcher', () => {
 describe('the projects each host streams', () => {
   const h1 = streamDaemonFor('h1')
   function Switcher() {
-    const projects = useSelect(selectProjects)
+    const projects = useSelect(selectSpaces)
     return (
       <SidebarProjectSwitcher projects={projects} activeProjectId="" onSelectProject={vi.fn()} />
     )
@@ -434,22 +432,25 @@ describe('the projects each host streams', () => {
     act(() => {
       h1.deliver({
         t: 'entity',
-        scope: 'projects',
-        kind: 'project',
+        scope: 'spaces',
+        kind: 'space',
         id,
         v: 1,
         data: projectDTO({ id, name }),
       })
-      h1.deliver({ t: 'synced', scope: 'projects' })
+      h1.deliver({ t: 'synced', scope: 'spaces' })
     })
   const mark = (name: RegExp) => screen.queryByRole('button', { name })
 
+  let stopFollowing = () => {}
   beforeEach(async () => {
     resetHostWorld()
+    stopFollowing = followSpaces()
     pairRemoteHost('h1', 'homelab-prox')
     await act(async () => getOrCreateHostRuntime('h1').getState().setStatus('up'))
   })
   afterEach(() => {
+    stopFollowing()
     destroyHostRuntime('h1')
     resetHostWorld()
   })

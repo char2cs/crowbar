@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createStaticEditor, PlateStatic } from 'platejs/static'
-import { CalloutKitStatic } from '@/components/editor/plugins/insert/callout-kit-static'
+import { CalloutKitStatic } from '@/components/editor/plugins/callout-kit-static'
 
 function renderStatic(element: Record<string, unknown>) {
   const editor = createStaticEditor({

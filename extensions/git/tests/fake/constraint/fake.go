@@ -4,6 +4,8 @@ import (
 	"errors"
 	"slices"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	"go.bytecodealliance.org/cm"
 
 	witconstraints "github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/constraints"
@@ -82,6 +84,7 @@ func fakeRulesOf(rules []witconstraints.Constraint) (mapped []Constraint) {
 
 func Table(source *Fake) hostconstraint.Imports {
 	return hostconstraint.Imports{
+		Release: handover.Free,
 		Set: func(
 			target witconstraints.Target,
 			rules cm.List[witconstraints.Constraint],

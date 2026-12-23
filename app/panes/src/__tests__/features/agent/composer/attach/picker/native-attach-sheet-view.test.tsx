@@ -20,7 +20,7 @@ vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({
     uploadedFile(input),
   ),
 }))
-vi.mock('@/features/file-system/lib/tauri-file-drop', () => ({ useTauriFileDrop: vi.fn() }))
+vi.mock('@/features/file-system/tauri-file-drop', () => ({ useTauriFileDrop: vi.fn() }))
 
 const chrome = vi.hoisted(() => ({
   native: false,

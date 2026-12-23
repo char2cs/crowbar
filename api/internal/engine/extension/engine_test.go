@@ -42,9 +42,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/storage"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
@@ -76,6 +78,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit"
 	witabi "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/abi"
+	witoperations "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/operations"
+	witprocess "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/process"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/submit"
@@ -119,6 +123,7 @@ type memory[T any, K comparable] struct {
 	mu    sync.Mutex
 	items map[K]T
 	key   func(T) K
+	found func()
 }
 
 func newMemory[T any, K comparable](
@@ -134,6 +139,9 @@ func (m *memory[T, K]) FindByKey(
 	*T,
 	error,
 ) {
+	if m.found != nil {
+		m.found()
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	item, found := m.items[id]
@@ -256,12 +264,17 @@ type guest struct {
 	opened     int
 	compiles   int
 	compileErr error
+	openErr    error
+	closeErr   error
+	unloaded   int
+	loaded     int
 	hosts      []wit.Imports
 	during     func()
 	within     func(ctx context.Context)
 	outcome    wittypes.ToolOutcome
 	migrated   witabi.Result[witabi.Unit, string]
 	failure    error
+	trap       error
 	items      []wittypes.SlotItem
 	value      string
 }
@@ -290,11 +303,27 @@ func (g *guest) called(
 	return matching
 }
 
+func (g *guest) forget() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.calls, g.hosts = nil, nil
+	g.opened, g.compiles, g.unloaded, g.loaded = 0, 0, 0, 0
+}
+
 func (g *guest) answer() string {
 	if g.value == "" {
 		return "done"
 	}
 	return g.value
+}
+
+func (g *guest) modules() (
+	compiled int,
+	closed int,
+) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.loaded, g.unloaded
 }
 
 func (g *guest) instances() int {
@@ -337,7 +366,7 @@ func (i guestInstance) Call(
 	case "serve":
 		return []any{witabi.Result[string, wittypes.Error]{Ok: "{}"}}, nil
 	case "migrate":
-		return []any{i.guest.migrated}, nil
+		return []any{i.guest.migrated}, i.guest.trap
 	}
 	return nil, nil
 }
@@ -346,10 +375,10 @@ func (guestInstance) Usage() runguest.Usage {
 	return runguest.Usage{Held: true, Memory: 4096}
 }
 
-func (guestInstance) Close(
+func (i guestInstance) Close(
 	_ context.Context,
 ) error {
-	return nil
+	return i.guest.closeErr
 }
 
 type fakeWasm struct {
@@ -367,7 +396,25 @@ func (f fakeWasm) Compile(
 	f.guest.mu.Lock()
 	defer f.guest.mu.Unlock()
 	f.guest.compiles++
-	return nil, f.guest.compileErr
+	if f.guest.compileErr != nil {
+		return nil, f.guest.compileErr
+	}
+	f.guest.loaded++
+	return idleModule{guest: f.guest}, nil
+}
+
+type idleModule struct {
+	loader.Module
+	guest *guest
+}
+
+func (m idleModule) Close(
+	_ context.Context,
+) error {
+	m.guest.mu.Lock()
+	defer m.guest.mu.Unlock()
+	m.guest.unloaded++
+	return nil
 }
 
 func (f fakeWasm) Instantiate(
@@ -381,6 +428,9 @@ func (f fakeWasm) Instantiate(
 ) {
 	f.guest.mu.Lock()
 	defer f.guest.mu.Unlock()
+	if f.guest.openErr != nil {
+		return nil, f.guest.openErr
+	}
 	f.guest.opened++
 	f.guest.hosts = append(f.guest.hosts, imports)
 	return guestInstance{guest: f.guest}, nil
@@ -543,6 +593,24 @@ func (unusedPaths) Allocated(
 	return nil, nil
 }
 
+type nothingToCommit struct{}
+
+func (nothingToCommit) Check(
+	_ string,
+	_ []byte,
+) error {
+	return nil
+}
+
+func (nothingToCommit) Commit(
+	_ context.Context,
+	_ domainextension.ID,
+	_ changeset.Changes,
+	transaction func(write func(native any) error) error,
+) error {
+	return transaction(func(any) error { return nil })
+}
+
 type storageUsage struct{}
 
 func (storageUsage) Used(
@@ -566,13 +634,14 @@ type rig struct {
 	finish  *operationFinisher
 	lease   *operationLease
 	state   *os.Root
-	records *memory[registry.Record, domainextension.ID]
-	books   *memory[registry.Book, domainextension.ID]
+	records portstore.Backend[registry.Record, domainextension.ID]
+	books   portstore.Backend[registry.Book, domainextension.ID]
 	rules   *memory[record.Constraint, string]
 	home    string
 	emits   *txEmitter
 	signals *signaler
 	grants  portsignal.Emitter
+	retirer *settingRetirer
 }
 
 func newRig(
@@ -600,17 +669,19 @@ func newRig(
 	spaces := Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 	ignored := &recordingIgnore{}
 	finisher := &operationFinisher{failed: map[string]string{}}
-	lease := &operationLease{lapsed: map[string]string{}}
+	lease := &operationLease{lapsed: map[string]problem.Problem{}}
 	taken := &guest{outcome: wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
+	retirer := &settingRetirer{}
 	ports := wire.Ports{
-		Registry: reg,
-		Wasm:     fakeWasm{guest: taken, entries: 3},
-		Broker:   engine,
-		Logger:   logger,
-		Home:     home,
-		UserHome: t.TempDir(),
-		State:    state,
+		Identifiers: mintedTrace{},
+		Registry:    reg,
+		Wasm:        fakeWasm{guest: taken, entries: 3},
+		Broker:      engine,
+		Logger:      logger,
+		Home:        home,
+		UserHome:    t.TempDir(),
+		State:       state,
 		Folders: wire.FolderPorts{
 			Lister:      ownedFolders{folders: []folder.Folder{{OwnerKey: "worktree-a"}}},
 			Writer:      folderWriter{},
@@ -640,6 +711,7 @@ func newRig(
 			Blobs:   blobReader{},
 			Puts:    blobWriter{},
 			Usage:   storageUsage{},
+			Commits: nothingToCommit{},
 		},
 		Stores: wire.Stores{
 			Idempotency: newMemory(func(item record.Idempotency) string { return item.Key }),
@@ -649,10 +721,11 @@ func newRig(
 		},
 		Spaces:   spaces,
 		Settings: settingReader{},
+		Retirer:  retirer,
 		Emitter:  emits,
 		Signals:  signals,
 	}
-	r = &rig{grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, lease: lease, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals}
+	r = &rig{grants: emitter{}, ports: ports, clock: clock, broker: engine, reg: reg, guest: taken, ignore: ignored, finish: finisher, lease: lease, state: state, records: records, books: books, rules: rules, home: home, emits: emits, signals: signals, retirer: retirer}
 	r.restart(t, nil)
 	return r
 }
@@ -869,7 +942,9 @@ func (r *rig) turnOn(
 ) {
 	t.Helper()
 	r.install(t)
-	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+	require.NoError(t, inflight.WriteMarker(r.state, inflight.Marker{Clean: true}))
+	r.guest.forget()
 }
 
 const (
@@ -910,9 +985,9 @@ func TestLifecycle(t *testing.T) {
 
 	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrUnavailable)
 
-	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 	require.NoError(t, r.callTimes(t, 1))
-	require.Equal(t, 1, r.guest.instances())
+	require.Equal(t, 2, r.guest.instances())
 
 	r.guest.failure = &crash.Error{Action: "action", Cause: errors.New("trap")}
 	require.ErrorIs(t, r.callTimes(t, 1), fault.ErrFailed)
@@ -1497,7 +1572,7 @@ func (c displayCase) check(t *testing.T) {
 	r := newRig(t)
 	r.install(t)
 	if !c.off {
-		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 	}
 
 	name, enabled := r.ext.Display.Display(c.id)
@@ -1814,7 +1889,7 @@ func (f *operationFinisher) reasonOf(
 
 type operationLease struct {
 	mu     sync.Mutex
-	lapsed map[string]string
+	lapsed map[string]problem.Problem
 }
 
 func (*operationLease) Hold(
@@ -1826,15 +1901,15 @@ func (*operationLease) Hold(
 func (l *operationLease) Lapse(
 	_ context.Context,
 	id string,
-	reason string,
+	failure problem.Problem,
 ) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.lapsed[id] = reason
+	l.lapsed[id] = failure
 	return nil
 }
 
-func (l *operationLease) reasons() map[string]string {
+func (l *operationLease) reasons() map[string]problem.Problem {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return maps.Clone(l.lapsed)
@@ -1856,6 +1931,10 @@ func (*operationLease) SaveState(
 ) error {
 	return nil
 }
+
+type mintedTrace struct{}
+
+func (mintedTrace) New() string { return "minted-trace" }
 
 type operationStarter struct{}
 
@@ -2408,6 +2487,10 @@ func TestFolderConstraintsConstraints(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
+			held, err := r.ext.View.ConstraintsByFolder(t.Context(), demoID)
+			require.NoError(t, err)
+			assert.Len(t, held["folder-1"], 1)
+			assert.Len(t, held, 1)
 		})
 	}
 }
@@ -2485,4 +2568,192 @@ func TestBootPassRun(t *testing.T) {
 	r.turnOn(t)
 
 	require.NoError(t, view.Boot(r.ext.Process)(t.Context()))
+}
+
+func (f folderLister) ByKey(
+	ctx context.Context,
+	owner domainextension.ID,
+	spaceID string,
+	key folder.Key,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := f.List(ctx, owner, spaceID)
+	for _, one := range listed {
+		if one.OwnerKey == string(key) {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (f folderLister) ByID(
+	ctx context.Context,
+	owner domainextension.ID,
+	spaceID string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := f.List(ctx, owner, spaceID)
+	for _, one := range listed {
+		if one.ID == id {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (o ownedFolders) ByKey(
+	ctx context.Context,
+	owner domainextension.ID,
+	spaceID string,
+	key folder.Key,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := o.List(ctx, owner, spaceID)
+	for _, one := range listed {
+		if one.OwnerKey == string(key) {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+func (o ownedFolders) ByID(
+	ctx context.Context,
+	owner domainextension.ID,
+	spaceID string,
+	id string,
+) (
+	folder.Folder,
+	bool,
+	error,
+) {
+	listed, err := o.List(ctx, owner, spaceID)
+	for _, one := range listed {
+		if one.ID == id {
+			return one, true, err
+		}
+	}
+	return folder.Folder{}, false, err
+}
+
+type moduleCase struct {
+	name string
+	run  func(t *testing.T, r *rig)
+}
+
+func TestModules_AreClosedOnceTheirInstancesAreGone(t *testing.T) {
+	cases := []moduleCase{
+		{"a start and a stop", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			require.NoError(t, r.callTimes(t, 1))
+			require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+		}},
+		{"an update with a migration", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			require.NoError(t, r.callTimes(t, 1))
+			_, err := r.installAt(t, nextVersion, grownStorage)
+			require.NoError(t, err)
+		}},
+		{"an instance that cannot open", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			r.guest.openErr = errors.New("no memory left")
+			require.Error(t, r.callTimes(t, 1))
+			require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+		}},
+		{"a migration whose instance cannot open", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.install(t)
+			r.guest.openErr = errors.New("no memory left")
+			require.Error(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
+		}},
+		{"a shutdown", func(
+			t *testing.T,
+			r *rig,
+		) {
+			t.Helper()
+			r.turnOn(t)
+			require.NoError(t, r.callTimes(t, 1))
+			require.NoError(t, r.ext.Process.Shutdown(context.Background()))
+		}},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+
+			tt.run(t, r)
+
+			compiled, closed := r.guest.modules()
+			require.Positive(t, compiled)
+			require.Equal(t, compiled, closed)
+		})
+	}
+}
+
+func withGitProcess(
+	manifest string,
+) string {
+	return strings.NewReplacer(
+		"name: Demo", "name: Git",
+		"net: [example.org]", "net: [example.org]\n  - process: { git: { program: git, env: [] } }",
+	).Replace(manifest)
+}
+
+func (r *rig) cutsABranch(
+	t *testing.T,
+) func(ctx context.Context) {
+	t.Helper()
+	return func(ctx context.Context) {
+		imports := r.guest.hosts[len(r.guest.hosts)-1]
+		started, err := imports.Operations.Start(ctx, "git.worktree-add", "job", nil, nil)
+		require.NoError(t, err)
+		require.False(t, started.Failed, "%v", started.Err)
+		ran, err := imports.Process.Run(ctx, witprocess.Command{Template: "git"})
+		require.NoError(t, err)
+		require.True(t, ran.Failed)
+		if ctx.Err() != nil {
+			r.guest.failure = &crash.Error{Action: "action", Cause: ctx.Err()}
+			return
+		}
+		ended, err := started.Ok.Finish(ctx, witoperations.OutcomeFailed{Value: "needs approval"})
+		require.NoError(t, err)
+		require.False(t, ended.Failed, "%v", ended.Err)
+	}
+}
+
+func TestARevokedProcessGrantEndsAnUntracedBranchCut(t *testing.T) {
+	r := newRig(t)
+	r.bootGit(t, demoVersion, withGitProcess)
+	require.NoError(t, r.ext.Grant.Revoke(t.Context(), "git:process:git", decision()))
+	r.guest.within = r.cutsABranch(t)
+
+	_, err := r.ext.Action.Prepare(t.Context(), gitID, "demo.act", event.UserOrigin(), inSpaceOne(), "{}")
+
+	require.ErrorIs(t, err, fault.ErrFailed)
+	require.Equal(t, map[string]problem.Problem{"op-1": {Code: problem.NeedsApproval, Message: "Git needs approval in Settings › Extensions", Extension: "git"}}, r.lease.reasons())
+	require.Empty(t, r.finish.reasonOf("op-1"))
 }

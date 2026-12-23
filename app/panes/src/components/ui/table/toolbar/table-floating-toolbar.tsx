@@ -15,9 +15,9 @@ import {
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover'
 import { useRender } from '@base-ui/react/use-render'
 
-import { ExpandedSelectionToolbarContent } from '@/components/ui/floating-toolbar/expanded-selection-toolbar-content'
+import { ExpandedSelectionToolbarContent } from '@/components/ui/table/toolbar/expanded-selection-toolbar-content'
 import type { SingleCellHandlers } from '../cell/single-cell-handlers'
-import { SingleCellToolbarContent } from '../cell/single-cell-toolbar-content'
+import { SingleCellToolbarContent } from './single-cell-toolbar-content'
 import { TableToolbarAnchor } from './table-toolbar-anchor'
 
 const READY_DELAY_MS = 150

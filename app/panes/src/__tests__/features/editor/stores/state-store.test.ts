@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { EDITOR_CONSTANTS } from '@/features/editor/config/constants'
+import { EDITOR_CONSTANTS } from '@/features/editor/lib/constants'
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
 
 const pos = (line: number, column = 0) => ({ line, column, offset: line * 100 + column })
@@ -47,6 +47,14 @@ describe('useEditorStateStore', () => {
       scrollTop: 5,
       scrollLeft: 0,
     })
+  })
+
+  it('does not publish again for a cursor the active view already holds', () => {
+    actions().setActiveEditorViewKey('v1')
+    actions().setCursorAndSelection(pos(2))
+    const before = useEditorStateStore.getState()
+    actions().setCursorAndSelection(pos(2))
+    expect(useEditorStateStore.getState()).toBe(before)
   })
 
   it('returns a copy of the cached cursor position', () => {

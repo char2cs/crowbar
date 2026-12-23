@@ -11,7 +11,7 @@ pub(super) enum RowActivity {
 }
 
 impl RowActivity {
-    pub(crate) fn of(row: &Row) -> Self {
+    pub(super) fn of(row: &Row) -> Self {
         let phase = row.operation.as_ref().map(|operation| &operation.phase);
         match (phase, row.activity) {
             (Some(OperationPhase::Failed { .. }), _) => Self::Failed,
@@ -34,6 +34,7 @@ mod tests {
             phase,
             id: None,
             detail: None,
+            dismissible: true,
         }
     }
 

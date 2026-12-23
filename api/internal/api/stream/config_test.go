@@ -500,8 +500,56 @@ func (wireDecorations) Snapshot(
 	view decorationview.SnapshotView,
 	err error,
 ) {
-	return decorationview.SnapshotView{Revision: 4, Entries: []decorationview.EntryView{{
-		Owner: "git", Space: spaceID, TargetKind: "thread", TargetID: "t-ready", Surface: "row.badges",
-		Items: []byte(`[{"kind":"badge","data":{"text":"M"}}]`),
-	}}}, nil
+	placed, err := wireDecorationPlacements()
+	if err != nil {
+		return view, err
+	}
+	view.Revision = 4
+	for _, one := range placed {
+		items, err := json.Marshal([]wireItem{one.item})
+		if err != nil {
+			return view, err
+		}
+		view.Entries = append(view.Entries, decorationview.EntryView{
+			Owner: "git", Space: spaceID, TargetKind: "thread", TargetID: "t-ready", Surface: one.surface,
+			Items: items,
+		})
+	}
+	return view, nil
+}
+
+func (w wireTree) ShownFolder(
+	ctx context.Context,
+	spaceID string,
+	id string,
+) (
+	folderview.View,
+	bool,
+	error,
+) {
+	snapshot, err := w.Tree(ctx, spaceID)
+	for _, view := range snapshot.Tree.Folders {
+		if view.ID == id {
+			return view, true, err
+		}
+	}
+	return folderview.View{}, false, err
+}
+
+func (w wireTree) ShownThread(
+	ctx context.Context,
+	spaceID string,
+	id string,
+) (
+	folderview.ThreadView,
+	bool,
+	error,
+) {
+	snapshot, err := w.Tree(ctx, spaceID)
+	for _, view := range snapshot.Tree.Threads {
+		if view.Thread == id {
+			return view, true, err
+		}
+	}
+	return folderview.ThreadView{}, false, err
 }

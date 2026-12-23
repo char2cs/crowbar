@@ -6,10 +6,10 @@ const { client, setSyntaxHighlightingFilePath } = vi.hoisted(() => ({
   client: { status: vi.fn(), onDocumentOpened: vi.fn(() => () => {}) },
   setSyntaxHighlightingFilePath: vi.fn(async () => {}),
 }))
-vi.mock('@/features/editor/lsp/client/lsp-client', () => ({
+vi.mock('@/features/editor/lsp/lsp-client', () => ({
   LspClient: { getInstance: () => client },
 }))
-vi.mock('@/features/editor/extensions/builtin/syntax-highlighting', () => ({
+vi.mock('@/features/editor/lib/grammar/syntax-highlighting', () => ({
   setSyntaxHighlightingFilePath,
 }))
 
@@ -17,7 +17,7 @@ import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/win
 import { EditorStatusActions } from '@/features/editor/components/toolbar/editor-status-actions'
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { workspaceRef } from '@/lib/api/document/documents'
 
 function preferencesButton(): HTMLElement {

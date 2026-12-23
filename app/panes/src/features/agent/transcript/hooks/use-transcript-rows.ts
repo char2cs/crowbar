@@ -9,8 +9,8 @@ import type { ItemMap } from '@/features/agent/stores/item/item-map'
 import { openingPrompt } from '@/features/agent/stores/outbox/outbox'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
-import type { UserItem } from '@/features/agent/stores/item/kind/user-item'
-import { placesOf, samePlace } from '@/features/agent/transcript/lib/row/row-places'
+import type { UserItem } from '@/features/agent/stores/item/dialogue/user-item'
+import { placesOf, samePlace } from '@/features/agent/transcript/lib/layout/row-places'
 import type { RowPlace } from '@/features/agent/transcript/rows/row-place'
 
 export const NO_OUTBOX: OutboxItem[] = []

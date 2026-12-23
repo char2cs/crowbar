@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { showingLayout, viewChatIds } from '@/features/panes/lib/view/view-state'
 import { getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
 import {

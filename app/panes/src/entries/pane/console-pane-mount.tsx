@@ -3,12 +3,12 @@ import { createRoot, type Root } from 'react-dom/client'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { createConsoleController } from '@/features/console/lib/controller/controller'
 import type { ConsoleController } from '@/features/console/lib/controller/console-controller'
-import { useConsoleStore } from '@/features/console/stores/console-store'
+import { useConsoleStore } from '@/features/console/console-store'
 import { openTransport } from '@/features/hosts/lib/transport/open-transport'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import { ConsolePane } from './console-pane'
-import { FontStyleInjector } from '@/features/settings/components/font/font-style-injector'
+import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 
 const BROWSER_TIMERS = {
   set: (fn: () => void, ms: number) => setTimeout(fn, ms),

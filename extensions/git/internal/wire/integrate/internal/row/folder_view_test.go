@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
+
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	lifecycle "github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
@@ -284,9 +286,11 @@ type refreshedFolders struct {
 
 func (r *refreshedFolders) Refresh(
 	_ string,
-	stored store.Entry,
+	stored ...store.Entry,
 ) error {
-	r.keys = append(r.keys, stored.Spec.Key)
+	for _, entry := range stored {
+		r.keys = append(r.keys, entry.Spec.Key)
+	}
 	return r.failure
 }
 
@@ -363,6 +367,7 @@ func (h hostOperations) Start(
 
 func (h hostOperations) imports() hostoperation.Imports {
 	return hostoperation.Imports{
+		Release: handover.Free,
 		Start: func(
 			kind string,
 			label string,

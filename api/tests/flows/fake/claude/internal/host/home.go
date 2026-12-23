@@ -62,6 +62,21 @@ func (h Home) TranscriptPath(
 	return filepath.Join(h.Dir, projectsDir, slug, filepath.Base(sessionID)+transcriptSuffix)
 }
 
+func (h Home) SessionPath(
+	cwd string,
+	sessionID string,
+) string {
+	own := h.TranscriptPath(cwd, sessionID)
+	if _, err := os.Stat(own); err == nil {
+		return own
+	}
+	others, err := filepath.Glob(filepath.Join(h.Dir, projectsDir, "*", filepath.Base(own)))
+	if err != nil || len(others) != 1 {
+		return own
+	}
+	return others[0]
+}
+
 func (h Home) Resumable(
 	cwd string,
 	sessionID string,
@@ -73,7 +88,7 @@ func (h Home) HasSession(
 	cwd string,
 	sessionID string,
 ) bool {
-	_, err := os.Stat(h.TranscriptPath(cwd, sessionID))
+	_, err := os.Stat(h.SessionPath(cwd, sessionID))
 	return err == nil
 }
 
@@ -81,7 +96,7 @@ func (h Home) WriteSession(
 	cwd string,
 	sessionID string,
 ) error {
-	transcript := h.TranscriptPath(cwd, sessionID)
+	transcript := h.SessionPath(cwd, sessionID)
 	if err := os.MkdirAll(filepath.Clean(filepath.Dir(transcript)), DirectoryMode); err != nil {
 		return fmt.Errorf("write session: %w", err)
 	}
@@ -101,6 +116,16 @@ func (h Home) RecordLaunch(
 	entry := fmt.Sprintf("argv: %s\ncwd: %s\npid: %d\nat: %d\n", strings.Join(args, " "), cwd, pid, at.UnixNano())
 	if err := h.record(launchDir, sessionID, entry); err != nil {
 		return fmt.Errorf("record launch: %w", err)
+	}
+	return nil
+}
+
+func (h Home) RecordReady(
+	sessionID string,
+	at time.Time,
+) error {
+	if err := h.record(launchDir, sessionID, fmt.Sprintf("ready: %d\n", at.UnixNano())); err != nil {
+		return fmt.Errorf("record ready: %w", err)
 	}
 	return nil
 }

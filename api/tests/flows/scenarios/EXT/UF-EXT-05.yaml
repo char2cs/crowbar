@@ -30,6 +30,8 @@ when:
       action: extension.action
       args: {id: workflow, actionId: workflow.revision, origin: user}
       expect: {/value: "0"}
+  - surface: shell
+    click: {target: rail-extension-workflow}
 then:
   - get:
       action: extension.list

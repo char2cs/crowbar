@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event/journal"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	factpkg "github.com/char2cs/crowbar/api/internal/domain/operation/fact"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func Lapse(
@@ -21,7 +22,7 @@ func Lapse(
 	ops store.Operations,
 	clock factpkg.Clock,
 	id string,
-	reason string,
+	failure problem.Problem,
 ) (
 	op domainoperation.Operation,
 	err error,
@@ -34,7 +35,7 @@ func Lapse(
 		domainoperation.Operation,
 		error,
 	) {
-		return lapseIn(ctx, tx, id, now, reason)
+		return lapseIn(ctx, tx, id, now, failure)
 	})
 }
 
@@ -43,12 +44,12 @@ func lapseIn(
 	tx store.Tx,
 	id string,
 	now time.Time,
-	reason string,
+	failure problem.Problem,
 ) (
 	lapsed domainoperation.Operation,
 	err error,
 ) {
-	saved, err := txpkg.MutateIn(ctx, tx, id, now, lapsing(reason))
+	saved, err := txpkg.MutateIn(ctx, tx, id, now, lapsing(failure))
 	if err != nil {
 		return domainoperation.Operation{}, err
 	}
@@ -63,7 +64,7 @@ func lapseIn(
 }
 
 func lapsing(
-	reason string,
+	failure problem.Problem,
 ) txpkg.Change {
 	return func(
 		op domainoperation.Operation,
@@ -72,7 +73,7 @@ func lapsing(
 		domainoperation.Operation,
 		error,
 	) {
-		return op.Lapse(now, reason)
+		return op.Lapse(now, failure)
 	}
 }
 
@@ -82,7 +83,7 @@ func encodeLapsed(
 	fact []byte,
 	err error,
 ) {
-	payload, err := json.Marshal(lapsedPayload{Reason: op.Lease.Reason})
+	payload, err := json.Marshal(lapsedPayload{Reason: op.Error.Message})
 	if err != nil {
 		return nil, fmt.Errorf("encode payload: %w", err)
 	}

@@ -58,7 +58,7 @@ function previewOf(props: CodeBlockProps, renderer: SlotBlockRenderer | undefine
     return <TextAttachmentPill text={codeBlockSource(element)} />
   }
   const ref = extensionAttachmentRef(element.lang)
-  return ref && <ExtensionAttachmentChip typeId={ref.typeId} />
+  return ref && <ExtensionAttachmentChip typeId={ref.typeId} blobKey={ref.blobKey} />
 }
 
 export function useCodeBlockPreview(props: CodeBlockProps) {

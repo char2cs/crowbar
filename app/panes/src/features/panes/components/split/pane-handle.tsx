@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button/button'
 import { cn } from '@/lib/styling/class-names'
 import { DragGhost } from '@/components/layout/drag-ghost/drag-ghost'
 import { DropIndicator } from '@/components/layout/drop-indicator/drop-indicator'
-import { useSidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
+import { useSidebarDrag } from '@/components/sidebar/drag-session/use-sidebar-drag'
 import { FALLBACK_TAB_PX } from '@/components/sidebar/view-tab/tab-strip-drag'
 import {
   performRecentsDrop,
@@ -15,11 +15,11 @@ import { closeRecentChat } from '@/components/sidebar/recents/recents-actions'
 import { recentsRowOf } from '@/components/sidebar/recents/recents-row-registry'
 import { useMemberRow } from '@/components/sidebar/recents/recents-view-row'
 import { ViewTabPreview } from '@/components/sidebar/view-tab/view-tab-preview'
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
-import { viewMembers } from '../../lib/view/view-state'
-import { usePaneChatWorkspaceId } from '../../hooks/view/use-pane-workspace'
-import { windowPaneStore } from '../../stores/window-pane-store'
-import type { PaneGroup } from '../../types/pane/pane-group'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
+import { viewMembers } from '@/features/panes/lib/view/view-state'
+import { usePaneChatWorkspaceId } from '@/features/panes/hooks/view/use-pane-workspace'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 export function PaneHandle({ pane }: { pane: PaneGroup }) {
   const inSplit = useStore(
     windowPaneStore,

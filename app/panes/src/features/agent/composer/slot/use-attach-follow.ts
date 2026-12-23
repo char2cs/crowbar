@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { extensionAttachmentMarkdown } from '@/features/agent/composer/attach/upload/attachment-markdown'
+import { extensionAttachmentMarkdown } from '@/features/agent/composer/attach/attachment-markdown'
 import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 
 export function useAttachFollow(insert: (markdown: string) => void): void {

@@ -8,14 +8,14 @@ import type {
   Terminal,
 } from '@xterm/xterm'
 import { revealInEditor } from '@/features/editor/lib/buffer/reveal'
-import { documentForPath } from '@/features/editor/documents/registry/document-for-path'
+import { documentForPath } from '@/features/editor/documents/document-for-path'
 import { workspaceRootPath } from '@/lib/workspace/resolve-root-path'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { IS_MAC } from '@/lib/shell/platform'
 import { useTerminalStore } from '../../stores/terminal-store'
 import { showTerminalUrlMenu } from './terminal-url-menu'
 import type { TerminalLinksOptions } from './terminal-links-options'
-import type { TerminalView } from '../session/terminal-view'
+import type { TerminalView } from '../terminal-view'
 
 const LINK_KIND = { url: 'url', file: 'file' } as const
 

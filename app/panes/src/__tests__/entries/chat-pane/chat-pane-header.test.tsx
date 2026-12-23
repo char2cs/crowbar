@@ -3,13 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useChatHeaderSlotElement } from '@/features/agent/hooks/pane/chat-header-slot'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
-import type { ChatHeaderModel } from '@/features/tabs/hooks/header/chat-header-model'
+import type { ChatHeaderModel } from '@/features/tabs/hooks/chat-header-model'
 import type { SlotChip } from '@/sdk/slot/slot-chip'
 
 const header = vi.hoisted(() => ({ model: null as unknown }))
 const rename = vi.hoisted(() => vi.fn())
 
-vi.mock('@/features/tabs/hooks/header/use-chat-thread-header-model', async (importOriginal) => ({
+vi.mock('@/features/tabs/hooks/use-chat-thread-header-model', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useChatThreadHeaderModel: () => header.model,
 }))
@@ -54,7 +54,7 @@ function SlotProbe() {
 
 interface Wiring {
   chips?: SlotChip[]
-  onChip?: (action: string) => void
+  onChip?: (chip: SlotChip & { action: string }) => void
   onToggleIde?: () => void
   wsId?: string | null
 }
@@ -98,7 +98,9 @@ describe('ChatPaneHeader', () => {
     const review = screen.getByRole('button', { name: 'Review changes' })
     expect(review).toHaveTextContent('+1k-2')
     await userEvent.click(review)
-    expect(onChip).toHaveBeenCalledExactlyOnceWith('git.openReview')
+    expect(onChip).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ action: 'git.openReview' }),
+    )
   })
 
   it.each([

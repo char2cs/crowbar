@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useFontSelection } from '@/features/settings/hooks/font/use-font-selection'
-import { useSettingField } from '@/features/settings/hooks/field/use-setting-field'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingField } from '@/features/settings/hooks/use-setting-field'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 type FontSetting = 'fontFamily' | 'uiFontFamily' | 'headingFontFamily'
 

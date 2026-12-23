@@ -1,7 +1,7 @@
-import type { PaneDropTarget } from '../../types/drop/pane-drop-target'
+import type { PaneDropTarget } from '../../types/pane-drop-target'
 import { ensureBufferInPane } from '../buffer/pane-buffer-actions'
 import { getPaneSplitDropOptions } from './pane-drop-zones'
-import { createPaneBeside } from '../action/pane-split-actions'
+import { createPaneBeside } from '../pane-split-actions'
 
 function getOrCreatePaneDropTarget(target: PaneDropTarget): string | null {
   const splitOptions = getPaneSplitDropOptions(target.zone)

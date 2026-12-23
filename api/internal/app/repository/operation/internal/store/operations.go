@@ -6,6 +6,7 @@ import (
 
 	adapterstore "github.com/char2cs/crowbar/api/internal/adapter/store"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type Operations struct {
@@ -44,6 +45,49 @@ func (o Operations) All(
 		return nil, fmt.Errorf("repository/operation: list: %w", err)
 	}
 	return decodeAll(rows)
+}
+
+func (o Operations) Unfinished(
+	ctx context.Context,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	unfinished, err := o.rows.FindAny(ctx, unfinishedMatches())
+	if err != nil {
+		return nil, fmt.Errorf("repository/operation: list unfinished: %w", err)
+	}
+	return decodeAll(unfinished)
+}
+
+func (o Operations) Retryable(
+	ctx context.Context,
+	kind domainoperation.Kind,
+	thread domainthread.ID,
+) (
+	[]domainoperation.Operation,
+	error,
+) {
+	var matches []row
+	for _, state := range domainoperation.RetryableStates() {
+		matches = append(matches, row{Kind: string(kind), Thread: string(thread), State: string(state)})
+	}
+	retryable, err := o.rows.FindAny(ctx, matches)
+	if err != nil {
+		return nil, fmt.Errorf("repository/operation: list retryable: %w", err)
+	}
+	return decodeAll(retryable)
+}
+
+func unfinishedMatches() (matches []row) {
+	matches = []row{
+		{State: string(domainoperation.Lapsed)},
+		{State: string(domainoperation.Failed), Kind: domainoperation.ThreadCreate.String()},
+	}
+	for _, state := range domainoperation.OpenStates() {
+		matches = append(matches, row{State: string(state)})
+	}
+	return matches
 }
 
 func (o Operations) Open(

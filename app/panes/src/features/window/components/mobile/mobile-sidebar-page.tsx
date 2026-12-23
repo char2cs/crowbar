@@ -7,22 +7,35 @@ import {
   TOUCH_ROW_METRICS,
   rowIndent,
 } from '@/components/sidebar/row/row-metrics'
-import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow as SidebarRowType } from '@/components/sidebar/sidebar-row'
 import { HostViewsContext } from '@/features/hosts/hooks/use-host-status'
-import type { PageIntent } from '@/features/window/native-chrome/types/chrome/page-intent'
-import type { NativeSidebar } from '@/features/window/native-chrome/types/screen/native-sidebar'
+import type { PageIntent } from '@/features/window/native-chrome/chrome/page-intent'
+import type { NativeSidebar } from '@/features/window/native-chrome/screen/native-sidebar'
 import { cn } from '@/lib/styling/class-names'
 import { NativeReadoutView } from '@/components/layout/readout/native-readout-view'
 import { postToShell, receiveShellSnapshots } from '@/lib/shell/shell-page-bridge'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
+import { DraggableRow } from '@/features/window/row-drag/draggable-row'
+import { RowDragScope } from '@/features/window/row-drag/row-drag-scope'
 
+const CHANNEL = 'sidebar'
 const CLEAR_FLOATING_BUTTONS_PB = 'pb-[calc(env(safe-area-inset-bottom)+84px)]'
 
-const selectRow = (id: string) => postToShell<PageIntent>('sidebar', { type: 'selectRow', id })
-const toggleFold = (id: string) => postToShell<PageIntent>('sidebar', { type: 'toggleFold', id })
+const selectRow = (id: string) => postToShell<PageIntent>(CHANNEL, { type: 'selectRow', id })
+const toggleFold = (id: string) => postToShell<PageIntent>(CHANNEL, { type: 'toggleFold', id })
 const selectProject = (id: string) =>
-  postToShell<PageIntent>('sidebar', { type: 'selectProject', id })
-const openSettings = () => postToShell<PageIntent>('sidebar', { type: 'openSettings' })
+  postToShell<PageIntent>(CHANNEL, { type: 'selectProject', id })
+const openSettings = () => postToShell<PageIntent>(CHANNEL, { type: 'openSettings' })
+
+function showRowMenu(rowId: string, node: HTMLElement, actions: NativeSidebar['actions']) {
+  const { x, y, width, height } = node.getBoundingClientRect()
+  postToShell<PageIntent>(CHANNEL, {
+    type: 'rowMenu',
+    rowId,
+    rect: { x, y, width, height },
+    actions: actions[rowId] ?? [],
+  })
+}
 
 function childrenByParent(rows: readonly SidebarRowType[]) {
   const ids = new Set(rows.map((r) => r.id))
@@ -38,7 +51,7 @@ function childrenByParent(rows: readonly SidebarRowType[]) {
 export function MobileSidebarPage() {
   useSurfaceThemeColor()
   const [snapshot, setSnapshot] = useState<NativeSidebar | null>(null)
-  useEffect(() => receiveShellSnapshots<NativeSidebar>('sidebar', setSnapshot), [])
+  useEffect(() => receiveShellSnapshots<NativeSidebar>(CHANNEL, setSnapshot), [])
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-chrome-bg pt-[env(safe-area-inset-top)] text-foreground">
@@ -77,10 +90,16 @@ function SnapshotBody({ snapshot }: { snapshot: NativeSidebar }) {
           onSelectProject={selectProject}
           onOpenHostSettings={openSettings}
         />
-        <nav aria-label="Chats" className={navClassName}>
-          <SnapshotTree rows={snapshot.rows} collapsed={snapshot.collapsed} />
-        </nav>
-        <ActiveSection running={running} />
+        <RowDragScope
+          drop={snapshot.drop}
+          overlay={(id) => <DragOverlayRow rows={snapshot.rows} id={id} />}
+          onMenu={(id, node) => showRowMenu(id, node, snapshot.actions)}
+        >
+          <nav aria-label="Chats" className={navClassName}>
+            <SnapshotTree rows={snapshot.rows} collapsed={snapshot.collapsed} />
+          </nav>
+          <ActiveSection running={running} />
+        </RowDragScope>
       </RowMetricsContext>
     </HostViewsContext>
   )
@@ -106,7 +125,9 @@ function ActiveSection({ running }: { running: SidebarRowType[] }) {
       </div>
       <div className="min-h-0 overflow-y-auto">
         {running.map((row) => (
-          <SidebarRow key={row.id} row={row} onOpen={selectRow} hasViewIdle />
+          <DraggableRow key={row.id} id={row.id} menuOnly>
+            <SidebarRow row={row} onOpen={selectRow} hasViewIdle />
+          </DraggableRow>
         ))}
       </div>
     </section>
@@ -121,17 +142,28 @@ function SnapshotTree({ rows, collapsed }: { rows: SidebarRowType[]; collapsed: 
     const isFolded = folded.has(row.id)
     return (
       <div key={row.id}>
-        <div style={{ marginInlineStart: rowIndent(depth, TOUCH_ROW_METRICS) }}>
-          <SidebarRow
-            row={row}
-            onOpen={isFolder ? toggleFold : selectRow}
-            folded={isFolder ? isFolded : undefined}
-            hasViewIdle
-          />
-        </div>
+        <DraggableRow id={row.id}>
+          <div style={{ marginInlineStart: rowIndent(depth, TOUCH_ROW_METRICS) }}>
+            <SidebarRow
+              row={row}
+              onOpen={isFolder ? toggleFold : selectRow}
+              folded={isFolder ? isFolded : undefined}
+              hasViewIdle
+            />
+          </div>
+        </DraggableRow>
         {!isFolded && (byParent.get(row.id) ?? []).map((child) => renderRow(child, depth + 1))}
       </div>
     )
   }
   return <>{(byParent.get(null) ?? []).map((row) => renderRow(row, 0))}</>
+}
+
+function DragOverlayRow({ rows, id }: { rows: SidebarRowType[]; id: string }) {
+  const row = rows.find((r) => r.id === id)
+  return row ? (
+    <div aria-hidden>
+      <SidebarRow row={row} onOpen={selectRow} />
+    </div>
+  ) : null
 }

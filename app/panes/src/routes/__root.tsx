@@ -1,9 +1,9 @@
 import { createRootRoute, Outlet } from '@tanstack/react-router'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { AnchoredToastProvider } from '@/components/ui/anchored-toast/anchored-toast-provider'
-import { DaemonHaltGate } from '@/features/window/components/dialog/daemon-halt-gate'
+import { DaemonHaltGate } from '@/features/window/components/daemon-halt-gate'
 import { ConnectionIndicator } from '@/components/layout/connection/connection-indicator'
-import { OperationsWatcher } from '@/components/layout/shell/operations-watcher'
+import { OperationsWatcher } from '@/components/layout/operations-watcher'
 
 function RootComponent() {
   return (

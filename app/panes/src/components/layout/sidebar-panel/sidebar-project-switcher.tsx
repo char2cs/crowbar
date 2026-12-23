@@ -10,13 +10,14 @@ import { useHostView } from '@/features/hosts/hooks/use-host-status'
 import { hostDotLabel, hostTone, hostToneText } from '@/features/hosts/lib/probe/host-tone'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { useRowMetrics } from '@/components/sidebar/row/row-metrics'
-import { useUIState } from '@/features/window/stores/ui/ui-state-store'
+import { useUIState } from '@/features/window/stores/ui-state-store'
 import { cn } from '@/lib/styling/class-names'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 import { EditableProjectIcon } from '../project-icon/editable-project-icon'
 import { ProjectIconMark } from '../project-icon/project-icon-mark'
 
 const ADD_ICON_SIZE = 16
+const TITLE_LEADING_PX = 6
 
 const TILE = 'flex size-7 shrink-0 items-center justify-center rounded-[8px]'
 
@@ -62,7 +63,7 @@ function ProjectHostLine({ hostId, onOpen }: { hostId: string; onOpen: () => voi
 }
 
 interface SidebarProjectSwitcherProps {
-  projects: Project[]
+  projects: HostedSpace[]
   activeProjectId?: string
   onSelectProject: (id: string) => void
   onAddProject?: () => void
@@ -75,10 +76,11 @@ function useHeaderScale() {
   const metrics = useRowMetrics()
   if (!metrics) return null
   const tile = { width: metrics.projectTile, height: metrics.projectTile }
+  const titleLineHeight = `${metrics.projectTitleSize + TITLE_LEADING_PX}px`
   return {
     tile,
     bar: { height: metrics.projectHeight },
-    name: { fontSize: metrics.projectTitleSize, lineHeight: `${metrics.projectTitleSize + 6}px` },
+    name: { fontSize: metrics.projectTitleSize, lineHeight: titleLineHeight },
   }
 }
 
@@ -109,7 +111,7 @@ function ProjectMark({
   )
 }
 
-function MarkIcon({ project }: { project: Project }) {
+function MarkIcon({ project }: { project: HostedSpace }) {
   return (
     <span className="flex opacity-80 group-hover/mark:opacity-100">
       <ProjectIconMark project={project} size="lg" />
@@ -121,7 +123,7 @@ function RemoteProjectMark({
   project,
   onSelect,
 }: {
-  project: Project
+  project: HostedSpace
   onSelect: (id: string) => void
 }) {
   const { name, state } = useHostView(project.hostId)
@@ -139,7 +141,7 @@ function ActiveProject({
   project,
   onOpenHostSettings,
 }: {
-  project: Project
+  project: HostedSpace
   onOpenHostSettings: () => void
 }) {
   const [renaming, setRenaming] = useState(false)
@@ -208,7 +210,7 @@ function OtherProjectMark({
   project,
   onSelect,
 }: {
-  project: Project
+  project: HostedSpace
   onSelect: (id: string) => void
 }) {
   if (project.hostId !== LOCAL_HOST.id)

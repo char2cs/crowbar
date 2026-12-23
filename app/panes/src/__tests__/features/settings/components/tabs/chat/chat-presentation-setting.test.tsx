@@ -23,8 +23,8 @@ if (typeof window.PointerEvent !== 'function') {
 import { ChatPresentationSetting } from '@/features/settings/components/tabs/chat/chat-presentation-setting'
 import { ProvidersSettings } from '@/features/settings/components/tabs/provider/providers-settings'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import { getDefaultChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
-import { useSettingsStore } from '@/features/settings/store'
+import { getDefaultChatPresentation } from '@/features/settings/lib/chat-presentation'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 const toggle = () => screen.getByTestId('chat-default-presentation-toggle')
 

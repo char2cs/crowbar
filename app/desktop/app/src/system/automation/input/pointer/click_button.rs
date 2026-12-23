@@ -10,7 +10,7 @@ pub(crate) enum ClickButton {
 }
 
 impl ClickButton {
-    pub(crate) fn mouse(self) -> MouseButton {
+    pub(super) fn mouse(self) -> MouseButton {
         match self {
             Self::Left => MouseButton::Left,
             Self::Right => MouseButton::Right,

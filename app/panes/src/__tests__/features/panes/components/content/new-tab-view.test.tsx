@@ -1,12 +1,12 @@
+import { resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NewTabView } from '@/features/panes/components/content/new-tab-view'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import * as openDocumentModule from '@/features/editor/documents/open/open-document'
 import { resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const openUntitled = vi.spyOn(openDocumentModule, 'openUntitledDocument').mockResolvedValue('')
 
@@ -14,8 +14,8 @@ const ensurePaneChatThenOpen = vi.hoisted(() => vi.fn())
 const openContent = vi.hoisted(() => vi.fn())
 const platform = vi.hoisted(() => ({ mobile: false }))
 
-vi.mock('@/features/panes/lib/action/pane-command-actions', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/panes/lib/action/pane-command-actions')>()),
+vi.mock('@/features/panes/lib/pane-command-actions', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/panes/lib/pane-command-actions')>()),
   ensurePaneChatThenOpen,
 }))
 vi.mock('@/lib/shell/platform', async (importOriginal) => ({
@@ -35,7 +35,7 @@ describe('NewTabView', () => {
     platform.mobile = false
     resetWindowPaneStoreForTests()
     resetEntities()
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+    resetKnownThreads()
     ensurePaneChatThenOpen.mockImplementation(
       (ws: string, _pane, open: (p: string, w: string) => void) => open('pane-x', ws),
     )

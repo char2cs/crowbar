@@ -5,8 +5,8 @@ import { Dialog } from '@/components/ui/dialog/dialog'
 import { DialogContent } from '@/components/ui/dialog/dialog-content'
 import { DialogTitle } from '@/components/ui/dialog/dialog-title'
 import { AttachFileList } from '@/features/agent/composer/attach/picker/attach-file-list'
-import { useStagedUploads } from '@/features/agent/composer/attach/upload/use-staged-uploads'
-import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
+import { useStagedUploads } from '@/features/agent/composer/attach/use-staged-uploads'
+import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
 import { NativeAttachSheetView } from '@/features/agent/composer/attach/picker/native-attach-sheet-view'
 import { useOnCancel } from '@/features/agent/composer/field/use-on-cancel'
 import {
@@ -16,7 +16,7 @@ import {
 } from '@/features/agent/composer/attach/staged/attach-staged'
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
 import { hasNativeChrome } from '@/features/window/native-chrome/native-chrome-bridge'
-import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
+import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
 import { IS_MOBILE } from '@/lib/shell/platform'
 
 const CLOSE_ICON_SIZE = 13

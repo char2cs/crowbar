@@ -98,3 +98,20 @@ func TestAgentOperationsDismissHidesTheFailedOperationOfTheThread(t *testing.T) 
 	}
 	assert.Equal(t, map[domainthread.ID]bool{"t1": true, "t2": false}, dismissed)
 }
+
+func TestAgentOperationsFailingListsTheThreadsWithAnUndismissedFailure(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	repo, _ := NewRepo(t)
+	agent := repo.Roles.Agent
+	require.NoError(t, agent.Fail(ctx, "thread.save", "Save chat", "t1", errors.New("down")))
+	require.NoError(t, agent.Fail(ctx, "thread.save", "Save chat", "t2", errors.New("down")))
+	require.NoError(t, agent.Fail(ctx, "git.merge", "Merge", "t3", errors.New("down")))
+	require.NoError(t, agent.Dismiss(ctx, "thread.save", "t1"))
+
+	failing, err := agent.Failing(ctx, "thread.save")
+
+	require.NoError(t, err)
+	assert.Equal(t, []domainthread.ID{"t2"}, failing)
+}

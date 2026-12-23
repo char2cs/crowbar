@@ -1,5 +1,5 @@
 import { TERMINAL_WAIT_TRUST } from '@/features/agent/api/chat/agent-chat-reads'
-import type { AgentTerminalWait } from '@/features/agent/api/prompt/agent-terminal-wait'
+import type { AgentTerminalWait } from '@/core/entities/wire/chat/agent-terminal-wait'
 import type { ComposerInputs } from '@/features/agent/composer/draft/composer-inputs'
 import type { SignpostReason } from '@/features/agent/composer/signpost/signpost-reason'
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type leaseKeeper interface {
@@ -15,7 +16,7 @@ type leaseKeeper interface {
 	Lapse(
 		ctx context.Context,
 		id string,
-		reason string,
+		failure problem.Problem,
 	) (
 		domainoperation.Operation,
 		error,

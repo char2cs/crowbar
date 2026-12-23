@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { TerminalSettings } from '@/features/settings/components/tabs/terminal/terminal-settings'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import { useSettingsStore } from '@/features/settings/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 beforeEach(() => {
   act(() => useSettingsStore.setState({ settings: getDefaultSettingsSnapshot() }))

@@ -11,7 +11,9 @@ import (
 	aggregatepkg "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/record"
 	"github.com/char2cs/crowbar/api/internal/core/readonce"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const (
@@ -41,6 +43,103 @@ func (s Store) Get(
 	) {
 		return s.read(ctx, space)
 	})
+}
+
+func (s Store) FolderTree(
+	ctx context.Context,
+	space string,
+) (
+	folders tree.Tree,
+	err error,
+) {
+	aggregate := aggregatepkg.NewAggregate(space)
+	if err = s.db.WithContext(ctx).Where("space = ?", space).Order("id").Find(&aggregate.Folders).Error; err != nil {
+		return tree.Tree{}, fmt.Errorf("folder store: folders of %s: %w", space, err)
+	}
+	if folders, err = aggregate.Tree(); err != nil {
+		return tree.Tree{}, fmt.Errorf("folder store: folders of %s: %w", space, err)
+	}
+	return folders, nil
+}
+
+func (s Store) FolderByID(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	stored folder.Folder,
+	found bool,
+	err error,
+) {
+	var rows []record.FolderRecord
+	err = s.db.WithContext(ctx).Where("space = ? AND id = ?", space, id).Limit(1).Find(&rows).Error
+	if err != nil {
+		return folder.Folder{}, false, fmt.Errorf("folder store: folder %s: %w", id, err)
+	}
+	if len(rows) == 0 {
+		return folder.Folder{}, false, nil
+	}
+	if stored, err = rows[0].Folder(); err != nil {
+		return folder.Folder{}, false, fmt.Errorf("folder store: folder %s: %w", id, err)
+	}
+	return stored, true, nil
+}
+
+func (s Store) OwnedFolder(
+	ctx context.Context,
+	space string,
+	owner folder.Owner,
+	key folder.Key,
+) (
+	stored folder.Folder,
+	found bool,
+	err error,
+) {
+	var rows []record.FolderRecord
+	err = s.db.WithContext(ctx).
+		Where("space = ? AND owner = ? AND owner_key = ?", space, owner.String(), string(key)).
+		Order("id").Limit(1).Find(&rows).Error
+	if err != nil {
+		return folder.Folder{}, false, fmt.Errorf("folder store: folder %s of %s: %w", key, owner, err)
+	}
+	if len(rows) == 0 {
+		return folder.Folder{}, false, nil
+	}
+	if stored, err = rows[0].Folder(); err != nil {
+		return folder.Folder{}, false, fmt.Errorf("folder store: folder %s of %s: %w", key, owner, err)
+	}
+	return stored, true, nil
+}
+
+func (s Store) PlacedIn(
+	ctx context.Context,
+	space string,
+	folderID string,
+) (
+	threads []domainthread.ID,
+	err error,
+) {
+	err = s.db.WithContext(ctx).Table(record.PlacementsTable).
+		Where("space = ? AND folder = ?", space, folderID).Order("ord, thread").Pluck("thread", &threads).Error
+	if err != nil {
+		return nil, fmt.Errorf("folder store: threads in %s: %w", folderID, err)
+	}
+	return threads, nil
+}
+
+func (s Store) IgnorePatternsOf(
+	ctx context.Context,
+	folderID string,
+) (
+	patterns []string,
+	err error,
+) {
+	err = s.db.WithContext(ctx).Table(record.IgnoreTable).
+		Where("folder = ?", folderID).Order("position").Pluck("pattern", &patterns).Error
+	if err != nil {
+		return nil, fmt.Errorf("folder store: ignore patterns of %s: %w", folderID, err)
+	}
+	return patterns, nil
 }
 
 func (s Store) read(

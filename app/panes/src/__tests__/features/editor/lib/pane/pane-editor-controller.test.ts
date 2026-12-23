@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyActiveBuffer } from '@/features/editor/lib/pane/pane-editor-controller'
 import type { PaneSwitchManager } from '@/features/editor/lib/pane/pane-switch-manager'
-import type { ActiveEditorRegistry } from '@/features/editor/lib/active/active-editor-registry'
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
+import type { ActiveEditorRegistry } from '@/features/editor/lib/active-editor/active-editor-registry'
+import { documentUri } from '@/features/editor/documents/document-ref'
 import { workspaceRef } from '@/lib/api/document/documents'
 
 function fakeManager(closed?: string) {
@@ -26,7 +26,7 @@ function fakeManager(closed?: string) {
 let freshRegistry: ActiveEditorRegistry
 beforeEach(async () => {
   vi.resetModules()
-  freshRegistry = (await import('@/features/editor/lib/active/active-editor-registry'))
+  freshRegistry = (await import('@/features/editor/lib/active-editor/active-editor-registry'))
     .activeEditors
 })
 

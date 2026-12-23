@@ -2,6 +2,7 @@ package agent_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -38,6 +39,26 @@ func TestThreadFolders_FolderOf(t *testing.T) {
 	}
 }
 
+func TestThreadFolders_OwnerOf(t *testing.T) {
+	tests := []struct {
+		name   string
+		thread domainthread.ID
+		want   domainextension.ID
+	}{
+		{"a thread in an owned folder", "t1", Extension},
+		{"a thread outside every owned folder", "t3", ""},
+		{"a thread with no placement", "ghost", ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := Seeded(t, Roots{}).Agent.Folders.OwnerOf(context.Background(), tc.thread)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
 func TestThreadFolders_ThreadsIn(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -64,5 +85,20 @@ func TestThreadFolders_ThreadsIn(t *testing.T) {
 			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.want, got)
 		})
+	}
+}
+
+func BenchmarkFolderOfInABusySpace(b *testing.B) {
+	ctx := context.Background()
+	repo := Seeded(b, Roots{Space: SpaceRoot})
+	for index := range 500 {
+		id := domainthread.ID(fmt.Sprintf("busy-%d", index))
+		require.NoError(b, repo.Place(ctx, Space, id, domainfolder.Placement{Folder: Loose}, Idle{}))
+	}
+	b.ReportAllocs()
+	for b.Loop() {
+		folderID, err := repo.Agent.Folders.FolderOf(ctx, "t1")
+		require.NoError(b, err)
+		require.Equal(b, InsideRepo, folderID)
 	}
 }

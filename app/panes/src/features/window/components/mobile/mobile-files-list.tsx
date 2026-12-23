@@ -7,8 +7,8 @@ import {
   filterFileTreeForFffHits,
 } from '@/features/file-explorer/lib/search/file-tree-search-hits'
 import { buildVisibleFileTreeRows } from '@/features/file-explorer/lib/row/visible-file-tree-rows'
-import type { NativeFiles } from '@/features/window/native-chrome/types/screen/native-files'
-import type { NativeFilesEntry } from '@/features/window/native-chrome/types/screen/native-files-entry'
+import type { NativeFiles } from '@/features/window/native-chrome/screen/native-files'
+import type { NativeFilesEntry } from '@/features/window/native-chrome/screen/native-files-entry'
 import { MobileFilesRow } from './mobile-files-row'
 
 const OVERSCAN = 10

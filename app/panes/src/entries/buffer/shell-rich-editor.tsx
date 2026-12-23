@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useStore } from 'zustand'
 import { ErrorBoundary } from '@/components/error-boundary'
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
+import { documentUri } from '@/features/editor/documents/document-ref'
 import { useReadOnlyReason } from '@/features/editor/hooks/appearance/use-read-only-reason'
-import type { MarkdownAssetInfo } from '@/features/editor/markdown/plate/asset/markdown-asset-info'
-import { FallbackToSource } from '@/features/editor/markdown/plate/view/fallback-to-source'
-import { RichMarkdownEditor } from '@/features/editor/markdown/plate/edit/rich-markdown-editor'
-import { MarkdownViewButton } from '@/features/editor/markdown/plate/view/markdown-view-button'
+import type { MarkdownAssetInfo } from '@/features/editor/markdown/asset/markdown-asset-info'
+import { FallbackToSource } from '@/features/editor/markdown/view/fallback-to-source'
+import { RichMarkdownEditor } from '@/features/editor/markdown/edit/rich-markdown-editor'
+import { MarkdownViewButton } from '@/features/editor/markdown/view/markdown-view-button'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import type { DocumentRef } from '@/lib/api/document/documents'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import { APPLE_KEYBOARD } from '@/lib/shell/platform'
-import { documentSession } from '../document/document-session'
+import { documentSession } from './document-session'
 
 type Shell = Pick<PaneClient, 'editDocument' | 'showSource' | 'saveDocument'>
 

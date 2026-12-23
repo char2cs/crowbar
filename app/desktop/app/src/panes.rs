@@ -1,2 +1,2 @@
-pub(crate) mod strip;
-pub(crate) mod surface;
+pub(super) mod strip;
+pub(super) mod surface;

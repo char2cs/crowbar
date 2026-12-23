@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { chatSession } from '@/entries/chat-pane/chat-session'
-import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
+import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { fillPane } from '@/features/panes/lib/view/view-ops'
 import { initialViewState } from '@/features/panes/lib/view/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -13,7 +13,7 @@ vi.mock('@/features/agent/hooks/chat/use-chat-entity', () => ({
     pick({ workspaceId: chat.workspaceId, title: chat.title }),
 }))
 
-vi.mock('@/features/agent/components/pane/agent-chat-pane-gate', () => ({
+vi.mock('@/features/agent/pane/agent-chat-pane-gate', () => ({
   AgentChatPaneGate: (props: {
     belowOverlayHeader?: boolean
     draftSurface?: string
@@ -35,13 +35,13 @@ vi.mock('@/entries/chat-pane/chat-pane-header', () => ({
   useThreadChips: (client: { threadChips: () => unknown[] }) => client.threadChips(),
   ChatPaneHeader: (props: {
     chips?: { action?: string }[]
-    onChip?: (action: string) => void
+    onChip?: (chip: { action?: string }) => void
     onToggleIde?: () => void
   }) => (
     <div data-testid="header">
       {props.onChip &&
         props.chips?.map((chip) => (
-          <button key={chip.action} onClick={() => props.onChip?.(chip.action ?? '')}>
+          <button key={chip.action} onClick={() => props.onChip?.(chip)}>
             Review changes
           </button>
         ))}
@@ -58,6 +58,7 @@ function clientOf(over: Partial<Parameters<typeof ChatPaneHost>[0]['client']> = 
   return {
     setTitle: vi.fn(),
     runCommand: vi.fn(),
+    slotAction: vi.fn(),
     setHeight: vi.fn(),
     threadChips: () => [REVIEW],
     onThreadChips: () => () => {},
@@ -92,14 +93,16 @@ describe('ChatPaneHost', () => {
     expect(room?.previousElementSibling).toBe(screen.getByTestId('header'))
   })
 
-  it('sends the header buttons to the shell as commands', () => {
+  it('runs a chip as the slot action of its extension and the IDE button as a command', () => {
     chat.workspaceId = 'ws-1'
     chatSession.setState({ chatId: 'chat-1', active: true })
     const runCommand = vi.fn()
-    render(<ChatPaneHost client={clientOf({ runCommand })} />)
+    const slotAction = vi.fn()
+    render(<ChatPaneHost client={clientOf({ runCommand, slotAction })} />)
     screen.getByRole('button', { name: 'Review changes' }).click()
     screen.getByRole('button', { name: 'Open IDE shell' }).click()
-    expect(runCommand.mock.calls).toEqual([['git.openReview'], ['panes.toggleEditor']])
+    expect(slotAction.mock.calls).toEqual([['git', 'git.openReview']])
+    expect(runCommand.mock.calls).toEqual([['panes.toggleEditor']])
   })
 
   it('draws the identity row and the waiting chat while its host has not named the workspace', () => {

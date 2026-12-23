@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { followShellSettings } from '@/entries/shell/follow-shell-settings'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
-import { useKeymapStore } from '@/features/keymaps/stores/store'
-import { useSettingsStore } from '@/features/settings/store'
+import { useKeymapStore } from '@/features/keymaps/store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import type { SettingValues } from '@/sdk/payload/setting-values'
 
 function replay(frames: SettingValues[], listener: (values: SettingValues) => void) {

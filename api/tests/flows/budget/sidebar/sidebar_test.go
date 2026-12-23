@@ -14,6 +14,12 @@ func TestWatchedNeedsTheSpaceStream(t *testing.T) {
 	require.ErrorIs(t, err, errNoStream)
 }
 
+func TestOnlyAWatchingMeasurementOpensTheSpaceStream(t *testing.T) {
+	held := sidebar{open: &fakeSession{}, where: sessionTarget()}
+	_, err := watching(gitActive)(context.Background(), held)
+	require.ErrorIs(t, err, errNoStream)
+}
+
 func TestEndedEarlyReportsAStreamThatStopped(t *testing.T) {
 	boom := errors.New("boom")
 	running := make(chan error)

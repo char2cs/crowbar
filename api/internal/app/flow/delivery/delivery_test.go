@@ -119,6 +119,29 @@ func (f fakeFolders) Tree(
 	return folder.Snapshot{Tree: f.trees[spaceID]}, f.err
 }
 
+func (f fakeFolders) Folder(
+	_ context.Context,
+	spaceID string,
+	id string,
+) (
+	domainfolder.Folder,
+	bool,
+	error,
+) {
+	held, found := f.trees[spaceID].Folder(id)
+	return held, found, f.err
+}
+
+func (f fakeFolders) IgnorePatternsOf(
+	_ context.Context,
+	folderID string,
+) (
+	[]string,
+	error,
+) {
+	return f.patterns[folderID], f.err
+}
+
 func (f fakeFolders) IgnorePatterns(
 	ctx context.Context,
 	spaceID string,

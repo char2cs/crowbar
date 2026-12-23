@@ -49,15 +49,15 @@ vi.mock('monaco-editor/esm/vs/editor/editor.api.js', () => ({
     ...monaco.registrations,
   },
 }))
-vi.mock('@/features/editor/lsp/client/lsp-query', () => ({ query: vi.fn() }))
-vi.mock('@/features/editor/lsp/client/lsp-client', () => {
+vi.mock('@/features/editor/lsp/lsp-query', () => ({ query: vi.fn() }))
+vi.mock('@/features/editor/lsp/lsp-client', () => {
   const request = vi.fn()
   return { LspClient: { getInstance: () => ({ request }) } }
 })
 
-import { documentUri } from '@/features/editor/documents/registry/document-ref'
-import { LspClient } from '@/features/editor/lsp/client/lsp-client'
-import { query } from '@/features/editor/lsp/client/lsp-query'
+import { documentUri } from '@/features/editor/documents/document-ref'
+import { LspClient } from '@/features/editor/lsp/lsp-client'
+import { query } from '@/features/editor/lsp/lsp-query'
 import { registerLspProviders } from '@/features/editor/lsp/provider/monaco-lsp-providers'
 import { workspaceRef } from '@/lib/api/document/documents'
 import {
@@ -68,7 +68,7 @@ import {
   watchToasts,
 } from '@/__tests__/__fixtures__/daemon/reports'
 import { proxyMarkerError } from '@/lib/api/errors'
-import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 registerLspProviders()

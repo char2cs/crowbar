@@ -3,10 +3,10 @@ import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual'
 import { fileOpenBenchmark } from '@/features/editor/lib/file-open-benchmark'
 import { FILE_TREE_DENSITY_CONFIG } from '@/features/file-explorer/lib/row/file-tree-density'
 import { buildVisibleFileTreeRows } from '@/features/file-explorer/lib/row/visible-file-tree-rows'
-import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
+import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
 import type { VisibleFileTreeRow } from '@/features/file-explorer/lib/row/visible-file-tree-row'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
-import { useSettingsStore } from '@/features/settings/store'
+import type { FileEntry } from '@/features/file-system/file-entry'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 
 interface UseFileExplorerVisibleRowsOptions {
   wsId: string

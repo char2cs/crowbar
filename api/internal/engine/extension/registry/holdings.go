@@ -37,6 +37,7 @@ type holdings struct {
 	tools         tool.Catalogue
 	standing      profile.Reader
 	writer        sync.Mutex
+	unreadable    sync.Map
 }
 
 func newHoldings(
@@ -103,7 +104,11 @@ func (r *holdings) Declare(
 	if err != nil {
 		return err
 	}
-	return r.declarations.Registering.Add(offer, sequence)
+	if err = r.declarations.Registering.Add(offer, sequence); err != nil {
+		return err
+	}
+	r.unreadable.Delete(offer.ID)
+	return nil
 }
 
 func (r *holdings) sequenceOf(
@@ -169,10 +174,27 @@ func (r *holdings) Disable(
 	if err := r.records.Change(ctx, id, (*Record).Disable); err != nil {
 		return err
 	}
+	r.deactivate(id)
+	r.unreadable.Delete(id)
+	return nil
+}
+
+func (r *holdings) Withdraw(
+	_ context.Context,
+	id extension.ID,
+) error {
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	r.deactivate(id)
+	return nil
+}
+
+func (r *holdings) deactivate(
+	id extension.ID,
+) {
 	r.catalog.Disable(id.String())
 	r.tools.Drop(id.String())
 	r.declarations.Activating.Deactivate(id)
-	return nil
 }
 
 func (r *holdings) BeginRemoval(
@@ -196,6 +218,7 @@ func (r *holdings) Remove(
 	r.catalog.Disable(id.String())
 	r.tools.Drop(id.String())
 	r.declarations.Registering.Forget(id)
+	r.unreadable.Delete(id)
 	return nil
 }
 
@@ -212,6 +235,7 @@ func (r *holdings) Redeclare(
 	if err != nil {
 		return err
 	}
+	r.unreadable.Delete(offer.ID)
 	held, found := r.declarations.Looking.Lookup(offer.ID)
 	if !found || !held.Available {
 		r.declarations.Registering.Hold(offer, sequence)

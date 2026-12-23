@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FileExplorerEntryRow } from '@/features/file-explorer/components/tree/file-explorer-entry-row'
-import { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import { useFileClipboardStore } from '@/features/file-explorer/file-explorer-clipboard-store'
+import type { FileEntry } from '@/features/file-system/file-entry'
 
 const geometry = { depth: 1, indentSize: 14, height: 24, guides: null }
 const file: FileEntry = { name: 'index.ts', path: '/r/index.ts', isDir: false }

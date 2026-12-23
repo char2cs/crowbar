@@ -90,6 +90,6 @@ func New(
 	owner extension.ID,
 	name string,
 ) Exports {
-	lapsing := lapsingInstance{Instance: instance, calls: callstate.NewCallStates(), leases: leases, name: name}
+	lapsing := lapsingInstance{Instance: instance, calls: callstate.NewCallStates(), leases: leases, owner: owner.String(), name: name}
 	return &invoker{owner: owner.String(), states: states, instance: lapsing, clock: clock}
 }

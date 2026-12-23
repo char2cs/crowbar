@@ -1,4 +1,4 @@
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const STUB_PROVIDER_ID = 'e2estub'
@@ -7,6 +7,7 @@ export const STUB_BIN_NAME = 'e2e-stub-provider'
 
 function descriptor(bin) {
   return `id: ${STUB_PROVIDER_ID}
+display_name: E2E Stub
 spawn:
   cmd: "${bin}"
   interactive_required: true
@@ -85,6 +86,11 @@ runtime:
   transport: hooks
   hooks:
     format: json
+mcp_wire:
+  kind: json_file
+  file: mcp.json
+  flag: --mcp-config
+  transport: http
 session:
   resume: { arg: "--resume {id}" }
   persists: turn_start
@@ -115,17 +121,10 @@ export function installStubProvider(home, runDir) {
   const binDir = join(runDir, 'bin')
   mkdirSync(binDir, { recursive: true })
   const bin = join(binDir, STUB_BIN_NAME)
-  symlinkSync('/bin/cat', bin)
+  writeFileSync(bin, '#!/bin/sh\nexec cat\n')
+  chmodSync(bin, 0o755)
   const dir = join(home, 'descriptors')
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, `${STUB_PROVIDER_ID}.yaml`), descriptor(bin))
   return bin
-}
-
-export function liveStubProcesses(runDir) {
-  const out = Bun.spawnSync(['ps', '-axo', 'command='], {
-    stdout: 'pipe',
-  }).stdout.toString()
-  const needle = join(runDir, 'bin', STUB_BIN_NAME)
-  return out.split('\n').filter((line) => line.startsWith(needle)).length
 }

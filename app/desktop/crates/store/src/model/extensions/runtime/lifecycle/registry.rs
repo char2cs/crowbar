@@ -10,10 +10,10 @@ use crate::extensions::declaration::views::settings_page::safe_mode_view::SafeMo
 use crate::extensions::runtime::follow::change_feed::change::Change;
 use crate::extensions::runtime::follow::handshake::reception::Reception;
 use crate::extensions::runtime::follow::handshake::snapshot::Snapshot;
+use crate::extensions::runtime::lifecycle::held_settings::HeldSettings;
 use crate::extensions::runtime::lifecycle::state::desired::Desired;
 use crate::extensions::runtime::lifecycle::state::stage::Stage;
-
-type SettingSlot = (String, Option<String>);
+use crate::slots::OwnerOrder;
 
 #[derive(Debug, Default)]
 pub(crate) struct Registry {
@@ -21,7 +21,7 @@ pub(crate) struct Registry {
     pub(in crate::model::extensions) entries: Vec<EntryView>,
     pub(in crate::model::extensions) records: Vec<RecordView>,
     pub(in crate::model::extensions) grants: Vec<GrantView>,
-    pub(in crate::model::extensions) settings: BTreeMap<SettingSlot, Value>,
+    pub(in crate::model::extensions) settings: HeldSettings,
     pub(in crate::model::extensions) failures: BTreeMap<String, String>,
     pub(in crate::model::extensions) safe_mode: SafeModeView,
 }
@@ -49,11 +49,7 @@ impl Registry {
         self.records = snapshot.records;
         self.safe_mode = snapshot.safe_mode;
         self.grants = snapshot.grants;
-        self.settings = snapshot
-            .settings
-            .iter()
-            .map(|view| (view.slot(), view.decoded()))
-            .collect();
+        self.settings = HeldSettings::of(&snapshot.settings);
         let wanted: BTreeSet<String> = held.into_iter().map(|change| change.id).collect();
         wanted.into_iter().collect()
     }
@@ -76,14 +72,14 @@ impl Registry {
         id: &str,
         snapshot: Snapshot,
     ) {
-        let entry = snapshot
-            .contributions
-            .extensions
-            .into_iter()
-            .find(|entry| entry.id == id);
-        self.replace_entry(id, entry);
+        let read = snapshot.contributions.extensions;
+        let order = OwnerOrder::of(read.iter().map(|entry| entry.id.as_str()));
+        self.replace_entry(id, read.into_iter().find(|entry| entry.id == id));
+        self.entries
+            .sort_by(|left, right| order.place(&left.id).cmp(&order.place(&right.id)));
         let record = snapshot.records.into_iter().find(|record| record.id == id);
         self.replace_record(id, record);
+        self.settings.replace(id, &snapshot.settings);
         self.grants.retain(|grant| grant.extension != id);
         self.grants.extend(
             snapshot
@@ -154,8 +150,7 @@ impl Registry {
         key: &str,
         space: Option<&str>,
     ) -> Option<Value> {
-        let slot = (key.to_owned(), space.map(str::to_owned));
-        self.settings.get(&slot).cloned()
+        self.settings.get(key, space).map(|held| held.value.clone())
     }
 
     pub(crate) fn blamed(&self) -> Vec<String> {
@@ -186,7 +181,6 @@ mod tests {
         Change { id: id.to_owned() }
     }
 
-    #[test]
     fn changes_heard_while_reading_replay_once_per_extension_after_the_snapshot() {
         let mut registry = Registry::default();
         let heard = [
@@ -198,7 +192,28 @@ mod tests {
         assert_eq!(registry.load(snapshot()), ["dw", "git"]);
     }
 
-    #[test]
+    fn listing(ids: &[&str]) -> Snapshot {
+        let entries: Vec<_> = ids.iter().map(|id| format!(r#"{{"id":"{id}"}}"#)).collect();
+        let text = format!(r#"{{"extensions":[{}]}}"#, entries.join(","));
+        Snapshot {
+            contributions: serde_json::from_str(&text).unwrap(),
+            ..snapshot()
+        }
+    }
+
+    fn an_extension_that_comes_back_takes_its_place_in_the_daemons_order_again() {
+        let mut registry = Registry::default();
+        registry.load(listing(&["git", "zz", "aa"]));
+        registry.refetched("zz", listing(&["git", "aa"]));
+        registry.refetched("zz", listing(&["git", "zz", "aa"]));
+        let order: Vec<String> = registry
+            .entries()
+            .into_iter()
+            .map(|entry| entry.id)
+            .collect();
+        assert_eq!(order, ["git", "zz", "aa"]);
+    }
+
     fn a_live_registry_refetches_every_change_and_holds_again_after_a_reconnect() {
         let mut registry = Registry::default();
         registry.load(snapshot());
@@ -208,5 +223,18 @@ mod tests {
         registry.read_again();
         assert_eq!(registry.hear(change("git")), Reception::Held);
         assert_eq!(registry.load(snapshot()), ["git"]);
+    }
+
+    const CASES: [fn(); 3] = [
+        changes_heard_while_reading_replay_once_per_extension_after_the_snapshot,
+        an_extension_that_comes_back_takes_its_place_in_the_daemons_order_again,
+        a_live_registry_refetches_every_change_and_holds_again_after_a_reconnect,
+    ];
+
+    #[test]
+    fn the_registry_follows_what_it_reads_and_hears() {
+        for case in CASES {
+            case();
+        }
     }
 }
