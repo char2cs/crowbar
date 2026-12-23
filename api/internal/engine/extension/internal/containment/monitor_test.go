@@ -368,3 +368,18 @@ func (tr trapped) call(
 ) {
 	return nil, tr.failure
 }
+
+func TestACrashIsToldByItsKindAndKeepsItsTrap(t *testing.T) {
+	stack := errors.New("wasm error: unreachable\nwasm stack trace:\n\tmain.action()")
+	c, _ := newFixture()
+
+	_, err := c.Runner.Run(context.Background(), git, trapped{failure: &wasmcrash.Error{Action: "call", Cause: stack}}.call)
+
+	require.EqualError(t, err, "failed: call crashed: trapped")
+	var kept *wasmcrash.Error
+	require.ErrorAs(t, err, &kept)
+	require.ErrorIs(t, err, stack)
+	held := c.Status.Status(git)
+	require.Equal(t, "call crashed: trapped", held.Reason)
+	require.EqualValues(t, 1, held.Counters.Crashes)
+}

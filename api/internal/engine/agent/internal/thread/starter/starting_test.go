@@ -2,6 +2,7 @@ package starter_test
 
 import (
 	"context"
+	"sync"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
@@ -129,6 +130,118 @@ func TestStarterStart_ARepeatDeliversOnce(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Empty(t, sending.delivered)
+}
+
+type caller struct{}
+
+type heldRead struct {
+	*memory
+
+	mu      sync.Mutex
+	read    sync.WaitGroup
+	release map[string]chan struct{}
+	held    map[string]bool
+}
+
+func (h *heldRead) Get(
+	ctx context.Context,
+	id string,
+) (
+	record.Record,
+	error,
+) {
+	name, _ := ctx.Value(caller{}).(string)
+	h.mu.Lock()
+	row, err := h.memory.Get(ctx, id)
+	first := !h.held[name]
+	h.held[name] = true
+	h.mu.Unlock()
+	if first {
+		h.read.Done()
+		<-h.release[name]
+	}
+	return row, err
+}
+
+func (h *heldRead) Apply(
+	ctx context.Context,
+	c asynxModels.Command[record.Record],
+) (
+	record.Record,
+	error,
+) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.memory.Apply(ctx, c)
+}
+
+type counted struct {
+	mu    sync.Mutex
+	times int
+}
+
+func (c *counted) Deliver(
+	context.Context,
+	string,
+	string,
+) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.times++
+	return nil
+}
+
+type startOrder struct {
+	name   string
+	first  string
+	second string
+}
+
+func (o startOrder) check(
+	t *testing.T,
+) {
+	records := &heldRead{
+		memory:  newMemory(pendingThread()),
+		release: map[string]chan struct{}{o.first: make(chan struct{}), o.second: make(chan struct{})},
+		held:    map[string]bool{},
+	}
+	sending := &counted{}
+	starting := starter.New(sending, records, failer.New(failer.Deps{Records: records}))
+	answers := map[string]chan error{o.first: make(chan error, 1), o.second: make(chan error, 1)}
+	records.read.Add(2)
+	for name, answered := range answers {
+		go answerAs(context.WithValue(t.Context(), caller{}, name), starting, answered)
+	}
+	records.read.Wait()
+
+	close(records.release[o.first])
+	require.NoError(t, <-answers[o.first])
+	close(records.release[o.second])
+
+	require.NoError(t, <-answers[o.second])
+	assert.Equal(t, 1, sending.times)
+}
+
+func answerAs(
+	ctx context.Context,
+	starting starter.Starter,
+	answered chan<- error,
+) {
+	got, err := starting.Start(ctx, threadID)
+	if err == nil && got.State != record.StateReady {
+		err = record.ErrNotPending
+	}
+	answered <- err
+}
+
+func TestStarterStart_TwoCallersThatBothReadAPendingThreadStartItOnce(t *testing.T) {
+	tests := []startOrder{
+		{name: "the retry starts it first", first: "retry", second: "folder change"},
+		{name: "the folder change starts it first", first: "folder change", second: "retry"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
 }
 
 func TestStarterStart_AFailedDeliveryFailsTheThreadKeepingThePrompt(t *testing.T) {

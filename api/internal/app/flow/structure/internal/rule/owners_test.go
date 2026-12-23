@@ -10,7 +10,22 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/refusal"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/rule"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 )
+
+const spaceID = "s1"
+
+func nested() tree.Tree {
+	repo := domainfolder.Restore(
+		domainfolder.Folder{ID: "repo", Space: spaceID, Path: "/r"},
+		domainfolder.ExtensionOwner(domainextension.ID("git")),
+		"",
+	)
+	inside := domainfolder.Restore(domainfolder.Folder{ID: "inside", Space: spaceID, Parent: "repo"}, domainfolder.UserOwner(), "")
+	outside := domainfolder.Restore(domainfolder.Folder{ID: "outside", Space: spaceID}, domainfolder.UserOwner(), "")
+	return tree.Load(spaceID, []domainfolder.Folder{repo, inside, outside}, nil)
+}
 
 type owners []domainextension.ID
 

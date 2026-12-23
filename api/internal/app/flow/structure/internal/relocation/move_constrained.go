@@ -85,7 +85,7 @@ func ownedKeyAt(
 	layout tree.Tree,
 	from string,
 ) string {
-	nearest, found := rule.OwnedAtOrAbove(layout, from)
+	nearest, found := layout.NearestOwned(from)
 	if !found {
 		return ""
 	}

@@ -8,7 +8,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/obligation/port"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -294,29 +293,11 @@ func (d *due) placed(
 		return call, nil
 	}
 	call.FolderID = held.ID
-	call.Cwd = held.Path
+	call.Cwd = snapshot.Tree.PathOf(held.ID)
 	if held.Owner() == domainfolder.ExtensionOwner(move.Owner) {
 		call.FolderKey = shape.FolderKey(held.OwnerKey)
 	}
-	call.OwnedFolder = ownedKeyOf(snapshot.Tree, held, move.Owner)
+	owned, _ := snapshot.Tree.NearestOwnedBy(domainfolder.ExtensionOwner(move.Owner), held.ID)
+	call.OwnedFolder = shape.FolderKey(owned.OwnerKey)
 	return call, nil
-}
-
-func ownedKeyOf(
-	layout tree.Tree,
-	from domainfolder.Folder,
-	owner extension.ID,
-) shape.FolderKey {
-	current := from
-	for range len(layout.Folders()) {
-		if current.Owner() == domainfolder.ExtensionOwner(owner) {
-			return shape.FolderKey(current.OwnerKey)
-		}
-		parent, exists := layout.Folder(current.Parent)
-		if !exists {
-			return ""
-		}
-		current = parent
-	}
-	return ""
 }
