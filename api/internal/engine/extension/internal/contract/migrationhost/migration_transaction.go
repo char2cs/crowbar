@@ -2,7 +2,9 @@ package migrationhost
 
 import (
 	"context"
-	"errors"
+	"fmt"
+
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/overlay"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/migratorport"
@@ -10,27 +12,32 @@ import (
 )
 
 type migrationTransaction struct {
-	handoff HandoffStore
+	ports    storageport.StoragePorts
+	versions migratorport.ExportMigrateVersions
 }
 
 func NewTransaction(
-	handoff HandoffStore,
+	ports storageport.StoragePorts,
+	versions migratorport.ExportMigrateVersions,
 ) migratorport.ExportMigrateStorage {
-	return &migrationTransaction{handoff: handoff}
+	return &migrationTransaction{ports: ports, versions: versions}
 }
 
 func (t *migrationTransaction) Transact(
 	ctx context.Context,
 	owner extension.ID,
+	version int,
 	run func(ctx context.Context) error,
 ) error {
-	journal := storageport.NewStorageJournal(owner)
-	err := run(storageport.WithJournal(ctx, journal))
-	if err == nil {
-		err = t.handoff.Discard(ctx, owner)
+	held := overlay.New(owner, t.ports)
+	if err := run(overlay.With(ctx, held)); err != nil {
+		return err
 	}
-	if err == nil {
-		return nil
+	err := t.ports.Commits.Commit(ctx, owner, held.Changes(), func(write func(native any) error) error {
+		return t.versions.Migrate(ctx, owner, version, write)
+	})
+	if err != nil {
+		return fmt.Errorf("migration: commit %s: %w", owner, err)
 	}
-	return errors.Join(err, journal.Rollback(context.WithoutCancel(ctx)))
+	return nil
 }

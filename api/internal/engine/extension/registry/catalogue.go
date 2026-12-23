@@ -2,6 +2,7 @@ package registry
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
@@ -33,10 +34,26 @@ func (r *holdings) Find(
 func (r *holdings) List(
 	ctx context.Context,
 ) (
-	[]*Record,
-	error,
+	listed []*Record,
+	err error,
 ) {
-	return r.records.List(ctx)
+	listed, err = r.records.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, held := range listed {
+		if reason, found := r.unreadable.Load(held.ID); found {
+			held.Reason = fmt.Sprint(reason)
+		}
+	}
+	return listed, nil
+}
+
+func (r *holdings) Explain(
+	id extension.ID,
+	reason string,
+) {
+	r.unreadable.Store(id, reason)
 }
 
 func (r *holdings) IdentifyAll(
@@ -116,15 +133,25 @@ func (r *holdings) Stage(
 func (r *holdings) Accept(
 	ctx context.Context,
 	id extension.ID,
-	storageVersion int,
 ) error {
 	return r.records.Change(ctx, id, func(held *Record) error {
 		if err := held.Accept(); err != nil {
 			return err
 		}
-		held.Migrated(storageVersion)
+		held.Settle()
 		return nil
 	})
+}
+
+func (r *holdings) Migrate(
+	ctx context.Context,
+	id extension.ID,
+	storageVersion int,
+	write func(native any) error,
+) error {
+	r.writer.Lock()
+	defer r.writer.Unlock()
+	return r.records.Migrate(ctx, id, storageVersion, write)
 }
 
 func (r *holdings) Unstage(

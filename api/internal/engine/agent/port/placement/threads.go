@@ -16,6 +16,13 @@ type Threads interface {
 		string,
 		error,
 	)
+	OwnerOf(
+		ctx context.Context,
+		thread thread.ID,
+	) (
+		extension.ID,
+		error,
+	)
 	ThreadsIn(
 		ctx context.Context,
 		owner extension.ID,

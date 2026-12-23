@@ -45,6 +45,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/storage"
+	"github.com/char2cs/crowbar/api/internal/domain/storage/changeset"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/broker"
@@ -266,6 +267,7 @@ type guest struct {
 	outcome    wittypes.ToolOutcome
 	migrated   witabi.Result[witabi.Unit, string]
 	failure    error
+	trap       error
 	items      []wittypes.SlotItem
 	value      string
 }
@@ -341,7 +343,7 @@ func (i guestInstance) Call(
 	case "serve":
 		return []any{witabi.Result[string, wittypes.Error]{Ok: "{}"}}, nil
 	case "migrate":
-		return []any{i.guest.migrated}, nil
+		return []any{i.guest.migrated}, i.guest.trap
 	}
 	return nil, nil
 }
@@ -371,7 +373,15 @@ func (f fakeWasm) Compile(
 	f.guest.mu.Lock()
 	defer f.guest.mu.Unlock()
 	f.guest.compiles++
-	return nil, f.guest.compileErr
+	return idleModule{}, f.guest.compileErr
+}
+
+type idleModule struct{ loader.Module }
+
+func (idleModule) Close(
+	_ context.Context,
+) error {
+	return nil
 }
 
 func (f fakeWasm) Instantiate(
@@ -547,6 +557,24 @@ func (unusedPaths) Allocated(
 	return nil, nil
 }
 
+type nothingToCommit struct{}
+
+func (nothingToCommit) Check(
+	_ string,
+	_ []byte,
+) error {
+	return nil
+}
+
+func (nothingToCommit) Commit(
+	_ context.Context,
+	_ domainextension.ID,
+	_ changeset.Changes,
+	transaction func(write func(native any) error) error,
+) error {
+	return transaction(func(any) error { return nil })
+}
+
 type storageUsage struct{}
 
 func (storageUsage) Used(
@@ -570,8 +598,8 @@ type rig struct {
 	finish  *operationFinisher
 	lease   *operationLease
 	state   *os.Root
-	records *memory[registry.Record, domainextension.ID]
-	books   *memory[registry.Book, domainextension.ID]
+	records portstore.Backend[registry.Record, domainextension.ID]
+	books   portstore.Backend[registry.Book, domainextension.ID]
 	rules   *memory[record.Constraint, string]
 	home    string
 	emits   *txEmitter
@@ -646,6 +674,7 @@ func newRig(
 			Blobs:   blobReader{},
 			Puts:    blobWriter{},
 			Usage:   storageUsage{},
+			Commits: nothingToCommit{},
 		},
 		Stores: wire.Stores{
 			Idempotency: newMemory(func(item record.Idempotency) string { return item.Key }),

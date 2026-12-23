@@ -5,12 +5,20 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/extension/blob"
 	"github.com/char2cs/crowbar/api/internal/adapter/extension/entry"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/record"
 
 	"github.com/char2cs/crowbar/api/internal/adapter"
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 )
+
+func handoffRow(
+	owner extension.ID,
+) any {
+	return &record.Migration{Extension: owner.String()}
+}
 
 func extensionStorage(
 	in stack.Layers,
@@ -31,5 +39,6 @@ func extensionStorage(
 	return wire.StoragePorts{
 		Entries: entries, Writes: entries, Batches: entries,
 		Blobs: blobs, Puts: blobs, Usage: adapterextension.NewUsage(db),
+		Commits: adapterextension.NewCommitter(blobs, handoffRow),
 	}, adapterextension.NewStorage(entries, blobs), nil
 }
