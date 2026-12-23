@@ -167,12 +167,14 @@ fn build_sidebar<V: 'static>(
     });
     let preferences = preferences_or_default(wiring.preferences.load());
     let workspace = wiring.workspace.clone();
+    let shared = Rc::clone(wiring.clock);
+    let clock: Rc<dyn sidebarview::Clock> = Rc::new(move || shared.now());
     cx.new(|cx| {
         Sidebar::new(
             view as Rc<dyn sidebar::Source>,
             sink,
             workspace.into(),
-            (preferences, cx),
+            (preferences, clock, cx),
         )
     })
 }
@@ -233,6 +235,7 @@ pub(crate) fn build_children<V: 'static>(
             data: &data,
             preferences: parts.ports.preferences.as_ref(),
             workspace: &panes.workspace,
+            clock: &parts.ports.layout_clock,
         },
         cx,
     );
@@ -256,11 +259,13 @@ pub(crate) fn build_children<V: 'static>(
 #[cfg(test)]
 mod tests {
     use std::path::Path;
+    use std::time::Duration;
 
     use gpui::TestAppContext;
 
     use super::*;
     use crate::shell::shell_state::ShellState;
+    use crate::shell::shell_view::test_support::{Opened, open_started_shell};
     use crate::system::test_support::{
         FakeSpace, LAYOUT_PATH, MemoryDraftFile, MemoryFiles, memory_drafts, mock_host,
         telling_sessions,
@@ -377,5 +382,28 @@ mod tests {
             ..Preferences::default()
         };
         assert_eq!(preferences_or_default(Ok(stored.clone())), stored, "kept");
+    }
+
+    fn sliding(opened: &Opened) -> bool {
+        opened.shell.read_with(&opened.window, |shell, cx| {
+            shell.sidebar.read(cx).space_blend(cx).is_some()
+        })
+    }
+
+    #[gpui::test]
+    fn a_space_slide_runs_on_the_apps_clock(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_projects(&["a", "b"]);
+        });
+        opened.window.run_until_parked();
+        opened.shell.update(&mut opened.window, |shell, _| {
+            let select = sidebar::Command::SelectProject(sidebar::ProjectId::from("b"));
+            sidebar::Sink::dispatch(&shell.data.commands(), select).unwrap();
+        });
+        opened.window.run_until_parked();
+        assert!(sliding(&opened), "the switch slides");
+        opened.app_time_ahead.set(Duration::from_millis(300));
+        assert!(!sliding(&opened), "the app's clock ends it");
     }
 }

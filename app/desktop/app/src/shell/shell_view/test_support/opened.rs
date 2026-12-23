@@ -15,4 +15,5 @@ pub(crate) struct Opened {
     pub(crate) quits: Rc<std::cell::Cell<usize>>,
     pub(crate) drafts: crate::system::test_support::MemoryDraftFile,
     pub(crate) streams: tokio::runtime::Runtime,
+    pub(crate) app_time_ahead: Rc<std::cell::Cell<std::time::Duration>>,
 }
