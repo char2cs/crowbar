@@ -26,6 +26,7 @@ use crate::backend::host_config::HostConfig;
 use crate::backend::native::linux::gtk_state::adapters::browser_data_dir;
 use crate::backend::native::linux::gtk_state::remembered_place::RememberedPlace;
 use crate::backend::native::linux::gtk_state::view::live_view::LiveView;
+use crate::backend::native::question::Question;
 use crate::backend::native::wry_builder::{common_attributes, register_scheme, to_rect};
 use crate::error::{Error, Result};
 use crate::hosted_page::scheme::ProtocolHandler;
@@ -205,10 +206,11 @@ impl GtkState {
         script: &str,
         reply: Box<dyn Fn(String) + Send>,
     ) -> Result<()> {
+        let question = Question::new(reply);
         Ok(self
             .live(id)?
             .view
-            .evaluate_script_with_callback(script, reply)?)
+            .evaluate_script_with_callback(script, move |text| question.answer(text))?)
     }
 
     pub(crate) fn live(
@@ -527,6 +529,19 @@ mod tests {
         );
     }
 
+    fn a_script_asked_before_the_page_has_loaded_is_still_answered() {
+        let mut state = state_serving(Arc::new(Silent));
+        let (_window, parent) = x11_parent();
+        let config = config_at("data:text/html,<p>x</p>", rect(0.0, 0.0, 10.0, 10.0));
+        state
+            .create(Id(1), ParentWindow::X11(parent), &config)
+            .unwrap();
+        let (sink, answers) = mpsc::channel();
+        let reply = Box::new(move |text| sink.send(text).unwrap_or_default());
+        state.ask(Id(1), "1+1", reply).unwrap();
+        assert_eq!(answers.try_recv().as_deref(), Ok(""));
+    }
+
     type Case = (&'static str, fn());
 
     const CASES: &[Case] = &[
@@ -561,6 +576,10 @@ mod tests {
         (
             "a script asked of a page",
             a_page_answers_the_script_asked_of_it_and_an_unknown_view_is_refused,
+        ),
+        (
+            "a script asked of a page still loading",
+            a_script_asked_before_the_page_has_loaded_is_still_answered,
         ),
     ];
 
