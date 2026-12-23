@@ -147,6 +147,7 @@ func engineExtensionContractDirs() []string {
 		"internal/engine/extension/internal/seed",
 		"internal/engine/extension/internal/serve",
 		"internal/engine/extension/internal/space",
+		"internal/engine/extension/internal/startup",
 		"internal/engine/extension/internal/store/decoration/persist",
 		"internal/engine/extension/internal/store/decoration/persisted",
 		"internal/engine/extension/internal/store/decoration/persistport",

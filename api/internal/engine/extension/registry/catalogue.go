@@ -2,6 +2,7 @@ package registry
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry/internal/directory"
@@ -33,10 +34,26 @@ func (r *holdings) Find(
 func (r *holdings) List(
 	ctx context.Context,
 ) (
-	[]*Record,
-	error,
+	listed []*Record,
+	err error,
 ) {
-	return r.records.List(ctx)
+	listed, err = r.records.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, held := range listed {
+		if reason, found := r.unreadable.Load(held.ID); found {
+			held.Reason = fmt.Sprint(reason)
+		}
+	}
+	return listed, nil
+}
+
+func (r *holdings) Explain(
+	id extension.ID,
+	reason string,
+) {
+	r.unreadable.Store(id, reason)
 }
 
 func (r *holdings) IdentifyAll(

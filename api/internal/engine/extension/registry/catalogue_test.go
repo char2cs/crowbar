@@ -401,3 +401,19 @@ func providedBy(
 	}
 	return ""
 }
+
+func TestListShowsWhyAnExtensionWasNotLoaded(t *testing.T) {
+	ctx := context.Background()
+	reg := registry.New(newBackend(), newShelf(), newBackend())
+	require.NoError(t, reg.Installing.Install(ctx, release("1.0.0")))
+
+	reg.Records.Explain("hub", "extension cannot be read: gone")
+
+	listed, err := reg.Records.List(ctx)
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	assert.Equal(t, "extension cannot be read: gone", listed[0].Reason)
+	held, err := reg.Records.Find(ctx, "hub")
+	require.NoError(t, err)
+	assert.Empty(t, held.Reason)
+}

@@ -120,6 +120,11 @@ type Registry struct {
 			entry Entry,
 			declared bool,
 		)
+
+		Explain(
+			id extension.ID,
+			reason string,
+		)
 	}
 	Cataloguing interface {
 		Contributions() Snapshot

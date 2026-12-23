@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -1594,4 +1595,169 @@ func TestARefusedRetirementKeepsTheUpdateUnaccepted(t *testing.T) {
 	_, err = r.ext.Process.Boot(t.Context())
 	require.NoError(t, err)
 	require.Equal(t, nextVersion, r.held(t).Current.Version.String())
+}
+
+type bootCase struct {
+	name     string
+	arrange  func(t *testing.T, r *rig)
+	declared bool
+	live     bool
+}
+
+func (r *rig) turnOff(
+	t *testing.T,
+) {
+	t.Helper()
+	require.NoError(t, r.ext.Power.Disable(t.Context(), demoID))
+}
+
+func turnedOn(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+}
+
+func turnedOff(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+	r.turnOff(t)
+}
+
+func blamedBySafeMode(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+	r.recordExits(t, strings.Repeat(time.Now().UTC().Format(time.RFC3339Nano)+" demo\n", 3))
+}
+
+func uninstalling(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.install(t)
+	require.NoError(t, r.ext.Package.BeginRemoval(t.Context(), demoID))
+}
+
+func needsNewer(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+	held := r.held(t)
+	held.State = "needs-newer-crowbar"
+	require.NoError(t, r.records.Save(t.Context(), *held))
+}
+
+func damaged(
+	t *testing.T,
+	r *rig,
+) {
+	t.Helper()
+	r.turnOn(t)
+	require.NoError(t, os.RemoveAll(filepath.Join(r.home, string(demoID), demoVersion)))
+}
+
+func TestBoot_DeclaresWhatIsInstalledAndMakesTheEnabledLive(t *testing.T) {
+	tests := []bootCase{
+		{name: "an enabled one is live", arrange: turnedOn, declared: true, live: true},
+		{name: "a disabled one is declared only", arrange: turnedOff, declared: true},
+		{name: "a blamed one is declared only", arrange: blamedBySafeMode, declared: true},
+		{name: "one being uninstalled is declared only", arrange: uninstalling, declared: true},
+		{name: "one needing a newer Crowbar is declared only", arrange: needsNewer, declared: true},
+		{name: "an unreadable one keeps its record", arrange: damaged},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.check)
+	}
+}
+
+func (c bootCase) check(t *testing.T) {
+	r := newRig(t)
+	c.arrange(t, r)
+	before, err := r.books.FindByKey(t.Context(), demoID)
+	require.NoError(t, err)
+	installed := r.held(t).Current
+	r.restart(t, nil)
+	timers := extension.RecordTimers(t, r.ext)
+	compiled, opened := r.guest.compiles, r.guest.instances()
+
+	_, err = r.ext.Process.Boot(t.Context())
+
+	require.NoError(t, err)
+	entry, declared := r.reg.Records.Entry(demoID)
+	require.Equal(t, c.declared, declared)
+	require.Equal(t, c.live, r.ext.Registry.On(demoID))
+	require.Equal(t, c.live, slices.Contains(timers.Events(), "register demo"))
+	require.Equal(t, compiled, r.guest.compiles)
+	require.Equal(t, opened, r.guest.instances())
+	require.Equal(t, installed, r.held(t).Current)
+	after, err := r.books.FindByKey(t.Context(), demoID)
+	require.NoError(t, err)
+	require.Equal(t, before, after)
+	if declared {
+		require.Equal(t, "Demo", entry.Name)
+		return
+	}
+	listed, err := registry.NewRecordList(r.reg).List(t.Context())
+	require.NoError(t, err)
+	require.Len(t, listed, 1)
+	require.Contains(t, listed[0].Reason, "cannot be read")
+}
+
+func TestBoot_AnUnreadableExtensionDoesNotStopTheOthers(t *testing.T) {
+	r := newRig(t)
+	r.turnOn(t)
+	r.restart(t, gitPackage(t, "1.0.0", identity))
+	require.NoError(t, os.RemoveAll(filepath.Join(r.home, string(demoID), demoVersion)))
+	timers := extension.RecordTimers(t, r.ext)
+
+	_, err := r.ext.Process.Boot(t.Context())
+
+	require.NoError(t, err)
+	require.True(t, r.ext.Registry.On(gitID))
+	require.False(t, r.ext.Registry.On(demoID))
+	require.Contains(t, timers.Events(), "register git")
+}
+
+func TestBoot_TheBundledGitRetiresTheSettingsItNoLongerDeclares(t *testing.T) {
+	r := newRig(t)
+	forGit := func(block string) func(manifest string) string {
+		return declaring(strings.ReplaceAll(block, "demo.", "git."))
+	}
+	r.bootGit(t, "1.0.0", forGit(declaredBefore))
+	require.Empty(t, r.retirer.calls)
+
+	r.bootGit(t, "1.1.0", forGit(declaredAfter))
+
+	require.Equal(t, []retirement{{
+		extension: gitID,
+		dropped:   []setting.Key{"git.gone"},
+		retyped:   []setting.Key{"git.compact"},
+	}}, r.retirer.calls)
+}
+
+func TestBoot_ARefusedRetirementKeepsTheBundledGitAtItsVersion(t *testing.T) {
+	r := newRig(t)
+	forGit := func(block string) func(manifest string) string {
+		return declaring(strings.ReplaceAll(block, "demo.", "git."))
+	}
+	r.bootGit(t, "1.0.0", forGit(declaredBefore))
+	r.retirer.fail = errRetire
+	r.restart(t, gitPackage(t, "1.1.0", forGit(declaredAfter)))
+
+	_, err := r.ext.Process.Boot(t.Context())
+
+	require.ErrorIs(t, err, errRetire)
+	held, err := r.reg.Records.Find(t.Context(), gitID)
+	require.NoError(t, err)
+	require.Equal(t, "1.0.0", held.Current.Version.String())
 }

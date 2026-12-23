@@ -213,3 +213,14 @@ func TestRecord_BeginUninstall(t *testing.T) {
 		})
 	}
 }
+
+func TestRecord_LiveWhenEnabledAndFit(t *testing.T) {
+	held := record.New(candidate("1.0.0", "a"))
+	assert.False(t, held.Live())
+
+	require.NoError(t, held.Enable())
+	assert.True(t, held.Live())
+
+	held.State = record.StateNeedsNewerCrowbar
+	assert.False(t, held.Live())
+}

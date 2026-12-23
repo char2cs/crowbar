@@ -72,6 +72,11 @@ func (r *Entry) Place(
 	r.Sequence = highest + 1
 }
 
+func (r *Entry) Live() bool {
+	unfit := r.State == StateNeedsNewerCrowbar || r.State == StateQueueFailed
+	return r.Desired == DesiredEnabled && !unfit
+}
+
 func (r *Entry) Enable() error {
 	if r.Desired == DesiredEnabled {
 		return nil
