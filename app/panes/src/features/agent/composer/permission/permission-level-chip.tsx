@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, type RefObject } from 'react'
 import { LockSimpleIcon } from '@phosphor-icons/react'
 import { PERMISSION_LEVEL_OPTIONS } from '@/features/agent/api/provider/agent-providers-api'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
 import { usePermissionLevel } from '@/features/agent/composer/permission/use-permission-level'
 import { CheckIcon, UpDownIcon } from '@/features/agent/shared/agent-icons'

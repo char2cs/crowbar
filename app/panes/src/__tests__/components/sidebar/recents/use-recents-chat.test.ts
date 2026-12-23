@@ -7,9 +7,9 @@ describe('useRecentsChat', () => {
   it.each([
     {
       name: 'reads the title, workspace and working flag of the chat',
-      chats: [{ id: 'c1', title: 'Hello', workspaceId: 'w2', working: true }],
+      chats: [{ id: 'c1', title: 'Hello', working: true }],
       chatId: 'c1',
-      read: { id: 'c1', title: 'Hello', workspaceId: 'w2', working: true },
+      read: { id: 'c1', title: 'Hello', workspaceId: 'c1', working: true },
     },
     { name: 'is null for a chat the store does not hold', chats: [], chatId: 'gone', read: null },
   ])('$name', ({ chats, chatId, read }) => {

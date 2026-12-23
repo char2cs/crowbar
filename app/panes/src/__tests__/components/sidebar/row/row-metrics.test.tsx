@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { renderHook } from '@testing-library/react'
-import { ROW_INDENT_STEP } from '@/components/layout/sidebar-panel/workspace-row-base'
+import { ROW_INDENT_STEP } from '@/components/sidebar/workspace-row-base'
 import {
   RowMetricsContext,
   TOUCH_ROW_METRICS,

@@ -1,6 +1,6 @@
 import { useStore } from 'zustand'
 import { ConsoleLog } from '@/features/console/components/console-log'
-import { useConsoleStore } from '@/features/console/stores/console-store'
+import { useConsoleStore } from '@/features/console/console-store'
 
 export function ConsolePane() {
   const entries = useStore(useConsoleStore, (s) => s.entries)

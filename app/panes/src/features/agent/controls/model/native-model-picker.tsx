@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import {
   onNativeChromeIntent,
   setNativeModelPicker,

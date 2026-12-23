@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { followFileDrops } from '@/entries/shell/follow-file-drops'
-import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
+import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
 import type { FileDrop } from '@/sdk/payload/file-drop'
 
 interface ShellWindow {

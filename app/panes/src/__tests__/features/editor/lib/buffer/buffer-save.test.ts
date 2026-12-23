@@ -38,7 +38,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
-import { useFileWatcherStore } from '@/features/file-system/controllers/file-watcher-store'
+import { useFileWatcherStore } from '@/features/file-system/watcher/file-watcher-store'
 
 const mockFetch = apiFetch as ReturnType<typeof vi.fn>
 

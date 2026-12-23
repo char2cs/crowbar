@@ -2,14 +2,9 @@
 import { spawnSync } from 'node:child_process'
 import { appendFileSync, mkdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import {
-  createChat,
-  createWorkspaceChat,
-  importFixture,
-  waitStubProviderEnabled,
-} from '../e2e/lib/fixture.mjs'
+import { enableStubProviderAlone } from '../e2e/lib/fixture.mjs'
 import { Instance } from '../e2e/lib/instance.mjs'
-import { openChat, reload } from '../e2e/lib/ui.mjs'
+import { newThread, showSpace, untilActive } from '../e2e/lib/ui.mjs'
 import { advanceOrigin, createCloneFixture, git } from './lib/fixture.mjs'
 import {
   FsObserver,
@@ -60,47 +55,13 @@ function refuseSecondDevInstance() {
     throw new Error(`another dev instance is running (one at a time):\n${dev.join('\n')}`)
 }
 
-async function openNested(d, parentRowId, chatId) {
-  const inRecents = (id) => !!document.querySelector(`[data-testid="recents-row-${id}"]`)
-  if (!(await d.eval(inRecents, chatId))) {
-    const folded = await d.until(
-      'the protected branch row',
-      (id) => {
-        const row = document.querySelector(`[data-sidebar-row-id="${id}"]`)
-        return row ? (row.hasAttribute('data-sidebar-expanded') ? 'open' : 'folded') : null
-      },
-      parentRowId,
-    )
-    if (folded === 'folded')
-      await d.eval((id) => {
-        document.querySelector(`[data-sidebar-row-id="${id}"]`).click()
-        return true
-      }, parentRowId)
-  }
-  await openChat(d, chatId)
+async function focus(d, thread) {
+  await showSpace(d, thread.spaceId)
+  await untilActive(d, thread.id)
 }
 
-async function focus(d, chat) {
-  await d.until(
-    'the Recents row to take the click',
-    (id) => {
-      const row = document.querySelector(`[data-testid="recents-row-${id}"] [role="treeitem"]`)
-      row?.click()
-      return !!row
-    },
-    chat.id,
-  )
-  await d.until(
-    'the workspace to become active',
-    (ws) => {
-      return (
-        document.querySelector('[data-workspace-slot][data-active="true"]')?.dataset
-          .workspaceSlot === ws
-      )
-    },
-    chat.workspaceId,
-  )
-}
+const spaceAt = async (daemon, name, path) =>
+  (await daemon.post('/v1/spaces', { name, path })).id
 
 async function burst(worktree) {
   const dir = join(worktree, 'meter-burst')
@@ -126,18 +87,7 @@ async function burst(worktree) {
   }
 }
 
-async function worktreePaths(daemon, e2e, repoDir) {
-  const byBranch = {}
-  let path
-  for (const line of git(repoDir, 'worktree', 'list', '--porcelain').split('\n')) {
-    if (line.startsWith('worktree ')) path = line.slice(9)
-    else if (line.startsWith('branch refs/heads/')) byBranch[line.slice(18)] = path
-  }
-  const workspaces = await daemon.get(`${e2e.base}/workspaces`)
-  return Object.fromEntries(workspaces.map((w) => [w.id, byBranch[w.branch]]))
-}
-
-const inst = new MeteredInstance('tauri')
+const inst = new MeteredInstance()
 const meterDir = join(inst.runDir, 'meter')
 let exitCode = 0
 let observer
@@ -150,32 +100,33 @@ try {
   const fx = createCloneFixture(inst.runDir)
   console.log(`meter: fixture ${fx.repoDir} (${fx.files} tracked files)`)
   mkdirSync(inst.home, { recursive: true })
-  observer = new FsObserver(natives.fsevents, [inst.home, fx.projectDir, fx.sibling])
+  observer = new FsObserver(natives.fsevents, [
+    inst.home,
+    fx.projectDir,
+    fx.featureDir,
+    fx.sibling,
+  ])
   await observer.start()
   await observer.proveSees(inst.home)
 
   await inst.start()
-  await inst.launchApp({ shell: false })
   await inst.daemon.waitHealthy()
-  const e2e = await importFixture(inst.daemon, { projectDir: fx.projectDir, repoDir: fx.repoDir })
-  await waitStubProviderEnabled(inst.daemon, e2e)
-  const feature = await createWorkspaceChat(inst.daemon, e2e)
-  const rootWs = (await inst.daemon.get(`${e2e.base}/chats/${e2e.baseChatId}`)).workspaceId
-  const base = await createChat(inst.daemon, e2e, rootWs)
-  const paths = await worktreePaths(inst.daemon, e2e, fx.repoDir)
-  const basePath = paths[base.workspaceId]
-  const featurePath = paths[feature.workspaceId]
-  if (!basePath || !featurePath)
-    throw new Error(`a workspace has no worktree: ${JSON.stringify(paths)}`)
-  await reload(inst.driver, { home: true })
+  await enableStubProviderAlone(inst.daemon)
+  const rootSpace = await spaceAt(inst.daemon, 'meter-root', fx.repoDir)
+  const featureSpace = await spaceAt(inst.daemon, 'meter-feature', fx.featureDir)
+  const landingDir = join(inst.runDir, 'landing')
+  mkdirSync(landingDir, { recursive: true })
+  const landing = `#/ide/${await spaceAt(inst.daemon, 'meter-landing', landingDir)}`
+  await inst.launchApp(landing)
+  const driver = { eval: (...a) => inst.driver.eval(...a), until: (...a) => inst.driver.until(...a) }
+  const base = await newThread(driver, rootSpace)
+  const feature = await newThread(driver, featureSpace)
   const openViews = async () => {
-    await openNested(inst.driver, e2e.baseChatId, base.id)
-    await openChat(inst.driver, feature.id)
+    await focus(driver, base)
+    await focus(driver, feature)
   }
-  await openViews()
-  console.log(`meter: workspaces root=${basePath} feature=${featurePath}`)
+  console.log(`meter: spaces root=${fx.repoDir} feature=${fx.featureDir}`)
 
-  const d = { eval: (...a) => inst.driver.eval(...a), until: (...a) => inst.driver.until(...a) }
   const results = []
   let daemonPid = await inst.daemonPid()
   let fds = heldFds(daemonPid)
@@ -203,14 +154,14 @@ try {
 
   await measure('cold-open', async () => {
     fds = { total: 0, byType: {} }
-    await inst.relaunchApp()
+    await inst.relaunchApp(landing)
     await openViews()
   })
   await measure('idle', async () => {}, IDLE_SECONDS)
   await measure('switch', async () => {
-    for (let i = 0; i < 10; i++) await focus(d, i % 2 ? base : feature)
+    for (let i = 0; i < 10; i++) await focus(driver, i % 2 ? base : feature)
   })
-  await measure('burst', () => burst(featurePath))
+  await measure('burst', () => burst(fx.featureDir))
   advanceOrigin(fx, `fetch ${Date.now()}`)
   await measure('fetch', async () => git(fx.sibling, 'fetch', '--quiet', 'origin'))
 
@@ -220,8 +171,8 @@ try {
     runDir: inst.runDir,
     home: inst.home,
     repoDir: fx.repoDir,
-    base: basePath,
-    feature: featurePath,
+    base: fx.repoDir,
+    feature: fx.featureDir,
     sibling: fx.sibling,
     origin: fx.origin,
   })
@@ -258,7 +209,7 @@ try {
   observer?.stop()
   await inst.teardown({ keep: true })
   if (flags.keep !== 'true')
-    for (const dir of ['project', 'remotes', 'sibling', 'pusher'])
+    for (const dir of ['project', 'remotes', 'feature', 'sibling', 'pusher'])
       rmSync(join(inst.runDir, dir), { recursive: true, force: true })
   console.log(`meter: run dir kept at ${inst.runDir}`)
 }

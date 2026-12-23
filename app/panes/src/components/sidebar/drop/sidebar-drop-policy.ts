@@ -1,8 +1,8 @@
 import { ALL_MODES, EDGE_BAND_HEAVY, NO_MODES } from '@/components/tree-dnd/policy/drop-core'
 import type { DropPolicy } from '@/components/tree-dnd/policy/drop-policy'
-import type { AllowedModes } from '@/components/tree-dnd/policy/allowed-modes'
+import type { AllowedModes } from '@/components/tree-dnd/allowed-modes'
 import { selectEntityBusy, operationsState } from '@/core/entities/operation/list/operations'
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 
 type DropTargetRow = SidebarRow & { inRecents?: boolean }
 

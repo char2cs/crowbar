@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
 import { seedChats, setProviders, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 import {
   dormantChat,
@@ -20,7 +20,7 @@ import {
 import { createElement } from 'react'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
-import { useKeymapStore } from '@/features/keymaps/stores/store'
+import { useKeymapStore } from '@/features/keymaps/store'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 

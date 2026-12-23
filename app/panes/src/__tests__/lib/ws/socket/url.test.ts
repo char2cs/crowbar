@@ -4,7 +4,7 @@ const { isTauri } = vi.hoisted(() => ({ isTauri: vi.fn(() => false) }))
 vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri }))
 
 import { wsUrl } from '@/lib/ws/socket/url'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 
 afterEach(() => {
   vi.unstubAllEnvs()

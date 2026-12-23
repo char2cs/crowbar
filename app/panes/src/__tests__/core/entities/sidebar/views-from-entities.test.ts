@@ -1,25 +1,22 @@
+import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { entityStore } from '@/core/entities/entity/entity-store'
-import { viewsFromEntities } from '@/core/entities/sidebar/views-from-entities'
+import { createViewsFromEntities } from '@/core/entities/sidebar/views-from-entities'
 import {
   chatEntity,
   markProjectsSynced,
   projectDTO,
   putEntities,
   resetEntities,
-  workspaceDTO,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
+const viewsFromEntities = createViewsFromEntities()
 const views = () => viewsFromEntities(entityStore.getState())
 
 beforeEach(() => {
   resetEntities()
-  putEntities('project', [projectDTO({ id: 'p1', order: 1 }), projectDTO({ id: 'p0', order: 0 })])
-  putEntities('workspace', [
-    workspaceDTO({ id: 'ws-main', repoId: 'r1', isDefault: true, localPath: '/r1' }),
-    workspaceDTO({ id: 'ws-home', owningChatId: 'c-home' }),
-  ])
+  putEntities('space', [projectDTO({ id: 'p1', order: 1 }), projectDTO({ id: 'p0', order: 0 })])
   putEntities('chat', [
     chatEntity({ id: 'c-fork', workspaceId: 'ws-main', liveRunnerId: 'run-1' }),
     chatEntity({ id: 'c-thread', workspaceId: 'ws-main', parentId: 'c-fork' }),
@@ -34,13 +31,13 @@ describe('the sidebar views of the entity store', () => {
   it.each([
     {
       title: 'draws projects in order',
-      read: () => views().projects.map((p) => p.id),
+      read: () => views().spaces.map((p) => p.id),
       expected: ['p0', 'p1'],
     },
     {
-      title: 'keys every workspace by id',
-      read: () => Object.keys(views().workspaces).sort(),
-      expected: ['ws-home', 'ws-main'],
+      title: 'keys every root by Space and thread id',
+      read: () => Object.keys(views().roots).sort(),
+      expected: ['c-fork', 'c-home', 'c-thread', 'p0', 'p1'],
     },
     {
       title: 'reads every chat for the chat surfaces',
@@ -56,11 +53,24 @@ describe('the sidebar views of the entity store', () => {
     expect(read()).toEqual(expected)
   })
 
-  it("files a project's chats and folders under its home", () => {
-    const home = views().homeTrees.p1
-    expect(home?.chats.map((c) => c.id)).toEqual(['c-fork', 'c-home', 'c-thread'])
-    expect(home?.folders.map((f) => f.id)).toEqual(['f-home'])
-    expect(views().homeTrees.p0).toEqual({ chats: [], folders: [] })
+  it("files a Space's threads and folders in its tree", () => {
+    expect(
+      views()
+        .trees.p1?.map((row) => row.id)
+        .sort(),
+    ).toEqual(['c-fork', 'c-home', 'c-thread', 'f-home'])
+    expect(views().trees.p0).toEqual([])
+  })
+
+  it('shows a thread at the nearest folder path above it, read-only under a denying folder', () => {
+    putEntities('folder', [
+      folderRecord({ id: 'top', spaceId: 'p1', writeDeny: { denied: true } }),
+      folderRecord({ id: 'mid', spaceId: 'p1', parentId: 'top', path: '/wt/mid' }),
+      folderRecord({ id: 'leaf', spaceId: 'p1', parentId: 'mid' }),
+    ])
+    putEntities('thread', [threadRecord({ thread: 'deep', spaceId: 'p1', folderId: 'leaf' })])
+    expect(views().roots.deep).toEqual({ path: '/wt/mid', readOnly: true })
+    expect(views().roots['c-fork']).toEqual({ path: views().roots.p1.path, readOnly: false })
   })
 
   it('is synced only once the projects scope has landed', () => {
@@ -79,10 +89,11 @@ describe('the sidebar views of the entity store', () => {
     const before = views()
     putEntities('chat', [chatEntity({ id: 'c-home', workspaceId: 'ws-home', title: 'renamed' })])
     const after = views()
-    expect(after.workspaces).toBe(before.workspaces)
+    expect(after.roots.p1).toBe(before.roots.p1)
     expect(after.chats['c-fork']).toBe(before.chats['c-fork'])
-    expect(after.homeTrees.p1?.folders).toBe(before.homeTrees.p1?.folders)
-    expect(after.homeTrees.p1?.chats.find((c) => c.id === 'c-home')?.title).toBe('renamed')
+    const row = (v: typeof after, id: string) => v.trees.p1?.find((r) => r.id === id)
+    expect(row(after, 'f-home')).toBe(row(before, 'f-home'))
+    expect(row(after, 'c-home')?.label).toBe('renamed')
   })
 })
 
@@ -95,10 +106,10 @@ describe('projects of several hosts', () => {
   afterEach(() => resetHostWorld())
 
   it('lists local first, then each host in pairing order', () => {
-    putEntities('project', [projectDTO({ id: 'pa', order: 0, hostId: 'host-a' })], 'host-a')
-    putEntities('project', [projectDTO({ id: 'pb', order: 0, hostId: 'host-b' })], 'host-b')
-    putEntities('project', [projectDTO({ id: 'pl', order: 3 })])
-    expect(views().projects.map((p) => [p.hostId, p.id])).toEqual([
+    putEntities('space', [projectDTO({ id: 'pa', order: 0, hostId: 'host-a' })], 'host-a')
+    putEntities('space', [projectDTO({ id: 'pb', order: 0, hostId: 'host-b' })], 'host-b')
+    putEntities('space', [projectDTO({ id: 'pl', order: 3 })])
+    expect(views().spaces.map((p) => [p.hostId, p.id])).toEqual([
       ['local', 'pl'],
       ['host-b', 'pb'],
       ['host-a', 'pa'],
@@ -106,8 +117,8 @@ describe('projects of several hosts', () => {
   })
 
   it('a twin shows once', () => {
-    putEntities('project', [projectDTO({ id: 'p1', hostId: 'host-a' })], 'host-a')
-    putEntities('project', [projectDTO({ id: 'p1' })])
-    expect(views().projects.filter((p) => p.id === 'p1')).toHaveLength(1)
+    putEntities('space', [projectDTO({ id: 'p1', hostId: 'host-a' })], 'host-a')
+    putEntities('space', [projectDTO({ id: 'p1' })])
+    expect(views().spaces.filter((p) => p.id === 'p1')).toHaveLength(1)
   })
 })

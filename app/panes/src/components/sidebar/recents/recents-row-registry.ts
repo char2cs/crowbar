@@ -1,15 +1,22 @@
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
+import { createStore } from 'zustand'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 
-const rows = new Map<string, { row: SidebarRow }>()
+const registry = createStore<{ rows: Readonly<Record<string, { row: SidebarRow }>> }>()(() => ({
+  rows: {},
+}))
 
 export function registerRecentsRow(row: SidebarRow): () => void {
   const entry = { row }
-  rows.set(row.id, entry)
-  return () => {
-    if (rows.get(row.id) === entry) rows.delete(row.id)
-  }
+  registry.setState((s) => ({ rows: { ...s.rows, [row.id]: entry } }))
+  return () =>
+    registry.setState((s) => {
+      if (s.rows[row.id] !== entry) return s
+      const rows = { ...s.rows }
+      delete rows[row.id]
+      return { rows }
+    })
 }
 
 export function recentsRowOf(chatId: string): SidebarRow | undefined {
-  return rows.get(chatId)?.row
+  return registry.getState().rows[chatId]?.row
 }

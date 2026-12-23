@@ -1,7 +1,7 @@
 import type { LogFrame } from '../record/log-frame'
 import type { LogSocket } from '../stream/log-socket'
 import type { LogStreamState } from '../stream/log-stream-state'
-import type { Timers } from './timers'
+import type { Timers } from '../stream/timers'
 
 interface ConsoleView {
   open: boolean

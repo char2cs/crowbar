@@ -5,11 +5,11 @@ import {
   shownHostOf,
   sidebarHostIds,
 } from '@/features/hosts/lib/placement/host-filter'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { Project } from '@/lib/project/project'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 
 export function useSidebarHostFilter(
-  projects: Project[],
+  projects: HostedSpace[],
   activeProjectId: string | undefined,
   onSelectProject: (id: string) => void,
 ) {

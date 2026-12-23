@@ -1,3 +1,4 @@
+import { createStore } from 'zustand'
 import { daemonChanges, noteDaemonChange } from '@/lib/transport/daemon-changes'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { UNREACHED } from '@/lib/errors/report'
@@ -6,6 +7,7 @@ import { reportDaemonRefusal } from '@/lib/ws/connection/connection-store'
 import { isTauri } from '@/lib/native/tauri-runtime'
 import { inShell } from '@/lib/ws/daemon/in-shell'
 import { hostSources } from '@/lib/host/host-sources'
+import { pendingGreeting, refuseOutdated } from '@/lib/host/host-greeting'
 import { LOCAL_HOST_ID } from '@/lib/ws/daemon/local-host-id'
 import { HostNotConfiguredError } from '@/lib/api/host-not-configured-error'
 import { PROXY_HEADER, proxyMarkerError } from '@/lib/api/errors'
@@ -36,6 +38,7 @@ const DEFAULT_RETRY: RetryConfig = { attempts: 8, baseDelayMs: 100, maxDelayMs: 
 
 const HTTP_SERVICE_UNAVAILABLE = 503
 const HTTP_NO_CONTENT = 204
+const GREETING_PATH = '/v1/hello'
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
@@ -120,6 +123,11 @@ export async function apiFetchRaw(
       { hostId: target.hostId },
     )
   }
+  if (target.hostId !== LOCAL_HOST_ID && !target.path.startsWith(GREETING_PATH)) {
+    const greeting = pendingGreeting(target.hostId, init?.signal)
+    if (greeting) await greeting
+    refuseOutdated(target.hostId)
+  }
   if (!isIdempotentRead(init)) noteDaemonChange()
   const plan = planFor(init, retry)
   const url = `${apiBaseFor(target.hostId)}${target.path}`
@@ -166,18 +174,34 @@ async function readEnvelope(res: Response): Promise<Envelope> {
   return { status: res.status, statusText: res.statusText, body }
 }
 
-const readsInFlight = new Map<string, { changes: number; envelope: Promise<Envelope> }>()
+interface HeldRead {
+  changes: number
+  envelope: Promise<Envelope>
+}
+
+const readsInFlight = createStore<{ reads: Readonly<Record<string, HeldRead>> }>()(() => ({
+  reads: {},
+}))
+
+const heldRead = (key: string): HeldRead | undefined => readsInFlight.getState().reads[key]
+
+function releaseRead(key: string, entry: HeldRead): void {
+  readsInFlight.setState((s) => {
+    if (s.reads[key] !== entry) return s
+    const reads = { ...s.reads }
+    delete reads[key]
+    return { reads }
+  })
+}
 
 async function sharedRead(path: string, retry: RetryConfig, hostId: string): Promise<Envelope> {
   const key = `${hostId}:${path}`
-  const held = readsInFlight.get(key)
+  const held = heldRead(key)
   if (held && held.changes === daemonChanges()) return structuredClone(await held.envelope)
   const envelope = apiFetchRaw(path, undefined, retry, hostId).then(readEnvelope)
   const entry = { changes: daemonChanges(), envelope }
-  readsInFlight.set(key, entry)
-  const release = () => {
-    if (readsInFlight.get(key) === entry) readsInFlight.delete(key)
-  }
+  readsInFlight.setState((s) => ({ reads: { ...s.reads, [key]: entry } }))
+  const release = () => releaseRead(key, entry)
   envelope.then(release, release)
   return envelope
 }

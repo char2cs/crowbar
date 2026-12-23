@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { domAgentBody } from '@/features/browser/lib/dom/dom-agent'
 import type { DomOp } from '@/features/browser/lib/dom/dom-op'
-import type { PointerOp } from '@/features/browser/lib/pointer/pointer-op'
+import type { PointerOp } from '@/features/browser/lib/dom/pointer-op'
 import type { PickResult } from '@/features/browser/lib/dom/pick-result'
 import { required } from '@/__tests__/__fixtures__/required'
 

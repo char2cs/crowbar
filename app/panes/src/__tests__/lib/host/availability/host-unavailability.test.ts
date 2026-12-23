@@ -1,18 +1,14 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { hostUnavailability } from '@/lib/host/host-resolve'
 import { useHostUnavailable } from '@/lib/host/availability/host-unavailability'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import {
-  destroyHostRuntime,
-  getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
 import type { Host } from '@/features/hosts/types/host'
-import type { Project } from '@/lib/project/project'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 
 const host = (id: string): Host => ({
   id,
@@ -22,11 +18,11 @@ const host = (id: string): Host => ({
   clientId: `client-${id}`,
 })
 
-const project = (id: string, hostId: string): Project => ({
+const project = (id: string, hostId: string): HostedSpace => ({
   id,
   name: id,
-  path: `/work/${id}`,
-  lastActivity: new Date(0),
+  root: `/work/${id}`,
+  order: 0,
   hostId,
 })
 
@@ -37,12 +33,12 @@ function configureHosts(...ids: string[]): void {
   }))
 }
 
-function loadProjects(...projects: Project[]): void {
+function loadProjects(...projects: HostedSpace[]): void {
   seedProjects(projects)
 }
 
 function recordScope(wsId: string, projectId: string): void {
-  recordWorkspaceScope({ projectId, repoId: `repo-of-${projectId}`, wsId })
+  knowThread({ projectId, repoId: `repo-of-${projectId}`, wsId })
 }
 
 function setStatus(hostId: string, status: HostStatus): void {
@@ -52,7 +48,7 @@ function setStatus(hostId: string, status: HostStatus): void {
 beforeEach(() => {
   useHostConfigStore.setState({ hosts: [], remoteEverPaired: false })
   resetEntities()
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+  resetKnownThreads()
 })
 
 afterEach(() => {

@@ -46,7 +46,7 @@ describe('ActiveSessionsSettings', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Kill the agent on Fix login' }))
 
     expect(confirmAndKillAgent).toHaveBeenCalledWith(
-      expect.objectContaining({ hostId: 'local', chatId: 'c1', workspaceId: 'ws-1', viewers: 0 }),
+      expect.objectContaining({ hostId: 'local', chatId: 'c1', workspaceId: 'c1', viewers: 0 }),
     )
   })
 

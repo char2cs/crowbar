@@ -7,7 +7,8 @@ vi.mock('@/features/hosts/lib/transport/local-daemon', () => ({
 vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri: () => install.tauri }))
 
 import { apiBaseFor, apiFetch, apiFetchRaw } from '@/lib/api/fetch'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { reportBackground, UNREACHED, userWords } from '@/lib/errors/report'
 import { noteDaemonChange } from '@/lib/transport/daemon-changes'
@@ -391,5 +392,56 @@ describe('apiFetchRaw content type', () => {
   it.each(['GET', 'PUT', 'PATCH', 'DELETE'])('leaves a %s untouched', async (method) => {
     const given = { method }
     expect(await sent(given)).toBe(given)
+  })
+})
+
+describe('apiFetch greets a remote host first', () => {
+  const answered = () => vi.fn().mockResolvedValue(envelope(null))
+
+  function paired() {
+    install.tauri = true
+    useHostConfigStore.getState().addHost({
+      id: 'h1',
+      name: 'Box',
+      endpoint: 'box.local:9443',
+      pairedFingerprint: 'ff',
+      clientId: 'c1',
+    })
+    return getOrCreateHostRuntime('h1').getState()
+  }
+
+  afterEach(() => destroyHostRuntime('h1'))
+
+  it('holds a call until the greeting is answered', async () => {
+    const fetchMock = answered()
+    vi.stubGlobal('fetch', fetchMock)
+    const runtime = paired()
+    const call = apiFetch('/v1/spaces', undefined, undefined, 'h1')
+    runtime.setStatus('probing')
+    expect(fetchMock).not.toHaveBeenCalled()
+    runtime.setStatus('up')
+    await call
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a host that needs an update without asking it anything', async () => {
+    const fetchMock = answered()
+    vi.stubGlobal('fetch', fetchMock)
+    paired().setStatus('update-required')
+    await expect(apiFetch('/v1/spaces', undefined, undefined, 'h1')).rejects.toThrow(
+      'Update Crowbar on this host',
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { name: 'the greeting', path: '/v1/hello?client-revision=1', hostId: 'h1' },
+    { name: 'a call to the local daemon', path: '/v1/pair/code', hostId: 'local' },
+  ])('sends $name without waiting', async ({ path, hostId }) => {
+    const fetchMock = answered()
+    vi.stubGlobal('fetch', fetchMock)
+    paired()
+    await apiFetchRaw(path, undefined, undefined, hostId)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

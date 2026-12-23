@@ -1,5 +1,5 @@
 import ignore, { type Ignore } from 'ignore'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import type { FileEntry } from '@/features/file-system/file-entry'
 import { frontendTrace } from '@/lib/diagnostic/frontend-trace'
 import { getRelativePath } from '@/lib/file/file-paths'
 import { isAlwaysHiddenFileName, isHiddenFileTreeName } from '../open-all'

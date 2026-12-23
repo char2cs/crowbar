@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useRef } from 'react'
-import { dropdownItemVariants } from '@/components/ui/dropdown/dropdown-styles'
+import { dropdownItemVariants } from '@/components/ui/context-menu/dropdown-styles'
 import type { MenuItem } from '@/components/ui/context-menu/menu-item'
 import { cn } from '@/lib/styling/class-names'
 

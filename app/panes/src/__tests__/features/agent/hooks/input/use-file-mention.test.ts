@@ -4,7 +4,7 @@ import { useFileMention } from '@/features/agent/hooks/input/use-file-mention'
 
 const fetchFileTree = vi.fn()
 
-vi.mock('@/features/files/lib/file-tree-api', () => ({
+vi.mock('@/features/files/file-tree-api', () => ({
   fetchFileTree: (...args: unknown[]) => fetchFileTree(...args),
 }))
 

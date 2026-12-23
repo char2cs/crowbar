@@ -1,7 +1,7 @@
 import { editor as monacoEditor } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import type * as Monaco from 'monaco-editor'
 import type { DocumentRef } from '@/lib/api/document/documents'
-import { isHomeWorkspace } from '@/lib/workspace/scope/workspace-scope-url'
+import { isSpaceKey } from '@/core/entities/operation/list/space-of-key'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'
@@ -113,6 +113,6 @@ class LspDocumentSession {
 export function attachDocumentLsp(ref: DocumentRef, model: Monaco.editor.ITextModel): void {
   if (ref.authority === HOST_AUTHORITY || isUntitledRef(ref)) return
   const { workspaceId, path } = ref
-  if (isHomeWorkspace(workspaceId)) return
+  if (isSpaceKey(workspaceId)) return
   new LspDocumentSession(ref, workspaceId, path, model).start()
 }

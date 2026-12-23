@@ -7,7 +7,7 @@ import {
   TOUCH_ROW_METRICS,
   rowIndent,
 } from '@/components/sidebar/row/row-metrics'
-import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow as SidebarRowType } from '@/components/sidebar/sidebar-row'
 import { HostViewsContext } from '@/features/hosts/hooks/use-host-status'
 import type { PageIntent } from '@/features/window/native-chrome/types/chrome/page-intent'
 import type { NativeSidebar } from '@/features/window/native-chrome/types/screen/native-sidebar'

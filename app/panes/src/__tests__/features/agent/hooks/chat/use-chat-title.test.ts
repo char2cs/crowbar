@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { useChatTitle } from '@/features/agent/hooks/chat/use-chat-title'
-import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
+import { UNTITLED_CHAT_LABEL } from '@/core/entities/wire/chat/agent-chat'
 import {
   chatEntity,
   putEntities,

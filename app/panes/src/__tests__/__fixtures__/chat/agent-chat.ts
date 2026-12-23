@@ -1,18 +1,20 @@
-import type { AgentTerminalWait } from '@/features/agent/api/prompt/agent-terminal-wait'
+import type { AgentTerminalWait } from '@/core/entities/wire/chat/agent-terminal-wait'
 import type { SlashCatalog } from '@/features/agent/api/slash/slash-catalog'
 import type { SlashCatalogItem } from '@/features/agent/api/slash/slash-catalog-item'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { entityStore } from '@/core/entities/entity/entity-store'
-import type { ChatEntity } from '@/core/entities/chat/chat-entity'
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import {
   forgetEntities,
   markProjectsSynced,
+  putEntities,
+  type ChatEntity,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 
 let clock = 1_000
+const written = new Map<string, ChatEntity>()
 
 export function nextVersion(): number {
   clock += 1
@@ -24,6 +26,7 @@ const UNLISTED_REPO = 'unlisted-repo'
 export function chatSnapshot(chat: Partial<ChatEntity> & { id: string }): ChatEntity {
   return {
     projectId: 'p1',
+    spaceId: chat.projectId ?? 'p1',
     repoId: UNLISTED_REPO,
     workspaceId: 'w1',
     title: '',
@@ -33,6 +36,7 @@ export function chatSnapshot(chat: Partial<ChatEntity> & { id: string }): ChatEn
     working: false,
     createdAt: '2026-01-01T00:00:00Z',
     order: 0,
+    parentId: '',
     phase: chat.liveRunnerId ? 'live' : 'dormant',
     ...chat,
     version: chat.version ?? nextVersion(),
@@ -50,15 +54,15 @@ export function releaseOutboxHolds(): void {
 export function resetChatStore(): void {
   releaseOutboxHolds()
   chatStore.setState({ feeds: {}, outbox: {}, presentations: {}, expanded: {} })
-  entityStore.setState((s) => ({ byKind: { ...s.byKind, chat: {}, telemetry: {} } }))
+  written.clear()
+  entityStore.setState((s) => ({ byKind: { ...s.byKind, chat: {}, thread: {}, telemetry: {} } }))
 }
 
 export function writeChat(chat: Partial<ChatEntity> & { id: string }): void {
   const held = entityStore.getState().byKind.chat[chat.id]?.data
-  const data = chatSnapshot({ ...held, ...chat, version: nextVersion() })
-  entityStore.setState((s) => ({
-    byKind: { ...s.byKind, chat: { ...s.byKind.chat, [chat.id]: { v: data.version, data } } },
-  }))
+  const data = chatSnapshot({ ...written.get(chat.id), ...held, ...chat, version: nextVersion() })
+  written.set(chat.id, data)
+  putEntities('chat', [data])
 }
 
 export function setChatWorking(chatId: string, working: boolean): void {

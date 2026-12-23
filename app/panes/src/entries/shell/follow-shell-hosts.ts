@@ -1,4 +1,4 @@
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import type { PairedHost } from '@/sdk/payload/paired-host'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 

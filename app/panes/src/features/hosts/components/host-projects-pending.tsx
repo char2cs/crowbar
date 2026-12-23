@@ -3,11 +3,11 @@ import { Button } from '@/components/ui/button/button'
 import { HostStatusIcon } from '@/features/hosts/components/status/host-status-icon'
 import { useHostView } from '@/features/hosts/hooks/use-host-status'
 import { hostDotLabel } from '@/features/hosts/lib/probe/host-tone'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { useProjectStore } from '@/core/entities/selection/active-project'
-import { selectProjects, useSelect } from '@/core/entities/selection/select'
+import { selectSpaces, useSelect } from '@/core/entities/selection/select'
 import { entityStore } from '@/core/entities/entity/entity-store'
-import { hostScope } from '@/core/stream/scope/host-scope'
+import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import { useStore } from 'zustand'
 
 interface HostProjectsPendingProps {
@@ -17,7 +17,7 @@ interface HostProjectsPendingProps {
 
 export function HostProjectsPending({ onProject, onAddHost }: HostProjectsPendingProps) {
   const hosts = useHostConfigStore((s) => s.hosts)
-  const projects = useSelect(selectProjects)
+  const projects = useSelect(selectSpaces)
 
   useEffect(() => {
     if (projects.length === 0) return
@@ -44,7 +44,7 @@ export function HostProjectsPending({ onProject, onAddHost }: HostProjectsPendin
 
 function HostLine({ hostId }: { hostId: string }) {
   const { name, state } = useHostView(hostId)
-  const listed = useStore(entityStore, (s) => !!s.loaded[hostScope(hostId, 'projects')])
+  const listed = useStore(entityStore, (s) => isHostSynced(s, hostId))
   return (
     <li className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
       <HostStatusIcon hostId={hostId} state={state} />

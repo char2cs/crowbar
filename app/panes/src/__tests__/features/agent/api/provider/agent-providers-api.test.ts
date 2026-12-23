@@ -1,16 +1,13 @@
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+import {
+  projectDTO,
+  putEntities,
+  resetEntities,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const apiFetch = vi.fn()
 vi.mock('@/lib/api/fetch', () => ({ apiFetch: (...a: unknown[]) => apiFetch(...a) }))
-vi.mock('@/lib/workspace/scope/workspace-scope', () => ({
-  bindActiveWorkspaceId: () => {},
-  getWorkspaceScope: (id: string) => {
-    if (id === 'w1') return { projectId: 'p1', repoId: 'r1', wsId: 'w1' }
-    if (id === 'ws-home') return { projectId: 'p1', repoId: '', wsId: 'ws-home' }
-    return null
-  },
-  getOwningChatId: (id: string) => (id === 'w1' ? 'chat-w1' : null),
-}))
 
 import * as api from '@/features/agent/api/provider/agent-providers-api'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
@@ -38,8 +35,20 @@ const PREFERENCES = [
   { id: 'claude', disabled: true, mcpDisabled: false },
 ]
 
+beforeEach(() => {
+  resetEntities()
+  putEntities('space', [projectDTO({ id: 'p1' })])
+  putEntities('thread', [threadRecord({ thread: 'w1', spaceId: 'p1' })])
+})
+
 describe('agent-providers-api', () => {
   beforeEach(() => apiFetch.mockReset())
+
+  it('listProviders asks the thread’s host for /v1/providers', async () => {
+    apiFetch.mockResolvedValue([])
+    await api.listProviders('w1')
+    expect(apiFetch).toHaveBeenCalledWith('/v1/providers', undefined, undefined, 'local')
+  })
 
   it('listProviders returns [] when the backend responds with no body', async () => {
     apiFetch.mockResolvedValue(undefined)

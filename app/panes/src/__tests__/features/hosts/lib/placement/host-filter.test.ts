@@ -6,13 +6,13 @@ import {
   sidebarHostIds,
 } from '@/features/hosts/lib/placement/host-filter'
 import type { Host } from '@/features/hosts/types/host'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 
-const project = (id: string, hostId: string, lastActivity = '2026-01-01T00:00:00Z'): Project => ({
+const project = (id: string, hostId: string): HostedSpace => ({
   id,
   name: id,
-  path: `/work/${id}`,
-  lastActivity: new Date(lastActivity),
+  root: `/work/${id}`,
+  order: 0,
   hostId,
 })
 
@@ -112,18 +112,9 @@ describe('projectsOnHost', () => {
 })
 
 describe('landingProject', () => {
-  it('is the host’s most recently active project', () => {
-    const list = [
-      project('old', 'h1', '2026-01-01T00:00:00Z'),
-      project('new', 'h1', '2026-03-01T00:00:00Z'),
-      project('other', 'h2', '2026-09-01T00:00:00Z'),
-    ]
-    expect(landingProject(list, 'h1')?.id).toBe('new')
-  })
-
-  it('is the first when none has an activity time', () => {
-    const list = [project('x', 'h1', 'nope'), project('y', 'h1', 'nope')]
-    expect(landingProject(list, 'h1')?.id).toBe('x')
+  it('is the host’s first project in the given order', () => {
+    const list = [project('other', 'h2'), project('first', 'h1'), project('second', 'h1')]
+    expect(landingProject(list, 'h1')?.id).toBe('first')
   })
 
   it('is nothing for a host without projects', () => {

@@ -1,4 +1,4 @@
-import type { AgentTerminalWait } from '@/features/agent/api/prompt/agent-terminal-wait'
+import type { AgentTerminalWait } from '@/core/entities/wire/chat/agent-terminal-wait'
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
 
 export interface ComposerInputs {

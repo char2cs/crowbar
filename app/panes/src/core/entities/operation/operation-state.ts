@@ -1,1 +1,2 @@
-export type OperationState = 'accepted' | 'running' | 'succeeded' | 'failed'
+export type OperationState =
+  'accepted' | 'running' | 'succeeded' | 'failed' | 'lapsed' | 'cancelled'

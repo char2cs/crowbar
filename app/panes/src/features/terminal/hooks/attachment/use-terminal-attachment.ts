@@ -4,21 +4,21 @@ import type { TerminalConnection } from '@/lib/terminal/terminal-connection'
 import {
   chatTerminalsBaseForWorkspace,
   terminalsBaseForWorkspace,
-} from '@/lib/workspace/scope/workspace-scope-url'
+} from '@/lib/workspace/capability-url'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import {
   hostIdForWorkspace,
   isHostResolved,
   subscribeHostResolution,
 } from '@/lib/host/host-resolve'
-import { reportHostFailure } from '@/features/hosts/lib/failure/host-failures'
-import { toastHostFailure } from '@/features/hosts/lib/failure/host-failure-notice'
+import { reportHostFailure } from '@/features/hosts/lib/host-failures'
+import { toastHostFailure } from '@/features/hosts/lib/host-failure-notice'
 import { onHostUp } from '@/features/hosts/lib/probe/host-status'
-import { resolveTerminalSession } from '../../components/connection/resolve-terminal-connection'
-import type { ResolvedTerminal } from '../../components/connection/resolved-terminal'
-import { saveReconnect } from '../../lib/session/terminal-reconnect-map'
-import { useTerminalStore } from '../../stores/terminal-store'
-import type { Terminal } from '../../types/terminal'
+import { resolveTerminalSession } from '@/features/terminal/components/connection/resolve-terminal-connection'
+import type { ResolvedTerminal } from '@/features/terminal/components/connection/resolved-terminal'
+import { saveReconnect } from '@/features/terminal/lib/session/terminal-reconnect-map'
+import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
+import type { Terminal } from '@/features/terminal/types/terminal'
 import type { TerminalAttachment } from './terminal-attachment'
 
 const ATTACH_FAILED = '[terminal] attach failed:'
@@ -148,9 +148,7 @@ class TerminalAttacher {
     const mine = ++this.generation
     this.release()
     if (!this.resolved()) {
-      this.stopWatching = subscribeHostResolution(this.params.workspaceId, () =>
-        this.retryResolved(),
-      )
+      this.stopWatching = subscribeHostResolution(() => this.retryResolved())
       return
     }
     const target = this.address()
@@ -182,9 +180,7 @@ class TerminalAttacher {
     if (!connection) return
     this.current = connection
     connection.onDrop(() => this.reattach(connection))
-    this.stopWatching = subscribeHostResolution(this.params.workspaceId, () =>
-      this.hostLost(connection),
-    )
+    this.stopWatching = subscribeHostResolution(() => this.hostLost(connection))
     this.publish({ connection, created: result.created })
   }
 

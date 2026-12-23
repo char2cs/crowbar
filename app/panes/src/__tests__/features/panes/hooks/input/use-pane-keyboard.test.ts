@@ -24,7 +24,7 @@ const minted = { id: expect.any(String), opId: expect.any(String) }
 const createChat = vi.fn()
 const toastSpawnFailure = vi.fn()
 const presetChatLandingPresentation = vi.fn()
-const getOwningChatId = vi.fn()
+const isSpaceKey = vi.fn()
 import * as createsApi from '@/features/agent/api/chat/agent-chat-creates'
 vi.spyOn(createsApi, 'createChat').mockImplementation(createChat)
 import * as openDocumentApi from '@/features/editor/documents/open/open-document'
@@ -95,7 +95,7 @@ vi.mock('@/features/panes/stores/window-pane-store', () => ({
   windowPaneStore: { getState: () => fakeState },
 }))
 
-import * as keymap from '@/features/keymaps/hooks/use-effective-keymap'
+import * as keymap from '@/features/keymaps/use-effective-keymap'
 vi.spyOn(keymap, 'useEffectiveChordMap').mockImplementation(() => ({
   'tabs.closeActive': 'mod+w',
   'tabs.reopenClosed': 'mod+shift+t',
@@ -106,8 +106,8 @@ vi.spyOn(keymap, 'useEffectiveChordMap').mockImplementation(() => ({
   'agent.newChatTerminal': 'mod+alt+n',
 }))
 
-import * as workspaceScope from '@/lib/workspace/scope/workspace-scope'
-vi.spyOn(workspaceScope, 'getOwningChatId').mockImplementation(getOwningChatId)
+import * as spaceKeys from '@/core/entities/operation/list/space-of-key'
+vi.spyOn(spaceKeys, 'isSpaceKey').mockImplementation(isSpaceKey)
 
 import { usePaneKeyboard } from '@/features/panes/hooks/input/use-pane-keyboard'
 import { useSettingsStore } from '@/features/settings/store'
@@ -128,7 +128,7 @@ afterEach(() => setActiveWorkspaceId(null))
 beforeEach(() => {
   vi.clearAllMocks()
   setActiveWorkspaceId('ws-in-view')
-  getOwningChatId.mockReset()
+  isSpaceKey.mockReset()
   fakeState.activePaneId = ROOT_PANE_ID
   setProviders([])
   fakeState.panes = {
@@ -334,20 +334,20 @@ describe('usePaneKeyboard — new tab / terminal / file chords', () => {
     })
   })
 
-  it("mod+j opens a terminal, attaching the workspace's real owning chat", () => {
-    getOwningChatId.mockReturnValue('chat-1')
+  it('mod+j opens a terminal, attaching the thread of the key', () => {
+    isSpaceKey.mockReturnValue(false)
     renderHook(() => usePaneKeyboard())
     press('j')
 
-    expect(getOwningChatId).toHaveBeenCalledWith('ws-1')
-    expect(dropChatOnPane).toHaveBeenCalledWith('chat-1', ROOT_PANE_ID, 'center', 'ws-1')
+    expect(isSpaceKey).toHaveBeenCalledWith('ws-1')
+    expect(dropChatOnPane).toHaveBeenCalledWith('ws-1', ROOT_PANE_ID, 'center', 'ws-1')
     expect(openContent.mock.calls[0]?.[0]).toEqual({ type: 'terminal', workspaceId: 'ws-1' })
     expect(openContent.mock.calls[0]?.[1]).toEqual({ paneId: ROOT_PANE_ID })
     expect(createChat).not.toHaveBeenCalled()
   })
 
-  it('mod+j does nothing — no chat attached, no terminal opened — when no owning chat resolves', () => {
-    getOwningChatId.mockReturnValue(null)
+  it('mod+j does nothing — no chat attached, no terminal opened — for a Space root', () => {
+    isSpaceKey.mockReturnValue(true)
     renderHook(() => usePaneKeyboard())
     press('j')
 
@@ -357,12 +357,12 @@ describe('usePaneKeyboard — new tab / terminal / file chords', () => {
     expect(createChat).not.toHaveBeenCalled()
   })
 
-  it("mod+shift+n opens an untitled virtual buffer, attaching the workspace's real owning chat", () => {
-    getOwningChatId.mockReturnValue('chat-1')
+  it('mod+shift+n opens an untitled virtual buffer, attaching the thread of the key', () => {
+    isSpaceKey.mockReturnValue(false)
     renderHook(() => usePaneKeyboard())
     press('n', { shiftKey: true })
 
-    expect(dropChatOnPane).toHaveBeenCalledWith('chat-1', ROOT_PANE_ID, 'center', 'ws-1')
+    expect(dropChatOnPane).toHaveBeenCalledWith('ws-1', ROOT_PANE_ID, 'center', 'ws-1')
     expect(openUntitled).toHaveBeenCalledWith('ws-1', ROOT_PANE_ID)
     expect(createChat).not.toHaveBeenCalled()
   })

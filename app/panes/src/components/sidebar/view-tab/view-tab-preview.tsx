@@ -1,7 +1,7 @@
 import { XIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib/styling/class-names'
 import { SidebarRow } from '@/components/sidebar/row/sidebar-row'
-import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow as SidebarRowType } from '@/components/sidebar/sidebar-row'
 import {
   TAB_ACTIVE,
   TAB_CLOSE,

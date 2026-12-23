@@ -1,7 +1,7 @@
 import { act, fireEvent, renderHook, screen, waitFor } from '@testing-library/react'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import * as readsApi from '@/features/agent/api/chat/agent-chat-reads'
 import { applyEntityFrame } from '@/core/entities/entity/entity-store'

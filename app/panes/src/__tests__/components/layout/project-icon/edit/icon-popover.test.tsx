@@ -38,7 +38,7 @@ import {
   refusal,
   watchToasts,
 } from '@/__tests__/__fixtures__/daemon/reports'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 beforeEach(() => {

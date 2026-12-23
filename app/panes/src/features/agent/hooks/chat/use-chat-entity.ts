@@ -1,5 +1,5 @@
 import { useStore } from 'zustand'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
 import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
 import { entityOf, entityStore } from '@/core/entities/entity/entity-store'
 import { useChatHost } from '@/lib/host/host-resolve'

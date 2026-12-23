@@ -5,11 +5,11 @@ export const useLocalOperationsStore = create<{ ops: Record<string, Operation> }
   ops: {},
 }))
 
-export function forgetLocalOperation(id: string, version: number): void {
+export function forgetLocalOperation(id: string, version = 0): void {
   useLocalOperationsStore.setState((s) => {
     const held = s.ops[id]
     if (!held) return s
-    const newerThanForgotten = !held.local && held.version > version
+    const newerThanForgotten = !held.local && (held.version ?? 0) > version
     if (newerThanForgotten) return s
     const ops = { ...s.ops }
     delete ops[id]

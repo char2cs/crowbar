@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useStore } from 'zustand'
-import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
-import { fetchFileTree, findNode, mergeChildren } from '@/features/files/lib/file-tree-api'
-import { refreshDirectory } from '@/features/files/lib/file-tree-handlers'
+import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
+import { fetchFileTree, findNode, mergeChildren } from '@/features/files/file-tree-api'
+import { refreshDirectory } from '@/features/file-explorer/file-tree-handlers'
 import {
   reconcileWorkspaceDocuments,
   syncBufferWithDisk,
@@ -16,15 +16,13 @@ import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { isNotFoundError } from '@/lib/errors/problem/api-error'
 import type { WorkspaceFileTreeOptions } from '@/features/workspace/types/workspace-file-tree-options'
 import type { WorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import type { AppFile } from '@/features/file-system/types/app-file'
+import type { AppFile } from '@/features/file-system/app-file'
 import type { Problem } from '@/lib/errors/problem/problem'
 
 const IDLE = 'idle'
 const LOADING = 'loading'
 const READY = 'ready'
 const FAILED = 'failed'
-
-const EMPTY_EXPANDED_PATHS: ReadonlySet<string> = new Set<string>()
 
 interface FileTreeSession {
   store: WorkspaceStore
@@ -142,10 +140,10 @@ function needsChildren({ loadingDirs }: FileTreeSession, files: AppFile[], path:
 
 function loadExpandedDirs(
   session: FileTreeSession,
-  expandedPaths: ReadonlySet<string>,
+  expandedPaths: ReadonlySet<string> | undefined,
   files: AppFile[],
 ) {
-  for (const path of expandedPaths) {
+  for (const path of expandedPaths ?? []) {
     if (needsChildren(session, files, path)) loadChildren(session, path)
   }
 }
@@ -156,9 +154,7 @@ export function useWorkspaceFileTree({ wsId, active, chatScopeReady }: Workspace
   const addressable = hostId !== null && chatScopeReady
   const status = useStore(store, (s) => s.fileTreeStatus)
   const files = useStore(store, (s) => s.files)
-  const expandedPaths = useFileTreeStore(
-    (state) => state.expandedPathsByWorkspace[wsId] ?? EMPTY_EXPANDED_PATHS,
-  )
+  const expandedPaths = useFileTreeStore((state) => state.expandedPathsByWorkspace[wsId])
   const loadingDirs = useRef<Set<string>>(new Set())
   const syncs = useRef(0)
   const session = useMemo(() => ({ store, wsId, syncs, loadingDirs }), [store, wsId])

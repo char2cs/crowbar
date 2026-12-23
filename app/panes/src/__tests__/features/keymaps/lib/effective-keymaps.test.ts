@@ -4,7 +4,7 @@ import {
   getEffectiveBindings,
   getEffectiveChordMap,
 } from '@/features/keymaps/lib/effective-keymaps'
-import { TAB_NEW, TAB_NEW_TERMINAL, TAB_REOPEN_CLOSED } from '@/features/keymaps/registry'
+import { TAB_NEW, TAB_NEW_TERMINAL, TAB_REOPEN_CLOSED } from '@/features/keymaps/lib/registry'
 
 describe('effective keymaps', () => {
   it.each([

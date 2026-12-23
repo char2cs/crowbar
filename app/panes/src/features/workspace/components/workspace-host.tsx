@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { selectWorkspaces, useSelect } from '@/core/entities/selection/select'
+import { selectRoots, useSelect } from '@/core/entities/selection/select'
 import { markEnd, markStart } from '@/lib/perf/instrumentation'
 import { getWorkspaceStore } from '../stores/registry/workspace-store-registry'
 import { WorkspaceStoreContext } from '../stores/registry/workspace-context'
@@ -26,7 +26,7 @@ function useWorkspaceIdSets(
   paneWsIds: readonly string[],
   viewWsIds: readonly string[],
 ) {
-  const existingIdsKey = useSelect((s) => Object.keys(selectWorkspaces(s)).sort().join(ID_DELIM))
+  const existingIdsKey = useSelect((s) => Object.keys(selectRoots(s)).sort().join(ID_DELIM))
   const homeWsIdsKey = idsKey(homeWsIds)
   const paneKey = idsKey(paneWsIds)
   const viewKey = idsKey(viewWsIds)

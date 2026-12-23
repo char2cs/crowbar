@@ -25,7 +25,6 @@ export async function createThread(
     inFlightKey: `thread:${workspaceId}`,
     projectId,
     workspaceId,
-    parentId: workspaceId,
     presentation,
     onCreated: (chatId) => openHomeChat(projectId, workspaceId, chatId, navigate),
   })

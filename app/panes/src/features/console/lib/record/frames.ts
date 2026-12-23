@@ -102,6 +102,8 @@ export function parseLogFrame(data: unknown): LogFrame {
   }
 }
 
+const MILLISECOND_DIGITS = 3
+
 function pad(n: number, width = 2): string {
   return String(n).padStart(width, '0')
 }
@@ -109,7 +111,7 @@ function pad(n: number, width = 2): string {
 export function formatLogTime(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return iso
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), MILLISECOND_DIGITS)}`
 }
 
 function textLine(key: string, value: string): JsonLine {

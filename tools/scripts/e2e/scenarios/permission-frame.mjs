@@ -1,13 +1,14 @@
-import { askHook, createWorkspaceChat, hook } from '../lib/fixture.mjs'
-import { focusRecent, openChat } from '../lib/ui.mjs'
-import { assert } from '../lib/wait.mjs'
+import { askHook, hook, resumeThread } from '../lib/fixture.mjs'
+import { newThread, showSpace } from '../lib/ui.mjs'
 
 const cardShown = (ws) => {
   const slot = document.querySelector(`[data-workspace-slot="${ws}"]`)
   return (
     !!slot &&
     slot.dataset.active === 'true' &&
-    !!document.querySelector('[data-testid="agent-choice-prompt"]')
+    !!document.querySelector(
+      '[data-view-root]:not([data-parked-view]) [data-testid="agent-choice-prompt"]',
+    )
   )
 }
 const hiddenCard = (ws) => {
@@ -17,27 +18,25 @@ const hiddenCard = (ws) => {
 
 export default {
   name: 'permission-frame',
-  async run({ d, daemon, fx }) {
-    const hidden = await createWorkspaceChat(daemon, fx)
-    const front = await createWorkspaceChat(daemon, fx)
-    await openChat(d, hidden.id)
-    await openChat(d, front.id)
-    await d.until('the first chat to be hidden behind the second', hiddenCard, hidden.workspaceId)
+  async run({ d, daemon, home, space }) {
+    const hidden = await resumeThread(daemon, await newThread(d, await space('permission-hidden')))
+    await newThread(d, await space('permission-front'))
+    await d.until('the first thread to be hidden behind the second', hiddenCard, hidden.id)
 
-    await hook(daemon, fx, hidden, 'session_start', { session_id: 's-perm' })
-    await hook(daemon, fx, hidden, 'user_prompt', {
+    await hook(daemon, home, hidden, 'session_start', { session_id: 's-perm' })
+    await hook(daemon, home, hidden, 'user_prompt', {
       session_id: 's-perm',
       prompt: 'touch a file',
     })
-    askHook(daemon, fx, hidden, 'permission', {
+    askHook(daemon, home, hidden, 'permission', {
       session_id: 's-perm',
       prompt_id: 'p1',
       tool_name: 'Bash',
       tool_input: { command: 'touch e2e-file' },
     })
-    assert(await focusRecent(d, hidden.id), 'the hidden chat has a Recents row')
+    await showSpace(d, hidden.spaceId)
     await d
-      .until('the permission card on the first shown frame', cardShown, hidden.workspaceId, {
+      .until('the permission card on the first shown frame', cardShown, hidden.id, {
         timeout: 8000,
       })
       .catch(async (err) => {
@@ -49,7 +48,7 @@ export default {
             cards: document.querySelectorAll('[data-testid="agent-choice-prompt"]').length,
             composer: document.body.textContent.slice(-300),
           }),
-          hidden.workspaceId,
+          hidden.id,
         )
         throw new Error(`${err.message}: ${JSON.stringify(seen)}`)
       })

@@ -14,22 +14,13 @@ vi.mock('@/features/terminal/lib/xterm/resolve-font', () => ({
 import { useXtermInstance } from '@/features/terminal/hooks/xterm/use-xterm-instance'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import type { TerminalLinksOptions } from '@/features/terminal/lib/link/terminal-links-options'
-import { seedRepos, type Repo } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-
-const repo = {
-  id: 'r1',
-  defaultWorkspaceId: 'ws-default',
-  localPath: '/disk/repo',
-  workspaces: [
-    { id: 'ws-terminal', branch: 'a', localPath: '/disk/worktrees/a' },
-    { id: 'ws-in-view', branch: 'b', localPath: '/disk/worktrees/b' },
-  ],
-} as unknown as Repo
+import { threadAt } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 describe('useXtermInstance file links', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    seedRepos([repo])
+    threadAt('ws-terminal', '/disk/worktrees/a')
+    threadAt('ws-in-view', '/disk/worktrees/b')
     setActiveWorkspaceId('ws-in-view')
     mountXterm.mockReturnValue({
       terminal: { options: {}, refresh: vi.fn(), rows: 24 },

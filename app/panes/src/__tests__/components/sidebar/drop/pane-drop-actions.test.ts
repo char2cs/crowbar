@@ -4,7 +4,7 @@ import {
   performRecentsDrop,
   performSidebarPaneDrop,
 } from '@/components/sidebar/drop/pane-drop-actions'
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { chatPaneIndex, selectProjectViewIds } from '@/features/panes/lib/view/view-selectors'
 import { viewChatIds } from '@/features/panes/lib/view/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -18,9 +18,8 @@ import {
   type Workspace,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
-const { activeIds, homeIds, activeWsId } = vi.hoisted(() => ({
+const { activeIds, activeWsId } = vi.hoisted(() => ({
   activeIds: { current: [] as string[] },
-  homeIds: { current: new Map<string, string>() },
   activeWsId: { current: null as string | null },
 }))
 
@@ -34,11 +33,6 @@ vi.mock(
     getActiveWorkspaceId: () => activeWsId.current,
   }),
 )
-
-vi.mock('@/features/workspace/lib/home-workspace-resolver', () => ({
-  getHomeWorkspaceId: (projectId: string) => homeIds.current.get(projectId) ?? null,
-  getHomeOwningChatId: () => null,
-}))
 
 vi.mock('@/features/panes/lib/buffer/release-closed-chat', () => ({
   releaseClosedChat: vi.fn(async () => {}),
@@ -200,7 +194,6 @@ function seedBand(workspaces: Workspace[], chats: Repo['chats']): void {
 }
 
 function seedHomeAndRepoChats(): void {
-  homeIds.current.set('p1', HOME_WS)
   activeWsId.current = HOME_WS
   activeIds.current = [HOME_WS, 'ws-1']
   writeChat({ id: 'chat-home', workspaceId: HOME_WS })
@@ -222,7 +215,6 @@ function addOwnedWorkspace(): void {
 describe('opening an owned workspace chat in the project band', () => {
   beforeEach(() => {
     activeIds.current = []
-    homeIds.current = new Map()
     activeWsId.current = null
     resetChatStore()
     resetEntities()

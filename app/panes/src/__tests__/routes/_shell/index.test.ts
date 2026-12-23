@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, beforeEach } from 'vitest'
 import { isRedirect } from '@tanstack/react-router'
 import { Route } from '@/routes/_shell/index'
 import { useProjectStore } from '@/core/entities/selection/active-project'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
   projectDTO,
   resetEntities,
@@ -38,8 +38,8 @@ describe('_shell/index beforeLoad', () => {
     const err = runBeforeLoad()
     expect(isRedirect(err)).toBe(true)
     expect(target(err)).toMatchObject({
-      to: '/ide/$projectId/home',
-      params: { projectId: expected },
+      to: '/ide/$spaceId',
+      params: { spaceId: expected },
     })
   })
 

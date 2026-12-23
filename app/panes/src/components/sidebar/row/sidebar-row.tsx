@@ -9,8 +9,8 @@ import {
   ROW_INACTIVE,
   ROW_INDENT_TRANSITION,
   ROW_NEST_TARGET,
-} from '@/components/layout/sidebar-panel/workspace-row-base'
-import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
+} from '@/components/sidebar/workspace-row-base'
+import type { SidebarRow as SidebarRowType } from '@/components/sidebar/sidebar-row'
 import { rowBoxStyle, rowGlyphStyle, useRowMetrics } from '@/components/sidebar/row/row-metrics'
 
 type RowTabKind = 'tab' | 'tab-member'
@@ -74,6 +74,7 @@ function RowLabel({ row, hasViewIdle }: { row: SidebarRowType; hasViewIdle?: boo
       )}
     >
       {row.label}
+      {row.failure && <span className="ml-1.5 text-xs text-destructive">{row.failure}</span>}
     </span>
   )
 }

@@ -9,7 +9,7 @@ const host = (id: string): Host => ({
 })
 
 beforeAll(async () => {
-  await import('@/features/hosts/stores/host-config-store')
+  await import('@/features/hosts/host-config-store')
   await import('@/features/hosts/lib/pairing/host-registration')
 })
 
@@ -18,7 +18,7 @@ let fetchMock: ReturnType<typeof vi.fn>
 
 async function boot(saved: Host[]) {
   vi.resetModules()
-  const { useHostConfigStore } = await import('@/features/hosts/stores/host-config-store')
+  const { useHostConfigStore } = await import('@/features/hosts/host-config-store')
   useHostConfigStore.setState({ hosts: saved, remoteEverPaired: saved.length > 0 })
   return import('@/features/hosts/lib/pairing/host-registration')
 }

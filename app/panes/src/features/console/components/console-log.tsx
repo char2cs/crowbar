@@ -7,7 +7,7 @@ import {
   type RefObject,
 } from 'react'
 import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual'
-import type { ConsoleEntry } from '@/features/console/lib/dock/console-entry'
+import type { ConsoleEntry } from '@/features/console/lib/console-entry'
 import { EntryRow } from './entry-row'
 
 const ESTIMATED_ROW = 20

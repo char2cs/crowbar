@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui/ui-state-store'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
@@ -33,11 +33,11 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', async (importOri
 
 const { MobileShell } = await import('@/components/layout/mobile/mobile-shell')
 
-const project = { id: 'p1', name: 'crowbar', path: '/c', hostId: 'h1' } as unknown as Project
+const project = { id: 'p1', name: 'crowbar', path: '/c', hostId: 'h1' } as unknown as HostedSpace
 
 beforeEach(() => {
   chrome.native = false
-  router.pathname = '/ide/p1/r1/ws-1'
+  router.pathname = '/ide/p1'
   useMobileScreenStore.setState({ screen: 'chat', chatListOpen: false })
   useUIState.setState({ isSettingsOpen: false })
   resetEntities()
@@ -45,9 +45,9 @@ beforeEach(() => {
 })
 
 describe('MobileShell', () => {
-  it('shows the routed workspace as the one pane', () => {
+  it('shows the routed Space’s root as the one pane', () => {
     render(<MobileShell />)
-    expect(screen.getByTestId('workspace-content')).toHaveAttribute('data-ws', 'ws-1')
+    expect(screen.getByTestId('workspace-content')).toHaveAttribute('data-ws', 'p1')
   })
 
   it('pushes the focused chat’s IDE, and back returns to the chat', () => {

@@ -1114,14 +1114,14 @@ describe('PaneContainer — the chat’s own workspace, not the ambient one', ()
   })
 
   it('hands the chat surface the workspace the CHAT belongs to', async () => {
-    seedChats([chatRecord('chat-1', 'w-owner')])
+    seedChats([chatRecord('chat-1', 'chat-1')])
     windowPaneStore
       .getState()
-      .paneActions.openChat('chat-1', { runnerId: 'runner-1', workspaceId: 'w-owner' })
+      .paneActions.openChat('chat-1', { runnerId: 'runner-1', workspaceId: 'chat-1' })
 
     await renderPane(createWorkspaceStore('w-onscreen'))
 
-    expect(await screen.findByTestId('chat-chat-1')).toHaveAttribute('data-ws-id', 'w-owner')
+    expect(await screen.findByTestId('chat-chat-1')).toHaveAttribute('data-ws-id', 'chat-1')
   })
 
   it('falls back to the ambient workspace while nothing can name an owner yet', async () => {
@@ -1136,10 +1136,10 @@ describe('PaneContainer — the chat’s own workspace, not the ambient one', ()
   })
 
   it("shows the chat's own title in its header even while a DIFFERENT workspace is ambient", async () => {
-    seedChats([chatRecord('chat-1', 'w-owner')])
+    seedChats([chatRecord('chat-1', 'chat-1')])
     windowPaneStore
       .getState()
-      .paneActions.openChat('chat-1', { runnerId: 'runner-1', workspaceId: 'w-owner' })
+      .paneActions.openChat('chat-1', { runnerId: 'runner-1', workspaceId: 'chat-1' })
 
     await renderPane(createWorkspaceStore('w-onscreen'))
 
@@ -1147,16 +1147,16 @@ describe('PaneContainer — the chat’s own workspace, not the ambient one', ()
   })
 
   it("hands the editor area's actions the CHAT's own workspace, not the ambient one", async () => {
-    seedChats([chatRecord('chat-1', 'w-owner')])
+    seedChats([chatRecord('chat-1', 'chat-1')])
     windowPaneStore
       .getState()
-      .paneActions.openChat('chat-1', { runnerId: 'runner-1', workspaceId: 'w-owner' })
+      .paneActions.openChat('chat-1', { runnerId: 'runner-1', workspaceId: 'chat-1' })
 
     await renderPane(createWorkspaceStore('w-onscreen'))
 
     fireEvent.click(await screen.findByTestId('open-editor'))
 
-    expect(await screen.findByTestId('new-tab-marker')).toHaveAttribute('data-ws-id', 'w-owner')
+    expect(await screen.findByTestId('new-tab-marker')).toHaveAttribute('data-ws-id', 'chat-1')
   })
 
   it("offers no editor actions while the chat's own owner is still unresolved", async () => {

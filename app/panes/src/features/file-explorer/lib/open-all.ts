@@ -1,6 +1,6 @@
-import { findFileInTree } from '@/features/file-system/controllers/find-file-in-tree'
-import type { DirectoryEntry } from '@/features/file-system/controllers/directory-entry'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import { findFileInTree } from '@/features/file-system/directory/find-file-in-tree'
+import type { DirectoryEntry } from '@/features/file-system/directory/directory-entry'
+import type { FileEntry } from '@/features/file-system/file-entry'
 
 export const OPEN_ALL_CONFIRM_THRESHOLD = 100
 

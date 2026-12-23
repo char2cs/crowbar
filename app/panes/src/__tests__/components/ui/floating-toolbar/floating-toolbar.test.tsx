@@ -3,7 +3,7 @@ import { BoldPlugin } from '@platejs/basic-nodes/react'
 import { EventEditorStore, Plate, PlateContent, usePlateEditor } from 'platejs/react'
 import type { PlateEditor } from 'platejs/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MarkFloatingToolbarKit } from '@/components/editor/plugins/inline/mark-floating-toolbar-kit'
+import { MarkFloatingToolbarKit } from '@/components/editor/mark-floating-toolbar-kit'
 import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
 
 let editor: PlateEditor

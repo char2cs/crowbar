@@ -1,3 +1,3 @@
-import type { ChatPresentation } from '@/features/settings/lib/chat/chat-presentation'
+import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
 
-export type LandingChatPresentation = Exclude<ChatPresentation, 'split'>
+export type LandingChatPresentation = NonNullable<AgentChat['surface']>

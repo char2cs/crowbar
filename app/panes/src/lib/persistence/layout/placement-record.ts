@@ -1,6 +1,6 @@
 export interface PlacementRecord {
   key: string
   hostId: string
-  kind: 'workspace' | 'chat'
+  kind: 'thread' | 'space'
   id: string
 }

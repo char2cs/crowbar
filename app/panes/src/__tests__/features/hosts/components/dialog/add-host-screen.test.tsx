@@ -23,7 +23,7 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', () => ({
 import { redeemPairingCode } from '@/features/hosts/lib/pairing/pairing'
 import { probeRemoteFingerprint } from '@/lib/host/remote/remote-host-commands'
 import { AddHostScreen } from '@/features/hosts/components/dialog/add-host-screen'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 
 const shown = () => chrome.models.at(-1)!
 const sheet = () => shown().connect!

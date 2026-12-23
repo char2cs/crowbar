@@ -1,3 +1,5 @@
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HostNotResolvedError } from '@/lib/host/host-not-resolved-error'
@@ -12,24 +14,17 @@ import {
 } from '@/lib/host/host-resolve'
 import {
   chatEntity,
+  markProjectsSynced,
   putEntities,
   resetEntities,
   seedProjects,
-  workspaceDTO,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
-import { entityStore } from '@/core/entities/entity/entity-store'
-import { hostScope } from '@/core/stream/scope/host-scope'
 import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'
-import {
-  destroyHostRuntime,
-  getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import type { Host } from '@/features/hosts/types/host'
-import type { Project } from '@/lib/project/project'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 
 const host = (id: string): Host => ({
   id,
@@ -39,11 +34,11 @@ const host = (id: string): Host => ({
   clientId: `client-${id}`,
 })
 
-const project = (id: string, hostId: string): Project => ({
+const project = (id: string, hostId: string): HostedSpace => ({
   id,
   name: id,
-  path: `/work/${id}`,
-  lastActivity: new Date(0),
+  root: `/work/${id}`,
+  order: 0,
   hostId,
 })
 
@@ -54,7 +49,7 @@ function configureHosts(...ids: string[]): void {
   }))
 }
 
-function loadProjects(...projects: Project[]): void {
+function loadProjects(...projects: HostedSpace[]): void {
   seedProjects(projects)
 }
 
@@ -69,13 +64,13 @@ function unresolved(call: () => unknown): HostNotResolvedError {
 }
 
 function recordScope(wsId: string, projectId: string): void {
-  recordWorkspaceScope({ projectId, repoId: `repo-of-${projectId}`, wsId })
+  knowThread({ projectId, repoId: `repo-of-${projectId}`, wsId })
 }
 
 beforeEach(() => {
   useHostConfigStore.setState({ hosts: [], remoteEverPaired: false })
   resetEntities()
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+  resetKnownThreads()
 })
 
 afterEach(() => {
@@ -199,7 +194,7 @@ describe('hostIdForWorkspace', () => {
     loadProjects(project('p-remote', 'host-1'))
     recordScope('ws-recorded', 'p-remote')
     const err = unresolved(() => hostIdForWorkspace('ws-unrecorded'))
-    expect(err.message).toMatch(/workspace ws-unrecorded: no scope is recorded/)
+    expect(err.message).toMatch(/workspace ws-unrecorded: no thread or space of that id is listed/)
   })
 
   it('throws, naming the project, when the recorded project is not in the loaded list', () => {
@@ -263,7 +258,9 @@ describe('a workspace id of ""', () => {
 
   it('does not resolve to the host of the workspace in view', () => {
     expect(hostIdForWorkspace('ws-active')).toBe('host-1')
-    expect(unresolved(() => hostIdForWorkspace('')).message).toMatch(/no scope is recorded/)
+    expect(unresolved(() => hostIdForWorkspace('')).message).toMatch(
+      /no thread or space of that id is listed/,
+    )
     expect(resolvedHostOf({ wsId: '' })).toBeNull()
   })
 
@@ -367,18 +364,16 @@ describe('useResolvedHost', () => {
 
 describe('the owner of a held row', () => {
   const hostUp = (hostId: string) => getOrCreateHostRuntime(hostId).getState().setStatus('up')
-  const synced = (hostId: string, ...projects: Project[]) => {
-    putEntities('project', projects, hostId)
-    entityStore.setState((s) => ({
-      loaded: { ...s.loaded, [hostScope(hostId, 'projects')]: true },
-    }))
+  const synced = (hostId: string, ...projects: HostedSpace[]) => {
+    putEntities('space', projects, hostId)
+    markProjectsSynced(hostId)
   }
 
   it('a workspace streamed by host-1 resolves to host-1 with no workspace scope recorded', () => {
     configureHosts('host-1')
     synced('host-1', project('p-r', 'host-1'))
     putEntities('chat', [chatEntity({ id: 'c-r', projectId: 'p-r' })], 'host-1')
-    putEntities('workspace', [workspaceDTO({ id: 'ws-r', projectId: 'p-r' })], 'host-1')
+    putEntities('thread', [threadRecord({ thread: 'ws-r', spaceId: 'p-r' })], 'host-1')
     expect(hostIdForWorkspace('ws-r')).toBe('host-1')
   })
 

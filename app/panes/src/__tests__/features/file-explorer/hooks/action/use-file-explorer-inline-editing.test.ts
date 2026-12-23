@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFileExplorerInlineEditing } from '@/features/file-explorer/hooks/action/use-file-explorer-inline-editing'
-import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
+import type { FileEntry } from '@/features/file-system/file-entry'
 
 const tree: FileEntry[] = [
   { name: 'src', path: 'src', isDir: true, children: [{ name: 'a.ts', path: 'src/a.ts' }] },

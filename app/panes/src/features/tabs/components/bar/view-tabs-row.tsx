@@ -9,14 +9,14 @@ import {
 import { useStore } from 'zustand'
 import { useNavigate } from '@tanstack/react-router'
 import { useSidebar } from '@/components/ui/sidebar/sidebar-context'
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { RecentsViewRow } from '@/components/sidebar/recents/recents-view-row'
 import { focusRecent, closeRecent } from '@/components/sidebar/recents/recents-actions'
 import {
   performRecentsDrop,
   performSidebarPaneDrop,
 } from '@/components/sidebar/drop/pane-drop-actions'
-import { useSidebarDrag } from '@/components/sidebar/hooks/use-sidebar-drag'
+import { useSidebarDrag } from '@/components/sidebar/drag-session/use-sidebar-drag'
 import { DragGhost } from '@/components/layout/drag-ghost/drag-ghost'
 import { DragGhostRows } from '@/components/layout/drag-ghost/drag-ghost-rows'
 import { DropIndicator } from '@/components/layout/drop-indicator/drop-indicator'
@@ -27,7 +27,7 @@ import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { viewChatIds, viewMembers } from '@/features/panes/lib/view/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useSettingsStore } from '@/features/settings/store'
-import { usePaneTopRowEdges } from '../../hooks/bar/use-pane-top-row-edges'
+import { usePaneTopRowEdges } from '@/features/tabs/hooks/bar/use-pane-top-row-edges'
 import { PaneTopRow } from '../header/pane-top-row'
 import TabNavigationButtons from '../control/tab-navigation-buttons'
 

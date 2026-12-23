@@ -54,7 +54,7 @@ function SlotProbe() {
 
 interface Wiring {
   chips?: SlotChip[]
-  onChip?: (action: string) => void
+  onChip?: (chip: SlotChip & { action: string }) => void
   onToggleIde?: () => void
   wsId?: string | null
 }
@@ -98,7 +98,9 @@ describe('ChatPaneHeader', () => {
     const review = screen.getByRole('button', { name: 'Review changes' })
     expect(review).toHaveTextContent('+1k-2')
     await userEvent.click(review)
-    expect(onChip).toHaveBeenCalledExactlyOnceWith('git.openReview')
+    expect(onChip).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ action: 'git.openReview' }),
+    )
   })
 
   it.each([

@@ -1,5 +1,5 @@
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import type { AgentProvidersStatus } from '@/features/settings/stores/types/agent-providers-status'
 
 export type NativeAgentsSettings = {

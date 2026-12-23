@@ -18,7 +18,7 @@ import {
   BorderNoneIcon,
   BorderRightIcon,
   BorderTopIcon,
-} from '../table-icons'
+} from './table-icons'
 
 type BorderState = ReturnType<typeof useTableBordersDropdownMenuContentState>
 type BorderSide = Parameters<BorderState['getOnSelectTableBorder']>[0]

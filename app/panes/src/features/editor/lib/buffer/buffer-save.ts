@@ -1,4 +1,4 @@
-import { useFileWatcherStore } from '@/features/file-system/controllers/file-watcher-store'
+import { useFileWatcherStore } from '@/features/file-system/watcher/file-watcher-store'
 import { workspaceRef, writeDocument, type DocumentRef } from '@/lib/api/document/documents'
 import {
   documentName,
@@ -36,8 +36,12 @@ import { problemOf } from '@/lib/errors/problem/problem'
 
 export const QUIET_PERIOD_MS = 1000
 
-const quietTimers = new Map<string, ReturnType<typeof setTimeout>>()
-const saveChains = new Map<string, Promise<boolean>>()
+class SaveQueue {
+  readonly quietTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  readonly saveChains = new Map<string, Promise<boolean>>()
+}
+
+const queue = new SaveQueue()
 
 const SAVE_REASON = { manual: 'manual', auto: 'auto' } as const
 
@@ -86,10 +90,10 @@ const isWorkspaceRef = (ref: DocumentRef) => ref.authority === WORKSPACE_AUTHORI
 const isUntitled = (buffer: PathedBuffer) => buffer.isVirtual || isUntitledRef(buffer)
 
 export function cancelPendingWrites(uri: string): void {
-  const timer = quietTimers.get(uri)
+  const timer = queue.quietTimers.get(uri)
   if (timer === undefined) return
   clearTimeout(timer)
-  quietTimers.delete(uri)
+  queue.quietTimers.delete(uri)
 }
 
 function shouldAutoSave(buffer: PathedBuffer): boolean {
@@ -97,7 +101,7 @@ function shouldAutoSave(buffer: PathedBuffer): boolean {
 }
 
 function flushQuietDocument(uri: string): void {
-  quietTimers.delete(uri)
+  queue.quietTimers.delete(uri)
   writeDraft(uri)
   const buffer = bufferOfDocument(uri)
   if (buffer && shouldAutoSave(buffer)) void saveBuffer(buffer.id, { reason: SAVE_REASON.auto })
@@ -105,7 +109,7 @@ function flushQuietDocument(uri: string): void {
 
 function whenQuiet(uri: string): void {
   cancelPendingWrites(uri)
-  quietTimers.set(
+  queue.quietTimers.set(
     uri,
     setTimeout(() => flushQuietDocument(uri), QUIET_PERIOD_MS),
   )
@@ -261,14 +265,14 @@ export function saveBuffer(
   bufferId: string,
   options: SaveOptions = { reason: SAVE_REASON.manual },
 ): Promise<boolean> {
-  const previous = saveChains.get(bufferId) ?? Promise.resolve(true)
+  const previous = queue.saveChains.get(bufferId) ?? Promise.resolve(true)
   const next = previous.then(
     () => writeToDisk(bufferId, options),
     () => writeToDisk(bufferId, options),
   )
-  saveChains.set(bufferId, next)
+  queue.saveChains.set(bufferId, next)
   void next.finally(() => {
-    if (saveChains.get(bufferId) === next) saveChains.delete(bufferId)
+    if (queue.saveChains.get(bufferId) === next) queue.saveChains.delete(bufferId)
   })
   return next
 }

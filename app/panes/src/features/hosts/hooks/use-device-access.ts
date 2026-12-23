@@ -6,7 +6,7 @@ import {
   revokeDevice,
   setDeviceAccess,
 } from '@/features/hosts/lib/pairing/device-access'
-import type { PairingOffer } from '@/features/hosts/types/pairing/pairing-offer'
+import type { PairingOffer } from '@/features/hosts/types/device/pairing-offer'
 import type { PairedDevice } from '@/features/hosts/types/device/paired-device'
 import type { DeviceAccess } from '@/features/hosts/types/device/device-access'
 import { ApiError } from '@/lib/errors/problem/api-error'

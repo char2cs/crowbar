@@ -6,14 +6,13 @@ import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-scr
 import { useUIState } from '@/features/window/stores/ui/ui-state-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import type { Project } from '@/lib/project/project'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import { useSettingsStore } from '@/features/settings/store'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import {
   projectDTO,
-  seedHome,
   seedHomeTree,
   seedProjects,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
@@ -38,7 +37,7 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 
 const { useNativeSidebar } = await import('@/features/window/hooks/use-native-sidebar')
 
-const projects: Project[] = [projectDTO({ id: 'p1', name: 'Crowbar Seed', hostId: 'h1' })]
+const projects: HostedSpace[] = [projectDTO({ id: 'p1', name: 'Crowbar Seed', hostId: 'h1' })]
 const send = (intent: NativeChromeIntent) =>
   act(() => chrome.listeners.forEach((listener) => listener(intent)))
 const last = () => chrome.pushed.at(-1)!
@@ -51,7 +50,6 @@ beforeEach(() => {
   resetHostWorld()
   resetOperations()
   seedProjects(projects)
-  seedHome('p1', 'home-1')
   seedHomeTree('p1', {
     folders: [{ id: 'f-1', repoId: '', name: 'Ideas', order: 0 }],
     chats: [
@@ -133,8 +131,8 @@ describe('useNativeSidebar', () => {
     mount()
     send({ type: 'selectRow', id: 'c-a' })
     expect(navigate).toHaveBeenCalledWith({
-      to: '/ide/$projectId/home',
-      params: { projectId: 'p1' },
+      to: '/ide/$spaceId',
+      params: { spaceId: 'p1' },
     })
     expect(useMobileScreenStore.getState().chatListOpen).toBe(false)
   })
@@ -143,8 +141,8 @@ describe('useNativeSidebar', () => {
     mount()
     send({ type: 'newThread' })
     expect(navigate).toHaveBeenCalledWith({
-      to: '/ide/$projectId/home',
-      params: { projectId: 'p1' },
+      to: '/ide/$spaceId',
+      params: { spaceId: 'p1' },
     })
   })
 
@@ -156,9 +154,8 @@ describe('useNativeSidebar', () => {
   })
 
   describe('host filter', () => {
-    const on = (id: string, hostId: string, lastActivity: number) =>
-      ({ id, name: id, hostId, lastActivity: new Date(lastActivity) }) as Project
-    const spread = [on('p1', 'local', 0), on('p2', 'h1', 1), on('p3', 'h1', 2)]
+    const on = (id: string, hostId: string) => ({ id, name: id, root: `/${id}`, order: 0, hostId })
+    const spread: HostedSpace[] = [on('p1', 'local'), on('p2', 'h1'), on('p3', 'h1')]
     const mountSpread = (activeProjectId: string, onSelectProject = vi.fn()) =>
       renderHook(
         (props: { active: string }) =>
@@ -175,12 +172,12 @@ describe('useNativeSidebar', () => {
       expect(last().hosts.map((h) => h.id)).toEqual(['local', 'h1'])
     })
 
-    it('opens the chosen host’s latest project and says so in the next push', () => {
+    it('opens the chosen host’s first project and says so in the next push', () => {
       const onSelectProject = vi.fn()
       const { rerender } = mountSpread('p1', onSelectProject)
       send({ type: 'selectHost', id: 'h1' })
-      expect(onSelectProject).toHaveBeenCalledExactlyOnceWith('p3')
-      rerender({ active: 'p3' })
+      expect(onSelectProject).toHaveBeenCalledExactlyOnceWith('p2')
+      rerender({ active: 'p2' })
       expect(last().projects.map((p) => p.id)).toEqual(['p2', 'p3'])
     })
   })
@@ -214,11 +211,11 @@ describe('useNativeSidebar', () => {
   describe('running agents', () => {
     const run = () =>
       act(() => {
-        const held = entityStore.getState().byKind.chat['c-a']!
+        const held = entityStore.getState().byKind.chat['h1~c-a']!
         const data = { ...held.data, liveRunnerId: 'run-a' }
         streamDaemon.deliver({
           t: 'entity',
-          scope: 'projects',
+          scope: 'spaces',
           kind: 'chat',
           id: 'c-a',
           v: held.v + 1,
@@ -227,7 +224,7 @@ describe('useNativeSidebar', () => {
         const viewers = { viewers: 2 }
         streamDaemon.deliver({
           t: 'entity',
-          scope: 'projects',
+          scope: 'spaces',
           kind: 'presence',
           id: 'c-a',
           v: 1,

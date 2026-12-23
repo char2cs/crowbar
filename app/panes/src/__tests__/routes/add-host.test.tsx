@@ -8,7 +8,7 @@ import {
 import { describe, expect, it, vi } from 'vitest'
 import { Route as RootRoute } from '@/routes/__root'
 import { Route as AddHostRoute } from '@/routes/add-host'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 
 vi.mock('@/features/hosts/components/dialog/add-host-screen', () => ({
   AddHostScreen: ({ onCancel }: { onCancel?: () => void }) => (

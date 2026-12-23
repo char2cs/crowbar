@@ -1,6 +1,6 @@
 import { isTauri } from '@/lib/native/tauri-runtime'
 import { registerRemoteHost } from '@/lib/host/remote/remote-host-commands'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 
 function memoizeAsync(task: () => Promise<void>): () => Promise<void> {
   let cached: Promise<void> | undefined

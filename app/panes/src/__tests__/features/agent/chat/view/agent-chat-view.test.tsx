@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as uploadApi from '@/features/agent/api/upload/upload-chat-attachment'
-import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
+import { deliverShellFileDrop } from '@/features/file-system/tauri-file-drop'
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
 import { writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import * as reads from '@/features/agent/api/chat/agent-chat-reads'

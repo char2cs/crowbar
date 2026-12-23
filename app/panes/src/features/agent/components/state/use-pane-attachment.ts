@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
 import { resumeChat } from '@/features/agent/api/chat/agent-chat-commands'
 import type { ComposerRevival } from '@/features/agent/composer/draft/persist/composer-revival'
 import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'

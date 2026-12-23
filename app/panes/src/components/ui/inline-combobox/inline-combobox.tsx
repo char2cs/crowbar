@@ -10,7 +10,10 @@ import { useEditorRef } from 'platejs/react'
 
 import { InlineComboboxContext } from './context/inline-combobox-context'
 import type { InlineComboboxContextValue } from './context/inline-combobox-context-value'
-import { type InlineComboboxFilter, defaultInlineComboboxFilter } from './inline-combobox-filter'
+import {
+  type InlineComboboxFilter,
+  defaultInlineComboboxFilter,
+} from './context/inline-combobox-filter'
 import { useInsertPointRef } from '../block/use-insert-point-ref'
 
 type InlineComboboxProps = {

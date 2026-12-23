@@ -4,7 +4,7 @@ import {
   getDefaultPermissionLevel,
   updateDefaultPermissionLevel,
 } from '@/features/agent/api/provider/agent-providers-api'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import { toast } from '@/features/window/stores/notice/toast-store'
 
 const DAEMON_UNREACHABLE = 'Crowbar could not reach the daemon — try again.'

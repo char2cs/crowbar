@@ -14,6 +14,6 @@ function readCatalog(hostId: string): void {
 
 export function usePaneProviders(hostId: string): AgentProvider[] {
   const providers = useAgentProvidersStore((s) => providersOf(s, hostId))
-  useEffect(() => watchScope(hostId, 'projects', { synced: () => readCatalog(hostId) }), [hostId])
+  useEffect(() => watchScope(hostId, 'spaces', { synced: () => readCatalog(hostId) }), [hostId])
   return providers
 }

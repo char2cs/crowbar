@@ -1,4 +1,4 @@
-import { Fatal, until } from './wait.mjs'
+import { until } from './wait.mjs'
 
 const BASE = 'http://crowbar.local'
 
@@ -29,10 +29,10 @@ export function daemonClient(socket) {
     call,
     get: (path) => data('GET', path),
     post: (path, body) => data('POST', path, body ?? {}),
-    patch: (path, body) => data('PATCH', path, body),
+    put: (path, body) => data('PUT', path, body),
     async health() {
       try {
-        const res = await call('GET', '/v0/health')
+        const res = await call('GET', '/v1/health')
         return res.ok ? res.json : null
       } catch {
         return null
@@ -40,16 +40,10 @@ export function daemonClient(socket) {
     },
     waitHealthy(timeout = 60_000) {
       return until(
-        'the daemon to report ok on /v0/health',
+        'the daemon to report ok on /v1/health',
         async () => {
           const health = await this.health()
-          const status = health?.data?.status
-          if (status === 'halted') {
-            throw new Fatal(
-              `the daemon halted: ${health.data.detail?.message ?? 'no reason given'}`,
-            )
-          }
-          return status === 'ok' ? health : null
+          return health?.data?.status === 'ok' ? health : null
         },
         { timeout },
       )

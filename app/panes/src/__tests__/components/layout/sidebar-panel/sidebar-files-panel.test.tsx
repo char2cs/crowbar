@@ -1,3 +1,4 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,17 +14,15 @@ vi.mock('@/features/file-explorer/components/tree/file-explorer-tree', () => ({
 
 import { SidebarFilesPanel } from '@/components/layout/sidebar-panel/sidebar-files-panel'
 import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focus/focused-workspace-context-store'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 function focus(workspaceId: string, projectId: string) {
-  recordWorkspaceScope({ projectId, repoId: 'r1', wsId: workspaceId })
+  knowThread({ projectId, repoId: 'r1', wsId: workspaceId })
   act(() =>
     useFocusedWorkspaceContextStore.setState({
       ...useFocusedWorkspaceContextStore.getInitialState(),
@@ -38,7 +37,7 @@ describe('SidebarFilesPanel reveal in Finder', () => {
   beforeEach(() => {
     tree.onRevealInFinder = undefined
     resetHostWorld()
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+    resetKnownThreads()
     pairRemoteHost('host-1')
     loadProjects(projectOn('p-local', 'local'), projectOn('p-remote', 'host-1'))
   })

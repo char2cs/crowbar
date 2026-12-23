@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { SidebarRow } from '@/components/sidebar/row/sidebar-row'
-import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow as SidebarRowType } from '@/components/sidebar/sidebar-row'
 
 const baseRow: SidebarRowType = {
   id: 'row-1',

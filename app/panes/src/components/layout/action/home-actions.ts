@@ -17,7 +17,6 @@ export function handleCreateHomeThread(
     inFlightKey: `thread:home:${homeWorkspaceId}`,
     projectId,
     workspaceId: homeWorkspaceId,
-    parentId: '',
     presentation: 'terminal',
     onCreated: (chatId) => openHomeChat(projectId, homeWorkspaceId, chatId, navigate),
   })

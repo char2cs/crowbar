@@ -11,16 +11,12 @@ import { subscribeHostResolution } from '@/lib/host/host-resolve'
 
 const SHOWN_CHAT_HOSTS: ProbeScope = {
   wants: (hostId) => {
-    const status = hostStatusOf(hostId)
-    if (status === 'down' || status === 'needs-repair') return true
+    if (hostStatusOf(hostId) !== 'up') return true
     const held = shownChats().map(feedHostOf)
     return held.includes(hostId) || held.includes(null)
   },
   follow: (onChange) => {
-    const stops = [
-      windowPaneStore.subscribe(onChange),
-      subscribeHostResolution(undefined, onChange),
-    ]
+    const stops = [windowPaneStore.subscribe(onChange), subscribeHostResolution(onChange)]
     return () => stops.forEach((stop) => stop())
   },
 }

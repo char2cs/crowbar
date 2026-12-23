@@ -14,7 +14,7 @@ import {
 } from '@/features/hosts/lib/placement/host-placements'
 import { retireOrphanedStorage } from '@/lib/persistence/retired-storage'
 import { hostsRegistered } from '@/features/hosts/lib/pairing/host-registration'
-import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/host-config-store'
 
 export async function hydrateCriticalStores(): Promise<void> {
   void retireOrphanedStorage()

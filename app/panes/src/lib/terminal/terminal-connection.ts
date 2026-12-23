@@ -1,3 +1,5 @@
+import { onHostOutdated } from '@/lib/host/host-greeting'
+import { splitHostPath } from '@/lib/host/host-path'
 import { decodeFrame, type TerminalFrame } from '@/lib/terminal/terminal-frame'
 import { TerminalConnectionState as State } from '@/lib/terminal/terminal-connection-state'
 import { openTerminalSocket, type TerminalSocket } from '@/lib/terminal/terminal-socket'
@@ -11,6 +13,7 @@ export class TerminalConnection {
   private backlog: TerminalFrame[] = []
   private readonly listeners = new Set<(frame: TerminalFrame) => void>()
   private readonly dropListeners = new Set<() => void>()
+  private readonly unwatch: () => void
 
   constructor(sessionId: string, path: string, socket?: TerminalSocket) {
     this.sessionId = sessionId
@@ -18,6 +21,8 @@ export class TerminalConnection {
     this.socket.onopen = () => this.handleOpen()
     this.socket.onmessage = (event) => this.handleMessage(event.data)
     this.socket.onclose = () => this.handleClose()
+    const { hostId } = splitHostPath(path)
+    this.unwatch = onHostOutdated(hostId, () => this.socket.close())
   }
 
   get state(): State {
@@ -63,6 +68,7 @@ export class TerminalConnection {
   close(): void {
     if (this.state_ === State.Closed) return
     this.state_ = State.Closed
+    this.unwatch()
     this.listeners.clear()
     this.dropListeners.clear()
     this.socket.close()
@@ -88,6 +94,7 @@ export class TerminalConnection {
 
   private handleClose(): void {
     if (!this.alive) return
+    this.unwatch()
     this.state_ = State.Dropped
     for (const cb of this.dropListeners) cb()
   }

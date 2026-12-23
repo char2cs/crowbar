@@ -1,10 +1,9 @@
+import { knowThread } from '@/__tests__/__fixtures__/workspace/known-threads'
 import '@/styles/text/selection.css'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PaneChannel } from '@/sdk/pane/pane-channel'
-import { getOwningChatId } from '@/lib/workspace/scope/workspace-scope'
 import { refuseRemoteLoopback } from '@/lib/workspace/workspace-link'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
@@ -16,11 +15,7 @@ import { openPreview } from '@/features/editor/documents/open/open-preview'
 import { workspaceRef } from '@/lib/api/document/documents'
 import { handleMarkdownAnchorContextMenu } from '@/components/ui/link/link-menu'
 import { SETTINGS_FRAME_VERSION } from '@/sdk/sdk-limits'
-import {
-  putEntities,
-  resetEntities,
-  workspaceDTO,
-} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
 const shell = vi.hoisted(() => ({ channel: null as PaneChannel | null }))
 vi.mock('@/sdk/shell/shell-channel', () => ({ shellChannel: () => shell.channel }))
@@ -78,15 +73,6 @@ describe('bootPane', () => {
       },
     },
     {
-      name: 'records the owning chat of each workspace, which every chat-scoped route is addressed by',
-      pane: 'core.review',
-      before: () => undefined,
-      after: () => {
-        putEntities('workspace', [workspaceDTO({ id: 'ws1', projectId: 'p1', owningChatId: 'c1' })])
-        expect(getOwningChatId('ws1')).toBe('c1')
-      },
-    },
-    {
       name: 'asks the shell to open a linked file as the preview tab, not this pane',
       pane: 'core.editor',
       before: () => undefined,
@@ -120,7 +106,7 @@ describe('bootPane', () => {
     resetHostWorld()
     pairRemoteHost('h1', 'Build box')
     loadProjects(projectOn('p-remote', 'h1'))
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-remote', repoId: 'r', wsId: 'w-remote' })
     shell.channel = { post: () => undefined, onmessage: null }
     document.body.innerHTML = '<div id="root"></div>'
     bootPane('core.chat')

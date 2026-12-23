@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
-import { KEYMAP_PRESET_OPTIONS } from '@/features/keymaps/defaults/keybinding-presets'
-import { useKeymapStore } from '@/features/keymaps/stores/store'
-import { COMMANDS, CATEGORY_ORDER } from '@/features/keymaps/registry'
+import { KEYMAP_PRESET_OPTIONS } from '@/features/keymaps/lib/keybinding-presets'
+import { useKeymapStore } from '@/features/keymaps/store'
+import { COMMANDS, CATEGORY_ORDER } from '@/features/keymaps/lib/registry'
 import {
   findConflictingCommands,
   getEffectiveBindings,

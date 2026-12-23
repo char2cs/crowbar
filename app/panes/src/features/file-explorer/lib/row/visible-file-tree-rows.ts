@@ -1,4 +1,4 @@
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import type { FileEntry } from '@/features/file-system/file-entry'
 import type { VisibleFileTreeRow } from './visible-file-tree-row'
 
 interface BuildVisibleFileTreeRowsOptions {

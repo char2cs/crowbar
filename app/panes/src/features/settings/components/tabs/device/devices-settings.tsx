@@ -8,7 +8,7 @@ import { SettingActionButton } from '@/features/settings/components/tabs/control
 import { useDeviceConnections } from '@/features/settings/hooks/device/use-device-connections'
 import { useHostView } from '@/features/hosts/hooks/use-host-status'
 import { sidebarHostIds } from '@/features/hosts/lib/placement/host-filter'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 
 const THIS_INSTANCE = 'this instance'

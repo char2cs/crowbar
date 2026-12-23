@@ -1,18 +1,17 @@
+import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { createElement, useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { useKeymapStore } from '@/features/keymaps/stores/store'
-import {
-  destroyHostRuntime,
-  getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import { useKeymapStore } from '@/features/keymaps/store'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfaces'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 import { hostIdForWorkspace } from '@/lib/host/host-resolve'
 import { entityStore } from '@/core/entities/entity/entity-store'
@@ -22,11 +21,7 @@ import {
   hydrateHostPlacements,
   startHostPlacementCache,
 } from '@/features/hosts/lib/placement/host-placements'
-import {
-  chatEntity,
-  putEntities,
-  workspaceDTO,
-} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { putEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import {
   loadProjects,
   pairRemoteHost,
@@ -52,7 +47,6 @@ vi.mock('@/features/agent/chat/view/agent-chat-view', () => ({
 }))
 
 import { AgentChatPaneGate } from '@/features/agent/components/pane/agent-chat-pane-gate'
-import { useWorkspaceScopeStore } from '@/lib/workspace/scope/workspace-scope-store'
 
 const WAITING = 'Opening this chat…'
 
@@ -84,8 +78,8 @@ beforeEach(() => {
   resetHostWorld()
   resetWindowPaneStoreForTests()
   pendingChatSurfaces.setState({ pending: new Set() })
-  useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
-  recordWorkspaceScope({ projectId: 'p-local', repoId: 'r1', wsId: 'w1', owningChatId: 'o1' })
+  resetKnownThreads()
+  knowThread({ projectId: 'p-local', repoId: 'r1', wsId: 'w1' })
   fetchMock = vi.fn(async () => new Response(JSON.stringify({ success: true, data: [] })))
   vi.stubGlobal('fetch', fetchMock)
 })
@@ -145,7 +139,7 @@ describe('AgentChatPaneGate on an install that has paired a remote host', () => 
 
   it('reads a remote chat from its own host once the list lands', async () => {
     vi.stubGlobal('__TAURI_INTERNALS__', {})
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
     mount('w-remote')
     expect(requested()).toEqual([])
 
@@ -156,7 +150,7 @@ describe('AgentChatPaneGate on an install that has paired a remote host', () => 
   })
 
   it('keeps opening a chat no row holds until its host is read, then mounts', async () => {
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
     mount('w-remote')
 
     await act(async () => loadProjects(projectOn('p-local', 'local')))
@@ -170,7 +164,7 @@ describe('AgentChatPaneGate on an install that has paired a remote host', () => 
   })
 
   it('says the host is not available while the host it may be on needs repair', async () => {
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
     mount('w-remote')
 
     await act(async () => loadProjects(projectOn('p-local', 'local')))
@@ -182,7 +176,7 @@ describe('AgentChatPaneGate on an install that has paired a remote host', () => 
   })
 
   it('does not blame the project when it is listed on a host that is not configured', async () => {
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
     mount('w-remote')
 
     await act(async () => loadProjects(projectOn('p-remote', 'host-gone')))
@@ -193,15 +187,13 @@ describe('AgentChatPaneGate on an install that has paired a remote host', () => 
   })
 
   it('treats a workspace whose scope is not recorded yet as waiting, then mounts when it is', async () => {
-    useWorkspaceScopeStore.setState(useWorkspaceScopeStore.getInitialState())
+    resetKnownThreads()
     loadProjects(projectOn('p-local', 'local'))
     mount()
     expect(screen.getByText(WAITING)).toBeInTheDocument()
     expect(screen.queryByText('Chat unavailable')).toBeNull()
 
-    await act(async () =>
-      recordWorkspaceScope({ projectId: 'p-local', repoId: 'r1', wsId: 'w1', owningChatId: 'o1' }),
-    )
+    await act(async () => knowThread({ projectId: 'p-local', repoId: 'r1', wsId: 'w1' }))
 
     expect(await screen.findByTestId('chat-view')).toBeInTheDocument()
   })
@@ -216,7 +208,7 @@ describe('AgentChatPaneGate on an install that has paired a remote host', () => 
 
   it('unmounts the whole pane when its host stops resolving and mounts it afresh on return', async () => {
     loadProjects(projectOn('p-remote', 'host-1'))
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
     useKeymapStore.getState().actions.setOverride('agent.cycleProvider', 'mod+shift+k')
     const keydown = vi.spyOn(window, 'addEventListener')
     const keyup = vi.spyOn(window, 'removeEventListener')
@@ -256,8 +248,7 @@ describe('AgentChatPaneGate where no remote host was ever paired', () => {
 describe('AgentChatPaneGate before any host has listed', () => {
   async function lastRunPlaced(hostId: string, wsId = 'w-remote') {
     const stop = startHostPlacementCache()
-    putEntities('workspace', [workspaceDTO({ id: wsId })], hostId)
-    putEntities('chat', [chatEntity({ id: 'c1' })], hostId)
+    putEntities('thread', [threadRecord({ thread: wsId }), threadRecord({ thread: 'c1' })], hostId)
     await vi.waitFor(async () =>
       expect((await (await getDB()).getAll('host-placements')).length).toBe(2),
     )
@@ -271,7 +262,7 @@ describe('AgentChatPaneGate before any host has listed', () => {
     vi.stubGlobal('indexedDB', new IDBFactory())
     await hydrateHostPlacements()
     pairRemoteHost('host-1')
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
   })
 
   it('mounts the chat on the host the last run placed it on, with no list', async () => {
@@ -303,7 +294,7 @@ describe('AgentChatPaneGate before any host has listed', () => {
     const view = await screen.findByTestId('chat-view')
 
     await act(async () => loadProjects(projectOn('p-remote', 'host-1')))
-    act(() => putEntities('workspace', [workspaceDTO({ id: 'w-remote' })], 'host-1'))
+    act(() => putEntities('thread', [threadRecord({ thread: 'w-remote' })], 'host-1'))
 
     expect(screen.getByTestId('chat-view')).toBe(view)
     expect(probe.mounts).toBe(1)
@@ -335,7 +326,7 @@ describe('AgentChatPaneGate before any host has listed', () => {
     mount('w1')
 
     expect(await screen.findByTestId('chat-view')).toBeInTheDocument()
-    expect(entityStore.getState().loaded).toEqual({})
+    expect(isHostSynced(entityStore.getState(), 'host-1')).toBe(false)
   })
 
   it('waits as before when nothing could be read back', async () => {

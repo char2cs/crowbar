@@ -1,4 +1,4 @@
-import { DEFAULT_PRESET_ID, isKeymapPresetId } from '@/features/keymaps/defaults/keybinding-presets'
+import { DEFAULT_PRESET_ID, isKeymapPresetId } from '@/features/keymaps/lib/keybinding-presets'
 import type { KeymapOverrides } from '@/features/keymaps/types/preset/keymap-overrides'
 import type { KeymapPresetId } from '@/features/keymaps/types/preset/keymap-preset-id'
 

@@ -1,25 +1,27 @@
-import { createWorkspaceChat, hook } from '../lib/fixture.mjs'
-import { openChat, untilShown } from '../lib/ui.mjs'
+import { hook, resumeThread } from '../lib/fixture.mjs'
+import { newThread, untilShown } from '../lib/ui.mjs'
 import { assertEqual } from '../lib/wait.mjs'
 
-const transcript = () => ({
-  tools: [...document.querySelectorAll('[data-testid="agent-activity-tool"]')].map(
-    (e) => e.textContent,
-  ),
-  roles: [...document.querySelectorAll('article[data-role]')].map((a) => [
-    a.dataset.role,
-    a.textContent,
-  ]),
-  harnessLabels: document.querySelectorAll('[data-testid="message-harness-label"]').length,
-})
+const transcript = () => {
+  const view = document.querySelector('[data-view-root]:not([data-parked-view])')
+  return {
+    tools: [...view.querySelectorAll('[data-testid="agent-activity-tool"]')].map(
+      (e) => e.textContent,
+    ),
+    roles: [...view.querySelectorAll('article[data-role]')].map((a) => [
+      a.dataset.role,
+      a.textContent,
+    ]),
+    page: view.textContent,
+  }
+}
 
 export default {
   name: 'subagent',
-  async run({ d, daemon, fx }) {
-    const chat = await createWorkspaceChat(daemon, fx)
-    await openChat(d, chat.id)
+  async run({ d, daemon, home, space }) {
+    const thread = await resumeThread(daemon, await newThread(d, await space('subagent')))
     const send = (event, payload) =>
-      hook(daemon, fx, chat, event, { session_id: 's-sub', ...payload })
+      hook(daemon, home, thread, event, { session_id: 's-sub', ...payload })
 
     await send('session_start', {})
     await send('user_prompt', { prompt: 'delegate this' })
@@ -64,15 +66,17 @@ export default {
     })
     await d.until(
       'the harness row',
-      () => document.querySelectorAll('[data-testid="message-harness-label"]').length === 1,
+      () =>
+        document.querySelectorAll(
+          '[data-view-root]:not([data-parked-view]) [data-testid="message-harness-label"]',
+        ).length === 1,
     )
 
     await untilShown(d, 'the parent tool row of the finished turn', 'PARENT-TOOL')
 
     const seen = await d.eval(transcript)
-    const page = await d.eval(() => document.body.textContent)
     assertEqual(
-      page.includes('SUBAGENT-ONLY') || page.includes('SUBAGENT-PROMPT'),
+      seen.page.includes('SUBAGENT-ONLY') || seen.page.includes('SUBAGENT-PROMPT'),
       false,
       'nothing a subagent did is on the page',
     )

@@ -15,7 +15,7 @@ export function streamOperation(op: Operation, hostId = 'local'): void {
 
 export function resetOperations(): void {
   entityStore.setState((s) => ({
-    byKind: { ...s.byKind, operation: {}, review_thread: {} },
+    byKind: { ...s.byKind, operation: {} },
     members: {},
     fresh: {},
   }))

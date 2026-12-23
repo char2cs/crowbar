@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react'
 import type React from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTreeContainerEvents } from '@/features/file-explorer/hooks/tree/use-tree-container-events'
-import { useFileClipboardStore } from '@/features/file-explorer/stores/file-explorer-clipboard-store'
+import { useFileClipboardStore } from '@/features/file-explorer/file-explorer-clipboard-store'
 import { expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
 
 const rows = [

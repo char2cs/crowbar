@@ -3,7 +3,7 @@ import { qualify, splitHostPath } from '@/lib/host/host-path'
 
 describe('qualify', () => {
   it('leaves a local path byte-identical', () => {
-    expect(qualify('local', '/v1/projects/p1/repos?x=1')).toBe('/v1/projects/p1/repos?x=1')
+    expect(qualify('local', '/v1/spaces/p1/tree?x=1')).toBe('/v1/spaces/p1/tree?x=1')
   })
 
   it('prefixes a remote host, keeping the query', () => {
@@ -61,7 +61,7 @@ describe('splitHostPath', () => {
   it('is the inverse of qualify', () => {
     for (const [hostId, path] of [
       ['local', '/v1/projects'],
-      ['host-1', '/v1/projects/p1/repos/r1/workspaces/w1'],
+      ['host-1', '/v1/spaces/p1/threads/w1'],
       ['abc123', '/v1/ws/terminal?session=s%201'],
     ]) {
       expect(splitHostPath(qualify(hostId, path))).toEqual({ hostId, path })

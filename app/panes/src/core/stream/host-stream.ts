@@ -1,9 +1,9 @@
 import { reportBackground } from '@/lib/errors/report'
 import { wsManager } from '@/core/stream/ws-manager'
 import { qualify } from '@/lib/host/host-path'
-import { decodeFrame } from '@/core/stream/frame/frames'
-import { type Frame } from '@/core/stream/frame/frame'
-import { FrameError } from '@/core/stream/frame/frame-error'
+import { decodeFrame, unknownPart } from '@/core/frames'
+import { type Frame } from '@/core/frame'
+import { FrameError } from '@/core/frame-error'
 import type { Problem } from '@/lib/errors/problem/problem'
 import type { ScopeKindHandler } from '@/core/stream/scope/scope-kind-handler'
 import type { ScopeWatch } from '@/core/stream/scope/scope-watch'
@@ -11,7 +11,9 @@ import { UserFacingError } from '@/lib/errors/user-facing-error'
 
 type SignalFrame = Extract<Frame, { t: 'signal' }>
 
-const PROJECTS = 'projects'
+const SPACES = 'spaces'
+const OPERATIONS = 'operations'
+const HOST_SCOPES = [SPACES, OPERATIONS]
 const SUB = 'sub'
 const UNSUB = 'unsub'
 
@@ -48,7 +50,7 @@ export class HostStream {
 
   constructor(
     readonly hostId: string,
-    private readonly handlers: ReadonlyMap<string, ScopeKindHandler>,
+    private readonly handlers: () => Readonly<Record<string, ScopeKindHandler>>,
   ) {
     this.endpoint = qualify(hostId, '/v1/stream')
   }
@@ -61,9 +63,9 @@ export class HostStream {
       for (const scope of [...this.awaiting]) this.snapshotFailed(scope)
     })
     const stop = wsManager.subscribe(this.endpoint, (raw) => this.onMessage(raw))
-    const letGoOfProjects = this.hold(PROJECTS)
+    const letGo = HOST_SCOPES.map((scope) => this.hold(scope))
     this.stopSocket = () => {
-      letGoOfProjects()
+      for (const release of letGo) release()
       this.ready = false
       stopDrops()
       stop()
@@ -80,7 +82,7 @@ export class HostStream {
   }
 
   private handler(scope: string): ScopeKindHandler | undefined {
-    return this.handlers.get(kindOf(scope))
+    return this.handlers()[kindOf(scope)]
   }
 
   private send(req: { op: string; scope: string; since?: number; bytes?: number }): void {
@@ -164,7 +166,7 @@ export class HostStream {
     this.ready = true
     if (next !== this.epoch) {
       this.epoch = next
-      for (const h of this.handlers.values()) h.epoch?.(this.hostId, next)
+      for (const h of Object.values(this.handlers())) h.epoch?.(this.hostId, next)
     }
     for (const scope of this.holds.keys()) this.sub(scope)
   }
@@ -188,10 +190,16 @@ export class HostStream {
       return reportBackground(new UserFacingError(f.problem.message), { action: 'Stream' })
     }
     if (!this.holds.has(f.scope)) return
+    this.reportUnknown(f.scope, unknownPart(f))
     this.handler(f.scope)?.frame(this.hostId, f)
     if (f.t === 'signal') for (const cb of [...(this.signals.get(f.scope) ?? [])]) cb(f)
     if (f.t === 'synced') this.onSynced(f.scope)
     if (f.t === 'closed') this.onClosed(f)
+  }
+
+  private reportUnknown(scope: string, what: string | undefined): void {
+    if (!what) return
+    reportBackground(new UserFacingError(`stream: unknown ${what}`), { action: `Stream ${scope}` })
   }
 
   private askAgain(scope: string, err: unknown): void {
@@ -204,7 +212,7 @@ export class HostStream {
     const scope = err instanceof FrameError ? err.scope : undefined
     if (!scope) return reportBackground(err, { action: 'Stream' })
     if (!this.holds.has(scope)) return
-    if (scope === PROJECTS) return this.askAgain(scope, err)
+    if (HOST_SCOPES.includes(scope)) return this.askAgain(scope, err)
     this.dropScope(scope, err)
   }
 

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AttachFileModal } from '@/features/agent/composer/attach/picker/attach-file-modal'
 import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
 import type { UploadedChatAttachment } from '@/features/agent/api/upload/uploaded-chat-attachment'
-import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
+import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
 import * as reports from '@/__tests__/__fixtures__/daemon/reports'
 
 vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({
@@ -20,7 +20,7 @@ vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({
   })),
 }))
 
-vi.mock('@/features/file-system/lib/tauri-file-drop', () => ({
+vi.mock('@/features/file-system/tauri-file-drop', () => ({
   useTauriFileDrop: vi.fn(),
 }))
 

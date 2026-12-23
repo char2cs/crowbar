@@ -1,3 +1,10 @@
+import { knowThread } from '@/__tests__/__fixtures__/workspace/known-threads'
+import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
+import {
+  projectDTO,
+  resetEntities,
+  seedProjects,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
 
 vi.mock('@/lib/api/fetch', async (importOriginal) => ({
@@ -111,6 +118,52 @@ describe('readDocumentFromDisk for a peek', () => {
     expect(await readDocumentFromDisk(sdkFile, PREVIEW_ABSENT)).toBeNull()
     expect(logged).toHaveBeenCalledTimes(1)
     expect(toastAdd).not.toHaveBeenCalled()
+  })
+})
+
+describe('a file of a Space root, which no thread owns', () => {
+  const ref: DocumentRef = { authority: 'workspace', workspaceId: 's1', path: 'src/a.ts' }
+
+  beforeEach(() => {
+    resetEntities()
+    seedProjects([projectDTO({ id: 's1', root: '/h/s1' })])
+  })
+
+  it('is read by its Space and relative path, and stays the document asked for', async () => {
+    fetchMock.mockResolvedValue({ authority: 'host', path: '/h/s1/src/a.ts', content: 'x' })
+
+    const read = await readDocument(ref)
+
+    expect(fetchMock).toHaveBeenCalledWith('/v1/documents/content?space=s1&path=src%2Fa.ts')
+    expect(read).toEqual({ ref, text: 'x' })
+  })
+
+  it.each([
+    ['a Space', 's1'],
+    ['a thread', 't1'],
+  ])('of %s goes to its host, never to this machine', async (_name, workspaceId) => {
+    resetHostWorld()
+    pairRemoteHost('host-1')
+    seedProjects([projectDTO({ id: 's1', root: '/h/s1', hostId: 'host-1' })])
+    knowThread({ projectId: 's1', wsId: 't1' })
+    fetchMock.mockResolvedValue({ authority: 'host', path: '/h/s1/src/a.ts', content: 'x' })
+
+    await readDocument({ ...ref, workspaceId })
+    await writeDocument({ ...ref, workspaceId }, 'x')
+
+    const remote = 'crowbar://host-1/v1/documents/content'
+    expect(fetchMock.mock.calls.map(([url]) => String(url).split('?')[0])).toEqual([remote, remote])
+    resetHostWorld()
+  })
+
+  it('is written by its Space and relative path', async () => {
+    fetchMock.mockResolvedValue({ authority: 'host', path: '/h/s1/src/a.ts' })
+
+    const written = await writeDocument(ref, 'x')
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(JSON.parse(init.body as string)).toEqual({ space: 's1', path: 'src/a.ts', content: 'x' })
+    expect(written).toEqual(ref)
   })
 })
 

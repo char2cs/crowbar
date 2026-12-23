@@ -6,7 +6,7 @@ const { fetchFileTree, openDocument } = vi.hoisted(() => ({
   fetchFileTree: vi.fn(),
   openDocument: vi.fn(async () => {}),
 }))
-vi.mock('@/features/files/lib/file-tree-api', () => ({ fetchFileTree }))
+vi.mock('@/features/files/file-tree-api', () => ({ fetchFileTree }))
 vi.mock('@/features/editor/documents/open/open-document', () => ({ openDocument }))
 
 import { FilePathBreadcrumb } from '@/features/editor/components/toolbar/breadcrumb/file-path-breadcrumb'

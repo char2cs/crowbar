@@ -1,3 +1,4 @@
+import { knowThread } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createElement } from 'react'
@@ -5,7 +6,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { BOTTOM_PANE_ID, ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -56,9 +57,8 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
 })
-import * as fileTreeHandlers from '@/features/files/lib/file-tree-handlers'
+import * as fileTreeHandlers from '@/features/file-explorer/file-tree-handlers'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
-import { recordWorkspaceScope } from '@/lib/workspace/scope/workspace-scope'
 import {
   loadProjects,
   pairRemoteHost,
@@ -363,7 +363,7 @@ describe('TabBar context menu', () => {
     resetHostWorld()
     pairRemoteHost('host-1')
     loadProjects(projectOn('p-remote', 'host-1'))
-    recordWorkspaceScope({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
+    knowThread({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
     const store = setupPaneStore({ buffers: [{ ...makeEditorBuffer(0), workspaceId: 'w-remote' }] })
     renderTabBar(store, { wsId: 'w-remote' })
 

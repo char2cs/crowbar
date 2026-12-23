@@ -47,8 +47,8 @@ const {
 } = await import('@/lib/ws/connection/connection-store')
 const { useDaemonHaltStore } = await import('@/features/window/stores/notice/daemon-halt-store')
 const { destroyHostRuntime, getOrCreateHostRuntime } =
-  await import('@/features/hosts/stores/host-runtime-registry')
-const { pairRemoteHost, resetHostWorld } =
+  await import('@/features/hosts/host-runtime-registry')
+const { pairRemoteHost, greetRemoteHost, resetHostWorld } =
   await import('@/__tests__/__fixtures__/entities/remote-host')
 
 const status = () => useConnectionStore.getState().status
@@ -251,6 +251,9 @@ describe('remote stream failures', () => {
     beforeEach(() => {
       vi.useFakeTimers()
       isTauri.mockReturnValue(true)
+      greetRemoteHost('h1')
+      greetRemoteHost('h2')
+      tauriInstances.length = 0
       useConnectionStore.setState(useConnectionStore.getInitialState())
     })
     afterEach(() => {
@@ -342,7 +345,7 @@ describe('remote stream failures', () => {
       const projects = vi.fn()
       const repos = vi.fn()
       mgr.subscribe('crowbar://h1/v1/projects', projects)
-      mgr.subscribe('crowbar://h1/v1/projects/p/repos', repos)
+      mgr.subscribe('crowbar://h1/v1/spaces/p/tree', repos)
       tauriInstances.forEach((s) => s.onopen?.())
 
       h1.setStatus('needs-repair')
@@ -357,7 +360,7 @@ describe('remote stream failures', () => {
       h1.setStatus('up')
       expect(tauriInstances.slice(2).map((s) => [s.path, s.options?.hostId])).toEqual([
         ['/v1/projects', 'h1'],
-        ['/v1/projects/p/repos', 'h1'],
+        ['/v1/spaces/p/tree', 'h1'],
         ['/v1/chats/c/ws', 'h1'],
       ])
       tauriInstances[2].onopen?.()
@@ -406,7 +409,7 @@ describe('remote stream failures', () => {
       vi.advanceTimersByTime(60_000)
       h1.setStatus('up')
       destroyHostRuntime('h1')
-      mgr.subscribe('crowbar://h1/v1/projects/p/repos', vi.fn())
+      mgr.subscribe('crowbar://h1/v1/spaces/p/tree', vi.fn())
       mgr.subscribe('crowbar://h9/v1/projects', vi.fn())
 
       expect(tauriInstances).toHaveLength(1)

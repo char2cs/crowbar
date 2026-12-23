@@ -1,10 +1,7 @@
-import type { EntityRef } from '@/core/entities/entity/entity-ref'
-import type { OperationItem } from '@/core/entities/operation/operation-item'
+import type { Operation } from '@/core/entities/operation/operation'
 
-export interface OperationStart {
-  kind: string
-  subject: EntityRef
-  projectId: string
-  label: string
-  items?: OperationItem[]
-}
+export type OperationStart = Pick<
+  Operation,
+  'kind' | 'label' | 'spaceId' | 'folderId' | 'threadId' | 'parentThreadId'
+> &
+  Partial<Pick<Operation, 'id' | 'items'>>

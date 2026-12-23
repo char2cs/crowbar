@@ -1,8 +1,9 @@
+import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 import type { NavigateFn } from './navigate-fn'
 import { getActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { openChatInOwnPane } from '@/components/sidebar/drop/pane-drop-actions'
-import { resolveHomeRowScope } from '@/core/entities/sidebar/home-rows'
-import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
+import { resolveHomeRowScope } from '@/core/entities/selection/home-rows'
+import type { SidebarRow as SidebarRowType } from '@/components/sidebar/sidebar-row'
 
 function paneOpenSubject(chatId: string, workspaceId: string): SidebarRowType {
   return {
@@ -35,6 +36,6 @@ export async function openHomeChat(
   navigate: NavigateFn,
 ): Promise<void> {
   if (openChatInOwnView(chatId, homeWorkspaceId)) return
-  await navigate({ to: '/ide/$projectId/home', params: { projectId } })
-  openChatInOwnPane(paneOpenSubject(chatId, homeWorkspaceId))
+  await navigate({ to: '/ide/$spaceId', params: { spaceId: projectId } })
+  openChatInOwnPane(paneOpenSubject(chatId, isDraftChatId(chatId) ? homeWorkspaceId : chatId))
 }

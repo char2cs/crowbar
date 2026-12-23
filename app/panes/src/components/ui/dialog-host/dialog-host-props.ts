@@ -1,4 +1,4 @@
-import type { DialogRequest } from '@/components/ui/dialog-host/dialog-request'
+import type { DialogRequest } from '@/components/ui/primitive-dialog/dialog-request'
 
 export interface DialogHostProps {
   request: DialogRequest

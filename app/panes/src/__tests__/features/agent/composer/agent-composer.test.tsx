@@ -8,7 +8,7 @@ import type { UploadedChatAttachment } from '@/features/agent/api/upload/uploade
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { AgentComposer } from '@/features/agent/composer/agent-composer'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
-import * as tauriDrop from '@/features/file-system/lib/tauri-file-drop'
+import * as tauriDrop from '@/features/file-system/tauri-file-drop'
 import * as reports from '@/__tests__/__fixtures__/daemon/reports'
 
 type AgentComposerProps = Parameters<typeof AgentComposer>[0]

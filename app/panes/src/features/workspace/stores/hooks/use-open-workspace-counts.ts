@@ -9,7 +9,7 @@ import {
 const countOpen = () => getAllActiveWorkspaceIds().length
 
 function countWorking(s: EntityState): number {
-  return Object.values(s.byKind.chat).filter((entry) => entry.data.working).length
+  return Object.values(s.byKind.thread).filter((entry) => entry.data.state === 'running').length
 }
 
 export function useOpenWorkspaceCount(): number {

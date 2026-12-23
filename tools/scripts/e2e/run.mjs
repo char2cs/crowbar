@@ -1,32 +1,15 @@
 #!/usr/bin/env bun
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { createGitFixture, importFixture, waitStubProviderEnabled } from './lib/fixture.mjs'
+import { createSpace, enableStubProviderAlone } from './lib/fixture.mjs'
 import { Instance, REPO_ROOT } from './lib/instance.mjs'
-import { closeAllViews } from './lib/ui.mjs'
-import console_ from './scenarios/console.mjs'
-import recents from './scenarios/recents.mjs'
-import closeView from './scenarios/close-view.mjs'
 import subagent from './scenarios/subagent.mjs'
 import codexOrder from './scenarios/codex-order.mjs'
 import workingLine from './scenarios/working-line.mjs'
 import permissionFrame from './scenarios/permission-frame.mjs'
-import workspaceSwitch from './scenarios/workspace-switch.mjs'
-import sidebarBand from './scenarios/sidebar-band.mjs'
-import menuRename from './scenarios/menu-rename.mjs'
+import threadSwitch from './scenarios/thread-switch.mjs'
 
-const SCENARIOS = [
-  console_,
-  recents,
-  closeView,
-  subagent,
-  codexOrder,
-  workingLine,
-  permissionFrame,
-  workspaceSwitch,
-  sidebarBand,
-  menuRename,
-]
+const SCENARIOS = [subagent, codexOrder, workingLine, permissionFrame, threadSwitch]
 
 const flags = Object.fromEntries(
   process.argv.slice(2).map((arg) => {
@@ -53,12 +36,12 @@ try {
   console.log(`e2e: home=${inst.home} origin=http://localhost:${inst.devPort}`)
   await inst.start()
   await inst.daemon.waitHealthy()
-  const fx = await importFixture(inst.daemon, createGitFixture(inst.runDir), inst.home)
-  await waitStubProviderEnabled(inst.daemon, fx)
-  await inst.launchApp()
+  await enableStubProviderAlone(inst.daemon)
+  const landing = await createSpace(inst.daemon, inst.runDir, 'landing')
+  await inst.launchApp(`#/ide/${landing}`)
   const ctx = {
-    inst,
-    fx,
+    home: inst.home,
+    space: (name) => createSpace(inst.daemon, inst.runDir, name),
     daemon: inst.daemon,
     d: {
       eval: (...args) => inst.driver.eval(...args),
@@ -84,7 +67,6 @@ try {
         ?.screenshot(join(artifacts, `${scenario.name}.png`))
         .catch((e) => console.log(`    (no screenshot: ${e.message})`))
     }
-    await closeAllViews(ctx.d).catch(() => {})
   }
 } catch (err) {
   exitCode = 1

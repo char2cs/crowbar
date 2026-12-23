@@ -10,7 +10,7 @@ import {
   pairingFailureText,
   redeemPairingCode,
 } from '@/features/hosts/lib/pairing/pairing'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import type { Host } from '@/features/hosts/types/host'
 describe('redeemPairingCode', () => {
   beforeEach(() => {
