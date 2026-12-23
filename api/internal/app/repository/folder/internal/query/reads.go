@@ -101,6 +101,24 @@ func (r *Reads) Folder(
 	return r.rows.FolderByID(ctx, space, id)
 }
 
+func (r *Reads) PlacedFolder(
+	ctx context.Context,
+	thread domainthread.ID,
+) (
+	id string,
+	placed bool,
+	err error,
+) {
+	id, err = r.rows.FolderOfThread(ctx, thread)
+	if errors.Is(err, store.ErrUnknownThread) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return id, true, nil
+}
+
 func (r *Reads) IgnorePatternsOf(
 	ctx context.Context,
 	folderID string,

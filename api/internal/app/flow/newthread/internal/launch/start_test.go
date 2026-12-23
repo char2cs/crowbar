@@ -12,13 +12,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -43,14 +43,29 @@ type startRig struct {
 	failErr     error
 }
 
-func (r *startRig) Tree(
+func (r *startRig) Folder(
 	_ context.Context,
 	_ string,
+	id string,
 ) (
-	folder.Snapshot,
+	domainfolder.Folder,
+	bool,
 	error,
 ) {
-	return folder.Snapshot{Tree: r.tree}, r.treeErr
+	held, found := r.tree.Folder(id)
+	return held, found, r.treeErr
+}
+
+func (r *startRig) PlacedFolder(
+	_ context.Context,
+	subject thread.ID,
+) (
+	string,
+	bool,
+	error,
+) {
+	at, placed := r.tree.Placement(subject)
+	return at.Folder, placed, r.treeErr
 }
 
 func (r *startRig) Open(

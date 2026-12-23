@@ -25,6 +25,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -122,6 +123,31 @@ func (r *retryRig) Tree(
 	error,
 ) {
 	return folder.Snapshot{Tree: r.tree}, r.treeErr
+}
+
+func (r *retryRig) Folder(
+	_ context.Context,
+	_ string,
+	id string,
+) (
+	domainfolder.Folder,
+	bool,
+	error,
+) {
+	held, found := r.tree.Folder(id)
+	return held, found, r.treeErr
+}
+
+func (r *retryRig) PlacedFolder(
+	_ context.Context,
+	subject thread.ID,
+) (
+	string,
+	bool,
+	error,
+) {
+	at, placed := r.tree.Placement(subject)
+	return at.Folder, placed, r.treeErr
 }
 
 func (r *retryRig) Submit(
