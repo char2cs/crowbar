@@ -5,6 +5,7 @@ import (
 	"os"
 
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/writing"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/wire"
@@ -35,6 +36,7 @@ func extensionPorts(
 		Bundled:     extension.BundledGit(),
 		Spaces:      in.Repos.Space.Reader,
 		Settings:    in.Repos.SettingExt,
+		Retirer:     writing.NewRetirer(in.Repos.SettingValues),
 		Emitter:     in.Bus,
 		Signals:     in.Bus,
 		Folders:     extensionFolders(in),

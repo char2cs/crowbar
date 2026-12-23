@@ -22,6 +22,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/ceiling"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/crash"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
@@ -254,7 +255,7 @@ func (r *rig) turnOnEdited(
 	t.Helper()
 	_, _, err := r.ext.Package.Install(t.Context(), packageAt(t, demoVersion, edit))
 	require.NoError(t, err)
-	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+	require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 }
 
 type folderActionsCase struct {
@@ -326,7 +327,7 @@ func TestSpaces(t *testing.T) {
 			r.install(t)
 			tt.run(t, r)
 
-			require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+			require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 
 			require.Len(t, r.guest.called("on-event"), tt.want)
 		})
@@ -572,7 +573,7 @@ func (c announceCase) turnOn(
 ) {
 	t.Helper()
 	if c.on {
-		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID))
+		require.NoError(t, r.ext.Power.Enable(t.Context(), demoID, registry.Decision{Client: "local"}))
 	}
 }
 
@@ -782,7 +783,7 @@ func (tt secondCall) check(t *testing.T) {
 		second = "other"
 		_, err := r.installAt(t, demoVersion, renamedToOther)
 		require.NoError(t, err)
-		require.NoError(t, r.ext.Power.Enable(t.Context(), second))
+		require.NoError(t, r.ext.Power.Enable(t.Context(), second, registry.Decision{Client: "local"}))
 	}
 	require.NoError(t, (<-callTool(t.Context(), r, demoID, "claude", tt.first)).err)
 

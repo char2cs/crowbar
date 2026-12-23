@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/permission"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -26,7 +27,7 @@ func approve(
 			return
 		}
 		id := in.Extension + grantIDSeparator + in.Grant
-		if err := approvals.Approve(c.Request.Context(), id, clientID(c)); err != nil {
+		if err := approvals.Approve(c.Request.Context(), id, paired.ClientID(c.Request.Context())); err != nil {
 			response.Fail(c, invalidWhenUnknown(err))
 			return
 		}

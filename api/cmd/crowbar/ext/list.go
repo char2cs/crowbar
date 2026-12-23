@@ -12,12 +12,14 @@ import (
 )
 
 type list struct {
-	ID      string `json:"id"`
-	Desired string `json:"desired"`
-	State   string `json:"state"`
-	Reason  string `json:"reason"`
-	Version string `json:"version"`
-	Digest  string `json:"digest"`
+	ID            string `json:"id"`
+	Desired       string `json:"desired"`
+	State         string `json:"state"`
+	Reason        string `json:"reason"`
+	Version       string `json:"version"`
+	Digest        string `json:"digest"`
+	Outcome       string `json:"outcome"`
+	StagedVersion string `json:"stagedVersion"`
 }
 
 func newListCmd() (

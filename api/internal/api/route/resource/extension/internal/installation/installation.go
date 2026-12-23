@@ -13,6 +13,7 @@ import (
 const (
 	pathExtensions = "/extensions"
 	pathExtension  = "/extensions/:id"
+	pathAccept     = "/extensions/:id/accept"
 	idParam        = "id"
 )
 
@@ -21,6 +22,7 @@ func Register(
 	installs extensioninstall.Installs,
 ) {
 	guarded.POST(pathExtensions, install(installs))
+	guarded.POST(pathAccept, accept(installs))
 	guarded.DELETE(pathExtension, uninstall(installs))
 }
 

@@ -32,10 +32,11 @@ func (i interruptedInstaller) Install(
 	_ string,
 ) (
 	*registry.Record,
+	extension.InstallResult,
 	error,
 ) {
 	i.quit()
-	return nil, ctx.Err()
+	return nil, "", ctx.Err()
 }
 
 func (i interruptedInstaller) Uninstall(
