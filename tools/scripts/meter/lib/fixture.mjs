@@ -7,7 +7,7 @@ export function git(cwd, ...args) {
   const env = { ...process.env, GIT_CEILING_DIRECTORIES: join(cwd, '..') }
   for (const key of Object.keys(env))
     if (key.startsWith('GIT_') && key !== 'GIT_CEILING_DIRECTORIES') delete env[key]
-  return execFileSync('git', args, { cwd, env, encoding: 'utf8' })
+  return execFileSync('git', args, { cwd, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 }
 
 export function createCloneFixture(runDir) {
@@ -15,6 +15,7 @@ export function createCloneFixture(runDir) {
   const projectDir = join(runDir, 'project')
   const repoDir = join(projectDir, 'crowbar-fixture')
   const sibling = join(runDir, 'sibling')
+  const featureDir = join(runDir, 'feature')
   const pusher = join(runDir, 'pusher')
   mkdirSync(projectDir, { recursive: true })
   const head = git(REPO_ROOT, 'rev-parse', 'HEAD').trim()
@@ -24,13 +25,14 @@ export function createCloneFixture(runDir) {
   git(projectDir, 'clone', '--quiet', origin, repoDir)
   git(repoDir, 'checkout', '--quiet', '-b', 'meter-home')
   git(repoDir, 'worktree', 'add', '--quiet', '-b', 'meter-sibling', sibling)
+  git(repoDir, 'worktree', 'add', '--quiet', '-b', 'meter-feature', featureDir)
   git(runDir, 'clone', '--quiet', origin, pusher)
   for (const dir of [repoDir, pusher]) {
     git(dir, 'config', 'user.name', 'Meter')
     git(dir, 'config', 'user.email', 'meter@crowbar.local')
   }
   const files = git(repoDir, 'ls-files', '-z').split('\0').filter(Boolean).length
-  return { origin, projectDir, repoDir, sibling, pusher, files }
+  return { origin, projectDir, repoDir, featureDir, sibling, pusher, files }
 }
 
 export function advanceOrigin(fx, label) {

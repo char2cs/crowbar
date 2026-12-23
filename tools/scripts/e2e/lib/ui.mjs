@@ -1,15 +1,65 @@
-export async function openChat(driver, chatId) {
-  await driver.until(
-    `Recents row of chat ${chatId}`,
-    (id) => {
-      if (document.querySelector(`[data-testid="recents-row-${id}"]`)) return true
-      document.querySelector(`[data-sidebar-row-id="${id}"]`)?.click()
-      return false
-    },
-    chatId,
-    { timeout: 30_000 },
+const activeSlot = () =>
+  document.querySelector('[data-workspace-slot][data-active="true"]')?.dataset.workspaceSlot ?? null
+
+const pressNewChat = () => {
+  const mac = /Mac/i.test(navigator.platform)
+  document.body.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'n',
+      code: 'KeyN',
+      metaKey: mac,
+      ctrlKey: !mac,
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+  return true
+}
+
+export function untilActive(driver, id) {
+  return driver.until(
+    `workspace ${id} to be the active one`,
+    (want) =>
+      document.querySelector('[data-workspace-slot][data-active="true"]')?.dataset.workspaceSlot ===
+      want,
+    id,
   )
 }
+
+const route = (id) => {
+  if (location.hash !== `#/ide/${id}`) location.hash = `#/ide/${id}`
+  return true
+}
+
+export function showSpace(driver, spaceId) {
+  return driver.eval(route, spaceId)
+}
+
+export async function newThread(driver, spaceId) {
+  await driver.until(
+    `space ${spaceId} to be shown`,
+    (id) => {
+      if (location.hash !== `#/ide/${id}`) location.hash = `#/ide/${id}`
+      return (
+        document.querySelector('[data-workspace-slot][data-active="true"]')?.dataset
+          .workspaceSlot === id
+      )
+    },
+    spaceId,
+  )
+  await driver.eval(pressNewChat)
+  const id = await driver.until(
+    `a new thread to be shown in space ${spaceId}`,
+    (space) => {
+      const slot = document.querySelector('[data-workspace-slot][data-active="true"]')
+      return slot && slot.dataset.workspaceSlot !== space ? slot.dataset.workspaceSlot : null
+    },
+    spaceId,
+  )
+  return { id, spaceId }
+}
+
+export const shownThread = (driver) => driver.eval(activeSlot)
 
 export function untilShown(driver, description, needle) {
   return driver.until(
@@ -18,49 +68,10 @@ export function untilShown(driver, description, needle) {
       const closed = ['agent-work-group', 'agent-activity-strip']
         .map((id) => `[data-testid="${id}"] > button[aria-expanded="false"]`)
         .join(', ')
-      for (const toggle of document.querySelectorAll(closed)) toggle.click()
-      return document.body.textContent.includes(text)
+      const view = document.querySelector('[data-view-root]:not([data-parked-view])')
+      for (const toggle of view?.querySelectorAll(closed) ?? []) toggle.click()
+      return !!view?.textContent.includes(text)
     },
     needle,
-  )
-}
-
-export function focusRecent(driver, chatId) {
-  return driver.eval((id) => {
-    const row = document.querySelector(`[data-testid="recents-row-${id}"] [role="treeitem"]`)
-    if (!row) return false
-    row.click()
-    return true
-  }, chatId)
-}
-
-export async function closeAllViews(driver) {
-  const count = () => document.querySelectorAll('[data-testid^="recents-row-"]').length
-  for (;;) {
-    const before = await driver.eval(count)
-    if (!before) return
-    await driver.eval(() => {
-      document.querySelector('[data-testid^="recents-row-"] button[aria-label^="Close "]').click()
-      return true
-    })
-    await driver.until(
-      'a Recents row to disappear',
-      (n) => document.querySelectorAll('[data-testid^="recents-row-"]').length < n,
-      before,
-    )
-  }
-}
-
-export async function reload(driver) {
-  await driver.eval(() => {
-    window.__e2eReloading = true
-    setTimeout(() => location.reload(), 0)
-    return true
-  })
-  await driver.until(
-    'the page to reload',
-    () => !window.__e2eReloading && !!document.querySelector('[data-slot="console-dock"]'),
-    null,
-    { timeout: 60_000 },
   )
 }

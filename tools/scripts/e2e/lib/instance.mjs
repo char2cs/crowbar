@@ -21,8 +21,12 @@ const TOOL_PATH = [
   join(homedir(), '.rustup/toolchains/stable-aarch64-apple-darwin/bin'),
   process.env.PATH,
 ].join(':')
-const CHROME =
-  process.env.CROWBAR_E2E_CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const PLATFORM_CHROME =
+  process.platform === 'darwin'
+    ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+    : '/usr/bin/chromium'
+const CHROME = process.env.CROWBAR_E2E_CHROME ?? PLATFORM_CHROME
+const SANDBOX_ARGS = process.platform === 'linux' && process.getuid?.() === 0 ? ['--no-sandbox'] : []
 
 function freePort() {
   const server = Bun.listen({
@@ -110,6 +114,7 @@ export class Instance {
 
   async start() {
     installStubProvider(this.home, this.runDir)
+    this.sh('make', ['witbind'], join(REPO_ROOT, 'api'))
     this.sh(
       'go',
       ['build', '-tags', 'noEmbed', '-o', this.daemonBin(), './cmd/crowbar'],
@@ -143,15 +148,17 @@ export class Instance {
       this.daemonBin(),
       ['serve', '--host', `tcp://127.0.0.1:${this.apiPort}`],
       this.runDir,
+      { HOME: join(this.runDir, 'user-home'), PATH: `${join(this.runDir, 'bin')}:/usr/bin:/bin` },
     )
   }
 
-  async launchApp() {
+  async launchApp(route) {
     this.chrome = this.spawnLogged(
       `chrome-${Date.now()}`,
       CHROME,
       [
         '--headless=new',
+        ...SANDBOX_ARGS,
         `--remote-debugging-port=${(this.debugPort ??= freePort())}`,
         `--user-data-dir=${join(this.runDir, 'chrome')}`,
         '--window-size=1500,950',
@@ -163,18 +170,22 @@ export class Instance {
     )
     this.driver = null
     await this.daemon.waitHealthy()
-    return this.openPage()
+    return this.openPage(route)
   }
 
-  async openPage() {
-    this.driver = await CdpDriver.attach(this.debugPort, `http://localhost:${this.devPort}/`)
+  async openPage(route) {
+    this.driver = await CdpDriver.attach(this.debugPort, `http://localhost:${this.devPort}/${route}`)
     await this.waitShell()
   }
 
   async waitShell() {
     await this.driver.until(
-      'the app shell to mount',
-      () => !!document.querySelector('[data-slot="console-dock"]'),
+      'the app shell to mount with its providers listed',
+      () =>
+        !!document.querySelector('[data-slot="sidebar-wrapper"] [data-workspace-slot]') &&
+        !!document
+          .querySelector('[data-testid="agent-selection-picker"]')
+          ?.textContent.trim(),
       null,
       { timeout: 60_000 },
     )
@@ -191,32 +202,13 @@ export class Instance {
     }
   }
 
-  async relaunchApp() {
+  async relaunchApp(route) {
     await this.driver.closeTab()
-    return this.openPage()
+    return this.openPage(route)
   }
 
   async daemonPid() {
     return (await this.daemon.health())?.data?.pid ?? null
-  }
-
-  async restartDaemon() {
-    const old = await this.daemonPid()
-    process.kill(old, 'SIGTERM')
-    await until('the old daemon to exit', () => !alive(old), {
-      timeout: 20_000,
-    })
-    this.startDaemonProcess()
-    const pid = await until(
-      'a new daemon to answer',
-      async () => {
-        const pid = await this.daemonPid()
-        return pid && pid !== old ? pid : null
-      },
-      { timeout: 60_000 },
-    )
-    await this.daemon.waitHealthy()
-    return pid
   }
 
   async teardown({ keep }) {
