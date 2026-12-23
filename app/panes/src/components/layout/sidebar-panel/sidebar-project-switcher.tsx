@@ -17,6 +17,7 @@ import { EditableProjectIcon } from '../project-icon/editable-project-icon'
 import { ProjectIconMark } from '../project-icon/project-icon-mark'
 
 const ADD_ICON_SIZE = 16
+const TITLE_LEADING_PX = 6
 
 const TILE = 'flex size-7 shrink-0 items-center justify-center rounded-[8px]'
 
@@ -78,7 +79,10 @@ function useHeaderScale() {
   return {
     tile,
     bar: { height: metrics.projectHeight },
-    name: { fontSize: metrics.projectTitleSize, lineHeight: `${metrics.projectTitleSize + 6}px` },
+    name: {
+      fontSize: metrics.projectTitleSize,
+      lineHeight: `${metrics.projectTitleSize + TITLE_LEADING_PX}px`,
+    },
   }
 }
 

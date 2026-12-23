@@ -10,8 +10,10 @@ export function anyModeAllowed(allowed: AllowedModes): boolean {
   return allowed.before || allowed.after || allowed.into
 }
 
+const ROW_MIDPOINT_RATIO = 0.5
+
 function modeAtRatio(ratio: number, allowed: AllowedModes, edgeBand: number): DropMode {
-  if (!allowed.into) return ratio < 0.5 ? DROP_MODE.before : DROP_MODE.after
+  if (!allowed.into) return ratio < ROW_MIDPOINT_RATIO ? DROP_MODE.before : DROP_MODE.after
   if (!allowed.before && !allowed.after) return DROP_MODE.into
   if (ratio < edgeBand) return DROP_MODE.before
   if (ratio > 1 - edgeBand) return DROP_MODE.after

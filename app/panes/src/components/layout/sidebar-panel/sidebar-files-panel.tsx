@@ -45,7 +45,7 @@ function useFileOpenHandlers(
     [workspaceId],
   )
   const openSelected = (path: string) => {
-    handlers.handleFileSelect(path, false, fileOpenTarget())
+    handlers.handleFileSelect(path, fileOpenTarget())
     onFileOpened?.()
   }
   const toggleFolder = (path: string) =>
@@ -53,7 +53,7 @@ function useFileOpenHandlers(
   const onFileSelect: TreeProps['onFileSelect'] = (path, isDir) =>
     isDir ? toggleFolder(path) : openSelected(path)
   const onFileOpen: TreeProps['onFileOpen'] = (path, isDir) => {
-    if (!isDir) void handlers.handleFileOpen(path, false, fileOpenTarget())
+    if (!isDir) void handlers.handleFileOpen(path, fileOpenTarget())
   }
   return { onFileSelect, onFileOpen }
 }

@@ -3,7 +3,12 @@ import { apiFetch } from '@/lib/api/fetch'
 import { encodeMultipart, readDesktopFile } from '@/lib/shell/desktop-file-upload'
 import { splitHostPath } from '@/lib/host/host-path'
 
-const ICON_LIMIT = { bytes: 2 * 1024 * 1024, label: '2 MB icon' }
+const BYTES_PER_MEBIBYTE = 1024 * 1024
+const ICON_LIMIT_MEBIBYTES = 2
+const ICON_LIMIT = {
+  bytes: ICON_LIMIT_MEBIBYTES * BYTES_PER_MEBIBYTE,
+  label: `${ICON_LIMIT_MEBIBYTES} MB icon`,
+}
 
 const PUT = 'PUT'
 

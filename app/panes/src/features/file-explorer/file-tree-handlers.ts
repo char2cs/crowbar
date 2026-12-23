@@ -17,7 +17,7 @@ import { report, reportBackground } from '@/lib/errors/report'
 import { isNotFoundError } from '@/lib/errors/problem/api-error'
 import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
 import { joinPath } from '@/lib/file/file-paths'
-import type { FileOpenTarget } from '../files/file-open-target'
+import type { FileOpenTarget } from '@/features/files/file-open-target'
 
 function parentDir(path: string): string {
   const idx = path.lastIndexOf('/')
@@ -95,17 +95,13 @@ function markRenaming(nodes: AppFile[], path: string): AppFile[] {
   })
 }
 
-const openFileHandler =
-  (wsId: string) => async (path: string, isDir?: boolean, opts?: FileOpenTarget) => {
-    if (isDir) return
-    await openDocument(workspaceRef(wsId, path), { paneId: opts?.paneId })
-  }
+const openFileHandler = (wsId: string) => async (path: string, opts?: FileOpenTarget) => {
+  await openDocument(workspaceRef(wsId, path), { paneId: opts?.paneId })
+}
 
-const selectFileHandler =
-  (wsId: string) => (path: string, isDir?: boolean, opts?: FileOpenTarget) => {
-    if (isDir) return
-    void openDocument(workspaceRef(wsId, path), { preview: true, paneId: opts?.paneId })
-  }
+const selectFileHandler = (wsId: string) => (path: string, opts?: FileOpenTarget) => {
+  void openDocument(workspaceRef(wsId, path), { preview: true, paneId: opts?.paneId })
+}
 
 const createFileHandler = (wsId: string) => async (dirPath: string, fileName?: string) => {
   if (!fileName) return

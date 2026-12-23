@@ -14,7 +14,10 @@ interface AddDeviceDialogProps {
   onClose: () => void
 }
 
-const groupCode = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`
+const CODE_GROUP_LENGTH = 3
+
+const groupCode = (code: string) =>
+  `${code.slice(0, CODE_GROUP_LENGTH)} ${code.slice(CODE_GROUP_LENGTH)}`
 
 const until = (iso: string) =>
   new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
