@@ -49,7 +49,7 @@ COPY api/ ./
 COPY tools/scripts/artifact.sh /build/tools/scripts/artifact.sh
 COPY --from=git-extension /src/.artifacts/git /build/.artifacts/git
 COPY --from=git-extension /src/bundled-extensions.lock ./bundled-extensions.lock
-RUN apk add --no-cache bash make && make bundle-git
+RUN apk add --no-cache bash make && make witbind bundle-git
 COPY --from=web /dist ./cmd/crowbar/web/dist
 
 RUN [ "$WEB" = none ] || find cmd/crowbar/web/dist -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.svg' -o -name '*.wasm' -o -name '*.ttf' \) -size +1k -exec gzip -k -n -9 {} +
