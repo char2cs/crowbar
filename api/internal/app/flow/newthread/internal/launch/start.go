@@ -54,10 +54,29 @@ func (s *start) Run(
 	err error,
 ) {
 	item := domainoperation.Item{ID: submitsReturned, Label: "Footer submits", State: domainoperation.Succeeded}
-	if _, err := s.progress.Progress(ctx, in.Thread, item); err != nil && !errors.Is(err, problem.ErrConflict) {
+	_, err = s.progress.Progress(ctx, in.Thread, item)
+	if errors.Is(err, problem.ErrConflict) {
+		return false, s.requireSucceeded(ctx, in.Thread, err)
+	}
+	if err != nil {
 		return false, fmt.Errorf("newthread: start %s: record submits: %w", in.Thread, err)
 	}
 	return s.advance(ctx, in.Space, in.Thread, in.Folder)
+}
+
+func (s *start) requireSucceeded(
+	ctx context.Context,
+	subject string,
+	closed error,
+) error {
+	op, err := s.reader.Get(ctx, subject)
+	if err != nil {
+		return fmt.Errorf("newthread: start %s: read operation: %w", subject, errors.Join(closed, err))
+	}
+	if op != nil && op.State == domainoperation.Succeeded {
+		return nil
+	}
+	return fmt.Errorf("newthread: start %s: record submits: %w", subject, closed)
 }
 
 func (s *start) Heard(

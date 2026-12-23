@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -91,4 +92,21 @@ func TestARefusalKeepsTheLapseThatFailedWhileTheCallEnded(t *testing.T) {
 
 	require.ErrorIs(t, err, errLapseStore)
 	require.Equal(t, problem.NeedsApproval, problem.CodeOf(err))
+}
+
+func TestAStoppedCallNamesAFailedLapseOnce(t *testing.T) {
+	lease := &recordingLease{lapsed: map[string]problem.Problem{}, err: errLapseStore}
+	failure := errors.New("pool is closed")
+	instance := &fakeInstance{}
+	instance.inspect = func(ctx context.Context) {
+		instance.err = errors.Join(failure, ending.Run(ctx, failure))
+	}
+	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, lease, "git", "Demo")
+	built := userContext(t)
+	built.Operation = "op-1"
+
+	_, err := exports.Action(context.Background(), "a", built, "{}")
+
+	require.ErrorIs(t, err, errLapseStore)
+	require.Equal(t, 1, strings.Count(err.Error(), errLapseStore.Error()))
 }

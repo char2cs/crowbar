@@ -419,6 +419,24 @@ func TestRetry_WithItsFolderChangingAtTheSameTimeStartsTheThreadOnce(t *testing.
 	}
 }
 
+func TestStart_AClosedOperationThatDidNotSucceedStartsNothing(t *testing.T) {
+	states := []domainoperation.State{domainoperation.Cancelled, domainoperation.Lapsed}
+	for _, state := range states {
+		t.Run(string(state), func(t *testing.T) {
+			d := newDelivery(t, 0)
+			_, err := d.create.Create(t.Context(), createRequest(inFolder(gitFolder)))
+			require.NoError(t, err)
+			d.operations.op.State = state
+
+			_, err = d.start.Run(t.Context(), input.Launch{Space: spaceID, Thread: threadID, Folder: gitFolder})
+
+			require.ErrorIs(t, err, problem.ErrConflict)
+			assert.Equal(t, "pending", d.threads.record.State)
+			assert.Empty(t, d.threads.delivered)
+		})
+	}
+}
+
 type declaredExtensions struct{}
 
 func (declaredExtensions) DeclaresFooter(

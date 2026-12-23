@@ -7,6 +7,13 @@ import (
 )
 
 type StartReader interface {
+	Get(
+		ctx context.Context,
+		id string,
+	) (
+		*domainoperation.Operation,
+		error,
+	)
 	Open(
 		ctx context.Context,
 		kind domainoperation.Kind,

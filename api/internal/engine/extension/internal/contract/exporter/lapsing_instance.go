@@ -54,6 +54,9 @@ func (i lapsingInstance) Call(
 	if errors.As(err, &trap) {
 		slog.ErrorContext(ctx, stoppedRecord, "extension", i.owner, "export", export, "error", trap.Cause)
 	}
+	if errors.Is(said, ended) {
+		ended = nil
+	}
 	return results, errors.Join(said, ended, i.lapse(ctx, err))
 }
 
