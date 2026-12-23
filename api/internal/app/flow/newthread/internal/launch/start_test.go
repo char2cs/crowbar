@@ -85,6 +85,21 @@ func (r *startRig) Open(
 	return open, r.snapshotErr
 }
 
+func (r *startRig) Get(
+	_ context.Context,
+	id string,
+) (
+	*domainoperation.Operation,
+	error,
+) {
+	for _, op := range r.operations {
+		if op.ID == id {
+			return &op, nil
+		}
+	}
+	return nil, r.snapshotErr
+}
+
 func (r *startRig) Progress(
 	_ context.Context,
 	id string,

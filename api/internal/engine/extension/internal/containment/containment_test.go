@@ -60,7 +60,7 @@ func (tt endingCase) check(t *testing.T) {
 	_, err := c.Runner.Run(ctx, git, unreachableCall)
 
 	require.Equal(t, []string{"ended", "told"}, log.steps)
-	require.ErrorContains(t, err, "unreachable")
+	require.ErrorContains(t, err, "call crashed: trapped")
 	if tt.ending != nil {
 		require.ErrorIs(t, err, tt.ending)
 	}

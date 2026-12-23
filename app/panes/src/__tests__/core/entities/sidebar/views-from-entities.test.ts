@@ -86,7 +86,7 @@ describe('the sidebar views of the entity store', () => {
     useLocalOperationsStore.setState({ ops: { create } })
     expect(ids()).toContain('gone')
 
-    const deletion = op('thread.delete', 'accepted')
+    const deletion = op('thread.remove', 'accepted')
     useLocalOperationsStore.setState({ ops: { create, deletion } })
     expect(ids()).not.toContain('gone')
 

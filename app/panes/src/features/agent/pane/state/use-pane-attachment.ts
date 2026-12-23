@@ -1,4 +1,6 @@
 import { useCallback } from 'react'
+import { useStore } from 'zustand'
+import { entityOf, entityStore, type EntityState } from '@/core/entities/entity/entity-store'
 import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
 import { resumeChat } from '@/features/agent/api/chat/agent-chat-commands'
 import type { ComposerRevival } from '@/features/agent/composer/draft/persist/composer-revival'
@@ -12,6 +14,7 @@ import type { TerminalAttachment } from '@/features/agent/terminal/terminal-atta
 import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
 
 const REVIVING = 'reviving'
+const PENDING = 'pending'
 const CONNECTING_PHASES: (string | undefined)[] = ['starting', 'switching']
 
 interface PaneAttachmentInputs {
@@ -31,7 +34,7 @@ function attachmentOf(
   chat: Pick<AgentChat, 'liveRunnerId' | 'phase' | 'terminalSessionId'> | null,
   providerName: string,
 ): TerminalAttachment {
-  if (!chat) return { state: 'pending' }
+  if (!chat) return { state: PENDING }
   if (chat.liveRunnerId) return { state: 'attached', sessionId: chat.terminalSessionId || null }
   if (isConnecting(chat.phase)) return { state: REVIVING, message: `Starting ${providerName}…` }
   return { state: 'idle' }
@@ -43,6 +46,11 @@ function useAttachedChat(chatId: string) {
   const terminalSessionId = useChatField(chatId, (c) => c?.terminalSessionId ?? '')
   const phase = useChatField(chatId, (c) => c?.phase ?? 'dormant')
   return { known, liveRunnerId, terminalSessionId, phase }
+}
+
+function isUnready(entities: EntityState, hostId: string, chatId: string): boolean {
+  const state = entityOf(entities, 'thread', hostId, chatId)?.state
+  return state === PENDING || state === 'failed'
 }
 
 function resumeIdleChat(wsId: string, chatId: string, providerName: string) {
@@ -64,8 +72,9 @@ export function usePaneAttachment({
 }: PaneAttachmentInputs) {
   const offline = hostIsUnreachable(useHostDotState(hostId))
   const { known, liveRunnerId, terminalSessionId, phase } = useAttachedChat(chatId)
+  const unready = useStore(entityStore, (s) => isUnready(s, hostId, chatId))
   const attachment = attachmentOf(
-    known ? { liveRunnerId, phase, terminalSessionId } : null,
+    known && !unready ? { liveRunnerId, phase, terminalSessionId } : null,
     providerName,
   )
   const chatSide = presentation !== 'terminal' && !promptReplacing
@@ -77,6 +86,7 @@ export function usePaneAttachment({
 
   const startSession = useCallback(() => {
     if (hostIsUnreachable(hostStatusOf(hostId))) return
+    if (isUnready(entityStore.getState(), hostId, chatId)) return
     resumeIdleChat(wsId, chatId, providerName)
   }, [hostId, wsId, chatId, providerName])
 
@@ -86,7 +96,7 @@ export function usePaneAttachment({
     attachment,
     revival,
     connecting,
-    canSend: !offline && attachment.state !== 'pending',
+    canSend: !offline && attachment.state !== PENDING,
     offline,
     startSession,
   }
