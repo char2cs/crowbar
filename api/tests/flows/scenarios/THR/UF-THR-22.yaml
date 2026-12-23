@@ -12,6 +12,7 @@ when:
   - shell-wait: {id: "target:page:Start thread", deadline: 30s}
   - key: mod+enter
   - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /data/lastTurn/status: done}, deadline: 30s}
+  - shell-wait: {id: modal, present: false, deadline: 10s}
   - key: mod+t
   - key: mod+1
   - key: enter
