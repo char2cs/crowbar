@@ -63,7 +63,7 @@ impl ShellView {
         self.close_withdrawn_extension_tabs(cx);
         self.request_keymap_when_extension_commands_moved();
         self.source.native().data_changed(cx);
-        self.update_landing(cx);
+        self.follow_loaded_data(cx);
         self.follow_backend(cx);
         self.follow_thread_slots();
         self.state.adopt_unowned();

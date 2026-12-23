@@ -1,6 +1,7 @@
 use crate::shell::dialogs::modal::modal_runner::ModalRunner;
 use crate::shell::dialogs::prompt::unsaved::queue::close_queue::CloseQueue;
 use crate::shell::inbox::request::shell_request::ShellRequest;
+use crate::shell::ports::file::byte_source::ByteSource;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::compose::assembly::part::built::Built;
 use crate::shell::shell_view::compose::assembly::part::children::build_children;
@@ -14,8 +15,20 @@ use gpui::Context;
 use gpui::FocusHandle;
 use gpui::Window;
 use keymap::Keymap;
+use std::path::Path;
 use std::sync::Arc;
 use store::SettingsAdapter;
+
+const REVIEW_MARKS_FILE: &str = "review-viewed.json";
+
+fn remove_imported(
+    files: &dyn ByteSource,
+    path: &Path,
+) {
+    if let Err(error) = files.remove_file(path) {
+        tracing::warn!(%error, "the imported review marks could not be removed");
+    }
+}
 
 impl ShellView {
     pub(crate) fn new(
@@ -105,11 +118,37 @@ impl ShellView {
         self.watch_pane_settings();
         self.answer_sidebar_menu(cx);
         self.flush_settings_on_quit(cx);
-        self.update_landing(cx);
+        let marks = self.preferences_path.with_file_name(REVIEW_MARKS_FILE);
+        self.watches.review_marks = Some(marks);
+        self.follow_loaded_data(cx);
     }
 
     pub(crate) fn settings_backend(&self) -> Option<SettingsAdapter> {
         self.settings_backend.clone()
+    }
+
+    pub(crate) fn follow_loaded_data(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.update_landing(cx);
+        self.remove_imported_review_marks(cx);
+    }
+
+    fn remove_imported_review_marks(
+        &mut self,
+        cx: &Context<'_, Self>,
+    ) {
+        if !self.data.local_spaces_synced() {
+            return;
+        }
+        let Some(marks) = self.watches.review_marks.take() else {
+            return;
+        };
+        let files = Arc::clone(&self.ports.bytes);
+        cx.background_executor()
+            .spawn(async move { remove_imported(files.as_ref(), &marks) })
+            .detach();
     }
 
     fn flush_settings_on_quit(
@@ -128,9 +167,15 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+    use std::sync::Arc;
+
     use gpui::TestAppContext;
 
-    use crate::shell::shell_view::test_support::open_shell;
+    use crate::shell::ports::file::byte_source::ByteSource as _;
+    use crate::shell::shell_view::ShellView;
+    use crate::shell::shell_view::test_support::{Opened, open_shell};
+    use crate::system::test_support::MemoryFiles;
 
     #[gpui::test]
     fn a_new_shell_opens_without_a_modal_and_with_focus(cx: &mut TestAppContext) {
@@ -142,5 +187,51 @@ mod tests {
             });
         assert!(!modal, "modal");
         assert!(focused, "focus");
+    }
+
+    fn marks_at(
+        opened: &mut Opened,
+        written: Option<&str>,
+    ) -> (Arc<MemoryFiles>, PathBuf) {
+        let files = Arc::new(MemoryFiles::default());
+        let path = PathBuf::from("/state/review-viewed.json");
+        if let Some(text) = written {
+            files.seed(&path, text);
+        }
+        let port = Arc::<MemoryFiles>::clone(&files);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.ports.bytes = port;
+            shell.on_data_changed(cx);
+        });
+        opened.window.run_until_parked();
+        (files, path)
+    }
+
+    fn synced(opened: &mut Opened) {
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.data.sync_projects();
+            shell.on_data_changed(cx);
+        });
+        opened.window.run_until_parked();
+    }
+
+    fn watched(opened: &Opened) -> Option<PathBuf> {
+        let read = |shell: &ShellView, _: &gpui::App| shell.watches.review_marks.clone();
+        opened.shell.read_with(&opened.window, read)
+    }
+
+    #[gpui::test]
+    fn the_review_marks_go_once_the_local_spaces_have_synced_and_not_before(
+        cx: &mut TestAppContext
+    ) {
+        for written in [Some("{}"), None] {
+            let mut opened = open_shell(&mut *cx);
+            let (files, path) = marks_at(&mut opened, written);
+            let before = files.read_bytes(&path).ok();
+            synced(&mut opened);
+            assert_eq!(before.is_some(), written.is_some(), "kept until then");
+            assert!(files.read_bytes(&path).is_err(), "{written:?}");
+            assert_eq!(watched(&opened), None, "asked once");
+        }
     }
 }
