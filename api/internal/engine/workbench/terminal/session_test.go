@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -849,13 +850,20 @@ func TestCreateCommand_AppliesTerminalDefaults(t *testing.T) {
 	}
 }
 
+func defaultLocale() string {
+	if runtime.GOOS == "darwin" {
+		return "en_US.UTF-8"
+	}
+	return "C.UTF-8"
+}
+
 func TestCreateCommand_DefaultsLocaleOnlyWhenAbsent(t *testing.T) {
 	tests := []struct {
 		name string
 		env  []string
 		want string
 	}{
-		{name: "absent", env: []string{"PATH=" + os.Getenv("PATH")}, want: "L=C.UTF-8"},
+		{name: "absent", env: []string{"PATH=" + os.Getenv("PATH")}, want: "L=" + defaultLocale()},
 		{name: "provided", env: []string{"PATH=" + os.Getenv("PATH"), "LANG=fr_FR.UTF-8"}, want: "L=fr_FR.UTF-8"},
 		{name: "lc_all counts", env: []string{"PATH=" + os.Getenv("PATH"), "LC_ALL=de_DE.UTF-8"}, want: "L="},
 	}
