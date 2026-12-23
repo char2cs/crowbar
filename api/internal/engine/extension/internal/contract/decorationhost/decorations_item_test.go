@@ -160,14 +160,14 @@ func TestDecorationsItemIsStoredAsTheClientsReadIt(t *testing.T) {
 				TurnId: ptr("turn-1"),
 				Params: pairs(param),
 			}},
-			want: `{"text":"moved","tone":"accent","action":"git.openReview","turnId":"turn-1","params":[["name","value"]]}`,
+			want: `{"text":"moved","tone":"accent","action":"git.openReview","turnId":"turn-1","params":{"name":"value"}}`,
 		},
 		{
 			name:    "notice with nothing",
 			target:  thread,
 			surface: "thread.notices",
 			item:    wittypes.DecorationNotice{Value: wittypes.Notice{Text: "x", Params: pairs()}},
-			want:    `{"text":"x","tone":"neutral","params":[]}`,
+			want:    `{"text":"x","tone":"neutral","params":{}}`,
 		},
 		{
 			name:    "actions with everything",
@@ -214,6 +214,22 @@ func TestDecorationsItemIsStoredAsTheClientsReadIt(t *testing.T) {
 			require.Equal(t, []wittypes.Decoration{tt.item}, got)
 		})
 	}
+}
+
+func TestDecorationsNoticeParamsAreGivenBackSortedByName(t *testing.T) {
+	unsorted := pairs(witabi.Tuple2[string, string]{F0: "b", F1: "2"}, witabi.Tuple2[string, string]{F0: "a", F1: "1"}, witabi.Tuple2[string, string]{F0: "c", F1: "3"})
+	sorted := pairs(witabi.Tuple2[string, string]{F0: "a", F1: "1"}, witabi.Tuple2[string, string]{F0: "b", F1: "2"}, witabi.Tuple2[string, string]{F0: "c", F1: "3"})
+	rig := newDecorationRig()
+	target := wittypes.TargetThread{Value: "t1"}
+	item := wittypes.DecorationNotice{Value: wittypes.Notice{Text: "x", Params: unsorted}}
+
+	result, err := rig.imports.Set(callContext(), target, "thread.notices", []wittypes.Decoration{item})
+	require.NoError(t, err)
+	require.False(t, result.Failed, "%v", result.Err)
+	got, err := rig.imports.Get(callContext(), target, "thread.notices")
+
+	require.NoError(t, err)
+	require.Equal(t, []wittypes.Decoration{wittypes.DecorationNotice{Value: wittypes.Notice{Text: "x", Params: sorted}}}, got)
 }
 
 func fileTarget(

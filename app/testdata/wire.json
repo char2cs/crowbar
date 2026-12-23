@@ -702,12 +702,9 @@
                     "text": "moved",
                     "tone": "accent",
                     "action": "git.openReview",
-                    "params": [
-                      [
-                        "path",
-                        "notes.txt"
-                      ]
-                    ]
+                    "params": {
+                      "path": "notes.txt"
+                    }
                   }
                 }
               ],
@@ -999,12 +996,9 @@
                   "text": "moved",
                   "tone": "accent",
                   "action": "git.openReview",
-                  "params": [
-                    [
-                      "path",
-                      "notes.txt"
-                    ]
-                  ]
+                  "params": {
+                    "path": "notes.txt"
+                  }
                 }
               }
             ]

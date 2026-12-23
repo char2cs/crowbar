@@ -37,7 +37,7 @@ func (c noticeCase) check(
 
 func TestNotice(t *testing.T) {
 	tests := []noticeCase{
-		{name: "params are never null", given: wittypes.Notice{Text: "x", Params: []witabi.Tuple2[string, string]{}}, want: `{"text":"x","tone":"neutral","params":[]}`},
+		{name: "params are never null", given: wittypes.Notice{Text: "x", Params: []witabi.Tuple2[string, string]{}}, want: `{"text":"x","tone":"neutral","params":{}}`},
 		{name: "a tone without a name", given: wittypes.Notice{Tone: 99}, fails: true},
 	}
 	for _, tt := range tests {
