@@ -199,7 +199,7 @@ func (l Live) connect(
 	if drop != nil {
 		drop.streams = link
 	}
-	kill9 := engineFault(job, crash.NewKill9(host, watch, domainboot.KillGroup, kill9Wait))
+	kill9 := kill9Of(job, host, watch)
 	restart := engineFault(job, &channel.ReopenAfter{Fault: crash.NewRestart(host), Streams: link})
 	corrupt := engineFault(job, &channel.ReopenAfter{Fault: crash.NewCorruptLedger(host, home.Crowbar), Streams: link})
 	control := refuse.ExtensionControl{
@@ -346,6 +346,17 @@ func appOwnsEngine(
 	job verdict.Job,
 ) bool {
 	return drivesApp(job) && arrange.AppOwnsEngine(job.Scenario.Given)
+}
+
+func kill9Of(
+	job verdict.Job,
+	host *domainboot.Host,
+	watch domainboot.EventSource,
+) fault.Handler {
+	if appOwnsEngine(job) {
+		return crash.NewAppKill9(host, domainboot.KillProcess)
+	}
+	return crash.NewKill9(host, watch, domainboot.KillGroup, kill9Wait)
 }
 
 func engineFault(

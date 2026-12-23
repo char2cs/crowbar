@@ -3,12 +3,14 @@ package live_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -239,7 +241,8 @@ const (
 		"  printf '{\"home\":\"%s/.crowbar\",\"socket\":\"%s/.crowbar/crowbar.sock\"}' \"$HOME\" \"$HOME\"\n" +
 		"  exit 0\n" +
 		"fi\n"
-	appHealth = `{"data":{"status":"ok","pid":4242}}`
+	appHealth = `{"data":{"status":"ok","pid":%d}}`
+	appPID    = 4242
 )
 
 type fakeApp struct {
@@ -251,6 +254,7 @@ type fakeApp struct {
 	atStart []string
 	starts  int
 	stops   int
+	pid     atomic.Int64
 }
 
 func (a *fakeApp) launch(
@@ -282,7 +286,7 @@ func (a *fakeApp) launch(
 		_ *http.Request,
 	) {
 		if !a.silent {
-			_, _ = w.Write([]byte(appHealth))
+			_, _ = fmt.Fprintf(w, appHealth, a.pid.Load())
 		}
 	})
 	hooks, err := (&net.ListenConfig{}).Listen(ctx, "unix", socket+".hooks")
@@ -315,6 +319,7 @@ func appRig(
 	cfg = rig.Config()
 	require.NoError(t, os.WriteFile(cfg.Binary.Path, []byte(appPaths+liverig.CliScript[len("#!/bin/sh\n"):]), 0o700))
 	app = &fakeApp{daemon: rig.Serve(), seen: rig.Seen}
+	app.pid.Store(appPID)
 	cfg.Launch = app.launch
 	return rig, cfg, app
 }
@@ -351,7 +356,6 @@ func TestLiveLeavesTheEngineToTheAppThatOwnsIt(t *testing.T) {
 
 func TestLiveRefusesEngineFaultsOnAnAppOwnedEngine(t *testing.T) {
 	tests := []condition.Fault{
-		{Kind: condition.FaultKill9},
 		{Kind: condition.FaultRestart},
 		{Kind: condition.FaultCorruptLedger, On: "chat"},
 	}
@@ -367,6 +371,27 @@ func TestLiveRefusesEngineFaultsOnAnAppOwnedEngine(t *testing.T) {
 			require.NoError(t, session.Close(ctx))
 		})
 	}
+}
+
+func TestLiveKillsTheDaemonOfAnAppOwnedEngineAndLeavesTheAppToRestartIt(t *testing.T) {
+	ctx := context.Background()
+	daemon := exec.CommandContext(ctx, "/bin/sleep", "60")
+	require.NoError(t, daemon.Start())
+	_, cfg, app := appRig(t)
+	app.pid.Store(int64(daemon.Process.Pid))
+	died := make(chan error, 1)
+	go func() {
+		err := daemon.Wait()
+		app.pid.Store(appPID)
+		died <- err
+	}()
+	session, err := live.NewLive(cfg).Open(ctx, appOwnedJob(kind.SurfaceShell))
+	require.NoError(t, err)
+	require.NoError(t, session.Faults.Inject(ctx, condition.Fault{Kind: condition.FaultKill9}))
+	require.ErrorContains(t, <-died, "signal: killed")
+	require.Equal(t, 1, app.starts)
+	require.Zero(t, app.stops)
+	require.NoError(t, session.Close(ctx))
 }
 
 func TestLiveStartsItsOwnEngineOutsideTheShell(t *testing.T) {
