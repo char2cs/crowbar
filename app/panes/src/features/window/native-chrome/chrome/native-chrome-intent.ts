@@ -1,5 +1,9 @@
 import type { ThemeMode } from '@/features/settings/types/theme-mode'
 import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
+import type { DropMode } from '@/components/tree-dnd/drop-mode'
+import type { NativeRowAction } from '@/features/window/native-chrome/screen/native-sidebar'
+
+type RowRect = { x: number; y: number; width: number; height: number }
 
 export type NativeChromeIntent =
   | { type: 'start' }
@@ -18,6 +22,11 @@ export type NativeChromeIntent =
   | { type: 'selectProject'; id: string }
   | { type: 'selectHost'; id: string }
   | { type: 'toggleFold'; id: string }
+  | { type: 'rowMenu'; rowId: string; rect: RowRect; actions: NativeRowAction[] }
+  | { type: 'rowAction'; rowId: string; actionId: string }
+  | { type: 'rowDrag'; active: boolean }
+  | { type: 'dragRow'; rowId: string | null }
+  | { type: 'moveRow'; rowId: string; targetId: string; position: DropMode }
   | { type: 'toggleProvider'; id: string; enabled: boolean }
   | { type: 'toggleProviderTools'; id: string; enabled: boolean }
   | { type: 'reorderProviders'; ids: string[] }

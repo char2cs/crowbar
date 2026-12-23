@@ -31,11 +31,11 @@ contributes:
         opens: { modal: discard, on-close: git.discard-done, when: work-at-risk } }
     - { id: git.import,  surface: row, placement: hover, icon: download-simple, label: Import, on: stated,
         opens: { new-thread: { mode: import } } }
-    - { id: git.lock,    surface: row, placement: menu, label: Lock,   on: stated }
-    - { id: git.unlock,  surface: row, placement: menu, label: Unlock, on: stated }
-    - { id: git.import-branches, surface: row, placement: menu, label: Import branches, on: stated,
+    - { id: git.lock,    surface: row, placement: menu, icon: lock,      label: Lock,   on: stated }
+    - { id: git.unlock,  surface: row, placement: menu, icon: lock-open, label: Unlock, on: stated }
+    - { id: git.import-branches, surface: row, placement: menu, icon: download-simple, label: Import branches, on: stated,
         opens: { new-thread: { mode: import } } }
-    - { id: git.remove,  surface: row, placement: menu, label: Delete Repo, on: stated, hold: true,
+    - { id: git.remove,  surface: row, placement: menu, icon: trash, label: Delete Repo, on: stated, hold: true,
         opens: { modal: remove-repo, on-close: git.remove-done } }
     - { id: git.add-repo, surface: space, placement: menu, label: Import a Repo…, on: always,
         input: { directory: { title: Add repository, submit: Add repository } },

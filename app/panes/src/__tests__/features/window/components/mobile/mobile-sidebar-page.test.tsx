@@ -32,6 +32,8 @@ const snapshot: NativeSidebar = {
   ],
   active: [],
   collapsed: [],
+  actions: {},
+  drop: null,
   readout: null,
 }
 
@@ -186,5 +188,181 @@ describe('MobileSidebarPage', () => {
       ],
     })
     expect(screen.queryByTestId('sidebar-host-picker')).toBeNull()
+  })
+
+  it('draws a row’s subtitle and lock glyph, and none without decorations', () => {
+    render(<MobileSidebarPage />)
+    const subtitle = [{ text: 'fix/pricing', tone: 'muted' as const, mono: true }]
+    const badges = [{ icon: 'lock-fill', tone: 'neutral' as const, lead: true }]
+    const [folder, ...rest] = snapshot.rows
+    push(snapshot)
+    expect(screen.queryByText('fix/pricing')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('row-glyph-lock-fill')).not.toBeInTheDocument()
+    push({ ...snapshot, rows: [{ ...folder!, subtitle }, ...rest] })
+    expect(screen.getByText('fix/pricing')).toBeVisible()
+    push({ ...snapshot, rows: [{ ...folder!, subtitle, badges }, ...rest] })
+    expect(screen.getByTestId('row-glyph-lock-fill')).toBeInTheDocument()
+  })
+
+  describe('dragging a row', () => {
+    const OPEN = { before: true, after: true, into: true }
+    const SHUT = { before: false, after: false, into: false }
+    const rowEl = (label: string) =>
+      screen.getAllByText(label)[0]!.closest<HTMLElement>('[data-sidebar-row-id]')!
+    const touch = (y: number) => ({ touches: [{ clientX: 40, clientY: y }] })
+    const released = (y: number) => ({ changedTouches: [{ clientX: 40, clientY: y }] })
+    const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+    const postedOf = (type: string) => expect.objectContaining({ type })
+
+    const boxed = (target: HTMLElement) =>
+      vi
+        .spyOn(target, 'getBoundingClientRect')
+        .mockReturnValue(DOMRect.fromRect({ x: 0, y: 100, width: 300, height: 40 }))
+
+    const dropOf = (subjectId: string, id: string, modes: typeof OPEN) => ({
+      ...snapshot,
+      drop: { subjectId, targets: { [id]: { modes, band: 0.3 } } },
+    })
+
+    const dragOnto = (finger: number, modes: typeof OPEN) => {
+      const held = rowEl('Ask about tax')
+      const target = rowEl('Standalone')
+      boxed(target)
+      document.elementsFromPoint = () => [target]
+      fireEvent.touchStart(held, touch(10))
+      wait(260)
+      fireEvent.touchMove(held, touch(finger))
+      expect(posted).toHaveBeenCalledWith({ type: 'rowDrag', active: true })
+      expect(posted).toHaveBeenCalledWith({ type: 'dragRow', rowId: 'c-thread' })
+      push(dropOf('c-thread', 'c-root', modes))
+      fireEvent.touchMove(held, touch(finger + 1))
+      fireEvent.touchEnd(held, released(finger + 1))
+      expect(posted).toHaveBeenCalledWith({ type: 'rowDrag', active: false })
+    }
+
+    const menu = {
+      id: 'rename',
+      title: 'Rename',
+      icon: 'PencilSimpleLine',
+      destructive: false,
+      enabled: true,
+      confirm: null,
+    }
+
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    it.each([
+      [104, 'before'],
+      [120, 'into'],
+      [136, 'after'],
+    ])('moves a held row to where it is dropped, at %i: %s', (finger, position) => {
+      render(<MobileSidebarPage />)
+      push(snapshot)
+      dragOnto(finger, OPEN)
+      expect(posted).toHaveBeenCalledWith({
+        type: 'moveRow',
+        rowId: 'c-thread',
+        targetId: 'c-root',
+        position,
+      })
+    })
+
+    it('moves nothing where the drop rules refuse it', () => {
+      render(<MobileSidebarPage />)
+      push(snapshot)
+      dragOnto(131, SHUT)
+      expect(posted).not.toHaveBeenCalledWith(postedOf('moveRow'))
+      expect(posted).toHaveBeenCalledWith({ type: 'dragRow', rowId: null })
+    })
+
+    it('asks the shell for the row’s menu when the finger is held still', () => {
+      render(<MobileSidebarPage />)
+      push({ ...snapshot, actions: { 'c-thread': [menu] } })
+      const held = rowEl('Ask about tax')
+      fireEvent.touchStart(held, touch(10))
+      wait(260)
+      expect(posted).not.toHaveBeenCalledWith(postedOf('rowMenu'))
+      wait(260)
+      fireEvent.touchMove(held, touch(13))
+      fireEvent.touchEnd(held, released(13))
+      expect(posted.mock.calls.filter(([m]) => m.type === 'rowMenu')).toEqual([
+        [
+          {
+            type: 'rowMenu',
+            rowId: 'c-thread',
+            rect: { x: 0, y: 0, width: 0, height: 0 },
+            actions: [menu],
+          },
+        ],
+      ])
+      expect(posted).not.toHaveBeenCalledWith(postedOf('rowDrag'))
+      expect(posted).not.toHaveBeenCalledWith(postedOf('dragRow'))
+    })
+
+    it.each([
+      ['a hold that moved into a drag', 40, 260, true],
+      ['a tap released before the hold', 10, 100, false],
+    ])('opens no menu for %s', (_, finger, held, dragged) => {
+      render(<MobileSidebarPage />)
+      push(snapshot)
+      const row = rowEl('Ask about tax')
+      fireEvent.touchStart(row, touch(10))
+      wait(held)
+      fireEvent.touchMove(row, touch(finger))
+      if (!dragged) fireEvent.touchEnd(row, released(finger))
+      wait(600)
+      expect(posted).not.toHaveBeenCalledWith(postedOf('rowMenu'))
+      expect(posted.mock.calls.some(([m]) => m.type === 'rowDrag')).toBe(dragged)
+    })
+
+    describe('an Active row', () => {
+      const pushActive = () => {
+        render(<MobileSidebarPage />)
+        push({ ...snapshot, active: [{ id: 'c-thread' }], actions: { 'c-thread': [menu] } })
+        return within(screen.getByRole('region', { name: 'Active' })).getByText('Ask about tax')
+      }
+
+      it('asks for the same menu as its tree row when held still', () => {
+        const held = pushActive()
+        fireEvent.touchStart(held, touch(10))
+        wait(260)
+        wait(260)
+        fireEvent.touchEnd(held, released(10))
+        expect(posted).toHaveBeenCalledWith(
+          expect.objectContaining({ type: 'rowMenu', rowId: 'c-thread', actions: [menu] }),
+        )
+      })
+
+      it('never lifts: a moving hold opens no menu and drags nothing', () => {
+        const held = pushActive()
+        fireEvent.touchStart(held, touch(10))
+        wait(260)
+        fireEvent.touchMove(held, touch(40))
+        wait(600)
+        expect(posted).not.toHaveBeenCalledWith(postedOf('rowMenu'))
+        expect(posted).not.toHaveBeenCalledWith(postedOf('rowDrag'))
+      })
+    })
+
+    it('lifts the held row onto the opaque control surface and drops under the copy', () => {
+      render(<MobileSidebarPage />)
+      push(snapshot)
+      const held = rowEl('Ask about tax')
+      const target = rowEl('Standalone')
+      boxed(target)
+      fireEvent.touchStart(held, touch(10))
+      wait(260)
+      fireEvent.touchMove(held, touch(120))
+      push(dropOf('c-thread', 'c-root', OPEN))
+      const overlay = document.querySelector('[data-drag-overlay]')!
+      const lifted = overlay.querySelector<HTMLElement>('[data-sidebar-row-id]')!
+      document.elementsFromPoint = () => [lifted, target]
+      fireEvent.touchMove(held, touch(121))
+      fireEvent.touchEnd(held, released(121))
+      expect(posted).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'moveRow', rowId: 'c-thread', targetId: 'c-root' }),
+      )
+    })
   })
 })

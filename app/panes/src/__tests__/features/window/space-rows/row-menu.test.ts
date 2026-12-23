@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest'
+import { rowMenu, type MenuContext } from '@/features/window/space-rows/row-menu'
+import type { RowFacts } from '@/features/window/space-rows/space-rows'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
+import { git, pushed } from '@/__tests__/__fixtures__/entities/git-extension'
+import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+
+const row = (over: Partial<SidebarRow> = {}): SidebarRow => ({
+  id: 't',
+  kind: 'chat',
+  parentId: null,
+  order: 0,
+  label: 'Fix pricing',
+  workspaceId: 't',
+  working: false,
+  hasView: false,
+  ...over,
+})
+
+const facts = (over: Partial<RowFacts> = {}): RowFacts => ({
+  thread: threadRecord({ thread: 't' }),
+  owner: null,
+  ownerOff: false,
+  ready: true,
+  failed: false,
+  locked: false,
+  decorations: [],
+  ...over,
+})
+
+const context: MenuContext = { contributions: [git], moving: false, running: undefined }
+
+const owned = (over: Partial<RowFacts> = {}) =>
+  facts({ owner: 'git', folder: folderRecord({ id: 'w', owner: 'git', path: '/w' }), ...over })
+
+const folder = row({ kind: 'folder', label: 'Ideas' })
+
+const ids = (held: RowFacts, over: Partial<SidebarRow> = {}, at: Partial<MenuContext> = {}) =>
+  rowMenu(row(over), held, { ...context, ...at }).map((action) => action.id)
+
+const running = {
+  hostId: 'local',
+  chatId: 't',
+  title: 'Fix pricing',
+  viewers: 0,
+} as MenuContext['running']
+
+describe('rowMenu', () => {
+  it('offers a plain thread the core actions, the destructive one last', () => {
+    expect(rowMenu(row(), facts(), context)).toEqual([
+      {
+        id: 'new-thread',
+        title: 'New thread',
+        icon: 'ArrowElbowDownRight',
+        destructive: false,
+        enabled: true,
+        confirm: null,
+      },
+      expect.objectContaining({ id: 'rename', icon: 'PencilSimpleLine' }),
+      expect.objectContaining({ id: 'new-folder', icon: 'Folder' }),
+      {
+        id: 'remove',
+        title: 'Remove',
+        icon: 'Trash',
+        destructive: true,
+        enabled: true,
+        confirm: { title: 'Remove thread?', message: 'Fix pricing' },
+      },
+    ])
+  })
+
+  it('says what becomes of a removed folder’s insides', () => {
+    const menu = rowMenu(folder, facts({ folder: folderRecord({ id: 't' }) }), context)
+    expect(menu.at(-1)?.confirm).toEqual({
+      title: 'Remove folder?',
+      message: 'Ideas\n\nWhat is inside moves up a level.',
+    })
+  })
+
+  it('offers Cancel move and Kill agent only while they apply', () => {
+    expect(ids(facts(), {}, { moving: true, running })).toEqual([
+      'new-thread',
+      'rename',
+      'new-folder',
+      'cancel-move',
+      'kill-agent',
+      'remove',
+    ])
+    const kill = rowMenu(row(), facts(), { ...context, running }).find((a) => a.id === 'kill-agent')
+    expect(kill).toMatchObject({
+      destructive: true,
+      icon: 'Prohibit',
+      confirm: { title: 'Kill the agent on “Fix pricing”?' },
+    })
+    expect(ids(facts(), { kind: 'folder' }, { running })).not.toContain('kill-agent')
+  })
+
+  it('leaves a worktree’s removal to its extension', () => {
+    const held = owned({ decorations: pushed([{ id: 'git.discard' }, { id: 'git.lock' }]) })
+    expect(ids(held)).toEqual(['new-thread', 'rename', 'new-folder', 'git.lock', 'git.discard'])
+  })
+
+  it('has no Rename on a locked row', () => {
+    expect(ids(owned({ locked: true }))).toEqual(['new-thread', 'new-folder'])
+  })
+
+  it('keeps a switched-off extension’s folder from being renamed or added to', () => {
+    const menu = rowMenu(folder, owned({ ownerOff: true }), context)
+    expect(menu.map((a) => [a.id, a.enabled])).toEqual([
+      ['new-thread', true],
+      ['rename', false],
+    ])
+  })
+
+  it('offers no thread on a failed folder or one without a checkout', () => {
+    const pathless = folderRecord({ id: 'w', owner: 'git' })
+    expect(ids(owned({ folder: pathless }))).not.toContain('new-thread')
+    expect(ids(owned({ failed: true }))).not.toContain('new-thread')
+  })
+
+  it('offers nothing on a row still being made', () => {
+    expect(ids(facts({ ready: false }))).toEqual([])
+  })
+
+  it('places an item before the core item it names', () => {
+    const early = { ...git, actions: [{ ...git.actions[4]!, order: 'before:new-folder' }] }
+    const held = owned({ decorations: pushed([{ id: 'git.lock' }]) })
+    expect(ids(held, {}, { contributions: [early] })).toEqual([
+      'new-thread',
+      'rename',
+      'git.lock',
+      'new-folder',
+    ])
+  })
+})
