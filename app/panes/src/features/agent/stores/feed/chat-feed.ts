@@ -89,7 +89,7 @@ function createKeptFeeds() {
     return hostId
   }
   function releaseHost(hostId: string): string[] {
-    const gone = [...kept].filter(([, on]) => on === hostId).map(([chatId]) => chatId)
+    const gone = [...kept].flatMap(([chatId, on]) => (on === hostId ? [chatId] : []))
     for (const chatId of gone) kept.delete(chatId)
     return gone
   }
