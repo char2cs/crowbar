@@ -10,7 +10,10 @@ import (
 	"time"
 )
 
-const gaveUpMarker = "daemon: GaveUp"
+const (
+	startingMarker = "daemon: Starting"
+	gaveUpMarker   = "daemon: GaveUp"
+)
 
 var ErrNeverSettled = errors.New("shell: its daemon supervisor did not give up spawning")
 
@@ -59,5 +62,5 @@ func (s Supervision) gaveUp() (
 	if err != nil {
 		return false, err
 	}
-	return bytes.Contains(data, []byte(gaveUpMarker)), nil
+	return bytes.LastIndex(data, []byte(gaveUpMarker)) > bytes.LastIndex(data, []byte(startingMarker)), nil
 }

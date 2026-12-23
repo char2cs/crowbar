@@ -330,7 +330,7 @@ func (l Live) launchShell(
 		return desk.Shell{}, err
 	}
 	stack.Add(stop)
-	return shell, nil
+	return desk.Settled(ctx, shell)
 }
 
 func drivesApp(
