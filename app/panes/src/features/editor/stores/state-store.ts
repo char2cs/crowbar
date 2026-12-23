@@ -11,22 +11,23 @@ interface EditorViewState {
   scrollLeft: number
 }
 
-const viewStateCache = new Map<string, EditorViewState>()
+type ViewStates = ReadonlyMap<string, EditorViewState>
 
-function cacheViewState(key: string, state: EditorViewState): void {
-  if (!viewStateCache.has(key) && viewStateCache.size >= EDITOR_CONSTANTS.MAX_POSITION_CACHE_SIZE) {
-    const oldest = viewStateCache.keys().next().value
-    if (oldest !== undefined) viewStateCache.delete(oldest)
+function withViewState(cache: ViewStates, key: string, state: EditorViewState): ViewStates {
+  const next = new Map(cache)
+  if (!next.has(key) && next.size >= EDITOR_CONSTANTS.MAX_POSITION_CACHE_SIZE) {
+    const oldest = next.keys().next().value
+    if (oldest !== undefined) next.delete(oldest)
   }
-  viewStateCache.set(key, state)
+  return next.set(key, state)
 }
 
-function cachedViewState(key: string): EditorViewState | null {
-  const exact = viewStateCache.get(key)
+function findViewState(cache: ViewStates, key: string): EditorViewState | null {
+  const exact = cache.get(key)
   if (exact) return exact
   const separator = key.lastIndexOf(':')
-  if (separator >= 0) return viewStateCache.get(key.slice(separator + 1)) ?? null
-  for (const [cachedKey, state] of viewStateCache) {
+  if (separator >= 0) return cache.get(key.slice(separator + 1)) ?? null
+  for (const [cachedKey, state] of cache) {
     if (cachedKey.endsWith(`:${key}`)) return state
   }
   return null
@@ -46,6 +47,7 @@ interface EditorState {
   cursorPosition: Position
   selection?: Range
   activeEditorViewKey: string | null
+  viewStates: ViewStates
   actions: EditorStateActions
 }
 
@@ -59,15 +61,22 @@ class EditorStateActions {
 
   readonly setCursorAndSelection = (position: Position, selection?: Range): void => {
     const current = this.get()
-    if (current.activeEditorViewKey) {
-      cacheViewState(
-        current.activeEditorViewKey,
-        withCursor(current.activeEditorViewKey, position, selection),
+    const key = current.activeEditorViewKey
+    const moved =
+      !positionsEqual(current.cursorPosition, position) ||
+      !rangesEqual(current.selection, selection)
+    const cached = key ? current.viewStates.get(key) : undefined
+    const stale = !!key && !holdsCursor(cached, position, selection)
+    if (!moved && !stale) return
+    const next: Partial<EditorState> = moved ? { cursorPosition: position, selection } : {}
+    if (stale) {
+      next.viewStates = withViewState(
+        current.viewStates,
+        key,
+        withCursor(cached, position, selection),
       )
     }
-    const cursorChanged = !positionsEqual(current.cursorPosition, position)
-    const selectionChanged = !rangesEqual(current.selection, selection)
-    if (cursorChanged || selectionChanged) this.set({ cursorPosition: position, selection })
+    this.set(next)
   }
 
   readonly setActiveEditorViewKey = (activeEditorViewKey: string | null): void => {
@@ -75,27 +84,38 @@ class EditorStateActions {
   }
 
   readonly getCachedPosition = (viewKey: string): Position | null => {
-    const cached = cachedViewState(viewKey)
+    const cached = findViewState(this.get().viewStates, viewKey)
     return cached ? { ...cached.cursor } : null
   }
 
   readonly getCachedViewState = (viewKey: string): EditorViewState | null =>
-    cachedViewState(viewKey)
+    findViewState(this.get().viewStates, viewKey)
 
   readonly cacheViewStateForBuffer = (viewKey: string, state: EditorViewState): void =>
-    cacheViewState(viewKey, state)
+    this.set({ viewStates: withViewState(this.get().viewStates, viewKey, state) })
 
   readonly clearPositionCache = (viewKey?: string): void => {
-    if (!viewKey) {
-      viewStateCache.clear()
-      return
-    }
-    viewStateCache.delete(viewKey)
+    const next = new Map(viewKey ? this.get().viewStates : [])
+    if (viewKey) next.delete(viewKey)
+    this.set({ viewStates: next })
   }
 }
 
-function withCursor(viewKey: string, cursor: Position, selection?: Range): EditorViewState {
-  const cached = viewStateCache.get(viewKey)
+function holdsCursor(
+  cached: EditorViewState | undefined,
+  cursor: Position,
+  selection?: Range,
+): boolean {
+  return (
+    !!cached && positionsEqual(cached.cursor, cursor) && rangesEqual(cached.selection, selection)
+  )
+}
+
+function withCursor(
+  cached: EditorViewState | undefined,
+  cursor: Position,
+  selection?: Range,
+): EditorViewState {
   return {
     cursor,
     selection,
@@ -109,6 +129,7 @@ export const useEditorStateStore = createSelectors(
     cursorPosition: { line: 0, column: 0, offset: 0 },
     selection: undefined,
     activeEditorViewKey: null,
+    viewStates: new Map(),
     actions: new EditorStateActions(set, get),
   })),
 )
