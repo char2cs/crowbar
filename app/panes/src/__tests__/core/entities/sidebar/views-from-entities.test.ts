@@ -1,7 +1,7 @@
 import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { entityStore } from '@/core/entities/entity/entity-store'
-import { viewsFromEntities } from '@/core/entities/sidebar/views-from-entities'
+import { createViewsFromEntities } from '@/core/entities/sidebar/views-from-entities'
 import {
   chatEntity,
   markProjectsSynced,
@@ -11,6 +11,7 @@ import {
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
+const viewsFromEntities = createViewsFromEntities()
 const views = () => viewsFromEntities(entityStore.getState())
 
 beforeEach(() => {

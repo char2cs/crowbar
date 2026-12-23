@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { createStore } from 'zustand'
 import { hostSources } from '@/lib/host/host-sources'
 import { LOCAL_HOST_ID } from '@/lib/ws/daemon/local-host-id'
 import { HostNotResolvedError } from '@/lib/host/host-not-resolved-error'
@@ -45,22 +46,28 @@ const HOST_ID = 'hostId'
 
 type Placed = 'thread' | 'chat'
 type Held = Placed | typeof SPACE
-const holders = new WeakMap<object, Map<string, string[]>>()
-
-function indexHolders(records: object): Map<string, string[]> {
-  const byId = new Map<string, string[]>()
-  for (const key of Object.keys(records)) {
-    const { hostId, id } = splitHostKey(key)
-    byId.set(id, [...(byId.get(id) ?? []), hostId])
-  }
-  return byId
+interface Holders {
+  records: object
+  byId: Readonly<Record<string, readonly string[]>>
 }
 
-function hostsHolding(s: EntityState, kind: Held, id: string): string[] {
+const holders = createStore<Partial<Record<Held, Holders>>>()(() => ({}))
+
+function indexHolders(records: object): Holders {
+  const byId: Record<string, string[]> = Object.create(null)
+  for (const key of Object.keys(records)) {
+    const { hostId, id } = splitHostKey(key)
+    byId[id] = [...(byId[id] ?? []), hostId]
+  }
+  return { records, byId }
+}
+
+function hostsHolding(s: EntityState, kind: Held, id: string): readonly string[] {
   const records = s.byKind[kind]
-  const byId = holders.get(records) ?? indexHolders(records)
-  holders.set(records, byId)
-  return byId.get(id) ?? []
+  const held = holders.getState()[kind]
+  const index = held?.records === records ? held : indexHolders(records)
+  if (index !== held) holders.setState({ [kind]: index })
+  return index.byId[id] ?? []
 }
 
 function noRemoteEntityCanExist(): boolean {

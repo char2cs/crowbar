@@ -1,3 +1,4 @@
+import { createStore } from 'zustand'
 import { daemonChanges, noteDaemonChange } from '@/lib/transport/daemon-changes'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { UNREACHED } from '@/lib/errors/report'
@@ -166,18 +167,34 @@ async function readEnvelope(res: Response): Promise<Envelope> {
   return { status: res.status, statusText: res.statusText, body }
 }
 
-const readsInFlight = new Map<string, { changes: number; envelope: Promise<Envelope> }>()
+interface HeldRead {
+  changes: number
+  envelope: Promise<Envelope>
+}
+
+const readsInFlight = createStore<{ reads: Readonly<Record<string, HeldRead>> }>()(() => ({
+  reads: {},
+}))
+
+const heldRead = (key: string): HeldRead | undefined => readsInFlight.getState().reads[key]
+
+function releaseRead(key: string, entry: HeldRead): void {
+  readsInFlight.setState((s) => {
+    if (s.reads[key] !== entry) return s
+    const reads = { ...s.reads }
+    delete reads[key]
+    return { reads }
+  })
+}
 
 async function sharedRead(path: string, retry: RetryConfig, hostId: string): Promise<Envelope> {
   const key = `${hostId}:${path}`
-  const held = readsInFlight.get(key)
+  const held = heldRead(key)
   if (held && held.changes === daemonChanges()) return structuredClone(await held.envelope)
   const envelope = apiFetchRaw(path, undefined, retry, hostId).then(readEnvelope)
   const entry = { changes: daemonChanges(), envelope }
-  readsInFlight.set(key, entry)
-  const release = () => {
-    if (readsInFlight.get(key) === entry) readsInFlight.delete(key)
-  }
+  readsInFlight.setState((s) => ({ reads: { ...s.reads, [key]: entry } }))
+  const release = () => releaseRead(key, entry)
   envelope.then(release, release)
   return envelope
 }

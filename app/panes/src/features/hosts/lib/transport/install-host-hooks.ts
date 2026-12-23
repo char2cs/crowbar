@@ -1,12 +1,17 @@
 import { hostFailureWords } from '@/features/hosts/lib/host-failure-notice'
 import { reportHostFailure } from '@/features/hosts/lib/host-failures'
 import { hasLocalDaemon } from '@/features/hosts/lib/transport/local-daemon'
-import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/host-config-store'
+import {
+  followSavedHosts,
+  hasPairedRemote,
+  useHostConfigStore,
+} from '@/features/hosts/host-config-store'
 import { getHostRuntime, subscribeHostStatuses } from '@/features/hosts/host-runtime-registry'
 import { registerHostFailureReporting } from '@/lib/errors/host-failure-reporting'
 import { registerHostSources } from '@/lib/host/host-sources'
 
 export function installHostHooks(): void {
+  followSavedHosts()
   registerHostSources({
     hostIds: () => useHostConfigStore.getState().hosts.map((host) => host.id),
     hasPairedRemote: () => hasPairedRemote(useHostConfigStore.getState()),

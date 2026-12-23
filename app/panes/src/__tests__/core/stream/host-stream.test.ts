@@ -48,7 +48,7 @@ beforeEach(() => {
   wire.sent.length = 0
   wire.stopped = 0
   frames.length = 0
-  stream = new HostStream('local', new Map([['chat', handler]]))
+  stream = new HostStream('local', () => ({ chat: handler }))
   stream.start()
   wire.deliver({ t: 'ready', epoch: 'e1' })
   wire.sent.length = 0

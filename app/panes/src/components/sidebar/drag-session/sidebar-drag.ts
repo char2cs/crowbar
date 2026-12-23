@@ -6,7 +6,7 @@ import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 
 export interface SidebarDrag {
   dragging: boolean
-  draggingIds: ReadonlySet<string>
+  draggingIds: readonly string[]
   nestTargetId: string | null
   paneHit: SidebarPaneHit | null
   ghostRows: GhostRows | null

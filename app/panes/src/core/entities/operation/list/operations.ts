@@ -85,7 +85,10 @@ export function putLocalOperation(op: Operation): void {
   })
 }
 
-const ACTIVE_STATES = new Set<OperationState>(['accepted', 'running'])
+const ACTIVE_STATES: Readonly<Partial<Record<OperationState, true>>> = {
+  accepted: true,
+  running: true,
+}
 
 function names(op: Operation, entityId: string): boolean {
   const subject = op.threadId ?? op.folderId ?? op.spaceId
@@ -93,5 +96,5 @@ function names(op: Operation, entityId: string): boolean {
 }
 
 export function selectEntityBusy(s: OperationsState, entityId: string): boolean {
-  return Object.values(s.ops).some((op) => ACTIVE_STATES.has(op.state) && names(op, entityId))
+  return Object.values(s.ops).some((op) => ACTIVE_STATES[op.state] && names(op, entityId))
 }

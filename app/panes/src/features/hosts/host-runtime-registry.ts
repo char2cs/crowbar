@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+import { create, createStore } from 'zustand'
 import type { HostRuntimeState } from '@/features/hosts/types/runtime/host-runtime-state'
 import type { HostRuntimeStore } from '@/features/hosts/types/runtime/host-runtime-store'
 
@@ -9,41 +9,35 @@ function createHostRuntimeStore(): HostRuntimeStore {
   }))
 }
 
-const registry = new Map<string, HostRuntimeStore>()
-
-const listeners = new Set<() => void>()
-function notify(): void {
-  for (const listener of listeners) listener()
-}
-
-function subscribeHostRuntimeRegistry(callback: () => void): () => void {
-  listeners.add(callback)
-  return () => {
-    listeners.delete(callback)
-  }
-}
+const registry = createStore<{ runtimes: Readonly<Record<string, HostRuntimeStore>> }>()(() => ({
+  runtimes: {},
+}))
 
 export function getOrCreateHostRuntime(hostId: string): HostRuntimeStore {
-  const existing = registry.get(hostId)
+  const existing = getHostRuntime(hostId)
   if (existing) return existing
   const created = createHostRuntimeStore()
-  registry.set(hostId, created)
-  notify()
+  registry.setState((s) => ({ runtimes: { ...s.runtimes, [hostId]: created } }))
   return created
 }
 
 export function getHostRuntime(hostId: string): HostRuntimeStore | undefined {
-  return registry.get(hostId)
+  return registry.getState().runtimes[hostId]
 }
 
 export function destroyHostRuntime(hostId: string): void {
-  if (registry.delete(hostId)) notify()
+  if (!getHostRuntime(hostId)) return
+  registry.setState((s) => {
+    const runtimes = { ...s.runtimes }
+    delete runtimes[hostId]
+    return { runtimes }
+  })
 }
 
 export function subscribeHostStatus(hostId: string, onChange: () => void): () => void {
   let watched = getHostRuntime(hostId)
   let unsubscribe = watched?.subscribe(onChange)
-  const stopRegistry = subscribeHostRuntimeRegistry(() => {
+  const stopRegistry = registry.subscribe(() => {
     if (getHostRuntime(hostId) === watched) return
     unsubscribe?.()
     watched = getHostRuntime(hostId)
@@ -65,7 +59,7 @@ function dropDeadStores(watched: Map<HostRuntimeStore, () => void>, live: Set<Ho
 }
 
 function followLiveStores(watched: Map<HostRuntimeStore, () => void>, onChange: () => void) {
-  const live = new Set(registry.values())
+  const live = new Set(Object.values(registry.getState().runtimes))
   dropDeadStores(watched, live)
   for (const store of live) if (!watched.has(store)) watched.set(store, store.subscribe(onChange))
 }
@@ -73,7 +67,7 @@ function followLiveStores(watched: Map<HostRuntimeStore, () => void>, onChange: 
 export function subscribeHostStatuses(onChange: () => void): () => void {
   const watched = new Map<HostRuntimeStore, () => void>()
   followLiveStores(watched, onChange)
-  const stopRegistry = subscribeHostRuntimeRegistry(() => {
+  const stopRegistry = registry.subscribe(() => {
     followLiveStores(watched, onChange)
     onChange()
   })

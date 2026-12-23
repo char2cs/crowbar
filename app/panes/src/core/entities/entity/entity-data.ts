@@ -4,7 +4,7 @@ import type { Thread } from '@/core/entities/wire/thread'
 import type { LiveChat } from '@/core/entities/wire/live-chat'
 import type { Space } from '@/core/entities/wire/space'
 import type { Presence } from '@/core/entities/wire/presence'
-import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
+import type { TelemetryRecord } from '@/core/entities/entity/telemetry-record'
 
 export interface EntityData {
   operation: Operation
@@ -12,6 +12,6 @@ export interface EntityData {
   chat: LiveChat
   thread: Thread
   folder: Folder
-  telemetry: AgentTelemetry
+  telemetry: TelemetryRecord
   presence: Presence
 }

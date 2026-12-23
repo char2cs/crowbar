@@ -1,4 +1,4 @@
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
 
 export interface LiveChat extends Omit<AgentChat, 'workspaceId' | 'parentId' | 'order'> {
   spaceId: string

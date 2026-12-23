@@ -1,7 +1,7 @@
 import type { DragEvent, KeyboardEvent, ReactNode, Ref, RefObject } from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { AgentTerminalWait } from '@/features/agent/api/prompt/agent-terminal-wait'
+import type { AgentTerminalWait } from '@/core/entities/wire/chat/agent-terminal-wait'
 import { useAnswerTerminalWait } from '@/features/agent/hooks/work/use-answer-terminal-wait'
 import { useAttachFollow } from '@/features/agent/composer/slot/use-attach-follow'
 import { AttachFileModal } from '@/features/agent/composer/attach/picker/attach-file-modal'

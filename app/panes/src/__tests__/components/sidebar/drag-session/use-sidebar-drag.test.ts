@@ -245,7 +245,7 @@ describe('useSidebarDrag', () => {
     move(10 + SIDEBAR_DRAG_THRESHOLD_PX + 1, 10)
 
     expect(result.current.dragging).toBe(true)
-    expect(result.current.draggingIds.has('a')).toBe(true)
+    expect(result.current.draggingIds.includes('a')).toBe(true)
     release(10, 10)
   })
 
@@ -665,7 +665,7 @@ describe('useSidebarDrag', () => {
     release(10, ROW_H + 2)
     expect(result.current.dragging).toBe(false)
     expect(result.current.ghostRows).toBeNull()
-    expect(result.current.draggingIds.size).toBe(0)
+    expect(result.current.draggingIds.length).toBe(0)
     expect(result.current.nestTargetId).toBeNull()
     expect(result.current.paneHit).toBeNull()
   })

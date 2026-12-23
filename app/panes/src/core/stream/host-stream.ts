@@ -50,7 +50,7 @@ export class HostStream {
 
   constructor(
     readonly hostId: string,
-    private readonly handlers: ReadonlyMap<string, ScopeKindHandler>,
+    private readonly handlers: () => Readonly<Record<string, ScopeKindHandler>>,
   ) {
     this.endpoint = qualify(hostId, '/v1/stream')
   }
@@ -82,7 +82,7 @@ export class HostStream {
   }
 
   private handler(scope: string): ScopeKindHandler | undefined {
-    return this.handlers.get(kindOf(scope))
+    return this.handlers()[kindOf(scope)]
   }
 
   private send(req: { op: string; scope: string; since?: number; bytes?: number }): void {
@@ -166,7 +166,7 @@ export class HostStream {
     this.ready = true
     if (next !== this.epoch) {
       this.epoch = next
-      for (const h of this.handlers.values()) h.epoch?.(this.hostId, next)
+      for (const h of Object.values(this.handlers())) h.epoch?.(this.hostId, next)
     }
     for (const scope of this.holds.keys()) this.sub(scope)
   }

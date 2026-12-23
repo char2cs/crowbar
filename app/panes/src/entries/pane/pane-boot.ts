@@ -5,7 +5,7 @@ import { enableMapSet } from 'immer'
 import { connectDaemonEvents } from '@/lib/events/connect'
 import { ensureStartupAppearanceApplied } from '@/features/settings/lib/appearance/appearance-bootstrap'
 import { initializeIconThemes } from '@/extensions/icon-theme-initializer'
-import { installHostHooks } from '@/features/hosts/lib/transport/install-host-hooks'
+import { bindCore } from '@/entries/bind-core'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { installGlobalReporting } from '@/lib/errors/report'
 import { startStream } from '@/core/stream/stream'
@@ -33,7 +33,7 @@ export function bootPane(typeId: string): BootedPane {
   ensureStartupAppearanceApplied()
   paintPaneSurface(document.body, typeId)
   enableMapSet()
-  installHostHooks()
+  bindCore()
   installRemoteLoopbackNotice()
   installGlobalReporting()
   startStream()

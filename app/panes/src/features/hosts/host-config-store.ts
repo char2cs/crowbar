@@ -68,6 +68,10 @@ export function onHostRemoved(onRemoved: (hostId: string) => void): () => void {
   })
 }
 
-window.addEventListener('storage', (event) => {
+function rehydrateSavedHosts(event: StorageEvent): void {
   if (event.key === STORAGE_KEY) void useHostConfigStore.persist.rehydrate()
-})
+}
+
+export function followSavedHosts(): void {
+  window.addEventListener('storage', rehydrateSavedHosts)
+}

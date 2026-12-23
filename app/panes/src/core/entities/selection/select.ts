@@ -1,12 +1,14 @@
 import { useSyncExternalStore } from 'react'
 import { entityStore } from '@/core/entities/entity/entity-store'
-import { viewsFromEntities } from '@/core/entities/sidebar/views-from-entities'
+import { createViewsFromEntities } from '@/core/entities/sidebar/views-from-entities'
 import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
 import type { SelectState } from '@/core/entities/selection/select-state'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
 import type { HostedSpace } from '@/core/entities/hosted-space'
 import type { ShownRoot } from '@/core/entities/sidebar/shown-root'
+
+const viewsFromEntities = createViewsFromEntities()
 
 function selectState(): SelectState {
   return viewsFromEntities(entityStore.getState())

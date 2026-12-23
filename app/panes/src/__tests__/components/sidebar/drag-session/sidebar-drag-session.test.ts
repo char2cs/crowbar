@@ -103,7 +103,7 @@ describe('SidebarDragSession', () => {
     moveTo(THRESHOLD_PX + 1)
     window.dispatchEvent(new MouseEvent('pointerup', { clientX: THRESHOLD_PX + 1, clientY: 0 }))
     expect(view.stopDragging).toHaveBeenCalledTimes(1)
-    expect(view.setDraggingIds).toHaveBeenLastCalledWith(new Set())
+    expect(view.setDraggingIds).toHaveBeenLastCalledWith([])
     expect(view.setGhostRows).toHaveBeenLastCalledWith(null)
   })
 })

@@ -24,8 +24,6 @@ const LOADING = 'loading'
 const READY = 'ready'
 const FAILED = 'failed'
 
-const EMPTY_EXPANDED_PATHS: ReadonlySet<string> = new Set<string>()
-
 interface FileTreeSession {
   store: WorkspaceStore
   wsId: string
@@ -142,10 +140,10 @@ function needsChildren({ loadingDirs }: FileTreeSession, files: AppFile[], path:
 
 function loadExpandedDirs(
   session: FileTreeSession,
-  expandedPaths: ReadonlySet<string>,
+  expandedPaths: ReadonlySet<string> | undefined,
   files: AppFile[],
 ) {
-  for (const path of expandedPaths) {
+  for (const path of expandedPaths ?? []) {
     if (needsChildren(session, files, path)) loadChildren(session, path)
   }
 }
@@ -156,9 +154,7 @@ export function useWorkspaceFileTree({ wsId, active, chatScopeReady }: Workspace
   const addressable = hostId !== null && chatScopeReady
   const status = useStore(store, (s) => s.fileTreeStatus)
   const files = useStore(store, (s) => s.files)
-  const expandedPaths = useFileTreeStore(
-    (state) => state.expandedPathsByWorkspace[wsId] ?? EMPTY_EXPANDED_PATHS,
-  )
+  const expandedPaths = useFileTreeStore((state) => state.expandedPathsByWorkspace[wsId])
   const loadingDirs = useRef<Set<string>>(new Set())
   const syncs = useRef(0)
   const session = useMemo(() => ({ store, wsId, syncs, loadingDirs }), [store, wsId])

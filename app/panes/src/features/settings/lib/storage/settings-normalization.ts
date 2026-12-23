@@ -28,12 +28,12 @@ export const BROWSER_ZOOM_MIN = 50
 export const BROWSER_ZOOM_MAX = 300
 const FILE_TREE_INDENT_SIZE_MIN = 8
 const FILE_TREE_INDENT_SIZE_MAX = 32
-const RENDER_WHITESPACE_MODES = new Set<RenderWhitespaceMode>([
+const RENDER_WHITESPACE_MODES: readonly string[] = [
   'none',
   'boundary',
   'trailing',
   'all',
-])
+] as const satisfies readonly RenderWhitespaceMode[]
 const REMOVED_STATIC_GEIST_MONO = /^(\s*)(['"]?)Geist Mono\2(\s*(?:,|$))/i
 
 function normalizeMonoFontFamily(fontFamily: string): string {
@@ -82,7 +82,7 @@ function normalizeBrowserSearchEngine(value: unknown): Settings['browserSearchEn
 }
 
 function isRenderWhitespaceMode(value: unknown): value is RenderWhitespaceMode {
-  return typeof value === 'string' && RENDER_WHITESPACE_MODES.has(value as RenderWhitespaceMode)
+  return typeof value === 'string' && RENDER_WHITESPACE_MODES.includes(value)
 }
 
 function normalizeRenderWhitespace(value: unknown): RenderWhitespaceMode {

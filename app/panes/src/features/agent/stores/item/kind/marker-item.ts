@@ -1,6 +1,6 @@
 import type { ItemBase } from '@/features/agent/stores/item/item-base'
 import type { MarkerName } from '@/features/agent/stores/item/kind/marker-name'
-import type { MoveBody } from '@/features/agent/api/folder/move-body'
+import type { MoveBody } from '@/features/agent/api/chat/move-body'
 
 export interface MarkerItem extends ItemBase {
   kind: 'marker'

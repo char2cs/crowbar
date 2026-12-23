@@ -21,7 +21,7 @@ import {
 } from '@/__tests__/__fixtures__/entities/remote-host'
 import { streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import * as providersApi from '@/features/agent/api/provider/agent-providers-api'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
+import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'

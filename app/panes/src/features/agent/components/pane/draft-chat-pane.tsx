@@ -9,7 +9,7 @@ import {
   type RefObject,
   type SetStateAction,
 } from 'react'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
 import { Button } from '@/components/ui/button/button'

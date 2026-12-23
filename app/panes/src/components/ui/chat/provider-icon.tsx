@@ -1,4 +1,5 @@
 import DOMPurify, { type DOMPurify as Purifier } from 'dompurify'
+import { createStore } from 'zustand'
 import { cn } from '@/lib/styling/class-names'
 
 interface ProviderIconProps {
@@ -162,14 +163,19 @@ function sanitizeIcon(svg: string): string {
 }
 
 const CACHE_LIMIT = 64
-const sanitized = new Map<string, string>()
+const sanitized = createStore<{ icons: Readonly<Record<string, string>> }>()(() => ({ icons: {} }))
+
+function withIcon(icons: Readonly<Record<string, string>>, svg: string, clean: string) {
+  const kept = Object.entries(icons)
+  const room = kept.length >= CACHE_LIMIT ? kept.slice(1) : kept
+  return Object.fromEntries([...room, [svg, clean]])
+}
 
 function sanitizedIcon(svg: string): string {
-  const cached = sanitized.get(svg)
-  if (cached !== undefined) return cached
+  const { icons } = sanitized.getState()
+  if (Object.hasOwn(icons, svg)) return icons[svg]
   const clean = svg ? sanitizeIcon(svg) : ''
-  if (sanitized.size >= CACHE_LIMIT) sanitized.delete(sanitized.keys().next().value ?? '')
-  sanitized.set(svg, clean)
+  sanitized.setState({ icons: withIcon(icons, svg, clean) })
   return clean
 }
 

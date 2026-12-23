@@ -1,4 +1,9 @@
 import { createWSManager } from '@/lib/ws/create-ws-manager'
-import { hostPorts } from '@/features/hosts/lib/transport/ws-host-ports'
+import { hostPorts } from '@/core/stream/host-ports'
 
-export const wsManager = createWSManager(hostPorts)
+export const wsManager = createWSManager({
+  isLocalHost: (hostId) => hostPorts().isLocalHost(hostId),
+  mayDial: (hostId) => hostPorts().mayDial(hostId),
+  hasLocalDaemon: () => hostPorts().hasLocalDaemon(),
+  onHostReady: (hostId, listener) => hostPorts().onHostReady(hostId, listener),
+})

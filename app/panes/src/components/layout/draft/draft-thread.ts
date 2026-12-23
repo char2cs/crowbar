@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import { setChatPermissionLevel } from '@/features/agent/api/chat/agent-chat-commands'
 import { report, UNREACHED } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'

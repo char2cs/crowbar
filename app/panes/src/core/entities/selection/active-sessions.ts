@@ -4,7 +4,7 @@ import { entityStore, type EntityState } from '@/core/entities/entity/entity-sto
 import { splitHostKey } from '@/core/stream/scope/host-scope'
 import type { ActiveSession } from '@/core/entities/selection/active-session'
 import { chatViewOf } from '@/core/entities/sidebar/views-from-entities'
-import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
+import { UNTITLED_CHAT_LABEL } from '@/core/entities/wire/chat/agent-chat'
 
 type Kinds = EntityState['byKind']
 type Threads = Kinds['thread']

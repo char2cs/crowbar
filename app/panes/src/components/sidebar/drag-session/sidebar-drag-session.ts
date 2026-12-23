@@ -33,7 +33,7 @@ import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 
 const SIDEBAR_DRAG_THRESHOLD_PX = 8
 
-const NO_IDS: ReadonlySet<string> = new Set<string>()
+const NO_IDS: readonly string[] = [] as const
 
 const DRAGGING_ATTRIBUTE = 'data-row-dragging'
 
@@ -218,7 +218,7 @@ export class SidebarDragSession {
     document.documentElement.setAttribute(DRAGGING_ATTRIBUTE, '')
     window.getSelection()?.removeAllRanges()
     this.view.setGhostRows(rows)
-    this.view.setDraggingIds(new Set(subjects.map((s) => s.id)))
+    this.view.setDraggingIds(subjects.map((s) => s.id))
     this.view.startDragging()
     this.publish(hitTest(e.clientX, e.clientY, subjects))
   }

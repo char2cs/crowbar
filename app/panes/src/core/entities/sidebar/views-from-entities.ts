@@ -13,13 +13,15 @@ import type { Space } from '@/core/entities/wire/space'
 import type { HostedSpace } from '@/core/entities/hosted-space'
 import type { Thread } from '@/core/entities/wire/thread'
 import { entityKey, splitHostKey } from '@/core/stream/scope/host-scope'
-import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import { LOCAL_HOST } from '@/features/hosts/types/local-host'
-import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
+import { LOCAL_HOST_ID } from '@/lib/ws/daemon/local-host-id'
+import { hostDirectory } from '@/core/stream/host-directory'
 
 function hostRank(hostId: string): number {
-  if (hostId === LOCAL_HOST.id) return -1
-  const index = useHostConfigStore.getState().hosts.findIndex((host) => host.id === hostId)
+  if (hostId === LOCAL_HOST_ID) return -1
+  const index = hostDirectory()
+    .hosts()
+    .findIndex((host) => host.id === hostId)
   return index === -1 ? Number.MAX_SAFE_INTEGER : index
 }
 
@@ -206,7 +208,7 @@ function derive(s: EntityState): SidebarViews {
     trees: treesOf(s, spaces),
     chats,
     byRunner,
-    synced: isHostSynced(s, LOCAL_HOST.id),
+    synced: isHostSynced(s, LOCAL_HOST_ID),
   }
 }
 
@@ -218,8 +220,8 @@ function viewKey(s: EntityState): unknown[] {
     k.chat,
     k.folder,
     operationsState().ops,
-    isHostSynced(s, LOCAL_HOST.id),
-    useHostConfigStore.getState().hosts,
+    isHostSynced(s, LOCAL_HOST_ID),
+    hostDirectory().hosts(),
   ]
 }
 
@@ -227,7 +229,7 @@ function sameKey(held: unknown[], key: unknown[]): boolean {
   return held.length === key.length && held.every((part, i) => part === key[i])
 }
 
-function memoizedViews(): (s: EntityState) => SidebarViews {
+export function createViewsFromEntities(): (s: EntityState) => SidebarViews {
   let memo: { key: unknown[]; views: SidebarViews } | undefined
   return (s) => {
     const key = viewKey(s)
@@ -236,5 +238,3 @@ function memoizedViews(): (s: EntityState) => SidebarViews {
     return memo.views
   }
 }
-
-export const viewsFromEntities = memoizedViews()

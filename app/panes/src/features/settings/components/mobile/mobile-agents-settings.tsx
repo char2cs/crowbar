@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import { PermissionLevelRow } from '@/features/settings/components/tabs/chat/permission-level-row'
 import { ProvidersSettingsView } from '@/features/settings/components/tabs/provider/providers-settings-view'
 import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/screen/native-agents-settings'

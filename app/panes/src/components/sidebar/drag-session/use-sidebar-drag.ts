@@ -7,11 +7,11 @@ import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import type { SidebarDrag } from './sidebar-drag'
 import type { UseSidebarDragOptions } from '../drag/use-sidebar-drag-options'
 
-const NO_IDS: ReadonlySet<string> = new Set<string>()
+const NO_IDS: readonly string[] = [] as const
 
 export function useSidebarDrag(options: UseSidebarDragOptions): SidebarDrag {
   const [dragging, setDragging] = useState(false)
-  const [draggingIds, setDraggingIds] = useState<ReadonlySet<string>>(NO_IDS)
+  const [draggingIds, setDraggingIds] = useState<readonly string[]>(NO_IDS)
   const [nestTargetId, setNestTargetId] = useState<string | null>(null)
   const [paneHit, setPaneHit] = useState<SidebarPaneHit | null>(null)
   const [ghostRows, setGhostRows] = useState<GhostRows | null>(null)

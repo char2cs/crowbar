@@ -1,6 +1,3 @@
-export interface AgentRateLimit {
-  id: string
-  label?: string
-  usedPercent?: number
-  resetsAt?: string
-}
+import type { TelemetryRecord } from '@/core/entities/entity/telemetry-record'
+
+export type AgentRateLimit = NonNullable<TelemetryRecord['rateLimits']>[number]

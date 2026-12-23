@@ -15,7 +15,7 @@ import {
 } from '@/components/sidebar/view-tab/view-tab-classes'
 import type { SidebarDrag } from '@/components/sidebar/drag-session/sidebar-drag'
 import type { SidebarRow as SidebarRowType } from '@/components/sidebar/sidebar-row'
-import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'
+import { UNTITLED_CHAT_LABEL } from '@/core/entities/wire/chat/agent-chat'
 import { isDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { viewMembers } from '@/features/panes/lib/view/view-state'
@@ -179,7 +179,7 @@ function RecentsMemberRow({
         row={row}
         onOpen={onOpen}
         dragProps={drag.dragProps(row, { inRecents: true })}
-        isDragging={drag.draggingIds.has(row.id)}
+        isDragging={drag.draggingIds.includes(row.id)}
         isNestTarget={drag.nestTargetId === row.id}
         onPointerDownDrag={(e) => drag.onPointerDownDrag(row, e)}
         tab={isSet ? 'tab-member' : 'tab'}

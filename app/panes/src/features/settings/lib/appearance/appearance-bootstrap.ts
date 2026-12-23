@@ -153,6 +153,15 @@ export function ensureStartupAppearanceApplied(): void {
   applyBootstrapAppearance(cache)
 }
 
+export function adoptThemeForBootstrap(
+  theme: Pick<AppearanceBootstrapCache, 'themeId' | 'themeType'>,
+): void {
+  const existing = readAppearanceBootstrapCache() ?? DEFAULT_APPEARANCE_BOOTSTRAP_CACHE
+  const next = { ...existing, ...theme }
+  writeAppearanceBootstrapCache(next)
+  applyBootstrapAppearance(next)
+}
+
 export function cacheThemeForBootstrap(theme: ThemeDefinition): void {
   const existing = readAppearanceBootstrapCache() || DEFAULT_APPEARANCE_BOOTSTRAP_CACHE
   const next: AppearanceBootstrapCache = {

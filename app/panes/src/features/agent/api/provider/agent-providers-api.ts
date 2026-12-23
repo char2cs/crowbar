@@ -5,7 +5,7 @@ import { apiFetch } from '@/lib/api/fetch'
 import { hostIdForWorkspace } from '@/lib/host/host-resolve'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { ProviderPreference } from '@/features/agent/api/provider/provider-preference'
-import type { PermissionLevel } from '@/features/agent/api/provider/permission-level'
+import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import type { DescriptorReport } from '@/features/agent/api/provider/descriptor-report'
 
 function mapProvider(p: AgentProvider): AgentProvider {

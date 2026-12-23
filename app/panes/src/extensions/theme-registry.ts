@@ -1,10 +1,5 @@
 import type { ThemeDefinition } from '@/extensions/theme-definition'
-import {
-  applyBootstrapAppearance,
-  readAppearanceBootstrapCache,
-  writeAppearanceBootstrapCache,
-  DEFAULT_APPEARANCE_BOOTSTRAP_CACHE,
-} from '@/features/settings/lib/appearance/appearance-bootstrap'
+import { appearanceCache } from '@/extensions/appearance-cache'
 
 const DARK = 'dark'
 const LIGHT = 'light'
@@ -67,14 +62,7 @@ class ThemeRegistry {
       this.themes.set(resolvedId, { ...resolved, isDark })
     }
 
-    const existing = readAppearanceBootstrapCache() ?? DEFAULT_APPEARANCE_BOOTSTRAP_CACHE
-    const next = {
-      ...existing,
-      themeId: resolvedId,
-      themeType: (isDark ? DARK : LIGHT) as typeof DARK | typeof LIGHT,
-    }
-    writeAppearanceBootstrapCache(next)
-    applyBootstrapAppearance(next)
+    appearanceCache().adopt({ themeId: resolvedId, themeType: isDark ? DARK : LIGHT })
     this.notifyListeners()
   }
 

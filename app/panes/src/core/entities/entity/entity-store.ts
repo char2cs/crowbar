@@ -111,17 +111,25 @@ export function applyEntityFrame(hostId: string, f: EntityFrame): void {
   settleOperations([{ hostId, f }])
 }
 
-const snapshotRows = new Map<string, HeardFrame[]>()
+const snapshots = createStore<{ rows: Readonly<Record<string, HeardFrame[]>> }>()(() => ({
+  rows: {},
+}))
+
+function dropRows(wanted: (scope: string) => boolean): void {
+  snapshots.setState((s) => ({
+    rows: Object.fromEntries(Object.entries(s.rows).filter(([scope]) => !wanted(scope))),
+  }))
+}
 
 function heardEntity(hostId: string, f: EntityFrame): void {
-  const rows = snapshotRows.get(hostScope(hostId, f.scope))
+  const rows = snapshots.getState().rows[hostScope(hostId, f.scope)]
   if (!rows) return applyEntityFrame(hostId, f)
   rows.push({ hostId, f })
 }
 
 function beginSnapshot(hostId: string, bare: string): void {
   const scope = hostScope(hostId, bare)
-  snapshotRows.set(scope, [])
+  snapshots.setState((s) => ({ rows: { ...s.rows, [scope]: [] } }))
   entityStore.setState((s) => ({
     fresh: { ...s.fresh, [scope]: {} },
     synced: without(s.synced, scope),
@@ -170,15 +178,15 @@ function settled(s: EntityState, scope: string): Partial<EntityState> {
 
 function applySynced(hostId: string, bare: string): void {
   const scope = hostScope(hostId, bare)
-  const rows = snapshotRows.get(scope) ?? []
-  snapshotRows.delete(scope)
+  const rows = snapshots.getState().rows[scope] ?? []
+  dropRows((held) => held === scope)
   entityStore.setState((held) => settled(rows.reduce(withFrame, held), scope))
   settleOperations(rows)
 }
 
 export function forgetScope(hostId: string, bare: string): void {
   const scope = hostScope(hostId, bare)
-  snapshotRows.delete(scope)
+  dropRows((held) => held === scope)
   entityStore.setState((s) => withoutScope(s, scope))
 }
 
@@ -222,9 +230,7 @@ function withoutHostKeys<T>(record: Record<string, T>, hostId: string): Record<s
 }
 
 function forgetHost(hostId: string): void {
-  for (const scope of [...snapshotRows.keys()]) {
-    if (ofHost(hostId, scope)) snapshotRows.delete(scope)
-  }
+  dropRows((scope) => ofHost(hostId, scope))
   entityStore.setState((s) => ({
     epochs: without(s.epochs, hostId),
     byKind: mapRecords(s.byKind, (key, held) => (ofHost(hostId, key) ? undefined : held)),

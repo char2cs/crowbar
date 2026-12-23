@@ -1,4 +1,4 @@
-import type { AgentTerminalWait } from '@/features/agent/api/prompt/agent-terminal-wait'
+import type { AgentTerminalWait } from '@/core/entities/wire/chat/agent-terminal-wait'
 import type { SlashCatalog } from '@/features/agent/api/slash/slash-catalog'
 import type { SlashCatalogItem } from '@/features/agent/api/slash/slash-catalog-item'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'

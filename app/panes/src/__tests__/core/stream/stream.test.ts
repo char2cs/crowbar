@@ -10,7 +10,7 @@ import {
   watchScope,
 } from '@/core/stream/stream'
 import type { Frame } from '@/core/frame'
-import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'
+import { hostPorts } from '@/core/stream/host-ports'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { pairRemoteHost } from '@/__tests__/__fixtures__/entities/remote-host'
 
@@ -473,7 +473,7 @@ describe('one stream per host', () => {
 
   it('no local socket opens when the install has no local daemon', () => {
     startStream()()
-    vi.spyOn(localDaemon, 'hasLocalDaemon').mockReturnValue(false)
+    vi.spyOn(hostPorts(), 'hasLocalDaemon').mockReturnValue(false)
     try {
       startStream()
       expect(socket.subscribed).toBe(false)
@@ -481,7 +481,7 @@ describe('one stream per host', () => {
       expect(host1.subscribed).toBe(true)
     } finally {
       startStream()()
-      vi.mocked(localDaemon.hasLocalDaemon).mockRestore()
+      vi.mocked(hostPorts().hasLocalDaemon).mockRestore()
       startStream()
     }
   })

@@ -7,15 +7,15 @@ import { installAppEditor } from '@/features/editor/host/app-editor'
 enableMapSet()
 
 installAppEditor()
-async function installHostHooksOnce(): Promise<void> {
-  const { installHostHooks } = await import('@/features/hosts/lib/transport/install-host-hooks')
-  installHostHooks()
+async function bindCoreOnce(): Promise<void> {
+  const { bindCore } = await import('@/entries/bind-core')
+  bindCore()
 }
 
-beforeAll(installHostHooksOnce)
+beforeAll(bindCoreOnce)
 beforeEach(async () => {
   installAppEditor()
-  await installHostHooksOnce()
+  await bindCoreOnce()
 })
 
 function makeLocalStorage() {
@@ -249,7 +249,11 @@ vi.mock('@/core/stream/ws-manager', async (importOriginal) => {
 vi.mock('@/core/stream/stream', async (importOriginal) => {
   const stream = await importOriginal<typeof import('@/core/stream/stream')>()
   const { wsManager } = await import('@/core/stream/ws-manager')
-  if (wsManager === setupManager.current) stream.startStream()
+  if (wsManager === setupManager.current) {
+    const { bindCore } = await import('@/entries/bind-core')
+    bindCore()
+    stream.startStream()
+  }
   return stream
 })
 
