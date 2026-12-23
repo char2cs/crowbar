@@ -7,7 +7,7 @@ import { DialogFooter } from '@/components/ui/dialog/dialog-footer'
 import { DialogHeader } from '@/components/ui/dialog/dialog-header'
 import { DialogTitle } from '@/components/ui/dialog/dialog-title'
 import type { DialogHostProps } from '@/components/ui/dialog-host/dialog-host-props'
-import type { DialogRequest } from '@/components/ui/dialog-host/dialog-request'
+import type { DialogRequest } from '@/components/ui/primitive-dialog/dialog-request'
 import { Input } from '@/components/ui/input/input'
 
 const PROMPT = 'prompt'

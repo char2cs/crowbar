@@ -13,7 +13,7 @@ vi.mock('@/features/hosts/lib/pairing/device-access', () => ({
 import { pairRemoteHost, probeRemoteFingerprint } from '@/lib/host/remote/remote-host-commands'
 import { localDaemonFingerprint } from '@/features/hosts/lib/pairing/device-access'
 import { CODE_SHAPE_NOTICE, usePairingFlow } from '@/features/hosts/hooks/use-pairing-flow'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import type { PairingPending } from '@/features/hosts/types/pairing/pairing-pending'
 import {
   pairRemoteHost as seedPairedHost,

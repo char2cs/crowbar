@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import { landingFor, ShellLanding } from '@/components/layout/shell/shell-landing'
+import { landingFor, ShellLanding } from '@/components/layout/shell-landing'
 import { useProjectStore } from '@/core/entities/selection/active-project'
 import { readSelect, selectSpaces } from '@/core/entities/selection/select'
 

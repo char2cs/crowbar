@@ -1,7 +1,7 @@
 import type { EntityState } from '@/core/entities/entity/entity-state'
 import { operationsState } from '@/core/entities/operation/list/operations'
 import type { Operation } from '@/core/entities/operation/operation'
-import { isHostSynced } from '@/core/entities/selection/host-synced'
+import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import type { LiveChat } from '@/core/entities/wire/live-chat'
 import { shownRoots } from '@/core/entities/sidebar/shown-root'
 import type { SidebarViews } from '@/core/entities/sidebar/sidebar-views'
@@ -10,12 +10,12 @@ import { spaceTree } from '@/core/entities/sidebar/tree/space-tree'
 import { type TreeRow } from '@/core/entities/sidebar/tree/tree-row'
 import type { Folder } from '@/core/entities/wire/folder'
 import type { Space } from '@/core/entities/wire/space'
-import type { HostedSpace } from '@/core/entities/wire/hosted-space'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 import type { Thread } from '@/core/entities/wire/thread'
 import { entityKey, splitHostKey } from '@/core/stream/scope/host-scope'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 
 function hostRank(hostId: string): number {
   if (hostId === LOCAL_HOST.id) return -1

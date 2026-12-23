@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ROOT_PANE_ID } from '@/features/panes/constants/pane'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { isSpaceKey } from '@/core/entities/entity/space-of-key'
+import { isSpaceKey } from '@/core/entities/operation/list/space-of-key'
 
-vi.mock('@/core/entities/entity/space-of-key', () => ({
+vi.mock('@/core/entities/operation/list/space-of-key', () => ({
   isSpaceKey: vi.fn(),
 }))
 

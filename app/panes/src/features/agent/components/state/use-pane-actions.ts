@@ -18,8 +18,8 @@ import {
   stageSelection as stageSelectionFrom,
   type StagedSelection,
 } from '@/features/agent/lib/selection/staged-selection'
-import { useEffectiveChordMap } from '@/features/keymaps/hooks/use-effective-keymap'
-import { AGENT_CYCLE_PROVIDER } from '@/features/keymaps/registry'
+import { useEffectiveChordMap } from '@/features/keymaps/use-effective-keymap'
+import { AGENT_CYCLE_PROVIDER } from '@/features/keymaps/lib/registry'
 
 type Escort = ReturnType<typeof useTerminalEscort>
 

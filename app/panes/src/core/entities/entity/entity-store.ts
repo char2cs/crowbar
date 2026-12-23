@@ -2,13 +2,13 @@ import { createStore } from 'zustand'
 import { registerScopeKind } from '@/core/stream/stream'
 import type { ScopeKindHandler } from '@/core/stream/scope/scope-kind-handler'
 import { entityKey, hostScope, splitHostKey } from '@/core/stream/scope/host-scope'
-import type { Frame } from '@/core/stream/frame/frame'
+import type { Frame } from '@/core/frame'
 import { forgetLocalOperation, forgetUnstreamedReplies } from '@/lib/store/local-operations'
 import type { Operation } from '@/core/entities/operation/operation'
 import type { EntityData } from '@/core/entities/entity/entity-data'
 import type { EntityState } from '@/core/entities/entity/entity-state'
 import type { StoredKind } from '@/core/entities/entity/stored-kind'
-import type { Versioned } from '@/core/entities/entity/versioned'
+import type { Versioned } from '@/core/entities/versioned'
 
 export const entityStore = createStore<EntityState>()(() => ({
   epochs: {},

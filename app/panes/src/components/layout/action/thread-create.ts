@@ -11,16 +11,13 @@ import {
   useAgentProvidersStore,
 } from '@/features/settings/stores/agent-providers-store'
 import { hostUnavailability, resolvedHostOf } from '@/lib/host/host-resolve'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { presetChatLandingPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/chat/landing-chat-presentation'
-import { runOperation } from '@/core/entities/operation/run-operation'
+import { runOperation } from '@/core/entities/operation/list/run-operation'
 import type { OperationItem } from '@/core/entities/operation/operation-item'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import {
-  toastHostFailure,
-  toastUnresolvedHost,
-} from '@/features/hosts/lib/failure/host-failure-notice'
+import { toastHostFailure, toastUnresolvedHost } from '@/features/hosts/lib/host-failure-notice'
 
 const createInFlight = new Set<string>()
 

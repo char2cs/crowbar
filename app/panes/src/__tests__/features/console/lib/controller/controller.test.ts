@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createConsoleController } from '@/features/console/lib/controller/controller'
 import type { LogSocket } from '@/features/console/lib/stream/log-socket'
-import { useConsoleStore } from '@/features/console/stores/console-store'
+import { useConsoleStore } from '@/features/console/console-store'
 
 class FakeSocket implements LogSocket {
   onopen: (() => void) | null = null

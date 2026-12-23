@@ -10,7 +10,7 @@ vi.mock('@/lib/terminal/terminal-socket', () => ({
   },
 }))
 
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
   openTerminal,
   terminalCreate,

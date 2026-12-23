@@ -13,7 +13,7 @@ import { type Operation } from '@/core/entities/operation/operation'
 import '@/features/agent/stores/outbox/chat-outbox'
 import { projectDTO } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { pairRemoteHost } from '@/__tests__/__fixtures__/entities/remote-host'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 
 interface FakeSocket {
   deliver: (data: unknown) => void

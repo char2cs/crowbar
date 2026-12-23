@@ -1,5 +1,5 @@
-import { DROP_MODE, type DropMode } from './drop-mode'
-import type { AllowedModes } from './allowed-modes'
+import { DROP_MODE, type DropMode } from '../drop-mode'
+import type { AllowedModes } from '../allowed-modes'
 
 export const NO_MODES: AllowedModes = { before: false, after: false, into: false }
 export const ALL_MODES: AllowedModes = { before: true, after: true, into: true }

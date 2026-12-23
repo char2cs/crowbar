@@ -1,7 +1,7 @@
 import { JSON_HEADERS } from '@/features/agent/api/json-headers'
 import type { CreateChatOptions } from '@/features/agent/api/chat/create-chat-options'
 import { apiFetch } from '@/lib/api/fetch'
-import { operationHeaders } from '@/core/entities/operation/run-operation'
+import { operationHeaders } from '@/core/entities/operation/list/run-operation'
 import { chatBase } from '@/features/agent/api/chat/agent-chat-reads'
 
 export async function createChat(options: CreateChatOptions): Promise<string> {

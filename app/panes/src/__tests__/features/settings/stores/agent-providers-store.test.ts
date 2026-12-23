@@ -16,7 +16,7 @@ import {
   useAgentProvidersStore,
 } from '@/features/settings/stores/agent-providers-store'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
   loadProjects,
   pairRemoteHost,

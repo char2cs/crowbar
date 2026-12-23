@@ -1,4 +1,4 @@
-import { deliverShellFileDrop } from '@/features/file-system/lib/tauri-file-drop'
+import { deliverShellFileDrop } from '@/features/file-system/tauri-file-drop'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 
 export function followFileDrops(client: Pick<PaneClient, 'onFilesDropped' | 'open'>): () => void {

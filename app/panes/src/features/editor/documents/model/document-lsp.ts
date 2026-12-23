@@ -1,7 +1,7 @@
 import { editor as monacoEditor } from 'monaco-editor/esm/vs/editor/editor.api.js'
 import type * as Monaco from 'monaco-editor'
 import type { DocumentRef } from '@/lib/api/document/documents'
-import { isSpaceKey } from '@/core/entities/entity/space-of-key'
+import { isSpaceKey } from '@/core/entities/operation/list/space-of-key'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { isEditorContent } from '@/features/panes/types/content/pane-content'

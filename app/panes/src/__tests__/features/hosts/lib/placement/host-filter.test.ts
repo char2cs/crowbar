@@ -6,7 +6,7 @@ import {
   sidebarHostIds,
 } from '@/features/hosts/lib/placement/host-filter'
 import type { Host } from '@/features/hosts/types/host'
-import type { HostedSpace } from '@/core/entities/wire/hosted-space'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 
 const project = (id: string, hostId: string): HostedSpace => ({
   id,

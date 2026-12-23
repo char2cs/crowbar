@@ -1,4 +1,4 @@
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { createdInstant } from '@/lib/store/created-instant'
 
 const KIND_RANK = { folder: 0, chat: 2 } as const

@@ -5,7 +5,7 @@ import { useActiveSessionList, viewersLabel } from '@/core/entities/selection/ac
 import { streamDaemon, streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import { chatEntity, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 
 let v = 0
 const daemon = (hostId: string) => (hostId === 'local' ? streamDaemon : streamDaemonFor(hostId))

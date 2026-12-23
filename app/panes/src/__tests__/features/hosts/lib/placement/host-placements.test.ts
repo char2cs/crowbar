@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { pairRemoteHost } from '@/__tests__/__fixtures__/entities/remote-host'
 import { getDB } from '@/lib/persistence/idb/idb'
 import { abortDuring, watchUnhandled } from '@/__tests__/__fixtures__/aborted-write'

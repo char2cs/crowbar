@@ -5,10 +5,7 @@ import { usePaneAttachment } from '@/features/agent/components/state/use-pane-at
 import { resetChatStore, seedChats } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
-import {
-  destroyHostRuntime,
-  getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 
 function attachmentOn(

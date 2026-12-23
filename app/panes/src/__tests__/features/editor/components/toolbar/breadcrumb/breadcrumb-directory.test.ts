@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@/features/files/lib/file-tree-api', () => ({ fetchFileTree: vi.fn() }))
+vi.mock('@/features/files/file-tree-api', () => ({ fetchFileTree: vi.fn() }))
 
-import { fetchFileTree } from '@/features/files/lib/file-tree-api'
+import { fetchFileTree } from '@/features/files/file-tree-api'
 import {
   breadcrumbSegmentPath,
   loadDirectoryEntries,

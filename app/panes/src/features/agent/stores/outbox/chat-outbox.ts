@@ -1,6 +1,6 @@
 import { ApiError, isNotFoundError } from '@/lib/errors/problem/api-error'
 import { report } from '@/lib/errors/report'
-import { actionErrorMessage } from '@/features/hosts/lib/failure/host-failure-notice'
+import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
 import { toastManager } from '@/lib/interaction/toast-manager'
 import {
   retractPrompt,

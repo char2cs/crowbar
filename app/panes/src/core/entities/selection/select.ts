@@ -5,7 +5,7 @@ import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
 import type { SelectState } from '@/core/entities/selection/select-state'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'
-import type { HostedSpace } from '@/core/entities/wire/hosted-space'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 import type { ShownRoot } from '@/core/entities/sidebar/shown-root'
 
 function selectState(): SelectState {

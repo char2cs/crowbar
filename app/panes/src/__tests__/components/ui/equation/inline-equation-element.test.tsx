@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
-import { MathKit } from '@/components/editor/plugins/insert/math-kit'
+import { MathKit } from '@/components/editor/plugins/math-kit'
 
 const equation = (texExpression: string) => ({
   type: 'inline_equation',

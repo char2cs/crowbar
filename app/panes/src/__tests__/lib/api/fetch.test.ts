@@ -7,7 +7,7 @@ vi.mock('@/features/hosts/lib/transport/local-daemon', () => ({
 vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri: () => install.tauri }))
 
 import { apiBaseFor, apiFetch, apiFetchRaw } from '@/lib/api/fetch'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { reportBackground, UNREACHED, userWords } from '@/lib/errors/report'
 import { noteDaemonChange } from '@/lib/transport/daemon-changes'

@@ -68,7 +68,7 @@ import {
   watchToasts,
 } from '@/__tests__/__fixtures__/daemon/reports'
 import { proxyMarkerError } from '@/lib/api/errors'
-import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 registerLspProviders()

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { CaretUpDown } from '@phosphor-icons/react'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
-import { dropdownTriggerClassName } from '@/components/ui/dropdown/dropdown-styles'
+import { dropdownTriggerClassName } from '@/components/ui/context-menu/dropdown-styles'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 import { ProviderIcon } from '@/components/ui/chat/provider-icon'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'

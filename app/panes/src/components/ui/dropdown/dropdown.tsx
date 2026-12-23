@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
-import type { DropdownProps } from '@/components/ui/dropdown/dropdown-props'
-import type { DropdownSection } from '@/components/ui/dropdown/dropdown-section'
+import type { DropdownProps } from '@/components/ui/dropdown-position/dropdown-props'
+import type { DropdownSection } from '@/components/ui/dropdown-position/dropdown-section'
 import type { MenuItem } from '@/components/ui/context-menu/menu-item'
 import {
   allItems,
@@ -8,7 +8,7 @@ import {
   filterSections,
   handleMenuKeyDown,
 } from '@/components/ui/dropdown-position/dropdown-navigation'
-import { dropdownSectionLabelVariants } from '@/components/ui/dropdown/dropdown-styles'
+import { dropdownSectionLabelVariants } from '@/components/ui/context-menu/dropdown-styles'
 import { Input } from '@/components/ui/input/input'
 import { MenuItemsList } from '@/components/ui/context-menu/menu-items-list'
 import { MenuPopover } from '@/components/ui/context-menu/menu-popover'

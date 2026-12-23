@@ -1,6 +1,6 @@
 import { entityStore, type EntityState } from '@/core/entities/entity/entity-store'
 import { splitHostKey } from '@/core/stream/scope/host-scope'
-import { isHostSynced } from '@/core/entities/selection/host-synced'
+import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { chatViewOf } from '@/core/entities/sidebar/views-from-entities'
 import type { AgentChat } from '@/features/agent/api/chat/agent-chat'

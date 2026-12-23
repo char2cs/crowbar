@@ -4,7 +4,7 @@ import { CodeBlockPlugin, CodeLinePlugin, CodeSyntaxPlugin } from '@platejs/code
 import remarkGfm from 'remark-gfm'
 
 import { BasicNodesKit } from '@/components/editor/plugins/basic/basic-nodes-kit'
-import { CalloutKit } from '@/components/editor/plugins/insert/callout-kit'
+import { CalloutKit } from '@/components/editor/plugins/callout-kit'
 import { IndentPlugin } from '@platejs/indent/react'
 import { ListKit } from '@/components/editor/plugins/basic/list-kit'
 import { ParagraphPlugin } from 'platejs/react'
@@ -14,7 +14,7 @@ import {
   ChatLinkKitStatic,
 } from '@/features/agent/composer/plate/attachments/link/chat-link-kit'
 import { LinkPlugin } from '@platejs/link/react'
-import { CalloutKitStatic } from '@/components/editor/plugins/insert/callout-kit-static'
+import { CalloutKitStatic } from '@/components/editor/plugins/callout-kit-static'
 import { CalloutPlugin } from '@platejs/callout/react'
 import {
   TableCellHeaderPlugin,
@@ -22,7 +22,7 @@ import {
   TablePlugin,
   TableRowPlugin,
 } from '@platejs/table/react'
-import { MarkFloatingToolbarKit } from '@/components/editor/plugins/inline/mark-floating-toolbar-kit'
+import { MarkFloatingToolbarKit } from '@/components/editor/mark-floating-toolbar-kit'
 import { HtmlKit } from '@/features/editor/markdown/plate/asset/html-node'
 import { MarkdownImageKit } from '@/features/editor/markdown/plate/asset/markdown-image-node'
 import { calloutMarkdownRules } from '@/features/editor/markdown/plate/rule/markdown-callout-rules'

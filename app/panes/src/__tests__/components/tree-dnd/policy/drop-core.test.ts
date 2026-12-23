@@ -7,8 +7,8 @@ import {
   dropModeAt,
   sameDrop,
 } from '@/components/tree-dnd/policy/drop-core'
-import type { AllowedModes } from '@/components/tree-dnd/policy/allowed-modes'
-import type { DropMode } from '@/components/tree-dnd/policy/drop-mode'
+import type { AllowedModes } from '@/components/tree-dnd/allowed-modes'
+import type { DropMode } from '@/components/tree-dnd/drop-mode'
 
 const REORDER_MODES: AllowedModes = { before: true, after: true, into: false }
 const EDGE_BAND_CONTAINER = 0.2

@@ -19,15 +19,12 @@ import {
   resetEntities,
   seedProjects,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'
-import {
-  destroyHostRuntime,
-  getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import type { Host } from '@/features/hosts/types/host'
-import type { HostedSpace } from '@/core/entities/wire/hosted-space'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 
 const host = (id: string): Host => ({
   id,

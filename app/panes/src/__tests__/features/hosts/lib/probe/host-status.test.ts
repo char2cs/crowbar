@@ -4,7 +4,7 @@ import {
   destroyHostRuntime,
   getHostRuntime,
   getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+} from '@/features/hosts/host-runtime-registry'
 import { proxyMarkerError } from '@/lib/api/errors'
 import {
   reportChannelFailure,

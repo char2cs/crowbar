@@ -6,7 +6,7 @@ import {
   fetchChatAttachmentMetadata,
   parseChatAttachmentRef,
 } from '@/features/agent/composer/plate/attachments/image/chat-asset-resolver'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import * as scopeUrl from '@/lib/workspace/capability-url'
 
 function fetchChatAttachmentDataUrl(wsId: string, ref: string, signal?: AbortSignal) {

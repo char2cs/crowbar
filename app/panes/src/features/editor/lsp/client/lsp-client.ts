@@ -7,7 +7,7 @@ import {
   subscribeHostResolution,
 } from '@/lib/host/host-resolve'
 import { lspBaseForWorkspace } from '@/lib/workspace/capability-url'
-import { isThreadKey } from '@/core/entities/entity/space-of-key'
+import { isThreadKey } from '@/core/entities/operation/list/space-of-key'
 import type { LspDiagnostic } from '../convert/lsp-diagnostic'
 import type { LspServerStatus } from './lsp-server-status'
 

@@ -3,11 +3,11 @@ import { Button } from '@/components/ui/button/button'
 import { HostStatusIcon } from '@/features/hosts/components/status/host-status-icon'
 import { useHostView } from '@/features/hosts/hooks/use-host-status'
 import { hostDotLabel } from '@/features/hosts/lib/probe/host-tone'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { useProjectStore } from '@/core/entities/selection/active-project'
 import { selectSpaces, useSelect } from '@/core/entities/selection/select'
 import { entityStore } from '@/core/entities/entity/entity-store'
-import { isHostSynced } from '@/core/entities/selection/host-synced'
+import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import { useStore } from 'zustand'
 
 interface HostProjectsPendingProps {

@@ -18,7 +18,7 @@ import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import { type HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
 import type { ThemeMode } from '@/features/settings/types/state/theme-mode'
 import { readNativePalette } from '@/lib/native/native-palette'
-import { themeRegistry } from '@/extensions/themes/theme-registry'
+import { themeRegistry } from '@/extensions/theme-registry'
 import { PHONE_SETTINGS_PAGES } from '@/features/settings/lib/shell/phone-settings-pages'
 
 interface Workspaces {

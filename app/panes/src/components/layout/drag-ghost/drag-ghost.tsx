@@ -7,7 +7,7 @@ import {
   ROW_INACTIVE,
   ROW_NEST_TARGET,
   TAB_IDLE,
-} from '../sidebar-panel/workspace-row-base'
+} from '@/components/sidebar/workspace-row-base'
 import type { GrabOffset } from './grab-offset'
 import type { GhostRows } from './ghost-rows'
 

@@ -1,6 +1,6 @@
 import type { EntityData } from '@/core/entities/entity/entity-data'
 import type { StoredKind } from '@/core/entities/entity/stored-kind'
-import type { Versioned } from '@/core/entities/entity/versioned'
+import type { Versioned } from '@/core/entities/versioned'
 
 export interface EntityState {
   epochs: Record<string, string>

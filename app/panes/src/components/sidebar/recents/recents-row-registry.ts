@@ -1,4 +1,4 @@
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 
 const rows = new Map<string, { row: SidebarRow }>()
 

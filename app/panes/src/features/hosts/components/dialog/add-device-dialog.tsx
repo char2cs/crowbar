@@ -6,7 +6,7 @@ import { DialogContent } from '@/components/ui/dialog/dialog-content'
 import { DialogTitle } from '@/components/ui/dialog/dialog-title'
 import { Label } from '@/components/ui/input/label'
 import type { Minted } from '@/features/hosts/types/device/minted'
-import type { PairingOffer } from '@/features/hosts/types/pairing/pairing-offer'
+import type { PairingOffer } from '@/features/hosts/types/device/pairing-offer'
 
 interface AddDeviceDialogProps {
   minted: Minted | null

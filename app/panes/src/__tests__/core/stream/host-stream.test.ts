@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HostStream } from '@/core/stream/host-stream'
-import type { Frame } from '@/core/stream/frame/frame'
+import type { Frame } from '@/core/frame'
 import type { ScopeKindHandler } from '@/core/stream/scope/scope-kind-handler'
 import { startStream } from '@/core/stream/stream'
-import { followSpaces } from '@/core/stream/scope/follow-spaces'
+import { followSpaces } from '@/core/entities/entity/follow-spaces'
 import { resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 

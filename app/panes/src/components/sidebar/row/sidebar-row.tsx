@@ -9,8 +9,8 @@ import {
   ROW_INACTIVE,
   ROW_INDENT_TRANSITION,
   ROW_NEST_TARGET,
-} from '@/components/layout/sidebar-panel/workspace-row-base'
-import type { SidebarRow as SidebarRowType } from '@/components/sidebar/types/sidebar-row'
+} from '@/components/sidebar/workspace-row-base'
+import type { SidebarRow as SidebarRowType } from '@/components/sidebar/sidebar-row'
 import { rowBoxStyle, rowGlyphStyle, useRowMetrics } from '@/components/sidebar/row/row-metrics'
 
 type RowTabKind = 'tab' | 'tab-member'

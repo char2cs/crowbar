@@ -1,9 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, it, expect, vi } from 'vitest'
-import {
-  destroyHostRuntime,
-  getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import {
   loadProjects,
   pairRemoteHost,

@@ -2,13 +2,13 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MockInstance } from 'vitest'
 import { useFileExplorerDragDrop } from '@/features/file-explorer/hooks/tree/use-file-explorer-drag-drop'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import type { FileEntry } from '@/features/file-system/file-entry'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { useDragStore } from '@/features/panes/stores/drag-store'
 import { workspaceRef } from '@/lib/api/document/documents'
-import { moveFile } from '@/features/file-system/controllers/platform'
+import { moveFile } from '@/features/file-system/directory/platform'
 
-vi.mock('@/features/file-system/controllers/platform', () => ({
+vi.mock('@/features/file-system/directory/platform', () => ({
   moveFile: vi.fn().mockResolvedValue(undefined),
 }))
 

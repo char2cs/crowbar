@@ -4,7 +4,7 @@ import {
   performRecentsDrop,
   performSidebarPaneDrop,
 } from '@/components/sidebar/drop/pane-drop-actions'
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { chatPaneIndex, selectProjectViewIds } from '@/features/panes/lib/view/view-selectors'
 import { viewChatIds } from '@/features/panes/lib/view/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

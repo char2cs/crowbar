@@ -1,5 +1,5 @@
 import { entityStore } from '@/core/entities/entity/entity-store'
-import { isSpaceKey, spaceOfKey } from '@/core/entities/entity/space-of-key'
+import { isSpaceKey, spaceOfKey } from '@/core/entities/operation/list/space-of-key'
 import { entityKey } from '@/core/stream/scope/host-scope'
 import { qualify } from '@/lib/host/host-path'
 import { hostIdForWorkspace } from '@/lib/host/host-resolve'

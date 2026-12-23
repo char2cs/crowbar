@@ -2,16 +2,16 @@ import { useCallback, useMemo, Suspense, type ComponentProps } from 'react'
 import { FileExplorerTree } from '@/features/file-explorer/components/tree/file-explorer-tree'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { SidebarSkeleton } from './sidebar-skeleton'
-import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
+import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
 import {
   useRegisteredWorkspaceStore,
   useWorkspaceStoreById,
 } from '@/features/workspace/stores/hooks/use-workspace-store-by-id'
 import { isFileTreeLoading } from '@/features/workspace/stores/slices/file-tree-slice'
-import { createFileTreeHandlers, revealInFolder } from '@/features/files/lib/file-tree-handlers'
+import { createFileTreeHandlers, revealInFolder } from '@/features/file-explorer/file-tree-handlers'
 import { useFocusedWorkspaceContextStore } from '@/features/window/stores/focus/focused-workspace-context-store'
 import { resolveOnscreenPaneForWorkspace } from '@/features/panes/lib/chat/pane-chat-workspace'
-import { pickAndUploadFiles } from '@/features/files/lib/file-upload'
+import { pickAndUploadFiles } from '@/features/files/file-upload'
 import { useWorkspaceIsLocal } from '@/lib/host/host-resolve'
 
 type TreeProps = ComponentProps<typeof FileExplorerTree>

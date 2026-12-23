@@ -20,7 +20,7 @@ import {
 import { createElement } from 'react'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
-import { useKeymapStore } from '@/features/keymaps/stores/store'
+import { useKeymapStore } from '@/features/keymaps/store'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { pressHandledByContent } from '@/__tests__/__fixtures__/key-content-handled'
 

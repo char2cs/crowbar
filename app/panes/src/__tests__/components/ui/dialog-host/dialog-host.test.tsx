@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { DialogHost } from '@/components/ui/dialog-host/dialog-host'
-import type { DialogRequest } from '@/components/ui/dialog-host/dialog-request'
+import type { DialogRequest } from '@/components/ui/primitive-dialog/dialog-request'
 
 const confirmRequest = (overrides: Partial<DialogRequest> = {}) =>
   ({

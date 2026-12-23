@@ -6,7 +6,7 @@ import type { LiveChat } from '@/core/entities/wire/live-chat'
 import type { Folder as FolderRecord } from '@/core/entities/wire/folder'
 import type { Thread } from '@/core/entities/wire/thread'
 import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
-import type { HostedSpace } from '@/core/entities/wire/hosted-space'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 
 type WorkspaceStatus =
   'new' | 'locked' | 'pr-conflicts' | 'deleted' | 'pr-merged' | 'pr-open' | 'pr-closed'

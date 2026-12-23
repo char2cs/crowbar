@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { HostProjectsPending } from '@/features/hosts/components/host-projects-pending'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { useProjectStore } from '@/core/entities/selection/active-project'
 import {
   projectDTO,
@@ -10,7 +10,7 @@ import {
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import { streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
-import { followSpaces } from '@/core/stream/scope/follow-spaces'
+import { followSpaces } from '@/core/entities/entity/follow-spaces'
 import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'
 
 beforeEach(() => {

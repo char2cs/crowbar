@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, type KeyboardEvent } from 'react'
-import { findFileInTree } from '@/features/file-system/controllers/find-file-in-tree'
-import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import { findFileInTree } from '@/features/file-system/directory/find-file-in-tree'
+import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
+import type { FileEntry } from '@/features/file-system/file-entry'
 import { getDirName, joinPath, stripTrailingPathSeparators } from '@/lib/file/file-paths'
 import { report } from '@/lib/errors/report'
 

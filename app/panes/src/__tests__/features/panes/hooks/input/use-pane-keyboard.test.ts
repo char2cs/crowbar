@@ -95,7 +95,7 @@ vi.mock('@/features/panes/stores/window-pane-store', () => ({
   windowPaneStore: { getState: () => fakeState },
 }))
 
-import * as keymap from '@/features/keymaps/hooks/use-effective-keymap'
+import * as keymap from '@/features/keymaps/use-effective-keymap'
 vi.spyOn(keymap, 'useEffectiveChordMap').mockImplementation(() => ({
   'tabs.closeActive': 'mod+w',
   'tabs.reopenClosed': 'mod+shift+t',
@@ -106,7 +106,7 @@ vi.spyOn(keymap, 'useEffectiveChordMap').mockImplementation(() => ({
   'agent.newChatTerminal': 'mod+alt+n',
 }))
 
-import * as spaceKeys from '@/core/entities/entity/space-of-key'
+import * as spaceKeys from '@/core/entities/operation/list/space-of-key'
 vi.spyOn(spaceKeys, 'isSpaceKey').mockImplementation(isSpaceKey)
 
 import { usePaneKeyboard } from '@/features/panes/hooks/input/use-pane-keyboard'

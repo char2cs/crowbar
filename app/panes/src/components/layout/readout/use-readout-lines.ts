@@ -11,8 +11,8 @@ import {
   useWorkingChatCount,
 } from '@/features/workspace/stores/hooks/use-open-workspace-counts'
 import type { NativeReadout } from '@/features/window/native-chrome/types/control/native-readout'
-import { formatReadout, netStateOf } from '@/components/layout/readout/build-readout-lines'
-import type { ReadoutLines } from '@/components/layout/readout/readout-lines'
+import { formatReadout, netStateOf } from '@/components/layout/readout/face/build-readout-lines'
+import type { ReadoutLines } from '@/components/layout/readout/face/readout-lines'
 import type { NetState } from '@/components/layout/connection/net-state'
 
 function previewInfo(channel: BuildChannel): BuildInfo {

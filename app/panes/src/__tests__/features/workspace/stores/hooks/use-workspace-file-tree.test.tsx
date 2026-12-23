@@ -5,9 +5,9 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { useWorkspaceFileTree } from '@/features/workspace/stores/hooks/use-workspace-file-tree'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
-import { useFileTreeStore } from '@/features/file-explorer/stores/file-explorer-tree-store'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import type { AppFile } from '@/features/file-system/types/app-file'
+import { useFileTreeStore } from '@/features/file-explorer/file-explorer-tree-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import type { AppFile } from '@/features/file-system/app-file'
 import { toastManager } from '@/lib/interaction/toast-manager'
 import {
   heldScopes,
@@ -28,8 +28,8 @@ const { fetchFileTree, reconcileBuffers } = vi.hoisted(() => ({
   reconcileBuffers: vi.fn(async (_wsId: string) => {}),
 }))
 
-vi.mock('@/features/files/lib/file-tree-api', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/features/files/lib/file-tree-api')>()
+vi.mock('@/features/files/file-tree-api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/files/file-tree-api')>()
   return { ...actual, fetchFileTree }
 })
 vi.mock('@/features/workspace/lib/external-buffer-sync', async (importOriginal) => ({

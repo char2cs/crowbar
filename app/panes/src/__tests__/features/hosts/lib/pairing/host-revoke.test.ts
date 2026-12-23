@@ -9,7 +9,7 @@ vi.mock('@/lib/host/remote/remote-host-commands', () => ({
 
 import { primitiveConfirm } from '@/components/ui/primitive-dialog/primitive-dialog'
 import { revokeHost } from '@/features/hosts/lib/pairing/host-revoke'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import type { Host } from '@/features/hosts/types/host'
 import { apiFetch } from '@/lib/api/fetch'
 import { forgetHostToken, unregisterRemoteHost } from '@/lib/host/remote/remote-host-commands'

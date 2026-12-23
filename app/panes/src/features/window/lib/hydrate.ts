@@ -7,7 +7,7 @@ import {
 } from '@/lib/persistence/layout/workspace-layout'
 import { entityOf, entityStore, type EntityState } from '@/core/entities/entity/entity-store'
 import { chatHostOf } from '@/lib/host/host-resolve'
-import { isHostSynced } from '@/core/entities/selection/host-synced'
+import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import type { PaneGroup } from '@/features/panes/types/pane/pane-group'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'

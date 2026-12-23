@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bufferSession } from '@/entries/buffer/buffer-session'
-import { documentSession } from '@/entries/document/document-session'
+import { documentSession } from '@/entries/buffer/document-session'
 
 vi.mock('@/features/agent/hooks/chat/use-chat-entity', () => ({
   useChatField: (_chatId: string, pick: (chat: unknown) => unknown) => pick({ workspaceId: 'ws1' }),

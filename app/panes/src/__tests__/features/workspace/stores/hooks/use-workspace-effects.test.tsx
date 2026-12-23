@@ -18,8 +18,8 @@ import {
 
 const { fetchFileTree } = vi.hoisted(() => ({ fetchFileTree: vi.fn() }))
 
-vi.mock('@/features/files/lib/file-tree-api', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/features/files/lib/file-tree-api')>()
+vi.mock('@/features/files/file-tree-api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/files/file-tree-api')>()
   return { ...actual, fetchFileTree }
 })
 

@@ -1,7 +1,7 @@
 import './styles.css'
 import { useMemo, useRef, type MouseEvent, type RefObject, type WheelEvent } from 'react'
 import { usePreservedScroll } from '@/features/editor/hooks/use-preserved-scroll'
-import { exists } from '@/features/file-system/controllers/platform'
+import { exists } from '@/features/file-system/directory/platform'
 import { HOST_AUTHORITY, siblingRef } from '@/features/editor/documents/registry/document-ref'
 import { openPreview } from '@/features/editor/documents/open/open-preview'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'

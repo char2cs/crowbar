@@ -43,7 +43,7 @@ import { XtermTerminal } from '@/features/terminal/components/view/terminal'
 import type { TerminalFocusHandle } from '@/features/terminal/components/connection/terminal-focus-handle'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { hostDotLabel } from '@/features/hosts/lib/probe/host-tone'
-import { getOrCreateHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
+import { getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection/connection-store'
 import {
   loadProjects,

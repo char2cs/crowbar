@@ -1,7 +1,7 @@
 import { AnimatePresence, domAnimation, LazyMotion, m } from 'framer-motion'
 import type { CSSProperties, ReactNode, RefObject, WheelEvent as ReactWheelEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { dropdownRootVariants } from '@/components/ui/dropdown/dropdown-styles'
+import { dropdownRootVariants } from '@/components/ui/context-menu/dropdown-styles'
 import type { AnchorAlign } from '@/components/ui/anchored-toast/anchor-align'
 import type { AnchorSide } from '@/components/ui/anchored-toast/anchor-side'
 import { cn } from '@/lib/styling/class-names'

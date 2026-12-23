@@ -1,6 +1,6 @@
-import type { DropMode } from '@/components/tree-dnd/policy/drop-mode'
-import type { SidebarPaneZone } from '@/components/sidebar/drag/sidebar-pane-zone'
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
+import type { DropMode } from '@/components/tree-dnd/drop-mode'
+import type { SidebarPaneZone } from '@/components/sidebar/pane-hit/sidebar-pane-zone'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 
 export interface DropHandlers {
   subjectsFor(rowId: string): SidebarRow[]

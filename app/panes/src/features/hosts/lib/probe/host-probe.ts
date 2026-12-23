@@ -1,4 +1,4 @@
-import { classifyHostFailure } from '@/features/hosts/lib/failure/classify-host-failure'
+import { classifyHostFailure } from '@/features/hosts/lib/classify-host-failure'
 import { sayHello } from '@/features/hosts/lib/probe/host-hello'
 import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
 

@@ -1,15 +1,12 @@
 import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
-import { isHostSynced } from '@/core/entities/selection/host-synced'
+import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { createElement, useEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import { useKeymapStore } from '@/features/keymaps/stores/store'
-import {
-  destroyHostRuntime,
-  getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import { useKeymapStore } from '@/features/keymaps/store'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import { pendingChatSurfaces } from '@/features/panes/stores/pending-chat-surfaces'

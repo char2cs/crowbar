@@ -12,7 +12,7 @@ import {
   destroyHostRuntime,
   getHostRuntime,
   getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+} from '@/features/hosts/host-runtime-registry'
 
 const PROJECTS = [
   projectOn('a', 'local'),

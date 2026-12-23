@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FileExplorerSearchInput } from '@/features/file-explorer/components/search/file-explorer-search-input'
-import type { TreeSearch } from '@/features/file-explorer/hooks/search/tree-search'
+import type { TreeSearch } from '@/features/file-explorer/hooks/tree-search'
 
 function renderInput() {
   const search = {

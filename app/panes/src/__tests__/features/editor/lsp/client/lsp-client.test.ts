@@ -15,7 +15,7 @@ import * as hostResolve from '@/lib/host/host-resolve'
 import { LspClient } from '@/features/editor/lsp/client/lsp-client'
 import { holding, watchScope } from '@/core/stream/stream'
 import { reconnectStream, streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
   loadProjects,
   pairRemoteHost,

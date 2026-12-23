@@ -12,7 +12,7 @@ import {
   setActiveWorkspaceId,
 } from '@/features/workspace/stores/registry/workspace-store-registry'
 import { saveBuffer } from '@/features/editor/lib/buffer/buffer-save'
-import { useSaveKeyboard } from '@/features/keymaps/hooks/use-save-keyboard'
+import { useSaveKeyboard } from '@/features/keymaps/use-save-keyboard'
 import { hasUnsavedEdits, type PaneContent } from '@/features/panes/types/content/pane-content'
 import { report } from '@/lib/errors/report'
 import type { PaneClient } from '@/sdk/pane/pane-client'

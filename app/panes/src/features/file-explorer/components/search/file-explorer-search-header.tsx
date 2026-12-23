@@ -1,6 +1,6 @@
 import type React from 'react'
 import { SidebarHeader } from '@/components/ui/sidebar/sidebar-header'
-import type { TreeSearch } from '../../hooks/search/tree-search'
+import type { TreeSearch } from '@/features/file-explorer/hooks/tree-search'
 import { FileExplorerFilterMenu } from './file-explorer-filter-menu'
 import { FileExplorerSearchInput } from './file-explorer-search-input'
 

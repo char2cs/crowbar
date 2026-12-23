@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import Breadcrumb from '@/features/editor/components/toolbar/breadcrumb/breadcrumb'
-import { fetchFileTree } from '@/features/files/lib/file-tree-api'
+import { fetchFileTree } from '@/features/files/file-tree-api'
 import { openDocument } from '@/features/editor/documents/open/open-document'
 import { workspaceRef, type DocumentRef } from '@/lib/api/document/documents'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -12,7 +12,7 @@ vi.mock('@/features/editor/documents/open/open-document', async (importOriginal)
   ...(await importOriginal<object>()),
   openDocument: vi.fn(() => Promise.resolve(null)),
 }))
-vi.mock('@/features/files/lib/file-tree-api', async (importOriginal) => ({
+vi.mock('@/features/files/file-tree-api', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   fetchFileTree: vi.fn(() => Promise.resolve([])),
 }))

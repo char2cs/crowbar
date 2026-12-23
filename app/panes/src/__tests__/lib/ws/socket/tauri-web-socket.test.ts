@@ -26,9 +26,9 @@ const { TauriWebSocket } = await import('@/lib/ws/socket/tauri-web-socket')
 const { createWSManager } = await import('@/lib/ws/create-ws-manager')
 const { hostPorts } = await import('@/features/hosts/lib/transport/ws-host-ports')
 const { useConnectionStore } = await import('@/lib/ws/connection/connection-store')
-const { followStreamFailures } = await import('@/features/hosts/lib/failure/host-failures')
+const { followStreamFailures } = await import('@/features/hosts/lib/host-failures')
 const { destroyHostRuntime, getHostRuntime, getOrCreateHostRuntime } =
-  await import('@/features/hosts/stores/host-runtime-registry')
+  await import('@/features/hosts/host-runtime-registry')
 const { pairRemoteHost, resetHostWorld } =
   await import('@/__tests__/__fixtures__/entities/remote-host')
 const { startHostStatus } = await import('@/features/hosts/lib/probe/host-status')

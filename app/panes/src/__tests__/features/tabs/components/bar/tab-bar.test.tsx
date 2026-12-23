@@ -57,7 +57,7 @@ afterEach(() => {
   cleanup()
   vi.clearAllMocks()
 })
-import * as fileTreeHandlers from '@/features/files/lib/file-tree-handlers'
+import * as fileTreeHandlers from '@/features/file-explorer/file-tree-handlers'
 import { setActiveWorkspaceId } from '@/features/workspace/stores/registry/workspace-store-registry'
 import {
   loadProjects,

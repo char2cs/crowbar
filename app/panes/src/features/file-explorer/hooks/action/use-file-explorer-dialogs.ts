@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
-import { readDirectory } from '@/features/file-system/controllers/platform'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import { readDirectory } from '@/features/file-system/directory/platform'
+import type { FileEntry } from '@/features/file-system/file-entry'
 import {
   collectLoadedFilesInDirectory,
   collectLocalFilesInDirectory,

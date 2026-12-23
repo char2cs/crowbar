@@ -27,19 +27,19 @@ import {
   forgetHostToken,
   probeRemoteFingerprint,
 } from '@/lib/host/remote/remote-host-commands'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
   destroyHostRuntime,
   getHostRuntime,
   getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+} from '@/features/hosts/host-runtime-registry'
 import {
   reportChannelOpened,
   reportChannelClosed,
   useConnectionStore,
 } from '@/lib/ws/connection/connection-store'
 import { HostsSettings } from '@/features/settings/components/tabs/device/hosts-settings'
-import { PrimitiveDialogProvider } from '@/components/ui/primitive-dialog/primitive-dialog-provider'
+import { PrimitiveDialogProvider } from '@/components/ui/dialog-host/primitive-dialog-provider'
 import { proxyMarkerError } from '@/lib/api/errors'
 import { startHostStatus } from '@/features/hosts/lib/probe/host-status'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'

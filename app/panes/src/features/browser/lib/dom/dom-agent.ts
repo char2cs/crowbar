@@ -1,7 +1,7 @@
 import { pageAgent } from './page-agent.js'
-import { pointerAgent } from '../pointer/pointer-agent.js'
+import { pointerAgent } from './pointer-agent.js'
 import type { DomOp } from './dom-op'
-import type { PointerOp } from '../pointer/pointer-op'
+import type { PointerOp } from './pointer-op.js'
 
 const POINTER_OPS: ReadonlySet<string> = new Set<PointerOp>(['pick', 'cancelPick', 'resolve'])
 

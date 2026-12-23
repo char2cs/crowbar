@@ -47,7 +47,7 @@ const {
 } = await import('@/lib/ws/connection/connection-store')
 const { useDaemonHaltStore } = await import('@/features/window/stores/notice/daemon-halt-store')
 const { destroyHostRuntime, getOrCreateHostRuntime } =
-  await import('@/features/hosts/stores/host-runtime-registry')
+  await import('@/features/hosts/host-runtime-registry')
 const { pairRemoteHost, resetHostWorld } =
   await import('@/__tests__/__fixtures__/entities/remote-host')
 

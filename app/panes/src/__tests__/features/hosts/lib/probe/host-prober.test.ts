@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { startHostProber } from '@/features/hosts/lib/probe/host-prober'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import {
   destroyHostRuntime,
   getHostRuntime,
   subscribeHostStatuses,
-} from '@/features/hosts/stores/host-runtime-registry'
+} from '@/features/hosts/host-runtime-registry'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 const INTERVAL = 15_000
@@ -286,7 +286,7 @@ describe('startHostProber', () => {
       invoke: registration.answer,
     }
     vi.resetModules()
-    const config = await import('@/features/hosts/stores/host-config-store')
+    const config = await import('@/features/hosts/host-config-store')
     config.useHostConfigStore.setState({
       hosts: [{ id: 'h1', name: 'h1', endpoint: 'h1:1', pairedFingerprint: '', clientId: 'c' }],
     })

@@ -1,4 +1,4 @@
-import { themeRegistry } from '@/extensions/themes/theme-registry'
+import { themeRegistry } from '@/extensions/theme-registry'
 import { normalizeFileTreeDensity } from '@/features/file-explorer/lib/row/file-tree-density'
 import { getDefaultSetting } from '@/features/settings/config/default-settings'
 import {

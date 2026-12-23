@@ -44,7 +44,7 @@ import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { proxyMarkerError } from '@/lib/api/errors'
-import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime } from '@/features/hosts/host-runtime-registry'
 import {
   loadProjects,
   pairRemoteHost,

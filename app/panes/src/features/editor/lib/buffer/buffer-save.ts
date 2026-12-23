@@ -1,4 +1,4 @@
-import { useFileWatcherStore } from '@/features/file-system/controllers/file-watcher-store'
+import { useFileWatcherStore } from '@/features/file-system/watcher/file-watcher-store'
 import { workspaceRef, writeDocument, type DocumentRef } from '@/lib/api/document/documents'
 import {
   documentName,

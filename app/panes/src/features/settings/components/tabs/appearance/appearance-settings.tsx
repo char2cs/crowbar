@@ -1,5 +1,5 @@
 import { iconThemeRegistry } from '@/extensions/icon-themes/icon-theme-registry'
-import { themeRegistry } from '@/extensions/themes/theme-registry'
+import { themeRegistry } from '@/extensions/theme-registry'
 import Section from '@/features/settings/components/row/settings-section'
 import { FontSelectorSettingRow } from '@/features/settings/components/tabs/appearance/font-selector-setting-row'
 import { SelectSettingRow } from '@/features/settings/components/tabs/control/select-setting-row'

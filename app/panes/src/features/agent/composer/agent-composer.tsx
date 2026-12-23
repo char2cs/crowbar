@@ -27,7 +27,7 @@ import { isAttachShortcut } from '@/features/agent/composer/attach/picker/plus-m
 import { isMultiline } from '@/features/agent/composer/handle/handle-geometry'
 import { IS_MOBILE } from '@/lib/shell/platform'
 import { useAttachmentUpload } from '@/features/agent/composer/attach/upload/use-attachment-upload'
-import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
+import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
 import { useKeyboardTarget } from '@/features/agent/composer/field/use-keyboard-target'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'

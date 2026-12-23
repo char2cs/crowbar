@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { proxyMarkerError } from '@/lib/api/errors'
-import { destroyHostRuntime } from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 import { showChoice as show } from '@/__tests__/__fixtures__/composer/agent-choice'
 

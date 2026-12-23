@@ -1,11 +1,14 @@
 import { useEffect } from 'react'
-import { ensurePaneChatThenOpen, openNewTabPage } from '../../lib/action/pane-command-actions'
-import { getPaneScopeForPaneId } from '../../lib/action/pane-routing'
+import {
+  ensurePaneChatThenOpen,
+  openNewTabPage,
+} from '@/features/panes/lib/action/pane-command-actions'
+import { getPaneScopeForPaneId } from '@/features/panes/lib/action/pane-routing'
 import type { WindowPaneState } from '@/features/panes/stores/window-pane-state'
 import { useWorkspaceStore } from '@/features/workspace/stores/registry/workspace-context'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { showingLayout } from '@/features/panes/lib/view/view-state'
-import { useEffectiveChordMap } from '@/features/keymaps/hooks/use-effective-keymap'
+import { useEffectiveChordMap } from '@/features/keymaps/use-effective-keymap'
 import { eventMatchesChord } from '@/features/keymaps/lib/chord'
 import { createChat } from '@/features/agent/api/chat/agent-chat-creates'
 import {
@@ -34,7 +37,7 @@ import {
   TAB_NEW_TERMINAL,
   TAB_OPEN_FILE,
   TAB_REOPEN_CLOSED,
-} from '@/features/keymaps/registry'
+} from '@/features/keymaps/lib/registry'
 
 const TERMINAL = 'terminal'
 const EDITOR = 'editor'

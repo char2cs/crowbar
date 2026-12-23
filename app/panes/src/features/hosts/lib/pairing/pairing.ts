@@ -1,5 +1,5 @@
 import { pairRemoteHost } from '@/lib/host/remote/remote-host-commands'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import type { Host } from '@/features/hosts/types/host'
 import type { PairingRedemption } from '@/features/hosts/types/pairing/pairing-redemption'
 

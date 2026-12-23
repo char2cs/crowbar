@@ -1,5 +1,5 @@
 import { apiFetch } from '@/lib/api/fetch'
-import { isSpaceKey } from '@/core/entities/entity/space-of-key'
+import { isSpaceKey } from '@/core/entities/operation/list/space-of-key'
 import { hostIdForWorkspace } from '@/lib/host/host-resolve'
 import { qualify } from '@/lib/host/host-path'
 import type { DocumentRead } from '@/lib/api/document/document-read'

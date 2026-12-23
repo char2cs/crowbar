@@ -1,5 +1,5 @@
 import { createContext, use, type CSSProperties } from 'react'
-import { ROW_INDENT_STEP } from '@/components/layout/sidebar-panel/workspace-row-base'
+import { ROW_INDENT_STEP } from '@/components/sidebar/workspace-row-base'
 
 export interface RowMetrics {
   height: number

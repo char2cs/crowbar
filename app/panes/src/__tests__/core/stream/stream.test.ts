@@ -9,9 +9,9 @@ import {
   startStream,
   watchScope,
 } from '@/core/stream/stream'
-import type { Frame } from '@/core/stream/frame/frame'
+import type { Frame } from '@/core/frame'
 import * as localDaemon from '@/features/hosts/lib/transport/local-daemon'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { pairRemoteHost } from '@/__tests__/__fixtures__/entities/remote-host'
 
 interface FakeSocket {

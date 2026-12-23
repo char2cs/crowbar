@@ -4,7 +4,7 @@ import {
   samePaneHit,
   settleDropLine,
 } from '@/components/sidebar/drag/sidebar-drag-hover'
-import type { SidebarPaneHit } from '@/components/sidebar/drop/sidebar-pane-hit'
+import type { SidebarPaneHit } from '@/components/sidebar/pane-hit/sidebar-pane-hit'
 
 const hit = (paneId: string, zone: SidebarPaneHit['zone']): SidebarPaneHit => ({
   kind: 'pane',

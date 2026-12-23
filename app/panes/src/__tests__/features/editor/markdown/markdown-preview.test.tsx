@@ -12,7 +12,7 @@ vi.mock('@/features/editor/documents/open/open-document', async (importOriginal)
   ...(await importOriginal<typeof import('@/features/editor/documents/open/open-document')>()),
   openDocument,
 }))
-vi.mock('@/features/file-system/controllers/platform', () => ({ exists }))
+vi.mock('@/features/file-system/directory/platform', () => ({ exists }))
 vi.mock('@/lib/native/external-open', () => ({ openExternalUrl }))
 
 import { MONACO_LOAD_MS } from '@/__tests__/__fixtures__/editor/documents'
@@ -31,7 +31,7 @@ import { createWorkspaceStore } from '@/features/workspace/stores/workspace-stor
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
+import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import {
   loadProjects,
   pairRemoteHost,

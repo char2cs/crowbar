@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SidebarFileRow } from '@/components/sidebar/row/sidebar-file-row'
-import { TreeGuides } from '@/components/sidebar/tree-guide/tree-guides'
+import { TreeGuides } from '@/components/sidebar/tree-guides'
 import { SIDEBAR_FILE_ROW_HEIGHT } from '@/components/sidebar/row/sidebar-file-row-height'
 
 describe('SidebarFileRow', () => {

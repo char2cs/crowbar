@@ -47,7 +47,7 @@ import type { ComposerSurface } from '@/features/agent/lib/selection/composer-su
 import { PlusIcon } from '@/features/agent/shared/agent-icons'
 import { refusal } from '@/features/agent/stores/outbox/outbox'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/shell/chrome-metrics'
-import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
+import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
 import { fileNameOf } from '@/lib/shell/desktop-file-upload'
 import { isImeKey } from '@/lib/interaction/is-ime-key'
 

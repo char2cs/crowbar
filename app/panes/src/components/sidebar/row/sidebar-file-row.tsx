@@ -7,7 +7,7 @@ import {
   ROW_INDENT_STEP,
   ROW_NEST_TARGET,
   ROW_SHAPE,
-} from '@/components/layout/sidebar-panel/workspace-row-base'
+} from '@/components/sidebar/workspace-row-base'
 import { cn } from '@/lib/styling/class-names'
 import { SIDEBAR_FILE_ROW_HEIGHT } from '@/components/sidebar/row/sidebar-file-row-height'
 

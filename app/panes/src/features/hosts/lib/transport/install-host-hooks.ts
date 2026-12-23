@@ -1,11 +1,8 @@
-import { hostFailureWords } from '@/features/hosts/lib/failure/host-failure-notice'
-import { reportHostFailure } from '@/features/hosts/lib/failure/host-failures'
+import { hostFailureWords } from '@/features/hosts/lib/host-failure-notice'
+import { reportHostFailure } from '@/features/hosts/lib/host-failures'
 import { hasLocalDaemon } from '@/features/hosts/lib/transport/local-daemon'
-import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import {
-  getHostRuntime,
-  subscribeHostStatuses,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/host-config-store'
+import { getHostRuntime, subscribeHostStatuses } from '@/features/hosts/host-runtime-registry'
 import { registerHostFailureReporting } from '@/lib/errors/host-failure-reporting'
 import { registerHostSources } from '@/lib/host/host-sources'
 

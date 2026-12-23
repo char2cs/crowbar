@@ -17,10 +17,7 @@ import { isEditorContent } from '@/features/panes/types/content/pane-content'
 import type { DocumentUnavailable } from '@/features/panes/types/editor/document-unavailable'
 import type { EditorContent } from '@/features/panes/types/editor/editor-content'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import {
-  hostFailureRefusal,
-  toastHostFailure,
-} from '@/features/hosts/lib/failure/host-failure-notice'
+import { hostFailureRefusal, toastHostFailure } from '@/features/hosts/lib/host-failure-notice'
 import {
   getEditorHost,
   loadEditorHost,

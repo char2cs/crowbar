@@ -11,7 +11,7 @@ import { KEYS } from 'platejs'
 import { useEditorPlugin, useEditorReadOnly } from 'platejs/react'
 
 import { useIsTouchDevice } from '@/hooks/use-is-touch-device'
-import { setBlockType } from '@/components/editor/transforms'
+import { setBlockType } from '@/components/ui/block/transforms'
 import { ContextMenu, useContextMenu } from '@/components/ui/context-menu/context-menu'
 import { type ContextMenuItem } from '@/lib/interaction/context-menu-item'
 

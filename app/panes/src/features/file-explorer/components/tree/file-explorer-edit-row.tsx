@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ComponentProps } from 'react'
 import type React from 'react'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import type { FileEntry } from '@/features/file-system/file-entry'
 import { Input } from '@/components/ui/input/input'
 import {
   SIDEBAR_FILE_ROW_ICON_SIZE,

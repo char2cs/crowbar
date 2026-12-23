@@ -17,7 +17,7 @@ function onThemeChange(fn: () => void) {
   }
 }
 
-vi.mock('@/extensions/themes/theme-registry', () => ({ themeRegistry: { onThemeChange } }))
+vi.mock('@/extensions/theme-registry', () => ({ themeRegistry: { onThemeChange } }))
 
 import { useTerminalConnection } from '@/features/terminal/hooks/attachment/use-terminal-connection'
 import { required } from '@/__tests__/__fixtures__/required'

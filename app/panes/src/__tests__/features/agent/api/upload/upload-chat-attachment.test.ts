@@ -1,7 +1,7 @@
 import { knowThread } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import * as scopeUrl from '@/lib/workspace/capability-url'
 import {

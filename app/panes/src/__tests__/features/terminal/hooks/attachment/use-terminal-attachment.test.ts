@@ -11,13 +11,13 @@ import { bridge } from '@/__tests__/__fixtures__/terminal/terminal-bridge'
 import { useTerminalAttachment } from '@/features/terminal/hooks/attachment/use-terminal-attachment'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { reportChannelOpened, useConnectionStore } from '@/lib/ws/connection/connection-store'
 import {
   destroyHostRuntime,
   getHostRuntime,
   getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+} from '@/features/hosts/host-runtime-registry'
 import { proxyMarkerError } from '@/lib/api/errors'
 import {
   loadProjects,

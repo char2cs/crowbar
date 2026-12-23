@@ -6,7 +6,7 @@ import { DialogContent } from '@/components/ui/dialog/dialog-content'
 import { DialogTitle } from '@/components/ui/dialog/dialog-title'
 import { AttachFileList } from '@/features/agent/composer/attach/picker/attach-file-list'
 import { useStagedUploads } from '@/features/agent/composer/attach/upload/use-staged-uploads'
-import { useTauriFileDrop } from '@/features/file-system/lib/tauri-file-drop'
+import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
 import { NativeAttachSheetView } from '@/features/agent/composer/attach/picker/native-attach-sheet-view'
 import { useOnCancel } from '@/features/agent/composer/field/use-on-cancel'
 import {

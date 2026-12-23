@@ -1,11 +1,8 @@
 import { pairRemoteHost } from '@/__tests__/__fixtures__/entities/remote-host'
-import {
-  destroyHostRuntime,
-  getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { describe, it, expect, beforeEach } from 'vitest'
 import { hostPorts } from '@/features/hosts/lib/transport/ws-host-ports'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 beforeEach(() => {
   useHostConfigStore.setState(useHostConfigStore.getInitialState())

@@ -1,5 +1,5 @@
 import { readSelect, selectAgentChat } from '@/core/entities/selection/select'
-import { resolveHomeRowScope } from '@/core/entities/sidebar/home-rows'
+import { resolveHomeRowScope } from '@/core/entities/selection/home-rows'
 import { renameProject } from '@/lib/project/api'
 import { renameChat } from '@/features/agent/api/chat/agent-chat-commands'
 import { UNTITLED_CHAT_LABEL } from '@/features/agent/lib/chat/chat-label'

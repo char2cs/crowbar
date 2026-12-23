@@ -2,7 +2,7 @@ import { hasLocalDaemon } from '@/features/hosts/lib/transport/local-daemon'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import type { DeviceAccess } from '@/features/hosts/types/device/device-access'
 import type { PairedDevice } from '@/features/hosts/types/device/paired-device'
-import type { PairingOffer } from '@/features/hosts/types/pairing/pairing-offer'
+import type { PairingOffer } from '@/features/hosts/types/device/pairing-offer'
 import { apiFetch } from '@/lib/api/fetch'
 import type { RetryConfig } from '@/lib/api/retry-config'
 

@@ -6,7 +6,7 @@ vi.mock('@/lib/native/tauri-runtime', () => ({ isTauri }))
 import { apiBaseFor, apiFetch, apiFetchRaw, apiUrl } from '@/lib/api/fetch'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { routeToHost } from '@/lib/api/host-route'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 
 const noRetry = { attempts: 1, baseDelayMs: 0, maxDelayMs: 0 }
 

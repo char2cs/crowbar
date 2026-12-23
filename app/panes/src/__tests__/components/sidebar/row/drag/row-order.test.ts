@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compareSidebarRows } from '@/components/sidebar/row/drag/row-order'
-import type { SidebarRow } from '@/components/sidebar/types/sidebar-row'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 
 function row(over: Partial<SidebarRow> & { id: string; kind: SidebarRow['kind'] }): SidebarRow {
   return {

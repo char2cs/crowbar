@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { followShellHosts } from '@/entries/shell/follow-shell-hosts'
-import { onHostRemoved, useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { onHostRemoved, useHostConfigStore } from '@/features/hosts/host-config-store'
 import type { PairedHost } from '@/sdk/payload/paired-host'
 
 const RIGREMOTE: PairedHost = { id: 'h1', name: 'rigremote', endpoint: '127.0.0.1:4747' }

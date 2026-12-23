@@ -9,8 +9,8 @@ import type { PaneDropZone } from '@/features/panes/types/drop/pane-drop-zone'
 import { setDropHover } from '@/features/panes/stores/drag-store'
 import { SIDEBAR_DROP_POLICY } from '@/components/sidebar/drop/sidebar-drop-policy'
 import type { DragRow } from '../row/drag/drag-row'
-import type { SidebarPaneHit } from '../drop/sidebar-pane-hit'
-import type { ResolvedPaneHit } from '../drop/resolved-pane-hit'
+import type { SidebarPaneHit } from '../pane-hit/sidebar-pane-hit'
+import type { ResolvedPaneHit } from '../pane-hit/resolved-pane-hit'
 
 const SIDEBAR_DRAG_ROW_SPEC: DropRowSpec = {
   kinds: {

@@ -2,7 +2,7 @@ import { act, render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
 import type { NativeHostPicker } from '@/features/window/native-chrome/types/sheet/native-host-picker'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { useUIState } from '@/features/window/stores/ui/ui-state-store'
 import type { Host } from '@/features/hosts/types/host'
 const chrome = vi.hoisted(() => ({

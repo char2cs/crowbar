@@ -11,14 +11,14 @@ import {
   isHostResolved,
   subscribeHostResolution,
 } from '@/lib/host/host-resolve'
-import { reportHostFailure } from '@/features/hosts/lib/failure/host-failures'
-import { toastHostFailure } from '@/features/hosts/lib/failure/host-failure-notice'
+import { reportHostFailure } from '@/features/hosts/lib/host-failures'
+import { toastHostFailure } from '@/features/hosts/lib/host-failure-notice'
 import { onHostUp } from '@/features/hosts/lib/probe/host-status'
-import { resolveTerminalSession } from '../../components/connection/resolve-terminal-connection'
-import type { ResolvedTerminal } from '../../components/connection/resolved-terminal'
-import { saveReconnect } from '../../lib/session/terminal-reconnect-map'
-import { useTerminalStore } from '../../stores/terminal-store'
-import type { Terminal } from '../../types/terminal'
+import { resolveTerminalSession } from '@/features/terminal/components/connection/resolve-terminal-connection'
+import type { ResolvedTerminal } from '@/features/terminal/components/connection/resolved-terminal'
+import { saveReconnect } from '@/features/terminal/lib/session/terminal-reconnect-map'
+import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
+import type { Terminal } from '@/features/terminal/types/terminal'
 import type { TerminalAttachment } from './terminal-attachment'
 
 const ATTACH_FAILED = '[terminal] attach failed:'

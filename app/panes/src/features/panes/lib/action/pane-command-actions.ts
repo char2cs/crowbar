@@ -1,6 +1,6 @@
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { chatPaneIndex } from '@/features/panes/lib/view/view-selectors'
-import { isSpaceKey } from '@/core/entities/entity/space-of-key'
+import { isSpaceKey } from '@/core/entities/operation/list/space-of-key'
 
 export function ensurePaneChatThenOpen(
   wsId: string,

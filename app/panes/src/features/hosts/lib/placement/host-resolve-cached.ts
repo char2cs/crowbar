@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { entityStore } from '@/core/entities/entity/entity-store'
-import { isHostSynced } from '@/core/entities/selection/host-synced'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { isHostSynced } from '@/core/entities/sidebar/host-synced'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { hasLocalDaemon } from '@/features/hosts/lib/transport/local-daemon'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
 import {

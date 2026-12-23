@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { NativeAgentsSettings } from '@/features/window/native-chrome/types/screen/native-agents-settings'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/types/chrome/native-chrome-intent'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 
 const chrome = vi.hoisted(() => ({

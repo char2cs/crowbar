@@ -1,4 +1,4 @@
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import type { FileEntry } from '@/features/file-system/file-entry'
 
 export interface FilterFileTreeForSearchResult {
   files: FileEntry[]

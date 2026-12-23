@@ -10,7 +10,7 @@ import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/work
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 
 vi.mock('@/lib/host/host-resolve', () => ({ useWorkspaceIsLocal: () => true }))
-vi.mock('@/features/files/lib/file-tree-handlers', () => ({ revealInFolder: vi.fn() }))
+vi.mock('@/features/file-explorer/file-tree-handlers', () => ({ revealInFolder: vi.fn() }))
 
 function tab(id: string, extra: Partial<EditorContent> = {}): EditorContent {
   return {

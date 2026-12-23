@@ -4,14 +4,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { hostUnavailability } from '@/lib/host/host-resolve'
 import { useHostUnavailable } from '@/lib/host/availability/host-unavailability'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
-import {
-  destroyHostRuntime,
-  getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
 import type { Host } from '@/features/hosts/types/host'
-import type { HostedSpace } from '@/core/entities/wire/hosted-space'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 
 const host = (id: string): Host => ({
   id,

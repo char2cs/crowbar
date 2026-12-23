@@ -5,7 +5,7 @@ import type { AgentChoiceOption } from '@/features/agent/api/choice/agent-choice
 import type { AgentChoiceQuestion } from '@/features/agent/api/choice/agent-choice-question'
 import { choiceQuestions } from '@/features/agent/composer/choice/ask/ask-labels'
 import { ApiError } from '@/lib/errors/problem/api-error'
-import { actionErrorMessage } from '@/features/hosts/lib/failure/host-failure-notice'
+import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
 import {
   ACCEPT_OPTION,
   DECLINE_OPTION,

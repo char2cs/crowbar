@@ -4,7 +4,7 @@ import {
   filterFileTreeForFffHits,
 } from '@/features/file-explorer/lib/search/file-tree-search-hits'
 import { buildVisibleFileTreeRows } from '@/features/file-explorer/lib/row/visible-file-tree-rows'
-import type { FileEntry } from '@/features/file-system/types/file-entry'
+import type { FileEntry } from '@/features/file-system/file-entry'
 
 const tree: FileEntry[] = [
   { name: 'README.md', path: 'README.md', isDir: false },

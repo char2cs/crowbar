@@ -1,5 +1,5 @@
 import type { GhostRows } from '@/components/layout/drag-ghost/ghost-rows'
-import type { SidebarPaneHit } from '../drop/sidebar-pane-hit'
+import type { SidebarPaneHit } from '../pane-hit/sidebar-pane-hit'
 
 export interface SidebarDragView {
   startDragging(): void

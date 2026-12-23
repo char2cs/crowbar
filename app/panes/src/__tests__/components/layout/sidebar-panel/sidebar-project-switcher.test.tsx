@@ -1,14 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import type { HostedSpace } from '@/core/entities/wire/hosted-space'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 import { RowMetricsContext, TOUCH_ROW_METRICS } from '@/components/sidebar/row/row-metrics'
 import { SidebarProjectSwitcher } from '@/components/layout/sidebar-panel/sidebar-project-switcher'
 import { performRenameProject } from '@/components/sidebar/row/row-actions'
-import {
-  destroyHostRuntime,
-  getOrCreateHostRuntime,
-} from '@/features/hosts/stores/host-runtime-registry'
+import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
 import { useUIState } from '@/features/window/stores/ui/ui-state-store'
 import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection/connection-store'
@@ -18,10 +15,10 @@ import {
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
 import { streamDaemonFor } from '@/__tests__/__fixtures__/daemon/stream-daemon'
-import { followSpaces } from '@/core/stream/scope/follow-spaces'
+import { followSpaces } from '@/core/entities/entity/follow-spaces'
 import { projectDTO } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { selectSpaces, useSelect } from '@/core/entities/selection/select'
-import { useHostConfigStore } from '@/features/hosts/stores/host-config-store'
+import { useHostConfigStore } from '@/features/hosts/host-config-store'
 
 vi.mock('@/components/sidebar/row/row-actions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/components/sidebar/row/row-actions')>()),

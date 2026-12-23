@@ -16,7 +16,7 @@ import {
   projectOn,
   resetHostWorld,
 } from '@/__tests__/__fixtures__/entities/remote-host'
-import { installRemoteLoopbackNotice } from '@/features/hosts/lib/failure/remote-loopback-notice'
+import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 
 beforeEach(() => {
   resetHostWorld()

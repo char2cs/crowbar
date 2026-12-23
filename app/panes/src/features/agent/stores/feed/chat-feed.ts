@@ -6,7 +6,7 @@ import {
   streamOpened,
   watchScope,
 } from '@/core/stream/stream'
-import type { Frame } from '@/core/stream/frame/frame'
+import type { Frame } from '@/core/frame'
 import type { FeedDelta } from '@/features/agent/api/feed/feed-delta'
 import type { FeedFrame } from '@/features/agent/api/feed/feed-frame'
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
@@ -37,7 +37,7 @@ import {
 } from '@/features/agent/stores/feed/feed-cache'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import { forgetWithChat } from '@/features/agent/stores/chat-lifecycle'
-import { streamFailureWords } from '@/features/hosts/lib/failure/host-failure-notice'
+import { streamFailureWords } from '@/features/hosts/lib/host-failure-notice'
 
 interface Attachment {
   hostId: string

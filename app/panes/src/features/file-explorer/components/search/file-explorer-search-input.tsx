@@ -1,7 +1,7 @@
 import { MagnifyingGlass as Search } from '@phosphor-icons/react'
 import type React from 'react'
 import { Input } from '@/components/ui/input/input'
-import type { TreeSearch } from '../../hooks/search/tree-search'
+import type { TreeSearch } from '@/features/file-explorer/hooks/tree-search'
 
 interface FileExplorerSearchInputProps {
   search: TreeSearch

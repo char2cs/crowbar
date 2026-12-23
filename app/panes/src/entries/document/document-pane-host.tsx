@@ -12,7 +12,7 @@ import {
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import { bufferSession } from '../buffer/buffer-session'
 import { documentPaneTarget } from './document-pane-target'
-import { documentSession } from './document-session'
+import { documentSession } from '../buffer/document-session'
 import { ShellRichEditor } from '../buffer/shell-rich-editor'
 
 type Shell = Pick<PaneClient, 'editDocument' | 'showSource' | 'saveDocument'>

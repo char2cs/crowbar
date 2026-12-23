@@ -6,7 +6,7 @@ import { useMobileScreenStore } from '@/features/window/stores/layout/mobile-scr
 import { useUIState } from '@/features/window/stores/ui/ui-state-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import type { HostedSpace } from '@/core/entities/wire/hosted-space'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import { useSettingsStore } from '@/features/settings/store'

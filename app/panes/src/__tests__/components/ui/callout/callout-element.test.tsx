@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
-import { CalloutKit } from '@/components/editor/plugins/insert/callout-kit'
+import { CalloutKit } from '@/components/editor/plugins/callout-kit'
 
 function renderCallout(element: Record<string, unknown>) {
   const editor = createPlateEditor({
