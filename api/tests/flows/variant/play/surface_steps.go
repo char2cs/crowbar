@@ -8,7 +8,7 @@ import (
 func drivesShell(
 	step script.Step,
 ) bool {
-	return usesInput(step) || timesOrPanes(step)
+	return step.Surface == kind.SurfaceShell || usesInput(step) || timesOrPanes(step)
 }
 
 func usesInput(

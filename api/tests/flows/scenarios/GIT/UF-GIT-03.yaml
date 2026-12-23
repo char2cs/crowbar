@@ -144,6 +144,9 @@ when:
   - only-in: [steady]
     click: {target: retry-7a120000-0000-4000-8000-00000000090a}
   - only-in: [steady]
+    surface: shell
+    wait-for: {event: entity, scope: "space:${appSpace}", deadline: 60s, match: {/kind: thread, /id: 7a120000-0000-4000-8000-00000000090a, /data/state: ready}}
+  - only-in: [steady]
     shell-wait: {id: "target:retry-7a120000-0000-4000-8000-00000000090a", present: false, deadline: 60s}
   - only-in: [steady]
     shell-wait: {id: "tree:7a120000-0000-4000-8000-00000000090a", deadline: 10s}
