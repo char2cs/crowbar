@@ -11,14 +11,13 @@ type Forget = (chatId: string) => void
 
 function createForgetters() {
   const forgetters = new Set<Forget>()
-  return {
-    add(forget: Forget): void {
-      forgetters.add(forget)
-    },
-    run(chatId: string): void {
-      for (const drop of forgetters) drop(chatId)
-    },
+  function add(forget: Forget): void {
+    forgetters.add(forget)
   }
+  function run(chatId: string): void {
+    for (const drop of forgetters) drop(chatId)
+  }
+  return { add, run }
 }
 
 const forgetters = createForgetters()

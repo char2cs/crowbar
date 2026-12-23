@@ -53,41 +53,50 @@ interface Pending {
   resolve: (text: string | null) => void
 }
 
-function createOutboxHolds() {
+function createFeedHolds() {
   const feeds = new Map<string, () => void>()
-  const takeBacks = new Map<string, Pending>()
-  const terminals = new Map<string, number>()
-  return {
-    holdsFeed: (chatId: string) => feeds.has(chatId),
-    keepFeed(chatId: string, release: () => void): void {
-      feeds.set(chatId, release)
-    },
-    releaseFeed(chatId: string): void {
-      feeds.get(chatId)?.()
-      feeds.delete(chatId)
-    },
-    takeBackOf: (requestId: string) => takeBacks.get(requestId),
-    awaitTakeBack(requestId: string, pending: Pending): void {
-      takeBacks.set(requestId, pending)
-    },
-    claimTakeBack(requestId: string): Pending | undefined {
-      const pending = takeBacks.get(requestId)
-      takeBacks.delete(requestId)
-      return pending
-    },
-    heldByTerminal: (chatId: string) => terminals.has(chatId),
-    holdTerminal(chatId: string): void {
-      terminals.set(chatId, (terminals.get(chatId) ?? 0) + 1)
-    },
-    releaseTerminal(chatId: string): void {
-      const left = (terminals.get(chatId) ?? 1) - 1
-      if (left > 0) terminals.set(chatId, left)
-      if (left <= 0) terminals.delete(chatId)
-    },
+  const has = (chatId: string) => feeds.has(chatId)
+  function keep(chatId: string, release: () => void): void {
+    feeds.set(chatId, release)
   }
+  function release(chatId: string): void {
+    feeds.get(chatId)?.()
+    feeds.delete(chatId)
+  }
+  return { has, keep, release }
 }
 
-const holds = createOutboxHolds()
+function createTakeBacks() {
+  const takeBacks = new Map<string, Pending>()
+  const of = (requestId: string) => takeBacks.get(requestId)
+  function add(requestId: string, pending: Pending): void {
+    takeBacks.set(requestId, pending)
+  }
+  function claim(requestId: string): Pending | undefined {
+    const pending = takeBacks.get(requestId)
+    takeBacks.delete(requestId)
+    return pending
+  }
+  return { of, add, claim }
+}
+
+function createTerminalHolds() {
+  const terminals = new Map<string, number>()
+  const has = (chatId: string) => terminals.has(chatId)
+  function hold(chatId: string): void {
+    terminals.set(chatId, (terminals.get(chatId) ?? 0) + 1)
+  }
+  function release(chatId: string): void {
+    const left = (terminals.get(chatId) ?? 1) - 1
+    if (left > 0) terminals.set(chatId, left)
+    if (left <= 0) terminals.delete(chatId)
+  }
+  return { has, hold, release }
+}
+
+const feedHolds = createFeedHolds()
+const takeBacks = createTakeBacks()
+const terminalHolds = createTerminalHolds()
 
 function itemsOf(chatId: string): OutboxItem[] {
   return chatStore.getState().outbox[chatId] ?? NO_ITEMS
@@ -120,9 +129,9 @@ function update(chatId: string, change: (items: OutboxItem[]) => OutboxItem[]) {
   stashUnsent(chatId, before, next)
   const { [chatId]: _old, ...rest } = chatStore.getState().outbox
   chatStore.setState({ outbox: next.length > 0 ? { ...rest, [chatId]: next } : rest })
-  const hostId = next.length > 0 && !holds.holdsFeed(chatId) ? chatHostOf(chatId) : null
-  if (hostId) holds.keepFeed(chatId, attachFeed(hostId, chatId))
-  if (next.length === 0) holds.releaseFeed(chatId)
+  const hostId = next.length > 0 && !feedHolds.has(chatId) ? chatHostOf(chatId) : null
+  if (hostId) feedHolds.keep(chatId, attachFeed(hostId, chatId))
+  if (next.length === 0) feedHolds.release(chatId)
 }
 
 const drop = (chatId: string, requestId: string) =>
@@ -136,7 +145,7 @@ function failureOf(error: unknown): SendFailure {
 
 function drain(chatId: string) {
   const feed = chatStore.getState().feeds[chatId]
-  if (feed?.status !== 'live' || holds.heldByTerminal(chatId)) return
+  if (feed?.status !== 'live' || terminalHolds.has(chatId)) return
   const hostId = chatHostOf(chatId)
   const chat = hostId ? entityOf(entityStore.getState(), 'chat', hostId, chatId) : undefined
   if (chat?.terminalWait !== undefined) return
@@ -177,7 +186,7 @@ async function send(chatId: string, item: OutboxItem) {
     update(chatId, (items) => onSendFailed(items, item.requestId, failureOf(error)))
     if (failureOf(error).code !== 'chat_busy') drain(chatId)
   }
-  const waiting = holds.claimTakeBack(item.requestId)
+  const waiting = takeBacks.claim(item.requestId)
   if (waiting) {
     waiting.resolve(await answerEsc(chatId, item, failure))
     return
@@ -300,7 +309,7 @@ export function retractNewest(wsId: string, chatId: string): Promise<string | nu
       return Promise.resolve(target.item.text)
     case 'in_flight': {
       const { requestId } = target.item
-      const already = holds.takeBackOf(requestId)
+      const already = takeBacks.of(requestId)
       if (already) return already.promise
       update(chatId, (items) =>
         items.map((item) =>
@@ -309,7 +318,7 @@ export function retractNewest(wsId: string, chatId: string): Promise<string | nu
       )
       let resolve: (text: string | null) => void = () => {}
       const promise = new Promise<string | null>((settle) => (resolve = settle))
-      holds.awaitTakeBack(requestId, { promise, resolve })
+      takeBacks.add(requestId, { promise, resolve })
       return retracting(requestId, promise)
     }
     case 'held':
@@ -374,12 +383,12 @@ export function discardUnsent(chatId: string) {
 }
 
 export function holdForTerminal(chatId: string): () => void {
-  holds.holdTerminal(chatId)
+  terminalHolds.hold(chatId)
   let held = true
   return () => {
     if (!held) return
     held = false
-    holds.releaseTerminal(chatId)
+    terminalHolds.release(chatId)
     drain(chatId)
   }
 }

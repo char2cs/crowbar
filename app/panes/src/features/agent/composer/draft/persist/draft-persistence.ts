@@ -13,15 +13,15 @@ interface DraftBox {
 
 function createDraftBoxes() {
   const boxes = new Map<string, DraftBox>()
-  return {
-    open(chatId: string, box: DraftBox): () => void {
-      boxes.set(chatId, box)
-      return () => {
-        if (boxes.get(chatId) === box) boxes.delete(chatId)
-      }
-    },
-    of: (chatId: string) => boxes.get(chatId),
+  const of = (chatId: string) => boxes.get(chatId)
+  function close(chatId: string, box: DraftBox): void {
+    if (boxes.get(chatId) === box) boxes.delete(chatId)
   }
+  function open(chatId: string, box: DraftBox): () => void {
+    boxes.set(chatId, box)
+    return () => close(chatId, box)
+  }
+  return { of, open }
 }
 
 const boxes = createDraftBoxes()

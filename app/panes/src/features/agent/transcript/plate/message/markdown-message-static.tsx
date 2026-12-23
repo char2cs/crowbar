@@ -1,7 +1,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
-import type { Value } from 'platejs'
 import { createStaticEditor, PlateStatic } from 'platejs/static'
 
+import { lastResult } from '@/features/agent/lib/last-result'
 import { chatComposerPluginsStatic } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
 import { chatMarkdownToValue } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
 import { CHAT_PROSE_STYLE } from '@/features/agent/transcript/plate/message/chat-prose-style'
@@ -17,17 +17,16 @@ interface MarkdownMessageStaticProps {
   className?: string
 }
 
+interface Source {
+  md: string
+  grammarsReady: number
+}
+
 function parsedValueMemo() {
-  let read: string | undefined
-  let value: Value = []
-  return (md: string, grammarsReady: number): Value => {
-    const key = `${grammarsReady}:${md}`
-    if (key !== read) {
-      read = key
-      value = chatMarkdownToValue(md)
-    }
-    return value
-  }
+  return lastResult(
+    ({ md, grammarsReady }: Source) => `${grammarsReady}:${md}`,
+    ({ md }) => chatMarkdownToValue(md),
+  )
 }
 
 export function MarkdownMessageStatic({
@@ -39,7 +38,7 @@ export function MarkdownMessageStatic({
   const grammarsReady = useSyncExternalStore(onGrammarReady, () => readyLanguageIds().length)
   const [editor] = useState(() => createStaticEditor({ plugins: chatComposerPluginsStatic }))
   const [parsedValue] = useState(parsedValueMemo)
-  const value = parsedValue(children, grammarsReady)
+  const value = parsedValue({ md: children, grammarsReady })
   const openFence = useMemo(
     () => (diagrams ? openDiagramFence(children, 0) : null),
     [diagrams, children],

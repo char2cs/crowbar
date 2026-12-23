@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { lastResult } from '@/features/agent/lib/last-result'
 import type { ComposerFacts } from '@/features/agent/chat/input/composer-facts'
 import { useShallow } from 'zustand/react/shallow'
 import { useFeedStatus, useLiveReasoning } from '@/features/agent/hooks/chat/use-chat-feed'
@@ -54,16 +55,18 @@ function earliestPending(feed: ChatFeed): string | null {
 }
 
 function heldSinceMemo() {
-  let read: ChatFeed['facts']['prompts'] | undefined
-  let since: string | undefined
-  return (feed: ChatFeed | undefined): string | undefined => {
-    if (!feed) return undefined
-    if (feed.facts.prompts !== read) {
-      read = feed.facts.prompts
-      since = earliestPending(feed) ?? undefined
-    }
-    return since
-  }
+  return lastResult(
+    (feed: ChatFeed) => feed.facts.prompts,
+    (feed) => earliestPending(feed) ?? undefined,
+  )
+}
+
+function useHeldSince(chatId: string): string | undefined {
+  const [heldSince] = useState(heldSinceMemo)
+  return useChatStore((s) => {
+    const feed = s.feeds[chatId]
+    return feed && !feed.facts.running ? heldSince(feed) : undefined
+  })
 }
 
 export function useComposerFacts(chatId: string): ComposerFacts {
@@ -108,8 +111,7 @@ export function useWorkingLineFacts(chatId: string): WorkingLineProps {
     const newest = s.outbox[chatId]?.at(-1)
     return newest?.state === 'sending' ? newest.enteredAt : undefined
   })
-  const [heldSince] = useState(heldSinceMemo)
-  const held = useChatStore((s) => (feedOf(s)?.facts.running ? undefined : heldSince(feedOf(s))))
+  const held = useHeldSince(chatId)
   const working = running != null || liveTail > 0 || agents > 0
   return {
     working: working || enteredAt !== undefined || held !== undefined,
@@ -135,15 +137,9 @@ function collectPromptTexts(feed: ChatFeed): string[] {
 }
 
 export function promptTextsMemo() {
-  let read: string[] | undefined
-  let texts: string[] = []
+  const textsOf = lastResult((feed: ChatFeed) => feed.order, collectPromptTexts)
   return (chatId: string): string[] => {
     const feed = chatStore.getState().feeds[chatId]
-    if (!feed) return []
-    if (feed.order !== read) {
-      read = feed.order
-      texts = collectPromptTexts(feed)
-    }
-    return texts
+    return feed ? textsOf(feed) : []
   }
 }

@@ -1,4 +1,5 @@
 import type { ProblemCode } from '@/lib/errors/problem/problem-code'
+import { lastResult } from '@/features/agent/lib/last-result'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import type { TurnFacts } from '@/features/agent/stores/prompt/turn-facts'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
@@ -172,15 +173,10 @@ export function newestRetractable(items: OutboxItem[], feed: ChatFeed): Retracta
 }
 
 export function pendingPromptMemo() {
-  let read: TurnFacts['prompts'] | undefined
-  let pending = false
-  return (prompts: TurnFacts['prompts']) => {
-    if (prompts !== read) {
-      read = prompts
-      pending = Object.values(prompts).some((fact) => fact.state === PENDING)
-    }
-    return pending
-  }
+  return lastResult(
+    (prompts: TurnFacts['prompts']) => prompts,
+    (prompts) => Object.values(prompts).some((fact) => fact.state === PENDING),
+  )
 }
 
 export function deliveryPending(

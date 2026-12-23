@@ -10,18 +10,17 @@ import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 
 function createDrafts() {
   const drafts = new Map<string, FeedFold>()
-  return {
-    has: (chatId: string) => drafts.has(chatId),
-    of: (chatId: string) => drafts.get(chatId),
-    open(chatId: string, feed: ChatFeed): FeedFold {
-      const draft = new FeedFold(feed)
-      drafts.set(chatId, draft)
-      return draft
-    },
-    drop(chatId: string): void {
-      drafts.delete(chatId)
-    },
+  const has = (chatId: string) => drafts.has(chatId)
+  const of = (chatId: string) => drafts.get(chatId)
+  function open(chatId: string, feed: ChatFeed): FeedFold {
+    const draft = new FeedFold(feed)
+    drafts.set(chatId, draft)
+    return draft
   }
+  function drop(chatId: string): void {
+    drafts.delete(chatId)
+  }
+  return { has, of, open, drop }
 }
 
 const drafts = createDrafts()
