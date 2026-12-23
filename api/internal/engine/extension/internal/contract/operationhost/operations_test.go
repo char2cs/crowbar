@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/bound"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/keyed"
@@ -93,7 +94,7 @@ func (r *opsRig) Hold(
 func (r *opsRig) Lapse(
 	_ context.Context,
 	_ string,
-	_ string,
+	_ problem.Problem,
 ) error {
 	return nil
 }

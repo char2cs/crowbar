@@ -42,6 +42,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/consent"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/storage"
@@ -666,7 +667,7 @@ func newRig(
 	spaces := Set{spaces: []space.Space{{ID: spaceOne, Root: "/spaces/one"}, {ID: spaceTwo, Root: "/spaces/two"}}}
 	ignored := &recordingIgnore{}
 	finisher := &operationFinisher{failed: map[string]string{}}
-	lease := &operationLease{lapsed: map[string]string{}}
+	lease := &operationLease{lapsed: map[string]problem.Problem{}}
 	taken := &guest{outcome: wittypes.ToolOutcomeDone{Value: wittypes.ToolResult{Text: "ok"}}}
 	reg := registry.New(records, books, emitter{})
 	retirer := &settingRetirer{}
@@ -1885,7 +1886,7 @@ func (f *operationFinisher) reasonOf(
 
 type operationLease struct {
 	mu     sync.Mutex
-	lapsed map[string]string
+	lapsed map[string]problem.Problem
 }
 
 func (*operationLease) Hold(
@@ -1897,15 +1898,15 @@ func (*operationLease) Hold(
 func (l *operationLease) Lapse(
 	_ context.Context,
 	id string,
-	reason string,
+	failure problem.Problem,
 ) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.lapsed[id] = reason
+	l.lapsed[id] = failure
 	return nil
 }
 
-func (l *operationLease) reasons() map[string]string {
+func (l *operationLease) reasons() map[string]problem.Problem {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return maps.Clone(l.lapsed)

@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/scope"
@@ -634,10 +635,10 @@ func TestADeadActionLapsesItsOperation(t *testing.T) {
 	tests := []struct {
 		name    string
 		failure error
-		want    string
+		want    problem.Problem
 	}{
-		{"a wall clock trap", &crash.Error{Action: "action", Cause: budget.ErrWallClock}, "timed out"},
-		{"a plain trap", &crash.Error{Action: "action", Cause: errors.New("unreachable")}, "failed: action crashed: unreachable"},
+		{"a wall clock trap", &crash.Error{Action: "action", Cause: budget.ErrWallClock}, problem.Problem{Code: problem.Timeout, Message: "timed out"}},
+		{"a plain trap", &crash.Error{Action: "action", Cause: errors.New("unreachable")}, problem.Problem{Code: problem.Internal, Message: "failed: action crashed: unreachable"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -650,7 +651,7 @@ func TestADeadActionLapsesItsOperation(t *testing.T) {
 			_, err := r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), call, "{}")
 
 			require.ErrorIs(t, err, fault.ErrFailed)
-			require.Equal(t, map[string]string{"op-1": tt.want}, r.lease.reasons())
+			require.Equal(t, map[string]problem.Problem{"op-1": tt.want}, r.lease.reasons())
 		})
 	}
 }
@@ -659,7 +660,7 @@ type deathCase struct {
 	name    string
 	failure error
 	during  func()
-	want    string
+	want    problem.Problem
 }
 
 func goPanic() {
@@ -669,9 +670,9 @@ func goPanic() {
 
 func TestTheThirdCrashTellsTheDeadCallWhyItDied(t *testing.T) {
 	tests := []deathCase{
-		{name: "a trap", failure: &crash.Error{Action: "action", Cause: errors.New("unreachable")}, want: "failed: action crashed: unreachable"},
-		{name: "a wall clock stop", failure: &crash.Error{Action: "action", Cause: budget.ErrWallClock}, want: "timed out"},
-		{name: "a go panic", during: goPanic, want: "failed: call crashed: panic: runtime error: index out of range [0] with length 0"},
+		{name: "a trap", failure: &crash.Error{Action: "action", Cause: errors.New("unreachable")}, want: problem.Problem{Code: problem.Internal, Message: "failed: action crashed: unreachable"}},
+		{name: "a wall clock stop", failure: &crash.Error{Action: "action", Cause: budget.ErrWallClock}, want: problem.Problem{Code: problem.Timeout, Message: "timed out"}},
+		{name: "a go panic", during: goPanic, want: problem.Problem{Code: problem.Internal, Message: "failed: call crashed: panic: runtime error: index out of range [0] with length 0"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)
@@ -699,7 +700,7 @@ func (tt deathCase) check(t *testing.T) {
 	_, err = r.ext.Action.Action(t.Context(), demoID, "demo.act", event.UserOrigin(), call, "{}")
 
 	require.ErrorIs(t, err, fault.ErrFailed)
-	require.Equal(t, map[string]string{dead: tt.want}, r.lease.reasons())
+	require.Equal(t, map[string]problem.Problem{dead: tt.want}, r.lease.reasons())
 	require.Empty(t, r.finish.reasonOf(dead))
 	require.Equal(t, "Demo is off", r.finish.reasonOf(idle))
 }

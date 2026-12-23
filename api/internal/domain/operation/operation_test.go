@@ -38,7 +38,7 @@ func inState(
 		require.NoError(t, err)
 		return failed
 	case operation.Lapsed:
-		lapsed, err := started.Lapse(epoch(), "timed out")
+		lapsed, err := started.Lapse(epoch(), unapproved())
 		require.NoError(t, err)
 		return lapsed
 	case operation.Cancelled:
@@ -47,6 +47,10 @@ func inState(
 		return cancelled
 	}
 	return started
+}
+
+func unapproved() problem.Problem {
+	return problem.Problem{Code: problem.NeedsApproval, Message: "Git needs approval in Settings › Extensions", Extension: "git"}
 }
 
 func apply(
@@ -65,7 +69,7 @@ func apply(
 	case "fail":
 		return o.Fail(now, problem.Problem{Code: problem.Internal, Message: "boom"})
 	case "lapse":
-		return o.Lapse(now, "timed out")
+		return o.Lapse(now, unapproved())
 	case "cancel":
 		return o.Cancel(now)
 	default:
@@ -140,6 +144,8 @@ func TestOperation_Attempts(t *testing.T) {
 func TestOperation_Lapse(t *testing.T) {
 	lapsed := inState(t, operation.Lapsed)
 
+	failure := unapproved()
+	assert.Equal(t, &failure, lapsed.Error)
+	assert.Equal(t, failure.Message, lapsed.Lease.Reason)
 	assert.True(t, lapsed.Lease.Lapsed())
-	assert.Equal(t, &problem.Problem{Code: problem.Timeout, Message: "timed out"}, lapsed.Error)
 }

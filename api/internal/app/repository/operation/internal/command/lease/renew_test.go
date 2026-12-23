@@ -42,7 +42,7 @@ func (c renewCase) check(t *testing.T) {
 	clock := NewClock()
 	started := MustStart(t, ops, clock, SpecOf(LeaseID))
 	if c.lapsed {
-		_, err := lapse.Lapse(context.Background(), ops, clock, LeaseID, "timed out")
+		_, err := lapse.Lapse(context.Background(), ops, clock, LeaseID, problem.Problem{Code: problem.Timeout, Message: "timed out"})
 		require.NoError(t, err)
 	}
 	if c.cancelled {

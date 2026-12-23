@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/command/lease"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func TestLeaseKeeper(t *testing.T) {
@@ -43,7 +44,7 @@ func (c keeperCase) run(
 	case "renew":
 		_, err = keeper.Renew(ctx, LeaseID)
 	case "lapse":
-		_, err = keeper.Lapse(ctx, LeaseID, "timed out")
+		_, err = keeper.Lapse(ctx, LeaseID, problem.Problem{Code: problem.Timeout, Message: "timed out"})
 	case "all":
 		err = keeper.LapseAllOpen(ctx, "Crowbar restarted")
 	default:

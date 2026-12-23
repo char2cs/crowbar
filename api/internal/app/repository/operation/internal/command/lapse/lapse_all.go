@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/operation/internal/store"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func AllOpen(
@@ -45,6 +46,7 @@ func lapseMatching(
 	reason string,
 	matches Due,
 ) error {
+	failure := problem.Problem{Code: problem.Timeout, Message: reason}
 	all, err := tx.All(ctx)
 	if err != nil {
 		return err
@@ -53,7 +55,7 @@ func lapseMatching(
 		if !matches(op) {
 			continue
 		}
-		if _, err := lapseIn(ctx, tx, op.ID, now, reason); err != nil {
+		if _, err := lapseIn(ctx, tx, op.ID, now, failure); err != nil {
 			return err
 		}
 	}

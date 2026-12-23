@@ -103,7 +103,7 @@ func TestBeginAttemptWhileOneRuns(t *testing.T) {
 
 	ctx := context.Background()
 	_, keeper, intents := intentRepo(t)
-	_, err := keeper.Lapse(ctx, FirstID, "Crowbar restarted")
+	_, err := keeper.Lapse(ctx, FirstID, problem.Problem{Code: problem.Timeout, Message: "Crowbar restarted"})
 	require.NoError(t, err)
 
 	first, err := intents.BeginAttempt(ctx, FirstID)
@@ -131,7 +131,7 @@ func TestLapsedThreadCreateStaysOpen(t *testing.T) {
 		Origin: event.UserOrigin(),
 		Action: &call.Action{ID: "git.remove-done", Target: "folder-2"},
 	}))
-	_, err = keeper.Lapse(ctx, SecondID, "Crowbar restarted")
+	_, err = keeper.Lapse(ctx, SecondID, problem.Problem{Code: problem.Timeout, Message: "Crowbar restarted"})
 	require.NoError(t, err)
 
 	byThread, err := intents.OpenByThread(ctx, ThreadID)
@@ -180,7 +180,7 @@ func (c leaseCase) run(
 	case "renew":
 		_, err = keeper.Renew(ctx, FirstID)
 	case "lapse":
-		_, err = keeper.Lapse(ctx, FirstID, "timed out")
+		_, err = keeper.Lapse(ctx, FirstID, problem.Problem{Code: problem.Timeout, Message: "timed out"})
 	default:
 		err = keeper.LapseAllOpen(ctx, "Crowbar restarted")
 	}
@@ -203,7 +203,7 @@ func TestFinishAfterLapseIsStale(t *testing.T) {
 	t.Parallel()
 
 	repo, keeper, _ := StartedLease(t)
-	_, err := keeper.Lapse(context.Background(), FirstID, "timed out")
+	_, err := keeper.Lapse(context.Background(), FirstID, problem.Problem{Code: problem.Timeout, Message: "timed out"})
 	require.NoError(t, err)
 
 	_, err = repo.Finish(context.Background(), FirstID)

@@ -80,9 +80,9 @@ func (l *openOperations) Fail(
 func (l *openOperations) Lapse(
 	ctx context.Context,
 	id string,
-	reason string,
+	failure problem.Problem,
 ) error {
-	err := l.Lease.Lapse(ctx, id, reason)
+	err := l.Lease.Lapse(ctx, id, failure)
 	if err == nil || problem.CodeOf(err) == problem.Conflict {
 		l.release(id)
 	}

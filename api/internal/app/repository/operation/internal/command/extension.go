@@ -16,6 +16,7 @@ import (
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -61,9 +62,9 @@ func (e *Extension) Hold(
 func (e *Extension) Lapse(
 	ctx context.Context,
 	id string,
-	reason string,
+	failure problem.Problem,
 ) error {
-	_, err := e.leases.Lapse(ctx, id, reason)
+	_, err := e.leases.Lapse(ctx, id, failure)
 	return err
 }
 

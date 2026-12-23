@@ -44,7 +44,7 @@ func (c succeedCase) check(t *testing.T) {
 	clock := NewClock()
 	MustStart(t, ops, clock, SpecOf(succeedID))
 	if c.lapse {
-		_, err := lapsepkg.Lapse(context.Background(), ops, clock, succeedID, "Crowbar restarted")
+		_, err := lapsepkg.Lapse(context.Background(), ops, clock, succeedID, problem.Problem{Code: problem.Timeout, Message: "Crowbar restarted"})
 		require.NoError(t, err)
 	}
 

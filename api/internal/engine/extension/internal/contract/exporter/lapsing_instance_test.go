@@ -22,7 +22,7 @@ var errLapseStore = errors.New("lapse store down")
 
 type recordingLease struct {
 	idleLease
-	lapsed map[string]string
+	lapsed map[string]problem.Problem
 	dead   []error
 	err    error
 }
@@ -30,9 +30,9 @@ type recordingLease struct {
 func (r *recordingLease) Lapse(
 	ctx context.Context,
 	id string,
-	reason string,
+	failure problem.Problem,
 ) error {
-	r.lapsed[id] = reason
+	r.lapsed[id] = failure
 	r.dead = append(r.dead, ctx.Err())
 	return r.err
 }
@@ -44,14 +44,14 @@ type lapseCase struct {
 	failure  error
 	results  []any
 	leaseErr error
-	want     map[string]string
+	want     map[string]problem.Problem
 	joined   bool
 }
 
 func (c lapseCase) check(
 	t *testing.T,
 ) {
-	lease := &recordingLease{lapsed: map[string]string{}, err: c.leaseErr}
+	lease := &recordingLease{lapsed: map[string]problem.Problem{}, err: c.leaseErr}
 	instance := &fakeInstance{err: c.failure, results: c.results}
 	instance.inspect = func(ctx context.Context) {
 		for _, id := range c.starts {
@@ -78,21 +78,25 @@ func (c lapseCase) check(
 
 func TestADeadCallLapsesItsOperation(t *testing.T) {
 	trapped := errors.New("call action crashed: unreachable")
+	crashed := problem.Problem{Code: problem.Internal, Message: trapped.Error()}
+	timedOut := problem.Problem{Code: problem.Timeout, Message: "timed out"}
+	away := problem.New(problem.Unavailable, "git is restarting")
 	ok := []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{}}
 	failed := []any{witabi.Result[wittypes.ActionResult, wittypes.Error]{Failed: true, Err: wittypes.ErrorFailed{Value: "no"}}}
 	tests := []lapseCase{
-		{name: "a trap carries its text", entry: "op-1", failure: trapped, want: map[string]string{"op-1": trapped.Error()}},
-		{name: "a wall clock stop timed out", entry: "op-1", failure: budget.ErrWallClock, want: map[string]string{"op-1": "timed out"}},
-		{name: "a passed deadline timed out", entry: "op-1", failure: context.DeadlineExceeded, want: map[string]string{"op-1": "timed out"}},
-		{name: "a missing grant asks for approval", entry: "op-1", failure: verdict.Unapproved{Reason: "needs approval: x"}, want: map[string]string{"op-1": "Demo needs approval in Settings › Extensions"}},
-		{name: "an operation started by the call", starts: []string{"op-2"}, failure: trapped, want: map[string]string{"op-2": trapped.Error()}},
-		{name: "every operation the call was given or started", entry: "op-1", starts: []string{"op-2", "op-3"}, failure: trapped, want: map[string]string{"op-1": trapped.Error(), "op-2": trapped.Error(), "op-3": trapped.Error()}},
-		{name: "a closed operation does not stop the others", starts: []string{"op-2", "op-3"}, failure: trapped, leaseErr: problem.New(problem.Conflict, "closed"), want: map[string]string{"op-2": trapped.Error(), "op-3": trapped.Error()}},
-		{name: "a call without an operation", failure: trapped, want: map[string]string{}},
-		{name: "an error the guest returns", entry: "op-1", results: failed, want: map[string]string{}},
-		{name: "a success", entry: "op-1", results: ok, want: map[string]string{}},
-		{name: "a closed operation is ignored", entry: "op-1", failure: trapped, leaseErr: problem.New(problem.Conflict, "closed"), want: map[string]string{"op-1": trapped.Error()}},
-		{name: "another lapse failure is joined", entry: "op-1", failure: trapped, leaseErr: errLapseStore, want: map[string]string{"op-1": trapped.Error()}, joined: true},
+		{name: "a trap carries its text", entry: "op-1", failure: trapped, want: map[string]problem.Problem{"op-1": crashed}},
+		{name: "a cause keeps its own code", entry: "op-1", failure: away, want: map[string]problem.Problem{"op-1": {Code: problem.Unavailable, Message: away.Error()}}},
+		{name: "a wall clock stop timed out", entry: "op-1", failure: budget.ErrWallClock, want: map[string]problem.Problem{"op-1": timedOut}},
+		{name: "a passed deadline timed out", entry: "op-1", failure: context.DeadlineExceeded, want: map[string]problem.Problem{"op-1": timedOut}},
+		{name: "a missing grant asks for approval", entry: "op-1", failure: verdict.Unapproved{Reason: "needs approval: x"}, want: map[string]problem.Problem{"op-1": {Code: problem.NeedsApproval, Message: "Demo needs approval in Settings › Extensions", Extension: "git"}}},
+		{name: "an operation started by the call", starts: []string{"op-2"}, failure: trapped, want: map[string]problem.Problem{"op-2": crashed}},
+		{name: "every operation the call was given or started", entry: "op-1", starts: []string{"op-2", "op-3"}, failure: trapped, want: map[string]problem.Problem{"op-1": crashed, "op-2": crashed, "op-3": crashed}},
+		{name: "a closed operation does not stop the others", starts: []string{"op-2", "op-3"}, failure: trapped, leaseErr: problem.New(problem.Conflict, "closed"), want: map[string]problem.Problem{"op-2": crashed, "op-3": crashed}},
+		{name: "a call without an operation", failure: trapped, want: map[string]problem.Problem{}},
+		{name: "an error the guest returns", entry: "op-1", results: failed, want: map[string]problem.Problem{}},
+		{name: "a success", entry: "op-1", results: ok, want: map[string]problem.Problem{}},
+		{name: "a closed operation is ignored", entry: "op-1", failure: trapped, leaseErr: problem.New(problem.Conflict, "closed"), want: map[string]problem.Problem{"op-1": crashed}},
+		{name: "another lapse failure is joined", entry: "op-1", failure: trapped, leaseErr: errLapseStore, want: map[string]problem.Problem{"op-1": crashed}, joined: true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)
@@ -111,7 +115,7 @@ type exportCase struct {
 func (c exportCase) check(
 	t *testing.T,
 ) {
-	lease := &recordingLease{lapsed: map[string]string{}}
+	lease := &recordingLease{lapsed: map[string]problem.Problem{}}
 	instance := &fakeInstance{err: fault.ErrFailed}
 	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, lease, "git", "Demo")
 	built := userContext(t)
