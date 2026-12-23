@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
+
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
@@ -448,4 +450,28 @@ func TestNewHub_ALookAgainStopsAFileScopeThatIsStillStarting(t *testing.T) {
 		return slices.Contains(threads.entries(), "unwatch t1")
 	}, wireDeadline, time.Millisecond)
 	c.subscribe("files:t1")
+}
+
+func (f fakeTree) ShownFolder(
+	context.Context,
+	string,
+	string,
+) (
+	folderview.View,
+	bool,
+	error,
+) {
+	return folderview.View{}, false, nil
+}
+
+func (f fakeTree) ShownThread(
+	context.Context,
+	string,
+	string,
+) (
+	folderview.ThreadView,
+	bool,
+	error,
+) {
+	return folderview.ThreadView{}, false, nil
 }

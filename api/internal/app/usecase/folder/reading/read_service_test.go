@@ -142,3 +142,27 @@ func TestIcon(t *testing.T) {
 		})
 	}
 }
+
+func (f fakeReads) ShownFolder(
+	context.Context,
+	string,
+	string,
+) (
+	structure.ReadFolder,
+	bool,
+	error,
+) {
+	return structure.ReadFolder{}, false, nil
+}
+
+func (f fakeReads) ShownThread(
+	context.Context,
+	string,
+	string,
+) (
+	structure.ReadThread,
+	bool,
+	error,
+) {
+	return structure.ReadThread{}, false, nil
+}

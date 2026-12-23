@@ -49,12 +49,7 @@ func (r *Reads) Placement(
 	found bool,
 	err error,
 ) {
-	held, err := r.rows.Get(ctx, space)
-	if err != nil {
-		return domainfolder.Placement{}, false, err
-	}
-	at, found = held.Tree.Placement(thread)
-	return at, found, nil
+	return r.rows.PlacementOf(ctx, space, thread)
 }
 
 func (r *Reads) Placements(

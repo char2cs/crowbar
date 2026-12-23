@@ -3,6 +3,7 @@ package reading
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/listing"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/rule"
@@ -65,6 +66,152 @@ func (s *treeReader) Tree(
 		Folders: folders,
 		Threads: threadViews(held.Tree, ids, hidden),
 	}, nil
+}
+
+func (s *treeReader) ShownFolder(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	shown listing.Folder,
+	found bool,
+	err error,
+) {
+	stored, found, err := s.folders.Folder(ctx, space, id)
+	if err != nil || !found {
+		return listing.Folder{}, false, wrapOne(space, id, err)
+	}
+	hidden, err := s.hidden(ctx, space, id, stored.Parent)
+	if err != nil || hidden {
+		return listing.Folder{}, false, wrapOne(space, id, err)
+	}
+	deny, err := s.inheritedFileWrite(ctx, space, stored)
+	if err != nil {
+		return listing.Folder{}, false, wrapOne(space, id, err)
+	}
+	return listing.Folder{
+		Folder:       stored,
+		OwnerEnabled: stored.Owner().IsUser() || s.owners.On(rule.OwnerOf(stored)),
+		FileWrite:    deny,
+	}, true, nil
+}
+
+func (s *treeReader) ShownThread(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	shown listing.Thread,
+	found bool,
+	err error,
+) {
+	placement, found, err := s.folders.Placement(ctx, space, thread.ID(id))
+	if err != nil || !found {
+		return listing.Thread{}, false, wrapOne(space, id, err)
+	}
+	hidden, err := s.hidden(ctx, space, id, placement.Parent())
+	if err != nil || hidden {
+		return listing.Thread{}, false, wrapOne(space, id, err)
+	}
+	return listing.Thread{ID: id, Placement: placement}, true, nil
+}
+
+func wrapOne(
+	space string,
+	id string,
+	err error,
+) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("structure: read %s of %s: %w", id, space, err)
+}
+
+func (s *treeReader) hidden(
+	ctx context.Context,
+	space string,
+	id string,
+	parent string,
+) (
+	hidden bool,
+	err error,
+) {
+	roots, err := s.hiddenRoots(ctx, space)
+	if err != nil || len(roots) == 0 {
+		return false, err
+	}
+	if slices.Contains(roots, spaceLevel) {
+		return true, nil
+	}
+	seen := map[string]struct{}{}
+	for current := id; current != spaceLevel; {
+		if slices.Contains(roots, current) {
+			return true, nil
+		}
+		if _, looped := seen[current]; looped {
+			return false, nil
+		}
+		seen[current] = struct{}{}
+		current = parent
+		parent, err = s.parentOf(ctx, space, current)
+		if err != nil {
+			return false, err
+		}
+	}
+	return false, nil
+}
+
+func (s *treeReader) parentOf(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	parent string,
+	err error,
+) {
+	if id == spaceLevel {
+		return spaceLevel, nil
+	}
+	placement, placed, err := s.folders.Placement(ctx, space, thread.ID(id))
+	if err != nil {
+		return "", err
+	}
+	if placed {
+		return placement.Parent(), nil
+	}
+	held, _, err := s.folders.Folder(ctx, space, id)
+	return held.Parent, err
+}
+
+func (s *treeReader) inheritedFileWrite(
+	ctx context.Context,
+	space string,
+	from domainfolder.Folder,
+) (
+	deny listing.FileWrite,
+	err error,
+) {
+	current := from
+	seen := map[string]struct{}{}
+	for current.Owner().IsUser() {
+		if _, looped := seen[current.ID]; looped || current.Parent == spaceLevel {
+			return listing.FileWrite{}, nil
+		}
+		seen[current.ID] = struct{}{}
+		held, found, readErr := s.folders.Folder(ctx, space, current.Parent)
+		if readErr != nil || !found {
+			return listing.FileWrite{}, readErr
+		}
+		current = held
+	}
+	rules, err := s.extensions.ConstraintsByFolder(ctx, rule.OwnerOf(current))
+	if err != nil {
+		return listing.FileWrite{}, fmt.Errorf("constraints of folder %s: %w", current.ID, err)
+	}
+	if denied, found := rule.DeniedFileWrite(rules[current.ID]); found {
+		return listing.FileWrite{Denied: true, Reason: denied.Reason}, nil
+	}
+	return listing.FileWrite{}, nil
 }
 
 func (s *treeReader) hiddenRoots(

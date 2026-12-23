@@ -35,6 +35,59 @@ func (s *readService) Tree(
 	return snapshotOf(read), nil
 }
 
+func (s *readService) ShownFolder(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	view folderview.View,
+	found bool,
+	err error,
+) {
+	if err = folderargument.RequireSpaceAndID(space, id); err != nil {
+		return folderview.View{}, false, err
+	}
+	shown, found, err := s.reads.ShownFolder(ctx, space, id)
+	if err != nil {
+		return folderview.View{}, false, fmt.Errorf("folder: read %s: %w", id, err)
+	}
+	if !found {
+		return folderview.View{}, false, nil
+	}
+	return folderview.ViewOf(shown.Folder, factsOf(shown)), true, nil
+}
+
+func (s *readService) ShownThread(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	view folderview.ThreadView,
+	found bool,
+	err error,
+) {
+	if err = folderargument.RequireSpaceAndID(space, id); err != nil {
+		return folderview.ThreadView{}, false, err
+	}
+	shown, found, err := s.reads.ShownThread(ctx, space, id)
+	if err != nil {
+		return folderview.ThreadView{}, false, fmt.Errorf("folder: read thread %s: %w", id, err)
+	}
+	if !found {
+		return folderview.ThreadView{}, false, nil
+	}
+	return folderview.ThreadViewOf(shown.ID, shown.Placement), true, nil
+}
+
+func factsOf(
+	shown structure.ReadFolder,
+) folderview.Facts {
+	return folderview.Facts{
+		Enabled:   shown.OwnerEnabled,
+		WriteDeny: folderview.WriteDenyView{Denied: shown.FileWrite.Denied, Reason: shown.FileWrite.Reason},
+	}
+}
+
 func (s *readService) Icon(
 	ctx context.Context,
 	space string,
@@ -60,10 +113,7 @@ func snapshotOf(
 	facts := make(map[string]folderview.Facts, len(read.Folders))
 	for _, shown := range read.Folders {
 		sources = append(sources, shown.Folder)
-		facts[shown.ID] = folderview.Facts{
-			Enabled:   shown.OwnerEnabled,
-			WriteDeny: folderview.WriteDenyView{Denied: shown.FileWrite.Denied, Reason: shown.FileWrite.Reason},
-		}
+		facts[shown.ID] = factsOf(shown)
 	}
 	return Snapshot{
 		Rev:     read.Rev,
