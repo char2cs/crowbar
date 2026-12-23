@@ -1,5 +1,5 @@
 package submission
 
 type FolderValues struct {
-	DropBranch bool   `json:"dropBranch"`
+	DropBranch bool `json:"dropBranch"`
 }
