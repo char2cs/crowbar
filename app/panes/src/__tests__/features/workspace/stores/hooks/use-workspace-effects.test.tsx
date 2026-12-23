@@ -8,6 +8,8 @@ import {
   createWorkspaceStore,
   type WorkspaceStore,
 } from '@/features/workspace/stores/workspace-store'
+import { putEntities, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { heldScopes, streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import {
   loadProjects,
@@ -123,6 +125,24 @@ describe('useWorkspaceEffects across a workspace switch', () => {
     await waitFor(() => expect(home.getState().fileTreeStatus).toBe('ready'))
 
     expect(held()).toContain('files:home-ws')
+  })
+
+  it('loads nothing of a thread still being set up until it is ready', async () => {
+    const setting = createWorkspaceStore('ws-new')
+    const threadIs = (state: 'pending' | 'ready') =>
+      putEntities('thread', [threadRecord({ thread: 'ws-new', spaceId: 'p1', state })])
+    knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws-new' })
+    act(() => threadIs('pending'))
+    render(<Feeds store={setting} active />)
+
+    expect(fetchFileTree).not.toHaveBeenCalled()
+    expect(held()).toEqual([])
+
+    act(() => threadIs('ready'))
+
+    await waitFor(() => expect(setting.getState().fileTreeStatus).toBe('ready'))
+    expect(fetchFileTree).toHaveBeenCalledWith('ws-new')
+    resetEntities()
   })
 
   it('waits until the thread is listed before loading anything', async () => {

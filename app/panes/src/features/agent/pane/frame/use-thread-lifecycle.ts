@@ -17,6 +17,7 @@ import type { ThreadSignpost } from '@/features/agent/composer/signpost/thread-s
 const THREAD = 'thread'
 const FAILED = 'failed'
 const PENDING = 'pending'
+const STILL_OPEN: readonly string[] = ['accepted', 'running']
 const ENDED_BADLY: readonly string[] = [FAILED, 'lapsed']
 
 function retryFailed(space: ThreadSpace, threadId: string): void {
@@ -54,10 +55,23 @@ function isStarting(threadId: string): boolean {
   )
 }
 
+function isOpening(threadId: string): boolean {
+  return Object.values(operationsState().ops).some(
+    (op) =>
+      op.kind === 'thread.create' && op.threadId === threadId && STILL_OPEN.includes(op.state),
+  )
+}
+
 export function useThreadDeleting(threadId: string): boolean {
   return useSyncExternalStore(subscribeOperations, () =>
     deletingThreads(operationsState()).has(threadId),
   )
+}
+
+export function useThreadPending(hostId: string, threadId: string): boolean {
+  const state = useStore(entityStore, (s) => entityOf(s, THREAD, hostId, threadId)?.state)
+  const opening = useSyncExternalStore(subscribeOperations, () => isOpening(threadId))
+  return state ? state === PENDING : opening
 }
 
 export function useThreadLifecycle(
