@@ -6,9 +6,20 @@ given:
   - engine: {owner: app}
 when:
   - click: {target: sidebar-settings}
-  - click: {target: rail-extension-git}
-  - click: {target: switch-git.compactGitStatusBadges}
+  - only-in: [steady, ext-crash]
+    click: {target: rail-extension-git}
+  - only-in: [steady, ext-crash]
+    click: {target: switch-git.compactGitStatusBadges}
+  - only-in: [ext-off]
+    click: {target: rail-extensions}
 then:
-  - shell: {id: settings, text: extension-git, deadline: 10s}
-  - shell: {id: "settings-row:git.compactGitStatusBadges", text: "on", deadline: 10s}
-  - shell: {id: "settings-row:git.showGitStatusInFileTree", text: "on", deadline: 10s}
+  - only-in: [steady, ext-crash]
+    shell: {id: settings, text: extension-git, deadline: 10s}
+  - only-in: [steady, ext-crash]
+    shell: {id: "settings-row:git.compactGitStatusBadges", text: "on", deadline: 10s}
+  - only-in: [steady, ext-crash]
+    shell: {id: "settings-row:git.showGitStatusInFileTree", text: "on", deadline: 10s}
+  - only-in: [ext-off]
+    shell: {id: "settings-row:git", deadline: 10s}
+  - only-in: [ext-off]
+    shell: {id: "target:rail-extension-git", present: false, deadline: 10s}
