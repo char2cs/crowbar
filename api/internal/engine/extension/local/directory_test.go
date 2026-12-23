@@ -9,13 +9,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"io"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/loader"
@@ -72,7 +69,7 @@ const (
 func newLocal(
 	home string,
 ) local.Local {
-	return local.New(home, filepath.Join(home, "extension.db"), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return local.New(home, filepath.Join(home, "extension.db"))
 }
 
 func queuedNames(
@@ -246,8 +243,6 @@ func (c authorCase) check(t *testing.T) {
 	require.Equal(t, c.want, got)
 }
 
-const changeDeadline = 10 * time.Second
-
 func queue(
 	t *testing.T,
 	home string,
@@ -329,18 +324,23 @@ func TestLocalSettlesQueuedFiles(t *testing.T) {
 	assert.FileExists(t, filepath.Join(home, "incoming", "failed", "b.crowbar-ext"))
 }
 
-func TestLocalChanges_SignalsAQueuedFile(t *testing.T) {
+func TestLocalFolder_IsWhereQueuedFilesArrive(t *testing.T) {
 	home := t.TempDir()
-	changes := newLocal(home).Changes(t.Context())
+	held := newLocal(home)
 
-	queue(t, home, queuedPackageName, []byte("x"))
+	dir, err := held.Folder()
 
-	select {
-	case _, open := <-changes:
-		assert.True(t, open)
-	case <-time.After(changeDeadline):
-		t.Fatal("no change signalled")
-	}
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Dir(queue(t, home, queuedPackageName, []byte("x"))), dir)
+}
+
+func TestLocalFolder_FailsWhereItCannotExist(t *testing.T) {
+	home := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(home, []byte("x"), 0o600))
+
+	_, err := newLocal(home).Folder()
+
+	require.Error(t, err)
 }
 
 func seedDatabase(

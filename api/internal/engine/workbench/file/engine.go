@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/sink"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/tree"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/follow"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/registry"
 )
 
@@ -23,7 +24,7 @@ func New(
 	dispatcher := sink.New(emitter)
 	return &Engine{
 		registry: registry.NewRegistry(ctx, registry.NewTreeProcs(dispatcher, ignoreSkip), registry.SystemTimer),
-		host:     watch.NewHost(ctx, dispatcher, watch.NewFileProc),
+		host:     watch.NewHost(ctx, dispatcher, follow.NewFile),
 	}
 }
 
@@ -144,6 +145,16 @@ func (e *Engine) UnwatchFile(
 	path string,
 ) {
 	e.host.Unwatch(path)
+}
+
+func (e *Engine) Arrivals(
+	ctx context.Context,
+	dir string,
+) (
+	signals <-chan struct{},
+	err error,
+) {
+	return follow.Arrivals(ctx, dir)
 }
 
 func (e *Engine) Close() {

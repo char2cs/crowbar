@@ -1,6 +1,7 @@
-package watch_test
+package follow_test
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,8 +11,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/document"
 	"github.com/char2cs/crowbar/api/internal/domain/filechange"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/follow"
 )
 
 const emitBound = 10 * time.Second
@@ -22,7 +25,7 @@ func followFile(
 ) (changes chan filechange.Type) {
 	t.Helper()
 	changes = make(chan filechange.Type, 64)
-	w := watch.NewFileProc(path, func(change filechange.Type) { changes <- change })
+	w := follow.NewFile(path, func(change filechange.Type) { changes <- change })
 	require.NoError(t, w.Start(t.Context()))
 	t.Cleanup(w.Stop)
 	return changes
@@ -136,7 +139,7 @@ func TestFileWatcher_EmitsNothingAfterStop(t *testing.T) {
 	a := filepath.Join(t.TempDir(), "a.md")
 	writeFile(t, a, "v1\n")
 	stopped := make(chan struct{})
-	w := watch.NewFileProc(a, func(filechange.Type) {
+	w := follow.NewFile(a, func(filechange.Type) {
 		select {
 		case <-stopped:
 			t.Error("emit after Stop returned")
@@ -180,4 +183,35 @@ func openDescriptors(
 	names, err := f.Readdirnames(-1)
 	require.NoError(t, err)
 	return len(names)
+}
+
+type eventSink chan filechange.Event
+
+func (s eventSink) OnFileChange(
+	_ context.Context,
+	evt filechange.Event,
+) {
+	select {
+	case s <- evt:
+	default:
+	}
+}
+
+func TestNewFile_HostFollowsRealFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "doc.md")
+	writeFile(t, path, "a")
+	sink := make(eventSink, 1)
+	host := watch.NewHost(t.Context(), sink, follow.NewFile)
+	t.Cleanup(host.Close)
+	require.NoError(t, host.Watch(path))
+
+	writeFile(t, path, "b")
+
+	select {
+	case evt := <-sink:
+		assert.Equal(t, path, evt.Path)
+		assert.Equal(t, document.AuthorityHost, evt.Authority)
+	case <-time.After(emitBound):
+		t.Fatal("no change reported")
+	}
 }

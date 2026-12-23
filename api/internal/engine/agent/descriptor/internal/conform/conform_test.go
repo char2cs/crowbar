@@ -668,9 +668,11 @@ func TestFlagsStep_EveryDeclaredFlagInTheHelpPasses(t *testing.T) {
 func TestCLIRun_ACLIThatFailsItsVersionAndHelpProbesIsReportedForBoth(t *testing.T) {
 	bin, err := os.Executable()
 	require.NoError(t, err)
+	failing, err := exec.LookPath("false")
+	require.NoError(t, err)
 
 	report := Run(t, Scenario{Descriptor: "descriptor.yaml", Transcript: "healthy", Edit: func(doc string) string {
-		return strings.Replace(doc, "cmd: "+bin, "cmd: /bin/false", 1)
+		return strings.Replace(doc, "cmd: "+bin, "cmd: "+failing, 1)
 	}})
 
 	version := StepNamed(t, report, "version")

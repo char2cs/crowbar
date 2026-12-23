@@ -41,6 +41,13 @@ func (f *fakeQueueFiles) Pending(
 	return append([]entry.QueueEntry(nil), f.entries...), f.fail
 }
 
+func (f *fakeQueueFiles) Folder() (
+	dir string,
+	err error,
+) {
+	return "incoming", nil
+}
+
 type fakeQueueSettler struct {
 	journal *journal
 	fail    error
