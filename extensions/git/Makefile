@@ -22,6 +22,7 @@ UI_DIR := ui
 ID = $(shell sed -n 's/^id:[[:space:]]*\([^[:space:]#]*\).*/\1/p' $(MANIFEST))
 VERSION = $(shell sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' $(MANIFEST))
 BINDINGS := internal/bindings
+GUEST_EXPORTS := $(BINDINGS)/crowbar/extension/guest/guest.wasm.go
 
 ROOT := $(abspath ../..)
 ARTIFACT := $(ROOT)/tools/scripts/artifact.sh
@@ -72,6 +73,9 @@ fetch: check-tools wit-artifact
 bindings: fetch
 	rm -rf $(BINDINGS)
 	go run go.bytecodealliance.org/cmd/wit-bindgen-go@$(WIT_BINDGEN_GO_VERSION) generate -w $(WIT_WORLD) -o $(BINDINGS) -p "$$(go list -m)/$(BINDINGS)" $(WORK)/wit
+	awk -v module="$$(go list -m)" -f scripts/free-params.awk $(GUEST_EXPORTS) >$(WORK)/guest.wasm.go
+	mv $(WORK)/guest.wasm.go $(GUEST_EXPORTS)
+	test "$$(grep -c 'handover.Free(' $(GUEST_EXPORTS))" -eq 5
 
 vet-handwritten: bindings
 	go vet $$(go list ./... | grep -v '/$(BINDINGS)/')
