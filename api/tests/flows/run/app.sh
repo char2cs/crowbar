@@ -17,7 +17,8 @@ CROWBAR_FLOWS_DBUS=$(tool_path dbus-daemon)
 CROWBAR_FLOWS_XWD=$(tool_path xwd)
 if [[ $(uname -s) == Linux ]]; then
 	CROWBAR_FLOWS_KEYRING=$(tool_path gnome-keyring-daemon)
-	export CROWBAR_FLOWS_KEYRING
+	CROWBAR_FLOWS_SECRET_TOOL=$(tool_path secret-tool)
+	export CROWBAR_FLOWS_KEYRING CROWBAR_FLOWS_SECRET_TOOL
 fi
 
 out=$(flows_out_dir)

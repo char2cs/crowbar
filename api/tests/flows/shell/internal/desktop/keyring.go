@@ -12,6 +12,8 @@ import (
 )
 
 const (
+	secretTarget      = "default"
+	secretApplication = "rust-keyring"
 	keyringPassword   = "throwaway\n"
 	keyringLogPattern = "keyring-*.log"
 	busAddressPrefix  = "DBUS_SESSION_BUS_ADDRESS="
@@ -39,6 +41,25 @@ func UnlockKeyring(
 	if runErr := cmd.Run(); runErr != nil {
 		written, readErr := os.ReadFile(filepath.Clean(said.Name()))
 		return errors.Join(fmt.Errorf("unlock keyring: %w", runErr), fmt.Errorf("%w%s", errKeyringSaid, written), readErr)
+	}
+	return nil
+}
+
+func StoreSecret(
+	ctx context.Context,
+	tool string,
+	bus string,
+	env []string,
+	service string,
+	account string,
+	value string,
+) error {
+	cmd := exec.CommandContext(ctx, tool, "store", "--label="+account+"@"+service,
+		"service", service, "username", account, "target", secretTarget, "application", secretApplication)
+	cmd.Env = append(slices.Clone(env), busAddressPrefix+bus)
+	cmd.Stdin = strings.NewReader(value)
+	if said, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("store secret %s: %w: %s", account, err, said)
 	}
 	return nil
 }

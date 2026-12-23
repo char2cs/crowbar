@@ -41,3 +41,20 @@ func TestUnlockKeyringReportsWhatTheDaemonSaid(t *testing.T) {
 	err := desktop.UnlockKeyring(context.Background(), binary, "unix:path=/sandbox", nil)
 	require.ErrorContains(t, err, "no control directory")
 }
+
+func TestStoreSecretFilesTheValueTheWayTheAppLooksItUp(t *testing.T) {
+	binary, dir := keyringStub(t, "cat > value\necho \"$DBUS_SESSION_BUS_ADDRESS $*\" > seen\n")
+	require.NoError(t, desktop.StoreSecret(context.Background(), binary, "unix:path=/sandbox", nil, "svc", "old", "hidden"))
+	value, err := os.ReadFile(filepath.Join(dir, "value"))
+	require.NoError(t, err)
+	require.Equal(t, "hidden", string(value))
+	seen, err := os.ReadFile(filepath.Join(dir, "seen"))
+	require.NoError(t, err)
+	require.Equal(t, "unix:path=/sandbox store --label=old@svc service svc username old target default application rust-keyring\n", string(seen))
+}
+
+func TestStoreSecretReportsWhatTheToolSaid(t *testing.T) {
+	binary, _ := keyringStub(t, "echo 'no collection' >&2\nexit 1\n")
+	err := desktop.StoreSecret(context.Background(), binary, "unix:path=/sandbox", nil, "svc", "old", "hidden")
+	require.ErrorContains(t, err, "no collection")
+}

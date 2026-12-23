@@ -33,12 +33,14 @@ const (
 	defaultXprop   = "xprop"
 	defaultDBus    = "dbus-daemon"
 	defaultKeyring = "gnome-keyring-daemon"
+	defaultSecrets = "secret-tool"
 	envBusAddress  = "DBUS_SESSION_BUS_ADDRESS"
 )
 
 var (
-	ErrExitedEarly = errors.New("shell: exited before the driver was ready")
-	ErrNoBus       = errors.New("shell: no dbus-daemon to give it a session bus")
+	ErrNoSecretTool = errors.New("shell: no secret-tool to fill its keyring")
+	ErrExitedEarly  = errors.New("shell: exited before the driver was ready")
+	ErrNoBus        = errors.New("shell: no dbus-daemon to give it a session bus")
 )
 
 func NewLauncher(
@@ -65,6 +67,9 @@ func NewLauncher(
 		if err != nil {
 			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
+		if err = fillKeyring(ctx, config, home, bus, helpers); err != nil {
+			return desk.Shell{}, nil, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus())
+		}
 		display, release, err := openDisplay(ctx, config, bus, helpers)
 		if err != nil {
 			return desk.Shell{}, nil, abandoned(ctx, tag, config.Timeouts.Stop, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus()))
@@ -90,6 +95,29 @@ func NewLauncher(
 			Log:         log,
 		}, leavingNothing(instance.Stop, tag, config.Timeouts.Stop), nil
 	}
+}
+
+func fillKeyring(
+	ctx context.Context,
+	config Config,
+	home sandbox.Home,
+	bus string,
+	env []string,
+) error {
+	secrets, err := desk.Secrets(home)
+	if err != nil || len(secrets) == 0 {
+		return err
+	}
+	tool := toolOf(config.Secrets, defaultSecrets)
+	if tool == "" {
+		return ErrNoSecretTool
+	}
+	for _, secret := range secrets {
+		if err = desktop.StoreSecret(ctx, tool, bus, env, secret.Service, secret.Account, secret.Value); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func screenshotsOf(

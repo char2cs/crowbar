@@ -18,6 +18,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant/channel"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/endpoint"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/shipped"
 )
 
 const hostsDirName = "hosts"
@@ -45,6 +46,7 @@ func (l Live) startHosts(
 	ctx context.Context,
 	declared []arrange.Fixture,
 	workdir string,
+	app sandbox.Home,
 	scope *ledger.Scope,
 	stack *Cleanups,
 ) (
@@ -53,7 +55,7 @@ func (l Live) startHosts(
 ) {
 	hosts = map[string]endpoint.Host{}
 	for _, remote := range remoteHosts(declared) {
-		if hosts[remote.Name], err = l.startHost(ctx, remote, workdir, scope, stack); err != nil {
+		if hosts[remote.Name], err = l.startHost(ctx, remote, workdir, app, scope, stack); err != nil {
 			return nil, fmt.Errorf("start host %q: %w", remote.Name, err)
 		}
 	}
@@ -64,6 +66,7 @@ func (l Live) startHost(
 	ctx context.Context,
 	remote arrange.HostFixture,
 	workdir string,
+	app sandbox.Home,
 	scope *ledger.Scope,
 	stack *Cleanups,
 ) (
@@ -94,7 +97,11 @@ func (l Live) startHost(
 		}
 	}
 	prepared := boot.HostBoot{Name: remote.Name, Home: home, Engine: engineHost, Url: url, Binary: binary, Version: version}
-	return l.pairHost(ctx, prepared, scope, stack)
+	started, err = l.pairHost(ctx, prepared, scope, stack)
+	if err != nil || !remote.Paired {
+		return started, err
+	}
+	return started, l.seedPairedApp(ctx, app, prepared, scope)
 }
 
 func (l Live) pairHost(
@@ -122,6 +129,25 @@ func (l Live) pairHost(
 		scope.Set(arrange.HostCode(prepared.Name), code)
 	}
 	return endpoint.Host{Link: link, Commands: cli}, nil
+}
+
+func (l Live) seedPairedApp(
+	ctx context.Context,
+	app sandbox.Home,
+	prepared boot.HostBoot,
+	scope *ledger.Scope,
+) error {
+	cli := domaincli.CLI{Binary: prepared.Binary.Path, Dir: sandbox.LaunchDir, Env: prepared.Home.Env(nil)}
+	code, err := mintFor(ctx, cli, prepared.Url)
+	if err != nil {
+		return err
+	}
+	link, err := channel.DeviceLinkTo(prepared.Url, prepared.Home.TLSCert())
+	if err != nil {
+		return err
+	}
+	old := shipped.Old{Name: prepared.Name, Address: prepared.Url, Cert: prepared.Home.TLSCert(), Code: code, Link: link}
+	return shipped.PairedHost(ctx, l.config.Resolver, app, old)
 }
 
 func mintFor(

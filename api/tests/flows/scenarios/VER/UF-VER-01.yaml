@@ -3,10 +3,14 @@ surfaces: [api, shell]
 variants: [steady]
 given:
   - space: main
-  - hosts: [{name: old, build: develop-release, tls: true}]
+  - hosts:
+      - {name: old, build: develop-release, tls: true, paired: true}
+      - {name: older, build: develop-release, tls: true}
 when:
   - host: old
     get: {action: hello.get, args: {client-revision: 1}, expect: {status: 200}}
+  - surface: shell
+    shell-wait: {id: "host:old", text: Update Crowbar on this host, deadline: 30s}
   - surface: shell
     click: {target: sidebar-settings}
   - surface: shell
@@ -16,22 +20,18 @@ when:
   - surface: shell
     shell-wait: {id: modal, text: pairing, deadline: 10s}
   - surface: shell
-    type: old
+    type: older
   - surface: shell
     key: tab
   - surface: shell
-    type: "${host.old.url}"
-  - surface: shell
-    key: enter
-  - surface: shell
-    shell-wait: {id: "target:pair-secondary", deadline: 10s}
-  - surface: shell
-    click: {target: pair-primary}
-  - surface: shell
-    type: "${host.old.code}"
+    type: "${host.older.url}"
   - surface: shell
     key: enter
 then:
+  - shell: {id: "modal-field:error", text: Update Crowbar on this host, deadline: 30s}
+  - shell: {id: "host:older", present: false}
   - shell: {id: "host:old", text: Update Crowbar on this host, deadline: 30s}
+  - host: older
+    get: {action: legacy.client.list, expect: {status: 200, /data: []}}
   - host: old
     get: {action: hello.get, args: {client-revision: 1}, expect: {status: 200}}

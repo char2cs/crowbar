@@ -127,7 +127,7 @@ func (l Live) assemble(
 	if err != nil {
 		return stage.Session{}, nil, err
 	}
-	session, err = l.populate(ctx, job, session, placement, stack)
+	session, err = l.populate(ctx, job, session, placement, home, stack)
 	if err != nil {
 		return stage.Session{}, nil, err
 	}

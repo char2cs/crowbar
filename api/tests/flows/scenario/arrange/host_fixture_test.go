@@ -17,6 +17,8 @@ func TestHostFixtureValidate(t *testing.T) {
 	}{
 		{name: "named", fixture: arrange.HostFixture{Name: "remote-1", TLS: true}},
 		{name: "built from develop", fixture: arrange.HostFixture{Name: "old", Build: arrange.BuildDevelopRelease}},
+		{name: "paired with the app", fixture: arrange.HostFixture{Name: "old", TLS: true, Paired: true}},
+		{name: "paired without tls", fixture: arrange.HostFixture{Name: "old", Paired: true}, wantErr: arrange.ErrPairedWithoutTLS},
 		{name: "unknown build", fixture: arrange.HostFixture{Name: "old", Build: "develop-nightly"}, wantErr: arrange.ErrUnknownBuild},
 		{name: "unnamed", wantErr: kind.ErrMissingField},
 		{name: "a dot in the name", fixture: arrange.HostFixture{Name: "a.b"}, wantErr: kind.ErrInvalidName},
