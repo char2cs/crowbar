@@ -199,6 +199,20 @@ func failedServe(
 	return []any{witabi.Result[string, wittypes.Error]{Err: wired, Failed: true}}
 }
 
+func requireOwnWords(
+	t *testing.T,
+	err error,
+	reason string,
+) {
+	t.Helper()
+	if reason == "" {
+		return
+	}
+	wrapped := fmt.Errorf("extui: action %s of %s: %w", "git.discard", "git", err)
+	require.Equal(t, reason, problem.Of(wrapped).Message, "the extension's own words")
+	require.Contains(t, wrapped.Error(), "extui: action git.discard of git: ", "the log keeps the path")
+}
+
 func TestExportsMapGuestErrors(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -226,12 +240,7 @@ func TestExportsMapGuestErrors(t *testing.T) {
 			_, err := newExports(instance).Serve(context.Background(), "iface", "fn", "{}", userContext(t))
 
 			require.ErrorIs(t, err, tt.is)
-			if tt.reason == "" {
-				return
-			}
-			wrapped := fmt.Errorf("extui: action %s of %s: %w", "git.discard", "git", err)
-			require.Equal(t, tt.reason, problem.Of(wrapped).Message, "the extension's own words")
-			require.Contains(t, wrapped.Error(), "extui: action git.discard of git: ", "the log keeps the path")
+			requireOwnWords(t, err, tt.reason)
 		})
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model"
@@ -26,7 +27,7 @@ func TestGuestReason(t *testing.T) {
 			reason := model.GuestReason{Err: cause, Said: tc.said}
 			wrapped := fmt.Errorf("page: %w", reason)
 
-			assert.ErrorIs(t, wrapped, fault.ErrFailed)
+			require.ErrorIs(t, wrapped, fault.ErrFailed)
 			assert.Equal(t, cause.Error(), reason.Error())
 			assert.Equal(t, tc.want, problem.Of(wrapped).Message)
 		})
