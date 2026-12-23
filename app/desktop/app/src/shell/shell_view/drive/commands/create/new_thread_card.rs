@@ -121,7 +121,7 @@ impl ShellView {
         }
     }
 
-    pub(crate) fn new_thread_takes(
+    pub(crate) fn take_for_new_thread(
         &mut self,
         command: ShellCommand,
         window: &mut Window,

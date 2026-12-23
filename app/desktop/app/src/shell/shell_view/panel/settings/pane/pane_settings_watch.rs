@@ -65,7 +65,7 @@ impl ShellView {
         }
     }
 
-    pub(crate) fn autosaves(&mut self) -> bool {
+    pub(crate) fn autosaves(&self) -> bool {
         self.settings_backend()
             .and_then(|backend| backend.get(&settings::Key::new(AUTO_SAVE)))
             .and_then(|value| value.as_bool())

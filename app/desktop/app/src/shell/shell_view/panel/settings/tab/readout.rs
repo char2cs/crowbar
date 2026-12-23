@@ -103,7 +103,7 @@ impl ShellView {
             build: build_text(CHANNEL),
             net,
             reconnects: self.readout.reconnects,
-            frame: self.readout.clock.stats(self.ports.clock.instant()),
+            frame: self.readout.clock.sample_stats(self.ports.clock.instant()),
             counts: self.readout_counts(),
         };
         let dock = ReadoutDock::of(&self.sidebar.read(cx).preferences());

@@ -47,9 +47,9 @@ mod tests {
         let time = Arc::new(FixedClock::at(0));
         let mut state = ReadoutState::new(Arc::clone(&time) as Arc<dyn Clock>);
         state.paint();
-        assert_eq!(state.clock.stats(time.instant()).fps, 0, "hidden");
+        assert_eq!(state.clock.sample_stats(time.instant()).fps, 0, "hidden");
         state.view = Some(cx.new(|_| ReadoutView::default()));
         state.paint();
-        assert_eq!(state.clock.stats(time.instant()).fps, 1, "shown");
+        assert_eq!(state.clock.sample_stats(time.instant()).fps, 1, "shown");
     }
 }

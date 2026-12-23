@@ -123,7 +123,7 @@ impl ShellView {
     }
 
     pub(crate) fn escape_pane_modal(
-        &mut self,
+        &self,
         cx: &mut Context<'_, Self>,
     ) -> bool {
         let Some((modal, _)) = &self.pane_modal else {

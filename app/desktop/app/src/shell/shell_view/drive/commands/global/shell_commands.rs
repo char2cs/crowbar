@@ -51,7 +51,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.behind_gate(command, cx) || self.new_thread_takes(command, window, cx) {
+        if self.behind_gate(command, cx) || self.take_for_new_thread(command, window, cx) {
             return;
         }
         match command {

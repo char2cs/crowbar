@@ -15,7 +15,7 @@ use crate::shell::window::notice::notice_key::NoticeKey;
 
 impl ShellView {
     pub(crate) fn theme_editor(
-        &mut self,
+        &self,
         theme: SpaceTheme,
         cx: &mut Context<'_, Self>,
     ) -> ThemeEditor {

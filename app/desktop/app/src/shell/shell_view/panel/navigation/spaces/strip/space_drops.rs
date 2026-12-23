@@ -19,7 +19,7 @@ impl ShellView {
     ) {
         let dragged = self.data.chat_project(chat).unwrap_or_default();
         let target = space_of(self.state.layout(), tab).to_owned();
-        if !self.refuses((&dragged, &target), cx) {
+        if !self.refuse_crossing((&dragged, &target), cx) {
             self.state.open_chat_at(chat, (tab, placement.clone()));
         }
     }
@@ -30,7 +30,7 @@ impl ShellView {
         at: TabDrop,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.refuses_merge(chat, at, cx) {
+        if self.refuse_merge(chat, at, cx) {
             return;
         }
         let open = panes_showing(self.state.layout(), &[chat.to_owned()]);
@@ -67,14 +67,14 @@ impl ShellView {
     ) -> Option<TabId> {
         let dragged = self.data.chat_project(chat).unwrap_or_default();
         let target = self.state.space();
-        if self.refuses((&dragged, &target), cx) {
+        if self.refuse_crossing((&dragged, &target), cx) {
             return None;
         }
         let listed: Vec<TabId> = self.tabs.read(cx).listed().collect();
         self.state.open_chat_between(chat, (&listed, gap))
     }
 
-    fn refuses_merge(
+    fn refuse_merge(
         &mut self,
         chat: &str,
         at: TabDrop,
@@ -85,7 +85,7 @@ impl ShellView {
         };
         let dragged = self.data.chat_project(chat).unwrap_or_default();
         let target = space_of(self.state.layout(), tab).to_owned();
-        self.refuses((&dragged, &target), cx)
+        self.refuse_crossing((&dragged, &target), cx)
     }
 
     pub(crate) fn drop_view(
@@ -97,12 +97,12 @@ impl ShellView {
         let layout = self.state.layout();
         let (dragged, target) = (space_of(layout, tab), space_of(layout, onto));
         let (dragged, target) = (dragged.to_owned(), target.to_owned());
-        if !self.refuses((&dragged, &target), cx) {
+        if !self.refuse_crossing((&dragged, &target), cx) {
             self.state.drop_tab(tab, (onto, placement.clone()));
         }
     }
 
-    fn refuses(
+    fn refuse_crossing(
         &mut self,
         (dragged, target): (&str, &str),
         cx: &mut Context<'_, Self>,
