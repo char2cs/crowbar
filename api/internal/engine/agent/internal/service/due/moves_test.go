@@ -2,6 +2,7 @@ package due_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -74,17 +75,33 @@ func (l heldLedger) requestPreparedMove(
 
 type twoThreads struct{}
 
-func (twoThreads) ListBySpace(
+func (twoThreads) Get(
 	_ context.Context,
-	spaceID string,
+	id string,
 ) (
-	[]record.Record,
+	record.Record,
 	error,
 ) {
-	if spaceID != "s1" {
-		return nil, nil
+	if id != "t1" && id != "t2" {
+		return record.Record{}, record.ErrNotFound
 	}
-	return []record.Record{{ID: "t1"}, {ID: "t2"}}, nil
+	return record.Record{ID: id, SpaceID: "s1"}, nil
+}
+
+func (l heldLedger) OpenChats(
+	context.Context,
+) (
+	[]string,
+	error,
+) {
+	var open []string
+	for chatID, state := range l {
+		if state.HasOpenWork() {
+			open = append(open, chatID)
+		}
+	}
+	slices.Sort(open)
+	return open, nil
 }
 
 func newMoves() (
@@ -92,7 +109,43 @@ func newMoves() (
 	held heldLedger,
 ) {
 	held = heldLedger{}
-	return due.New(due.Deps{Ledger: held, Records: twoThreads{}}), held
+	return due.New(due.Deps{Ledger: held, Sweep: held, Records: twoThreads{}}), held
+}
+
+type readLedger struct {
+	heldLedger
+	read *[]string
+}
+
+func (l readLedger) State(
+	ctx context.Context,
+	chatID string,
+) (
+	ledger.State,
+	error,
+) {
+	*l.read = append(*l.read, chatID)
+	return l.heldLedger.State(ctx, chatID)
+}
+
+func TestDueMovesWaiting_ReadsOnlyTheChatsWithOpenWork(t *testing.T) {
+	held := heldLedger{"quiet": {}, "t1": {}, "gone": {}}
+	held.requestPreparedMove(t, "t1")
+	held.requestPreparedMove(t, "gone")
+	read := &[]string{}
+	moves := due.New(due.Deps{Ledger: readLedger{heldLedger: held, read: read}, Sweep: held, Records: twoThreads{}})
+	require.NoError(t, moves.Park(t.Context(), "t1", "req-1", ""))
+	require.NoError(t, moves.Park(t.Context(), "gone", "req-1", ""))
+
+	waiting, err := moves.Waiting(t.Context(), "s1", "f2")
+	elsewhere, elsewhereErr := moves.Waiting(t.Context(), "s2", "f2")
+
+	require.NoError(t, err)
+	require.NoError(t, elsewhereErr)
+	require.Len(t, waiting, 1)
+	assert.Equal(t, "t1", waiting[0].Thread)
+	assert.Empty(t, elsewhere)
+	assert.NotContains(t, *read, "quiet")
 }
 
 type findCase struct {
