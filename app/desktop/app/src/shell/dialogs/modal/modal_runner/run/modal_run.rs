@@ -2,7 +2,7 @@ use serde_json::Value;
 use sidebar::{Command, ModalClose, RowId};
 use store::extensions::ModalOpening;
 
-use crate::shell::dialogs::modal::modal_runner::{Closing, FollowUp};
+use crate::shell::dialogs::modal::modal_runner::Closing;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ModalRun {
@@ -10,6 +10,7 @@ pub(crate) struct ModalRun {
     pub(crate) host_id: String,
     pub(crate) extension: String,
     pub(crate) on_close: Option<String>,
+    pub(crate) space: Option<String>,
 }
 
 impl ModalRun {
@@ -22,6 +23,7 @@ impl ModalRun {
             host_id: opening.host_id.clone(),
             extension: opening.extension.clone(),
             on_close: opening.on_close.clone(),
+            space: opening.space.clone(),
         }
     }
 
@@ -33,7 +35,7 @@ impl ModalRun {
         let (Some(action), Some(result)) = (self.on_close, result) else {
             return Closing::Restore(self.row);
         };
-        let then = result.then.as_ref().map(FollowUp::of);
+        let then = result.then;
         let command = Command::CloseModal(Box::new(ModalClose {
             row: self.row,
             extension: self.extension,
@@ -43,7 +45,11 @@ impl ModalRun {
             consent: result.consent.map(wire),
             resume_consent: result.resume_consent.map(wire),
         }));
-        Closing::Post { command, then }
+        Closing::Post {
+            command,
+            space: self.space,
+            then,
+        }
     }
 }
 
@@ -61,7 +67,6 @@ mod tests {
     use serde_json::json;
 
     use super::*;
-    use crate::shell::dialogs::modal::modal_runner::{Refusal, Then};
 
     fn run(on_close: Option<&str>) -> ModalRun {
         ModalRun {
@@ -69,6 +74,7 @@ mod tests {
             host_id: "local".into(),
             extension: "git".into(),
             on_close: on_close.map(str::to_owned),
+            space: Some("p".into()),
         }
     }
 
@@ -104,6 +110,7 @@ mod tests {
         }));
         let post = Closing::Post {
             command: expected,
+            space: Some("p".into()),
             then: None,
         };
         assert_eq!(closing, post);
@@ -128,38 +135,17 @@ mod tests {
         assert_eq!((consent, resume_consent, values), (None, None, None));
     }
 
-    fn following(then: Value) -> ModalResult {
-        ModalResult {
-            then: Some(then),
-            ..ModalResult::default()
-        }
-    }
-
-    fn then_of(closing: Closing) -> Option<Then> {
-        match closing {
-            Closing::Post { then, .. } => then,
-            Closing::Restore(_) => None,
-        }
-    }
-
     #[test]
-    fn a_result_carries_its_follow_up_parsed_or_refused_beside_the_post() {
-        let cases = [
-            (
-                json!({"kind": "open-ide-tab", "tab": "review"}),
-                Ok(FollowUp::IdeTab {
-                    tab: "review".into(),
-                    params: Vec::new(),
-                }),
-            ),
-            (
-                json!({"kind": "open-thread", "thread": "t"}),
-                Err(Refusal::Unfollowable("open-thread".to_owned())),
-            ),
-        ];
-        for (then, wanted) in cases {
-            let closing = run(Some("a")).closing(Some(following(then)), "op".into());
-            assert_eq!(then_of(closing), Some(wanted));
-        }
+    fn a_result_hands_its_follow_up_on_untouched_beside_the_post() {
+        let then = json!({"kind": "open-thread", "thread": "t"});
+        let result = ModalResult {
+            then: Some(then.clone()),
+            ..ModalResult::default()
+        };
+        let closing = run(Some("a")).closing(Some(result), "op".into());
+        let Closing::Post { then: handed, .. } = closing else {
+            panic!("posted");
+        };
+        assert_eq!(handed, Some(then));
     }
 }

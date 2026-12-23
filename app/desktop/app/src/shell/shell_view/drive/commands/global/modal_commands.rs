@@ -296,13 +296,13 @@ mod tests {
         }
     }
 
-    fn sidebar_mode(opened: &Opened) -> sidebar::Mode {
+    pub(super) fn sidebar_mode(opened: &Opened) -> sidebar::Mode {
         opened.shell.read_with(&opened.window, |shell, cx| {
             shell.sidebar.read(cx).preferences().mode
         })
     }
 
-    fn in_a_chat(cx: &mut TestAppContext) -> Opened {
+    pub(super) fn in_a_chat(cx: &mut TestAppContext) -> Opened {
         let mut opened = listed(cx);
         let shell = opened.shell.clone();
         shell.update(&mut opened.window, |shell, cx| {
