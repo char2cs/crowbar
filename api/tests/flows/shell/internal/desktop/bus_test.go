@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/desktop"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/double"
 )
@@ -39,7 +40,7 @@ func TestBusRefusals(t *testing.T) {
 		binary string
 		want   error
 	}{
-		{name: "exits without an address", binary: "/bin/true", want: desktop.ErrBusExited},
+		{name: "exits without an address", binary: testkit.Program(t, "true"), want: desktop.ErrBusExited},
 		{name: "binary is missing", binary: filepath.Join(t.TempDir(), "missing")},
 	}
 	for _, tc := range tests {

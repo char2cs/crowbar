@@ -99,7 +99,7 @@ func (p *probe) take(
 	if err != nil {
 		return verdict, err
 	}
-	baseline, err := open.Resident()
+	baseline, err := open.Resident(ctx)
 	if err != nil {
 		return verdict, err
 	}

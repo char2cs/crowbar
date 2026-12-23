@@ -18,15 +18,15 @@ const (
 	TestPoll    = 5 * time.Millisecond
 	TestTimeout = 10 * time.Second
 
-	StubEnv      = "CROWBAR_SHELL_TEST_STUB"
-	OrphanEnv    = "CROWBAR_SHELL_TEST_ORPHAN"
-	OrphanBinary = "/bin/sleep"
-	OrphanAbort  = "abort"
-	StubShell    = "shell"
-	StubXvfb     = "xvfb"
-	StubHang     = "hang"
-	StubBus      = "bus"
-	StubOwner    = "owner"
+	StubEnv     = "CROWBAR_SHELL_TEST_STUB"
+	OrphanEnv   = "CROWBAR_SHELL_TEST_ORPHAN"
+	OrphanAbort = "abort"
+	StubShell   = "shell"
+	StubXvfb    = "xvfb"
+	StubHang    = "hang"
+	StubKeyring = "keyring"
+	StubBus     = "bus"
+	StubOwner   = "owner"
 
 	BusPIDEnv = "CROWBAR_SHELL_TEST_BUS_PID"
 
@@ -61,7 +61,7 @@ func StubConfig() shell.Config {
 	return shell.Config{
 		Binary:   os.Args[0],
 		DBus:     os.Args[0],
-		Keyring:  "/bin/true",
+		Keyring:  os.Args[0],
 		Env:      map[string]string{StubEnv: StubShell, "GORACE": "atexit_sleep_ms=0"},
 		Timeouts: engine.Timeouts{Ready: TestTimeout, Stop: TestTimeout, Poll: TestPoll},
 	}
@@ -77,7 +77,7 @@ func LaunchStub(
 	func(context.Context) error,
 ) {
 	tb.Helper()
-	home, err := sandbox.NewHome(ctx, tb.TempDir(), testkit.PathsBinary(tb))
+	home, err := sandbox.NewHome(ctx, testkit.ShortDir(tb), testkit.PathsBinary(tb))
 	if err != nil {
 		tb.Fatalf("new home: %v", err)
 	}

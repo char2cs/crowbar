@@ -35,7 +35,7 @@ func TestSignals(t *testing.T) {
 	}
 
 	t.Run("a finished process is not an error to kill", func(t *testing.T) {
-		cmd := exec.CommandContext(t.Context(), "/bin/true")
+		cmd := exec.CommandContext(t.Context(), "true")
 		require.NoError(t, cmd.Run())
 
 		assert.NoError(t, Kill(cmd.Process))

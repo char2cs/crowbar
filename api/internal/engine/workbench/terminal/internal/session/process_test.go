@@ -51,7 +51,7 @@ func TestKill(t *testing.T) {
 		require.NoError(t, err)
 		ch, err := s.Attach()
 		require.NoError(t, err)
-		require.NoError(t, s.Write([]byte("setsid sh -c 'echo HOLDER-$$; exec sleep 9999' &\n")))
+		require.NoError(t, s.Write([]byte("perl -MPOSIX -e 'POSIX::setsid(); exec qw(sh -c), q(echo HOLDER-$$; exec sleep 9999)' &\n")))
 		holderRe := regexp.MustCompile(`HOLDER-([0-9]+)`)
 		var seen string
 		for holderRe.FindStringSubmatch(seen) == nil {

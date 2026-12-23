@@ -1,12 +1,14 @@
 package spec
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
 
 func TestWithDefaults(t *testing.T) {
+	locale := fallbackLocale(nil, runtime.GOOS)
 	tests := []struct {
 		name string
 		in   []string
@@ -15,7 +17,7 @@ func TestWithDefaults(t *testing.T) {
 		{
 			name: "everything missing is added",
 			in:   []string{"A=1"},
-			want: []string{"A=1", "TERM=xterm-256color", "COLORTERM=truecolor", "LANG=C.UTF-8"},
+			want: []string{"A=1", "TERM=xterm-256color", "COLORTERM=truecolor", "LANG=" + locale},
 		},
 		{
 			name: "present keys are kept",

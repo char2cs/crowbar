@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/double"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/proc"
 )
@@ -24,7 +25,7 @@ func spec(
 }
 
 func TestProcessWaitSeesAnExit(t *testing.T) {
-	process, err := proc.Start(spec(t, "/bin/true", ""))
+	process, err := proc.Start(spec(t, testkit.Program(t, "true"), ""))
 	require.NoError(t, err)
 	ctx, cancel := context.WithTimeout(context.Background(), double.TestTimeout)
 	defer cancel()
@@ -52,7 +53,7 @@ func TestProcessStartRefusals(t *testing.T) {
 			name: "log directory is missing",
 			spec: func(t *testing.T) proc.Spec {
 				t.Helper()
-				s := spec(t, "/bin/true", "")
+				s := spec(t, testkit.Program(t, "true"), "")
 				s.Log = filepath.Join(s.Dir, "absent", "shell.log")
 				return s
 			},

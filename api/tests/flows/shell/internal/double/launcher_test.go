@@ -22,7 +22,7 @@ func TestStubConfigPointsTheShellAtTheTestBinary(t *testing.T) {
 }
 
 func TestLinesOfSplitsTheLogFile(t *testing.T) {
-	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
+	home, err := sandbox.NewHome(t.Context(), testkit.ShortDir(t), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(home.Root, "x.log"), []byte("a\nb\n"), 0o600))
 	require.Equal(t, []string{"a", "b"}, double.LinesOf(t, home, "x.log"))
