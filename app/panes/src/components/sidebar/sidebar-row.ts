@@ -1,14 +1,14 @@
 type SidebarRowKind = 'chat' | 'folder'
 
-export type RowTone = 'neutral' | 'muted' | 'positive' | 'negative' | 'warning' | 'accent'
+type RowTone = 'neutral' | 'muted' | 'positive' | 'negative' | 'warning' | 'accent'
 
-export interface RowSegment {
+interface RowSegment {
   text: string
   tone: RowTone
   mono: boolean
 }
 
-export interface RowBadge {
+interface RowBadge {
   icon?: string
   text?: string
   tooltip?: string
@@ -16,7 +16,7 @@ export interface RowBadge {
   lead: boolean
 }
 
-export type RowMark = { kind: 'icon' | 'emoji' | 'image'; value: string }
+type RowMark = { kind: 'icon' | 'emoji' | 'image'; value: string }
 
 export interface SidebarRow {
   id: string

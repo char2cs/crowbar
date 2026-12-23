@@ -27,7 +27,7 @@ export function forgetUnstreamedReplies(streamed: (id: string) => boolean): void
   })
 }
 
-export type RowRemoval = Pick<Operation, 'spaceId' | 'folderId' | 'threadId'> & {
+type RowRemoval = Pick<Operation, 'spaceId' | 'folderId' | 'threadId'> & {
   kind: 'folder.remove' | 'thread.remove' | 'row.hold'
 }
 

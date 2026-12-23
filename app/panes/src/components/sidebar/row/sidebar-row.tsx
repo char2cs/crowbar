@@ -22,11 +22,7 @@ import {
   ROW_NEST_TARGET,
   ROW_SUBLABEL,
 } from '@/components/sidebar/workspace-row-base'
-import type {
-  RowBadge,
-  RowTone,
-  SidebarRow as SidebarRowType,
-} from '@/components/sidebar/sidebar-row'
+import type { SidebarRow as SidebarRowType } from '@/components/sidebar/sidebar-row'
 import { rowBoxStyle, rowGlyphStyle, useRowMetrics } from '@/components/sidebar/row/row-metrics'
 
 type RowTabKind = 'tab' | 'tab-member'
@@ -64,6 +60,11 @@ function isActivation(e: KeyboardEvent<HTMLDivElement>) {
   return e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')
 }
 
+type RowBadge = NonNullable<SidebarRowType['badges']>[number]
+type RowTone = RowBadge['tone']
+
+const GLYPH_SIZE = 'size-4'
+
 const NAMED_GLYPHS: Record<string, Icon> = {
   'git-branch': GitBranch,
   'git-merge': GitMerge,
@@ -88,25 +89,22 @@ function NamedGlyph({ name, className }: { name: string; className: string }) {
   const Glyph = NAMED_GLYPHS[name]
   if (!Glyph) return null
   const weight = name.endsWith('-fill') ? 'fill' : 'regular'
-  return (
-    <Glyph
-      aria-hidden="true"
-      data-testid={`row-glyph-${name}`}
-      className={className}
-      weight={weight}
-    />
-  )
+  return <Glyph data-testid={`row-glyph-${name}`} className={className} weight={weight} />
 }
 
 function RowMarkGlyph({ row }: { row: SidebarRowType }) {
   const lead = row.badges?.find((badge) => badge.lead)?.icon
-  if (lead && NAMED_GLYPHS[lead]) return <NamedGlyph name={lead} className="size-4" />
+  if (lead && NAMED_GLYPHS[lead]) return <NamedGlyph name={lead} className={GLYPH_SIZE} />
   const { mark } = row
-  if (mark?.kind === 'image') return <img src={mark.value} alt="" className="size-4 rounded-sm" />
-  if (mark?.kind === 'emoji') return <span aria-hidden="true">{mark.value}</span>
-  if (mark && NAMED_GLYPHS[mark.value]) return <NamedGlyph name={mark.value} className="size-4" />
+  if (mark?.kind === 'image') {
+    return <img src={mark.value} alt="" className={cn(GLYPH_SIZE, 'rounded-sm')} />
+  }
+  if (mark?.kind === 'emoji') return <span>{mark.value}</span>
+  if (mark && NAMED_GLYPHS[mark.value]) {
+    return <NamedGlyph name={mark.value} className={GLYPH_SIZE} />
+  }
   const Glyph = row.kind === 'folder' ? Folder : ChatsCircle
-  return <Glyph aria-hidden="true" className="size-4" weight="regular" />
+  return <Glyph className={GLYPH_SIZE} weight="regular" />
 }
 
 function RowGlyph({ row, tab }: { row: SidebarRowType; tab?: RowTabKind }) {
@@ -114,7 +112,13 @@ function RowGlyph({ row, tab }: { row: SidebarRowType; tab?: RowTabKind }) {
   if (tab === 'tab-member' && !row.working) return null
   return (
     <span className={ROW_GLYPH_BOX} style={rowGlyphStyle(metrics)}>
-      {row.working ? <FlickerSpinner className="size-3.5" /> : <RowMarkGlyph row={row} />}
+      {row.working ? (
+        <FlickerSpinner className="size-3.5" />
+      ) : (
+        <span aria-hidden="true" className="contents">
+          <RowMarkGlyph row={row} />
+        </span>
+      )}
     </span>
   )
 }

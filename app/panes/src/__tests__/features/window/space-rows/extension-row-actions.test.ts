@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { rowActions, type ActionSubject } from '@/features/window/space-rows/extension-row-actions'
+import { rowActions } from '@/features/window/space-rows/extension-row-actions'
 import { git, pushed } from '@/__tests__/__fixtures__/entities/git-extension'
+
+type ActionSubject = Parameters<typeof rowActions>[1]
 
 const subject = (over: Partial<ActionSubject> = {}): ActionSubject => ({
   label: 'feature',
@@ -12,6 +14,15 @@ const subject = (over: Partial<ActionSubject> = {}): ActionSubject => ({
 
 const ids = (over: Partial<ActionSubject>) => rowActions([git], subject(over)).map((a) => a.id)
 const only = (over: Partial<ActionSubject>) => rowActions([git], subject(over))[0]
+
+const detached = {
+  extensionId: 'git',
+  label: 'Detach main',
+  enabled: false,
+  icon: 'LinkBreak',
+  destructive: false,
+  confirm: { title: 'Detach to manage main', message: '/w will move to a detached HEAD.' },
+}
 
 describe('rowActions', () => {
   it.each([
@@ -57,17 +68,7 @@ describe('rowActions', () => {
         ['checkout', '/w'],
       ],
     }
-    expect(only({ decorations: pushed([state]) })).toMatchObject({
-      extensionId: 'git',
-      label: 'Detach main',
-      enabled: false,
-      icon: 'LinkBreak',
-      destructive: false,
-      confirm: {
-        title: 'Detach to manage main',
-        message: '/w will move to a detached HEAD.',
-      },
-    })
+    expect(only({ decorations: pushed([state]) })).toMatchObject(detached)
   })
 
   it('makes a held action destructive, confirmed by a title built from its label and row', () => {

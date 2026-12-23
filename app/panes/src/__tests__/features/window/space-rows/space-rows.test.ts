@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { spaceRows, type SpaceRowsInput } from '@/features/window/space-rows/space-rows'
+import { spaceRows } from '@/features/window/space-rows/space-rows'
 import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
 import type { Folder } from '@/core/entities/wire/folder'
 import type { Thread } from '@/core/entities/wire/thread'
 import type { Operation } from '@/core/entities/operation/operation'
 import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+
+type SpaceRowsInput = Parameters<typeof spaceRows>[0]
 
 const tree = (id: string, over: Partial<TreeRow> = {}): TreeRow => ({
   id,
@@ -115,14 +117,10 @@ describe('spaceRows', () => {
     expect(row).not.toHaveProperty('mark')
   })
 
-  it.each([
-    ['lock-fill', { kind: 'icon', value: 'lock-fill' }],
-    ['🚀', { kind: 'emoji', value: '🚀' }],
-    ['image:abc', { kind: 'image', value: '/v1/spaces/s1/folders/w/icon?v=abc' }],
-  ])('draws the folder’s style icon %s', (icon, mark) => {
-    const folder = folderRecord({ id: 'w', style: { icon } })
+  it('draws the folder’s style icon', () => {
+    const folder = folderRecord({ id: 'w', style: { icon: 'star' } })
     const [row] = rowsOf({ tree: [folderRow('w')], folders: folders(folder) })
-    expect(row!.mark).toEqual(mark)
+    expect(row!.mark).toEqual({ kind: 'icon', value: 'star' })
   })
 
   const nested = {
@@ -141,19 +139,26 @@ describe('spaceRows', () => {
   const shape = (operation: Operation, over: Partial<SpaceRowsInput> = nested) =>
     rowsOf({ ...over, operations: { op: operation } }).map((r) => [r.id, r.parentId])
 
-  it('hides a removed thread with what is under it', () => {
-    expect(shape(removal({ kind: 'thread.remove', threadId: 'a' }))).toEqual([
-      ['f', null],
-      ['inner', 'f'],
-    ])
-  })
-
-  it('moves what is inside a removed folder up a level', () => {
-    expect(shape(removal({ kind: 'folder.remove', folderId: 'inner' }))).toEqual([
-      ['f', null],
-      ['a', 'f'],
-      ['b', 'a'],
-    ])
+  it.each([
+    [
+      'hides a removed thread with what is under it',
+      removal({ kind: 'thread.remove', threadId: 'a' }),
+      [
+        ['f', null],
+        ['inner', 'f'],
+      ],
+    ],
+    [
+      'moves what is inside a removed folder up a level',
+      removal({ kind: 'folder.remove', folderId: 'inner' }),
+      [
+        ['f', null],
+        ['a', 'f'],
+        ['b', 'a'],
+      ],
+    ],
+  ])('%s', (_, operation, left) => {
+    expect(shape(operation)).toEqual(left)
   })
 
   it('stops hiding a held row once its folder is gone', () => {

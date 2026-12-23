@@ -1,6 +1,7 @@
-import { treeDropTargets, type TreeLocks } from '@/components/sidebar/drop/tree-drop-targets'
+import { treeDropTargets } from '@/components/sidebar/drop/tree-drop-targets'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import type { ExtensionContribution } from '@/core/entities/extension/extension-contribution'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 import type { ActiveSession } from '@/core/entities/selection/active-session'
 import { killAgent } from '@/features/agent/lib/chat/kill-agent'
 import type { NativeChromeIntent } from '@/features/window/native-chrome/chrome/native-chrome-intent'
@@ -14,16 +15,17 @@ import {
 } from '@/features/window/row-commands/core-row-commands'
 import { runExtensionRowAction } from '@/features/window/row-commands/extension-row-command'
 import { moveRow } from '@/features/window/row-commands/row-move'
-import type { SpaceRef } from '@/features/window/row-commands/tree-calls'
+import type { RowFacts } from '@/features/window/space-rows/row-facts'
 import { CORE_ROW_ACTION, extensionRowActions } from '@/features/window/space-rows/row-menu'
-import type { RowFacts, SpaceRows } from '@/features/window/space-rows/space-rows'
+import type { SpaceRows } from '@/features/window/space-rows/space-rows'
 
-type RowIntent = Extract<NativeChromeIntent, { type: 'rowAction' | 'moveRow' }>
+const MOVE = 'moveRow'
 
-export interface RowContext {
-  space: SpaceRef
-  rows: readonly SidebarRow[]
-  facts: SpaceRows['facts']
+type MoveIntent = Extract<NativeChromeIntent, { type: typeof MOVE }>
+type RowIntent = Extract<NativeChromeIntent, { type: 'rowAction' }> | MoveIntent
+
+interface RowContext extends SpaceRows {
+  space: Pick<HostedSpace, 'id' | 'hostId'>
   menus: NativeSidebar['actions']
   contributions: readonly ExtensionContribution[]
   running: ReadonlyMap<string, ActiveSession>
@@ -31,7 +33,7 @@ export interface RowContext {
   closeList: () => void
 }
 
-export function treeLocks(rows: readonly SidebarRow[], facts: SpaceRows['facts']): TreeLocks {
+export function treeLocks({ rows, facts }: SpaceRows) {
   const where = (test: (row: SidebarRow, held: RowFacts) => boolean) =>
     new Set(
       rows.flatMap((row) => {
@@ -52,20 +54,23 @@ function runExtension(context: RowContext, row: SidebarRow, facts: RowFacts, act
   )
   if (!action) return
   const folderId = row.kind === 'folder' || facts.owner !== null ? facts.folder?.id : undefined
-  void runExtensionRowAction(action, {
-    ...context.space,
-    rowId: row.id,
-    label: row.label,
-    folderId,
-    threadId: row.kind === 'chat' ? row.id : undefined,
-  })
+  const threadId = row.kind === 'chat' ? row.id : undefined
+  const target = { space: context.space, rowId: row.id, label: row.label, folderId, threadId }
+  void runExtensionRowAction(action, target)
+}
+
+function offeredRow(context: RowContext, rowId: string, actionId: string) {
+  const row = context.rows.find((held) => held.id === rowId)
+  const facts = context.facts.get(rowId)
+  if (!row || !facts) return null
+  const offered = context.menus[rowId]?.some((held) => held.id === actionId && held.enabled)
+  return offered ? { row, facts } : null
 }
 
 function runMenuAction(context: RowContext, rowId: string, actionId: string): void {
-  const row = context.rows.find((held) => held.id === rowId)
-  const facts = context.facts.get(rowId)
-  const offered = context.menus[rowId]?.some((held) => held.id === actionId && held.enabled)
-  if (!row || !facts || !offered) return
+  const offered = offeredRow(context, rowId, actionId)
+  if (!offered) return
+  const { row, facts } = offered
   const { space } = context
   switch (actionId) {
     case CORE_ROW_ACTION.newThread:
@@ -88,15 +93,14 @@ function runMenuAction(context: RowContext, rowId: string, actionId: string): vo
   }
 }
 
-function drop(context: RowContext, intent: Extract<RowIntent, { type: 'moveRow' }>): void {
-  const { rows, facts, space } = context
-  const { rowId, targetId, position } = intent
-  const offered = treeDropTargets(rows, rowId, treeLocks(rows, facts))?.targets[targetId]
+function drop(context: RowContext, { rowId, targetId, position }: MoveIntent): void {
+  const { rows, space } = context
+  const offered = treeDropTargets(rows, rowId, treeLocks(context))?.targets[targetId]
   if (!offered?.modes[position]) return
-  void moveRow(space, rows, facts, { subjectId: rowId, targetId, mode: position })
+  void moveRow(space, context, { subjectId: rowId, targetId, mode: position })
 }
 
 export function runRowIntent(context: RowContext, intent: RowIntent): void {
-  if (intent.type === 'moveRow') return drop(context, intent)
+  if (intent.type === MOVE) return drop(context, intent)
   runMenuAction(context, intent.rowId, intent.actionId)
 }

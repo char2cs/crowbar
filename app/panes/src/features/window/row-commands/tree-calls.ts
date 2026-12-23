@@ -1,15 +1,15 @@
 import { apiFetch } from '@/lib/api/fetch'
 import { qualify } from '@/lib/host/host-path'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 
-export interface SpaceRef {
-  spaceId: string
-  hostId: string
-}
+type SpaceRef = Pick<HostedSpace, 'id' | 'hostId'>
+
+const POST = 'POST'
 
 const JSON_TYPE = { 'Content-Type': 'application/json' }
 
-const pathIn = ({ spaceId, hostId }: SpaceRef, rest: string) =>
-  qualify(hostId, `/v1/spaces/${encodeURIComponent(spaceId)}${rest}`)
+const pathIn = ({ id, hostId }: SpaceRef, rest: string) =>
+  qualify(hostId, `/v1/spaces/${encodeURIComponent(id)}${rest}`)
 
 const folderPath = (space: SpaceRef, folderId: string, rest = '') =>
   pathIn(space, `/folders/${encodeURIComponent(folderId)}${rest}`)
@@ -22,7 +22,7 @@ export function postFolder(
   folder: { id: string; name: string; parentId: string },
 ): Promise<unknown> {
   const headers = { ...JSON_TYPE, 'Idempotency-Key': folder.id }
-  const init = { method: 'POST', headers, body: JSON.stringify(folder) }
+  const init = { method: POST, headers, body: JSON.stringify(folder) }
   return apiFetch(pathIn(space, '/folders'), init)
 }
 
@@ -41,7 +41,7 @@ export function deleteFolder(space: SpaceRef, folderId: string): Promise<unknown
 
 export function retryFolder(space: SpaceRef, folderId: string): Promise<unknown> {
   const headers = { 'Idempotency-Key': crypto.randomUUID() }
-  return apiFetch(folderPath(space, folderId, '/retry'), { method: 'POST', headers })
+  return apiFetch(folderPath(space, folderId, '/retry'), { method: POST, headers })
 }
 
 export function deleteThread(space: SpaceRef, threadId: string): Promise<unknown> {
@@ -49,5 +49,5 @@ export function deleteThread(space: SpaceRef, threadId: string): Promise<unknown
 }
 
 export function postCancelMove(space: SpaceRef, threadId: string): Promise<unknown> {
-  return apiFetch(threadPath(space, threadId, '/move/cancel'), { method: 'POST' })
+  return apiFetch(threadPath(space, threadId, '/move/cancel'), { method: POST })
 }

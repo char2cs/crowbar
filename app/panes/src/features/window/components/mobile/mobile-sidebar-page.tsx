@@ -15,19 +15,21 @@ import { cn } from '@/lib/styling/class-names'
 import { NativeReadoutView } from '@/components/layout/readout/native-readout-view'
 import { postToShell, receiveShellSnapshots } from '@/lib/shell/shell-page-bridge'
 import { useSurfaceThemeColor } from '@/features/window/hooks/use-surface-theme-color'
-import { DraggableRow, RowDragScope } from '@/features/window/components/mobile/sidebar-row-drag'
+import { DraggableRow } from '@/features/window/row-drag/draggable-row'
+import { RowDragScope } from '@/features/window/row-drag/row-drag-scope'
 
+const CHANNEL = 'sidebar'
 const CLEAR_FLOATING_BUTTONS_PB = 'pb-[calc(env(safe-area-inset-bottom)+84px)]'
 
-const selectRow = (id: string) => postToShell<PageIntent>('sidebar', { type: 'selectRow', id })
-const toggleFold = (id: string) => postToShell<PageIntent>('sidebar', { type: 'toggleFold', id })
+const selectRow = (id: string) => postToShell<PageIntent>(CHANNEL, { type: 'selectRow', id })
+const toggleFold = (id: string) => postToShell<PageIntent>(CHANNEL, { type: 'toggleFold', id })
 const selectProject = (id: string) =>
-  postToShell<PageIntent>('sidebar', { type: 'selectProject', id })
-const openSettings = () => postToShell<PageIntent>('sidebar', { type: 'openSettings' })
+  postToShell<PageIntent>(CHANNEL, { type: 'selectProject', id })
+const openSettings = () => postToShell<PageIntent>(CHANNEL, { type: 'openSettings' })
 
 function showRowMenu(rowId: string, node: HTMLElement, actions: NativeSidebar['actions']) {
   const { x, y, width, height } = node.getBoundingClientRect()
-  postToShell<PageIntent>('sidebar', {
+  postToShell<PageIntent>(CHANNEL, {
     type: 'rowMenu',
     rowId,
     rect: { x, y, width, height },
@@ -49,7 +51,7 @@ function childrenByParent(rows: readonly SidebarRowType[]) {
 export function MobileSidebarPage() {
   useSurfaceThemeColor()
   const [snapshot, setSnapshot] = useState<NativeSidebar | null>(null)
-  useEffect(() => receiveShellSnapshots<NativeSidebar>('sidebar', setSnapshot), [])
+  useEffect(() => receiveShellSnapshots<NativeSidebar>(CHANNEL, setSnapshot), [])
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-chrome-bg pt-[env(safe-area-inset-top)] text-foreground">

@@ -2,9 +2,9 @@ import type { NativeReadout } from '@/features/window/native-chrome/native-reado
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import type { HostDotState } from '@/features/hosts/types/runtime/host-dot-state'
 import type { HostedSpace } from '@/core/entities/hosted-space'
-import type { RowDrop } from '@/components/sidebar/drop/tree-drop-targets'
+import type { TreeDropTargets } from '@/components/sidebar/drop/tree-drop-targets'
 
-export type NativeRowAction = {
+type NativeRowAction = {
   id: string
   title: string
   icon: string
@@ -22,6 +22,6 @@ export type NativeSidebar = {
   active: { id: string }[]
   collapsed: string[]
   actions: Record<string, NativeRowAction[]>
-  drop: RowDrop | null
+  drop: TreeDropTargets | null
   readout: NativeReadout | null
 }

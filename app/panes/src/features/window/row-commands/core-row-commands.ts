@@ -11,13 +11,17 @@ import {
   patchFolder,
   postCancelMove,
   postFolder,
-  type SpaceRef,
 } from '@/features/window/row-commands/tree-calls'
-import type { RowFacts } from '@/features/window/space-rows/space-rows'
+import type { RowFacts } from '@/features/window/space-rows/row-facts'
+import type { HostedSpace } from '@/core/entities/hosted-space'
 import { report } from '@/lib/errors/report'
 import { holdRowRemoval } from '@/lib/store/local-operations'
 
+type SpaceRef = Pick<HostedSpace, 'id' | 'hostId'>
+
 const NEW_FOLDER = 'New folder'
+const FOLDER = 'folder'
+const CHAT = 'chat'
 
 async function renameFolder(space: SpaceRef, folder: Folder, name: string): Promise<void> {
   const key = entityKey(space.hostId, folder.id)
@@ -40,14 +44,14 @@ export async function renameRow(space: SpaceRef, row: SidebarRow, facts: RowFact
   })
   const name = answer?.trim()
   if (!name || name === row.label) return
-  if (row.kind === 'chat') return performRenameChat(row.id, name)
+  if (row.kind === CHAT) return performRenameChat(row.id, name)
   if (facts.folder) return renameFolder(space, facts.folder, name)
 }
 
 function newFolderRecord(space: SpaceRef, id: string, parentId: string): Folder {
   return {
     id,
-    spaceId: space.spaceId,
+    spaceId: space.id,
     parentId,
     order: Number.MAX_SAFE_INTEGER,
     owner: 'user',
@@ -64,10 +68,10 @@ export async function createFolder(
   row: SidebarRow,
   facts: RowFacts,
 ): Promise<void> {
-  const holds = row.kind === 'folder' || facts.owner !== null
+  const holds = row.kind === FOLDER || facts.owner !== null
   const parentId = (holds && facts.folder?.id) || ''
   const id = crypto.randomUUID()
-  const frame = { t: 'entity', scope: `space:${space.spaceId}`, kind: 'folder', id } as const
+  const frame = { t: 'entity', scope: `space:${space.id}`, kind: FOLDER, id } as const
   applyEntityFrame(space.hostId, { ...frame, v: 0, data: newFolderRecord(space, id, parentId) })
   try {
     await postFolder(space, { id, name: NEW_FOLDER, parentId })
@@ -85,20 +89,20 @@ export function newThread(
 ): Promise<void> {
   return startThread({
     inFlightKey: `thread:${row.id}`,
-    projectId: space.spaceId,
-    workspaceId: space.spaceId,
+    projectId: space.id,
+    workspaceId: space.id,
     folderId: facts.thread?.folderId || facts.folder?.id,
-    parentThreadId: row.kind === 'chat' ? row.id : undefined,
+    parentThreadId: row.kind === CHAT ? row.id : undefined,
     onCreated,
   })
 }
 
 export async function removeRow(space: SpaceRef, row: SidebarRow, facts: RowFacts): Promise<void> {
-  const isFolder = row.kind === 'folder'
+  const isFolder = row.kind === FOLDER
   const folderId = isFolder ? facts.folder?.id : undefined
   const removal = holdRowRemoval({
     kind: isFolder ? 'folder.remove' : 'thread.remove',
-    spaceId: space.spaceId,
+    spaceId: space.id,
     folderId,
     threadId: row.id === folderId ? undefined : row.id,
   })

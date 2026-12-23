@@ -227,6 +227,14 @@ describe('useNativeSidebar', () => {
     expect(useUIState.getState().isSettingsOpen).toBe(false)
     expect(navigate).toHaveBeenCalledWith({ to: '/add-host' })
   })
+  const MOVING_RUNNER = {
+    id: 'c-a',
+    spaceId: 'p1',
+    title: 'Alpha',
+    liveRunnerId: 'run',
+    pendingMove: { requestId: 'r' },
+  }
+
   describe('the row menu', () => {
     const menuOf = (rowId: string) => (last().actions[rowId] ?? []).map((a) => a.id)
     const pick = (rowId: string, actionId: string) => send({ type: 'rowAction', rowId, actionId })
@@ -252,9 +260,7 @@ describe('useNativeSidebar', () => {
         })
         putEntities('folder', [folder], 'h1')
         extensionStore.getState().keepContributions('h1', [git])
-        extensionStore
-          .getState()
-          .keepDecorations('h1', 'p1', { folder: { 'w-1': pushed(states) } })
+        extensionStore.getState().keepDecorations('h1', 'p1', { folder: { 'w-1': pushed(states) } })
       })
 
     beforeEach(() => pairRemoteHost('h1', 'lab'))
@@ -312,16 +318,7 @@ describe('useNativeSidebar', () => {
 
     it('cancels a pending move and kills a running agent', () => {
       mount()
-      act(() => {
-        const live = {
-          id: 'c-a',
-          spaceId: 'p1',
-          title: 'Alpha',
-          liveRunnerId: 'run',
-          pendingMove: { requestId: 'r' },
-        }
-        putEntities('chat', [live as LiveChat], 'h1')
-      })
+      act(() => putEntities('chat', [MOVING_RUNNER as LiveChat], 'h1'))
       expect(menuOf('c-a')).toContain('cancel-move')
       pick('c-a', 'cancel-move')
       expect(menuOf('c-a')).not.toContain('cancel-move')

@@ -2,9 +2,14 @@ import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import type { ExtensionContribution } from '@/core/entities/extension/extension-contribution'
 import type { ActiveSession } from '@/core/entities/selection/active-session'
 import { killAgentConfirmation } from '@/features/agent/lib/chat/kill-agent'
-import type { NativeRowAction } from '@/features/window/native-chrome/screen/native-sidebar'
-import { rowActions, type ResolvedAction } from '@/features/window/space-rows/extension-row-actions'
-import type { RowFacts } from '@/features/window/space-rows/space-rows'
+import type { NativeSidebar } from '@/features/window/native-chrome/screen/native-sidebar'
+import { rowActions } from '@/features/window/space-rows/extension-row-actions'
+import type { RowFacts } from '@/features/window/space-rows/row-facts'
+
+type NativeRowAction = NativeSidebar['actions'][string][number]
+type ResolvedAction = ReturnType<typeof rowActions>[number]
+
+const FOLDER = 'folder'
 
 export const CORE_ROW_ACTION = {
   newThread: 'new-thread',
@@ -15,7 +20,7 @@ export const CORE_ROW_ACTION = {
   remove: 'remove',
 } as const
 
-export interface MenuContext {
+interface MenuContext {
   contributions: readonly ExtensionContribution[]
   moving: boolean
   running: ActiveSession | undefined
@@ -43,9 +48,9 @@ export function extensionRowActions(
   })
 }
 
-function coreItems(row: SidebarRow, facts: RowFacts, moving: boolean): NativeRowAction[] {
+function coreItems(row: SidebarRow, facts: RowFacts, { moving }: MenuContext): NativeRowAction[] {
   const pathless = facts.owner !== null && !facts.folder?.path
-  const unrenamable = row.kind === 'folder' && facts.owner !== null && facts.ownerOff
+  const unrenamable = row.kind === FOLDER && facts.owner !== null && facts.ownerOff
   return [
     ...(facts.failed || pathless
       ? []
@@ -59,14 +64,14 @@ function coreItems(row: SidebarRow, facts: RowFacts, moving: boolean): NativeRow
 }
 
 function killItem(row: SidebarRow, running: ActiveSession | undefined): NativeRowAction[] {
-  if (row.kind === 'folder' || !running) return []
+  if (row.kind === FOLDER || !running) return []
   const extra = { destructive: true, confirm: killAgentConfirmation(running) }
   return [item(CORE_ROW_ACTION.killAgent, 'Kill agent', 'Prohibit', extra)]
 }
 
 function removeItem(row: SidebarRow, facts: RowFacts): NativeRowAction[] {
   if (facts.owner !== null) return []
-  const isFolder = row.kind === 'folder'
+  const isFolder = row.kind === FOLDER
   const confirm = {
     title: `Remove ${isFolder ? 'folder' : 'thread'}?`,
     message: isFolder ? `${row.label}\n\nWhat is inside moves up a level.` : row.label,
@@ -86,15 +91,12 @@ function placed(core: NativeRowAction[], extension: ResolvedAction[]): NativeRow
   ]
 }
 
-export function rowMenu(
-  row: SidebarRow,
-  facts: RowFacts,
-  { contributions, moving, running }: MenuContext,
-): NativeRowAction[] {
+export function rowMenu(row: SidebarRow, facts: RowFacts, context: MenuContext): NativeRowAction[] {
+  const { contributions, running } = context
   if (!facts.ready) return []
   const extension = extensionRowActions(row, facts, contributions)
   const menu = [
-    ...placed(coreItems(row, facts, moving), extension),
+    ...placed(coreItems(row, facts, context), extension),
     ...killItem(row, running),
     ...removeItem(row, facts),
   ]

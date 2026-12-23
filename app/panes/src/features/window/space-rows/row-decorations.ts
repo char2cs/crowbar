@@ -1,15 +1,17 @@
-import type { RowBadge, RowMark, RowSegment, RowTone } from '@/components/sidebar/sidebar-row'
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import type { Folder } from '@/core/entities/wire/folder'
-import type { RowDecorations } from '@/features/window/space-rows/extension-row-actions'
+import type { RowFacts } from '@/features/window/space-rows/row-facts'
 
-const TONES: readonly RowTone[] = [
-  'neutral',
-  'muted',
-  'positive',
-  'negative',
-  'warning',
-  'accent',
-]
+type RowSegment = NonNullable<SidebarRow['subtitle']>[number]
+type RowBadge = NonNullable<SidebarRow['badges']>[number]
+type RowTone = RowSegment['tone']
+
+type Decorations = RowFacts['decorations']
+
+const BADGE = 'badge'
+const SUBTITLE = 'subtitle'
+
+const TONES: readonly RowTone[] = ['neutral', 'muted', 'positive', 'negative', 'warning', 'accent']
 
 const IMAGE_PREFIX = 'image:'
 
@@ -23,8 +25,8 @@ const isTone = (value: unknown): value is RowTone => (TONES as readonly unknown[
 
 const textOf = (value: unknown) => (typeof value === 'string' ? value : undefined)
 
-function dataOn(decorations: RowDecorations, kind: 'subtitle' | 'badge'): object[] {
-  const surface = kind === 'badge' ? 'row.badges' : 'row.subtitle'
+function dataOn(decorations: Decorations, kind: typeof SUBTITLE | typeof BADGE): object[] {
+  const surface = kind === BADGE ? 'row.badges' : 'row.subtitle'
   return decorations
     .filter((held) => held.surface === surface && held.kind === kind)
     .map((held) => held.data)
@@ -38,8 +40,8 @@ function segmentOf(value: unknown): RowSegment[] {
   return [{ text, tone, mono: mono === true }]
 }
 
-export function rowSubtitle(decorations: RowDecorations): RowSegment[] {
-  const [first] = dataOn(decorations, 'subtitle') as { segments?: unknown }[]
+export function rowSubtitle(decorations: Decorations): RowSegment[] {
+  const [first] = dataOn(decorations, SUBTITLE) as { segments?: unknown }[]
   return Array.isArray(first?.segments) ? first.segments.flatMap(segmentOf) : []
 }
 
@@ -50,11 +52,11 @@ function badgeOf(data: object): RowBadge[] {
   return [{ ...shown, tone, lead: lead === true }]
 }
 
-export function rowBadges(decorations: RowDecorations): RowBadge[] {
-  return dataOn(decorations, 'badge').flatMap(badgeOf)
+export function rowBadges(decorations: Decorations): RowBadge[] {
+  return dataOn(decorations, BADGE).flatMap(badgeOf)
 }
 
-export function folderMark({ id, spaceId, style }: Folder): RowMark | undefined {
+export function folderMark({ id, spaceId, style }: Folder): SidebarRow['mark'] {
   const icon = style.icon ?? ''
   if (!icon) return undefined
   if (icon.startsWith(IMAGE_PREFIX)) {

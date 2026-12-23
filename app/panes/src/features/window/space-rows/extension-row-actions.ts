@@ -1,11 +1,9 @@
 import type { ExtensionContribution } from '@/core/entities/extension/extension-contribution'
-import type { SpaceDecorations } from '@/core/entities/extension/space-decorations'
-
-export type RowDecorations = NonNullable<SpaceDecorations['folder']>[string]
+import type { RowFacts } from '@/features/window/space-rows/row-facts'
 
 type Declared = ExtensionContribution['actions'][number]
 
-export interface ResolvedAction {
+interface ResolvedAction {
   extensionId: string
   id: string
   label: string
@@ -18,11 +16,11 @@ export interface ResolvedAction {
   confirm: { title: string; message: string } | null
 }
 
-export interface ActionSubject {
+interface ActionSubject {
   label: string
   owner: string | null
   retryable: boolean
-  decorations: RowDecorations
+  decorations: RowFacts['decorations']
 }
 
 interface State {
@@ -43,7 +41,7 @@ function isState(value: unknown): value is State {
   return typeof value === 'object' && value !== null && 'id' in value
 }
 
-function pushedStates(decorations: RowDecorations): Pushed[] {
+function pushedStates(decorations: RowFacts['decorations']): Pushed[] {
   return decorations
     .filter(({ surface, kind }) => surface === 'row.actions' && kind === 'actions')
     .flatMap(({ owner, data }) =>
@@ -57,7 +55,8 @@ function pushedStates(decorations: RowDecorations): Pushed[] {
 function doesSomething({ input, opens }: Declared): boolean {
   if (input) return false
   if (!opens) return true
-  if (opens.newThread || opens.ideTab || opens.sidebar) return false
+  const opensElsewhere = Boolean(opens.newThread ?? (opens.ideTab || opens.sidebar))
+  if (opensElsewhere) return false
   return !opens.modal || Boolean(opens.when)
 }
 
@@ -107,28 +106,43 @@ function resolved(
   }
 }
 
-function isShown(declared: Declared, state: State | undefined, owns: boolean): boolean {
+interface Ownership {
+  extensionId: string
+  owner: string | null
+}
+
+function isShown(
+  declared: Declared,
+  state: State | undefined,
+  { extensionId, owner }: Ownership,
+): boolean {
   if (declared.on === 'always') return true
-  if (declared.on === 'owned') return owns
+  if (declared.on === 'owned') return extensionId === owner
   return state !== undefined
+}
+
+function actionsOf(
+  extension: ExtensionContribution,
+  { label, owner, retryable }: ActionSubject,
+  states: readonly Pushed[],
+): ResolvedAction[] {
+  const at = { extensionId: extension.id, owner }
+  const ownerSpeaks = states.some((pushed) => pushed.owner === owner)
+  const retries = retryable && extension.id === owner && !ownerSpeaks
+  return extension.actions.flatMap((declared) => {
+    if (declared.surface !== 'row' || !doesSomething(declared)) return []
+    const state = states.find(
+      (pushed) => pushed.owner === extension.id && pushed.state.id === declared.id,
+    )?.state
+    const shown = isShown(declared, state, at) || (retries && declared.retry)
+    return shown ? [resolved(extension.id, declared, state, label)] : []
+  })
 }
 
 export function rowActions(
   contributions: readonly ExtensionContribution[],
-  { label, owner, retryable, decorations }: ActionSubject,
+  subject: ActionSubject,
 ): ResolvedAction[] {
-  const states = pushedStates(decorations)
-  const ownerSpeaks = states.some((pushed) => pushed.owner === owner)
-  return contributions.flatMap((extension) => {
-    const owns = extension.id === owner
-    const retries = retryable && owns && !ownerSpeaks
-    return extension.actions.flatMap((declared) => {
-      if (declared.surface !== 'row' || !doesSomething(declared)) return []
-      const state = states.find(
-        (pushed) => pushed.owner === extension.id && pushed.state.id === declared.id,
-      )?.state
-      const shown = isShown(declared, state, owns) || (retries && declared.retry)
-      return shown ? [resolved(extension.id, declared, state, label)] : []
-    })
-  })
+  const states = pushedStates(subject.decorations)
+  return contributions.flatMap((extension) => actionsOf(extension, subject, states))
 }

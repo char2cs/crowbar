@@ -5,18 +5,18 @@ import type { AllowedModes } from '@/components/tree-dnd/allowed-modes'
 import type { DropMode } from '@/components/tree-dnd/drop-mode'
 import { NO_MODES } from '@/components/tree-dnd/policy/drop-core'
 
-export interface RowDrop {
+export interface TreeDropTargets {
   subjectId: string
   targets: Record<string, { modes: AllowedModes; band: number }>
 }
 
-export interface TreeLocks {
+interface TreeLocks {
   busy: ReadonlySet<string>
   off: ReadonlySet<string>
   frozen: ReadonlySet<string>
 }
 
-export interface Drop {
+interface Drop {
   subjectId: string
   targetId: string
   mode: DropMode
@@ -51,11 +51,11 @@ export function treeDropTargets(
   rows: readonly SidebarRow[],
   subjectId: string,
   locks: TreeLocks,
-): RowDrop | null {
+): TreeDropTargets | null {
   const subject = rows.find((row) => row.id === subjectId)
   if (!subject) return null
   const parents = new Map(rows.map((row) => [row.id, row.parentId]))
-  const targets: RowDrop['targets'] = {}
+  const targets: TreeDropTargets['targets'] = {}
   for (const row of rows) {
     const modes = isInside(parents, row.id, subjectId) ? NO_MODES : modesOn(subject, row, locks)
     targets[row.id] = { modes, band: SIDEBAR_DROP_POLICY.edgeBandFor(row.kind) }

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { rowMenu, type MenuContext } from '@/features/window/space-rows/row-menu'
-import type { RowFacts } from '@/features/window/space-rows/space-rows'
+import { rowMenu } from '@/features/window/space-rows/row-menu'
+import type { RowFacts } from '@/features/window/space-rows/row-facts'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { git, pushed } from '@/__tests__/__fixtures__/entities/git-extension'
 import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+
+type MenuContext = Parameters<typeof rowMenu>[2]
 
 const row = (over: Partial<SidebarRow> = {}): SidebarRow => ({
   id: 't',
@@ -100,8 +102,17 @@ describe('rowMenu', () => {
     expect(ids(held)).toEqual(['new-thread', 'rename', 'new-folder', 'git.lock', 'git.discard'])
   })
 
-  it('has no Rename on a locked row', () => {
-    expect(ids(owned({ locked: true }))).toEqual(['new-thread', 'new-folder'])
+  it.each([
+    ['no Rename on a locked row', owned({ locked: true }), ['new-thread', 'new-folder']],
+    ['no thread on a failed folder', owned({ failed: true }), ['rename', 'new-folder']],
+    [
+      'no thread on a folder without a checkout',
+      owned({ folder: folderRecord({ id: 'w', owner: 'git' }) }),
+      ['rename', 'new-folder'],
+    ],
+    ['nothing on a row still being made', facts({ ready: false }), []],
+  ])('has %s', (_, held, expected) => {
+    expect(ids(held)).toEqual(expected)
   })
 
   it('keeps a switched-off extension’s folder from being renamed or added to', () => {
@@ -110,16 +121,6 @@ describe('rowMenu', () => {
       ['new-thread', true],
       ['rename', false],
     ])
-  })
-
-  it('offers no thread on a failed folder or one without a checkout', () => {
-    const pathless = folderRecord({ id: 'w', owner: 'git' })
-    expect(ids(owned({ folder: pathless }))).not.toContain('new-thread')
-    expect(ids(owned({ failed: true }))).not.toContain('new-thread')
-  })
-
-  it('offers nothing on a row still being made', () => {
-    expect(ids(facts({ ready: false }))).toEqual([])
   })
 
   it('places an item before the core item it names', () => {

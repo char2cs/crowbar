@@ -23,7 +23,8 @@ const [detach, retry, discard, lock] = ['git.detach', 'git.retry', 'git.discard'
     })[0]!,
 )
 
-const row = { label: 'feature', spaceId: 's1', hostId: 'local', rowId: 't1', folderId: 'f1' }
+const space = { id: 's1', hostId: 'local' }
+const row = { label: 'feature', space, rowId: 't1', folderId: 'f1' }
 
 const sent = () => {
   const [path, init] = fetched.apiFetch.mock.calls[0] as [string, RequestInit]
@@ -70,25 +71,17 @@ describe('runExtensionRowAction', () => {
     ])
   })
 
-  it('brings the row back and toasts when a held action is refused', async () => {
+  it.each([
+    ['a held action', discard!, 'Couldn’t Discard feature'],
+    ['a plain action', detach!, 'Couldn’t Detach feature'],
+  ])('brings the row back and toasts when %s is refused', async (_, action, title) => {
     const refusal = new Error('2 commits are only here')
     fetched.apiFetch.mockRejectedValue(refusal)
 
-    await runExtensionRowAction(discard!, row)
+    await runExtensionRowAction(action, row)
 
     expect(removals()).toEqual([])
-    expect(reported.report).toHaveBeenCalledWith(refusal, {
-      action: 'Couldn’t Discard feature',
-    })
-  })
-
-  it('toasts a refused plain action', async () => {
-    const refusal = new Error('no')
-    fetched.apiFetch.mockRejectedValue(refusal)
-
-    await runExtensionRowAction(detach!, row)
-
-    expect(reported.report).toHaveBeenCalledWith(refusal, { action: 'Couldn’t Detach feature' })
+    expect(reported.report).toHaveBeenCalledWith(refusal, { action: title })
   })
 
   it('posts the folder’s retry for a retry action and shows the folder busy at once', async () => {

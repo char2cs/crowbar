@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { dropSlot, treeDropTargets, type TreeLocks } from '@/components/sidebar/drop/tree-drop-targets'
+import { dropSlot, treeDropTargets } from '@/components/sidebar/drop/tree-drop-targets'
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { ALL_MODES, NO_MODES } from '@/components/tree-dnd/policy/drop-core'
 import { resetOperations } from '@/__tests__/__fixtures__/daemon/operations'
@@ -23,6 +23,8 @@ const rows = [
   row('g', { kind: 'folder', order: 1 }),
   row('c', { order: 2 }),
 ]
+
+type TreeLocks = Parameters<typeof treeDropTargets>[2]
 
 const free: TreeLocks = { busy: new Set(), off: new Set(), frozen: new Set() }
 
