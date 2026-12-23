@@ -64,6 +64,7 @@ func New(
 		moving: mover.New(
 			deps.Ledger,
 			deps.Placement,
+			deps.Folders,
 			deps.Records,
 			deps.spaceRoot,
 		),

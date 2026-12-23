@@ -114,6 +114,32 @@ func TestMoverApplyMove_APendingThreadMovesIntoAStillBusyFolder(t *testing.T) {
 	assert.Equal(t, targetDir, got.Cwd)
 }
 
+func TestMoverApplyMove_AThreadWithoutADirectoryCameFromItsFolder(t *testing.T) {
+	tests := []struct {
+		name   string
+		folder string
+		want   string
+	}{
+		{"the folder has a path", originKey, originDir},
+		{"the folder has no path", "plain", rootDir},
+		{"the thread is in no folder", "", rootDir},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(record.StatePending)
+			w.records.rows[threadID] = record.Record{ID: threadID, SpaceID: spaceID, State: record.StatePending}
+			w.placement.current = tc.folder
+			requestMove(t, w, runner.MoveRequested)
+
+			require.NoError(t, w.moving.ApplyMove(t.Context(), threadID, requestID, ""))
+
+			state, err := w.ledger.State(t.Context(), threadID)
+			require.NoError(t, err)
+			assert.Contains(t, state.MoveNote(), "used before, "+tc.want+",")
+		})
+	}
+}
+
 func TestMoverApplyMove_AMissingThread(t *testing.T) {
 	err := newWorld(record.StatePending).moving.ApplyMove(t.Context(), "missing", requestID, "")
 

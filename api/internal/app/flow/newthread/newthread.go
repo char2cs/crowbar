@@ -21,7 +21,7 @@ func New(
 	pull := retrieval.New(deps.Footers)
 	place := placement.New(deps.Folders, deps.Relocator)
 	lookup := roster.New(deps.Folders, deps.Footing)
-	submit := submission.New(deps.Submits, pull, place, deps.Intents, deps.Progress, deps.Editor)
+	submit := submission.New(deps.Submits, pull, place, deps.Intents, deps.Progress)
 	driver := retrial.NewDriver(deps.Intents, deps.Progress, deps.Folders, deps.Retries, pull, place)
 	retrier := retrial.New(deps.Operations, deps.Intents, deps.Reader, deps.Editor, driver, start, fail)
 	return Flows{

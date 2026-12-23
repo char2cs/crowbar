@@ -79,8 +79,12 @@ func (o *moving) begin(
 	if err != nil {
 		return runner.Move{}, err
 	}
+	from, err := o.originDir(ctx, record)
+	if err != nil {
+		return runner.Move{}, err
+	}
 	applying := move
-	applying.Phase, applying.FromDir, applying.ToDir, applying.Note = runner.MoveApplying, record.Cwd, dir, note
+	applying.Phase, applying.FromDir, applying.ToDir, applying.Note = runner.MoveApplying, from, dir, note
 	row, err := modelledger.NewRow(modelledger.KindMove, "", "", applying)
 	if err != nil {
 		return runner.Move{}, fmt.Errorf("thread: apply move %s: %w", record.ID, err)
@@ -120,9 +124,37 @@ func (o *moving) targetDir(
 	if target.Kind == folder.StateBusy && modelrecord.StateOf(record) != modelrecord.StatePending {
 		return "", fmt.Errorf("thread: apply move %s: %w", record.ID, modelrecord.ErrMoveTargetBusy)
 	}
-	dir, err := o.placement.Path(ctx, move.To)
+	return o.folderDir(ctx, record, move.To)
+}
+
+func (o *moving) originDir(
+	ctx context.Context,
+	record modelrecord.Record,
+) (
+	string,
+	error,
+) {
+	if record.Cwd != "" {
+		return record.Cwd, nil
+	}
+	held, err := o.folders.FolderOf(ctx, domainthread.ID(record.ID))
 	if err != nil {
-		return "", fmt.Errorf("thread: apply move %s: target path: %w", record.ID, err)
+		return "", fmt.Errorf("thread: apply move %s: origin folder: %w", record.ID, err)
+	}
+	return o.folderDir(ctx, record, held)
+}
+
+func (o *moving) folderDir(
+	ctx context.Context,
+	record modelrecord.Record,
+	folderID string,
+) (
+	string,
+	error,
+) {
+	dir, err := o.pathOf(ctx, record, folderID)
+	if err != nil {
+		return "", err
 	}
 	if dir != "" {
 		return dir, nil
@@ -132,6 +164,24 @@ func (o *moving) targetDir(
 		return "", fmt.Errorf("thread: apply move %s: space root: %w", record.ID, err)
 	}
 	return root, nil
+}
+
+func (o *moving) pathOf(
+	ctx context.Context,
+	record modelrecord.Record,
+	folderID string,
+) (
+	string,
+	error,
+) {
+	if folderID == "" {
+		return "", nil
+	}
+	path, err := o.placement.Path(ctx, folderID)
+	if err != nil {
+		return "", fmt.Errorf("thread: apply move %s: path of %s: %w", record.ID, folderID, err)
+	}
+	return path, nil
 }
 
 func (o *moving) finish(

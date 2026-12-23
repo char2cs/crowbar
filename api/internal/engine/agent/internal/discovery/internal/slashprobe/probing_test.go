@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/discovery/internal/slashprobe"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
@@ -285,7 +286,8 @@ func runWorkdirCase(
 	prober := slashprobe.NewProber(&scriptedExecutor{}, realPaths())
 	_, err := prober.Probe(context.Background(), descriptorWith(inventorySpec()),
 		spawn.ProbeOptions{Cwd: cwd})
-	assert.ErrorIs(t, err, probe.ErrCatalogInvalidWorkdir)
+	require.ErrorIs(t, err, probe.ErrCatalogInvalidWorkdir)
+	assert.Equal(t, problem.Conflict, problem.CodeOf(err))
 }
 
 func TestSlashProber_Probe_RefusesAWorkdirThatIsNotAnAbsoluteExistingDirectory(t *testing.T) {

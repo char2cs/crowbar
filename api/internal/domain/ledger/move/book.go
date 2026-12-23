@@ -42,6 +42,9 @@ func (b *Book) Apply(r ledgerrow.Row) {
 	}
 	b.here = body.ToDir
 	b.left = slices.DeleteFunc(b.left, func(d string) bool { return d == body.ToDir })
+	if body.FromDir == body.ToDir && body.Note == "" {
+		return
+	}
 	leftBehind := body.FromDir != "" && body.FromDir != body.ToDir
 	if leftBehind && !slices.Contains(b.left, body.FromDir) {
 		b.left = append(b.left, body.FromDir)

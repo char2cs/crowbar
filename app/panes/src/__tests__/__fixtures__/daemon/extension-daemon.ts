@@ -18,9 +18,9 @@ export const grantOf = (extension: string, capability: string, state = 'needs-ap
 })
 
 export class ExtensionDaemon {
-  records = [extensionRecord('git')]
+  records = [extensionRecord('git', { name: 'Git' })]
   grants = [grantOf('git', 'process:git')]
-  names: { id: string; name: string; settings?: unknown[] }[] = [{ id: 'git', name: 'Git' }]
+  catalogue: { id: string; settings?: unknown[] }[] = [{ id: 'git' }]
   stored: { key: string; space?: string; value: string }[] = []
   writes: { path: string; method: string; body?: unknown; hostId?: string }[] = []
   reads: string[] = []
@@ -47,6 +47,6 @@ export class ExtensionDaemon {
     if (path === '/v1/permissions') return structuredClone(this.grants)
     if (path === '/v1/settings') return structuredClone(this.stored)
     if (path === '/v1/extensions') return { extensions: structuredClone(this.records) }
-    return { extensions: this.names }
+    return { extensions: this.catalogue }
   }
 }

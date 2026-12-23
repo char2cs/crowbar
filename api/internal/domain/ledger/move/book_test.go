@@ -63,6 +63,14 @@ func TestMoveBook_AMoveWithoutANoteSendsOnlyTheGenericReminder(t *testing.T) {
 	assert.NotContains(t, b.Note(), "repository")
 }
 
+func TestMoveBook_AMoveWithinOneDirectoryOwesNoNote(t *testing.T) {
+	b := fold(t, ledgermove.Move{Phase: ledgermove.Done, RequestID: "m1", FromDir: "/wt", ToDir: "/wt", To: "ws-a"})
+
+	assert.Empty(t, b.Note())
+	assert.Empty(t, b.Left())
+	assert.Equal(t, "/wt", b.MovedTo())
+}
+
 func TestMoveBook_ApplyingKeepsTheRequestPendingUntilItEnds(t *testing.T) {
 	b := fold(t,
 		ledgermove.Move{Phase: ledgermove.Requested, RequestID: "m1", To: "ws-b"},

@@ -3,7 +3,6 @@ package submission
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 
@@ -19,7 +18,6 @@ import (
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -30,7 +28,6 @@ type submit struct {
 	placer     port.SubmitPlacer
 	intents    port.SubmitIntents
 	progress   port.SubmitProgress
-	threads    port.SubmitThreads
 }
 
 func New(
@@ -39,7 +36,6 @@ func New(
 	placer port.SubmitPlacer,
 	intents port.SubmitIntents,
 	progress port.SubmitProgress,
-	threads port.SubmitThreads,
 ) Submitter {
 	return &submit{
 		extensions: extensions,
@@ -47,29 +43,10 @@ func New(
 		placer:     placer,
 		intents:    intents,
 		progress:   progress,
-		threads:    threads,
 	}
 }
 
 func (s *submit) Run(
-	ctx context.Context,
-	in input.Submission,
-) (
-	outcome request.Outcome,
-	err error,
-) {
-	outcome, err = s.drive(ctx, in)
-	if err == nil {
-		return outcome, nil
-	}
-	_, failure := s.threads.Fail(ctx, in.Request.ID, problem.Of(err).Message)
-	if failure != nil {
-		return outcome, errors.Join(err, fmt.Errorf("newthread: submit %s: fail thread: %w", in.Request.ID, failure))
-	}
-	return outcome, err
-}
-
-func (s *submit) drive(
 	ctx context.Context,
 	in input.Submission,
 ) (

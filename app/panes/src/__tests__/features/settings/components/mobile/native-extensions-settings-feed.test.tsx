@@ -77,9 +77,7 @@ describe('NativeExtensionsSettingsFeed', () => {
   it('accepts a waiting update and writes a setting of the shown Space', async () => {
     const declared = { key: 'git.x', section: 'S', title: 'T', description: '', type: 'boolean' }
     daemon.records = [extensionRecord('git', { stagedVersion: '2', staged: { version: '2' } })]
-    daemon.names = [
-      { id: 'git', name: 'Git', settings: [{ ...declared, default: false, scope: 'space' }] },
-    ]
+    daemon.catalogue = [{ id: 'git', settings: [{ ...declared, default: false, scope: 'space' }] }]
     render(<NativeExtensionsSettingsFeed hostId="h1" hostName="dockerlab" spaceId="s1" />)
     await waitFor(() => expect(last().status).toBe('ready'))
     const [shown] = git().settings
