@@ -14,7 +14,6 @@ const read = () => ({
     { ...grantOf('git', 'mcp', 'approved'), basis: 'install', decidedAt: '2026-12-01T12:00:00Z' },
     grantOf('dw', 'mcp'),
   ],
-  names: {},
   declared: {},
   values: [{ key: 'git.x', value: 'true' }],
 })

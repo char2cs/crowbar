@@ -7,6 +7,7 @@ interface Named {
 
 interface ExtensionRecord {
   id: string
+  name?: string
   desired: string
   state: string
   reason?: string
@@ -54,14 +55,13 @@ interface Grant {
 export type ExtensionsRead = {
   records: ExtensionRecord[]
   grants: Grant[]
-  names: Readonly<Record<string, string>>
   declared: Readonly<Record<string, Declared[]>>
   values: Stored[]
 }
 
 const get = <T>(hostId: string, path: string) => apiFetch<T>(path, undefined, undefined, hostId)
 
-type Catalog = { extensions?: { id: string; name: string; settings?: Declared[] }[] }
+type Catalog = { extensions?: { id: string; settings?: Declared[] }[] }
 
 export async function readExtensions(hostId: string): Promise<ExtensionsRead> {
   const [listed, grants, catalog, values] = await Promise.all([
@@ -74,7 +74,6 @@ export async function readExtensions(hostId: string): Promise<ExtensionsRead> {
   return {
     records: listed?.extensions ?? [],
     grants: grants ?? [],
-    names: Object.fromEntries(offered.map(({ id, name }) => [id, name] as const)),
     declared: Object.fromEntries(offered.map(({ id, settings }) => [id, settings ?? []] as const)),
     values: values ?? [],
   }
