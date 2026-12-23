@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/contract/exporter"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/ending"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/verdict"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/runtime/budget"
@@ -72,4 +74,21 @@ func TestAStoppedCallNeverHandsOutTheGuestStack(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)
 	}
+}
+
+func TestARefusalKeepsTheLapseThatFailedWhileTheCallEnded(t *testing.T) {
+	lease := &recordingLease{lapsed: map[string]problem.Problem{}, err: errLapseStore}
+	failure := killed(verdict.Unapproved{Reason: "needs approval: process:git"})
+	instance := &fakeInstance{err: failure}
+	instance.inspect = func(ctx context.Context) {
+		assert.ErrorIs(t, ending.Run(ctx, failure), errLapseStore)
+	}
+	exports := exporter.New(instance, fixedClock{now: epoch()}, statelessSource{}, lease, "git", "Demo")
+	built := userContext(t)
+	built.Operation = "op-1"
+
+	_, err := exports.Action(context.Background(), "a", built, "{}")
+
+	require.ErrorIs(t, err, errLapseStore)
+	require.Equal(t, problem.NeedsApproval, problem.CodeOf(err))
 }

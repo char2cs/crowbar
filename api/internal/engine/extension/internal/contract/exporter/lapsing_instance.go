@@ -40,8 +40,10 @@ func (i lapsingInstance) Call(
 	results []any,
 	err error,
 ) {
+	var ended error
 	hooked := ending.With(ctx, func(cause error) error {
-		return i.lapse(ctx, cause)
+		ended = i.lapse(ctx, cause)
+		return ended
 	})
 	results, err = i.Instance.Call(hooked, export, args...)
 	if err == nil {
@@ -52,7 +54,7 @@ func (i lapsingInstance) Call(
 	if errors.As(err, &trap) {
 		slog.ErrorContext(ctx, stoppedRecord, "extension", i.owner, "export", export, "error", trap.Cause)
 	}
-	return results, errors.Join(said, i.lapse(ctx, err))
+	return results, errors.Join(said, ended, i.lapse(ctx, err))
 }
 
 func (i lapsingInstance) said(
