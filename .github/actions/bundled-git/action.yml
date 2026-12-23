@@ -1,0 +1,18 @@
+name: Bundled git extension
+description: Build the git extension, pin it by its sha256 and stage it for embedding
+runs:
+  using: composite
+  steps:
+    - name: Build and pin the git extension
+      shell: bash
+      run: |
+        (cd app/panes && bun install --frozen-lockfile)
+        make -C api wit-package
+        make -C app pane-sdk
+        make -C extensions/git pack
+        version=$(sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' extensions/git/crowbar.extension.yaml)
+        sha=$(tools/scripts/artifact.sh publish extension git "$version" ".artifacts/.work/git/package/git-$version.crowbar-ext")
+        printf 'name=git\nversion=%s\nsha256=%s\n' "$version" "$sha" >api/bundled-extensions.lock
+    - name: Bundle the pinned git extension
+      shell: bash
+      run: make -C api bundle-git

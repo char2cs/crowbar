@@ -1,0 +1,22 @@
+name: Desktop system packages
+description: Install the Ubuntu packages the desktop shell builds against
+inputs:
+  extra:
+    description: More packages, separated by spaces
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        EXTRA: ${{ inputs.extra }}
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          build-essential cmake clang pkg-config \
+          libgtk-3-dev libwebkit2gtk-4.1-dev libxdo-dev librsvg2-dev \
+          libfontconfig-dev libfreetype-dev libssl-dev libdbus-1-dev libzstd-dev libasound2-dev \
+          libxcb1-dev libx11-dev libx11-xcb-dev libxcb-xkb-dev libxcb-render0-dev \
+          libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev \
+          libxkbfile-dev libwayland-dev libvulkan-dev \
+          $EXTRA
