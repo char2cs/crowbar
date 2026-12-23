@@ -4,14 +4,9 @@ import { apiFetch } from '@/lib/api/fetch'
 import { report, reportBackground, UNREACHED } from '@/lib/errors/report'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
 import type { SlotFooterState } from '@/sdk/slot/footer/slot-footer-state'
-import {
-  contributorsOf,
-  footersOf,
-  moved,
-  stateOf,
-  type AnswerView,
-  type Contributor,
-} from './footer-answers'
+import type { AnswerView } from './answer-view'
+import type { Contributor } from './contributor'
+import { asking, contributorsOf, footersOf, lapsed, stateOf } from './footer-answers'
 import { footerPath, type FooterQuestion } from './footer-question'
 
 const HARD_STOP_MS = 2000
@@ -50,7 +45,7 @@ export class FooterPull {
 
   retry(): void {
     const before = this.list
-    this.list = moved(before, 'silent', 'waiting')
+    this.list = asking(before)
     this.expired = false
     this.arm()
     this.told()
@@ -74,7 +69,7 @@ export class FooterPull {
 
   private expire(): void {
     this.expired = true
-    this.list = moved(this.list, 'waiting', 'silent')
+    this.list = lapsed(this.list)
     this.told()
   }
 
@@ -90,7 +85,8 @@ export class FooterPull {
     try {
       const answers = await apiFetch<AnswerView[]>(path, { method: 'GET' }, undefined, hostId)
       if (stale()) return
-      this.list = contributorsOf(answers, this.expired)
+      const list = contributorsOf(answers)
+      this.list = this.expired ? lapsed(list) : list
       this.told()
     } catch (err) {
       if (!stale()) throw err

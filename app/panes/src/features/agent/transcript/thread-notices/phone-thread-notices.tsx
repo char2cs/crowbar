@@ -20,18 +20,23 @@ interface Place {
   threadId: string
 }
 
+function without(held: readonly string[], key: string): string[] {
+  return held.filter((other) => other !== key)
+}
+
 function useNoticeActions({ spaceId, threadId }: Place) {
   const [running, setRunning] = useState<readonly string[]>([])
   const run = useCallback(
     (extensionId: string, action: string, params?: Record<string, string>) => {
       const key = actionKey(extensionId, action, params)
       setRunning((held) => [...held, key])
+      const release = () => setRunning((held) => without(held, key))
       const call = { extensionId, action, origin: 'user' as const, spaceId, threadId }
       void runAction({ ...call, values: params })
         .catch((err: unknown) =>
           report(err, { action: `Failed to run ${action}`, fallback: UNREACHED }),
         )
-        .finally(() => setRunning((held) => held.filter((other) => other !== key)))
+        .finally(release)
     },
     [spaceId, threadId],
   )
@@ -45,18 +50,20 @@ function offered(pushed: SlotNotice[], running: readonly string[]): SlotNotice[]
   })
 }
 
+type Run = ReturnType<typeof useNoticeActions>['run']
+
+const stopListening = () => undefined
+
+function clientOf(notices: SlotNotice[], run: Run) {
+  return { threadNotices: () => notices, onThreadNotices: () => stopListening, slotAction: run }
+}
+
 export function PhoneThreadNotices({ chatId, runnerId, children }: PhoneThreadNoticesProps) {
   const threadId = useShownChatId(runnerId, chatId)
   const { hostId, spaceId } = useThreadPlace(threadId)
   const held = useStore(extensionStore, (s) => s.hosts[hostId]?.spaces[spaceId]?.thread?.[threadId])
   const { running, run } = useNoticeActions({ spaceId, threadId })
-  const client = useMemo(() => {
-    const notices = offered(pushedNotices(held), running)
-    return {
-      threadNotices: () => notices,
-      onThreadNotices: () => () => undefined,
-      slotAction: run,
-    }
-  }, [held, running, run])
+  const notices = useMemo(() => offered(pushedNotices(held), running), [held, running])
+  const client = useMemo(() => clientOf(notices, run), [notices, run])
   return <ThreadNoticesProvider client={client}>{children}</ThreadNoticesProvider>
 }

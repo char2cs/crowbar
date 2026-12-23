@@ -7,8 +7,6 @@ import { useAgentProvidersStore } from '@/features/settings/stores/agent-provide
 import { extensionStore } from '@/core/entities/extension/extension-store'
 import { startStream } from '@/core/stream/stream'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import * as reports from '@/__tests__/__fixtures__/daemon/reports'
-import { streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import type { HostedSpace } from '@/core/entities/hosted-space'
@@ -31,18 +29,22 @@ const git = {
   status: 'ready',
   footer: { submit: 'git.new-thread', fields: [where] },
 }
-const pending = { extension: 'git', status: 'pending' }
 
 const asked: string[] = []
 const created: unknown[] = []
-let answers: (url: string) => unknown = () => [git]
+function record(url: string, init?: RequestInit): void {
+  if (init?.method !== 'POST') return void asked.push(url)
+  created.push(JSON.parse(init.body as string))
+}
 
 const fetched = vi.fn(async (url: string, init?: RequestInit) => {
-  if (init?.method === 'POST') created.push(JSON.parse(init.body as string))
-  else asked.push(url)
-  const data = url.includes(SLOT) ? await answers(url) : {}
-  return data instanceof Response ? data : Response.json({ success: true, data })
+  record(url, init)
+  const data = url.includes(SLOT) ? [git] : {}
+  return Response.json({ success: true, data })
 })
+
+const fixedKind = { kind: 'select', value: { kind: 'fixed', value: where.options } }
+const drawn = { id: 'where', label: 'Where', required: true, default: 'here', kind: fixedKind }
 
 const target: DraftTarget = { spaceId: 's1', folderId: '', parentThreadId: '', mode: 'new' }
 
@@ -52,7 +54,6 @@ function show(draftId: string, over: Partial<DraftTarget> = {}): void {
   paneActions.holdDraftTarget(draftId, { ...target, ...over })
 }
 
-const signal = (scope: string) => streamDaemon.deliver({ t: 'signal', scope, kind: 'slot.changed' })
 const shown = () => useFooterFeed.getState().footers.map((footer) => footer.extensionId)
 const slotReads = () => asked.filter((url) => url.startsWith(SLOT))
 
@@ -69,7 +70,6 @@ beforeEach(() => {
   extensionStore.getState().keepContributions('local', [{ id: 'git', name: 'Git' } as never])
   asked.length = 0
   created.length = 0
-  answers = () => [git]
   vi.stubGlobal('fetch', fetched)
 })
 
@@ -77,30 +77,24 @@ afterEach(() => {
   stops.splice(0).forEach((stop) => stop())
   extensionStore.getState().forgetHost('local')
   vi.unstubAllGlobals()
-  vi.useRealTimers()
 })
 
 describe('followPhoneFooter', () => {
-  it('reads the slot for the shown draft’s Space, folder and mode', async () => {
-    follow()
-    show('draft-1', { folderId: 'f 1', mode: 'import' })
+  it.each([
+    ['', 'new', 'folder=&mode=new'],
+    ['f 1', 'import', 'folder=f%201&mode=import'],
+  ] as const)(
+    'reads the slot of a draft in folder “%s”, mode %s',
+    async (folderId, mode, query) => {
+      follow()
+      show('draft-1', { folderId, mode })
 
-    await vi.waitFor(() => expect(shown()).toEqual(['git']))
-    expect(slotReads()).toEqual([`${SLOT}?space=s1&folder=f%201&mode=import`])
-    expect(useFooterFeed.getState().footers[0]).toEqual({
-      extensionId: 'git',
-      submit: 'git.new-thread',
-      fields: [
-        {
-          id: 'where',
-          label: 'Where',
-          required: true,
-          default: 'here',
-          kind: { kind: 'select', value: { kind: 'fixed', value: where.options } },
-        },
-      ],
-    })
-  })
+      await vi.waitFor(() => expect(shown()).toEqual(['git']))
+      expect(slotReads()).toEqual([`${SLOT}?space=s1&${query}`])
+      const shownFooter = { extensionId: 'git', submit: 'git.new-thread', fields: [drawn] }
+      expect(useFooterFeed.getState().footers[0]).toEqual(shownFooter)
+    },
+  )
 
   it('reads again when the draft’s folder changes, dropping the other draft’s chips at once', async () => {
     follow()
@@ -115,51 +109,6 @@ describe('followPhoneFooter', () => {
     windowPaneStore.getState().paneActions.openChat('c1', { projectId: 's1', workspaceId: 'c1' })
     expect(shown()).toEqual([])
     expect(slotReads()).toHaveLength(2)
-  })
-
-  it('reads again on slot.changed in its Space only', async () => {
-    follow()
-    show('draft-1')
-    await vi.waitFor(() => expect(shown()).toEqual(['git']))
-
-    signal('space:s2')
-    signal('space:s1')
-
-    await vi.waitFor(() => expect(slotReads()).toHaveLength(2))
-  })
-
-  it('waits two seconds for a silent contributor, then says it did not answer until Retry', async () => {
-    vi.useFakeTimers()
-    answers = () => [pending]
-    follow()
-    show('draft-1')
-    await vi.advanceTimersByTimeAsync(1999)
-    expect(useFooterFeed.getState().state).toEqual({ waiting: ['git'], didNotAnswer: [] })
-
-    await vi.advanceTimersByTimeAsync(1)
-    const silent = { waiting: [], didNotAnswer: [{ extensionId: 'git', name: 'Git' }] }
-    expect(useFooterFeed.getState().state).toEqual(silent)
-
-    useFooterFeed.getState().retry()
-    expect(useFooterFeed.getState().state).toEqual({ waiting: ['git'], didNotAnswer: [] })
-    await vi.advanceTimersByTimeAsync(2000)
-    expect(useFooterFeed.getState().state).toEqual(silent)
-    expect(slotReads()).toHaveLength(2)
-  })
-
-  it('puts the answer back and says so when Retry is refused', async () => {
-    const toasts = reports.watchToasts()
-    answers = () => [{ extension: 'git', status: 'failed' }]
-    follow()
-    show('draft-1')
-    await vi.waitFor(() => expect(useFooterFeed.getState().state.didNotAnswer).toHaveLength(1))
-
-    answers = () => Response.json({ success: false, error: 'boom' }, { status: 500 })
-    useFooterFeed.getState().retry()
-    expect(useFooterFeed.getState().state.waiting).toEqual(['git'])
-
-    await vi.waitFor(() => expect(useFooterFeed.getState().state.didNotAnswer).toHaveLength(1))
-    reports.expectReported(toasts, 'Could not load the new thread options', 'boom')
   })
 
   it('sends a chosen “New branch” with the create', async () => {

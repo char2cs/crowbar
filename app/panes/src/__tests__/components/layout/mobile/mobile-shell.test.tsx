@@ -44,6 +44,8 @@ beforeEach(() => {
   seedProjects([project])
 })
 
+const TARGET = { spaceId: 'p1', folderId: '', parentThreadId: '', mode: 'new' } as const
+
 describe('MobileShell', () => {
   it('shows the routed Space’s root as the one pane', () => {
     render(<MobileShell />)
@@ -58,18 +60,11 @@ describe('MobileShell', () => {
     act(() => {
       const { paneActions } = windowPaneStore.getState()
       paneActions.openChat('draft-1', { projectId: 'p1', workspaceId: 'p1' })
-      paneActions.holdDraftTarget('draft-1', {
-        spaceId: 'p1',
-        folderId: '',
-        parentThreadId: '',
-        mode: 'new',
-      })
+      paneActions.holdDraftTarget('draft-1', TARGET)
     })
-    await vi.waitFor(() =>
-      expect(read.mock.calls.map(([url]) => url)).toContainEqual(
-        expect.stringContaining('/v1/slots/new-thread.footer?space=p1'),
-      ),
-    )
+    const footer = expect.stringContaining('/v1/slots/new-thread.footer?space=p1')
+    const asked = () => read.mock.calls.map(([url]) => url)
+    await vi.waitFor(() => expect(asked()).toContainEqual(footer))
     vi.unstubAllGlobals()
     resetWindowPaneStoreForTests()
   })

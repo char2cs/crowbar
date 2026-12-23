@@ -1,27 +1,18 @@
-import type { SlotChoice } from '@/sdk/slot/slot-choice'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotFieldKind } from '@/sdk/slot/field/slot-field-kind'
 import type { SlotOptionsSource } from '@/sdk/slot/field/slot-options-source'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
 import type { SlotFooterState } from '@/sdk/slot/footer/slot-footer-state'
+import type { AnswerView } from './answer-view'
+import type { Contributor } from './contributor'
 
-interface FieldView extends Omit<SlotField, 'kind' | 'showIf'> {
-  kind: string
-  showIf?: { field: string; value: string }
-  toggle?: boolean
-  options?: SlotChoice[]
-  optionsAction?: string
-}
+type FieldView = NonNullable<AnswerView['footer']>['fields'][number]
 
-export interface AnswerView {
-  extension: string
-  status: string
-  footer?: { fields: FieldView[]; submit: string }
-}
+const READY = 'ready'
+const WAITING = 'waiting'
+const SILENT = 'silent'
 
-export type Contributor =
-  | { extensionId: string; status: 'waiting' | 'silent' }
-  | { extensionId: string; status: 'ready'; footer: SlotFooter }
+type Unanswered = typeof WAITING | typeof SILENT
 
 function optionsOf({ options, optionsAction }: FieldView): SlotOptionsSource {
   if (optionsAction) return { kind: 'fromAction', value: optionsAction }
@@ -45,41 +36,44 @@ function fieldOf(view: FieldView): SlotField[] {
   return [{ ...field, showIf: rule }]
 }
 
-function contributorOf(answer: AnswerView, expired: boolean): Contributor[] {
-  const { extension: extensionId, status, footer } = answer
-  if (status === 'ready' && footer) {
+function contributorOf({ extension: extensionId, status, footer }: AnswerView): Contributor[] {
+  if (status === READY && footer) {
     const fields = footer.fields.flatMap(fieldOf)
     const shown = { extensionId, fields, submit: footer.submit }
-    return [{ extensionId, status: 'ready', footer: shown }]
+    return [{ extensionId, status: READY, footer: shown }]
   }
-  if (status === 'pending') return [{ extensionId, status: expired ? 'silent' : 'waiting' }]
-  if (status === 'timed-out' || status === 'failed') return [{ extensionId, status: 'silent' }]
+  if (status === 'pending') return [{ extensionId, status: WAITING }]
+  if (status === 'timed-out' || status === 'failed') return [{ extensionId, status: SILENT }]
   return []
 }
 
-export function contributorsOf(answers: AnswerView[], expired: boolean): Contributor[] {
-  return answers.flatMap((answer) => contributorOf(answer, expired))
+export function contributorsOf(answers: AnswerView[]): Contributor[] {
+  return answers.flatMap(contributorOf)
 }
 
-export function moved(
-  list: Contributor[],
-  from: 'waiting' | 'silent',
-  to: 'waiting' | 'silent',
-): Contributor[] {
+export function lapsed(list: Contributor[]): Contributor[] {
+  return moved(list, WAITING, SILENT)
+}
+
+export function asking(list: Contributor[]): Contributor[] {
+  return moved(list, SILENT, WAITING)
+}
+
+function moved(list: Contributor[], from: Unanswered, to: Unanswered): Contributor[] {
   return list.map((held) =>
     held.status === from ? { extensionId: held.extensionId, status: to } : held,
   )
 }
 
 export function footersOf(list: Contributor[]): SlotFooter[] {
-  return list.flatMap((held) => (held.status === 'ready' ? [held.footer] : []))
+  return list.flatMap((held) => (held.status === READY ? [held.footer] : []))
 }
 
 export function stateOf(list: Contributor[], nameOf: (id: string) => string): SlotFooterState {
   const idsIn = (status: Contributor['status']) =>
     list.filter((held) => held.status === status).map((held) => held.extensionId)
   return {
-    waiting: idsIn('waiting'),
-    didNotAnswer: idsIn('silent').map((id) => ({ extensionId: id, name: nameOf(id) })),
+    waiting: idsIn(WAITING),
+    didNotAnswer: idsIn(SILENT).map((id) => ({ extensionId: id, name: nameOf(id) })),
   }
 }

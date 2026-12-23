@@ -32,17 +32,23 @@ interface AgentProvidersState {
 
 type ProvidersStoreApi = Pick<StoreApi<AgentProvidersState>, 'setState' | 'getState'>
 
+function watchSettledRead(
+  store: StoreApi<AgentProvidersState>,
+  resolve: (status: AgentProvidersStatus) => void,
+): void {
+  const stop = store.subscribe(({ status }) => {
+    if (status !== STATUS_READY && status !== STATUS_FAILED) return
+    stop()
+    resolve(status)
+  })
+}
+
 function whenLocalRead(store: StoreApi<AgentProvidersState>): Promise<boolean> {
   const { status, loadLocal } = store.getState()
   if (status === STATUS_READY) return Promise.resolve(true)
-  return new Promise((resolve) => {
-    const stop = store.subscribe((s) => {
-      if (s.status !== STATUS_READY && s.status !== STATUS_FAILED) return
-      stop()
-      resolve(s.status === STATUS_READY)
-    })
-    if (status !== STATUS_LOADING) void loadLocal()
-  })
+  const settled = new Promise<AgentProvidersStatus>((resolve) => watchSettledRead(store, resolve))
+  if (status !== STATUS_LOADING) void loadLocal()
+  return settled.then((read) => read === STATUS_READY)
 }
 
 const requests = new ProviderRequestSequence()

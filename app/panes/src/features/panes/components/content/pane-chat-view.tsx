@@ -1,4 +1,12 @@
-import { lazy, Suspense, useLayoutEffect, useState, type ContextType, type Ref } from 'react'
+import {
+  lazy,
+  Suspense,
+  useLayoutEffect,
+  useState,
+  type ComponentProps,
+  type ContextType,
+  type Ref,
+} from 'react'
 import {
   loadedAgentChatPane,
   preloadAgentChatPane,
@@ -27,6 +35,22 @@ interface PaneChatViewProps {
   isBottomPane: boolean
   isActivePane: boolean
   isVisible: boolean
+}
+
+type SurfaceComponent =
+  typeof LazyAgentChatPane | NonNullable<ReturnType<typeof loadedAgentChatPane>>
+
+function NotedSurface({
+  Surface,
+  ...shown
+}: ComponentProps<SurfaceComponent> & { Surface: SurfaceComponent }) {
+  return (
+    <PhoneThreadNotices chatId={shown.chatId} runnerId={shown.runnerId}>
+      <Suspense fallback={null}>
+        <Surface {...shown} />
+      </Suspense>
+    </PhoneThreadNotices>
+  )
 }
 
 export function PaneChatView({
@@ -67,19 +91,16 @@ export function PaneChatView({
           <ChatColumnHeader chatId={chatId} wsId={chatWsId} isBottomPane={isBottomPane} />
         )}
         <div className="relative min-h-0 flex-1 overflow-hidden">
-          <PhoneThreadNotices chatId={chatId} runnerId={runnerId}>
-            <Suspense fallback={null}>
-              <Surface
-                chatId={chatId}
-                runnerId={runnerId}
-                wsId={wsId}
-                paneId={paneId}
-                isActivePane={isActivePane}
-                belowOverlayHeader={chatFillsPane || alongsideEditor}
-                isVisible={isVisible}
-              />
-            </Suspense>
-          </PhoneThreadNotices>
+          <NotedSurface
+            Surface={Surface}
+            chatId={chatId}
+            runnerId={runnerId}
+            wsId={wsId}
+            paneId={paneId}
+            isActivePane={isActivePane}
+            belowOverlayHeader={chatFillsPane || alongsideEditor}
+            isVisible={isVisible}
+          />
         </div>
       </WorkspaceStoreContext.Provider>
     </div>

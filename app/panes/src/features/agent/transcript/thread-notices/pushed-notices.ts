@@ -8,12 +8,14 @@ const SURFACE = 'thread.notices'
 type Pushed = Omit<SlotNotice, 'extensionId'>
 
 function isNotice(data: unknown): data is Pushed {
-  return typeof data === 'object' && data !== null && typeof (data as Pushed).text === 'string'
+  const isRecord = typeof data === 'object' && data !== null
+  return isRecord && typeof (data as Pushed).text === 'string'
 }
 
 export function pushedNotices(decorations: Decorations | undefined): SlotNotice[] {
   return (decorations ?? []).flatMap(({ owner, surface, kind, data }) => {
-    if (surface !== SURFACE || kind !== 'notice' || !isNotice(data)) return []
+    const elsewhere = surface !== SURFACE || kind !== 'notice'
+    if (elsewhere || !isNotice(data)) return []
     return [{ ...data, extensionId: owner }]
   })
 }

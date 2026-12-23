@@ -1,4 +1,6 @@
 import { useEffect, useMemo } from 'react'
+import { useShallow } from 'zustand/react/shallow'
+import type { UiState } from '@/features/window/stores/ui-state'
 import {
   onNativeChromeIntent,
   setNativeChrome,
@@ -175,13 +177,16 @@ function bindNativeChromeIntents() {
   }
 }
 
+function settingsSheetOf(s: UiState) {
+  return { settingsOpen: s.isSettingsOpen, settingsTab: s.settingsInitialTab }
+}
+
 function useChromeInputs({ ide, shownHost }: Workspaces): ChromeInputs {
   const screen = useMobileScreenStore((s) => s.screen)
   const listOpen = useMobileScreenStore((s) => s.chatListOpen)
   const filesOpen = useMobileScreenStore((s) => s.filesOpen)
   const ack = useMobileScreenStore((s) => s.ack)
-  const settingsOpen = useUIState((s) => s.isSettingsOpen)
-  const settingsTab = useUIState((s) => s.settingsInitialTab)
+  const sheet = useUIState(useShallow(settingsSheetOf))
   const appearance = useSettingsStore((s) => s.settings.themeMode)
   const theme = useSettingsStore((s) => s.settings.theme)
   const hostStatus = useHostDotState(shownHost ?? LOCAL_HOST.id)
@@ -193,8 +198,7 @@ function useChromeInputs({ ide, shownHost }: Workspaces): ChromeInputs {
       listOpen,
       filesOpen,
       ack,
-      settingsOpen,
-      settingsTab,
+      ...sheet,
       ide,
       shownHost,
       hostStatus,
@@ -207,8 +211,7 @@ function useChromeInputs({ ide, shownHost }: Workspaces): ChromeInputs {
       listOpen,
       filesOpen,
       ack,
-      settingsOpen,
-      settingsTab,
+      sheet,
       ide,
       shownHost,
       hostStatus,

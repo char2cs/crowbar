@@ -9,7 +9,7 @@ import {
 import { holdRowRemoval } from '@/lib/store/local-operations'
 import { entityKey } from '@/core/stream/scope/host-scope'
 import { deleteThread, retryThread } from '@/lib/api/thread/thread-calls'
-import type { ThreadSpace } from '@/lib/api/thread/thread-path'
+import type { ThreadSpace } from '@/lib/api/thread/thread-space'
 import { report, UNREACHED } from '@/lib/errors/report'
 import type { Problem } from '@/lib/errors/problem/problem'
 import type { ThreadSignpost } from '@/features/agent/composer/signpost/thread-signpost'

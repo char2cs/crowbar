@@ -21,14 +21,14 @@ vi.mock('@/features/agent/pane/agent-chat-pane-gate', async () => {
   const { useThreadNotices } =
     await import('@/features/agent/transcript/rows/thread-notices-provider')
   const { NoticeRow } = await import('@/features/agent/transcript/rows/notice/notice-row')
-  return {
-    AgentChatPaneGate: function Drawn() {
-      const { notices, onAction } = useThreadNotices()
-      return notices.map((notice) => (
-        <NoticeRow key={notice.text} notice={notice} onAction={onAction} />
-      ))
-    },
+  function Drawn() {
+    const { notices, onAction } = useThreadNotices()
+    const row = (notice: (typeof notices)[number]) => (
+      <NoticeRow key={notice.text} notice={notice} onAction={onAction} />
+    )
+    return notices.map(row)
   }
+  return { AgentChatPaneGate: Drawn }
 })
 
 const failed = {
@@ -144,16 +144,20 @@ describe('thread notices of a phone chat', () => {
     expect(posted).toHaveLength(1)
   })
 
-  it('gives Retry back and says why when the daemon refuses it', async () => {
+  it.each([
+    ['accepts it', 200, []],
+    ['refuses it', 409, [['Failed to run git.branch-out-retry', 'boom']]],
+  ])('gives Retry back once the daemon %s', async (_name, status, reported) => {
     const toasts = reports.watchToasts()
-    answer = () =>
-      Promise.resolve(Response.json({ success: false, error: 'boom' }, { status: 409 }))
+    const body = { success: status === 200, error: 'boom' }
+    answer = () => Promise.resolve(Response.json(body, { status }))
     shown()
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument()
-    await waitFor(() =>
-      reports.expectReported(toasts, 'Failed to run git.branch-out-retry', 'boom'),
-    )
+    const told = () =>
+      reported.forEach(([title, why]) => reports.expectReported(toasts, title!, why!))
+    await waitFor(told)
+    expect(posted).toHaveLength(1)
   })
 })

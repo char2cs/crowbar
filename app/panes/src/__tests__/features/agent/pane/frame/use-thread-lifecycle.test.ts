@@ -70,6 +70,9 @@ function failedThread() {
   return { result, failed }
 }
 
+const PLACE = { id: 'c1', kind: 'chat' as const, rank: 2 as const, parentId: null, order: 0 }
+const TREE_ROW = { ...PLACE, label: 'c1', working: false }
+
 describe('useThreadLifecycle', () => {
   it.each([
     { state: 'pending' as const, shown: 'pending' },
@@ -140,17 +143,7 @@ describe('useThreadLifecycle', () => {
       spaceRows({
         spaceId: 'p1',
         hostId: 'local',
-        tree: [
-          {
-            id: 'c1',
-            kind: 'chat',
-            rank: 2,
-            parentId: null,
-            order: 0,
-            label: 'c1',
-            working: false,
-          },
-        ],
+        tree: [TREE_ROW],
         folders: {},
         threads: entityStore.getState().byKind.thread,
         decorations: undefined,

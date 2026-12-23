@@ -69,9 +69,7 @@ export function MobileShell() {
   const agentsHostId = route.allProjects.find((p) => p.id === route.activeProjectId)?.hostId
   const wsId = route.effectiveActiveWorkspaceId
   const hasChat = useStore(windowPaneStore, (s) => Boolean(s.panes[s.activePaneId]?.chatId))
-  useLaunchDraft(route.activeProjectId, route.homeWorkspaceId, navigate)
-  useEffect(() => followPhoneFooter(), [])
-  useCloseChatListOnNavigation()
+  useNewThreadScreens(route, navigate)
   const { shownHost } = useNativeSidebar({
     activeProjectId: route.activeProjectId,
     projects: route.allProjects,
@@ -111,6 +109,15 @@ function HostSettingsFeeds({ hostId }: { hostId: string }) {
       <NativeExtensionsSettingsFeed hostId={hostId} hostName={hostName} />
     </>
   )
+}
+
+function useNewThreadScreens(
+  route: ReturnType<typeof useShellRouteState>,
+  navigate: Parameters<typeof useLaunchDraft>[2],
+) {
+  useLaunchDraft(route.activeProjectId, route.homeWorkspaceId, navigate)
+  useEffect(() => followPhoneFooter(), [])
+  useCloseChatListOnNavigation()
 }
 
 function useCloseChatListOnNavigation() {

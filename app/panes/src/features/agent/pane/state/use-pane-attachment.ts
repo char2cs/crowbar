@@ -14,6 +14,7 @@ import type { TerminalAttachment } from '@/features/agent/terminal/terminal-atta
 import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
 
 const REVIVING = 'reviving'
+const PENDING = 'pending'
 const CONNECTING_PHASES: (string | undefined)[] = ['starting', 'switching']
 
 interface PaneAttachmentInputs {
@@ -33,7 +34,7 @@ function attachmentOf(
   chat: Pick<AgentChat, 'liveRunnerId' | 'phase' | 'terminalSessionId'> | null,
   providerName: string,
 ): TerminalAttachment {
-  if (!chat) return { state: 'pending' }
+  if (!chat) return { state: PENDING }
   if (chat.liveRunnerId) return { state: 'attached', sessionId: chat.terminalSessionId || null }
   if (isConnecting(chat.phase)) return { state: REVIVING, message: `Starting ${providerName}…` }
   return { state: 'idle' }
@@ -49,7 +50,7 @@ function useAttachedChat(chatId: string) {
 
 function isUnready(entities: EntityState, hostId: string, chatId: string): boolean {
   const state = entityOf(entities, 'thread', hostId, chatId)?.state
-  return state === 'pending' || state === 'failed'
+  return state === PENDING || state === 'failed'
 }
 
 function resumeIdleChat(wsId: string, chatId: string, providerName: string) {
@@ -95,7 +96,7 @@ export function usePaneAttachment({
     attachment,
     revival,
     connecting,
-    canSend: !offline && attachment.state !== 'pending',
+    canSend: !offline && attachment.state !== PENDING,
     offline,
     startSession,
   }
