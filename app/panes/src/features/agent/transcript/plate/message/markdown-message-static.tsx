@@ -1,4 +1,5 @@
-import { useMemo, useState, useSyncExternalStore } from 'react'
+import { useContext, useMemo, useState, useSyncExternalStore } from 'react'
+import { ParsedMessagesContext } from '@/features/agent/transcript/plate/parsed-messages'
 import { createStaticEditor, PlateStatic } from 'platejs/static'
 
 import { lastResult } from '@/features/agent/lib/last-result'
@@ -38,7 +39,14 @@ export function MarkdownMessageStatic({
   const grammarsReady = useSyncExternalStore(onGrammarReady, () => readyLanguageIds().length)
   const [editor] = useState(() => createStaticEditor({ plugins: chatComposerPluginsStatic }))
   const [parsedValue] = useState(parsedValueMemo)
-  const value = parsedValue({ md: children, grammarsReady })
+  const transcript = useContext(ParsedMessagesContext)
+  const value = useMemo(
+    () =>
+      transcript
+        ? transcript.read(children, grammarsReady)
+        : parsedValue({ md: children, grammarsReady }),
+    [transcript, parsedValue, children, grammarsReady],
+  )
   const openFence = useMemo(
     () => (diagrams ? openDiagramFence(children, 0) : null),
     [diagrams, children],
