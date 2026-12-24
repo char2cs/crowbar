@@ -62,16 +62,38 @@ impl Sidebar {
     pub(super) fn follow_arrival(
         &mut self,
         project: &ProjectId,
-        shown: &ShownRows,
+        cx: &mut Context<'_, Self>,
     ) {
         let named = self.inline.as_ref().map(|field| field.row.clone());
         let wanted = named.or_else(|| self.data.current_chat());
-        let rows = shown.rows();
+        let listed = self.listed();
+        let Some((_, space)) = listed.iter().find(|(listed, _)| &listed.id == project) else {
+            return;
+        };
+        let rows = &space.rows;
         let arrived = self.lists.arrivals.arrived(project, rows, wanted.as_ref());
         let Some(at) = arrived.and_then(|id| rows.iter().position(|row| &row.id == id)) else {
             return;
         };
-        bring_into_view(&self.scrolls.of_space(project), shown, at);
+        self.unfold_above(rows, at, cx);
+        let Some(shown) = self.shown_rows(project, HashSet::new()) else {
+            return;
+        };
+        bring_into_view(&self.scrolls.of_space(project), &shown, at);
+    }
+
+    fn unfold_above(
+        &mut self,
+        rows: &[Row],
+        at: usize,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let above = ancestors_of(rows, at);
+        if !self.tree.folded().any(|id| above.contains(id)) {
+            return;
+        }
+        self.tree.unfold(&above);
+        self.changed(cx);
     }
 
     pub fn reveal_folder(

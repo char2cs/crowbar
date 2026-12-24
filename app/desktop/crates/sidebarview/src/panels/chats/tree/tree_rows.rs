@@ -24,6 +24,7 @@ impl Sidebar {
         width: f32,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> Option<AnyElement> {
+        self.follow_arrival(project, cx);
         let time = (self.clock.now(), Motion::of(cx));
         let tree = &self.tree;
         self.lists
@@ -34,7 +35,6 @@ impl Sidebar {
         }
         let held = self.lists.folds.closing(time.0, time.1);
         let shown = self.shown_rows(project, held)?;
-        self.follow_arrival(project, &shown);
         let mut regions: Vec<Region> = self
             .lists
             .folds
@@ -288,6 +288,28 @@ mod tests {
         cx.run_until_parked();
         assert!(drawn(&sidebar, cx, "t99"), "the view is at the foot");
         assert!(!drawn(&sidebar, cx, "t0"), "it moved to the new row");
+    }
+
+    #[gpui::test]
+    fn a_thread_made_in_a_folded_folder_unfolds_it(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        listed_in(
+            &recorder,
+            &sidebar,
+            cx,
+            vec![nested("box", RowKind::Folder, 0)],
+        );
+        sidebar.update(cx, |this, cx| {
+            this.lists.arrivals = crate::panels::Arrivals::default();
+            this.toggle_fold(&RowId::from("box"), cx);
+        });
+        cx.run_until_parked();
+        let filled = vec![
+            nested("box", RowKind::Folder, 0),
+            Row::new("new", RowKind::Chat, 1, "New"),
+        ];
+        made(&recorder, &sidebar, cx, filled);
+        assert!(drawn(&sidebar, cx, "new"), "the row just made is in view");
     }
 
     #[gpui::test]
