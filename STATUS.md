@@ -1,5 +1,8 @@
-WORKING retry-after-agent-missing flow (due 23:26)
-2026-12-24T23:12:29Z
+FINISHED c987229a2c | retry flow: fails on a729ba9a7d, passes with ext-jc ff99a30f6 merged (3/3); "agent installed" half not covered
+2026-12-24T23:22:26Z
+Retry flow (UF-PRV-12, api): top level and in a folder: failed start with the "install it" message, Retry while still missing fails with the same message, Retry again, two Retries back to back. Without the fix the first Retry turns the message into "newthread: the owner returned a folder it does not own".
+NOT covered: agent installed then Retry, prompt sent once and answered; and the shell surface (row, banner). No flow step can create an executable, and a provider cannot be removed or replaced, so "install" has no way to happen mid-flow. Harness change: a descriptor fixture can now set a nested key (claude-not-installed).
+
 ext-mf 26a3566785: clippy failed (sidebarview header.rs leading_padding took a bool); changed to Option<f32> "traffic lights taken", same assertions. Then fmt, clippy -D warnings, tests of crowbar, panehost, sidebarview (1134, 229, 611) and panehost display tests 4/4 pass. Nothing ran on a Mac.
 CMP-03 kill9 run, answer: nothing was sent and nothing was stashed. The daemon came back (engine.log pid 21278, 22:45:49). The composer refused Enter with "You are offline. Your draft is kept; reconnect to send it." and the draft stayed in the box; my restore check passed only because the text had never left it (my mistake, the earlier "it nearly works" reading is wrong).
 - A second run waited for the offline notice to go (condition, 60 s): it never went, shell and pane.
