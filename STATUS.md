@@ -1,5 +1,5 @@
-QUESTION UF-TRE-15 x60 on a1748a2b1 (with af3a50f3ae): 0 stuck "Moving", but 3 failures of another kind: the drag moved nothing (step 19, target row never expands). Heap: no growth so far. Should I fix the flow, or does someone own shell drag?
-2026-12-24T21:42:24Z
+WORKING UF-TRE-15: cause proven (rows measured while the sidebar slides), 60 runs with the fix in progress
+2026-12-24T21:42:36Z
 Open: UF-TRE-15 stuck "Moving" (product, unit MV; repeat 60x when its fix is joined) and the UF-CMP-03 stash-restore step (no way for a flow to make an unsent send). Staying awake for the COMMIT note.
 
 | flow | surface | result | cause | wrong | fix |
@@ -29,13 +29,18 @@ Row writes are not logged, so the last writer is inferred from timing, not prove
 - .345 onward: later refreshes see feature-a under feature/b; none clears busy
 - stream.jsonl carries no git.reparent operation and no folder row events
 
-## Heap growth (my run: 10x pace, 40 min, soak started about 20:59 UTC, profiles after GC)
-First answer, minute 15:
-- live heap in the pprof heap profile: 25.9 MB (min 5), 20.3 (10), 24.3 (15). No growth; the 15 minus 5 diff is -1.6 MB and no call site grew more than 0.51 MB.
-- goroutines: 182, 179, 177. No new stacks of note.
-- largest holders at min 15: ansi.Parser.SetDataSize 4.0 MB (terminal screens), wazero/wacogo (extension runtime) about 7 MB, core/logring 1.5 MB.
-- MemStats HeapAlloc (54, 35, 54 MB) is noisier than the profile: it is read after the profiles are written.
-- TRE-15 x60 on a1748a2b1 (contains af3a50f3ae) is running beside it, 3 at a time.
+## Heap growth, final (my 40 min run at 10x pace; nothing unbounded found)
+Profiled live heap, MB, at min 5..40: 25.9, 20.3, 24.3, 20.8, 31.3, 24.3, 30.8, 32.8. Goroutines: 182, 179, 177, 180, 235, 176, 172, 176 (no new stacks stay).
+Growth 40 minus 5 is +5.9 MB, all one site:
+| site | MB | owner | bound | after a week |
+|---|---|---|---|---|
+| x/ansi Parser.SetDataSize, via vt.NewEmulator (workbench/terminal/internal/screen/emulator/vt_emu.go:86) | 4 per emulator: 4,0,4,0,8,4,8,12 | terminal screen | one per live terminal; 37,000 terminal and reconnect cycles did not accumulate them | 4 MB x open terminals |
+| all other sites | under 0.6 each, net negative | | | |
+- wazero/wacogo about 7 MB: one set per loaded extension, flat. core/logring about 1.5 MB: a ring, flat or lower.
+- liveThreads.rememberDeletedLocked: capped by deletedCap (agent/internal/snapshot/store/live_threads.go:129), lower at 40 than at 5.
+- Not proven: whether the 3 emulators held at min 40 all belong to still-open terminals. Worth a look by the owner: a 4 MB buffer per terminal is large for a week with many open.
+- The soak itself ended FAIL: 1 of 18,761 reconnect cycles, "open stream: dial .../crowbar.sock.hooks: i/o timeout", while 3 app flows at a time ran beside it. The other 93,800 cycles had no failure.
+
 
 ## UF-TRE-15 x60 after the fix (3 at a time, soak running beside)
 - 57 pass, 3 fail (runs 2, 14, 30). No "busy"/"Moving" failure.
