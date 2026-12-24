@@ -17,11 +17,11 @@ func Copy(
 	sourcePath string,
 	destPath string,
 ) error {
-	srcFull, err := safepath.Resolve(repoPath, sourcePath)
+	srcFull, err := safepath.ResolveEntry(repoPath, sourcePath)
 	if err != nil {
 		return fmt.Errorf("mutate: copy source %s: %w", sourcePath, err)
 	}
-	destFull, err := safepath.Resolve(repoPath, destPath)
+	destFull, err := safepath.ResolveEntry(repoPath, destPath)
 	if err != nil {
 		return fmt.Errorf("mutate: copy dest %s: %w", destPath, err)
 	}
