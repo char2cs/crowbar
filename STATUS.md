@@ -1,5 +1,5 @@
 QUESTION May I edit extensions/git/ui/src/removerepo so the Delete Repo dialog says how many threads go (fault 1)? Everything else goes on.
-2026-12-24T16:45:51Z
+2026-12-24T16:52:21Z
 
 | # | Severity | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -12,4 +12,4 @@ QUESTION May I edit extensions/git/ui/src/removerepo so the Delete Repo dialog s
 | 7 | S3 | a gone worktree folder writes errors | - | open |
 | 8 | S3 | ERROR lines after a worktree is removed outside the app (lead note) | rows refreshed by running git in a gone folder | open |
 | 9 | S3 | header branch chip stays after Detach (lead note) | chip never released on detach | open |
-| 10 | S2 | after a failed new branch, its row cannot be discarded and Delete Repo says it could not read the work at risk | the engine refuses, not "missing", a file check in a folder never created (engine, broker/internal/fs) | fixed in the extension, see git log |
+| 10 | S2 | after a failed new branch, its row cannot be discarded and Delete Repo says it could not read the work at risk | the engine refuses, not "missing", a file check in a folder never created (engine, broker/internal/fs) | fixed 892e6ed8d |
