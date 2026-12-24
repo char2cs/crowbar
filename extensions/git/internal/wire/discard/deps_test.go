@@ -165,11 +165,10 @@ func TestRemoveRepoThroughTheServiceRemovesEveryFolder(t *testing.T) {
 }
 
 type folderSource struct {
-	folders  []spec.Folder
-	upserted []spec.Spec
-	revs     []uint64
-	removed  []string
-	err      error
+	folders []spec.Folder
+	moved   []string
+	removed []string
+	err     error
 }
 
 func (s *folderSource) List(space string) (
@@ -179,16 +178,13 @@ func (s *folderSource) List(space string) (
 	return s.folders, s.err
 }
 
-func (s *folderSource) Upsert(
-	item spec.Spec,
-	expectedRev *uint64,
-) (
-	folder spec.Folder,
-	err error,
-) {
-	s.upserted = append(s.upserted, item)
-	s.revs = append(s.revs, *expectedRev)
-	return spec.Folder{Spec: item}, s.err
+func (s *folderSource) Move(
+	_ string,
+	key string,
+	parent string,
+) error {
+	s.moved = append(s.moved, key+" > "+parent)
+	return s.err
 }
 
 func (s *folderSource) Remove(
