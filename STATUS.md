@@ -1,5 +1,5 @@
-WORKING unreadable folder (lead item 1)
-2026-12-24 21:25 UTC
+WORKING item 4 (undo after rename): CHANGING unit SH file save/draft/retargeting.rs; needs nothing in editorview::Document (rebind already exists)
+2026-12-24 21:31 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -72,5 +72,6 @@ Other slow packages in my loaded run, without -coverpkg: tests/extkit 564s, exte
 | join broke clippy (D3: panel_loader.rs, hosting.rs) | fixed, pushed |
 | 3 first-run focus | fixed, pushed: after clicking in the colour picker and going back, Enter and Escape were dead. Seen in the app under Xvfb before and after |
 | 2 pop-out sidebar scroll | fixed, pushed (failing test first; 1109 app tests, clippy, check-standards clean on touched files). Not seen in the running app |
-| 1, 4 | not started |
+| 1 unreadable folder | fixed for the open folder root (chmod 000 says so, chmod 755 lists again), pushed bb0d4f0a3, seen in the app under Xvfb. OPEN: a subfolder below the root still keeps its old rows |
+| 4 undo after rename | in progress |
 | 5 file permissions | no change, lead: stays as on develop |
