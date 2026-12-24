@@ -1,5 +1,5 @@
-WORKING round 2
-2026-12-24T19:57:23Z
+WORKING round 2: coverage on 46443f8725 (lead 19:53)
+2026-12-24T20:12:10Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
