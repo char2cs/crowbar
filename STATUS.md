@@ -1,5 +1,5 @@
-SHELL HALF NOT STARTED, plan without it. SH's ask-before-recreating-a-deleted-file is RESTORED at b9f2643c7 (seen in the app). Running the full checks on c822817ef.
-2026-12-24 21:15 UTC
+FINISHED e20ed50a4 (SHELL HALF of the conditional write NOT STARTED, step 0 of 6: plan without it)
+2026-12-24 21:23 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -15,9 +15,17 @@ SHELL HALF NOT STARTED, plan without it. SH's ask-before-recreating-a-deleted-fi
 | save of a deleted file asks first (freeze) | SH's ask was withdrawn in favour of the conditional write | b9f2643c7 (revert of 4c5a326e6) | SH's tests, restored | Ctrl+S asks before creating it again | done |
 
 
-## Notes
-- fmt was broken for a while by fd7ddd9ef (module with no file); fixed by a later join.
-- Review finding left as is: a rejected clipboard read on Linux is silent (clipboard-picture.ts), so a real read failure is not said.
-- Faults 1 to 7 and 9 were on claude/ext-d3 with clippy, fmt, the tests of the touched crates and check-standards (touched files) passing; the full check list is still to run.
-- 8: I pushed a daemon half (309736fc1) before reading the 21:17 STOP, and reverted it; nothing under api/ differs from claude/ext-join because of it.
+## Checks
+On c822817ef (all of them):
+- passed: clippy, fmt, tests (5204), GUI tests (102), machete, cycles, rabbyte comments, eslint, knip, tsc, prettier, react-doctor
+- web coverage: 1 of 10585 fails, routes/_shell/index.test.ts "sends an install with no host to the add-host screen". Same failure on claude/ext-join at 565d0d358; passes on c9ed74281d. Looks like the P1 empty-browser change. Not touched.
+- check-rust-rules: 11 findings, 2 of them mine, fixed in d36e9d70c; 9 left in layout, platform, webview (joined work)
+- rabbyte folders: 2 findings, both fixed (d36e9d70c and the last commit)
+After those fixes only: fmt, clippy, the crowbar tests (1014), composer web tests (1234), eslint, tsc, knip and the touched folders were run again. The full list was NOT repeated on the finished commit.
 
+## Notes
+- Review by a fresh agent: 1 real defect (draft thrown out of a folder still being made), fixed in bddc88b44. Left: a rejected clipboard read on Linux is silent.
+- Conditional write: the daemon half is unit VW's. I pushed one (309736fc1) before reading the STOP and reverted it (11a6e38ce and before). The shell half is not started.
+- A save of a deleted file asks first again (b9f2643c7).
+- Not done from LEAD.md: is_dirty in a large CRLF file with unsaved text copies it twice per call; not measured.
+- The joined claude/ext-join has 13 functions in data_events.rs (rule check); fixed on claude/ext-d3.
