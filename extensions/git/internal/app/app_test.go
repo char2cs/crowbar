@@ -1,8 +1,11 @@
 package app_test
 
 import (
+	"errors"
 	"path/filepath"
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/tests/world"
@@ -12,9 +15,12 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/constraint"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 	fakethread "github.com/char2cs/crowbar/extensions/git/tests/fake/thread"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/turn"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
 type serveCase struct {
@@ -372,6 +378,84 @@ func (tc toolsCase) run(t *testing.T) {
 func TestOpeningEventsReportTheToolsOfTheSpace(t *testing.T) {
 	for _, name := range []string{"space.opened", "extension.activated", "permission.granted"} {
 		t.Run(name, toolsCase{event: name}.run)
+	}
+}
+
+type adopted struct {
+	Badges  []decoration.Decoration
+	Actions []decoration.Decoration
+	Rules   []constraint.Constraint
+}
+
+func shownOn(
+	w *world.World,
+	target view.Target,
+) adopted {
+	return adopted{
+		Badges:  w.Host.Decorations.Get(target, "row.badges"),
+		Actions: w.Host.Decorations.Get(target, "row.actions"),
+		Rules:   w.Host.Constraints.Rules(target),
+	}
+}
+
+func branchRow(
+	t *testing.T,
+	w *world.World,
+) view.Target {
+	t.Helper()
+	listed, err := w.Host.Folders.List(world.Space)
+	at := slices.IndexFunc(listed, func(folder fakefolder.Folder) bool {
+		return strings.HasPrefix(folder.Spec.Key, w.RepoKey()+"/branch:") && folder.Spec.Path == nil
+	})
+	if err != nil || at < 0 {
+		t.Fatalf("no branch row without a worktree in %v, %v", listed, err)
+	}
+	return view.Target{Kind: view.TargetFolder, ID: listed[at].ID}
+}
+
+func switchOff(
+	t *testing.T,
+	w *world.World,
+	target view.Target,
+) {
+	t.Helper()
+	err := errors.Join(
+		w.Host.Decorations.Clear(target, "row.badges"),
+		w.Host.Decorations.Clear(target, "row.actions"),
+		w.Host.Constraints.Clear(target),
+	)
+	if err != nil {
+		t.Fatalf("switch off: %v", err)
+	}
+}
+
+type reopenedCase struct {
+	event string
+}
+
+func (tc reopenedCase) run(t *testing.T) {
+	w := world.New(t)
+	if err := serveAddRepo(w); err != nil {
+		t.Fatalf("add repo: %v", err)
+	}
+	target := branchRow(t, w)
+	before := shownOn(w, target)
+	if len(before.Badges) == 0 || len(before.Actions) == 0 || len(before.Rules) == 0 {
+		t.Fatalf("adoption showed %+v", before)
+	}
+	switchOff(t, w, target)
+	call := invocation.Call{SpaceID: world.Space, SpaceRoot: filepath.Dir(w.Repo.Dir())}
+	if err := w.Router.Event(call, invocation.Event{Name: tc.event}); err != nil {
+		t.Fatalf("%s: %v", tc.event, err)
+	}
+	if after := shownOn(w, target); !reflect.DeepEqual(after, before) {
+		t.Fatalf("after %s = %+v, want %+v", tc.event, after, before)
+	}
+}
+
+func TestABranchRowWithoutAWorktreeIsRestoredAfterSwitchingOffAndOn(t *testing.T) {
+	for _, name := range []string{"space.opened", "extension.activated", "permission.granted"} {
+		t.Run(name, reopenedCase{event: name}.run)
 	}
 }
 

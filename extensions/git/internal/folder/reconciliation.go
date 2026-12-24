@@ -211,9 +211,9 @@ func (s *reconciliation) Refresh(
 	if source.Owner.Kind == folderowner.KindRepo {
 		targets = append(targets, treeOf(members, source)...)
 	}
-	placed, failures := s.refreshPlaced(space, targets)
+	refreshed, failures := s.refreshRows(space, targets)
 	current := members
-	if len(placed) > 0 {
+	if len(refreshed) > 0 {
 		if current, err = s.members(space); err != nil {
 			return errors.Join(append(failures, err)...)
 		}
@@ -228,22 +228,23 @@ func (s *reconciliation) Refresh(
 	return errors.Join(failures...)
 }
 
-func (s *reconciliation) refreshPlaced(
+func (s *reconciliation) refreshRows(
 	space string,
 	targets []folderowner.Member,
 ) (
-	placed []store.Entry,
+	refreshed []store.Entry,
 	failures []error,
 ) {
 	for _, target := range targets {
-		if _, found := pathOf(target); found {
-			placed = append(placed, target.Entry)
+		_, placed := pathOf(target)
+		if placed || target.Owner.Kind == folderowner.KindPlaceholder {
+			refreshed = append(refreshed, target.Entry)
 		}
 	}
-	if len(placed) == 0 {
+	if len(refreshed) == 0 {
 		return nil, nil
 	}
-	return placed, []error{s.deps.Refresher.Refresh(space, placed...)}
+	return refreshed, []error{s.deps.Refresher.Refresh(space, refreshed...)}
 }
 
 func (s *reconciliation) show(
