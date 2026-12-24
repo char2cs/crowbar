@@ -1,20 +1,16 @@
 import type { MdRules } from '@platejs/markdown'
 
-type MarkKey = 'highlight' | 'kbd' | 'subscript' | 'superscript' | 'underline'
+const htmlWriter = (tag: string) => (node: { text?: string }) => ({
+  type: 'html',
+  value: `<${tag}>${node.text ?? ''}</${tag}>`,
+})
 
-function htmlMarkRule<K extends MarkKey>(tag: string): NonNullable<MdRules[K]> {
-  return {
-    mark: true,
-    serialize(node: { text?: string }) {
-      return { type: 'html', value: `<${tag}>${node.text ?? ''}</${tag}>` }
-    },
-  } as unknown as NonNullable<MdRules[K]>
-}
+const htmlMark = (tag: string) => ({ mark: true, serialize: htmlWriter(tag) })
 
-export const markMarkdownRules: MdRules = {
-  highlight: htmlMarkRule<'highlight'>('mark'),
-  kbd: htmlMarkRule<'kbd'>('kbd'),
-  subscript: htmlMarkRule<'subscript'>('sub'),
-  superscript: htmlMarkRule<'superscript'>('sup'),
-  underline: htmlMarkRule<'underline'>('u'),
-}
+export const markMarkdownRules = {
+  highlight: htmlMark('mark'),
+  kbd: htmlMark('kbd'),
+  subscript: htmlMark('sub'),
+  superscript: htmlMark('sup'),
+  underline: htmlMark('u'),
+} as unknown as MdRules

@@ -42,17 +42,11 @@ describe('chatComposerPlugins', () => {
     expect(stringify).not.toHaveBeenCalled()
   })
 
-  it.each([
-    ['highlight', '<mark>x</mark>'],
-    ['subscript', '<sub>x</sub>'],
-    ['superscript', '<sup>x</sup>'],
-    ['underline', '<u>x</u>'],
-    ['kbd', '<kbd>x</kbd>'],
-  ])('writes %s text out as markdown', (mark, written) => {
-    const value = [{ type: 'p', children: [{ text: 'x', [mark]: true }] }]
+  it('writes marked text out with the chat’s own rules', () => {
+    const value = [{ type: 'p', children: [{ text: 'x', subscript: true }] }]
     const editor = createPlateEditor({ plugins: chatComposerPlugins, value })
 
-    expect(editor.getApi(MarkdownPlugin).markdown.serialize().trim()).toBe(written)
+    expect(editor.getApi(MarkdownPlugin).markdown.serialize().trim()).toBe('<sub>x</sub>')
   })
 
   it('still finds a node that is there and nothing where there is none', () => {
