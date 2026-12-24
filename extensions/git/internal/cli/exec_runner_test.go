@@ -177,14 +177,18 @@ func (c commandCase) run(t *testing.T) {
 }
 
 func TestRunnerPassesTimeoutsAndEnv(t *testing.T) {
-	optionalLocks := []spawn.Pair{{Key: "GIT_OPTIONAL_LOCKS", Value: "0"}}
+	scripted := []spawn.Pair{
+		{Key: "GIT_OPTIONAL_LOCKS", Value: "0"},
+		{Key: "LC_ALL", Value: "C.UTF-8"},
+		{Key: "LANGUAGE", Value: "en"},
+	}
 	cases := []commandCase{
-		{name: "git defaults to the local timeout", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"status"}}, wantMs: 60000, wantEnv: optionalLocks, wantArgs: []string{"status"}},
-		{name: "fetch", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"fetch"}, Timeout: cli.TimeoutFetch}, wantMs: 180000, wantEnv: optionalLocks, wantArgs: []string{"fetch"}},
-		{name: "fetch prune", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"fetch", "--prune"}, Timeout: cli.TimeoutFetchPrune}, wantMs: 45000, wantEnv: optionalLocks, wantArgs: []string{"fetch", "--prune"}},
-		{name: "remote branch check", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"ls-remote"}, Timeout: cli.TimeoutRemoteCheck}, wantMs: 30000, wantEnv: optionalLocks, wantArgs: []string{"ls-remote"}},
-		{name: "only the allowed config is passed through", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"-c", "core.quotePath=false", "diff"}}, wantMs: 60000, wantEnv: optionalLocks, wantArgs: []string{"-c", "core.quotePath=false", "diff"}},
-		{name: "stdin is forwarded", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"apply"}, Stdin: []byte("patch")}, wantMs: 60000, wantEnv: optionalLocks, wantArgs: []string{"apply"}, wantStdin: []byte("patch")},
+		{name: "git defaults to the local timeout", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"status"}}, wantMs: 60000, wantEnv: scripted, wantArgs: []string{"status"}},
+		{name: "fetch", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"fetch"}, Timeout: cli.TimeoutFetch}, wantMs: 180000, wantEnv: scripted, wantArgs: []string{"fetch"}},
+		{name: "fetch prune", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"fetch", "--prune"}, Timeout: cli.TimeoutFetchPrune}, wantMs: 45000, wantEnv: scripted, wantArgs: []string{"fetch", "--prune"}},
+		{name: "remote branch check", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"ls-remote"}, Timeout: cli.TimeoutRemoteCheck}, wantMs: 30000, wantEnv: scripted, wantArgs: []string{"ls-remote"}},
+		{name: "only the allowed config is passed through", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"-c", "core.quotePath=false", "diff"}}, wantMs: 60000, wantEnv: scripted, wantArgs: []string{"-c", "core.quotePath=false", "diff"}},
+		{name: "stdin is forwarded", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"apply"}, Stdin: []byte("patch")}, wantMs: 60000, wantEnv: scripted, wantArgs: []string{"apply"}, wantStdin: []byte("patch")},
 		{name: "gh sets no environment", req: cli.Request{Template: cli.TemplateGh, Cwd: repoDir, Args: []string{"pr", "view"}}, wantMs: 60000, wantArgs: []string{"pr", "view"}},
 		{name: "glab sets no environment", req: cli.Request{Template: cli.TemplateGlab, Cwd: repoDir, Args: []string{"mr", "view"}}, wantMs: 60000, wantArgs: []string{"mr", "view"}},
 	}
