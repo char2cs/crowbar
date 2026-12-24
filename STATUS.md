@@ -1,5 +1,5 @@
 FINISHED 6dd84525c
-17:47 UTC
+17:48 UTC
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -58,3 +58,7 @@ Re-review: the middle-click guard was missing from the commit, pages tried Space
 First start; new thread from shortcut and folder button; new folder from menu, scrolled and folded; rename; folders nest, collapse, restore; sidebar scrolled, search; tabs open, close others, reopen, reorder, split, narrow window, middle click, restart restores; settings pages, keybinding capture and conflicts; theme light, dark; dialogs Escape and Enter; Space create, rename, delete, missing folder; maximise; second process.
 Not covered: macOS, pairing with a real device, notifications, unsaved-file prompts on close, sidebar on the right with a long list.
 
+
+## Notes
+- One file outside app/desktop was changed: app/panes/src/__tests__/entries/buffer/shell-rich-editor.test.tsx, the only test that runs the page bootstrap script.
+- In the hand-run app, chats started the installed claude command instead of the fake one (the app's engine found it despite PATH). It ran with an empty temporary home and no credentials, and no prompt was taken in those cases seen. The automated test steps are unaffected.
