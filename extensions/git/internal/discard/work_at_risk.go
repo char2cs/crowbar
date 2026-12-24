@@ -25,26 +25,26 @@ func (s *discarding) WorkAtRisk(req request.CountRequest) (
 	if err != nil {
 		return discardrisk.Risk{}, err
 	}
-	return s.riskOf(all, target, req)
-}
-
-func (s *discarding) riskOf(
-	all []tree.Folder,
-	target tree.Folder,
-	req request.CountRequest,
-) (
-	total discardrisk.Risk,
-	err error,
-) {
-	tds, err := s.countedTeardowns(all, target, req)
-	if err != nil {
-		return discardrisk.Risk{}, err
-	}
-	risks, err := s.assess(tds)
+	risks, err := s.risksOf(all, target, req)
 	if err != nil {
 		return discardrisk.Risk{}, err
 	}
 	return fault.WorkAtRiskError{Risks: risks}.Total(), nil
+}
+
+func (s *discarding) risksOf(
+	all []tree.Folder,
+	target tree.Folder,
+	req request.CountRequest,
+) (
+	risks []discardrisk.BranchRisk,
+	err error,
+) {
+	tds, err := s.countedTeardowns(all, target, req)
+	if err != nil {
+		return nil, err
+	}
+	return s.assess(tds)
 }
 
 func (s *discarding) countedTeardowns(
@@ -78,7 +78,7 @@ func (s *discarding) Answer(req request.CountRequest) (
 	if err != nil {
 		return discardrisk.Answer{}, err
 	}
-	risk, err := s.riskOf(all, target, req)
+	risks, err := s.risksOf(all, target, req)
 	if err != nil {
 		return discardrisk.Answer{}, err
 	}
@@ -86,12 +86,14 @@ func (s *discarding) Answer(req request.CountRequest) (
 	if err != nil {
 		return discardrisk.Answer{}, err
 	}
+	total := fault.WorkAtRiskError{Risks: risks}.Total()
 	return discardrisk.Answer{
 		Label:            target.Label,
 		Branch:           target.Branch,
 		DefaultBranch:    isDefault,
-		UncommittedFiles: risk.UncommittedFiles,
-		UnmergedCommits:  risk.UnmergedCommits,
+		UncommittedFiles: total.UncommittedFiles,
+		UnmergedCommits:  total.UnmergedCommits,
+		Branches:         risks,
 	}, nil
 }
 
@@ -113,6 +115,7 @@ func (s *discarding) assess(tds []discardplan.Teardown) (
 	risks []discardrisk.BranchRisk,
 	err error,
 ) {
+	risks = []discardrisk.BranchRisk{}
 	for _, td := range tds {
 		risk, err := s.assessOne(td)
 		if err != nil {

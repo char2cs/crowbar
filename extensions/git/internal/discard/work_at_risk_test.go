@@ -1,6 +1,7 @@
 package discard_test
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
@@ -143,7 +144,9 @@ func TestWorkAtRiskAnswersWithTheShapeThePageReads(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"label":"","branch":"feat/a","defaultBranch":false,"uncommittedFiles":2,"unmergedCommits":1}`
+	want := `{"label":"","branch":"feat/a","defaultBranch":false,"uncommittedFiles":2,"unmergedCommits":1,"branches":[` +
+		`{"branch":"feat/b","risk":{"uncommittedFiles":2,"unmergedCommits":0}},` +
+		`{"branch":"feat/a","risk":{"uncommittedFiles":0,"unmergedCommits":1}}]}`
 	if got.Value != want {
 		t.Fatalf("value = %s, want %s", got.Value, want)
 	}
@@ -217,25 +220,49 @@ func TestAnswerCarriesTheFolderAndItsCounts(t *testing.T) {
 			name:    "a non-default branch with its tip counted when the box is ticked",
 			setup:   labelled(aKey, "feat/a"),
 			request: discardrequest.CountRequest{Space: space, Key: aKey, DropBranch: true},
-			want:    risk.Answer{Label: "feat/a", Branch: "feat/a", UncommittedFiles: 3, UnmergedCommits: 4},
+			want: risk.Answer{
+				Label: "feat/a", Branch: "feat/a", UncommittedFiles: 3, UnmergedCommits: 4,
+				Branches: []risk.BranchRisk{
+					{Branch: "feat/b", Risk: risk.Risk{UncommittedFiles: 2}},
+					{Branch: "feat/c", Risk: risk.Risk{UncommittedFiles: 1}},
+					{Branch: "feat/a", Risk: risk.Risk{UnmergedCommits: 4}},
+				},
+			},
 		},
 		{
 			name:    "the default branch",
 			setup:   labelled(defaultKey, "main"),
 			request: discardrequest.CountRequest{Space: space, Key: defaultKey},
-			want:    risk.Answer{Label: "main", Branch: "main", DefaultBranch: true, UnmergedCommits: 5},
+			want: risk.Answer{
+				Label: "main", Branch: "main", DefaultBranch: true, UnmergedCommits: 5,
+				Branches: []risk.BranchRisk{
+					{Branch: "main", Risk: risk.Risk{UnmergedCommits: 5}},
+				},
+			},
 		},
 		{
 			name:    "a repo with several worktrees sums its keep-branch count",
 			setup:   labelled(repoKey, "crowbar"),
 			request: discardrequest.CountRequest{Space: space, Key: repoKey},
-			want:    risk.Answer{Label: "crowbar", Branch: "main", DefaultBranch: true, UncommittedFiles: 10, UnmergedCommits: 6},
+			want: risk.Answer{
+				Label: "crowbar", Branch: "main", DefaultBranch: true, UncommittedFiles: 10, UnmergedCommits: 6,
+				Branches: []risk.BranchRisk{
+					{Branch: "feat/b", Risk: risk.Risk{UncommittedFiles: 2}},
+					{Branch: "feat/c", Risk: risk.Risk{UncommittedFiles: 1}},
+					{Branch: "protected", Risk: risk.Risk{UncommittedFiles: 7}},
+					{Branch: "feat/a", Risk: risk.Risk{UnmergedCommits: 1}},
+					{Branch: "main", Risk: risk.Risk{UnmergedCommits: 5}},
+				},
+			},
 		},
 		{
 			name:    "a placeholder has nothing at risk",
 			setup:   seedCounts,
 			request: discardrequest.CountRequest{Space: space, Key: holderKey},
-			want:    risk.Answer{Branch: "feat/p"},
+			want: risk.Answer{
+				Branch:   "feat/p",
+				Branches: []risk.BranchRisk{},
+			},
 		},
 		{
 			name:    "an unknown row",
@@ -266,7 +293,7 @@ func (tc answerCase) run(t *testing.T) {
 	tc.setup(w)
 	got, err := w.service().Answer(tc.request)
 	requireOutcome(t, err, tc.wantErr)
-	if got != tc.want {
+	if !reflect.DeepEqual(got, tc.want) {
 		t.Fatalf("answer = %+v, want %+v", got, tc.want)
 	}
 }

@@ -10,7 +10,7 @@ const requestMock = vi.mocked(request)
 const closeMock = vi.mocked(modal.close)
 
 function risk(uncommittedFiles: number, unmergedCommits: number): RepoRisk {
-  return { uncommittedFiles, unmergedCommits }
+  return { uncommittedFiles, unmergedCommits, branches: [] }
 }
 
 function serve(label: unknown, count: RepoRisk | Error): void {

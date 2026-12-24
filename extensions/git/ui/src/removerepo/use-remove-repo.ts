@@ -5,6 +5,7 @@ import {
   FOLDER_LABEL_ACTION,
   WORK_AT_RISK_ACTION,
 } from '@/discard/risk/work-at-risk'
+import type { BranchRisk } from '@/discard/risk/branch-risk'
 import type { RemoveRepoStep } from './remove-repo-step'
 import { isRepoRisk, type RepoRisk } from './repo-risk'
 
@@ -13,26 +14,30 @@ const KEEP_CONSENT = 'keep-work-at-risk'
 interface RemoveRepo {
   label: string | undefined
   step: RemoveRepoStep
+  branches: BranchRisk[]
   confirm: () => Promise<void>
   deleteAnyway: () => void
 }
 
 export function useRemoveRepo(): RemoveRepo {
   const [step, setStep] = useState<RemoveRepoStep>('confirm')
+  const [branches, setBranches] = useState<BranchRisk[]>([])
   const [label, setLabel] = useState<string>()
 
   useEffect(() => watchLabel(setLabel, () => setStep('failed')), [])
 
   async function confirm() {
     setStep('checking')
-    settle(await readRisk(), setStep)
+    const risk = await readRisk()
+    setBranches(risk?.branches ?? [])
+    settle(risk, setStep)
   }
 
   function deleteAnyway() {
     modal.close({ value: {}, consent: DISCARD_CONSENT, 'resume-consent': KEEP_CONSENT })
   }
 
-  return { label, step, confirm, deleteAnyway }
+  return { label, step, branches, confirm, deleteAnyway }
 }
 
 function settle(risk: RepoRisk | undefined, setStep: (step: RemoveRepoStep) => void): void {
