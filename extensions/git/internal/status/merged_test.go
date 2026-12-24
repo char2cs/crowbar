@@ -2,6 +2,7 @@ package status_test
 
 import (
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -159,11 +160,12 @@ func TestMarkMergedReportsFailures(t *testing.T) {
 	}
 }
 
-type refusingMergeTree struct {
-	git *status.ExecGit
+type countingGit struct {
+	git      *status.ExecGit
+	compared *int
 }
 
-func (g refusingMergeTree) Run(
+func (g countingGit) Run(
 	dir string,
 	args ...string,
 ) (
@@ -171,26 +173,38 @@ func (g refusingMergeTree) Run(
 	error,
 ) {
 	if args[0] == "merge-tree" {
-		return cli.Result{}, errors.New("merge-tree on a folder refresh")
+		*g.compared++
 	}
 	return g.git.Run(dir, args...)
 }
 
-func TestReadingAFolderComparesNoContent(t *testing.T) {
+func TestReadingAFolderComparesContentOncePerPairOfTips(t *testing.T) {
 	repo := fake.NewRepo(t)
 	repo.Git("switch", "--quiet", "-c", "feature")
 	commitFile(repo, "one")
 	tip := repo.Git("rev-parse", "HEAD")
 	squashedIntoMain(repo)
-	reader := status.New(refusingMergeTree{git: status.NewExecGit(repo)})
+	compared := 0
+	reader := status.New(countingGit{git: status.NewExecGit(repo), compared: &compared})
 	landing := status.Landing{Tip: tip, Parent: repo.Git("rev-parse", "main")}
 	if err := reader.MarkMerged(repo.Dir(), "main", landing); err != nil {
 		t.Fatal(err)
 	}
-
-	snap, err := reader.Read(repo.Dir(), "main")
-
-	if err != nil || snap.HasCommits {
-		t.Fatalf("snapshot = %+v, %v; want nothing left to land", snap, err)
+	read := func(want ...any) {
+		t.Helper()
+		snap, err := reader.Read(repo.Dir(), "main")
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := []any{snap.HasCommits, snap.Added, compared}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("commits, added, comparisons = %v, want %v", got, want)
+		}
 	}
+
+	read(false, 0, 1)
+	read(false, 0, 1)
+	revertedInMain(repo)
+	read(true, 1, 2)
+	read(true, 1, 2)
 }
