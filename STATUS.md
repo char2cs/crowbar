@@ -1,5 +1,5 @@
 WORKING first-run keyboard focus (lead item 3), in the running app
-2026-12-24 20:55 UTC
+2026-12-24 20:58 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -71,5 +71,6 @@ Other slow packages in my loaded run, without -coverpkg: tests/extkit 564s, exte
 | uninstall notice | done, pushed (test failed first; store 611 and app 1107 tests pass, clippy clean, check-standards clean on touched files). Not seen in the running app |
 | join broke clippy (D3: panel_loader.rs, hosting.rs) | fixed, pushed |
 | 3 first-run focus | in progress |
-| 1, 2, 4 | not started |
+| 2 pop-out sidebar scroll | fixed, pushed (failing test first; 1109 app tests, clippy, check-standards clean on touched files). Not seen in the running app |
+| 1, 4 | not started |
 | 5 file permissions | no change, lead: stays as on develop |
