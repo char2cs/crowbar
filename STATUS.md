@@ -1,5 +1,5 @@
 WORKING leftovers (font size 24, first-space text, sidebarPosition), then the phone hunt
-2026-12-24T21:06Z
+2026-12-24T21:16Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
