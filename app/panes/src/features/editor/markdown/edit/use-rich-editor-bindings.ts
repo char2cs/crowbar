@@ -21,7 +21,7 @@ type Bindings = Omit<RichMarkdownDocument, 'content'>
 export function useRichEditorBindings(bufferId: string, doc: DocumentRef | null): Bindings {
   const buffer = useBufferById(bufferId)
   const editor = buffer && isEditorContent(buffer) ? buffer : null
-  const readOnly = useReadOnlyReason() !== null
+  const readOnly = useReadOnlyReason(editor?.workspaceId) !== null
   const assetUri = editor && !editor.isVirtual ? documentUri(documentRefOf(editor)) : null
   const asset = useMemo(() => assetOf(assetUri), [assetUri])
   const isHostFile = editor?.authority === HOST_AUTHORITY

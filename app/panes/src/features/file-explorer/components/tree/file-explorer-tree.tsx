@@ -168,7 +168,7 @@ function useExplorerMenu(
   startInlineEditing: ReturnType<typeof useFileExplorerInlineEditing>['startInlineEditing'],
 ) {
   const { workspaceId, rootFolderPath } = props
-  const isLocked = useSelect((s) => selectRoots(s)[workspaceId ?? '']?.readOnly === true)
+  const isLocked = useSelect((s) => !!selectRoots(s)[workspaceId ?? '']?.readOnlyReason)
   return useFileExplorerContextMenu({
     workspaceId,
     rootFolderPath,

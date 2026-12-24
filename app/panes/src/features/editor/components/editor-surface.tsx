@@ -4,6 +4,7 @@ import 'monaco-editor/min/vs/editor/editor.main.css'
 import './monaco-editor.css'
 
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
+import { useStore } from 'zustand'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
 import { useZoomStore } from '@/features/window/stores/viewport/zoom-store'
@@ -107,7 +108,11 @@ export function EditorSurface({
   const containerRef = useRef<HTMLDivElement>(null)
   const zoomLevel = useZoomStore.use.editorZoomLevel()
   useSurfaceController(host, paneId, containerRef)
-  const readOnly = useReadOnlyReason() !== null
+  const wsId = useStore(
+    windowPaneStore,
+    (s) => s.buffers.find((b) => b.id === bufferId)?.workspaceId,
+  )
+  const readOnly = useReadOnlyReason(wsId) !== null
   usePaneEditorSatellites(paneId, {
     registry: activeEditors,
     isActiveSurface,
