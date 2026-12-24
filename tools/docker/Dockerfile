@@ -22,6 +22,7 @@ ENV PATH=/usr/local/cargo/bin:$PATH
 RUN curl -fsSL https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash \
     && cargo-binstall --no-confirm --locked --disable-strategies compile "wasm-tools@${WASM_TOOLS_VERSION}" "wkg@${WKG_VERSION}" "wit-bindgen-cli@${WIT_BINDGEN_VERSION}"
 COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
+RUN ln -s bun /usr/local/bin/bunx
 WORKDIR /src
 COPY tools/scripts/artifact.sh tools/scripts/artifact.sh
 COPY api/Makefile api/Makefile
@@ -43,6 +44,7 @@ ARG WEB
 
 WORKDIR /build/api
 COPY api/go.mod api/go.sum ./
+COPY api/third_party ./third_party
 RUN go mod download
 
 COPY api/ ./
