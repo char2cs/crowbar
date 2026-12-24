@@ -1,4 +1,4 @@
-use sidebar::{Host, HostChoice, HostId, HostSpaces, Project, ScopeSync, SpaceList};
+use sidebar::{Host, HostChoice, HostId, HostSpaces, Project, ProjectId, ScopeSync, SpaceList};
 
 use crate::model::sidebar::reads;
 use crate::model::sidebar::sidebar_view::SidebarView;
@@ -26,6 +26,15 @@ impl SpaceList for SidebarView {
         self.hub.read(reads::projects)
     }
 
+    fn projects_among(
+        &self,
+        leading: usize,
+        named: &[ProjectId],
+    ) -> (Vec<Project>, usize) {
+        self.hub
+            .read(|state| reads::projects_among(state, leading, named))
+    }
+
     fn revision(&self) -> Option<u64> {
         Some(self.hub.revision())
     }
@@ -46,7 +55,8 @@ mod tests {
     use crate::model::live::Follower;
     use std::sync::Arc;
 
-    use sidebar::{HostChoice as _, HostId, HostSpaces as _, ScopeSync, SpaceList as _};
+    use daemonapi::Frame;
+    use sidebar::{HostChoice as _, HostId, HostSpaces as _, ProjectId, ScopeSync, SpaceList as _};
 
     use crate::model::live::{HostSlot, HostSpec, Hub, LinkState, SettingsSlot};
     use crate::model::sidebar::reads;
@@ -82,5 +92,40 @@ mod tests {
         assert_eq!(both, (ScopeSync::Ready, ScopeSync::Pending));
         assert_eq!(view.projects(), Vec::new());
         assert_eq!(view.shown_host(), Some(HostId::from("box")));
+    }
+
+    fn project_frame(at: usize) -> Frame {
+        Frame::Entity {
+            scope: "spaces".into(),
+            kind: "space".into(),
+            id: format!("bulk-{at}"),
+            v: 1,
+            data: serde_json::from_str(&format!(
+                r#"{{"id":"bulk-{at}","name":"Bulk {at}","order":{}}}"#,
+                at + 1
+            ))
+            .ok(),
+            gone: false,
+        }
+    }
+
+    #[test]
+    fn a_crowd_of_spaces_is_read_only_as_far_as_asked() {
+        let (mut state, _) = state();
+        for at in 0..500 {
+            state.apply("local", project_frame(at));
+        }
+        let view = SidebarView::new(
+            Hub::new(state, Arc::new(|| {})),
+            (SettingsSlot::default(), Follower::MAIN),
+        );
+        let all = view.projects();
+        assert_eq!(all.len(), 501);
+        let far = all[400].id.clone();
+        let (asked, total) = view.projects_among(3, std::slice::from_ref(&far));
+        assert_eq!(total, 501);
+        let ids: Vec<&ProjectId> = asked.iter().map(|project| &project.id).collect();
+        assert_eq!(ids, [&all[0].id, &all[1].id, &all[2].id, &far]);
+        assert_eq!(view.projects_among(all.len(), &[]).0, all);
     }
 }
