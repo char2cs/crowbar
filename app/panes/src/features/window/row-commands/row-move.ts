@@ -56,6 +56,12 @@ function shownAtOnce({ hostId }: SpaceRef, moved: Moved): () => void {
   return () => undo.forEach((restore) => restore())
 }
 
+const stays = () => {}
+
+function waitsForTurn(rows: SpaceRows['rows'], { facts, movedId }: Moved): boolean {
+  return !facts.get(movedId)?.folder && rows.some((row) => row.id === movedId && row.working)
+}
+
 function send(space: SpaceRef, { facts, movedId, slot }: Moved): Promise<unknown> {
   const { parentId, from, index } = slot
   const folder = facts.get(movedId)?.folder
@@ -77,7 +83,7 @@ export async function moveRow(
   const slot = dropSlot(settled, drop)
   if (!slot) return
   const moved = { facts, movedId: drop.subjectId, slot }
-  const undo = shownAtOnce(space, moved)
+  const undo = waitsForTurn(rows, moved) ? stays : shownAtOnce(space, moved)
   try {
     await send(space, moved)
   } catch (err) {

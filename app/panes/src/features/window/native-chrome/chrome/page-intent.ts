@@ -6,6 +6,7 @@ export type PageIntent = Extract<
     type:
       | 'selectRow'
       | 'selectProject'
+      | 'renameProject'
       | 'toggleFold'
       | 'rowMenu'
       | 'rowDrag'

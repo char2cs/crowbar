@@ -55,3 +55,9 @@ export function holdRowRemoval(removal: RowRemoval): { settle: () => void; resto
     restore: () => forgetLocalOperation(id),
   }
 }
+
+export function isRemovingThread(threadId: string): boolean {
+  return Object.values(useLocalOperationsStore.getState().ops).some(
+    (op) => op.threadId === threadId && (op.kind === 'thread.remove' || op.kind === 'row.hold'),
+  )
+}

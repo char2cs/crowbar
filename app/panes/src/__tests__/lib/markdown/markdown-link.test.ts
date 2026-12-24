@@ -6,6 +6,8 @@ vi.mock('@/lib/native/external-open', () => ({
 }))
 
 import { openExternalUrl } from '@/lib/native/external-open'
+import { expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
+import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { handleMarkdownAnchorClick } from '@/lib/markdown/markdown-link'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
@@ -53,6 +55,15 @@ describe('handleMarkdownAnchorClick', () => {
     expect(e.preventDefault).toHaveBeenCalledOnce()
     expect(e.stopPropagation).toHaveBeenCalledOnce()
     expect(openExternalUrl).toHaveBeenCalledWith('https://example.com/docs')
+  })
+
+  it('tells the user why a link could not be opened', async () => {
+    const toasts = watchToasts()
+    vi.mocked(openExternalUrl).mockRejectedValueOnce(new UserFacingError('no links here'))
+
+    handleMarkdownAnchorClick(fakeClick(), 'https://example.com/docs', null)
+
+    await vi.waitFor(() => expectReported(toasts, 'Failed to open link', 'no links here'))
   })
 
   it('opens a protocol-relative link as https', () => {

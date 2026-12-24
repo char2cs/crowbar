@@ -1,3 +1,4 @@
+import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { isDesktopApp, isTauri } from '@/lib/native/tauri-runtime'
 import { postShellFrame } from '@/sdk/shell/post-shell-frame'
 
@@ -11,6 +12,6 @@ export async function openExternalUrl(url: string): Promise<void> {
     await open(url)
     return
   }
-  if (isTauri()) throw new Error(`the phone app cannot open links yet: ${url}`)
+  if (isTauri()) throw new UserFacingError(`the phone app cannot open links yet: ${url}`)
   window.open(url, '_blank', 'noopener,noreferrer')
 }

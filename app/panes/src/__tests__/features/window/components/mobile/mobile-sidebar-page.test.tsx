@@ -60,6 +60,16 @@ afterEach(() => {
 })
 
 describe('MobileSidebarPage', () => {
+  it('asks the app to rename the space, which the drawer cannot reach the daemon for', () => {
+    render(<MobileSidebarPage />)
+    push(snapshot)
+    fireEvent.doubleClick(screen.getByTestId('active-project-name'))
+    const input = screen.getByDisplayValue('Crowbar Seed')
+    fireEvent.change(input, { target: { value: 'Renamed' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(posted).toHaveBeenCalledWith({ type: 'renameProject', id: 'p1', name: 'Renamed' })
+  })
+
   it('draws every row at the same height and title size', () => {
     render(<MobileSidebarPage />)
     push(snapshot)

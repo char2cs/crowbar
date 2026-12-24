@@ -7,6 +7,8 @@ import { holdShownChatFeeds } from '@/features/panes/lib/chat/shown-chat-feeds'
 import { showingLayout } from '@/features/panes/lib/view/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { getAllLeafIds } from '@/features/panes/lib/layout/pane-layout'
+import { reportBackground } from '@/lib/errors/report'
+import { hydrateSidebarUi } from '@/features/window/stores/sidebar-ui-store'
 import { markStart } from '@/lib/perf/instrumentation'
 import {
   hydrateHostPlacements,
@@ -18,9 +20,12 @@ import { hasPairedRemote, useHostConfigStore } from '@/features/hosts/host-confi
 
 export async function hydrateCriticalStores(): Promise<void> {
   void retireOrphanedStorage()
+  const sidebar = hydrateSidebarUi().catch((err: unknown) =>
+    reportBackground(err, { action: 'Restore the sidebar' }),
+  )
   const remoteHosts = prepareRemoteHosts()
   try {
-    await Promise.all([hydrateWindowPaneLayout(), hydrateHostPlacements()])
+    await Promise.all([hydrateWindowPaneLayout(), hydrateHostPlacements(), sidebar])
     startHostPlacementCache()
   } catch (err) {
     if (remoteHosts) await remoteHosts

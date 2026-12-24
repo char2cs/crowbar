@@ -21,6 +21,7 @@ export type NativeChromeIntent =
   | { type: 'selectRow'; id: string }
   | { type: 'newThread' }
   | { type: 'selectProject'; id: string }
+  | { type: 'renameProject'; id: string; name: string }
   | { type: 'selectHost'; id: string }
   | { type: 'toggleFold'; id: string }
   | { type: 'rowMenu'; rowId: string; rect: RowRect; actions: NativeSidebar['actions'][string] }

@@ -17,6 +17,7 @@ import { NativeAgentsSettingsFeed } from '@/features/settings/components/mobile/
 import { NativeHostsSettingsFeed } from '@/features/settings/components/mobile/native-hosts-settings-feed'
 import { NativeHostPickerFeed } from '@/features/hosts/components/native-host-picker-feed'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
+import { isRemovingThread } from '@/lib/store/local-operations'
 import { IdeShellWorkspaceContent } from '../workspace/ide-shell-workspace-content'
 import { SidebarToastOverlay } from '../sidebar-panel/sidebar-toast-overlay'
 import { followPhoneFooter } from '@/features/agent/composer/new-thread-footer/slot-pull/follow-phone-footer'
@@ -127,14 +128,29 @@ function useNewThreadScreens(
   useCloseChatListOnNavigation()
 }
 
+interface Shown {
+  pathname: string
+  chatId: string | null
+}
+
+function leftByRemoval(last: Shown, now: Shown): boolean {
+  const left = last.chatId
+  if (!left) return false
+  const panes = Object.values(windowPaneStore.getState().panes)
+  if (panes.some((pane) => pane.chatId === left)) return false
+  const nothingInstead = !now.chatId && now.pathname === last.pathname
+  return nothingInstead || isRemovingThread(left)
+}
+
 function useCloseChatListOnNavigation() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const chatId = useStore(windowPaneStore, (s) => s.panes[s.activePaneId]?.chatId ?? null)
-  const shown = `${pathname}\n${chatId}`
-  const lastShown = useRef(shown)
+  const lastShown = useRef<Shown>({ pathname, chatId })
   useEffect(() => {
-    if (lastShown.current === shown) return
-    lastShown.current = shown
+    const last = lastShown.current
+    if (last.pathname === pathname && last.chatId === chatId) return
+    lastShown.current = { pathname, chatId }
+    if (leftByRemoval(last, { pathname, chatId })) return
     useMobileScreenStore.getState().setChatListOpen(false)
-  }, [shown])
+  }, [pathname, chatId])
 }
