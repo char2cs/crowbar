@@ -44,3 +44,5 @@ chat.lsp.didSave: {method: POST, path: "/v0/chats/{chatId}/lsp/didSave"}
 chat.lsp.didClose: {method: POST, path: "/v0/chats/{chatId}/lsp/didClose"}
 chat.lsp.status: {method: GET, path: "/v0/chats/{chatId}/lsp/status"}
 chat.lsp.diagnostics: {method: GET, path: "/v0/chats/{chatId}/lsp/diagnostics"}
+thread.terminal.create: {method: POST, path: "/v0/chats/{id}/terminals"}
+thread.terminal.list: {method: GET, path: "/v0/chats/{id}/terminals"}
