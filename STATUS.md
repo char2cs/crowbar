@@ -1,5 +1,5 @@
-WORKING round 2: load failures (20x runs of agent-chat-pane)
-2026-12-24T20:57:31Z
+WORKING final checks on round 2
+2026-12-24T21:02:56Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -59,11 +59,17 @@ Machine and build are kept; watching claude/ext-wb-lead for COMMIT.
 
 | item | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
-| 1 html marks combined | | | | | open |
-| 2 long file name ellipsis | | | | | open |
-| 3 settled question drafts | | | | | open |
-| 4 # chat titles | | | | | open |
-| 5 web with no project | | | | | open |
-| 6 iPhone rename capitalises | | | | | open |
-| 7 faults 8 and 9 in a browser | | | | | open |
-| 8 hunt: editor, preview, tablet, phone, settings | | | | | open |
+| 1 html marks combined | S3 | mark written from node text | 15ec75088 | markdown-mark-rules | fixed |
+| 2 long file name ellipsis | S3 | button and tooltip could not shrink | e91b5b4f7 | none possible in jsdom; seen in Chromium and in the app | fixed |
+| 3 settled question drafts | S3 | only the card removed them | 43f606726 | feed-folds | fixed (kept if the resolved row is never loaded) |
+| 4 # chat titles | S3 | composer sends a heading, engine took it verbatim | 6913ffc18, f424f5552 | ingest_title | fixed, seen in the app; old titles keep it |
+| 5 web with no project | S3 | add-host screen is native chrome only | - | - | same on develop (read, not run): report only |
+| 6 iPhone rename capitalises | S3 | native prompt set no typing attributes | d96aa3e84 | DialogsTests (not run: no Swift here) | fixed, NOT built or seen |
+| 7 faults 8 and 9 in a browser | - | - | - | - | 9 seen at desktop, tablet, phone; 8 not reachable (footer is native only) |
+| 8 H3 file opened from chat shows blank pane | S2 | hidden phone IDE screen claimed the editor | 9954f58e7 | editor-portal-registry | fixed, seen in the app |
+| 8 H4 saved mark tags drawn as split blocks | S2 | no reader for the tags | d68cfff61 | markdown-mark-rules | fixed |
+| 8 H5 that reader took tags in code as openers (text loss) | S1 | opener matched any node value | 506b0b8e3 | markdown-mark-rules | fixed; pushed before the 20:48 note handing it over was read |
+| lead: edited line rewritten with entities | S2 | bold written outside the tag | c6ea60384 | markdown-mark-rules | fixed |
+| lead: mark around a picture | S3 | - | 506b0b8e3 | markdown-mark-rules | fixed |
+| lead: rule 24 headingMark | - | package var | f424f5552 | ingest_title | done |
+| lead: load failures | - | - | - | - | not reproduced: full coverage alone 10532/10532 on 46443f8725; agent-chat-pane 20/20 idle, 20/20 with all cores busy; JC's 6 failures and the signpost one stay unexplained |
