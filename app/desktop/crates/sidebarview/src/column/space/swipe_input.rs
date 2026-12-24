@@ -1,6 +1,7 @@
 use gpui::{
     App, Context, DispatchPhase, Entity, Hitbox, HitboxBehavior, IntoElement, MouseDownEvent,
-    MouseEvent, MouseMoveEvent, ScrollDelta, ScrollEvent, Styled, TouchPhase, Window, canvas,
+    MouseEvent, MouseMoveEvent, Pixels, ScrollDelta, ScrollEvent, ScrollHandle, Styled, TouchPhase,
+    Window, canvas,
 };
 use sidebar::SwipeSample;
 
@@ -12,10 +13,11 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let (sidebar, tracking) = (cx.entity(), self.is_tracking_fingers());
+        let marks = self.scrolls.marks.clone();
         canvas(
             |bounds, window, _| window.insert_hitbox(bounds, HitboxBehavior::Normal),
             move |_, column, window, _| {
-                listen_for_scrolls(sidebar.clone(), column, window);
+                listen_for_scrolls(sidebar.clone(), (column, marks), window);
                 tracking.then(|| listen_for_the_pointer(&sidebar, window));
             },
         )
@@ -28,14 +30,23 @@ impl Sidebar {
 
 fn listen_for_scrolls(
     sidebar: Entity<Sidebar>,
-    column: Hitbox,
+    (column, marks): (Hitbox, ScrollHandle),
     window: &mut Window,
 ) {
     window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
         let held = sidebar.read(cx).pull.is_tracking();
-        let ours = phase == DispatchPhase::Capture && (held || column.should_handle_scroll(window));
+        let over_column = column.should_handle_scroll(window) && !scrolls_under(&marks, window);
+        let ours = phase == DispatchPhase::Capture && (held || over_column);
         take_scroll(&sidebar, sample_of(event).filter(|_| ours), window, cx);
     });
+}
+
+fn scrolls_under(
+    handle: &ScrollHandle,
+    window: &Window,
+) -> bool {
+    let overflows = handle.max_offset().x > Pixels::ZERO;
+    overflows && handle.bounds().contains(&window.mouse_position())
 }
 
 fn take_scroll(

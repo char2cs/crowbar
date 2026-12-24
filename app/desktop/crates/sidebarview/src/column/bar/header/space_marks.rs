@@ -33,6 +33,7 @@ impl Sidebar {
             .h(px(SIZE))
             .mx(px(MARGIN))
             .overflow_x_scroll()
+            .track_scroll(&self.scrolls.marks)
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .children(marks)
     }
@@ -82,7 +83,9 @@ fn mark_frame(
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Bounds, Entity, Pixels, ScrollDelta, ScrollEvent, VisualTestContext, point};
+    use gpui::{
+        Bounds, Entity, Pixels, ScrollDelta, ScrollEvent, TouchPhase, VisualTestContext, point,
+    };
     use sidebar::DockSide;
     use ui::Motion;
 
@@ -156,6 +159,29 @@ mod tests {
             "{shown:?} {room:?}"
         );
         assert!(shown.left() >= room.left(), "{shown:?} {room:?}");
+    }
+
+    #[gpui::test]
+    fn a_sideways_trackpad_swipe_over_the_marks_scrolls_them_and_keeps_the_space(
+        cx: &mut TestAppContext
+    ) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        crowded(&recorder, &sidebar, cx, NAMED);
+        widen(&sidebar, cx, NARROWEST);
+        let before = bounds(cx, "space-quick-five").left();
+        let position = bounds(cx, "space-marks").center();
+        for (touch_phase, dx) in [(TouchPhase::Started, -20.0), (TouchPhase::Moved, -300.0)] {
+            cx.simulate_event(ScrollEvent {
+                position,
+                delta: ScrollDelta::Pixels(point(px(dx), px(0.0))),
+                touch_phase,
+                ..ScrollEvent::default()
+            });
+            cx.run_until_parked();
+        }
+        assert!(bounds(cx, "space-quick-five").left() < before, "scrolled");
+        let active = sidebar.read_with(cx, |this, _| this.data.active_project());
+        assert_eq!(active, Some(ProjectId::from(NAMED)));
     }
 
     #[gpui::test]
