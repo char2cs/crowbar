@@ -1,5 +1,5 @@
-WORKING 23:15 note: cursor back in the composer after a refused start, expected 23:25
-2026-12-24 23:15 UTC
+FINISHED 3b0215ee3 (waiting for COMMIT)
+2026-12-24 23:24 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -66,3 +66,6 @@ Tests first; draft and pane tests (262), layout tests with point 1, tsc, eslint,
 
 ## 23:01 note
 Pushed 7ed188c7e. One store says a draft is being sent (useDraftSendingStore; the pending store is gone), set at the press and cleared on acceptance, refusal or a throw; the new-thread composer choice, the editor lock and the pop-out path read it. The footer's auto-open claim is released when a composer is newly opened on the draft (same effect as releasing at close). 533 layout and chat pane tests, tsc, eslint, knip, ts rules pass. Unlike the earlier fixes these new tests were not run before the change. app/desktop not touched. No full gates and no full rule check after this, as asked.
+
+## 23:15 note
+Pushed 3b0215ee3, merged with ext-join first. PlateContent now gets autoFocusOnEditable under autoFocus's condition and its own readOnly prop (the installed Plate ignores the one on Plate for this). Only the new-thread composer passes autoFocus (the pane being active), so the other locked composers do not take focus. Failing tests first: refused start after a remount and by pop-out, cursor back in the composer (the tests drop focus by hand, as a browser does for a non-editable box). End-of-text position is what Plate's edge "endEditor" does; not asserted separately. 1499 layout/draft, pane and composer tests, tsc, eslint, prettier pass; knip passed one edit earlier. Full rule check not rerun.
