@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/sides"
+
 	port "github.com/char2cs/crowbar/extensions/git/internal/review/port"
 	record "github.com/char2cs/crowbar/extensions/git/internal/review/record"
 	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
@@ -207,6 +209,7 @@ func newRig(t *testing.T) (built *rig) {
 		Avatars: noAvatars{},
 		Clock:   clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)),
 		Minter:  &sequentialMinter{},
+		Files:   sides.None{},
 	})
 	built = &rig{host: host, diff: &scriptedDiff{}, refs: &fixedRefs{}}
 	deps := wire.NewDeps(wire.Ports{
