@@ -1,2 +1,2 @@
-WORKING lead note 1 read: taking faults 10 and 11 (answering LEAD.md here), then final checks
-2026-12-24T16:13:51Z
+WORKING final checks at 1dc97629b; lead fault 10 done; lead fault 11 is not drawn in app/desktop (it is in app/panes attach-staged.ts), left alone
+2026-12-24T16:13:55Z
