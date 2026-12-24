@@ -1,4 +1,4 @@
-FINISHED bc3db957c
+WORKING keyboard handoff only from pane-close paths, as in the 23:35 note (about 00:15)
 2026-12-24T23:52Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
