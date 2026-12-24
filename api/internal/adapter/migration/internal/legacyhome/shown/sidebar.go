@@ -17,6 +17,8 @@ type sidebar struct {
 	records    map[string]legacy.ChatRecord
 	homes      map[string]string
 	owned      map[string]string
+	checkouts  map[string]legacy.Workspace
+	hung       map[string]string
 }
 
 func Arrange(
@@ -24,10 +26,33 @@ func Arrange(
 	records []legacy.ChatRecord,
 	owned map[string]string,
 ) {
+	placeUnmoved(facts)
 	s := index(facts, records, owned)
-	s.placeBranches()
+	s.cutLoops()
+	s.settle()
+	s.placeWorkspaces()
 	s.foldFolders()
+	s.liftThreads()
 	s.rank()
+}
+
+func placeUnmoved(
+	facts *snapshot.Home,
+) {
+	placed := map[string]bool{}
+	for _, n := range facts.Nodes {
+		placed[n.ID] = true
+	}
+	for _, r := range facts.Repos {
+		if !placed[r.ID] {
+			facts.Nodes = append(facts.Nodes, tree.Node{ID: r.ID, Kind: tree.KindRepo})
+		}
+	}
+	for _, f := range facts.Folders {
+		if !placed[f.ID] {
+			facts.Nodes = append(facts.Nodes, tree.Node{ID: f.ID, Kind: tree.KindFolder, ParentID: f.RepositoryID})
+		}
+	}
 }
 
 func index(
@@ -46,6 +71,8 @@ func index(
 		records:    map[string]legacy.ChatRecord{},
 		homes:      map[string]string{},
 		owned:      owned,
+		checkouts:  map[string]legacy.Workspace{},
+		hung:       map[string]string{},
 	}
 	for i := range facts.Nodes {
 		s.nodes[facts.Nodes[i].ID] = &facts.Nodes[i]
@@ -63,6 +90,7 @@ func index(
 		s.records[r.ID] = r
 	}
 	s.indexWorkspaces(facts.Workspaces)
+	s.indexCheckouts()
 	return s
 }
 
@@ -77,7 +105,7 @@ func (s sidebar) indexWorkspaces(
 	}
 }
 
-func (s sidebar) branch(
+func (s sidebar) worktree(
 	id string,
 ) bool {
 	w, known := s.workspaces[id]
@@ -90,7 +118,7 @@ func (s sidebar) above(
 	parent string,
 ) {
 	if c, known := s.chats[id]; known {
-		if c.Placement.ParentID != "" {
+		if s.known(c.Placement.ParentID) {
 			return c.Placement.ParentID
 		}
 		return c.Workspace
@@ -102,13 +130,14 @@ func (s sidebar) above(
 }
 
 func (s sidebar) anchor(
+	repo string,
 	id string,
 ) (
-	branch string,
+	worktree string,
 ) {
 	seen := []string{}
-	for id != "" && !slices.Contains(seen, id) {
-		if s.branch(id) {
+	for s.holds(repo, id) && !slices.Contains(seen, id) {
+		if s.worktree(id) {
 			return id
 		}
 		seen = append(seen, id)
@@ -134,14 +163,4 @@ func (s sidebar) container(
 		id = s.above(id)
 	}
 	return ""
-}
-
-func (s sidebar) holds(
-	id string,
-) bool {
-	_, folder := s.folders[id]
-	_, workspace := s.workspaces[id]
-	_, repo := s.repos[id]
-	_, chat := s.chats[id]
-	return folder || workspace || repo || chat
 }

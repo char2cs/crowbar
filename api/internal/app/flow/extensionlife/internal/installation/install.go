@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/apply"
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/record"
@@ -75,11 +74,18 @@ func (l *install) Uninstall(
 		wrapUninstall(id, l.deleteSettings(ctx, id)),
 		wrapUninstall(id, l.storage.Purge(ctx, id)),
 	)
-	cleaned = errors.Join(cleaned, wrapUninstall(id, l.purgeSecrets(ctx, id)))
+	kept := l.purgeSecrets(ctx, id)
+	var remain notice.SecretsRemain
+	if !errors.As(kept, &remain) {
+		cleaned = errors.Join(cleaned, wrapUninstall(id, kept))
+	}
 	if cleaned != nil {
 		return cleaned
 	}
-	return wrapUninstall(id, l.packages.Remove(ctx, id))
+	if err := l.packages.Remove(ctx, id); err != nil {
+		return wrapUninstall(id, err)
+	}
+	return wrapUninstall(id, kept)
 }
 
 func (l *install) purgeSecrets(
@@ -90,13 +96,7 @@ func (l *install) purgeSecrets(
 	if err != nil || never {
 		return err
 	}
-	err = l.secrets.Purge(ctx, id)
-	var remain notice.SecretsRemain
-	if !errors.As(err, &remain) {
-		return err
-	}
-	slog.WarnContext(ctx, "extensionlife: removed with secrets possibly left behind", "notice", remain.Error())
-	return nil
+	return l.secrets.Purge(ctx, id)
 }
 
 func wrapUninstall(

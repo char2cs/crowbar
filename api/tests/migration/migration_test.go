@@ -310,12 +310,31 @@ func boot(
 	require.Nil(t, c.Halt())
 }
 
+func parentLabel(
+	t *testing.T,
+	h home.Home,
+	label string,
+) (
+	above string,
+) {
+	t.Helper()
+	db, err := sql.Open("sqlite", filepath.Join(h.Store(), "folder.db"))
+	require.NoError(t, err)
+	defer func() { require.NoError(t, db.Close()) }()
+	require.NoError(t, db.QueryRowContext(t.Context(),
+		"SELECT above.label FROM folders f JOIN folders above ON above.id = f.parent WHERE f.label = ?", label,
+	).Scan(&above))
+	return above
+}
+
 func TestMigration_BootRunsTheCorpusThroughTheRealStores(t *testing.T) {
 	u := migration.NewMigration(t, t.TempDir(), corpusplan.Spec{Seed: corpusSeed, Threads: probe.SmallThreads})
 	before := probe.Digest(t, u.Home.Root())
 
 	boot(t, u)
 
+	assert.Equal(t, "Kept inside", parentLabel(t, u.Home, "feature/kept-inside"))
+	assert.Equal(t, "feature/plain", parentLabel(t, u.Home, "Kept inside"))
 	assert.Equal(t, expected(u), talliesOf(u.Reported(t)))
 	cat, err := legacy.Catalog()
 	require.NoError(t, err)

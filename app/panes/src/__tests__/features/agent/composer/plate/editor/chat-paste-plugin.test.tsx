@@ -26,10 +26,9 @@ import {
   watchToasts,
 } from '@/__tests__/__fixtures__/daemon/reports'
 import {
-  deferredUpload,
-  UPLOADED_PASTED_IMAGE,
   imageClipboard,
   imageItem,
+  inDesktopView,
   pasteEvent,
   type PasteEventStub,
 } from '@/__tests__/__fixtures__/composer/paste-events'
@@ -92,36 +91,31 @@ function editorWith(markdown: string): PlateEditor {
   return createPlateEditor({ plugins: chatComposerPlugins, value: chatMarkdownToValue(markdown) })
 }
 
-describe('createChatPastePlugin', () => {
-  it('reads the clipboard for a picture the paste event does not carry', async () => {
-    const picture = new Blob(['png'], PNG)
-    const read = vi.fn().mockResolvedValue([{ types: [PNG.type], getType: async () => picture }])
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { read } })
-    uploadChatAttachmentMock.mockResolvedValue(UPLOADED_PASTED_IMAGE)
-    const { onPaste } = pastePluginHandlers()
-    const editor = editorWith('')
-    const { event, preventDefault } = pasteEvent('')
+const UPLOADED_PASTED_IMAGE = {
+  ref: 'chats/c1/attachments/x-pasted-image.png',
+  filename: 'pasted-image.png',
+  size: 10,
+  contentType: 'image/png',
+}
 
-    onPaste({ editor, event })
-
-    expect(preventDefault).toHaveBeenCalledTimes(1)
-    await waitFor(() => expect(chatValueToMarkdown(editor.children)).toContain('x-pasted-image'))
-    vi.unstubAllGlobals()
+function deferredUpload() {
+  let resolve!: (value: typeof UPLOADED_PASTED_IMAGE) => void
+  const promise = new Promise<typeof UPLOADED_PASTED_IMAGE>((done) => {
+    resolve = done
   })
+  return { promise, resolve }
+}
 
-  it('never reads the clipboard when the event carries the text or the picture', () => {
-    const read = vi.fn()
-    vi.stubGlobal('navigator', { ...navigator, clipboard: { read } })
+describe('createChatPastePlugin', () => {
+  it('puts a picture that only the system clipboard holds into the message', async () => {
+    const picture = new Blob(['png'], PNG)
+    inDesktopView(async () => [{ types: [PNG.type], getType: async () => picture }])
     uploadChatAttachmentMock.mockResolvedValue(UPLOADED_PASTED_IMAGE)
-    const { onPaste } = pastePluginHandlers()
     const editor = editorWith('')
-    const picture = imageItem(new File(['png'], 'shot.png', PNG))
 
-    onPaste({ editor, event: pasteEvent('', [picture]).event })
-    onPaste({ editor, event: pasteEvent('short').event })
+    pastePluginHandlers().onPaste({ editor, event: pasteEvent('').event })
 
-    expect(uploadChatAttachmentMock).toHaveBeenCalledTimes(1)
-    expect(read).not.toHaveBeenCalled()
+    await waitFor(() => expect(chatValueToMarkdown(editor.children)).toContain('x-pasted-image'))
     vi.unstubAllGlobals()
   })
 

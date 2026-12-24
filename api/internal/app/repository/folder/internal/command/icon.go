@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
-	"strings"
 
 	asynxModels "github.com/char2cs/asynx/models"
 
@@ -90,32 +89,11 @@ func (w *Writer) collect(
 	refs []string,
 ) {
 	for _, ref := range refs {
-		err := w.blobs.Collect(ref, func(
-			candidate string,
-		) (
-			bool,
-			error,
-		) {
-			return w.inUse(ctx, candidate)
-		})
+		err := w.blobs.Collect(ctx, ref)
 		if err != nil {
 			slog.WarnContext(ctx, "folder: collect icon blob", "ref", ref, "err", err)
 		}
 	}
-}
-
-func (w *Writer) inUse(
-	ctx context.Context,
-	ref string,
-) (
-	bool,
-	error,
-) {
-	used, err := w.rows.IconRefs(ctx)
-	if err != nil {
-		return false, err
-	}
-	return slices.Contains(used, strings.TrimPrefix(ref, blob.RefPrefix)), nil
 }
 
 func (w *Writer) StoreIcon(

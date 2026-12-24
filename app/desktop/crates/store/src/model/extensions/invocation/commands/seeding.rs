@@ -5,6 +5,14 @@ use crate::model::live::{FolderRecord, HostSlot, State};
 use crate::store::Store;
 
 impl Store {
+    pub fn list_folder(
+        &self,
+        (space, folder): (&str, &str),
+    ) {
+        let record = folder_record((space, folder));
+        self.hub.edit(|state| hold(state, record.clone()));
+    }
+
     pub fn list_extension_folder(
         &self,
         (project, folder): (&str, &str),
@@ -24,6 +32,15 @@ fn folder_record((space, folder): (&str, &str)) -> FolderRecord {
     };
     folder.clone_into(&mut record.style.label);
     record
+}
+
+fn hold(
+    state: &mut State,
+    record: FolderRecord,
+) {
+    if let Some(host) = state.hosts.first_mut() {
+        host.store.folders.put(&record.id.clone(), 1, record);
+    }
 }
 
 fn put(

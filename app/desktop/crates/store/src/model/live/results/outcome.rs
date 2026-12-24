@@ -20,6 +20,7 @@ pub enum Outcome {
         name: String,
     },
     Failed(String),
+    Noted(String),
     Refused {
         title: String,
         reason: String,

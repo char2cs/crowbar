@@ -38,7 +38,7 @@ func (s *reviewService) list(
 	reply any,
 	err error,
 ) {
-	return s.List(owner)
+	return s.Placed(owner)
 }
 
 func (s *reviewService) post(

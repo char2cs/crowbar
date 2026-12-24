@@ -92,20 +92,6 @@ func (e *engine) first(
 	return nil
 }
 
-func (e *engine) NeverHeldSecrets(
-	ctx context.Context,
-	id domainextension.ID,
-) (
-	never bool,
-	err error,
-) {
-	never, err = e.registry.Approvals.Grants().NeverAskedSecrets(ctx, id)
-	if err != nil {
-		return false, fmt.Errorf(removeFailure, id, err)
-	}
-	return never, nil
-}
-
 func (e *engine) BeginRemoval(
 	ctx context.Context,
 	id domainextension.ID,

@@ -22,7 +22,7 @@ pub(crate) fn panel_message(
         .py(SPACE_XL)
         .text_size(TEXT_BODY)
         .text_color(palette.muted_foreground())
-        .child(text.into())
+        .child(div().min_w_0().text_center().child(text.into()))
         .into_any_element()
 }
 
@@ -32,6 +32,13 @@ mod tests {
 
     use super::*;
     use crate::test_support::measure;
+
+    #[gpui::test]
+    fn a_long_message_wraps_inside_a_narrow_panel(cx: &mut TestAppContext) {
+        const LONG: &str = "Crowbar cannot read /home/someone/projects/a-long-name. It may have been moved or deleted.";
+        let bounds = measure(cx, |window, cx| panel_message(LONG.repeat(6), window, cx));
+        assert!(f32::from(bounds.size.height) > 96.0, "{bounds:?}");
+    }
 
     #[gpui::test]
     fn the_message_fills_the_panel_width_and_keeps_a_minimum_height(cx: &mut TestAppContext) {

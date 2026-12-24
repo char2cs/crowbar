@@ -21,4 +21,5 @@ pub use window::appkit_parent::{AppkitParent, on_next_turn};
 pub use window::float_placer::FloatPlacer;
 pub use window::frost::{Frost, frost_window};
 pub use window::haptic::alignment_tick;
+pub use window::open_panel::open_panel;
 pub use window::picture_in_picture::picture_in_picture;

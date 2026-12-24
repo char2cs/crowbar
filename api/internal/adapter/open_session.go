@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"strings"
 	"time"
 
 	gormdb "gorm.io/gorm"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
+	extensionblob "github.com/char2cs/crowbar/api/internal/adapter/extension/blob"
 	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
@@ -73,18 +75,61 @@ func (o *openSession) log(
 
 func (o *openSession) blobs(
 	root string,
+	opened *adapter,
 ) (
 	store blob.Store,
 ) {
 	if o.err != nil {
 		return nil
 	}
-	store, err := blob.Open(root)
+	store, err := blob.Open(
+		root,
+		opened.ledger.RefsInUse,
+		extensionblob.Holds(opened.stores[Extension]),
+		IconHolder(opened.stores[Folder]),
+	)
 	if err != nil {
 		o.err = fmt.Errorf("adapter: blob store: %w", err)
 		return nil
 	}
 	return store
+}
+
+func IconHolder(
+	db *gormdb.DB,
+) func(
+	context.Context,
+	[]string,
+) (
+	map[string]bool,
+	error,
+) {
+	return func(
+		ctx context.Context,
+		refs []string,
+	) (
+		held map[string]bool,
+		err error,
+	) {
+		migrated, err := extensionblob.HasTable(ctx, db, blob.IconsTable)
+		if err != nil || !migrated {
+			return nil, err
+		}
+		digests := make([]string, len(refs))
+		for i, ref := range refs {
+			digests[i] = strings.TrimPrefix(ref, blob.RefPrefix)
+		}
+		var named []string
+		err = db.WithContext(ctx).Table(blob.IconsTable).Where("ref IN ?", digests).Pluck("ref", &named).Error
+		if err != nil {
+			return nil, fmt.Errorf("adapter: icon holds: %w", err)
+		}
+		held = make(map[string]bool, len(named))
+		for _, digest := range named {
+			held[blob.RefPrefix+digest] = true
+		}
+		return held, nil
+	}
 }
 
 func (o *openSession) eventStore(

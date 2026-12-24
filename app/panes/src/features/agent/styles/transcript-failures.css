@@ -1,7 +1,7 @@
 .agent-chat .tool-call-note {
   flex: none;
   color: var(--muted-foreground);
-  font-size: 0.68rem;
+  font-size: calc(0.68rem * var(--app-ui-scale));
 }
 .failure-notice {
   display: flex;
@@ -33,14 +33,14 @@
   overflow-wrap: anywhere;
 }
 .failure-notice-headline {
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale));
   font-weight: 600;
-  line-height: 19px;
+  line-height: calc(19px * var(--app-ui-scale));
   color: var(--foreground);
 }
 .failure-notice-hint {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: calc(13px * var(--app-ui-scale));
+  line-height: calc(18px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 .failure-notice-actions {
@@ -53,7 +53,7 @@
   height: 30px;
   padding: 0 12px;
   border-radius: 99px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   font-weight: 500;
 }
 .failure-notice-actions [data-slot='button']::before {
@@ -68,12 +68,12 @@
   flex: 1 1 200px;
 }
 .agent-chat .dock:has(.pill[data-touch]) .failure-notice-headline {
-  font-size: 14px;
-  line-height: 19px;
+  font-size: calc(14px * var(--app-ui-scale));
+  line-height: calc(19px * var(--app-ui-scale));
 }
 .agent-chat .dock:has(.pill[data-touch]) .failure-notice-hint {
-  font-size: 12.5px;
-  line-height: 17px;
+  font-size: calc(12.5px * var(--app-ui-scale));
+  line-height: calc(17px * var(--app-ui-scale));
 }
 .agent-chat .dock:has(.pill[data-touch]) .failure-notice-actions {
   flex: 1 1 100%;
@@ -84,7 +84,7 @@
   height: 32px;
   padding: 0 14px;
   border-radius: 9999px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
 }
 .agent-chat .dock:has(.pill[data-touch]) .failure-notice-actions [data-slot='button']::after {
   content: '';
@@ -101,8 +101,8 @@
   border: 1px solid color-mix(in oklch, var(--warning) 50%, var(--border));
   border-radius: 12px;
   background: color-mix(in oklch, var(--warning) 8%, var(--background));
-  font-size: 13px;
-  line-height: 18px;
+  font-size: calc(13px * var(--app-ui-scale));
+  line-height: calc(18px * var(--app-ui-scale));
   flex-wrap: wrap;
 }
 .agent-chat .marker-notice .notice-action {
@@ -110,7 +110,7 @@
   height: 26px;
   padding: 0 10px;
   border-radius: 99px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--app-ui-scale));
   font-weight: 500;
   white-space: nowrap;
 }
@@ -122,8 +122,8 @@
   margin: 0;
   padding: 0 0 0 16px;
   color: var(--muted-foreground);
-  font-size: 12px;
-  line-height: 16px;
+  font-size: calc(12px * var(--app-ui-scale));
+  line-height: calc(16px * var(--app-ui-scale));
   overflow-wrap: anywhere;
 }
 .agent-chat .marker-notice .tx {
@@ -140,7 +140,7 @@
   .agent-chat .marker-notice .notice-action {
     height: 36px;
     padding: 0 14px;
-    font-size: 14px;
+    font-size: calc(14px * var(--app-ui-scale));
     position: relative;
   }
   .agent-chat .marker-notice .notice-action::after {

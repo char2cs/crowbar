@@ -92,8 +92,8 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let editors = self.source.native().editors();
-        editors.write_ended(pane);
         editors.saved(pane, text, cx);
+        editors.write_ended(pane);
         if editors.is_writing(pane) {
             return;
         }

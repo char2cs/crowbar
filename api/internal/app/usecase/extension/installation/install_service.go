@@ -2,6 +2,7 @@ package installation
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model/extensionview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/extension/installation/internal/view"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -143,12 +145,20 @@ func (s *installService) Accept(
 func (s *installService) Uninstall(
 	ctx context.Context,
 	id string,
-) error {
+) (
+	told string,
+	err error,
+) {
 	parsed, err := domainextension.NewID(id)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return s.installer.Uninstall(ctx, parsed)
+	err = s.installer.Uninstall(ctx, parsed)
+	var remain notice.SecretsRemain
+	if errors.As(err, &remain) {
+		return remain.Error(), nil
+	}
+	return "", err
 }
 
 func New(

@@ -286,6 +286,13 @@ type Registry struct {
 	}
 	Approvals interface {
 		Grants() Grants
+		NeverAskedSecrets(
+			ctx context.Context,
+			id extension.ID,
+		) (
+			bool,
+			error,
+		)
 	}
 
 	held *holdings

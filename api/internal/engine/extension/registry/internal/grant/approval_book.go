@@ -133,6 +133,11 @@ func (a *approvalBook) store(
 	book Book,
 ) error {
 	return a.atomic.Atomically(ctx, func(tx store.Tx[Book, extension.ID]) error {
+		kept, err := tx.FindByKey(ctx, book.Extension)
+		if err != nil {
+			return fmt.Errorf("grant: register %s: %w", book.Extension, err)
+		}
+		book.NeverSecrets = book.NeverSecrets && (kept == nil || kept.NeverSecrets)
 		if err := tx.Save(ctx, book); err != nil {
 			return fmt.Errorf("grant: register %s: %w", book.Extension, err)
 		}
@@ -249,20 +254,6 @@ func (a *approvalBook) Check(
 		return verdict.Denied{Denial: verdict.RequireApproval(owner.String(), string(capability))}
 	}
 	return nil
-}
-
-func (a *approvalBook) NeverAskedSecrets(
-	ctx context.Context,
-	owner extension.ID,
-) (
-	never bool,
-	err error,
-) {
-	book, err := a.books.FindByKey(ctx, owner)
-	if err != nil {
-		return false, fmt.Errorf("grant: secrets of %s: %w", owner, err)
-	}
-	return book != nil && book.NeverSecrets, nil
 }
 
 func (a *approvalBook) Hosts(

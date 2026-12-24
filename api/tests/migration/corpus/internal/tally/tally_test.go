@@ -19,7 +19,7 @@ func TestTallyReportsEveryRowTableShape(t *testing.T) {
 		Repos:              7,
 		DeletingRepos:      1,
 		IconedRepos:        2,
-		UserFolders:        3,
+		UserFolders:        4,
 		DefaultCheckouts:   7,
 		Worktrees:          counts.Worktrees,
 		ImportLocked:       1,

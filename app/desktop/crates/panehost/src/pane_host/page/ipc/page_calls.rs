@@ -5,7 +5,7 @@ use protocol::{
 };
 use serde_json::Value;
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
@@ -32,6 +32,18 @@ fn panel_context(params: Option<&Params>) -> Result<PanelContext> {
         thread_id: either(THREAD_ID, MODAL_THREAD)?,
         folder_id: either(FOLDER_ID, MODAL_FOLDER)?,
     })
+}
+
+fn too_large(
+    id: RequestId,
+    limit: usize,
+) -> Result<ShellFrame> {
+    let kibibytes = limit / 1024;
+    let said = DisplayText::new(format!(
+        "This answer is too large to show here (the limit is {kibibytes} KiB)."
+    ))?;
+    let refused = RpcOutcome::Err(RpcError::new(ErrorCode::Rejected, said));
+    Ok(ShellFrame::Response(RpcResponse::new(id, refused)))
 }
 
 pub(crate) fn context_change(
@@ -162,7 +174,12 @@ impl PaneHost {
         };
         let outcome = answer.map_or_else(RpcOutcome::Err, RpcOutcome::Ok);
         let frame = ShellFrame::Response(RpcResponse::new(id, outcome));
-        self.send(pane, &frame)?;
+        match self.send(pane, &frame) {
+            Err(Error::Frame(protocol::Error::FrameTooLarge { limit, .. })) => {
+                self.send(pane, &too_large(id, limit)?)?;
+            },
+            sent => sent?,
+        }
         Ok(events)
     }
 
@@ -367,6 +384,21 @@ mod tests {
             assert_eq!(marked, events, "{name}");
             assert_eq!(responses(&f), [(RequestId::new(3), outcome)], "{name}");
         }
+    }
+
+    #[test]
+    fn an_answer_over_the_frame_limit_is_refused_in_plain_words() {
+        let f = review(&[]);
+        let huge = json!("x".repeat(protocol::MAX_FRAME_BYTES));
+        f.host
+            .answer(&pane("r"), RequestId::new(3), Ok(huge))
+            .unwrap();
+        let said = "This answer is too large to show here (the limit is 256 KiB).";
+        assert!(matches!(
+            responses(&f).as_slice(),
+            [(_, RpcOutcome::Err(error))]
+                if error.code() == ErrorCode::Rejected && error.message().as_str() == said
+        ));
     }
 
     #[test]

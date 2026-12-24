@@ -19,7 +19,7 @@ func TestThreadDataImpl_IgnoresStrayFilesAndUnrelatedDirectories(t *testing.T) {
 	testutil.WriteFile(t, h, "chats/c3/notes.txt", "not thread data")
 	testutil.WriteFile(t, h, "projects/p1/r1/workspaces/c4/worktree/file", "checkout")
 
-	require.NoError(t, runThreadData(t, h, threaddata.Impl()))
+	require.NoError(t, runThreadData(t, h, threaddata.Impl(onDisk)))
 
 	assert.Equal(t, migratetally.Counts{"moved_files": 5, "rewritten_refs": 0}, lastCounts(t, h))
 	assert.FileExists(t, filepath.Join(h.Root(), "chats/.DS_Store"))

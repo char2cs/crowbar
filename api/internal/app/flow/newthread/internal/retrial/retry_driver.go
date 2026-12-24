@@ -2,13 +2,17 @@ package retrial
 
 import (
 	"context"
+	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/input"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/retrial/lookup"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/retrial/step"
 
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type retryDriver struct {
@@ -60,5 +64,32 @@ func (d *retryDriver) Drive(
 			return "", err
 		}
 	}
+	if err := d.noteSetup(ctx, op, req); err != nil {
+		return "", err
+	}
 	return folder, nil
+}
+
+func (d *retryDriver) noteSetup(
+	ctx context.Context,
+	op domainoperation.Operation,
+	req request.Request,
+) error {
+	if !request.SetupFailed(op) {
+		return nil
+	}
+	snapshot, err := d.folders.Tree(ctx, req.Space)
+	if err != nil {
+		return fmt.Errorf("newthread: retry %s: read tree: %w", req.ID, err)
+	}
+	broken := slices.ContainsFunc(snapshot.Tree.Folders(), func(held domainfolder.Folder) bool {
+		return held.ForThread() == thread.ID(req.ID) && held.State.Kind == domainfolder.StateFailed
+	})
+	if broken {
+		return nil
+	}
+	if _, err := d.progress.Progress(ctx, req.ID, request.SetupItem(domainoperation.Succeeded)); err != nil {
+		return fmt.Errorf("newthread: retry %s: record the setup: %w", req.ID, err)
+	}
+	return nil
 }

@@ -293,8 +293,9 @@ func TestUninstallRemovesAnExtensionWhoseSecretsCannotBeErased(
 	setup := newRig()
 	setup.secrets.fail = notice.SecretsRemain{Extension: extensionID, Entry: "entry.flow"}
 
-	require.NoError(t, setup.life().Uninstall(context.Background(), extensionID))
+	err := setup.life().Uninstall(context.Background(), extensionID)
 
+	require.ErrorAs(t, err, &notice.SecretsRemain{})
 	assert.Equal(t, "remove flow", setup.journal.steps[len(setup.journal.steps)-1])
 }
 
