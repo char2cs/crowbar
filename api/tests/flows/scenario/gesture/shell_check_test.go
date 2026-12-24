@@ -35,6 +35,8 @@ func TestShellCheckValidate(t *testing.T) {
 		{name: "text and state", check: gesture.ShellCheck{ID: "tab-1", Text: "Chat", State: gesture.StateSelected}, want: true},
 		{name: "absent", check: gesture.ShellCheck{ID: "tab-1", Present: &absent}},
 		{name: "no id", wantErr: kind.ErrMissingField},
+		{name: "a count", check: gesture.ShellCheck{ID: "row", Count: 1}, want: true},
+		{name: "a negative count", check: gesture.ShellCheck{ID: "row", Count: -1}, wantErr: gesture.ErrNegativeCount},
 		{name: "a deadline", check: gesture.ShellCheck{ID: "tab-1", Deadline: time.Second}, want: true},
 		{name: "a negative deadline", check: gesture.ShellCheck{ID: "tab-1", Deadline: -time.Second}, wantErr: gesture.ErrNegativeDeadline},
 		{name: "unknown state names the vocabulary", check: gesture.ShellCheck{ID: "x", State: "glowing"}, wantErr: gesture.ErrUnknownState},

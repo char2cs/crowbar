@@ -14,7 +14,14 @@ const stash = (patch: Partial<PromptStash>): PromptStash => ({
 function draw(items: PromptStash[]) {
   const onSelect = vi.fn()
   const onClose = vi.fn()
-  render(<ComposerStashPicker items={items} onSelect={onSelect} onClose={onClose} />)
+  render(
+    <ComposerStashPicker
+      items={items}
+      onSelect={onSelect}
+      onClose={onClose}
+      onFocusLost={() => {}}
+    />,
+  )
   return { onSelect, onClose }
 }
 
@@ -41,6 +48,24 @@ describe('ComposerStashPicker', () => {
     draw([stash({ id: 'a', markdown: 'one' }), stash({ id: 'b', markdown: 'two' })])
 
     expect(screen.getAllByRole('menuitem')[0]).toHaveFocus()
+  })
+
+  it('leaves a keyboard the reader moved away when only the composer redraws', () => {
+    const items = [stash({})]
+    const picker = () => (
+      <ComposerStashPicker
+        items={items}
+        onSelect={() => {}}
+        onClose={() => {}}
+        onFocusLost={() => {}}
+      />
+    )
+    const view = render(picker())
+    screen.getByRole('menuitem').blur()
+
+    view.rerender(picker())
+
+    expect(document.body).toHaveFocus()
   })
 
   it('selects the clicked entry', async () => {

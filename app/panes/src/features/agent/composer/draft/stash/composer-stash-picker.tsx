@@ -1,10 +1,18 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react'
 import type { PromptStash } from '@/features/agent/composer/draft/stash/prompt-stash'
 
 interface ComposerStashPickerProps {
   items: PromptStash[]
   onSelect: (item: PromptStash) => void
   onClose: () => void
+  onFocusLost: () => void
 }
 
 const SUMMARY_CHARS = 96
@@ -25,12 +33,45 @@ function savedLabel(createdAt: string): string {
     : 'Saved draft'
 }
 
-export function ComposerStashPicker({ items, onSelect, onClose }: ComposerStashPickerProps) {
-  const listRef = useRef<HTMLDivElement>(null)
+function focusFirst(list: HTMLDivElement | null) {
+  list?.querySelector<HTMLButtonElement>('button')?.focus()
+}
 
-  useEffect(() => {
-    listRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
-  }, [])
+function handBack(list: HTMLDivElement | null, leave: () => void) {
+  if (list?.contains(document.activeElement)) leave()
+}
+
+function leaveEmpty(leave: () => void, close: () => void) {
+  leave()
+  close()
+}
+
+function useHeldFocus(
+  listRef: RefObject<HTMLDivElement | null>,
+  { items, onClose, onFocusLost }: Omit<ComposerStashPickerProps, 'onSelect'>,
+) {
+  const leave = useEffectEvent(onFocusLost)
+  const follow = useEffectEvent(() => {
+    if (items.length === 0) return leaveEmpty(onFocusLost, onClose)
+    if (document.activeElement === document.body) focusFirst(listRef.current)
+  })
+
+  useEffect(() => focusFirst(listRef.current), [listRef])
+  useLayoutEffect(() => {
+    const list = listRef.current
+    return () => handBack(list, leave)
+  }, [listRef])
+  useLayoutEffect(() => follow(), [items])
+}
+
+export function ComposerStashPicker({
+  items,
+  onSelect,
+  onClose,
+  onFocusLost,
+}: ComposerStashPickerProps) {
+  const listRef = useRef<HTMLDivElement>(null)
+  useHeldFocus(listRef, { items, onClose, onFocusLost })
   const closeOnEscape = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return
     event.preventDefault()

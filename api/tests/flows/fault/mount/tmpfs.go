@@ -11,8 +11,11 @@ import (
 const (
 	mountCommand   = "mount"
 	unmountCommand = "umount"
+	imageCommand   = "hdiutil"
 	tmpfsType      = "tmpfs"
 	sizeOptionKey  = "size="
+	inodeOptionKey = ",nr_inodes="
+	bytesPerInode  = 4 << 10
 	decimalBase    = 10
 )
 
@@ -41,7 +44,8 @@ func (t Tmpfs) Dir() string {
 func (t Tmpfs) Mount(
 	ctx context.Context,
 ) error {
-	option := sizeOptionKey + strconv.FormatInt(t.size, decimalBase)
+	option := sizeOptionKey + strconv.FormatInt(t.size, decimalBase) +
+		inodeOptionKey + strconv.FormatInt(t.size/bytesPerInode, decimalBase)
 	output, err := t.mount(ctx, "-t", tmpfsType, "-o", option, tmpfsType, t.dir)
 	if err != nil {
 		return fmt.Errorf("mount tmpfs %s: %w: %s", t.dir, classifyMount(err, output), output)

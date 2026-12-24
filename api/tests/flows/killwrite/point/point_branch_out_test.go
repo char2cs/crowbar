@@ -10,14 +10,19 @@ import (
 )
 
 func TestBranchOut_JudgesTheRestart(t *testing.T) {
-	counted := world.Scenario{Thread: "t", Worktrees: 1}
+	counted := world.Scenario{Thread: "t", Repo: "r", Worktrees: 1}
 	worktree := snapshot.Folder{Owner: "git"}
-	thread := []snapshot.Placement{{Thread: "t"}}
+	thread := []snapshot.Placement{{Thread: "t", Folder: "w"}}
+	waiting := []snapshot.Placement{{Thread: "t", Folder: "r"}}
 	judging.Judge(t, point.BranchOut, []judging.Judgement{
 		{Name: "not applied", Scenario: counted, Snap: snapshot.Snapshot{Folders: []snapshot.Folder{worktree}, Threads: thread}},
 		{
 			Name: "one worktree, the turn still writing", Scenario: counted,
 			Snap: snapshot.Snapshot{Folders: []snapshot.Folder{worktree, worktree}, Threads: thread, Records: []snapshot.Record{{ID: "t", Working: true}}},
+		},
+		{
+			Name: "one worktree, the thread not yet moved into it", Scenario: counted,
+			Snap: snapshot.Snapshot{Folders: []snapshot.Folder{worktree, worktree}, Threads: waiting},
 		},
 		{
 			Name: "one worktree", Scenario: counted, Applied: true,

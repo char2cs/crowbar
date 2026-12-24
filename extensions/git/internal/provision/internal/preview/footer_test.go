@@ -73,6 +73,8 @@ func TestFooterFieldVisibility(t *testing.T) {
 	assertion.RequireEqual(t, fields[1].ShowIf.Value, "new-branch")
 	assertion.RequireEqual(t, fields[2].ShowIf.Value, "import")
 	assertion.RequireEqual(t, fields[2].Kind.Options.FromAction, "git.remote-branches")
+	assertion.RequireEqual(t, fields[2].Label, "Remote branch")
+	assertion.RequireEqual(t, fields[0].Kind.Options.Fixed[2].Label, "Import branch")
 	assertion.RequireEqual(t, *fields[2].Placeholder, "Fetching branches from the remote…")
 	assertion.RequireEqual(t, fields[3].ShowIf.Value, "import")
 	assertion.RequireEqual(t, fields[3].Kind.Type, form.FieldToggle)

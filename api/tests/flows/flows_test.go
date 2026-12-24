@@ -44,7 +44,7 @@ import (
 
 const (
 	scenariosDir  = "scenarios"
-	diskFullBytes = 16 << 20
+	diskFullBytes = 128 << 20
 	slowFSDelay   = 50 * time.Millisecond
 )
 
@@ -384,7 +384,7 @@ func runLive(
 		Artifacts: stage.Artifacts{Dir: artifacts},
 		Resolver:  tables,
 		Start:     boot.StartProcess,
-		DiskFull:  volume.NewTmpfsMounter(diskFullBytes, mount.RunMount, mount.RunUnmount),
+		DiskFull:  volume.NewLimitedMounter(diskFullBytes, mount.NewLimited),
 		SlowFS:    volume.NewSlowMounter(slow.Delay(slowFSDelay)),
 		Launch:    shell.NewLauncher(shell.ConfigFromEnv(os.Getenv, binary, engine.DefaultTimeouts())),
 	})

@@ -13,5 +13,6 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    cssTarget: ['safari17.5', 'chrome123'],
   },
 })

@@ -9,6 +9,7 @@ const composerOf = (over: Record<string, unknown>) =>
     stashes: [{ id: 's1', markdown: 'Fix the bug', createdAt: '2026-01-01T00:00:00Z' }],
     restoreStash: vi.fn(),
     closeStashPicker: vi.fn(),
+    editorRef: { current: null },
     ...over,
   }) as unknown as ChatComposer
 

@@ -24,6 +24,12 @@ func (f *recordingExpiry) Expire(
 	return nil
 }
 
+func (f *recordingExpiry) Sweep(
+	context.Context,
+) error {
+	return nil
+}
+
 func (f *recordingExpiry) Get(
 	context.Context,
 	string,

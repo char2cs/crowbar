@@ -86,7 +86,9 @@ func (d *threadHandlers) prompt(
 	if !d.reaches(held, r.PathValue("thread")) {
 		return wire.Ack(w)
 	}
-	held.Folders = append(held.Folders, d.worktree())
+	made := d.worktree()
+	held.Folders = append(held.Folders, made)
+	place(held, r.PathValue("thread"), made.ID)
 	if err = d.Store.Commit(); err != nil {
 		return err
 	}
@@ -190,13 +192,21 @@ func (d *threadHandlers) moveThread(
 		}
 		held.Threads = append(held.Threads, model.Thread{Thread: id, Folder: body.Parent})
 	}
-	for index := range held.Threads {
-		if held.Threads[index].Thread == id {
-			held.Threads[index].Folder = body.Parent
-		}
-	}
+	place(held, id, body.Parent)
 	if err = d.Store.Commit(); err != nil {
 		return err
 	}
 	return wire.Ack(w)
+}
+
+func place(
+	held *model.Space,
+	id string,
+	folder string,
+) {
+	for index := range held.Threads {
+		if held.Threads[index].Thread == id {
+			held.Threads[index].Folder = folder
+		}
+	}
 }

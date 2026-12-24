@@ -52,7 +52,7 @@ func MountDiskFull(
 	release func(ctx context.Context) error,
 	err error,
 ) {
-	volume := mount.NewTmpfs(dir, diskFullSize, mount.RunMount, mount.RunUnmount)
+	volume := mount.NewLimited(dir, diskFullSize)
 	if err = volume.Mount(ctx); err != nil {
 		return nil, fmt.Errorf("mount disk-full volume: %w", err)
 	}

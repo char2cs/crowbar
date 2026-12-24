@@ -8,6 +8,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant/stage"
 )
 
+const ReinstallStep = "reinstall"
+
 func extOffTreatment(
 	session stage.Session,
 	extension string,
@@ -93,20 +95,45 @@ func extReinstallTreatment(
 	extension string,
 ) Plan {
 	treatment := steadyTreatment()
+	reinstalled := false
+	treatment.After = func(
+		ctx context.Context,
+		step string,
+	) error {
+		if step != ReinstallStep {
+			return nil
+		}
+		reinstalled = true
+		return reinstall(ctx, session, extension)
+	}
 	treatment.Settle = func(
 		ctx context.Context,
 		whenErr error,
 	) error {
-		if err := session.Extensions.Toggler.Disable(ctx, extension); err != nil {
-			return fmt.Errorf("disable %q: %w", extension, err)
+		if reinstalled {
+			return whenErr
 		}
-		if err := session.Extensions.Reinstaller.Uninstall(ctx, extension); err != nil {
-			return fmt.Errorf("uninstall %q: %w", extension, err)
-		}
-		if err := session.Extensions.Reinstaller.Install(ctx, extension); err != nil {
-			return fmt.Errorf("install %q: %w", extension, err)
+		if err := reinstall(ctx, session, extension); err != nil {
+			return err
 		}
 		return whenErr
 	}
 	return treatment
+}
+
+func reinstall(
+	ctx context.Context,
+	session stage.Session,
+	extension string,
+) error {
+	if err := session.Extensions.Toggler.Disable(ctx, extension); err != nil {
+		return fmt.Errorf("disable %q: %w", extension, err)
+	}
+	if err := session.Extensions.Reinstaller.Uninstall(ctx, extension); err != nil {
+		return fmt.Errorf("uninstall %q: %w", extension, err)
+	}
+	if err := session.Extensions.Reinstaller.Install(ctx, extension); err != nil {
+		return fmt.Errorf("install %q: %w", extension, err)
+	}
+	return nil
 }
