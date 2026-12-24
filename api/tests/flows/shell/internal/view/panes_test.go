@@ -3,6 +3,7 @@ package view_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -174,4 +175,30 @@ func (d *paneDriver) panesOf(op string) (ids []string) {
 		ids = append(ids, pane)
 	}
 	return ids
+}
+
+func TestAPageThatDidNotAnswerIsAPaneThatIsNotThereYet(t *testing.T) {
+	unanswered := &wire.RefusedError{Op: "pane.query", Message: "the pane's page did not answer"}
+	other := &wire.RefusedError{Op: "pane.query", Message: "the shell is closing"}
+	tests := []struct {
+		name   string
+		err    error
+		noPane bool
+	}{
+		{name: "the page dropped the question", err: unanswered, noPane: true},
+		{name: "any other refusal stays a failure", err: other},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			panes := view.NewPanes(&double.StubCaller{Err: tc.err}, "p1")
+
+			_, queryErr := panes.Query(context.Background(), "Send")
+			_, evalErr := panes.Eval(context.Background(), "Send", "1")
+
+			require.ErrorIs(t, queryErr, tc.err)
+			require.ErrorIs(t, evalErr, tc.err)
+			require.Equal(t, tc.noPane, errors.Is(queryErr, view.ErrNoPane))
+			require.Equal(t, tc.noPane, errors.Is(evalErr, view.ErrNoPane))
+		})
+	}
 }
