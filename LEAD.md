@@ -94,3 +94,5 @@ Cause (read, please confirm): api/internal/app/flow/newthread/internal/retrial/r
 Fix at the owner, launch/start.go: no folder means the Space's own top level, always ready: launch. A folder id that is named but not in the layout stays refused. No flag, no second path in retry.go.
 Failing tests first: start with folder ""; retry of a failed top-level thread through the package's public API (newthread_test.go) ending succeeded; first start with a contributor's submit at the top level. Look also at noteSetup, conclude and at Heard/PlacedFolder for the same empty id, and at a retry after a restart of the engine.
 Merge the newest claude/ext-join first. go vet, race tests of internal/app/flow/newthread/... and what uses it, golangci-lint for new code, rabbyte go. No comments. Line 1 to WORKING now, push, report.
+
+Lead note (23:15 UTC): the final commit moves to about 23:45 UTC (terminals are not restored at engine start, P1 fixes it). Go on with what you have. Your wait in the foreground now runs until 04:00 UTC, not 01:00; read the last note of LEAD.md before each wait.
