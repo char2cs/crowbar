@@ -11,3 +11,5 @@ Lead answer (16:36 UTC) to fault 4: yes, api/internal/adapter/migration is yours
 Push it as its own commit as soon as it is green, with a table of what you compared in the status.
 
 Addition to fault 4 (16:36 UTC): api/tests/migration/realcopy/store_test.go accepts Threads+Skipped >= Before.Threads, so a migration that skips every thread passes. Tighten it (and any corpus test with the same weakness): the number of threads, of messages per thread, of folders and of repos after the first start equals what develop's store holds; a skipped item is only allowed when develop itself cannot read it, and is listed by the test.
+
+Lead answer (18:15 UTC): fault 7: no. The faulty upgrade was never shipped, so homes damaged by it do not exist outside tests; close it as "not needed". Finish the flow run, fill in the @FLOWS@ line and report FINISHED now. Very good work.
