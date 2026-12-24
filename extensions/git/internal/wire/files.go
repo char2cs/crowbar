@@ -2,6 +2,7 @@ package wire
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	entry "github.com/char2cs/crowbar/extensions/git/internal/host/fs/entry"
 )
 
@@ -29,4 +30,18 @@ func (f *Files) Stat(path string) (
 	err error,
 ) {
 	return f.files.Stat(path)
+}
+
+func (f *Files) Exists(path string) (
+	exists bool,
+	err error,
+) {
+	_, err = f.files.Stat(path)
+	if err == nil {
+		return true, nil
+	}
+	if problem.IsMissing(err) {
+		return false, nil
+	}
+	return false, err
 }

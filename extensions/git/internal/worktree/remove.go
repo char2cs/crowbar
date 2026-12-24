@@ -38,9 +38,21 @@ func (s *Service) remove(
 	_, err := s.require("worktree remove", repo, 0, append(args, path)...)
 	var gitErr *fault.GitError
 	if errors.As(err, &gitErr) && gitErr.IsNotWorktree() {
+		s.reportLeftBehind(path)
 		return
 	}
 	s.warn("worktree remove failed (continuing)", err)
+}
+
+func (s *Service) reportLeftBehind(path string) {
+	exists, err := s.paths.Exists(path)
+	if err != nil {
+		s.warn("could not look for files left at "+path, err)
+		return
+	}
+	if exists {
+		s.logger.Warn("worktree: git no longer knows this worktree; its files stay on disk: " + path)
+	}
 }
 
 func (s *Service) Prune(repo string) error {
