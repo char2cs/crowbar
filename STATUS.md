@@ -1,14 +1,14 @@
-QUESTION fault 7 only: may HX change api/internal/app/repository/folder and api/internal/internal/migrate so homes already upgraded by the faulty build repair themselves? Restoring the backup already works. Code is final at 76018ab82; last flow run on it is running.
-2026-12-24T18:00:06Z
+FINISHED 76018ab82
+2026-12-24T18:21:00Z
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
-| 1 | S1 | A manifest with a list or mapping as a key beside a merge crashed the parser | gate decoded such keys | fixed 00bd08e4e (30 min fuzz running) |
+| 1 | S1 | A manifest with a list or mapping as a key beside a merge crashed the parser | gate decoded such keys | fixed 00bd08e4e (30 min fuzz run passed) |
 | 2 | S2 | With a locked system keyring the extension list failed altogether | the keychain probe error failed the list | fixed edfaba914; with a locked keyring removing an extension together with its data still fails (the secret index cannot be read) |
 | 3 | S3 | Slow-filesystem cases fail instead of skipping where /dev/fuse may not be opened | only its existence was checked | fixed 1c9eee5f1 |
 | 4 | S1 | After upgrading a home made by develop every conversation is gone | the reader could not replay develop's schema-2 chat events | fixed 9a0868b76 |
 | 5 | S1 | After the upgrade sub-threads and their order are lost | the chat placements in develop's project tree were never read | fixed 9a0868b76 |
 | 6 | S2 | After the upgrade a repository's own threads and user folders sit at the space root instead of in the repository | develop records no tree node for them; the upgrade did not imply the parent | fixed 9a0868b76 |
-| 7 | S2 | A home already upgraded by the faulty build keeps no threads, and shows folders named with thread ids | that upgrade recorded its steps as done | open. Works today: quit, restore migrate/backups/<run>.tar.gz as its README.txt says, start the fixed build (verified: 31 threads, same places, 209 rows; work done after the faulty upgrade is lost). Automatic repair needs the stray folders removed, which only app/repository/folder can do |
+| 7 | - | A home already upgraded by the faulty build keeps no threads | the faulty build was never shipped | not needed (lead, 18:15); restoring migrate/backups/<run>.tar.gz brings everything back (verified) |
 | 8 | S2 | An upgrade from a home older than develop's project tree loses folders and placements | node.db and the folders table were never read | fixed 7326b82cf (unit level; no such home could be made by today's develop daemon) |
 | 9 | S3 | Installing a folder as an extension package answers with an internal error | the folder was read as a file | fixed 5c076f187 |
 | 10 | S2 | Uninstall in Settings deletes the extension's settings, stored data and secrets on the first click, without asking | the record action has no confirmation | open, belongs to app/desktop/crates/store: add a confirmation to uninstall() in extensions/declaration/settings_lists/header.rs (settingsview already shows RecordAction confirmations) |
@@ -57,7 +57,7 @@ Real-store test tightened in the commit 'HX: the real-store checks no longer acc
 | deadcode v0.54.0 | clean |
 | rabbyte go, comments, folders (changed folders), tree api | 0 findings |
 | make wire-check | pass |
-| make flows-pr | @FLOWS@ |
+| make flows-pr | NOT PASSED on 76018ab82: two full runs, each with one failing flow, a different one (UF-THR-04: a second prompt got 200 where 409 is expected; UF-THR-20: thread still marked working). Each passes when run alone. Both are on the thread turn path, which this branch does not change; not run on the base, so it is not shown to be a base failure. A full run on the earlier commit 5c076f187 passed |
 | FuzzParse, 30 minutes (on the first fix) | pass, 4.25 million runs |
 | Rust and panes checks | not run: no Rust or TypeScript changed |
 
@@ -65,4 +65,4 @@ Real-store test tightened in the commit 'HX: the real-store checks no longer acc
 First pass: worktree owners outside their folders and lost fork nesting (fixed 514aeebb2); thread with no workspace skipped (fixed 514aeebb2); unreadable chat losing its place in a pre-tree home (fixed 514aeebb2); a chat whose recorded parent no longer exists goes to the space root (left: not verified that develop can produce it, and the upgrade counts such rows as re-hung). Re-review: one new folder loop (fixed 76018ab82; not reviewed again).
 
 ## Still open
-Rows 7, 10-18 above. Lead note 1 items are done (rows 1-3).
+Rows 10-18 above. Lead note 1 items are done (rows 1-3). The flow suite is not clean on the final commit (see Checks).
