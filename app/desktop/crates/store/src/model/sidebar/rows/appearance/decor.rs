@@ -355,8 +355,17 @@ mod tests {
         folder.state = serde_json::from_str(DAEMON_FAILED).unwrap();
         folder.for_thread = "gone".into();
         store.folders.put("r", 2, folder);
+        let left_behind = serde_json::json!({"id": "op", "kind": "thread.create",
+            "state": "failed", "spaceId": "p", "folderId": "r", "threadId": "gone"});
+        store
+            .operations
+            .put("op", 1, serde_json::from_value(left_behind).unwrap());
         push(&state.hosts[0].slots, "git.retry");
         let rows = crate::model::sidebar::reads::tree(&state, &"p".into()).rows;
+        assert!(
+            rows.iter().all(|row| row.id.as_str() != "gone"),
+            "no thread row"
+        );
         let row = rows.iter().find(|row| row.id.as_str() == "r").unwrap();
         let shown: Vec<&str> = row
             .actions

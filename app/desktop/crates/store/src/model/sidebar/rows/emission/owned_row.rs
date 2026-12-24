@@ -31,7 +31,11 @@ impl Emitter<'_> {
     ) -> Row {
         let thread = self.owners.get(&folder.id).filter(|id| !id.is_empty());
         let chat = thread.and_then(|id| self.store.threads.get(id));
-        let pending = thread.and_then(|id| self.pending_for(id));
+        let failed = folder.state.kind == FolderStateKind::Failed;
+        let may_still_arrive = chat.is_some() || !failed;
+        let pending = thread
+            .filter(|_| may_still_arrive)
+            .and_then(|id| self.pending_for(id));
         let keyed = chat.is_some() || pending.is_some();
         let titled_by = (keyed && !is_labelled(folder)).then_some((chat, pending));
         let id = thread.filter(|_| keyed).unwrap_or(&folder.id);
@@ -44,7 +48,7 @@ impl Emitter<'_> {
         row.operation = operation_of(self.store, folder, pending);
         self.dress(&mut row, (folder, thread.filter(|_| keyed)), self.decor);
         let orphaned = thread.is_some() && !keyed;
-        if orphaned && folder.state.kind == FolderStateKind::Failed {
+        if orphaned && failed {
             self.decor.withhold_retry(&mut row.actions);
         }
         row
