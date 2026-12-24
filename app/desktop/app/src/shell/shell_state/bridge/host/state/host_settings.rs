@@ -37,6 +37,22 @@ impl ShellState {
         }
     }
 
+    pub(crate) fn set_sidebar_ground(
+        &mut self,
+        ground: gradient::Rgb,
+    ) {
+        let [red, green, blue] = ground.channels();
+        let colour = webview::Color {
+            red,
+            green,
+            blue,
+            alpha: u8::MAX,
+        };
+        if let Err(error) = self.host.set_sidebar_background(colour) {
+            emit(&ThemeEvent::Uncoloured { error: &error });
+        }
+    }
+
     pub(crate) fn set_window_width(
         &mut self,
         width: f32,

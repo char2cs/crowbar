@@ -1,3 +1,4 @@
+use daemonapi::FakeDaemon;
 use gpui::TestAppContext;
 use protocol::PaneId;
 
@@ -6,13 +7,26 @@ use viewtabs::TabDrop;
 
 use crate::panes::strip::tracking::focus::open_chats::panes_showing;
 use crate::panes::surface::kinds::core::core_panes::{chat_params, chat_type};
+use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::compose::assembly::wiring::tabs::tab_strip::TAB_LIST_SCOPE;
-use crate::shell::shell_view::test_support::boot::open_started_shell;
+use crate::shell::shell_view::test_support::boot::{open_shell_to, open_started_shell};
 use crate::shell::shell_view::test_support::opened::Opened;
+use crate::shell::shell_view::test_support::pane::pictured;
+use crate::system::test_support::local;
 
 pub(crate) const OTHER: &str = "p2";
 
 pub(crate) const SPACE: &str = "p1";
+
+const PANELS: &str = concat!(
+    r#"{"extensions":[{"id":"git","name":"Git","sidebars":["#,
+    r#"{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}]}]}"#,
+);
+
+const RUNNING: &str = concat!(
+    r#"{"extensions":[{"id":"git","desired":"enabled","state":"running"}],"#,
+    r#""safeMode":{"active":false,"blamed":[]}}"#,
+);
 
 pub(crate) fn listed(cx: &mut TestAppContext) -> Opened {
     let mut opened = open_started_shell(cx);
@@ -22,6 +36,36 @@ pub(crate) fn listed(cx: &mut TestAppContext) -> Opened {
     });
     opened.window.run_until_parked();
     opened
+}
+
+pub(crate) fn with_changes_panel(cx: &mut TestAppContext) -> (Opened, PaneId) {
+    let daemon = FakeDaemon::shared();
+    daemon.ok("GET", "/v1/extensions/contributions", PANELS);
+    daemon.ok("GET", "/v1/permissions", "[]");
+    daemon.ok("GET", "/v1/settings", "[]");
+    daemon.ok("GET", "/v1/extensions", RUNNING);
+    let (mut opened, extensions) = open_shell_to(cx, &daemon);
+    let followed = extensions.on(&local());
+    opened.streams.block_on(followed.connect()).unwrap();
+    opened.window.run_until_parked();
+    let shell = opened.shell.clone();
+    shell.update(&mut opened.window, |shell, cx| {
+        shell.data.list_projects(&[SPACE]);
+        shell.data.list_chat((SPACE, "t1"), "t1");
+        shell.data.sync_projects();
+        shell.on_data_changed(cx);
+        shell.refresh(cx);
+        let panel = sidebar::ExtensionPanel::new("git", "changes");
+        let mode = sidebar::Mode::Extension(panel);
+        shell
+            .sidebar
+            .update(cx, |sidebar, cx| sidebar.choose_mode(mode, cx));
+    });
+    opened.window.run_until_parked();
+    pictured(&mut opened);
+    shell.update(&mut opened.window, ShellView::refresh);
+    opened.window.run_until_parked();
+    (opened, PaneId::new("sidebar:git.changes").unwrap())
 }
 
 pub(crate) fn list_tabs(

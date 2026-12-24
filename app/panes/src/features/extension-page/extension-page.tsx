@@ -7,6 +7,7 @@ import { pageTypeId } from '@/features/extension-page/content/page-type'
 import type { ExtensionPageContent } from '@/features/extension-page/content/extension-page-content'
 import { PageFrame } from '@/features/extension-page/frame/page-frame'
 import { usePageCommands } from '@/features/extension-page/use-page-commands'
+import { usePageOpen } from '@/features/extension-page/use-thread-tabs'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { useResolvedHost } from '@/lib/host/host-resolve'
@@ -44,6 +45,7 @@ function PlacedPage({ content, paneId, active, hostId, spaceId, entry }: PlacedP
   const typeId = pageTypeId(content)
   const owner = { extensionId, typeId, hostId, spaceId, threadId }
   const command = usePageCommands({ owner, paneId, workspaceId })
+  const open = usePageOpen(extensionId, paneId, workspaceId)
   const keep = windowPaneStore.getState().bufferActions.patchExtensionPage
 
   return (
@@ -58,6 +60,7 @@ function PlacedPage({ content, paneId, active, hostId, spaceId, entry }: PlacedP
       keepState={(next) => keep(id, { state: next })}
       keepTitle={(title) => keep(id, { title })}
       command={command}
+      open={open}
     />
   )
 }

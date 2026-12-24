@@ -146,6 +146,7 @@ impl PaneHost {
             parent,
             kind,
             placement: visible.placement(),
+            surface: pane_type.surface,
         };
         let slot_id = self.new_slot(request)?;
         let Some(slot) = self.pool.get(slot_id) else {

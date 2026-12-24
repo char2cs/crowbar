@@ -4,7 +4,10 @@ import { extensionStore } from '@/core/entities/extension/extension-store'
 import { newExtensionPage } from '@/features/extension-page/content/page-type'
 import { ExtensionPage } from '@/features/extension-page/extension-page'
 import { pageSpec } from '@/features/extension-page/offered-tabs'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import {
   putEntities,
   resetEntities,
@@ -23,6 +26,10 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   useNavigate: () => vi.fn(),
 }))
 
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
+  saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
+}))
+
 const content = newExtensionPage(
   pageSpec({ extension: gitExtension(), tab: reviewTab }, { threadId: 't1', workspaceId: 'w1' }),
   'b1',
@@ -34,6 +41,8 @@ beforeEach(() => {
   seedHomeTree('p1', { chats: [{ id: 't1', repoId: '', title: 't1', order: 0 }] })
   extensionStore.setState(extensionStore.getInitialState(), true)
   useUIState.setState({ isSettingsOpen: false })
+  resetWindowPaneStoreForTests()
+  useMobileScreenStore.setState(useMobileScreenStore.getInitialState(), true)
 })
 
 describe('ExtensionPage', () => {
@@ -64,6 +73,36 @@ describe('ExtensionPage', () => {
     expect(sent).not.toHaveProperty('folderId')
     vi.unstubAllGlobals()
   })
+
+  it('opens its extension’s tab for its thread, moves it on, and shows it on a phone', () => {
+    extensionStore.getState().keepContributions('local', [gitExtension()])
+    windowPaneStore.getState().paneActions.openChat('t1', { projectId: 'p1', workspaceId: 'w1' })
+    const paneId = windowPaneStore.getState().activePaneId
+    render(<ExtensionPage content={content} paneId={paneId} active />)
+    useMobileScreenStore.setState({ filesOpen: true })
+    const page = pageOf(screen.getByTitle<HTMLIFrameElement>('Branch review'))
+    for (const path of ['a.go', 'b.go']) {
+      page.say({ kind: 'pane.open', typeId: 'ext.git.review', params: { path } })
+      expect(windowPaneStore.getState().buffers).toEqual([
+        expect.objectContaining({ type: 'extensionPage', params: { path, threadId: 't1' } }),
+      ])
+    }
+    expect(useMobileScreenStore.getState()).toMatchObject({ screen: 'ide', filesOpen: false })
+  })
+
+  it.each(['ext.git.other', 'ext.other.review', 'core.editor'])(
+    'refuses to open %s for a page',
+    (typeId) => {
+      extensionStore.getState().keepContributions('local', [gitExtension()])
+      windowPaneStore.getState().paneActions.openChat('t1', { projectId: 'p1', workspaceId: 'w1' })
+      mount()
+      const page = pageOf(screen.getByTitle<HTMLIFrameElement>('Branch review'))
+      page.say({ kind: 'pane.open', typeId, params: {} })
+      expect(page.of('protocol.error')).toHaveLength(1)
+      expect(windowPaneStore.getState().buffers).toEqual([])
+      expect(useMobileScreenStore.getState().screen).toBe('chat')
+    },
+  )
 
   it.each([
     ['a switched-off extension', []],

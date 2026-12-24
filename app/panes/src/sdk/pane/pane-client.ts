@@ -1,3 +1,4 @@
+import { dialogEscape } from '../dialog/escape-dismissal.js'
 import { fitDisplayText, fitTitle } from '../layout/fit-title.js'
 import type { LifecycleMessage } from './lifecycle-message.js'
 import type { PaneChannel } from './pane-channel.js'
@@ -97,9 +98,11 @@ export class PaneClient {
   private currentParams: PaneParams = {}
   private dismissHandler: (() => boolean | Promise<boolean>) | null = null
 
+  private readonly joinDialog = dialogEscape(() => this.askToDismiss())
+
   constructor(
     private readonly channel: PaneChannel,
-    private readonly typeId: string,
+    readonly typeId: string,
   ) {
     channel.onmessage = (text) => this.receive(text)
   }
@@ -387,6 +390,7 @@ export class PaneClient {
   private dispatch(frame: ShellFrame): void {
     if (frame.kind === 'lifecycle') {
       this.currentParams = frame.params
+      if (frame.event === 'mount') this.joinDialog(frame.paneId)
       this.lifecycle.forEach((listener) => listener(frame))
     }
     if (frame.kind === 'modal.dismissRequest') this.answerDismissal()
@@ -433,6 +437,11 @@ export class PaneClient {
       const { waiting, didNotAnswer } = frame
       this.footerStates.set({ waiting, didNotAnswer })
     }
+  }
+
+  private askToDismiss(): void {
+    if (this.dismissHandler) return this.answerDismissal()
+    this.closeModal()
   }
 
   private answerDismissal(): void {

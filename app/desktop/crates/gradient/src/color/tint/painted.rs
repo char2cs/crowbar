@@ -14,6 +14,13 @@ pub(crate) struct Painted {
     behind_sidebar: Rgb,
 }
 
+pub fn behind_sidebar(
+    theme: &SpaceTheme,
+    conditions: Conditions,
+) -> Rgb {
+    Painted::of(theme, conditions).behind_sidebar()
+}
+
 impl Painted {
     pub(crate) fn of(
         theme: &SpaceTheme,
@@ -74,6 +81,17 @@ mod tests {
     use super::*;
     use crate::paint::backdrop::{Backing, Scheme};
     use crate::test_support::theme;
+
+    const CASES: [(Scheme, u8); 2] = [(Scheme::Light, 233), (Scheme::Dark, 19)];
+
+    #[test]
+    fn behind_the_sidebar_of_a_space_without_dots_is_the_blank_window() {
+        for (scheme, shade) in CASES {
+            let conditions = Conditions::new(scheme, Backing::Opaque);
+            let found = behind_sidebar(&SpaceTheme::default(), conditions);
+            assert_eq!(found, Rgb::new(shade, shade, shade), "{scheme:?}");
+        }
+    }
 
     #[test]
     fn the_samples_follow_the_text_out_as_the_sidebar_widens() {

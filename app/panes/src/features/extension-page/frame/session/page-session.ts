@@ -6,6 +6,7 @@ import { PageEvents } from './page-events'
 import { fitTitle } from '@/sdk/layout/fit-title'
 import { MAX_STATE_BYTES, SDK_MAJOR } from '@/sdk/sdk-limits'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
+import type { PaneParams } from '@/sdk/pane/pane-params'
 import type { ShellFrame } from '@/sdk/shell/shell-frame'
 
 type Incoming = Readonly<Record<string, unknown>>
@@ -15,6 +16,8 @@ const UNREADABLE = 'invalid message'
 
 const isText = (value: unknown): value is string => typeof value === 'string'
 const isCount = (value: unknown): value is number => typeof value === 'number'
+const isParams = (value: unknown): value is PaneParams =>
+  typeof value === 'object' && value !== null && Object.values(value).every(isText)
 
 function parsed(data: unknown): Incoming | null {
   if (!isText(data)) return null
@@ -40,6 +43,7 @@ export class PageSession {
     'pane.setState': (frame) => this.setState(frame),
     'pane.setTitle': (frame) => this.setTitle(frame),
     'command.run': (frame) => this.command(frame),
+    'pane.open': (frame) => this.open(frame),
   }
 
   constructor(
@@ -131,5 +135,11 @@ export class PageSession {
     if (!isText(command)) return UNREADABLE
     this.handlers.command(command)
     return undefined
+  }
+
+  private open({ typeId, params }: Incoming): string | undefined {
+    if (!isText(typeId) || !isParams(params)) return UNREADABLE
+    if (this.handlers.open(typeId, params)) return undefined
+    return `${typeId} is not a tab this page can open`
   }
 }

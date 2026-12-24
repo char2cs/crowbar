@@ -27,6 +27,7 @@ impl PaneHost {
         let Some(runtime) = self.panes.get_mut(pane) else {
             return Ok(Vec::new());
         };
+        tracing::warn!(%pane, page = %runtime.type_id, reason = %message, "a page frame was refused");
         runtime.violations += 1;
         if runtime.violations >= MAX_CONSECUTIVE_VIOLATIONS {
             self.fail(pane, message)?;
@@ -70,7 +71,7 @@ impl PaneHost {
     ) -> Result<Vec<HostEvent>> {
         let message =
             format!("a frame of {bytes} bytes was refused; the limit is {MAX_MESSAGE_BYTES}");
-        self.report_undelivered(pane, message)
+        self.refuse(pane, message)
     }
 
     pub(crate) fn report_coalesced(
@@ -80,15 +81,6 @@ impl PaneHost {
         let count = self.gate.take_dropped(pane);
         let message =
             format!("{count} state, title or hover frames were dropped while the shell was busy");
-        self.report_undelivered(pane, message)
-    }
-
-    fn report_undelivered(
-        &mut self,
-        pane: &PaneId,
-        message: String,
-    ) -> Result<Vec<HostEvent>> {
-        tracing::warn!(%pane, %message, "a pane frame was not delivered");
         self.refuse(pane, message)
     }
 }
@@ -100,7 +92,21 @@ mod tests {
     use super::*;
     use crate::pane_host::reconcile::PaneDisplay;
     use crate::pane_host::slot::inbox::gate::COALESCABLE_BACKLOG;
-    use crate::test_support::{Fixture, fixture, frames_sent, instance, register};
+    use crate::test_support::{Fixture, fixture, frames_sent, instance, register, warnings_of};
+
+    const REFUSED: [(&str, &str, &str); 3] = [
+        ("an unreadable frame", "junk", "invalid message"),
+        (
+            "a pane type that is no type",
+            r#"{"sdk":1,"kind":"pane.open","typeId":"review","params":{}}"#,
+            "pane type id",
+        ),
+        (
+            "a frame nothing serves",
+            r#"{"sdk":1,"kind":"subscribe","id":5,"event":"git.changed"}"#,
+            "no extension serves",
+        ),
+    ];
 
     fn started() -> Fixture {
         let mut f = fixture();
@@ -160,6 +166,25 @@ mod tests {
             );
             let title = json(r#"{"sdk":1,"kind":"pane.setTitle","title":"ok"}"#);
             assert_eq!(post(&mut f, &title).len(), 1, "{name}: still served");
+        }
+    }
+
+    fn warned_about(text: &str) -> Vec<String> {
+        let mut f = started();
+        warnings_of(|| {
+            post(&mut f, text);
+        })
+    }
+
+    #[test]
+    fn a_refused_frame_leaves_one_warn_line_naming_the_page_and_the_reason() {
+        for (name, text, reason) in REFUSED {
+            let lines = warned_about(text);
+            let line = lines.join("\n");
+            let named = ["p1", "core.chat", reason]
+                .iter()
+                .all(|wanted| line.contains(wanted));
+            assert!(lines.len() == 1 && named, "{name}: {lines:?}");
         }
     }
 

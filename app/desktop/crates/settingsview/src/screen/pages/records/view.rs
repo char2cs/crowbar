@@ -48,7 +48,7 @@ pub(crate) fn record_view(
         .map(|action| action_button(frame, (source, record), action).into_any_element())
         .collect();
     let link = settings_link(frame, (source, record)).map(IntoElement::into_any_element);
-    let controls: Vec<AnyElement> = flags.into_iter().chain(actions).chain(link).collect();
+    let controls: Vec<AnyElement> = actions.into_iter().chain(link).chain(flags).collect();
     let row = row_shell(source, record)
         .font_family(theme.ui_family())
         .text_size(ScaledText::Sm.size(&theme))
@@ -315,6 +315,18 @@ mod tests {
             assert!(column.left() >= columns.left(), "{selector} {column:?}");
             assert!(column.right() <= columns.right(), "{selector} {column:?}");
         }
+    }
+
+    #[gpui::test]
+    fn a_switch_stands_under_its_heading_beside_the_row_s_buttons(cx: &mut TestAppContext) {
+        let agent = Record::new("claude", "Claude Code")
+            .flag(RecordFlag::new("enabled", "Enabled"))
+            .action(RecordAction::new("uninstall", "trash", "Uninstall"));
+        let backend = backend().with_records(AGENT_RECORDS, Records::Ready(vec![agent]));
+        let (_harness, cx) = open_with(cx, "providers", backend);
+        let column = cx.debug_bounds("column-Enabled").unwrap();
+        let flag = cx.debug_bounds("flag-claude-enabled").unwrap();
+        assert_eq!(flag.center().x, column.center().x, "{flag:?} {column:?}");
     }
 
     #[gpui::test]

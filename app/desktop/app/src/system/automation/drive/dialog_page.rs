@@ -1,6 +1,6 @@
 use std::sync::mpsc::Sender;
 
-use gpui::{AnyWindowHandle, App};
+use gpui::{AnyWindowHandle, App, Context};
 use serde_json::Value;
 
 use crate::shell::shell_view::ShellView;
@@ -83,12 +83,20 @@ fn ask_dialog(
 ) -> Option<webview::Result<()>> {
     let asked = window.update(cx, |root, _, cx| {
         let shell = root.downcast::<ShellView>().ok()?;
-        let shell = shell.read(cx);
-        let composing = shell.new_thread_pane(cx);
-        let pane = composing.or_else(|| shell.pane_modal_pane(cx))?;
-        shell.pane_host().handle(pane).ok().map(ask)
+        shell.update(cx, |shell, cx| ask_page(shell, cx, ask))
     });
     asked.ok().flatten()
+}
+
+fn ask_page(
+    shell: &ShellView,
+    cx: &Context<'_, ShellView>,
+    ask: impl FnOnce(&webview::Handle) -> webview::Result<()>,
+) -> Option<webview::Result<()>> {
+    let composing = shell.new_thread_pane(cx);
+    let dialog = composing.or_else(|| shell.pane_modal_pane(cx)).cloned();
+    let pane = dialog.or_else(|| Some(shell.sidebar_panel_pane(cx)?.pane))?;
+    shell.pane_host().handle(&pane).ok().map(ask)
 }
 
 fn script(wanted: &Value) -> String {
@@ -125,7 +133,9 @@ mod tests {
     use protocol::PaneId;
 
     use super::*;
-    use crate::shell::shell_view::test_support::{Opened, in_modal, listed, register, run};
+    use crate::shell::shell_view::test_support::{
+        Opened, in_modal, listed, register, run, with_changes_panel,
+    };
 
     const CASES: [(&str, Option<&str>); 2] = [("page:Attach", Some("Attach")), ("row-t1", None)];
 
@@ -205,6 +215,14 @@ mod tests {
         cx.update(|cx| report(window, &reply, cx));
         let text = serde_json::to_value(taken(&answer)).unwrap();
         assert_eq!(text["modal"]["name"], "new-thread");
+    }
+
+    #[gpui::test]
+    fn a_control_of_the_shown_sidebar_panel_is_pressed_when_no_dialog_is_open(
+        cx: &mut TestAppContext
+    ) {
+        let (opened, pane) = with_changes_panel(cx);
+        assert_eq!(pressed(cx, &opened, &pane, "true"), Outcome::Done);
     }
 
     #[gpui::test]

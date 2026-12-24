@@ -23,6 +23,7 @@ const props = (): ComponentProps<typeof PageFrame> => ({
   keepState: vi.fn(),
   keepTitle: vi.fn(),
   command: vi.fn(),
+  open: vi.fn(() => true),
 })
 
 function mount() {

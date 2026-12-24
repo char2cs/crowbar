@@ -105,6 +105,8 @@ impl ShellView {
             self.state.set_theme(themed);
         }
         let blend = source.blend();
+        let ground = gradient::behind_sidebar(&space, conditions);
+        self.state.set_sidebar_ground(ground);
         self.theme_memory.applied = Some((source, themed, conditions));
         self.backdrop.update(cx, |backdrop, cx| match blend {
             Some((ends, progress)) => {
@@ -182,7 +184,7 @@ mod tests {
 
     use super::*;
     use crate::shell::shell_view::test_support::{
-        Opened, open_shell, open_started_shell, register_chat,
+        Opened, open_shell, open_started_shell, register_chat, view_of, with_changes_panel,
     };
 
     type Case = (Appearance, Vibrancy, Scheme, Backing);
@@ -275,6 +277,23 @@ mod tests {
                 "{appearance:?}"
             );
         }
+    }
+
+    #[gpui::test]
+    fn a_sidebar_panel_s_page_stands_on_what_the_window_draws_there(cx: &mut TestAppContext) {
+        let (mut opened, pane) = with_changes_panel(cx);
+        let view = view_of(&mut opened, &pane);
+        let mut painted = opened
+            .mock
+            .calls()
+            .into_iter()
+            .filter_map(|call| match call {
+                webview::Call::Create { id, background, .. } if id == view => background,
+                webview::Call::SetBackground { id, color } if id == view => Some(color),
+                _ => None,
+            });
+        let drawn = painted.next_back().expect("a painted view");
+        assert_eq!((drawn.red, drawn.green, drawn.blue), (233, 233, 233));
     }
 
     #[test]

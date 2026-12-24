@@ -4,13 +4,20 @@ import { extensionStore } from '@/core/entities/extension/extension-store'
 import { ExtensionDialog } from '@/features/extension-page/dialog/extension-dialog'
 import type { DialogRequest } from '@/features/extension-page/dialog/dialog-request'
 import { useExtensionDialogStore } from '@/features/extension-page/dialog/dialog-store'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
+import { resetEntities, seedHomeTree } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
 import {
   daemonAnswer,
   gitExtension,
   pageOf,
 } from '@/__tests__/__fixtures__/extension-page/git-extension'
+
+vi.mock('@/lib/persistence/layout/workspace-layout', () => ({
+  saveWorkspaceLayout: vi.fn().mockResolvedValue(undefined),
+}))
 
 const fetched = vi.fn<typeof fetch>()
 
@@ -65,6 +72,18 @@ describe('ExtensionDialog', () => {
     expect(frame().getAttribute('sandbox')).toBe('allow-scripts')
     expect(screen.getByText('Git · Local')).toBeInTheDocument()
     expect(page.of('lifecycle')[0]).toMatchObject({ event: 'mount', params: { folder: 'f1' } })
+  })
+
+  it('opens its extension’s tab in the thread on screen', () => {
+    resetEntities()
+    resetWindowPaneStoreForTests()
+    seedHomeTree('p1', { chats: [{ id: 't9', repoId: '', title: 't9', order: 0 }] })
+    windowPaneStore.getState().paneActions.openChat('t9', { projectId: 'p1', workspaceId: 'w1' })
+    const page = open()
+    page.say({ kind: 'pane.open', typeId: 'ext.git.review', params: {} })
+    expect(windowPaneStore.getState().buffers).toEqual([
+      expect.objectContaining({ tabId: 'review', params: { threadId: 't9' } }),
+    ])
   })
 
   it('asks as the page from the row’s folder, however its params name it', async () => {
