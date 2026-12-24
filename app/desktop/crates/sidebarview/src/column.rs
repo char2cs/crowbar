@@ -20,6 +20,7 @@ use ui::{Surface, Theme};
 use crate::column::overview::Overview;
 use crate::sidebar::Sidebar;
 use crate::sidebar::{READOUT_HEIGHT, ReadoutRoom, SPACE_MD, SPACE_SM};
+use ui::text_size;
 
 impl Sidebar {
     pub(crate) fn body(
@@ -167,7 +168,7 @@ fn readout_room() -> Div {
     div()
         .debug_selector(|| "sidebar-readout-room".into())
         .flex_none()
-        .h(px(READOUT_HEIGHT))
+        .h(text_size::of(READOUT_HEIGHT))
 }
 
 #[cfg(test)]

@@ -295,6 +295,11 @@ mod tests {
         let room = bounds(cx, "sidebar-readout-room");
         assert_eq!(room.size.height, px(40.0));
         assert_eq!(room.bottom(), bounds(cx, "sidebar-footer").top());
+        cx.update(|window, _| window.set_rem_size(px(25.6)));
+        sidebar.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        let larger = bounds(cx, "sidebar-readout-room").size.height;
+        assert_eq!(f32::from(larger).round(), 64.0, "with the text");
         sidebar.update(cx, |this, cx| {
             this.set_readout_room(ReadoutRoom::Unused, cx);
         });
