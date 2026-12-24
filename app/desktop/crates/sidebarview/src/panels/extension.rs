@@ -13,7 +13,7 @@ use gpui::{
 };
 use sidebar::{ExtensionPanel, Mode};
 
-use crate::sidebar::Sidebar;
+use crate::sidebar::{Event, Sidebar};
 
 impl Sidebar {
     pub(crate) fn extension_panel(
@@ -32,6 +32,15 @@ impl Sidebar {
             .debug_selector(|| format!("extension-panel-{}-{}", panel.extension, panel.panel))
             .child(hole)
             .into_any_element()
+    }
+
+    pub(crate) fn withdraw_panel(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.panel_bounds.clear() {
+            cx.emit(Event::PanelPlaced);
+        }
     }
 
     pub fn choose_first_panel(
@@ -116,6 +125,19 @@ mod tests {
         let (_, bare, cx) = open(cx, DemoShell::reference());
         bare.update(cx, Sidebar::choose_first_panel);
         assert_eq!(bare.read_with(cx, |this, _| this.shown_mode()), Mode::Chats);
+    }
+
+    #[gpui::test]
+    fn a_hidden_sidebar_has_no_slot_until_it_is_painted_again(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, data());
+        sidebar.update(cx, |this, cx| this.set_mode(changes(), cx));
+        cx.run_until_parked();
+        sidebar.update_in(cx, Sidebar::toggle);
+        cx.run_until_parked();
+        assert_eq!(sidebar.read_with(cx, |this, _| this.panel_hole()), None);
+        sidebar.update_in(cx, Sidebar::toggle);
+        cx.run_until_parked();
+        assert!(sidebar.read_with(cx, |this, _| this.panel_hole()).is_some());
     }
 
     #[gpui::test]

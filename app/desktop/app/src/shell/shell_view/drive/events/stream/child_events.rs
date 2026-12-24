@@ -245,7 +245,7 @@ impl ShellView {
         let layout = self.state.layout();
         let (saved, unsaved) = split_unsaved(layout, commands, &self.state.dirty());
         if !saved.is_empty() {
-            self.apply_guarded(saved, cx);
+            self.guard(closing(saved).into(), cx);
         }
         if let Some(shown) = on_screen {
             self.keep_showing(shown, cx);

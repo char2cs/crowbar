@@ -65,7 +65,7 @@ impl ShellState {
         &mut self,
         pane: PaneId,
     ) {
-        self.apply(vec![Command::ClosePane { pane }]);
+        self.apply_unasked(vec![Command::ClosePane { pane }]);
     }
 
     fn fail_requests_of_closed_panes(&mut self) {

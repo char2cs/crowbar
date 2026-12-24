@@ -1,4 +1,5 @@
-use panehost::Keyboard;
+use panehost::{Keyboard, VisiblePane};
+use protocol::PaneId;
 
 #[derive(Debug, Default)]
 pub(crate) struct KeyboardOwner {
@@ -9,7 +10,37 @@ pub(crate) struct KeyboardOwner {
 
 impl KeyboardOwner {
     pub(crate) fn held(&self) -> Keyboard {
-        self.held
+        self.held.clone()
+    }
+
+    pub(crate) fn rests_in_panel(&self) -> bool {
+        !self.pressing && matches!(self.held, Keyboard::Panel(_))
+    }
+
+    pub(crate) fn give_to_panel(
+        &mut self,
+        panel: PaneId,
+    ) {
+        self.held = Keyboard::Panel(panel);
+        self.pressing = false;
+    }
+
+    pub(crate) fn yield_to_pane(&mut self) {
+        if !self.rests_in_panel() {
+            self.give_to_pane();
+        }
+    }
+
+    pub(crate) fn leave_unshown_panel(
+        &mut self,
+        shown: &[VisiblePane],
+    ) {
+        let Keyboard::Panel(panel) = &self.held else {
+            return;
+        };
+        if shown.iter().all(|visible| visible.pane != *panel) {
+            self.held = Keyboard::Pane;
+        }
     }
 
     pub(crate) fn give_to_pane(&mut self) {
@@ -45,8 +76,9 @@ impl KeyboardOwner {
     }
 
     pub(crate) fn take_back(&mut self) {
-        if self.lent == Keyboard::Pane {
-            self.give_to_pane();
+        if self.lent != Keyboard::Shell {
+            self.held = self.lent.clone();
+            self.pressing = false;
         }
     }
 }
@@ -116,9 +148,9 @@ mod tests {
 
     #[test]
     fn a_borrowed_keyboard_returns_to_whoever_had_it() {
-        for &(name, moves, wanted) in CASES {
+        for (name, moves, wanted) in CASES {
             let owner = moves.iter().copied().fold(KeyboardOwner::default(), after);
-            assert_eq!(owner.held(), wanted, "{name}");
+            assert_eq!(owner.held(), *wanted, "{name}");
         }
     }
 }

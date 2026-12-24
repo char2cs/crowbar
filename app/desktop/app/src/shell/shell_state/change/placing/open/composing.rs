@@ -29,7 +29,7 @@ impl ShellState {
     }
 
     pub(crate) fn give_keyboard_to_pane(&mut self) {
-        self.keyboard.give_to_pane();
+        self.keyboard.yield_to_pane();
     }
 
     fn composing(

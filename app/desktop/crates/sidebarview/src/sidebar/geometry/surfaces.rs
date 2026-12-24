@@ -45,6 +45,7 @@ impl Sidebar {
     ) {
         if self.panel.visibility() == Visibility::Closed {
             self.close_overview(cx);
+            self.withdraw_panel(cx);
         }
         self.changed(cx);
     }

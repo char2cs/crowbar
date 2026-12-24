@@ -12,7 +12,7 @@ impl ShellState {
             tracing::warn!(%error, "the layout refused to take back an open");
             return;
         }
-        self.keyboard.give_to_pane();
+        self.keyboard.yield_to_pane();
         self.settle();
     }
 

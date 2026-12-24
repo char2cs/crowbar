@@ -192,3 +192,36 @@ pub(crate) fn page_focuses(mock: &webview::MockPlatform) -> usize {
     let focuses = |call: &&Call| matches!(call, Call::Focus { .. });
     mock.calls().iter().filter(focuses).count()
 }
+
+const PANELS: &str = concat!(
+    r#"{"extensions":[{"id":"git","name":"Git","sidebars":["#,
+    r#"{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}]}]}"#,
+);
+const RUNNING: &str = r#"{"extensions":[{"id":"git","desired":"enabled","state":"running"}],"safeMode":{"active":false,"blamed":[]}}"#;
+
+pub(crate) fn open_panel(opened: &mut Opened) -> PaneId {
+    let shell = opened.shell.clone();
+    shell.update(&mut opened.window, |shell, cx| {
+        shell
+            .data
+            .list_extension_folder(("p1", "f"), (PANELS, RUNNING));
+        shell.on_data_changed(cx);
+        shell.refresh(cx);
+        let panel = sidebar::ExtensionPanel::new("git", "changes");
+        let mode = sidebar::Mode::Extension(panel);
+        shell
+            .sidebar
+            .update(cx, |sidebar, cx| sidebar.choose_mode(mode, cx));
+    });
+    opened.window.run_until_parked();
+    pictured(opened);
+    shell.update(&mut opened.window, ShellView::refresh);
+    opened.window.run_until_parked();
+    let pane = PaneId::new("sidebar:git.changes").unwrap();
+    let register = protocol::PaneFrame::Register {
+        type_id: protocol::PaneTypeId::new("ext.git.changes").unwrap(),
+        sdk: protocol::SDK_VERSION,
+    };
+    tell_shell(opened, (&pane, register));
+    pane
+}

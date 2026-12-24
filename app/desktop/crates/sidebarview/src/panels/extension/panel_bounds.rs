@@ -14,6 +14,10 @@ impl PanelBounds {
         self.0.replace(Some(bounds)) != Some(bounds)
     }
 
+    pub(crate) fn clear(&self) -> bool {
+        self.0.take().is_some()
+    }
+
     pub(crate) fn last(&self) -> Option<Bounds<Pixels>> {
         self.0.get()
     }
@@ -34,5 +38,8 @@ mod tests {
         assert!(bounds.place(placed));
         assert!(!bounds.place(placed));
         assert_eq!(reader.last(), Some(placed));
+        assert!(bounds.clear());
+        assert!(!bounds.clear());
+        assert_eq!(reader.last(), None);
     }
 }

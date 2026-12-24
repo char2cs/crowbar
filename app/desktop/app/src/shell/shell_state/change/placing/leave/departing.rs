@@ -112,7 +112,7 @@ impl ShellState {
         let moves = moves.flat_map(|(pane, title)| {
             move_to_new_tab((serials.next_tab(), space.clone()), pane, title)
         });
-        self.apply(moves.collect());
+        self.apply_unasked(moves.collect());
     }
 }
 

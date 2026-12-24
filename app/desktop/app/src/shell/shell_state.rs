@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use browseragent::Replies;
 use panehost::PaneHost;
+use protocol::PaneId;
 
 use crate::error::{Error, Result};
 use crate::panes::strip::ide::closed::closed_history::ClosedHistory;
@@ -149,8 +150,27 @@ impl ShellState {
         if commands.is_empty() {
             return;
         }
-        self.keyboard.give_to_pane();
+        let focused = self.focused_pane();
         self.run(commands);
+        if focused == self.focused_pane() {
+            return self.keyboard.yield_to_pane();
+        }
+        self.keyboard.give_to_pane();
+    }
+
+    pub(super) fn apply_unasked(
+        &mut self,
+        commands: Vec<Command>,
+    ) {
+        if commands.is_empty() {
+            return;
+        }
+        self.run(commands);
+        self.keyboard.yield_to_pane();
+    }
+
+    fn focused_pane(&self) -> Option<PaneId> {
+        self.showing().and_then(layout::Tab::focused).cloned()
     }
 
     pub(super) fn apply_from_strip(
