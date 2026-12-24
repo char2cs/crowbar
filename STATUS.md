@@ -1,5 +1,5 @@
 QUESTION UF-TRE-15 x60 on a1748a2b1 (with af3a50f3ae): 0 stuck "Moving", but 3 failures of another kind: the drag moved nothing (step 19, target row never expands). Heap: no growth so far. Should I fix the flow, or does someone own shell drag?
-2026-12-24T21:27:22Z
+2026-12-24T21:42:24Z
 Open: UF-TRE-15 stuck "Moving" (product, unit MV; repeat 60x when its fix is joined) and the UF-CMP-03 stash-restore step (no way for a flow to make an unsent send). Staying awake for the COMMIT note.
 
 | flow | surface | result | cause | wrong | fix |
