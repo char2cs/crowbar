@@ -19,9 +19,22 @@ func (s *reader) statusAction(
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
+	payload.Title = s.titleOf(call.ThreadID)
 	encoded, err := codec.EncodeJSON(payload)
 	if err != nil {
 		return answer.ActionResult{}, fmt.Errorf("changes: encode status: %w", err)
 	}
 	return answer.ActionResult{Value: string(encoded)}, nil
+}
+
+func (s *reader) titleOf(threadID string) string {
+	if threadID == "" {
+		return ""
+	}
+	thread, err := s.deps.Titles.Get(threadID)
+	if err != nil {
+		s.deps.Logger.Warn(fmt.Sprintf("changes: title of thread %s (continuing): %v", threadID, err))
+		return ""
+	}
+	return thread.Title
 }

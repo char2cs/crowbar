@@ -1,5 +1,7 @@
 import { useId } from 'react'
+import { createPortal } from 'react-dom'
 import { Button } from '@/review/control/button'
+import { pageRoot } from './page-root'
 
 interface ConfirmDialogProps {
   title: string
@@ -18,7 +20,7 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const titleId = useId()
   const descriptionId = useId()
-  return (
+  return createPortal(
     <div className="rv-overlay" onKeyDown={(event) => event.key === 'Escape' && onCancel()}>
       <div
         role="alertdialog"
@@ -42,6 +44,7 @@ export function ConfirmDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    pageRoot(),
   )
 }

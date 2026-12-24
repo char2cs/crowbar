@@ -57,6 +57,13 @@ describe('sliceThreadPatch', () => {
       },
     },
     {
+      name: 'starts the old side of a new file at zero',
+      run: () => {
+        const added = [...HEADER, '@@ -0,0 +1,2 @@', '+one', '+two', ''].join('\n')
+        expect(sliceThreadPatch(added, anchor('new', 2))).toContain('@@ -0,0 +1,2 @@')
+      },
+    },
+    {
       name: 'has nothing to show when the anchor is not in the patch',
       run: () => {
         expect(sliceThreadPatch(PATCH, anchor('new', 99))).toBeNull()

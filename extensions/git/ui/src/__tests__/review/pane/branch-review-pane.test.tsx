@@ -65,14 +65,16 @@ beforeEach(() => {
   requestMock.mockImplementation(async (action: string, args) => {
     if (action === 'git.review-list')
       return [{ ...THREAD, side: 'right', status: 'open', messages: [] }]
+    if (action === 'git.status') return { title: '', branch: 'feature/tax', parent: 'main' }
     return (args as { view?: string }).view === 'files' ? FILES : []
   })
 })
 
 describe('BranchReviewPane', () => {
-  it('titles the review with the size of the change and counts both tabs', async () => {
+  it('titles the review with its branch and the size of the change, and counts both tabs', async () => {
     renderPane('conversation')
 
+    expect(await screen.findByRole('heading', { name: 'feature/tax' })).toBeTruthy()
     expect(await screen.findByText('2 files')).toBeTruthy()
     expect(screen.getByText('+8')).toBeTruthy()
     expect(screen.getByText('-2')).toBeTruthy()

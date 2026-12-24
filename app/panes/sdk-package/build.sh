@@ -21,13 +21,16 @@ cp "$here/package.json" "$here/tsconfig.json" "$stage"
 (cd "$panes" && bunx tsc -p "$stage/tsconfig.json")
 
 geist="$panes/node_modules/@fontsource-variable/geist-mono"
+instrument="$panes/node_modules/@fontsource/instrument-serif"
 licenses="$panes/../../legal/licenses"
 mkdir -p "$stage/dist/fonts" "$stage/dist/licenses"
-cp "$panes/public/fonts/CalSansUI.woff2" "$geist"/files/*.woff2 "$stage/dist/fonts/"
-cp "$licenses/CalSans-OFL-1.1.txt" "$licenses/Geist-OFL-1.1.txt" "$stage/dist/licenses/"
+cp "$panes/public/fonts/CalSansUI.woff2" "$geist"/files/*.woff2 "$instrument"/files/*-latin{,-ext}-400-*.woff2 "$stage/dist/fonts/"
+cp "$licenses/CalSans-OFL-1.1.txt" "$licenses/Geist-OFL-1.1.txt" "$licenses/InstrumentSerif-OFL-1.1.txt" "$stage/dist/licenses/"
 cp "$here/fonts.css" "$stage/dist/fonts.css"
 sed -e '/^\/\*/d' -e "s/'Geist Mono Variable'/'Geist Mono'/" -e 's#\./files/#./fonts/#' \
   "$geist/index.css" "$geist/wght-italic.css" >>"$stage/dist/fonts.css"
+sed -e '/^\/\*/d' -e 's#, url([^)]*\.woff) [^;]*##' -e 's#\./files/#./fonts/#' \
+  "$instrument"/latin{,-ext}-400{,-italic}.css >>"$stage/dist/fonts.css"
 (cd "$stage" && npm pack --silent --pack-destination "$stage" >/dev/null)
 
 tarball="$stage/crowbar-pane-sdk-$version.tgz"

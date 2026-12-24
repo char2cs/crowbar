@@ -2,6 +2,7 @@ package tree
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
@@ -47,7 +48,11 @@ func ReadWorkingTree(
 	if err = cli.RequireSuccess("diff: working tree", out); err != nil {
 		return nil, err
 	}
-	return &WorkingTree{changes: parseChanges(out.Stdout)}, nil
+	changes, err := openNewFolders(git, dir, parseChanges(out.Stdout))
+	if err != nil {
+		return nil, err
+	}
+	return &WorkingTree{changes: changes}, nil
 }
 
 func parseChanges(stdout string) (changes []change) {
@@ -132,6 +137,10 @@ func (w *WorkingTree) HasTracked() bool {
 		}
 	}
 	return false
+}
+
+func (w *WorkingTree) HasUntracked() bool {
+	return slices.ContainsFunc(w.changes, func(c change) bool { return c.untracked })
 }
 
 func (w *WorkingTree) Merge(files []summary.Summary) []summary.Summary {

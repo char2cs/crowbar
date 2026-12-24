@@ -1,4 +1,4 @@
-package port
+package conversation
 
 import (
 	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
