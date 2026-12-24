@@ -1,12 +1,13 @@
 WORKING 2h run on ext-join c9ed74281d: started 19:50 UTC, expected end 21:50 UTC
-2026-12-24 20:52 UTC
+2026-12-24 20:53 UTC
 ## 2h run so far (forced GC)
 | min | HeapAlloc | HeapInuse | anonymous KiB | RSS KiB | BuckHashSys | SQLite libc bytes | goroutines | open db files |
 |---|---|---|---|---|---|---|---|---|
 | 5 | 22,938,992 | 35,905,536 | 86,404 | 138,524 | 4,045,132 | 6,250,496 | 173 | 34 |
 | 15 | 28,290,712 | 42,213,376 | 90,720 | 142,840 | 5,557,684 | 6,311,936 | 178 | 34 |
 | 30 | 30,811,576 | 44,064,768 | 90,676 | 142,796 | 6,581,916 | 6,434,816 | 177 | 34 |
-No steady rise of live heap or goroutines. (HeapAlloc 23->31 MB between min 5 and 30; watching at 60.)
+| 60 | 37,596,512 | 52,674,560 | 85,920 | 138,552 | 7,617,596 | 6,385,664 | 186 | 37 |
+No steady rise of live heap or goroutines. Hourly log trim ran about min 60 (log_facts 181,705 -> 26,090 rows); watching min 90 for HeapAlloc.
 
 ## CORRECTION to the first answer
 The slow non-heap rise is NOT SQLite page caches. SQLite memory is flat. It is the Go runtime memory profiler's stack table (BuckHashSys).
