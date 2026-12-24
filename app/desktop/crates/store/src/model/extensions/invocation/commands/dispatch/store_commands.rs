@@ -60,13 +60,7 @@ fn target_of(
         folder,
         thread: thread.map(str::to_owned),
     };
-    let required = match when {
-        "thread" => &target.thread,
-        "folder" => &target.folder,
-        _ => &target.space,
-    };
-    required.as_ref()?;
-    Some(target)
+    target.satisfies(when).then_some(target)
 }
 
 fn plan_of(
