@@ -85,9 +85,13 @@ impl Driver {
             Request::Menu { path } => finish(reply, menu::activate(&path, cx)),
             Request::Type { text } => self.press(input::typed(&text), reply, cx),
             Request::ClockAdvance { millis } => {
-                self.clock.advance(Duration::from_millis(millis));
+                let by = Duration::from_millis(millis);
+                let drawn = self.clock.run_through(by, self.window, cx);
                 cx.refresh_windows();
-                finish(reply, Outcome::Done);
+                finish(
+                    reply,
+                    drawn.map_or_else(Outcome::failed, |()| Outcome::Done),
+                );
             },
             Request::Snapshot => dialog_page::report(self.window, reply, cx),
             Request::Quit => {
@@ -200,7 +204,7 @@ fn dispatch_all(
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
     use gpui::{
@@ -369,6 +373,59 @@ mod tests {
             "advanced"
         );
         assert_eq!(run(cx, &rig, Request::Ready), Outcome::Done, "ready");
+    }
+
+    const SLIDE: ui::SpringTuning = ui::SpringTuning {
+        stiffness: 520.0,
+        damping: 50.0,
+        mass: 1.0,
+    };
+
+    struct Sliding {
+        spring: ui::Spring,
+        clock: Arc<DrivenClock>,
+        drawn: Rc<Cell<f32>>,
+    }
+
+    impl Render for Sliding {
+        fn render(
+            &mut self,
+            _: &mut Window,
+            _: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            self.drawn.set(self.spring.step(self.clock.instant()));
+            div().size_full()
+        }
+    }
+
+    impl Sliding {
+        fn released(
+            clock: Arc<DrivenClock>,
+            drawn: Rc<Cell<f32>>,
+        ) -> Self {
+            let mut spring = ui::Spring::resting(0.0, SLIDE);
+            spring.release((1.0, 0.0), clock.instant(), ui::Motion::default());
+            Self {
+                spring,
+                clock,
+                drawn,
+            }
+        }
+    }
+
+    #[gpui::test]
+    fn an_advance_runs_every_frame_a_slide_needs_to_end(cx: &mut TestAppContext) {
+        let clock = Arc::new(DrivenClock::default());
+        let drawn = Rc::new(Cell::new(0.0));
+        let (held, seen) = (Arc::clone(&clock), Rc::clone(&drawn));
+        let window = cx.add_window(move |_, _| Sliding::released(held, seen));
+        let driver = Driver::new(window.into(), clock);
+        for millis in [1_000, 600_000] {
+            let (reply, answer) = std::sync::mpsc::channel();
+            cx.update(|cx| driver.execute(Request::ClockAdvance { millis }, &reply, cx));
+            assert_eq!(answer.try_recv().unwrap(), Outcome::Done, "{millis}");
+            assert_eq!(drawn.get().to_bits(), 1.0_f32.to_bits(), "{millis}");
+        }
     }
 
     #[gpui::test]
