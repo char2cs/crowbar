@@ -755,6 +755,15 @@
   padding: 0 12px;
 }
 
+.rv-root diffs-container {
+  --diffs-bg: var(--rv-surface);
+  --diffs-fg: var(--rv-foreground);
+}
+
+.rv-root diffs-container > * {
+  font-family: var(--font, system-ui, sans-serif);
+}
+
 .rv-viewed-toggle {
   display: flex;
   align-items: center;
