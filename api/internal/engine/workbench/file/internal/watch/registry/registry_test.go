@@ -49,7 +49,8 @@ type fakeProc struct {
 	started  chan struct{}
 	stopped  chan struct{}
 	stopOnce sync.Once
-	ctx      context.Context
+
+	cancelled chan struct{}
 }
 
 func newFakeProc(
@@ -63,6 +64,8 @@ func newFakeProc(
 		startErr: startErr,
 		started:  make(chan struct{}),
 		stopped:  make(chan struct{}),
+
+		cancelled: make(chan struct{}),
 	}
 }
 
@@ -70,7 +73,7 @@ func (p *fakeProc) Start(
 	ctx context.Context,
 ) error {
 	p.journal.add("start:" + p.name)
-	p.ctx = ctx
+	context.AfterFunc(ctx, func() { close(p.cancelled) })
 	close(p.started)
 	if p.gate == nil {
 		return p.startErr
@@ -538,32 +541,50 @@ func newTreeRegistry(
 	r = registry.NewRegistry(t.Context(), func(
 		spec registry.Spec,
 	) (
-		registry.Proc,
-		error,
+		observed registry.Proc,
+		err error,
 	) {
 		proc, err := trees(spec)
 		if err != nil {
 			return nil, err
 		}
-		observed := startedProc{Proc: proc, started: make(chan struct{})}
-		started <- observed.started
-		return observed, nil
+		ready := make(chan struct{})
+		started <- ready
+		return startedProc{Proc: proc, started: ready}, nil
 	}, registry.SystemTimer)
 	t.Cleanup(r.Close)
 	return r, rec, started
 }
 
+type watchCall func(
+	r *registry.Registry,
+	root string,
+	patterns []string,
+) error
+
+func appWatch(
+	r *registry.Registry,
+	root string,
+	patterns []string,
+) error {
+	return r.Watch(root, "k", nil, patterns)
+}
+
+func folderWatch(
+	r *registry.Registry,
+	root string,
+	patterns []string,
+) error {
+	return r.WatchFolder(root, "k", nil, patterns)
+}
+
 func TestRegistry_AReplacedTreeWatchReportsWhatItHeld(t *testing.T) {
 	tests := []struct {
 		name  string
-		watch func(r *registry.Registry, root string, patterns []string) error
+		watch watchCall
 	}{
-		{name: "app watch", watch: func(r *registry.Registry, root string, patterns []string) error {
-			return r.Watch(root, "k", nil, patterns)
-		}},
-		{name: "folder watch", watch: func(r *registry.Registry, root string, patterns []string) error {
-			return r.WatchFolder(root, "k", nil, patterns)
-		}},
+		{name: "app watch", watch: appWatch},
+		{name: "folder watch", watch: folderWatch},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -607,5 +628,5 @@ func TestRegistry_AnExpiredWatchAlsoDropsTheWatcherItWasReplacing(t *testing.T) 
 
 	require.ErrorIs(t, <-replacing, context.Canceled)
 	<-first.stopped
-	require.ErrorIs(t, first.ctx.Err(), context.Canceled)
+	<-first.cancelled
 }
