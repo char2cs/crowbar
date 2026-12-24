@@ -1,5 +1,5 @@
-WORKING tonight's cut is a503a06ca; next fault 1 counts question, fault 6, review, checks
-2026-12-24T20:20Z
+QUESTION faults 1 (counts) and 6 (design), see table; running review and checks
+2026-12-24T20:21Z
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -16,3 +16,7 @@ Seen while verifying, not changed: with the web shell on a separate dev server, 
 
 For tonight: a503a06ca is the branch head at the cut (faults 1 to 5). Not yet run on it: make verify, make build, wire-check, rabbyte, flows, fresh review.
 Lead points taken: fault 1 counts (find the per-commit-pair place, ask before building), fault 6 (build as described, pushed only when complete), after tonight: merge-tree check under rebase strategy, "Nothing was changed" when the abort failed.
+
+QUESTION (fault 1, counts after a revert): nothing in the status code keeps anything per pair of commits, so I have not built it. Smallest place: next to the merge record, one worktree ref refs/worktree/crowbar/merged/<parent>/checked/<held|dropped> naming the parent tip the answer was computed for (the merged tip is already fixed by the record). A refresh with unchanged tips then costs one rev-parse (about 2 ms), no merge-tree. Build that?
+
+QUESTION (fault 6): stopped, not built. Under "no change of the stored placement", two threads of a gone folder have no position of their own at the upper level: both are drawn at the folder's slot, so a row moved between them cannot be stored, and "moves use the positions the clients draw" cannot hold there. Choose: (a) the threads of one gone folder move as one block (a drop between them lands after the block), or (b) detach stores real positions and remembers the old order (a stored log change). (a) also needs publication of drawn thread orders on detach and reattach; I estimate it close to the 200-line limit. Which?
