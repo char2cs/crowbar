@@ -1,5 +1,5 @@
-WORKING terminals are not restored at engine start (lead note 23:15)
-2026-12-24T23:18Z
+WORKING terminals: (1) restore after restart pushed; note: like develop the session row is written on detach, flush, suspend and shutdown, NOT at creation; checks, unused methods and user flow next
+2026-12-24T23:26Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
