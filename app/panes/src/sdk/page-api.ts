@@ -18,5 +18,7 @@ export function request(method: string, params?: unknown): Promise<unknown> {
 }
 
 export function open(tabId: string, params: PaneParams): void {
-  page().open(tabId, params)
+  const client = page()
+  const [, extensionId] = client.typeId.split('.')
+  client.open(`ext.${extensionId}.${tabId}`, params)
 }

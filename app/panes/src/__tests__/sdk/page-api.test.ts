@@ -22,11 +22,18 @@ describe('page SDK', () => {
     sdk = await import('@/sdk/page-api')
   })
 
+  function openFromPage(typeId: string, tabId: string, params: Record<string, string>) {
+    window.history.replaceState(null, '', `?t=${typeId}&g=1`)
+    sdk.open(tabId, params)
+    window.history.replaceState(null, '', window.location.pathname)
+  }
+
   it.each([
-    ['review', { path: 'a.go' }],
-    ['changes', {}],
-  ])('opens the extension tab %s through the shell', (typeId, params) => {
-    sdk.open(typeId, params)
+    ['review', { path: 'a.go' }, 'ext.git.review'],
+    ['changes', {}, 'ext.git.changes'],
+    ['ext.git.review', {}, 'ext.git.ext.git.review'],
+  ])('opens %s as a tab of the page’s own extension', (tabId, params, typeId) => {
+    openFromPage('ext.git.changes', tabId, params)
     expect(sent(channel)).toEqual([{ sdk: 1, kind: 'pane.open', typeId, params }])
   })
 

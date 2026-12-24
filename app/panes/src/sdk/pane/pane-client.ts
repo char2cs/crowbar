@@ -99,7 +99,7 @@ export class PaneClient {
 
   constructor(
     private readonly channel: PaneChannel,
-    private readonly typeId: string,
+    readonly typeId: string,
   ) {
     channel.onmessage = (text) => this.receive(text)
   }
