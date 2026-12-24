@@ -15,5 +15,9 @@ type HostContents interface {
 		absPath string,
 		text string,
 		encoding string,
-	) error
+		base string,
+	) (
+		version string,
+		err error,
+	)
 }

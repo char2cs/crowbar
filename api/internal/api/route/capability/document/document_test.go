@@ -49,8 +49,17 @@ func (f *fakeAccess) Write(
 	documentview.Ref,
 	error,
 ) {
-	f.calls = append(f.calls, "write "+string(target.Authority)+" "+target.ThreadID+" "+target.Path+" "+text+" "+encoding+spaceOf(target))
+	f.calls = append(f.calls, "write "+string(target.Authority)+" "+target.ThreadID+" "+target.Path+" "+text+" "+encoding+spaceOf(target)+baseOf(target))
 	return f.ref, f.err
+}
+
+func baseOf(
+	target documentview.Ref,
+) string {
+	if target.Version == "" {
+		return ""
+	}
+	return " base=" + target.Version
 }
 
 func spaceOf(target documentview.Ref) string {

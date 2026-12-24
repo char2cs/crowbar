@@ -21,6 +21,15 @@ func TestWriteRoute(t *testing.T) {
 			calls:  []string{"write workspace t1 a.txt hi utf-8"},
 		},
 		{
+			name:   "the answer names the version now on disk",
+			target: contentURL,
+			body:   `{"workspaceId":"t1","path":"a.txt","content":"hi","baseVersion":"v1"}`,
+			fake:   fakeAccess{ref: documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: "t1", Path: "a.txt", Version: "v2"}},
+			status: http.StatusOK,
+			want:   `{"success":true,"data":{"authority":"workspace","workspaceId":"t1","path":"a.txt","version":"v2"}}`,
+			calls:  []string{"write workspace t1 a.txt hi  base=v1"},
+		},
+		{
 			name:   "space document",
 			target: contentURL,
 			body:   `{"space":"s1","path":"draft.md","content":"d"}`,

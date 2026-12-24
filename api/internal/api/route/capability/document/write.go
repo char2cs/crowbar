@@ -21,6 +21,7 @@ func writeHandler(writer Writer) gin.HandlerFunc {
 			return
 		}
 		target := targetOf(body.ThreadID, body.SpaceID, body.Path)
+		target.Version = body.BaseVersion
 		ref, err := writer.Write(c.Request.Context(), target, body.Content, body.Encoding, documentview.TransportOf(c.Request.Context()))
 		if err != nil {
 			response.Fail(c, err)

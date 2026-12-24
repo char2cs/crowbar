@@ -63,6 +63,7 @@ func (s *service) Read(
 	if err != nil {
 		return documentview.Document{}, fmt.Errorf("document access: read: %w", err)
 	}
+	ref.Version = content.Version
 	return documentview.Document{Ref: ref, Content: content.Content, Encoding: content.Encoding}, nil
 }
 
@@ -80,9 +81,11 @@ func (s *service) Write(
 	if err != nil {
 		return documentview.Ref{}, err
 	}
-	if err := s.write(ctx, ref, text, encoding); err != nil {
+	version, err := s.write(ctx, ref, text, encoding, target.Version)
+	if err != nil {
 		return documentview.Ref{}, fmt.Errorf("document access: write: %w", err)
 	}
+	ref.Version = version
 	return ref, nil
 }
 
@@ -198,21 +201,25 @@ func (s *service) write(
 	ref documentview.Ref,
 	text string,
 	encoding string,
-) error {
+	base string,
+) (
+	version string,
+	err error,
+) {
 	if ref.Authority == documentview.AuthorityHost {
-		return s.host.WriteHostContent(ref.Path, text, encoding)
+		return s.host.WriteHostContent(ref.Path, text, encoding, base)
 	}
 	if ref.SpaceID != "" {
-		return s.writeSpace(ctx, ref, text, encoding)
+		return s.writeSpace(ctx, ref, text, encoding, base)
 	}
 	place, err := s.folders.Place(ctx, ref.ThreadID)
 	if err != nil {
-		return fmt.Errorf("place of %s: %w", ref.ThreadID, err)
+		return "", fmt.Errorf("place of %s: %w", ref.ThreadID, err)
 	}
 	if err := s.checkWritable(ctx, place); err != nil {
-		return err
+		return "", err
 	}
-	return s.contents.WriteContent(place.Root, ref.Path, text, encoding)
+	return s.contents.WriteContent(place.Root, ref.Path, text, encoding, base)
 }
 
 func (s *service) readSpace(
@@ -234,12 +241,16 @@ func (s *service) writeSpace(
 	ref documentview.Ref,
 	text string,
 	encoding string,
-) error {
+	base string,
+) (
+	version string,
+	err error,
+) {
 	root, err := s.spaceRoot(ctx, ref)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return s.contents.WriteContent(root, ref.Path, text, encoding)
+	return s.contents.WriteContent(root, ref.Path, text, encoding, base)
 }
 
 func (s *service) checkWritable(

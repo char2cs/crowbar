@@ -2,6 +2,7 @@ package file
 
 import (
 	"context"
+	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/content"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/mutate"
@@ -15,6 +16,7 @@ import (
 type Engine struct {
 	registry *registry.Registry
 	host     *watch.Host
+	locks    pathLocks
 }
 
 func New(
@@ -53,8 +55,21 @@ func (e *Engine) WriteContent(
 	path string,
 	text string,
 	encoding string,
-) error {
-	return content.Write(root, path, text, encoding)
+	base string,
+) (
+	version string,
+	err error,
+) {
+	defer e.locks.hold(filepath.Join(root, path))()
+	if base != "" {
+		if err := content.Unchanged(root, path, base); err != nil {
+			return "", err
+		}
+	}
+	if err := content.Write(root, path, text, encoding); err != nil {
+		return "", err
+	}
+	return content.VersionOf(text, encoding)
 }
 
 func (e *Engine) ReadHostContent(
@@ -70,9 +85,24 @@ func (e *Engine) WriteHostContent(
 	absPath string,
 	text string,
 	encoding string,
-) error {
-	return content.WriteAbs(absPath, text, encoding)
+	base string,
+) (
+	version string,
+	err error,
+) {
+	defer e.locks.hold(filepath.Clean(absPath))()
+	if base != "" {
+		if err := content.UnchangedAbs(absPath, base); err != nil {
+			return "", err
+		}
+	}
+	if err := content.WriteAbs(absPath, text, encoding); err != nil {
+		return "", err
+	}
+	return content.VersionOf(text, encoding)
 }
+
+var ErrDocumentChanged = content.ErrDocumentChanged
 
 func (e *Engine) CreateFile(
 	root string,

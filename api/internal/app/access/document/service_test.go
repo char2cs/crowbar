@@ -92,6 +92,8 @@ type fakeStore struct {
 	writeErr error
 	reads    []string
 	writes   []string
+	bases    []string
+	version  string
 }
 
 func (f *fakeStore) ReadContent(
@@ -110,9 +112,14 @@ func (f *fakeStore) WriteContent(
 	path string,
 	text string,
 	encoding string,
-) error {
+	base string,
+) (
+	version string,
+	err error,
+) {
 	f.writes = append(f.writes, root+"|"+path+"|"+text+"|"+encoding)
-	return f.writeErr
+	f.bases = append(f.bases, base)
+	return f.version, f.writeErr
 }
 
 func (f *fakeStore) ReadHostContent(
@@ -129,9 +136,14 @@ func (f *fakeStore) WriteHostContent(
 	absPath string,
 	text string,
 	encoding string,
-) error {
+	base string,
+) (
+	version string,
+	err error,
+) {
 	f.writes = append(f.writes, "host|"+absPath+"|"+text+"|"+encoding)
-	return f.writeErr
+	f.bases = append(f.bases, base)
+	return f.version, f.writeErr
 }
 
 type rig struct {
@@ -449,12 +461,20 @@ func TestService_SpaceReadAndWrite(
 
 	doc, err := r.service.Read(context.Background(), target, documentview.TransportRemote)
 	require.NoError(t, err)
+	read := doc.Ref.Version
+	want.Version = read
+	assert.NotEmpty(t, read)
 	assert.Equal(t, want, doc.Ref)
 	assert.Equal(t, text, doc.Content)
 
+	target.Version = read
 	ref, err := r.service.Write(context.Background(), target, "changed", "", documentview.TransportRemote)
 	require.NoError(t, err)
+	want.Version = ref.Version
+	assert.NotEqual(t, read, ref.Version)
 	assert.Equal(t, want, ref)
+	_, err = r.service.Write(context.Background(), target, "again", "", documentview.TransportRemote)
+	require.ErrorIs(t, err, workbench.ErrDocumentChanged)
 	written, err := os.ReadFile(filepath.Join(r.root, rel))
 	require.NoError(t, err)
 	assert.Equal(t, "changed", string(written))

@@ -5,5 +5,5 @@ import (
 )
 
 func Of(ref documentview.Ref) Ref {
-	return Ref{Authority: string(ref.Authority), ThreadID: ref.ThreadID, SpaceID: ref.SpaceID, Path: ref.Path}
+	return Ref{Authority: string(ref.Authority), ThreadID: ref.ThreadID, SpaceID: ref.SpaceID, Path: ref.Path, Version: ref.Version}
 }
