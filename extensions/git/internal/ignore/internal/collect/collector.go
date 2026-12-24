@@ -80,8 +80,8 @@ func (c *collector) ignored(dir string) bool {
 
 func (c *collector) readIgnored(entries []string) error {
 	for _, entry := range entries {
-		dir := strings.TrimSuffix(entry, match.RootMark)
-		if dir == entry || c.settled(dir) {
+		dir, found := folderOf(entry)
+		if !found || c.settled(dir) {
 			continue
 		}
 		if err := c.read(filepath.Join(c.root, dir, ignoreFile), dir); err != nil {
@@ -89,6 +89,17 @@ func (c *collector) readIgnored(entries []string) error {
 		}
 	}
 	return nil
+}
+
+func folderOf(entry string) (
+	dir string,
+	found bool,
+) {
+	if dir, found = strings.CutSuffix(entry, match.RootMark); found {
+		return dir, true
+	}
+	dir = path.Dir(entry)
+	return dir, dir != "." && path.Base(entry) == ignoreFile
 }
 
 func (c *collector) settled(dir string) bool {

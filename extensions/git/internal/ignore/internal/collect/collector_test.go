@@ -123,6 +123,12 @@ func TestCollectCheckoutAnchorsNestedPatternsAndSkipsIgnoredDirectories(t *testi
 			want:    []string{"*.log", "/scratch/venv/**/*"},
 		},
 		{
+			name:    "a folder git names by its own ignore file gives its patterns too",
+			ignored: []string{"scratch/venv/.gitignore", "scratch/venv/lib/", ".gitignore", "other.txt"},
+			files:   map[string]string{".gitignore": "*.log\n", "scratch/venv/.gitignore": "*\n"},
+			want:    []string{"*.log", "/scratch/venv/**/*"},
+		},
+		{
 			name:    "a folder that only holds ignored files adds nothing",
 			ignored: []string{"logs/", "only/"},
 			files:   map[string]string{".gitignore": "*.log\n", "logs/a.log": "", "only/venv/.gitignore": "*\n"},
