@@ -9,7 +9,8 @@ import type { ChatPlacement } from '@/features/panes/types/chat-placement'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import type { DraftPrompt } from './draft-prompt'
 import type { DraftSpec } from './draft-spec'
-import { showSentThread, takeBackSentThread } from './draft-thread'
+import { acceptDraftText, showSentThread, takeBackSentThread } from './draft-thread'
+import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { enabledProvider, readUnreadHostProviders } from '../action/thread-create'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 
@@ -105,11 +106,13 @@ export async function startDraftThread(start: DraftStart): Promise<void> {
   const id = crypto.randomUUID()
   const local = creating(start, id)
   putLocalOperation(local)
+  const pressed = readDraft(start.draft.draftId)
   const { sent, presentation, placement } = start
   const show = () => showSentThread(start.draft, id, { text: sent, presentation, placement })
   const opensWindow = placement === 'pip'
   if (!opensWindow) show()
   if (!(await posted(start, id))) return takeBack(start, id)
+  acceptDraftText(start.draft, id, pressed, presentation)
   if (opensWindow) show()
   putLocalOperation({ ...local, state: 'succeeded' })
   await start.onCreated(id)
