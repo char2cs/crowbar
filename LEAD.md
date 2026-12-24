@@ -13,3 +13,6 @@ Lead note (20:24 UTC): very good work. Next round on claude/ext-af, line 1 back 
 2. UF-CMP-03: the stashed prompt that comes back from the + menu and is sent, as an extra step or its own flow; mod+s stays as develop has it, do not ask again.
 3. At about 20:32 UTC "COMMIT <hash>" comes here: full flows-app on it, both keyring settings, three times each, nothing beside it.
 Stay awake in the foreground between them until 22:30 UTC.
+
+Lead note (20:25 UTC): the owner: "do not leave stuff out of tonight's build, bake everything in". So the freeze waits for ALL open items; my earlier times and "not for tonight" are void. Aim: everything pushed by 21:45 UTC, each fix as soon as its own tests pass, quality and rules unchanged. Stay awake until 01:00 UTC.
+COMMIT <hash> now comes at about 22:00 UTC. Until then: the cause of UF-TRE-15, the stash step of UF-CMP-03, UF-REV-01 and UF-EXT-08, each on the newest origin/claude/ext-join.
