@@ -44,6 +44,15 @@ impl RenderOnce for SpaceOperationRow {
             .operation
             .retry()
             .map(|operation| retry_button(operation, self.handler));
+        let actions = div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .self_start()
+            .gap(SPACE_MD)
+            .children(cancel)
+            .children(retry)
+            .children(dismiss);
         div()
             .debug_selector(|| "space-operation".into())
             .flex()
@@ -54,9 +63,7 @@ impl RenderOnce for SpaceOperationRow {
             .text_color(palette.muted_foreground())
             .child(lead)
             .child(header_text(&self.operation))
-            .children(cancel)
-            .children(retry)
-            .children(dismiss)
+            .child(actions)
     }
 }
 
@@ -221,6 +228,23 @@ mod tests {
             cx.debug_bounds("tooltip-space-operation-dismiss-op")
                 .is_some()
         );
+    }
+
+    #[gpui::test]
+    fn retry_and_dismiss_share_one_centre_line_however_long_the_reason(cx: &mut TestAppContext) {
+        for reason in ["no".to_owned(), "not inside this space ".repeat(8)] {
+            let cx = drawn(&mut *cx, held(OperationPhase::Failed { reason }));
+            let retry = cx.debug_bounds("space-operation-retry").unwrap_or_default();
+            let dismiss = cx
+                .debug_bounds("space-operation-dismiss")
+                .unwrap_or_default();
+            assert_eq!(
+                retry.size.height,
+                px(24.0),
+                "the button, not a stretched box"
+            );
+            assert_eq!(retry.center().y, dismiss.center().y);
+        }
     }
 
     #[gpui::test]
