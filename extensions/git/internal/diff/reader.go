@@ -59,6 +59,7 @@ type Reader interface {
 		dir string,
 		ref string,
 		path string,
+		oldPath string,
 		maxLines int,
 	) (
 		patch hunk.Patch,

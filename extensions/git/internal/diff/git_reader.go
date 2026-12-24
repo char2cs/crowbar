@@ -367,6 +367,7 @@ func (r *gitReader) Patch(
 	dir string,
 	ref string,
 	path string,
+	oldPath string,
 	maxLines int,
 ) (
 	patch hunk.Patch,
@@ -378,7 +379,8 @@ func (r *gitReader) Patch(
 	if path == "" {
 		return hunk.Patch{}, arg.InvalidError{Reason: missingPath}
 	}
-	out, err := r.git.Run(dir, arg.DiffOp, arg.RenameFlag, arg.ContextFlag, ref, arg.PathsFollow, arg.LiteralPathspec+path)
+	specs := entryPathspecs(summary.Summary{Path: path, OldPath: oldPath})
+	out, err := r.git.Run(dir, patchArgs(arg.ContextFlag, ref, specs)...)
 	if err != nil {
 		return hunk.Patch{}, fmt.Errorf("diff: file patch: %w", err)
 	}
@@ -386,7 +388,7 @@ func (r *gitReader) Patch(
 		return hunk.Patch{}, err
 	}
 	if out.Stdout != "" || strings.Contains(ref, arg.RangeMarker) {
-		return r.window(dir, ref, path, out.Stdout, maxLines)
+		return r.window(dir, ref, specs, out.Stdout, maxLines)
 	}
 	text, err := untracked.Patch(r.git, dir, path)
 	if err != nil {
@@ -400,7 +402,7 @@ const widerFailed = "diff: file patch with wider context"
 func (r *gitReader) window(
 	dir string,
 	ref string,
-	path string,
+	specs []string,
 	text string,
 	maxLines int,
 ) (
@@ -411,7 +413,7 @@ func (r *gitReader) window(
 	if patch.Truncated || !hunk.SingleFromTop(text) {
 		return patch, nil
 	}
-	wider, err := r.git.Run(dir, arg.DiffOp, arg.RenameFlag, arg.WiderFlag, ref, arg.PathsFollow, arg.LiteralPathspec+path)
+	wider, err := r.git.Run(dir, patchArgs(arg.WiderFlag, ref, specs)...)
 	if err != nil {
 		return hunk.Patch{}, fmt.Errorf("%s: %w", widerFailed, err)
 	}
@@ -420,4 +422,12 @@ func (r *gitReader) window(
 	}
 	patch.Whole = wider.Stdout == text
 	return patch, nil
+}
+
+func patchArgs(
+	contextFlag string,
+	ref string,
+	specs []string,
+) []string {
+	return append([]string{arg.DiffOp, arg.RenameFlag, contextFlag, ref, arg.PathsFollow}, specs...)
 }

@@ -75,7 +75,7 @@ func (a *actions) diff(
 	case arg.ViewOutline:
 		return reply(a.outline(call.CWD, ref, req.Commit))
 	case arg.ViewPatch:
-		return reply(a.reader.Patch(call.CWD, ref, req.Path, req.MaxLines))
+		return reply(a.reader.Patch(call.CWD, ref, req.Path, req.OldPath, req.MaxLines))
 	case arg.ViewSides:
 		return reply(a.sides.Read(call.CWD, ref, req.Path, req.OldPath))
 	case arg.ViewImages:

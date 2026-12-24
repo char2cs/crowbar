@@ -1168,7 +1168,7 @@ func TestPatchReadsOneFile(t *testing.T) {
 	repo.Write("a.txt", "a\nb\n")
 	repo.Write("other.txt", "x\n")
 	repo.Git("add", "other.txt")
-	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "a.txt", 0)
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "a.txt", "", 0)
 	if err != nil {
 		t.Fatalf("patch: %v", err)
 	}
@@ -1189,7 +1189,7 @@ func TestPatchTreatsThePathAsLiteral(t *testing.T) {
 	repo.Write("*.txt", "star\n")
 	repo.Git("add", "--", "*.txt")
 	repo.Write("a.txt", "a\nb\n")
-	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "*.txt", 0)
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "*.txt", "", 0)
 	if err != nil {
 		t.Fatalf("patch: %v", err)
 	}
@@ -1210,7 +1210,7 @@ func (tc newFilePatchCase) run(t *testing.T) {
 	base := repo.Git("rev-parse", "HEAD")
 	repo.Write("other.txt", "x\n")
 	repo.Write(tc.path, tc.text)
-	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, tc.path, 0)
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, tc.path, "", 0)
 	if err != nil {
 		t.Fatalf("patch: %v", err)
 	}
@@ -1237,7 +1237,7 @@ func TestPatchShowsAFileGitDoesNotTrackYet(t *testing.T) {
 func TestPatchOfAnUnchangedFileIsEmpty(t *testing.T) {
 	repo := fake.NewRepo(t)
 	base := repo.Git("rev-parse", "HEAD")
-	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "a.txt", 0)
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "a.txt", "", 0)
 	if err != nil || patch.Text != "" {
 		t.Fatalf("patch = %+v, error %v, want an empty patch", patch, err)
 	}
@@ -1247,7 +1247,7 @@ func TestPatchOfACommitLeavesNewFilesOut(t *testing.T) {
 	repo := fake.NewRepo(t)
 	base := repo.Git("rev-parse", "HEAD")
 	repo.Write("new.txt", "n\n")
-	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base+"..HEAD", "new.txt", 0)
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base+"..HEAD", "new.txt", "", 0)
 	if err != nil || patch.Text != "" {
 		t.Fatalf("patch = %+v, error %v, want an empty patch", patch, err)
 	}
@@ -1286,7 +1286,7 @@ func TestFilesListTheFilesOfANewFolder(t *testing.T) {
 func TestPatchRefusesAnEmptyPath(t *testing.T) {
 	repo := fake.NewRepo(t)
 	var invalid arg.InvalidError
-	if _, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), "HEAD", "", 0); !errors.As(err, &invalid) {
+	if _, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), "HEAD", "", "", 0); !errors.As(err, &invalid) {
 		t.Fatalf("error = %v, want an invalid error", err)
 	}
 }
@@ -1368,7 +1368,7 @@ func windowOf(
 ) hunk.Patch {
 	t.Helper()
 	git := diff.NewFixedGit(cli.Result{Stdout: text})
-	patch, err := diff.New(git).Patch("/repo", "base", "a.txt", maxLines)
+	patch, err := diff.New(git).Patch("/repo", "base", "a.txt", "", maxLines)
 	if err != nil {
 		t.Fatalf("patch: %v", err)
 	}
@@ -1456,7 +1456,7 @@ func (tc wholeCase) run(t *testing.T) {
 	commitFile(repo, "f.txt", tc.before)
 	base := repo.Git("rev-parse", "HEAD")
 	repo.Write("f.txt", tc.after)
-	got, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "f.txt", tc.maxLines)
+	got, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "f.txt", "", tc.maxLines)
 	if err != nil {
 		t.Fatalf("patch: %v", err)
 	}
@@ -1477,5 +1477,22 @@ func TestPatchSaysWhenItHoldsTheWholeFile(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestPatchOfARenamedFileShowsTheRename(t *testing.T) {
+	repo := fake.NewRepo(t)
+	commitFile(repo, "old.txt", "1\n2\n3\n4\n5\n")
+	base := repo.Git("rev-parse", "HEAD")
+	repo.Git("mv", "old.txt", "new.txt")
+	repo.Write("new.txt", "1\n2\n3\n4\nfive\n")
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "new.txt", "old.txt", 0)
+	if err != nil {
+		t.Fatalf("patch: %v", err)
+	}
+	for _, line := range []string{"rename from old.txt\n", "rename to new.txt\n", "-5\n+five\n"} {
+		if !strings.Contains(patch.Text, line) {
+			t.Fatalf("patch misses %q:\n%s", line, patch.Text)
+		}
 	}
 }

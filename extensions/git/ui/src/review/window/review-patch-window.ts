@@ -171,7 +171,8 @@ export class ReviewPatchWindow {
     const token = ++this.token
     this.held.set(path, { token, state: LOADING })
     try {
-      const fetched = await getReviewPatch(this.inputs.scope, path, maxLines)
+      const { scope } = this.inputs
+      const fetched = await getReviewPatch(scope, path, maxLines, this.previousName(path))
       if (this.held.get(path)?.token !== token) return
       this.settle(path, token, fetched)
     } catch {

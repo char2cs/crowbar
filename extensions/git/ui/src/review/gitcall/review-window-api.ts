@@ -54,11 +54,12 @@ export async function getReviewPatch(
   scope: DiffScope,
   path: string,
   maxLines?: number,
+  oldPath?: string,
 ): Promise<ReviewPatch> {
   const limit = maxLines === undefined ? {} : { maxLines }
   const raw = await callGit<WirePatch>(
     GIT_ACTION.diff,
-    diffArgs(scope, DIFF_VIEW.patch, { path, ...limit }),
+    diffArgs(scope, DIFF_VIEW.patch, { path, ...limit, ...renameArgs(path, oldPath) }),
   )
   return { patch: raw.text, truncated: raw.truncated, whole: raw.whole }
 }

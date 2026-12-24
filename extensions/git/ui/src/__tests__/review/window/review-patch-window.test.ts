@@ -138,6 +138,16 @@ describe('ReviewPatchWindow', () => {
     ])
   })
 
+  it('asks for a renamed file under both of its names', async () => {
+    const renamed = { ...placeholder(10), prevName: 'was.ts' }
+    const { patchWindow } = setup({ placeholders: new Map([['a.ts', renamed]]), paths: ['a.ts'] })
+
+    patchWindow.runWindow()
+
+    await vi.waitFor(() => expect(patchMock).toHaveBeenCalled())
+    expect(patchMock.mock.calls[0][3]).toBe('was.ts')
+  })
+
   it('names a diff after the file, not after the quoted name git writes in the patch', async () => {
     patchMock.mockResolvedValue({
       patch: PATCH.replaceAll('a/a.ts', '"a/caf\\303\\251"').replaceAll(
@@ -178,7 +188,9 @@ describe('ReviewPatchWindow', () => {
     await vi.waitFor(() => expect(lastState(states)).toEqual({}))
     patchWindow.expandTruncated('b.ts')
 
-    await vi.waitFor(() => expect(patchMock).toHaveBeenLastCalledWith({ wsId: 'ws-1' }, 'b.ts', 0))
+    await vi.waitFor(() =>
+      expect(patchMock).toHaveBeenLastCalledWith({ wsId: 'ws-1' }, 'b.ts', 0, undefined),
+    )
   })
 
   it('forgets the states of a previous review when reset', () => {
