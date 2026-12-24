@@ -20,8 +20,8 @@ import {
   dropAnswerDraft,
   keepAnswerDraft,
   readAnswerDraft,
-  type AnswerKey,
 } from '@/features/agent/composer/draft/persist/answer-draft'
+import type { AnswerKey } from '@/features/agent/composer/draft/persist/answer-key'
 import { digitIndex, toggledPicks } from '@/features/agent/composer/choice/ask/question-picks'
 import { isImeKey } from '@/lib/interaction/is-ime-key'
 
@@ -64,17 +64,22 @@ function freshCard(key: AnswerKey): CardState {
   }
 }
 
+function patched(key: AnswerKey, patch: Partial<CardState>) {
+  const { choiceId } = key
+  return (current: CardState): CardState => ({
+    ...(current.choiceId === choiceId ? current : freshCard(key)),
+    ...patch,
+    choiceId,
+  })
+}
+
 function useCardState(key: AnswerKey) {
   const { choiceId } = key
   const [stored, setStored] = useState<CardState>(() => freshCard(key))
   const state = stored.choiceId === choiceId ? stored : freshCard(key)
   const update: UpdateCard = (patch) => {
     keepAnswerDraft(key, patch)
-    setStored((current) => ({
-      ...(current.choiceId === choiceId ? current : freshCard(key)),
-      ...patch,
-      choiceId,
-    }))
+    setStored(patched(key, patch))
   }
   return { state, update }
 }

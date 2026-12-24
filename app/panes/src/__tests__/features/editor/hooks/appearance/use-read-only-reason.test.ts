@@ -11,16 +11,14 @@ import {
 
 const REASON = 'Read-only: this branch is locked'
 
-function lock(denied: boolean): void {
-  putEntities('folder', [
-    folderRecord({
-      id: 'w',
-      owner: 'git',
-      path: '/w',
-      writeDeny: { denied, reason: denied ? REASON : undefined },
-    }),
-  ])
+function setDeny(writeDeny: { denied: boolean; reason?: string }): void {
+  putEntities('folder', [folderRecord({ id: 'w', owner: 'git', path: '/w', writeDeny })])
 }
+
+const lockFolder = () => setDeny({ denied: true, reason: REASON })
+const unlockFolder = () => setDeny({ denied: false })
+const passReason = () => bufferSession.setState({ readOnlyReason: REASON })
+const dropReason = () => bufferSession.setState({ readOnlyReason: null })
 
 beforeEach(() => {
   resetEntities()
@@ -31,31 +29,28 @@ beforeEach(() => {
 afterEach(() => bufferSession.setState({ readOnlyReason: null }))
 
 describe('useReadOnlyReason', () => {
-  it('is null while nothing names a reason and follows the one the shell passes', () => {
+  it.each([
+    { source: 'the shell passes one', start: dropReason, set: passReason, clear: dropReason },
+    {
+      source: 'the chat’s branch is locked',
+      start: unlockFolder,
+      set: lockFolder,
+      clear: unlockFolder,
+    },
+  ])('gives the reason only while $source', ({ start, set, clear }) => {
+    start()
     const { result } = renderHook(() => useReadOnlyReason('t'))
     expect(result.current).toBeNull()
 
-    act(() => bufferSession.setState({ readOnlyReason: REASON }))
+    act(() => void set())
     expect(result.current).toBe(REASON)
 
-    act(() => bufferSession.setState({ readOnlyReason: null }))
-    expect(result.current).toBeNull()
-  })
-
-  it('gives the reason of the chat’s locked branch without a shell', () => {
-    lock(false)
-    const { result } = renderHook(() => useReadOnlyReason('t'))
-    expect(result.current).toBeNull()
-
-    act(() => lock(true))
-    expect(result.current).toBe(REASON)
-
-    act(() => lock(false))
+    act(() => void clear())
     expect(result.current).toBeNull()
   })
 
   it('is null for a buffer with no chat', () => {
-    lock(true)
+    lockFolder()
     const { result } = renderHook(() => useReadOnlyReason(undefined))
     expect(result.current).toBeNull()
   })

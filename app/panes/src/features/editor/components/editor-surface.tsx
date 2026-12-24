@@ -96,6 +96,24 @@ function useSurfaceController(
   })
 }
 
+function useSurfaceSatellites({
+  paneId,
+  bufferId,
+  isActiveSurface,
+}: ActiveViewKeyInput & { bufferId: string }) {
+  const wsId = useStore(
+    windowPaneStore,
+    (s) => s.buffers.find((b) => b.id === bufferId)?.workspaceId,
+  )
+  const readOnly = useReadOnlyReason(wsId) !== null
+  usePaneEditorSatellites(paneId, {
+    registry: activeEditors,
+    isActiveSurface,
+    readOnly,
+    scrollable: true,
+  })
+}
+
 export function EditorSurface({
   paneId,
   bufferId,
@@ -108,17 +126,7 @@ export function EditorSurface({
   const containerRef = useRef<HTMLDivElement>(null)
   const zoomLevel = useZoomStore.use.editorZoomLevel()
   useSurfaceController(host, paneId, containerRef)
-  const wsId = useStore(
-    windowPaneStore,
-    (s) => s.buffers.find((b) => b.id === bufferId)?.workspaceId,
-  )
-  const readOnly = useReadOnlyReason(wsId) !== null
-  usePaneEditorSatellites(paneId, {
-    registry: activeEditors,
-    isActiveSurface,
-    readOnly,
-    scrollable: true,
-  })
+  useSurfaceSatellites({ paneId, bufferId, isActiveSurface })
   useActiveViewKey({ paneId, isActiveSurface })
   const openFind = useOpenFind(host, paneId)
   return (

@@ -59,23 +59,23 @@ describe('useComposerDraft — stashed prompts', () => {
   })
 })
 
-describe('useComposerDraft — taking a prompt in to edit', () => {
-  function composing(typed: string) {
-    const rendered = renderComposer()
-    let text = typed
-    const handle: Partial<ChatMarkdownEditorHandle> = {
-      getMarkdown: () => text,
-      setMarkdown: (next) => {
-        text = next
-      },
-      appendMarkdown: (next) => {
-        text = `${text}\n\n${next}`
-      },
-    }
-    rendered.result.current.editorRef.current = handle as ChatMarkdownEditorHandle
-    return { ...rendered, shown: () => text }
+function fakeEditor(typed: string): Partial<ChatMarkdownEditorHandle> {
+  const chunks = [typed]
+  return {
+    getMarkdown: () => chunks.join('\n\n'),
+    setMarkdown: (next) => void chunks.splice(0, chunks.length, next),
+    appendMarkdown: (next) => void chunks.push(next),
   }
+}
 
+function composing(typed: string) {
+  const rendered = renderComposer()
+  const handle = fakeEditor(typed)
+  rendered.result.current.editorRef.current = handle as ChatMarkdownEditorHandle
+  return { ...rendered, shown: () => handle.getMarkdown?.() }
+}
+
+describe('useComposerDraft — taking a prompt in to edit', () => {
   it.each([
     { name: 'an empty composer takes it and stashes nothing', typed: '', kept: [] },
     { name: 'text already typed moves to the stash', typed: 'half typed', kept: ['half typed'] },

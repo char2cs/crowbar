@@ -1,15 +1,11 @@
 import type { FormValues } from '@/features/agent/composer/choice/flow/form-values'
+import type { AnswerKey } from '@/features/agent/composer/draft/persist/answer-key'
 import { readLocal, removeLocal, writeLocal } from '@/lib/persistence/local-storage'
 
 interface AnswerDraft {
   byQuestion?: Record<string, string[]>
   step?: number
   values?: FormValues | null
-}
-
-export interface AnswerKey {
-  chatId: string
-  choiceId: string
 }
 
 const draftKey = (chatId: string) => `crowbar:agent-answer:v1:${encodeURIComponent(chatId)}`

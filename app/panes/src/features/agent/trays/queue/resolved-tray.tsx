@@ -5,8 +5,9 @@ import { describeChoice, optionLabel } from '@/features/agent/composer/choice/as
 
 const CARET_PX = 12
 const ALLOWED = 'allowed'
+const NOT_ANSWERED = 'not answered'
 
-type Outcome = typeof ALLOWED | 'denied' | 'timed out' | 'not answered'
+type Outcome = typeof ALLOWED | 'denied' | 'timed out' | typeof NOT_ANSWERED
 
 interface Verdict {
   outcome: Outcome
@@ -14,13 +15,13 @@ interface Verdict {
 }
 
 const BY_RESOLUTION: Record<string, Verdict> = {
-  proceeded: { outcome: 'not answered', words: 'Not answered here' },
+  proceeded: { outcome: NOT_ANSWERED, words: 'Not answered here' },
   refused: { outcome: 'timed out', words: 'Timed out' },
-  abandoned: { outcome: 'not answered', words: 'Not answered' },
+  abandoned: { outcome: NOT_ANSWERED, words: 'Not answered' },
 }
 
-const ORDER: Outcome[] = [ALLOWED, 'denied', 'timed out', 'not answered']
-const UNANSWERED: Outcome[] = ['timed out', 'not answered']
+const ORDER: Outcome[] = [ALLOWED, 'denied', 'timed out', NOT_ANSWERED]
+const UNANSWERED: Outcome[] = ['timed out', NOT_ANSWERED]
 
 function pickedOption(choice: AgentChoice) {
   const picked = new Set(choice.answeredOptionIds)
