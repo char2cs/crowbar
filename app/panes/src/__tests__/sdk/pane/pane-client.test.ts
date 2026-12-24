@@ -36,6 +36,50 @@ function feedsAs(cases: FeedCase[]) {
   return cases.map(([, , pushed]) => ({ heard: [[pushed]], held: pushed }))
 }
 
+describe('PaneClient in a dialog', () => {
+  function mounted(paneId: string) {
+    const client = new PaneClient(pane.channel, 'ext.git.discard')
+    pane.deliver({ kind: 'lifecycle', event: 'mount', paneId, params: {}, state: null })
+    return client
+  }
+
+  function press(init: KeyboardEventInit, claim = false) {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+    if (claim) event.preventDefault()
+    document.body.dispatchEvent(event)
+  }
+
+  const escape = { key: 'Escape' }
+
+  it('closes without a result on an Escape the page left alone', () => {
+    mounted('modal:git.discard')
+    press(escape)
+    expect(pane.posted).toEqual([{ sdk: 1, kind: 'modal.close' }])
+  })
+
+  it.each([true, false])('lets the page’s handler decide an Escape: %s', async (close) => {
+    mounted('modal:git.discard').onDismissRequest(() => close)
+    press(escape)
+    await vi.waitFor(() =>
+      expect(pane.posted.at(-1)).toEqual({ sdk: 1, kind: 'modal.dismissAnswer', close }),
+    )
+    expect(pane.posted).toHaveLength(2)
+  })
+
+  it.each([
+    ['another key', 'modal:git.discard', { key: 'Enter' }, false],
+    ['an Escape the page claimed', 'modal:git.discard', escape, true],
+    ['an Escape of a composition', 'modal:git.discard', { ...escape, isComposing: true }, false],
+    ['the key that ends one', 'modal:git.discard', { ...escape, keyCode: 229 }, false],
+    ['an Escape in a tab', 'p1', escape, false],
+    ['an Escape in a sidebar panel', 'sidebar:git.changes', escape, false],
+  ])('asks for nothing on %s', (_name, paneId, init, claim) => {
+    mounted(paneId)
+    press(init, claim)
+    expect(pane.posted).toEqual([])
+  })
+})
+
 describe('PaneClient', () => {
   it.each([
     [

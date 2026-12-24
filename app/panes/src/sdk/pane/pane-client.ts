@@ -1,3 +1,4 @@
+import { asksDismissal, isDialogPane } from '../dialog/escape-dismissal.js'
 import { fitDisplayText, fitTitle } from '../layout/fit-title.js'
 import type { LifecycleMessage } from './lifecycle-message.js'
 import type { PaneChannel } from './pane-channel.js'
@@ -387,6 +388,9 @@ export class PaneClient {
   private dispatch(frame: ShellFrame): void {
     if (frame.kind === 'lifecycle') {
       this.currentParams = frame.params
+      if (frame.event === 'mount' && isDialogPane(frame.paneId)) {
+        window.addEventListener('keydown', this.onEscape)
+      }
       this.lifecycle.forEach((listener) => listener(frame))
     }
     if (frame.kind === 'modal.dismissRequest') this.answerDismissal()
@@ -433,6 +437,12 @@ export class PaneClient {
       const { waiting, didNotAnswer } = frame
       this.footerStates.set({ waiting, didNotAnswer })
     }
+  }
+
+  private readonly onEscape = (event: KeyboardEvent): void => {
+    if (!asksDismissal(event)) return
+    if (this.dismissHandler) return this.answerDismissal()
+    this.closeModal()
   }
 
   private answerDismissal(): void {

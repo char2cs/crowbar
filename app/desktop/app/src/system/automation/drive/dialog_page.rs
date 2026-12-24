@@ -207,6 +207,30 @@ mod tests {
         assert_eq!(text["modal"]["name"], "new-thread");
     }
 
+    fn with_panel(cx: &mut TestAppContext) -> (Opened, PaneId) {
+        let mut opened = listed(cx);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, cx| {
+            let panel = sidebar::ExtensionPanel::new("git", "changes");
+            let mode = sidebar::Mode::Extension(panel);
+            shell
+                .sidebar
+                .update(cx, |sidebar, cx| sidebar.choose_mode(mode, cx));
+        });
+        opened.window.run_until_parked();
+        shell.update(&mut opened.window, ShellView::refresh);
+        opened.window.run_until_parked();
+        (opened, PaneId::new("sidebar:git.changes").unwrap())
+    }
+
+    #[gpui::test]
+    fn a_control_of_the_shown_sidebar_panel_is_pressed_when_no_dialog_is_open(
+        cx: &mut TestAppContext
+    ) {
+        let (opened, pane) = with_panel(cx);
+        assert_eq!(pressed(cx, &opened, &pane, "true"), Outcome::Done);
+    }
+
     #[gpui::test]
     fn a_control_is_pressed_in_the_dialog_s_page_and_an_absent_one_is_not_rendered(
         cx: &mut TestAppContext
