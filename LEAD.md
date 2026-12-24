@@ -3,3 +3,8 @@ The build waits for a few late fixes: the final commit now comes at about 20:30 
 
 Lead note (20:25 UTC): the owner: "do not leave stuff out of tonight's build, bake everything in". So the freeze waits for ALL open items; my earlier times and "not for tonight" are void. Aim: everything pushed by 21:45 UTC, each fix as soon as its own tests pass, quality and rules unchanged. Stay awake until 01:00 UTC.
 COMMIT <hash> now comes at about 22:00 UTC. Until then: your rehearsal (stage 1), then the same once more on the newest origin/claude/ext-join at 21:15 UTC, coverage included, and report every red at once.
+
+Lead note (20:27 UTC): good find on UF-THR-20. Go on with it:
+1. Why does the first turn publish two identical entity events? Name the two places that publish (file and line) and compare with origin/develop. If the second one says nothing new it is a product fault: QUESTION with the smallest fix. If both are right, fix the flow: it must wait for the change that belongs to ITS turn (a value only the second turn has, or a cursor taken before the prompt), no longer deadline, no sleep, no retry. Commit on claude/ext-fc ("FC: ..."), then 20 runs alone and 5 under load.
+2. UF-THR-04 and the others that did not start within 30 s: do not raise the limit. Take one such engine log and say which start step used the time (timestamps); GitHub's runner has 4 CPUs too, so this can be the same red there. If one step is slow without need, QUESTION.
+3. Stop your extra loops before the flows-pr runs that count: those run with nothing beside them.
