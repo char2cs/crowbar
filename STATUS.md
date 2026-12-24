@@ -1,14 +1,14 @@
-WORKING seeing faults 1, 3, 4, 5 in the real app; fault 6 to be verified next (ddd16f475 pushed)
-2026-12-24 21:36 UTC
+WORKING final gates on 873d3ab6e (all fixes pushed)
+2026-12-24 21:38 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
-| 1 new-thread text lost | composers are not saved and each got a random draft id, so stored text was orphaned | ddd16f475 branch (pushed) | draft_reads.rs, draft-thread.test.ts | not yet | pushed; tests pass |
+| 1 new-thread text lost | composers are not saved and each got a random draft id, so stored text was orphaned | 5d94977ab | draft_reads.rs, draft-thread.test.ts | yes: kept after closing the composer and after a restart | pushed |
 | 2 queued messages stop on tab close | queue is memory of the chat page | - | - | - | design below, owner decides |
-| 3 browser new window / address bar | no new-window handler; address only from page loads | pushed | browsing.rs, page_reports.rs | not yet | pushed; tests pass; macOS pushState: see note |
-| 4 divider position lost | chat_share was #[serde(skip)] | pushed | pane_group.rs | not yet | pushed; tests pass |
-| 5 Ctrl+B / Ctrl+N | Ctrl+B stays as macOS (lead). Sidebar toggle unlisted; Ctrl+N reopened the menu already open | pushed | keybindings.rs, ide_menu.rs | not yet | pushed; tests pass |
-| 6 UI font size | fixed pixel sizes in the native shell | - | - | - | being written in a second worktree |
+| 3 browser new window / address bar | no new-window handler; address only from page loads | pushed | browsing.rs, page_reports.rs | yes: new tab beside, pushState followed | pushed; macOS pushState open (note) |
+| 4 divider position lost | chat_share was #[serde(skip)] | pushed | pane_group.rs | yes: kept after restart | pushed |
+| 5 Ctrl+B / Ctrl+N | Ctrl+B stays as macOS (lead). Sidebar toggle unlisted; Ctrl+N reopened the menu already open | pushed | keybindings.rs, ide_menu.rs | yes: listed; Ctrl+N opens the composer | pushed |
+| 6 UI font size | fixed pixel sizes in the native shell | 873d3ab6e | appearance_settings.rs (written with the fix, not seen failing first) | yes, at 24: settings and sidebar | pushed; files panel and pop-out windows keep fixed sizes |
 
 ## Fault 2 design (A, the engine owns the queue) - for the owner to decide, nothing built
 Today: app/panes chat-outbox holds the queue in the chat page's memory; the daemon only accepts a prompt it can deliver now (chat_busy otherwise). Unsent items are copied to prompt stashes, nothing sends them once the page is gone.
@@ -26,3 +26,6 @@ Today: app/panes chat-outbox holds the queue in the chat page's memory; the daem
 
 ## Note: address bar on macOS (fault 3)
 Linux follows pushState through WebKitGTK's uri notification. macOS needs a key-value observer on WKWebView.URL: Objective-C code in crates/platform with its own #[expect(unsafe_code)], like every other one there. That is a new lint expectation, so it is not added unasked; without it macOS keeps today's behaviour for pushState (new-window links work on both). May P2 add it?
+
+## To look at on a Mac
+Fault 1 and 4 (shared code), 3 new-window links (address bar after pushState is unchanged there), 6 at size 24. No macOS type check was run.
