@@ -1,5 +1,7 @@
 use std::cell::Cell;
 
+use objc2::MainThreadMarker;
+
 use crate::backend::desktop::file_choosing::{ChosenFiles, FileChoosing};
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
 use crate::dialog::chooser::{ChoiceKind, FileChoice};
@@ -17,12 +19,21 @@ impl FileChoosing for AppkitPlatform {
         let asked = Cell::new(Some(answer));
         let kinds = panel_kinds(choice.kind);
         platform::on_next_turn(main_thread, move || {
-            if let Some(answer) = asked.take() {
-                platform::open_panel(kinds, answer, main_thread);
-            }
+            show(asked.take(), kinds, main_thread);
         });
         Ok(())
     }
+}
+
+fn show(
+    answer: Option<ChosenFiles>,
+    kinds: (bool, bool),
+    main_thread: MainThreadMarker,
+) {
+    let Some(answer) = answer else {
+        return;
+    };
+    platform::open_panel(kinds, answer, main_thread);
 }
 
 fn panel_kinds(kind: ChoiceKind) -> (bool, bool) {
