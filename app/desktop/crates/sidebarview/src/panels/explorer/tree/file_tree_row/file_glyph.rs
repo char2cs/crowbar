@@ -27,7 +27,7 @@ impl FileGlyph {
                 FileGlyph::Colored(icons.icon_of(name).colored())
             },
             (FileKind::File, IconTheme::Classic) => FileGlyph::Phosphor(IconName::FileText),
-            (FileKind::File, _) => FileGlyph::Phosphor(IconName::File),
+            (FileKind::File | FileKind::Unreadable, _) => FileGlyph::Phosphor(IconName::File),
         }
     }
 }

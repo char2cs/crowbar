@@ -15,6 +15,7 @@ use crate::panels::explorer::tree::FileList;
 use crate::panels::explorer::tree::FileTreeEntry;
 use crate::panels::explorer::tree::TreeLook;
 use crate::panels::explorer::tree::{BeneathStack, top_row};
+use crate::panels::explorer::tree::{MOVED_OR_DELETED, THIS_FOLDER, cannot_read};
 use crate::panels::list::panel_message;
 use crate::panels::{Extents, VirtualRows};
 use crate::sidebar::SPACE_XS;
@@ -37,8 +38,8 @@ fn empty_message(
 }
 
 fn unreadable(root: Option<&str>) -> SharedString {
-    let folder = root.unwrap_or("this folder");
-    format!("Crowbar cannot read {folder}. It may have been moved or deleted.").into()
+    let folder = root.unwrap_or(THIS_FOLDER);
+    format!("{} {MOVED_OR_DELETED}", cannot_read(folder)).into()
 }
 
 fn root_entry() -> FileTreeEntry {
@@ -248,6 +249,21 @@ mod tests {
         let second = cx.debug_bounds("file-row-1").expect("the second file");
         let pitch = f32::from(second.top() - first.top());
         assert_eq!(pitch.round(), (HEIGHT * 1.6).round());
+    }
+
+    #[gpui::test]
+    fn a_folder_that_shut_has_one_row_saying_so_as_tall_as_the_others(cx: &mut TestAppContext) {
+        let mut rows = numbered(2);
+        rows[1].kind = FileKind::Unreadable;
+        let data = DemoShell::reference().with_files(rows);
+        let (recorder, sidebar, cx) = open(cx, data);
+        recorder.at_files_stamp(1);
+        sidebar.update(cx, |this, cx| this.set_mode(Mode::Files, cx));
+        cx.run_until_parked();
+        let note = cx.debug_bounds("shut-note").expect("the note");
+        let row = cx.debug_bounds("file-row-1").expect("its row");
+        assert_eq!(f32::from(row.size.height), HEIGHT);
+        assert!(note.size.height <= row.size.height, "{note:?}");
     }
 
     #[gpui::test]

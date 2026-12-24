@@ -9,7 +9,7 @@ use crate::sidebar::{RowAction, RowHandler};
 pub(crate) fn drop_directory(entry: &FileTreeEntry) -> String {
     match entry.kind {
         FileKind::Directory(_) => entry.path.clone(),
-        FileKind::File => PathText::new(&entry.path).parent().to_owned(),
+        FileKind::File | FileKind::Unreadable => PathText::new(&entry.path).parent().to_owned(),
     }
 }
 

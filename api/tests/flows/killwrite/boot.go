@@ -23,9 +23,8 @@ const (
 	PointBootMigration = "migrate, boot steps"
 	EnvExitAt          = "CROWBAR_TESTHOOKS_EXIT_AT"
 
-	bootCorpusSeed    = 1
-	bootCorpusThreads = 40
-	bootCommitsBound  = 512
+	bootCorpusSeed   = 1
+	bootCommitsBound = 512
 )
 
 var ErrDiverged = errors.New("killwrite: a killed boot migration ended differently from an undisturbed one")
@@ -108,7 +107,7 @@ func bootRun(
 		return world.Totals{}, bootCompleted, err
 	}
 	legacy := home.Crowbar
-	if _, err = corpus.Generate(ctx, legacy, plan.Spec{Seed: bootCorpusSeed, Threads: bootCorpusThreads}); err != nil {
+	if _, err = corpus.Generate(ctx, legacy, plan.Spec{Seed: bootCorpusSeed, Threads: corpus.MinThreads(bootCorpusSeed)}); err != nil {
 		return world.Totals{}, bootCompleted, fmt.Errorf("legacy home: %w", err)
 	}
 	spec, err := specFor(config, home)

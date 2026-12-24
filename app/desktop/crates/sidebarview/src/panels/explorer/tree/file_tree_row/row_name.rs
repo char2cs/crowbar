@@ -1,5 +1,7 @@
-use gpui::{Div, HighlightStyle, InteractiveElement, ParentElement, Styled, StyledText, div};
-use ui::Palette;
+use gpui::{
+    Div, HighlightStyle, InteractiveElement, ParentElement, Pixels, Styled, StyledText, div,
+};
+use ui::{Palette, text_size};
 
 use crate::panels::chats::RowInput;
 use crate::panels::chats::input_view;
@@ -45,6 +47,33 @@ fn highlighted(
     let text = StyledText::new(name.to_owned()).with_highlights([(range, style)]);
     div().min_w_0().truncate().child(text)
 }
+
+pub(crate) fn cannot_read(folder: &str) -> String {
+    format!("Crowbar cannot read {folder}.")
+}
+
+pub(crate) fn shut_lines(
+    pad: Pixels,
+    palette: &Palette,
+) -> Div {
+    let line = |text: String| div().truncate().child(text);
+    div()
+        .debug_selector(|| "shut-note".into())
+        .flex()
+        .flex_col()
+        .min_w_0()
+        .pl(pad)
+        .text_size(text_size::of(NOTE_SIZE))
+        .line_height(text_size::of(NOTE_LINE))
+        .text_color(palette.muted_foreground())
+        .child(line(cannot_read(THIS_FOLDER)))
+        .child(line(MOVED_OR_DELETED.to_owned()))
+}
+
+pub(crate) const THIS_FOLDER: &str = "this folder";
+pub(crate) const MOVED_OR_DELETED: &str = "It may have been moved or deleted.";
+const NOTE_SIZE: f32 = 11.0;
+const NOTE_LINE: f32 = 13.0;
 
 #[cfg(test)]
 mod tests {

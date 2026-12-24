@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::model::live::held::panel_state::asking::Asking;
 use crate::model::live::held::panel_state::file_entry::FileEntry;
@@ -9,6 +9,7 @@ pub(crate) struct ChatPanel {
     pub(crate) listings: HashMap<String, Vec<FileEntry>>,
     version: u64,
     root_unreadable: bool,
+    pub(crate) shut: HashSet<String>,
 }
 
 impl ChatPanel {
@@ -59,7 +60,16 @@ impl ChatPanel {
     ) {
         self.listings.insert(directory.to_owned(), entries);
         self.root_unreadable &= !directory.is_empty();
+        self.shut.remove(directory);
         self.version += 1;
+    }
+
+    pub(crate) fn fail_folder(
+        &mut self,
+        directory: &str,
+    ) {
+        self.list(directory, Vec::new());
+        self.shut.insert(directory.to_owned());
     }
 
     pub(crate) fn fail_root(&mut self) {

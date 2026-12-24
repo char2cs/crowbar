@@ -98,10 +98,45 @@ flows_sharded() {
 	report_outcome "$out" "$failed"
 }
 
+failed_cases() {
+	awk -v keep="$2" '
+		function flush(i) {
+			if (header == "") return
+			print header
+			for (i = (count > keep ? count - keep : 0); i < count; i++) print body[i]
+			header = ""
+		}
+		/^ +[a-z_]+_test\.go:[0-9]+: UF-/ { flush(); header = $0; count = 0; depth = match($0, /[^ ]/); next }
+		header != "" && (/^ *$/ || match($0, /[^ ]/) > depth) { body[count++] = $0; next }
+		{ flush() }
+		END { flush() }
+	' "$1"
+}
+
+print_failures() {
+	local out=$1 log cases ids=""
+	for log in "$out"/*.log; do
+		[[ -f $log ]] || continue
+		grep -q '^ok[[:space:]]' "$log" && continue
+		echo "flows: last lines of what failed in ${log##*/}:"
+		cases=$(failed_cases "$log" 15)
+		if [[ -z $cases ]]; then
+			tail -n 40 "$log"
+			continue
+		fi
+		echo "$cases"
+		ids+=$(sed -nE 's/^ +[a-z_]+_test\.go:[0-9]+: (UF-[^ ]+ [^ :]+):.*/  \1/p' <<<"$cases")$'\n'
+	done
+	[[ -n $ids ]] || return 0
+	echo "flows: failed cases:"
+	printf '%s' "$ids" | grep . | sort -u
+}
+
 report_outcome() {
 	local out=$1 failed=$2
 	echo "flows: reports and logs in $out"
 	if ((failed)); then
+		print_failures "$out" >&2
 		echo "flows: FAILED" >&2
 		exit 1
 	fi

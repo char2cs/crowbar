@@ -5,6 +5,7 @@ mod row_name;
 mod tree_guides;
 pub(crate) mod tree_look;
 
+pub(crate) use row_name::{MOVED_OR_DELETED, THIS_FOLDER, cannot_read};
 pub(crate) use tree_look::TreeLook;
 
 use gpui::prelude::FluentBuilder;
@@ -26,7 +27,7 @@ use crate::panels::explorer::tree::FileTreeEntry;
 use crate::panels::explorer::tree::file_tree_row::badges::{labelled, trailing};
 pub use crate::panels::explorer::tree::file_tree_row::file_glyph::FileGlyph;
 pub(crate) use crate::panels::explorer::tree::file_tree_row::glyph::{glyph, pictured};
-use crate::panels::explorer::tree::file_tree_row::row_name::shown_name;
+use crate::panels::explorer::tree::file_tree_row::row_name::{shown_name, shut_lines};
 pub(crate) use crate::panels::explorer::tree::file_tree_row::tree_guides::tree_guides;
 use crate::panels::washed_on_hover;
 use crate::sidebar::{ICON_MEDIUM, ICON_TINY, SCALED_BODY, SCALED_SMALL, SPACE_SM};
@@ -85,6 +86,9 @@ impl RenderOnce for FileTreeRow {
         let mono = Theme::of(window, cx).mono_family();
         let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let entry = self.entry.clone();
+        if entry.kind == FileKind::Unreadable {
+            return shut_row(&entry, (&self.look, palette));
+        }
         let id = ElementId::from(SharedString::from(format!("file-{}", entry.path)));
         let matched = matched_range(&entry.name, &self.look);
         let name = shown_name(
@@ -113,12 +117,23 @@ impl RenderOnce for FileTreeRow {
         if self.input.is_some() {
             return slot.child(row);
         }
-        let listed = (&entry, self.scope.chat.as_deref());
-        let row = file_draggable(row, listed, &self.handler);
+        let row = file_draggable(row, (&entry, self.scope.chat.as_deref()), &self.handler);
         let menu = file_menu(&entry, &self.scope, &self.handler);
         slot.h(px(self.look.height))
             .child(ContextMenu::new(menu_id(&entry), row, menu))
     }
+}
+
+fn shut_row(
+    entry: &FileTreeEntry,
+    (look, palette): (&TreeLook, &Palette),
+) -> Div {
+    let pad = px(BASE_PADDING + f32::from(entry.depth) * look.indent);
+    slot_of(&entry.path)
+        .h(px(look.height))
+        .justify_center()
+        .px(SPACE_SM)
+        .child(shut_lines(pad, palette))
 }
 
 fn slot_of(path: &str) -> Div {
@@ -197,7 +212,7 @@ fn command(
     match entry.kind {
         FileKind::Directory(_) => Command::ToggleDirectory(entry.path.clone()),
         FileKind::File if clicks > 1 => Command::OpenFile(entry.path.clone()),
-        FileKind::File => Command::PreviewFile(entry.path.clone()),
+        FileKind::File | FileKind::Unreadable => Command::PreviewFile(entry.path.clone()),
     }
 }
 
@@ -207,7 +222,7 @@ fn chevron(
 ) -> Div {
     let turn = match entry.kind {
         FileKind::Directory(Expansion::Expanded) => std::f32::consts::FRAC_PI_2,
-        FileKind::Directory(Expansion::Collapsed) | FileKind::File => 0.0,
+        FileKind::Directory(Expansion::Collapsed) | FileKind::File | FileKind::Unreadable => 0.0,
     };
     let caret = Icon::new(IconName::CaretRightBold)
         .size(ICON_TINY)
@@ -221,7 +236,7 @@ fn chevron(
         .text_color(palette.muted_foreground());
     match entry.kind {
         FileKind::Directory(_) => frame.child(caret),
-        FileKind::File => frame,
+        FileKind::File | FileKind::Unreadable => frame,
     }
 }
 
