@@ -125,7 +125,7 @@ func (r *Registry) shutdown(
 	for _, h := range handles {
 		h.answer(owner.ErrClosed)
 		h.stopTimer()
-		h.halt()
+		h.halter()()
 	}
 	r.live.Wait()
 }
@@ -154,7 +154,7 @@ func (r *Registry) apply(
 		return
 	}
 	procCtx, cancel := context.WithCancel(ctx)
-	h := &handle{spec: spec, cancel: cancel, proc: proc, started: make(chan struct{})}
+	h := &handle{spec: spec, cancel: cancel, proc: proc, previous: previous, started: make(chan struct{})}
 	if replacing {
 		h.waiters, previous.waiters = previous.waiters, nil
 	}
@@ -170,16 +170,38 @@ func (r *Registry) launch(
 ) {
 	r.live.Go(func() {
 		defer safego.Recover("workbench.file.watch.start")
-		r.start(ctx, h)
-		if previous != nil {
-			previous.halt()
+		if r.start(ctx, h) && previous != nil {
+			r.takeOver(h)
 		}
+	})
+}
+
+func (r *Registry) takeOver(
+	h *handle,
+) {
+	var replaced []*handle
+	r.post(func(
+		context.Context,
+		map[string]*handle,
+	) {
+		replaced = h.replaced()
+	})
+	for _, held := range replaced {
+		held.handOver()
+	}
+	r.post(func(
+		context.Context,
+		map[string]*handle,
+	) {
+		h.previous = nil
 	})
 }
 
 func (r *Registry) start(
 	ctx context.Context,
 	h *handle,
+) (
+	started bool,
 ) {
 	err := startSafely(ctx, h.proc)
 	if err != nil && !errors.Is(err, context.Canceled) {
@@ -193,7 +215,9 @@ func (r *Registry) start(
 			return
 		}
 		r.finish(handles, h, err)
+		started = err == nil
 	})
+	return started
 }
 
 func startSafely(
@@ -228,7 +252,7 @@ func (r *Registry) retire(
 ) {
 	delete(handles, h.spec.Key)
 	h.stopTimer()
-	r.live.Go(h.halt)
+	r.live.Go(h.halter())
 }
 
 func (r *Registry) release(
@@ -259,6 +283,6 @@ func (r *Registry) expire(
 		}
 		h.answer(context.Canceled)
 		delete(handles, key)
-		r.live.Go(h.halt)
+		r.live.Go(h.halter())
 	})
 }

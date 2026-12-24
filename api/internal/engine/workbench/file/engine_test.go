@@ -375,3 +375,38 @@ func TestEngine_AFolderWatchNamesNoPathAndAnAppWatchNamesEveryPath(t *testing.T)
 		recordBurst(t, unnamed, nextSignal(t, sink, nil, deadline, touch))
 	}
 }
+
+func awaitPath(
+	t *testing.T,
+	sink *signalSink,
+	path string,
+) {
+	t.Helper()
+	deadline := time.After(signalDeadline)
+	for !namesPath(t, nextSignal(t, sink, nil, deadline, nil), path) {
+	}
+}
+
+func namesPath(
+	t *testing.T,
+	sig event.Signal,
+	path string,
+) bool {
+	t.Helper()
+	var change struct {
+		Path string `json:"path"`
+	}
+	require.NoError(t, json.Unmarshal(sig.Payload, &change))
+	return change.Path == path
+}
+
+func TestEngine_AReplacedWatchReportsWhatItHeld(t *testing.T) {
+	root := t.TempDir()
+	engine, sink := newEngine(t)
+	require.NoError(t, engine.Watch(root, "k", nil, []string{"*.a"}))
+
+	writeFile(t, root, "first.txt", "x")
+	require.NoError(t, engine.Watch(root, "k", nil, []string{"*.b"}))
+
+	awaitPath(t, sink, "first.txt")
+}

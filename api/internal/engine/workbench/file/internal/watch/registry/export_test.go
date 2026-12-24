@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/char2cs/crowbar/api/internal/domain/filechange"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
@@ -61,6 +62,22 @@ func (r *Recorder) WaitFor(
 	}
 }
 
+func (r *Recorder) Await(
+	match func(filechange.Event) bool,
+	deadline <-chan time.Time,
+) bool {
+	for {
+		if _, found := r.Find(match); found {
+			return true
+		}
+		select {
+		case <-r.pulse:
+		case <-deadline:
+			return false
+		}
+	}
+}
+
 func PathIs(
 	rel string,
 ) func(filechange.Event) bool {
@@ -76,6 +93,8 @@ func (p *StubProc) Start(
 ) error {
 	return nil
 }
+
+func (p *StubProc) Retire() {}
 
 func (p *StubProc) Stop() { p.Stops++ }
 
