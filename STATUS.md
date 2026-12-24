@@ -1,5 +1,5 @@
-WORKING final checks (QUESTION faults 1 and 6 open, see below)
-2026-12-24T20:19Z
+WORKING tonight's cut is a503a06ca; next fault 1 counts question, fault 6, review, checks
+2026-12-24T20:20Z
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -7,13 +7,12 @@ WORKING final checks (QUESTION faults 1 and 6 open, see below)
 | 2 stale conflict note | the page kept the outcome of an aborted merge | 6e9c90d5a | change/reader_test.go, status/revision_test.go, merge-card.test.tsx | yes: conflict note appears, goes when the parent is fixed; rebase shows the error | fixed, pushed; plus 7e0f00adf: an attempt that conflicts where git names no standing conflict answers with an error (LEAD answer) |
 | 3 stale branch name (.git file) | the file watcher saw only the folder tree; HEAD lives in the linked git dir | 2c02e547f | workbench/file/engine_test.go TestEngine_WatchFolderHearsTheHeadOfAGitDirElsewhere | yes (sidebar subtitle data the app serves; web shell draws no sidebar) | fixed, pushed |
 | 4 mode change in Review | outline dropped old/new mode; the diff library parses but never draws them | 1a0554d1c | diff/scan/outline_scan_test.go, file-header-meta.test.tsx, review-placeholder.test.ts | yes: Review headers | fixed, pushed |
-| 5 Delete Repo title cut | the name was in the one-line window title | c3c93eac0 | removerepo/remove-repo-modal.test.tsx, remove-repo-copy.test.ts | yes: window wraps the name | fixed, pushed |
+| 5 Delete Repo title cut | the name was in the one-line window title | c3c93eac0 | removerepo/remove-repo-modal.test.tsx, remove-repo-copy.test.ts | yes: window wraps the name | fixed, pushed; a503a06ca keeps Delete disabled until the name shows (test in remove-repo-modal.test.tsx, not re-seen in the app) |
 | 6 thread slot when folder goes | a detached folder keeps its threads; web and desktop hoist them to Space level with their in-folder order | none | none | n/a | not changed: QUESTION below |
 
 Cost of the conflict check (10,000 files, 50 changed on each side, tmpfs): git merge-tree median 10 ms (max 23 ms) as a host process. It runs once per card read (git.status action) of a branch that has a parent and commits, and once after an aborted merge attempt. Never on a folder refresh.
 
-QUESTION (fault 1): the content check (about 12 ms) runs for card and review reads only, not on folder refresh (5 ms budget). After a revert the sidebar line counts therefore stay as for a merged branch while the card offers the merge. Acceptable, or should the refresh pay for it on squash-merged branches?
-
-QUESTION (fault 6): the order belongs to the engine (api/internal/domain/folder/tree). Smallest design: Tree.Children counts a thread of a detached folder as a row of that folder's parent at the folder's order (the thread keeps folderId and its in-folder order for reattach; several threads of one folder sort by that order), thread views report the drawn order, and detach and reattach publish the affected thread placements. Web and desktop sorting stay as they are. It is not small: move positions at that level and publication both change. Build it as described?
-
 Seen while verifying, not changed: with the web shell on a separate dev server, the daemon answers 403 to the sandboxed extension frame's asset requests (Origin: null); it was bypassed in the test browser only.
+
+For tonight: a503a06ca is the branch head at the cut (faults 1 to 5). Not yet run on it: make verify, make build, wire-check, rabbyte, flows, fresh review.
+Lead points taken: fault 1 counts (find the per-commit-pair place, ask before building), fault 6 (build as described, pushed only when complete), after tonight: merge-tree check under rebase strategy, "Nothing was changed" when the abort failed.
