@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import type { HostedSpace } from '@/core/entities/hosted-space'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
@@ -159,6 +160,20 @@ describe('MobileShell', () => {
     })
     expect(screen.queryByRole('navigation', { name: 'Chats' })).toBeNull()
     resetWindowPaneStoreForTests()
+  })
+
+  it('shows the build readout in the browser’s chat list while it is on', () => {
+    useSettingsStore.setState((state) => {
+      state.settings.buildReadout = true
+      state.settings.buildBadgeOverride = 'beta'
+    })
+    render(<MobileShell />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open chat list' }))
+    expect(screen.getByText('beta 0.0.0-beta.1')).toBeInTheDocument()
+    useSettingsStore.setState((state) => {
+      state.settings.buildReadout = false
+      state.settings.buildBadgeOverride = 'auto'
+    })
   })
 
   it('closes the browser’s chat list without choosing', () => {

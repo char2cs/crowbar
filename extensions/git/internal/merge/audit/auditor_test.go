@@ -153,6 +153,17 @@ func (unreadableFiles) Stat(string) (
 	return port.Entry{}, errUnreadable
 }
 
+func (unreadableFiles) Read(
+	string,
+	uint64,
+	uint32,
+) (
+	data []byte,
+	err error,
+) {
+	return nil, errUnreadable
+}
+
 func TestWorkAtRiskFailsWhenTheCheckoutCannotBeRead(t *testing.T) {
 	f := mergedisk.NewFixture(t, fake.NewRepo(t))
 	dirtyChild(f)
@@ -180,6 +191,17 @@ func (diskStat) Stat(path string) (
 ) {
 	_, err = os.Stat(path)
 	return port.Entry{}, err
+}
+
+func (diskStat) Read(
+	path string,
+	_ uint64,
+	_ uint32,
+) (
+	data []byte,
+	err error,
+) {
+	return os.ReadFile(path)
 }
 
 type rewordedGit struct {
@@ -241,6 +263,35 @@ func readText(
 		t.Fatal(err)
 	}
 	return string(content)
+}
+
+func TestWorkAtRiskIsUnknownWhenTheWorktreeRecordCannotBeRead(t *testing.T) {
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
+	dirtyChild(f)
+	admin := strings.TrimSpace(strings.TrimPrefix(readText(t, filepath.Join(f.Child(), ".git")), "gitdir:"))
+	lock(t, filepath.Dir(admin))
+	risk, err := f.Service().WorkAtRisk(audit.RiskRequest{Repo: f.Parent(), Worktree: f.Child()})
+	if err == nil {
+		t.Fatalf("risk = %+v for work git could not look at", risk)
+	}
+}
+
+func lock(
+	t *testing.T,
+	dir string,
+) {
+	t.Helper()
+	if err := os.Chmod(dir, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chmod(dir, 0o700); err != nil {
+			t.Error(err)
+		}
+	})
+	if _, err := os.ReadDir(dir); err == nil {
+		t.Skip("file permissions are not enforced here")
+	}
 }
 
 func TestWorkAtRiskStillBlocksWhenOnlySomethingInsideIsBroken(t *testing.T) {

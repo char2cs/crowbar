@@ -317,6 +317,17 @@ func (diskFiles) Stat(path string) (
 	return cliport.Entry{}, err
 }
 
+func (diskFiles) Read(
+	path string,
+	_ uint64,
+	_ uint32,
+) (
+	data []byte,
+	err error,
+) {
+	return os.ReadFile(path)
+}
+
 type fixedStrategy struct{}
 
 func (fixedStrategy) Strategy(string) (

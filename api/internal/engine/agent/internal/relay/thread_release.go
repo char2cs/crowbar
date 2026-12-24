@@ -76,17 +76,8 @@ func (r *threadRelease) forgetTranscript(
 		slog.WarnContext(ctx, "agent: forget a deleted thread's transcript", "thread_id", threadID, "err", err)
 		return
 	}
-	for _, ref := range refs {
-		r.collect(ctx, ref)
-	}
-}
-
-func (r *threadRelease) collect(
-	ctx context.Context,
-	ref string,
-) {
-	if err := r.blobs.Collect(ctx, ref); err != nil {
-		slog.WarnContext(ctx, "agent: remove a deleted thread's tool output", "ref", ref, "err", err)
+	if err := r.blobs.Collect(ctx, refs...); err != nil {
+		slog.WarnContext(ctx, "agent: remove a deleted thread's tool output", "thread_id", threadID, "err", err)
 	}
 }
 

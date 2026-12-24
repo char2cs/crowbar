@@ -23,6 +23,7 @@ const (
 	headRef     = "HEAD"
 	localPrefix = "refs/heads/"
 	excludeFlag = "--exclude="
+	gitDirLabel = "gitdir: "
 )
 
 func (m auditor) WorkAtRisk(req RiskRequest) (
@@ -97,15 +98,27 @@ func (m auditor) orphaned(
 	cause error,
 ) bool {
 	var failed *cli.GitError
-	if !errors.As(cause, &failed) {
-		return false
-	}
-	result, err := m.session.Run(req.Worktree, "rev-parse", "--resolve-git-dir", filepath.Join(req.Worktree, ".git"))
-	if err != nil || result.ExitCode == 0 {
+	if !errors.As(cause, &failed) || !m.gitDirGone(req.Worktree) {
 		return false
 	}
 	registered, err := m.registered(req.Repo, req.Worktree)
 	return err == nil && !registered
+}
+
+func (m auditor) gitDirGone(worktree string) bool {
+	link, err := m.session.Text(filepath.Join(worktree, ".git"))
+	if err != nil {
+		return false
+	}
+	dir, named := strings.CutPrefix(strings.TrimSpace(link), gitDirLabel)
+	if !named {
+		return false
+	}
+	if !filepath.IsAbs(dir) {
+		dir = filepath.Join(worktree, dir)
+	}
+	found, err := m.session.Found(dir)
+	return err == nil && !found
 }
 
 func (m auditor) registered(

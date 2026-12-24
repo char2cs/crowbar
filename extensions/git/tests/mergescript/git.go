@@ -22,6 +22,14 @@ type Git interface {
 		result cli.Result,
 		err error,
 	)
+	Read(
+		path string,
+		offset uint64,
+		length uint32,
+	) (
+		data []byte,
+		err error,
+	)
 	Stat(path string) (
 		entry port.Entry,
 		err error,
@@ -106,4 +114,15 @@ func (g *scriptedGit) Stat(path string) (
 		return port.Entry{}, nil
 	}
 	return port.Entry{}, fs.ErrNotExist
+}
+
+func (g *scriptedGit) Read(
+	string,
+	uint64,
+	uint32,
+) (
+	data []byte,
+	err error,
+) {
+	return nil, fs.ErrNotExist
 }

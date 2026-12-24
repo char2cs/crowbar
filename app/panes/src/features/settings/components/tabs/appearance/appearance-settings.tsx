@@ -13,16 +13,6 @@ const THEME_MODE_OPTIONS = [
   { value: 'dark', label: 'Dark' },
 ]
 
-const TAB_LIST_SCOPE_OPTIONS = [
-  { value: 'project', label: 'Current project' },
-  { value: 'all', label: 'Everything on this client' },
-]
-
-const SIDEBAR_POSITION_OPTIONS = [
-  { value: 'left', label: 'Left' },
-  { value: 'right', label: 'Right' },
-]
-
 const ThemeSection = () => (
   <Section title="Theme">
     <ThemeSelectSettingRow
@@ -70,29 +60,10 @@ const TypographySection = () => (
 
 const LayoutSection = () => (
   <Section title="Layout">
-    <SelectSettingRow
-      setting="sidebarPosition"
-      label="Sidebar Position"
-      description="Which side the file sidebar appears on"
-      options={SIDEBAR_POSITION_OPTIONS}
-      width="compact"
-    />
-    <SelectSettingRow
-      setting="tabListScope"
-      label="Tab list"
-      description="Which tabs the strip lists: those of the current project, or every tab open on this client across all projects and hosts"
-      options={TAB_LIST_SCOPE_OPTIONS}
-      width="compact"
-    />
-    <SwitchSettingRow
-      setting="sidebarFollowsFocus"
-      label="Sidebar follows focus"
-      description="Switch the sidebar between Chats, Files and Git as focus moves between chats, editors and diffs."
-    />
     <SwitchSettingRow
       setting="buildReadout"
       label="Build readout"
-      description="Show the build, daemon connection, frame rate and open terminal, agent and workspace counts at the foot of the sidebar, or in the tab strip while it is hidden"
+      description="Show the build, daemon connection, frame rate and open terminal, agent and workspace counts at the foot of the chat list"
     />
   </Section>
 )
