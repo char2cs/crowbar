@@ -54,7 +54,7 @@ func (r Refresher) Refresh(
 	flags := r.ignoredFlagsOnce()
 	for _, at := range targets {
 		if vacant(at, worktrees) {
-			failures = append(failures, r.present(at, pull.State{}))
+			failures = append(failures, r.release(at, listed), r.present(at, pull.State{}))
 			continue
 		}
 		polled, snap, decorateErr := pull.State{}, porcelain.Snapshot{}, listErr
@@ -62,6 +62,21 @@ func (r Refresher) Refresh(
 			polled, snap, decorateErr = r.decorate(at, listed, worktrees, flags)
 		}
 		failures = append(failures, decorateErr, r.sync(at, snap), r.present(at, polled))
+	}
+	return errors.Join(failures...)
+}
+
+func (r Refresher) release(
+	at refresh.Target,
+	listed []spec.Folder,
+) error {
+	threads, err := r.threadsOf(at, listed)
+	if err != nil {
+		return err
+	}
+	var failures []error
+	for _, thread := range threads {
+		failures = append(failures, r.refreshing.Decorations.Release(thread))
 	}
 	return errors.Join(failures...)
 }

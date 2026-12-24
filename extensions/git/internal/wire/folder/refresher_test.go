@@ -48,6 +48,7 @@ type recorder struct {
 	state    pull.State
 	polled   []string
 	emitted  []string
+	released []string
 }
 
 func (r *recorder) Emit(
@@ -93,6 +94,11 @@ func (r *recorder) Refresh(
 	r.calls = append(r.calls, "decorate")
 	r.checkout, r.listed = entry, threads
 	return r.failures["decorate"]
+}
+
+func (r *recorder) Release(thread string) error {
+	r.released = append(r.released, thread)
+	return r.failures["release"]
 }
 
 func (r *recorder) Sync(
@@ -264,7 +270,7 @@ func requireUntouched(
 	t.Helper()
 	asked := []string{}
 	source := &folders{listed: []spec.Folder{hostFolder("f2", treeKey, treePath, "feat")}}
-	run := &recorder{}
+	run := &recorder{threads: map[string][]state.Thread{treeKey: {{ID: "t1"}}}}
 	refresher := wire.NewRefresher(refresh.Refresh{
 		Index:       source,
 		Lister:      lister{entries: entries, asked: &asked},
@@ -280,6 +286,9 @@ func requireUntouched(
 	}
 	if len(run.bases) != 0 {
 		t.Fatalf("status read in a folder that is gone: %v", run.bases)
+	}
+	if !reflect.DeepEqual(run.released, []string{"t1"}) {
+		t.Fatalf("released = %v", run.released)
 	}
 }
 
