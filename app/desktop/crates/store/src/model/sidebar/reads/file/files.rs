@@ -1,9 +1,11 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::path::PathBuf;
 
 use sidebar::{Command, Focus, FolderPhase};
 
 use crate::model::live::HostSlot;
 use crate::model::live::State;
+use crate::model::live::thread_folder::root_of;
 use crate::slots::{OwnerOrder, SlotStore};
 
 pub(crate) fn host_of_followed(state: &State) -> Option<&HostSlot> {
@@ -14,12 +16,16 @@ pub(crate) fn host_of_followed(state: &State) -> Option<&HostSlot> {
         .find(|slot| slot.store.threads.get(chat).is_some())
 }
 
-pub(crate) fn followed_decorations(state: &State) -> Option<(&SlotStore, &str, OwnerOrder)> {
+pub(crate) type FollowedDecorations<'a> = (&'a SlotStore, &'a str, PathBuf, OwnerOrder);
+
+pub(crate) fn followed_decorations(state: &State) -> Option<FollowedDecorations<'_>> {
     let slot = host_of_followed(state)?;
-    let thread = slot.store.threads.get(state.panels.chat.as_deref()?)?;
+    let chat = state.panels.chat.as_deref()?;
+    let thread = slot.store.threads.get(chat)?;
+    let root = root_of(&slot.store, chat)?;
     let entries = slot.extensions.entries();
     let order = OwnerOrder::of(entries.iter().map(|entry| entry.id.as_str()));
-    Some((&slot.slots, thread.space_id.as_str(), order))
+    Some((&slot.slots, thread.space_id.as_str(), root, order))
 }
 
 pub(crate) fn panel_stamp(state: &State) -> u64 {

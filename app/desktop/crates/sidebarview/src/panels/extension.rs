@@ -11,9 +11,9 @@ use panel_watch::PanelWatch;
 use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, canvas, div,
 };
-use sidebar::{ExtensionPanel, Mode};
+use sidebar::{ExtensionPanel, Mode, Visibility};
 
-use crate::sidebar::Sidebar;
+use crate::sidebar::{Event, Sidebar};
 
 impl Sidebar {
     pub(crate) fn extension_panel(
@@ -34,6 +34,15 @@ impl Sidebar {
             .into_any_element()
     }
 
+    pub(crate) fn withdraw_panel(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.panel_bounds.clear() {
+            cx.emit(Event::PanelPlaced);
+        }
+    }
+
     pub fn choose_first_panel(
         &mut self,
         cx: &mut Context<'_, Self>,
@@ -49,6 +58,10 @@ impl Sidebar {
         let Mode::Extension(panel) = self.shown_mode() else {
             return None;
         };
+        let closed = self.panel.visibility() == Visibility::Closed;
+        if closed && !self.peek.is_wanted() {
+            return None;
+        }
         let bounds = self.panel_bounds.last()?;
         let listed = self.data.extension_panels();
         let entry = listed.into_iter().find(|listed| listed.panel == panel)?;
@@ -63,6 +76,7 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
+    use gpui::{Bounds, size};
     use sidebar::{PanelContext, PanelEntry};
 
     use super::*;
@@ -116,6 +130,31 @@ mod tests {
         let (_, bare, cx) = open(cx, DemoShell::reference());
         bare.update(cx, Sidebar::choose_first_panel);
         assert_eq!(bare.read_with(cx, |this, _| this.shown_mode()), Mode::Chats);
+    }
+
+    #[gpui::test]
+    fn a_hidden_sidebar_has_no_slot_until_it_is_painted_again(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, data());
+        sidebar.update(cx, |this, cx| this.set_mode(changes(), cx));
+        cx.run_until_parked();
+        sidebar.update_in(cx, Sidebar::toggle);
+        cx.run_until_parked();
+        assert_eq!(sidebar.read_with(cx, |this, _| this.panel_hole()), None);
+        sidebar.update_in(cx, Sidebar::toggle);
+        cx.run_until_parked();
+        assert!(sidebar.read_with(cx, |this, _| this.panel_hole()).is_some());
+    }
+
+    #[gpui::test]
+    fn a_card_sliding_out_of_a_hidden_sidebar_leaves_no_slot(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open(cx, data());
+        sidebar.update(cx, |this, cx| this.set_mode(changes(), cx));
+        cx.run_until_parked();
+        sidebar.update_in(cx, Sidebar::toggle);
+        cx.run_until_parked();
+        let last = Bounds::new(point(px(-90.0), px(0.0)), size(px(90.0), px(90.0)));
+        sidebar.update(cx, |this, _| this.panel_bounds.place(last));
+        assert_eq!(sidebar.read_with(cx, |this, _| this.panel_hole()), None);
     }
 
     #[gpui::test]

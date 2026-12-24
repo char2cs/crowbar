@@ -10,6 +10,7 @@ import (
 
 const (
 	idScreen          = "screen"
+	idBackend         = "backend"
 	idTheme           = "theme"
 	idModal           = "modal"
 	idPopover         = "popover"
@@ -18,12 +19,16 @@ const (
 	prefixTree        = "tree:"
 	prefixTab         = "tab:"
 	prefixToast       = "toast:"
+	prefixSaid        = "toast-said:"
 	prefixField       = "modal-field:"
 	prefixRowActivity = "tree-activity:"
 )
 
 func (s State) Listing() (elements []observe.Element) {
 	elements = append(elements, element(idScreen, s.Screen, nil), element(idTheme, s.Theme, nil))
+	if s.Backend != "" {
+		elements = append(elements, element(idBackend, s.Backend, nil))
+	}
 	for _, host := range s.Hosts {
 		elements = append(elements, element(prefixHost+host.Name, host.State, nil))
 	}
@@ -39,6 +44,7 @@ func (s State) Listing() (elements []observe.Element) {
 	}
 	for index, toast := range s.Toasts {
 		elements = append(elements, element(prefixToast+strconv.Itoa(index), toast.Text, []string{toast.Kind}))
+		elements = append(elements, element(prefixSaid+toast.Text, toast.Text, []string{toast.Kind}))
 	}
 	if s.Modal != nil {
 		elements = append(elements, element(idModal, s.Modal.Name, nil))

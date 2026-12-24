@@ -4,6 +4,7 @@ use layout::Command;
 use panehost::Offer;
 use protocol::{PaneId, Params};
 use sidebar::{ExtensionPanel, Mode};
+use store::extensions::ActionTarget;
 
 use crate::panes::strip::tracking::focus::focused_chat::focused_chat;
 use crate::panes::strip::tracking::focus::tab_context::tab_context;
@@ -71,8 +72,12 @@ impl ShellView {
             let chat = followed.as_deref()?;
             self.data.chat_owned_folder(chat).map(|owned| owned.folder)
         });
-        let when = self.declared_when(command);
-        holds(&when, followed.as_deref(), folder.as_deref())
+        let target = ActionTarget {
+            space: Some(self.state.space()),
+            thread: followed,
+            folder,
+        };
+        target.satisfies(&self.declared_when(command))
     }
 
     fn viewed_folder(&self) -> Option<String> {
@@ -122,18 +127,6 @@ impl ShellView {
     }
 }
 
-fn holds(
-    when: &str,
-    followed: Option<&str>,
-    folder: Option<&str>,
-) -> bool {
-    match when {
-        "thread" => followed.is_some(),
-        "folder" => folder.is_some(),
-        _ => true,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use daemonapi::FakeDaemon;
@@ -141,7 +134,6 @@ mod tests {
     use keymap::ExtensionCommand;
     use protocol::Params;
 
-    use super::holds;
     use crate::panes::strip::tracking::focus::focused_chat::focused_chat;
     use crate::panes::surface::kinds::core::core_panes::CHAT;
     use crate::panes::surface::kinds::core::core_panes::{FOLDER_ID, folder_type};
@@ -156,31 +148,6 @@ mod tests {
         ("thread", false, 0),
         ("space", false, 1),
     ];
-
-    type Standing = (&'static str, bool, bool, bool);
-
-    const RULES: [Standing; 7] = [
-        ("space", false, false, true),
-        ("thread", false, false, false),
-        ("thread", true, false, true),
-        ("folder", false, false, false),
-        ("folder", true, false, false),
-        ("folder", true, true, true),
-        ("", false, false, true),
-    ];
-
-    #[test]
-    fn a_when_holds_as_it_does_for_a_command_that_posts() {
-        for (when, followed, owns, offered) in RULES {
-            let followed = followed.then_some("c");
-            let folder = owns.then_some("f");
-            assert_eq!(
-                holds(when, followed, folder),
-                offered,
-                "{when} {followed:?}"
-            );
-        }
-    }
 
     fn count(
         opened: &Opened,

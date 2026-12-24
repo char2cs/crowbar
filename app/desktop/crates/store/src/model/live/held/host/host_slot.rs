@@ -5,6 +5,7 @@ use crate::extensions::HostExtensions;
 use crate::model::live::held::entities::Entities;
 use crate::model::live::held::host::host_spec::HostSpec;
 use crate::model::live::held::host::link_state::LinkState;
+use crate::model::live::held::host::outage::Outage;
 use crate::slots::SlotStore;
 
 #[derive(Debug)]
@@ -15,6 +16,7 @@ pub(crate) struct HostSlot {
     pub(crate) slots: SlotStore,
     pub(crate) extensions: Arc<HostExtensions>,
     pub(crate) link: LinkState,
+    pub(crate) outage: Outage,
     pub(crate) terminal_threads: bool,
     pub(crate) provider_icons: BTreeMap<String, String>,
     pub(crate) snapshot_failures: u32,
@@ -33,6 +35,7 @@ impl HostSlot {
             slots: SlotStore::default(),
             extensions,
             link: LinkState::default(),
+            outage: Outage::default(),
             terminal_threads: false,
             provider_icons: BTreeMap::new(),
             snapshot_failures: 0,

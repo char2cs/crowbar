@@ -205,7 +205,7 @@ mod tests {
     use crate::panes::surface::content::setting::settings_lookup::is_settings;
     use crate::shell::dialogs::modal::modal_runner::test_support::opening;
     use crate::shell::shell_view::test_support::{
-        Opened, SPACE, listed, open_shell_to, panes_of, run, tell_shell,
+        Opened, PLACED, SPACE, listed, open_shell_to, panes_of, run, tell_shell,
     };
     use crate::system::test_support::GIT_REVIEW;
 
@@ -244,6 +244,43 @@ mod tests {
             shell.serve_pane_modal(vec![event], window, cx);
         });
         opened.window.run_until_parked();
+    }
+
+    fn heading(opened: &Opened) -> Option<String> {
+        opened.shell.read_with(&opened.window, |shell, cx| {
+            let (modal, _) = shell.pane_modal.as_ref()?;
+            Some(modal.read(cx).heading_text())
+        })
+    }
+
+    fn named_by_its_page(opened: &mut Opened) {
+        let register = PaneFrame::Register {
+            type_id: protocol::PaneTypeId::new("ext.git.discard").unwrap(),
+            sdk: protocol::SDK_VERSION,
+        };
+        tell_shell(opened, (&page(), register));
+        let title = PaneTitle::new("Discard feature/a").unwrap();
+        tell_shell(opened, (&page(), PaneFrame::SetTitle { title }));
+    }
+
+    #[gpui::test]
+    fn a_dialog_s_page_and_its_title_end_with_the_dialog(cx: &mut TestAppContext) {
+        let mut opened = listed(cx);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.pane_area.placement = Some((webview::ParentWindow::X11(9), PLACED));
+            shell.refresh(cx);
+        });
+        opened.window.run_until_parked();
+        let before = opened.mock.live_views().len();
+        open(&mut opened, &opening(None, None));
+        named_by_its_page(&mut opened);
+        assert_eq!(heading(&opened).as_deref(), Some("Discard feature/a"));
+        assert_eq!(opened.mock.live_views().len(), before + 1, "one page");
+        page_says(&mut opened, (&page(), None));
+        assert_eq!(opened.mock.live_views().len(), before, "destroyed");
+        open(&mut opened, &opening(None, None));
+        assert_eq!(heading(&opened).as_deref(), Some("Discard"));
+        assert_eq!(opened.mock.live_views().len(), before + 1, "a new one");
     }
 
     #[gpui::test]

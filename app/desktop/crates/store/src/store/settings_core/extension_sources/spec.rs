@@ -1,15 +1,18 @@
 use settings::ExtensionSpec;
 
-use crate::extensions::{EntryView, HostExtensions, SettingDecl};
+use crate::extensions::{EntryView, HostExtensions, Installed, SettingDecl};
 
 pub(super) fn spec_on(
     extensions: &HostExtensions,
-    entry: &EntryView,
+    installed: &Installed,
     active: Option<&str>,
 ) -> ExtensionSpec {
-    spec_of(entry, |decl| {
-        extensions.is_reset(&decl.key, decl.space_of(active).as_deref())
-    })
+    let is_reset =
+        |decl: &SettingDecl| extensions.is_reset(&decl.key, decl.space_of(active).as_deref());
+    match installed {
+        Installed::Declared(entry) => spec_of(entry, is_reset),
+        Installed::Unread(entry) => spec_of(entry, is_reset).undeclared(),
+    }
 }
 
 pub(super) fn spec_of(

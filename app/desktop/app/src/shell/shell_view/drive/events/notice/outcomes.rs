@@ -22,16 +22,6 @@ type Hovers = Vec<(PaneId, bool)>;
 const EXTENSION_SETTINGS: &str = "settings.extensions.";
 
 impl ShellView {
-    fn focus_pages(
-        &mut self,
-        focused: Vec<PaneId>,
-        cx: &mut Context<'_, Self>,
-    ) {
-        for pane in focused {
-            self.apply_guarded(vec![Command::FocusPane { pane }], cx);
-        }
-    }
-
     fn follow_pages(
         &mut self,
         (focused, opens): (Vec<PaneId>, Vec<Command>),
@@ -51,7 +41,7 @@ impl ShellView {
         if opens.is_empty() {
             return;
         }
-        self.state.apply(opens);
+        self.state.apply_unasked(opens);
         self.refresh(cx);
     }
 

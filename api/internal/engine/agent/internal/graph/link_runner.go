@@ -19,7 +19,7 @@ func linkRunner(
 ) {
 	built.Runner = runner.NewRunner(
 		built.Ingest.Exiting, ports.Ledger, built.Live.Table, built.Live.Conns, built.Live.Attached, built.Live.Surfaces,
-		built.Live.Locks, ports.Terminal, relay.NewInjectionRecords(built.Injections),
+		built.Live.Locks, ports.Terminal, relay.NewInjectionRecords(built.Injections, built.Spawn.Injector, ports.LedgerOwners),
 		built.Desk.ReleaseRunner, relay.NewSnapshotTouch(&built.Changes),
 	)
 	built.Stop = runner.NewStopStages(
@@ -44,7 +44,7 @@ func linkRunner(
 		ports.BinPath, ports.Ledger, ports.Paths, ports.Terminal, ports.HookURL, ports.PromptTexts, built.Agents,
 		built.Live.Conns, built.Live.Table, built.Live.Surfaces, built.Live.Holds, built.Live.Phases,
 		relay.NewSnapshotTouch(&built.Changes), built.Records, built.Following, built.Provider.Choices, built.Lookup,
-		built.Feeds.Handoff, relay.NewInjectionRecords(built.Injections), built.Levels, built.Spawn.Injector,
+		built.Feeds.Handoff, relay.NewInjectionRecords(built.Injections, built.Spawn.Injector, ports.LedgerOwners), built.Levels, built.Spawn.Injector,
 		built.Runner.Dirs, built.Runner.Losses, built.Runner.Exits, built.Runner.Retirer, built.Sessions.Origin,
 		built.Ingest.Hook, built.Desk.Await, built.Sigils.Guard, built.Runner.Closing.ClaimEnd,
 		built.Termwait.Wake, built.Thread.SetSelection,

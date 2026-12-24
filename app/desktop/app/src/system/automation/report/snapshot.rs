@@ -15,6 +15,7 @@ use crate::system::automation::report::snapshot::outline::file_entry::FileEntry;
 use crate::system::automation::report::snapshot::outline::sidebar_entry::SidebarEntry;
 use crate::system::automation::report::snapshot::outline::space_entry::SpaceEntry;
 use crate::system::automation::report::snapshot::outline::tree_entry::TreeEntry;
+use crate::system::automation::report::snapshot::overlay::backend::Backend;
 use crate::system::automation::report::snapshot::overlay::screen::Screen;
 use crate::system::automation::report::snapshot::overlay::toast_entry::ToastEntry;
 use crate::system::automation::report::snapshot::settings::settings_entry::SettingsEntry;
@@ -33,6 +34,7 @@ const NOT_THE_SHELL: &str = "the driven window is not the shell";
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub(crate) struct Snapshot {
     screen: Screen,
+    backend: Backend,
     hosts: Vec<HostEntry>,
     spaces: Vec<SpaceEntry>,
     tree: Vec<TreeEntry>,
@@ -100,6 +102,7 @@ fn take(
     let chat = focused_chat(layout, &space);
     Snapshot {
         screen: Screen::of(sources.cover, sources.data.projects_load()),
+        backend: Backend::of(sources.connection),
         hosts: HostEntry::listed(&view),
         spaces: SpaceEntry::listed(&view),
         tree: TreeEntry::listed(&view, (&folds, chat.as_deref())),

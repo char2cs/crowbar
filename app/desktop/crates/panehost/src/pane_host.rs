@@ -197,13 +197,15 @@ impl PaneHost {
         self.focused.clone_from(&snapshot.focused);
         let keyboard = match snapshot.overlays.covered {
             _ if snapshot.overlays.typing => Keyboard::Shell,
-            Covered::Nothing => snapshot.keyboard,
-            _ if snapshot.overlays.spares(snapshot.focused.as_ref()) => snapshot.keyboard,
+            _ if snapshot.overlays.spares(snapshot.focused.as_ref()) => {
+                snapshot.keyboard.in_dialog()
+            },
+            Covered::Nothing => snapshot.keyboard.clone(),
             Covered::Everything | Covered::Areas(_) => Keyboard::Shell,
         };
         let held_by = std::mem::replace(&mut self.keyboard, keyboard);
         failures.note(self.route_activation(snapshot.layout));
-        failures.note(self.settle_keyboard(held_by));
+        failures.note(self.settle_keyboard(&held_by));
         SyncReport {
             events,
             failure: failures.into_first(),

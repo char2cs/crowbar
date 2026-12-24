@@ -5,6 +5,7 @@ use ui::{Appearance, Surface, Theme};
 const THEME_TYPE: &str = "theme-type";
 const RADIUS: &str = "radius";
 const FONT: &str = "font";
+const FONT_MONO: &str = "font-mono";
 const HALF_STEP: f32 = 0.5 / 255.0;
 
 fn type_name(appearance: Appearance) -> &'static str {
@@ -51,7 +52,8 @@ pub(crate) fn tokens_of(theme: Theme) -> protocol::Result<ThemeTokens> {
     let named = ThemeTokens::default()
         .with(THEME_TYPE, type_name(theme.appearance()))?
         .with(RADIUS, format!("{}px", f32::from(ui::radius::LG)))?
-        .with(FONT, format!("\"{}\", sans-serif", theme.ui_family()))?;
+        .with(FONT, format!("\"{}\", sans-serif", theme.ui_family()))?
+        .with(FONT_MONO, format!("\"{}\", monospace", theme.mono_family()))?;
     colours
         .into_iter()
         .try_fold(named, |tokens, (name, color)| {
@@ -97,7 +99,12 @@ mod tests {
 
     #[test]
     fn the_tokens_are_the_css_variables_the_pane_page_reads() {
-        let tokens = tokens_of(Theme::default().with_mode(ThemeMode::Light)).unwrap();
+        let tokens = tokens_of(
+            Theme::default()
+                .with_mode(ThemeMode::Light)
+                .with_mono_family("Fira Code"),
+        )
+        .unwrap();
         let cases = [
             ("theme-type", "light"),
             ("primary", "#606c38"),
@@ -114,6 +121,7 @@ mod tests {
             ("accent", "#606c38"),
             ("radius", "10px"),
             ("font", "\"Cal Sans UI\", sans-serif"),
+            ("font-mono", "\"Fira Code\", monospace"),
             ("editor-selection", "#606c3833"),
             ("brand", "#606c38"),
         ];

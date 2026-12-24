@@ -9,7 +9,7 @@ use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::phase::stage::Stage;
-use crate::pane_host::reconcile::{Keyboard, Overlays, VisiblePane};
+use crate::pane_host::reconcile::{Overlays, VisiblePane};
 use crate::pane_host::slot::{BLANK_URL, Request};
 use crate::pane_host::slot::{Id, Slot};
 use crate::pane_host::slot::{first_url, is_browser};
@@ -44,7 +44,7 @@ impl PaneHost {
         pane: &PaneId,
         slot: &Slot,
     ) -> Result<()> {
-        let holds = self.keyboard == Keyboard::Pane && self.focused.as_ref() == Some(pane);
+        let holds = self.keyboard.page(self.focused.as_ref()) == Some(pane);
         if !holds {
             return Ok(());
         }

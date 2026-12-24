@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"container/list"
 	"context"
 	"errors"
 	"fmt"
@@ -25,9 +26,10 @@ type writer struct {
 	clock func() time.Time
 	reads *reader
 
-	mu      sync.Mutex
-	writers map[string]*chatWriter
-	subs    []Subscriber
+	mu    sync.Mutex
+	chats map[string]*chatWriter
+	idle  *list.List
+	subs  []Subscriber
 }
 
 func (s *writer) Import(
@@ -54,9 +56,8 @@ func (s *writer) importAt(
 	rows []ledgerrow.Row,
 	moved error,
 ) error {
-	w := s.chat(chatID)
-	w.mu.Lock()
-	defer w.mu.Unlock()
+	w, done := s.lock(chatID)
+	defer done()
 	cur, err := s.load(ctx, chatID, w)
 	if err != nil {
 		return err
@@ -120,9 +121,8 @@ func (s *writer) Do(
 	ledger.State,
 	error,
 ) {
-	w := s.chat(chatID)
-	w.mu.Lock()
-	defer w.mu.Unlock()
+	w, done := s.lock(chatID)
+	defer done()
 	cur, err := s.load(ctx, chatID, w)
 	if err != nil {
 		return nil, ledger.State{}, err
@@ -170,9 +170,8 @@ func (s *writer) State(
 	ledger.State,
 	error,
 ) {
-	w := s.chat(chatID)
-	w.mu.Lock()
-	defer w.mu.Unlock()
+	w, done := s.lock(chatID)
+	defer done()
 	cur, err := s.load(ctx, chatID, w)
 	if err != nil {
 		return ledger.State{}, err
@@ -185,9 +184,8 @@ func (s *writer) View(
 	chatID string,
 	fn func(ledger.State) error,
 ) error {
-	w := s.chat(chatID)
-	w.mu.Lock()
-	defer w.mu.Unlock()
+	w, done := s.lock(chatID)
+	defer done()
 	cur, err := s.load(ctx, chatID, w)
 	if err != nil {
 		return err
@@ -203,9 +201,8 @@ func (s *writer) Watch(
 	<-chan struct{},
 	error,
 ) {
-	w := s.chat(chatID)
-	w.mu.Lock()
-	defer w.mu.Unlock()
+	w, done := s.lock(chatID)
+	defer done()
 	cur, err := s.load(ctx, chatID, w)
 	if err != nil {
 		return ledger.State{}, nil, err
@@ -220,9 +217,8 @@ func (s *writer) Forget(
 	ctx context.Context,
 	chatID string,
 ) error {
-	w := s.chat(chatID)
-	w.mu.Lock()
-	defer w.mu.Unlock()
+	w, done := s.lock(chatID)
+	defer done()
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return deleteChat(tx, chatID)
 	})
@@ -232,6 +228,13 @@ func (s *writer) Forget(
 	w.state = nil
 	w.wake()
 	return nil
+}
+
+func (s *writer) Release(chatID string) {
+	w, done := s.lock(chatID)
+	defer done()
+	w.state = nil
+	w.wake()
 }
 
 func deleteChat(
@@ -246,15 +249,56 @@ func deleteChat(
 	return nil
 }
 
-func (s *writer) chat(chatID string) *chatWriter {
+func (s *writer) lock(chatID string) (
+	w *chatWriter,
+	done func(),
+) {
+	w = s.acquire(chatID)
+	w.mu.Lock()
+	return w, func() {
+		w.mu.Unlock()
+		s.release(w)
+	}
+}
+
+func (s *writer) acquire(chatID string) *chatWriter {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	w, ok := s.writers[chatID]
+	w, ok := s.chats[chatID]
 	if !ok {
-		w = &chatWriter{}
-		s.writers[chatID] = w
+		w = &chatWriter{id: chatID}
+		s.chats[chatID] = w
 	}
+	if w.idle != nil {
+		s.idle.Remove(w.idle)
+		w.idle = nil
+	}
+	w.users++
 	return w
+}
+
+func (s *writer) release(w *chatWriter) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	w.users--
+	if w.users > 0 || w.changed != nil {
+		return
+	}
+	if w.state == nil {
+		delete(s.chats, w.id)
+		return
+	}
+	w.idle = s.idle.PushFront(w)
+	s.evict()
+}
+
+func (s *writer) evict() {
+	for s.idle.Len() > idleChats {
+		oldest, ok := s.idle.Remove(s.idle.Back()).(*chatWriter)
+		if ok {
+			delete(s.chats, oldest.id)
+		}
+	}
 }
 
 func (s *writer) subscribers() []Subscriber {

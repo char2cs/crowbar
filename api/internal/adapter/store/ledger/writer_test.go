@@ -2,6 +2,7 @@ package ledger_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -171,4 +172,23 @@ func gaveUpS(
 	return mustRow(t, ledgerrow.KindSessionLost, "", ledgersession.Lost{
 		Provider: provider, SessionID: "S", Reason: ledgersession.ReasonMovedAway, MovedTo: to,
 	})
+}
+
+func TestStore_AWatchedChatStaysHeldHoweverManyOthersPass(t *testing.T) {
+	s := newStore(t)
+	_, _, err := s.Append(t.Context(), "watched", prompt(t, "r1", "a"))
+	require.NoError(t, err)
+	_, changed, err := s.Watch(t.Context(), "watched")
+	require.NoError(t, err)
+
+	for i := range 200 {
+		_, err = s.State(t.Context(), fmt.Sprintf("c%d", i))
+		require.NoError(t, err)
+	}
+
+	assert.True(t, s.HoldsState("watched"))
+	assert.False(t, fired(changed))
+	_, _, err = s.Append(t.Context(), "watched", started(t, "r1"))
+	require.NoError(t, err)
+	assert.True(t, fired(changed))
 }

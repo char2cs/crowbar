@@ -1,7 +1,7 @@
 pub(crate) mod notice;
 mod status;
 
-pub(crate) use notice::connection_notice::ConnectionNotice;
+pub(crate) use notice::connection_notice::{ConnectionNotice, SHOW_DELAY};
 pub(crate) use notice::crash_panel::CrashPanel;
 pub(crate) use notice::notice_act::NoticeAct;
 pub(crate) use notice::projects_failed::ProjectsFailed;

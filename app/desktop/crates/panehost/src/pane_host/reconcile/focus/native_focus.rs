@@ -13,22 +13,17 @@ impl PaneHost {
 
     pub(crate) fn settle_keyboard(
         &self,
-        held_by: Keyboard,
+        held_by: &Keyboard,
     ) -> Result<()> {
-        if held_by == self.keyboard {
+        if *held_by == self.keyboard {
             return self.hand_focus_to_native();
         }
         self.apply_keyboard()
     }
 
     fn keyboard_page(&self) -> Option<&Slot> {
-        if self.keyboard != Keyboard::Pane {
-            return None;
-        }
-        let runtime = self
-            .focused
-            .as_ref()
-            .and_then(|pane| self.panes.get(pane))?;
+        let page = self.keyboard.page(self.focused.as_ref())?;
+        let runtime = self.panes.get(page)?;
         if !runtime.is_visible() {
             return None;
         }
@@ -36,9 +31,10 @@ impl PaneHost {
     }
 
     fn hand_focus_to_native(&self) -> Result<()> {
-        let focused = self.focused.as_ref().and_then(|pane| self.panes.get(pane));
-        let page_keeps_it = focused.is_none_or(|runtime| runtime.slot.is_some());
-        if page_keeps_it && self.keyboard == Keyboard::Pane {
+        let page = self.keyboard.page(self.focused.as_ref());
+        let page = page.and_then(|pane| self.panes.get(pane));
+        let page_keeps_it = page.is_none_or(|runtime| runtime.slot.is_some());
+        if page_keeps_it && self.keyboard != Keyboard::Shell {
             return Ok(());
         }
         let holder = self.pool.views().next().map(|(_, handle)| handle);
@@ -60,6 +56,11 @@ mod tests {
     fn the_keyboard_goes_back_to_its_owner() {
         let cases = [
             ("the page holds the keyboard", Keyboard::Pane, Some("focus")),
+            (
+                "a page outside the layout holds it",
+                Keyboard::Panel(PaneId::new("p1").unwrap()),
+                Some("focus"),
+            ),
             (
                 "the shell holds the keyboard",
                 Keyboard::Shell,

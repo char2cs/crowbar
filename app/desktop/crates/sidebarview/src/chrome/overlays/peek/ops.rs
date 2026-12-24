@@ -18,6 +18,9 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) {
         self.slide_peek(0.0, cx);
+        if self.panel.visibility() == Visibility::Closed {
+            self.withdraw_panel(cx);
+        }
     }
 
     pub(crate) fn pointer_left_peek(

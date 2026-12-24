@@ -6,5 +6,6 @@ type Tokens interface {
 	) string
 	MintRelay(
 		relayID string,
+		runnerID string,
 	) string
 }

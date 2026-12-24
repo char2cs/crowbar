@@ -1,0 +1,18 @@
+name: Generated Go sources
+description: Install what generation needs and write the Go sources and test guests the repository does not hold
+runs:
+  using: composite
+  steps:
+    - uses: taiki-e/install-action@v2
+      with:
+        tool: wasm-tools@1.263.0
+    - uses: acifani/setup-tinygo@v2
+      with:
+        tinygo-version: 0.44.0
+        install-binaryen: ${{ runner.os == 'macOS' }}
+    - name: Add the Rust targets the test guests build for
+      shell: bash
+      run: rustup target add wasm32-unknown-unknown wasm32-wasip2
+    - name: Generate the Go sources
+      shell: bash
+      run: make -C api generate

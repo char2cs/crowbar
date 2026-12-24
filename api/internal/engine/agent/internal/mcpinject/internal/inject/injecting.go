@@ -27,6 +27,7 @@ type injecting struct {
 	listenerURL  func() (string, error)
 	relayServers func(ctx context.Context, relayID string) ([]string, error)
 	bindRelay    func(ctx context.Context, relayID string, names []string) error
+	unbindRelay  func(relayID string)
 	writeSecret  func(path string, content []byte) error
 	runnerTokens token.Store
 	relayTokens  token.Store
@@ -40,6 +41,7 @@ func New(
 	listenerURL func() (string, error),
 	relayServers func(ctx context.Context, relayID string) ([]string, error),
 	bindRelay func(ctx context.Context, relayID string, names []string) error,
+	unbindRelay func(relayID string),
 	writeSecret func(path string, content []byte) error,
 	wires func(ctx context.Context, providerID string) (*descriptor.Descriptor, error),
 ) Service {
@@ -49,6 +51,7 @@ func New(
 		listenerURL:  listenerURL,
 		relayServers: relayServers,
 		bindRelay:    bindRelay,
+		unbindRelay:  unbindRelay,
 		writeSecret:  writeSecret,
 		runnerTokens: token.NewStore(),
 		relayTokens:  token.NewStore(),
@@ -129,6 +132,21 @@ func (i *injecting) VerifyRelay(
 	return i.relayTokens.Verify(credential, serverName)
 }
 
+func (i *injecting) Retire(
+	runnerID string,
+) (
+	relayIDs []string,
+) {
+	i.runnerTokens.Retire(runnerID)
+	return i.relayTokens.Retire(runnerID)
+}
+
+func (i *injecting) Unbind(
+	relayID string,
+) {
+	i.unbindRelay(relayID)
+}
+
 func (i *injecting) Release(
 	runnerID string,
 	tmpDir string,
@@ -173,11 +191,12 @@ func (i *injecting) MintRunnerToken(
 
 func (i *injecting) MintRelayToken(
 	relayID string,
+	runnerID string,
 ) (
 	credential string,
 	err error,
 ) {
-	return i.relayTokens.Issue(relayID, relayID, nil)
+	return i.relayTokens.Issue(relayID, runnerID, nil)
 }
 
 func serverURL(

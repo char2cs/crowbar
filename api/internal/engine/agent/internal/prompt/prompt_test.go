@@ -476,6 +476,11 @@ func (emptySweep) OpenChats(
 	return nil, nil
 }
 
+func (emptySweep) Release(
+	string,
+) {
+}
+
 func (emptySweep) CompactingChats(
 	context.Context,
 ) (

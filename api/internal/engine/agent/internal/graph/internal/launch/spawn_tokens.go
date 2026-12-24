@@ -23,8 +23,9 @@ func (s spawnTokens) MintRunner(
 
 func (s spawnTokens) MintRelay(
 	relayID string,
+	runnerID string,
 ) string {
-	token, err := s.injector.MintRelayToken(relayID)
+	token, err := s.injector.MintRelayToken(relayID, runnerID)
 	if err != nil {
 		slog.Error("agent: mint relay token", "relay_id", relayID, "err", err)
 		return ""

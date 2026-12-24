@@ -52,6 +52,7 @@ func TestSnapshotsDecodeTheDriversState(t *testing.T) {
 				{ID: "theme", Text: "light", States: []string{}},
 				{ID: "space:s1", Text: "Crowbar", States: []string{"selected"}},
 				{ID: "toast:0", Text: "Down", States: []string{"error"}},
+				{ID: "toast-said:Down", Text: "Down", States: []string{"error"}},
 				{ID: "modal", Text: "name-prompt", States: []string{}},
 				{ID: "modal-field:name", Text: "logs", States: []string{}},
 			},

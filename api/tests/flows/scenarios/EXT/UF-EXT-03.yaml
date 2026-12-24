@@ -17,9 +17,21 @@ when:
   - only-in: [steady]
     click: {target: flag-workflow-enabled}
   - only-in: [steady]
-    shell-wait: {id: "target:rail-extension-workflow", present: false, deadline: 10s}
+    click: {target: rail-keybindings}
+  - only-in: [steady]
+    shell-wait: {id: "settings-row:workflow.openBoard", present: false, deadline: 10s}
+  - only-in: [steady]
+    click: {target: rail-extension-workflow}
+  - only-in: [steady]
+    shell-wait: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}
+  - only-in: [steady]
+    click: {target: rail-extensions}
   - only-in: [steady]
     click: {target: flag-workflow-enabled}
+  - only-in: [steady]
+    click: {target: rail-keybindings}
+  - only-in: [steady]
+    shell-wait: {id: "settings-row:workflow.openBoard", deadline: 10s}
   - only-in: [steady]
     click: {target: rail-extension-workflow}
   - only-in: [ext-off]
@@ -32,4 +44,4 @@ then:
   - only-in: [ext-off]
     shell: {id: "settings-row:workflow", deadline: 10s}
   - only-in: [ext-off]
-    shell: {id: "target:rail-extension-workflow", present: false, deadline: 10s}
+    shell: {id: "target:rail-extension-workflow", deadline: 10s}

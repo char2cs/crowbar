@@ -5,6 +5,7 @@ mod serving;
 pub(crate) mod settings_core;
 pub(crate) mod spaces;
 
+pub use pair::link_recovery::LinkRecovery;
 pub use pair::local_link::LocalLink;
 pub use pair::pairing::device_offer::DeviceOffer;
 pub use pair::pairing::offer::Offer;

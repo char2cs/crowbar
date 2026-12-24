@@ -1,3 +1,4 @@
+use layout::Command;
 use protocol::PaneId;
 
 use crate::shell::shell_state::ShellState;
@@ -12,8 +13,27 @@ impl ShellState {
             tracing::warn!(%error, "the layout refused to take back an open");
             return;
         }
-        self.keyboard.give_to_pane();
+        self.keyboard.yield_to_pane();
         self.settle();
+    }
+
+    pub(in crate::shell) fn apply_unasked(
+        &mut self,
+        commands: Vec<Command>,
+    ) {
+        if commands.is_empty() {
+            return;
+        }
+        self.run(commands);
+        self.keyboard.yield_to_pane();
+    }
+
+    pub(crate) fn forget_page(
+        &mut self,
+        page: &PaneId,
+    ) {
+        self.titles.retain(|pane| pane != page);
+        self.clear_dirty(page);
     }
 
     pub(crate) fn settle(&mut self) {

@@ -20,8 +20,8 @@ pub use model::sidebar::sidebar_commands::{
 };
 pub use model::sidebar::sidebar_view::SidebarView;
 pub use store::{
-    BrowseEntry, DeviceOffer, FolderBrowse, FolderChoice, FolderListing, Landing, LocalLink, Offer,
-    OfferState, PairingPending, PairingSession, PairingStage, PairingState, Ports, ProjectsLoad,
-    ROOT_PATH, SettingsAdapter, Store, StoredTheme, SystemFonts, remember_space, save_space_theme,
-    space_theme, stored_theme,
+    BrowseEntry, DeviceOffer, FolderBrowse, FolderChoice, FolderListing, Landing, LinkRecovery,
+    LocalLink, Offer, OfferState, PairingPending, PairingSession, PairingStage, PairingState,
+    Ports, ProjectsLoad, ROOT_PATH, SettingsAdapter, Store, StoredTheme, SystemFonts,
+    remember_space, save_space_theme, space_theme, stored_theme,
 };

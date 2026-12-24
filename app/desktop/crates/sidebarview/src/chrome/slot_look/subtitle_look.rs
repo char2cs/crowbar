@@ -1,10 +1,11 @@
 use std::time::Instant;
 
-use gpui::{Div, ParentElement, Pixels, Styled, div};
+use gpui::{Div, InteractiveElement, ParentElement, Pixels, Styled, div};
 use slotview::{Segment, Subtitle};
 use ui::{Motion, Palette};
 
 use super::{Rotation, tone_color};
+use crate::sidebar::SPACE_XS;
 
 pub(crate) fn subtitle_view(
     subtitle: &Subtitle,
@@ -41,6 +42,7 @@ fn slid(
         .left_0()
         .flex()
         .items_center()
+        .gap(SPACE_XS)
         .children(texts)
 }
 
@@ -49,7 +51,9 @@ fn text_of(
     palette: &Palette,
     mono: &'static str,
 ) -> Div {
+    let selector = format!("subtitle-segment-{}", segment.text);
     let text = div()
+        .debug_selector(move || selector)
         .text_color(tone_color(segment.tone, palette))
         .child(segment.text.clone());
     if segment.mono {
@@ -65,7 +69,7 @@ mod tests {
     use ui::{Surface, Theme};
 
     use super::*;
-    use crate::test_support::measure;
+    use crate::test_support::{measure, mount};
 
     fn segment(text: &str) -> Segment {
         Segment {
@@ -103,5 +107,22 @@ mod tests {
     fn the_frame_is_one_line_tall_however_many_lines_rotate(cx: &mut TestAppContext) {
         assert_eq!(height_of(cx, &[line("a")]), 14.0, "one line");
         assert_eq!(height_of(cx, &[line("a"), line("b")]), 14.0, "two");
+    }
+
+    #[gpui::test]
+    fn segments_of_a_line_stand_apart(cx: &mut TestAppContext) {
+        let subtitle = Subtitle::from_items(&[Item::Subtitle {
+            segments: vec![segment("chat"), segment("+3")],
+            priority: 0,
+        }]);
+        let cx = mount(cx, move |_, cx| {
+            let palette = Theme::of(cx).palette(Surface::Chrome);
+            let now = Instant::now();
+            let timing = (Rotation::new(now), now, Motion::of(cx));
+            subtitle_view(&subtitle, timing, (&palette, "mono", px(14.0)))
+        });
+        let first = cx.debug_bounds("subtitle-segment-chat").unwrap();
+        let next = cx.debug_bounds("subtitle-segment-+3").unwrap();
+        assert_eq!(next.left() - first.right(), SPACE_XS);
     }
 }

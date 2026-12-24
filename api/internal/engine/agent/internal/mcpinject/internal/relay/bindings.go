@@ -27,6 +27,14 @@ func (b *bindings) Servers(
 	return slices.Clone(b.names[relayID]), nil
 }
 
+func (b *bindings) Unbind(
+	relayID string,
+) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	delete(b.names, relayID)
+}
+
 func (b *bindings) Bind(
 	_ context.Context,
 	relayID string,

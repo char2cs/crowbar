@@ -1,11 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
-import {
-  createWriteStream,
-  existsSync,
-  mkdtempSync,
-  realpathSync,
-  rmSync,
-} from 'node:fs'
+import { createWriteStream, existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,7 +20,8 @@ const PLATFORM_CHROME =
     ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
     : '/usr/bin/chromium'
 const CHROME = process.env.CROWBAR_E2E_CHROME ?? PLATFORM_CHROME
-const SANDBOX_ARGS = process.platform === 'linux' && process.getuid?.() === 0 ? ['--no-sandbox'] : []
+const SANDBOX_ARGS =
+  process.platform === 'linux' && process.getuid?.() === 0 ? ['--no-sandbox'] : []
 
 function freePort() {
   const server = Bun.listen({
@@ -51,8 +46,7 @@ function alive(pid) {
 function killGroup(child, signal) {
   try {
     process.kill(-child.pid, signal)
-  } catch {
-  }
+  } catch {}
 }
 
 function onceExited(child) {
@@ -117,7 +111,7 @@ export class Instance {
     this.sh('make', ['witbind'], join(REPO_ROOT, 'api'))
     this.sh(
       'go',
-      ['build', '-tags', 'noEmbed', '-o', this.daemonBin(), './cmd/crowbar'],
+      ['build', '-tags', this.daemonTags(), '-o', this.daemonBin(), './cmd/crowbar'],
       join(REPO_ROOT, 'api'),
     )
     this.daemon = daemonClient(`http://127.0.0.1:${this.apiPort}`)
@@ -148,8 +142,19 @@ export class Instance {
       this.daemonBin(),
       ['serve', '--host', `tcp://127.0.0.1:${this.apiPort}`],
       this.runDir,
-      { HOME: join(this.runDir, 'user-home'), PATH: `${join(this.runDir, 'bin')}:/usr/bin:/bin` },
+      this.daemonEnv(),
     )
+  }
+
+  daemonTags() {
+    return 'noEmbed'
+  }
+
+  daemonEnv() {
+    return {
+      HOME: join(this.runDir, 'user-home'),
+      PATH: `${join(this.runDir, 'bin')}:/usr/bin:/bin`,
+    }
   }
 
   async launchApp(route) {
@@ -174,7 +179,10 @@ export class Instance {
   }
 
   async openPage(route) {
-    this.driver = await CdpDriver.attach(this.debugPort, `http://localhost:${this.devPort}/${route}`)
+    this.driver = await CdpDriver.attach(
+      this.debugPort,
+      `http://localhost:${this.devPort}/${route}`,
+    )
     await this.waitShell()
   }
 
@@ -183,9 +191,7 @@ export class Instance {
       'the app shell to mount with its providers listed',
       () =>
         !!document.querySelector('[data-slot="sidebar-wrapper"] [data-workspace-slot]') &&
-        !!document
-          .querySelector('[data-testid="agent-selection-picker"]')
-          ?.textContent.trim(),
+        !!document.querySelector('[data-testid="agent-selection-picker"]')?.textContent.trim(),
       null,
       { timeout: 60_000 },
     )

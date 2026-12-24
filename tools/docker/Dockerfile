@@ -8,12 +8,12 @@ RUN mkdir /dist
 
 FROM web-${WEB} AS web
 
-FROM golang:1.26-bookworm AS git-extension
+FROM golang:1.26-trixie AS git-extension
 ARG WASM_TOOLS_VERSION=1.263.0
 ARG WKG_VERSION=0.16.3
 ARG WIT_BINDGEN_VERSION=0.53.1
 ARG TINYGO_VERSION=0.44.0
-RUN apt-get update && apt-get install -y --no-install-recommends bash make curl ca-certificates nodejs npm python3 \
+RUN apt-get update && apt-get install -y --no-install-recommends bash make curl ca-certificates python3 \
     && curl -fsSL "https://github.com/tinygo-org/tinygo/releases/download/v${TINYGO_VERSION}/tinygo_${TINYGO_VERSION}_$(dpkg --print-architecture).deb" -o /tmp/tinygo.deb \
     && apt-get install -y /tmp/tinygo.deb \
     && rm -rf /tmp/tinygo.deb /var/lib/apt/lists/*
@@ -22,6 +22,9 @@ ENV PATH=/usr/local/cargo/bin:$PATH
 RUN curl -fsSL https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash \
     && cargo-binstall --no-confirm --locked --disable-strategies compile "wasm-tools@${WASM_TOOLS_VERSION}" "wkg@${WKG_VERSION}" "wit-bindgen-cli@${WIT_BINDGEN_VERSION}"
 COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=node:22-trixie-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:22-trixie-slim /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s bun /usr/local/bin/bunx && ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
 WORKDIR /src
 COPY tools/scripts/artifact.sh tools/scripts/artifact.sh
 COPY api/Makefile api/Makefile
@@ -43,13 +46,14 @@ ARG WEB
 
 WORKDIR /build/api
 COPY api/go.mod api/go.sum ./
+COPY api/third_party ./third_party
 RUN go mod download
 
 COPY api/ ./
 COPY tools/scripts/artifact.sh /build/tools/scripts/artifact.sh
 COPY --from=git-extension /src/.artifacts/git /build/.artifacts/git
 COPY --from=git-extension /src/bundled-extensions.lock ./bundled-extensions.lock
-RUN apk add --no-cache bash make && make bundle-git
+RUN apk add --no-cache bash make && make witbind bundle-git
 COPY --from=web /dist ./cmd/crowbar/web/dist
 
 RUN [ "$WEB" = none ] || find cmd/crowbar/web/dist -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.svg' -o -name '*.wasm' -o -name '*.ttf' \) -size +1k -exec gzip -k -n -9 {} +
