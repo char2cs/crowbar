@@ -1,24 +1,9 @@
-use std::fmt::{Debug, Write as _};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use tracing::field::{Field, Visit};
 use tracing::{Event, Level, Metadata, Subscriber, span};
 
 #[derive(Debug, Clone, Default)]
 struct Warnings(Arc<Mutex<Vec<String>>>);
-
-struct Line(String);
-
-impl Visit for Line {
-    fn record_debug(
-        &mut self,
-        field: &Field,
-        value: &dyn Debug,
-    ) {
-        let written = write!(self.0, "{}={value:?} ", field.name());
-        written.expect("a line in memory");
-    }
-}
 
 impl Subscriber for Warnings {
     fn enabled(
@@ -53,10 +38,8 @@ impl Subscriber for Warnings {
         &self,
         event: &Event<'_>,
     ) {
-        let mut line = Line(String::new());
-        event.record(&mut line);
         let mut lines = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        lines.push(line.0);
+        lines.push(format!("{event:?}"));
     }
 
     fn enter(

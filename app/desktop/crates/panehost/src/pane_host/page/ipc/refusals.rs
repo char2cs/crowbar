@@ -169,17 +169,22 @@ mod tests {
         }
     }
 
+    fn warned_about(text: &str) -> Vec<String> {
+        let mut f = started();
+        warnings_of(|| {
+            post(&mut f, text);
+        })
+    }
+
     #[test]
     fn a_refused_frame_leaves_one_warn_line_naming_the_page_and_the_reason() {
         for (name, text, reason) in REFUSED {
-            let mut f = started();
-            let lines = warnings_of(|| {
-                post(&mut f, text);
-            });
-            assert_eq!(lines.len(), 1, "{name}: {lines:?}");
-            for wanted in ["p1", "core.chat", reason] {
-                assert!(lines[0].contains(wanted), "{name}: {wanted} in {lines:?}");
-            }
+            let lines = warned_about(text);
+            let line = lines.join("\n");
+            let named = ["p1", "core.chat", reason]
+                .iter()
+                .all(|wanted| line.contains(wanted));
+            assert!(lines.len() == 1 && named, "{name}: {lines:?}");
         }
     }
 

@@ -1,4 +1,4 @@
-import { asksDismissal, isDialogPane } from '../dialog/escape-dismissal.js'
+import { dialogEscape } from '../dialog/escape-dismissal.js'
 import { fitDisplayText, fitTitle } from '../layout/fit-title.js'
 import type { LifecycleMessage } from './lifecycle-message.js'
 import type { PaneChannel } from './pane-channel.js'
@@ -97,6 +97,8 @@ export class PaneClient {
   private readonly composerAttaches = new Set<Listener<SlotComposerAttach>>()
   private currentParams: PaneParams = {}
   private dismissHandler: (() => boolean | Promise<boolean>) | null = null
+
+  private readonly joinDialog = dialogEscape(() => this.askToDismiss())
 
   constructor(
     private readonly channel: PaneChannel,
@@ -388,9 +390,7 @@ export class PaneClient {
   private dispatch(frame: ShellFrame): void {
     if (frame.kind === 'lifecycle') {
       this.currentParams = frame.params
-      if (frame.event === 'mount' && isDialogPane(frame.paneId)) {
-        window.addEventListener('keydown', this.onEscape)
-      }
+      if (frame.event === 'mount') this.joinDialog(frame.paneId)
       this.lifecycle.forEach((listener) => listener(frame))
     }
     if (frame.kind === 'modal.dismissRequest') this.answerDismissal()
@@ -439,8 +439,7 @@ export class PaneClient {
     }
   }
 
-  private readonly onEscape = (event: KeyboardEvent): void => {
-    if (!asksDismissal(event)) return
+  private askToDismiss(): void {
     if (this.dismissHandler) return this.answerDismissal()
     this.closeModal()
   }

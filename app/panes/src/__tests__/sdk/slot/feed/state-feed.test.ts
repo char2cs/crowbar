@@ -1,33 +1,26 @@
 import { describe, expect, it, vi } from 'vitest'
 import { StateFeed } from '@/sdk/slot/feed/state-feed'
 
+type Step = (feed: StateFeed<number>, listener: (value: number) => void) => unknown
+
+const listen: Step = (feed, listener) => feed.subscribe(listener)
+const leave: Step = (feed, listener) => feed.subscribe(listener)()
+const set =
+  (value: number): Step =>
+  (feed) =>
+    feed.set(value)
+
 describe('StateFeed', () => {
-  it('holds nothing until something is set', () => {
+  it.each([
+    ['nothing before anything is set', [listen], [], undefined],
+    ['each value set', [listen, set(1), set(2)], [1, 2], 2],
+    ['a late listener the value held', [set(1), listen, set(2)], [1, 2], 2],
+    ['a listener that left nothing more', [leave, set(1)], [], 1],
+  ])('tells %s', (_name, steps, told, held) => {
     const feed = new StateFeed<number>()
     const heard = vi.fn()
-    feed.subscribe(heard)
-    expect(feed.current()).toBeUndefined()
-    expect(heard).not.toHaveBeenCalled()
-  })
-
-  it('tells every listener each value, and a late one the value it holds', () => {
-    const feed = new StateFeed<number>()
-    const early = vi.fn()
-    const late = vi.fn()
-    feed.subscribe(early)
-    feed.set(1)
-    feed.subscribe(late)
-    feed.set(2)
-    expect(early.mock.calls).toEqual([[1], [2]])
-    expect(late.mock.calls).toEqual([[1], [2]])
-    expect(feed.current()).toBe(2)
-  })
-
-  it('tells a listener that left nothing more', () => {
-    const feed = new StateFeed<number>()
-    const heard = vi.fn()
-    feed.subscribe(heard)()
-    feed.set(1)
-    expect(heard).not.toHaveBeenCalled()
+    steps.forEach((step) => step(feed, heard))
+    expect(heard.mock.calls.map(([value]) => value)).toEqual(told)
+    expect(feed.current()).toBe(held)
   })
 })

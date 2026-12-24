@@ -88,22 +88,28 @@ mod tests {
             .collect()
     }
 
-    #[test]
-    fn a_sidebar_panel_s_view_is_born_in_the_colour_of_the_column() {
-        let mut f = fixture();
+    type PanelCase = (&'static str, bool, Option<Color>, &'static [Color]);
+
+    const PANEL_CASES: [PanelCase; 2] = [
+        ("born under a known colour", false, Some(COLUMN), &[]),
+        ("live when the colour arrives", true, None, &[COLUMN]),
+    ];
+
+    fn colour_both(f: &mut Fixture) {
         f.host.set_background(SURFACE).unwrap();
         f.host.set_sidebar_background(COLUMN).unwrap();
-        f.sync_panel(Some(panel()));
-        assert_eq!(born(&f), vec![Some(COLUMN)]);
     }
 
     #[test]
-    fn a_live_sidebar_panel_is_repainted_only_by_the_column_s_colour() {
-        let mut f = fixture();
-        f.sync_panel(Some(panel()));
-        f.host.set_background(SURFACE).unwrap();
-        f.host.set_sidebar_background(COLUMN).unwrap();
-        assert_eq!(backgrounds(&f), vec![COLUMN]);
+    fn a_sidebar_panel_s_view_stands_in_the_colour_of_the_column() {
+        for (name, mounted_first, born_in, repainted) in PANEL_CASES {
+            let mut f = fixture();
+            f.sync_panel(mounted_first.then(panel));
+            colour_both(&mut f);
+            f.sync_panel(Some(panel()));
+            let painted = (born(&f), backgrounds(&f));
+            assert_eq!(painted, (vec![born_in], repainted.to_vec()), "{name}");
+        }
     }
 
     fn backgrounds(f: &Fixture) -> Vec<Color> {

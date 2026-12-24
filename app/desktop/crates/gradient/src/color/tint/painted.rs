@@ -82,10 +82,11 @@ mod tests {
     use crate::paint::backdrop::{Backing, Scheme};
     use crate::test_support::theme;
 
+    const CASES: [(Scheme, u8); 2] = [(Scheme::Light, 233), (Scheme::Dark, 19)];
+
     #[test]
     fn behind_the_sidebar_of_a_space_without_dots_is_the_blank_window() {
-        let blank = [(Scheme::Light, 233), (Scheme::Dark, 19)];
-        for (scheme, shade) in blank {
+        for (scheme, shade) in CASES {
             let conditions = Conditions::new(scheme, Backing::Opaque);
             let found = behind_sidebar(&SpaceTheme::default(), conditions);
             assert_eq!(found, Rgb::new(shade, shade, shade), "{scheme:?}");

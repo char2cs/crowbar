@@ -1,6 +1,7 @@
 use std::sync::mpsc::Sender;
 
-use gpui::{AnyWindowHandle, App};
+use gpui::{AnyWindowHandle, App, Context};
+use protocol::PaneId;
 use serde_json::Value;
 
 use crate::shell::shell_view::ShellView;
@@ -83,14 +84,20 @@ fn ask_dialog(
 ) -> Option<webview::Result<()>> {
     let asked = window.update(cx, |root, _, cx| {
         let shell = root.downcast::<ShellView>().ok()?;
-        shell.update(cx, |shell, cx| {
-            let composing = shell.new_thread_pane(cx);
-            let dialog = composing.or_else(|| shell.pane_modal_pane(cx)).cloned();
-            let pane = dialog.or_else(|| Some(shell.sidebar_panel_pane(cx)?.pane))?;
-            shell.pane_host().handle(&pane).ok().map(ask)
-        })
+        shell.update(cx, |shell, cx| ask_page(shell, cx, ask))
     });
     asked.ok().flatten()
+}
+
+fn ask_page(
+    shell: &ShellView,
+    cx: &Context<'_, ShellView>,
+    ask: impl FnOnce(&webview::Handle) -> webview::Result<()>,
+) -> Option<webview::Result<()>> {
+    let composing = shell.new_thread_pane(cx);
+    let dialog = composing.or_else(|| shell.pane_modal_pane(cx)).cloned();
+    let pane = dialog.or_else(|| Some(shell.sidebar_panel_pane(cx)?.pane))?;
+    shell.pane_host().handle(&pane).ok().map(ask)
 }
 
 fn script(wanted: &Value) -> String {
@@ -124,7 +131,6 @@ mod tests {
 
     use gpui::TestAppContext;
     use keymap::ShellCommand;
-    use protocol::PaneId;
 
     use super::*;
     use crate::shell::shell_view::test_support::{

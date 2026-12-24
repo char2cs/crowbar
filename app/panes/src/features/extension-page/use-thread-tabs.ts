@@ -46,14 +46,16 @@ export function useThreadTabs(paneId: string, workspaceId: string) {
   return { offered, onOpenPage }
 }
 
+function showIde(): void {
+  useMobileScreenStore.getState().setFilesOpen(false)
+  useMobileScreenStore.getState().open('ide')
+}
+
 export function usePageOpen(extensionId: string, paneId: string, workspaceId: string) {
   const { onOpenPage } = useThreadTabs(paneId, workspaceId)
   return (typeId: string, params: PaneParams) => {
     const opened = typeId.startsWith(`ext.${extensionId}.`) && onOpenPage(typeId, params)
-    if (opened) {
-      useMobileScreenStore.getState().setFilesOpen(false)
-      useMobileScreenStore.getState().open('ide')
-    }
+    if (opened) showIde()
     return opened
   }
 }
