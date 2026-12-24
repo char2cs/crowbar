@@ -594,6 +594,15 @@
   border-radius: 0;
 }
 
+.rv-composer:focus-within {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 24%, transparent);
+}
+
+.rv-composer .rv-textarea:focus-visible {
+  box-shadow: none;
+}
+
 .rv-composer-footer {
   display: flex;
   align-items: center;
