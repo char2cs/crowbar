@@ -1,0 +1,4 @@
+Lead note 1 (three more items for your area, take 1 before the hunt):
+1. The manifest parser (api/internal/engine/extension/registry/internal/manifest/internal/world/gate.go:13) reads mapping nodes without checking what kind of node it has; a long FuzzParse run finds it. Wanted: every mapping shape YAML allows ends in the normal "invalid manifest" answer. Failing test first, add the seed to the fuzz corpus, then a FuzzParse run of 30 minutes in the background.
+2. When the system's keyring exists but is locked, listing extensions fails altogether (install_service.go:34-36). Wanted: the list and everything that needs no secret works; only reading or saving a secret fails, with a plain sentence.
+3. The FUSE tests (api/tests/flows/fault/slow, storm/internal/disrupt) fail instead of skipping when /dev/fuse may not be opened. Wanted: they skip with that reason, as they do when /dev/fuse is missing.
