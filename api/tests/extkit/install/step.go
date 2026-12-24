@@ -24,11 +24,10 @@ func Removed(
 	if err := EnsureOn(ctx, s, subj); err != nil {
 		return err
 	}
-	_, err := Uninstall(ctx, s, subj.ID)
-	return err
+	return Uninstalled(ctx, s, subj)
 }
 
-func Installed(
+func Added(
 	ctx context.Context,
 	s *session.Session,
 	subj manifest.Subject,
@@ -50,6 +49,9 @@ func Uninstalled(
 	s *session.Session,
 	subj manifest.Subject,
 ) error {
+	if err := Disabled(ctx, s, subj); err != nil {
+		return err
+	}
 	_, err := Uninstall(ctx, s, subj.ID)
 	return err
 }

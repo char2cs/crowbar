@@ -79,6 +79,8 @@ func TestOps(t *testing.T) {
 		{name: "act", method: http.MethodPost, path: "/v1/ext/sample/action", body: map[string]any{"id": "sample.make", "spaceId": "s1"}, wantStatus: http.StatusOK, wantBody: `did-sample.make`},
 		{name: "read the tree", method: http.MethodGet, path: "/v1/spaces/s1/tree", wantStatus: http.StatusOK, wantBody: `"ownerKey":"board-"`},
 		{name: "close the space", method: http.MethodDelete, path: "/v1/spaces/s1", wantStatus: http.StatusAccepted, wantBody: `"state":"accepted"`},
+		{name: "uninstall while it is on", method: http.MethodDelete, path: "/v1/extensions/sample", wantStatus: http.StatusConflict},
+		{name: "disable", method: http.MethodPost, path: "/v1/extensions/sample/disable", wantStatus: http.StatusOK},
 		{name: "uninstall", method: http.MethodDelete, path: "/v1/extensions/sample", wantStatus: http.StatusOK, wantBody: `"state":"removed"`},
 	})
 }

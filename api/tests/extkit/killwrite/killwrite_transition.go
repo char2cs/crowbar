@@ -29,7 +29,7 @@ func transitions(
 		return nil, ErrNoMigrate
 	}
 	return []killwriteTransition{
-		{name: "install", facts: []string{fault.FactExtensionChanged}, ready: install.Removed, fire: install.Installed},
+		{name: "install", facts: []string{fault.FactExtensionChanged}, ready: install.Removed, fire: install.Added},
 		{name: "disable", facts: []string{fault.FactExtensionChanged, fault.FactDecorations}, ready: install.Ensured, fire: install.Disabled},
 		{
 			name:  "uninstall",

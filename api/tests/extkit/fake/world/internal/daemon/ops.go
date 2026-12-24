@@ -39,7 +39,11 @@ func (e *fake) uninstall(
 	w http.ResponseWriter,
 	_ *http.Request,
 ) {
-	e.world.Installed, e.world.Enabled = false, false
+	if e.world.Enabled {
+		e.refuse(w, http.StatusConflict)
+		return
+	}
+	e.world.Installed = false
 	e.commit("extension.changed")
 	e.detachOwned()
 	e.send(w, install.Record{ID: ownerID, State: "removed"})
