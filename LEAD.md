@@ -102,3 +102,8 @@ Lead note (22:04 UTC), FIRST, before step 5: 26702adbeb and 1e8ca29cdb are very 
 4. "Create It Again" (keying.rs:70, rebase(None)) writes unconditionally: when the file is back by then, treat it as changed on disk (read before the write; the remaining instant is accepted).
 After these no path may write without baseVersion except a really new file and an overwrite the person has just confirmed knowing the newest state; list those paths in STATUS.md.
 Then step 5 (restored drafts, Save As) and 6 (seen in the app). Push after 1, after 2 to 4, after 5. Due 22:28 UTC for everything; if one of them will not make it, say so in line 1 at once.
+
+Lead note (22:15 UTC): 6dc9914353 closes fault 1, very good. Its review found two more, take them with faults 2 to 4, tests first:
+5. NEW in 6dc9914353, typing is lost: reloading.rs take_up_disk uses reload(), whose answer replaces the buffer whatever it holds (it only checks the save mark). Told tab, undo to the saved text, then type before the read answers: the new typing is replaced by the disk text. Read through the disk-read path (take_disk_version), which takes it only when still clean and says "conflicted" otherwise.
+6. Older: the disk changes to EXACTLY the text in the dirty tab: disk_text.rs says Kept, note_version keeps the old version, so every Cmd+S and save on close gets 409 without a word. When the read equals the tab's text, mark it saved at that version.
+Order: 5, 6, 2, 3, 4, then step 5 (drafts, Save As), 6 (seen in the app). Push in between. The freeze waits for you; put your honest time in line 1.
