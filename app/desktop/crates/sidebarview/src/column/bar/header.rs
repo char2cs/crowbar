@@ -1,3 +1,4 @@
+mod mark_strip;
 mod sliding_faces;
 mod space_button;
 mod space_marks;
@@ -7,7 +8,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window,
     WindowControlArea, div, px,
 };
-use sidebar::{DockSide, Visibility};
+use sidebar::{DockSide, ProjectId, Visibility};
 
 use crate::column::overview::Shares;
 use crate::sidebar::Sidebar;
@@ -40,11 +41,16 @@ impl Sidebar {
             return strip.into_any_element();
         }
         let shown = self.shown_spaces(cx);
-        let spaces = self.data.projects();
+        let named: Vec<ProjectId> = shown.iter().map(|(id, _)| id.clone()).collect();
+        let room = self
+            .live_width(Self::container_width(window))
+            .max(self.panel.preferred());
+        let reached = space_marks::reach(room, &self.scrolls.marks);
+        let (spaces, total) = self.data.projects_among(reached, &named);
         strip
             .child(self.space_button(&spaces, shown, (window, cx)))
             .child(div().flex_1())
-            .child(self.space_marks(&spaces, (window, cx)))
+            .child(self.space_marks((&spaces, total), (window, cx)))
             .into_any_element()
     }
 
