@@ -1,5 +1,5 @@
-WORKING final checks on d99ee62f2
-2026-12-24 20:56 UTC
+WORKING flows-pr on 79e8a0be7
+2026-12-24 21:13 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ WORKING final checks on d99ee62f2
 | f | the next prompt is already refused in words (f4f73c9d7), as develop | none | | done: no change (lead answer) |
 | g | the desktop pane bridge (protocol MAX_FRAME_BYTES, 256 KiB) dropped a larger answer in panehost | dae82bc7a | page_calls.rs | done: refused in plain words |
 | h | origin/develop lists a link as a file too (engine/fs/internal/tree: IsDir only); the reverted HI fix broke Open All Files | none | | done: no change (lead answer) |
-| i | three users of one blob store, each checked only itself; thread delete collected nothing | 25b9f5dd1 | adapter_test.go, store_test.go | done as the lead answered; review: one ledger scan per delete, a failed check keeps the blob (e58345c1d) |
+| i | three users of one blob store, each checked only itself; thread delete collected nothing | 25b9f5dd1 | adapter_test.go, store_test.go | done as the lead answered; review: one ledger scan per delete, a failed check keeps the blob (e58345c1d), batched and unreadable rows kept (79e8a0be7) |
 | j | thread data was copied without sync and originals removed before the home was flushed | de4e154c0 | item_test.go | done (found by reading; not reproduced with a real power cut) |
 
 ## (c) notes
