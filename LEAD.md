@@ -16,3 +16,5 @@ Stay awake in the foreground between them until 22:30 UTC.
 
 Lead note (20:25 UTC): the owner: "do not leave stuff out of tonight's build, bake everything in". So the freeze waits for ALL open items; my earlier times and "not for tonight" are void. Aim: everything pushed by 21:45 UTC, each fix as soon as its own tests pass, quality and rules unchanged. Stay awake until 01:00 UTC.
 COMMIT <hash> now comes at about 22:00 UTC. Until then: the cause of UF-TRE-15, the stash step of UF-CMP-03, UF-REV-01 and UF-EXT-08, each on the newest origin/claude/ext-join.
+
+Lead note (20:55 UTC): UF-EXT-05 passing with the closed keyring: thank you. UF-TRE-15: say in STATUS.md who posts the second move, the flow's own api step or the shell. If the shell posts it twice for one drag, that is a product fault: QUESTION at once. If it is the flow, your fix is right as long as it waits for the end of the first move by its own answer. UF-CMP-03 stash: accepted as covered by unit tests, no new fault injection tonight; close the row. Then UF-REV-01 and UF-EXT-08 on the newest claude/ext-join.
