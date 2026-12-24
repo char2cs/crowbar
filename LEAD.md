@@ -73,3 +73,16 @@ Lead note (21:19 UTC): round 2 is excellent, thank you. New work, at once; line 
 2. Leave alone (somebody is in them): editorview/src/document.rs and save/write (D3), panes editor/markdown/rule (MD), panes boot path (WB), engine/workbench/file (VW), extensions/git integrate, branchout, host/folder (MV), rows/forest.rs and space-tree.ts (NG).
 3. Behaviour unchanged, never the checker or a baseline. Push in small steps, each green. macOS-only files: say so in STATUS.md, they are compiled on the Mac.
 4. When the list is empty: run it again on the newest join every time it moves, until 01:00 UTC.
+
+Lead note (21:22 UTC): CHANGE, at once. Tonight's build waits for one thing and you know that code best: the DESKTOP half of the conditional document write. Push what you have of the rule findings if it is green, then drop them (unit D3 takes them over) and do this; line 1 "WORKING conditional write, step N". You alone own save/write, DocumentRequest and editorview::Document from now on. Base: claude/ext-join 565d0d3588, the engine half is in it (d363cab63c):
+READ data: {"authority":"workspace","workspaceId":"T","path":"p","content":"...","version":"<sha256 hex>"}
+PUT /v1/documents/content {"workspaceId":"T","path":"p","content":"...","encoding":"utf8","baseVersion":"<hex>"} answers {"success":true,"data":{...,"version":"<hex>"}}
+HTTP 409 {"success":false,"code":"document_changed","error":"the document changed on disk"}: also when the file is gone or renamed, or a directory stands there. An unreadable file is its own error. Without baseVersion the write is unconditional.
+Steps, each pushed when green, failing test first:
+1. The version sits in Document beside the text the disk held, set by the same answer (read, reload, saved).
+2. Every save and autosave names it; document_changed becomes the EXISTING question for a file changed on disk; an autosave never overwrites and never asks twice. Two quick saves: the second uses the version the first one answered.
+3. A gone file: a manual Save asks before it is made again (your fea07e9c43 is back in the join as b9f2643c71: keep its behaviour, now also when the file vanishes between check and write).
+4. Rename during a save never brings the old file back. (Unit VW makes rename and delete take the engine's lock at the same time.)
+5. Restored drafts keep the version they were based on; Save As and an explicit overwrite name none.
+6. Seen in the app: two editors of the same file (one outside), autosave on.
+No timer, no retry, no second copy of the text. Aim 22:05 UTC. Unclear or bigger than thought: QUESTION in line 1 at once with the step.
