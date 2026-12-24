@@ -63,9 +63,7 @@ fn thread(
     id: &str,
 ) -> Result<Plan, PlanError> {
     match command {
-        Command::NewThread(project) if drafts(state, command) => {
-            plan_draft::home(state, project)
-        },
+        Command::NewThread(project) if drafts(state, command) => plan_draft::home(state, project),
         Command::NewThread(project) => {
             plan_create::home_thread(state, project, id, Surface::Default)
         },

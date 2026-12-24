@@ -94,7 +94,8 @@ mod tests {
         rig.mock.simulate_page(view, event).unwrap();
         let inbox = rig.shell.host().inbox();
         while let Ok(inbound) = inbox.try_recv() {
-            rig.shell.handle_ipc(inbound);
+            let heard = rig.shell.handle_ipc(inbound);
+            rig.shell.apply(heard.opens);
         }
     }
 

@@ -163,14 +163,16 @@ fn draft(
     let mode = Mode::of(mode).ok_or_else(|| sidebar::Error::Refused {
         reason: format!("the new-thread mode {mode:?} is not known"),
     })?;
-    Ok(RowOpening::NewThread(DraftThread {
-        id: String::new(),
-        space: target.project.clone(),
-        folder: target.folder.clone(),
-        parent: String::new(),
-        mode,
-    }
-            .placed()))
+    Ok(RowOpening::NewThread(
+        DraftThread {
+            id: String::new(),
+            space: target.project.clone(),
+            folder: target.folder.clone(),
+            parent: String::new(),
+            mode,
+        }
+        .placed(),
+    ))
 }
 
 #[cfg(test)]
