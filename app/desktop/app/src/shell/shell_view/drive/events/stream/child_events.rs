@@ -1,6 +1,6 @@
 use std::slice;
 
-use gpui::{Context, Entity, Subscription, Window};
+use gpui::{App, Context, Entity, Subscription, Window};
 use keymap::ShellCommand;
 use layout::Command;
 use layoutview::{LayoutEvent, LayoutView};
@@ -54,7 +54,7 @@ impl ShellView {
             cx.observe_window_appearance(window, |this, window, cx| {
                 this.follow_system_appearance(window.appearance(), cx);
             }),
-            cx.on_app_quit(|this, _| this.close_before_quitting()),
+            cx.on_app_quit(|this, cx| this.close_before_quitting(cx)),
             cx.on_focus_lost(window, |this, window, cx| window.focus(&this.focus, cx)),
             cx.observe_in(&built.sidebar, window, |this, _, window, cx| {
                 this.follow_slide(cx);
@@ -68,7 +68,11 @@ impl ShellView {
         ]
     }
 
-    fn close_before_quitting(&mut self) -> impl Future<Output = ()> + use<> {
+    fn close_before_quitting(
+        &mut self,
+        cx: &App,
+    ) -> impl Future<Output = ()> + use<> {
+        self.keep_drafts(&self.state.dirty().all(), cx);
         self.state.close_web_views();
         async {}
     }

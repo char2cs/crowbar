@@ -101,6 +101,7 @@ impl ShellView {
         request: CloseRequest,
         cx: &mut Context<'_, Self>,
     ) {
+        self.keep_drafts(&self.unsaved_in(&request.closing), cx);
         if !matches!(request.closing, Closing::Departed(_)) {
             self.give_up_on_pages(cx);
         }

@@ -276,6 +276,24 @@ mod tests {
         opened.window.run_until_parked();
     }
 
+    fn by_termination(opened: &mut Opened) {
+        opened.window.cx.update(gpui::App::shutdown);
+    }
+
+    #[gpui::test]
+    fn text_typed_a_moment_ago_is_in_the_draft_once_the_app_is_leaving(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let cases = [by_quit, by_the_window, by_termination];
+        for (case, leave) in cases.into_iter().enumerate() {
+            let (mut opened, _documents) = open_over_files(cx);
+            typed_host_file(&mut opened);
+            assert!(!draft_kept(&opened), "case {case}: still typing");
+            leave(&mut opened);
+            assert!(draft_kept(&opened), "case {case}: written at once");
+        }
+    }
+
     fn unseen(opened: &mut Opened) {
         restored_unseen(opened);
     }
