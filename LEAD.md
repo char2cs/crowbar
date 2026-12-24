@@ -21,3 +21,5 @@ Lead note: origin/claude/ext-join has moved to ad642a7df1 (final hg1, hg2, fx3 a
 4. The 3 gradient/themepicker folders: as answered at 18:42 (one shared external list for both rules).
 
 Lead note: a new unit AF takes `make -C api flows-app` whole, UF-CMP-03 and UF-VER-01/02 on the app surface included; leave the desktop flows out of your run. Yours stay: Go, Rust, panes, root checks, `flows-pr` with the causes of UF-THR-04 and UF-THR-20.
+
+Lead note: origin/claude/ext-join is now 13dd76755f: the pane-sdk package has new, system-independent bytes and extensions/git/ui/bun.lock pins them. Merge it at your next step change, then delete .artifacts/pane-sdk/1.0.0 before you build (an old copy is reused by version and fails ui-lock-verify). If you changed app/panes/src/sdk, run `make -C app pane-sdk` and `make -C extensions/git ui-lock` after the merge and commit the lock.
