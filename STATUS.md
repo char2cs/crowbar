@@ -1,5 +1,5 @@
-WORKING final checks on d6b9d9982a: flows-pr 3 of 3 green, coverage running (793 packages ok, 0 failed)
-2026-12-24T22:56:39Z
+WORKING final checks on d6b9d9982a: flows 3/3 green, coverage 92.72 % green, Go jobs running
+2026-12-24T23:04:21Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
@@ -8,6 +8,7 @@ WORKING final checks on d6b9d9982a: flows-pr 3 of 3 green, coverage running (793
 | 2 | flows-pr run 1, 4 shards | d6b9d9982a | 151 | 0 (make rc=0) | 5 (shell variants: no desktop shell here) | 272 s |
 | 2 | flows-pr run 2, 4 shards | d6b9d9982a | 151 | 0 (make rc=0) | 5 (shell variants: no desktop shell here) | 243 s |
 | 2 | flows-pr run 3, 4 shards | d6b9d9982a | 151 | 0 (make rc=0) | 5 (shell variants: no desktop shell here) | 244 s |
+| 2 | Race-detected unit tests (3 shards) + merged coverage **92.72 %** (61153/65951 statements, floor 92 %) | d6b9d9982a | 1207 packages | 0 | 200 packages without tests | 1641 s |
 
 ## Earlier (rehearsals and findings)
 
