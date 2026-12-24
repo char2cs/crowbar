@@ -1,5 +1,5 @@
 QUESTION (c) how to return the removal notice (see below); working on (d) proof, (e), (k)
-2026-12-24 19:59 UTC
+2026-12-24 20:02 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
