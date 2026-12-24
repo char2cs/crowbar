@@ -637,6 +637,7 @@ jobs:
       - runtime-checks
       - extension-git
       - user-flows
+      - app-flows
       - versions
       - fuzz-short
       - migration

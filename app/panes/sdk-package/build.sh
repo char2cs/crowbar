@@ -15,6 +15,14 @@ fi
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 
+digest() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d' ' -f1
+    return
+  fi
+  shasum -a 256 "$1" | cut -d' ' -f1
+}
+
 cp -r "$panes"/src/sdk/. "$stage"
 cp "$panes/src/sdk/pane-sdk.ts" "$stage/index.ts"
 cp "$here/package.json" "$here/tsconfig.json" "$stage"
@@ -34,7 +42,7 @@ sed -e '/^\/\*/d' -e 's#, url([^)]*\.woff) [^;]*##' -e 's#\./files/#./fonts/#' \
 (cd "$stage" && npm pack --silent --pack-destination "$stage" >/dev/null)
 
 tarball="$stage/crowbar-pane-sdk-$version.tgz"
-sha=$(sha256sum "$tarball" | cut -d' ' -f1)
+sha=$(digest "$tarball")
 if "$scripts/artifact.sh" resolve pane-sdk pane-sdk "$version" "$sha" >/dev/null 2>&1; then
   echo "$sha"
   exit 0
