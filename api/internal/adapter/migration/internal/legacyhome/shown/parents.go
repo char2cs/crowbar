@@ -7,11 +7,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 )
 
-func (s sidebar) placeBranches() {
+func (s sidebar) placeWorkspaces() {
 	places := map[string]tree.Placement{}
 	for id := range s.workspaces {
-		if _, placed := s.nodes[id]; placed && s.branch(id) {
-			places[id] = s.branchPlace(id)
+		if _, placed := s.nodes[id]; placed && s.worktree(id) {
+			places[id] = s.workspacePlace(id)
 		}
 	}
 	for id, place := range places {
@@ -20,7 +20,7 @@ func (s sidebar) placeBranches() {
 	}
 }
 
-func (s sidebar) branchPlace(
+func (s sidebar) workspacePlace(
 	id string,
 ) (
 	place tree.Placement,
@@ -32,10 +32,12 @@ func (s sidebar) branchPlace(
 	if owned, owns := s.owned[folder]; owns {
 		folder = owned
 	}
-	if fork == "" && folder != "" && !s.known(folder) {
+	dangling := folder != "" && !s.known(folder)
+	if fork == "" && dangling {
 		return place
 	}
-	if folder != id && s.holds(w.RepositoryID, folder) && s.keepsChain(w, fork, place.ParentID) {
+	inside := folder != id && s.holds(w.RepositoryID, folder)
+	if inside && s.keepsChain(w, fork, place.ParentID) {
 		place.ParentID = folder
 		return place
 	}
@@ -69,11 +71,20 @@ func (s sidebar) filedAt(
 		return place
 	}
 	for chat, workspace := range s.owned {
-		if owner, known := s.chats[chat]; known && workspace == w.ID && s.records[chat].IsWorkspaceOwner && owner.Placement.ParentID != w.ID {
+		owner, known := s.chats[chat]
+		own := known && workspace == w.ID
+		if own && s.filesFor(owner, w.ID) {
 			return owner.Placement
 		}
 	}
 	return place
+}
+
+func (s sidebar) filesFor(
+	owner *tree.Chat,
+	workspace string,
+) bool {
+	return s.records[owner.ID].IsWorkspaceOwner && owner.Placement.ParentID != workspace
 }
 
 func (s sidebar) forkOf(
@@ -81,7 +92,7 @@ func (s sidebar) forkOf(
 ) (
 	fork string,
 ) {
-	if s.branch(w.ParentID) && s.workspaces[w.ParentID].RepositoryID == w.RepositoryID {
+	if s.worktree(w.ParentID) && s.workspaces[w.ParentID].RepositoryID == w.RepositoryID {
 		return w.ParentID
 	}
 	return ""

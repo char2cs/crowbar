@@ -30,7 +30,7 @@ func Arrange(
 	s := index(facts, records, owned)
 	s.cutLoops()
 	s.settle()
-	s.placeBranches()
+	s.placeWorkspaces()
 	s.foldFolders()
 	s.liftThreads()
 	s.rank()
@@ -105,7 +105,7 @@ func (s sidebar) indexWorkspaces(
 	}
 }
 
-func (s sidebar) branch(
+func (s sidebar) worktree(
 	id string,
 ) bool {
 	w, known := s.workspaces[id]
@@ -133,11 +133,11 @@ func (s sidebar) anchor(
 	repo string,
 	id string,
 ) (
-	branch string,
+	worktree string,
 ) {
 	seen := []string{}
 	for s.holds(repo, id) && !slices.Contains(seen, id) {
-		if s.branch(id) {
+		if s.worktree(id) {
 			return id
 		}
 		seen = append(seen, id)
