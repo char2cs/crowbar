@@ -1,6 +1,6 @@
-FINISHED 1cee9ae509
-2026-12-24T22:27:41Z
-ext-mf 48e8b2c23b merged, no code change needed. Checked: clippy -D warnings for panehost, webview, platform on Linux and for aarch64-apple-darwin (type check only, nothing linked or run; platform with appkit-probe, all three also with all features); their tests on Linux pass; a_press_does_not_outlive_the_page_it_was_made_on fails with the fix removed; fmt and rust rules pass. Nothing ran on a Mac. Open from before: the UF-CMP-03 stash-restore step. Waiting for COMMIT.
+FINISHED 3c69f09563
+2026-12-24T22:41:16Z
+ext-mf b36a30787e merged, nothing had to be changed. sidebarview on Linux: clippy -D warnings (all features) and its 610 tests pass; it has no ignored GUI tests, so none ran; its look was not compared by picture. Earlier check of panehost, webview, platform still holds; the macOS type check was not repeated. Open from before: the UF-CMP-03 stash-restore step. Waiting for COMMIT.
 
 | flow | surface | result | cause | wrong | fix |
 |---|---|---|---|---|---|
