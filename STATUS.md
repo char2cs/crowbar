@@ -1,5 +1,7 @@
-WORKING fault 5 (locked branch notice); faults 1-4 committed
-2026-12-24T15:39:19Z
+WORKING fault 6 (fonts in open extension pages)
+2026-12-24T15:42:16Z
 
-LEAD.md note 1 (fault 7, literal text in footer and other name/path fields): received, will do it after faults 3-6.
-Done so far: faults 1 and 2 pushed to claude/ext-ui2.
+QUESTION (open, does not block the other faults): fault 5, desktop SOURCE view. Typing in a locked file there is handled by the native Rust editor (app/desktop/app/src/panes/surface/editor/document/editor_panes.rs:152 access_of -> editorview Access::ReadOnly), which this unit must not edit. Should a desktop unit show "Read-only: this branch is locked" there on typing? The panes rich markdown view is fixed.
+
+LEAD.md note 1 (fault 7): received, doing it now.
+Done: faults 1-5 pushed to claude/ext-ui2.
