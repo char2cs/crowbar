@@ -507,3 +507,15 @@ func TestARefusedFolderWriteIsAppliedOnTheNextDelivery(t *testing.T) {
 	require.Len(t, r.folders.upserts, 2)
 	assert.Equal(t, uint64(4), r.folders.upserts[1].ExpectedRev)
 }
+
+func TestALapsedThreadThatCannotFailStillFailsItsFolder(t *testing.T) {
+	boom := errors.New("boom")
+	r := newRig(t, treeOf(ownedFolder(t, domainfolder.Busy(opID))))
+	r.operations.held = []domainoperation.Operation{lapsedOperation(domainoperation.Lapsed)}
+	r.threads.held["t1"] = agent.Thread{ID: "t1", State: "pending"}
+	r.threads.failErr = boom
+
+	require.ErrorIs(t, r.deliver(t, lapsedFact()), boom)
+
+	assert.Len(t, r.folders.upserts, 1)
+}

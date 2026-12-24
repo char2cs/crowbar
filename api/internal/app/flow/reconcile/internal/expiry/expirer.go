@@ -133,12 +133,14 @@ func (e *expirer) settle(
 		return err
 	}
 	reason := op.Error.Message
+	var threadErr error
 	if op.State == domainoperation.Lapsed || waits(layout, op.Thread, busy) {
-		if err := e.failThread(ctx, op, reason); err != nil {
-			return err
-		}
+		threadErr = e.failThread(ctx, op, reason)
 	}
-	return e.failFolders(ctx, op, busy, reason)
+	if threadErr != nil && op.State == domainoperation.Failed {
+		return threadErr
+	}
+	return errors.Join(threadErr, e.failFolders(ctx, op, busy, reason))
 }
 
 func (e *expirer) busyOf(
