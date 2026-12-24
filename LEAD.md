@@ -21,3 +21,22 @@ Then g and j, the rule 17 finding in spawnrun/failure/detail.go, and the proof f
 
 Lead note (20:25 UTC): the owner: "do not leave stuff out of tonight's build, bake everything in". So the freeze waits for ALL open items; my earlier times and "not for tonight" are void. Aim: everything pushed by 21:45 UTC, each fix as soon as its own tests pass, quality and rules unchanged. Stay awake until 01:00 UTC.
 Order: (c) notice; the move inside an unchecked branch; (i) blob owner; (g) large answers; (j) power cut in the middle of the upgrade (api/internal/adapter/migration/internal/legacyhome/shown belongs to unit PL: stay out); spawnrun/failure/detail.go; proof (d).
+
+Lead note (20:46 UTC). GitHub's rule check (tools/scripts/check-standards.sh --changed origin/develop) finds rule violations in today's fixes. Yours are below: fix them all, behaviour unchanged, no change to the checker or a baseline. The cure is a better name, a named boolean, an extracted function, a real test through the public API beside the file (not a hollow one). From now on run that script before EVERY push and look at the lines for your own files. A folder with 7 source files is accepted: ignore that line, never go to 8.
+
+api/internal/app/flow/structure/internal/relocation/move_thread.go:179  rule 5  condition has 3 operands; extract a named boolean
+api/internal/app/flow/structure/internal/relocation/move_thread_test.go:145  rule 2  block nesting deeper than 2 levels; extract a function
+api/internal/app/repository/operation/internal/command/timer/answered.go:1  rule 42  answered.go needs answered_test.go beside it
+api/internal/app/repository/operation/internal/command/timer/answered.go:9  rule 13  Answered implements Answers; unexport the struct and expose the interface
+api/internal/app/repository/operation/internal/command/timer/joined.go:1  rule 42  joined.go needs joined_test.go beside it
+api/internal/domain/extension/notice/secrets_remain.go:1  rule 42  secrets_remain.go needs secrets_remain_test.go beside it
+api/internal/engine/agent/internal/lifecycle/apiserve/transporting_test.go:66  rule 1  parameters and results must sit one per line, with ( on the func line and ) on its own line
+api/internal/engine/extension/lifecycle.go:1  rule 44  file has 513 non-blank lines; the ceiling is 500
+api/internal/engine/extension/registry/internal/grant/approval_book_test.go:791  rule 2  block nesting deeper than 2 levels; extract a function
+api/internal/engine/extension/registry/internal/grant/approval_book_test.go:812  rule 1  parameters and results must sit one per line, with ( on the func line and ) on its own line
+api/internal/engine/extension/registry/internal/grant/approval_book_test.go:813  rule 1  parameters and results must sit one per line, with ( on the func line and ) on its own line
+api/internal/engine/extension/registry/internal/grant/approvals.go:11  rule 28  Approvals declares 13 methods; interfaces stay at 12 or fewer
+api/internal/app/flow/structure/internal/refusal/branch_unchecked.go:7  rule 17  identifier ErrBranchUnchecked names the git concept Branch; git belongs to extensions/git
+api/internal/app/flow/structure/internal/relocation/move_thread.go:183  rule 17  identifier ErrBranchUnchecked names the git concept Branch; git belongs to extensions/git
+
+For rule 28 (13 methods) and rule 44 (513 lines): NeverAskedSecrets belongs with the piece that only answers questions about grants; for branch_unchecked use a word of this layer (for example a checkout that is not there yet), the user's text may stay. Do this after the step you are in, before the blob owner (i).
