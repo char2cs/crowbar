@@ -105,6 +105,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         window.focus(&self.focus, cx);
+        self.watch_pane_keyboards(cx);
         self.announce_start(cx);
         self.feed_known_phases(window, cx);
         self.spawn_tasks(queue, cx);
