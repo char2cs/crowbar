@@ -16,6 +16,7 @@ const (
 	fieldLabel  = "label"
 	fieldScript = "script"
 	noElements  = "[]"
+	unanswered  = "the pane's page did not answer"
 )
 
 var ErrNoPane = observe.ErrNoPane
@@ -63,7 +64,7 @@ func (p Panes) Eval(
 	}
 	reply, err := p.driver.Call(ctx, opPaneEval, map[string]any{fieldPane: pane, fieldScript: script})
 	if err != nil {
-		return "", fmt.Errorf("eval in pane %q: %w", label, err)
+		return "", fmt.Errorf("eval in pane %q: %w", label, notThereYet(err))
 	}
 	return reply.Value, nil
 }
@@ -83,7 +84,7 @@ func (p Panes) locate(
 	for _, candidate := range candidates {
 		reply, callErr := p.driver.Call(ctx, opPaneQuery, map[string]any{fieldPane: candidate, fieldLabel: label})
 		if callErr != nil {
-			err = errors.Join(err, callErr)
+			err = errors.Join(err, notThereYet(callErr))
 			continue
 		}
 		elements = string(reply.Elements)
@@ -123,4 +124,14 @@ func (p Panes) candidates(
 		return nil, ErrNoPane
 	}
 	return ids, nil
+}
+
+func notThereYet(
+	err error,
+) error {
+	var refused *wire.RefusedError
+	if errors.As(err, &refused) && refused.Message == unanswered {
+		return errors.Join(ErrNoPane, err)
+	}
+	return err
 }

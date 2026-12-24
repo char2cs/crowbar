@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 use serde_json::Value;
@@ -6,16 +7,17 @@ use webview::Handle;
 use crate::system::automation::drive::outcome::Outcome;
 use crate::system::automation::input::keyboard::page_answer::PageAnswer;
 
-const NO_ANSWER: &str = "the pane's page did not answer";
+const UNANSWERED: &str = "the pane's page did not answer";
 
 pub(super) fn query(
     pane: &Handle,
     label: &str,
     reply: Sender<Outcome>,
 ) -> webview::Result<()> {
-    let elements = Vec::new();
-    let pending = PageAnswer::new(reply, Outcome::Elements { elements });
-    pane.query(label, move |text| pending.give(elements_in(&text)))
+    let pending = awaiting(reply);
+    let heard = Arc::clone(&pending);
+    let asked = pane.query(label, move |text| heard.give(elements_in(&text)));
+    told(&pending, asked)
 }
 
 pub(super) fn eval(
@@ -23,8 +25,21 @@ pub(super) fn eval(
     script: &str,
     reply: Sender<Outcome>,
 ) -> webview::Result<()> {
-    let pending = PageAnswer::new(reply, Outcome::failed(NO_ANSWER));
-    pane.ask(script, move |text| pending.give(value_in(text)))
+    let pending = awaiting(reply);
+    let heard = Arc::clone(&pending);
+    let asked = pane.ask(script, move |text| heard.give(value_in(text)));
+    told(&pending, asked)
+}
+
+fn awaiting(reply: Sender<Outcome>) -> Arc<PageAnswer> {
+    Arc::new(PageAnswer::new(reply, Outcome::failed(UNANSWERED)))
+}
+
+fn told(
+    pending: &PageAnswer,
+    asked: webview::Result<()>,
+) -> webview::Result<()> {
+    asked.inspect_err(|error| pending.give(Outcome::failed(error)))
 }
 
 fn value_in(value: String) -> Outcome {
@@ -39,10 +54,12 @@ fn elements_in(reply: &str) -> Outcome {
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
-    use std::sync::Arc;
     use std::sync::mpsc;
 
-    use webview::{Bounds, Config, Handle, Host, Kind, MockPlatform, ParentWindow, Visibility};
+    use webview::{
+        Bounds, Config, Handle, Host, Kind, MockPlatform, ParentWindow, ViewLifecycle as _,
+        Visibility,
+    };
 
     use super::*;
 
@@ -100,18 +117,25 @@ mod tests {
     }
 
     #[test]
-    fn a_question_the_page_drops_while_loading_is_still_answered() {
+    fn a_question_the_page_drops_is_answered_as_unanswered_not_left_hanging_up() {
         let (_mock, handle) = pane();
-        let (queried, query_answers) = mpsc::channel();
-        query(&handle, "Send", queried).unwrap();
-        let (evaled, eval_answers) = mpsc::channel();
-        eval(&handle, "1+1", evaled).unwrap();
-        query(&handle, "Send", mpsc::channel().0).unwrap();
+        let (first, answers) = mpsc::channel();
+        query(&handle, "Send", first).unwrap();
+        let (second, _later) = mpsc::channel();
+        eval(&handle, "1", second).unwrap();
         assert_eq!(
-            query_answers.try_recv(),
-            Ok(Outcome::Elements { elements: vec![] })
+            answers.try_recv(),
+            Ok(Outcome::failed("the pane's page did not answer"))
         );
-        assert_eq!(eval_answers.try_recv(), Ok(Outcome::failed(NO_ANSWER)));
+    }
+
+    #[test]
+    fn a_view_that_cannot_be_asked_is_answered_with_its_own_reason() {
+        let (mock, handle) = pane();
+        mock.destroy(handle.id()).unwrap();
+        let (sink, answers) = mpsc::channel();
+        let refused = query(&handle, "Send", sink).unwrap_err();
+        assert_eq!(answers.try_recv(), Ok(Outcome::failed(refused)));
     }
 
     #[test]
