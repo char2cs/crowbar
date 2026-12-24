@@ -4,12 +4,14 @@ import type { ReviewThread } from '@/review/thread/review-thread'
 
 export const REVIEW_TOKENIZE_MAX_LINE_LENGTH = 2_000
 
+const FILE_CARD_TITLE_MIN_WIDTH = '40%'
+
 const FILE_CARD_CSS = `[data-diffs-header] {
   background-color: color-mix(in srgb, var(--rv-surface) 94%, var(--rv-foreground));
   box-shadow: inset 0 -1px 0 var(--rv-border);
 }
 [data-diffs-header] [data-header-content] {
-  min-width: 40%;
+  min-width: ${FILE_CARD_TITLE_MIN_WIDTH};
 }
 [data-diffs-header] [data-metadata],
 [data-diffs-header] [data-metadata] ::slotted(*) {

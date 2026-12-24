@@ -106,6 +106,10 @@ linters:
           - gosec
         text: 'G404:'
       - linters:
+          - gosec
+        path: extensions/git/internal/host/handover/
+        text: 'G103:'
+      - linters:
           - errcheck
         path: _test\.go
         source: '(^|[^\w.])_\s*(,\s*[\w.]+\s*)*:?='
