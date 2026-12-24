@@ -13,3 +13,9 @@ Lead note (18:56 UTC): BUILD FIXED: origin/claude/ext-join is now b11b088775; it
 Lead answer (19:02 UTC): gradient and themepicker (3 folders): the 18:42 note: external trees, one shared list for both rules, no change inside the crates. app/desktop/crates/platform/tests: ours, fix it: find the layout the rule accepts for test targets as in the other crates (e.g. the target's modules in tests/platform/ beside tests/platform.rs instead of tests/support/), adjust Cargo.toml only if needed; the target needs macOS and the feature appkit-probe, so check at least `cargo fmt`, `cargo metadata` and the cfg-gated compile you can do, and say "must be compiled on a Mac" in the report. No checker change for it.
 Your 6edc40c17 and origin/claude/ext-join b11b088775 fix the same doubling: merge ext-join now and keep ITS version of combiner.go, its tests and the merge note text.
 Examine the panes failure "clears the reviving signpost" before anything else in the panes group: FX-3 and UI-2 both touched that pane.
+
+Lead note: origin/claude/ext-join has moved to ad642a7df1 (final hg1, hg2, fx3 and three Swift lint fixes). Merge it now; hg1, hg2 and fx3 are final.
+1. UF-CMP-03 (make flows-app) fails on hg1's head and on its base. U-17 met it before: mod+s was pressed while the sent turn was still running, and the flow was made to wait for the reply. Find the cause now and fix the owner of it; with UF-THR-04 and UF-THR-20 that makes three flows whose cause must be known. "Passes on rerun" is not an answer. UF-VER-01/02 need a keyring service on the machine: install one, do not skip them.
+2. The panes failure "clears the reviving signpost" is still "not examined" in your table: next, please.
+3. platform/tests/macos.rs with autotests=false is accepted. Push it; I have it compiled and run on the Mac.
+4. The 3 gradient/themepicker folders: as answered at 18:42 (one shared external list for both rules).
