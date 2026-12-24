@@ -78,18 +78,11 @@ func skipped(dir string) bool {
 	slashed := "/" + filepath.ToSlash(dir) + "/"
 	return slices.ContainsFunc(skippedNames(), func(name string) bool {
 		return strings.Contains(slashed, "/"+name+"/")
-	}) || slices.ContainsFunc(externalTrees(), func(tree string) bool {
+	}) || slices.ContainsFunc(treerule.External(), func(tree string) bool {
 		return strings.Contains(slashed, "/"+tree+"/")
 	})
 }
 
 func skippedNames() []string {
 	return []string{"testdata", "fixtures", "__fixtures__", "node_modules"}
-}
-
-func externalTrees() []string {
-	return append([]string{
-		"app/desktop/crates/gradient",
-		"app/desktop/crates/themepicker",
-	}, treerule.Vendored()...)
 }

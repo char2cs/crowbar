@@ -51,6 +51,13 @@ func Vendored() []string {
 	return []string{"third_party/x-vt"}
 }
 
+func External() []string {
+	return append([]string{
+		"app/desktop/crates/gradient",
+		"app/desktop/crates/themepicker",
+	}, Vendored()...)
+}
+
 func leaves() (dirs []string) {
 	for _, root := range engineRoots() {
 		dirs = append(dirs, root+"/port", root+"/internal/model")

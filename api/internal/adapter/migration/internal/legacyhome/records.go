@@ -95,10 +95,10 @@ func (r *records) OlderFolders(
 		return nil, err
 	}
 	var rows []struct {
-		ID     string
-		Name   string
-		RepoID string
-		HomeID string
+		ID           string
+		Name         string
+		RepositoryID string `gorm:"column:repo_id"`
+		HomeID       string
 	}
 	home := "''"
 	if r.view.Migrator().HasColumn(foldersTable, "home_id") {
@@ -109,7 +109,7 @@ func (r *records) OlderFolders(
 		return nil, fmt.Errorf("migration: read folders: %w", err)
 	}
 	for _, row := range rows {
-		folders = append(folders, tree.Folder{ID: row.ID, Name: row.Name, RepositoryID: row.RepoID, HomeID: row.HomeID})
+		folders = append(folders, tree.Folder{ID: row.ID, Name: row.Name, RepositoryID: row.RepositoryID, HomeID: row.HomeID})
 	}
 	return folders, nil
 }
