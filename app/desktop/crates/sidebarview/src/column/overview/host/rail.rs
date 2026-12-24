@@ -249,6 +249,18 @@ mod tests {
         assert_eq!((rail.left(), rail.right()), (px(0.0), px(110.0)));
     }
 
+    #[gpui::test]
+    fn a_narrow_drawer_keeps_inside_the_window_beside_its_rail(cx: &mut TestAppContext) {
+        let mut floating = open_floating(cx, DemoShell::rich());
+        let cx = &mut floating.window;
+        cx.update(|_, cx| cx.set_global(Motion::reduced()));
+        cx.simulate_resize(size(px(360.0), px(800.0)));
+        cx.run_until_parked();
+        press(cx, "space-button");
+        let drawer = bounds(cx, "sidebar-drawer");
+        assert_eq!((drawer.left(), drawer.right()), (px(110.0), px(360.0)));
+    }
+
     fn springing(
         sidebar: &Entity<Sidebar>,
         cx: &mut VisualTestContext,

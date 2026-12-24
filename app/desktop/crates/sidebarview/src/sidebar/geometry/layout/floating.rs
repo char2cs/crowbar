@@ -78,8 +78,8 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> Div {
         let ground = floating_fill(&Theme::of(window, cx));
-        let width = self.panel.preferred().min(geometry.container);
         let shift = self.shell_shift(geometry.side);
+        let width = self.panel.preferred().min(geometry.container - shift.abs());
         div()
             .absolute()
             .top_0()
