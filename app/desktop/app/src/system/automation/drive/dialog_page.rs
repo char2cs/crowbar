@@ -83,10 +83,12 @@ fn ask_dialog(
 ) -> Option<webview::Result<()>> {
     let asked = window.update(cx, |root, _, cx| {
         let shell = root.downcast::<ShellView>().ok()?;
-        let shell = shell.read(cx);
-        let composing = shell.new_thread_pane(cx);
-        let pane = composing.or_else(|| shell.pane_modal_pane(cx))?;
-        shell.pane_host().handle(pane).ok().map(ask)
+        shell.update(cx, |shell, cx| {
+            let composing = shell.new_thread_pane(cx);
+            let dialog = composing.or_else(|| shell.pane_modal_pane(cx)).cloned();
+            let pane = dialog.or_else(|| Some(shell.sidebar_panel_pane(cx)?.pane))?;
+            shell.pane_host().handle(&pane).ok().map(ask)
+        })
     });
     asked.ok().flatten()
 }
@@ -125,7 +127,9 @@ mod tests {
     use protocol::PaneId;
 
     use super::*;
-    use crate::shell::shell_view::test_support::{Opened, in_modal, listed, register, run};
+    use crate::shell::shell_view::test_support::{
+        Opened, in_modal, listed, register, run, with_changes_panel,
+    };
 
     const CASES: [(&str, Option<&str>); 2] = [("page:Attach", Some("Attach")), ("row-t1", None)];
 
@@ -207,27 +211,11 @@ mod tests {
         assert_eq!(text["modal"]["name"], "new-thread");
     }
 
-    fn with_panel(cx: &mut TestAppContext) -> (Opened, PaneId) {
-        let mut opened = listed(cx);
-        let shell = opened.shell.clone();
-        shell.update(&mut opened.window, |shell, cx| {
-            let panel = sidebar::ExtensionPanel::new("git", "changes");
-            let mode = sidebar::Mode::Extension(panel);
-            shell
-                .sidebar
-                .update(cx, |sidebar, cx| sidebar.choose_mode(mode, cx));
-        });
-        opened.window.run_until_parked();
-        shell.update(&mut opened.window, ShellView::refresh);
-        opened.window.run_until_parked();
-        (opened, PaneId::new("sidebar:git.changes").unwrap())
-    }
-
     #[gpui::test]
     fn a_control_of_the_shown_sidebar_panel_is_pressed_when_no_dialog_is_open(
         cx: &mut TestAppContext
     ) {
-        let (opened, pane) = with_panel(cx);
+        let (opened, pane) = with_changes_panel(cx);
         assert_eq!(pressed(cx, &opened, &pane, "true"), Outcome::Done);
     }
 
