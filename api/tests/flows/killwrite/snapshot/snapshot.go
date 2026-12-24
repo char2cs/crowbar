@@ -10,6 +10,7 @@ const (
 	BusyKind      = "busy"
 	stateAccepted = "accepted"
 	stateRunning  = "running"
+	stateDone     = "succeeded"
 )
 
 var (
@@ -123,6 +124,14 @@ func (s Snapshot) inFlight(
 	}
 	record, found := s.Record(operation.Thread)
 	return operation.Kind != kindThreadCreate || !found || !record.Pending()
+}
+
+func (s Snapshot) Provisioned(
+	thread string,
+) bool {
+	return slices.ContainsFunc(s.Operations, func(operation Operation) bool {
+		return operation.Thread == thread && operation.Kind == kindThreadCreate && operation.State == stateDone
+	})
 }
 
 func (s Snapshot) Faults() (

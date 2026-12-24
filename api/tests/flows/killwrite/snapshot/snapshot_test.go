@@ -114,3 +114,27 @@ func TestSnapshot_OpenWaitsForAPendingMove(t *testing.T) {
 		})
 	}
 }
+
+func TestSnapshot_Provisioned(t *testing.T) {
+	create := func(state string) snapshot.Operation {
+		return snapshot.Operation{Kind: "thread.create", State: state, Thread: "t"}
+	}
+	tests := []struct {
+		name string
+		ops  []snapshot.Operation
+		want bool
+	}{
+		{name: "no create operation yet"},
+		{name: "still being provisioned", ops: []snapshot.Operation{create("running")}},
+		{name: "another thread's", ops: []snapshot.Operation{{Kind: "thread.create", State: "succeeded", Thread: "other"}}},
+		{name: "another kind", ops: []snapshot.Operation{{Kind: "git.discard", State: "succeeded", Thread: "t"}}},
+		{name: "finished", ops: []snapshot.Operation{create("succeeded")}, want: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			snap := snapshot.Snapshot{Operations: tc.ops}
+
+			require.Equal(t, tc.want, snap.Provisioned("t"))
+		})
+	}
+}
