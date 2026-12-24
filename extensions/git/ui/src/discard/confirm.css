@@ -19,7 +19,7 @@ body:has(.dc-root) {
   background: var(--dc-surface);
   color: var(--dc-foreground);
   font-family: var(--font, system-ui, sans-serif);
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale, 1));
   line-height: 1.45;
 }
 

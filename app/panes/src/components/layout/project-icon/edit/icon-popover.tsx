@@ -332,7 +332,7 @@ function IconPanel({
 }) {
   return (
     <div className="flex flex-col gap-3 p-3">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+      <p className="text-[length:calc(10px*var(--app-ui-scale))] font-semibold uppercase tracking-wider text-muted-foreground">
         Icon
       </p>
       {preview}

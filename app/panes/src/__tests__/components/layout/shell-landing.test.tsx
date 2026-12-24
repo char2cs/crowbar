@@ -64,20 +64,22 @@ beforeEach(() => {
 afterEach(() => resetHostWorld())
 
 describe('the landing', () => {
-  it('with no host paired, sends the install to the add-host screen', async () => {
+  it('with no Space and no host, says to add the first space', async () => {
     markProjectsSynced()
     renderLanding()
-    expect(await screen.findByText('add a host')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Add your first space' })).toBeTruthy()
+    expect(screen.getByText('A space is the place where your repositories live.')).toBeTruthy()
+    expect(screen.queryByText('add a host')).toBeNull()
   })
 
-  it('does not ask for a host before the local daemon has listed its Spaces', async () => {
+  it('does not ask for a Space before the local daemon has listed its own', async () => {
     renderLanding()
     expect(await screen.findByText(/waiting for your hosts/i)).toBeTruthy()
-    expect(screen.queryByText('add a host')).toBeNull()
+    expect(screen.queryByText('Add your first space')).toBeNull()
 
     act(() => markProjectsSynced())
 
-    expect(await screen.findByText('add a host')).toBeTruthy()
+    expect(await screen.findByText('Add your first space')).toBeTruthy()
   })
 
   it('enters the Space the local daemon lists once it is heard from', async () => {

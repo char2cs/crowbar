@@ -30,7 +30,7 @@
 }
 .file-tree-touch .file-tree-row {
   gap: 8px;
-  font-size: 15px;
+  font-size: calc(15px * var(--app-ui-scale));
 }
 .file-tree-touch .file-tree-chevron {
   width: 16px;
@@ -45,7 +45,7 @@
   height: 16px;
 }
 .file-tree-touch .file-tree-git-letter {
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
 }
 
 .file-tree-row {

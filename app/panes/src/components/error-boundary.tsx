@@ -48,7 +48,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <CardTitle className="text-sm text-destructive">Something went wrong</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <p className="font-mono text-[11px] text-muted-foreground">
+              <p className="font-mono text-[length:calc(11px*var(--app-ui-scale))] text-muted-foreground">
                 {this.state.error.message}
               </p>
               <Button variant="outline" size="sm" onClick={this.reset}>
