@@ -83,8 +83,8 @@ impl ShellView {
     }
 
     fn viewed_folder(&self) -> Option<String> {
-        let from = self.state.showing()?.focused()?;
-        let context = tab_context(self.state.layout(), &self.state.space(), from)?;
+        let shown = self.state.showing();
+        let context = tab_context(self.state.layout(), shown, shown?.focused()?)?;
         (context.offer == Offer::Folder).then_some(context.value)
     }
 

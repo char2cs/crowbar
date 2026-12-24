@@ -34,6 +34,9 @@ impl ShellView {
         &self,
         pane: &PaneId,
     ) -> Seat {
+        if self.state.host().is_panel(pane) {
+            return self.seat_drawing(pane);
+        }
         let tab = self.state.layout().tab_of(pane).map(layout::Tab::id);
         let pinned = tab.map(Seat::Pinned);
         pinned

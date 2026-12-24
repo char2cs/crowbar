@@ -45,11 +45,7 @@ impl ShellView {
         else {
             return;
         };
-        let shown = self.state.tab_space_of(&pane);
-        let tab_space = match shown {
-            "" => self.data.active_project().unwrap_or_default(),
-            space => space.to_owned(),
-        };
+        let tab_space = self.space_of_page(&pane);
         let call = PageCall {
             extension: extension.as_str().to_owned(),
             action: method.as_str().to_owned(),
@@ -60,6 +56,24 @@ impl ShellView {
             request: id,
         };
         self.data.run_page_action(&tab_space, call);
+    }
+
+    fn space_of_page(
+        &self,
+        pane: &PaneId,
+    ) -> String {
+        let held = self.state.tab_space_of(pane);
+        if !held.is_empty() {
+            return held.to_owned();
+        }
+        let shown = self.state.showing_in(self.seat_of_pane(pane));
+        let space = shown
+            .map(layout::Tab::space)
+            .filter(|space| !space.is_empty());
+        let named = space.map(str::to_owned);
+        named
+            .or_else(|| self.data.active_project())
+            .unwrap_or_default()
     }
 
     pub(crate) fn serve_extension_outcome(
@@ -151,7 +165,7 @@ impl ShellView {
         &mut self,
         pane: &PaneId,
     ) {
-        let Some(host) = self.host_of_space(self.state.tab_space_of(pane)) else {
+        let Some(host) = self.host_of_space(&self.space_of_page(pane)) else {
             return;
         };
         let statuses = self.data.page_statuses(&host).into_iter();
@@ -196,10 +210,13 @@ mod tests {
     use webview::Call;
 
     use super::*;
+    use crate::shell::shell_state::seat::Seat;
+    use crate::shell::shell_view::pips::test_support::float;
     use crate::shell::shell_view::test_support::{
         Opened, SPACE, open_shell_to, panes_of, pictured, review_command, run_extension, switch_to,
         tell_shell,
     };
+    use crate::shell::shell_view::test_support::{tab_of, with_changes_panel};
     use crate::system::test_support::{GIT_REVIEW, local};
 
     const ACTION: &str = "/v1/ext/git/action";
@@ -503,5 +520,41 @@ mod tests {
         assert_ne!(shown_on(&page, &panel), off(), "not this host's record");
         switch_to(&mut page.opened, SPACE);
         assert_eq!(shown_on(&page, &panel), off());
+    }
+
+    fn choose_changes(
+        (shell, tab): (&mut ShellView, layout::TabId),
+        window: &mut Window,
+        cx: &mut Context<'_, ShellView>,
+    ) {
+        let sidebar = shell.sidebar_of(Seat::Pinned(tab)).clone();
+        sidebar.update(cx, |sidebar, cx| {
+            let panel = sidebar::ExtensionPanel::new("git", "changes");
+            sidebar.choose_mode(sidebar::Mode::Extension(panel), cx);
+            sidebar.toggle(window, cx);
+        });
+    }
+
+    #[gpui::test]
+    fn a_floating_panel_s_page_stands_in_its_window_s_space(cx: &mut TestAppContext) {
+        let (mut opened, panel) = with_changes_panel(cx);
+        opened.shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_projects(&[SPACE, "p2"]);
+        });
+        let tab = tab_of(&mut opened, "t1");
+        let mut pip = float(&mut opened, tab);
+        pip.update(|window, _| window.activate_window());
+        pip.run_until_parked();
+        pip.simulate_resize(gpui::size(gpui::px(1200.0), gpui::px(800.0)));
+        let shell = opened.shell.clone();
+        shell.update_in(&mut pip, |shell, window, cx| {
+            choose_changes((shell, tab), window, cx);
+        });
+        pip.run_until_parked();
+        switch_to(&mut opened, "p2");
+        let space = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.space_of_page(&panel));
+        assert_eq!(space, SPACE);
     }
 }

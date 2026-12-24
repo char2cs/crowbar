@@ -2,6 +2,7 @@ use gpui::{Context, Entity, Window};
 use layout::TabId;
 use layoutview::LayoutView;
 use panehost::{FrozenPage, PaneWindow};
+use protocol::PaneId;
 use ui::Theme;
 
 use crate::panes::strip::tracking::focus::active_file::active_file_of;
@@ -26,6 +27,16 @@ impl ShellView {
         let pips = self.pane_area.pips.0.iter();
         let floating = pips.filter_map(|(tab, pip)| Some((Seat::Pinned(*tab), pip.parent()?)));
         main.into_iter().chain(floating).collect()
+    }
+
+    pub(crate) fn seat_drawing(
+        &self,
+        panel: &PaneId,
+    ) -> Seat {
+        let drawn = self.state.host().window_of(panel);
+        let mut seats = self.seat_parents().into_iter();
+        let found = seats.find_map(|(seat, parent)| (Some(parent) == drawn).then_some(seat));
+        found.unwrap_or_else(|| self.state.seat())
     }
 
     pub(crate) fn every_layout(&self) -> Vec<Entity<LayoutView>> {
@@ -127,6 +138,7 @@ mod tests {
 
     use gpui::{Context, Window};
     use layout::TabId;
+    use protocol::{OpenMode, PaneFrame, PaneId, PaneOpen, PaneTypeId, Params};
 
     use crate::shell::shell_state::seat::Seat;
     use crate::shell::shell_view::ShellView;
@@ -134,6 +146,7 @@ mod tests {
         FLOATING, MAIN, float, tabs, with_two_tabs,
     };
     use crate::shell::shell_view::test_support::{Opened, tab_of, view_of, with_changes_panel};
+    use crate::system::test_support::{GIT_REVIEW, open_chat};
 
     #[gpui::test]
     fn a_page_menu_in_a_floating_window_pops_over_that_window(cx: &mut TestAppContext) {
@@ -201,5 +214,79 @@ mod tests {
         });
         pip.run_until_parked();
         assert_eq!(parent_of_view(&opened, view), Some(FLOATING));
+    }
+
+    fn page_says(
+        opened: &mut Opened,
+        (panel, text): (&PaneId, String),
+    ) {
+        let message = panehost::IpcMessage {
+            pane: panel.clone(),
+            text,
+        };
+        let shell = opened.shell.clone();
+        let window = shell.read_with(&opened.window, |shell, _| {
+            shell.window_of_seat(shell.seat_of_pane(panel))
+        });
+        let heard = window.update(&mut opened.window, |_, window, cx| {
+            shell.update(cx, |shell, cx| shell.on_ipc(message, window, cx));
+        });
+        heard.unwrap();
+        opened.window.run_until_parked();
+    }
+
+    fn floating_with_changes(cx: &mut TestAppContext) -> (Opened, PaneId, TabId) {
+        let (mut opened, panel) = with_changes_panel(cx);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            open_chat(&mut shell.state, "t2");
+            shell.refresh(cx);
+        });
+        opened.window.run_until_parked();
+        let tab = tab_of(&mut opened, "t1");
+        let mut pip = float(&mut opened, tab);
+        pip.update(|window, _| window.activate_window());
+        pip.run_until_parked();
+        pip.simulate_resize(gpui::size(gpui::px(1200.0), gpui::px(800.0)));
+        let shell = opened.shell.clone();
+        shell.update_in(&mut pip, |shell, window, cx| {
+            open_changes_in((shell, tab), window, cx);
+        });
+        pip.run_until_parked();
+        (opened, panel, tab)
+    }
+
+    fn review_of_tab(
+        opened: &Opened,
+        tab: TabId,
+    ) -> Option<String> {
+        opened.shell.read_with(&opened.window, |shell, _| {
+            let layout = shell.state.layout();
+            let held = layout.tab(tab)?.pane_ids();
+            let mut panes = held.iter().filter_map(|pane| layout.pane(pane));
+            let review = panes.find(|found| found.type_id.as_str() == GIT_REVIEW)?;
+            review.params.get("threadId").map(str::to_owned)
+        })
+    }
+
+    #[gpui::test]
+    fn a_floating_panel_s_page_keeps_its_window_and_opens_its_tab_there(cx: &mut TestAppContext) {
+        let (mut opened, panel, tab) = floating_with_changes(cx);
+        let view = view_of(&mut opened, &panel);
+        let focus = r#"{"sdk":1,"kind":"shell.focus"}"#.to_owned();
+        page_says(&mut opened, (&panel, focus));
+        let seat = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.state.seat());
+        assert_eq!(seat, Seat::Pinned(tab), "the seat stays");
+        assert_eq!(parent_of_view(&opened, view), Some(FLOATING), "not yanked");
+        let open = PaneFrame::Open(PaneOpen {
+            type_id: PaneTypeId::new(GIT_REVIEW).unwrap(),
+            params: Params::default(),
+            file: None,
+            url: None,
+            mode: OpenMode::Kept,
+        });
+        page_says(&mut opened, (&panel, protocol::encode(&open).unwrap()));
+        assert_eq!(review_of_tab(&opened, tab).as_deref(), Some("t1"));
     }
 }

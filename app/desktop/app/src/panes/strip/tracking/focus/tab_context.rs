@@ -1,8 +1,8 @@
-use layout::{Layout, PaneInstance};
+use layout::{Layout, PaneInstance, Tab};
 use panehost::Offer;
 use protocol::PaneId;
 
-use crate::panes::strip::tracking::focus::focused_chat::{chat_of_pane, chat_pane, focused_chat};
+use crate::panes::strip::tracking::focus::focused_chat::{chat_of_pane, chat_of_tab, chat_pane};
 use crate::panes::surface::kinds::core::core_panes::{FOLDER_ID, THREAD_ID};
 use crate::panes::surface::kinds::extension::extension_view::params::marks_view;
 
@@ -16,7 +16,7 @@ pub(crate) struct TabContext {
 
 pub(crate) fn tab_context(
     layout: &Layout,
-    space: &str,
+    shown: Option<&Tab>,
     from: &PaneId,
 ) -> Option<TabContext> {
     let viewed = layout.pane(from).and_then(view_context);
@@ -25,7 +25,7 @@ pub(crate) fn tab_context(
     }
     let chat = match layout.pane(from) {
         Some(_) => chat_of_pane(layout, from),
-        None => focused_chat(layout, space),
+        None => shown.and_then(|tab| chat_of_tab(layout, tab)),
     };
     thread_context(layout, chat?)
 }
@@ -109,7 +109,8 @@ mod tests {
         layout: &Layout,
         from: &str,
     ) -> Option<Found> {
-        let found = tab_context(layout, "s", &PaneId::new(from).unwrap())?;
+        let shown = layout.showing("s");
+        let found = tab_context(layout, shown, &PaneId::new(from).unwrap())?;
         let key = found.key;
         Some((key, found.value, found.offer))
     }
@@ -135,7 +136,7 @@ mod tests {
                 Some(("threadId", "t1".to_owned(), Offer::Thread)),
             ),
             (
-                "a page outside the layout acts for the focused chat",
+                "a page outside the layout acts for the shown tab's chat",
                 &[CHAT],
                 "sidebar:git.changes",
                 Some(("threadId", "t1".to_owned(), Offer::Thread)),
