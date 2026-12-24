@@ -1,5 +1,5 @@
-WORKING final checks on the last commit
-2026-12-24T19:36:56Z
+FINISHED 5d9e0263d87188a410ec5069894ece87a05f7f35
+2026-12-24T19:40:28Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -24,3 +24,33 @@ WORKING final checks on the last commit
 | R1 locked explorer unlocked when the lock gives no reason (review) | S3 | truthiness test on the reason | 763b44a16 | file-explorer-tree | fixed |
 | L1 app names git concepts (lead note) | - | two icon tables, git names | e2953f473 | existing tests | done |
 | L2 source-rule findings in today's fixes | - | - | e0c15a40e | - | done |
+
+## Checks on 5d9e0263d (all exit 0)
+- tsc, eslint --max-warnings 0, prettier --check, knip
+- test:coverage: 1308 files, 10533 tests passed; lines 94.96, branches 87, functions 93.89, statements 93.35
+- lint:doctor: no issues
+- build and bundle budget: boot 566495 of 570000 bytes gzip
+- check-ts-rules, rabbyte comments, folders, nogit (with allowlist) on app/panes/src: clean
+- check-standards.sh as a whole was last run before the fixes to its panes findings; its api RepoID findings are not in this unit
+
+## Review (separate Sonnet agent, then a re-review)
+- no high or medium findings
+- locked root with empty reason: fixed (763b44a16)
+- two html marks on one text (highlight+underline, kbd+code) keep only the outer one: open
+- a file name wider than the whole breadcrumb clips without an ellipsis: open, not seen in a browser
+- re-review: no new faults
+
+## Open
+- 16: the desktop shell keeps the draft on a removed folder (app/desktop footer contributors); not changed
+- 3: the same error is reproduced and fixed; the original sighting cannot be confirmed
+- 5: exact wording needs the engine to record a separate resolution when the runner is gone
+- 8: proven by unit test only; file loading may hit the same 409 window
+- 9: not seen in the running app
+- 14: icon theme select not checked
+- answer drafts of questions settled elsewhere stay in local storage
+- engine: chat titles start with "# " (seen with the fake provider, not investigated)
+- web in a browser with no project shows only the splash (/add-host draws native chrome only); not compared with develop
+- not exercised: new-thread git footer, settings and the phone routes (native shells only), file editor and markdown preview, most of tablet size
+- a 409 on POST prompts while queueing is the designed answer, same as develop
+
+Machine and build are kept; watching claude/ext-wb-lead for COMMIT.
