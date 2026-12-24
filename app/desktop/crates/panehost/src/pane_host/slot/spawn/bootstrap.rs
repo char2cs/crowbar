@@ -68,6 +68,7 @@ addEventListener('blur', () => window.crowbar.post('blurred'));
   { keys: 'mod+j', command: 'tabs.newTerminal' },
   { keys: 'mod+f', command: 'search.open' },
   { keys: 'escape', command: 'sidebar.dismissDrawer' },
+  { keys: 'mod+e', command: 'test.unnamed' },
 ] }))";
     #[cfg(target_os = "linux")]
     const PRESSES: &str = "
@@ -78,6 +79,8 @@ press(document.body, 't');
 press(menu, 'j');
 press(menu, 'f');
 press(document.body, 'Escape', false);
+document.body.dispatchEvent(new KeyboardEvent('keydown',
+  { key: 'e', ctrlKey: true, metaKey: true, bubbles: true, cancelable: true }));
 window.crowbar.post('done');";
     #[cfg(target_os = "linux")]
     const PRESS: &str =
@@ -94,6 +97,10 @@ window.crowbar.post('pressed');";
         assert!(
             !ran("tabs.newTerminal") && !ran("search.open"),
             "the shell ran over a prevented key: {heard:?}"
+        );
+        assert!(
+            !ran("test.unnamed"),
+            "a modifier the chord does not name was ignored: {heard:?}"
         );
         assert!(
             ran("sidebar.dismissDrawer"),

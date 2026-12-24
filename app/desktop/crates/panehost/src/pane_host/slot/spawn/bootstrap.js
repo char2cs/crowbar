@@ -16,8 +16,9 @@
     post: (text) => window.ipc.postMessage(token + '.' + generation + ':' + text),
     onmessage: null,
   };
+  const mac = navigator.platform.toLowerCase().includes('mac');
+  const unnamed = (event) => (mac ? event.ctrlKey : event.metaKey);
   const held = (event) => {
-    const mac = navigator.platform.toLowerCase().includes('mac');
     const parts = [];
     if (mac ? event.metaKey : event.ctrlKey) parts.push('mod');
     if (event.shiftKey) parts.push('shift');
@@ -38,7 +39,7 @@
   };
   const bound = (pressed) => bindings.find((binding) => binding.keys === pressed);
   const forward = (event) => {
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || unnamed(event)) return;
     const hit = bound(asTyped(event)) || bound(chord(event));
     if (!hit) return;
     event.preventDefault();
