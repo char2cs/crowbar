@@ -459,6 +459,7 @@ type memRows[T any] struct {
 	keyOf  func(T) string
 	rows   map[string]T
 	failed error
+	saving func()
 }
 
 func newMemRows[T any](
@@ -504,6 +505,9 @@ func (m *memRows[T]) Save(
 	_ context.Context,
 	item T,
 ) error {
+	if m.saving != nil {
+		m.saving()
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.failed != nil {
