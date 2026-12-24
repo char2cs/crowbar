@@ -6,7 +6,6 @@ use sidebar::RowId;
 
 use crate::panels::chats::tree::GLIDE_ROWS;
 use crate::panels::chats::visible::ShownRows;
-use crate::sidebar::ROW_PITCH;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Region {
@@ -60,25 +59,31 @@ impl Region {
         self.end.saturating_sub(self.first + 1)
     }
 
-    fn natural(&self) -> f32 {
-        f32::from(u16::try_from(self.lines()).unwrap_or(u16::MAX)) * ROW_PITCH
+    fn natural(
+        &self,
+        pitch: f32,
+    ) -> f32 {
+        f32::from(u16::try_from(self.lines()).unwrap_or(u16::MAX)) * pitch
     }
 }
 
-pub(crate) fn trim(regions: &[Region]) -> f32 {
-    lost(&mut regions.iter().peekable(), usize::MAX)
+pub(crate) fn trim(
+    regions: &[Region],
+    pitch: f32,
+) -> f32 {
+    lost(&mut regions.iter().peekable(), (usize::MAX, pitch))
 }
 
 fn lost(
     regions: &mut Peekable<Iter<'_, Region>>,
-    until: usize,
+    (until, pitch): (usize, f32),
 ) -> f32 {
     let Some(region) = regions.next_if(|region| region.first < until) else {
         return 0.0;
     };
-    let inner = lost(regions, region.end);
-    let here = region.natural() * (1.0 - region.share) + region.share * inner;
-    here + lost(regions, until)
+    let inner = lost(regions, (region.end, pitch));
+    let here = region.natural(pitch) * (1.0 - region.share) + region.share * inner;
+    here + lost(regions, (until, pitch))
 }
 
 pub(crate) fn widen(
@@ -96,6 +101,8 @@ pub(crate) fn widen(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const ROW_PITCH: f32 = 40.0;
 
     fn region(
         first: usize,
@@ -116,7 +123,7 @@ mod tests {
             ),
         ];
         for (regions, lost) in cases {
-            assert_eq!(trim(&regions), lost, "{regions:?}");
+            assert_eq!(trim(&regions, ROW_PITCH), lost, "{regions:?}");
         }
     }
 
@@ -149,6 +156,6 @@ mod tests {
             assert_eq!(glide.reaching(&window), reached, "{window:?}");
         }
         assert_eq!(glide.lines(), 3);
-        assert_eq!(glide.natural(), 3.0 * ROW_PITCH);
+        assert_eq!(glide.natural(ROW_PITCH), 3.0 * ROW_PITCH);
     }
 }

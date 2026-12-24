@@ -8,13 +8,21 @@ import (
 type listing struct {
 	threads Lister
 	files   port.Files
+	place   placer
 }
 
 func NewListing(
 	threads Lister,
 	files port.Files,
 ) Lister {
-	return listing{threads: threads, files: files}
+	return listing{threads: threads, files: files, place: Open}
+}
+
+func NewHistory(
+	threads Lister,
+	files port.Files,
+) Lister {
+	return listing{threads: threads, files: files, place: Threads}
 }
 
 func (l listing) List(owner string) (
@@ -25,5 +33,5 @@ func (l listing) List(owner string) (
 	if err != nil {
 		return nil, err
 	}
-	return Threads(l.files, threads), nil
+	return l.place(l.files, threads), nil
 }

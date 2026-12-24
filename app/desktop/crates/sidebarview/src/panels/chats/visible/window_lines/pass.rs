@@ -12,4 +12,5 @@ pub(super) struct Pass<'a> {
     pub(super) frame: &'a Frame,
     pub(super) layout: Layout<'a>,
     pub(super) seen: HashSet<RowId>,
+    pub(super) pitch: f32,
 }

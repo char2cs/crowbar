@@ -52,13 +52,18 @@ fn send_update(
     sink: &async_channel::Sender<Inbound>,
     update: PageUpdate,
 ) {
+    send_report(owner, sink, HostReport::Browser(update));
+}
+
+fn send_report(
+    owner: &Owner,
+    sink: &async_channel::Sender<Inbound>,
+    report: HostReport,
+) {
     let Some(pane) = owner.current() else {
         return;
     };
-    if sink
-        .try_send(Inbound::host(pane, HostReport::Browser(update)))
-        .is_err()
-    {
+    if sink.try_send(Inbound::host(pane, report)).is_err() {
         tracing::debug!("pane host inbox is full or closed; dropping a page update");
     }
 }
@@ -72,7 +77,12 @@ fn on_page(
         PageEvent::Navigating(url) => return PageUrl::is_loadable(&url),
         PageEvent::Loading(url) if PageUrl::is_loadable(&url) => PageUpdate::Loading { url },
         PageEvent::Loaded(url) if PageUrl::is_loadable(&url) => PageUpdate::Loaded { url },
+        PageEvent::Moved(url) if PageUrl::is_loadable(&url) => PageUpdate::Moved { url },
         PageEvent::Title(title) => PageUpdate::title(&title),
+        PageEvent::NewWindow(url) if PageUrl::is_loadable(&url) => {
+            send_report(owner, sink, HostReport::NewWindow(url));
+            return true;
+        },
         _ => return true,
     };
     send_update(owner, sink, update);

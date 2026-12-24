@@ -15,7 +15,7 @@ use ui::{ClickTarget as _, Icon, IconName, Pose, Surface, Theme, radius};
 use crate::column::overview::{Overview, Shares};
 use crate::panels::washed_on_hover;
 use crate::sidebar::{
-    FOOT_HEIGHT, HEADER_HEIGHT, ICON_LARGE, RAIL_WIDTH, SPACE_MD, SPACE_SM, Sidebar, TEXT_BODY,
+    FOOT_HEIGHT, HEADER_HEIGHT, ICON_LARGE, RAIL_WIDTH, SCALED_BODY, SPACE_MD, SPACE_SM, Sidebar,
     claim_press,
 };
 
@@ -140,7 +140,7 @@ impl Sidebar {
             .gap(SPACE_SM)
             .h(px(BACK_HEIGHT))
             .rounded(radius::LG)
-            .text_size(TEXT_BODY)
+            .text_size(SCALED_BODY)
             .font_weight(FontWeight::MEDIUM)
             .cursor_pointer()
             .click_target()

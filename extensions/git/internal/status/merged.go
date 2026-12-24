@@ -127,7 +127,24 @@ func (r *Reader) compare(
 	if held {
 		answer = heldAnswer
 	}
-	return held, r.point(dir, prefix+answer, tip)
+	r.keep(dir, prefix+answer, tip)
+	return held, nil
+}
+
+func (r *Reader) keep(
+	dir string,
+	ref string,
+	tip string,
+) {
+	failure := r.point(dir, ref, tip)
+	if failure == nil {
+		return
+	}
+	stored, err := r.resolved(dir, ref)
+	if err == nil && stored == tip {
+		return
+	}
+	r.logger.Warn(fmt.Sprintf("status: keep the answer in %s (continuing): %v", ref, failure))
 }
 
 func (r *Reader) landingReverted(

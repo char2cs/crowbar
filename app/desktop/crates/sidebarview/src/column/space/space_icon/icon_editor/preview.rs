@@ -1,5 +1,6 @@
 use gpui::{Div, InteractiveElement as _, ParentElement, Styled, div, px};
 use sidebar::{Mark, SpaceIcon};
+use ui::text_size;
 use ui::{Logo, Palette, radius};
 
 use super::IconEditor;
@@ -44,7 +45,9 @@ fn preview(
         .bg(palette.background())
         .debug_selector(|| "icon-preview".into());
     let framed = match icon {
-        SpaceIcon::Emoji(text) => frame.text_size(px(EMOJI_PREVIEW)).child(text.clone()),
+        SpaceIcon::Emoji(text) => frame
+            .text_size(text_size::of(EMOJI_PREVIEW))
+            .child(text.clone()),
         SpaceIcon::Image(path) => {
             frame.child(Logo::new(path).size(px(PREVIEW)).rounded(radius::XL))
         },

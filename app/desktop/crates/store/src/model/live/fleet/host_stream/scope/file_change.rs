@@ -1,5 +1,7 @@
 use serde::Deserialize;
 
+const MODIFIED: &str = "modified";
+const ROOT: &str = ".";
 const STRUCTURAL: [&str; 3] = ["created", "deleted", "renamed"];
 const TEXTUAL: [&str; 4] = ["modified", "created", "deleted", "renamed"];
 
@@ -30,6 +32,20 @@ impl FileChange {
         folders.dedup();
         folders
     }
+
+    pub(crate) fn relisted(&self) -> Vec<String> {
+        if self.change == MODIFIED {
+            return vec![listed_name(&self.path).to_owned()];
+        }
+        self.folders()
+    }
+}
+
+fn listed_name(path: &str) -> &str {
+    if path == ROOT {
+        return "";
+    }
+    path
 }
 
 fn parent_of(path: &str) -> String {
@@ -66,5 +82,18 @@ mod tests {
         assert_eq!(renamed.folders(), ["src", "lib"]);
         assert_eq!(within.folders(), ["src"]);
         assert_eq!(edited.folders(), Vec::<String>::new());
+    }
+
+    const CASES: [(&str, &str); 3] = [
+        (r#"{"type":"modified","path":"."}"#, ""),
+        (r#"{"type":"modified","path":"src"}"#, "src"),
+        (r#"{"type":"created","path":"src/a.ts"}"#, "src"),
+    ];
+
+    #[test]
+    fn a_modified_path_is_listed_again_itself_as_it_may_be_a_folder_that_shut() {
+        for (json, folder) in CASES {
+            assert_eq!(change(json).relisted(), [folder], "{json}");
+        }
     }
 }

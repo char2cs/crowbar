@@ -141,8 +141,8 @@ func TestEngine_Content(t *testing.T) {
 	engine, _ := newEngine(t)
 	hostPath := filepath.Join(root, "h.txt")
 
-	_, writeErr := engine.WriteContent(root, "a/b.txt", file.Replacement{Content: "hello"})
-	_, hostWriteErr := engine.WriteHostContent(hostPath, file.Replacement{Content: "host"})
+	_, writeErr := engine.WriteContent(t.Context(), root, "a/b.txt", file.Replacement{Content: "hello"})
+	_, hostWriteErr := engine.WriteHostContent(t.Context(), hostPath, file.Replacement{Content: "host"})
 	require.NoError(t, writeErr)
 	require.NoError(t, hostWriteErr)
 	inRoot, rootErr := engine.ReadContent(root, "a/b.txt")
@@ -167,7 +167,7 @@ func TestEngine_OneOfTwoSavesOfOneVersionWins(t *testing.T) {
 	for _, path := range paths {
 		go func() {
 			<-start
-			_, err := engine.WriteContent(root, path, file.Replacement{Content: path, BaseVersion: read.Version})
+			_, err := engine.WriteContent(t.Context(), root, path, file.Replacement{Content: path, BaseVersion: read.Version})
 			results <- err
 		}()
 	}
@@ -190,7 +190,7 @@ func TestEngine_ContentRejectsPathEscape(t *testing.T) {
 	root := t.TempDir()
 
 	_, readErr := engine.ReadContent(root, "../outside")
-	_, writeErr := engine.WriteContent(root, "../outside", file.Replacement{Content: "x"})
+	_, writeErr := engine.WriteContent(t.Context(), root, "../outside", file.Replacement{Content: "x"})
 
 	require.Error(t, readErr)
 	require.Error(t, writeErr)
@@ -327,7 +327,7 @@ func TestEngine_RoundTrip(t *testing.T) {
 	engine, sink := newEngine(t)
 	require.NoError(t, engine.Watch(root, "viewer", []string{"**/.git/**"}, nil))
 
-	_, err := engine.WriteContent(root, "src/main.go", file.Replacement{Content: "package main\n"})
+	_, err := engine.WriteContent(t.Context(), root, "src/main.go", file.Replacement{Content: "package main\n"})
 	require.NoError(t, err)
 	require.NoError(t, engine.CreateDir(root, "docs"))
 	require.NoError(t, engine.Copy(root, "src/main.go", "docs/copy.go"))

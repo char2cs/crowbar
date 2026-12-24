@@ -17,9 +17,9 @@ impl FileChoosing for AppkitPlatform {
     ) -> Result<()> {
         let main_thread = self.main_thread;
         let asked = Cell::new(Some(answer));
-        let kinds = panel_kinds(choice.kind);
+        let what = panel_of(choice.kind);
         platform::on_next_turn(main_thread, move || {
-            show(asked.take(), kinds, main_thread);
+            show(asked.take(), what, main_thread);
         });
         Ok(())
     }
@@ -27,17 +27,21 @@ impl FileChoosing for AppkitPlatform {
 
 fn show(
     answer: Option<ChosenFiles>,
-    kinds: (bool, bool),
+    what: platform::OpenPanel,
     main_thread: MainThreadMarker,
 ) {
     let Some(answer) = answer else {
         return;
     };
-    platform::open_panel(kinds, answer, main_thread);
+    platform::open_panel(what, answer, main_thread);
 }
 
-fn panel_kinds(kind: ChoiceKind) -> (bool, bool) {
-    (kind == ChoiceKind::Folder, kind == ChoiceKind::Files)
+fn panel_of(kind: ChoiceKind) -> platform::OpenPanel {
+    match kind {
+        ChoiceKind::Folder => platform::OpenPanel::Folder,
+        ChoiceKind::File => platform::OpenPanel::File,
+        ChoiceKind::Files => platform::OpenPanel::Files,
+    }
 }
 
 #[cfg(test)]
@@ -45,14 +49,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_panel_chooses_folders_or_files_and_several_only_when_asked() {
+    fn each_choice_opens_its_own_kind_of_panel() {
         let cases = [
-            (ChoiceKind::Folder, (true, false)),
-            (ChoiceKind::File, (false, false)),
-            (ChoiceKind::Files, (false, true)),
+            (ChoiceKind::Folder, platform::OpenPanel::Folder),
+            (ChoiceKind::File, platform::OpenPanel::File),
+            (ChoiceKind::Files, platform::OpenPanel::Files),
         ];
         for (kind, want) in cases {
-            assert_eq!(panel_kinds(kind), want, "{kind:?}");
+            assert_eq!(panel_of(kind), want, "{kind:?}");
         }
     }
 }

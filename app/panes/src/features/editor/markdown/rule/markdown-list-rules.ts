@@ -17,16 +17,16 @@ interface Mdast {
   position?: { start: { offset: number; column: number }; end: { offset: number } }
 }
 
-function sourceOf(node: Mdast, text: string): string {
-  if (!node.position) return ''
+function sourceOf(node: Mdast, text: string, from = node.position): string {
+  if (!node.position || !from) return ''
   const { start, end } = node.position
   const indent = new RegExp(`\\n[ \\t>]{0,${start.column - 1}}`, 'g')
-  return text.slice(start.offset, end.offset).replace(indent, '\n')
+  return text.slice(from.start.offset, end.offset).replace(indent, '\n')
 }
 
-const asSource = (node: Mdast, text: string, inline: boolean): Mdast => ({
+const asSource = (node: Mdast, text: string, inline: boolean, from = node.position): Mdast => ({
   type: 'html',
-  value: sourceOf(node, text),
+  value: sourceOf(node, text, from),
   data: { inline },
 })
 
@@ -55,18 +55,35 @@ function previewOf(node: Mdast): string {
   if (node.type === 'image') {
     return `<img src="${escaped(node.url ?? '')}" alt="${escaped(node.alt ?? '')}">`
   }
+  if (node.type === 'code') return `<pre><code>${escaped(node.value ?? '')}</code></pre>`
   return node.children?.map(previewOf).join('') ?? escaped(node.value ?? '')
 }
 
-function keepItemImages(node: Mdast, text: string): Mdast {
+const holdsImage = (node: Mdast): boolean =>
+  node.type === 'image' || (node.children ?? []).some(holdsImage)
+
+const fitsItem = (node: Mdast, index: number): boolean =>
+  !holdsImage(node) && !(index === 0 && LOSES_TEXT_AS_ITEM_LEAD.test(node.type))
+
+function keepItemSource(node: Mdast, text: string): Mdast {
   if (!node.children) return node
-  const children = node.children.map((child) => keepItemImages(child, text))
-  const [lead, ...rest] = children
-  const pictured = node.type === 'listItem' && lead?.children?.some((c) => c.type === 'image')
-  if (!lead || !pictured) return { ...node, children }
-  const kept = asSource(lead, text, true)
-  const shown = { ...kept, data: { inline: true, preview: previewOf(lead) } }
-  return { ...node, children: [asItemText(shown), ...rest] }
+  const children = node.children.map((child) => keepItemSource(child, text))
+  const end = children.length - [...children].reverse().findIndex((child) => child.type !== 'list')
+  const blocks = children.slice(0, end)
+  const fits = blocks.every((child, index) => child.type === 'list' || fitsItem(child, index))
+  if (node.type !== 'listItem' || fits) return { ...node, children }
+  return { ...node, children: [asItemText(shownSource(blocks, text)), ...children.slice(end)] }
+}
+
+function shownSource(blocks: Mdast[], text: string): Mdast {
+  const [lead] = blocks
+  const span = lead.position && {
+    start: lead.position.start,
+    end: (blocks.at(-1)?.position ?? lead.position).end,
+  }
+  const from = lead.type === 'paragraph' ? lead.children?.[0]?.position : span
+  const kept = asSource({ ...lead, position: span }, text, true, from)
+  return { ...kept, data: { inline: true, preview: blocks.map(previewOf).join(' ') } }
 }
 
 function afterParse(processor: unknown, change: (tree: Mdast, text: string) => Mdast) {
@@ -79,6 +96,6 @@ export function remarkListItemBlocks(this: ThisParameterType<RemarkPlugin>) {
   afterParse(this, (tree, text) => keepItemBlocks(tree, text, false))
 }
 
-export function remarkListItemImages(this: ThisParameterType<RemarkPlugin>) {
-  afterParse(this, keepItemImages)
+export function remarkListItemSource(this: ThisParameterType<RemarkPlugin>) {
+  afterParse(this, keepItemSource)
 }

@@ -2,6 +2,7 @@ use gpui::{
     Context, InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _, Window,
     div, px,
 };
+use ui::text_size;
 use ui::{Surface, Theme};
 
 use crate::shell::window::notice::readout::view::readout_dock::ReadoutDock;
@@ -60,7 +61,7 @@ impl Render for ReadoutView {
             .flex_col()
             .items_start()
             .justify_end()
-            .text_size(px(TEXT_SIZE))
+            .text_size(text_size::of(TEXT_SIZE))
             .font_family(theme.mono_family())
             .text_color(color)
             .opacity(opacity_of(&self.lines))

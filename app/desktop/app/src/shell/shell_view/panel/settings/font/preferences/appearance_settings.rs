@@ -297,4 +297,36 @@ mod tests {
             Some(webview::ColorScheme::Light)
         );
     }
+
+    fn native_text_and_row_after(
+        opened: &mut crate::shell::shell_view::test_support::Opened,
+        points: f64,
+    ) -> (f32, f32) {
+        use settings::Write as _;
+
+        opened.shell.update(&mut opened.window, |shell, _| {
+            let backend = shell.settings_backend().expect("settings");
+            let stored = backend.set(&Key::new(SIZE), Value::Number(points));
+            stored.expect("stored");
+        });
+        opened.window.run_until_parked();
+        let foot = format!(
+            "foot-new-thread-{}",
+            crate::shell::shell_view::test_support::SPACE
+        );
+        let row = opened.window.debug_bounds(foot.leak()).expect("the foot");
+        let text = opened
+            .window
+            .update(|window, _| f32::from(window.rem_size()));
+        (text, f32::from(row.size.height).round())
+    }
+
+    #[gpui::test]
+    fn the_ui_font_size_reaches_native_text_and_the_rows_holding_it(cx: &mut gpui::TestAppContext) {
+        let mut opened = crate::shell::shell_view::test_support::listed(cx);
+        assert_eq!(native_text_and_row_after(&mut opened, 15.0), (16.0, 36.0));
+        let (text, row) = native_text_and_row_after(&mut opened, 24.0);
+        assert!((text - 25.6).abs() < 1e-3, "{text}");
+        assert_eq!(row, 58.0);
+    }
 }

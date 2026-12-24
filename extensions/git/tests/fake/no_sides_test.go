@@ -7,7 +7,7 @@ import (
 )
 
 func TestNoSidesHasNeitherSide(t *testing.T) {
-	texts, err := fake.NoSides{}.Texts("a.go")
+	texts, err := fake.NoSides{}.Opened()("a.go")
 
 	present := texts.Old != nil || texts.New != nil
 	if err != nil || present {

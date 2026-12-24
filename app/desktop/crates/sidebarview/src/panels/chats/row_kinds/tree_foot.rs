@@ -8,7 +8,7 @@ use ui::{ClickTarget as _, Icon, IconName, Surface, Theme};
 use crate::panels::chats::row_elements::{
     hovered_by, report, row_hover, row_shell, row_wash, wash_share,
 };
-use crate::sidebar::{ICON_LARGE, ROW_PITCH, TEXT_BODY};
+use crate::sidebar::{ICON_LARGE, SCALED_BODY, row_pitch};
 use crate::sidebar::{RowAction, RowHandler};
 
 const LABEL_NUDGE: f32 = 1.0;
@@ -37,7 +37,7 @@ impl RenderOnce for TreeFoot {
         let label = div()
             .relative()
             .top(px(LABEL_NUDGE))
-            .text_size(TEXT_BODY)
+            .text_size(SCALED_BODY)
             .child("New thread");
         let slot = format!("foot-slot-{}", selector.trim_start_matches(PREFIX));
         let row = hovered_by(shell, &hover)
@@ -52,7 +52,7 @@ impl RenderOnce for TreeFoot {
             .flex()
             .flex_col()
             .flex_none()
-            .h(px(ROW_PITCH * self.share))
+            .h(px(row_pitch(Theme::app(cx).ui_scale()) * self.share))
             .overflow_hidden()
             .opacity(self.share)
             .child(row)

@@ -8,7 +8,7 @@ use ui::{ClickTarget as _, Icon, IconName, Palette, Pose, Surface, Theme, radius
 
 use crate::column::overview::host::rail::host_icon::host_icon;
 use crate::panels::washed_on_hover;
-use crate::sidebar::{Sidebar, TEXT_SMALL, claim_press};
+use crate::sidebar::{SCALED_SMALL, Sidebar, claim_press};
 
 const GAP: f32 = 4.0;
 const MARGIN_X: f32 = 8.0;
@@ -74,7 +74,7 @@ fn tab_shell(
         .my(px(MARGIN_Y))
         .py(px(PADDING_Y))
         .rounded(radius::LG)
-        .text_size(TEXT_SMALL)
+        .text_size(SCALED_SMALL)
         .font_weight(FontWeight::SEMIBOLD)
         .cursor_pointer()
         .on_mouse_down(MouseButton::Left, claim_press);

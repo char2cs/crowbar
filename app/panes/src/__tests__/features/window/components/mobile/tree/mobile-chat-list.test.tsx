@@ -34,4 +34,14 @@ describe('MobileChatList', () => {
     fireEvent.click(screen.getByText('Fix pricing'))
     expect(send).toHaveBeenCalledWith({ type: 'selectRow', id: 'c' })
   })
+
+  it.each([
+    ['New thread', 'newThread'],
+    ['Settings', 'openSettings'],
+  ])('offers %s', (name, type) => {
+    const send = vi.fn()
+    render(<MobileChatList snapshot={snapshot} send={send} />)
+    fireEvent.click(screen.getByRole('button', { name }))
+    expect(send).toHaveBeenCalledWith({ type })
+  })
 })

@@ -44,6 +44,10 @@ impl DiskFormat {
     }
 }
 
+pub(crate) fn fold_breaks(text: &str) -> String {
+    text.replace(CRLF, LF).replace('\r', LF)
+}
+
 fn mark_of(text: &str) -> &'static str {
     if text.starts_with(BYTE_ORDER_MARK) {
         return BYTE_ORDER_MARK;

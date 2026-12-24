@@ -23,6 +23,7 @@ import (
 type RecordFlows struct {
 	Review     review.Service
 	Listing    placement.Lister
+	History    placement.Lister
 	Discard    discard.Service
 	Repoimport repoimport.Service
 	Schedule   schedule.Service
@@ -51,6 +52,7 @@ func NewRecordFlows(
 	return RecordFlows{
 		Review:  reviews,
 		Listing: placement.NewListing(reviews, files),
+		History: placement.NewHistory(reviews, files),
 		Discard: discard.New(wirediscard.NewDeps(wirediscard.Ports{
 			Folders:    p.FolderEditor,
 			Locks:      s.Lock,

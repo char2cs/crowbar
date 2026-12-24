@@ -96,7 +96,7 @@ func (s sidebar) keepsChain(
 	fork string,
 	filed string,
 ) bool {
-	anchor := s.nearestWorktreeAbove(w.RepositoryID, filed)
+	anchor := s.nearestCheckoutAbove(w.RepositoryID, filed)
 	if fork == "" {
 		return !s.forksFrom(anchor, w)
 	}

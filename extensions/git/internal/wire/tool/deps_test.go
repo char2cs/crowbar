@@ -212,6 +212,7 @@ func newRig(t *testing.T) (built *rig) {
 	built = &rig{host: host, diff: &scriptedDiff{}, refs: &fixedRefs{}}
 	deps := wire.NewDeps(wire.Ports{
 		Reviews:  service,
+		History:  service,
 		Comments: service,
 		Diff:     built.diff,
 		Refs:     built.refs,

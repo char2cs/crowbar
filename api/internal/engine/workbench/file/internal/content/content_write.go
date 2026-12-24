@@ -2,6 +2,7 @@ package content
 
 import (
 	"cmp"
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -19,6 +20,7 @@ const (
 )
 
 func Write(
+	ctx context.Context,
 	locks *pathlock.Table,
 	repoPath string,
 	filePath string,
@@ -31,7 +33,7 @@ func Write(
 	if err != nil {
 		return "", fmt.Errorf("content: write %s: %w", filePath, err)
 	}
-	version, err := replace(locks, full, change)
+	version, err := replace(ctx, locks, full, change)
 	if err != nil {
 		return "", fmt.Errorf("content: write %s: %w", filePath, err)
 	}
@@ -39,6 +41,7 @@ func Write(
 }
 
 func WriteAbs(
+	ctx context.Context,
 	locks *pathlock.Table,
 	abs string,
 	change model.Replacement,
@@ -49,7 +52,7 @@ func WriteAbs(
 	if err := requireAbs(abs); err != nil {
 		return "", fmt.Errorf("content: write %s: %w", abs, err)
 	}
-	version, err := replace(locks, abs, change)
+	version, err := replace(ctx, locks, abs, change)
 	if err != nil {
 		return "", fmt.Errorf("content: write %s: %w", abs, err)
 	}
@@ -57,6 +60,7 @@ func WriteAbs(
 }
 
 func replace(
+	ctx context.Context,
 	locks *pathlock.Table,
 	full string,
 	change model.Replacement,
@@ -72,8 +76,11 @@ func replace(
 	if err != nil {
 		return "", cmp.Or(requireVersion(full, change.BaseVersion), err)
 	}
-	unlock := locks.Lock(safepath.Canonical(target))
-	defer unlock()
+	release, err := locks.File(ctx, filepath.Clean(full), safepath.Canonical(target))
+	if err != nil {
+		return "", err
+	}
+	defer release()
 	if err := makeParent(target, change.BaseVersion); err != nil {
 		return "", err
 	}

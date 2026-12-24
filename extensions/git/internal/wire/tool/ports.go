@@ -9,6 +9,7 @@ import (
 
 type Ports struct {
 	Reviews  thread.Reviews
+	History  thread.Reviews
 	Comments thread.Comments
 	Diff     scope.Diff
 	Refs     arg.Refs

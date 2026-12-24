@@ -10,6 +10,7 @@ const MAX_REPLY_BYTES: usize = 8 << 20;
 pub enum PageUpdate {
     Loading { url: String },
     Loaded { url: String },
+    Moved { url: String },
     Title { title: String },
     Picked { report: PickReport },
     PickEnded,

@@ -10,6 +10,7 @@ import (
 const (
 	contextLines  = 3
 	keptAtEachEnd = 20
+	keptOfLine    = 200
 )
 
 func Lines(text string) []string {
@@ -17,7 +18,18 @@ func Lines(text string) []string {
 	if trimmed == "" {
 		return nil
 	}
-	return strings.Split(trimmed, "\n")
+	lines := strings.Split(trimmed, "\n")
+	for i, line := range lines {
+		lines[i] = clipped(line)
+	}
+	return lines
+}
+
+func clipped(line string) string {
+	if len(line) <= keptOfLine {
+		return line
+	}
+	return strings.ToValidUTF8(line[:keptOfLine], "")
 }
 
 func Capture(

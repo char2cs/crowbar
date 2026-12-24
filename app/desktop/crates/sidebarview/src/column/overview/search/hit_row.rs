@@ -1,5 +1,6 @@
 use std::ops::Range;
 use std::rc::Rc;
+use ui::text_size;
 
 use gpui::{
     AnyElement, Context, Div, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement,
@@ -65,7 +66,7 @@ fn two_lines(
 ) -> Div {
     let name = div()
         .truncate()
-        .text_size(px(NAME_SIZE))
+        .text_size(text_size::of(NAME_SIZE))
         .font_weight(FontWeight::MEDIUM)
         .child(name);
     let sub = (!sub.is_empty()).then(|| sub_line(sub, (mono, ink)));
@@ -79,8 +80,8 @@ fn sub_line(
     div()
         .truncate()
         .font_family(mono)
-        .text_size(px(SUB_SIZE))
-        .line_height(px(SUB_LINE))
+        .text_size(text_size::of(SUB_SIZE))
+        .line_height(text_size::of(SUB_LINE))
         .font_weight(FontWeight::NORMAL)
         .text_color(ink)
         .child(text)
