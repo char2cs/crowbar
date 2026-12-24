@@ -105,25 +105,29 @@ func TestLogger_AClientThatLeftIsNotAFailure(t *testing.T) {
 
 func TestLogger_DoesNotCallAHeldOpenRouteSlow(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	tests := []struct {
-		name  string
-		route string
-		warns bool
-	}{
+	tests := []heldOpenCase{
 		{"the held open route", "/hooks/:event", false},
 		{"any other route", "/status", true},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := gin.New()
-			r.Use(Logger("/hooks/:event", 0))
-			r.POST(tt.route, func(c *gin.Context) { c.Status(http.StatusOK) })
-			buf := captureSlog(t)
-			req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, tt.route, nil)
-
-			r.ServeHTTP(httptest.NewRecorder(), req)
-
-			assert.Equal(t, tt.warns, strings.Contains(buf.String(), "http: slow request"))
-		})
+		t.Run(tt.name, tt.check)
 	}
+}
+
+type heldOpenCase struct {
+	name  string
+	route string
+	warns bool
+}
+
+func (c heldOpenCase) check(t *testing.T) {
+	r := gin.New()
+	r.Use(Logger("/hooks/:event", 0))
+	r.POST(c.route, func(g *gin.Context) { g.Status(http.StatusOK) })
+	buf := captureSlog(t)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, c.route, nil)
+
+	r.ServeHTTP(httptest.NewRecorder(), req)
+
+	assert.Equal(t, c.warns, strings.Contains(buf.String(), "http: slow request"))
 }

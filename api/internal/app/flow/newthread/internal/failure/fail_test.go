@@ -147,11 +147,18 @@ func TestFailRunNotesWhetherTheThreadsOwnFolderSetupFailed(t *testing.T) {
 			err := failure.New(rig, failOperations{rig: rig}, tc.folders, failOperations{rig: rig}).Run(t.Context(), threadID, errStore)
 
 			require.NoError(t, err)
-			var got []domainoperation.State
-			for _, item := range rig.items {
-				got = append(got, item.State)
-			}
-			assert.Equal(t, tc.want, got)
+			assert.Equal(t, tc.want, statesOf(rig.items))
 		})
 	}
+}
+
+func statesOf(
+	items []domainoperation.Item,
+) (
+	states []domainoperation.State,
+) {
+	for _, item := range items {
+		states = append(states, item.State)
+	}
+	return states
 }

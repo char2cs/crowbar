@@ -153,12 +153,6 @@ func failedOperation(
 }
 
 func TestReprovisionRecovered(t *testing.T) {
-	owned := func(state domainfolder.State) domainfolder.Folder {
-		return domainfolder.Restore(domainfolder.Folder{ID: "wt", State: state}, domainfolder.ExtensionOwner(gitExt), threadID)
-	}
-	op := func(state domainoperation.State, items ...domainoperation.Item) *domainoperation.Operation {
-		return &domainoperation.Operation{ID: threadID, State: state, Items: items}
-	}
 	setup := request.SetupItem(domainoperation.Failed)
 	changed := event.Fact{Name: event.FolderChanged, Space: spaceID, Target: "wt"}
 	tests := []struct {
@@ -167,14 +161,14 @@ func TestReprovisionRecovered(t *testing.T) {
 		fact event.Fact
 		want bool
 	}{
-		{"a ready folder after its setup failed", reprovisionRig{folder: owned(domainfolder.Ready()), op: op(domainoperation.Failed, setup)}, changed, true},
-		{"a second change while the retry runs", reprovisionRig{folder: owned(domainfolder.Ready()), op: op(domainoperation.Running, setup)}, changed, false},
-		{"a change after the retry succeeded", reprovisionRig{folder: owned(domainfolder.Ready()), op: op(domainoperation.Succeeded, setup)}, changed, false},
-		{"a failure that was not the folder", reprovisionRig{folder: owned(domainfolder.Ready()), op: op(domainoperation.Failed)}, changed, false},
-		{"a folder still failed", reprovisionRig{folder: owned(domainfolder.Failed("held")), op: op(domainoperation.Failed, setup)}, changed, false},
+		{"a ready folder after its setup failed", reprovisionRig{folder: ownedFolder(domainfolder.Ready()), op: threadOp(domainoperation.Failed, setup)}, changed, true},
+		{"a second change while the retry runs", reprovisionRig{folder: ownedFolder(domainfolder.Ready()), op: threadOp(domainoperation.Running, setup)}, changed, false},
+		{"a change after the retry succeeded", reprovisionRig{folder: ownedFolder(domainfolder.Ready()), op: threadOp(domainoperation.Succeeded, setup)}, changed, false},
+		{"a failure that was not the folder", reprovisionRig{folder: ownedFolder(domainfolder.Ready()), op: threadOp(domainoperation.Failed)}, changed, false},
+		{"a folder still failed", reprovisionRig{folder: ownedFolder(domainfolder.Failed("held")), op: threadOp(domainoperation.Failed, setup)}, changed, false},
 		{"a folder of no thread", reprovisionRig{folder: domainfolder.Folder{ID: "wt", State: domainfolder.Ready()}}, changed, false},
-		{"a thread without an operation", reprovisionRig{folder: owned(domainfolder.Ready())}, changed, false},
-		{"another fact", reprovisionRig{folder: owned(domainfolder.Ready()), op: op(domainoperation.Failed, setup)}, event.Fact{Name: event.FolderCreated}, false},
+		{"a thread without an operation", reprovisionRig{folder: ownedFolder(domainfolder.Ready())}, changed, false},
+		{"another fact", reprovisionRig{folder: ownedFolder(domainfolder.Ready()), op: threadOp(domainoperation.Failed, setup)}, event.Fact{Name: event.FolderCreated}, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -184,9 +178,20 @@ func TestReprovisionRecovered(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, recovered)
-			if tc.want {
-				assert.Equal(t, thread.ID(threadID), subject)
-			}
+			assert.Equal(t, tc.want, subject == thread.ID(threadID) && recovered)
 		})
 	}
+}
+
+func ownedFolder(
+	state domainfolder.State,
+) domainfolder.Folder {
+	return domainfolder.Restore(domainfolder.Folder{ID: "wt", State: state}, domainfolder.ExtensionOwner(gitExt), threadID)
+}
+
+func threadOp(
+	state domainoperation.State,
+	items ...domainoperation.Item,
+) *domainoperation.Operation {
+	return &domainoperation.Operation{ID: threadID, State: state, Items: items}
 }

@@ -6,16 +6,32 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 )
 
 type removing struct {
-	records  Records
-	running  Running
-	stopper  Stopper
-	subtree  Subtree
-	parks    Parks
-	dormancy Dormancy
+	records Records
+	running Running
+	stopper Stopper
+	subtree Subtree
+	parks   interface {
+		Preempt(
+			threadID string,
+		) (
+			release func(),
+		)
+	}
+	dormancy interface {
+		AwaitDormant(
+			ctx context.Context,
+			threadID string,
+		) (
+			runner model.Runner,
+			live bool,
+			err error,
+		)
+	}
 }
 
 func New(
@@ -23,8 +39,23 @@ func New(
 	running Running,
 	stopper Stopper,
 	subtree Subtree,
-	parks Parks,
-	dormancy Dormancy,
+	parks interface {
+		Preempt(
+			threadID string,
+		) (
+			release func(),
+		)
+	},
+	dormancy interface {
+		AwaitDormant(
+			ctx context.Context,
+			threadID string,
+		) (
+			runner model.Runner,
+			live bool,
+			err error,
+		)
+	},
 ) Remover {
 	return &removing{
 		records:  records,

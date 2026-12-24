@@ -82,22 +82,28 @@ func TestThreadDeletedRetiresItsFailedCreate(t *testing.T) {
 }
 
 func TestThreadDeletedRemovesOnlyTheFailedFolderItLeftBehind(t *testing.T) {
-	of := func(id, path string, state domainfolder.State, forThread thread.ID) domainfolder.Folder {
-		return domainfolder.Restore(
-			domainfolder.Folder{ID: id, Space: spaceID, OwnerKey: id + "-key", Path: path, State: state},
-			domainfolder.ExtensionOwner("git"),
-			forThread,
-		)
-	}
 	r := newRig(t, treeOf(
-		of("failed", "", domainfolder.Failed("held"), "t1"),
-		of("on-disk", "/work/kept", domainfolder.Failed("held"), "t1"),
-		of("ready", "", domainfolder.Ready(), "t1"),
-		of("other", "", domainfolder.Failed("held"), "t2"),
+		leftover("failed", "", domainfolder.Failed("held"), "t1"),
+		leftover("on-disk", "/work/kept", domainfolder.Failed("held"), "t1"),
+		leftover("ready", "", domainfolder.Ready(), "t1"),
+		leftover("other", "", domainfolder.Failed("held"), "t2"),
 	))
 	r.paths.present["/work/kept"] = true
 
 	require.NoError(t, r.deliver(t, threadDeleted()))
 
 	assert.Equal(t, []domainfolder.Key{"failed-key"}, r.folders.removed)
+}
+
+func leftover(
+	id string,
+	path string,
+	state domainfolder.State,
+	forThread thread.ID,
+) domainfolder.Folder {
+	return domainfolder.Restore(
+		domainfolder.Folder{ID: id, Space: spaceID, OwnerKey: id + "-key", Path: path, State: state},
+		domainfolder.ExtensionOwner("git"),
+		forThread,
+	)
 }

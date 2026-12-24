@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -39,9 +41,24 @@ type Deps struct {
 	Stopper    remover.Stopper
 	Operations recoverer.Operations
 	Runners    renamer.Runners
-	Parks      remover.Parks
-	Dormancy   remover.Dormancy
-	Now        func() time.Time
+	Parks      interface {
+		Preempt(
+			threadID string,
+		) (
+			release func(),
+		)
+	}
+	Dormancy interface {
+		AwaitDormant(
+			ctx context.Context,
+			threadID string,
+		) (
+			runner model.Runner,
+			live bool,
+			err error,
+		)
+	}
+	Now func() time.Time
 }
 
 func (d Deps) declaresFooter(

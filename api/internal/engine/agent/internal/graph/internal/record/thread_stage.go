@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -39,9 +41,22 @@ func NewThreadStage(
 	operations recoverer.Operations,
 	runners interface {
 		renamer.Runners
-		remover.Dormancy
+		AwaitDormant(
+			ctx context.Context,
+			threadID string,
+		) (
+			runner model.Runner,
+			live bool,
+			err error,
+		)
 	},
-	parks remover.Parks,
+	parks interface {
+		Preempt(
+			threadID string,
+		) (
+			release func(),
+		)
+	},
 	now func() time.Time,
 ) *thread.Thread {
 	return thread.New(thread.Deps{

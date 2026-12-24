@@ -309,16 +309,26 @@ func TestExit_FailsTheTurnOfAPromptItsRunnerNeverAnswered(t *testing.T) {
 			rows, err := ledger.Exit(carriedPrompts(t), runner.Exited{RunnerID: "run-1", Reason: tc.reason}, prompt.ReasonRunnerExited)
 			require.NoError(t, err)
 
-			var failed []string
-			for _, r := range rows {
-				if r.Kind == ledgerrow.KindTurnFailed {
-					require.NoError(t, ledger.Check(r))
-					failed = append(failed, r.TurnID)
-				}
-			}
-			assert.Equal(t, tc.failed, failed)
+			assert.Equal(t, tc.failed, failedTurns(t, rows))
 		})
 	}
+}
+
+func failedTurns(
+	t *testing.T,
+	rows []ledgerrow.Row,
+) (
+	turns []string,
+) {
+	t.Helper()
+	for _, r := range rows {
+		if r.Kind != ledgerrow.KindTurnFailed {
+			continue
+		}
+		require.NoError(t, ledger.Check(r))
+		turns = append(turns, r.TurnID)
+	}
+	return turns
 }
 
 func TestExit_ClosesTheHeldAsksOfItsRunnerAsProceeded(t *testing.T) {
