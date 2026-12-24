@@ -1,5 +1,5 @@
-WORKING faults 1 and 3 (engine half) committed; next fault 2. One question below
-2026-12-24T16:25:34Z
+WORKING faults 1,2,3(engine),6 committed; fault 4 no change (follows rule); next fault 5
+2026-12-24T16:29:15Z
 
 ## Question (work goes on for the rest)
 Fault 3, second log line: needs a change in extensions/git, which this unit may not edit. May it be edited, or is it left to another unit?
