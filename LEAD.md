@@ -3,3 +3,5 @@ Lead note (18:28 UTC): one more fault, after your fault 3. S1: text typed in the
 Lead note (18:33 UTC): the base daee6111e1 does not build the git extension (detachedRefusal declared twice in extensions/git/internal/integrate/combine/combiner.go; ui-lock out of date). Unit JC fixes it. As soon as line 3 of STATUS.md on claude/ext-jc-status says "BUILD FIXED <commit>", merge that commit into your branch (git merge, no rebase). Do not fix it yourself; go on with what does not need the running git extension.
 
 Lead note (18:56 UTC): BUILD FIXED: origin/claude/ext-join is now b11b088775; it builds the git extension. Merge it into your branch now (git merge, no rebase). This replaces "wait for unit JC" of the 18:33 note.
+
+Lead note (19:08 UTC): fault 3 (renamed or moved files) is yours whole, not SH's: you may edit the pane paths in app/desktop/app/src/shell and crates/layout for it; keep the change small, SH is told. Do it right after faults 1 and 2: these three lose a user's work and come before 4 to 8. Push every finished fix at once (nothing is pushed yet), and do not wait for the full build: `cargo test -p <crate>` for the crate in hand.
