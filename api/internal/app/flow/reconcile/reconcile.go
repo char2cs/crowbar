@@ -38,7 +38,7 @@ func New(
 	return Flows{
 		Follow:   follower,
 		Boot:     newBoot(deps, removals, follower.DetachGone, lapses.Sweep),
-		Resume:   retrial.New(deps.LapseFolders, deps.Operations, deps.Attempts, deps.Settler, deps.Retrier),
+		Resume:   retrial.New(deps.LapseFolders, deps.Operations, deps.Attempts, deps.Settler, deps.Retrier, deps.RetryThreads),
 		Removals: removals,
 	}
 }
