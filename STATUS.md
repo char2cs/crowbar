@@ -1,5 +1,5 @@
-FINISHED 5d9e0263d87188a410ec5069894ece87a05f7f35
-2026-12-24T19:40:28Z
+WORKING round 2
+2026-12-24T19:42:21Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -54,3 +54,16 @@ FINISHED 5d9e0263d87188a410ec5069894ece87a05f7f35
 - a 409 on POST prompts while queueing is the designed answer, same as develop
 
 Machine and build are kept; watching claude/ext-wb-lead for COMMIT.
+
+## round 2
+
+| item | severity | cause | fix commit | failing test | state |
+|---|---|---|---|---|---|
+| 1 html marks combined | | | | | open |
+| 2 long file name ellipsis | | | | | open |
+| 3 settled question drafts | | | | | open |
+| 4 # chat titles | | | | | open |
+| 5 web with no project | | | | | open |
+| 6 iPhone rename capitalises | | | | | open |
+| 7 faults 8 and 9 in a browser | | | | | open |
+| 8 hunt: editor, preview, tablet, phone, settings | | | | | open |
