@@ -27,6 +27,10 @@ when:
     type: "${host.older.url}"
   - surface: shell
     key: enter
+  - surface: shell
+    shell-wait: {id: modal, text: pairing, deadline: 10s}
+  - surface: shell
+    click: {target: pair-primary}
 then:
   - shell: {id: "modal-field:error", text: Update Crowbar on this host, deadline: 30s}
   - shell: {id: "host:older", present: false}

@@ -6,10 +6,11 @@ import (
 	"os"
 
 	domainslow "github.com/char2cs/crowbar/api/tests/flows/fault/slow"
-	"github.com/char2cs/crowbar/api/tests/flows/variant/bundled"
 )
 
 const BackingSuffix = ".backing"
+
+const dirMode = 0o700
 
 type slowMounter struct {
 	pause domainslow.Pause
@@ -30,7 +31,7 @@ func (m slowMounter) Mount(
 	err error,
 ) {
 	backing := dir + BackingSuffix
-	if err = os.MkdirAll(backing, bundled.FileDirMode); err != nil {
+	if err = os.MkdirAll(backing, dirMode); err != nil {
 		return nil, nil, fmt.Errorf("mount slow-fs volume: %w", err)
 	}
 	pause, arm := domainslow.Armed(m.pause)

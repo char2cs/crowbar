@@ -16,6 +16,7 @@ when:
   - key: mod+s
   - type: sent words
   - key: enter
+  - pane.check: {label: "Message the agent", script: "({replied: document.body.innerText.includes('you said: sent words')})", expect: {/replied: true}, deadline: 30s}
   - key: mod+s
   - key: enter
 then:

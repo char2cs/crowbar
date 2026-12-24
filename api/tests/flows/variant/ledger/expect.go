@@ -30,10 +30,10 @@ func ExpectResponse(
 	delete(wanted, statusKey)
 	unsuccessful := response.Status < http.StatusOK || response.Status >= http.StatusMultipleChoices
 	if !named && unsuccessful {
-		return fmt.Errorf("expect response: status %d: %w", response.Status, ErrUnexpected)
+		return fmt.Errorf("expect response: %w", &StatusError{Status: response.Status})
 	}
 	if named && !SameValue(response.Status, status) {
-		return fmt.Errorf("expect response: status %d, want %v: %w", response.Status, status, ErrUnexpected)
+		return fmt.Errorf("expect response: %w", &StatusError{Status: response.Status, Wanted: status})
 	}
 	if len(wanted) == 0 {
 		return nil

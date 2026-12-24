@@ -1,10 +1,10 @@
-use std::cell::Cell;
 use std::sync::mpsc::Sender;
+use std::sync::{Mutex, PoisonError};
 
 use crate::system::automation::drive::outcome::Outcome;
 
 pub(crate) struct PageAnswer {
-    sink: Cell<Option<Sender<Outcome>>>,
+    sink: Mutex<Option<Sender<Outcome>>>,
     unanswered: Outcome,
 }
 
@@ -14,7 +14,7 @@ impl PageAnswer {
         unanswered: Outcome,
     ) -> Self {
         Self {
-            sink: Cell::new(Some(sink)),
+            sink: Mutex::new(Some(sink)),
             unanswered,
         }
     }
@@ -23,7 +23,8 @@ impl PageAnswer {
         &self,
         outcome: Outcome,
     ) {
-        let Some(sink) = self.sink.take() else {
+        let mut held = self.sink.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(sink) = held.take() else {
             return;
         };
         if sink.send(outcome).is_err() {
