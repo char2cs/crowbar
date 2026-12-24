@@ -1,5 +1,5 @@
-WORKING freeze checks on cd453591b1
-2026-12-24T22:39Z
+WORKING freeze checks on cd453591b1; no GitHub-run check has failed so far; make -C app/mobile lint fails on Linux (clippy, src/app.rs:19), which CI does not run
+2026-12-24T22:51Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
