@@ -37,3 +37,34 @@ func TestLinesCapsWhatAnAnchorStoresOfALongLine(t *testing.T) {
 		t.Fatalf("stored %d bytes", stored)
 	}
 }
+
+func TestALongLineIsMatchedByAllOfItNotByItsBeginning(t *testing.T) {
+	head := strings.Repeat("x", 250)
+	rows := func(names ...string) string {
+		text := ""
+		for _, name := range names {
+			text += head + name + "\n"
+		}
+		return text
+	}
+	cases := []struct {
+		name  string
+		after string
+		found bool
+		line  int
+	}{
+		{name: "a row inserted above", after: rows("a", "new", "b", "c", "d"), found: true, line: 4},
+		{name: "the row itself changed", after: rows("a", "b", "changed", "d"), found: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			anchor := place.Capture(place.Lines(rows("a", "b", "c", "d")), 3, 3)
+
+			got, ok := place.Find(place.NewIndex(tc.after), *anchor, 3)
+
+			if ok != tc.found || got != tc.line {
+				t.Fatalf("got %d %v, want %d %v", got, ok, tc.line, tc.found)
+			}
+		})
+	}
+}
