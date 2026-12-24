@@ -1,5 +1,5 @@
 WORKING checks and review (a04de8d19)
-2026-12-24T16:20:25Z
+2026-12-24T16:35:28Z
 
 QUESTION (open, will be in the final report): fault 5, desktop SOURCE view. Typing in a locked file there goes to the native Rust editor (app/desktop/app/src/panes/surface/editor/document/editor_panes.rs:155 access_of), which this unit must not edit. Should a desktop unit show "Read-only: this branch is locked" there on typing?
 
