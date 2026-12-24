@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/setup"
+	"github.com/char2cs/crowbar/extensions/git/internal/provision/spec"
 	"github.com/char2cs/crowbar/extensions/git/tests/assertion"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
@@ -34,9 +35,12 @@ func TestOwnerAtReadsThePathOfABranchRow(t *testing.T) {
 	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	key, path := r.PlacedBranch()
 	rows := setup.NewRows(stubKeys{}, r.Folders)
+	empty := ""
+	r.Seed(spec.Spec{Key: "repo:/r/branch:empty", Path: &empty})
 	cases := []ownerAtCase{
 		{name: "with its own folder", key: key, want: lineage.Owner{Kind: lineage.KindWorktree, Root: r.Repo.Dir(), Path: path, Branch: provisionrig.FeatBranch}},
 		{name: "without one", key: "repo:/r/branch:held", want: lineage.Owner{Kind: lineage.KindPlaceholder, Root: "/r", Branch: "held"}},
+		{name: "with an empty one", key: "repo:/r/branch:empty", want: lineage.Owner{Kind: lineage.KindPlaceholder, Root: "/r", Branch: "empty"}},
 		{name: "a repo", key: "repo:/r", want: lineage.Owner{Kind: lineage.KindRepo, Root: "/r"}},
 	}
 	for _, tc := range cases {

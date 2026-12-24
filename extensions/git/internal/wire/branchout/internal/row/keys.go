@@ -3,6 +3,7 @@ package row
 import (
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/branchout/owner"
 	domainownerx "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 )
 
 type keys struct {
@@ -21,6 +22,17 @@ func (k keys) Parse(key string) (
 	return k.parse(key)
 }
 
+func (k keys) Placed(
+	key string,
+	path *string,
+) (
+	owner domainowner.Owner,
+	found bool,
+) {
+	parsed, found := domainownerx.ParsePlaced(key, record.PathText(path))
+	return branchoutOf(parsed), found
+}
+
 func (k keys) Worktree(
 	root string,
 	path string,
@@ -36,5 +48,9 @@ func ownerOf(key string) (
 	if !found {
 		return domainowner.Owner{}, false
 	}
-	return domainowner.Owner{Kind: domainowner.Kind(parsed.Kind), Root: parsed.Root, Path: parsed.Path}, true
+	return branchoutOf(parsed), true
+}
+
+func branchoutOf(parsed domainownerx.Owner) domainowner.Owner {
+	return domainowner.Owner{Kind: domainowner.Kind(parsed.Kind), Root: parsed.Root, Path: parsed.Path}
 }

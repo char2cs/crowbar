@@ -36,9 +36,9 @@ func (r ownerRows) OwnerAt(
 		return lineage.Owner{}, false, fmt.Errorf("provision: list folders: %w", err)
 	}
 	for _, listed := range specs {
-		if listed.Key == key && listed.Path != nil {
-			owner.Kind, owner.Path = lineage.KindWorktree, *listed.Path
+		if listed.Key == key {
+			owner, found = r.keys.Placed(key, listed.Path)
 		}
 	}
-	return owner, true, nil
+	return owner, found, nil
 }

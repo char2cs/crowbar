@@ -132,6 +132,12 @@ func TestScheduleRefusals(t *testing.T) {
 			want:      notInRepository,
 		},
 		{
+			name:      "a branch whose path is empty",
+			folderKey: func(r *rig) string { return r.repoKey() + branchMark + "feat" },
+			setup:     (*rig).drawBranchWithEmptyPath,
+			want:      notInRepository,
+		},
+		{
 			name:  "a thread that already owns a folder",
 			setup: (*rig).drawThreadAsFolder,
 			want:  ownsBranch,
@@ -347,6 +353,15 @@ func (r *rig) placedBranch() (
 		r.t.Fatalf("seed: %v", err)
 	}
 	return stored.Spec.Key, path
+}
+
+func (r *rig) drawBranchWithEmptyPath() {
+	r.t.Helper()
+	empty := ""
+	spec := fakefolder.Spec{SpaceID: spaceID, Key: r.repoKey() + branchMark + "feat", Path: &empty}
+	if _, err := r.host.Folders.Upsert(spec, nil); err != nil {
+		r.t.Fatalf("seed: %v", err)
+	}
 }
 
 func (r *rig) drawThreadAsFolder() {

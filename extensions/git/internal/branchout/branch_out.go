@@ -208,10 +208,10 @@ func (s *branchOut) ownerAt(call invocation.Call) (
 		return branchoutowner.Owner{}, nil, fmt.Errorf("branchout: list folders: %w", err)
 	}
 	index := slices.IndexFunc(listed, func(spec record.Spec) bool {
-		return spec.Key == key && spec.Path != nil
+		return spec.Key == key
 	})
-	if index >= 0 && owner.Kind == branchoutowner.KindPlaceholder {
-		owner.Kind, owner.Path = branchoutowner.KindWorktree, *listed[index].Path
+	if index >= 0 {
+		owner, _ = s.deps.Keys.Placed(key, listed[index].Path)
 	}
 	return owner, listed, nil
 }

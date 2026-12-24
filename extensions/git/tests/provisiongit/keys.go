@@ -3,6 +3,8 @@ package provisiongit
 import (
 	"strings"
 
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 )
 
@@ -29,6 +31,19 @@ func (k Keys) Parse(key string) (
 		return lineage.Owner{Kind: lineage.KindPlaceholder, Root: root, Branch: branch}, true
 	}
 	return lineage.Owner{Kind: lineage.KindRepo, Root: rest}, true
+}
+
+func (k Keys) Placed(
+	key string,
+	path *string,
+) (
+	owner lineage.Owner,
+	found bool,
+) {
+	owner, found = k.Parse(key)
+	placed, _ := folderowner.ParsePlaced(key, record.PathText(path))
+	owner.Kind, owner.Path = lineage.Kind(placed.Kind), placed.Path
+	return owner, found
 }
 
 func (k Keys) Worktree(
