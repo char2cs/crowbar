@@ -19,12 +19,9 @@ struct SettingsSheet: View {
     NavigationStack(path: $path) {
       root.navigationDestination(for: SettingsRoute.self, destination: destination)
     }
-    .onAppear(perform: openRequestedPage)
-  }
-
-  private func openRequestedPage() {
-    guard path.isEmpty, let item = pages.first(where: { $0.id == model.state?.page }) else { return }
-    path = [.page(id: item.id, label: item.label)]
+    .onAppear {
+      path = path.isEmpty ? model.state?.requestedPath ?? [] : path
+    }
   }
 
   private var destination: (SettingsRoute) -> Destination {
@@ -33,7 +30,7 @@ struct SettingsSheet: View {
     }
   }
 
-  private var pages: [SettingsPageItem] { (model.state?.pages ?? []).filter { $0.id != "hosts" } }
+  private var pages: [SettingsPageItem] { model.state?.listedPages ?? [] }
 
   private struct SectionTitle: View {
     let title: String

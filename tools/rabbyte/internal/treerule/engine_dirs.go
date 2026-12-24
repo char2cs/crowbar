@@ -56,6 +56,7 @@ func engineWorkbenchFileDirs() []string {
 		"internal/engine/workbench/file/internal/sink",
 		"internal/engine/workbench/file/internal/tree",
 		"internal/engine/workbench/file/internal/watch",
+		"internal/engine/workbench/file/internal/watch/follow",
 		"internal/engine/workbench/file/internal/watch/internal/backend",
 		"internal/engine/workbench/file/internal/watch/internal/backend/fsevent",
 		"internal/engine/workbench/file/internal/watch/internal/backend/notify",

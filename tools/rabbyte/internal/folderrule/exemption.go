@@ -54,8 +54,10 @@ func groupingExemptions() []string {
 		"extensions",
 		"extensions/git/tests",
 		featuresDir,
+		"app/desktop",
 		"app/mobile",
 		"app/mobile/icons-compiler",
+		"app/panes/src/lib",
 	}
 }
 

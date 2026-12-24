@@ -3,6 +3,7 @@ package appdir
 func Model() []string {
 	return []string{
 		"internal/app/model/actionview",
+		"internal/app/model/actionview/prompt",
 		"internal/app/model/contributioncatalog",
 		"internal/app/model/contributionview",
 		"internal/app/model/decorationview",

@@ -197,7 +197,7 @@ func (tc checkoutCase) run(t *testing.T) {
 		Index:       source,
 		Pusher:      source,
 		Files:       realFiles{},
-		Git:         realGit{},
+		Git:         realGit{t: t},
 		Decorations: (&screen{}).imports(),
 	}))
 	checkout := listing.Checkout{Key: "repo:/r", Root: root, Kind: listing.KindRepo, BadgeKey: "repo:/r"}
@@ -251,7 +251,7 @@ func command(
 ) {
 	t.Helper()
 	identity := []string{"-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "protocol.file.allow=always"}
-	result, err := realGit{}.Run(root, append(identity, args...)...)
+	result, err := realGit{t: t}.Run(root, append(identity, args...)...)
 	if err != nil || result.ExitCode != 0 {
 		t.Fatalf("git %v: %v %s", args, err, result.Stderr)
 	}
@@ -267,9 +267,11 @@ func commitAll(
 	command(t, root, "commit", "-qm", "c")
 }
 
-type realGit struct{}
+type realGit struct {
+	t *testing.T
+}
 
-func (realGit) Run(
+func (g realGit) Run(
 	dir string,
 	args ...string,
 ) (
@@ -277,7 +279,7 @@ func (realGit) Run(
 	err error,
 ) {
 	var stdout, stderr strings.Builder
-	run := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	run := exec.CommandContext(g.t.Context(), "git", append([]string{"-C", dir}, args...)...)
 	run.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
 	run.Stdout, run.Stderr = &stdout, &stderr
 	err = run.Run()
