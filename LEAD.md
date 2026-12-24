@@ -9,3 +9,5 @@ Lead answer (16:36 UTC) to fault 4: yes, api/internal/adapter/migration is yours
 - the corpus is made by a daemon built from origin/develop, not written by hand; one case per event shape; compare counts, names, order, parents and full conversations before and after;
 - also cover a home that was already started once with the faulty reader: the old data must still be there and come over.
 Push it as its own commit as soon as it is green, with a table of what you compared in the status.
+
+Addition to fault 4 (16:36 UTC): api/tests/migration/realcopy/store_test.go accepts Threads+Skipped >= Before.Threads, so a migration that skips every thread passes. Tighten it (and any corpus test with the same weakness): the number of threads, of messages per thread, of folders and of repos after the first start equals what develop's store holds; a skipped item is only allowed when develop itself cannot read it, and is listed by the test.
