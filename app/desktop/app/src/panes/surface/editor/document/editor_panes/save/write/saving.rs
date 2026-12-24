@@ -142,6 +142,7 @@ impl EditorPanes {
         if let Some(document) = self.document_of(pane, cx) {
             document.update(cx, |document, cx| document.mark_saved(text, cx));
         }
+        self.found(pane);
     }
 
     pub(crate) fn autosave(

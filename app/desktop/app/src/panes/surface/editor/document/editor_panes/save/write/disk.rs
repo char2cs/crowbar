@@ -84,15 +84,16 @@ impl EditorPanes {
             return false;
         }
         let dirty = document.is_dirty(cx);
+        if dirty && followed.target.is_named_absent_by(&failure) {
+            return !std::mem::replace(&mut followed.told_gone, true);
+        }
         if dirty {
             self.say_not_autosaved(since);
         }
-        if since.asks_autosave() {
+        if dirty || since.asks_autosave() {
             return false;
         }
-        if !dirty {
-            followed.phase = PanePhase::Unavailable(failure);
-        }
+        followed.phase = PanePhase::Unavailable(failure);
         true
     }
 
@@ -121,6 +122,7 @@ impl EditorPanes {
         (pane, read): (&PaneId, (&str, SaveMark)),
         cx: &mut App,
     ) -> DiskTake {
+        self.found(pane);
         let Some(document) = self.document_of(pane, cx) else {
             self.keep_for_draw(pane, read.0);
             return DiskTake::Kept;
@@ -164,15 +166,6 @@ impl EditorPanes {
         if let Some(PanePhase::Read(landed)) = phase {
             landed.disk = Some(disk.to_owned());
         }
-    }
-
-    pub(crate) fn file_name(
-        &self,
-        pane: &PaneId,
-    ) -> Option<String> {
-        let panes = self.panes.borrow();
-        let file = panes.get(pane)?.target.file.as_ref()?.as_str();
-        Some(file.rsplit('/').next().unwrap_or(file).to_owned())
     }
 
     fn touches(
@@ -337,6 +330,49 @@ mod tests {
             heard.try_recv(),
             Ok(ShellRequest::Document(DocumentRequest::DiskMissing { .. }))
         ));
+    }
+
+    fn autosaved_over_nothing(
+        (panes, heard): (&EditorPanes, &async_channel::Receiver<ShellRequest>),
+        pane: &PaneId,
+        window: &mut gpui::VisualTestContext,
+    ) -> bool {
+        while heard.try_recv().is_ok() {}
+        window.update(|_, cx| panes.autosave(pane, cx));
+        let Ok(ShellRequest::Document(DocumentRequest::DiskMissing {
+            pane,
+            failure,
+            since,
+        })) = heard.try_recv()
+        else {
+            panic!("the autosave looks at the disk first");
+        };
+        let told = window.update(|_, cx| panes.disk_missing((&pane, failure, since), cx));
+        assert!(heard.try_recv().is_err(), "nothing else is said");
+        told
+    }
+
+    #[gpui::test]
+    fn autosaving_a_deleted_file_names_it_missing_only_once(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let Opened {
+            panes,
+            heard,
+            window,
+            ..
+        } = opened(&documents, cx);
+        window.simulate_input("x");
+        window.run_until_parked();
+        documents.refusing(PATH, 404);
+        let pane = PaneId::new(PANE).unwrap();
+        let first = autosaved_over_nothing((&panes, &heard), &pane, window);
+        let second = autosaved_over_nothing((&panes, &heard), &pane, window);
+        assert_eq!([first, second], [true, false]);
+        assert_eq!(documents.writes(), []);
     }
 
     #[gpui::test]
