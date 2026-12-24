@@ -1,5 +1,5 @@
 WORKING hunting; desktop app still building
-updated 2026-12-24T16:33 UTC
+updated 2026-12-24T16:51 UTC
 
 | # | Sev | What a user sees | Cause | State |
 |---|-----|------------------|-------|-------|
