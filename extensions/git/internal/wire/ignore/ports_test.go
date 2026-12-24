@@ -388,6 +388,16 @@ func withNestedRepository(
 	command(t, filepath.Join(root, "nested"), "init", "-q", "-b", "main")
 }
 
+func withBrokenRepository(
+	t *testing.T,
+	root string,
+) {
+	t.Helper()
+	write(t, root, ".gitignore", "*.log\n")
+	write(t, root, "stale/.gitignore", "cache/\n")
+	write(t, root, "stale/.git", "gitdir: /nonexistent\n")
+}
+
 func TestSyncOverARealCheckout(t *testing.T) {
 	cases := []checkoutCase{
 		{
@@ -410,6 +420,11 @@ func TestSyncOverARealCheckout(t *testing.T) {
 			name:    "an untracked repository inside keeps its ignore files",
 			arrange: withNestedRepository,
 			hidden:  []string{"/nested/**/build/", "/nested/sub/**/*.o"},
+		},
+		{
+			name:    "a repository inside that git cannot open does not stop the rest",
+			arrange: withBrokenRepository,
+			hidden:  []string{"*.log", "/stale/**/cache/"},
 		},
 	}
 	for _, tc := range cases {

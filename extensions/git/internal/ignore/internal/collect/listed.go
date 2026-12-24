@@ -1,12 +1,14 @@
 package collect
 
 import (
+	"errors"
 	"fmt"
 	"path"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/match"
 )
 
@@ -65,6 +67,10 @@ func (c *collector) nested(
 		return nil, err
 	}
 	inside, err := list(runner, root, cachedFlag, othersFlag, standardFlag, pathsMark, ignoreFiles)
+	var refused *cli.GitError
+	if errors.As(err, &refused) {
+		return []string{entry + ignoreFile}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
