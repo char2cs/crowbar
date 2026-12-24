@@ -12,21 +12,27 @@ pub(super) fn reread_into(
     pane: PaneId,
     (since, gone): (editorview::SaveMark, DocumentRequest),
 ) -> FileDone<DocumentText> {
-    Box::new(move |result| answer_reread(&requests, pane, (since, gone), result))
+    Box::new(move |result| send_all(&requests, reread_requests(pane, (since, gone), result)))
 }
 
-fn answer_reread(
-    requests: &async_channel::Sender<ShellRequest>,
+fn reread_requests(
     pane: PaneId,
     (since, gone): (editorview::SaveMark, DocumentRequest),
     result: Result<DocumentText, FileError>,
-) {
+) -> Vec<ShellRequest> {
     let still_gone = matches!(gone, DocumentRequest::StillGone { .. });
     let back = result.is_ok() && still_gone;
     let release = back.then(|| ShellRequest::SaveAbandoned(pane.clone()));
-    send(requests, reread_request(pane, (since, gone), result));
-    if let Some(said) = release {
-        send(requests, said);
+    let said = reread_request(pane, (since, gone), result);
+    std::iter::once(said).chain(release).collect()
+}
+
+fn send_all(
+    requests: &async_channel::Sender<ShellRequest>,
+    said: Vec<ShellRequest>,
+) {
+    for request in said {
+        send(requests, request);
     }
 }
 
@@ -115,33 +121,22 @@ mod tests {
     }
 
     #[test]
-    fn a_reread_that_fails_is_a_failed_save_unless_the_file_is_gone() {
+    fn a_reread_says_what_became_of_the_save() {
         let pane = PaneId::new("f1").unwrap();
         let gone = DocumentRequest::StillGone { pane: pane.clone() };
-        let ask = |status| {
+        let ask = |result| {
             let since = editorview::SaveMark::default();
-            let answer = Err(refused(status, None));
-            reread_request(pane.clone(), (since, gone.clone()), answer)
+            reread_requests(pane.clone(), (since, gone.clone()), result)
         };
-        assert_eq!(ask(404), ShellRequest::Document(gone.clone()));
+        let missing = ask(Err(refused(404, None)));
+        assert_eq!(missing, [ShellRequest::Document(gone.clone())]);
         assert!(matches!(
-            ask(413),
-            ShellRequest::Document(DocumentRequest::SaveFailed { .. })
+            ask(Err(refused(413, None)))[..],
+            [ShellRequest::Document(DocumentRequest::SaveFailed { .. })]
         ));
-    }
-
-    #[test]
-    fn a_file_found_again_releases_the_save_that_waited_to_recreate_it() {
-        let pane = PaneId::new("f1").unwrap();
-        let (requests, heard) = async_channel::unbounded();
-        let gone = DocumentRequest::StillGone { pane: pane.clone() };
-        let since = editorview::SaveMark::default();
-        answer_reread(&requests, pane.clone(), (since, gone), Ok("back".into()));
-        assert!(matches!(
-            heard.try_recv(),
-            Ok(ShellRequest::Document(DocumentRequest::DiskRead { .. }))
-        ));
-        assert_eq!(heard.try_recv(), Ok(ShellRequest::SaveAbandoned(pane)));
+        let back = ask(Ok("back".into()));
+        let released = ShellRequest::SaveAbandoned(pane.clone());
+        assert_eq!(back.last(), Some(&released), "found again");
     }
 
     #[test]
