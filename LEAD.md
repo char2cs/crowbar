@@ -38,3 +38,5 @@ Then run the whole extkit job as GitHub does until it is green, on claude/ext-jo
 Lead note (22:37 UTC):
 COMMIT cd453591b18234f6658a3a9154c9d8de7a68d689 (freeze). On a fresh checkout of exactly this commit: extensions/git complete: make verify, make build, go test -race ./..., the wasm tests (tinygo), golangci-lint, UI tests; then the phone crate and phone web pages as GitHub's jobs do on Linux. unit WB runs the panes coverage, not you. Report each result with the hash; the first failure at once in line 1.
 Your question on the stored anchor field: approved. It is part of the comment itself and no second copy of any state; it stays as reviewed.
+
+Lead note (23:05 UTC): thank you. Fix the one golangci-lint finding (unused struct field in extensions/git/internal/host/folder/port_test.go, contention) by removing the field, whether CI runs that lint or not; lint and that package's tests green, push to claude/ext-p1 at once, due 23:14 UTC (a test-only change, your running checks stay valid). The app/mobile clippy error on Linux is known and stays: the phone crate is built for iOS only.
