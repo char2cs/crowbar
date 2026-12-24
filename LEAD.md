@@ -9,3 +9,7 @@ Lead note (18:42 UTC): the single-file-folder findings under app/desktop/crates/
 Lead note (18:50 UTC): the build fix of the 18:33 note is now being made elsewhere and will be pushed to claude/ext-join within minutes. Do NOT make it yourself unless you have already pushed it. When origin/claude/ext-join moves past daee6111e1, merge it into claude/ext-jc and go on with the checks.
 
 Lead note (18:56 UTC): BUILD FIXED: origin/claude/ext-join is now b11b088775; it builds the git extension. Merge it into your branch now (git merge, no rebase). This replaces "wait for unit JC" of the 18:33 note.
+
+Lead answer (19:02 UTC): gradient and themepicker (3 folders): the 18:42 note: external trees, one shared list for both rules, no change inside the crates. app/desktop/crates/platform/tests: ours, fix it: find the layout the rule accepts for test targets as in the other crates (e.g. the target's modules in tests/platform/ beside tests/platform.rs instead of tests/support/), adjust Cargo.toml only if needed; the target needs macOS and the feature appkit-probe, so check at least `cargo fmt`, `cargo metadata` and the cfg-gated compile you can do, and say "must be compiled on a Mac" in the report. No checker change for it.
+Your 6edc40c17 and origin/claude/ext-join b11b088775 fix the same doubling: merge ext-join now and keep ITS version of combiner.go, its tests and the merge note text.
+Examine the panes failure "clears the reviving signpost" before anything else in the panes group: FX-3 and UI-2 both touched that pane.
