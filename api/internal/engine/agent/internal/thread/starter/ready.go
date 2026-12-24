@@ -1,15 +1,12 @@
 package starter
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
 	asynxModels "github.com/char2cs/asynx/models"
 )
-
-var errStarted = errors.New("start: already started")
 
 type Ready struct {
 	ThreadID string
@@ -26,7 +23,7 @@ func (c Ready) Validate(
 		return err
 	}
 	if record.StateOf(*current) == record.StateReady {
-		return fmt.Errorf("%w: %w", errStarted, asynxModels.ErrValidation)
+		return fmt.Errorf("%w: %w", record.ErrStarted, asynxModels.ErrValidation)
 	}
 	if record.StateOf(*current) != record.StatePending {
 		return fmt.Errorf("start: not pending: %w", asynxModels.ErrValidation)

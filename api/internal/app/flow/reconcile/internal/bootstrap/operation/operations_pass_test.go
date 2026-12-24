@@ -319,7 +319,7 @@ func TestBootOperationsCancelsOperationsOfDeletedThreads(t *testing.T) {
 	fake := &bootOpFake{
 		unfinished: []domainoperation.Operation{createOperation("t1"), owner, createOperation("t2")},
 		deleted:    map[string]bool{"t1": true},
-		threads:    map[string]agent.Thread{"t2": {ID: "t2"}},
+		threads:    map[string]agent.Thread{"t2": {ID: "t2", State: "pending"}},
 		tree:       treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready())),
 	}
 
@@ -603,4 +603,34 @@ func settleBoot(
 	t.Helper()
 	boot := fake.boot()
 	return errors.Join(boot.Run(t.Context()), boot.Resume(t.Context()))
+}
+
+func TestBootOperationsFinishesTheCreateOfAStartedThread(t *testing.T) {
+	tests := []struct {
+		name         string
+		state        domainoperation.State
+		thread       string
+		wantFinished []string
+	}{
+		{name: "lapsed by the restart", state: domainoperation.Lapsed, thread: "ready", wantFinished: []string{"t1"}},
+		{name: "still running", state: domainoperation.Running, thread: "ready", wantFinished: []string{"t1"}},
+		{name: "already failed keeps its failure", state: domainoperation.Failed, thread: "ready"},
+		{name: "a pending thread is left", state: domainoperation.Lapsed, thread: "pending"},
+		{name: "a failed thread keeps Retry", state: domainoperation.Lapsed, thread: "failed"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			create := createOperation("t1")
+			create.State = tc.state
+			fake := &bootOpFake{
+				unfinished: []domainoperation.Operation{create},
+				threads:    map[string]agent.Thread{"t1": {ID: "t1", State: tc.thread}},
+			}
+
+			require.NoError(t, settleBoot(t, fake))
+
+			assert.Equal(t, tc.wantFinished, fake.finished)
+			assert.Equal(t, tc.wantFinished, fake.begun)
+		})
+	}
 }

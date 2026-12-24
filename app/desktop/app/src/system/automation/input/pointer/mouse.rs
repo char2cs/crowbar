@@ -1,4 +1,4 @@
-use gpui::{AnyWindowHandle, App, Pixels, Point, Window, point, px};
+use gpui::{AnyWindowHandle, App, Bounds, Pixels, Point, Window, point, px};
 
 use crate::system::automation::drive::outcome::Outcome;
 use crate::system::automation::input::pointer::click::Click;
@@ -42,16 +42,20 @@ fn in_view(
 ) -> Option<Point<Pixels>> {
     let at = ui::ClickTargets::find(target, window, cx)?;
     let size = window.viewport_size();
-    let outside = at.y < px(0.0) || at.y > size.height;
-    if !outside {
+    let view = Bounds::new(Point::default(), size);
+    if view.contains(&at) {
         return Some(at);
+    }
+    let beside = at.x < px(0.0) || at.x > size.width;
+    if beside {
+        return None;
     }
     let middle = point(at.x, size.height / 2.0);
     window.dispatch_event(Click::moved(middle), cx);
     window.dispatch_event(Click::wheel(middle, middle.y - at.y), cx);
     redraw(window, cx);
     let reached = ui::ClickTargets::find(target, window, cx)?;
-    (reached.y >= px(0.0) && reached.y <= size.height).then_some(reached)
+    view.contains(&reached).then_some(reached)
 }
 
 pub(crate) fn drag(
@@ -90,7 +94,7 @@ fn carry<'a>(
     Ok(())
 }
 
-fn redraw(
+pub(crate) fn redraw(
     window: &mut Window,
     cx: &mut App,
 ) {
@@ -231,6 +235,51 @@ mod tests {
         let outcome = cx.update(|cx| click(window.into(), &wanted, cx));
         assert_eq!(outcome, Outcome::Done);
         assert_eq!(*heard.borrow(), [(MouseButton::Left, 1)]);
+    }
+
+    struct Aside {
+        heard: Heard,
+    }
+
+    impl Render for Aside {
+        fn render(
+            &mut self,
+            window: &mut Window,
+            cx: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            let beyond = window.viewport_size().width * 2.0;
+            let outside = div().absolute().left(beyond);
+            div()
+                .size_full()
+                .on_any_mouse_down(cx.listener(|aside, event, _, _| aside.record(event)))
+                .child(outside.child(ui::Button::new("aside", "Aside")))
+        }
+    }
+
+    impl Aside {
+        fn record(
+            &self,
+            event: &MouseDownEvent,
+        ) {
+            let heard = (event.button, event.click_count);
+            self.heard.borrow_mut().push(heard);
+        }
+    }
+
+    #[gpui::test]
+    fn a_target_beside_the_window_is_not_pressed_and_not_reported_pressed(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            cx.set_global(ui::Theme::default());
+            cx.set_global(ui::Motion::default());
+            ui::Modality::install(cx);
+        });
+        let heard = Heard::default();
+        let seen = Rc::clone(&heard);
+        let window = cx.add_window(move |_, _| Aside { heard: seen });
+        let wanted = click_on("aside", ClickButton::Left, None);
+        let outcome = cx.update(|cx| click(window.into(), &wanted, cx));
+        assert_eq!(outcome, Outcome::failed("\"aside\" is not rendered"));
+        assert!(heard.borrow().is_empty(), "nothing pressed");
     }
 
     #[gpui::test]

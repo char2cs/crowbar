@@ -94,6 +94,9 @@ func (f *fakeThreads) Start(
 	if f.failOn == "deliver" {
 		return f.failDelivery(id)
 	}
+	if f.failOn == "started" {
+		return agent.Thread{ID: id, State: "ready"}, agent.ErrThreadStarted
+	}
 	return agent.Thread{ID: id, State: "ready"}, nil
 }
 

@@ -27,6 +27,8 @@ func TestShellChecks(t *testing.T) {
 	elements := []observe.Element{
 		{ID: "tab-1", Text: "Chat one", States: []string{"selected"}},
 		{ID: "send", Text: "Send", States: []string{"disabled"}},
+		{ID: "row", Text: "one"},
+		{ID: "row", Text: "two"},
 	}
 	tests := []struct {
 		name    string
@@ -34,6 +36,9 @@ func TestShellChecks(t *testing.T) {
 		wantErr error
 	}{
 		{name: "present", check: gesture.ShellCheck{ID: "tab-1"}},
+		{name: "as many as counted", check: gesture.ShellCheck{ID: "row", Count: 2}},
+		{name: "listed once", check: gesture.ShellCheck{ID: "tab-1", Count: 1}},
+		{name: "listed twice", check: gesture.ShellCheck{ID: "row", Count: 1}, wantErr: ledger.ErrUnexpected},
 		{name: "text and state", check: gesture.ShellCheck{ID: "tab-1", Text: "Chat", State: gesture.StateSelected}},
 		{name: "text through a reference", check: gesture.ShellCheck{ID: "tab-1", Text: "${label}"}},
 		{name: "absent as expected", check: gesture.ShellCheck{ID: "gone", Present: &absent}},

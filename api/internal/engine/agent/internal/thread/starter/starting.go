@@ -35,14 +35,14 @@ func (o *starting) Start(
 		return modelrecord.Record{}, err
 	}
 	if modelrecord.StateOf(record) == modelrecord.StateReady {
-		return record, nil
+		return record, fmt.Errorf("thread: start %s: %w", id, modelrecord.ErrStarted)
 	}
 	if modelrecord.StateOf(record) != modelrecord.StatePending {
 		return modelrecord.Record{}, fmt.Errorf("thread: start %s: %w", id, modelrecord.ErrNotPending)
 	}
 	ready, err := o.records.Apply(ctx, Ready{ThreadID: id})
-	if errors.Is(err, errStarted) {
-		return o.records.Get(ctx, id)
+	if errors.Is(err, modelrecord.ErrStarted) {
+		return o.startedElsewhere(ctx, id, err)
 	}
 	if err != nil {
 		return modelrecord.Record{}, fmt.Errorf("thread: start %s: %w", id, err)
@@ -54,6 +54,21 @@ func (o *starting) Start(
 		return o.failDelivery(ctx, id, err)
 	}
 	return ready, nil
+}
+
+func (o *starting) startedElsewhere(
+	ctx context.Context,
+	id string,
+	cause error,
+) (
+	modelrecord.Record,
+	error,
+) {
+	current, err := o.records.Get(ctx, id)
+	if err != nil {
+		return modelrecord.Record{}, fmt.Errorf("thread: start %s: %w", id, err)
+	}
+	return current, fmt.Errorf("thread: start %s: %w", id, cause)
 }
 
 func (o *starting) failDelivery(

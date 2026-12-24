@@ -171,6 +171,9 @@ func (f *create) begin(
 		return created, err
 	}
 	started, err := f.opener.Start(ctx, req.ID)
+	if errors.Is(err, agent.ErrThreadStarted) {
+		return started, nil
+	}
 	if err != nil {
 		return started, err
 	}

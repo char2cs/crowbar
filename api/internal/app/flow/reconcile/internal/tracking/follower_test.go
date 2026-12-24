@@ -307,7 +307,7 @@ func newRig(
 	}
 	r.flow = tracking.New(
 		r.bus,
-		expiry.New(r.operations, r.folders, r.threads, r.threads),
+		expiry.New(r.operations, r.folders, r.threads, fakeSpaces{ids: []string{spaceID}}, r.threads),
 		detachmentFake{fakeSpaces: fakeSpaces{ids: []string{spaceID}}, fakeFolders: r.folders, fakePaths: r.paths},
 		deletionFake{fakeOperations: r.operations, fakeFolders: r.folders},
 		r.decorations,
