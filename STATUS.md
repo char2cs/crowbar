@@ -1,5 +1,5 @@
-WORKING 18947af2cb: BUNDLE BUDGET FAILS (boot 897903 of 570000, fresh checkout); coverage 10714 and all other gates pass; finding the cause
-2026-12-24T23:37:42Z
+FINISHED gates on COMMIT 18947af2cb: ONE FAILURE, bundle budget boot 897903 of 570000 (P2: home-actions imports draft-thread, pulling the send stack into boot); all else passes. Fix on top of it, pushed: 22db1f36287ae0086e9a61488be362db858f437e (boot 568206)
+2026-12-24T23:46:30Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -100,3 +100,14 @@ Machine and build are kept; watching claude/ext-wb-lead for COMMIT.
 On 24ff51f10: tsc, prettier, knip, budget clean; panes, layout, entities, routes tests 129 files, 1118 passed. check-standards on it: nothing of this unit's (MD rules, two app/desktop rust files, 7-file folders). NOT run on it: full coverage, lint:doctor, eslint over everything (changed files only).
 21:57 note: lint:doctor had 2 warnings (filter/map chains in space-tree), fixed; on the join it lint:doctor no issues, knip clean, boot 567690 of 570000, tsc and sidebar tests (42) pass; check-ts-rules only MD markdown findings. Full coverage not run.
 Waiting for COMMIT.
+
+## gates on 18947af2cbc683404ad270e25700e70cc9b880d8 (fresh worktree)
+| check | result |
+|---|---|
+| test:coverage | pass, 1315 files, 10714 tests; lines 95.00, branches 87.08, functions 93.92, statements 93.38 |
+| tsc, eslint (0 warnings), prettier, knip, lint:doctor, build | pass |
+| bundle budget | FAIL: boot 897903 of 570000 |
+| check-ts-rules (panes, git ui) | pass |
+| git ui: build, tsc, eslint, prettier, knip, tests | pass, 157 files, 843 tests |
+
+Fix 22db1f36287ae0086e9a61488be362db858f437e: the draft-sending store moves to features/agent/lib/chat/draft-chat.ts. On it: boot 568206, tsc, eslint and prettier on changed, ts rules, layout+pane+chat tests 83 files 761 pass. Full suite, knip and lint:doctor NOT rerun on the fix. 568206 is above the 568000 asked for in round 3.
