@@ -135,6 +135,10 @@ impl ShellState {
                 outcome.pages.push((pane.clone(), url.clone()));
                 self.save_address(pane, &url);
             },
+            browser::PageUpdate::Moved { url } => {
+                outcome.pages.push((pane.clone(), url.clone()));
+                self.save_address(pane, &url);
+            },
             browser::PageUpdate::Title { title } => self.set_page_title(pane, title, outcome),
             browser::PageUpdate::AgentReply { id, answer } => {
                 self.answer_from_page(&pane, &id, answer);
@@ -180,7 +184,9 @@ impl ShellState {
 fn reports_blank_page(update: &browser::PageUpdate) -> bool {
     matches!(
         update,
-        browser::PageUpdate::Loading { url } | browser::PageUpdate::Loaded { url }
+        browser::PageUpdate::Loading { url }
+            | browser::PageUpdate::Loaded { url }
+            | browser::PageUpdate::Moved { url }
             if PageUrl::is_blank(url)
     )
 }

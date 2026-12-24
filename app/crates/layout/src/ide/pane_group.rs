@@ -42,8 +42,9 @@ pub struct PaneGroup {
 fn stored_share<'de, D: Deserializer<'de>>(stored: D) -> Result<Option<f32>, D::Error> {
     let value = serde_json::Value::deserialize(stored)?;
     let share = f32::deserialize(&value)
-        .inspect_err(|error| tracing::warn!(%error, "a stored chat share is not a number"));
-    Ok(share.ok().filter(|share| *share > 0.0 && *share < 1.0))
+        .inspect_err(|error| tracing::warn!(%error, "a stored chat share is not a number"))
+        .unwrap_or_default();
+    Ok(Some(share).filter(|share| *share > 0.0 && *share < 1.0))
 }
 
 impl PaneGroup {

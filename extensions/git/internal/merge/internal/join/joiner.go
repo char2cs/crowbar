@@ -123,9 +123,19 @@ func (m joiner) mergeSquash(
 		return nil
 	}
 	if resetErr := m.session.Require("reset --merge", dir, "reset", "--merge"); resetErr != nil {
-		return fmt.Errorf("%w; restoring the worktree: %w", err, resetErr)
+		return restoreFailure(err, resetErr)
 	}
 	return err
+}
+
+func restoreFailure(
+	cause error,
+	resetErr error,
+) error {
+	if errors.Is(cause, fault.ErrNothingToCommit) {
+		return fmt.Errorf("merge squash: restoring the worktree: %w", resetErr)
+	}
+	return fmt.Errorf("%w; restoring the worktree: %w", cause, resetErr)
 }
 
 func (m joiner) refuseUnsettledParent(dir string) error {

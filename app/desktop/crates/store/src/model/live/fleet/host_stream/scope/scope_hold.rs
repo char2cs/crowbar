@@ -155,7 +155,7 @@ impl ScopeHold {
         if !self.followed(scope) {
             return;
         }
-        self.relist(scope, &change.folders());
+        self.relist(scope, &change.relisted());
     }
 
     fn relist(
