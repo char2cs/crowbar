@@ -31,3 +31,5 @@ Unit LK's 2 h endurance run (10x pace, api/tests/flows/soak, commit c9ed74281d) 
 4. For each: which structure, who owns it, what bounds it (a cache with a size, the hourly trim, per thread or per Space, or nothing), and what it would be after a week of normal use. First answer after 15 minutes, then every 10.
 If something is unbounded: QUESTION in line 1 with file and line; do not fix it yourself.
 When the fix for the stuck "Moving" is joined I ask you for UF-TRE-15 60 times, and later the full flows-app on the final commit (COMMIT <hash>): stay awake.
+
+Lead note (21:01 UTC): the fix for the stuck "Moving" is in claude/ext-join af3a50f3ae (eebb04313d). Beside the heap run, please repeat UF-TRE-15 60 times on it (up to 3 at a time, if memory allows; more load makes the race likelier, that is welcome). Before the fix it was 1 in 20. STATUS.md: runs, failures, and for each failure the row's state and the last three writes of that row; also how often a conflict happened and was tried again, if the log shows it. A failure: QUESTION in line 1 at once.
