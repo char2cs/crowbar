@@ -1,7 +1,6 @@
 import { ProviderIcon } from '@/components/ui/chat/provider-icon'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { cn } from '@/lib/styling/class-names'
-import { MENU_ITEM_CLASS, MenuTick } from '@/features/agent/controls/menu-tick'
+import { MenuRow } from '@/features/agent/controls/menu-row'
 import type { ProviderSection } from '@/features/agent/controls/provider/provider-section'
 
 type ModelRow = ProviderSection['rows'][number]
@@ -18,20 +17,15 @@ function ModelRowButton({
   onPick: () => void
 }) {
   return (
-    <button
-      type="button"
+    <MenuRow
       role="menuitem"
       onClick={onPick}
       onMouseEnter={onHover}
-      className={cn(
-        MENU_ITEM_CLASS,
-        'transition-colors',
-        highlighted ? 'bg-muted' : 'hover:bg-muted',
-      )}
+      ticked={row.picked}
+      highlighted={highlighted}
     >
-      <MenuTick shown={row.picked} />
-      <span className="min-w-0 flex-1 truncate">{row.model}</span>
-    </button>
+      {row.model}
+    </MenuRow>
   )
 }
 

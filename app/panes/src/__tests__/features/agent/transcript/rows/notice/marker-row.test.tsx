@@ -282,21 +282,29 @@ describe('MarkerRow', () => {
     }
     beforeEach(() => resetChatStore())
 
+    const worked = () => {
+      const l = ledger()
+      return { l, rows: [l.start('t1'), l.end('t1')] }
+    }
+
     it('says where it goes while it waits for the turn', () => {
-      const feed = seed([ledger().row('move', asked)])
+      const { l, rows } = worked()
+      const feed = seed([...rows, l.row('move', asked)])
       expect(moveLine(feed)).toHaveTextContent('Moving to feature-b after this turn')
     })
 
     it('says where it went and the folder the chat now works in', () => {
       const l = ledger()
       const done = { phase: 'done' as const, requestId: 'm1', toDir: '/src/b', label: 'feature-b' }
-      const feed = seed([l.row('move', asked), l.row('move', done)])
+      const moved = { ...done, fromDir: '/src/a' }
+      const feed = seed([l.row('move', asked), l.row('move', moved)])
       expect(moveLine(feed)).toHaveTextContent('Moved to feature-b — now working in /src/b')
     })
 
     it('draws no marker for a move that names a prepare action', () => {
       const prepared = { ...asked, prepare: 'git.branch-out-cut' }
-      const feed = seed([ledger().row('move', prepared)])
+      const { l, rows } = worked()
+      const feed = seed([...rows, l.row('move', prepared)])
       draw(markerOf(feed)!)
       expect(screen.queryByTestId('agent-move-divider')).toBeNull()
     })

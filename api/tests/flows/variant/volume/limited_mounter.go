@@ -10,21 +10,19 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
 
-type tmpfsMounter struct {
+type limitedMounter struct {
 	size    int64
-	mount   domainmount.CommandFunc
-	unmount domainmount.CommandFunc
+	limited func(dir string, sizeBytes int64) domainmount.Volume
 }
 
-func NewTmpfsMounter(
+func NewLimitedMounter(
 	sizeBytes int64,
-	mount domainmount.CommandFunc,
-	unmount domainmount.CommandFunc,
+	limited func(dir string, sizeBytes int64) domainmount.Volume,
 ) Mounter {
-	return tmpfsMounter{size: sizeBytes, mount: mount, unmount: unmount}
+	return limitedMounter{size: sizeBytes, limited: limited}
 }
 
-func (m tmpfsMounter) Mount(
+func (m limitedMounter) Mount(
 	ctx context.Context,
 	dir string,
 ) (
@@ -32,7 +30,7 @@ func (m tmpfsMounter) Mount(
 	arm func(),
 	err error,
 ) {
-	volume := domainmount.NewTmpfs(dir, m.size, m.mount, m.unmount)
+	volume := m.limited(dir, m.size)
 	if err = volume.Mount(ctx); err != nil {
 		return nil, nil, skipWhenUnavailable(fmt.Errorf("mount disk-full volume: %w", err))
 	}

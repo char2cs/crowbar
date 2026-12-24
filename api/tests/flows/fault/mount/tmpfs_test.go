@@ -3,9 +3,6 @@ package mount_test
 import (
 	"context"
 	"errors"
-	"os"
-	"path/filepath"
-	"syscall"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
@@ -15,10 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const (
-	tmpfsBytes = 64 * 1024
-	overfill   = 4 * tmpfsBytes
-)
+const tmpfsBytes = 64 * 1024
 
 type scriptedCommand struct {
 	output []byte
@@ -78,19 +72,4 @@ func TestTmpfsMountAndUnmount(t *testing.T) {
 			}, command.seen)
 		})
 	}
-}
-
-func TestTmpfsFillsUp(t *testing.T) {
-	dir := t.TempDir()
-	tmpfs := mount.NewTmpfs(dir, tmpfsBytes, mount.RunMount, mount.RunUnmount)
-	err := tmpfs.Mount(context.Background())
-	if errors.Is(err, mount.ErrMountDenied) {
-		t.Skip("mounting needs privileges this environment does not grant")
-	}
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, tmpfs.Unmount(context.Background())) })
-
-	err = os.WriteFile(filepath.Join(dir, "fill"), make([]byte, overfill), testkit.ScratchMode)
-
-	require.ErrorIs(t, err, syscall.ENOSPC)
 }

@@ -34,12 +34,12 @@ describe('ChangedFileLine', () => {
     expect(toneOf(screen.getByText('a.ts'))).toBe(tone)
   })
 
-  it('a viewed file is muted instead of toned', () => {
+  it('a viewed file mutes its name and keeps the tone of its letter', () => {
     render(
       <ChangedFileLine row={row('added', { viewed: true })} compact={false} onOpen={vi.fn()} />,
     )
     expect(toneOf(screen.getByText('a.ts'))).toBe('muted')
-    expect(toneOf(screen.getByText('A'))).toBe('muted')
+    expect(toneOf(screen.getByText('A'))).toBe('positive')
   })
 
   it('opens the review at its path when clicked, and shows counts and open threads', () => {

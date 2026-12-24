@@ -19,6 +19,15 @@ cp -r "$panes"/src/sdk/. "$stage"
 cp "$panes/src/sdk/pane-sdk.ts" "$stage/index.ts"
 cp "$here/package.json" "$here/tsconfig.json" "$stage"
 (cd "$panes" && bunx tsc -p "$stage/tsconfig.json")
+
+geist="$panes/node_modules/@fontsource-variable/geist-mono"
+licenses="$panes/../../legal/licenses"
+mkdir -p "$stage/dist/fonts" "$stage/dist/licenses"
+cp "$panes/public/fonts/CalSansUI.woff2" "$geist"/files/*.woff2 "$stage/dist/fonts/"
+cp "$licenses/CalSans-OFL-1.1.txt" "$licenses/Geist-OFL-1.1.txt" "$stage/dist/licenses/"
+cp "$here/fonts.css" "$stage/dist/fonts.css"
+sed -e '/^\/\*/d' -e "s/'Geist Mono Variable'/'Geist Mono'/" -e 's#\./files/#./fonts/#' \
+  "$geist/index.css" "$geist/wght-italic.css" >>"$stage/dist/fonts.css"
 (cd "$stage" && npm pack --silent --pack-destination "$stage" >/dev/null)
 
 tarball="$stage/crowbar-pane-sdk-$version.tgz"

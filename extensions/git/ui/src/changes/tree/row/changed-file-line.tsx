@@ -12,15 +12,19 @@ interface ChangedFileLineProps {
 
 export function ChangedFileLine({ row, compact, onOpen }: ChangedFileLineProps) {
   const { file } = row
-  const tone = row.viewed ? 'muted' : statusTone(file.status)
+  const tone = statusTone(file.status)
   return (
     <button type="button" className="ch-body" title={file.path} onClick={() => onOpen(file.path)}>
-      <File size={ICON_ROW} className="ch-glyph" aria-hidden />
-      <span className="ch-name" data-tone={tone}>
-        {row.name}
+      <span className="ch-icon">
+        <File size={ICON_ROW} aria-hidden />
       </span>
-      <span className="ch-letter" data-tone={tone}>
-        {statusLetter(file.status)}
+      <span className="ch-label">
+        <span className="ch-name" data-tone={row.viewed ? 'muted' : tone}>
+          {row.name}
+        </span>
+        <span className="ch-letter" data-tone={tone}>
+          {statusLetter(file.status)}
+        </span>
       </span>
       <RowCounts added={file.added} deleted={file.deleted} compact={compact} />
       {row.threads > 0 && <span className="ch-threads">{row.threads}</span>}

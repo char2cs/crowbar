@@ -81,6 +81,20 @@ describe('a git page', () => {
     },
   )
 
+  it.each([['#discard'], ['#remove-repo']])(
+    'paints %s with a theme that follows the mount at once',
+    (hash) => {
+      open(hash)
+
+      act(() => {
+        mountFrame({ folder: 'f-1' })
+        channel.onmessage?.(JSON.stringify({ kind: 'theme', tokens: { surface: '#123456' } }))
+      })
+
+      expect(document.documentElement.style.getPropertyValue('--surface')).toBe('#123456')
+    },
+  )
+
   it('restores the saved review without first saving the default over it', () => {
     channel.onRegister = () => mountFrame({ threadId: 'ws-1' }, { view: 'files' })
 
