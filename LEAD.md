@@ -19,3 +19,5 @@ Lead note (21:20 UTC): the anchor (79aafe8273) is complete and joined, good. Rev
 2. An anchor keeps up to 46 lines of ANY length: on a minified file one comment can cost megabytes of the 64 MiB quota. Cap the stored length (a sensible constant per line and in all) and place by what is kept.
 3. A listing reads both sides of every commented file, resolved ones too, about 4 to 6 git calls per file: read each file once per listing, and resolved threads only when they are asked for.
 Then the leftovers of 20:57. Commit without STATUS files on the code branch.
+
+Lead note (21:41 UTC): 27c50f7d15 (woken answer) is joined and reviewed ok. Points 2 and 3 of the note of 21:21 are still open, please by 21:58 UTC: the anchor must not keep up to 46 lines of ANY length (cap per line and in all, place by what is kept), and a listing must not read the files of resolved threads unless they are asked for, and each file once per listing. Then the COMMIT note.
