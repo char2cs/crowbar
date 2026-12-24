@@ -2,8 +2,8 @@ package stage_test
 
 import (
 	"context"
-	"path/filepath"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 

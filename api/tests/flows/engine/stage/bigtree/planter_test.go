@@ -32,22 +32,40 @@ func take(
 		err error,
 	) error {
 		require.NoError(t, err)
-		if entry.IsDir() {
-			if path != "." {
-				found.folders++
-			}
-			return nil
-		}
-		found.files++
-		if entry.Name() == ".gitignore" {
-			content, readErr := os.ReadFile(filepath.Join(dir, path))
-			require.NoError(t, readErr)
-			found.ignores++
-			found.patterns += strings.Count(string(content), "\n")
-		}
+		found.count(t, filepath.Join(dir, path), entry)
 		return nil
 	}))
+	found.folders--
 	return found
+}
+
+func (c *census) count(
+	t *testing.T,
+	at string,
+	entry fs.DirEntry,
+) {
+	t.Helper()
+	if entry.IsDir() {
+		c.folders++
+		return
+	}
+	c.files++
+	if entry.Name() == ".gitignore" {
+		c.ignores++
+		c.patterns += lines(t, at)
+	}
+}
+
+func lines(
+	t *testing.T,
+	file string,
+) (
+	count int,
+) {
+	t.Helper()
+	content, err := os.ReadFile(file)
+	require.NoError(t, err)
+	return strings.Count(string(content), "\n")
 }
 
 func TestPlantMakesTheShape(t *testing.T) {

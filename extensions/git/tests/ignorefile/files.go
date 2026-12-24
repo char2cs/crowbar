@@ -66,7 +66,8 @@ func (w *World) ignoreFilesUnder(dir string) string {
 		rest, inside := strings.CutPrefix(name, dir+"/")
 		listable := path.Base(rest) == ".gitignore" || rest == modulesFile
 		hidden := w.Files[name] == selfIgnore || slices.Contains(strings.Split(rest, "/"), ".git")
-		if !inside || !listable || hidden {
+		unlisted := !inside || !listable
+		if unlisted || hidden {
 			continue
 		}
 		listed.WriteString(rest + "\x00")
