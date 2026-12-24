@@ -16,6 +16,7 @@ type World struct {
 	Submodules  string
 	ReadErr     error
 	FileErr     error
+	GitPath     string
 	Patterns    map[string][]string
 	Pushes      int
 	Badges      map[string]badge.Badge

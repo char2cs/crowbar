@@ -48,6 +48,7 @@ type recorder struct {
 	state    pull.State
 	polled   []string
 	emitted  []string
+	released []string
 }
 
 func (r *recorder) Emit(
@@ -93,6 +94,11 @@ func (r *recorder) Refresh(
 	r.calls = append(r.calls, "decorate")
 	r.checkout, r.listed = entry, threads
 	return r.failures["decorate"]
+}
+
+func (r *recorder) Release(thread string) error {
+	r.released = append(r.released, thread)
+	return r.failures["release"]
 }
 
 func (r *recorder) Sync(
@@ -245,6 +251,90 @@ func (tc parentCase) run(t *testing.T) {
 	}
 }
 
+func TestRefresherRunsNothingInAFolderThatIsGone(t *testing.T) {
+	cases := map[string][]worktreecheckout.Entry{
+		"removed": {{Path: repoRoot, Branch: "main"}},
+		"pruned":  {{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat", Prunable: true}},
+	}
+	for name, entries := range cases {
+		t.Run(name, func(t *testing.T) {
+			requireUntouched(t, entries)
+		})
+	}
+}
+
+func TestRefresherKeepsRowsGitSpellsAnotherWay(t *testing.T) {
+	cases := map[string]string{
+		"behind a symlinked home":        "/mnt/disk/spaces/s1/git/feat.1",
+		"listed as a git directory only": "",
+	}
+	for name, listedAs := range cases {
+		t.Run(name, func(t *testing.T) {
+			requireRead(t, listedAs)
+		})
+	}
+}
+
+func requireRead(
+	t *testing.T,
+	listedAs string,
+) {
+	t.Helper()
+	path, key := "/home/u/.crowbar/spaces/s1/git/feat.1", treeKey
+	stored := store.Entry{ID: "f2", Spec: record.Spec{Key: treeKey, Parent: pointerTo(repoKey), Path: pointerTo(path)}}
+	if listedAs == "" {
+		path, key = repoRoot, repoKey
+		stored = store.Entry{ID: "f1", Spec: record.Spec{Key: repoKey, Path: pointerTo(repoRoot)}}
+	}
+	asked := []string{}
+	run := &recorder{snapshot: porcelain.Snapshot{Branch: "feat"}}
+	refresher := wire.NewRefresher(refresh.Refresh{
+		Index:       &folders{listed: []spec.Folder{hostFolder("f", key, path, "feat")}},
+		Lister:      lister{entries: []worktreecheckout.Entry{{Path: "/sep.git", Branch: "main"}, {Path: listedAs, Branch: "feat"}}, asked: &asked},
+		Statuses:    run,
+		Decorations: run,
+		Ignores:     run,
+		Locks:       run,
+		Threads:     run,
+		Pulls:       run,
+	}, run)
+	if err := refresher.Refresh(spaceID, stored); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if len(run.bases) != 1 || len(run.released) != 0 {
+		t.Fatalf("status reads = %v, released = %v", run.bases, run.released)
+	}
+}
+
+func requireUntouched(
+	t *testing.T,
+	entries []worktreecheckout.Entry,
+) {
+	t.Helper()
+	asked := []string{}
+	source := &folders{listed: []spec.Folder{hostFolder("f2", treeKey, treePath, "feat")}}
+	run := &recorder{threads: map[string][]state.Thread{treeKey: {{ID: "t1"}}}}
+	refresher := wire.NewRefresher(refresh.Refresh{
+		Index:       source,
+		Lister:      lister{entries: entries, asked: &asked},
+		Statuses:    run,
+		Decorations: run,
+		Ignores:     run,
+		Locks:       run,
+		Threads:     run,
+		Pulls:       run,
+	}, run)
+	if err := refresher.Refresh(spaceID, storedTree()); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if len(run.bases) != 0 {
+		t.Fatalf("status read in a folder that is gone: %v", run.bases)
+	}
+	if !reflect.DeepEqual(run.released, []string{"t1"}) {
+		t.Fatalf("released = %v", run.released)
+	}
+}
+
 func TestRefresherReadsEachListOnceForAllTheFoldersOfACall(t *testing.T) {
 	asked := []string{}
 	source := &folders{listed: []spec.Folder{
@@ -254,7 +344,7 @@ func TestRefresherReadsEachListOnceForAllTheFoldersOfACall(t *testing.T) {
 	run := &recorder{snapshot: porcelain.Snapshot{Branch: "feat"}}
 	refresher := wire.NewRefresher(refresh.Refresh{
 		Index:       source,
-		Lister:      lister{entries: []worktreecheckout.Entry{{Path: repoRoot, Branch: "main"}}, asked: &asked},
+		Lister:      lister{entries: []worktreecheckout.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}, asked: &asked},
 		Statuses:    run,
 		Decorations: run,
 		Ignores:     run,

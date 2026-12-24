@@ -51,10 +51,22 @@ func (tc mergeRefusal) matches(err error) bool {
 	return integration.RefusedWith(err, tc.refusal)
 }
 
+func detach(key string) func(*integration.World) {
+	return func(w *integration.World) {
+		w.Edit(key, func(folder *kind.Folder) { folder.Branch = "" })
+	}
+}
+
 func TestMergeRefuses(t *testing.T) {
 	cases := []mergeRefusal{
 		{name: "a locked parent", key: integration.UnderLock, refusal: "parent is locked"},
 		{name: "a placeholder parent", key: integration.UnderHold, refusal: "parent branch is not yet provisioned"},
+		{
+			name:    "a detached parent",
+			key:     integration.AKey,
+			setup:   detach(integration.RepoKey),
+			refusal: "The parent is not on a branch. Check one out there, then merge again.",
+		},
 		{name: "a row with no parent", key: integration.RepoKey, refusal: "This row has no branch of its own."},
 		{name: "an unknown row", key: "wt:none", refusal: "This row has no branch of its own."},
 		{name: "a worktree with no parent", key: integration.LostKey, refusal: "This branch has no parent to merge into."},

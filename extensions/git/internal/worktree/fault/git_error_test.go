@@ -45,8 +45,11 @@ type takenCase struct {
 
 func (c takenCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
-		if req.Args[0] == "rev-parse" {
+		switch req.Args[0] {
+		case "rev-parse":
 			return okReply("abc\n")
+		case "for-each-ref":
+			return okReply("")
 		}
 		return failReply(128, c.stderr)
 	}}

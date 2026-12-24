@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/match"
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
 )
@@ -38,7 +39,7 @@ func Collect(
 ) {
 	c := &collector{files: files, root: checkout.Root, covered: map[string]bool{}}
 	if checkout.Kind == listing.KindRepo {
-		if err = c.read(filepath.Join(checkout.Root, gitDir, excludeFile), ""); err != nil {
+		if err = c.readExclude(runner); err != nil {
 			return nil, err
 		}
 	}
@@ -49,6 +50,32 @@ func Collect(
 		return nil, err
 	}
 	return append(c.patterns, keepGit, keepGitInside), nil
+}
+
+func (c *collector) readExclude(runner Runner) error {
+	usual := filepath.Join(gitDir, excludeFile)
+	err := c.read(filepath.Join(c.root, usual), "")
+	if err == nil {
+		return nil
+	}
+	output, runErr := runner.Run(c.root, "rev-parse", "--git-path", excludeFile)
+	held := strings.TrimSpace(output)
+	if runErr != nil || held == usual {
+		return errors.Join(err, runErr)
+	}
+	return c.readElsewhere(held)
+}
+
+func (c *collector) readElsewhere(held string) error {
+	if !filepath.IsAbs(held) {
+		held = filepath.Join(c.root, held)
+	}
+	err := c.read(held, "")
+	var denied problem.Error
+	if errors.As(err, &denied) && denied.Kind == problem.KindRefused {
+		return nil
+	}
+	return err
 }
 
 func (c *collector) readListed(

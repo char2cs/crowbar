@@ -2,6 +2,9 @@ package combine
 
 import (
 	"fmt"
+	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
@@ -23,10 +26,12 @@ const (
 	mergeLabel    = "Merge into parent"
 	mergeBusy     = "Merging"
 	squashSubject = "Squash merge %s"
+	detachedExit  = 1
 
 	noParentRefusal      = "This branch has no parent to merge into."
 	unprovisionedRefusal = "parent branch is not yet provisioned"
 	parentLockedRefusal  = "parent is locked"
+	detachedRefusal      = "The parent is not on a branch. Check one out there, then merge again."
 	nonLeafRefusal       = "rebase forbidden for non-leaf child"
 )
 
@@ -48,6 +53,9 @@ func (s *combiner) Merge(req MergeRequest) (
 	}
 	if strategy == scope.StrategyRebase && all.HasOwnedChild(child.Key) {
 		return MergeResult{}, refuse.Error{Reason: nonLeafRefusal}
+	}
+	if parent, err = s.attached(parent); err != nil {
+		return MergeResult{}, err
 	}
 	return s.runMerge(req.Space, strategy, child, parent)
 }
@@ -134,6 +142,24 @@ func (s *combiner) strategyOf(
 		return "", fmt.Errorf("integrate: merge strategy: %w", err)
 	}
 	return strategy, nil
+}
+
+func (s *combiner) attached(parent kind.Folder) (
+	on kind.Folder,
+	err error,
+) {
+	result, err := s.session.Deps().Git.Run(parent.Path, "symbolic-ref", "--quiet", "--short", "HEAD")
+	if err != nil {
+		return kind.Folder{}, fmt.Errorf("integrate: parent branch: %w", err)
+	}
+	if result.ExitCode == detachedExit {
+		return kind.Folder{}, refuse.Error{Reason: detachedRefusal}
+	}
+	if err = cli.RequireSuccess("symbolic-ref", result); err != nil {
+		return kind.Folder{}, fmt.Errorf("integrate: parent branch: %w", err)
+	}
+	parent.Branch = strings.TrimSpace(result.Stdout)
+	return parent, nil
 }
 
 func mergeJob(

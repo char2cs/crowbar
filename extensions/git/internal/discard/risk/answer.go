@@ -7,4 +7,5 @@ type Answer struct {
 	UncommittedFiles int          `json:"uncommittedFiles"`
 	UnmergedCommits  int          `json:"unmergedCommits"`
 	Branches         []BranchRisk `json:"branches"`
+	Threads          int          `json:"threads"`
 }

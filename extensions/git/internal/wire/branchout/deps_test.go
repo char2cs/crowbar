@@ -421,6 +421,10 @@ func (n notices) Set(
 	return nil
 }
 
+func (n notices) Replay(string) error {
+	return nil
+}
+
 func (n notices) Get(thread string) (
 	notice domainnotice.Notice,
 	found bool,

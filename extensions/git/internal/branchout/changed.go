@@ -30,7 +30,7 @@ func (s *branchOut) Changed(
 	if branchThread.PendingMove != "" {
 		return nil
 	}
-	if err = s.deps.Notices.Set(call.ThreadID, settled(notice, branchThread)); err != nil {
+	if err = s.deps.Notices.Set(call.ThreadID, settled(notice, branchThread).In(notice.Space)); err != nil {
 		return fmt.Errorf("branchout: set notice: %w", err)
 	}
 	return nil

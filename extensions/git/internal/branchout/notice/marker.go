@@ -44,6 +44,11 @@ func branchParams(branch string) []Param {
 	return []Param{{Key: branchParam, Value: branch}}
 }
 
+func (n Notice) In(space string) Notice {
+	n.Space = space
+	return n
+}
+
 func BranchOf(notice Notice) string {
 	for _, param := range notice.Params {
 		if param.Key == branchParam {

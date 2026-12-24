@@ -42,18 +42,12 @@ type scenario struct {
 	recorder *recorder
 }
 
-func (s *scenario) Remove(
-	repo string,
-	path string,
-) {
-	s.removed = append(s.removed, "remove "+path)
-}
-
 func (s *scenario) ForceRemove(
 	repo string,
 	path string,
-) {
+) error {
 	s.removed = append(s.removed, "force "+path)
+	return nil
 }
 
 func (s *scenario) ReattachMain(

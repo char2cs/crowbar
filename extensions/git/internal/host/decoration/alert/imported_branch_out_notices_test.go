@@ -11,7 +11,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/view"
 )
 
-func TestBranchOutNoticesSetThenGetRoundTripsTheNotice(t *testing.T) {
+func TestBranchOutNoticesDrawTheNotice(t *testing.T) {
 	cases := []struct {
 		name   string
 		notice domainnotice.Notice
@@ -36,23 +36,8 @@ func TestBranchOutNoticesSetThenGetRoundTripsTheNotice(t *testing.T) {
 			stored := source.Get(view.Target{Kind: view.TargetThread, ID: "t1"}, "thread.notices")
 			requireEqual(t, len(stored), 1)
 			requireEqual(t, *stored[0].Notice, tc.want)
-			got, found, err := notices.Get("t1")
-			requireEqual(t, err, nil)
-			requireEqual(t, found, true)
-			requireEqual(t, got.Text, tc.notice.Text)
-			requireEqual(t, got.Tone, tc.notice.Tone)
-			requireEqual(t, got.Action, tc.notice.Action)
-			requireEqual(t, got.TurnID, tc.notice.TurnID)
-			requireEqual(t, len(got.Params), len(tc.notice.Params))
 		})
 	}
-}
-
-func TestBranchOutNoticesGetReportsNotFoundBeforeAnyPush(t *testing.T) {
-	notices := alert.NewBranchOutNotices(decoration.Table(decoration.NewDecorations(fault.NewFaults())))
-	_, found, err := notices.Get("t1")
-	requireEqual(t, err, nil)
-	requireEqual(t, found, false)
 }
 
 func requireEqual[T any](

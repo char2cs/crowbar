@@ -35,16 +35,6 @@ func (n notice) Set(
 	return store.Set(types.TargetThread(thread), surfaceNotices, []types.Decoration{n.encode()})
 }
 
-func noticeOf(wire types.Notice) notice {
-	return notice{
-		text:   wire.Text,
-		tone:   wire.Tone.String(),
-		action: option.StringOf(wire.Action),
-		turnID: option.StringOf(wire.TurnID),
-		params: wire.Params.Slice(),
-	}
-}
-
 func paramPairs[T any](
 	params []T,
 	pair func(T) [2]string,

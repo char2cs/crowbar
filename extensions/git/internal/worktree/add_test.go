@@ -40,6 +40,51 @@ func TestAddBranchFailureOtherThanTakenStaysAGitError(t *testing.T) {
 	requireKind[*fault.GitError](t, err)
 }
 
+type twinCase struct {
+	name    string
+	prepare func(r *rig)
+}
+
+func (c twinCase) run(t *testing.T) {
+	r := newRigWithOrigin(t)
+	c.prepare(r)
+	for _, add := range []func() error{
+		func() error {
+			_, err := r.service.AddBranch(r.repo.Dir(), r.path("wt"), "Feat", mainBranch)
+			return err
+		},
+		func() error { _, err := r.service.AddExisting(r.repo.Dir(), r.path("wt"), "Feat"); return err },
+		func() error { _, err := r.service.AddTracking(r.repo.Dir(), r.path("wt"), "Feat"); return err },
+	} {
+		exists := requireAs[*fault.BranchExistsError](t, add())
+		requireEqual(t, exists.Branch, "Feat")
+		requireErrorContains(t, exists, `"feat" differs only in case`)
+	}
+	_, statErr := os.Stat(r.path("wt"))
+	requireEqual(t, os.IsNotExist(statErr), true)
+}
+
+func TestAddingANameThatDiffersOnlyInCaseIsRefused(t *testing.T) {
+	cases := []twinCase{
+		{name: "a local branch", prepare: func(r *rig) { r.git("branch", featBranch) }},
+		{name: "a branch on origin", prepare: func(r *rig) {
+			r.pushFeature()
+			r.git("branch", "--quiet", "-D", featBranch)
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestAnExistingNameIsNotACaseTwinOfItself(t *testing.T) {
+	r := newRigWithOrigin(t)
+	r.git("branch", featBranch)
+	twin, err := r.service.CaseTwin(r.repo.Dir(), featBranch)
+	requireNoError(t, err)
+	requireEqual(t, twin, "")
+}
+
 func TestAddExistingChecksOutALocalBranch(t *testing.T) {
 	r := newRig(t)
 	r.git("branch", "dev")

@@ -22,6 +22,9 @@ func (s *Service) AddBranch(
 	if err != nil {
 		return checkout.Added{}, fmt.Errorf("worktree: add branch: resolve start: %w", err)
 	}
+	if err = s.requireDistinct(repo, branch); err != nil {
+		return checkout.Added{}, err
+	}
 	_, err = s.require("worktree add branch", repo, 0, "worktree", "add", path, "-b", branch, sha)
 	if err != nil {
 		return checkout.Added{}, classifyTaken(branch, err)
@@ -52,6 +55,9 @@ func (s *Service) AddExisting(
 	if err == nil && onOrigin {
 		return s.AddTracking(repo, path, branch)
 	}
+	if err = s.requireDistinct(repo, branch); err != nil {
+		return checkout.Added{}, err
+	}
 	if err = s.addRetrying("worktree add", repo, branch, "worktree", "add", path, branch); err != nil {
 		return checkout.Added{}, fmt.Errorf("worktree: add %q: %w", branch, err)
 	}
@@ -70,6 +76,9 @@ func (s *Service) AddTracking(
 	added checkout.Added,
 	err error,
 ) {
+	if err = s.requireDistinct(repo, branch); err != nil {
+		return checkout.Added{}, err
+	}
 	if err = s.refreshBranch(repo, branch); err != nil {
 		return checkout.Added{}, err
 	}

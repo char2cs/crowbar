@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
@@ -51,17 +52,17 @@ func TestRemove(t *testing.T) {
 		},
 		{
 			name:         "force adds the flag",
-			remove:       func(s *worktree.Service) { s.ForceRemove(removeRepo, removePath) },
+			remove:       func(s *worktree.Service) { _ = s.ForceRemove(removeRepo, removePath) },
 			wantCommands: []string{"worktree remove --force " + removePath},
 		},
 		{
 			name:        "a checkout outside every root is left in place",
-			remove:      func(s *worktree.Service) { s.ForceRemove(removeRepo, "/home/me/code/wt") },
+			remove:      func(s *worktree.Service) { _ = s.ForceRemove(removeRepo, "/home/me/code/wt") },
 			wantWarning: "not a worktree Crowbar created; leaving it in place",
 		},
 		{
 			name:        "the repository itself is never removed",
-			remove:      func(s *worktree.Service) { s.ForceRemove(removePath, removePath) },
+			remove:      func(s *worktree.Service) { _ = s.ForceRemove(removePath, removePath) },
 			wantWarning: "leaving it in place",
 		},
 		{
@@ -88,7 +89,7 @@ func TestRemoveDeletesARealWorktree(t *testing.T) {
 
 func TestRemovingAWorktreeThatWasNeverMadeWarnsNothing(t *testing.T) {
 	r := newRig(t)
-	r.service.ForceRemove(r.repo.Dir(), r.path("never-made"))
+	requireNoError(t, r.service.ForceRemove(r.repo.Dir(), r.path("never-made")))
 	requireEqual(t, r.log.messages, []string(nil))
 }
 
@@ -101,10 +102,20 @@ func TestOnlyForceRemovesADirtyWorktree(t *testing.T) {
 	requireNoError(t, err)
 	requireEqual(t, len(kept), 2)
 	requireEqual(t, r.log.mentions("worktree remove failed (continuing)"), true)
-	r.service.ForceRemove(r.repo.Dir(), r.path("wt"))
+	requireNoError(t, r.service.ForceRemove(r.repo.Dir(), r.path("wt")))
 	gone, err := r.service.List(r.repo.Dir())
 	requireNoError(t, err)
 	requireEqual(t, len(gone), 1)
+}
+
+func TestForceRemoveReportsAWorktreeGitKeeps(t *testing.T) {
+	r := newRig(t)
+	r.git("worktree", "add", "--quiet", "-b", featBranch, r.path("wt"))
+	r.git("worktree", "lock", r.path("wt"))
+	err := r.service.ForceRemove(r.repo.Dir(), r.path("wt"))
+	requireErrorContains(t, err, "locked")
+	_, statErr := os.Stat(r.path("wt"))
+	requireNoError(t, statErr)
 }
 
 func TestPruneDropsWorktreesWhoseDirectoryIsGone(t *testing.T) {
@@ -409,6 +420,23 @@ func TestRemovingAWorktreeGitForgotNamesTheFilesLeftOnDisk(t *testing.T) {
 	r := newRig(t)
 	r.git("worktree", "add", "--quiet", "-b", featBranch, r.path("wt"))
 	requireNoError(t, os.RemoveAll(filepath.Join(r.repo.Dir(), ".git", "worktrees", "wt")))
-	r.service.ForceRemove(r.repo.Dir(), r.path("wt"))
+	requireNoError(t, r.service.ForceRemove(r.repo.Dir(), r.path("wt")))
 	requireEqual(t, r.log.mentions("its files stay on disk: "+r.path("wt")), true)
+}
+
+type refusingPaths struct{}
+
+func (refusingPaths) Exists(string) (
+	exists bool,
+	err error,
+) {
+	return false, problem.Refused("path is outside the allowed roots")
+}
+
+func TestRemovingAFolderThatWasNeverMadeIsQuiet(t *testing.T) {
+	log := &recorder{}
+	runner := &scriptedRunner{reply: func(port.Request) port.Result { return failReply("fatal: '/x' is not a working tree") }}
+	service := worktree.New(runner, log, rootsOf(removeRoot), fake.OwnedWorktrees(), refusingPaths{})
+	requireNoError(t, service.ForceRemove(removeRepo, removePath))
+	requireEqual(t, log.messages, []string(nil))
 }

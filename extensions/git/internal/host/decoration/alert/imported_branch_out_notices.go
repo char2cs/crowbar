@@ -1,7 +1,6 @@
 package alert
 
 import (
-	"github.com/char2cs/crowbar/extensions/git/internal/bindings/crowbar/extension/types"
 	domainnotice "github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
 )
@@ -18,27 +17,6 @@ func (n importedBranchOutNotices) Set(
 	return notice{text: value.Text, tone: string(value.Tone), action: value.Action, turnID: value.TurnID, params: params}.Set(n.store, thread)
 }
 
-func (n importedBranchOutNotices) Get(thread string) (
-	value domainnotice.Notice,
-	found bool,
-	err error,
-) {
-	for _, item := range n.store.Get(types.TargetThread(thread), surfaceNotices) {
-		if wire := item.Notice(); wire != nil {
-			return branchOutNoticeOf(noticeOf(*wire)), true, nil
-		}
-	}
-	return domainnotice.Notice{}, false, nil
-}
-
 func NewBranchOutNotices(imports surface.Imports) BranchOutNotices {
 	return importedBranchOutNotices{store: surface.New(imports)}
-}
-
-func branchOutNoticeOf(decoded notice) domainnotice.Notice {
-	params := make([]domainnotice.Param, 0, len(decoded.params))
-	for _, param := range decoded.params {
-		params = append(params, domainnotice.Param{Key: param[0], Value: param[1]})
-	}
-	return domainnotice.Notice{Text: decoded.text, Tone: domainnotice.Tone(decoded.tone), Action: decoded.action, TurnID: decoded.turnID, Params: params}
 }

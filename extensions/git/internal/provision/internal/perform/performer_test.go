@@ -1,6 +1,7 @@
 package perform_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -13,8 +14,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	"github.com/char2cs/crowbar/extensions/git/internal/rowaction"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
+	worktreefault "github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 )
 
@@ -168,6 +169,21 @@ func TestNewThreadFailures(t *testing.T) {
 			wantReason: "branch feat/x already exists",
 		},
 		{
+			name: "a taken name the worktrees report fails the folder",
+			prepare: func(r *provisionrig.Rig) {
+				taken := &worktreefault.BranchExistsError{Branch: provisionrig.FeatBranch, Cause: errors.New("case")}
+				r.Worktrees.Git = &provisiongit.Exec{Exec: r.Git.Exec, Failure: taken}
+			},
+			wantKind:   problem.KindFailed,
+			wantReason: "branch feat/x already exists",
+		},
+		{
+			name:       "a branch with no commits says so",
+			prepare:    func(r *provisionrig.Rig) { r.Repo.Git("checkout", "--quiet", "--orphan", "empty") },
+			wantKind:   problem.KindFailed,
+			wantReason: "empty has no commit to branch from. Commit there first, then try again.",
+		},
+		{
 			name: "a revoked grant is denied and fails the folder",
 			prepare: func(r *provisionrig.Rig) {
 				r.Worktrees.Git = &provisiongit.Exec{Exec: r.Git.Exec, Failure: problem.Error{Kind: problem.KindNeedsApproval, Message: "process:git"}}
@@ -178,10 +194,10 @@ func TestNewThreadFailures(t *testing.T) {
 		{
 			name: "any other failure carries its text",
 			prepare: func(r *provisionrig.Rig) {
-				r.Worktrees.Git = &provisiongit.Exec{Exec: r.Git.Exec, Failure: fault.NewError(fault.KindFailed, "disk full")}
+				r.Worktrees.Git = &provisiongit.Exec{Exec: r.Git.Exec, Failure: problem.Failed("disk full")}
 			},
 			wantKind:   problem.KindFailed,
-			wantReason: "failed: disk full",
+			wantReason: "disk full",
 		},
 	}
 	for _, tc := range cases {

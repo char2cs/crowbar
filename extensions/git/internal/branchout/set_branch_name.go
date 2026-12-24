@@ -57,7 +57,7 @@ func (s *branchOut) rename(
 	if err != nil || current == name {
 		return err
 	}
-	if err = s.requireFree(target.Root, name); err != nil {
+	if err = s.requireFree(target.Root, current, name); err != nil {
 		return err
 	}
 	if err = s.moveBranch(target.Root, current, name); err != nil {
@@ -132,6 +132,7 @@ func (s *branchOut) currentBranch(path string) (
 
 func (s *branchOut) requireFree(
 	root string,
+	current string,
 	name string,
 ) error {
 	result, err := s.deps.Git.Run(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+name)
@@ -143,6 +144,13 @@ func (s *branchOut) requireFree(
 	}
 	if result.ExitCode != missingExit {
 		return fmt.Errorf("branchout: resolve %s: %w", name, cli.RequireSuccess("rev-parse", result))
+	}
+	twin, err := s.deps.Worktrees.CaseTwin(root, name)
+	if err != nil {
+		return fmt.Errorf("branchout: resolve %s: %w", name, err)
+	}
+	if twin != "" && twin != current {
+		return problem.Refused(fmt.Sprintf(takenReason, name))
 	}
 	return nil
 }

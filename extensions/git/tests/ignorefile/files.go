@@ -1,6 +1,7 @@
 package ignorefile
 
 import (
+	"errors"
 	"io/fs"
 	"maps"
 	"path"
@@ -13,7 +14,10 @@ const (
 	recurseFlag    = "--recurse-submodules"
 	modulesFile    = ".gitmodules"
 	selfIgnore     = "*\n"
+	gitPathFlag    = "--git-path"
 )
+
+var errNotDirectory = errors.New("not a directory")
 
 func (w *World) ReadFile(target string) (
 	content []byte,
@@ -22,11 +26,23 @@ func (w *World) ReadFile(target string) (
 	if w.FileErr != nil {
 		return nil, w.FileErr
 	}
+	if w.behindAFile(target) {
+		return nil, errNotDirectory
+	}
 	text, found := w.Files[target]
 	if !found {
 		return nil, fs.ErrNotExist
 	}
 	return []byte(text), nil
+}
+
+func (w *World) behindAFile(target string) bool {
+	for parent := path.Dir(target); parent != path.Dir(parent); parent = path.Dir(parent) {
+		if _, file := w.Files[parent]; file {
+			return true
+		}
+	}
+	return false
 }
 
 func (w *World) Exists(target string) (
@@ -49,6 +65,9 @@ func (w *World) Run(
 	err error,
 ) {
 	call := append([]string{dir}, args...)
+	if slices.Contains(args, gitPathFlag) {
+		return w.GitPath + "\n", w.ReadErr
+	}
 	if slices.Contains(args, ignorePathspec) {
 		w.Discoveries = append(w.Discoveries, call)
 		if slices.Contains(args, recurseFlag) {

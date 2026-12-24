@@ -3,7 +3,6 @@ package folder
 import (
 	"errors"
 	"fmt"
-	"path/filepath"
 	"slices"
 
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
@@ -54,7 +53,7 @@ func (r Refresher) Refresh(
 	flags := r.ignoredFlagsOnce()
 	for _, at := range targets {
 		if vacant(at, worktrees) {
-			failures = append(failures, r.present(at, pull.State{}))
+			failures = append(failures, r.release(at, listed), r.present(at, pull.State{}))
 			continue
 		}
 		polled, snap, decorateErr := pull.State{}, porcelain.Snapshot{}, listErr
@@ -62,6 +61,21 @@ func (r Refresher) Refresh(
 			polled, snap, decorateErr = r.decorate(at, listed, worktrees, flags)
 		}
 		failures = append(failures, decorateErr, r.sync(at, snap), r.present(at, polled))
+	}
+	return errors.Join(failures...)
+}
+
+func (r Refresher) release(
+	at refresh.Target,
+	listed []spec.Folder,
+) error {
+	threads, err := r.threadsOf(at, listed)
+	if err != nil {
+		return err
+	}
+	var failures []error
+	for _, thread := range threads {
+		failures = append(failures, r.refreshing.Decorations.Release(thread))
 	}
 	return errors.Join(failures...)
 }
@@ -104,14 +118,18 @@ func vacant(
 	at refresh.Target,
 	worktrees func(root string) []worktreecheckout.Entry,
 ) bool {
-	phase := at.Stored.Spec.State.Phase
-	unfinished := phase == record.PhaseFailed || phase == record.PhaseBusy
-	if !unfinished {
+	listed := worktrees(at.Owner.Root)
+	live := slices.ContainsFunc(listed, func(entry worktreecheckout.Entry) bool {
+		return entry.At(at.Path) && !entry.Prunable
+	})
+	if live {
 		return false
 	}
-	return !slices.ContainsFunc(worktrees(at.Owner.Root), func(listed worktreecheckout.Entry) bool {
-		return filepath.Clean(listed.Path) == filepath.Clean(at.Path)
-	})
+	phase := at.Stored.Spec.State.Phase
+	if phase == record.PhaseFailed || phase == record.PhaseBusy {
+		return true
+	}
+	return at.Path != at.Owner.Root && len(listed) > 0
 }
 
 func (r Refresher) worktreesOnce() func(root string) []worktreecheckout.Entry {
@@ -182,6 +200,7 @@ func (r Refresher) decorate(
 		Space:   at.Space,
 		Folder:  at.Stored.ID,
 		Path:    at.Path,
+		Title:   titleOf(at.Stored.Spec.Style),
 		Place:   place,
 		Added:   snap.Added,
 		Deleted: snap.Deleted,
@@ -331,6 +350,13 @@ func userChildren(
 		}
 	}
 	return keys
+}
+
+func titleOf(style record.Style) string {
+	if style.TitleFrom != record.TitleFromLabel {
+		return ""
+	}
+	return style.Label
 }
 
 func placeOf(

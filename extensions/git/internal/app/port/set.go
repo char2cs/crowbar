@@ -1,6 +1,7 @@
 package port
 
 import (
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/notice"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/spawn"
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/toolcheck"
@@ -49,7 +50,7 @@ type Set struct {
 	Badges          decorationlock.Badges
 	Actions         decorationlock.Actions
 	ScheduleDecor   decoration.Schedule
-	BranchNotices   alert.BranchOutNotices
+	BranchNotices   notice.Store
 	MigrateNotices  alert.MigrateNotices
 	DecorationTable surface.Imports
 	LockStore       lockstore.Entries
@@ -87,7 +88,10 @@ func New(host Imports) Set {
 		Badges:          decorationlock.NewBadges(host.Decoration),
 		Actions:         decorationlock.NewActions(host.Decoration),
 		ScheduleDecor:   decoration.NewSchedule(host.Decoration),
-		BranchNotices:   decoration.NewBranchOutNotices(host.Decoration),
+		BranchNotices: storage.NewNotices(host.Storage, decoration.NewBranchOutNotices(host.Decoration).Set, func(id string) error {
+			_, err := threadReader.Get(id)
+			return err
+		}),
 		MigrateNotices:  decoration.NewMigrateNotices(host.Decoration),
 		DecorationTable: host.Decoration,
 		LockStore:       lockstore.New(host.Storage),

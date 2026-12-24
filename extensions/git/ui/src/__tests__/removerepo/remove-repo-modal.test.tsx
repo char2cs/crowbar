@@ -16,7 +16,7 @@ const closeMock = vi.mocked(modal.close)
 const setTitleMock = vi.mocked(modal.setTitle)
 
 function risk(overrides: Partial<RepoRisk> = {}): RepoRisk {
-  return { uncommittedFiles: 0, unmergedCommits: 0, branches: [], ...overrides }
+  return { uncommittedFiles: 0, unmergedCommits: 0, branches: [], threads: 0, ...overrides }
 }
 
 function serve(count: RepoRisk | Error): void {
@@ -98,6 +98,18 @@ describe('RemoveRepoModal', () => {
       'feat/a2 uncommitted files',
       'feat/b1 unmerged commit',
     ])
+  })
+
+  it.each([
+    [1, '1 thread is deleted with this repository.'],
+    [3, '3 threads are deleted with this repository.'],
+  ])('says how many threads go with the work: %i', async (threads, line) => {
+    serve(risk({ uncommittedFiles: 2, threads }))
+    render(<RemoveRepoModal />)
+
+    fireEvent.click(screen.getByText('Delete repository'))
+
+    expect(await screen.findByText(line)).toBeTruthy()
   })
 
   it('closes Delete anyway with discard consent and keep resume-consent', async () => {
