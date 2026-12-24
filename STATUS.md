@@ -1,5 +1,5 @@
-WORKING rehearsal 055932fa30: 97/98. RED UF-GIT-03 shell, PRODUCT: Retry of a failed branch thread (after approving Git) fails, "thread: move target is still being prepared", the thread stays failed. Checking how often.
-2026-12-24T23:31:00Z
+WORKING rehearsal 055932fa30: 98 cases ran, 97 passed, 1 red (none skipped). UF-GIT-03 shell, PRODUCT (lead traces it). Rate: 1 of 11 runs of the case. Now: rate on a729ba9a7d.
+2026-12-24T23:33:44Z
 Retry flow (UF-PRV-12, api): top level and in a folder: failed start with the "install it" message, Retry while still missing fails with the same message, Retry again, two Retries back to back. Without the fix the first Retry turns the message into "newthread: the owner returned a folder it does not own".
 NOT covered: agent installed then Retry, prompt sent once and answered; and the shell surface (row, banner). No flow step can create an executable, and a provider cannot be removed or replaced, so "install" has no way to happen mid-flow. Harness change: a descriptor fixture can now set a nested key (claude-not-installed).
 
@@ -64,3 +64,28 @@ Growth 40 minus 5 is +5.9 MB, all one site:
 - so the drop fell on the lower edge of the target or on the row below: no move. The sidebar was still sliding after the space switch (drag.rs/mouse.rs carry() measures the last painted frame).
 - fix: `clock.advance: 1s` before each drag (as UF-TRE-09 does). No app change: a person sees the rows they aim at.
 - 60 runs after: 60 pass.
+
+## UF-GIT-03 failing run, thread 7a120000-…-000000000909 (the API Retry, step 17; …090a was never reached)
+permission.approve is not logged with a time; it is between the first failure (.452-.479) and the retry.
+```
+23:28:20.452 WARN "app: provision thread" thread=7a120000-0000-4000-8000-000000000909 err="newthread: provision 7a120000-0000-4000-8000-000000000909: newthread: submit git.new-thread of git: Git needs approval in Settings › Extensions"
+23:28:20.566 WARN "provision: failed: contract: move thread 7a120000-0000-4000-8000-000000000909 into repo:…/feature-unapproved.1: agent: extension threads: apply move of 7a120000-0000-4000-8000-000000000909: thread: apply move 7a120000-0000-4000-8000-000000000909: thread: move
+23:28:20.580 WARN "app: reprovision thread" thread=7a120000-0000-4000-8000-000000000909 err="newthread: reprovision 7a120000-0000-4000-8000-000000000909: newthread: retry 7a120000-0000-4000-8000-000000000909: submit git.new-thread of git: failed: contract: move thread 7a120000-
+--- operation history (stream)
+ thread   state=pending v=None items=[] err=None
+23:28:20.247 operation thread.create 00-8000-000000000909 state=running v=1 items=[] err=None
+ thread   state=failed v=None items=[] err=None
+23:28:20.479 operation thread.create 00-8000-000000000909 state=running v=3 items=[] err=None
+ thread   state=failed v=None items=[] err=None
+23:28:20.479 operation thread.create 00-8000-000000000909 state=running v=3 items=[] err=None
+23:28:20.580 operation thread.create 00-8000-000000000909 state=failed v=5 items=[('newthread/setup', 'failed')] err=internal
+ folder  77-bd19-91ae4467bc03 state={'kind': 'failed', 'reason': 'contract: move thread 7a120000-0000-4000-8000-000000000909 into repo:…/feature-unapproved.1: agent: extension threads: apply move of 7a120000-0000-4000-8000-000000000909: thre
+23:28:20.578 operation git.worktree-add f0-90eb-a0cb6a2a1c9a state=failed v=2 items=[] err=internal
+ decorations.changed   state=None v=None items=[] err=None
+--- log lines of the retry request (trace 38d84a58)
+23:28:20.555 "[symbolic-ref --quiet --short HEAD]" cwd=…/repo exit=0
+23:28:20.566 msg="provision: failed: contract: move thread 7a120000-0000-4000-8000-000000000909 into repo:…/feature-unapproved.1: agent: extension threads: apply move of 7a120000-0000-4000-8000-0000
+23:28:20.574 "[worktree prune]" cwd=…/repo exit=0
+23:28:20.578 "[worktree list --porcelain]" cwd=…/repo exit=0
+```
+Rate on 055932fa30: full run 1 failure; then 10 runs of UF-GIT-03 alone, 0 failures (1 of 11).
