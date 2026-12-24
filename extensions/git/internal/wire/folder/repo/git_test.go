@@ -89,9 +89,9 @@ func (tc worktreesCase) run(t *testing.T) {
 }
 
 func TestGitWorktreesListsPathAndBranch(t *testing.T) {
-	entries := []checkout.Entry{{Path: "/r", Branch: "main", Head: "abc"}, {Path: "/w", Branch: "feat", Prunable: true}}
+	entries := []checkout.Entry{{Path: "/r", Branch: "main", Head: "abc"}, {Path: "/w", Branch: "feat", Prunable: true}, {Path: "/k", Locked: true}}
 	got, err := repo.NewGit(&runner{}, lister{entries: entries}).Worktrees("/r")
-	want := []domainrepo.Worktree{{Path: "/r", Branch: "main"}, {Path: "/w", Branch: "feat", Prunable: true}}
+	want := []domainrepo.Worktree{{Path: "/r", Branch: "main"}, {Path: "/w", Branch: "feat", Prunable: true}, {Path: "/k", Locked: true}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v err=%v, want %+v", got, err, want)
 	}
