@@ -11,7 +11,12 @@ import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/e
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as feeds from '@/features/agent/stores/feed/chat-feed'
 import * as hosts from '@/lib/host/host-resolve'
-import { discardUnsent, sendPrompt } from '@/features/agent/stores/outbox/chat-outbox'
+import {
+  discardPrompt,
+  discardUnsent,
+  holdForTerminal,
+  sendPrompt,
+} from '@/features/agent/stores/outbox/chat-outbox'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
@@ -159,5 +164,46 @@ describe('useComposerDraft — restoring the stash of an unsent message', () => 
 
     expect(outbox()).toMatchObject([{ state: 'sending' }])
     expect(shown()).toBe('')
+  })
+
+  async function blocked() {
+    seedFeed('c1', [])
+    const submit = vi
+      .spyOn(commands, 'submitAgentPrompt')
+      .mockRejectedValueOnce(new ApiError('bad gateway', 502))
+      .mockResolvedValue({ runnerId: 'r1', terminalSessionId: 'pty1' })
+    await act(async () => void send('first'))
+    await act(async () => void send('second'))
+    const sent = () => submit.mock.calls.map(([options]) => options.text)
+    return { sent, requestId: outbox()[0].requestId }
+  }
+
+  const restoreFirst = (_: string, { result }: ReturnType<typeof composing>) => {
+    const first = result.current.stashes.find((stash) => stash.markdown === 'first')!
+    act(() => result.current.restoreStash(first))
+  }
+  const discardFirst = (requestId: string) => act(() => discardPrompt('c1', requestId))
+
+  it.each([
+    ['restored', restoreFirst],
+    ['discarded', discardFirst],
+  ])('sends the one waiting behind a failed message once it is %s', async (_, leave) => {
+    const { sent, requestId } = await blocked()
+    const composer = composing('')
+    expect(sent()).toEqual(['first'])
+
+    await act(async () => void leave(requestId, composer))
+
+    expect(sent()).toEqual(['first', 'second'])
+  })
+
+  it('sends nothing while the chat is held for its terminal', async () => {
+    const { sent, requestId } = await blocked()
+    const release = holdForTerminal('c1')
+
+    await act(async () => void discardFirst(requestId))
+
+    expect(sent()).toEqual(['first'])
+    act(() => release())
   })
 })

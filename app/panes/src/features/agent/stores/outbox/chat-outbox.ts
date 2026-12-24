@@ -408,6 +408,7 @@ export function discardPrompt(chatId: string, requestId: string) {
   update(chatId, (items) =>
     items.filter((item) => item.requestId !== requestId || item.state === SENDING),
   )
+  drain(chatId)
 }
 
 export function takeUnsent(chatId: string, stashId: string): string | null | undefined {
