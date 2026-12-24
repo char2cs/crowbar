@@ -1,6 +1,33 @@
 WORKING 2h run on ext-join c9ed74281d: started 19:50 UTC, expected end 21:50 UTC
-2026-12-24 20:21 UTC
-## Final answer of the 60 min run (on b13e62ea66); page-cache proof and disk questions of the 19:15 lead note still being worked
+2026-12-24 20:22 UTC
+## 2h run so far (forced GC)
+| min | HeapAlloc | HeapInuse | anonymous KiB | RSS KiB | BuckHashSys | SQLite libc bytes | goroutines | open db files |
+|---|---|---|---|---|---|---|---|---|
+| 5 | 22,938,992 | 35,905,536 | 86,404 | 138,524 | 4,045,132 | 6,250,496 | 173 | 34 |
+| 15 | 28,290,712 | 42,213,376 | 90,720 | 142,840 | 5,557,684 | 6,311,936 | 178 | 34 |
+| 30 | 30,811,576 | 44,064,768 | 90,676 | 142,796 | 6,581,916 | 6,434,816 | 177 | 34 |
+No steady rise of live heap or goroutines. (HeapAlloc 23->31 MB between min 5 and 30; watching at 60.)
+
+## CORRECTION to the first answer
+The slow non-heap rise is NOT SQLite page caches. SQLite memory is flat. It is the Go runtime memory profiler's stack table (BuckHashSys).
+
+## Lead 19:15 questions
+1. Where the anonymous memory goes (measured from runtime MemStats and the libc allocator's page map in /proc/PID/mem):
+- 2h run, min 5->30: anonymous +4.4 MB. 64 KiB-aligned regions +2.3 MB; BuckHashSys +2.5 MB; SQLite libc +0.18 MB; Go heap region +1.9 MB; stacks, MSpan, GC metadata flat.
+- 60m run, min 5->58: BuckHashSys +3.42 MB against 64 KiB-aligned regions +3.45 MB.
+- BuckHashSys rise slows: +1.5 MB (min 5-15), +1.0 (15-30), +0.55 (30-45), +0.33 (45-58). One entry per distinct allocation stack and size; Go never frees them. No fixed ceiling, it converges.
+- SQLite: default cache_size -2000 = 2,048,000 bytes per connection (no PRAGMA sets it, no mmap_size). Pool maxima: 9 store pools x4, bus log reads 4, 2 event stores x4, 2 snapshot stores x1, ledger writer x1 = 51 connections, page cache ceiling 104 MB (idle connections above 2 per pool are closed). Measured: 34 open database files, libc holds 6.25-6.6 MB, flat over 31 min.
+2. Bound: live heap stays about 23-34 MB; process memory has no proven hard ceiling because of the profiler table, though it is converging and SQLite cannot pass about 104 MB of cache.
+   rss_bar.go: no; at 2h it compares the first and last quarter of hour 2 with 1 MiB allowed, which is the size of this table's growth and smaller than sample noise (RSS swings +/-10 MB), so it does not tell a leak from tables filling.
+   Measure instead: live heap after a forced GC (heap in use), head against tail, and goroutines; report BuckHashSys and libc bytes beside RSS. Bar not changed, owner decides.
+3. Disk:
+- bus.db log_facts: trimmed hourly by bus.retentionLoop -> adapter/log/retention.go Retain (keeps <=10,000 per source and <=7 days).
+- folder.db events: only DeleteStream (adapter/eventstore/tx.go), reached through ax.Forget on space removal; nothing trims a living space's stream.
+- agents.db thread_tombstones: nothing deletes (engine/agent/internal/thread/store/internal/recordtable/records.go).
+- origin/develop: same events table and same delete-on-Forget; no log_facts or thread_tombstones there (by name search).
+- Per load round (one thread created and deleted, plus the tree cycle beside it), measured over 13,152 threads before the first hourly trim: thread_tombstones 1 row, ~93 B with index; folder events 5 rows, ~2,670 B with index; log_facts 12 rows, ~8,500 B with indexes (trimmed later).
+
+## 60 min run on b13e62ea66
 Verdict: no memory leak found. The live Go heap does not grow with operations; resident memory rises only a few MiB, outside the live heap. No code changed, claude/ext-lk not pushed.
 
 ## Run
@@ -27,7 +54,7 @@ In operations this is about 10 h at the normal 1 s pace.
 
 Anonymous rises 7.2 MiB across the medians. About 3 MiB is the 64 KiB-aligned regions; the rest is consistent with Go runtime memory held but not live (noisy estimate).
 Wasm and other executable code: flat at 18 MB. Goroutine profiles 177-199. Open files ~90, flat.
-Likely cause of the slow rise and of the 4 h flattening in the 8 h run: SQLite page caches (driver default ~2 MB per connection) filling. NOT proven.
+Cause of the slow rise: the Go memory profiler stack table (see correction above), not SQLite.
 
 ## Seen while reading code, not memory, not changed
 - idempotency store: Expire has no production caller, so HTTP idempotency records stay on disk until the same key is reused after 24 h. The soak sends no keys, so this was not exercised.
