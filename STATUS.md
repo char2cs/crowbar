@@ -1,5 +1,5 @@
-WORKING fault 5
-2026-12-24 18:35 UTC
+WORKING fault 5b
+2026-12-24 18:36 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
@@ -7,7 +7,7 @@ WORKING fault 5
 | 2 | move row, move apply and due state treated the root as a missing folder | bca448332 | move check, mover apply, due | done |
 | 3 | user drops went through the placement that keeps a thread parent | 752e83d70 | place put_test, mover apply_test | done |
 | 4 | FolderCall took only the space id | d7e4b0bcc | folder_retrier, folder_renamer, rule_call tests | done |
-| 5 | | | | open |
+| 5 | row retry refused what only the thread flow owns | f85575fc2 | resumer_test | 5a done; path lock in progress |
 | 6 | | | | open |
 | 7 | | | | open |
 | 8 | | | | open |
