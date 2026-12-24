@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, render, screen, fireEvent } from '@testing-library/react'
 import { InlineRenameInput } from '@/components/sidebar/row/inline-rename-input'
+import { expectLiteralText } from '@/__tests__/__fixtures__/settings/literal-text'
 
 describe('InlineRenameInput', () => {
   it('renders a real, focused, pre-selected input seeded with defaultValue', () => {
@@ -147,4 +148,9 @@ describe('InlineRenameInput', () => {
     expect(onConfirm).not.toHaveBeenCalled()
     expect(onCancel).toHaveBeenCalledTimes(1)
   })
+})
+
+it('takes a new name literally', () => {
+  render(<InlineRenameInput defaultValue="rel" onConfirm={vi.fn()} onCancel={vi.fn()} />)
+  expectLiteralText(screen.getByRole('textbox'))
 })

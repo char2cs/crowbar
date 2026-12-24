@@ -8,6 +8,7 @@ import { SettingsCard } from '@/features/settings/components/form/settings-card'
 import Section from '@/features/settings/components/form/settings-section'
 import type { ExtensionIntent } from '@/features/window/native-chrome/screen/settings/extension-intent'
 import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
+import { LITERAL_TEXT } from '@/lib/interaction/literal-text'
 
 type Extension = NativeExtensionsSettings['extensions'][number]
 
@@ -85,6 +86,7 @@ function SettingControl({
   }
   return (
     <Input
+      {...LITERAL_TEXT}
       key={String(value)}
       size="sm"
       type={type === NUMBER ? NUMBER : 'text'}

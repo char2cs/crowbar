@@ -5,6 +5,7 @@ import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import { SelectChip } from '@/features/agent/composer/new-thread-footer/chip/select-chip'
 import type { ClaimOpen } from '@/features/agent/composer/new-thread-footer/chip/claim-open'
+import { LITERAL_TEXT } from '@/lib/interaction/literal-text'
 
 interface FieldChipProps {
   extensionId: string
@@ -37,6 +38,7 @@ function TextChip({ field, value, onChange }: FieldChipProps) {
     >
       <span className="text-muted-foreground">{field.label}</span>
       <input
+        {...LITERAL_TEXT}
         aria-label={field.label}
         className="w-32 min-w-0 bg-transparent outline-none"
         value={text}

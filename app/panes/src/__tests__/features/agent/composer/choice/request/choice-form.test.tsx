@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { showChoice as show } from '@/__tests__/__fixtures__/composer/agent-choice'
+import { expectLiteralText } from '@/__tests__/__fixtures__/settings/literal-text'
 
 const { answerChoiceFn } = vi.hoisted(() => ({ answerChoiceFn: vi.fn() }))
 
@@ -125,4 +126,9 @@ describe('ComposerChoice elicitation Decline', () => {
       expect(answerChoiceFn).toHaveBeenCalledWith('w1', 'c1', 'k1', { optionIds: ['decline'] }),
     )
   })
+})
+
+it('takes an answered value literally', () => {
+  show(form)
+  expectLiteralText(screen.getByRole('textbox', { name: /Name/ }))
 })

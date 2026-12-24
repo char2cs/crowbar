@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { FieldChip } from '@/features/agent/composer/new-thread-footer/chip/field-chip'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
+import { expectLiteralText } from '@/__tests__/__fixtures__/settings/literal-text'
 
 const target = { spaceId: 's1', folderId: 'f1' }
 const field = (over: Partial<SlotField> & Pick<SlotField, 'kind'>): SlotField => ({
@@ -62,4 +63,9 @@ describe('FieldChip', () => {
     draw(field({ kind: { kind, value: { kind: 'fixed', value: [] } } }), '')
     expect(screen.getByRole('button', { name: 'Name' })).toBeTruthy()
   })
+})
+
+it('takes a text field literally, so a typed branch keeps its case', () => {
+  draw(field({ kind: { kind: 'text' } }), '')
+  expectLiteralText(screen.getByRole('textbox', { name: 'Name' }))
 })

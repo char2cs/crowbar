@@ -2,6 +2,7 @@ import { Input } from '@/components/ui/input/input'
 import { SettingRow } from '@/features/settings/components/form/setting-row'
 import { SETTINGS_CONTROL_WIDTHS } from '@/features/settings/components/form/settings-control-widths'
 import { useSettingField } from '@/features/settings/hooks/use-setting-field'
+import { LITERAL_TEXT } from '@/lib/interaction/literal-text'
 
 type TextSetting = 'browserHomepage' | 'browserCustomSearchUrl'
 
@@ -29,6 +30,7 @@ export function TextSettingRow({
       canReset={field.canReset}
     >
       <Input
+        {...LITERAL_TEXT}
         size="sm"
         placeholder={placeholder}
         value={field.value}

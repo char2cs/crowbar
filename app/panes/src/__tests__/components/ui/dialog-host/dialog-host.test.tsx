@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { DialogHost } from '@/components/ui/dialog-host/dialog-host'
 import type { DialogRequest } from '@/components/ui/primitive-dialog/dialog-request'
+import { expectLiteralText } from '@/__tests__/__fixtures__/settings/literal-text'
 
 const confirmRequest = (overrides: Partial<DialogRequest> = {}) =>
   ({
@@ -101,4 +102,9 @@ describe('DialogHost prompt', () => {
 
     expect(request.onConfirm).toHaveBeenCalledExactlyOnceWith('old')
   })
+})
+
+it('takes a prompted name literally', () => {
+  render(<DialogHost request={promptRequest()} onSettled={vi.fn()} />)
+  expectLiteralText(screen.getByRole('textbox'))
 })

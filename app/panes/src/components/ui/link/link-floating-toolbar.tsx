@@ -22,6 +22,7 @@ import { useEditorRef, useEditorSelection, useFormInputProps, usePluginOption } 
 import { buttonVariants } from '@/components/ui/button/button-variants'
 import { Separator } from '@/components/ui/decoration/separator'
 import { handleMarkdownAnchorClick, useLinkWorkspace } from '@/lib/markdown/markdown-link'
+import { LITERAL_TEXT } from '@/lib/interaction/literal-text'
 
 const GHOST = 'ghost'
 const ICON_SIZE = 18
@@ -108,6 +109,7 @@ function LinkInputPanel({ inputProps, textInputProps }: LinkInputPanelProps) {
         </div>
 
         <FloatingLinkUrlInput
+          {...LITERAL_TEXT}
           className={inputVariants()}
           placeholder="Paste link"
           data-plate-focus

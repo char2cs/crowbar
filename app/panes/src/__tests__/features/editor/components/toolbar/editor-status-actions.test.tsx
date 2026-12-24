@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { expectLiteralText } from '@/__tests__/__fixtures__/settings/literal-text'
 
 const { client, setSyntaxHighlightingFilePath } = vi.hoisted(() => ({
   client: { status: vi.fn(), onDocumentOpened: vi.fn(() => () => {}) },
@@ -145,4 +146,10 @@ describe('EditorStatusActions', () => {
     await userEvent.click(screen.getByText('Breadcrumbs'))
     expect(useSettingsStore.getState().settings.coreFeatures.breadcrumbs).toBe(!before)
   })
+})
+
+it('takes a searched language name literally', async () => {
+  render(<EditorStatusActions bufferId={openEditor('src/a.ts')} />)
+  await userEvent.click(screen.getByRole('button', { name: 'TypeScript' }))
+  expectLiteralText(screen.getByRole('textbox', { name: 'Search languages' }))
 })

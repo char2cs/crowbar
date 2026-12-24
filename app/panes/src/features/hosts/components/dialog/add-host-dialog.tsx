@@ -20,6 +20,7 @@ import {
 import type { PairingFlow } from '@/features/hosts/types/pairing/pairing-flow'
 import type { PairingPending } from '@/features/hosts/types/pairing/pairing-pending'
 import { PAIRING_STAGE } from '@/features/hosts/types/pairing/pairing-stage'
+import { LITERAL_TEXT } from '@/lib/interaction/literal-text'
 
 interface AddHostDialogProps {
   open: boolean
@@ -113,6 +114,7 @@ function NameField({ flow, disabled }: { flow: PairingFlow; disabled: boolean })
     <div className={FIELD_GROUP}>
       <Label htmlFor="add-host-name">Name</Label>
       <Input
+        {...LITERAL_TEXT}
         id="add-host-name"
         value={flow.name}
         onChange={(e) => flow.setName(e.target.value)}
