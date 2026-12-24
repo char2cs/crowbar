@@ -13,6 +13,7 @@ function open() {
     keepState: vi.fn(),
     keepTitle: vi.fn(),
     command: vi.fn(),
+    open: vi.fn((typeId: string) => typeId === 'ext.git.review'),
   }
   const session = new PageSession(gitOwner, (text) => sent.push(JSON.parse(text)), handlers)
   const say = (body: object) => session.receive(JSON.stringify({ sdk: 1, ...body }))
@@ -44,6 +45,18 @@ describe('PageSession', () => {
     expect(sent).toEqual([expect.objectContaining({ kind: 'protocol.error' })])
     expect(fetched).not.toHaveBeenCalled()
     expect(handlers.command).not.toHaveBeenCalled()
+  })
+
+  it('opens a tab the shell knows with its params, and refuses any other', () => {
+    const { say, sent, handlers } = open()
+    say({ kind: 'pane.open', typeId: 'ext.git.review', params: { path: 'a.go' } })
+    expect(handlers.open).toHaveBeenCalledWith('ext.git.review', { path: 'a.go' })
+    expect(sent).toEqual([])
+    say({ kind: 'pane.open', typeId: 'ext.git.other', params: {} })
+    say({ kind: 'pane.open', typeId: 'ext.git.review', params: { line: 1 } })
+    say({ kind: 'pane.open', typeId: 'ext.git.review' })
+    expect(sent.map((f) => f.kind)).toEqual(Array(3).fill('protocol.error'))
+    expect(handlers.open).toHaveBeenCalledTimes(2)
   })
 
   it('refuses text that is no frame', () => {

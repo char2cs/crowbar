@@ -68,6 +68,7 @@ function handlersOf(latest: RefObject<Latest>, registered: () => void): PageHand
     keepState,
     keepTitle: (title) => latest.current.props.keepTitle(title),
     command: (command) => latest.current.props.command(command),
+    open: (typeId, params) => latest.current.props.open(typeId, params),
     modal: latest.current.props.modal && modalOf(latest),
   }
 }

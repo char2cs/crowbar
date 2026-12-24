@@ -10,6 +10,9 @@ import { extensionStore } from '@/core/entities/extension/extension-store'
 import type { DialogRequest } from '@/features/extension-page/dialog/dialog-request'
 import { useExtensionDialogStore } from '@/features/extension-page/dialog/dialog-store'
 import { PageFrame } from '@/features/extension-page/frame/page-frame'
+import { usePageOpen } from '@/features/extension-page/use-thread-tabs'
+import { usePaneChatWorkspaceId } from '@/features/panes/hooks/view/use-pane-workspace'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { ModalHandlers } from '@/features/extension-page/frame/session/modal-handlers'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
@@ -93,6 +96,9 @@ function DialogHeader({ attribution, title, busy }: HeaderProps) {
 function DialogPage({ dialog, handlers }: { dialog: DialogRequest; handlers: ModalHandlers }) {
   const { hostId, spaceId, extensionId, modal, params } = dialog
   const typeId = `ext.${extensionId}.${modal.id}`
+  const paneId = useStore(windowPaneStore, (s) => s.activePaneId)
+  const pane = useStore(windowPaneStore, (s) => s.panes[s.activePaneId] ?? null)
+  const open = usePageOpen(extensionId, paneId, usePaneChatWorkspaceId(pane) ?? '')
   const owner = {
     extensionId,
     typeId,
@@ -113,6 +119,7 @@ function DialogPage({ dialog, handlers }: { dialog: DialogRequest; handlers: Mod
       keepState={() => {}}
       keepTitle={handlers.title}
       command={() => {}}
+      open={open}
       modal={handlers}
     />
   )
