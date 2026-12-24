@@ -1,5 +1,5 @@
-WORKING rule findings
-2026-12-24T21:19Z
+WORKING conditional write, step 1
+2026-12-24T21:35Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
