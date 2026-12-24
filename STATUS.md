@@ -1,9 +1,9 @@
-WORKING fault 1 (Delete Repo with a locked worktree)
-2026-12-24T16:28:49Z
+QUESTION May I edit extensions/git/ui/src/removerepo so the Delete Repo dialog says how many threads go (fault 1)? Everything else goes on.
+2026-12-24T16:30:05Z
 
 | # | Severity | What a user sees | Cause | State |
 |---|---|---|---|---|
-| 1 | S1 | Delete Repo with a changed locked worktree half-deletes the repo | risk dialog and removal disagree about locked branches | open |
+| 1 | S1 | Delete Repo with a changed locked worktree half-deletes the repo | risk dialog and removal disagree about locked branches | fixed b1fc2c292 (thread count in dialog: needs extensions/git/ui, see question) |
 | 2 | S1 | a branch differing only in case is accepted, commits land on the other | name check was case-sensitive | fixed a813c3a27 |
 | 3 | S1 | merge into the detached repo row commits on no branch | - | open |
 | 4 | S3 | locked row shows the branch name twice | - | open |
