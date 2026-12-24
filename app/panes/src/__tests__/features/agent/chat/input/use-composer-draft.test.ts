@@ -50,6 +50,8 @@ describe('useComposerDraft — stashed prompts', () => {
     act(() => {
       stashPrompt(promptStashRegistry, 'w1', 'c1', 'the failed prompt')
     })
+    const listed = result.current.stashes.map((stash) => stash.markdown)
+    expect(listed).toEqual(['the failed prompt', 'older'])
     act(() => result.current.restoreStash(older))
 
     expect(stored()).toEqual(['the failed prompt'])
