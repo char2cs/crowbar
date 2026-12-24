@@ -1,7 +1,8 @@
 use editor::Draft;
-use gpui::App;
+use editorview::Document;
+use gpui::{App, Entity};
 use layout::{Command, Layout};
-use protocol::{PaneId, PaneState};
+use protocol::{DocumentPath, PaneId, PaneState};
 use serde_json::Value;
 use store::FileMove;
 
@@ -20,7 +21,7 @@ impl EditorPanes {
         &self,
         layout: &Layout,
         moved: &FileMove,
-        cx: &App,
+        cx: &mut App,
     ) -> (Vec<Command>, Vec<Kept>) {
         let Some(workspace) = (self.chats.workspaces)(&moved.thread) else {
             return Default::default();
@@ -34,8 +35,9 @@ impl EditorPanes {
         let (occupied, free): (Vec<_>, Vec<_>) = judged.partition(|(_, _, held)| *held);
         let followed = free.into_iter().map(|(pane, path, _)| {
             let took = self.follow_file(&pane, (&workspace, &path), cx);
-            let command = took.then(|| repointed(layout, pane.clone(), path));
-            (pane, command.flatten())
+            let command = took.then(|| self.repoint(layout, (&pane, &path), cx));
+            let command = command.flatten();
+            (pane, command)
         });
         let (taken, unwritten): (Vec<_>, Vec<_>) =
             followed.partition(|(_, command)| command.is_some());
@@ -43,6 +45,44 @@ impl EditorPanes {
         let unwritten = unwritten.into_iter().map(|(pane, _)| (pane, TEXT_STUCK));
         let commands = taken.into_iter().filter_map(|(_, command)| command);
         (commands.collect(), occupied.chain(unwritten).collect())
+    }
+
+    fn repoint(
+        &self,
+        layout: &Layout,
+        (pane, path): (&PaneId, &str),
+        cx: &mut App,
+    ) -> Option<Command> {
+        let command = repointed(layout, pane.clone(), path.to_owned())?;
+        self.carry_document(pane, path, cx);
+        Some(command)
+    }
+
+    fn carry_document(
+        &self,
+        pane: &PaneId,
+        path: &str,
+        cx: &mut App,
+    ) {
+        let Some(document) = self.renamed(pane, path, cx) else {
+            return;
+        };
+        document.update(cx, |document, cx| document.rebind(path, cx));
+    }
+
+    fn renamed(
+        &self,
+        pane: &PaneId,
+        path: &str,
+        cx: &App,
+    ) -> Option<Entity<Document>> {
+        let file = DocumentPath::new(path).ok()?;
+        let mut panes = self.panes.borrow_mut();
+        let followed = panes.get_mut(pane)?;
+        followed.target.file = Some(file);
+        path.clone_into(&mut followed.target.label);
+        followed.key = self.key_of(&followed.target);
+        followed.document(cx)
     }
 
     fn follow_file(
@@ -324,5 +364,28 @@ mod tests {
         let (commands, kept) = cx.update(|cx| panes.retarget(&layout, &moving("b.ts"), cx));
         assert!(commands.is_empty(), "{commands:?}");
         assert_eq!(kept, [(PaneId::new(PANE).unwrap(), TEXT_STUCK)]);
+    }
+
+    #[gpui::test]
+    fn a_renamed_file_s_tab_keeps_its_document_and_so_its_undo_history(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(FILE, TEXT);
+        let panes = typed_and_kept(&documents, cx);
+        panes.follow(&layout_in("c1", json!({"path": FILE})), None);
+        let pane = PaneId::new(PANE).unwrap();
+        panes.land(&pane, Ok(TEXT.into()));
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        window.update(|window, cx| panes.content(&pane, window, cx));
+        let held = window.update(|_, cx| panes.document_of(&pane, cx));
+        let layout = layout_in("c1", json!({"path": FILE}));
+        window.update(|_, cx| panes.retarget(&layout, &moving("b.ts"), cx));
+        panes.follow(&layout_in("c1", json!({"path": "b.ts"})), None);
+        let after = window.update(|_, cx| panes.document_of(&pane, cx));
+        assert!(held.is_some() && after == held, "{after:?}");
+        let path = window.update(|_, cx| held.map(|held| held.read(cx).path().to_owned()));
+        assert_eq!(path.as_deref(), Some("b.ts"));
     }
 }
