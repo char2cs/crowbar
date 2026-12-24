@@ -36,8 +36,7 @@ impl Sidebar {
             .window_control_area(WindowControlArea::Drag)
             .pl(px(leading_padding(
                 side,
-                self.corner_taken(),
-                window.is_fullscreen(),
+                (!window.is_fullscreen()).then(|| self.corner_taken()),
             )))
             .pr(px(PADDING))
             .when(side == DockSide::Right, Styled::flex_row_reverse);
@@ -68,14 +67,13 @@ impl Sidebar {
 
 fn leading_padding(
     side: DockSide,
-    taken: f32,
-    full_screen: bool,
+    lights_taken: Option<f32>,
 ) -> f32 {
-    match side {
-        DockSide::Left if !full_screen => {
+    match (side, lights_taken) {
+        (DockSide::Left, Some(taken)) => {
             TRAFFIC_LIGHT_INSET + (PADDING - TRAFFIC_LIGHT_INSET) * taken
         },
-        DockSide::Left | DockSide::Right => PADDING,
+        (DockSide::Left | DockSide::Right, _) => PADDING,
     }
 }
 
@@ -161,7 +159,7 @@ mod tests {
 
     fn leading_padding_or_edge(side: DockSide) -> f32 {
         match side {
-            DockSide::Left => leading_padding(side, 0.0, false),
+            DockSide::Left => leading_padding(side, Some(0.0)),
             DockSide::Right => 8.0,
         }
     }
@@ -176,11 +174,11 @@ mod tests {
         ];
         for (side, taken, padding) in cases {
             assert_eq!(
-                leading_padding(side, taken, false),
+                leading_padding(side, Some(taken)),
                 padding,
                 "{side:?} {taken}"
             );
-            assert_eq!(leading_padding(side, taken, true), 8.0, "{side:?} {taken}");
+            assert_eq!(leading_padding(side, None), 8.0, "{side:?} {taken}");
         }
     }
 
