@@ -30,9 +30,18 @@ func (c *commandLog) run(
 	return []byte(c.output), c.err
 }
 
-func TestTmpfsMounterMountsASizedVolumeAndReleasesIt(t *testing.T) {
+func tmpfs(
+	mount *commandLog,
+	unmount *commandLog,
+) func(string, int64) domainmount.Volume {
+	return func(dir string, size int64) domainmount.Volume {
+		return domainmount.NewTmpfs(dir, size, mount.run, unmount.run)
+	}
+}
+
+func TestLimitedMounterMountsASizedVolumeAndReleasesIt(t *testing.T) {
 	mount, unmount := &commandLog{}, &commandLog{}
-	mounter := volume.NewTmpfsMounter(1<<20, mount.run, unmount.run)
+	mounter := volume.NewLimitedMounter(1<<20, tmpfs(mount, unmount))
 	release, arm, err := mounter.Mount(context.Background(), "/scratch/flow-1")
 	require.NoError(t, err)
 	require.Equal(t, [][]string{{"-t", "tmpfs", "-o", "size=1048576,nr_inodes=256", "tmpfs", "/scratch/flow-1"}}, mount.calls)
@@ -41,7 +50,7 @@ func TestTmpfsMounterMountsASizedVolumeAndReleasesIt(t *testing.T) {
 	require.Equal(t, [][]string{{"/scratch/flow-1"}}, unmount.calls)
 }
 
-func TestTmpfsMounterFailures(t *testing.T) {
+func TestLimitedMounterFailures(t *testing.T) {
 	errBoom := errors.New("boom")
 	tests := []struct {
 		name     string
@@ -55,7 +64,7 @@ func TestTmpfsMounterFailures(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			mount := &commandLog{output: tc.output, err: errBoom}
-			_, _, err := volume.NewTmpfsMounter(1, mount.run, (&commandLog{}).run).Mount(context.Background(), "/d")
+			_, _, err := volume.NewLimitedMounter(1, tmpfs(mount, &commandLog{})).Mount(context.Background(), "/d")
 			require.ErrorIs(t, err, errBoom)
 			require.Equal(t, tc.skipped, errors.Is(err, verdict.ErrSkipped))
 			require.ErrorIs(t, err, tc.wantSent)

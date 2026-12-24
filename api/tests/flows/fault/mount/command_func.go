@@ -30,3 +30,15 @@ func RunUnmount(
 	cmd.Args = append(cmd.Args, args...)
 	return cmd.CombinedOutput()
 }
+
+func RunImage(
+	ctx context.Context,
+	args ...string,
+) (
+	output []byte,
+	err error,
+) {
+	cmd := exec.CommandContext(ctx, imageCommand)
+	cmd.Args = append(cmd.Args, args...)
+	return cmd.CombinedOutput()
+}
