@@ -8,14 +8,6 @@ import (
 
 const hunkMarker = "@@"
 
-type patchWindow struct {
-	text      strings.Builder
-	maxLines  int
-	written   int
-	hunk      []string
-	truncated bool
-}
-
 func WindowOf(
 	text string,
 	maxLines int,
@@ -24,15 +16,42 @@ func WindowOf(
 	if maxLines <= 0 || lines <= maxLines {
 		return Patch{Text: text, Lines: lines}
 	}
-	window := &patchWindow{maxLines: maxLines}
+	return cutAt(text, maxLines)
+}
+
+func cutAt(
+	text string,
+	maxLines int,
+) Patch {
+	start, above, offset, read := 0, 0, 0, 0
+	open := false
 	for line := range strings.SplitAfterSeq(text, scan.LineFeed) {
-		if window.truncated {
-			break
+		switch {
+		case strings.HasPrefix(line, hunkMarker):
+			start, above, open = offset, read, true
+		case strings.HasPrefix(line, scan.DiffGitPrefix):
+			open = false
 		}
-		window.accept(line)
+		offset += len(line)
+		read++
+		if open && read > maxLines {
+			return joined(text[:start], above, cutHunk(text[start:offset], maxLines-above))
+		}
 	}
-	window.flushHunk()
-	return Patch{Text: window.text.String(), Lines: window.written, Truncated: window.truncated}
+	return Patch{Text: text, Lines: lineCount(text)}
+}
+
+func joined(
+	kept string,
+	above int,
+	cut cutResult,
+) Patch {
+	var out strings.Builder
+	out.Grow(len(kept) + len(cut.header) + len(cut.body))
+	out.WriteString(kept)
+	out.WriteString(cut.header)
+	out.WriteString(cut.body)
+	return Patch{Text: out.String(), Lines: above + cut.lines, Truncated: true}
 }
 
 func lineCount(text string) int {
@@ -41,44 +60,4 @@ func lineCount(text string) int {
 		return lines
 	}
 	return lines + 1
-}
-
-func (w *patchWindow) accept(line string) {
-	if line == "" {
-		return
-	}
-	if strings.HasPrefix(line, hunkMarker) {
-		w.flushHunk()
-		w.buffer(line)
-		return
-	}
-	if len(w.hunk) > 0 && !strings.HasPrefix(line, scan.DiffGitPrefix) {
-		w.buffer(line)
-		return
-	}
-	w.flushHunk()
-	w.write(line)
-}
-
-func (w *patchWindow) buffer(line string) {
-	w.hunk = append(w.hunk, line)
-	if w.written+len(w.hunk) <= w.maxLines {
-		return
-	}
-	w.hunk = cutHunk(w.hunk, w.maxLines-w.written)
-	w.flushHunk()
-	w.truncated = true
-}
-
-func (w *patchWindow) flushHunk() {
-	lines := w.hunk
-	w.hunk = nil
-	for _, line := range lines {
-		w.write(line)
-	}
-}
-
-func (w *patchWindow) write(line string) {
-	w.text.WriteString(line)
-	w.written++
 }
