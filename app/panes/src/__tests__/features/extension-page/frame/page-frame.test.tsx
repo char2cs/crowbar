@@ -107,6 +107,18 @@ describe('PageFrame', () => {
     expect(of('settings')).toHaveLength(2)
   })
 
+  it('sends the theme again when the root font variables change', async () => {
+    const { register, of } = mount()
+    register()
+
+    await act(async () => {
+      document.documentElement.style.setProperty('--editor-font-family', 'Menlo')
+    })
+
+    expect(of('theme').at(-1)).toMatchObject({ tokens: { 'font-mono': 'Menlo' } })
+    document.documentElement.removeAttribute('style')
+  })
+
   it('stops answering a frame that navigated away, until it is reloaded', () => {
     const { frame, say, sent, getByRole, container } = mount()
     fireEvent.load(frame())
