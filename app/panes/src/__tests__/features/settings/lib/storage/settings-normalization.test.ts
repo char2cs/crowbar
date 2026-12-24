@@ -34,6 +34,7 @@ const valueCases: [keyof Settings, unknown, unknown][] = [
   ['browserZoom', Number.NaN, 100],
   ['tabListScope', 'everything', 'project'],
   ['tabListScope', 'all', 'all'],
+  ['sidebarPosition', 'right', 'left'],
   ['theme', 'terra', 'crowbar'],
   ['theme', 'zen', 'crowbar'],
   ['theme', 'frosted', 'frosted'],
