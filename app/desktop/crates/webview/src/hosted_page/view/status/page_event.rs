@@ -4,6 +4,8 @@ use std::sync::Arc;
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum PageEvent {
+    NewWindow(String),
+    Moved(String),
     Navigating(String),
     Loading(String),
     Loaded(String),

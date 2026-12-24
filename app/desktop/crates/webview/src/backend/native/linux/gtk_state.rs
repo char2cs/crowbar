@@ -43,6 +43,14 @@ pub(crate) use file_chooser::{chooser, keep_over};
 const BROWSER_DIR: &str = "browser";
 const NO_PAGE_WINDOW: &str = "the web view got no X11 window of its own";
 
+fn report_page(
+    view: &WebView,
+    on_page: Option<&PageHandler>,
+) {
+    report_pointer(view, on_page.cloned());
+    page::address_watch::follow_address(view, on_page.cloned());
+}
+
 fn page_window_of(view: &WebView) -> Result<u32> {
     let page_window = view
         .webview()
@@ -155,7 +163,7 @@ impl GtkState {
         }
         let page_window = page_window_of(&view)?;
         self.keyboard.follow(page_window)?;
-        report_pointer(&view, config.on_page.clone());
+        report_page(&view, config.on_page.as_ref());
         let live = LiveView {
             view,
             kind,

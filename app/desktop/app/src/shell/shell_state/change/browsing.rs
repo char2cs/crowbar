@@ -130,6 +130,9 @@ mod tests {
         ("an address that never loaded", |rig, pane| {
             go(&mut rig.shell, pane, SECOND);
         }),
+        ("an address the page changed itself", |rig, _| {
+            report(rig, PageEvent::Moved(SECOND.into()));
+        }),
         ("a followed link that has only committed", |rig, _| {
             report(rig, PageEvent::Loading(SECOND.into()));
         }),
@@ -151,5 +154,28 @@ mod tests {
             then(&mut rig, &pane);
             assert_eq!(opened_after_restart(rig, &pane), [SECOND], "{name}");
         }
+    }
+
+    fn loaded_browser() -> (ShellRig, PaneId) {
+        let (mut rig, pane) = rig_with_browser();
+        go(&mut rig.shell, &pane, FIRST);
+        show(&mut rig.shell, &pane);
+        report(&mut rig, PageEvent::Loaded(FIRST.into()));
+        (rig, pane)
+    }
+
+    #[test]
+    fn a_link_that_wants_a_new_window_opens_a_browser_tab_beside_its_page() {
+        let (mut rig, pane) = loaded_browser();
+        report(&mut rig, PageEvent::NewWindow(SECOND.into()));
+        let layout = rig.shell.layout();
+        let tab = layout.tab_of(&pane).expect("the tab");
+        let strip = tab.group_of(&pane).expect("the strip").tabs().to_vec();
+        assert_eq!(strip.len(), 2, "{strip:?}");
+        assert_eq!(strip[0], pane, "beside the page that asked");
+        let opened = layout.pane(&strip[1]).expect("the new pane");
+        assert_eq!(opened.type_id.as_str(), BROWSER);
+        let state = opened.state.as_value();
+        assert_eq!(state["url"], SECOND);
     }
 }

@@ -22,6 +22,7 @@ impl PageState {
                 self.url = url;
                 self.loading = false;
             },
+            PageUpdate::Moved { url } => self.url = url,
             PageUpdate::Title { title } => self.title = Some(title),
             PageUpdate::Picked { .. }
             | PageUpdate::PickEnded
