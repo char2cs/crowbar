@@ -29,7 +29,7 @@ func TestRepository_CloseStopsTheExpiryTimerThatLapsesDueLeases(t *testing.T) {
 	repo, _, db := StartedLease(t)
 	later := TickClock{At: LeaseEpoch().Add(domainoperation.DefaultLeaseTerm), Ticks: make(chan time.Time)}
 	reports := make(chan error, 1)
-	expiring, err := operation.New(context.Background(), db, later, func(err error) { reports <- err })
+	expiring, err := operation.New(context.Background(), db, later, noAnswers{}, func(err error) { reports <- err })
 	require.NoError(t, err)
 
 	later.Ticks <- later.At
@@ -220,7 +220,7 @@ func TestNewRefusesAClosedDatabase(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, sql.Close())
 
-	_, err = operation.New(context.Background(), db, TickClock{}, func(error) {})
+	_, err = operation.New(context.Background(), db, TickClock{}, noAnswers{}, func(error) {})
 
 	require.Error(t, err)
 }
@@ -236,13 +236,42 @@ func stateOf(
 	return *got
 }
 
+type expiredAnswers chan struct{}
+
+func (e expiredAnswers) Expire(
+	context.Context,
+) (
+	int64,
+	error,
+) {
+	e <- struct{}{}
+	return 0, nil
+}
+
+func TestRepository_TheExpiryTimerRemovesExpiredAnswers(
+	t *testing.T,
+) {
+	t.Parallel()
+
+	_, _, db := StartedLease(t)
+	later := TickClock{At: LeaseEpoch(), Ticks: make(chan time.Time)}
+	swept := make(expiredAnswers, 1)
+	expiring, err := operation.New(context.Background(), db, later, swept, func(error) {})
+	require.NoError(t, err)
+	defer expiring.Close()
+
+	later.Ticks <- later.At
+
+	<-swept
+}
+
 func TestRepository_TheExpiryTimerKeepsAHeldLeaseAlive(t *testing.T) {
 	t.Parallel()
 
 	repo, _, db := StartedLease(t)
 	later := TickClock{At: LeaseEpoch().Add(domainoperation.DefaultLeaseTerm), Ticks: make(chan time.Time)}
 	reports := make(chan error, 1)
-	expiring, err := operation.New(context.Background(), db, later, func(err error) { reports <- err })
+	expiring, err := operation.New(context.Background(), db, later, noAnswers{}, func(err error) { reports <- err })
 	require.NoError(t, err)
 	defer expiring.Lease.Hold(FirstID)()
 

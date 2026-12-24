@@ -3,10 +3,13 @@ package failure
 import (
 	"errors"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 )
+
+const notStartedDetail = "The agent could not be started. The log has the details."
 
 func Detail(
 	err error,
@@ -18,9 +21,8 @@ func Detail(
 	if errors.As(err, &neverStarted) {
 		return neverStarted.Detail()
 	}
-	var failure *flow.ApiserveFailure
-	if errors.As(err, &failure) {
-		return failure.Cause.Error()
+	if said := problem.Of(err); said.Code != problem.Internal {
+		return said.Message
 	}
-	return err.Error()
+	return notStartedDetail
 }
