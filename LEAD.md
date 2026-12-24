@@ -40,3 +40,5 @@ F2 MEDIUM (1717eaab5), EP/save/draft/retargeting.rs:52: b has unsaved text and i
 F3 LOW, retargeting.rs:72: if writing the moved draft fails (disk full) it only warns and then moves the pane, which drops the document with the typed text. Move the pane only once the draft is written.
 F4 LOW, EP/save/write/disk.rs:99,196: autosave on a dirty deleted file says "could not be read as text" at every pause in typing. Nothing is written, but the reason is wrong and repeats: name the missing file, once.
 Not judged by reading: a rename while a save is on its way. If the daemon writes after the rename, the old file is recreated and the late answer may mark the new pane clean. Try it with a slow fake daemon; report what happens. If only a conditional write can solve it, say so (unit D3 is designing that) and do not build one.
+
+Lead note (19:58 UTC): b991a6edde seen, thank you. STOP item 2 (the toast can wait) and do F1, F2, F3 of my 19:49 note NOW: tonight's build waits for those three and nothing else of yours. Line 1: "WORKING F1", then F2, F3; push each at once. Due 20:25 UTC.
