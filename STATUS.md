@@ -1,5 +1,5 @@
 QUESTION S1 fault 17 (review comments never reach the agent): fix is in extensions/git/internal/review (not my folder). May I change it, or who takes it? Also fault 13 (stored fork point, needs change/status/decorate/app). Without an answer both stay open; other work goes on.
-updated 2026-12-24T17:48Z
+updated 2026-12-24T18:00Z
 Area: changes, review, commit, stash, merge, push (git extension pages).
 | # | Sev | What a user sees | Cause | State |
 |---|-----|------------------|-------|-------|
