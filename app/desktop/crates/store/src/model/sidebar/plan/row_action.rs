@@ -164,12 +164,13 @@ fn draft(
         reason: format!("the new-thread mode {mode:?} is not known"),
     })?;
     Ok(RowOpening::NewThread(DraftThread {
-        id: DraftThread::minted(&daemonapi::Uuid::random().to_string()),
+        id: String::new(),
         space: target.project.clone(),
         folder: target.folder.clone(),
         parent: String::new(),
         mode,
-    }))
+    }
+            .placed()))
 }
 
 #[cfg(test)]

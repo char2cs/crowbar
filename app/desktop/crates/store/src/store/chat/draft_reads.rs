@@ -10,9 +10,8 @@ impl Store {
         &self,
         project: &ProjectId,
     ) -> Option<DraftThread> {
-        let id = daemonapi::Uuid::random().to_string();
         self.hub.read(|state| {
-            let drafted = draft::home_draft(state, project, &id);
+            let drafted = draft::home_draft(state, project);
             drafted.ok().map(|(_, thread)| thread)
         })
     }
@@ -79,6 +78,19 @@ mod tests {
             (draft.space, draft.folder, draft.parent),
             ("p".into(), String::new(), String::new())
         );
+    }
+
+    #[tokio::test]
+    async fn a_place_keeps_its_draft_id_so_the_text_typed_there_is_found_again() {
+        let project = ProjectId::from("p");
+        let ids: Vec<_> = (1..=2)
+            .map(|run| {
+                let data = local_store(run);
+                hear(&data, PROJECT);
+                data.home_draft(&project).unwrap().id
+            })
+            .collect();
+        assert_eq!(ids[0], ids[1], "the same after a restart");
     }
 
     const CASES: &[(Option<Value>, bool)] = &[

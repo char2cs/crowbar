@@ -138,12 +138,13 @@ impl Followed {
         mode: &str,
     ) -> Option<Outcome> {
         Some(Outcome::OpenDraft(DraftThread {
-            id: DraftThread::minted(&daemonapi::Uuid::random().to_string()),
+            id: String::new(),
             space: self.space.clone()?,
             folder: parent,
             parent: String::new(),
             mode: Mode::of(mode)?,
-        }))
+        }
+            .placed()))
     }
 }
 

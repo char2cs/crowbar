@@ -64,7 +64,7 @@ fn thread(
 ) -> Result<Plan, PlanError> {
     match command {
         Command::NewThread(project) if drafts(state, command) => {
-            plan_draft::home(state, project, id)
+            plan_draft::home(state, project)
         },
         Command::NewThread(project) => {
             plan_create::home_thread(state, project, id, Surface::Default)
@@ -74,7 +74,7 @@ fn thread(
         },
         Command::ComposeThread(project) => composed(state, project, id),
         Command::Thread(row) if drafts(state, command) => {
-            plan_draft::or_thread(state, row.as_str(), id)
+            plan_draft::or_thread(state, row.as_str())
         },
         Command::Thread(row) => plan_create::thread(state, row.as_str(), id),
         other => Err(not_data(other)),
@@ -86,7 +86,7 @@ fn composed(
     project: &ProjectId,
     id: &str,
 ) -> Result<Plan, PlanError> {
-    let (_, draft) = plan_draft::home_draft(state, project, id)?;
+    let (_, draft) = plan_draft::home_draft(state, project)?;
     let plan = plan_create::home_thread(state, project, id, Surface::Terminal)?;
     let chat = DraftThread {
         id: id.to_owned(),

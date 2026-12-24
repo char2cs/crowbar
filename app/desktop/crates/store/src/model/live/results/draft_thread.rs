@@ -17,8 +17,12 @@ impl DraftThread {
         chat.starts_with(PREFIX)
     }
 
-    pub(crate) fn minted(uuid: &str) -> String {
-        format!("{PREFIX}{uuid}")
+    pub(crate) fn placed(self) -> Self {
+        let id = format!(
+            "{PREFIX}{}.{}.{}.{:?}",
+            self.space, self.folder, self.parent, self.mode
+        );
+        Self { id, ..self }
     }
 }
 
@@ -27,8 +31,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_minted_id_is_a_draft_and_a_daemon_chat_is_not() {
-        assert!(DraftThread::is_draft(&DraftThread::minted("u1")));
+    fn a_placed_draft_is_a_draft_and_a_daemon_chat_is_not() {
+        let place = DraftThread {
+            id: String::new(),
+            space: "p".into(),
+            folder: "f".into(),
+            parent: String::new(),
+            mode: Mode::New,
+        };
+        let beside = DraftThread {
+            folder: "g".into(),
+            ..place.clone()
+        };
+        let drafted = place.placed();
+        assert!(DraftThread::is_draft(&drafted.id), "{}", drafted.id);
+        assert_ne!(drafted.id, beside.placed().id, "another place");
         assert!(!DraftThread::is_draft("u1"));
     }
 }
