@@ -1,24 +1,21 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClickEvent, Div, ElementId, InteractiveElement, IntoElement, ParentElement,
-    Pixels, RenderOnce, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div,
-    px,
+    App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
+    SharedString, Stateful, Styled, Window, div, px,
 };
-use sidebar::{Command, Intent, OperationId, OperationPhase, Row, RowKind};
-use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme, Tooltip};
+use sidebar::{OperationPhase, Row, RowKind};
+use ui::{Palette, Surface, Theme, Tooltip};
 
-use crate::panels::chats::row_elements::ClusterSpec;
-use crate::panels::chats::row_elements::own_action_buttons;
 use crate::panels::chats::row_elements::owner_discards_failure;
-use crate::panels::chats::row_elements::report;
 use crate::panels::chats::row_elements::row_shell;
 use crate::panels::chats::row_elements::spinner_of;
 use crate::panels::chats::row_elements::{hovered_by, row_hover, row_wash, wash_share};
+use crate::panels::chats::row_kinds::operation::failure_buttons::{dismiss_control, retry_control};
 use crate::panels::chats::row_kinds::tree_row::clicks::pick_on_click;
 use crate::panels::chats::row_kinds::tree_row::clicks::with_menu;
-use crate::sidebar::{ICON_SMALL, SPACE_SM, TEXT_SMALL};
-use crate::sidebar::{RowAction, RowHandler};
+use crate::sidebar::RowHandler;
+use crate::sidebar::{SPACE_SM, TEXT_SMALL};
 
 const LABEL_MAX_WIDTH: Pixels = px(96.0);
 
@@ -52,7 +49,7 @@ impl RenderOnce for OperationRow {
         };
         let shell = row_shell(id.clone(), self.row.depth, palette);
         let shell = answering_menu(shell, &self.row, &self.handler);
-        standing(shell, (&self.row, &self.handler, id), (window, cx))
+        self.standing(shell, id, (window, cx))
             .child(label(
                 operation.label,
                 Theme::of(window, cx).mono_family(),
@@ -64,19 +61,22 @@ impl RenderOnce for OperationRow {
     }
 }
 
-fn standing(
-    shell: Stateful<Div>,
-    (row, handler, id): (&Row, &RowHandler, ElementId),
-    (window, cx): (&mut Window, &mut App),
-) -> Stateful<Div> {
-    if !is_failed_container(row) {
-        return shell.opacity(DISABLED_OPACITY);
+impl OperationRow {
+    fn standing(
+        &self,
+        shell: Stateful<Div>,
+        id: ElementId,
+        (window, cx): (&mut Window, &mut App),
+    ) -> Stateful<Div> {
+        if !is_failed_container(&self.row) {
+            return shell.opacity(DISABLED_OPACITY);
+        }
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
+        let hover = row_hover(&id, window, cx);
+        let wash = row_wash(palette).opacity(wash_share(&hover, window, cx));
+        let shell = hovered_by(shell.bg(wash), &hover);
+        pick_on_click(shell, self.row.id.clone(), Rc::clone(&self.handler))
     }
-    let palette = &Theme::of(window, cx).palette(Surface::Chrome);
-    let hover = row_hover(&id, window, cx);
-    let wash = row_wash(palette).opacity(wash_share(&hover, window, cx));
-    let shell = hovered_by(shell.bg(wash), &hover);
-    pick_on_click(shell, row.id.clone(), Rc::clone(handler))
 }
 
 fn is_failed_container(row: &Row) -> bool {
@@ -161,95 +161,16 @@ fn explained_reason(
     Tooltip::new(id, reason.to_owned(), text)
 }
 
-fn dismiss_control(
-    row: &Row,
-    (handler, palette): (&RowHandler, &Palette),
-) -> Option<Tooltip> {
-    row.operation.as_ref().filter(|held| held.dismissible)?;
-    if owner_discards_failure(row) {
-        return None;
-    }
-    let id = format!("dismiss-{}", row.id.as_str());
-    let command = Command::Dismiss(row.id.clone());
-    let click = report(handler, sending(command));
-    let dismiss = glyph_button((id.clone(), IconName::XBold), click, palette)
-        .debug_selector(|| "operation-dismiss".into());
-    Some(Tooltip::new(SharedString::from(id), "Dismiss", dismiss))
-}
-
-fn retry_control(
-    row: &Row,
-    (handler, palette): (&RowHandler, &Palette),
-) -> Option<AnyElement> {
-    let operation = row.operation.as_ref()?;
-    match operation.id.clone() {
-        Some(id) => Some(retry_button(row, id, (handler, palette))),
-        None => own_retry(row, (handler, palette)),
-    }
-}
-
-fn retry_button(
-    row: &Row,
-    operation: OperationId,
-    (handler, palette): (&RowHandler, &Palette),
-) -> AnyElement {
-    let id = format!("retry-{}", row.id.as_str());
-    let command = Command::RetryOperation(operation);
-    let click = report(handler, sending(command));
-    let retry = glyph_button((id.clone(), IconName::ArrowClockwiseBold), click, palette)
-        .debug_selector(|| "operation-retry".into());
-    let named = format!("Retry {}", row.shown_label());
-    Tooltip::new(SharedString::from(id), named, retry).into_any_element()
-}
-
-fn own_retry(
-    row: &Row,
-    (handler, palette): (&RowHandler, &Palette),
-) -> Option<AnyElement> {
-    let spec = ClusterSpec {
-        row,
-        group: SharedString::from(format!("operation-{}", row.id.as_str())),
-        unfolded: 1.0,
-        palette,
-        handler: Rc::clone(handler),
-    };
-    let buttons = own_action_buttons(&spec);
-    let shown = div().flex().items_center().children(buttons);
-    (!row.actions.is_empty()).then(|| {
-        shown
-            .debug_selector(|| "operation-actions".into())
-            .into_any_element()
-    })
-}
-
-pub(super) fn glyph_button(
-    (id, icon): (String, IconName),
-    click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-    palette: &Palette,
-) -> Stateful<Div> {
-    let strong = palette.foreground();
-    div()
-        .id(ElementId::from(SharedString::from(id)))
-        .cursor_pointer()
-        .text_color(palette.muted_foreground())
-        .hover(move |style| style.text_color(strong))
-        .child(Icon::new(icon).size(ICON_SMALL))
-        .click_target()
-        .on_click(click)
-}
-
-pub(super) fn sending(command: Command) -> RowAction {
-    RowAction::Intent(Intent::Send(command))
-}
-
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
 
+    use crate::sidebar::RowAction;
+
     use gpui::{TestAppContext, VisualTestContext};
 
     use super::*;
-    use sidebar::{Operation, RowId};
+    use sidebar::{Command, Intent, Operation, OperationId, RowId};
     use slotview::Action;
 
     use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X};

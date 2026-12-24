@@ -280,11 +280,12 @@ mod tests {
 
     fn failed_thread() -> (Row, MenuContext) {
         let mut row = Row::new("c", RowKind::Chat, 1, "New thread");
+        let phase = sidebar::OperationPhase::Failed {
+            reason: "no".into(),
+        };
         row.operation = Some(sidebar::Operation {
             label: "feature".into(),
-            phase: sidebar::OperationPhase::Failed {
-                reason: "no".into(),
-            },
+            phase,
             id: None,
             detail: None,
             dismissible: true,

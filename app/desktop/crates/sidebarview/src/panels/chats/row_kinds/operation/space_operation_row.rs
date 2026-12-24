@@ -2,14 +2,14 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClickEvent, Div, InteractiveElement, IntoElement, ParentElement, RenderOnce,
-    Styled, Window, div, px,
+    SharedString, Styled, Window, div, px,
 };
 use sidebar::{Command, Intent, OperationId, OperationPhase, RowId, SpaceOperation};
 use ui::{Button, ButtonSize, ButtonVariant, Icon, IconName, Palette, Surface, Theme, Tooltip};
 
 use crate::panels::chats::row_elements::report;
 use crate::panels::chats::row_elements::spinner_of;
-use crate::panels::chats::row_kinds::operation::operation_row::{glyph_button, sending};
+use crate::panels::chats::row_kinds::operation::failure_buttons::{glyph_button, sending};
 use crate::sidebar::{ICON_MEDIUM, SPACE_LG, SPACE_MD, SPACE_SM, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
 
@@ -32,27 +32,7 @@ impl RenderOnce for SpaceOperationRow {
             },
             OperationPhase::Failed { .. } => failed_mark(&palette),
         };
-        let cancel = self
-            .operation
-            .cancel()
-            .map(|operation| cancel_button(operation, Rc::clone(&self.handler)));
-        let dismiss = self
-            .operation
-            .failed()
-            .map(|operation| dismiss_button(&operation, (&self.handler, &palette)));
-        let retry = self
-            .operation
-            .retry()
-            .map(|operation| retry_button(operation, self.handler));
-        let actions = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .self_start()
-            .gap(SPACE_MD)
-            .children(cancel)
-            .children(retry)
-            .children(dismiss);
+        let actions = self.actions(&palette);
         div()
             .debug_selector(|| "space-operation".into())
             .flex()
@@ -67,6 +47,35 @@ impl RenderOnce for SpaceOperationRow {
     }
 }
 
+impl SpaceOperationRow {
+    fn actions(
+        &self,
+        palette: &Palette,
+    ) -> Div {
+        let cancel = self
+            .operation
+            .cancel()
+            .map(|operation| cancel_button(operation, Rc::clone(&self.handler)));
+        let dismiss = self
+            .operation
+            .failed()
+            .map(|operation| dismiss_button(&operation, (&self.handler, palette)));
+        let retry = self
+            .operation
+            .retry()
+            .map(|operation| retry_button(operation, Rc::clone(&self.handler)));
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .self_start()
+            .gap(SPACE_MD)
+            .children(cancel)
+            .children(retry)
+            .children(dismiss)
+    }
+}
+
 fn dismiss_button(
     operation: &OperationId,
     (handler, palette): (&RowHandler, &Palette),
@@ -75,7 +84,7 @@ fn dismiss_button(
     let command = Command::Dismiss(RowId::from(operation.as_str()));
     let click = report(handler, sending(command));
     let button = glyph_button((id.clone(), IconName::XBold), click, palette);
-    let button = Tooltip::new(gpui::SharedString::from(id), "Dismiss", button);
+    let button = Tooltip::new(SharedString::from(id), "Dismiss", button);
     div()
         .debug_selector(|| "space-operation-dismiss".into())
         .flex()

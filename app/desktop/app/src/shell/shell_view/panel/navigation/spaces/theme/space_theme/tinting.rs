@@ -72,7 +72,19 @@ pub(crate) fn ground_of(
     }
 }
 
-pub(crate) fn mixed(
+pub(super) fn crossfaded_ground(
+    theme: &SpaceTheme,
+    other: Option<&(SpaceTheme, f32)>,
+    conditions: Conditions,
+) -> Rgba {
+    let ground = ground_of(theme, conditions);
+    let Some((other, come)) = other else {
+        return ground;
+    };
+    mixed(ground_of(other, conditions), ground, *come)
+}
+
+fn mixed(
     from: Rgba,
     to: Rgba,
     share: f32,

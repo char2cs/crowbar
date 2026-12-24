@@ -78,7 +78,7 @@ impl RemovingRow {
         &self,
         family: &'static str,
         palette: &Palette,
-    ) -> Option<[AnyElement; 3]> {
+    ) -> Option<Vec<AnyElement>> {
         let Deadline::At(_) = self.hold.deadline else {
             return None;
         };
@@ -87,7 +87,7 @@ impl RemovingRow {
         let undo = SharedString::from(format!("keep-{}", self.row.id.as_str()));
         let button = keep_button(palette).on_click(report(&self.handler, keep));
         let drain = self.hold.drain(self.now, RemovalTray::DRAIN);
-        Some([
+        Some(vec![
             figure(left, family, palette).into_any_element(),
             Tooltip::new(undo, "Keep", button).into_any_element(),
             drain_bar(drain, palette).into_any_element(),
@@ -224,51 +224,49 @@ mod tests {
         assert_eq!(f32::from(bounds.size.height), 40.0);
     }
 
-    #[gpui::test]
-    fn the_undo_button_says_it_keeps_the_row(cx: &mut TestAppContext) {
+    fn held<'a>(
+        cx: &'a mut TestAppContext,
+        deadline: Deadline,
+    ) -> &'a mut gpui::VisualTestContext {
         let (handler, _) = recording_handler();
         let now = Instant::now();
         let hold = Hold {
             row: RowId::from("chat"),
             kind: RemovalKind::Chat,
             label: "x".into(),
-            deadline: Deadline::At(now + Duration::from_secs(4)),
+            deadline,
             run: None,
         };
-        let cx = mount(cx, move |_, _| RemovingRow {
+        mount(cx, move |_, _| RemovingRow {
             row: chat("x"),
             hold: hold.clone(),
             now,
             handler: Rc::clone(&handler),
-        });
+        })
+    }
+
+    fn counting_down() -> Deadline {
+        Deadline::At(Instant::now() + Duration::from_secs(4))
+    }
+
+    #[gpui::test]
+    fn the_undo_button_says_it_keeps_the_row(cx: &mut TestAppContext) {
+        let cx = held(cx, counting_down());
         hover(cx, "keep-button");
         assert!(cx.debug_bounds("tooltip-keep-chat").is_some());
     }
 
+    const PARTS: [&str; 3] = ["removing-seconds", "keep-button", "removing-drain"];
+
     #[gpui::test]
     fn a_row_held_for_an_open_dialog_neither_counts_down_nor_offers_undo(cx: &mut TestAppContext) {
-        let now = Instant::now();
         let cases = [
-            (Deadline::At(now + Duration::from_secs(4)), true),
+            (counting_down(), true),
             (Deadline::AwaitsConfirmation, false),
         ];
         for (deadline, counting) in cases {
-            let (handler, _) = recording_handler();
-            let hold = Hold {
-                row: RowId::from("chat"),
-                kind: RemovalKind::Chat,
-                label: "x".into(),
-                deadline,
-                run: None,
-            };
-            let cx = mount(&mut *cx, move |_, _| RemovingRow {
-                row: chat("x"),
-                hold: hold.clone(),
-                now,
-                handler: Rc::clone(&handler),
-            });
-            let drawn = ["removing-seconds", "keep-button", "removing-drain"]
-                .map(|part| cx.debug_bounds(part).is_some());
+            let cx = held(&mut *cx, deadline);
+            let drawn = PARTS.map(|part| cx.debug_bounds(part).is_some());
             assert_eq!(drawn, [counting; 3], "{deadline:?}");
         }
     }

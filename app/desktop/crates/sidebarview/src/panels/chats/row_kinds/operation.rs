@@ -1,3 +1,4 @@
+mod failure_buttons;
 pub(crate) mod notice_row;
 mod operation_row;
 mod removing_row;

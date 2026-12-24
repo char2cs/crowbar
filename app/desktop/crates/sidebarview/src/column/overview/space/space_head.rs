@@ -105,7 +105,6 @@ impl Sidebar {
         let opacity = self.faded((&id, target), window, cx);
         let soft = palette.sidebar_element_hover();
         let (selector, target) = (id.to_string(), project.id.clone());
-        let hint = format!("More actions for {}", project.name);
         let button = div().id(id.clone()).debug_selector(move || selector);
         let button = ringed(button, &focus, palette, rung)
             .flex()
@@ -127,12 +126,7 @@ impl Sidebar {
                     .color(palette.foreground()),
             )
             .click_target();
-        let tipped = Tooltip::new(id, hint, button);
-        div()
-            .absolute()
-            .right(px(DOTS_RIGHT))
-            .top(px(DOTS_TOP))
-            .child(tipped)
+        placed_dots((id, &project.name), button)
     }
 
     fn faded(
@@ -176,6 +170,18 @@ impl Sidebar {
             .top(px(ROW_MARGIN_Y + ROW_HEIGHT));
         Some(anchor.child(popover))
     }
+}
+
+fn placed_dots(
+    (id, space): (ElementId, &str),
+    button: Stateful<Div>,
+) -> Div {
+    let tipped = Tooltip::new(id, format!("More actions for {space}"), button);
+    div()
+        .absolute()
+        .right(px(DOTS_RIGHT))
+        .top(px(DOTS_TOP))
+        .child(tipped)
 }
 
 #[cfg(test)]

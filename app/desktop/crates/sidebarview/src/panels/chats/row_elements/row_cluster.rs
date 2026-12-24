@@ -177,10 +177,8 @@ mod tests {
         let row = chat("src");
         let cases = [(0.0, "Expand src"), (1.0, "Collapse src")];
         for (unfolded, expected) in cases {
-            let spec = ClusterSpec {
-                unfolded,
-                ..spec_of(&row, &palette, &handler)
-            };
+            let mut spec = spec_of(&row, &palette, &handler);
+            spec.unfolded = unfolded;
             assert_eq!(fold_hint(&spec), expected);
         }
     }
@@ -191,16 +189,20 @@ mod tests {
         ("fold-row", "tooltip-fold-row"),
     ];
 
+    fn parent_cluster(cx: &mut TestAppContext) -> &mut gpui::VisualTestContext {
+        let (handler, _) = recording_handler();
+        let mut row = chat("Refactor");
+        row.nesting = Nesting::Parent;
+        mount(cx, move |window, cx| {
+            let palette = &Theme::of(window, cx).palette(Surface::Chrome);
+            cluster(&spec_of(&row, palette, &handler))
+        })
+    }
+
     #[gpui::test]
     fn every_icon_button_of_a_row_says_what_it_does(cx: &mut TestAppContext) {
         for (target, tooltip) in HINTS {
-            let (handler, _) = recording_handler();
-            let mut row = chat("Refactor");
-            row.nesting = Nesting::Parent;
-            let cx = mount(&mut *cx, move |window, cx| {
-                let palette = &Theme::of(window, cx).palette(Surface::Chrome);
-                cluster(&spec_of(&row, palette, &handler))
-            });
+            let cx = parent_cluster(&mut *cx);
             hover(cx, target);
             assert!(cx.debug_bounds(tooltip).is_some(), "{target}");
         }

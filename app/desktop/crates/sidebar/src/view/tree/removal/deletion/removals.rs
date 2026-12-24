@@ -103,11 +103,12 @@ mod tests {
     #[test]
     fn a_held_row_is_named_as_it_was_drawn() {
         let mut row = Row::new("r", RowKind::Chat, 1, "New thread");
+        let phase = OperationPhase::Failed {
+            reason: "no".into(),
+        };
         row.operation = Some(Operation {
             label: "feature".into(),
-            phase: OperationPhase::Failed {
-                reason: "no".into(),
-            },
+            phase,
             id: None,
             detail: None,
             dismissible: true,

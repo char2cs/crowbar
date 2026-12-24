@@ -6,7 +6,7 @@ use ui::{SpaceLook, Theme};
 
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::panel::navigation::spaces::theme::space_theme::tinting::{
-    beside, ground_of, mixed, solved,
+    beside, crossfaded_ground, solved,
 };
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_source::ThemeSource;
 
@@ -48,12 +48,8 @@ impl ShellView {
         if themed != current {
             Theme::wear(self.pane_area.window.window_id(), look, cx);
         }
-        let ground = ground_of(&space, conditions);
-        let ground = match &other {
-            Some((other, come)) => mixed(ground_of(other, conditions), ground, *come),
-            None => ground,
-        };
-        self.state.set_sidebar_ground(ground);
+        self.state
+            .set_sidebar_ground(crossfaded_ground(&space, other.as_ref(), conditions));
         if !source.is_held() {
             self.sync(cx);
         }
