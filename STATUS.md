@@ -1,2 +1,4 @@
-WORKING final checks (faults 1-5 pushed, real app verified)
-2026-12-24T16:38:13Z
+WORKING final checks
+2026-12-24T16:38:31Z
+
+Lead note 16:20 read: deadline 19:00 UTC understood. All five fixes are pushed, one commit each. Now: full checks, then review.
