@@ -127,7 +127,7 @@ mod tests {
 
     type Then = fn(&mut ShellRig, &PaneId);
 
-    const LAST_SENT_TO: &[(&str, Then)] = &[
+    const LAST_SENT_CASES: &[(&str, Then)] = &[
         ("an address that never loaded", |rig, pane| {
             go(&mut rig.shell, pane, SECOND);
         }),
@@ -146,7 +146,7 @@ mod tests {
 
     #[test]
     fn after_a_restart_a_browser_loads_the_address_it_was_last_sent_to() {
-        for (name, then) in LAST_SENT_TO {
+        for (name, then) in LAST_SENT_CASES {
             let (mut rig, pane) = rig_with_browser();
             go(&mut rig.shell, &pane, FIRST);
             show(&mut rig.shell, &pane);

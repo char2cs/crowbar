@@ -18,7 +18,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use gtk::glib::prelude::ObjectExt as _;
-use gtk::glib::{self, Cast as _, Propagation};
+use gtk::glib::{self, Cast as _};
 use gtk::prelude::{GtkWindowExt as _, WidgetExt as _};
 use platform::{FocusChange, InputFocus, PageParent, PageShape, XlibParent};
 use protocol::{ExtensionId, HostId};
@@ -35,21 +35,12 @@ use crate::hosted_page::view::Config;
 use crate::hosted_page::view::Id;
 use crate::hosted_page::view::Kind;
 use crate::hosted_page::view::ParentWindow;
-use crate::hosted_page::view::{PageEvent, PageHandler};
 
 #[cfg(target_os = "linux")]
 pub(crate) use file_chooser::{chooser, keep_over};
 
 const BROWSER_DIR: &str = "browser";
 const NO_PAGE_WINDOW: &str = "the web view got no X11 window of its own";
-
-fn report_page(
-    view: &WebView,
-    on_page: Option<&PageHandler>,
-) {
-    report_pointer(view, on_page.cloned());
-    page::address_watch::follow_address(view, on_page.cloned());
-}
 
 fn page_window_of(view: &WebView) -> Result<u32> {
     let page_window = view
@@ -79,25 +70,6 @@ fn lay_out_overlays(
 ) {
     let view = view.downgrade();
     window.connect_set_focus(move |_, focused| lay_out_if_inside(&view, focused));
-}
-
-fn report_pointer(
-    view: &WebView,
-    on_page: Option<PageHandler>,
-) {
-    let Some(on_page) = on_page else {
-        return;
-    };
-    let pressed = Arc::clone(&on_page);
-    view.webview().connect_button_press_event(move |_, _| {
-        pressed(PageEvent::Pressed);
-        Propagation::Proceed
-    });
-    view.webview().connect_motion_notify_event(move |_, event| {
-        let (x, y) = event.position();
-        on_page(PageEvent::PointerMoved { x, y });
-        Propagation::Proceed
-    });
 }
 
 pub(crate) struct GtkState {
@@ -163,7 +135,7 @@ impl GtkState {
         }
         let page_window = page_window_of(&view)?;
         self.keyboard.follow(page_window)?;
-        report_page(&view, config.on_page.as_ref());
+        page::page_reports::report_page(&view, config.on_page.as_ref());
         let live = LiveView {
             view,
             kind,

@@ -73,24 +73,15 @@ mod tests {
         assert_eq!(data.home_draft(&project), None, "not loaded");
         hear(&data, PROJECT);
         let draft = data.home_draft(&project).unwrap();
+        let restarted = local_store(2);
+        hear(&restarted, PROJECT);
+        let again = restarted.home_draft(&project).unwrap();
+        assert_eq!(again.id, draft.id, "the text typed there is found again");
         assert!(crate::DraftThread::is_draft(&draft.id), "{}", draft.id);
         assert_eq!(
             (draft.space, draft.folder, draft.parent),
             ("p".into(), String::new(), String::new())
         );
-    }
-
-    #[tokio::test]
-    async fn a_place_keeps_its_draft_id_so_the_text_typed_there_is_found_again() {
-        let project = ProjectId::from("p");
-        let ids: Vec<_> = (1..=2)
-            .map(|run| {
-                let data = local_store(run);
-                hear(&data, PROJECT);
-                data.home_draft(&project).unwrap().id
-            })
-            .collect();
-        assert_eq!(ids[0], ids[1], "the same after a restart");
     }
 
     const CASES: &[(Option<Value>, bool)] = &[
