@@ -15,7 +15,7 @@ function BranchNames({ branch, parent }: Pick<ReviewSubject, 'branch' | 'parent'
       <span className="rv-branch" title={branch}>
         {branch}
       </span>
-      {Boolean(parent) && (
+      {parent && (
         <>
           <ArrowRight aria-hidden />
           <span className="rv-branch rv-branch-parent" title={parent}>
