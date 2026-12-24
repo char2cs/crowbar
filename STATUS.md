@@ -1,5 +1,5 @@
-WORKING new-chat draft ids for an owned folder (lead 23:01, due 23:13)
-2026-12-24 23:10 UTC
+WORKING draft-id fix pushed (claude/ext-jc 15c6b9c1a); waiting for "COMMIT <hash>"
+2026-12-24 23:11 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -111,3 +111,7 @@ PROVEN, fixed, pushed 6d40e0fb6. Test code only.
 - Not covered: a killed test process still leaves a dead mount (nothing runs its cleanup). The flows with a slow disk use the same mount, so they get the same fix; they were not rerun.
 
 Lead 22:53, done, 659c18309: the guard sets WaitDelay and also has its own bound. WaitDelay alone did not do it: with the fix removed and the abort disabled, the killed child cannot be reaped, so the run lasted until the go test limit. Now the test itself fails after 65s (lazy unmount first); checked once that way. With the fix: 3 of 3 pass, lint clean. That disabled-abort run leaves stuck processes behind until the connection is aborted.
+
+## Draft ids in an owned folder (lead 23:01)
+
+Done, pushed 15c6b9c1a: the store builds and names the draft for (space, folder) (draft_in); New chat no longer copies the space root draft and changes its folder. Store test failed first against the old behaviour. The lead's app-level scenario (two composers) is NOT written: app tests have no way to seed an extension-owned folder. Store 626 and app 1133 tests, clippy, check-standards on touched files clean. Other places: owner_of.rs (gone or switched-off folder) still moves a draft to the space level keeping its old id, inside the store and on purpose so the typed text stays; composing.rs only swaps the id for the held one.
