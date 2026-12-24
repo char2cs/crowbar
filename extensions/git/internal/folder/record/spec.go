@@ -8,3 +8,10 @@ type Spec struct {
 	State     State
 	ForThread *string
 }
+
+func PathText(path *string) string {
+	if path == nil {
+		return ""
+	}
+	return *path
+}

@@ -79,9 +79,9 @@ func (s *branchOut) locate(call invocation.Call) (
 	err error,
 ) {
 	key := ownedKey(call)
-	owner, found := s.deps.Keys.Parse(key)
-	if !found {
-		return rename.Renaming{}, problem.Refused(notInRepository)
+	owner, specs, err := s.ownerAt(call)
+	if err != nil {
+		return rename.Renaming{}, err
 	}
 	if err = requireWorktree(owner); err != nil {
 		return rename.Renaming{}, err
@@ -92,10 +92,6 @@ func (s *branchOut) locate(call invocation.Call) (
 	}
 	if locked {
 		return rename.Renaming{}, problem.Refused(lockedReason)
-	}
-	specs, err := s.deps.Folders.List(call.SpaceID)
-	if err != nil {
-		return rename.Renaming{}, fmt.Errorf("branchout: list folders: %w", err)
 	}
 	index := slices.IndexFunc(specs, func(spec record.Spec) bool {
 		return spec.Key == key

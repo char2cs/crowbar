@@ -3,6 +3,7 @@ package problem_test
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"reflect"
 	"strings"
 	"testing"
@@ -88,5 +89,20 @@ func requireEqual[T any](
 	t.Helper()
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestIsMissingKnowsBothNotFoundForms(t *testing.T) {
+	missing := []error{
+		fmt.Errorf("stat: %w", fs.ErrNotExist),
+		fmt.Errorf("stat: %w", problem.Error{Kind: problem.KindNotFound}),
+	}
+	for _, err := range missing {
+		if !problem.IsMissing(err) {
+			t.Fatalf("IsMissing(%v) = false", err)
+		}
+	}
+	if problem.IsMissing(errors.New("denied")) {
+		t.Fatal("IsMissing(denied) = true")
 	}
 }

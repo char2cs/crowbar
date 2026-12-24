@@ -12,5 +12,8 @@ type Session interface {
 		result cli.Result,
 		err error,
 	)
-	Exists(path string) bool
+	Found(path string) (
+		found bool,
+		err error,
+	)
 }

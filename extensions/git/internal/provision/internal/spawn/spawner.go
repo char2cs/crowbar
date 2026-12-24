@@ -27,7 +27,10 @@ func (s *spawner) NewBranch(
 	if call.PendingThreadID == "" {
 		return answer.ActionResult{}, problem.Invalid("a new branch needs a pending thread")
 	}
-	owner, found := setup.OwnerOf(s.keys, call.FolderKey)
+	owner, found, err := s.rows.OwnerAt(call.SpaceID, call.FolderKey)
+	if err != nil {
+		return answer.ActionResult{}, err
+	}
 	if !found || owner.Kind == lineage.KindPlaceholder {
 		return answer.ActionResult{}, problem.Invalid("this row cannot start a branch")
 	}
@@ -139,6 +142,7 @@ func worktreeStyle(branch string) style.Style {
 
 type spawner struct {
 	keys      lineage.Keys
+	rows      setup.Rows
 	namer     setup.Namer
 	allocator port.Allocator
 	listing   spec.Listing
@@ -148,6 +152,7 @@ type spawner struct {
 
 func NewBrancher(
 	keys lineage.Keys,
+	rows setup.Rows,
 	namer setup.Namer,
 	allocator port.Allocator,
 	listing spec.Listing,
@@ -156,6 +161,7 @@ func NewBrancher(
 ) Brancher {
 	return &spawner{
 		keys:      keys,
+		rows:      rows,
 		namer:     namer,
 		allocator: allocator,
 		listing:   listing,

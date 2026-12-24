@@ -34,7 +34,7 @@ func (b forkBaseRefs) Base(call invocation.Call) (
 	if err != nil {
 		return "", fmt.Errorf("app: parent of %s: %w", owner, err)
 	}
-	point, err := b.status.ForkPoint(call.CWD, parent.Branch)
+	point, err := b.status.ForkPoint(call.CWD, parent.Ref())
 	if err != nil {
 		return "", fmt.Errorf("app: fork point of %s: %w", owner, err)
 	}

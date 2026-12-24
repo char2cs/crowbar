@@ -41,6 +41,10 @@ func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 	placeholder := domainowner.BranchKey(r.repo.Dir(), "held")
 	r.seed(placeholder, r.repoKey(), "")
 	r.seed("user:1", key, "/somewhere")
+	placed := domainowner.BranchKey(r.repo.Dir(), "moved")
+	own := filepath.Join(t.TempDir(), "moved")
+	r.repo.Git("worktree", "add", own, "-b", "moved")
+	r.seed(placed, r.repoKey(), own)
 	busy, _ := r.host.Folders.Find(spaceID, key)
 	busy.Spec.State = domainfolder.State{Phase: domainfolder.PhaseBusy}
 	if _, err := r.host.Folders.Upsert(busy.Spec, nil); err != nil {
@@ -60,6 +64,7 @@ func TestFolderViewListDescribesEveryFolder(t *testing.T) {
 		key:         {Key: key, Parent: r.repoKey(), Kind: domainkind.Worktree, Root: r.repo.Dir(), Path: path, Branch: "feat", Busy: true},
 		placeholder: {Key: placeholder, Parent: r.repoKey(), Kind: domainkind.Placeholder, Root: r.repo.Dir(), Branch: "held", Locked: true},
 		"user:1":    {Key: "user:1", Parent: key, Kind: domainkind.User, Path: "/somewhere"},
+		placed:      {Key: placed, Parent: r.repoKey(), Kind: domainkind.Worktree, Root: r.repo.Dir(), Path: own, Branch: "moved"},
 	}
 	requireEqual(t, len(byKey), len(want))
 	for name, expected := range want {
@@ -135,7 +140,7 @@ func newRig(t *testing.T) (r *rig) {
 	}
 	r.ports = wire.Ports{
 		Folders:    hostFolders{host: host},
-		Lister:     worktree.New(worktreeRunner{git: git}, log, func() []string { return nil }, fake.OwnedWorktrees()),
+		Lister:     worktree.New(worktreeRunner{git: git}, log, func() []string { return nil }, fake.OwnedWorktrees(), fake.DiskPaths{}),
 		Operations: hostOperations{host: host},
 		Merging:    merge.New(git, diskFiles{}, log),
 		Git:        git,

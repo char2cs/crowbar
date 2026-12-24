@@ -1,7 +1,10 @@
 package filescope
 
 type Scopes interface {
-	Scope(owner string) (
+	Scope(
+		space string,
+		owner string,
+	) (
 		scope Scope,
 		err error,
 	)

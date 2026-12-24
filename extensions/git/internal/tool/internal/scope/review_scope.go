@@ -18,7 +18,7 @@ func (s *Scope) Action(
 	result answer.ActionResult,
 	err error,
 ) {
-	scope, err := s.deps.Scopes.Scope(invoke.OwnerOf(call))
+	scope, err := s.deps.Scopes.Scope(call.SpaceID, invoke.OwnerOf(call))
 	if err != nil {
 		return answer.ActionResult{}, fmt.Errorf(reviewScopeFailed, err)
 	}

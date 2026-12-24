@@ -84,7 +84,7 @@ func (c Adapter) checkoutOf(
 	if err != nil {
 		return domaincheckout.Checkout{}, false, err
 	}
-	snap, err := c.Statuses.Read(*target.Spec.Path, place.Parent)
+	snap, err := c.Statuses.Read(*target.Spec.Path, place.Base)
 	if err != nil {
 		return domaincheckout.Checkout{}, false, fmt.Errorf("schedule: status %s: %w", *target.Spec.Path, err)
 	}
@@ -113,28 +113,30 @@ func (c Adapter) placeOf(
 		place.RepoIcon = repo.Spec.Style.Icon
 	}
 	if target.Spec.Parent != nil {
-		place.Parent, err = c.parentBranch(listed, *target.Spec.Parent)
+		var parent checkout.Entry
+		parent, err = c.parentCheckout(listed, *target.Spec.Parent)
+		place.Parent, place.Base = parent.Branch, parent.Ref()
 	}
 	return place, err
 }
 
-func (c Adapter) parentBranch(
+func (c Adapter) parentCheckout(
 	listed row.Tree,
 	key string,
 ) (
-	branch string,
+	at checkout.Entry,
 	err error,
 ) {
 	parent, found := listed.ByKey(key)
-	owner, owned := domainowner.ParseKey(key)
-	if !found || !owned {
-		return "", nil
-	}
 	path := ""
 	if parent.Spec.Path != nil {
 		path = *parent.Spec.Path
 	}
-	return c.Branches.BranchOf(owner, path, map[string][]checkout.Entry{})
+	owner, owned := domainowner.ParsePlaced(key, path)
+	if !found || !owned {
+		return checkout.Entry{}, nil
+	}
+	return c.Branches.CheckoutOf(owner, path, map[string][]checkout.Entry{})
 }
 
 func (c Adapter) pullOf(entry domaincheckout.Checkout) domaincheckout.Pull {

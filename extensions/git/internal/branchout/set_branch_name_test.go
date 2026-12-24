@@ -29,6 +29,17 @@ func TestSetBranchNameRenamesTheBranchAndRedrawsTheFolder(t *testing.T) {
 	requireEqual(t, r.chips.refreshed[0], key)
 }
 
+func TestSetBranchNameRenamesABranchRowThatGotItsOwnFolder(t *testing.T) {
+	r := newRig(t)
+	key, path := r.placedBranch()
+	if _, err := r.service.SetBranchName(r.callAt(key), `{"name":"feat/new"}`); err != nil {
+		t.Fatalf("SetBranchName: %v", err)
+	}
+	requireEqual(t, r.repo.Git("-C", path, "symbolic-ref", "--short", "HEAD"), "feat/new")
+	folder, _ := r.folder(key)
+	requireEqual(t, folder.Spec.Style.Label, "feat/new")
+}
+
 func TestSetBranchNameWithTheSameNameChangesNothing(t *testing.T) {
 	r := newRig(t)
 	key, _ := r.worktree()

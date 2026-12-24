@@ -12,7 +12,7 @@ func NewDeps(ports Ports) port.Deps {
 		Rename:    ports.Branch,
 		Reader:    thread.NewReader(ports.Reviews),
 		Writer:    thread.NewWriter(ports.Comments),
-		Scopes:    scope.Adapter{Diff: ports.Diff, Refs: ports.Refs},
+		Scopes:    scope.Adapter{Diff: ports.Diff, Refs: ports.Refs, Folders: ports.Folders},
 		Pending:   ports.Pending,
 	}
 }

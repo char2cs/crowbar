@@ -92,7 +92,7 @@ func (f folderView) viewOf(
 	if item.Path != nil {
 		view.Path = *item.Path
 	}
-	owner, found := domainowner.ParseKey(item.Key)
+	owner, found := domainowner.ParsePlaced(item.Key, view.Path)
 	if !found {
 		return view, nil
 	}

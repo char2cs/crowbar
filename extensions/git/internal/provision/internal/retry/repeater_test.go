@@ -96,6 +96,23 @@ func TestRetryPlaceholderAddsTheExistingBranch(t *testing.T) {
 	}
 }
 
+func TestRetryOfABranchRowThatGotItsOwnFolderAddsTheBranchItIsOn(t *testing.T) {
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	r.Repo.Git("branch", "renamed")
+	key := provisiongit.RepoPrefix + r.Repo.Dir() + provisiongit.BranchMark + "feature"
+	path := r.Path("own")
+	r.Seed(spec.Spec{Key: key, Path: &path, Style: style.Style{Label: "renamed"}, State: spec.State{Phase: spec.PhaseFailed, Detail: "boom"}})
+	call := r.Call()
+	call.PendingThreadID = ""
+	call.RetryOf = key
+	if _, err := r.Service.Retry(call, ""); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+	if !slices.Equal(r.Worktrees.Calls, []string{"add-existing renamed"}) {
+		t.Fatalf("calls = %v", r.Worktrees.Calls)
+	}
+}
+
 func TestRetryOfARepoRowIsInvalid(t *testing.T) {
 	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Seed(spec.Spec{Key: r.RepoKey(), State: spec.State{Phase: spec.PhaseFailed}})

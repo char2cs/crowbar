@@ -9,6 +9,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
 	branchoutthread "github.com/char2cs/crowbar/extensions/git/internal/branchout/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	folderrecord "github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
@@ -105,6 +107,19 @@ func (testKeys) Parse(key string) (
 		return branchoutowner.Owner{Kind: branchoutowner.KindPlaceholder, Root: root}, true
 	}
 	return branchoutowner.Owner{Kind: branchoutowner.KindRepo, Root: rest}, true
+}
+
+func (k testKeys) Placed(
+	key string,
+	path *string,
+) (
+	owner branchoutowner.Owner,
+	found bool,
+) {
+	owner, found = k.Parse(key)
+	placed, _ := folderowner.ParsePlaced(key, folderrecord.PathText(path))
+	owner.Kind, owner.Path = branchoutowner.Kind(placed.Kind), placed.Path
+	return owner, found
 }
 
 func (testKeys) Worktree(

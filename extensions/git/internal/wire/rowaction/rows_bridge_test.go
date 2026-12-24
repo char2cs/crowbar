@@ -78,6 +78,7 @@ func TestBridgeOffersTheFactsOfAFolder(t *testing.T) {
 	cases := []bridgeCase{
 		{name: "worktree takes the label", key: "repo:/r/wt:/work/wt", path: &path, branch: "label"},
 		{name: "placeholder takes the key branch", key: "repo:/r/branch:feat/x", branch: "feat/x"},
+		{name: "a branch row with a path takes the label", key: "repo:/r/branch:feat/x", path: &path, branch: "label"},
 		{name: "repo takes the label", key: "repo:/r", path: &path, branch: "label"},
 	}
 	for _, tc := range cases {

@@ -1,7 +1,10 @@
 package app_test
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
+	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -358,6 +361,368 @@ func TestARefusedLockRefreshesNothing(t *testing.T) {
 	}
 }
 
+type detached struct {
+	w      *world.World
+	row    fakeview.Target
+	key    string
+	invoke invocation.Call
+}
+
+func detach(t *testing.T) (d detached) {
+	t.Helper()
+	w := world.New(t)
+	if err := serveAddRepo(w); err != nil {
+		t.Fatalf("add repo: %v", err)
+	}
+	row := branchRow(t, w)
+	key := w.RepoKey() + "/branch:main"
+	call := invocation.Call{
+		SpaceID:         world.Space,
+		SpaceRoot:       filepath.Dir(w.Repo.Dir()),
+		FolderKey:       key,
+		FolderID:        row.ID,
+		PendingThreadID: "thread-1",
+	}
+	d = detached{w: w, row: row, key: key, invoke: call}
+	d.act(t, "git.detach", "")
+	return d
+}
+
+func (d detached) act(
+	t *testing.T,
+	action string,
+	values string,
+) string {
+	t.Helper()
+	result, err := d.w.Router.Action(action, d.invoke, values)
+	if err != nil {
+		t.Fatalf("%s %s: %v", action, values, err)
+	}
+	return result.Value
+}
+
+func (d detached) requireActions(
+	t *testing.T,
+	want ...string,
+) {
+	t.Helper()
+	var got []string
+	for _, shown := range d.w.Host.Decorations.Get(d.row, "row.actions") {
+		for _, action := range shown.Actions {
+			got = append(got, action.ID)
+		}
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("actions = %v, want %v", got, want)
+	}
+}
+
+func (d detached) requireSubtitle(
+	t *testing.T,
+	key string,
+	want string,
+) {
+	t.Helper()
+	folder, _ := d.w.Host.Folders.Find(world.Space, key)
+	call := invocation.Call{SpaceID: world.Space, FolderKey: key, FolderID: folder.ID}
+	if err := d.w.Router.Event(call, invocation.Event{Name: "fs.changed"}); err != nil {
+		t.Fatalf("fs.changed: %v", err)
+	}
+	shown := d.w.Host.Decorations.Get(fakeview.Target{Kind: fakeview.TargetFolder, ID: folder.ID}, "row.subtitle")
+	got := ""
+	if len(shown) == 1 {
+		got = shown[0].Subtitle.Segments[0].Text
+	}
+	if got != want {
+		t.Fatalf("subtitle of %s = %q, want %q", key, got, want)
+	}
+}
+
+func TestADetachedBranchRowTakesThreadsLikeAnyWorktree(t *testing.T) {
+	d := detach(t)
+	footer := d.w.Router.Slot("new-thread.footer", []invocation.Call{d.invoke})
+	if len(footer) != 1 || len(footer[0]) != 1 {
+		t.Fatalf("footer = %+v", footer)
+	}
+	if label := footer[0][0].Footer.Fields[0].Kind.Options.Fixed[0].Label; label != "main · this worktree" {
+		t.Fatalf("footer label = %q", label)
+	}
+	for _, thread := range []string{"thread-1", "thread-2"} {
+		d.invoke.PendingThreadID = thread
+		if got := d.act(t, "git.new-thread", `{"where":"this-worktree"}`); !strings.Contains(got, d.key+`"`) {
+			t.Fatalf("%s went to %s", thread, got)
+		}
+	}
+	d.invoke.PendingThreadID = "thread-3"
+	child := d.act(t, "git.new-thread", `{"where":"new-branch","name":"child"}`)
+	if !strings.Contains(child, d.w.RepoKey()+"/wt:") {
+		t.Fatalf("new branch = %s", child)
+	}
+	folder, _ := d.w.Host.Folders.Find(world.Space, d.key)
+	if err := os.WriteFile(filepath.Join(*folder.Spec.Path, "scratch.txt"), []byte("new\n"), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if got := d.act(t, "git.review-scope", ""); !strings.Contains(got, "scratch.txt") {
+		t.Fatalf("review scope = %s", got)
+	}
+}
+
+func TestADetachedBranchRowShowsWhereEachCheckoutStands(t *testing.T) {
+	d := detach(t)
+	d.requireActions(t, "git.unlock")
+	d.requireSubtitle(t, d.w.RepoKey(), "(detached)")
+	d.requireSubtitle(t, d.key, "main")
+	d.act(t, "git.unlock", "")
+	d.requireActions(t, "git.discard", "git.lock")
+	d.act(t, "git.lock", "")
+	d.requireActions(t, "git.unlock")
+}
+
+type refused struct {
+	w    *world.World
+	key  string
+	path string
+	call invocation.Call
+}
+
+func refusedNewBranch(t *testing.T) (r refused) {
+	t.Helper()
+	w := world.New(t)
+	w.SeedRepo(t)
+	w.Repo.Git("branch", "local/taken")
+	call := invocation.Call{
+		SpaceID:         world.Space,
+		SpaceRoot:       filepath.Dir(w.Repo.Dir()),
+		FolderKey:       w.RepoKey(),
+		PendingThreadID: "thread-1",
+	}
+	if _, err := w.Router.Action("git.new-thread", call, `{"where":"new-branch","name":"local/taken"}`); err == nil {
+		t.Fatal("a taken branch name was accepted")
+	}
+	operation := w.Host.Operations.Started()[0]
+	state, _ := operation.SavedState()
+	folder, found := w.Host.Folders.Find(world.Space, *operation.Folder())
+	if !found || folder.Spec.Path == nil {
+		t.Fatalf("no failed folder: %+v", folder)
+	}
+	call.RetryOf, call.RetryState, call.PendingThreadID = folder.Spec.Key, state, ""
+	w.Repo.Git("branch", "-D", "local/taken")
+	return refused{w: w, key: folder.Spec.Key, path: *folder.Spec.Path, call: call}
+}
+
+func (r refused) retry(t *testing.T) error {
+	t.Helper()
+	result, err := r.w.Router.Action("git.retry", r.call, "")
+	if err == nil && !strings.Contains(result.Value, r.key) {
+		t.Fatalf("retry answered %s", result.Value)
+	}
+	return err
+}
+
+func (r refused) requireFolder(
+	t *testing.T,
+	phase string,
+) {
+	t.Helper()
+	folder, _ := r.w.Host.Folders.Find(world.Space, r.key)
+	if *folder.Spec.Path != r.path || folder.Spec.State.Phase != phase {
+		t.Fatalf("folder = %s %+v, want %s %s", *folder.Spec.Path, folder.Spec.State, r.path, phase)
+	}
+}
+
+func (r refused) requireWorktree(t *testing.T) {
+	t.Helper()
+	if err := r.retry(t); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+	r.requireFolder(t, "ready")
+	if branch := r.w.Repo.Git("-C", r.path, "symbolic-ref", "--short", "HEAD"); branch != "local/taken" {
+		t.Fatalf("branch = %s", branch)
+	}
+}
+
+type leftoverCase struct {
+	name  string
+	leave func(t *testing.T, path string)
+}
+
+func (tc leftoverCase) run(t *testing.T) {
+	r := refusedNewBranch(t)
+	tc.leave(t, r.path)
+	r.requireWorktree(t)
+}
+
+func nothingLeft(
+	*testing.T,
+	string,
+) {
+}
+
+func emptyDirectory(
+	t *testing.T,
+	path string,
+) {
+	t.Helper()
+	if err := os.MkdirAll(path, 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+}
+
+func TestRetryAfterATakenBranchNameKeepsTheFoldersPath(t *testing.T) {
+	cases := []leftoverCase{
+		{"the path was never made", nothingLeft},
+		{"an empty directory is left there", emptyDirectory},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestAFailedRowWithoutAWorktreeIsRefreshedWithoutErrors(t *testing.T) {
+	r := refusedNewBranch(t)
+	for _, key := range []string{r.w.RepoKey(), r.key} {
+		call := r.call
+		call.FolderKey = key
+		if err := r.w.Router.Event(call, invocation.Event{Name: "fs.changed"}); err != nil {
+			t.Fatalf("fs.changed on %s: %v", key, err)
+		}
+	}
+}
+
+func TestRetryOnAnOccupiedPathFailsUntilItIsFreed(t *testing.T) {
+	r := refusedNewBranch(t)
+	emptyDirectory(t, r.path)
+	kept := filepath.Join(r.path, "mine.txt")
+	if err := os.WriteFile(kept, []byte("mine"), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	err := r.retry(t)
+	if err == nil || !strings.Contains(err.Error(), "already exists") {
+		t.Fatalf("retry over someone's files = %v", err)
+	}
+	r.requireFolder(t, "failed")
+	if err = os.Remove(kept); err != nil {
+		t.Fatalf("free the path: %v", err)
+	}
+	r.requireWorktree(t)
+}
+
+type moveCase struct {
+	name   string
+	moved  func(t *testing.T, d detached) string
+	target func(t *testing.T, d detached) string
+}
+
+func (tc moveCase) run(t *testing.T) {
+	d := detach(t)
+	child := tc.moved(t, d)
+	d.commit(t, child, "child.txt")
+	target := tc.target(t, d)
+	d.commit(t, target, "parent.txt")
+	tip := d.w.Repo.Git("-C", d.pathOf(target), "rev-parse", "HEAD")
+	folder, _ := d.w.Host.Folders.Find(world.Space, child)
+	d.invoke = invocation.Call{SpaceID: world.Space, FolderKey: child, FolderID: folder.ID}
+	d.act(t, "git.reparent", `{"to-owned-key":"`+target+`"}`)
+	moved, _ := d.w.Host.Folders.Find(world.Space, child)
+	if moved.Spec.Parent == nil || *moved.Spec.Parent != target {
+		t.Fatalf("parent = %v, want %s", moved.Spec.Parent, target)
+	}
+	if base := d.w.Repo.Git("-C", d.pathOf(child), "rev-parse", "HEAD~1"); base != tip {
+		t.Fatalf("child sits on %s, want %s", base, tip)
+	}
+}
+
+func newChild(
+	t *testing.T,
+	d detached,
+) string {
+	t.Helper()
+	repo := d.invoke
+	repo.FolderKey = d.w.RepoKey()
+	return d.branchFrom(t, repo, "child")
+}
+
+func unlockedDetachedMain(
+	t *testing.T,
+	d detached,
+) string {
+	t.Helper()
+	d.act(t, "git.unlock", "")
+	return d.key
+}
+
+func (d detached) branchFrom(
+	t *testing.T,
+	call invocation.Call,
+	name string,
+) string {
+	t.Helper()
+	result, err := d.w.Router.Action("git.new-thread", call, `{"where":"new-branch","name":"`+name+`"}`)
+	if err != nil {
+		t.Fatalf("new branch %s: %v", name, err)
+	}
+	var answered struct {
+		Folder string `json:"folder"`
+	}
+	if err = codec.DecodeJSON([]byte(result.Value), &answered); err != nil {
+		t.Fatalf("answer %s: %v", result.Value, err)
+	}
+	return answered.Folder
+}
+
+func (d detached) pathOf(key string) string {
+	folder, _ := d.w.Host.Folders.Find(world.Space, key)
+	return *folder.Spec.Path
+}
+
+func (d detached) commit(
+	t *testing.T,
+	key string,
+	name string,
+) {
+	t.Helper()
+	path := d.pathOf(key)
+	if err := os.WriteFile(filepath.Join(path, name), []byte(name), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	d.w.Repo.Git("-C", path, "add", name)
+	d.w.Repo.Git("-C", path, "commit", "--quiet", "-m", name)
+}
+
+func detachedMain(
+	_ *testing.T,
+	d detached,
+) string {
+	return d.key
+}
+
+func lockedBranch(
+	t *testing.T,
+	d detached,
+) string {
+	t.Helper()
+	call := d.invoke
+	call.FolderKey, call.PendingThreadID = d.w.RepoKey(), "thread-2"
+	key := d.branchFrom(t, call, "release")
+	folder, _ := d.w.Host.Folders.Find(world.Space, key)
+	call = invocation.Call{SpaceID: world.Space, FolderKey: key, FolderID: folder.ID}
+	if _, err := d.w.Router.Action("git.lock", call, ""); err != nil {
+		t.Fatalf("lock: %v", err)
+	}
+	return key
+}
+
+func TestABranchRowMovesUnderALockedBranch(t *testing.T) {
+	cases := []moveCase{
+		{"a new branch onto a held branch that was detached", newChild, detachedMain},
+		{"a new branch onto a locked worktree branch", newChild, lockedBranch},
+		{"a detached held branch onto a locked worktree branch", unlockedDetachedMain, lockedBranch},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
 type toolsCase struct {
 	event string
 }
@@ -479,4 +844,215 @@ func TestAChangedWorktreeAnnouncesItsStatusOnce(t *testing.T) {
 	if !slices.Equal(announced, want) {
 		t.Fatalf("announced = %v, want %v", announced, want)
 	}
+}
+
+type vacantCase struct {
+	name   string
+	values string
+	want   string
+}
+
+func (c vacantCase) run(r refused) func(t *testing.T) {
+	return func(t *testing.T) {
+		call := invocation.Call{
+			SpaceID:         world.Space,
+			SpaceRoot:       r.call.SpaceRoot,
+			FolderKey:       r.key,
+			PendingThreadID: "thread-2",
+		}
+		_, err := r.w.Router.Action("git.new-thread", call, c.values)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Fatalf("err = %v, want %q", err, c.want)
+		}
+	}
+}
+
+func TestAThreadUnderARowWhoseRetryFailedIsRefusedInWords(t *testing.T) {
+	r := refusedNewBranch(t)
+	cases := []vacantCase{
+		{name: "new branch", values: `{"where":"new-branch","name":"under"}`, want: "this row cannot start a branch"},
+		{name: "this worktree", values: `{"where":"this-worktree"}`, want: "this row has no worktree"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run(r))
+	}
+}
+
+func TestRetryingAChildOfARowThatWasNeverCheckedOutWorks(t *testing.T) {
+	r := refusedNewBranch(t)
+	r.w.Repo.Git("branch", "child")
+	key := r.w.RepoKey() + "/branch:child"
+	spec := fakefolder.Spec{
+		SpaceID: world.Space,
+		Key:     key,
+		Parent:  &r.key,
+		Style:   fakefolder.Style{Font: "text", Label: "child", TitleFrom: "thread"},
+		State:   fakefolder.State{Phase: fakefolder.PhaseFailed},
+	}
+	if _, err := r.w.Host.Folders.Upsert(spec, nil); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	call := invocation.Call{SpaceID: world.Space, SpaceRoot: r.call.SpaceRoot, FolderKey: key, RetryOf: key}
+	if _, err := r.w.Router.Action("git.retry", call, ""); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+}
+
+func dirty(
+	t *testing.T,
+	dir string,
+) {
+	t.Helper()
+	err := errors.Join(
+		os.WriteFile(filepath.Join(dir, "a.txt"), []byte("changed\n"), 0o600),
+		os.WriteFile(filepath.Join(dir, "untracked.txt"), []byte("new\n"), 0o600),
+	)
+	if err != nil {
+		t.Fatalf("dirty %s: %v", dir, err)
+	}
+}
+
+func TestTheChangesOfADetachedRowCanBeRead(t *testing.T) {
+	d := detach(t)
+	folder, _ := d.w.Host.Folders.Find(world.Space, d.key)
+	path := *folder.Spec.Path
+	d.w.Repo.Git("-C", path, "commit", "--quiet", "--allow-empty", "-m", "ahead")
+	dirty(t, path)
+	got := d.act(t, "git.status", "")
+	for _, want := range []string{`"branch":"main"`, "a.txt", "untracked.txt"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("status = %s, want %s", got, want)
+		}
+	}
+	if strings.Contains(got, `"error":"`) {
+		t.Fatalf("status = %s", got)
+	}
+	d.act(t, "git.viewed", "")
+}
+
+type sibling struct {
+	w      *world.World
+	key    string
+	call   invocation.Call
+	thread fakeview.Target
+}
+
+func siblingOfAHeldRow(t *testing.T) (s sibling) {
+	t.Helper()
+	w := world.New(t)
+	if err := serveAddRepo(w); err != nil {
+		t.Fatalf("add repo: %v", err)
+	}
+	key, id := w.SeedWorktree(t, "feat-clean")
+	path := world.WorktreePath(key)
+	dirty(t, path)
+	w.Repo.Git("-C", path, "add", "a.txt")
+	w.Repo.Git("-C", path, "commit", "--quiet", "-m", "work")
+	w.Host.Threads.Seed(fakethread.Info{ID: "s1", SpaceID: world.Space, State: "idle"}, key)
+	call := invocation.Call{SpaceID: world.Space, SpaceRoot: filepath.Dir(w.Repo.Dir()), FolderKey: key, FolderID: id}
+	return sibling{w: w, key: key, call: call, thread: fakeview.Target{Kind: fakeview.TargetThread, ID: "s1"}}
+}
+
+type standing struct {
+	route    string
+	review   string
+	subtitle string
+	status   string
+}
+
+func (s sibling) standing(t *testing.T) (got standing) {
+	t.Helper()
+	if err := s.w.Router.Event(s.call, invocation.Event{Name: "fs.changed"}); err != nil {
+		t.Fatalf("fs.changed: %v", err)
+	}
+	chips := s.w.Host.Decorations.Get(s.thread, "thread-header.chips")
+	folder := fakeview.Target{Kind: fakeview.TargetFolder, ID: s.call.FolderID}
+	subtitle := s.w.Host.Decorations.Get(folder, "row.subtitle")
+	status, err := s.w.Router.Action("git.status", s.call, "")
+	if err != nil {
+		t.Fatalf("status: %v", err)
+	}
+	if len(chips) != 2 || len(subtitle) != 1 {
+		t.Fatalf("chips = %+v, subtitle = %+v", chips, subtitle)
+	}
+	var payload struct {
+		Files json.RawMessage `json:"files"`
+	}
+	if err = json.Unmarshal([]byte(status.Value), &payload); err != nil {
+		t.Fatalf("status %s: %v", status.Value, err)
+	}
+	return standing{
+		route:    chips[0].Chip.Segments[0].Text,
+		review:   fmt.Sprint(chips[1].Chip.Segments),
+		subtitle: fmt.Sprint(subtitle[0].Subtitle.Segments),
+		status:   string(payload.Files),
+	}
+}
+
+func TestDetachingTheMainCheckoutKeepsASiblingsCounts(t *testing.T) {
+	s := siblingOfAHeldRow(t)
+	before := s.standing(t)
+	main := s.w.RepoKey() + "/branch:main"
+	folder, _ := s.w.Host.Folders.Find(world.Space, main)
+	held := invocation.Call{SpaceID: world.Space, SpaceRoot: s.call.SpaceRoot, FolderKey: main, FolderID: folder.ID}
+	if _, err := s.w.Router.Action("git.detach", held, ""); err != nil {
+		t.Fatalf("detach: %v", err)
+	}
+	after := s.standing(t)
+	repo := filepath.Base(s.w.Repo.Dir())
+	if before.route != repo+"/main/feat-clean" || after.route != repo+"/feat-clean" {
+		t.Fatalf("route = %s then %s", before.route, after.route)
+	}
+	after.route, before.route = "", ""
+	if after != before {
+		t.Fatalf("after detach = %+v, want %+v", after, before)
+	}
+}
+
+func switched(t *testing.T) (d detached) {
+	t.Helper()
+	d = detach(t)
+	d.act(t, "git.unlock", "")
+	d.w.Repo.Git("-C", d.pathOf(d.key), "switch", "--quiet", "-c", "renamed")
+	d.requireSubtitle(t, d.key, "renamed")
+	return d
+}
+
+func TestARowSwitchedToAnotherBranchStillTakesThreadsAndLocks(t *testing.T) {
+	d := switched(t)
+	footer := d.w.Router.Slot("new-thread.footer", []invocation.Call{d.invoke})
+	if label := footer[0][0].Footer.Fields[0].Kind.Options.Fixed[0].Label; label != "renamed · this worktree" {
+		t.Fatalf("footer label = %q", label)
+	}
+	if got := d.act(t, "git.new-thread", `{"where":"this-worktree"}`); !strings.Contains(got, d.key+`"`) {
+		t.Fatalf("this worktree = %s", got)
+	}
+	d.act(t, "git.lock", "")
+	d.requireActions(t, "git.unlock")
+	d.act(t, "git.unlock", "")
+	d.requireActions(t, "git.discard", "git.lock")
+}
+
+func TestARowSwitchedToAnotherBranchTakesAMergeAndIsDiscarded(t *testing.T) {
+	d := switched(t)
+	child := d.branchFrom(t, d.invoke, "kid")
+	d.commit(t, child, "kid.txt")
+	folder, _ := d.w.Host.Folders.Find(world.Space, child)
+	row := d.invoke
+	d.invoke = invocation.Call{SpaceID: world.Space, FolderKey: child, FolderID: folder.ID}
+	d.act(t, "git.merge", "")
+	path := d.pathOf(d.key)
+	if _, err := os.Stat(filepath.Join(path, "kid.txt")); err != nil {
+		t.Fatalf("merge did not reach %s: %v", path, err)
+	}
+	d.invoke = row
+	d.invoke.Consent = "discard-work-at-risk"
+	d.act(t, "git.discard-done", `{"dropBranch":false}`)
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("worktree left at %s: %v", path, err)
+	}
+	if _, found := d.w.Host.Folders.Find(world.Space, d.key); found {
+		t.Fatal("the row is still there")
+	}
+	d.w.Repo.Git("rev-parse", "--verify", "renamed")
 }
