@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/tests/mergescript"
+
 	site "github.com/char2cs/crowbar/extensions/git/internal/lock/site"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
@@ -190,7 +192,7 @@ func newRig(t *testing.T) (r *rig) {
 		Threads:     hostThreads{host: h},
 		Forge:       r.forge,
 		Runner:      cliRunner{git: git},
-		Statuses:    status.New(git),
+		Statuses:    status.New(git, mergescript.NewRecorder()),
 		Decorating:  service,
 		Decorations: hostScheduleScreen{host: h},
 		Marked:      r.marked,
