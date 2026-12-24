@@ -36,3 +36,8 @@ Due 21:35 UTC. Your a56a347743 is joined. Line 1 of STATUS.md, at once: which st
 Lead note (21:14 UTC), low, with your shell half: a56a347743 dropped a test step in editorview/src/document.rs (undo, save, redo: unsaved must equal shown != saved), so the steps after it start from another state. Put it back.
 
 Lead note (21:17 UTC), STOP on the engine half of the conditional write: unit VW builds it and is nearly done (contract in my 21:06 note). Do not push anything under api/ for it. Your work is the SHELL half, now, against a fake backend: version in Document beside the disk text; DocumentRequest and save/write/* carry it; 409 document_changed becomes the existing question for a file changed on disk; gone file asks before it is made again; rename during a save; restored drafts. Line 1 says SHELL HALF and the step.
+
+Lead note (21:06 UTC, real clock; the times on my earlier notes ran ahead): the owner wants the safer save in tonight's build, so the freeze WAITS for your shell half. The 21:35 is void: new time 22:05 UTC. Start it now, nothing else before it. The engine half comes from unit VW onto claude/ext-join within minutes (contract as in the 21:06 note).
+- First push the restored "ask before a save creates a deleted file again" by itself, as a safety net.
+- Then in small pushes, each green: 1. version in Document and in the read, reload and saved answers; 2. baseVersion in the write, 409 document_changed becomes the question for a file changed on disk; 3. a gone file asks first (replaces the safety net); 4. a rename during a save; 5. restored drafts; 6. seen in the app.
+- If a step is unclear or bigger than thought: QUESTION in line 1 at once with the step number. Unit SH knows save/write best and can take one step off you: name the one.
