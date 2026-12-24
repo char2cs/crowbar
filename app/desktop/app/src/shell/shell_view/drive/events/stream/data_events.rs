@@ -120,6 +120,9 @@ impl ShellView {
             | DataOutcome::ShowPanel(_)
             | DataOutcome::EnterFolder(_)
             | DataOutcome::RevealFolder(_)) => self.run_follow_up(followed, cx),
+            DataOutcome::AskedFrom { origin, then } => {
+                self.run_asked_from(&origin, *then, (window, cx));
+            },
             heard @ (DataOutcome::Attach { .. }
             | DataOutcome::Footer { .. }
             | DataOutcome::ExtensionsChanged(_)

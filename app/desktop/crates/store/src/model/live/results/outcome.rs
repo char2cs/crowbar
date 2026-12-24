@@ -60,6 +60,10 @@ pub enum Outcome {
         type_id: String,
         blob_key: String,
     },
+    AskedFrom {
+        origin: crate::model::live::Origin,
+        then: Box<Outcome>,
+    },
     ShowPanel(sidebar::ExtensionPanel),
     EnterFolder(String),
     RevealFolder(String),

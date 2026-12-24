@@ -4,6 +4,7 @@ use daemonapi::FakeDaemon;
 use gpui::{Context, Entity, TestAppContext, VisualTestContext, Window};
 use layout::{Tab, TabId};
 
+use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::test_support::{
     Opened, PLACED, SPACE, open_shell_to, open_started_shell, tab_of as tab_showing,
@@ -113,6 +114,7 @@ const RUNNING: &str = r#"{"extensions":[{"id":"git","desired":"enabled","state":
 pub(crate) struct Popped {
     pub(crate) opened: Opened,
     pub(crate) pip: VisualTestContext,
+    pub(crate) floated: TabId,
     pub(crate) daemon: Arc<FakeDaemon>,
 }
 
@@ -146,11 +148,38 @@ pub(crate) fn popped(
     Popped {
         opened,
         pip,
+        floated,
         daemon,
     }
 }
 
 impl Popped {
+    pub(crate) fn mode_of(
+        &self,
+        seat: Seat,
+    ) -> sidebar::Mode {
+        let read =
+            |shell: &ShellView, cx: &gpui::App| shell.sidebar_of(seat).read(cx).preferences().mode;
+        self.opened.shell.read_with(&self.opened.window, read)
+    }
+
+    pub(crate) fn tabs_holding(
+        &self,
+        type_id: &str,
+    ) -> Vec<TabId> {
+        self.opened
+            .shell
+            .read_with(&self.opened.window, |shell, _| {
+                let layout = shell.state.layout();
+                let holds = |tab: &&Tab| {
+                    let panes = tab.pane_ids();
+                    let mut held = panes.iter().filter_map(|pane| layout.pane(pane));
+                    held.any(|pane| pane.type_id.as_str() == type_id)
+                };
+                layout.tabs().iter().filter(holds).map(Tab::id).collect()
+            })
+    }
+
     pub(crate) fn use_window(&mut self) {
         self.pip.update(|window, _| window.activate_window());
         self.pip.run_until_parked();

@@ -7,7 +7,7 @@ use crate::extensions::invocation::actions::action_call::ActionCall;
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
 use crate::extensions::invocation::commands::dispatch::keymap_commands;
 use crate::model::live::thread_folder::owned_folder;
-use crate::model::live::{Follower, HostSlot, State, chat_project};
+use crate::model::live::{Follower, HostSlot, Origin, State, chat_project};
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
 use crate::model::sidebar::plan::{Plan, execution::runner};
@@ -106,7 +106,9 @@ fn plan_of(
         resume_consent: None,
     };
     let failure = format!("Failed to run {command}");
-    let plan = Plan::of(&slot.spec.id, vec![call.call()]).then(After::FollowUp(followed));
+    let plan = Plan::of(&slot.spec.id, vec![call.call()])
+        .then(After::FollowUp(followed))
+        .asked_from(Origin::of(state, window.0));
     Some(plan.failing_as(Some(failure)))
 }
 
@@ -230,7 +232,8 @@ mod tests {
         state.panels.follow(Follower::MAIN, Some("hc".into()));
         let after = [SHOW_CHANGES, SYNC]
             .map(|command| plan_for(&state, command).expect("a planned command").after);
-        let followed = After::FollowUp(Followed::new(GIT, space.as_deref()));
+        let origin = Origin::of(&state, Follower::MAIN);
+        let followed = After::FollowUp(Followed::new(GIT, space.as_deref()).asked_from(origin));
         assert_eq!(after, [followed.clone(), followed]);
     }
 

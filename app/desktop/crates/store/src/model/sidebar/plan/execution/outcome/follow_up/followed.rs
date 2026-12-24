@@ -3,13 +3,14 @@ use serde_json::Value;
 use super::param::Param;
 use super::then::Then;
 use crate::footer::Mode;
-use crate::model::live::{DraftThread, Outcome, State, chat_project};
+use crate::model::live::{DraftThread, Origin, Outcome, State, chat_project};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Followed {
     extension: String,
     space: Option<String>,
     pane: Option<String>,
+    origin: Option<Origin>,
 }
 
 impl Followed {
@@ -21,6 +22,17 @@ impl Followed {
             extension: extension.to_owned(),
             space: space.map(str::to_owned),
             pane: None,
+            origin: None,
+        }
+    }
+
+    pub(crate) fn asked_from(
+        self,
+        origin: Origin,
+    ) -> Self {
+        Self {
+            origin: Some(origin),
+            ..self
         }
     }
 
@@ -40,6 +52,15 @@ impl Followed {
         answer: &Value,
     ) -> Option<Outcome> {
         let then = serde_json::from_value(answer.get("then")?.clone()).ok()?;
+        self.followed_by(state, then)
+            .map(|outcome| self.addressed(outcome))
+    }
+
+    fn followed_by(
+        &self,
+        state: &State,
+        then: Then,
+    ) -> Option<Outcome> {
         match then {
             Then::OpenIdeTab { tab, params } => Some(self.tab(tab, params)),
             Then::OpenThread { thread } => self.thread(state, thread),
@@ -60,9 +81,23 @@ impl Followed {
         &self,
         opens: keymap::Opens,
     ) -> Outcome {
-        match opens {
+        let opened = match opens {
             keymap::Opens::IdeTab(tab) => self.tab(tab, Vec::new()),
             keymap::Opens::Sidebar(panel) => self.panel(panel),
+        };
+        self.addressed(opened)
+    }
+
+    fn addressed(
+        &self,
+        outcome: Outcome,
+    ) -> Outcome {
+        match self.origin.clone() {
+            Some(origin) => Outcome::AskedFrom {
+                origin,
+                then: Box::new(outcome),
+            },
+            None => outcome,
         }
     }
 
@@ -226,6 +261,19 @@ mod tests {
         let (state, _) = state();
         let bare = json!({"value": "{}"});
         assert_eq!(Followed::new("git", Some("p")).outcome(&state, &bare), None);
+    }
+
+    #[test]
+    fn a_follow_up_of_a_run_a_window_asked_for_is_addressed_to_that_window() {
+        let (state, _) = state();
+        let origin = Origin::of(&state, crate::model::live::Follower::MAIN);
+        let asked = Followed::new("git", Some("p")).asked_from(origin.clone());
+        let answer = json!({"then": {"kind": "enter-folder", "folder": "f"}});
+        let wanted = Outcome::AskedFrom {
+            origin,
+            then: Box::new(Outcome::EnterFolder("f".into())),
+        };
+        assert_eq!(asked.outcome(&state, &answer), Some(wanted));
     }
 
     #[test]

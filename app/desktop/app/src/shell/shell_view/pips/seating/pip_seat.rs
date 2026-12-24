@@ -3,6 +3,7 @@ use layoutview::LayoutView;
 use protocol::PaneId;
 use sidebarview::Sidebar;
 
+use crate::panes::strip::tracking::focus::open_chats::panes_showing;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::pips::pip::Pip;
@@ -118,6 +119,34 @@ impl ShellView {
         named
             .or_else(|| self.data.active_project())
             .unwrap_or_default()
+    }
+
+    pub(crate) fn place_of(
+        &self,
+        origin: &store::Origin,
+    ) -> (Seat, Option<PaneId>) {
+        let layout = self.state.layout();
+        let thread = origin.thread.as_ref();
+        let chat = thread.and_then(|thread| {
+            panes_showing(layout, std::slice::from_ref(thread))
+                .into_iter()
+                .next()
+        });
+        let seat = chat.as_ref().map_or_else(
+            || self.seat_of_follower(origin.window),
+            |pane| self.seat_of_pane(pane),
+        );
+        let from = chat.or_else(|| self.state.showing_in(seat)?.focused().cloned());
+        (seat, from)
+    }
+
+    fn seat_of_follower(
+        &self,
+        follower: store::Follower,
+    ) -> Seat {
+        let mut pips = self.pane_area.pips.0.iter();
+        let asking = pips.find(|(_, pip)| pip.follower == follower);
+        asking.map_or(Seat::Main, |(tab, _)| Seat::Pinned(*tab))
     }
 
     pub(crate) fn layout_holding(
