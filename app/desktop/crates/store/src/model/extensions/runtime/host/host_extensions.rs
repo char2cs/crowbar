@@ -80,7 +80,7 @@ impl HostExtensions {
         self.changed.hear(&self.entries());
         let call = command.call(&Uuid::random().to_string());
         let refusal = match self.client.send(call).await {
-            Ok(answer) => return Ok(notice_of(&answer)),
+            Ok(answer) => return Ok(answer["notice"].as_str().map(str::to_owned)),
             Err(refusal) => refusal,
         };
         let error = Error::from(refusal);
@@ -116,10 +116,6 @@ impl HostExtensions {
     pub fn safe_mode_active(&self) -> bool {
         self.held().safe_mode_active()
     }
-}
-
-fn notice_of(answer: &Value) -> Option<String> {
-    answer.get("notice")?.as_str().map(str::to_owned)
 }
 
 #[cfg(test)]

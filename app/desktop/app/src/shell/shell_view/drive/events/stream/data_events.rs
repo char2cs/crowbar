@@ -104,9 +104,7 @@ impl ShellView {
             DataOutcome::CopyText(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
             DataOutcome::NameRow { row, name } => self.name_new_row((row, &name), window, cx),
             DataOutcome::Failed(reason) => self.report_failed_command(reason, cx),
-            DataOutcome::Noted(text) => {
-                self.show_notice(NoticeKey::Command, (ToastKind::Info, text), cx);
-            },
+            DataOutcome::Noted(text) => self.tell_noted(text, cx),
             DataOutcome::Refused { title, reason } => self.show_refusal(title, reason, cx),
             DataOutcome::Alert { title, message } => show_alert((title, message), window, cx),
             DataOutcome::FileMoved(moved) => self.file_moved(&moved, cx),
@@ -166,6 +164,14 @@ impl ShellView {
             .frozen
             .update(cx, |layer, cx| layer.show(own, cx));
         self.show_floating_frozen(&pages, cx);
+    }
+
+    fn tell_noted(
+        &mut self,
+        text: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.show_notice(NoticeKey::Command, (ToastKind::Info, text), cx);
     }
 
     fn tell_also_removed(
