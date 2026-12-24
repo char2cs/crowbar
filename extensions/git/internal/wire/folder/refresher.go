@@ -104,14 +104,16 @@ func vacant(
 	at refresh.Target,
 	worktrees func(root string) []worktreecheckout.Entry,
 ) bool {
-	phase := at.Stored.Spec.State.Phase
-	unfinished := phase == record.PhaseFailed || phase == record.PhaseBusy
-	if !unfinished {
+	listed := worktrees(at.Owner.Root)
+	live := slices.ContainsFunc(listed, func(entry worktreecheckout.Entry) bool {
+		return filepath.Clean(entry.Path) == filepath.Clean(at.Path) && !entry.Prunable
+	})
+	if live {
 		return false
 	}
-	return !slices.ContainsFunc(worktrees(at.Owner.Root), func(listed worktreecheckout.Entry) bool {
-		return filepath.Clean(listed.Path) == filepath.Clean(at.Path)
-	})
+	phase := at.Stored.Spec.State.Phase
+	unfinished := phase == record.PhaseFailed || phase == record.PhaseBusy
+	return unfinished || len(listed) > 0
 }
 
 func (r Refresher) worktreesOnce() func(root string) []worktreecheckout.Entry {

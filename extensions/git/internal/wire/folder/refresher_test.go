@@ -245,6 +245,44 @@ func (tc parentCase) run(t *testing.T) {
 	}
 }
 
+func TestRefresherRunsNothingInAFolderThatIsGone(t *testing.T) {
+	cases := map[string][]worktreecheckout.Entry{
+		"removed": {{Path: repoRoot, Branch: "main"}},
+		"pruned":  {{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat", Prunable: true}},
+	}
+	for name, entries := range cases {
+		t.Run(name, func(t *testing.T) {
+			requireUntouched(t, entries)
+		})
+	}
+}
+
+func requireUntouched(
+	t *testing.T,
+	entries []worktreecheckout.Entry,
+) {
+	t.Helper()
+	asked := []string{}
+	source := &folders{listed: []spec.Folder{hostFolder("f2", treeKey, treePath, "feat")}}
+	run := &recorder{}
+	refresher := wire.NewRefresher(refresh.Refresh{
+		Index:       source,
+		Lister:      lister{entries: entries, asked: &asked},
+		Statuses:    run,
+		Decorations: run,
+		Ignores:     run,
+		Locks:       run,
+		Threads:     run,
+		Pulls:       run,
+	}, run)
+	if err := refresher.Refresh(spaceID, storedTree()); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if len(run.bases) != 0 {
+		t.Fatalf("status read in a folder that is gone: %v", run.bases)
+	}
+}
+
 func TestRefresherReadsEachListOnceForAllTheFoldersOfACall(t *testing.T) {
 	asked := []string{}
 	source := &folders{listed: []spec.Folder{
@@ -254,7 +292,7 @@ func TestRefresherReadsEachListOnceForAllTheFoldersOfACall(t *testing.T) {
 	run := &recorder{snapshot: porcelain.Snapshot{Branch: "feat"}}
 	refresher := wire.NewRefresher(refresh.Refresh{
 		Index:       source,
-		Lister:      lister{entries: []worktreecheckout.Entry{{Path: repoRoot, Branch: "main"}}, asked: &asked},
+		Lister:      lister{entries: []worktreecheckout.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}, asked: &asked},
 		Statuses:    run,
 		Decorations: run,
 		Ignores:     run,
