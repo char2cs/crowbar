@@ -1,5 +1,5 @@
-QUESTION faults 1 (counts) and 6 (design), see table; running review and checks
-2026-12-24T20:41Z
+WORKING merge of ext-join, then rebase check, abort text, revert of revert, counts. NOT by 21:45: fault 6 (not built, reason below)
+2026-12-24T20:54Z
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -20,3 +20,5 @@ Lead points taken: fault 1 counts (find the per-commit-pair place, ask before bu
 QUESTION (fault 1, counts after a revert): nothing in the status code keeps anything per pair of commits, so I have not built it. Smallest place: next to the merge record, one worktree ref refs/worktree/crowbar/merged/<parent>/checked/<held|dropped> naming the parent tip the answer was computed for (the merged tip is already fixed by the record). A refresh with unchanged tips then costs one rev-parse (about 2 ms), no merge-tree. Build that?
 
 QUESTION (fault 6): stopped, not built. Under "no change of the stored placement", two threads of a gone folder have no position of their own at the upper level: both are drawn at the folder's slot, so a row moved between them cannot be stored, and "moves use the positions the clients draw" cannot hold there. Choose: (a) the threads of one gone folder move as one block (a drop between them lands after the block), or (b) detach stores real positions and remembers the old order (a stored log change). (a) also needs publication of drawn thread orders on detach and reattach; I estimate it close to the 200-line limit. Which?
+
+Fault 6 will not be done by 21:45 and nothing of it is on the branch. Two threads of a gone folder have no stored position at the upper level, so a row dropped between them cannot be kept without changing the stored log, which the 20:16 terms forbid. It also needs drawn orders published on detach and reattach. Either allow "a drop inside the group lands after it" or allow the log change.
