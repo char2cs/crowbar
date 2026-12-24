@@ -427,6 +427,20 @@ describe('PaneClient', () => {
     expect(late).not.toHaveBeenCalled()
   })
 
+  it('tells a listener that joins while a value is being delivered only once', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const late = vi.fn()
+    client.onChatZoom(() => client.onChatZoom(late))
+    pane.deliver({ sdk: 1, kind: 'chat.zoom', percent: 120 })
+    expect(late.mock.calls).toEqual([[120]])
+  })
+
+  it('gives the same empty settings and panel context until the shell sends one', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    expect(client.settings()).toBe(client.settings())
+    expect(client.panelContext()).toBe(client.panelContext())
+  })
+
   it('ignores text that is not a frame', () => {
     const client = new PaneClient(pane.channel, 'core.chat')
     const heard = vi.fn()

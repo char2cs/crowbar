@@ -10,7 +10,7 @@ export class StateFeed<T> {
 
   set(value: T): void {
     this.held = { value }
-    this.listeners.forEach((listener) => listener(value))
+    Array.from(this.listeners).forEach((listener) => listener(value))
   }
 
   subscribe(listener: Listener<T>): () => void {

@@ -64,6 +64,10 @@ function settling(timer: ReturnType<typeof setTimeout>, pending: Pending): Pendi
 
 const encoder = new TextEncoder()
 
+const NO_PANEL_CONTEXT: PanelContext = Object.freeze({})
+
+const NO_SETTINGS: SettingValues = Object.freeze({})
+
 export class PaneClient {
   private nextId = 1
   private readonly pending = new Map<number, Pending>()
@@ -209,7 +213,7 @@ export class PaneClient {
   }
 
   panelContext(): PanelContext {
-    return this.panelContexts.current() ?? {}
+    return this.panelContexts.current() ?? NO_PANEL_CONTEXT
   }
 
   askPanelContext(): void {
@@ -229,7 +233,7 @@ export class PaneClient {
   }
 
   settings(): SettingValues {
-    return this.shellSettings.current() ?? {}
+    return this.shellSettings.current() ?? NO_SETTINGS
   }
 
   closeModal(result?: ModalResult): void {

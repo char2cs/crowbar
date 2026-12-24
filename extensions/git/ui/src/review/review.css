@@ -815,6 +815,15 @@
   outline: none;
 }
 
+.rv-search-input:focus-within {
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 24%, transparent);
+}
+
+.rv-search .rv-search-input input:focus-visible {
+  box-shadow: none;
+}
+
 .rv-search-position {
   min-width: 52px;
   color: var(--rv-muted);
