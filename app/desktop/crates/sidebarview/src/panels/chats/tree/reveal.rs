@@ -1,9 +1,10 @@
 use std::collections::HashSet;
 
 use gpui::{Context, ScrollHandle, point, px};
-use sidebar::{Mode, ProjectId, Row, RowId};
+use sidebar::{Mode, ProjectId, Row, RowId, ScopeSync};
 
 use crate::panels::Extents;
+use crate::panels::chats::tree::arrivals::Arrivals;
 use crate::panels::chats::visible::ShownRows;
 use crate::sidebar::{ROW_PITCH, Sidebar};
 
@@ -77,9 +78,14 @@ impl Sidebar {
         let Some((_, space)) = listed.iter().find(|(listed, _)| &listed.id == project) else {
             return;
         };
+        if space.sync != ScopeSync::Ready {
+            return;
+        }
         let rows = &space.rows;
-        let arrived = self.lists.arrivals.arrived(project, rows, wanted.as_ref());
-        let Some(at) = arrived.and_then(|id| rows.iter().position(|row| &row.id == id)) else {
+        let at = (&listed, &rows[..]);
+        let spaces = &mut self.lists.arrivals;
+        let arrived = Arrivals::arrived(spaces, project, at, wanted.as_ref());
+        let Some(at) = arrived.and_then(|id| rows.iter().position(|row| row.id == id)) else {
             return;
         };
         self.unfold_above(rows, at, cx);
@@ -167,6 +173,33 @@ mod tests {
             this.reveal_folder(&RowId::from("ghost"), cx);
         });
         assert!(folded(&sidebar, cx, "folder"));
+    }
+
+    #[gpui::test]
+    fn a_tree_still_landing_is_not_taken_as_the_first_listing(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        let project = sidebar.read_with(cx, |this, _| this.data.active_project());
+        let project = project.expect("a space");
+        recorder.fill(project.as_str(), Vec::new());
+        recorder.await_tree(project.clone());
+        sidebar.update(cx, |this, cx| {
+            this.lists.arrivals = crate::panels::BySpace::default();
+            this.data_changed(cx);
+            this.follow_arrival(&project, cx);
+        });
+        recorder.land_trees();
+        let rows = vec![
+            Row::new("folder", sidebar::RowKind::Folder, 0, "folder"),
+            Row::new("child", sidebar::RowKind::Chat, 1, "child"),
+        ];
+        recorder.fill(project.as_str(), rows);
+        recorder.make_current("child");
+        sidebar.update(cx, |this, cx| {
+            this.tree.toggle_fold(&RowId::from("folder"));
+            this.data_changed(cx);
+            this.follow_arrival(&project, cx);
+        });
+        assert!(folded(&sidebar, cx, "folder"), "nothing here was just made");
     }
 
     #[test]

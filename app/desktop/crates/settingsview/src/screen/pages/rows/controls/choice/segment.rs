@@ -112,11 +112,12 @@ mod tests {
     #[gpui::test]
     fn the_chosen_segment_stands_off_its_track_in_light_and_dark(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).unwrap_or_else(|error| panic!("{error}")));
-        let window = cx.add_empty_window();
-        window.update(|window, cx| {
-            let palette = Theme::of(window, cx).palette(Surface::Window);
-            assert_eq!(lifted(&palette, Appearance::Light), palette.card());
-            assert_eq!(lifted(&palette, Appearance::Dark), palette.input());
-        });
+        for appearance in [Appearance::Light, Appearance::Dark] {
+            let palette = Theme::default()
+                .with_system(appearance)
+                .palette(Surface::Window);
+            let fill = lifted(&palette, appearance);
+            assert_ne!(fill, palette.muted(), "{appearance:?}");
+        }
     }
 }

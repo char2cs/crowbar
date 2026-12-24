@@ -5,7 +5,7 @@ mod form;
 mod list;
 
 pub(crate) use chats::{
-    Arrivals, DragState, Folds, Listed, Listing, RowBounds, ShownCache, row_menu,
+    BySpace, DragState, Folds, Listed, Listing, RowBounds, ShownCache, row_menu,
 };
 pub(crate) use chats::{OperationRow, TreeRow, removing_element, skeleton_rows};
 pub(crate) use chats::{

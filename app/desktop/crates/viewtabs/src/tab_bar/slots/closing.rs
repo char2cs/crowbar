@@ -54,4 +54,18 @@ mod tests {
             assert_eq!(*harness.events.borrow(), wanted, "at {at}");
         }
     }
+
+    #[gpui::test]
+    fn a_middle_click_while_a_tab_is_held_closes_nothing(cx: &mut TestAppContext) {
+        let tabs = vec![view(1, &["a"]), view(2, &["b"])];
+        let harness = open(cx, tabs, 2);
+        let cx = harness.cx;
+        let over = point(px(120.0), px(21.0));
+        cx.simulate_mouse_down(over, MouseButton::Left, Modifiers::none());
+        cx.run_until_parked();
+        harness.events.borrow_mut().clear();
+        cx.simulate_mouse_down(over, MouseButton::Middle, Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(*harness.events.borrow(), Vec::new());
+    }
 }
