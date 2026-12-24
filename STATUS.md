@@ -1,5 +1,5 @@
-WORKING catching the UF-GIT-03 race on 0a0827b700 (report only: this session will NOT write the engine fix or push claude/ext-fc; assign that to another unit)
-2026-12-24T23:43:08Z
+STUCK UF-GIT-03 race CAUGHT on 0a0827b700 (PRODUCT: reconcile/expiry/expirer.go fails the retried attempt); the fix is NOT written by this session, assign it
+2026-12-24T23:53:46Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
@@ -229,3 +229,13 @@ index 7853c857b9..46e7e4c169 100644
 |---|---|---|---|---|
 | flows-pr, 1 round, 4 shards | 151 | 0 | 5 (shell variants) | 251 s |
 | extkit | all | 0 | 2 (OffOn, KillWrite) | 238 s |
+
+## UF-GIT-03 race on 0a0827b700 (LEAD 23:42): caught, PRODUCT fault
+- Counts: api/steady case, 6 streams at once + 4 CPU burners: 271 runs, 7 red. All 7 have the move error in engine.log ("apply move of ...0909: thread: move target is still being prepared"). In the test output it shows as "settle steady: when step 18: wait for entity: ... did not arrive before the deadline".
+- Order in the log: FCFAIL (approval) -> retry: FCRETRY -> 2-18 ms later a second FCFAIL with the FIRST attempt's reason ("Git needs approval") -> ApplyMove refuses.
+- Who: the lead's suspect is right. Stack of the second Fail:
+  engine/bus/subscription.go:255 -> app/flow/reconcile/internal/tracking/follower.go:87 -> tracking/lapse.go:13 (applyStop) -> reconcile/internal/expiry/expirer.go:79 (Expire) -> expirer.go:138 (settle) -> expirer.go:202 (failThread) -> engine/agent/internal/service/edit/writing.go:67 -> thread/failer/failing.go.
+- So the stop of attempt 1 is applied to the thread after retry has revived it for attempt 2. That Expire reads operation then tree across the retry is the lead's reading; the stack proves the caller, not the exact interleaving.
+- Fix direction (lead's step 2, not done here): fail/settle only against the operation Version/Attempt the decision was read at.
+- Second Retry by a person: NOT tested. From retrying.go a failed thread may be retried again; whether it then succeeds is unproven.
+- Logging was temporary, in a throwaway copy; nothing changed in the repository.
