@@ -55,21 +55,35 @@ function previewOf(node: Mdast): string {
   if (node.type === 'image') {
     return `<img src="${escaped(node.url ?? '')}" alt="${escaped(node.alt ?? '')}">`
   }
+  if (node.type === 'code') return `<pre><code>${escaped(node.value ?? '')}</code></pre>`
   return node.children?.map(previewOf).join('') ?? escaped(node.value ?? '')
 }
 
 const holdsImage = (node: Mdast): boolean =>
   node.type === 'image' || (node.children ?? []).some(holdsImage)
 
-function keepItemImages(node: Mdast, text: string): Mdast {
+const fitsItem = (node: Mdast, index: number): boolean =>
+  !holdsImage(node) && !(index === 0 && LOSES_TEXT_AS_ITEM_LEAD.test(node.type))
+
+function keepItemSource(node: Mdast, text: string): Mdast {
   if (!node.children) return node
-  const children = node.children.map((child) => keepItemImages(child, text))
-  const [lead, ...rest] = children
-  const pictured = node.type === 'listItem' && !!lead && holdsImage(lead)
-  if (!lead || !pictured) return { ...node, children }
-  const kept = asSource(lead, text, true, lead.children?.[0]?.position)
-  const shown = { ...kept, data: { inline: true, preview: previewOf(lead) } }
-  return { ...node, children: [asItemText(shown), ...rest] }
+  const children = node.children.map((child) => keepItemSource(child, text))
+  const end = children.length - [...children].reverse().findIndex((child) => child.type !== 'list')
+  const blocks = children.slice(0, end)
+  const fits = blocks.every((child, index) => child.type === 'list' || fitsItem(child, index))
+  if (node.type !== 'listItem' || fits) return { ...node, children }
+  return { ...node, children: [asItemText(shownSource(blocks, text)), ...children.slice(end)] }
+}
+
+function shownSource(blocks: Mdast[], text: string): Mdast {
+  const [lead] = blocks
+  const span = lead.position && {
+    start: lead.position.start,
+    end: (blocks.at(-1)?.position ?? lead.position).end,
+  }
+  const from = lead.type === 'paragraph' ? lead.children?.[0]?.position : span
+  const kept = asSource({ ...lead, position: span }, text, true, from)
+  return { ...kept, data: { inline: true, preview: blocks.map(previewOf).join(' ') } }
 }
 
 function afterParse(processor: unknown, change: (tree: Mdast, text: string) => Mdast) {
@@ -82,6 +96,6 @@ export function remarkListItemBlocks(this: ThisParameterType<RemarkPlugin>) {
   afterParse(this, (tree, text) => keepItemBlocks(tree, text, false))
 }
 
-export function remarkListItemImages(this: ThisParameterType<RemarkPlugin>) {
-  afterParse(this, keepItemImages)
+export function remarkListItemSource(this: ThisParameterType<RemarkPlugin>) {
+  afterParse(this, keepItemSource)
 }

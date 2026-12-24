@@ -22,7 +22,7 @@ import { htmlMarkdownRules, pasteAsWritten } from './html/markdown-html-rules'
 import { softBreakMarkdownRules } from './markdown-softbreak-rules'
 import { MarkdownImageKit } from '../asset/markdown-image-node'
 import { markMarkdownRules, remarkHtmlMarks } from './html/markdown-mark-rules'
-import { remarkListItemBlocks, remarkListItemImages } from './markdown-list-rules'
+import { remarkListItemBlocks, remarkListItemSource } from './markdown-list-rules'
 import { tableMarkdownRules } from './markdown-table-rules'
 
 function remarkGfmCompactTables(this: ThisParameterType<typeof remarkGfm>) {
@@ -50,7 +50,7 @@ export const markdownPlugins = [
         remarkGfmCompactTables,
         remarkMath,
         remarkHtmlMarks,
-        remarkListItemImages,
+        remarkListItemSource,
         remarkListItemBlocks,
       ],
       remarkStringifyOptions: { emphasis: '*', bullet: '-', rule: '-' },
