@@ -147,11 +147,8 @@ impl EditorPanes {
         if since.asks_autosave() && self.autosaved_over((pane, disk), since, cx) {
             return DiskTake::Kept;
         }
-        document.update(cx, |document, cx| {
-            let took = document.take_disk_text((&disk.text, since), cx);
-            document.note_version((&disk.text, disk.version.as_deref()));
-            took
-        })
+        let read = (disk.text.as_str(), disk.version.as_deref(), since);
+        document.update(cx, |document, cx| document.take_disk_version(read, cx))
     }
 
     fn autosaved_over(
@@ -390,7 +387,55 @@ mod tests {
         assert_eq!(took, DiskTake::Conflicted, "the question already asked");
         window.update(|window, cx| panes.save(&pane, window, cx));
         assert_eq!(documents.writes().len(), 1, "asked for again");
-        assert_eq!(documents.bases().last(), Some(&None));
+        let told = FakeDocuments::version_of("theirs\n");
+        assert_eq!(
+            documents.bases().last(),
+            Some(&Some(told)),
+            "over what was told"
+        );
+    }
+
+    fn told_of_a_change(
+        documents: &FakeDocuments,
+        (panes, heard): (&EditorPanes, &async_channel::Receiver<ShellRequest>),
+        (disk, window): (&str, &mut gpui::VisualTestContext),
+    ) -> DiskTake {
+        documents.holding(PATH, disk);
+        while heard.try_recv().is_ok() {}
+        window.update(|_, cx| panes.disk_changed(("c1", None), cx));
+        let Ok(ShellRequest::Document(DocumentRequest::DiskRead { pane, text, since })) =
+            heard.try_recv()
+        else {
+            panic!("it reads again");
+        };
+        window.update(|_, cx| panes.take_disk((&pane, (&text, since)), cx))
+    }
+
+    #[gpui::test]
+    fn a_second_outside_change_is_told_again_and_never_overwritten_unheard(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let Opened {
+            panes,
+            heard,
+            window,
+            ..
+        } = opened(&documents, cx);
+        window.simulate_input("x");
+        let rig = (&*panes, &heard);
+        let first = told_of_a_change(&documents, rig, ("one\n", window));
+        let second = told_of_a_change(&documents, rig, ("two\n", window));
+        assert_eq!(
+            (first, second),
+            (DiskTake::Conflicted, DiskTake::Conflicted)
+        );
+        documents.holding(PATH, "three\n");
+        save_refused_as_changed(&documents, (&panes, &heard), window);
     }
 
     #[gpui::test]

@@ -124,6 +124,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         self.source.native().editors().discard_draft(pane);
+        self.source.native().editors().take_up_disk(pane, cx);
         self.state.clear_dirty(pane);
         self.dirty_changed(cx);
         self.send_preview_texts(pane, cx);
