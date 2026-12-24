@@ -14,3 +14,9 @@ Still wanted from my 20:27 note: which two places publish the identical entity e
 Base for everything from now on: the newest origin/claude/ext-join. No waiting for anybody: at 21:15 UTC the whole of your list runs once on it.
 
 Lead note (20:58 UTC), one more for claude/ext-fc (test code only), first: GitHub's job kill-at-every-write fails in api/tests/flows/killwrite: "corpus: 40 threads requested, the shapes need 41" (run_test.go:38, boot_test.go:15,20,25; the corpus got one more shape in bebf9018f9). Take the number from the corpus' own minimum instead of a second fixed number, run the package once, push. Base: the newest origin/claude/ext-join. Look also for other callers of the corpus with a fixed count (soak, budget, flows): the same fault may wait there.
+
+Lead note (21:11 UTC, real clock): claude/ext-join is 3a43f7e47d now and also the PR's head. For your rehearsal take that or newer.
+1. killwrite's thread count from the corpus minimum: still wanted, first (GitHub fails on it).
+2. api/tests/flows/run/lib.sh: when a run fails it must print, before "flows: FAILED", which flows failed with step and reason (from the shard logs, at most about 60 lines), so a failure on a GitHub runner is readable. No upload step, no change of the workflow.
+3. go test -race: is there one failing test left (unit JC says so)? If it is yours, say which.
+Test code goes to claude/ext-fc: push it, that branch does not exist yet.
