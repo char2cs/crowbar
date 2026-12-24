@@ -1,12 +1,12 @@
 package listing
 
 type Files interface {
-	ReadFile(path string) (
-		content []byte,
+	Exists(path string) (
+		exists bool,
 		err error,
 	)
-	ReadDir(path string) (
-		entries []Entry,
+	ReadFile(path string) (
+		content []byte,
 		err error,
 	)
 }

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage/bigtree"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/arrange"
 )
 
@@ -110,6 +111,7 @@ func (p *Placement) buildRepo(
 	repo, err := stage.BuildRepo(ctx, parent, stage.RepoSpec{
 		Commits: spec.Commits,
 		Origin:  spec.Origin,
+		Tree:    bigtree.Shape{Folders: spec.Folders, Files: spec.Files},
 	})
 	if err != nil {
 		return fmt.Errorf("place repo: %w", err)

@@ -66,6 +66,7 @@ func TestSyncFailures(t *testing.T) {
 			w.BadgeErr = errBoom
 		}},
 		{Name: "unreadable directory", setup: func(w *ignorefile.World) { w.ReadErr = errBoom }},
+		{Name: "unreadable file", setup: func(w *ignorefile.World) { w.FileErr = errBoom }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.Name, tc.Run)
@@ -115,4 +116,11 @@ func TestSyncReturnToPushedListClearsBadge(t *testing.T) {
 	if _, found := w.Badges[ignorefile.RepoKey]; found {
 		t.Fatal("badge not cleared after returning to the pushed list")
 	}
+}
+
+func TestIgnorePatternsRefusedPushIsNotAnError(t *testing.T) {
+	w := ignorefile.New()
+	w.Files[ignorefile.TreeRoot+"/.gitignore"] = "a\n"
+	w.PushErr = push.RefusedError{Reason: "outside fs grant"}
+	assertion.RequireNoError(t, w.Syncer().Sync(ignorefile.Space, ignorefile.Tree()))
 }

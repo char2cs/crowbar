@@ -333,6 +333,9 @@ flows:
   - id: UF-GIT-21
     area: GIT
     destination: "Engine"
+  - id: UF-GIT-22
+    area: GIT
+    destination: "git ext"
   - id: UF-REV-01
     area: REV
     destination: "git ext"

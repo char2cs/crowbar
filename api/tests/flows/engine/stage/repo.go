@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/sandbox"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage/bigtree"
 )
 
 const (
@@ -50,7 +51,7 @@ func BuildRepo(
 	if err = stepInit.Run(ctx, repo.Path, ""); err != nil {
 		return Repo{}, err
 	}
-	if err = commitAll(ctx, repo.Path, spec.Commits); err != nil {
+	if err = populate(ctx, repo.Path, spec); err != nil {
 		return Repo{}, err
 	}
 	if !spec.Origin {
@@ -61,6 +62,26 @@ func BuildRepo(
 		return Repo{}, err
 	}
 	return repo, nil
+}
+
+func populate(
+	ctx context.Context,
+	dir string,
+	spec RepoSpec,
+) error {
+	if spec.Tree == (bigtree.Shape{}) {
+		return commitAll(ctx, dir, spec.Commits)
+	}
+	if err := bigtree.Plant(dir, spec.Tree); err != nil {
+		return err
+	}
+	if err := commitAll(ctx, dir, spec.Commits); err != nil {
+		return err
+	}
+	if err := stepLeaveMain.Run(ctx, dir, ""); err != nil {
+		return err
+	}
+	return bigtree.PlantUntracked(dir)
 }
 
 func commitAll(

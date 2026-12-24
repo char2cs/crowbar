@@ -16,15 +16,12 @@ func (v ignoreView) ReadFile(path string) (
 	return v.files.ReadFile(path)
 }
 
-func (v ignoreView) ReadDir(path string) (
-	entries []listing.Entry,
+func (v ignoreView) Exists(path string) (
+	exists bool,
 	err error,
 ) {
-	listed, err := v.files.ReadDir(path)
-	for _, listed := range listed {
-		entries = append(entries, listing.Entry{Name: listed.Name, Dir: listed.Dir})
-	}
-	return entries, err
+	_, err = v.files.Stat(path)
+	return err == nil, err
 }
 
 func Ignore(files entry.Files) listing.Files {

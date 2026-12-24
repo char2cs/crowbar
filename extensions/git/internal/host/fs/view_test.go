@@ -19,12 +19,6 @@ func TestViewsReadThroughTheFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	cases := []viewsReadThroughTheFilesCase{
-		{"folder", func() (
-			[]byte,
-			error,
-		) {
-			return hostfs.FolderView(files).ReadFile("/repo/b.txt")
-		}},
 		{"ignore", func() (
 			[]byte,
 			error,

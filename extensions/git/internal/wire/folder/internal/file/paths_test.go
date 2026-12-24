@@ -47,3 +47,7 @@ func TestPathsExistsClassifiesTheStat(t *testing.T) {
 		t.Run(tc.name, tc.run)
 	}
 }
+
+func denied(kind problem.ErrorKind) error {
+	return problem.Error{Kind: kind, Message: "no"}
+}

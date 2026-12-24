@@ -3,6 +3,7 @@ package porcelain_test
 import (
 	"strings"
 	"testing"
+	"unsafe"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 
@@ -167,6 +168,36 @@ func assertStrings(
 	for i := range want {
 		if got[i] != want[i] {
 			t.Fatalf("got %v, want %v", got, want)
+		}
+	}
+}
+
+func TestParseStatusKeepsNothingPointingIntoTheOutput(t *testing.T) {
+	stdout := porcelainOutput(
+		"# branch.head main",
+		"# branch.upstream origin/main",
+		"1 .M N... 100644 100644 100644 a b one.go",
+		"2 R. N... 100644 100644 100644 a b R100 two.go",
+		"was.go",
+		"u UU N... 100644 100644 100644 100644 a b c three.go",
+		"? four.go",
+		"! five/",
+	).Stdout
+
+	snap := porcelain.ParseStatus(stdout)
+
+	held := append([]string{snap.Branch, snap.Upstream}, snap.Conflicts...)
+	for _, entry := range snap.Entries {
+		held = append(held, entry.Path)
+	}
+	if want := 8; len(held) != want {
+		t.Fatalf("held = %q, want %d strings", held, want)
+	}
+	first := uintptr(unsafe.Pointer(unsafe.StringData(stdout)))
+	for _, text := range held {
+		at := uintptr(unsafe.Pointer(unsafe.StringData(text)))
+		if at >= first && at < first+uintptr(len(stdout)) {
+			t.Errorf("%q points into the output", text)
 		}
 	}
 }

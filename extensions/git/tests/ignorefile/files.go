@@ -2,16 +2,26 @@ package ignorefile
 
 import (
 	"io/fs"
+	"maps"
+	"path"
 	"slices"
 	"strings"
+)
 
-	"github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
+const (
+	ignorePathspec = ":(glob)**/.gitignore"
+	recurseFlag    = "--recurse-submodules"
+	modulesFile    = ".gitmodules"
+	selfIgnore     = "*\n"
 )
 
 func (w *World) ReadFile(target string) (
 	content []byte,
 	err error,
 ) {
+	if w.FileErr != nil {
+		return nil, w.FileErr
+	}
 	text, found := w.Files[target]
 	if !found {
 		return nil, fs.ErrNotExist
@@ -19,31 +29,16 @@ func (w *World) ReadFile(target string) (
 	return []byte(text), nil
 }
 
-func (w *World) ReadDir(dir string) (
-	entries []listing.Entry,
+func (w *World) Exists(target string) (
+	exists bool,
 	err error,
 ) {
-	if w.ReadErr != nil {
-		return nil, w.ReadErr
-	}
-	dirs := map[string]bool{}
-	var names []string
 	for name := range w.Files {
-		rest, inside := strings.CutPrefix(name, dir+"/")
-		if !inside {
-			continue
+		if name == target || strings.HasPrefix(name, target+"/") {
+			return true, w.FileErr
 		}
-		head, _, nested := strings.Cut(rest, "/")
-		if !slices.Contains(names, head) {
-			names = append(names, head)
-		}
-		dirs[head] = dirs[head] || nested
 	}
-	slices.Sort(names)
-	for _, name := range names {
-		entries = append(entries, listing.Entry{Name: name, Dir: dirs[name]})
-	}
-	return entries, nil
+	return false, w.FileErr
 }
 
 func (w *World) Run(
@@ -53,6 +48,29 @@ func (w *World) Run(
 	stdout string,
 	err error,
 ) {
-	w.ListCalls = append(w.ListCalls, append([]string{dir}, args...))
+	call := append([]string{dir}, args...)
+	if slices.Contains(args, ignorePathspec) {
+		w.Discoveries = append(w.Discoveries, call)
+		if slices.Contains(args, recurseFlag) {
+			return w.Submodules, w.ReadErr
+		}
+		return w.ignoreFilesUnder(dir), w.ReadErr
+	}
+	w.ListCalls = append(w.ListCalls, call)
 	return w.Listing, w.ListErr
+}
+
+func (w *World) ignoreFilesUnder(dir string) string {
+	var listed strings.Builder
+	for _, name := range slices.Sorted(maps.Keys(w.Files)) {
+		rest, inside := strings.CutPrefix(name, dir+"/")
+		listable := path.Base(rest) == ".gitignore" || rest == modulesFile
+		hidden := w.Files[name] == selfIgnore || slices.Contains(strings.Split(rest, "/"), ".git")
+		unlisted := !inside || !listable
+		if unlisted || hidden {
+			continue
+		}
+		listed.WriteString(rest + "\x00")
+	}
+	return listed.String()
 }

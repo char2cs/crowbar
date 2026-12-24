@@ -99,8 +99,12 @@ func (s *decorator) clearStale(
 	previous []string,
 	pushed []string,
 ) error {
+	kept := make(map[string]bool, len(pushed))
+	for _, file := range pushed {
+		kept[file] = true
+	}
 	for _, file := range previous {
-		if slices.Contains(pushed, file) {
+		if kept[file] {
 			continue
 		}
 		if err := s.clear(fileTarget(space, file), target.SurfaceBadges); err != nil {
