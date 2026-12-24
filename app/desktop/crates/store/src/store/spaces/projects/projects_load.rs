@@ -134,13 +134,8 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn a_retry_and_a_ready_engine_dial_at_once_instead_of_waiting_out_the_backoff() {
-        let wakes: [(&str, fn(&Store)); 2] = [
-            ("retry", Store::retry_projects),
-            ("ready", Store::dial_local),
-        ];
-        for (name, wake) in wakes {
-            assert!(dials_at_once(wake).await, "{name}");
-        }
+        assert!(dials_at_once(Store::retry_projects).await, "retry");
+        assert!(dials_at_once(Store::dial_local).await, "ready");
     }
 
     async fn dials_at_once(wake: fn(&Store)) -> bool {
