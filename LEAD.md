@@ -5,3 +5,5 @@ Lead note (18:33 UTC): the base daee6111e1 does not build the git extension (det
 Lead note (18:56 UTC): BUILD FIXED: origin/claude/ext-join is now b11b088775; it builds the git extension. Merge it into your branch now (git merge, no rebase). This replaces "wait for unit JC" of the 18:33 note.
 
 Lead note (19:08 UTC): fault 3 (renamed or moved files) is yours whole, not SH's: you may edit the pane paths in app/desktop/app/src/shell and crates/layout for it; keep the change small, SH is told. Do it right after faults 1 and 2: these three lose a user's work and come before 4 to 8. Push every finished fix at once (nothing is pushed yet), and do not wait for the full build: `cargo test -p <crate>` for the crate in hand.
+
+Lead note (19:22 UTC): fault 3 (renamed files) and the last-second-typing fault go to unit SH now; do not touch them. Yours, in this order: 1, 2, 5, 4, 8, 7; 6 only if time is left. PUSH fault 1 and 2 as soon as each has its test green with `cargo test -p <crate>`; nothing of yours is on origin yet. FINISHED by 20:00 UTC.
