@@ -53,3 +53,5 @@ Your own list is done, very good. New work until the final commit comes, base or
 4. The undo history of a file is lost after it is renamed. Unit SH owns save/draft/retargeting.rs: if you must change that file, say so in line 1 first.
 5. Files and folders the app creates for the user get 0600/0700, tighter than any other program makes them (engine fs, api/internal/engine/fs or where the owner is): follow the umask, as origin/develop does; the app's own data in its home stays tight.
 1 to 3 matter most. Push each at once.
+
+Lead note (20:32 UTC), one more, before items 4 and 5: DELETE /v1/extensions/{id} now answers {id, notice} (f438f9891b, in claude/ext-join 02fbc5775f, merge it), but the desktop's Command::Uninstall never reads notice, so somebody who removes an extension in the app is not told that saved passwords may remain. Show it as information, in the way the shell already shows information, text as the engine sends it, no second wording. A removal that was queued and finished at the next start only logs it: say in line 1 whether a way to tell the user exists there already; do not invent one. Test first.
