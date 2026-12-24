@@ -10,3 +10,13 @@ func New(
 ) *Error {
 	return problem.New(code, message)
 }
+
+func Said(
+	err error,
+) (
+	message string,
+	coded bool,
+) {
+	said := problem.Of(err)
+	return said.Message, said.Code != problem.Internal
+}

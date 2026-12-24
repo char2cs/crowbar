@@ -3,7 +3,7 @@ package failure
 import (
 	"errors"
 
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
@@ -21,8 +21,8 @@ func Detail(
 	if errors.As(err, &neverStarted) {
 		return neverStarted.Detail()
 	}
-	if said := problem.Of(err); said.Code != problem.Internal {
-		return said.Message
+	if said, coded := problem.Said(err); coded {
+		return said
 	}
 	return notStartedDetail
 }
