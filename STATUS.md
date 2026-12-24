@@ -1,5 +1,5 @@
 FINISHED 4538ea39b6a5c64d0e457892e97db8a3f431e5ba boot bundle 568166 of 570000 (fixed on join 0a0827b70); older run on 18947af2cb: only the budget failed (897903), coverage 10714 and all other gates passed
-2026-12-24T23:47:50Z
+2026-12-24T23:57:41Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -112,4 +112,4 @@ Waiting for COMMIT.
 
 Fix 22db1f36287ae0086e9a61488be362db858f437e: the draft-sending store moves to features/agent/lib/chat/draft-chat.ts. On it: boot 568206, tsc, eslint and prettier on changed, ts rules, layout+pane+chat tests 83 files 761 pass. Full suite, knip and lint:doctor NOT rerun on the fix. 568206 is above the 568000 asked for in round 3.
 
-23:38 note: measured cause was home-actions importing draft-thread (the whole send stack); moving the draft-sending record to draft-chat takes draft-thread, draft-start and the plate editor out of boot (568166 on 4538ea39b6a5c64d0e457892e97db8a3f431e5ba, fresh build). The draft-persistence split was NOT done: a stored draft is an editor value, so even readDraft needs the serialiser; splitting means changing the stored format. draft-persistence still imports plate, so a new boot import of it would grow the bundle again (the budget step catches it). On 4538ea39b6a5c64d0e457892e97db8a3f431e5ba only build and budget were run; fuller checks on the same change are in the section above.
+23:38 note: measured cause was home-actions importing draft-thread (the whole send stack); moving the draft-sending record to draft-chat takes draft-thread, draft-start and the plate editor out of boot (568166 on 4538ea39b6a5c64d0e457892e97db8a3f431e5ba, fresh build). The draft-persistence split was NOT done: a stored draft is an editor value, so even readDraft needs the serialiser; splitting means changing the stored format. draft-persistence still imports plate, so a new boot import of it would grow the bundle again (the budget step catches it). On 4538ea39b6a5c64d0e457892e97db8a3f431e5ba: build, budget, tsc, eslint (layout, agent), prettier, knip, lint:doctor pass; layout+pane+composer tests 166 files 1768 pass; fuller checks on the same change are in the section above.
