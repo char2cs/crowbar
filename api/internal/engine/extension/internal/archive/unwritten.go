@@ -20,11 +20,6 @@ const (
 	sqliteCantOpen = 14
 )
 
-type storeResult interface {
-	error
-	Code() int
-}
-
 func Unwritten(
 	err error,
 ) error {
@@ -50,7 +45,10 @@ func systemRefused(
 func storeRefused(
 	err error,
 ) bool {
-	var result storeResult
+	var result interface {
+		error
+		Code() int
+	}
 	if !errors.As(err, &result) {
 		return false
 	}

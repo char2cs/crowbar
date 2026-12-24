@@ -36,9 +36,9 @@ func TestUnwritten(t *testing.T) {
 		{name: "operation not permitted", cause: syscall.EPERM, want: true, kind: problem.Forbidden},
 		{name: "full store", cause: storeCode(13), want: true, kind: problem.Unavailable},
 		{name: "extended store I/O failure", cause: storeCode(778), want: true, kind: problem.Unavailable},
-		{name: "store constraint", cause: storeCode(19)},
-		{name: "a missing file", cause: syscall.ENOENT},
-		{name: "a bad component", cause: errors.New("invalid magic number")},
+		{name: "store constraint", cause: storeCode(19), kind: problem.Internal},
+		{name: "a missing file", cause: syscall.ENOENT, kind: problem.NotFound},
+		{name: "a bad component", cause: errors.New("invalid magic number"), kind: problem.Internal},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -49,9 +49,7 @@ func TestUnwritten(t *testing.T) {
 			require.ErrorIs(t, got, tt.cause)
 			assert.Equal(t, tt.want, archive.WriteFailed(cause))
 			assert.Equal(t, tt.want, errors.Is(got, archive.ErrUnwritten))
-			if tt.want {
-				assert.Equal(t, tt.kind, problem.CodeOf(got))
-			}
+			assert.Equal(t, tt.kind, problem.CodeOf(got))
 		})
 	}
 }
