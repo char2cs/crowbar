@@ -44,6 +44,7 @@ const (
 
 	HostDocumentRequiresLocalTransport Code = "host_document_requires_local_transport"
 	DaemonStateDocument                Code = "daemon_state_document"
+	DocumentChanged                    Code = "document_changed"
 
 	IDConflict          Code = "id_conflict"
 	OperationIDConflict Code = "operation_id_conflict"
@@ -76,7 +77,7 @@ func (c Code) Status() int {
 		return http.StatusNotFound
 	case Conflict, Locked, ChatBusy, SessionLost, PromptWithProvider, RequestOutcomeUncertain, RequestIDConflict,
 		CatalogSuperseded, IDConflict, OperationIDConflict, OperationRunning,
-		TreeCycle, TreeNotAContainer, TreeCrossContext, TreeSubtreeWorking:
+		TreeCycle, TreeNotAContainer, TreeCrossContext, TreeSubtreeWorking, DocumentChanged:
 		return http.StatusConflict
 	case TooLarge:
 		return http.StatusRequestEntityTooLarge

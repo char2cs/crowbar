@@ -141,8 +141,10 @@ func TestEngine_Content(t *testing.T) {
 	engine, _ := newEngine(t)
 	hostPath := filepath.Join(root, "h.txt")
 
-	require.NoError(t, engine.WriteContent(root, "a/b.txt", "hello", ""))
-	require.NoError(t, engine.WriteHostContent(hostPath, "host", ""))
+	_, writeErr := engine.WriteContent(root, "a/b.txt", file.Replacement{Content: "hello"})
+	_, hostWriteErr := engine.WriteHostContent(hostPath, file.Replacement{Content: "host"})
+	require.NoError(t, writeErr)
+	require.NoError(t, hostWriteErr)
 	inRoot, rootErr := engine.ReadContent(root, "a/b.txt")
 	onHost, hostErr := engine.ReadHostContent(hostPath)
 
@@ -152,12 +154,43 @@ func TestEngine_Content(t *testing.T) {
 	assert.Equal(t, "host", onHost.Content)
 }
 
+func TestEngine_OneOfTwoSavesOfOneVersionWins(t *testing.T) {
+	engine, _ := newEngine(t)
+	root := t.TempDir()
+	writeFile(t, root, "a.txt", "read")
+	require.NoError(t, os.Symlink("a.txt", filepath.Join(root, "link")))
+	read, err := engine.ReadContent(root, "a.txt")
+	require.NoError(t, err)
+	paths := []string{"a.txt", "link", "a.txt", "link"}
+	start := make(chan struct{})
+	results := make(chan error, len(paths))
+	for _, path := range paths {
+		go func() {
+			<-start
+			_, err := engine.WriteContent(root, path, file.Replacement{Content: path, BaseVersion: read.Version})
+			results <- err
+		}()
+	}
+
+	close(start)
+
+	won := 0
+	for range paths {
+		if err := <-results; err != nil {
+			require.ErrorIs(t, err, file.ErrDocumentChanged)
+			continue
+		}
+		won++
+	}
+	assert.Equal(t, 1, won)
+}
+
 func TestEngine_ContentRejectsPathEscape(t *testing.T) {
 	engine, _ := newEngine(t)
 	root := t.TempDir()
 
 	_, readErr := engine.ReadContent(root, "../outside")
-	writeErr := engine.WriteContent(root, "../outside", "x", "")
+	_, writeErr := engine.WriteContent(root, "../outside", file.Replacement{Content: "x"})
 
 	require.Error(t, readErr)
 	require.Error(t, writeErr)
@@ -294,7 +327,8 @@ func TestEngine_RoundTrip(t *testing.T) {
 	engine, sink := newEngine(t)
 	require.NoError(t, engine.Watch(root, "viewer", []string{"**/.git/**"}, nil))
 
-	require.NoError(t, engine.WriteContent(root, "src/main.go", "package main\n", ""))
+	_, err := engine.WriteContent(root, "src/main.go", file.Replacement{Content: "package main\n"})
+	require.NoError(t, err)
 	require.NoError(t, engine.CreateDir(root, "docs"))
 	require.NoError(t, engine.Copy(root, "src/main.go", "docs/copy.go"))
 	require.NoError(t, engine.Rename(root, "docs/copy.go", "docs/moved.go"))

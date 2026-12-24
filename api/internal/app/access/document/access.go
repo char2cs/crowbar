@@ -18,11 +18,10 @@ type Access interface {
 	Write(
 		ctx context.Context,
 		target documentview.Ref,
-		text string,
-		encoding string,
+		change documentview.Change,
 		transport documentview.Transport,
 	) (
-		ref documentview.Ref,
+		written documentview.Revision,
 		err error,
 	)
 	Host(

@@ -21,10 +21,11 @@ const (
 )
 
 type fakeAccess struct {
-	doc   documentview.Document
-	ref   documentview.Ref
-	err   error
-	calls []string
+	doc     documentview.Document
+	ref     documentview.Ref
+	version string
+	err     error
+	calls   []string
 }
 
 func (f *fakeAccess) Read(
@@ -42,15 +43,21 @@ func (f *fakeAccess) Read(
 func (f *fakeAccess) Write(
 	_ context.Context,
 	target documentview.Ref,
-	text string,
-	encoding string,
+	change documentview.Change,
 	_ documentview.Transport,
 ) (
-	documentview.Ref,
+	documentview.Revision,
 	error,
 ) {
-	f.calls = append(f.calls, "write "+string(target.Authority)+" "+target.ThreadID+" "+target.Path+" "+text+" "+encoding+spaceOf(target))
-	return f.ref, f.err
+	f.calls = append(f.calls, "write "+string(target.Authority)+" "+target.ThreadID+" "+target.Path+" "+change.Content+" "+change.Encoding+baseOf(change)+spaceOf(target))
+	return documentview.Revision{Ref: f.ref, Version: f.version}, f.err
+}
+
+func baseOf(change documentview.Change) string {
+	if change.BaseVersion == "" {
+		return ""
+	}
+	return " base=" + change.BaseVersion
 }
 
 func spaceOf(target documentview.Ref) string {
