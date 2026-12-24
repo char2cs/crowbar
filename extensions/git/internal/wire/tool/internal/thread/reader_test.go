@@ -19,10 +19,7 @@ type recordedReview struct {
 	err      error
 }
 
-func (r *recordedReview) List(
-	string,
-	bool,
-) (
+func (r *recordedReview) List(string) (
 	threads []discussion.Thread,
 	err error,
 ) {
@@ -71,7 +68,7 @@ func TestThreadListViewsReviewThreads(t *testing.T) {
 		},
 		{ID: "t2", Status: discussion.StatusOpen},
 	}}
-	got, err := wire.NewDeps(wire.Ports{Reviews: source, Comments: source}).Reader.List("o", false)
+	got, err := wire.NewDeps(wire.Ports{Reviews: source, Comments: source}).Reader.List("o")
 	want := []thread.Thread{
 		{
 			ID: "t1", FilePath: "a.go", StartLine: 1, EndLine: 2, Side: thread.SideLeft, IsResolved: true,
@@ -89,7 +86,7 @@ func TestThreadListViewsReviewThreads(t *testing.T) {
 
 func TestThreadListPropagatesReviewFailures(t *testing.T) {
 	source := &recordedReview{err: errors.New("down")}
-	_, err := wire.NewDeps(wire.Ports{Reviews: source}).Reader.List("o", false)
+	_, err := wire.NewDeps(wire.Ports{Reviews: source}).Reader.List("o")
 	if !errors.Is(err, source.err) {
 		t.Fatalf("err = %v, want the review failure", err)
 	}

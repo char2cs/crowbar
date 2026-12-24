@@ -42,6 +42,7 @@ func newRig() (built *rig) {
 		BranchOut: fakeBranch{},
 		Rename:    fakeBranch{},
 		Reader:    built.threads,
+		History:   built.threads,
 		Writer:    built.threads,
 		Scopes:    built.scopes,
 		Pending:   built.pending,
@@ -132,10 +133,7 @@ type fakeThreads struct {
 	writeErr  error
 }
 
-func (f *fakeThreads) List(
-	owner string,
-	_ bool,
-) (
+func (f *fakeThreads) List(owner string) (
 	threads []thread.Thread,
 	err error,
 ) {

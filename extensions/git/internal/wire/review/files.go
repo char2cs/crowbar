@@ -29,9 +29,13 @@ func (f files) Opened() func(path string) (
 	err error,
 ) {
 	call := f.calls.Current()
-	base := sync.OnceValues(func() (string, error) {
+	resolve := func() (
+		ref string,
+		err error,
+	) {
 		return f.refs.Base(call)
-	})
+	}
+	base := sync.OnceValues(resolve)
 	return func(path string) (
 		texts source.Texts,
 		err error,

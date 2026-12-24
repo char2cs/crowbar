@@ -24,7 +24,7 @@ func TestListingListsThreadsWhereTheirLinesAreNow(t *testing.T) {
 	files.current["a.go"] = "new\n" + original
 	lister := placement.NewListing(held, files)
 
-	listed, err := lister.List("o1", false)
+	listed, err := lister.List("o1")
 
 	moved := err == nil && len(listed) == 1
 	if !moved || listed[0].LineNumber != 5 {
@@ -39,7 +39,7 @@ func TestListingReadsForResolvedThreadsOnlyWhenAsked(t *testing.T) {
 	files.current["a.go"] = "new\n" + original
 	files.reads = 0
 
-	skipped, err := placement.NewListing(heldThreads{held: []discussion.Thread{resolved}}, files).List("o1", false)
+	skipped, err := placement.NewListing(heldThreads{held: []discussion.Thread{resolved}}, files).List("o1")
 
 	untouched := err == nil && files.reads == 0
 	if !untouched || skipped[0].Anchor != nil {
