@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use sidebar::Row;
 
@@ -19,7 +19,8 @@ pub(crate) fn of(
     let space = decor.space();
     let owners = owners_of(store, space);
     let items = items_of(store, space, pending);
-    let built = forest::fold_owners(forest::build(&items), &owners);
+    let folded = forest::fold_owners(forest::build(&items), &owners);
+    let built = forest::spliced(folded, &gone_folders(store, space));
     let trees = placings.iter().fold(built, |trees, placing| {
         forest::placed(trees, &owners, placing)
     });
@@ -32,7 +33,7 @@ pub(crate) fn of(
     emitter.rows(&trees, 0)
 }
 
-fn drawn_folders<'a>(
+fn space_folders<'a>(
     store: &'a Entities,
     space: &'a str,
 ) -> impl Iterator<Item = &'a FolderRecord> {
@@ -40,15 +41,24 @@ fn drawn_folders<'a>(
         .folders
         .values()
         .filter(move |folder| folder.space_id == space)
-        .filter(|folder| !folder.detached)
+}
+
+fn gone_folders(
+    store: &Entities,
+    space: &str,
+) -> HashSet<String> {
+    space_folders(store, space)
+        .filter(|folder| folder.detached)
+        .map(|folder| folder.id.clone())
+        .collect()
 }
 
 fn owners_of(
     store: &Entities,
     space: &str,
 ) -> HashMap<String, String> {
-    drawn_folders(store, space)
-        .filter(|folder| !folder.for_thread.is_empty())
+    space_folders(store, space)
+        .filter(|folder| !folder.detached && !folder.for_thread.is_empty())
         .map(|folder| (folder.id.clone(), folder.for_thread.clone()))
         .collect()
 }
@@ -58,7 +68,7 @@ fn items_of(
     space: &str,
     pending: &[PendingRow],
 ) -> Vec<Item> {
-    let folders = drawn_folders(store, space).map(folder_item);
+    let folders = space_folders(store, space).map(folder_item);
     let chats = store
         .threads
         .values()
@@ -392,6 +402,124 @@ mod tests {
             &FAR,
         ),
     ];
+
+    type Gone<'a> = &'a [(&'a str, i64, &'a str)];
+    type Placed<'a> = &'a [(&'a str, i64, &'a str)];
+
+    fn under_repo(
+        gone: Gone<'_>,
+        placed: Placed<'_>,
+    ) -> Vec<String> {
+        let repo = tree_row(
+            "folder",
+            "repo",
+            json!({"id": "repo", "spaceId": "p", "style": {"label": "repo"}}),
+        );
+        let folders = gone.iter().map(|(id, order, parent)| {
+            tree_row(
+                "folder",
+                id,
+                json!({"id": id, "spaceId": "p", "parentId": parent, "order": order,
+                    "detached": true, "style": {"label": id}}),
+            )
+        });
+        let threads = placed.iter().map(|(id, order, folder)| {
+            thread_row(json!({"thread": id, "folderId": folder, "order": order}))
+        });
+        let frames = [repo].into_iter().chain(folders).chain(threads);
+        drawn(&held(frames.collect()), "p", &[])
+            .iter()
+            .filter(|row| row.depth == 1)
+            .map(|row| row.id.as_str().to_owned())
+            .collect()
+    }
+
+    #[test]
+    fn a_gone_folder_that_stood_first() {
+        let rows = under_repo(
+            &[("g", 0, "repo")],
+            &[("g1", 0, "g"), ("g2", 1, "g"), ("a", 1, "repo")],
+        );
+
+        assert_eq!(rows, ["g1", "g2", "a"]);
+    }
+
+    #[test]
+    fn a_gone_folder_that_stood_last() {
+        let rows = under_repo(
+            &[("g", 1, "repo")],
+            &[("a", 0, "repo"), ("g1", 0, "g"), ("g2", 1, "g")],
+        );
+
+        assert_eq!(rows, ["a", "g1", "g2"]);
+    }
+
+    #[test]
+    fn two_gone_folders_side_by_side() {
+        let rows = under_repo(
+            &[("g", 1, "repo"), ("h", 2, "repo")],
+            &[
+                ("a", 0, "repo"),
+                ("g1", 0, "g"),
+                ("g2", 1, "g"),
+                ("h1", 0, "h"),
+                ("b", 3, "repo"),
+            ],
+        );
+
+        assert_eq!(rows, ["a", "g1", "g2", "h1", "b"]);
+    }
+
+    #[test]
+    fn a_gone_folder_inside_a_gone_folder() {
+        let rows = under_repo(
+            &[("g", 1, "repo"), ("h", 1, "g")],
+            &[
+                ("a", 0, "repo"),
+                ("g1", 0, "g"),
+                ("h1", 0, "h"),
+                ("g2", 2, "g"),
+                ("b", 2, "repo"),
+            ],
+        );
+
+        assert_eq!(rows, ["a", "g1", "h1", "g2", "b"]);
+    }
+
+    #[test]
+    fn a_gone_folder_without_threads() {
+        let rows = under_repo(&[("g", 1, "repo")], &[("a", 0, "repo"), ("b", 2, "repo")]);
+
+        assert_eq!(rows, ["a", "b"]);
+    }
+
+    #[test]
+    fn a_reattached_folder() {
+        let rows = under_repo(&[], &[("a", 0, "repo"), ("b", 2, "repo")]);
+        let back = held(vec![
+            tree_row(
+                "folder",
+                "g",
+                json!({"id": "g", "spaceId": "p", "style": {"label": "g"}}),
+            ),
+            thread_row(json!({"thread": "g2", "folderId": "g", "order": 1})),
+            thread_row(json!({"thread": "g1", "folderId": "g", "order": 0})),
+        ]);
+
+        assert_eq!(rows, ["a", "b"]);
+        let ids: Vec<_> = drawn(&back, "p", &[])
+            .iter()
+            .map(|row| (row.id.as_str().to_owned(), row.depth))
+            .collect();
+        assert_eq!(
+            ids,
+            [
+                ("g".to_owned(), 0),
+                ("g1".to_owned(), 1),
+                ("g2".to_owned(), 1)
+            ]
+        );
+    }
 
     #[test]
     fn every_space_draws_its_folders_and_threads() {
