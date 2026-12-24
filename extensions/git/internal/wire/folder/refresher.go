@@ -152,8 +152,12 @@ func (r Refresher) sync(
 		BadgeKey: domainowner.RepoKey(at.Owner.Root),
 	}
 	for _, entry := range snap.Entries {
-		if entry.Kind == porcelain.KindIgnored {
+		switch entry.Kind {
+		case porcelain.KindIgnored:
 			checkout.IgnoredEntries = append(checkout.IgnoredEntries, entry.Path)
+		case porcelain.KindUntracked:
+			checkout.UntrackedEntries = append(checkout.UntrackedEntries, entry.Path)
+		case porcelain.KindModified, porcelain.KindAdded, porcelain.KindDeleted, porcelain.KindRenamed:
 		}
 	}
 	if at.Owner.Kind == domainowner.KindRepo {

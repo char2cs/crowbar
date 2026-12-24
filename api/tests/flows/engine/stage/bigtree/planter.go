@@ -18,6 +18,7 @@ const (
 	LooseToken    = "crowbar-loose-needle"
 	HiddenName    = "scratch/toolcache/entry.txt"
 	HiddenToken   = "crowbar-hidden-needle"
+	LogName       = "logs/only.bak00"
 	ignoreName    = ".gitignore"
 	selfIgnore    = "scratch/toolcache/.gitignore"
 	groupSize     = 100
@@ -55,6 +56,7 @@ func PlantUntracked(dir string) error {
 	return write(dir, map[string]string{
 		LooseName:  LooseToken + "\n",
 		HiddenName: HiddenToken + "\n",
+		LogName:    "ignored\n",
 		selfIgnore: "*\n",
 	})
 }

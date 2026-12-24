@@ -28,6 +28,18 @@ func (f files) ReadFile(path string) (
 	return content, missing(err)
 }
 
+func (f files) Exists(path string) (
+	exists bool,
+	err error,
+) {
+	exists, err = f.source.Exists(path)
+	err = missing(err)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	return exists, err
+}
+
 func missing(err error) error {
 	var failure problem.Error
 	if errors.As(err, &failure) && failure.Kind == problem.KindNotFound {

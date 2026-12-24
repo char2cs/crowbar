@@ -117,28 +117,31 @@ func TestCollectCheckoutAnchorsNestedPatternsAndSkipsIgnoredDirectories(t *testi
 			want:  []string{"build/"},
 		},
 		{
-			name:    "a folder that ignores itself is hidden",
+			name:    "a folder that ignores itself gives its own patterns",
 			ignored: []string{"scratch/venv/", "other.txt"},
-			files:   map[string]string{".gitignore": "*.log\n"},
-			want:    []string{"*.log", "/scratch/venv/"},
+			files:   map[string]string{".gitignore": "*.log\n", "scratch/venv/.gitignore": "*\n"},
+			want:    []string{"*.log", "/scratch/venv/**/*"},
 		},
 		{
-			name:    "an ignored folder a pattern covers adds nothing",
+			name:    "a folder that only holds ignored files adds nothing",
+			ignored: []string{"logs/", "only/"},
+			files:   map[string]string{".gitignore": "*.log\n", "logs/a.log": "", "only/venv/.gitignore": "*\n"},
+			want:    []string{"*.log"},
+		},
+		{
+			name:    "an ignored folder a pattern covers is not read",
 			ignored: []string{"build/", "web/dist/", "web/dist/deeper/", "node_modules/"},
-			files:   map[string]string{".gitignore": "build/\nnode_modules\n", "web/.gitignore": "/dist\n"},
-			want:    []string{"build/", "node_modules", "/web/dist"},
+			files: map[string]string{
+				".gitignore": "build/\nnode_modules\n", "web/.gitignore": "/dist\n",
+				"build/.gitignore": "a\n", "web/dist/.gitignore": "b\n", "web/dist/deeper/.gitignore": "c\n", "node_modules/.gitignore": "d\n",
+			},
+			want: []string{"build/", "node_modules", "/web/dist"},
 		},
 		{
-			name:    "a folder a negation takes back is hidden again",
+			name:    "a folder a negation takes back is read",
 			ignored: []string{"keep/"},
-			files:   map[string]string{".gitignore": "keep\n!keep\n"},
-			want:    []string{"keep", "!keep", "/keep/"},
-		},
-		{
-			name:    "a name with glob marks is taken literally",
-			ignored: []string{"app/[id]/"},
-			files:   map[string]string{},
-			want:    []string{`/app/\[id\]/`},
+			files:   map[string]string{".gitignore": "keep\n!keep\n", "keep/.gitignore": "*\n"},
+			want:    []string{"keep", "!keep", "/keep/**/*"},
 		},
 	}
 	for _, test := range tests {
@@ -153,7 +156,7 @@ func TestCollectRepoReadsTheExcludeFileFirst(t *testing.T) {
 	if got := w.Patterns[ignorefile.RepoKey]; got[0] != "secret" || got[1] != "*.log" {
 		t.Fatalf("patterns = %q", got)
 	}
-	want := []string{ignorefile.RepoRoot, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(glob)**/.gitignore"}
+	want := []string{ignorefile.RepoRoot, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ":(glob)**/.gitignore", ":(glob).gitmodules"}
 	if len(w.Discoveries) != 1 || !slices.Equal(w.Discoveries[0], want) {
 		t.Fatalf("discoveries = %q, want %q", w.Discoveries, want)
 	}

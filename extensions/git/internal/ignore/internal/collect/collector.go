@@ -2,11 +2,9 @@ package collect
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 	"path"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/ignore/internal/match"
@@ -17,11 +15,6 @@ const (
 	gitDir        = ".git"
 	ignoreFile    = ".gitignore"
 	excludeFile   = "info/exclude"
-	nulFlag       = "-z"
-	cachedFlag    = "--cached"
-	pathsMark     = "--"
-	ignoreFiles   = ":(glob)**/.gitignore"
-	nulSeparator  = "\x00"
 	commentMark   = "#"
 	lineTrim      = "\r "
 	keepGit       = "!/.git/"
@@ -43,25 +36,30 @@ func Collect(
 	patterns []string,
 	err error,
 ) {
-	c := &collector{files: files, root: checkout.Root}
+	c := &collector{files: files, root: checkout.Root, covered: map[string]bool{}}
 	if checkout.Kind == listing.KindRepo {
 		if err = c.read(filepath.Join(checkout.Root, gitDir, excludeFile), ""); err != nil {
 			return nil, err
 		}
 	}
-	if err = c.readListed(runner); err != nil {
+	if err = c.readListed(runner, checkout.UntrackedEntries); err != nil {
 		return nil, err
 	}
-	c.hide(checkout.IgnoredEntries)
+	if err = c.readIgnored(checkout.IgnoredEntries); err != nil {
+		return nil, err
+	}
 	return append(c.patterns, keepGit, keepGitInside), nil
 }
 
-func (c *collector) readListed(runner Runner) error {
-	out, err := runner.Run(c.root, lsFilesOp, nulFlag, cachedFlag, othersFlag, standardFlag, pathsMark, ignoreFiles)
+func (c *collector) readListed(
+	runner Runner,
+	untracked []string,
+) error {
+	dirs, err := c.ignoreDirs(runner, untracked)
 	if err != nil {
-		return fmt.Errorf("ignore: ls-files %s: %w", c.root, err)
+		return err
 	}
-	for _, dir := range parentsFirst(out) {
+	for _, dir := range dirs {
 		if dir != "" && c.ignored(dir) {
 			continue
 		}
@@ -72,28 +70,6 @@ func (c *collector) readListed(runner Runner) error {
 	return nil
 }
 
-func parentsFirst(listed string) (dirs []string) {
-	for name := range strings.SplitSeq(listed, nulSeparator) {
-		if name == "" {
-			continue
-		}
-		dir := path.Dir(name)
-		if dir == "." {
-			dir = ""
-		}
-		dirs = append(dirs, dir)
-	}
-	slices.SortFunc(dirs, bySegments)
-	return slices.Compact(dirs)
-}
-
-func bySegments(
-	a string,
-	b string,
-) int {
-	return slices.Compare(strings.Split(a, match.RootMark), strings.Split(b, match.RootMark))
-}
-
 func (c *collector) ignored(dir string) bool {
 	parent := path.Dir(dir)
 	if parent != "." && c.ignored(parent) {
@@ -102,16 +78,17 @@ func (c *collector) ignored(dir string) bool {
 	return match.Ignored(c.patterns, dir)
 }
 
-func (c *collector) hide(entries []string) {
-	c.covered = map[string]bool{}
-	var hidden []string
+func (c *collector) readIgnored(entries []string) error {
 	for _, entry := range entries {
 		dir := strings.TrimSuffix(entry, match.RootMark)
-		if dir != entry && !c.settled(dir) {
-			hidden = append(hidden, match.RootMark+match.Literal(dir)+match.RootMark)
+		if dir == entry || c.settled(dir) {
+			continue
+		}
+		if err := c.read(filepath.Join(c.root, dir, ignoreFile), dir); err != nil {
+			return err
 		}
 	}
-	c.patterns = append(c.patterns, hidden...)
+	return nil
 }
 
 func (c *collector) settled(dir string) bool {

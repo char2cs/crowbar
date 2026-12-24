@@ -13,6 +13,7 @@ type World struct {
 	ListErr     error
 	PushErr     error
 	BadgeErr    error
+	Submodules  string
 	ReadErr     error
 	FileErr     error
 	Patterns    map[string][]string

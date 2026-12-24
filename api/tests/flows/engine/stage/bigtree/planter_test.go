@@ -76,6 +76,7 @@ func TestPlantUntrackedHidesOneFolderFromGit(t *testing.T) {
 	require.NoError(t, bigtree.PlantUntracked(dir))
 
 	require.FileExists(t, filepath.Join(dir, bigtree.LooseName))
+	require.FileExists(t, filepath.Join(dir, bigtree.LogName))
 	hidden, err := os.ReadFile(filepath.Join(dir, filepath.Dir(bigtree.HiddenName), ".gitignore"))
 	require.NoError(t, err)
 	require.Equal(t, "*\n", string(hidden))

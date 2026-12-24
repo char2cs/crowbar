@@ -8,7 +8,12 @@ import (
 	"strings"
 )
 
-const ignorePathspec = ":(glob)**/.gitignore"
+const (
+	ignorePathspec = ":(glob)**/.gitignore"
+	recurseFlag    = "--recurse-submodules"
+	modulesFile    = ".gitmodules"
+	selfIgnore     = "*\n"
+)
 
 func (w *World) ReadFile(target string) (
 	content []byte,
@@ -24,6 +29,18 @@ func (w *World) ReadFile(target string) (
 	return []byte(text), nil
 }
 
+func (w *World) Exists(target string) (
+	exists bool,
+	err error,
+) {
+	for name := range w.Files {
+		if name == target || strings.HasPrefix(name, target+"/") {
+			return true, w.FileErr
+		}
+	}
+	return false, w.FileErr
+}
+
 func (w *World) Run(
 	dir string,
 	args ...string,
@@ -34,6 +51,9 @@ func (w *World) Run(
 	call := append([]string{dir}, args...)
 	if slices.Contains(args, ignorePathspec) {
 		w.Discoveries = append(w.Discoveries, call)
+		if slices.Contains(args, recurseFlag) {
+			return w.Submodules, w.ReadErr
+		}
 		return w.ignoreFilesUnder(dir), w.ReadErr
 	}
 	w.ListCalls = append(w.ListCalls, call)
@@ -44,7 +64,9 @@ func (w *World) ignoreFilesUnder(dir string) string {
 	var listed strings.Builder
 	for _, name := range slices.Sorted(maps.Keys(w.Files)) {
 		rest, inside := strings.CutPrefix(name, dir+"/")
-		if !inside || path.Base(rest) != ".gitignore" || slices.Contains(strings.Split(rest, "/"), ".git") {
+		listable := path.Base(rest) == ".gitignore" || rest == modulesFile
+		hidden := w.Files[name] == selfIgnore || slices.Contains(strings.Split(rest, "/"), ".git")
+		if !inside || !listable || hidden {
 			continue
 		}
 		listed.WriteString(rest + "\x00")
