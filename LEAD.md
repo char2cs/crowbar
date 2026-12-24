@@ -10,3 +10,5 @@ Question on fault 6: yes, build it as described, as the last fault, on these ter
 Then see faults 1 to 6 in the app, one review by a fresh subagent, one fix round. Stay awake until 22:30 UTC.
 
 Lead note (20:19 UTC): change of plan by the owner: every finished fix goes into TONIGHT's build. Push each fix as soon as its own tests pass; what is on your branch at 20:27 UTC goes in. Nothing half done on the branch at that moment. Then stay awake for "COMMIT <hash>".
+
+Lead note (20:18 UTC): the reviewer confirms the open point on remove-repo-modal.tsx: Delete stays enabled while the name is not loaded or failed to load, so a repository can be deleted before its name shows. Disable it while label === undefined, test first; push by 20:27 UTC for tonight. 5f81c31e9f goes in too.
