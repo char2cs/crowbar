@@ -32,6 +32,7 @@ pub(crate) struct Followed {
     server: Rc<dyn editorview::LanguageServer>,
     pub(crate) told: Option<Subscription>,
     pub(crate) writes: PendingWrites,
+    pub(crate) gone: bool,
 }
 
 impl Followed {
@@ -53,6 +54,7 @@ impl Followed {
             server,
             told: None,
             writes: PendingWrites::default(),
+            gone: false,
         }
     }
 

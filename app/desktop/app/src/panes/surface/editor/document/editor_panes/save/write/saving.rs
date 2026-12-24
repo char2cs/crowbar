@@ -96,6 +96,7 @@ impl EditorPanes {
         if let Some(document) = self.document_of(pane, cx) {
             document.update(cx, |document, cx| document.mark_saved(text, cx));
         }
+        self.found(pane);
     }
 
     pub(crate) fn autosave(
@@ -103,7 +104,8 @@ impl EditorPanes {
         pane: &PaneId,
         cx: &App,
     ) {
-        if self.is_dirty(pane, cx) && self.untitled_chat(pane).is_none() {
+        let wanted = self.is_dirty(pane, cx) && !self.is_gone(pane);
+        if wanted && self.untitled_chat(pane).is_none() {
             self.write(pane, cx);
         }
     }

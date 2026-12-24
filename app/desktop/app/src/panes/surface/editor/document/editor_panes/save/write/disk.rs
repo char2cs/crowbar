@@ -60,12 +60,15 @@ impl EditorPanes {
         let Some(followed) = panes.get_mut(pane) else {
             return false;
         };
-        let clean = followed.document(cx).is_some_and(|document| {
+        let unmoved = followed.document(cx).filter(|document| {
             let document = document.read(cx);
-            document.save_mark() == since && !document.is_dirty(cx)
+            document.save_mark() == since
         });
-        if !clean {
+        let Some(document) = unmoved else {
             return false;
+        };
+        if document.read(cx).is_dirty(cx) {
+            return !std::mem::replace(&mut followed.gone, true);
         }
         followed.phase = PanePhase::Unavailable(failure);
         true
@@ -86,11 +89,29 @@ impl EditorPanes {
         (pane, read): (&PaneId, (&str, SaveMark)),
         cx: &mut App,
     ) -> DiskTake {
+        self.found(pane);
         let Some(document) = self.document_of(pane, cx) else {
             self.keep_for_draw(pane, read.0);
             return DiskTake::Kept;
         };
         document.update(cx, |document, cx| document.take_disk_text(read, cx))
+    }
+
+    pub(crate) fn is_gone(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let panes = self.panes.borrow();
+        panes.get(pane).is_some_and(|followed| followed.gone)
+    }
+
+    pub(super) fn found(
+        &self,
+        pane: &PaneId,
+    ) {
+        if let Some(followed) = self.panes.borrow_mut().get_mut(pane) {
+            followed.gone = false;
+        }
     }
 
     fn keep_for_draw(
@@ -223,6 +244,31 @@ mod tests {
             return false;
         };
         window.update(|_, cx| panes.disk_missing((&pane, failure, since), cx))
+    }
+
+    #[gpui::test]
+    fn an_edited_file_gone_from_disk_says_so_and_is_not_saved_on_its_own(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let Opened {
+            panes,
+            heard,
+            window,
+            ..
+        } = opened(&documents, cx);
+        window.simulate_input("x");
+        window.run_until_parked();
+        while heard.try_recv().is_ok() {}
+        assert!(gone_and_heard(&documents, (&panes, &heard), window), "told");
+        let pane = PaneId::new(PANE).unwrap();
+        assert!(panes.is_gone(&pane));
+        window.update(|_, cx| panes.autosave(&pane, cx));
+        assert_eq!(documents.writes(), [], "nothing recreates it unasked");
+        window.update(|window, cx| panes.save(&pane, window, cx));
+        assert_eq!(documents.writes().len(), 1, "an asked save does");
     }
 
     #[gpui::test]
