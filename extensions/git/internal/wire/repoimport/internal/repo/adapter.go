@@ -19,6 +19,11 @@ func (r Adapter) TopLevel(dir string) (
 	return strings.TrimSpace(result.Stdout), true, nil
 }
 
+func (r Adapter) Bare(dir string) bool {
+	result, err := r.Git.Run(dir, "rev-parse", "--is-bare-repository")
+	return err == nil && strings.TrimSpace(result.Stdout) == "true"
+}
+
 func (r Adapter) Verify(
 	repo string,
 	rev string,

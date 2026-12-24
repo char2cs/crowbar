@@ -6,6 +6,7 @@ type Repos interface {
 		found bool,
 		err error,
 	)
+	Bare(dir string) bool
 	Verify(
 		repo string,
 		rev string,

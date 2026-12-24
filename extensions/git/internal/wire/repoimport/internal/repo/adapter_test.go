@@ -153,3 +153,12 @@ func TestHeadRef(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) { checkHeadRef(t, tc) })
 	}
 }
+
+func TestBareIsWhatGitSaysItIs(t *testing.T) {
+	for output, want := range map[string]bool{"true\n": true, "false\n": false, "": false} {
+		deps := wire.NewDeps(depsOf(&runner{result: cli.Result{Stdout: output}}, lister{}))
+		if got := deps.Repos.Bare("/work/app"); got != want {
+			t.Fatalf("Bare with %q = %v, want %v", output, got, want)
+		}
+	}
+}

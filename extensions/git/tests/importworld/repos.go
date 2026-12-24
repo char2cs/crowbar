@@ -13,6 +13,10 @@ func (w *World) TopLevel(dir string) (
 	return top, found, w.TopErr
 }
 
+func (w *World) Bare(dir string) bool {
+	return dir == w.BarePath
+}
+
 func (w *World) Verify(
 	_ string,
 	rev string,

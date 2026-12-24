@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"slices"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
@@ -234,6 +236,9 @@ func (s *reconciliation) Refresh(
 		}
 	}
 	worktrees, err := s.deps.Git.Worktrees(source.Owner.Root)
+	if problem.IsMissing(err) {
+		return errors.Join(failures...)
+	}
 	if err != nil {
 		return errors.Join(append(failures, fmt.Errorf("folder: worktrees %s: %w", source.Owner.Root, err))...)
 	}

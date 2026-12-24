@@ -114,7 +114,7 @@ func TestHeldBranchesBecomePlaceholders(t *testing.T) {
 		{
 			name:   "held outside the space",
 			holder: checkout.Holder{Kind: checkout.HeldByExternal, Path: "/home/u/other"},
-			state:  record.State{Phase: record.PhaseFailed, Detail: "held outside this Space"},
+			state:  record.State{Phase: record.PhaseFailed, Detail: "held outside this Space, at /home/u/other"},
 			items:  []rowaction.State{},
 		},
 		{

@@ -48,6 +48,9 @@ func WorkAtRisk(counts string) Error {
 }
 
 func IsMissing(err error) bool {
+	if err == nil {
+		return false
+	}
 	if errors.Is(err, fs.ErrNotExist) {
 		return true
 	}

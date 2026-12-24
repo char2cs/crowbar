@@ -119,7 +119,7 @@ func TestDetachRefusesWhatItMustNotTouch(t *testing.T) {
 			name:       "a holder outside the Space",
 			row:        heldKey,
 			holder:     checkout.Holder{Kind: checkout.HeldByExternal, Path: "/home/u/other"},
-			wantReason: "held outside this Space",
+			wantReason: "held outside this Space, at /home/u/other",
 			wantKind:   problem.KindFailed,
 		},
 		{
