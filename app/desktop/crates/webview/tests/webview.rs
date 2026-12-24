@@ -10,7 +10,7 @@ fn main() -> Result<(), String> {
 fn main() {}
 
 #[cfg(target_os = "macos")]
-#[path = "support/alert_level.rs"]
+#[path = "dialogs/alert_level.rs"]
 mod alert_level;
 
 #[cfg(target_os = "macos")]
