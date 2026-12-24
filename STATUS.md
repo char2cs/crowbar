@@ -1,3 +1,3 @@
-WORKING faults 1-3 (footer): causes read, taking before screenshots
-2026-12-24T15:20:16Z
+WORKING fault 3 (imported/protected glyphs); faults 1-2 committed
+2026-12-24T15:32:46Z
 
