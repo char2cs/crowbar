@@ -46,7 +46,7 @@ impl Sidebar {
             .debug_selector(|| "space-button".into())
             .relative()
             .flex()
-            .flex_none()
+            .min_w_0()
             .max_w_full()
             .h(px(HEIGHT))
             .overflow_hidden()

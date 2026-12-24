@@ -33,6 +33,7 @@
     {
       "id": "git.review-post",
       "origin": "user",
+      "threadId": "{folder.thread}",
       "values": {
         "workspace": "{folder.thread}",
         "filePath": "README.md",

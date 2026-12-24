@@ -19,3 +19,9 @@ export function pickForDraft(draftId: string, change: Partial<DraftPick>): void 
 export function forgetDraftPick(draftId: string): void {
   useDraftPickStore.setState({ [draftId]: undefined })
 }
+
+export function moveDraftPick(from: string, to: string): void {
+  const moved = useDraftPickStore.getState()[from]
+  if (!moved) return
+  useDraftPickStore.setState({ [to]: moved, [from]: undefined })
+}
