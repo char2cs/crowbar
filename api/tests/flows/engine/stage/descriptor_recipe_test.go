@@ -31,6 +31,12 @@ func TestInstallDescriptors(t *testing.T) {
 			want:   map[string]any{"id": "derived", "display_name": "Plain", "events": map[string]any{"keep": map[string]any{"out": "prompt"}}},
 		},
 		{
+			name:   "a dotted key sets a nested value",
+			recipe: "from: base.yaml\nset: {events.keep.out: reply}\nremove: [events.drop]\n",
+			base:   baseDescriptor,
+			want:   map[string]any{"id": "derived", "display_name": "Acme", "events": map[string]any{"keep": map[string]any{"out": "reply"}}},
+		},
+		{
 			name:    "missing key to remove",
 			recipe:  "from: base.yaml\nremove: [events.gone]\n",
 			base:    baseDescriptor,
