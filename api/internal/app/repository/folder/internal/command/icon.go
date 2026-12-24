@@ -88,11 +88,11 @@ func (w *Writer) collect(
 	ctx context.Context,
 	refs []string,
 ) {
-	for _, ref := range refs {
-		err := w.blobs.Collect(ctx, ref)
-		if err != nil {
-			slog.WarnContext(ctx, "folder: collect icon blob", "ref", ref, "err", err)
-		}
+	if len(refs) == 0 {
+		return
+	}
+	if err := w.blobs.Collect(ctx, refs...); err != nil {
+		slog.WarnContext(ctx, "folder: collect icon blobs", "refs", refs, "err", err)
 	}
 }
 
