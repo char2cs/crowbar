@@ -648,6 +648,10 @@
   background: color-mix(in srgb, var(--rv-tray) 20%, transparent);
 }
 
+.rv-thread > .rv-composer {
+  margin: 8px 12px;
+}
+
 .rv-thread-carded {
   width: 100%;
   max-width: none;

@@ -1,6 +1,5 @@
 import type { CSSProperties } from 'react'
-
-const PAGE_ROOT = '.rv-root'
+import { pageRoot } from './page-root'
 
 export interface MenuPlace {
   host: HTMLElement
@@ -12,7 +11,7 @@ export function menuPlaceAt(trigger: HTMLElement): MenuPlace {
   const fromRight = document.documentElement.clientWidth - right
   const isUpperHalf = bottom < window.innerHeight / 2
   return {
-    host: trigger.closest<HTMLElement>(PAGE_ROOT) ?? document.body,
+    host: pageRoot(),
     style: isUpperHalf
       ? { top: bottom, right: fromRight }
       : { bottom: window.innerHeight - top, right: fromRight },
