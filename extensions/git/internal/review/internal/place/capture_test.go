@@ -55,13 +55,24 @@ func TestALongLineIsMatchedByAllOfItNotByItsBeginning(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			anchor := place.Capture(place.Lines(longRows("a", "b", "c", "d")), 3, 3)
-
-			got, ok := place.Find(place.NewIndex(tc.after), *anchor, 3)
-
-			if ok != tc.found || got != tc.line {
-				t.Fatalf("got %d %v, want %d %v", got, ok, tc.line, tc.found)
-			}
+			requireFound(t, longRows("a", "b", "c", "d"), tc.after, tc.line, tc.found)
 		})
+	}
+}
+
+func requireFound(
+	t *testing.T,
+	before string,
+	after string,
+	line int,
+	found bool,
+) {
+	t.Helper()
+	anchor := place.Capture(place.Lines(before), 3, 3)
+
+	got, ok := place.Find(place.NewIndex(after), *anchor, 3)
+
+	if ok != found || got != line {
+		t.Fatalf("got %d %v, want %d %v", got, ok, line, found)
 	}
 }
