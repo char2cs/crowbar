@@ -1,5 +1,5 @@
-WORKING conditional write: steps 1-4 and retargeting a-c pushed; next step 5 (drafts keep their version), then 6
-2026-12-24T22:02Z
+WORKING review fixes: 1-4 pushed (7b4070135); now 5 and 6 (about 22:25), then step 5 (about 22:40), then step 6 seen in the app (about 22:50). The 22:28 due time will not be met for steps 5 and 6
+2026-12-24T22:18Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
