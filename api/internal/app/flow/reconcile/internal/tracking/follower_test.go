@@ -405,3 +405,15 @@ func TestUnrelatedFactsTouchNothing(t *testing.T) {
 	assert.Empty(t, r.decorations.deleted)
 	assert.Empty(t, r.folders.detached)
 }
+
+func (f *fakeOperations) Settle(
+	ctx context.Context,
+	id string,
+	act func(domainoperation.Operation) error,
+) error {
+	op, err := f.Get(ctx, id)
+	if err != nil || op == nil {
+		return err
+	}
+	return act(*op)
+}
