@@ -3,20 +3,21 @@ use gpui_kit::component::input::EditorState;
 
 use crate::document::fold_breaks;
 
-pub(crate) fn paste_folded(
-    state: &Entity<EditorState>,
+pub(crate) fn fold_clipboard(
+    writable: Option<&Entity<EditorState>>,
     clipboard: &ClipboardItem,
     (window, cx): (&mut Window, &mut App),
 ) -> bool {
-    if !state.focus_handle(cx).is_focused(window) {
+    if !writable.is_some_and(|state| state.focus_handle(cx).is_focused(window)) {
         return false;
     }
     let Some(text) = clipboard.text().filter(|text| text.contains('\r')) else {
         return false;
     };
-    let folded = fold_breaks(&text);
-    state.update(cx, |state, cx| state.replace(folded, window, cx));
-    true
+    cx.write_to_clipboard(ClipboardItem::new_string(fold_breaks(&text)));
+    let kept = clipboard.clone();
+    cx.defer(move |cx| cx.write_to_clipboard(kept));
+    false
 }
 
 #[cfg(test)]
@@ -49,6 +50,25 @@ mod tests {
             press(keys, window);
             let shown = window.read(|cx| (view.read(cx).text(cx), document.read(cx).is_dirty(cx)));
             assert_eq!(shown, (written.to_owned(), dirty), "{disk:?} {clipboard:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn each_caret_takes_its_own_line_and_the_clipboard_is_kept(cx: &mut TestAppContext) {
+        for (disk, clipboard) in [("a\nb\n", "x\r\ny"), ("a\r\nb\r\n", "x\ry")] {
+            let (view, window) = opened((disk, None), Access::Editable, cx);
+            window.update(|window, cx| window.focus(&view.read(cx).focus_handle(cx), cx));
+            view.update(window, |view, cx| view.select_all_of(&[0..0, 2..2], cx));
+            window.write_to_clipboard(ClipboardItem::new_string(clipboard.to_owned()));
+            press("@input::Paste", window);
+            let written = window.read(|cx| view.read(cx).text(cx));
+            assert_eq!(
+                written,
+                disk.replace('a', "xa").replace('b', "yb"),
+                "{clipboard:?}"
+            );
+            let kept = window.read(|cx| cx.read_from_clipboard().and_then(|item| item.text()));
+            assert_eq!(kept.as_deref(), Some(clipboard), "{disk:?}");
         }
     }
 
