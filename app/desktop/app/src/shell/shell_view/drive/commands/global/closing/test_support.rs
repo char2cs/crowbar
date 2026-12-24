@@ -48,6 +48,7 @@ fn unsaved_draft() -> editor::Draft {
         text: "typed".to_owned(),
         saved_text: "saved".to_owned(),
         detached: false,
+        version: None,
     }
 }
 

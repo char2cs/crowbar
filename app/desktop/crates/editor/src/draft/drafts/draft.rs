@@ -8,6 +8,8 @@ pub struct Draft {
     pub saved_text: String,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub detached: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
 }
 
 impl Draft {
@@ -34,6 +36,7 @@ mod tests {
             text: text.to_owned(),
             saved_text: saved_text.to_owned(),
             detached: false,
+            version: None,
         }
     }
 

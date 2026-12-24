@@ -64,6 +64,7 @@ mod tests {
             text: "typed".to_owned(),
             saved_text: String::new(),
             detached: false,
+            version: None,
         };
         let cases = [
             (read_with(Some(typed)), true),
