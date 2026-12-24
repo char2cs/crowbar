@@ -280,12 +280,12 @@ describe('finishDraftThread', () => {
 })
 
 describe('the draft a thread was started from', () => {
-  it('gives its text to the new chat at once, so the next one there starts blank', () => {
+  it('keeps its text while the thread is only being shown', () => {
     writeDraft(held.draftId, 'typed')
     seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
     showSentThread(held, 'c1', { text: '', presentation: 'terminal' })
-    expect(readDraft('c1')).toBe('typed')
-    expect(readDraft(held.draftId)).toBe('')
+    expect(readDraft(held.draftId)).toBe('typed')
+    expect(readDraft('c1')).toBe('')
   })
 })
 

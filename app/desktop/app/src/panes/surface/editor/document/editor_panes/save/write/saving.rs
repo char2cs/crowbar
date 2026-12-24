@@ -16,6 +16,24 @@ const LOCKED_REASON: &str = "Create or switch to a child workspace to edit files
 const SEALED_TITLE: &str = "File not saved";
 
 impl EditorPanes {
+    pub(super) fn waiting_on(
+        &self,
+        writer: &PaneId,
+    ) -> Vec<PaneId> {
+        let ended = self.writes.borrow_mut().remove(writer);
+        let mut waiting = ended.map_or_default(PendingWrites::into_waiting);
+        waiting.retain(|pane| self.contains(pane));
+        waiting
+    }
+
+    pub(crate) fn is_writing(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let writes = self.writes.borrow();
+        writes.contains_key(pane) || writes.values().any(|write| write.waits(pane))
+    }
+
     pub(crate) fn save(
         &self,
         pane: &PaneId,
