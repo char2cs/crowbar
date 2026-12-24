@@ -32,7 +32,7 @@ func TestNewQueryFlowsSharesTheSession(t *testing.T) {
 		state,
 		s.calls,
 		flow.NewWorktreeFlows(s.ports, s.core, state),
-		flow.NewRecordFlows(s.ports, s.core, state, s.calls),
+		flow.NewRecordFlows(s.ports, s.core, state),
 	)
 	base, err := queries.Refs.Base(invocation.Call{FolderKey: key, CWD: world.WorktreePath(key)})
 	if err != nil {

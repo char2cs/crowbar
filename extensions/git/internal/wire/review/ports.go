@@ -13,5 +13,4 @@ type Ports struct {
 	Avatars port.Avatars
 	Clock   port.Clock
 	Names   Names
-	Files   port.Files
 }

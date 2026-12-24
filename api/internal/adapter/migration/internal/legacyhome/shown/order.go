@@ -17,7 +17,7 @@ const (
 
 func (s sidebar) rank() {
 	threads := s.chatRows()
-	rows := append(s.hungAfter(s.nodeRows(), threads), threads...)
+	rows := append(s.listedAfterThreads(s.nodeRows(), threads), threads...)
 	slices.SortFunc(rows, compareRows)
 	next := map[string]int{}
 	for _, r := range rows {
@@ -26,7 +26,7 @@ func (s sidebar) rank() {
 	}
 }
 
-func (s sidebar) hungAfter(
+func (s sidebar) listedAfterThreads(
 	rows []row,
 	threads []row,
 ) []row {
@@ -35,8 +35,8 @@ func (s sidebar) hungAfter(
 		byID[t.id] = t
 	}
 	for i, r := range rows {
-		top, hung := byID[s.hung[r.id]]
-		if !hung {
+		top, after := byID[s.listedAfter[r.id]]
+		if !after {
 			continue
 		}
 		top.afterOrder, top.afterKind, top.afterID = r.order, r.kind, r.id
@@ -52,7 +52,7 @@ func (s sidebar) nodeRows() (
 	for id, n := range s.nodes {
 		r := row{id: id, order: n.Order, rank: func(at int) { n.Order = at }}
 		if f, folder := s.folders[id]; folder {
-			ground := cmp.Or(f.RepositoryID, f.HomeID, s.homeFor(id))
+			ground := cmp.Or(f.RepositoryID, f.HomeID)
 			r.kind, r.level = folderKind, s.levelOf(n.ParentID, ground)
 			rows = append(rows, r)
 			continue

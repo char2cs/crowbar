@@ -70,6 +70,13 @@ impl ShellView {
         self.state.adopt_unowned();
         self.rearrange_loaded(cx);
         self.show_active_space(cx);
+        self.notify_dialogs(cx);
+    }
+
+    fn notify_dialogs(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) {
         if let Some(dialog) = &self.remote_folders {
             dialog.update(cx, |_, cx| cx.notify());
         }
@@ -101,7 +108,7 @@ impl ShellView {
             DataOutcome::CopyText(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
             DataOutcome::NameRow { row, name } => self.name_new_row((row, &name), window, cx),
             DataOutcome::Failed(reason) => self.report_failed_command(reason, cx),
-            DataOutcome::Noted(text) => self.tell_noted(text, cx),
+            DataOutcome::Noted(text) => self.show_note(text, cx),
             DataOutcome::Refused { title, reason } => self.show_refusal(title, reason, cx),
             DataOutcome::Alert { title, message } => show_alert((title, message), window, cx),
             DataOutcome::FileMoved(moved) => self.file_moved(&moved, cx),

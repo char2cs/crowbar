@@ -9,13 +9,11 @@ type Folders interface {
 		folders []spec.Folder,
 		err error,
 	)
-	Upsert(
-		spec spec.Spec,
-		expectedRev *uint64,
-	) (
-		folder spec.Folder,
-		err error,
-	)
+	Move(
+		space string,
+		key string,
+		parent string,
+	) error
 	Remove(
 		space string,
 		key string,

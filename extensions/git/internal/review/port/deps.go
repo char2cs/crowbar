@@ -12,5 +12,4 @@ type Deps struct {
 	Avatars Avatars
 	Clock   Clock
 	Minter  Minter
-	Files   Files
 }

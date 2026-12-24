@@ -12,10 +12,6 @@ type Service interface {
 		threads []discussion.Thread,
 		err error,
 	)
-	Placed(owner string) (
-		threads []discussion.Thread,
-		err error,
-	)
 	Post(
 		owner string,
 		in discussion.PostInput,

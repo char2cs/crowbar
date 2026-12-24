@@ -11,10 +11,12 @@ function modeWords(mode: string): string {
 }
 
 export function FileModeNote({ prevMode, mode }: { prevMode?: string; mode?: string }) {
-  if (!prevMode || !mode || prevMode === mode) return null
+  const known = Boolean(prevMode && mode)
+  if (!known || prevMode === mode) return null
+  const sentence = `Mode changed from ${modeWords(prevMode ?? '')} to ${modeWords(mode ?? '')}`
   return (
-    <span className="rv-muted rv-clips">
-      Mode changed from {modeWords(prevMode)} to {modeWords(mode)}
+    <span className="rv-muted rv-clips" title={sentence}>
+      {sentence}
     </span>
   )
 }
