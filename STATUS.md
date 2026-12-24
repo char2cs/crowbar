@@ -1,2 +1,2 @@
-WORKING engine build; designing faults 1-5
-2026-12-24T15:39:39Z
+WORKING fault 1 (engine and app built; writing failing test)
+2026-12-24T15:51:24Z
