@@ -11,10 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/harness"
 )
 
-const (
-	loadWorkers = 4
-	loadPace    = time.Second
-)
+const loadWorkers = 4
 
 type Load struct {
 	Flow    harness.Flow
@@ -25,8 +22,9 @@ type Load struct {
 
 func NewLoad(
 	flow harness.Flow,
+	every time.Duration,
 ) Load {
-	return Load{Flow: flow, Cycles: cycle.Mix(), Workers: loadWorkers, Every: loadPace}
+	return Load{Flow: flow, Cycles: cycle.Mix(), Workers: loadWorkers, Every: every}
 }
 
 func (l Load) Run(
