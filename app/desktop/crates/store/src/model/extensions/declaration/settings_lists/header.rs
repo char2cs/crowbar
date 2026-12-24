@@ -1,4 +1,4 @@
-use settings::{Line, Record, RecordAction, Tone};
+use settings::{Confirm, Line, Record, RecordAction, Tone};
 
 use crate::extensions::declaration::settings_lists::overview::{identity, switch, update_line};
 use crate::extensions::declaration::settings_lists::{REVIEW, UNINSTALL};
@@ -6,6 +6,7 @@ use crate::extensions::declaration::views::keychain::Keychain;
 use crate::extensions::declaration::views::row::Row;
 
 const BUNDLED: &str = "git";
+const UNINSTALL_LABEL: &str = "Uninstall";
 const LEFT_OUT_OF_HERMES: &str =
     "Not given to Hermes agents: Hermes takes at most 15 extensions with tools";
 
@@ -47,7 +48,14 @@ fn with_review(
 }
 
 fn uninstall(row: &Row) -> RecordAction {
-    let action = RecordAction::new(UNINSTALL, "trash", "Uninstall").labelled("Uninstall");
+    let confirm = Confirm::new(
+        format!("Uninstall {}?", row.name),
+        "Its settings, stored data and secrets are deleted. This cannot be undone.",
+        UNINSTALL_LABEL,
+    );
+    let action = RecordAction::new(UNINSTALL, "trash", UNINSTALL_LABEL)
+        .labelled(UNINSTALL_LABEL)
+        .confirm(confirm);
     if row.enabled() {
         return action.disabled();
     }
@@ -74,6 +82,20 @@ mod tests {
             let action = record.offered_action().map(RecordAction::is_disabled);
             assert_eq!(action, disabled, "{}", extension.id);
         }
+    }
+
+    fn uninstall_asks_first_and_says_what_goes() {
+        let record = header(&row("dw", RunState::Running)).remove(0);
+        let action = record.offered_action().cloned();
+        let expected = RecordAction::new(UNINSTALL, "trash", "Uninstall")
+            .labelled("Uninstall")
+            .confirm(Confirm::new(
+                "Uninstall DW?",
+                "Its settings, stored data and secrets are deleted. This cannot be undone.",
+                "Uninstall",
+            ))
+            .disabled();
+        assert_eq!(action, Some(expected));
     }
 
     fn keychain_lines(needs_one: &Row) -> Vec<String> {
@@ -136,7 +158,8 @@ mod tests {
         assert_eq!(record.flags(), []);
     }
 
-    const CASES: [fn(); 5] = [
+    const CASES: [fn(); 6] = [
+        uninstall_asks_first_and_says_what_goes,
         an_extension_left_out_of_hermes_is_warned_about,
         a_waiting_update_offers_review_and_keeps_the_switch,
         uninstall_is_absent_for_git_and_disabled_while_an_extension_is_on,

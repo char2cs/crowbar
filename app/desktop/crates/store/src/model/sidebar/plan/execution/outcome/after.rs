@@ -11,6 +11,7 @@ pub(crate) enum After {
     OpenDraft(crate::model::live::DraftThread),
     ComposeChat(crate::model::live::DraftThread),
     Reveal(String),
+    MoveFile(crate::model::live::FileMove),
     SelectProject(String),
     NameFolder {
         id: String,
@@ -37,6 +38,17 @@ impl After {
             },
             other => other,
         }
+    }
+
+    pub(crate) fn move_file(
+        thread: &str,
+        (from, to): (&str, &str),
+    ) -> Self {
+        Self::MoveFile(crate::model::live::FileMove {
+            thread: thread.to_owned(),
+            from: from.to_owned(),
+            to: to.to_owned(),
+        })
     }
 
     pub(crate) fn open_chat(

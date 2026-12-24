@@ -1,9 +1,12 @@
-use gpui::{AnyElement, Context, IntoElement, Window};
-use sidebar::ProjectId;
+use std::time::Instant;
+
+use gpui::{AnyElement, App, Context, IntoElement, Window, px};
+use sidebar::{ProjectId, RowId};
 use ui::Motion;
 
-use crate::panels::chats::visible::Frame;
+use crate::panels::chats::tree::reveal::bring_into_view;
 use crate::panels::chats::visible::region::{self, Region};
+use crate::panels::chats::visible::{Frame, ShownRows};
 use crate::panels::{Extents, VirtualRows};
 use crate::sidebar::{ROW_PITCH, Sidebar};
 
@@ -32,21 +35,16 @@ impl Sidebar {
         if self.lists.folds.is_moving(time) {
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
-        self.follow_arrival(project, time, cx);
+        let wanted = self.take_revealed(project, time, cx);
         let held = self.lists.folds.closing(time.0, time.1);
         let shown = self.shown_rows(project, held)?;
-        let mut regions: Vec<Region> = self
-            .lists
-            .folds
-            .running(time)
-            .filter_map(|running| Region::of(&shown, running))
-            .collect();
-        regions.sort_by_key(|region| region.first);
+        let regions = self.regions(&shown, time);
         let extents = Extents::Uniform {
             pitch: ROW_PITCH,
             count: shown.lines(),
         };
         let extents = trimmed(extents, region::trim(&regions));
+        let line = wanted.and_then(|id| line_of(&shown, &id));
         let frame = Frame {
             shown,
             regions,
@@ -55,8 +53,55 @@ impl Sidebar {
             current: self.data.current_chat(),
         };
         let build = cx.processor(move |this, range, _, cx| this.window_lines(&frame, range, cx));
-        Some(VirtualRows::new(extents, build).into_any_element())
+        let rows = VirtualRows::new(extents, build);
+        let Some(line) = line else {
+            return Some(rows.into_any_element());
+        };
+        Some(self.revealing(rows, project, line).into_any_element())
     }
+
+    fn regions(
+        &self,
+        shown: &ShownRows,
+        time: (Instant, Motion),
+    ) -> Vec<Region> {
+        let running = self.lists.folds.running(time);
+        let mut regions: Vec<Region> = running
+            .filter_map(|running| Region::of(shown, running))
+            .collect();
+        regions.sort_by_key(|region| region.first);
+        regions
+    }
+
+    fn revealing(
+        &mut self,
+        rows: VirtualRows,
+        project: &ProjectId,
+        line: usize,
+    ) -> VirtualRows {
+        let handle = self.scrolls.of_space(project);
+        let into = px(ROW_PITCH) * line;
+        rows.on_placed(move |top, view, window, cx| {
+            let moved = bring_into_view(&handle, (top + into, view));
+            moved.then(|| draw_again(window, cx));
+        })
+    }
+}
+
+fn draw_again(
+    window: &Window,
+    cx: &mut App,
+) {
+    let drawn = window.current_view();
+    cx.defer(move |cx| cx.notify(drawn));
+}
+
+fn line_of(
+    shown: &ShownRows,
+    id: &RowId,
+) -> Option<usize> {
+    let at = shown.rows().iter().position(|row| &row.id == id)?;
+    shown.shown.position(at)
 }
 
 #[cfg(test)]
@@ -65,7 +110,7 @@ mod tests {
     use std::rc::Rc;
     use std::time::{Duration, Instant};
 
-    use sidebar::{Nesting, Row, RowKind};
+    use sidebar::{Nesting, OperationId, OperationPhase, Row, RowKind, SpaceOperation};
 
     use super::*;
     use crate::panels::Outcome;
@@ -205,6 +250,7 @@ mod tests {
         rows: Vec<Row>,
     ) {
         recorder.make_current("new");
+        sidebar.update(cx, |this, cx| this.reveal_row(&RowId::from("new"), cx));
         listed_in(recorder, sidebar, cx, rows);
     }
 
@@ -214,11 +260,6 @@ mod tests {
         cx: &mut gpui::VisualTestContext,
     ) {
         listed_in(recorder, sidebar, cx, threads(100));
-        sidebar.update(cx, |this, _| {
-            this.lists.arrivals = crate::panels::BySpace::default();
-        });
-        sidebar.update(cx, Sidebar::data_changed);
-        cx.run_until_parked();
         scroll_to(sidebar, cx, 0.0);
     }
 
@@ -259,6 +300,23 @@ mod tests {
             drawn(&sidebar, cx, "t99"),
             "it sits at the foot of the view"
         );
+    }
+
+    #[gpui::test]
+    fn a_thread_made_below_a_view_with_a_line_above_the_list_ends_in_view(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        met_at_start(&recorder, &sidebar, cx);
+        let project = sidebar.read_with(cx, |this, _| this.data.active_project());
+        let project = project.expect("an active space");
+        let failed = OperationPhase::Failed {
+            reason: "no".into(),
+        };
+        recorder.operation(
+            project.as_str(),
+            SpaceOperation::new(OperationId::from("op"), "Import".into(), failed),
+        );
+        made(&recorder, &sidebar, cx, with_new(100));
+        assert!(in_view(&sidebar, cx, "new"), "the whole row is in view");
     }
 
     #[gpui::test]
@@ -313,7 +371,6 @@ mod tests {
             vec![nested("box", RowKind::Folder, 0)],
         );
         sidebar.update(cx, |this, cx| {
-            this.lists.arrivals = crate::panels::BySpace::default();
             this.toggle_fold(&RowId::from("box"), cx);
         });
         cx.run_until_parked();
@@ -326,16 +383,15 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_row_listed_earlier_is_not_chased_when_it_is_chosen(cx: &mut TestAppContext) {
+    fn a_thread_made_elsewhere_is_left_alone_when_first_selected(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
         met_at_start(&recorder, &sidebar, cx);
         listed_in(&recorder, &sidebar, cx, with_new(100));
-        let mut rows = with_new(100);
-        rows.push(Row::new("later", RowKind::Chat, 1, "Later"));
-        listed_in(&recorder, &sidebar, cx, rows.clone());
         recorder.make_current("new");
-        listed_in(&recorder, &sidebar, cx, rows);
+        sidebar.update(cx, Sidebar::data_changed);
+        cx.run_until_parked();
         assert!(drawn(&sidebar, cx, "t0"), "the view has not moved");
+        assert!(!drawn(&sidebar, cx, "new"));
     }
 
     #[gpui::test]
@@ -351,7 +407,6 @@ mod tests {
         let read = Rc::clone(&time);
         sidebar.update(cx, |this, cx| {
             this.clock = Rc::new(move || read.get());
-            this.lists.arrivals = crate::panels::BySpace::default();
             this.toggle_fold(&RowId::from("box"), cx);
         });
         cx.run_until_parked();

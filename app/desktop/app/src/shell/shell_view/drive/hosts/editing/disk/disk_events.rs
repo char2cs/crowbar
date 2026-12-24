@@ -25,6 +25,20 @@ impl ShellView {
         }
     }
 
+    pub(crate) fn file_moved(
+        &mut self,
+        moved: &store::FileMove,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let editors = self.source.native().editors();
+        let commands = editors.retarget(self.state.layout(), moved, cx);
+        if commands.is_empty() {
+            return;
+        }
+        self.state.apply(commands);
+        self.refresh(cx);
+    }
+
     pub(crate) fn take_disk(
         &mut self,
         read: (&PaneId, (&str, editorview::SaveMark)),
@@ -39,9 +53,28 @@ impl ShellView {
         missing: (&PaneId, editor::OpenFailure, editorview::SaveMark),
         cx: &mut Context<'_, Self>,
     ) {
+        let pane = missing.0;
         if self.source.native().editors().disk_missing(missing, cx) {
+            self.tell_gone(pane, cx);
             self.refresh(cx);
         }
+    }
+
+    fn tell_gone(
+        &mut self,
+        pane: &PaneId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let editors = self.source.native().editors();
+        let name = editors
+            .file_name(pane)
+            .filter(|_| editors.is_dirty(pane, cx));
+        let Some(name) = name else {
+            return;
+        };
+        let said = ToastContent::new(ToastKind::Error, "Saving will create it again.")
+            .titled(format!("{name} is gone from disk"));
+        self.show_keyed(&format!("gone:{pane}"), (said, ToastLifetime::Auto), cx);
     }
 
     pub(super) fn disk_taken(

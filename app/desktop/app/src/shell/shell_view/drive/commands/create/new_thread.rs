@@ -23,10 +23,28 @@ impl ShellView {
         self.create_thread(Command::NewThread(project.clone()), cx);
     }
 
-    pub(crate) fn open_started_composers(&mut self) -> bool {
+    pub(crate) fn open_started_composers(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) -> bool {
         let data = &self.data;
-        self.state
-            .open_sent_composers(&|chat| data.chat_started(chat))
+        let made = self
+            .state
+            .open_sent_composers(&|chat| data.chat_started(chat));
+        for thread in &made {
+            self.reveal_made(thread, cx);
+        }
+        !made.is_empty()
+    }
+
+    pub(crate) fn reveal_made(
+        &self,
+        thread: &str,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let row = sidebar::RowId::from(thread);
+        self.sidebar
+            .update(cx, |sidebar, cx| sidebar.reveal_row(&row, cx));
     }
 
     fn create_thread(

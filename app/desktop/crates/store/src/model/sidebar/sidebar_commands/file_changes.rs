@@ -11,6 +11,7 @@ use crate::model::live::ReloadTarget;
 use crate::model::live::{FileTarget, panel_loader::file_target};
 use crate::model::live::{Outcome, OutcomeSink};
 use crate::model::sidebar::plan::Plan;
+use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::runner;
 use crate::model::sidebar::sidebar_commands::SidebarCommands;
 use crate::model::sidebar::sidebar_commands::creation::new_entry::NewEntry;
@@ -28,13 +29,14 @@ fn files_route(target: &FileTarget) -> String {
 
 fn patched<'a>(
     (path, new_path): (&'a str, &'a str)
-) -> impl FnOnce(&FileTarget) -> (Call, Vec<String>) + 'a {
+) -> impl FnOnce(&FileTarget) -> (Call, Vec<String>, After) + 'a {
     move |target| {
         let body = json!({PATH_KEY: path, "newPath": new_path});
         let left_and_entered = vec![parent_of(path), parent_of(new_path)];
         (
             Call::patch(files_route(target)).json(body),
             left_and_entered,
+            After::move_file(&target.chat, (path, new_path)),
         )
     }
 }
@@ -70,15 +72,15 @@ impl SidebarCommands {
     fn change_files(
         &self,
         failing: impl FnOnce(Plan) -> Plan,
-        make: impl FnOnce(&FileTarget) -> (Call, Vec<String>),
+        make: impl FnOnce(&FileTarget) -> (Call, Vec<String>, After),
     ) -> Result<(), Error> {
         let target = self
             .hub
             .read(|state| file_target::of(state, self.follower))
             .map_err(Error::from)?;
-        let (call, mut directories) = make(&target);
+        let (call, mut directories, after) = make(&target);
         directories.dedup();
-        let plan = failing(Plan::of(&target.host, vec![call]));
+        let plan = failing(Plan::of(&target.host, vec![call]).then(after));
         let (hub, outcome) = (Arc::clone(&self.hub), Arc::clone(&self.outcome));
         let client = self.hub.read(|state| state.client_of_chat(&target.chat));
         let reload = |directory| ReloadTarget {
@@ -102,6 +104,7 @@ impl SidebarCommands {
             (
                 Call::post(files_route(target)).json(body),
                 vec![parent_of(path)],
+                After::Nothing,
             )
         })
     }
@@ -114,7 +117,8 @@ impl SidebarCommands {
         self.change_files(titled(failure), |target| {
             let body = json!({"sourcePath": source, "destPath": destination});
             let route = format!("{}/copy", files_route(target));
-            (Call::post(route).json(body), vec![parent_of(destination)])
+            let entered = vec![parent_of(destination)];
+            (Call::post(route).json(body), entered, After::Nothing)
         })
     }
 
@@ -145,6 +149,7 @@ impl SidebarCommands {
             (
                 Call::delete(files_route(target)).json(body),
                 vec![parent_of(path)],
+                After::Nothing,
             )
         })
     }

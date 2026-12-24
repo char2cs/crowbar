@@ -3,4 +3,5 @@ pub enum FolderPhase {
     NoFolder,
     Loading,
     Listed,
+    Unreadable,
 }

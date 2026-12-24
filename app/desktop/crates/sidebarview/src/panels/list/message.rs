@@ -1,4 +1,6 @@
-use gpui::{AnyElement, App, IntoElement, ParentElement, Pixels, Styled, Window, div, px};
+use gpui::{
+    AnyElement, App, IntoElement, ParentElement, Pixels, SharedString, Styled, Window, div, px,
+};
 use ui::{Surface, Theme};
 
 use crate::sidebar::{SPACE_LG, SPACE_XL, TEXT_BODY};
@@ -6,7 +8,7 @@ use crate::sidebar::{SPACE_LG, SPACE_XL, TEXT_BODY};
 const MIN_HEIGHT: Pixels = px(96.0);
 
 pub(crate) fn panel_message(
-    text: &'static str,
+    text: impl Into<SharedString>,
     window: &Window,
     cx: &App,
 ) -> AnyElement {
@@ -20,7 +22,7 @@ pub(crate) fn panel_message(
         .py(SPACE_XL)
         .text_size(TEXT_BODY)
         .text_color(palette.muted_foreground())
-        .child(text)
+        .child(text.into())
         .into_any_element()
 }
 

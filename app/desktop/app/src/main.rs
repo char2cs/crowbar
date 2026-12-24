@@ -31,6 +31,7 @@ use crate::shell::window::frame::window_corners;
 use crate::shell::window::frame::window_vibrancy;
 use crate::shell::window::lifecycle::app_menu;
 use crate::shell::window::lifecycle::desktop_follower;
+use crate::shell::window::lifecycle::home_refusal::HomeRefusal;
 use crate::shell::window::lifecycle::quitting;
 use crate::shell::window::lifecycle::window_memory::WindowMemory;
 #[cfg(not(feature = "automation"))]
@@ -39,6 +40,7 @@ use crate::system::adapters::desktop::system_haptics::SystemHaptics;
 use crate::system::adapters::desktop::termination_signals::termination_signals;
 use crate::system::adapters::storage::disk_files::DiskFiles;
 use crate::system::adapters::storage::disk_preferences::DiskPreferences;
+use crate::system::adapters::storage::instance_lock::InstanceLock;
 use crate::system::app_options::AppOptions;
 #[cfg(feature = "automation")]
 use crate::system::automation::DrivenClock;
@@ -186,16 +188,35 @@ fn shell_parts(
     })
 }
 
-fn main() -> anyhow::Result<()> {
-    #[cfg(target_os = "linux")]
-    platform::force_x11();
-    window_corners::draw_continuous();
-    let options = AppOptions::from_env(|key| std::env::var(key).ok());
+fn claim_home(options: &AppOptions) -> anyhow::Result<Option<InstanceLock>> {
     supervisor::private_dir(&options.home)?;
     diagnostics::start(
         &LogPaths::in_data_dir(&options.state_dir()),
         env!("CARGO_PKG_VERSION"),
     )?;
+    Ok(InstanceLock::take(&options.state_dir())?)
+}
+
+fn main() -> anyhow::Result<()> {
+    #[cfg(target_os = "linux")]
+    platform::force_x11();
+    window_corners::draw_continuous();
+    let options = AppOptions::from_env(|key| std::env::var(key).ok());
+    let _instance = match claim_home(&options) {
+        Ok(Some(instance)) => instance,
+        Ok(None) => {
+            HomeRefusal::show(HomeRefusal::already_running(&options.home));
+            return Ok(());
+        },
+        Err(error) => {
+            HomeRefusal::show(HomeRefusal::report(&options.home, &error));
+            return Err(error);
+        },
+    };
+    run(options)
+}
+
+fn run(options: AppOptions) -> anyhow::Result<()> {
     let link = Rc::new(DaemonLink::start(&options, termination_signals)?);
     let (caret, caret_changes) = desktop_follower::channel();
     let (motion, motion_changes) = desktop_follower::channel();
