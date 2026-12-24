@@ -1,7 +1,14 @@
-QUESTION UF-EXT-05 (api, cli) still fails on the current base when the keyring will not open: uninstall -> "purge secrets of workflow: secret: index: failed: the system keyring could not be opened". May Purge treat that like "no keychain" (warn that a secret may remain, finish the uninstall)? It changes the "every call refused" case of TestVaultPurgeReportsARefusingKeychain. Without an answer it stays open.
-2026-12-24T19:58:54Z
+FINISHED b2ffaed1ab (not green: UF-EXT-05 open, one failure seen in UF-TRE-15, three greens in a row not reached)
+2026-12-24T20:13:09Z
 
-Proof (session bus at /run/user/<uid>/bus, keyring with no default collection): daemon with the pre-edfaba914 probe: 16 of 21 cases fail with every listed symptom, REV-01 step 20 and EXT-08 tab:1 included. Current base: 20 of 23 pass; the 3 failures are the uninstall step of UF-EXT-05. Note: without that bus the daemon sees no keychain at all, so a run without it (my first full run, 98/98) is not CI conditions.
+Full flows-app, 98 cases, nothing else running:
+- b8371cf3d, keyring closed: 95/98, only UF-EXT-05
+- b2ffaed1ab, keyring closed: 95/98, only UF-EXT-05
+- b2ffaed1ab, keyring working: 97/98, only UF-TRE-15 shell/steady
+No commit of mine beyond 8d155ce44; the rest of the branch is claude/ext-join up to b2ffaed1ab.
+"Closed" = session bus at /run/user/<uid>/bus, keyring with no default collection. Without that bus the test daemon sees no keychain at all, which is not CI conditions.
+
+Proof of the common cause: daemon with the pre-edfaba914 secret probe, closed keyring: 16 of 21 cases fail with every listed symptom, REV-01 step 20 and EXT-08 tab:1 included.
 
 | flow | surface | result | cause | wrong | fix |
 |---|---|---|---|---|---|
@@ -12,6 +19,8 @@ Proof (session bus at /run/user/<uid>/bus, keyring with no default collection): 
 | UF-WIN-03 | shell | pass | same, proven | product | edfaba914 (base) |
 | UF-REV-01 | shell, pane | pass | same, proven | product | edfaba914 (base) |
 | UF-EXT-08 | shell | pass | same, proven | product | edfaba914 (base) |
-| UF-EXT-05 | shell | pass | same, proven | product | edfaba914 (base) |
-| UF-EXT-05 | api, cli | FAIL | uninstall purge fails on an unopenable keyring (vault.go purge/names) | product (see question) | open |
-| UF-CMP-03 | shell, pane | pass | flow used mod+s to stash, removed on purpose by 671093800 | flow | 8d155ce44; stash step being restored |
+| UF-EXT-05 | shell | pass with working keyring | same, proven | product | edfaba914 (base) |
+| UF-EXT-05 | api, cli, shell | OPEN, fails with closed keyring | uninstall purges secrets and the keyring will not open (vault.go) | product | owned by unit E3 (lead) |
+| UF-CMP-03 | shell, pane | pass | flow used mod+s to stash, removed on purpose by 671093800 | flow | 8d155ce44 |
+| UF-CMP-03 stash restore | - | OPEN | the flow no longer restores a stashed prompt from the + menu; no other flow does (unit tests only) | flow | not done |
+| UF-TRE-15 | shell | FAILED once of 3 full runs | not investigated | unknown | open |
