@@ -27,7 +27,8 @@ impl EditorPanes {
         };
         let inside = self.moved_panes(&workspace, (&moved.from, &moved.to));
         let judged = inside.into_iter().map(|(pane, path)| {
-            let held = self.held_at(&pane, (&workspace, &path), cx);
+            let typed = self.own_text(&pane, cx).is_some();
+            let held = typed && self.taken_at(&pane, (&workspace, &path), cx);
             (pane, path, held)
         });
         let (occupied, free): (Vec<_>, Vec<_>) = judged.partition(|(_, _, held)| *held);
@@ -57,7 +58,7 @@ impl EditorPanes {
         true
     }
 
-    fn held_at(
+    fn taken_at(
         &self,
         pane: &PaneId,
         (workspace, path): (&str, &str),
@@ -101,20 +102,26 @@ impl EditorPanes {
         (workspace, path): (&str, &str),
         cx: &App,
     ) -> std::io::Result<()> {
-        let panes = self.panes.borrow();
-        let Some(followed) = panes.get(pane) else {
+        let Some(draft) = self.own_text(pane, cx) else {
             return Ok(());
         };
-        let old = self.uri_at(followed);
-        let typed = self.draft_of(followed, cx);
-        let stored = || self.drafts.borrow().get(old.as_deref()?).cloned();
-        let Some(draft) = typed.or_else(stored) else {
-            return Ok(());
-        };
+        let old = draft.uri.clone();
         let uri = editor::workspace_uri(workspace, path);
         self.write_draft(Draft { uri, ..draft })?;
-        self.forget_drafts(old);
+        self.forget_drafts(Some(old));
         Ok(())
+    }
+
+    fn own_text(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) -> Option<Draft> {
+        let panes = self.panes.borrow();
+        let followed = panes.get(pane)?;
+        let old = self.uri_at(followed);
+        let stored = || self.drafts.borrow().get(old.as_deref()?).cloned();
+        self.draft_of(followed, cx).or_else(stored)
     }
 }
 
@@ -257,6 +264,27 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_clean_tab_follows_onto_a_name_that_holds_a_stored_draft(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        let (panes, _heard) = panes_over(&documents);
+        let rescued = Draft {
+            uri: editor::workspace_uri("w1", "b.ts"),
+            text: "rescued".into(),
+            saved_text: String::new(),
+            detached: true,
+        };
+        panes.write_draft(rescued).unwrap();
+        let layout = layout_in("c1", json!({"path": FILE}));
+        panes.follow(&layout, None);
+        let (commands, kept) = cx.update(|cx| panes.retarget(&layout, &moving("b.ts"), cx));
+        assert_eq!(commands.len(), 1, "{commands:?}");
+        assert_eq!(kept, []);
+    }
+
+    #[gpui::test]
     fn a_tab_is_not_moved_onto_a_file_open_in_a_live_document(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).unwrap());
         cx.update(editorview::init);
@@ -265,7 +293,7 @@ mod tests {
         documents.loading("c2");
         documents.holding(FILE, TEXT);
         documents.holding("b.ts", "theirs");
-        let (panes, _heard) = panes_over(&documents);
+        let panes = typed_and_kept(&documents, cx);
         let layout = with_pane(
             layout_in("c1", json!({"path": FILE})),
             ("f2", "c2"),
