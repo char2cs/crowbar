@@ -25,9 +25,9 @@ impl ShellView {
         (chat, project): (String, String),
         cx: &mut Context<'_, Self>,
     ) {
-        self.reveal_made(&chat, cx);
         self.following_focus(cx, |this, cx| {
             this.open_chat(chat_params(&chat), Some(&project), cx);
+            this.reveal_made(&chat, cx);
         });
     }
 }
