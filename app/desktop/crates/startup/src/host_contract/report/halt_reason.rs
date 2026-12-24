@@ -10,6 +10,7 @@ pub(crate) enum HaltReason {
     VerifyFailed,
     NoImplementation,
     HomeUnwritable,
+    AlreadyRunning,
     Other,
 }
 
@@ -26,6 +27,7 @@ impl HaltReason {
             Some("verify_failed") => Self::VerifyFailed,
             Some("no_implementation") => Self::NoImplementation,
             Some("home_unwritable") => Self::HomeUnwritable,
+            Some("already_running") => Self::AlreadyRunning,
             _ => Self::Other,
         }
     }
@@ -60,12 +62,22 @@ impl HaltReason {
             Self::HomeUnwritable => {
                 "Crowbar cannot write to its data folder. Check the permissions and free disk space of the folder named below."
             },
+            Self::AlreadyRunning => {
+                "Crowbar is already running with the data folder named below. Use the window that is already open."
+            },
             Self::Other => "Crowbar's background service stopped before it finished starting.",
         }
     }
 
+    pub(crate) fn afterwards(&self) -> &'static str {
+        if *self == Self::AlreadyRunning {
+            return "This second copy can be closed.";
+        }
+        "Quit Crowbar, fix the cause, and open it again."
+    }
+
     pub(crate) fn has_log(&self) -> bool {
-        *self != Self::HomeUnwritable
+        !matches!(self, Self::HomeUnwritable | Self::AlreadyRunning)
     }
 }
 
@@ -86,6 +98,7 @@ mod tests {
             (Some("verify_failed"), true),
             (Some("no_implementation"), true),
             (Some("home_unwritable"), true),
+            (Some("already_running"), true),
             (Some("brand_new"), false),
             (None, false),
         ];
@@ -93,7 +106,7 @@ mod tests {
         for &(code, known) in CASES {
             let reason = HaltReason::from_code(code);
             assert_eq!(reason.explanation() != generic, known, "{code:?}");
-            let logged = code != Some("home_unwritable");
+            let logged = !matches!(code, Some("home_unwritable" | "already_running"));
             assert_eq!(reason.has_log(), logged, "{code:?}");
         }
     }

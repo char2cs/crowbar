@@ -38,6 +38,10 @@ impl HomeRefusal {
         HaltReport::new(message).because("home_unwritable")
     }
 
+    pub(crate) fn already_running(home: &Path) -> HaltReport {
+        HaltReport::new(home.display().to_string()).because("already_running")
+    }
+
     pub(crate) fn show(report: HaltReport) {
         gpui_platform::application()
             .with_assets(ui::assets())

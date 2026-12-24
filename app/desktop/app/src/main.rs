@@ -40,6 +40,7 @@ use crate::system::adapters::desktop::system_haptics::SystemHaptics;
 use crate::system::adapters::desktop::termination_signals::termination_signals;
 use crate::system::adapters::storage::disk_files::DiskFiles;
 use crate::system::adapters::storage::disk_preferences::DiskPreferences;
+use crate::system::adapters::storage::instance_lock::InstanceLock;
 use crate::system::app_options::AppOptions;
 #[cfg(feature = "automation")]
 use crate::system::automation::DrivenClock;
@@ -187,13 +188,13 @@ fn shell_parts(
     })
 }
 
-fn prepare_home(options: &AppOptions) -> anyhow::Result<()> {
+fn claim_home(options: &AppOptions) -> anyhow::Result<Option<InstanceLock>> {
     supervisor::private_dir(&options.home)?;
     diagnostics::start(
         &LogPaths::in_data_dir(&options.state_dir()),
         env!("CARGO_PKG_VERSION"),
     )?;
-    Ok(())
+    Ok(InstanceLock::take(&options.state_dir())?)
 }
 
 fn main() -> anyhow::Result<()> {
@@ -201,10 +202,21 @@ fn main() -> anyhow::Result<()> {
     platform::force_x11();
     window_corners::draw_continuous();
     let options = AppOptions::from_env(|key| std::env::var(key).ok());
-    if let Err(error) = prepare_home(&options) {
-        HomeRefusal::show(HomeRefusal::report(&options.home, &error));
-        return Err(error);
-    }
+    let _instance = match claim_home(&options) {
+        Ok(Some(instance)) => instance,
+        Ok(None) => {
+            HomeRefusal::show(HomeRefusal::already_running(&options.home));
+            return Ok(());
+        },
+        Err(error) => {
+            HomeRefusal::show(HomeRefusal::report(&options.home, &error));
+            return Err(error);
+        },
+    };
+    run(options)
+}
+
+fn run(options: AppOptions) -> anyhow::Result<()> {
     let link = Rc::new(DaemonLink::start(&options, termination_signals)?);
     let (caret, caret_changes) = desktop_follower::channel();
     let (motion, motion_changes) = desktop_follower::channel();
