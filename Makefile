@@ -34,7 +34,8 @@ ARGS ?=
 e2e:
 	@bun tools/scripts/e2e/run.mjs --target=browser $(ARGS)
 
-meter:
+meter: git-bundle
+	$(MAKE) -C api bundle-git $(api_bundle)
 	@bun tools/scripts/meter/run.mjs $(ARGS)
 
 ios-device ios-sim ios-doctor: ios-%:

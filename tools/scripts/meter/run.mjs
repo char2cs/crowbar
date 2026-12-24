@@ -5,7 +5,13 @@ import { join } from 'node:path'
 import { enableStubProviderAlone } from '../e2e/lib/fixture.mjs'
 import { Instance } from '../e2e/lib/instance.mjs'
 import { newThread, showSpace, untilActive } from '../e2e/lib/ui.mjs'
-import { advanceOrigin, createCloneFixture, git } from './lib/fixture.mjs'
+import {
+  advanceOrigin,
+  createCloneFixture,
+  git,
+  importRepository,
+  startBranchThread,
+} from './lib/fixture.mjs'
 import {
   DAEMON,
   FsObserver,
@@ -46,6 +52,10 @@ class MeteredInstance extends Instance {
     return env
   }
 
+  daemonTags() {
+    return `${super.daemonTags()} gitBundle`
+  }
+
   daemonEnv() {
     return { ...super.daemonEnv(), DYLD_INSERT_LIBRARIES: this.meterEnv.METER_DYLIB }
   }
@@ -65,8 +75,11 @@ async function focus(d, thread) {
   await untilActive(d, thread.id)
 }
 
-const spaceAt = async (daemon, name, path) =>
-  (await daemon.post('/v1/spaces', { name, path })).id
+async function spaceAt(daemon, runDir, name) {
+  const path = join(runDir, name)
+  mkdirSync(path, { recursive: true })
+  return (await daemon.post('/v1/spaces', { name, path })).id
+}
 
 async function burst(worktree) {
   const dir = join(worktree, 'meter-burst')
@@ -105,33 +118,30 @@ try {
   const fx = createCloneFixture(inst.runDir)
   console.log(`meter: fixture ${fx.repoDir} (${fx.files} tracked files)`)
   mkdirSync(inst.home, { recursive: true })
-  observer = new FsObserver(natives.fsevents, [
-    inst.home,
-    fx.projectDir,
-    fx.featureDir,
-    fx.sibling,
-  ])
+  observer = new FsObserver(natives.fsevents, [inst.home, fx.projectDir, fx.sibling])
   await observer.start()
   await observer.proveSees(inst.home)
 
   await inst.start()
   await inst.daemon.waitHealthy()
   await enableStubProviderAlone(inst.daemon)
-  const rootSpace = await spaceAt(inst.daemon, 'meter-root', fx.repoDir)
-  const featureSpace = await spaceAt(inst.daemon, 'meter-feature', fx.featureDir)
-  const landingDir = join(inst.runDir, 'landing')
-  mkdirSync(landingDir, { recursive: true })
-  const landing = `#/ide/${await spaceAt(inst.daemon, 'meter-landing', landingDir)}`
+  const repository = await importRepository(inst.daemon, fx)
+  const featureDir = await startBranchThread(inst.daemon, repository, 'meter-feature')
+  const emptySpace = await spaceAt(inst.daemon, inst.runDir, 'empty')
+  const landing = `#/ide/${await spaceAt(inst.daemon, inst.runDir, 'landing')}`
   await inst.launchApp(landing)
-  const driver = { eval: (...a) => inst.driver.eval(...a), until: (...a) => inst.driver.until(...a) }
-  let base
-  let feature
+  const driver = {
+    eval: (...a) => inst.driver.eval(...a),
+    until: (...a) => inst.driver.until(...a),
+  }
+  let filled
+  let empty
   const openViews = async () => {
-    base = await newThread(driver, rootSpace)
-    feature = await newThread(driver, featureSpace)
+    filled = await newThread(driver, repository.spaceId)
+    empty = await newThread(driver, emptySpace)
   }
   await openViews()
-  console.log(`meter: spaces root=${fx.repoDir} feature=${fx.featureDir}`)
+  console.log(`meter: root=${fx.repoDir} feature=${featureDir}`)
 
   const results = []
   let daemonPid = await inst.daemonPid()
@@ -165,9 +175,9 @@ try {
   })
   await measure('idle', async () => {}, IDLE_SECONDS)
   await measure('switch', async () => {
-    for (let i = 0; i < 10; i++) await focus(driver, i % 2 ? base : feature)
+    for (let i = 0; i < 10; i++) await focus(driver, i % 2 ? filled : empty)
   })
-  await measure('burst', () => burst(fx.featureDir))
+  await measure('burst', () => burst(featureDir))
   advanceOrigin(fx, `fetch ${Date.now()}`)
   await measure('fetch', async () => git(fx.sibling, 'fetch', '--quiet', 'origin'))
 
@@ -178,7 +188,7 @@ try {
     home: inst.home,
     repoDir: fx.repoDir,
     base: fx.repoDir,
-    feature: fx.featureDir,
+    feature: featureDir,
     sibling: fx.sibling,
     origin: fx.origin,
   })
@@ -215,7 +225,7 @@ try {
   observer?.stop()
   await inst.teardown({ keep: true })
   if (flags.keep !== 'true')
-    for (const dir of ['project', 'remotes', 'feature', 'sibling', 'pusher'])
+    for (const dir of ['project', 'remotes', 'sibling', 'pusher'])
       rmSync(join(inst.runDir, dir), { recursive: true, force: true })
   console.log(`meter: run dir kept at ${inst.runDir}`)
 }
