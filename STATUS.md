@@ -1,12 +1,12 @@
-WORKING final checks and re-review (the question about removerepo is answered)
-2026-12-24T17:29:00Z
+QUESTION Fault 4 vs flow UF-GIT-24: the flow expects "main +5000" under a row titled "main". The branch is now dropped only when it is alone (flow stays green). May I drop it always and update api/tests/flows/scenarios/GIT/UF-GIT-24.yaml?
+2026-12-24T17:30:26Z
 
 | # | Severity | What a user sees | Cause | State |
 |---|---|---|---|---|
 | 1 | S1 | Delete Repo with a changed locked worktree half-deletes the repo | risk dialog and removal disagreed about locked worktrees | fixed b1fc2c292, thread count dd388f1b3 |
 | 2 | S1 | a branch differing only in case is accepted, commits land on the other | name check was case-sensitive | fixed a813c3a27 |
 | 3 | S1 | merge into the detached repo row commits on no branch | no check that the parent is on a branch | fixed fbcecc89f |
-| 4 | S3 | locked row shows the branch name twice | subtitle repeated the title | fixed 725e6057d |
+| 4 | S3 | locked row shows the branch name twice | subtitle repeated the title | fixed for unchanged rows; a changed row still shows it before +N/-N (question) |
 | 5 | S3 | internal error chains shown to the user | errors reached the screen unmapped | fixed bbed33060 |
 | 6 | S2 | git off and on loses thread notices | only the engine held them, and it drops them on disable | fixed e259ff102 (branch-out notices) |
 | 7 | S3 | a gone worktree folder writes errors | git still ran in the removed folder | fixed 86e00c1da, 08fae8992 (engine log half belongs to the engine) |
