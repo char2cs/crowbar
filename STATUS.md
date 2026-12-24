@@ -1,5 +1,5 @@
-FINISHED cd453591b1 freeze checks: every GitHub-run check passes; outside CI two small findings (see table below)
-2026-12-24T23:09Z
+FINISHED ad6cbc985 (golangci-lint finding fixed; waiting for more work)
+2026-12-24T23:12Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
