@@ -262,3 +262,25 @@ func TestAGitWithoutMergeTreeNamesNoConflict(t *testing.T) {
 		t.Fatalf("conflicts = %v, %v; want none", got, err)
 	}
 }
+
+func TestARebaseIgnoresWhatTheParentAlreadyPicked(t *testing.T) {
+	repo := fake.NewRepo(t)
+	repo.Git("switch", "--quiet", "-c", "feature")
+	commitFile(repo, "one")
+	picked := repo.Git("rev-parse", "HEAD")
+	repo.Git("switch", "--quiet", "main")
+	repo.Git("commit", "--quiet", "--allow-empty", "-m", "elsewhere")
+	repo.Git("cherry-pick", picked)
+	committedInMain(repo, "one", "rewritten")
+	reader := status.New(status.NewExecGit(repo))
+
+	merging, mergeErr := reader.Conflicts(repo.Dir(), "main")
+	rebasing, rebaseErr := reader.RebaseConflicts(repo.Dir(), "main")
+
+	onlyTheMerge := merging && !rebasing
+	failed := errors.Join(mergeErr, rebaseErr)
+	if failed != nil || !onlyTheMerge {
+		t.Fatalf("merging = %v %v, rebasing = %v %v", merging, mergeErr, rebasing, rebaseErr)
+	}
+	repo.Git("rebase", "--quiet", "main")
+}

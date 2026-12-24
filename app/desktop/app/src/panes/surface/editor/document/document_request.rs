@@ -15,6 +15,9 @@ pub(crate) enum DocumentRequest {
     Save {
         pane: protocol::PaneId,
     },
+    SaveGone {
+        pane: protocol::PaneId,
+    },
     Paused {
         pane: protocol::PaneId,
     },

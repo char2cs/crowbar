@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 )
 
 func (s sidebar) known(
@@ -32,7 +33,7 @@ func (s sidebar) checkoutOf(
 	repo, home := "", ""
 	for id != "" && !slices.Contains(seen, id) {
 		seen = append(seen, id)
-		if c, chat := s.chats[id]; chat && c.Workspace != "" {
+		if c, chat := s.chats[id]; chat && s.runsIn(c.Workspace, repo) {
 			return s.workspaces[c.Workspace]
 		}
 		if w, workspace := s.workspaces[id]; workspace {
@@ -46,6 +47,14 @@ func (s sidebar) checkoutOf(
 		id = s.parentOf(id)
 	}
 	return legacy.Workspace{RepositoryID: repo, ProjectID: s.workspaces[home].ProjectID}
+}
+
+func (s sidebar) runsIn(
+	workspace string,
+	repo string,
+) bool {
+	adopted := repo != "" && s.workspaces[workspace].Kind == legacy.KindHome
+	return workspace != "" && !adopted
 }
 
 func (s sidebar) parentOf(
@@ -85,7 +94,7 @@ func (s sidebar) holds(
 	return w.RepositoryID == repo && w.Status != legacy.StatusDeleted
 }
 
-func (s sidebar) lost(
+func (s sidebar) mustDetach(
 	child string,
 	repo string,
 	parent string,
@@ -93,10 +102,10 @@ func (s sidebar) lost(
 	if parent == repo || !s.known(parent) {
 		return false
 	}
-	return !s.holds(repo, parent) || s.apart(child, parent)
+	return !s.holds(repo, parent) || s.inDifferentProjects(child, parent)
 }
 
-func (s sidebar) apart(
+func (s sidebar) inDifferentProjects(
 	child string,
 	parent string,
 ) bool {
@@ -115,11 +124,8 @@ func (s sidebar) projectOf(
 	if r, repo := s.repos[id]; repo {
 		return r.ProjectID
 	}
-	if f, folder := s.folders[id]; folder && f.RepositoryID != "" {
-		return s.repos[f.RepositoryID].ProjectID
-	}
 	if f, folder := s.folders[id]; folder {
-		return s.workspaces[cmp.Or(f.HomeID, s.homeFor(id))].ProjectID
+		return cmp.Or(s.repos[f.RepositoryID].ProjectID, s.workspaces[f.HomeID].ProjectID)
 	}
 	return s.workspaces[id].ProjectID
 }
@@ -145,7 +151,13 @@ func (s sidebar) loops(
 	id string,
 ) bool {
 	seen := []string{}
-	for at := s.parentOf(id); at != "" && !s.worktree(at); at = s.parentOf(at) {
+	for below, at := id, s.parentOf(id); at != ""; below, at = at, s.parentOf(at) {
+		if _, workspace := s.workspaces[at]; workspace {
+			break
+		}
+		if s.roots(at, below) {
+			break
+		}
 		if slices.Contains(seen, at) {
 			break
 		}
@@ -155,6 +167,14 @@ func (s sidebar) loops(
 		seen = append(seen, at)
 	}
 	return false
+}
+
+func (s sidebar) roots(
+	id string,
+	row string,
+) bool {
+	_, repo := s.repos[id]
+	return repo && id == cmp.Or(s.folders[row].RepositoryID, s.checkouts[row].RepositoryID)
 }
 
 func (s sidebar) cut(
@@ -173,12 +193,33 @@ func (s sidebar) cut(
 	}
 }
 
+func (s sidebar) adoptCheckouts() {
+	for id, c := range s.chats {
+		checkout := s.checkouts[id]
+		reached := checkout.ID != "" || checkout.RepositoryID != ""
+		kept := s.runsIn(c.Workspace, checkout.RepositoryID) || s.ownsRow(id)
+		if kept || !reached {
+			continue
+		}
+		s.adopt(id, c)
+	}
+}
+
+func (s sidebar) adopt(
+	id string,
+	c *tree.Chat,
+) {
+	if c.Workspace = s.fallbackCheckout(id); c.Workspace != "" {
+		s.checkouts[id] = s.workspaces[c.Workspace]
+	}
+}
+
 func (s sidebar) settle() {
 	for id, n := range s.nodes {
-		if f, folder := s.folders[id]; folder && s.lost(id, f.RepositoryID, n.ParentID) {
+		if f, folder := s.folders[id]; folder && s.mustDetach(id, f.RepositoryID, n.ParentID) {
 			n.ParentID = f.RepositoryID
 		}
-		if _, repo := s.repos[id]; repo && s.lost(id, "", n.ParentID) {
+		if _, repo := s.repos[id]; repo && s.mustDetach(id, "", n.ParentID) {
 			n.ParentID = ""
 		}
 	}
@@ -196,12 +237,14 @@ func (s sidebar) settleChat(
 	_, onRepository := s.repos[c.Placement.ParentID]
 	homeless := c.Workspace == "" && !s.known(c.Placement.ParentID)
 	stays := !onRepository && !homeless
-	if stays && !s.lost(id, repo, c.Placement.ParentID) {
+	if stays && !s.mustDetach(id, repo, c.Placement.ParentID) {
 		return
 	}
-	c.Placement.ParentID = ""
 	if c.Workspace == "" {
 		c.Workspace = s.fallbackCheckout(id)
+	}
+	if c.Workspace != "" {
+		c.Placement.ParentID = ""
 	}
 }
 
@@ -211,7 +254,7 @@ func (s sidebar) fallbackCheckout(
 	workspace string,
 ) {
 	checkout := s.checkouts[id]
-	if checkout.ID != "" {
+	if checkout.ID != "" && checkout.Status != legacy.StatusDeleted {
 		return checkout.ID
 	}
 	if checkout.RepositoryID != "" {
@@ -225,11 +268,14 @@ func (s sidebar) defaultCheckout(
 ) (
 	id string,
 ) {
+	var best legacy.Workspace
 	for _, w := range s.workspaces {
 		live := w.IsDefault && w.Status != legacy.StatusDeleted
-		if live && w.RepositoryID == repo {
-			return w.ID
+		first := best.ID == "" || older(w, best)
+		own := live && w.RepositoryID == repo
+		if own && first {
+			best = w
 		}
 	}
-	return ""
+	return best.ID
 }

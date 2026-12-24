@@ -18,9 +18,10 @@ func TestReadRoute(t *testing.T) {
 				Ref:      documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: "t1", Path: "src/a.ts"},
 				Content:  "hi",
 				Encoding: "utf-8",
+				Version:  "v1",
 			}},
 			status: http.StatusOK,
-			want:   `{"success":true,"data":{"authority":"workspace","workspaceId":"t1","path":"src/a.ts","content":"hi","encoding":"utf-8"}}`,
+			want:   `{"success":true,"data":{"authority":"workspace","workspaceId":"t1","path":"src/a.ts","content":"hi","encoding":"utf-8","version":"v1"}}`,
 			calls:  []string{"read workspace t1 src/a.ts"},
 		},
 		{
@@ -31,7 +32,7 @@ func TestReadRoute(t *testing.T) {
 				Content: "d",
 			}},
 			status: http.StatusOK,
-			want:   `{"success":true,"data":{"authority":"workspace","space":"s1","path":"draft.md","content":"d"}}`,
+			want:   `{"success":true,"data":{"authority":"workspace","space":"s1","path":"draft.md","content":"d","version":""}}`,
 			calls:  []string{"read workspace  draft.md space=s1"},
 		},
 		{
@@ -42,7 +43,7 @@ func TestReadRoute(t *testing.T) {
 				Content: "x",
 			}},
 			status: http.StatusOK,
-			want:   `{"success":true,"data":{"authority":"host","path":"/tmp/x.md","content":"x"}}`,
+			want:   `{"success":true,"data":{"authority":"host","path":"/tmp/x.md","content":"x","version":""}}`,
 			calls:  []string{"read   /tmp/x.md"},
 		},
 		{

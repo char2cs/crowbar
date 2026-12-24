@@ -84,9 +84,9 @@ func (o *openSession) blobs(
 	}
 	store, err := blob.Open(
 		root,
-		opened.ledger.RefsInUse,
 		extensionblob.Holds(opened.stores[Extension]),
 		IconHolder(opened.stores[Folder]),
+		opened.ledger.RefsInUse,
 	)
 	if err != nil {
 		o.err = fmt.Errorf("adapter: blob store: %w", err)

@@ -64,6 +64,7 @@ func (w *World) Clash(
 	dir string,
 	base string,
 ) {
+	w.scripts[dir+" cherry "+base+" HEAD"] = cli.Result{}
 	w.scripts[dir+" merge-tree --write-tree "+base+" HEAD"] = cli.Result{Stdout: "tree\n", ExitCode: 1}
 }
 

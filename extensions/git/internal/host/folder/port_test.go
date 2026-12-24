@@ -327,21 +327,110 @@ type reviseCase struct {
 	revise func(reviser folder.Reviser) error
 }
 
-func (c reviseCase) runConflict(t *testing.T) {
-	host := fake.NewHost(t.TempDir())
-	imports := domainfolder.Table(host.Folders)
+type contention struct {
+	host    *fake.Host
+	rival   domainfolder.Spec
+	wins    int
+	tries   int
+	failure error
+}
+
+func (c *contention) reviser(t *testing.T) folder.Reviser {
+	t.Helper()
+	c.host = fake.NewHost(t.TempDir())
+	_, err := c.host.Folders.Upsert(domainfolder.Spec{SpaceID: "s1", Key: "wt:/b"}, nil)
+	requireNoError(t, err)
+	imports := domainfolder.Table(c.host.Folders)
 	list := imports.List
 	imports.List = func(spaceID string) cm.Result[witfolders.ErrorShape, cm.List[types.Folder], types.Error] {
 		listed := list(spaceID)
-		other := domainfolder.Spec{SpaceID: spaceID, Key: "wt:/b", Style: domainfolder.Style{Label: "other"}}
-		_, err := host.Folders.Upsert(other, nil)
-		requireNoError(t, err)
+		c.tries++
+		if c.tries <= c.wins {
+			_, err := c.host.Folders.Upsert(c.rival, nil)
+			requireNoError(t, err)
+		}
 		return listed
 	}
-	_, err := host.Folders.Upsert(domainfolder.Spec{SpaceID: "s1", Key: "wt:/b"}, nil)
-	requireNoError(t, err)
 	_, _, reviser := folder.New(imports, &observed{})
-	requireRevision(t, c.revise(reviser), 2)
+	return reviser
+}
+
+type survivalCase struct {
+	name   string
+	rival  domainfolder.Spec
+	revise func(reviser folder.Reviser) error
+	want   domainfolder.Spec
+}
+
+func (c survivalCase) run(t *testing.T) {
+	contended := &contention{rival: c.rival, wins: 1}
+	requireNoError(t, c.revise(contended.reviser(t)))
+	stored, _ := contended.host.Folders.Find("s1", "wt:/b")
+	got := []any{stored.Spec.Parent, stored.Spec.State, contended.tries}
+	if !reflect.DeepEqual(got, []any{c.want.Parent, c.want.State, 2}) {
+		t.Fatalf("stored = %+v after %d tries, want %+v", stored.Spec, contended.tries, c.want)
+	}
+}
+
+func TestRevisionsReapplyOnTheFreshRowAfterAConflict(t *testing.T) {
+	moved := domainfolder.Spec{SpaceID: "s1", Key: "wt:/b", Parent: text("user:1")}
+	busy := domainfolder.Spec{SpaceID: "s1", Key: "wt:/b", State: domainfolder.State{Phase: domainfolder.PhaseBusy, Detail: "Moving"}}
+	ready := domainfolder.State{Phase: domainfolder.PhaseReady}
+	cases := []survivalCase{
+		{
+			name:  "set state keeps the new parent",
+			rival: moved,
+			revise: func(reviser folder.Reviser) error {
+				return reviser.SetState("s1", "wt:/b", hostfolderspec.State{Phase: hostfolderspec.PhaseReady})
+			},
+			want: domainfolder.Spec{SpaceID: "s1", Key: "wt:/b", Parent: text("user:1"), State: ready},
+		},
+		{
+			name:  "move keeps the new state",
+			rival: busy,
+			revise: func(reviser folder.Reviser) error {
+				return reviser.Move("s1", "wt:/b", "repo:/a")
+			},
+			want: domainfolder.Spec{SpaceID: "s1", Key: "wt:/b", Parent: text("repo:/a"), State: busy.State},
+		},
+		{
+			name:  "relabel keeps the new state",
+			rival: busy,
+			revise: func(reviser folder.Reviser) error {
+				return reviser.Relabel("s1", "wt:/b", "feat/new")
+			},
+			want: domainfolder.Spec{SpaceID: "s1", Key: "wt:/b", State: busy.State},
+		},
+		{
+			name:  "move to the top level clears the parent",
+			rival: moved,
+			revise: func(reviser folder.Reviser) error {
+				return reviser.Move("s1", "wt:/b", "")
+			},
+			want: domainfolder.Spec{SpaceID: "s1", Key: "wt:/b", State: ready},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func (c reviseCase) runConflict(t *testing.T) {
+	contended := &contention{rival: domainfolder.Spec{SpaceID: "s1", Key: "wt:/b"}, wins: 100}
+	requireRevision(t, c.revise(contended.reviser(t)), 9)
+	if contended.tries != 8 {
+		t.Fatalf("tries = %d, want 8", contended.tries)
+	}
+}
+
+func (c reviseCase) runOtherFailure(t *testing.T) {
+	contended := &contention{}
+	reviser := contended.reviser(t)
+	contended.host.Faults.Inject(fault.CallFoldersUpsert, fault.NewError(fault.KindUnavailable, "down"), 1)
+	requireKind(t, c.revise(reviser), problem.KindUnavailable)
+	if contended.tries != 1 {
+		t.Fatalf("tries = %d, want 1", contended.tries)
+	}
 }
 
 func (c reviseCase) runUnknownKey(t *testing.T) {
@@ -355,7 +444,7 @@ func (c reviseCase) runListFailure(t *testing.T) {
 	requireKind(t, c.revise(reviser), problem.KindUnavailable)
 }
 
-func TestRevisionsRefuseWithoutRetrying(t *testing.T) {
+func TestRevisionsRefuse(t *testing.T) {
 	cases := []reviseCase{
 		{name: "set state", revise: func(reviser folder.Reviser) error {
 			return reviser.SetState("s1", "wt:/b", hostfolderspec.State{Phase: hostfolderspec.PhaseReady})
@@ -363,9 +452,13 @@ func TestRevisionsRefuseWithoutRetrying(t *testing.T) {
 		{name: "move", revise: func(reviser folder.Reviser) error {
 			return reviser.Move("s1", "wt:/b", "repo:/a")
 		}},
+		{name: "relabel", revise: func(reviser folder.Reviser) error {
+			return reviser.Relabel("s1", "wt:/b", "feat/new")
+		}},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name+" returns a conflict when another writer won", tc.runConflict)
+		t.Run(tc.name+" gives up after eight conflicts", tc.runConflict)
+		t.Run(tc.name+" does not retry another failure", tc.runOtherFailure)
 		t.Run(tc.name+" refuses an unknown key", tc.runUnknownKey)
 		t.Run(tc.name+" returns a list failure", tc.runListFailure)
 	}

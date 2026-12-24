@@ -99,6 +99,23 @@ func TestRead_RefsInUseChecksABatchInOnePass(t *testing.T) {
 	assert.Empty(t, empty)
 }
 
+func TestRead_ARowThatCannotBeReadStillHoldsTheFileItNames(
+	t *testing.T,
+) {
+	db := openDB(t, filepath.Join(t.TempDir(), ledgerstore.FileName))
+	s, err := ledgerstore.Open(t.Context(), db, clock)
+	require.NoError(t, err)
+	row := mustRow(t, ledgerrow.KindToolCall, "T1", ledgertool.Call{ToolID: "tool-1", Phase: ledgertool.Post, ResultRef: "sha256:torn"})
+	_, _, err = s.Append(t.Context(), "c1", row)
+	require.NoError(t, err)
+	require.NoError(t, db.Exec("UPDATE chat_ledger SET body = ?", `{"resultRef":"sha256:torn"`).Error)
+
+	inUse, err := s.RefsInUse(t.Context(), []string{"sha256:torn", "sha256:other"})
+
+	require.NoError(t, err)
+	assert.Equal(t, map[string]bool{"sha256:torn": true}, inUse)
+}
+
 func TestRead_OpenChatsListsOnlyChatsWithOpenWork(t *testing.T) {
 	s := newStore(t)
 	ctx := context.Background()

@@ -234,6 +234,7 @@ type world struct {
 	strategy  scope.Strategy
 	pull      *pull.PRInfo
 	clashes   bool
+	asked     []string
 	faults    map[string]error
 	diffRefs  []string
 	bases     []string
@@ -321,6 +322,18 @@ func (w *world) Conflicts(
 	clashes bool,
 	err error,
 ) {
+	w.asked = append(w.asked, "merging")
+	return w.clashes, w.faults["conflicts"]
+}
+
+func (w *world) RebaseConflicts(
+	_ string,
+	_ string,
+) (
+	clashes bool,
+	err error,
+) {
+	w.asked = append(w.asked, "rebasing")
 	return w.clashes, w.faults["conflicts"]
 }
 
@@ -526,5 +539,17 @@ func TestThreadCountsAreOpenThreadsPerFile(t *testing.T) {
 	want := map[string]int{"a.ts": 2, "c.ts": 1}
 	if got := read(t, w, childKey).Threads; !reflect.DeepEqual(got, want) {
 		t.Fatalf("threads = %v, want %v", got, want)
+	}
+}
+
+func TestTheConflictCheckAnswersForTheStrategyThatWillRun(t *testing.T) {
+	cases := map[scope.Strategy]string{scope.StrategyMerge: "merging", scope.StrategySquash: "merging", scope.StrategyRebase: "rebasing"}
+	for strategy, want := range cases {
+		w := newWorld()
+		w.strategy = strategy
+		read(t, w, childKey)
+		if !reflect.DeepEqual(w.asked, []string{want}) {
+			t.Fatalf("%s asked %v, want %s", strategy, w.asked, want)
+		}
 	}
 }

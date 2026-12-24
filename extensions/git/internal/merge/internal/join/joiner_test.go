@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/mergedisk"
@@ -15,6 +16,7 @@ type mergeCase struct {
 	strategy plan.Strategy
 	setup    func(f mergedisk.Fixture)
 	pending  bool
+	empty    bool
 	WantErr  error
 	verify   func(
 		t *testing.T,
@@ -42,7 +44,11 @@ func (tc mergeCase) Run(t *testing.T) {
 	if outcome.ConflictsPending != tc.pending {
 		t.Fatalf("conflicts pending = %v, want %v", outcome.ConflictsPending, tc.pending)
 	}
-	if tc.WantErr == nil && !tc.pending {
+	landed := tc.WantErr == nil && !tc.pending
+	if tc.empty && outcome.ParentTip != "" {
+		t.Fatalf("parent tip = %q, want none", outcome.ParentTip)
+	}
+	if landed && !tc.empty {
 		requireParentTip(t, f, outcome)
 	}
 	if tc.verify != nil {
@@ -168,7 +174,7 @@ func requireSquashCommit(
 func TestMergeSquash(t *testing.T) {
 	cases := []mergeCase{
 		{Name: "clean squash", strategy: plan.StrategySquash, setup: mergedisk.ChildWork, verify: requireSquashCommit},
-		{Name: "nothing to squash", strategy: plan.StrategySquash, verify: requireParentClean},
+		{Name: "nothing to squash", strategy: plan.StrategySquash, empty: true, verify: requireParentClean},
 		{Name: "conflict is aborted", strategy: plan.StrategySquash, setup: diverge, pending: true, verify: requireParentClean},
 	}
 	for _, tc := range cases {
@@ -196,4 +202,23 @@ func TestARebaseConflictingCommitByCommitCountsItsFiles(t *testing.T) {
 		t.Fatalf("outcome = %+v, %v; want one conflicting file", outcome, err)
 	}
 	f.RequireClean(f.Child())
+}
+
+func TestAConflictThatCannotBeUndoneSaysSo(t *testing.T) {
+	git := mergescript.NewScript(mergescript.Script{
+		Merge:    mergescript.Boom(),
+		Marker:   "MERGE_HEAD",
+		Unmerged: true,
+		Abort:    mergescript.CannotAbort(),
+	})
+
+	outcome, err := merge.New(git, git, mergescript.NewRecorder()).Merge(plan.Request{
+		Strategy:    plan.StrategyMerge,
+		ParentPath:  mergescript.Dir,
+		ChildBranch: mergescript.FeatBranch,
+	})
+
+	if err != nil || !outcome.Stuck {
+		t.Fatalf("outcome = %+v, %v; want it stuck", outcome, err)
+	}
 }

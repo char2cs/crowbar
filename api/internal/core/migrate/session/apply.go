@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate/apply"
 	"github.com/char2cs/crowbar/api/internal/core/migrate/catalog"
@@ -18,7 +19,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/tally"
 )
 
-const skippedNote = "skipped"
+const (
+	skippedNote = "skipped"
+	openingName = "opening your data"
+)
 
 var errNoImpl = errors.New("no implementation in this build")
 
@@ -148,6 +152,7 @@ func (s *Session) runStep(
 	}
 	s.opts.Log.InfoContext(ctx, "migrate: step started", "step", current.Number, "name", current.Name, "phase", current.Phase.String())
 	env := s.env()
+	env.Told = s.teller(progress)
 	cp := savepoint.New(s.led, s.run.id, current.ID(), s.now)
 	counts, err := implementation.Apply(ctx, env, cp)
 	if err != nil {
@@ -193,6 +198,7 @@ func (s *Session) complete(
 	cp *savepoint.Checkpoints,
 	counts tally.Counts,
 ) error {
+	s.teller(*s.progress.Load())("saving to disk")
 	if err := s.opts.Flush(s.home.Root()); err != nil {
 		return s.fail(halt.StepFailed, current, fmt.Errorf("make the step durable: %w", err))
 	}
@@ -259,15 +265,37 @@ func (s *Session) beginRun(
 	return nil
 }
 
+func (s *Session) teller(
+	progress step.Progress,
+) func(detail string) {
+	return func(detail string) {
+		told := progress
+		told.Step.Name, _, _ = strings.Cut(progress.Step.Name, ": ")
+		told.Step.Name += ": " + detail
+		s.progress.Store(&told)
+	}
+}
+
 func (s *Session) finish() error {
 	if s.run == nil || len(s.pending()) > 0 {
 		return nil
 	}
+	s.opening()
 	if err := s.endRun(ledger.OutcomeCompleted, ""); err != nil {
 		s.opts.Log.Warn("migrate: every step is done but the run could not be closed", "run", s.run.id, "err", err)
 		s.run = nil
 	}
 	return nil
+}
+
+func (s *Session) opening() {
+	last := s.progress.Load()
+	if last == nil {
+		return
+	}
+	opening := *last
+	opening.Step.Name = openingName
+	s.progress.Store(&opening)
 }
 
 func (s *Session) interrupt(

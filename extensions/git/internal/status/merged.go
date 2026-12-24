@@ -78,7 +78,7 @@ func (r *Reader) stillLanded(
 	return r.descends(dir, landed, parent)
 }
 
-func (r *Reader) reverted(
+func (r *Reader) landingReverted(
 	dir string,
 	parent string,
 ) (
@@ -89,12 +89,31 @@ func (r *Reader) reverted(
 	if err != nil {
 		return false, err
 	}
-	out, err := r.git.Run(dir, revListOp, "--count", fmt.Sprintf(revertOfFormat, landed), landed+".."+parent)
+	return r.reverted(dir, parent, landed)
+}
+
+func (r *Reader) reverted(
+	dir string,
+	parent string,
+	commit string,
+) (
+	found bool,
+	err error,
+) {
+	grep := fmt.Sprintf(revertOfFormat, commit)
+	out, err := r.git.Run(dir, revListOp, "--max-count=1", grep, commit+".."+parent)
 	if err != nil {
 		return false, err
 	}
-	count, ok := parseCount(out)
-	return ok && count > 0, nil
+	revert := strings.TrimSpace(out.Stdout)
+	if out.ExitCode != 0 || revert == "" {
+		return false, nil
+	}
+	takenBack, err := r.reverted(dir, parent, revert)
+	if err != nil {
+		return false, err
+	}
+	return !takenBack, nil
 }
 
 func (r *Reader) addsNothing(
@@ -110,7 +129,7 @@ func (r *Reader) addsNothing(
 		return false, err
 	}
 	if out.ExitCode != 0 {
-		reverted, err := r.reverted(dir, parent)
+		reverted, err := r.landingReverted(dir, parent)
 		return !reverted, err
 	}
 	tree, err := r.resolved(dir, parent+treeSuffix)

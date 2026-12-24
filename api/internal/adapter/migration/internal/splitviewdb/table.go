@@ -25,6 +25,7 @@ func CopyTable(
 	ctx context.Context,
 	h home.Home,
 	c Copy,
+	report func(detail string),
 ) (
 	rows int64,
 	err error,
@@ -40,7 +41,10 @@ func CopyTable(
 	}
 	defer func() { err = errors.Join(err, db.Exec(detachSource).Error) }()
 	err = db.WithContext(ctx).Transaction(func(tx *gormdb.DB) error {
-		rows, err = moveRows(tx, c)
+		rows, err = moveRows(tx, c, report)
+		if err == nil {
+			report(fmt.Sprintf("saving %d rows", rows))
+		}
 		return err
 	})
 	return rows, err
@@ -49,6 +53,7 @@ func CopyTable(
 func moveRows(
 	tx *gormdb.DB,
 	c Copy,
+	report func(detail string),
 ) (
 	rows int64,
 	err error,
@@ -66,15 +71,15 @@ func moveRows(
 	}
 	list := columnList(cols)
 	table := Quoted(c.Table)
-	insert := "INSERT OR IGNORE INTO main." + table + " (" + list + ") SELECT " + list + " FROM src." + table
-	if err := tx.Exec(insert).Error; err != nil {
-		return 0, fmt.Errorf("%s: copy %s: %w", splitScope, c.Key(), err)
-	}
-	if err := requireAllPresent(tx, table, list); err != nil {
-		return 0, fmt.Errorf("%s: %s: %w", splitScope, c.Key(), err)
-	}
 	if err := tx.Raw("SELECT COUNT(*) FROM src." + table).Scan(&rows).Error; err != nil {
 		return 0, fmt.Errorf("%s: count %s: %w", splitScope, c.Key(), err)
+	}
+	if err := copyInChunks(tx, c, list, rows, report); err != nil {
+		return 0, err
+	}
+	report(fmt.Sprintf("checking %d rows", rows))
+	if err := requireAllPresent(tx, table, list); err != nil {
+		return 0, fmt.Errorf("%s: %s: %w", splitScope, c.Key(), err)
 	}
 	return rows, nil
 }

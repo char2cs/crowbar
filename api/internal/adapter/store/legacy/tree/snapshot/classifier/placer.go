@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 )
@@ -14,9 +13,7 @@ type placer struct {
 	wsRepo      map[string]string
 	repoProject map[string]string
 	chatWS      map[string]string
-	homeOf      map[string]string
 	parent      map[string]string
-	children    map[string][]string
 	folders     map[string]tree.Folder
 	known       map[string]bool
 }
@@ -31,9 +28,7 @@ func newPlacer(
 		wsRepo:      map[string]string{},
 		repoProject: map[string]string{},
 		chatWS:      map[string]string{},
-		homeOf:      map[string]string{},
 		parent:      map[string]string{},
-		children:    map[string][]string{},
 		folders:     map[string]tree.Folder{},
 		known:       map[string]bool{},
 	}
@@ -41,7 +36,6 @@ func newPlacer(
 	pl.indexChats(h)
 	pl.indexFolders(h)
 	pl.indexNodes(h)
-	pl.homeLooseFolders(oldestProject(h))
 	return pl
 }
 
@@ -52,9 +46,6 @@ func (pl *placer) indexRecords(
 		pl.wsProject[w.ID] = w.ProjectID
 		pl.wsRepo[w.ID] = w.RepositoryID
 		pl.known[w.ID] = true
-		if w.Kind == legacy.KindHome {
-			pl.homeOf[w.ProjectID] = w.ID
-		}
 	}
 	for _, r := range h.Repos {
 		pl.repoProject[r.ID] = r.ProjectID
@@ -95,18 +86,6 @@ func (pl *placer) indexNodes(
 			pl.known[n.ID] = true
 		}
 		pl.hang(n.ID, n.ParentID)
-	}
-}
-
-func (pl *placer) homeLooseFolders(
-	oldest string,
-) {
-	fallback := pl.homeOf[oldest]
-	for id, f := range pl.folders {
-		if f.RepositoryID == "" && f.HomeID == "" {
-			f.HomeID = cmp.Or(pl.homeNear(id, &[]string{}), fallback)
-			pl.folders[id] = f
-		}
 	}
 }
 
@@ -154,7 +133,6 @@ func (pl *placer) hang(
 		return
 	}
 	pl.parent[id] = parent
-	pl.children[parent] = append(pl.children[parent], id)
 }
 
 func (pl *placer) projectOf(
@@ -203,70 +181,4 @@ func (pl *placer) ownProject(
 		return ""
 	}
 	return cmp.Or(pl.repoProject[f.RepositoryID], pl.wsProject[f.HomeID])
-}
-
-func (pl *placer) homeNear(
-	id string,
-	seen *[]string,
-) (
-	home string,
-) {
-	*seen = append(*seen, id)
-	for _, n := range append([]string{pl.parent[id]}, pl.children[id]...) {
-		if home = pl.homeOfRow(n, seen); home != "" {
-			return home
-		}
-	}
-	return ""
-}
-
-func (pl *placer) homeOfRow(
-	id string,
-	seen *[]string,
-) (
-	home string,
-) {
-	if id == "" || slices.Contains(*seen, id) {
-		return ""
-	}
-	if ws, ok := pl.chatWS[id]; ok {
-		return ws
-	}
-	if f, ok := pl.folders[id]; ok {
-		return cmp.Or(f.HomeID, pl.homeNear(id, seen))
-	}
-	if p, ok := pl.repoProject[id]; ok {
-		return pl.homeOf[p]
-	}
-	return ""
-}
-
-func oldestProject(
-	h snapshot.Home,
-) (
-	project string,
-) {
-	var oldest *legacy.Workspace
-	for i := range h.Workspaces {
-		w := &h.Workspaces[i]
-		if w.Kind == legacy.KindHome && olderHome(w, oldest) {
-			oldest = w
-		}
-	}
-	if oldest == nil {
-		return ""
-	}
-	return oldest.ProjectID
-}
-
-func olderHome(
-	candidate *legacy.Workspace,
-	current *legacy.Workspace,
-) (
-	older bool,
-) {
-	if current == nil {
-		return true
-	}
-	return cmp.Or(candidate.CreatedAt.Compare(current.CreatedAt), cmp.Compare(candidate.ProjectID, current.ProjectID)) < 0
 }

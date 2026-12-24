@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -193,7 +194,7 @@ func usedRefs(
 	}
 	tc, err := ledgerrow.DecodeBody[tool.Call](ledgerrow.Row{Kind: ledgerrow.KindToolCall, Body: body})
 	if err != nil {
-		return nil
+		return namedIn(body, want)
 	}
 	for _, ref := range []string{tc.InputRef, tc.ResultRef} {
 		if _, ok := want[ref]; ok {
@@ -201,6 +202,20 @@ func usedRefs(
 		}
 	}
 	return used
+}
+
+func namedIn(
+	body []byte,
+	want map[string]struct{},
+) (
+	named []string,
+) {
+	for ref := range want {
+		if bytes.Contains(body, []byte(ref)) {
+			named = append(named, ref)
+		}
+	}
+	return named
 }
 
 func (s *reader) RunnerStart(

@@ -26,6 +26,7 @@ const (
 	MergeKind     = "git.merge"
 	mergeLabel    = "Merge into parent"
 	mergeBusy     = "Merging"
+	mergeStranded = "The branch was merged, but its row could not be updated"
 	squashSubject = "Squash merge %s"
 	detachedExit  = 1
 
@@ -34,7 +35,9 @@ const (
 	parentLockedRefusal  = "parent is locked"
 	detachedRefusal      = "The parent is not on a branch. Check one out there, then merge again."
 	nonLeafRefusal       = "rebase forbidden for non-leaf child"
-	conflictedRefusal    = "%s could not be %s %s: conflicts in %s. Nothing was changed."
+	conflictedRefusal    = "%s could not be %s %s: conflicts in %s. %s"
+	nothingChanged       = "Nothing was changed."
+	leftConflicted       = "Undoing it failed, so %s is left with the conflicts."
 	mergedInto           = "merged into"
 	rebasedOnto          = "rebased onto"
 	headRevision         = "HEAD"
@@ -94,37 +97,56 @@ func (s *combiner) runMerge(
 	}
 	result = MergeResult{ConflictsPending: outcome.ConflictsPending, ParentTip: outcome.ParentTip}
 	if outcome.ConflictsPending {
-		result.Refusal, err = s.unnamedConflict(strategy, child, parent, outcome.ConflictFiles)
+		result.Refusal, err = s.conflictRefusal(strategy, child, parent, outcome)
 	}
 	return result, err
 }
 
-func (s *combiner) unnamedConflict(
+func (s *combiner) conflictRefusal(
 	strategy scope.Strategy,
 	child kind.Folder,
 	parent kind.Folder,
-	files int,
+	outcome plan.Outcome,
 ) (
 	refusal string,
 	err error,
 ) {
-	standing, err := status.New(s.session.Deps().Git).Conflicts(child.Path, parent.Branch)
+	rebasing := strategy == scope.StrategyRebase
+	verb, left := mergedInto, parent.Branch
+	if rebasing {
+		verb, left = rebasedOnto, child.Branch
+	}
+	if outcome.Stuck {
+		return refusalText(child, parent, verb, outcome.ConflictFiles, fmt.Sprintf(leftConflicted, left)), nil
+	}
+	forks := status.New(s.session.Deps().Git)
+	ask := forks.Conflicts
+	if rebasing {
+		ask = forks.RebaseConflicts
+	}
+	standing, err := ask(child.Path, parent.Branch)
 	if err != nil {
 		return "", fmt.Errorf("integrate: conflicts of %s: %w", child.Key, err)
 	}
 	if standing {
 		return "", nil
 	}
-	verb := mergedInto
-	if strategy == scope.StrategyRebase {
-		verb = rebasedOnto
-	}
+	return refusalText(child, parent, verb, outcome.ConflictFiles, nothingChanged), nil
+}
+
+func refusalText(
+	child kind.Folder,
+	parent kind.Folder,
+	verb string,
+	files int,
+	after string,
+) string {
 	noun := "files"
 	if files == 1 {
 		noun = "file"
 	}
 	counted := fmt.Sprintf("%d %s", files, noun)
-	return fmt.Sprintf(conflictedRefusal, child.Branch, verb, parent.Branch, counted), nil
+	return fmt.Sprintf(conflictedRefusal, child.Branch, verb, parent.Branch, counted, after)
 }
 
 func (s *combiner) markSquashed(
@@ -135,7 +157,8 @@ func (s *combiner) markSquashed(
 	outcome plan.Outcome,
 ) error {
 	squashed := strategy == scope.StrategySquash
-	if !squashed || outcome.ConflictsPending {
+	landed := outcome.ParentTip != "" && !outcome.ConflictsPending
+	if !squashed || !landed {
 		return nil
 	}
 	if err := status.New(s.session.Deps().Git).MarkMerged(child.Path, parent.Branch, landing); err != nil {
@@ -228,7 +251,13 @@ func mergeJob(
 	child kind.Folder,
 	parent kind.Folder,
 ) lifecycle.Job {
-	return lifecycle.Job{Kind: MergeKind, Label: mergeLabel, Busy: mergeBusy, Keys: []string{child.Key, parent.Key}}
+	return lifecycle.Job{
+		Kind:     MergeKind,
+		Label:    mergeLabel,
+		Busy:     mergeBusy,
+		Stranded: mergeStranded,
+		Keys:     []string{child.Key, parent.Key},
+	}
 }
 
 func mergeRequest(

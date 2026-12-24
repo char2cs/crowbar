@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"unicode/utf8"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -120,9 +121,7 @@ func (b *blobs) Replace(
 ) error {
 	var touched []string
 	defer func() {
-		for _, ref := range touched {
-			b.collect(context.WithoutCancel(ctx), ref)
-		}
+		b.collect(context.WithoutCancel(ctx), touched...)
 	}()
 	release := b.store.Naming()
 	defer release()
@@ -268,9 +267,7 @@ func (b *blobs) Purge(
 	if err != nil {
 		return fmt.Errorf("extension blobs: purge %s: %w", owner, err)
 	}
-	for _, ref := range refs {
-		b.collect(ctx, ref)
-	}
+	b.collect(ctx, refs...)
 	return nil
 }
 
@@ -293,14 +290,14 @@ func (b *blobs) removeOwned(
 
 func (b *blobs) collect(
 	ctx context.Context,
-	ref string,
+	refs ...string,
 ) {
-	if ref == "" {
+	named := slices.DeleteFunc(slices.Clone(refs), func(ref string) bool { return ref == "" })
+	if len(named) == 0 {
 		return
 	}
-	err := b.gc.Collect(ctx, ref)
-	if err != nil {
-		slog.WarnContext(ctx, "extension blobs: collect", "ref", ref, "err", err)
+	if err := b.gc.Collect(ctx, named...); err != nil {
+		slog.WarnContext(ctx, "extension blobs: collect", "refs", named, "err", err)
 	}
 }
 

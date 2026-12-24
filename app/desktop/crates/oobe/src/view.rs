@@ -166,7 +166,10 @@ mod tests {
     use std::rc::Rc;
     use std::time::Duration;
 
-    use gpui::{AppContext as _, Entity, Modifiers, TestAppContext, VisualTestContext};
+    use gpui::{
+        AppContext as _, Entity, Modifiers, StatefulInteractiveElement as _, TestAppContext,
+        VisualTestContext,
+    };
 
     use super::*;
 
@@ -178,7 +181,11 @@ mod tests {
             _: &mut Window,
             _: &mut Context<'_, Self>,
         ) -> impl IntoElement {
-            div().w(px(364.0)).h(px(300.0))
+            div()
+                .id("fake-colors")
+                .focusable()
+                .w(px(364.0))
+                .h(px(300.0))
         }
     }
 
