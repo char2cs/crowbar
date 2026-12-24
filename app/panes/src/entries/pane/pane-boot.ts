@@ -24,6 +24,7 @@ import { followShellHosts } from '../shell/follow-shell-hosts'
 import { followShellSettings } from '../shell/follow-shell-settings'
 import { forwardToastsToShell } from '../shell/forward-toasts-to-shell'
 import { paintPaneSurface } from './paint-pane-surface'
+import { sharedTheme } from './shared-theme'
 
 export function bootPane(typeId: string): BootedPane {
   const channel = shellChannel()
@@ -42,7 +43,7 @@ export function bootPane(typeId: string): BootedPane {
   initializeIconThemes()
 
   const client = new PaneClient(channel, typeId)
-  followTheme(client)
+  followTheme(sharedTheme(client))
   followBreakpoints(client)
   followChatZoom(client)
   followShellAppearance(client)
