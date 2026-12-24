@@ -1,5 +1,5 @@
 WORKING fixing, second hunt round running
-16:52 UTC
+16:58 UTC
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -17,3 +17,9 @@ WORKING fixing, second hunt round running
 | 12 | S3 | Parameter Hints switch has no effect (not verified) | nothing reads the setting | open |
 | 13 | S2 | A new folder is created with its name field out of view | the list was not scrolled to it | fixed 1e0359759 |
 | 14 | S2 | A thread made in a folded folder stays hidden | the folder was not unfolded for it | fixed ed0db040e |
+| 15 | S2 | The active tab slides out of view when the tab strip gets narrower | the strip follows only a change of tab | open |
+| 16 | S2 | Text typed right after sending, then the new-thread shortcut, lands in the old thread | the old web view keeps the keyboard; not traced | open |
+| 17 | S3 | Middle click does not close a tab in the top strip | no handler | open |
+| 18 | S3 | Deleting a folder closes the tabs of the threads it keeps | not traced | open |
+| 19 | S3 | The chat/IDE divider position is lost on restart (same as develop) | not saved in the layout | open |
+| 20 | S3 | With more than about 7 Spaces the header icons are cut off with no sign of more | header does not scroll or mark overflow | open |
