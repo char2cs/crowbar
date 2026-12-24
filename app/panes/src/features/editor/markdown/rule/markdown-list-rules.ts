@@ -5,6 +5,8 @@ type Parser = (...args: unknown[]) => Mdast
 
 const LOSES_TEXT_AS_ITEM_LEAD = /^(code|math|table)$/
 const HAS_NO_ITEM_FORM = /^(heading|blockquote|list|thematicBreak|footnoteDefinition|definition)$/
+const OPENS_A_BLOCK = /^([\\#>+\-=|~`]|\*\s|\d+[.)])/
+const EMPTY_BOX = /^\[[ xX]\]$/
 const UNSHOWN = /^(definition|linkReference|imageReference)$/
 
 interface Mdast {
@@ -24,6 +26,7 @@ interface Mdast {
 
 const HTML = 'html'
 const PARAGRAPH = 'paragraph'
+const LIST = 'list'
 const IN_LINE = { inline: true }
 const AS_BLOCK = { inline: false }
 
@@ -74,22 +77,27 @@ const holdsImage = (node: Mdast): boolean =>
   node.type === 'image' || (node.children ?? []).some(holdsImage)
 
 const fitsItem = (node: Mdast, index: number): boolean => {
-  if (node.type === 'list') return true
-  if (holdsImage(node)) return false
-  if (index > 0) return node.type !== HTML
+  if (node.type === LIST) return true
+  if (index > 0 || holdsImage(node)) return false
   return !LOSES_TEXT_AS_ITEM_LEAD.test(node.type)
 }
 
-const isNextLine = (before: Mdast, after: Mdast) =>
-  after.position?.start.line === (before.position?.end.line ?? 0) + 1
+function followingLines(next: Mdast, text: string): Mdast[] {
+  const asText = next.type === PARAGRAPH && !OPENS_A_BLOCK.test(sourceOf(next, text))
+  if (asText) return next.children ?? []
+  const data = { inline: true, ownLine: true, preview: previewOf(next) }
+  return [asSource(next, text, data)]
+}
 
-function joinTightHtml(blocks: Mdast[], next: Mdast): Mdast[] {
-  const last = blocks.at(-1)
-  const tight = last?.type === PARAGRAPH && next.type === HTML && isNextLine(last, next)
-  if (!last || !tight) return [...blocks, next]
-  const html = { ...next, data: { inline: true, ownLine: true } }
-  const children = [...(last.children ?? []), { type: 'text', value: '\n' }, html]
-  return [...blocks.slice(0, -1), { ...last, children, position: next.position && last.position }]
+function joinToLead(blocks: Mdast[], next: Mdast, text: string): Mdast[] {
+  const [lead, ...others] = blocks
+  const joins = lead?.type === PARAGRAPH && others.length === 0 && next.type !== LIST
+  if (!joins) return [...blocks, next]
+  const gap = '\n'.repeat((next.position?.start.line ?? 0) - (lead.position?.end.line ?? 0))
+  const children = [...(lead.children ?? []), { type: 'text', value: gap }]
+  const position = lead.position &&
+    next.position && { start: lead.position.start, end: next.position.end }
+  return [{ ...lead, position, children: [...children, ...followingLines(next, text)] }]
 }
 
 function numberedTask(item: Mdast): Mdast {
@@ -100,14 +108,23 @@ function numberedTask(item: Mdast): Mdast {
   return { ...item, checked: null, children: [{ ...lead, children }, ...rest] }
 }
 
+function keepEmptyBox(node: Mdast): Mdast {
+  const [only, ...others] = node.children ?? []
+  const bare = node.type === PARAGRAPH && others.length === 0 && EMPTY_BOX.test(only?.value ?? '')
+  if (!bare) return node
+  return { ...node, children: [{ ...only, type: HTML, data: IN_LINE }] }
+}
+
 function keepItemSource(node: Mdast, text: string): Mdast {
   if (!node.children) return node
   const kept = node.children.map((child) => keepItemSource(child, text))
   if (node.ordered) return { ...node, children: kept.map(numberedTask) }
   if (node.type !== 'listItem') return { ...node, children: kept }
-  const children = kept.reduce(joinTightHtml, [])
+  const children = kept
+    .map(keepEmptyBox)
+    .reduce<Mdast[]>((blocks, next) => joinToLead(blocks, next, text), [])
   if (children.every(fitsItem)) return { ...node, children }
-  const end = children.length - [...children].reverse().findIndex((child) => child.type !== 'list')
+  const end = children.length - [...children].reverse().findIndex((child) => child.type !== LIST)
   const source = shownSource(children.slice(0, end), text)
   return { ...node, children: [asItemText(source), ...children.slice(end)] }
 }
