@@ -405,10 +405,19 @@ func TestEveryAnswerCarriesTheDeclaredSettingsOfAnExtensionThatIsOff(t *testing.
 			accepted, err := installs.Accept(context.Background(), "demo", "phone")
 			require.NoError(t, err)
 
-			for _, view := range []any{listed[0], installed, accepted} {
-				assert.JSONEq(t, tc.want, settingsOf(t, view))
-			}
+			assertSettings(t, tc.want, listed[0], installed, accepted)
 		})
+	}
+}
+
+func assertSettings(
+	t *testing.T,
+	want string,
+	views ...any,
+) {
+	t.Helper()
+	for _, view := range views {
+		assert.JSONEq(t, want, settingsOf(t, view))
 	}
 }
 
