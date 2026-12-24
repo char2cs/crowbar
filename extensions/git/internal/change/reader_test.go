@@ -2,8 +2,11 @@ package change_test
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/status"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/change"
 	"github.com/char2cs/crowbar/extensions/git/internal/change/folder"
@@ -315,6 +318,16 @@ func (w *world) ForkPoint(
 	return w.point, w.faults["fork"]
 }
 
+func (w *world) RevParse(
+	_ string,
+	rev string,
+) (
+	commit string,
+	err error,
+) {
+	return rev, w.faults["revision"]
+}
+
 func (w *world) Conflicts(
 	_ string,
 	_ string,
@@ -551,5 +564,19 @@ func TestTheConflictCheckAnswersForTheStrategyThatWillRun(t *testing.T) {
 		if !reflect.DeepEqual(w.asked, []string{want}) {
 			t.Fatalf("%s asked %v, want %s", strategy, w.asked, want)
 		}
+	}
+}
+
+func TestAParentThatIsGoneIsNotAskedForConflicts(t *testing.T) {
+	w := newWorld()
+	w.summaries = []diffsummary.Summary{{Path: "a", Status: diffsummary.StatusModified}}
+	w.point = porcelain.ForkPoint{HasCommits: true}
+	w.clashes = true
+	w.faults["revision"] = fmt.Errorf("rev-parse: %w", status.ErrRevisionNotFound)
+
+	payload := read(t, w, childKey)
+
+	if len(w.asked) != 0 || text(payload.Merge.Blocked) != "<nil>" {
+		t.Fatalf("asked = %v, blocked = %q", w.asked, text(payload.Merge.Blocked))
 	}
 }

@@ -1,7 +1,12 @@
 package status_test
 
 import (
+	"bytes"
 	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
@@ -213,6 +218,7 @@ type conflictCase struct {
 	parentFile string
 	base       string
 	want       bool
+	wantErr    bool
 }
 
 func (tc conflictCase) run(t *testing.T) {
@@ -227,8 +233,8 @@ func (tc conflictCase) run(t *testing.T) {
 
 	got, err := status.New(status.NewExecGit(repo), &status.Notes{}).Conflicts(repo.Dir(), tc.base)
 
-	if err != nil || got != tc.want {
-		t.Fatalf("conflicts = %v, %v; want %v", got, err, tc.want)
+	if (err != nil) != tc.wantErr || got != tc.want {
+		t.Fatalf("conflicts = %v, %v; want %v, error %v", got, err, tc.want, tc.wantErr)
 	}
 }
 
@@ -236,7 +242,7 @@ func TestConflictsSaysWhetherTheBranchesMergeCleanly(t *testing.T) {
 	cases := []conflictCase{
 		{name: "both wrote the same file", parentFile: "one", base: "main", want: true},
 		{name: "work in separate files", parentFile: "other", base: "main"},
-		{name: "a parent git cannot read", parentFile: "one", base: "missing"},
+		{name: "a parent git cannot read", parentFile: "one", base: "missing", wantErr: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -270,11 +276,12 @@ func TestAMergeTreeThatCannotAnswerIsAnError(t *testing.T) {
 	cases := []unknownExitCase{
 		{name: "while comparing", replies: map[string]cli.Result{merging: usage}},
 		{name: "while replaying", replies: map[string]cli.Result{
-			merging:                            {ExitCode: 1, Stdout: "tree\n"},
-			"cherry main HEAD":                 {Stdout: "- picked\n+ kept\n"},
-			"rev-parse --verify --quiet kept^": {Stdout: "parent\n"},
-			"commit-tree -m commit-tree main^{tree} -p kept^": {Stdout: "standin\n"},
-			"merge-tree --write-tree standin kept":            usage,
+			merging:                                  {ExitCode: 1, Stdout: "tree\n"},
+			"cherry main HEAD":                       {Stdout: "- picked\n+ kept\n"},
+			"rev-parse --verify --quiet main^{tree}": {Stdout: "onto\n"},
+			"rev-parse --verify --quiet kept^":       {Stdout: "parent\n"},
+			"hash-object -t commit -w --stdin":       {Stdout: "standin\n"},
+			"merge-tree --write-tree standin kept":   usage,
 		}},
 	}
 	for _, tc := range cases {
@@ -354,6 +361,62 @@ func TestARebaseStillClashesOnTheCommitsTheParentHasNotPicked(t *testing.T) {
 	committedInMain(repo, "two", "rewritten")
 
 	got, err := status.New(status.NewExecGit(repo), &status.Notes{}).RebaseConflicts(repo.Dir(), "main")
+
+	if err != nil || !got {
+		t.Fatalf("conflicts = %v, %v; want the second commit to clash", got, err)
+	}
+}
+
+type anonymousGit struct {
+	home string
+}
+
+func (g anonymousGit) Run(
+	dir string,
+	args ...string,
+) (
+	cli.Result,
+	error,
+) {
+	return g.Feed(dir, nil, args...)
+}
+
+func (g anonymousGit) Feed(
+	dir string,
+	input []byte,
+	args ...string,
+) (
+	out cli.Result,
+	err error,
+) {
+	var stdout, stderr strings.Builder
+	cmd := exec.Command("git", args...)
+	cmd.Dir, cmd.Stdout, cmd.Stderr, cmd.Stdin = dir, &stdout, &stderr, bytes.NewReader(input)
+	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + g.home, "GIT_CONFIG_NOSYSTEM=1"}
+	var exited *exec.ExitError
+	if err = cmd.Run(); err != nil && !errors.As(err, &exited) {
+		return cli.Result{}, err
+	}
+	return cli.Result{Stdout: stdout.String(), Stderr: stderr.String(), ExitCode: cmd.ProcessState.ExitCode()}, nil
+}
+
+func TestARebaseIsReadWithoutAConfiguredIdentity(t *testing.T) {
+	home := t.TempDir()
+	config := []byte("[user]\n\tuseConfigOnly = true\n")
+	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), config, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	repo := fake.NewRepo(t)
+	repo.Git("switch", "--quiet", "-c", "feature")
+	commitFile(repo, "one")
+	picked := repo.Git("rev-parse", "HEAD")
+	commitFile(repo, "two")
+	repo.Git("switch", "--quiet", "main")
+	repo.Git("commit", "--quiet", "--allow-empty", "-m", "elsewhere")
+	repo.Git("cherry-pick", picked)
+	committedInMain(repo, "two", "rewritten")
+
+	got, err := status.New(anonymousGit{home: home}, &status.Notes{}).RebaseConflicts(repo.Dir(), "main")
 
 	if err != nil || !got {
 		t.Fatalf("conflicts = %v, %v; want the second commit to clash", got, err)

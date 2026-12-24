@@ -2,6 +2,7 @@ package change
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/change/blocker"
@@ -9,6 +10,7 @@ import (
 	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
+	"github.com/char2cs/crowbar/extensions/git/internal/status"
 )
 
 const (
@@ -124,6 +126,13 @@ func (s *reader) clashes(
 ) {
 	if !parent.Found || !read.Committed {
 		return false, nil
+	}
+	_, err = s.deps.Status.RevParse(folder.Path, parent.Base())
+	if errors.Is(err, status.ErrRevisionNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("changes: parent of %s: %w", folder.Key, err)
 	}
 	ask := s.deps.Status.Conflicts
 	if strategy == scope.StrategyRebase {
