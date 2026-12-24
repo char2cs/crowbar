@@ -1,5 +1,5 @@
-WORKING terminals restored at engine start (498126255 pushed); the user flow is NOT written; like develop, a session row is not written at creation
-2026-12-24T23:29Z
+WORKING user flow for terminals; both points of the 23:27 note pushed at a30515077
+2026-12-24T23:32Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -60,3 +60,8 @@ Lead note 23:15 (terminals), pushed at 498126255, 23:29:
 - User flow (UF-WRK): not written. "Typed text goes to the terminal, never to a chat" needs the desktop shell surface, which I have not run here.
 - Unused methods: KillForThread, ListSessions (now in export_test.go) and IsCommand removed with what only they used; develop calls none of them.
 - Checked: go vet, race tests of the touched packages, golangci-lint on them, rabbyte comments, check-standards on the touched files.
+
+Lead note 23:27, pushed about 23:33:
+- A row and scrollback are dropped only when the thread or Space lookup answers not_found; any other error keeps the session, with a warning.
+- A created terminal now writes its row at once (SaveCreated), so a crash right after opening keeps the tab; it comes back with a new shell in the same directory and no scrollback until the first flush. Cost: one store write per terminal opened. Command sessions still write none.
+- TestEngine_MaintenanceFlushesLiveScreens now expects no scrollback before the flush, instead of no row.
