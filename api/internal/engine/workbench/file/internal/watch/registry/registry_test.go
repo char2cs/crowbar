@@ -49,6 +49,7 @@ type fakeProc struct {
 	started  chan struct{}
 	stopped  chan struct{}
 	stopOnce sync.Once
+	drain    <-chan struct{}
 
 	cancelled chan struct{}
 	returned  chan struct{}
@@ -91,6 +92,9 @@ func (p *fakeProc) Start(
 
 func (p *fakeProc) Retire() {
 	p.journal.add("retire:" + p.name)
+	if p.drain != nil {
+		<-p.drain
+	}
 }
 
 func (p *fakeProc) Stop() {
@@ -604,16 +608,22 @@ func TestRegistry_AReplacedTreeWatchReportsWhatItHeld(t *testing.T) {
 	}
 }
 
-func TestRegistry_AReplacementThatCannotStartStillHandsTheOldWatcherOver(t *testing.T) {
+func TestRegistry_AReplacementThatCannotStartStopsAnOldWatcherThatNeverDrains(t *testing.T) {
 	rig := newRegistryRig(t)
 	require.NoError(t, rig.registry.Watch("/p", "k", nil, []string{"a"}))
 	first := rig.nextProc()
+	first.drain = first.stopped
 	rig.failures["k"] = errStartFailed
 
 	require.ErrorIs(t, rig.registry.Watch("/p", "k", nil, []string{"b"}), errStartFailed)
 
-	<-first.stopped
-	assert.Contains(t, rig.journal.all(), "retire:k#1")
+	select {
+	case <-first.stopped:
+	case <-time.After(10 * time.Second):
+		first.Stop()
+		t.Fatal("the old watcher still runs and nothing can reach it")
+	}
+	<-first.cancelled
 }
 
 func TestRegistry_AnExpiredWatchAlsoDropsTheWatcherItWasReplacing(t *testing.T) {

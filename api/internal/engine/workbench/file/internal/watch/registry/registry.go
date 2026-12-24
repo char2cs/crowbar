@@ -201,7 +201,7 @@ func (r *Registry) start(
 	ctx context.Context,
 	h *handle,
 ) (
-	settled bool,
+	started bool,
 ) {
 	err := startSafely(ctx, h.proc)
 	if err != nil && !errors.Is(err, context.Canceled) {
@@ -214,10 +214,10 @@ func (r *Registry) start(
 		if closing.Err() != nil {
 			return
 		}
-		retired := r.finish(handles, h, err)
-		settled = retired || err == nil
+		r.finish(handles, h, err)
+		started = err == nil
 	})
-	return settled
+	return started
 }
 
 func startSafely(
@@ -236,18 +236,14 @@ func (r *Registry) finish(
 	handles map[string]*handle,
 	h *handle,
 	err error,
-) (
-	retired bool,
 ) {
 	if handles[h.spec.Key] != h {
-		return false
+		return
 	}
 	h.answer(err)
-	if err == nil {
-		return false
+	if err != nil {
+		r.retire(handles, h)
 	}
-	r.retire(handles, h)
-	return true
 }
 
 func (r *Registry) retire(
@@ -256,7 +252,7 @@ func (r *Registry) retire(
 ) {
 	delete(handles, h.spec.Key)
 	h.stopTimer()
-	r.live.Go(h.halt)
+	r.live.Go(h.halter())
 }
 
 func (r *Registry) release(
