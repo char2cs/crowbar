@@ -3,7 +3,11 @@ package decorate_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate"
 	"github.com/char2cs/crowbar/extensions/git/internal/decorate/mark"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/target"
+	"github.com/char2cs/crowbar/extensions/git/internal/decorate/view"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 )
@@ -79,4 +83,72 @@ func TestRefreshReportsAFailedBadgePush(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected the failed push to be reported")
 	}
+}
+
+type capped struct {
+	decorationsAdapter
+	limit int
+	sets  int
+	held  map[string]bool
+}
+
+func (c *capped) Set(
+	destination target.Target,
+	surface string,
+	items []view.Decoration,
+) error {
+	if destination.Kind != target.File {
+		return c.decorationsAdapter.Set(destination, surface, items)
+	}
+	c.sets++
+	if !c.held[destination.Path] && len(c.held) == c.limit {
+		return decorate.FullError{Target: destination}
+	}
+	c.held[destination.Path] = true
+	return c.decorationsAdapter.Set(destination, surface, items)
+}
+
+func (c *capped) Clear(
+	destination target.Target,
+	surface string,
+) error {
+	delete(c.held, destination.Path)
+	return c.decorationsAdapter.Clear(destination, surface)
+}
+
+func newCappedRig(
+	t *testing.T,
+	limit int,
+) (
+	*rig,
+	*capped,
+) {
+	t.Helper()
+	host := fake.NewHost("/decoratehost")
+	store := &capped{
+		decorationsAdapter: decorationsAdapter{decorations: host.Decorations},
+		limit:              limit,
+		held:               map[string]bool{},
+	}
+	service := decorate.New(decorate.Deps{
+		Decorations: store,
+		Settings:    host.Settings,
+		Marked:      &marked{paths: map[string][]string{}},
+	})
+	return &rig{host: host, service: service}, store
+}
+
+func modified(paths ...string) (entries []mark.Entry) {
+	for _, path := range paths {
+		entries = append(entries, mark.Entry{Path: path, Kind: mark.KindModified})
+	}
+	return entries
+}
+
+func TestRefreshGivesTheRoomOfStaleBadgesToNewOnes(t *testing.T) {
+	r, _ := newCappedRig(t, 1)
+	requireNoError(t, r.service.Refresh(checkout(modified("b")...), nil))
+	requireNoError(t, r.service.Refresh(checkout(modified("a")...), nil))
+	requireEqual(t, len(r.badge("b")), 0)
+	requireEqual(t, r.badge("a"), letter("M", "warning"))
 }

@@ -25,11 +25,12 @@ func (s *decorator) pushBadges(current checkout.Checkout) error {
 	if err != nil {
 		return fmt.Errorf("decorate: badged %s: %w", current.Folder, err)
 	}
-	pushed, err := s.pushAll(current.Space, s.badgesOf(current))
-	if err != nil {
+	badges := s.badgesOf(current)
+	if err := s.clearStale(current.Space, previous, badges); err != nil {
 		return err
 	}
-	if err := s.clearStale(current.Space, previous, pushed); err != nil {
+	pushed, err := s.pushAll(current.Space, badges)
+	if err != nil {
 		return err
 	}
 	if slices.Equal(previous, pushed) {
@@ -97,14 +98,10 @@ func (s *decorator) pushAll(
 func (s *decorator) clearStale(
 	space string,
 	previous []string,
-	pushed []string,
+	badges map[string]view.Badge,
 ) error {
-	kept := make(map[string]bool, len(pushed))
-	for _, file := range pushed {
-		kept[file] = true
-	}
 	for _, file := range previous {
-		if kept[file] {
+		if _, kept := badges[file]; kept {
 			continue
 		}
 		if err := s.clear(fileTarget(space, file), target.SurfaceBadges); err != nil {
