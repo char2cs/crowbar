@@ -61,7 +61,7 @@ function options(commit?: string, surfaceRef?: Ref<ReviewCodeViewHandle>) {
 
 beforeEach(() => {
   patchMock.mockReset()
-  patchMock.mockResolvedValue({ patch: PATCH, truncated: false })
+  patchMock.mockResolvedValue({ patch: PATCH, truncated: false, whole: false })
   onMock.mockReset()
   onMock.mockReturnValue(vi.fn())
 })

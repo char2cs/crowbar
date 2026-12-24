@@ -92,11 +92,17 @@ describe('getReviewPatch', () => {
   })
 
   it.each([false, true])('returns the patch text with truncated=%s', async (truncated) => {
-    requestMock.mockResolvedValueOnce({ text: '@@ -1 +1 @@\n-a\n+b\n', lines: 3, truncated })
+    requestMock.mockResolvedValueOnce({
+      text: '@@ -1 +1 @@\n-a\n+b\n',
+      lines: 3,
+      truncated,
+      whole: !truncated,
+    })
 
     await expect(getReviewPatch({ wsId: 'ws-1' }, 'x.ts')).resolves.toEqual({
       patch: '@@ -1 +1 @@\n-a\n+b\n',
       truncated,
+      whole: !truncated,
     })
   })
 

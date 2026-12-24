@@ -75,7 +75,7 @@ function lastState(states: Record<string, PatchState>[]): Record<string, PatchSt
 
 beforeEach(() => {
   patchMock.mockReset()
-  patchMock.mockResolvedValue({ patch: PATCH, truncated: false })
+  patchMock.mockResolvedValue({ patch: PATCH, truncated: false, whole: false })
 })
 
 describe('ReviewPatchWindow', () => {
@@ -106,12 +106,12 @@ describe('ReviewPatchWindow', () => {
     { name: 'a failing fetch', result: () => Promise.reject(new Error('x')), state: 'failed' },
     {
       name: 'a truncated patch',
-      result: () => Promise.resolve({ patch: PATCH, truncated: true }),
+      result: () => Promise.resolve({ patch: PATCH, truncated: true, whole: false }),
       state: 'truncated',
     },
     {
       name: 'an unreadable patch',
-      result: () => Promise.resolve({ patch: 'garbage', truncated: false }),
+      result: () => Promise.resolve({ patch: 'garbage', truncated: false, whole: false }),
       state: 'failed',
     },
   ])('marks the file for $name as $state', async ({ result, state }) => {
@@ -121,6 +121,21 @@ describe('ReviewPatchWindow', () => {
     patchWindow.runWindow()
 
     await vi.waitFor(() => expect(lastState(states)).toEqual({ 'a.ts': state, 'b.ts': state }))
+  })
+
+  it.each([
+    { name: 'a patch holding the whole file leaves nothing to reveal', whole: true },
+    { name: 'a patch holding part of the file can reveal more', whole: false },
+  ])('$name', async ({ whole }) => {
+    patchMock.mockResolvedValue({ patch: PATCH, truncated: false, whole })
+    const { patchWindow, handle } = setup()
+
+    patchWindow.runWindow()
+
+    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalledTimes(2))
+    expect(handle.updateItem.mock.calls[0][0]).toMatchObject({
+      fileDiff: { isPartial: !whole },
+    })
   })
 
   it('retries a failed file and expands a truncated one without a line limit', async () => {

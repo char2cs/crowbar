@@ -386,11 +386,38 @@ func (r *gitReader) Patch(
 		return hunk.Patch{}, err
 	}
 	if out.Stdout != "" || strings.Contains(ref, arg.RangeMarker) {
-		return hunk.WindowOf(out.Stdout, maxLines), nil
+		return r.window(dir, ref, path, out.Stdout, maxLines)
 	}
 	text, err := untracked.Patch(r.git, dir, path)
 	if err != nil {
 		return hunk.Patch{}, err
 	}
 	return hunk.WindowOf(text, maxLines), nil
+}
+
+const widerFailed = "diff: file patch with wider context"
+
+func (r *gitReader) window(
+	dir string,
+	ref string,
+	path string,
+	text string,
+	maxLines int,
+) (
+	patch hunk.Patch,
+	err error,
+) {
+	patch = hunk.WindowOf(text, maxLines)
+	if patch.Truncated || !hunk.SingleFromTop(text) {
+		return patch, nil
+	}
+	wider, err := r.git.Run(dir, arg.DiffOp, arg.RenameFlag, arg.WiderFlag, ref, arg.PathsFollow, arg.LiteralPathspec+path)
+	if err != nil {
+		return hunk.Patch{}, fmt.Errorf("%s: %w", widerFailed, err)
+	}
+	if err = cli.RequireSuccess(widerFailed, wider); err != nil {
+		return hunk.Patch{}, err
+	}
+	patch.Whole = wider.Stdout == text
+	return patch, nil
 }

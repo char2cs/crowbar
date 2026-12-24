@@ -1426,7 +1426,7 @@ func TestPatchWindow(t *testing.T) {
 		{
 			name: "missing final newline is kept",
 			text: "diff --git a/a.txt b/a.txt\n@@ -1 +1 @@\n-a\n+b",
-			want: hunk.Patch{Text: "diff --git a/a.txt b/a.txt\n@@ -1 +1 @@\n-a\n+b", Lines: 4},
+			want: hunk.Patch{Text: "diff --git a/a.txt b/a.txt\n@@ -1 +1 @@\n-a\n+b", Lines: 4, Whole: true},
 		},
 		{name: "empty diff", maxLines: 10},
 	}
@@ -1440,5 +1440,42 @@ func TestPatchWindowStartsANewFileAfterAHunk(t *testing.T) {
 	want := hunk.Patch{Text: text, Lines: 8}
 	if got := windowOf(t, text, 100); got != want {
 		t.Fatalf("patch = %+v, want %+v", got, want)
+	}
+}
+
+type wholeCase struct {
+	name     string
+	before   string
+	after    string
+	maxLines int
+	want     bool
+}
+
+func (tc wholeCase) run(t *testing.T) {
+	repo := fake.NewRepo(t)
+	commitFile(repo, "f.txt", tc.before)
+	base := repo.Git("rev-parse", "HEAD")
+	repo.Write("f.txt", tc.after)
+	got, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "f.txt", tc.maxLines)
+	if err != nil {
+		t.Fatalf("patch: %v", err)
+	}
+	if got.Whole != tc.want {
+		t.Fatalf("whole = %v, want %v, patch:\n%s", got.Whole, tc.want, got.Text)
+	}
+}
+
+func TestPatchSaysWhenItHoldsTheWholeFile(t *testing.T) {
+	long := "1\n2\n3\n4\n5\n6\n7\n8\n9\n"
+	cases := []wholeCase{
+		{name: "one line", before: "a\n", after: "b\n", want: true},
+		{name: "three lines follow the change", before: "1\n2\n3\n4\n", after: "x\n2\n3\n4\n", want: true},
+		{name: "more lines follow the hunk", before: long, after: "x\n2\n3\n4\n5\n6\n7\n8\n9\n"},
+		{name: "lines precede the hunk", before: long, after: "1\n2\n3\n4\n5\n6\n7\n8\nx\n"},
+		{name: "cut short", before: "1\n2\n3\n", after: "x\ny\nz\n", maxLines: 2},
+		{name: "no newline at the end", before: "1\n2", after: "1\nx", want: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
 	}
 }

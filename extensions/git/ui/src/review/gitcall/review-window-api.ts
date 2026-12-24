@@ -25,6 +25,7 @@ interface WirePatch {
   text: string
   lines: number
   truncated: boolean
+  whole: boolean
 }
 
 interface ReviewFileSides {
@@ -59,7 +60,7 @@ export async function getReviewPatch(
     GIT_ACTION.diff,
     diffArgs(scope, DIFF_VIEW.patch, { path, ...limit }),
   )
-  return { patch: raw.text, truncated: raw.truncated }
+  return { patch: raw.text, truncated: raw.truncated, whole: raw.whole }
 }
 
 interface ReviewImages {

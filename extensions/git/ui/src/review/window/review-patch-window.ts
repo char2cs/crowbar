@@ -181,7 +181,7 @@ export class ReviewPatchWindow {
     }
   }
 
-  private settle(path: string, token: number, { patch, truncated }: FetchedPatch): void {
+  private settle(path: string, token: number, { patch, truncated, whole }: FetchedPatch): void {
     if (this.inputs.viewedPaths.has(path)) return this.evict(path)
     const { wsId, commit } = this.inputs.scope
     const fileDiff = parseSingleFilePatch(patch, patchCacheKey(wsId, commit, path, patch))
@@ -191,7 +191,7 @@ export class ReviewPatchWindow {
       return this.setState(path, truncatedState ?? FAILED)
     }
     this.held.set(path, { token, state: READY })
-    this.publish(path, fileDiff)
+    this.publish(path, { ...fileDiff, isPartial: !whole })
     this.setState(path, truncatedState)
   }
 
