@@ -12,6 +12,7 @@ pub(crate) fn run() -> Result<(), String> {
     let main_thread =
         MainThreadMarker::new().ok_or("the AppKit cases must run on the main thread")?;
     crate::page_keys::a_focused_page_is_asked_before_the_view_holding_it(main_thread)?;
+    crate::page_keys::a_command_the_page_leaves_passes_the_view_holding_it(main_thread)?;
     crate::page_drags::a_hidden_page_takes_no_file_drag(main_thread)?;
     crate::page_drags::a_drop_is_read_at_its_point_on_the_page(main_thread)?;
     crate::page_moves::a_page_moves_its_window_from_the_press_that_hit_it_whatever_is_current_later(
