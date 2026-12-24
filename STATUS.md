@@ -1,5 +1,5 @@
 QUESTION May I edit extensions/git/ui/src/removerepo so the Delete Repo dialog says how many threads go (fault 1)? Everything else goes on.
-2026-12-24T16:30:05Z
+2026-12-24T16:43:52Z
 
 | # | Severity | What a user sees | Cause | State |
 |---|---|---|---|---|
