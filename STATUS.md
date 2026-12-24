@@ -1,5 +1,5 @@
-WORKING faults 6, 9, then 8 as LEAD.md answers it
-2026-12-24 20:21 UTC
+WORKING checks and review, then 8 as LEAD.md answers it
+2026-12-24 20:26 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -11,7 +11,7 @@ WORKING faults 6, 9, then 8 as LEAD.md answers it
 | 6 CRLF shown as changed | tried uniform, mixed, BOM, no final newline, .md, .ts, .csv: no tab turned dirty, git status clean; looking further | | | not reproduced so far | open |
 | 7 Linux image paste | WebKitGTK gives the paste event no data for a picture | 0b496ca3f c4f1008c0 afcac65a1 | clipboard-picture.test.ts | Ctrl+V attaches the picture. Outside the Linux desktop view the clipboard is never read, so one paste cannot insert twice (unit tests, not run in a macOS or browser view) | done |
 | 8 autosave overwrites a disk change | read and write are two calls; the write is unconditional | none (design only) | - | - | QUESTION |
-| 9 draft of a removed worktree (lead) | | | | | open |
+| 9 draft of a removed folder (lead) | the composer's params kept the folder id after the folder left the space's tree; origin/develop's shell does not handle it, so: moved to the space and says so (the removed record's parent is not known) | d440aec2f | new_thread.rs a_draft_in_a_removed_folder_moves... | removed a folder with a typed draft: notice shown | done |
 
 ## Question 8: conditional document write (not built)
 - Read reply gains `version`: SHA-256 of the bytes on disk. Write reply returns the new one.
