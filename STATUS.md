@@ -1,5 +1,5 @@
 WORKING round 2: load failures (20x runs of agent-chat-pane)
-2026-12-24T20:51:24Z
+2026-12-24T20:57:31Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
