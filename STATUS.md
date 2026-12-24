@@ -1,5 +1,5 @@
 WORKING second round; then checks and review
-2026-12-24T16:54:37Z
+2026-12-24T16:58:26Z
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -20,5 +20,6 @@ WORKING second round; then checks and review
 | 15 | S3 | Phone and web settings offer Sidebar Position, Tab list and Sidebar follows focus, which change nothing there. Same on develop | the appearance tab is shared and the web sidebar is gone | open, owner decision: hide them? |
 | 16 | S3 | Settings dropdowns stay open after picking (headless chromium only, both builds) | not traced | open, needs a device check |
 | 17 | S3 | After a reload the phone app shows a new thread, not the chat last open; model button reads "Model" until the next send. First same on develop | launch draft; model name not traced | open |
+| 18 | S2 | Removing the open thread from the phone drawer slams the drawer shut (develop keeps it) | the shell closes the list on any change of the shown chat | fixed 0cda0d2ee |
 
 Phone app emulation: chromium with a fake native bridge. WebKit is not installed here and was not run.
