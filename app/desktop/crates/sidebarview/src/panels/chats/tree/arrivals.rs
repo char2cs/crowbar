@@ -43,6 +43,16 @@ impl Arrivals {
         self.fresh = new;
     }
 
+    pub(crate) fn wait(
+        spaces: &mut BySpace,
+        project: &ProjectId,
+        row: RowId,
+    ) {
+        if let Some(seen) = spaces.get_mut(project) {
+            seen.fresh.insert(row);
+        }
+    }
+
     pub(crate) fn arrived(
         spaces: &mut BySpace,
         project: &ProjectId,
@@ -114,6 +124,15 @@ mod tests {
             None,
         ),
     ];
+
+    #[test]
+    fn a_row_told_to_wait_arrives_again() {
+        let mut spaces = BySpace::default();
+        found(&mut spaces, &["a"], "");
+        let row = found(&mut spaces, &["a", "b"], "b").expect("it arrived");
+        Arrivals::wait(&mut spaces, &ProjectId::from("p"), row);
+        assert!(found(&mut spaces, &["a", "b"], "b").is_some());
+    }
 
     #[test]
     fn only_a_row_among_the_latest_new_ones_arrives_and_only_once() {

@@ -24,7 +24,6 @@ impl Sidebar {
         width: f32,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> Option<AnyElement> {
-        self.follow_arrival(project, cx);
         let time = (self.clock.now(), Motion::of(cx));
         let tree = &self.tree;
         self.lists
@@ -33,6 +32,7 @@ impl Sidebar {
         if self.lists.folds.is_moving(time) {
             cx.on_next_frame(window, |_, _, cx| cx.notify());
         }
+        self.follow_arrival(project, time, cx);
         let held = self.lists.folds.closing(time.0, time.1);
         let shown = self.shown_rows(project, held)?;
         let mut regions: Vec<Region> = self
@@ -345,6 +345,7 @@ mod tests {
         rows.push(nested("box", RowKind::Folder, 1));
         rows.extend((0..20).map(|n| Row::new(format!("k{n}"), RowKind::Chat, 2, "Kid")));
         listed_in(&recorder, &sidebar, cx, rows.clone());
+        scroll_to(&sidebar, cx, 100.0 * 40.0);
         let start = Instant::now();
         let time = Rc::new(Cell::new(start));
         let read = Rc::clone(&time);

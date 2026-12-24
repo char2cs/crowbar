@@ -39,7 +39,7 @@
   const bound = (pressed) => bindings.find((binding) => binding.keys === pressed);
   const forward = (event) => {
     if (event.defaultPrevented) return;
-    const hit = bound(chord(event)) || bound(asTyped(event));
+    const hit = bound(asTyped(event)) || bound(chord(event));
     if (!hit) return;
     event.preventDefault();
     crowbar.post(JSON.stringify({ sdk: 1, kind: 'command.run', command: hit.command }));

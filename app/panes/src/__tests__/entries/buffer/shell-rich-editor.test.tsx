@@ -63,6 +63,7 @@ const bindings = [
   { keys: 'mod+s', command: 'a.command.on.the.save.chord' },
   { keys: 'mod+alt+n', command: 'agent.newChatTerminal' },
   { keys: 'mod+t', command: 'tabs.new' },
+  { keys: 'mod+shift+1', command: 'navigation.selectProject.1' },
   { keys: 'mod+!', command: 'bound.to.a.shifted.digit' },
   { keys: 'mod+}', command: 'bound.to.a.shifted.bracket' },
 ]

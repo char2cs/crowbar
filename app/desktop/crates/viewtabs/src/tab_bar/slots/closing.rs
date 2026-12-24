@@ -13,7 +13,8 @@ impl TabBar {
         index: usize,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(tab) = self.tabs.get(index).filter(|tab| !tab.pinned) else {
+        let idle = self.press.is_none() && self.drag.is_none();
+        let Some(tab) = self.tabs.get(index).filter(|tab| idle && !tab.pinned) else {
             return;
         };
         cx.emit(Event::Apply(vec![Command::CloseTab { tab: tab.id }]));

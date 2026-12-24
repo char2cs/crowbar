@@ -1,7 +1,9 @@
 use std::collections::HashSet;
+use std::time::Instant;
 
 use gpui::{Context, ScrollHandle, point, px};
 use sidebar::{Mode, ProjectId, Row, RowId, ScopeSync};
+use ui::Motion;
 
 use crate::panels::Extents;
 use crate::panels::chats::tree::arrivals::Arrivals;
@@ -70,8 +72,12 @@ impl Sidebar {
     pub(super) fn follow_arrival(
         &mut self,
         project: &ProjectId,
+        time: (Instant, Motion),
         cx: &mut Context<'_, Self>,
     ) {
+        if self.lists.folds.is_moving(time) {
+            return;
+        }
         let named = self.inline.as_ref().map(|field| field.row.clone());
         let wanted = named.or_else(|| self.data.current_chat());
         let listed = self.listed();
@@ -85,10 +91,16 @@ impl Sidebar {
         let at = (&listed, &rows[..]);
         let spaces = &mut self.lists.arrivals;
         let arrived = Arrivals::arrived(spaces, project, at, wanted.as_ref());
-        let Some(at) = arrived.and_then(|id| rows.iter().position(|row| row.id == id)) else {
+        let Some(id) = arrived else {
             return;
         };
-        self.unfold_above(rows, at, cx);
+        let Some(at) = rows.iter().position(|row| row.id == id) else {
+            return;
+        };
+        if self.unfold_above(rows, at, cx) {
+            Arrivals::wait(&mut self.lists.arrivals, project, id);
+            return;
+        }
         let Some(shown) = self.shown_rows(project, HashSet::new()) else {
             return;
         };
@@ -100,13 +112,16 @@ impl Sidebar {
         rows: &[Row],
         at: usize,
         cx: &mut Context<'_, Self>,
-    ) {
+    ) -> bool {
         let above = ancestors_of(rows, at);
         if !self.tree.folded().any(|id| above.contains(id)) {
-            return;
+            return false;
         }
         self.tree.unfold(&above);
         self.changed(cx);
+        let drawn = cx.entity();
+        cx.defer(move |cx| drawn.update(cx, |_, cx| cx.notify()));
+        true
     }
 
     pub fn reveal_folder(
@@ -175,6 +190,10 @@ mod tests {
         assert!(folded(&sidebar, cx, "folder"));
     }
 
+    fn at_rest(cx: &gpui::App) -> (Instant, Motion) {
+        (Instant::now(), Motion::of(cx))
+    }
+
     #[gpui::test]
     fn a_tree_still_landing_is_not_taken_as_the_first_listing(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
@@ -185,7 +204,7 @@ mod tests {
         sidebar.update(cx, |this, cx| {
             this.lists.arrivals = crate::panels::BySpace::default();
             this.data_changed(cx);
-            this.follow_arrival(&project, cx);
+            this.follow_arrival(&project, at_rest(cx), cx);
         });
         recorder.land_trees();
         let rows = vec![
@@ -197,7 +216,7 @@ mod tests {
         sidebar.update(cx, |this, cx| {
             this.tree.toggle_fold(&RowId::from("folder"));
             this.data_changed(cx);
-            this.follow_arrival(&project, cx);
+            this.follow_arrival(&project, at_rest(cx), cx);
         });
         assert!(folded(&sidebar, cx, "folder"), "nothing here was just made");
     }
