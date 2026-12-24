@@ -36,7 +36,8 @@ const (
 	droppedMark   = "- "
 	keptMark      = "+ "
 	commitTreeOp  = "commit-tree"
-	mergeBaseFlag = "--merge-base="
+	unrelatedFlag = "--allow-unrelated-histories"
+	parentSuffix  = "^"
 )
 
 func (r *Reader) Conflicts(
@@ -46,7 +47,7 @@ func (r *Reader) Conflicts(
 	clashes bool,
 	err error,
 ) {
-	out, err := r.git.Run(dir, mergeTreeOp, writeTreeFlag, base, "HEAD")
+	out, err := r.mergeTree(dir, base, "HEAD")
 	if err != nil {
 		return false, fmt.Errorf("status: merge against %s: %w", base, err)
 	}
@@ -106,39 +107,70 @@ func (r *Reader) replayClashes(
 	clashes bool,
 	err error,
 ) {
+	tree := onto + treeSuffix
 	for _, commit := range commits {
-		out, err := r.git.Run(dir, mergeTreeOp, writeTreeFlag, mergeBaseFlag+commit+"^", onto, commit)
+		out, err := r.replay(dir, tree, commit)
 		if err != nil {
 			return false, fmt.Errorf("status: replay %s: %w", commit, err)
 		}
-		if out.ExitCode != 0 {
-			return out.ExitCode == conflictExit && out.Stdout != "", nil
+		if out.ExitCode == conflictExit {
+			return out.Stdout != "", nil
 		}
-		tree, _, _ := strings.Cut(out.Stdout, "\n")
-		onto, err = r.replayed(dir, tree, onto)
-		if err != nil {
-			return false, fmt.Errorf("status: replay %s: %w", commit, err)
-		}
+		tree, _, _ = strings.Cut(out.Stdout, "\n")
 	}
 	return false, nil
 }
 
-func (r *Reader) replayed(
+func (r *Reader) replay(
 	dir string,
 	tree string,
-	onto string,
-) (
 	commit string,
+) (
+	out cli.Result,
 	err error,
 ) {
-	out, err := r.git.Run(dir, commitTreeOp, tree, "-p", onto, "-m", commitTreeOp)
+	parent := commit + parentSuffix
+	_, err = r.RevParse(dir, parent)
+	if errors.Is(err, ErrRevisionNotFound) {
+		return r.replayOnto(dir, []string{tree}, []string{unrelatedFlag}, commit)
+	}
 	if err != nil {
-		return "", err
+		return cli.Result{}, err
 	}
-	if err := cli.RequireSuccess(commitTreeOp, out); err != nil {
-		return "", err
+	return r.replayOnto(dir, []string{tree, "-p", parent}, nil, commit)
+}
+
+func (r *Reader) replayOnto(
+	dir string,
+	standing []string,
+	flags []string,
+	commit string,
+) (
+	out cli.Result,
+	err error,
+) {
+	made, err := r.git.Run(dir, append([]string{commitTreeOp, "-m", commitTreeOp}, standing...)...)
+	if err != nil {
+		return cli.Result{}, err
 	}
-	return strings.TrimSpace(out.Stdout), nil
+	if err := cli.RequireSuccess(commitTreeOp, made); err != nil {
+		return cli.Result{}, err
+	}
+	return r.mergeTree(dir, append(flags, strings.TrimSpace(made.Stdout), commit)...)
+}
+
+func (r *Reader) mergeTree(
+	dir string,
+	args ...string,
+) (
+	out cli.Result,
+	err error,
+) {
+	out, err = r.git.Run(dir, append([]string{mergeTreeOp, writeTreeFlag}, args...)...)
+	if err != nil || out.ExitCode == conflictExit {
+		return out, err
+	}
+	return out, cli.RequireSuccess(mergeTreeOp, out)
 }
 
 const revParseOp = "rev-parse"

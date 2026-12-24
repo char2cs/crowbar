@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,6 +20,9 @@ const (
 	untranslated      = "C.UTF-8"
 	languageKey       = "LANGUAGE"
 	english           = "en"
+	throwawayCommand  = "commit-tree"
+	throwawayName     = "Crowbar"
+	throwawayEmail    = "crowbar@localhost"
 	lockRetryAttempts = 3
 	lockRetryBackoff  = 150 * time.Millisecond
 	staleLockMaxAge   = 10 * time.Second
@@ -110,6 +114,9 @@ func commandOf(req Request) (cmd spawn.Command) {
 	if req.Template == TemplateGit {
 		cmd.Env = gitEnv()
 	}
+	if req.Template == TemplateGit && slices.Contains(req.Args, throwawayCommand) {
+		cmd.Env = append(cmd.Env, throwawayIdentity()...)
+	}
 	return cmd
 }
 
@@ -118,6 +125,15 @@ func gitEnv() []spawn.Pair {
 		{Key: optionalLocksKey, Value: optionalLocksOff},
 		{Key: localeKey, Value: untranslated},
 		{Key: languageKey, Value: english},
+	}
+}
+
+func throwawayIdentity() []spawn.Pair {
+	return []spawn.Pair{
+		{Key: "GIT_AUTHOR_NAME", Value: throwawayName},
+		{Key: "GIT_AUTHOR_EMAIL", Value: throwawayEmail},
+		{Key: "GIT_COMMITTER_NAME", Value: throwawayName},
+		{Key: "GIT_COMMITTER_EMAIL", Value: throwawayEmail},
 	}
 }
 
