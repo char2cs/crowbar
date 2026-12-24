@@ -1,5 +1,5 @@
 WORKING fixing hunt findings
-16:46 UTC
+16:49 UTC
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -15,3 +15,4 @@ WORKING fixing hunt findings
 | 10 | S3 | A second copy of the app gives a black window | to be found, probably same as develop | open |
 | 11 | S3 | Welcome screen ignores the keyboard | to be found | open |
 | 12 | S3 | Parameter Hints switch has no effect (not verified) | nothing reads the setting | open |
+| 13 | S2 | A new folder is created with its name field out of view | the list was not scrolled to it | fixed 1e0359759 |
