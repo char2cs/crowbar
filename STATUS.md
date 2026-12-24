@@ -1,5 +1,5 @@
-WORKING rule check on 05c7ab8a7 (22:48 points 1 and 2 pushed 23:05, one minute late)
-2026-12-24 23:05 UTC
+FINISHED 7ed188c7e (waiting for COMMIT)
+2026-12-24 23:12 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -63,3 +63,6 @@ Full gates passed on 04109ff30 (fmt, workspace clippy -D warnings, workspace tes
 1. Web: pushed 278c173a1. A new composer takes the folder's draft id, draft-{space}.{folder}.{parent}.{mode}, so an unsent draft left there is found again; a fresh id only when a composer already shows it or its create is pending. Desktop rule since 5d94977ab: home_draft (draft_reads.rs) always gives the same id for one place, so nothing is unreachable there. ONE DIFFERENCE: the desktop has no fresh-id exception, so a composer opened while a create from that place is still unanswered shows that text until it is accepted. Closing it needs the shell to know a page's create is pending; not done.
 2. Pushed 05c7ab8a7: the draft editor is locked while its send is pending.
 Tests first; draft and pane tests (262), layout tests with point 1, tsc, eslint, knip pass. In jsdom the paste helper still writes into a read-only editor, so one test asserts the lock by contenteditable=false. One assertion (pip keys reporting "handled") was dropped because a locked editor no longer handles keys.
+
+## 23:01 note
+Pushed 7ed188c7e. One store says a draft is being sent (useDraftSendingStore; the pending store is gone), set at the press and cleared on acceptance, refusal or a throw; the new-thread composer choice, the editor lock and the pop-out path read it. The footer's auto-open claim is released when a composer is newly opened on the draft (same effect as releasing at close). 533 layout and chat pane tests, tsc, eslint, knip, ts rules pass. Unlike the earlier fixes these new tests were not run before the change. app/desktop not touched. No full gates and no full rule check after this, as asked.
