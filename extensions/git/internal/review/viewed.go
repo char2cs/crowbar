@@ -109,7 +109,10 @@ func applied(
 
 const markAndClear = "review: viewed takes marks or clears, not both"
 
-func (s *reviewService) touchViewed(values input.ViewedValues) (
+func (s *reviewService) touchViewed(
+	owner string,
+	values input.ViewedValues,
+) (
 	reply any,
 	err error,
 ) {
@@ -119,9 +122,9 @@ func (s *reviewService) touchViewed(values input.ViewedValues) (
 	case marking && clearing:
 		return nil, problem.Invalid(markAndClear)
 	case marking:
-		return s.MarkViewed(values.Workspace, values.Mark)
+		return s.MarkViewed(owner, values.Mark)
 	case clearing:
-		return s.ClearViewed(values.Workspace, values.Clear)
+		return s.ClearViewed(owner, values.Clear)
 	}
-	return s.Viewed(values.Workspace)
+	return s.Viewed(owner)
 }

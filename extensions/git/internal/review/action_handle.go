@@ -14,9 +14,9 @@ import (
 
 const emptyValues = "{}"
 
-func handle[V any](apply func(values V) (any, error)) route.ActionFunc {
+func handle[V any](apply func(owner string, values V) (any, error)) route.ActionFunc {
 	return func(
-		_ invocation.Call,
+		call invocation.Call,
 		raw string,
 	) (
 		result answer.ActionResult,
@@ -26,7 +26,7 @@ func handle[V any](apply func(values V) (any, error)) route.ActionFunc {
 		if err != nil {
 			return answer.ActionResult{}, err
 		}
-		reply, err := apply(values)
+		reply, err := apply(ownedKey(call), values)
 		if err != nil {
 			return answer.ActionResult{}, fault.AsGuest(err)
 		}
@@ -49,4 +49,11 @@ func decodeValues[V any](raw string) (
 		return values, problem.Invalid("review: values are not valid for this action: " + err.Error())
 	}
 	return values, nil
+}
+
+func ownedKey(call invocation.Call) string {
+	if call.OwnedFolder != "" {
+		return call.OwnedFolder
+	}
+	return call.FolderKey
 }
