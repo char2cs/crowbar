@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
@@ -82,17 +83,27 @@ func TestThreadDeletedRetiresItsFailedCreate(t *testing.T) {
 }
 
 func TestThreadDeletedRemovesOnlyTheFailedFolderItLeftBehind(t *testing.T) {
-	r := newRig(t, treeOf(
+	r := newRig(t, tree.Load(spaceID, []domainfolder.Folder{
 		leftover("failed", "", domainfolder.Failed("held"), "t1"),
 		leftover("on-disk", "/work/kept", domainfolder.Failed("held"), "t1"),
 		leftover("ready", "", domainfolder.Ready(), "t1"),
 		leftover("other", "", domainfolder.Failed("held"), "t2"),
-	))
+	}, map[thread.ID]domainfolder.Placement{"t2": {Folder: "other"}}))
 	r.paths.present["/work/kept"] = true
 
 	require.NoError(t, r.deliver(t, threadDeleted()))
 
 	assert.Equal(t, []domainfolder.Key{"failed-key"}, r.folders.removed)
+}
+
+func TestThreadDeletedRemovesTheFailedFolderOfADeletedParent(
+	t *testing.T,
+) {
+	r := newRig(t, treeOf(leftover("parents", "", domainfolder.Failed("held"), "parent")))
+
+	require.NoError(t, r.deliver(t, threadDeleted()))
+
+	assert.Equal(t, []domainfolder.Key{"parents-key"}, r.folders.removed)
 }
 
 func leftover(
