@@ -1,5 +1,5 @@
-WORKING point 1 pushed (278c173a1); point 2 (lock editor while sending), expected 23:08
-2026-12-24 22:59 UTC
+WORKING rule check on 05c7ab8a7 (22:48 points 1 and 2 pushed 23:05, one minute late)
+2026-12-24 23:05 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -58,3 +58,8 @@ Full gates passed on de694aed6 (fmt, workspace clippy -D warnings, workspace tes
 ## 22:28 and 22:30 notes
 Pushed, 04109ff30. The stored draft text is removed only when the create is accepted; no pending record. Failing tests first in draft-start.test.ts (unanswered: still stored; accepted: gone, later typing kept; refused with the pane pointed elsewhere: still under the draft id, newer first). The composer now keeps showing the text while it sends (it no longer empties on Send), and four pane tests were updated to that rule. Typing in a composer still open at acceptance (picture-in-picture) goes to its new thread. Files, pick and footer left as in de694aed6e: they live in page memory, so after a refusal with the page gone they are lost as any unsent files are.
 Full gates passed on 04109ff30 (fmt, workspace clippy -D warnings, workspace tests, machete, GUI tests); web: 1762 tests of layout, chat pane and composer, knip, prettier.
+
+## 22:48 and 22:51 notes
+1. Web: pushed 278c173a1. A new composer takes the folder's draft id, draft-{space}.{folder}.{parent}.{mode}, so an unsent draft left there is found again; a fresh id only when a composer already shows it or its create is pending. Desktop rule since 5d94977ab: home_draft (draft_reads.rs) always gives the same id for one place, so nothing is unreachable there. ONE DIFFERENCE: the desktop has no fresh-id exception, so a composer opened while a create from that place is still unanswered shows that text until it is accepted. Closing it needs the shell to know a page's create is pending; not done.
+2. Pushed 05c7ab8a7: the draft editor is locked while its send is pending.
+Tests first; draft and pane tests (262), layout tests with point 1, tsc, eslint, knip pass. In jsdom the paste helper still writes into a read-only editor, so one test asserts the lock by contenteditable=false. One assertion (pip keys reporting "handled") was dropped because a locked editor no longer handles keys.
