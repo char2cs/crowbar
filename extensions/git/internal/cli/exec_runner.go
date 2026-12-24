@@ -15,6 +15,10 @@ const (
 	fatalExitCode     = 128
 	optionalLocksKey  = "GIT_OPTIONAL_LOCKS"
 	optionalLocksOff  = "0"
+	localeKey         = "LC_ALL"
+	untranslated      = "C.UTF-8"
+	languageKey       = "LANGUAGE"
+	english           = "en"
 	lockRetryAttempts = 3
 	lockRetryBackoff  = 150 * time.Millisecond
 	staleLockMaxAge   = 10 * time.Second
@@ -104,9 +108,17 @@ func commandOf(req Request) (cmd spawn.Command) {
 		TimeoutMs: uint32(timeout / time.Millisecond),
 	}
 	if req.Template == TemplateGit {
-		cmd.Env = []spawn.Pair{{Key: optionalLocksKey, Value: optionalLocksOff}}
+		cmd.Env = gitEnv()
 	}
 	return cmd
+}
+
+func gitEnv() []spawn.Pair {
+	return []spawn.Pair{
+		{Key: optionalLocksKey, Value: optionalLocksOff},
+		{Key: localeKey, Value: untranslated},
+		{Key: languageKey, Value: english},
+	}
 }
 
 const (
