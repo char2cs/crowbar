@@ -1,4 +1,4 @@
-use gpui::Context;
+use gpui::{App, Context};
 use gradient::SpaceTheme;
 use layout::TabId;
 use ui::{SpaceLook, Theme};
@@ -32,7 +32,7 @@ impl ShellView {
         else {
             return;
         };
-        let theme = self.space_theme_of(&space);
+        let theme = self.space_theme_of(&space, cx);
         let Some(pip) = self.pane_area.pips.0.get_mut(&tab) else {
             return;
         };
@@ -55,7 +55,14 @@ impl ShellView {
     fn space_theme_of(
         &self,
         space: &str,
+        cx: &App,
     ) -> SpaceTheme {
+        let dragged = self
+            .popover_picker(Some(space))
+            .and_then(|picker| picker.read(cx).unsaved().cloned());
+        if let Some(theme) = dragged {
+            return theme;
+        }
         let stored = self
             .settings_backend()
             .and_then(|settings| store::stored_theme(&settings, Some(space)));
@@ -65,10 +72,11 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{Modifiers, MouseButton, TestAppContext, point, px};
     use ui::{Appearance, SpaceLook, SpaceTint, Theme};
 
     use crate::shell::shell_view::pips::test_support::{float, tabs, with_two_tabs};
+    use crate::shell::shell_view::test_support::SPACE;
 
     #[gpui::test]
     fn a_floating_window_wears_the_theme_of_its_tabs_space(cx: &mut TestAppContext) {
@@ -81,6 +89,44 @@ mod tests {
             (Theme::in_window(id, cx), main)
         });
         assert_eq!(worn, main, "the same space, the same look");
+    }
+
+    #[gpui::test]
+    fn a_floating_window_previews_the_theme_being_dragged(cx: &mut TestAppContext) {
+        let mut opened = with_two_tabs(cx);
+        let tab = tabs(&opened)[0];
+        let mut pip = float(&mut opened, tab);
+        let id = pip.update(|window, _| window.window_handle().window_id());
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_projects(&[SPACE]);
+        });
+        opened.window.run_until_parked();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.toggle_theme_popover(window, cx);
+        });
+        opened.window.run_until_parked();
+        let hint = opened.window.debug_bounds("theme-hint").expect("an editor");
+        opened
+            .window
+            .simulate_click(hint.center(), Modifiers::none());
+        let from = opened.window.debug_bounds("theme-primary").expect("a dot");
+        let to = from.center() - point(px(100.0), px(0.0));
+        let saved = opened.window.update(|_, cx| Theme::in_window(id, cx));
+        let button = MouseButton::Left;
+        opened
+            .window
+            .simulate_mouse_down(from.center(), button, Modifiers::none());
+        opened
+            .window
+            .simulate_mouse_move(to, button, Modifiers::none());
+        opened.window.run_until_parked();
+        let (dragged, main) = opened.window.update(|window, cx| {
+            let main = Theme::in_window(window.window_handle().window_id(), cx);
+            (Theme::in_window(id, cx), main)
+        });
+        assert_ne!(dragged, saved, "previewed before the release");
+        assert_eq!(dragged, main, "as the main window shows it");
     }
 
     #[gpui::test]
