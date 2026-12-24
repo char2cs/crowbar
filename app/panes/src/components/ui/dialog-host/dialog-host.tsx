@@ -9,6 +9,7 @@ import { DialogTitle } from '@/components/ui/dialog/dialog-title'
 import type { DialogHostProps } from '@/components/ui/dialog-host/dialog-host-props'
 import type { DialogRequest } from '@/components/ui/primitive-dialog/dialog-request'
 import { Input } from '@/components/ui/input/input'
+import { LITERAL_TEXT } from '@/lib/interaction/literal-text'
 
 const PROMPT = 'prompt'
 const CONFIRM = 'confirm'
@@ -32,6 +33,7 @@ function PromptForm({ onChange, onSubmit, request, value }: PromptFormProps) {
       <label className="flex flex-col gap-2 text-sm text-foreground">
         {request.message}
         <Input
+          {...LITERAL_TEXT}
           autoFocus
           value={value}
           placeholder={placeholder}

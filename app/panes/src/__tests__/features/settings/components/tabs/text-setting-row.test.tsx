@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { TextSettingRow } from '@/features/settings/components/tabs/text-setting-row'
 import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
+import { expectLiteralText } from '@/__tests__/__fixtures__/settings/literal-text'
 
 beforeEach(() => {
   act(() => useSettingsStore.setState({ settings: getDefaultSettingsSnapshot() }))
@@ -41,4 +42,11 @@ describe('TextSettingRow', () => {
 
     expect(useSettingsStore.getState().settings.browserHomepage).toBe('a.io')
   })
+})
+
+it('takes an address or path setting literally', () => {
+  render(
+    <TextSettingRow setting="browserHomepage" label="Homepage" description="d" placeholder="p" />,
+  )
+  expectLiteralText(screen.getByPlaceholderText('p'))
 })

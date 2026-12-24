@@ -5,6 +5,7 @@ import { Switch } from '@/components/ui/toggle/switch'
 import { shortFieldError } from '@/features/agent/composer/choice/ask/ask-form'
 import { FIELD_KIND, type FormField } from '@/features/agent/composer/choice/flow/form-field'
 import type { FormValues } from '@/features/agent/composer/choice/flow/form-values'
+import { LITERAL_TEXT } from '@/lib/interaction/literal-text'
 
 interface FieldControlProps {
   field: FormField
@@ -64,6 +65,7 @@ function TextControl({
 }: FieldControlProps) {
   return (
     <Input
+      {...LITERAL_TEXT}
       aria-labelledby={labelId}
       aria-invalid={invalid || undefined}
       inputMode={field.kind === FIELD_KIND.text ? undefined : 'decimal'}

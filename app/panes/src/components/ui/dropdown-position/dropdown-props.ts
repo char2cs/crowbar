@@ -7,6 +7,7 @@ import type { MenuItem } from '@/components/ui/context-menu/menu-item'
 interface DropdownBaseProps {
   isOpen: boolean
   onClose: VoidFunction
+  onEscape?: VoidFunction
   className?: string
   menuClassName?: string
   style?: CSSProperties

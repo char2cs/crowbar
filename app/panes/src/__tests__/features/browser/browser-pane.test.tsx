@@ -10,6 +10,7 @@ import { BrowserPane } from '@/features/browser/browser-pane'
 import { toastManager } from '@/lib/interaction/toast-manager'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
+import { expectLiteralText } from '@/__tests__/__fixtures__/settings/literal-text'
 
 const api = vi.hoisted(() => ({
   open: vi.fn().mockResolvedValue(undefined),
@@ -442,5 +443,13 @@ describe('browser pane', () => {
       rerender(hosted(id, { dropTargeted: true }))
       await vi.waitFor(() => expect(api.park).toHaveBeenLastCalledWith(id))
     })
+  })
+
+  it('takes an address literally', () => {
+    const id = windowPaneStore
+      .getState()
+      .bufferActions.openContent({ type: 'browser', workspaceId: 'ws-test' })
+    renderPane(<BrowserPane paneId="p-this" bufferId={id} visible />)
+    expectLiteralText(screen.getByRole('textbox', { name: 'Address' }))
   })
 })

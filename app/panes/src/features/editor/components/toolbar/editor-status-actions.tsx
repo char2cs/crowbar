@@ -30,6 +30,7 @@ import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { dropdownItemClassName } from '@/components/ui/context-menu/dropdown-styles'
 import { cn } from '@/lib/styling/class-names'
 import { LspStatusMenu } from './lsp-status-menu'
+import { LITERAL_TEXT } from '@/lib/interaction/literal-text'
 
 const BUTTON_TYPE = 'button'
 const GHOST = 'ghost'
@@ -188,6 +189,7 @@ function LanguageSearch({
   return (
     <div className="px-1.5 pb-1.5">
       <input
+        {...LITERAL_TEXT}
         ref={inputRef}
         type="text"
         value={value}
@@ -458,6 +460,7 @@ function ViewMenuTrigger({
       variant={GHOST}
       compact
       className={cn(menuTriggerClass, isOpen && 'border-border/60 bg-muted/80 text-foreground')}
+      aria-label="Editor preferences"
       tooltip="Editor preferences"
       tooltipSide={BELOW}
     >

@@ -26,6 +26,40 @@ function isSaveChord(event: KeyboardEvent): boolean {
   return mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 's'
 }
 
+const KEY_DOWN = 'keydown'
+const READ_ONLY_KEY = 'read-only'
+const EDIT_KEYS = ['Backspace', 'Delete', 'Enter']
+
+function isEdit({ key, metaKey, ctrlKey }: KeyboardEvent): boolean {
+  if (metaKey || ctrlKey) return false
+  return (key.length === 1 && key !== ' ') || EDIT_KEYS.includes(key)
+}
+
+function onControl({ target }: Event): boolean {
+  return target instanceof Element && target.closest('button, a, input, textarea') !== null
+}
+
+function onEdit(tell: () => void) {
+  return (event: KeyboardEvent) => {
+    if (isEdit(event) && !onControl(event)) tell()
+  }
+}
+
+function listenForEdits(reason: string): () => void {
+  const tell = () => toast.show({ message: reason, type: 'info', key: READ_ONLY_KEY })
+  const onKeyDown = onEdit(tell)
+  window.addEventListener(KEY_DOWN, onKeyDown)
+  window.addEventListener('paste', tell)
+  return () => {
+    window.removeEventListener(KEY_DOWN, onKeyDown)
+    window.removeEventListener('paste', tell)
+  }
+}
+
+function useReadOnlyNotice(reason: string | null) {
+  useEffect(() => (reason === null ? undefined : listenForEdits(reason)), [reason])
+}
+
 type Pending = RefObject<(() => void) | null>
 
 function release(pending: Pending, flush: () => void) {
@@ -53,14 +87,15 @@ function usePendingEdit() {
 function useSaveChord(save: () => void) {
   useEffect(() => {
     const onKeyDown = saveOnChord(save)
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener(KEY_DOWN, onKeyDown)
+    return () => window.removeEventListener(KEY_DOWN, onKeyDown)
   }, [save])
 }
 
 export function ShellRichEditor({ client, doc, wsId }: ShellRichEditorProps) {
   const content = useStore(documentSession, (s) => s.text)
-  const readOnly = useReadOnlyReason() !== null
+  const reason = useReadOnlyReason()
+  useReadOnlyNotice(reason)
   const { hold, flush } = usePendingEdit()
   const write = useCallback((text: string) => client.editDocument(text), [client])
   const asset = useMemo<MarkdownAssetInfo>(() => ({ doc }), [doc])
@@ -91,7 +126,7 @@ export function ShellRichEditor({ client, doc, wsId }: ShellRichEditorProps) {
           holdPending={hold}
           asset={asset}
           linkWorkspace={doc.authority === 'host' ? null : wsId}
-          readOnly={readOnly}
+          readOnly={reason !== null}
         />
       </ErrorBoundary>
     </div>

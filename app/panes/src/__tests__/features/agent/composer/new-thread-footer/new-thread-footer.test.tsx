@@ -1,16 +1,15 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer/new-thread-footer'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import {
   footerEntries,
-  useAutoOpened,
+  forgetFooterValues,
   useFooterValues,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { observeResizes } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
@@ -48,7 +47,7 @@ const flow: SlotFooter = {
 }
 const SETTLED: SlotFooterState = { waiting: [], didNotAnswer: [] }
 const retry = vi.fn()
-const SHOWN = { paneId: 'p1', draftId: 'draft-1', visible: true }
+const SHOWN = { paneId: 'p1', draftId: 'draft-1', visible: true, onSettled: vi.fn() }
 
 const asked = (id: string): SlotField => ({
   id,
@@ -76,26 +75,16 @@ function feed(footers: SlotFooter[], state = SETTLED) {
   act(() => useFooterFeed.setState({ footers, state, retry }))
 }
 
-function sizeRow(available: number, chip: number) {
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(available)
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    return this.hasAttribute('data-footer-chip') ? chip : 10
-  })
-}
-
 beforeEach(() => {
   localStorage.clear()
   loads.loadChoices.mockReset()
   loads.loadChoices.mockResolvedValue([{ value: 'main', label: 'main', enabled: true }])
   drafting('new')
   retry.mockReset()
-  sizeRow(500, 60)
+  useFooterFeed.setState({ footers: [], state: SETTLED })
   useFooterValues.setState({}, true)
-  useAutoOpened.setState({}, true)
+  forgetFooterValues(SHOWN.draftId)
 })
-afterEach(() => vi.restoreAllMocks())
 
 describe('NewThreadFooter', () => {
   it('draws each contributor’s fields as chips, the owner first, with the defaults chosen', () => {
@@ -176,35 +165,7 @@ describe('NewThreadFooter', () => {
     expect(loads.loadChoices).not.toHaveBeenCalled()
   })
 
-  it('opens +N as well when the list to open is under it, and keeps it while picking', async () => {
-    sizeRow(20, 60)
-    drafting('import')
-    render(<NewThreadFooter {...SHOWN} />)
-    feed([importing])
-
-    const search = await screen.findByRole('textbox', { name: 'Search remote' })
-    await waitFor(() => expect(search).toHaveFocus())
-    await userEvent.click(screen.getByRole('option', { name: 'main' }))
-
-    expect(document.querySelector('[data-slot="popover-popup"]')).not.toBeNull()
-    expect(loads.loadChoices).toHaveBeenCalledOnce()
-    expect(footerEntries(SHOWN.draftId)[0]?.values.remote).toBe('main')
-  })
-
-  it('opens no +N when the list to open fits and only later chips overflow', async () => {
-    sizeRow(130, 60)
-    drafting('import')
-    render(<NewThreadFooter {...SHOWN} />)
-    feed([{ ...importing, fields: [...importing.fields, text('t1'), text('t2')] }])
-
-    await screen.findByRole('option', { name: 'main' })
-
-    const more = screen.getByRole('button', { name: /more$/ })
-    expect(more.getAttribute('aria-expanded')).toBe('false')
-  })
-
-  it('opens the list under +N once a card out of sight is shown', async () => {
-    sizeRow(20, 60)
+  it('opens the list once a card out of sight is shown', async () => {
     drafting('import')
     const view = render(<NewThreadFooter {...SHOWN} visible={false} />)
     feed([importing])
@@ -216,8 +177,7 @@ describe('NewThreadFooter', () => {
     expect(loads.loadChoices).toHaveBeenCalledOnce()
   })
 
-  it('keeps +N open while a switch in it reveals another field', async () => {
-    sizeRow(20, 60)
+  it('shows the field a switch reveals next to it', async () => {
     const lock: SlotField = {
       id: 'lock',
       label: 'Lock',
@@ -227,23 +187,18 @@ describe('NewThreadFooter', () => {
     const reason: SlotField = { ...text('reason', 'Reason'), showIf: ['lock', 'true'] }
     render(<NewThreadFooter {...SHOWN} />)
     feed([{ ...git, fields: [lock, reason] }])
-    await userEvent.click(screen.getByRole('button', { name: '1 more' }))
 
-    await userEvent.click(await screen.findByRole('switch', { name: 'Lock' }))
+    await userEvent.click(screen.getByRole('switch', { name: 'Lock' }))
 
-    expect(screen.getByRole('button', { name: '2 more' }).getAttribute('aria-expanded')).toBe(
-      'true',
-    )
-    expect(document.body).not.toHaveFocus()
+    expect(screen.getByRole('textbox', { name: 'Reason' })).toBeTruthy()
   })
 
   it.each([
     ['being typed as the list loads', () => {}, true],
     ['typed before the list opened', () => writeDraft('draft-1', 'fix it'), false],
-  ])('leaves the keyboard in a message %s under +N', async (_name, prepare, typesNow) => {
+  ])('leaves the keyboard in a message %s', async (_name, prepare, typesNow) => {
     let answer: (list: unknown[]) => void = () => {}
     loads.loadChoices.mockReturnValue(new Promise((resolve) => (answer = resolve)))
-    sizeRow(20, 60)
     drafting('import')
     prepare()
     render(<textarea aria-label="Message" />)
@@ -262,30 +217,108 @@ describe('NewThreadFooter', () => {
     expect(message).toHaveFocus()
   })
 
-  it('moves the keyboard to +N when what was picked no longer fits', async () => {
-    const observed = observeResizes()
+  it('draws every option in the footer itself, however narrow it is', () => {
     render(<NewThreadFooter {...SHOWN} />)
-    feed([git])
-    const chip = screen.getByRole('button', { name: 'Where' })
-    chip.focus()
+    feed([git, flow])
 
-    sizeRow(20, 60)
-    act(() => observed.get(chip.closest('[data-footer-chip]')!)!([], {} as ResizeObserver))
+    expect(screen.queryByRole('button', { name: /more$/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Where' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Checklist' })).toBeTruthy()
+  })
 
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: /more$/ }))
-    vi.unstubAllGlobals()
+  const branching: SlotFooter = {
+    extensionId: 'git',
+    fields: [
+      {
+        ...where,
+        label: 'Branch',
+        kind: {
+          kind: 'select',
+          value: {
+            kind: 'fixed',
+            value: [
+              { value: 'tree', label: 'this worktree', enabled: true },
+              { value: 'new', label: 'New branch', enabled: true },
+              { value: 'import', label: 'Import branch', enabled: true },
+            ],
+          },
+        },
+      },
+      { ...text('name', 'Branch name'), showIf: ['where', 'new'] },
+      { ...asked('remote'), label: 'Remote branch', showIf: ['where', 'import'] },
+    ],
+    submit: 'git.create',
+  }
+
+  function drawBranching(chosen = 'tree') {
+    useFooterValues.setState({ [SHOWN.draftId]: { git: { where: chosen } } })
+    render(<textarea aria-label="Message" />)
+    const message = screen.getByRole('textbox', { name: 'Message' })
+    render(<NewThreadFooter {...SHOWN} onSettled={() => message.focus()} />)
+    feed([branching])
+    return message
+  }
+  const choose = async (label: string) => {
+    await userEvent.click(screen.getByRole('button', { name: 'Branch' }))
+    await userEvent.click(screen.getByRole('option', { name: label }))
+  }
+
+  it('puts the keyboard in the field a choice opens', async () => {
+    drawBranching()
+
+    await choose('New branch')
+
+    expect(screen.getByRole('textbox', { name: 'Branch name' })).toHaveFocus()
+  })
+
+  it('opens the list a choice reveals, ready to be searched', async () => {
+    drawBranching()
+
+    await choose('Import branch')
+
+    const search = await screen.findByRole('textbox', { name: 'Search Remote branch' })
+    await waitFor(() => expect(search).toHaveFocus())
+  })
+
+  it('gives the keyboard back to the message after a choice that opens nothing', async () => {
+    const message = drawBranching('new')
+
+    await choose('this worktree')
+
+    expect(message).toHaveFocus()
+  })
+
+  it('treats the option already chosen like a fresh choice', async () => {
+    drawBranching('new')
+
+    await choose('New branch')
+
+    expect(screen.getByRole('textbox', { name: 'Branch name' })).toHaveFocus()
+  })
+
+  it('focuses, without opening, the list the choice had revealed on Escape', async () => {
+    drawBranching('import')
+    await userEvent.click(screen.getByRole('button', { name: 'Branch' }))
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.getByRole('button', { name: 'Remote branch' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Remote branch' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
   })
 
   it.each([
-    ['collapses the chips that do not fit under +N', 100, 2],
-    ['has no overflow chip when everything fits', 500, 0],
-  ])('%s', async (_name, width, hidden) => {
-    sizeRow(width, 60)
-    render(<NewThreadFooter {...SHOWN} />)
-    feed([git, flow])
-    expect(screen.queryAllByRole('button', { name: /more$/ })).toHaveLength(hidden ? 1 : 0)
-    if (!hidden) return
-    await userEvent.click(screen.getByRole('button', { name: `${hidden} more` }))
-    expect(await screen.findAllByRole('textbox', { name: 'Checklist' })).not.toHaveLength(0)
+    ['the message when nothing is open', 'tree', 'Message'],
+    ['the field the choice had opened', 'new', 'Branch name'],
+  ])('hands the keyboard on Escape to %s', async (_name, chosen, target) => {
+    drawBranching(chosen)
+    await userEvent.click(screen.getByRole('button', { name: 'Branch' }))
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.getByRole('textbox', { name: target })).toHaveFocus()
   })
 })

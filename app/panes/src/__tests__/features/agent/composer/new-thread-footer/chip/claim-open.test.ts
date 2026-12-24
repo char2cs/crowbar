@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { claimOpenOf } from '@/features/agent/composer/new-thread-footer/chip/claim-open'
-import { useAutoOpened } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
+import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 
 beforeEach(() => {
   localStorage.clear()
-  useAutoOpened.setState({}, true)
+  forgetFooterValues('d1')
 })
 
 describe('claimOpenOf', () => {

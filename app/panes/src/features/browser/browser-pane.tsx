@@ -23,6 +23,7 @@ import { BROWSER_TOGGLE_PICK } from '@/features/keymaps/lib/registry'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { searchTemplateFor } from '@/features/browser/lib/address/search-engines'
 import { normalizeBrowserUrl } from '@/features/browser/lib/address/normalize-url'
+import { LITERAL_TEXT } from '@/lib/interaction/literal-text'
 
 interface BrowserPaneProps {
   paneId: string
@@ -152,6 +153,7 @@ function BrowserToolbar({ bufferId, hasUrl, picking, onTogglePick, address }: To
       </ToolbarButton>
       {agentActive && <Badge variant="info">Agent</Badge>}
       <Input
+        {...LITERAL_TEXT}
         ref={address.inputRef}
         aria-label="Address"
         size="sm"

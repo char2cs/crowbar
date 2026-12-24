@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as promote from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
@@ -97,7 +98,6 @@ describe('DraftChatPane', () => {
       required: false,
     }
     useFooterFeed.setState({ footers: [{ extensionId: 'git', fields: [field], submit: 'git.go' }] })
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500)
     render(pane())
 
     const chip = screen.getByRole('textbox', { name: 'Branch name' })
@@ -105,6 +105,24 @@ describe('DraftChatPane', () => {
       Boolean(chip.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
     expect(follows(screen.getByRole('button', { name: 'Attach' }))).toBe(true)
     expect(follows(start())).toBe(true)
+    useFooterFeed.setState({ footers: [] })
+  })
+
+  it('hands the keyboard to the message box after a footer choice', async () => {
+    const value = [{ value: 'tree', label: 'this worktree', enabled: true }]
+    const field = {
+      id: 'where',
+      label: 'Where',
+      kind: { kind: 'select' as const, value: { kind: 'fixed' as const, value } },
+      required: false,
+    }
+    useFooterFeed.setState({ footers: [{ extensionId: 'git', fields: [field], submit: 'git.go' }] })
+    render(pane())
+
+    await userEvent.click(screen.getByRole('button', { name: 'Where' }))
+    await userEvent.click(screen.getByRole('option', { name: 'this worktree' }))
+
+    expect(screen.getByRole('textbox', { name: 'New thread' })).toHaveFocus()
     useFooterFeed.setState({ footers: [] })
   })
 
