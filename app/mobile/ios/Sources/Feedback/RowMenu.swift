@@ -3,13 +3,19 @@ import WebKit
 
 @available(iOS 26.0, *)
 final class RowMenu: NSObject {
+  struct Confirm {
+    let title: String
+    let message: String
+    let label: String
+  }
+
   struct Action {
     let id: String
     let title: String
     let icon: String?
     let destructive: Bool
     let enabled: Bool
-    let confirm: (title: String, message: String, label: String)?
+    let confirm: Confirm?
 
     var attributes: UIMenuElement.Attributes {
       let danger: UIMenuElement.Attributes = destructive ? .destructive : []
@@ -94,7 +100,7 @@ final class RowMenu: NSObject {
     guard let id = raw["id"] as? String, let title = raw["title"] as? String else { return nil }
     let confirm = (raw["confirm"] as? [String: Any])
       .map {
-        (
+        Confirm(
           title: $0["title"] as? String ?? title,
           message: $0["message"] as? String ?? "",
           label: $0["confirmLabel"] as? String ?? title
