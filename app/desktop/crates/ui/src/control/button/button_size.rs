@@ -1,4 +1,4 @@
-use gpui::{FontWeight, Pixels, px};
+use gpui::{FontWeight, Pixels, Rems, px};
 
 use crate::foundation::ControlScale;
 use crate::foundation::design::tokens::space::radius;
@@ -6,7 +6,7 @@ use crate::foundation::design::tokens::space::spacing;
 use crate::foundation::design::tokens::text::text_size;
 
 const ICON_XL: Pixels = px(18.0);
-const SLIM_TEXT: Pixels = px(12.5);
+const SLIM_TEXT: Rems = text_size::of(12.5);
 const BASE_ICON_GROWTH: f32 = 2.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -50,7 +50,7 @@ impl ButtonSize {
         }
     }
 
-    pub fn text(self) -> Pixels {
+    pub fn text(self) -> Rems {
         match self {
             Self::Xs => text_size::XS,
             Self::Xl => text_size::BASE,
@@ -70,7 +70,7 @@ impl ButtonSize {
     pub(crate) fn sized(
         self,
         scale: ControlScale,
-    ) -> (Pixels, Pixels, Pixels) {
+    ) -> (Pixels, Rems, Pixels) {
         if scale == ControlScale::Sm || self == Self::Slim {
             return (self.height(), self.text(), self.icon());
         }
@@ -107,7 +107,7 @@ mod tests {
 
     #[test]
     fn the_slim_button_keeps_its_metrics_on_any_window() {
-        let metrics = (px(28.0), px(12.5), px(14.0));
+        let metrics = (px(28.0), text_size::of(12.5), px(14.0));
         for scale in [ControlScale::Sm, ControlScale::Base] {
             assert_eq!(ButtonSize::Slim.sized(scale), metrics, "{scale:?}");
         }

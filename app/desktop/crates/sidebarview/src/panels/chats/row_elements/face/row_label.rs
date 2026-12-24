@@ -6,6 +6,7 @@ use gpui::prelude::FluentBuilder;
 use gpui::{Div, FontWeight, InteractiveElement, ParentElement, Styled, div, px};
 use sidebar::{Row, Titling};
 use ui::Palette;
+use ui::text_size;
 
 use crate::chrome::{subtitle_view, tone_color};
 use crate::panels::chats::row_elements::face::row_label::look::{Look, Timing};
@@ -67,8 +68,8 @@ fn error_line(
         .truncate()
         .font_family(mono)
         .font_weight(FontWeight::NORMAL)
-        .text_size(px(SUBLABEL_SIZE))
-        .line_height(px(SUBLABEL_LINE))
+        .text_size(text_size::of(SUBLABEL_SIZE))
+        .line_height(text_size::of(SUBLABEL_LINE))
         .text_color(palette.destructive())
         .child(reason.to_owned())
 }
@@ -76,7 +77,7 @@ fn error_line(
 fn title(row: &Row) -> Div {
     let title = div()
         .truncate()
-        .text_size(px(TITLE_SIZE))
+        .text_size(text_size::of(TITLE_SIZE))
         .font_weight(FontWeight::MEDIUM)
         .relative()
         .top(px(TITLE_NUDGE))
@@ -90,8 +91,8 @@ fn subtitle(
     (mono, palette): (&'static str, &Palette),
 ) -> Div {
     let line = div()
-        .text_size(px(SUBLABEL_SIZE))
-        .line_height(px(SUBLABEL_LINE))
+        .text_size(text_size::of(SUBLABEL_SIZE))
+        .line_height(text_size::of(SUBLABEL_LINE))
         .text_color(palette.muted_foreground());
     let Some(timing) = rotation else {
         return line.truncate().child(static_line(row, mono, palette));

@@ -1,14 +1,15 @@
-use gpui::{Pixels, px};
+use crate::foundation::design::tokens::text::text_size;
+use gpui::{Pixels, Rems, px};
 
 use crate::display::stage_panel::action::stage_action_kind::StageActionKind;
 
 const LARGE_HEIGHT: Pixels = px(40.0);
 const LARGE_PADDING: Pixels = px(24.0);
-const LARGE_TEXT: Pixels = px(14.0);
+const LARGE_TEXT: Rems = text_size::of(14.0);
 const COMPACT_HEIGHT: Pixels = px(34.0);
 const COMPACT_PADDING: Pixels = px(18.0);
 const COMPACT_QUIET_PADDING: Pixels = px(14.0);
-const COMPACT_TEXT: Pixels = px(13.0);
+const COMPACT_TEXT: Rems = text_size::of(13.0);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(super) enum StageActionSize {
@@ -36,7 +37,7 @@ impl StageActionSize {
         }
     }
 
-    pub(super) fn text(self) -> Pixels {
+    pub(super) fn text(self) -> Rems {
         match self {
             Self::Large => LARGE_TEXT,
             Self::Compact => COMPACT_TEXT,
@@ -79,7 +80,7 @@ mod tests {
             let found = (size.height(), size.padding(kind), size.text());
             assert_eq!(
                 found,
-                (px(height), px(padding), px(text)),
+                (px(height), px(padding), text_size::of(text)),
                 "{size:?} {kind:?}"
             );
         }

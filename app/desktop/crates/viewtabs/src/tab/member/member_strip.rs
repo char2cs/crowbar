@@ -17,6 +17,7 @@ const GAP: f32 = 6.0;
 const DIVIDER_HEIGHT: f32 = 16.0;
 const DIVIDER_ALPHA: f32 = 0.2;
 const DIMMED_ALPHA: f32 = 0.5;
+const LABEL_POINTS: f32 = 13.0;
 
 pub(crate) fn member_strip(
     id: ElementId,
@@ -90,7 +91,7 @@ fn label(
         .flex_1()
         .min_w_0()
         .debug_selector(|| "tab-label".into())
-        .text_size(text_size::SM - px(1.0))
+        .text_size(text_size::of(LABEL_POINTS))
         .font_weight(FontWeight::MEDIUM)
         .text_color(ink)
         .when(member.provisional, Styled::italic)

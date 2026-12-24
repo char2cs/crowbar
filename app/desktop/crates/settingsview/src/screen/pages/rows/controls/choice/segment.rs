@@ -4,6 +4,7 @@ use gpui::{
     ParentElement as _, Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _,
     Styled as _, Window, div, px,
 };
+use ui::text_size;
 use ui::{
     Appearance, ClickTarget as _, Modality, Palette, Pose, Surface, Theme, focus_ring, shadow,
 };
@@ -11,7 +12,7 @@ use ui::{
 const HEIGHT: Pixels = px(24.0);
 const PADDING: Pixels = px(12.0);
 const CORNER: Pixels = px(7.0);
-const TEXT: Pixels = px(12.5);
+const TEXT: gpui::Rems = text_size::of(12.5);
 const LIFT_ALPHA: f32 = 31.0 / 255.0;
 
 type Choose = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;

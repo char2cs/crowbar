@@ -4,6 +4,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use settings::Page;
+use ui::text_size;
 use ui::{ClickTarget as _, HoverFill, Icon, Surface, Theme, Tooltip, radius};
 
 use crate::frame::Frame;
@@ -62,7 +63,7 @@ fn shape(theme: &Theme) -> Div {
         .px(spacing::COMFORTABLE)
         .rounded(radius::MD)
         .font_family(theme.ui_family())
-        .text_size(px(TEXT))
+        .text_size(text_size::of(TEXT))
         .font_weight(FontWeight::MEDIUM)
 }
 

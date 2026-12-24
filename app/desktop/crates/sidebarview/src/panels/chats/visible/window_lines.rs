@@ -11,21 +11,26 @@ use std::time::Instant;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use sidebar::{Editing, Nesting, Presence, Row, VisibleRow};
 
+use ui::Theme;
+
 use crate::panels::chats::reorder::RowDrag;
 use crate::panels::chats::row_elements::{RowGestures, RowInput, Trailing};
 use crate::panels::chats::row_kinds::{OperationRow, TreeRow, removing_element};
 use crate::panels::chats::tree::{FoldLine, GLIDE_ROWS, nest, resting_share};
 use crate::panels::chats::visible::region::widen;
-use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, ROW_PITCH, Sidebar};
+use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X, Sidebar, row_pitch};
 use pass::{Layout, Pass};
 
-fn pitched(element: AnyElement) -> AnyElement {
+fn pitched(
+    element: AnyElement,
+    pitch: f32,
+) -> AnyElement {
     div()
         .flex()
         .flex_col()
         .flex_none()
         .w_full()
-        .h(px(ROW_PITCH))
+        .h(px(pitch))
         .child(element)
         .into_any_element()
 }
@@ -55,16 +60,18 @@ impl Sidebar {
         let range = widen(range, &frame.regions, frame.shown.lines());
         let handler = Self::row_handler(cx);
         let me = cx.weak_entity();
+        let pitch = row_pitch(Theme::app(cx).ui_scale());
         let mut pass = Pass {
             frame,
             layout: (&handler, frame.width, &me),
             seen: HashSet::new(),
+            pitch,
         };
         let lines: Vec<FoldLine> = range
             .filter_map(|line| self.line_at(&mut pass, line))
             .collect();
         self.lists.folds.keep_seen(&pass.seen, frame.time);
-        nest(lines)
+        nest(lines, pitch)
     }
 
     fn line_at(
@@ -112,7 +119,10 @@ impl Sidebar {
         FoldLine {
             depth: row.depth,
             fold,
-            element: pitched(self.row_element((row, visible, unfolded), time.0, pass.layout)),
+            element: pitched(
+                self.row_element((row, visible, unfolded), time.0, pass.layout),
+                pass.pitch,
+            ),
         }
     }
 

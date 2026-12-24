@@ -1,7 +1,6 @@
 use gpui::{Pixels, px};
 
 use crate::foundation::design::theme::Theme;
-use crate::foundation::design::tokens::text::text_size;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScaledText {
@@ -13,6 +12,10 @@ pub enum ScaledText {
 }
 
 const SIZE_XS: f32 = 11.0;
+const SIZE_SM: f32 = 12.0;
+const SIZE_BASE: f32 = 14.0;
+const SIZE_LG: f32 = 16.0;
+const SIZE_XL: f32 = 20.0;
 
 impl ScaledText {
     pub fn size(
@@ -21,10 +24,10 @@ impl ScaledText {
     ) -> Pixels {
         let base = match self {
             Self::Xs => SIZE_XS,
-            Self::Sm => f32::from(text_size::XS),
-            Self::Base => f32::from(text_size::SM),
-            Self::Lg => f32::from(text_size::BASE),
-            Self::Xl => f32::from(text_size::XL),
+            Self::Sm => SIZE_SM,
+            Self::Base => SIZE_BASE,
+            Self::Lg => SIZE_LG,
+            Self::Xl => SIZE_XL,
         };
         px(base * theme.ui_scale())
     }

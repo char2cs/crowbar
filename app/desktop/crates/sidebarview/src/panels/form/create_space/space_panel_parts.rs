@@ -3,11 +3,14 @@ use gpui::{
     Context, Div, FontWeight, InteractiveElement as _, MouseButton, ParentElement, Styled, div, px,
 };
 use sidebar::{SpaceFacts, SpaceIcon};
+use ui::text_size;
 use ui::{Button, ButtonVariant, Icon, IconName, Palette, radius};
 
 use crate::sidebar::Sidebar;
 use crate::sidebar::claim_press;
-use crate::sidebar::{ICON_LARGE, SPACE_LG, SPACE_MD, SPACE_XL, SPACE_XS, TEXT_LARGE, TEXT_SMALL};
+use crate::sidebar::{
+    ICON_LARGE, SCALED_LARGE, SCALED_SMALL, SPACE_LG, SPACE_MD, SPACE_XL, SPACE_XS,
+};
 
 const TITLE_SIZE: f32 = 16.0;
 const TITLE_LINE: f32 = 24.0;
@@ -34,7 +37,7 @@ pub(crate) fn field_row(
         .border_1()
         .border_color(palette.border())
         .bg(palette.muted())
-        .text_size(TEXT_LARGE)
+        .text_size(SCALED_LARGE)
         .child(
             div()
                 .flex()
@@ -56,15 +59,15 @@ pub(crate) fn heading(palette: &Palette) -> Div {
         .gap(SPACE_XS)
         .child(
             div()
-                .text_size(px(TITLE_SIZE))
-                .line_height(px(TITLE_LINE))
+                .text_size(text_size::of(TITLE_SIZE))
+                .line_height(text_size::of(TITLE_LINE))
                 .font_weight(FontWeight::SEMIBOLD)
                 .child(TITLE),
         )
         .child(
             div()
-                .text_size(TEXT_LARGE)
-                .line_height(px(SUBTITLE_LINE))
+                .text_size(SCALED_LARGE)
+                .line_height(text_size::of(SUBTITLE_LINE))
                 .text_color(palette.muted_foreground())
                 .child(SUBTITLE),
         )
@@ -111,7 +114,7 @@ pub(crate) fn space_footer(
         .on_click(cx.listener(|this, _, window, cx| this.cancel_create_space(window, cx)));
     let hint = facts.hint.clone().map(|text| {
         div()
-            .text_size(TEXT_SMALL)
+            .text_size(SCALED_SMALL)
             .text_color(palette.muted_foreground())
             .child(text)
     });

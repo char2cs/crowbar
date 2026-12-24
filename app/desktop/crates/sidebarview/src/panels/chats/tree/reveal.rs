@@ -4,7 +4,7 @@ use gpui::{Bounds, Context, Pixels, ScrollHandle, point, px};
 use sidebar::{Mode, ProjectId, Row, RowId, ScopeSync};
 use ui::Motion;
 
-use crate::sidebar::{ROW_PITCH, Sidebar};
+use crate::sidebar::Sidebar;
 
 fn shallower(
     depth: &mut u8,
@@ -35,20 +35,22 @@ fn ancestors_of(
 fn offset_to_show(
     top: f32,
     (shown_from, view): (f32, f32),
+    pitch: f32,
 ) -> Option<f32> {
-    if top < shown_from || view < ROW_PITCH {
+    if top < shown_from || view < pitch {
         return Some(top);
     }
-    let end = top + ROW_PITCH;
+    let end = top + pitch;
     (end > shown_from + view).then_some(end - view)
 }
 
 pub(super) fn bring_into_view(
     handle: &ScrollHandle,
     (top, view): (Pixels, Bounds<Pixels>),
+    pitch: f32,
 ) -> bool {
     let into = f32::from(top - view.top());
-    let Some(wanted) = offset_to_show(into, (0.0, f32::from(view.size.height))) else {
+    let Some(wanted) = offset_to_show(into, (0.0, f32::from(view.size.height)), pitch) else {
         return false;
     };
     let offset = handle.offset();
@@ -170,7 +172,7 @@ mod tests {
         const CASES: [(f32, Option<f32>); 3] =
             [(40.0, Some(40.0)), (400.0, None), (800.0, Some(440.0))];
         for (top, wanted) in CASES {
-            assert_eq!(offset_to_show(top, (200.0, 400.0)), wanted, "{top}");
+            assert_eq!(offset_to_show(top, (200.0, 400.0), 40.0), wanted, "{top}");
         }
     }
 
