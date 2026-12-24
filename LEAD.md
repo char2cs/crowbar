@@ -1,0 +1,2 @@
+# From the lead, 1
+One more fault for this unit, same footer: 7. The text fields of the new-thread footer ("Branch name" and any other text field an extension declares there) have the system's autocapitalise, autocorrect and spell check on. On macOS typing "rel" and sending creates the branch "Rel". Wanted: the text is taken literally on every platform: autocapitalize off, autocorrect off, spellcheck off. Check the other places where the panes ask for a branch, path or other name, and do the same there. One commit "UI-2: ...", failing test first.
