@@ -91,12 +91,31 @@ describe('getReviewPatch', () => {
     expect(requestMock).toHaveBeenCalledWith('git.diff', args)
   })
 
+  it('names both sides of a renamed file', async () => {
+    requestMock.mockResolvedValueOnce({ text: 'diff', lines: 1, truncated: false, whole: false })
+
+    await getReviewPatch({ wsId: 'ws-1' }, 'new.ts', undefined, 'old.ts')
+
+    expect(requestMock).toHaveBeenCalledWith('git.diff', {
+      workspace: 'ws-1',
+      view: 'patch',
+      path: 'new.ts',
+      oldPath: 'old.ts',
+    })
+  })
+
   it.each([false, true])('returns the patch text with truncated=%s', async (truncated) => {
-    requestMock.mockResolvedValueOnce({ text: '@@ -1 +1 @@\n-a\n+b\n', lines: 3, truncated })
+    requestMock.mockResolvedValueOnce({
+      text: '@@ -1 +1 @@\n-a\n+b\n',
+      lines: 3,
+      truncated,
+      whole: !truncated,
+    })
 
     await expect(getReviewPatch({ wsId: 'ws-1' }, 'x.ts')).resolves.toEqual({
       patch: '@@ -1 +1 @@\n-a\n+b\n',
       truncated,
+      whole: !truncated,
     })
   })
 

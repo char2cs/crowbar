@@ -1,7 +1,7 @@
 import type { FileDiffMetadata } from '@pierre/diffs'
 import type { CodeViewHandle } from '@pierre/diffs/react'
 import { getReviewPatch } from '@/review/gitcall/review-window-api'
-import { planWindow } from '@/review/window/plan/patch-window'
+import { PATCH_LINE_CAP, planWindow } from '@/review/window/plan/patch-window'
 import { parseSingleFilePatch, patchCacheKey } from './review-placeholder'
 import type { ReviewThread } from '@/review/thread/review-thread'
 import type { PatchState } from '@/review/window/plan/patch-state'
@@ -30,6 +30,7 @@ export class ReviewPatchWindow {
   private readonly held = new Map<string, HeldPatch>()
   private readonly published = new Map<string, FileDiffMetadata>()
   private readonly states = new Map<string, PatchState>()
+  private readonly uncapped = new Set<string>()
   private collapsed: ReadonlySet<string> = new Set()
   private token = 0
   private version = 0
@@ -57,8 +58,9 @@ export class ReviewPatchWindow {
   }
 
   expandTruncated(path: string): void {
+    this.uncapped.add(path)
     this.setState(path, LOADING)
-    void this.materialize(path, 0)
+    void this.materialize(path)
   }
 
   retry(path: string): void {
@@ -77,6 +79,8 @@ export class ReviewPatchWindow {
 
   reset(): void {
     this.held.clear()
+    this.published.clear()
+    this.uncapped.clear()
     if (this.states.size === 0) return
     this.states.clear()
     this.onStates({})
@@ -124,6 +128,7 @@ export class ReviewPatchWindow {
   }
 
   private publish(path: string, fileDiff: FileDiffMetadata): void {
+    if (this.handle?.getSelectedLines()?.id === path) this.handle.clearSelectedLines()
     this.published.set(path, fileDiff)
     this.handle?.updateItem({
       id: path,
@@ -158,20 +163,22 @@ export class ReviewPatchWindow {
     this.setState(path, undefined)
   }
 
-  private async materialize(path: string, maxLines?: number): Promise<void> {
+  private async materialize(path: string): Promise<void> {
     if (this.inputs.viewedPaths.has(path)) return
     try {
-      await this.load(path, maxLines)
+      await this.load(path)
     } finally {
       this.runWindow()
     }
   }
 
-  private async load(path: string, maxLines?: number): Promise<void> {
+  private async load(path: string): Promise<void> {
+    const maxLines = this.uncapped.has(path) ? 0 : PATCH_LINE_CAP
     const token = ++this.token
     this.held.set(path, { token, state: LOADING })
     try {
-      const fetched = await getReviewPatch(this.inputs.scope, path, maxLines)
+      const { scope } = this.inputs
+      const fetched = await getReviewPatch(scope, path, maxLines, this.previousName(path))
       if (this.held.get(path)?.token !== token) return
       this.settle(path, token, fetched)
     } catch {
@@ -181,7 +188,7 @@ export class ReviewPatchWindow {
     }
   }
 
-  private settle(path: string, token: number, { patch, truncated }: FetchedPatch): void {
+  private settle(path: string, token: number, { patch, truncated, whole }: FetchedPatch): void {
     if (this.inputs.viewedPaths.has(path)) return this.evict(path)
     const { wsId, commit } = this.inputs.scope
     const fileDiff = parseSingleFilePatch(patch, patchCacheKey(wsId, commit, path, patch))
@@ -191,8 +198,17 @@ export class ReviewPatchWindow {
       return this.setState(path, truncatedState ?? FAILED)
     }
     this.held.set(path, { token, state: READY })
-    this.publish(path, fileDiff)
+    this.publish(path, {
+      ...fileDiff,
+      name: path,
+      prevName: this.previousName(path),
+      isPartial: !whole,
+    })
     this.setState(path, truncatedState)
+  }
+
+  private previousName(path: string): string | undefined {
+    return this.inputs.placeholders.get(path)?.prevName
   }
 
   private async reveal(path: string, target: ScrollTarget): Promise<void> {

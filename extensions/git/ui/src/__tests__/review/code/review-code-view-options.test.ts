@@ -26,4 +26,16 @@ describe('reviewCodeViewOptions', () => {
       tokenizeMaxLength: MAX_MATERIALIZED_LINES,
     })
   })
+
+  it('puts the added lines of a file header before the removed ones', () => {
+    const { unsafeCSS } = reviewCodeViewOptions('split', vi.fn())
+
+    expect(unsafeCSS).toMatch(/\[data-additions-count\]\s*\{\s*order: -1;/)
+  })
+
+  it('lets the label of a hidden-lines row shrink with its column', () => {
+    const { unsafeCSS } = reviewCodeViewOptions('split', vi.fn())
+
+    expect(unsafeCSS).toMatch(/\[data-separator-content\]\s*\{\s*min-width: 0;/)
+  })
 })

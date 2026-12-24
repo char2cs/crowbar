@@ -244,9 +244,13 @@
 }
 
 .ch-note {
+  max-height: 160px;
+  overflow-y: auto;
   margin: 0;
   font-size: 12px;
   line-height: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .ch-note-muted {

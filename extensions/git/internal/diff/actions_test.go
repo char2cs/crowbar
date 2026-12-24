@@ -309,7 +309,7 @@ func readPatch(
 	dir string,
 	ref string,
 ) error {
-	_, err := reader.Patch(dir, ref, "a.txt", 0)
+	_, err := reader.Patch(dir, ref, "a.txt", "", 0)
 	return err
 }
 

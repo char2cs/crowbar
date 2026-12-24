@@ -56,9 +56,9 @@ describe('changes api', () => {
   it.each([
     [
       'commits the chosen paths',
-      () => commitChanges('f1', { message: 'fix', paths: ['a.ts'] }),
+      () => commitChanges('f1', { message: 'fix', paths: ['a.ts'], skipped: ['b.ts'] }),
       'git.commit',
-      { workspace: 'f1', message: 'fix', paths: ['a.ts'] },
+      { workspace: 'f1', message: 'fix', paths: ['a.ts'], skipped: ['b.ts'] },
     ],
     [
       'stores the strategy',

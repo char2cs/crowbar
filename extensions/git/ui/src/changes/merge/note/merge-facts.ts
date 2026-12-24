@@ -5,8 +5,12 @@ const MERGING_LABEL = 'Merging…'
 const COMMITTING_LABEL = 'Committing…'
 
 export function mergeTitle(box: MergeBox): string {
-  if (box.parent === null) return 'Merge'
+  if (!box.parent) return 'Merge'
   return `${box.merged ? 'Merged into' : 'Merge into'} ${box.parent}`
+}
+
+export function offersMerge(box: MergeBox): boolean {
+  return box.parent !== ''
 }
 
 export function showsMergeContent(box: MergeBox): boolean {

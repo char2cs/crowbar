@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/tests/integration"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
@@ -49,5 +50,16 @@ func TestActionErrorsReachTheEngineAsGuestKinds(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestAGitFailureReachesThePageInGitsOwnWords(t *testing.T) {
+	w := integration.NewWorld()
+	w.Script("/w/c", "", "diff", "--cached", "--name-status", "-M", "-z")
+	w.Fail("commit", &cli.GitError{Op: "commit", ExitCode: 1, Message: "hook says no\nhint: try again\nsecond line"})
+	_, err := integration.Invoke(t, w, "git.commit", invocation.Call{FolderKey: integration.CKey}, `{"message":"m"}`)
+	integration.RequireKind(t, err, problem.KindFailed)
+	if want := "failed: hook says no\nsecond line"; err.Error() != want {
+		t.Fatalf("error = %q, want %q", err, want)
 	}
 }

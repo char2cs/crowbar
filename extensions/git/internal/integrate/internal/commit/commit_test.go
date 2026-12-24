@@ -5,12 +5,11 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/tests/integration"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/commit"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
+	"github.com/char2cs/crowbar/extensions/git/tests/integration"
 )
 
 type commitCase struct {
@@ -23,6 +22,7 @@ type commitCase struct {
 
 func (tc commitCase) run(t *testing.T) {
 	w := integration.NewWorld()
+	w.Script("/w/a", "M\x00a.txt\x00M\x00b.txt\x00", "diff", "--cached", "--name-status", "-M", "-z")
 	if tc.setup != nil {
 		tc.setup(w)
 	}
@@ -30,7 +30,7 @@ func (tc commitCase) run(t *testing.T) {
 		Space:   integration.Space,
 		Key:     tc.key,
 		Chosen:  []string{"a.txt"},
-		Staged:  []string{"a.txt", "b.txt"},
+		Skipped: []string{"b.txt"},
 		Subject: "subject",
 		Body:    "body",
 	}
@@ -74,8 +74,8 @@ func requireCommitted(
 	}
 	want := save.CommitRequest{
 		Dir:     "/w/a",
-		Chosen:  []string{"a.txt"},
-		Staged:  []string{"a.txt", "b.txt"},
+		Chosen:  []string{":(top,literal)a.txt"},
+		Staged:  []string{":(top,literal)b.txt"},
 		Subject: "subject",
 		Body:    "body",
 	}

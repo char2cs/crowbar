@@ -28,9 +28,9 @@ export function useMergeCard(input: MergeCardInput): MergeCardState {
   const commit = () => {
     const subject = draft.message.trim()
     if (subject === '' || !canCommit(box, draft.paths.length)) return
-    const job = commitChanges(folderId, { message: subject, paths: draft.paths })
-    draft.clear()
-    void mergeRun.run('committing', job)
+    const skipped = box.uncommitted.filter((path) => draft.skipped.has(path))
+    const job = commitChanges(folderId, { message: subject, paths: draft.paths, skipped })
+    void mergeRun.run('committing', job.then(draft.clear))
   }
 
   const merge = () => {

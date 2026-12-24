@@ -1,6 +1,7 @@
 import { events, open, panel, request } from '@crowbar/pane-sdk'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { revealParams } from '@/review/session/reveal-params'
 import { ChangesPanel } from '@/changes/panel/changes-panel'
 
 vi.mock('@crowbar/pane-sdk', () => ({
@@ -63,7 +64,7 @@ describe('ChangesPanel', () => {
     serve(status())
     render(<ChangesPanel compact={false} />)
     fireEvent.click(await screen.findByText('a.ts'))
-    expect(open).toHaveBeenCalledWith('review', { path: 'src/a.ts' })
+    expect(open).toHaveBeenCalledWith('review', revealParams('src/a.ts'))
   })
 
   it('says so when no repository is open', () => {

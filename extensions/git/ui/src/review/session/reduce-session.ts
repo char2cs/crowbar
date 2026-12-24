@@ -2,10 +2,9 @@ import type { LifecycleMessage } from './lifecycle-message'
 import type { DiffLayout } from '@/review/tab/diff-layout'
 import type { ReviewView } from '@/review/pane/review-view'
 import type { ReviewSession } from './review-session'
+import { revealedPath } from './reveal-params'
 
 const THREAD_PARAM = 'threadId'
-
-const PATH_PARAM = 'path'
 
 const VIEWS: readonly ReviewView[] = ['conversation', 'files']
 
@@ -48,13 +47,13 @@ function mounted(session: ReviewSession, message: LifecycleMessage): ReviewSessi
     diffStyle: saved.diffStyle ?? session.diffStyle,
     active: true,
   }
-  return withReveal(restored, message.params[PATH_PARAM])
+  return withReveal(restored, revealedPath(message.params))
 }
 
 export function reduceSession(session: ReviewSession, message: LifecycleMessage): ReviewSession {
   if (message.event === 'mount') return mounted(session, message)
   if (message.event === 'activate') {
-    return withReveal({ ...session, active: true }, message.params[PATH_PARAM])
+    return withReveal({ ...session, active: true }, revealedPath(message.params))
   }
   if (message.event === 'deactivate' || message.event === 'park') {
     return { ...session, active: false }
