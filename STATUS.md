@@ -1,11 +1,11 @@
-WORKING checker findings, desktop notice, final checks
-2026-12-24 20:38 UTC
+WORKING final checks on the pushed commit
+2026-12-24 20:41 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
 | a | a top-level move records no target and the pane required one | 3db0e25de | move-marker.test.tsx | done |
 | b | engine had no rule; only the desktop checked | 76a76980c | move_thread_test.go | done |
-| c | a failed keyring purge blocked the removal; the removal now answers {id, notice} | 143cb7d45, c12e95905, f438f9891 | vault_test.go, install_test.go, approval_book_test.go, uninstall_test.go | engine and CLI done; desktop does not show the notice yet |
+| c | a failed keyring purge blocked the removal; the removal now answers {id, notice} | 143cb7d45, c12e95905, f438f9891 | vault_test.go, install_test.go, approval_book_test.go, uninstall_test.go | done: engine, CLI, desktop (information toast, 3c7c4f35a); the panes and phone app have no uninstall |
 | d | sibling deletions handled concurrently; a removed folder never re-checked the thread; a good retry left the setup item failed | 92cc8ce78, 866417988 | thread_test.go, reprovision_test.go, retry_driver_test.go | done; Detach, row Retry, chat Retry and sub-thread delete proved against the real git extension (before 866417988) |
 | e | start failure detail and the not-connected notice printed the error chain | e2a57c9fb | detail_test.go, transporting_test.go | done |
 | k | Expire had no production caller; the operation expiry timer now runs it | f837718c3 | repository_test.go | done |
