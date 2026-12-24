@@ -1,6 +1,6 @@
 import { ProviderIcon } from '@/components/ui/chat/provider-icon'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
-import { MenuRow } from '@/features/agent/controls/menu-tick'
+import { MenuRow } from '@/features/agent/controls/menu-row'
 import type { ProviderSection } from '@/features/agent/controls/provider/provider-section'
 
 type ModelRow = ProviderSection['rows'][number]

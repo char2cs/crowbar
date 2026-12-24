@@ -33,28 +33,33 @@ function savedLabel(createdAt: string): string {
     : 'Saved draft'
 }
 
+function focusFirst(list: HTMLDivElement | null) {
+  list?.querySelector<HTMLButtonElement>('button')?.focus()
+}
+
+function handBack(list: HTMLDivElement | null, leave: () => void) {
+  if (list?.contains(document.activeElement)) leave()
+}
+
+function leaveEmpty(leave: () => void, close: () => void) {
+  leave()
+  close()
+}
+
 function useHeldFocus(
   listRef: RefObject<HTMLDivElement | null>,
   { items, onClose, onFocusLost }: Omit<ComposerStashPickerProps, 'onSelect'>,
 ) {
   const leave = useEffectEvent(onFocusLost)
   const follow = useEffectEvent(() => {
-    if (items.length === 0) {
-      onFocusLost()
-      return onClose()
-    }
-    if (document.activeElement !== document.body) return
-    listRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
+    if (items.length === 0) return leaveEmpty(onFocusLost, onClose)
+    if (document.activeElement === document.body) focusFirst(listRef.current)
   })
 
-  useEffect(() => {
-    listRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
-  }, [listRef])
+  useEffect(() => focusFirst(listRef.current), [listRef])
   useLayoutEffect(() => {
     const list = listRef.current
-    return () => {
-      if (list?.contains(document.activeElement)) leave()
-    }
+    return () => handBack(list, leave)
   }, [listRef])
   useLayoutEffect(() => follow(), [items])
 }

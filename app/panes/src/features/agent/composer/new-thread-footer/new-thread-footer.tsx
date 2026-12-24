@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react'
-import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { useStore } from 'zustand'
 import { Popover, PopoverContent } from '@/components/ui/popover/popover'
 import { PopoverTrigger } from '@/components/ui/popover/popover-trigger'
@@ -9,11 +8,11 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
 import type { SlotUnanswered } from '@/sdk/slot/slot-unanswered'
+import { claimOpenOf } from '@/features/agent/composer/new-thread-footer/chip/claim-open'
 import { FieldChip } from '@/features/agent/composer/new-thread-footer/chip/field-chip'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import {
-  claimAutoOpen,
   resolvedValue,
   setFooterValue,
   useAutoOpened,
@@ -36,6 +35,9 @@ interface Placed {
 }
 
 const IMPORT_MODE = 'import'
+const CLOSED = 'closed'
+const ASKED = 'asked'
+const ITSELF = 'itself'
 
 const keyOf = ({ footer, field }: Placed) => `${footer.extensionId}/${field.id}`
 
@@ -56,10 +58,6 @@ function useChips(draftId: string): Placed[] {
   return footers.flatMap((footer) =>
     visibleFields(footer.fields, held?.[footer.extensionId]).map((field) => ({ footer, field })),
   )
-}
-
-function claimed(draftId: string) {
-  return claimAutoOpen(draftId) && { typed: readDraft(draftId).trim() !== '' }
 }
 
 function asksFirst({ field }: Placed): boolean {
@@ -94,7 +92,7 @@ function ChipOf({ placed, paneId, draftId, opens }: ChipProps) {
       value={resolvedValue(field, held)}
       target={target}
       onChange={(value) => setFooterValue(draftId, footer.extensionId, field.id, value)}
-      claimOpen={opens ? () => claimed(draftId) : undefined}
+      claimOpen={opens ? claimOpenOf(draftId) : undefined}
     />
   )
 }
@@ -103,11 +101,11 @@ type DraftIds = Omit<FooterDraft, 'visible'>
 
 function More({ hidden, opens, ...draft }: DraftIds & { hidden: Placed[]; opens?: string }) {
   const unopened = useAutoOpened((state) => !state[draft.draftId])
-  const [open, setOpen] = useState<'closed' | 'asked' | 'itself'>('closed')
+  const [open, setOpen] = useState<typeof CLOSED | typeof ASKED | typeof ITSELF>(CLOSED)
   const wanted = unopened && hidden.some((placed) => keyOf(placed) === opens)
-  if (wanted && open === 'closed') setOpen('itself')
+  if (wanted && open === CLOSED) setOpen(ITSELF)
   return (
-    <Popover open={open !== 'closed'} onOpenChange={(next) => setOpen(next ? 'asked' : 'closed')}>
+    <Popover open={open !== CLOSED} onOpenChange={(next) => setOpen(next ? ASKED : CLOSED)}>
       <PopoverTrigger
         data-footer-more
         className="chip inline-flex items-center"
@@ -115,7 +113,7 @@ function More({ hidden, opens, ...draft }: DraftIds & { hidden: Placed[]; opens?
       >
         +{hidden.length}
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" initialFocus={open !== 'itself'}>
+      <PopoverContent side="top" align="end" initialFocus={open !== ITSELF}>
         <div className="flex flex-col items-start gap-2 whitespace-nowrap">
           {hidden.map((placed) => (
             <ChipOf

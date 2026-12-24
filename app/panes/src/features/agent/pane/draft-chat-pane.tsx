@@ -169,6 +169,10 @@ function useDraftSurface(props: DraftChatPaneProps) {
   return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting }
 }
 
+function footerOf({ paneId, chatId, isVisible }: DraftChatPaneProps) {
+  return <NewThreadFooter paneId={paneId} draftId={chatId} visible={isVisible} />
+}
+
 export function DraftChatPane(props: DraftChatPaneProps) {
   const { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting } =
     useDraftSurface(props)
@@ -196,13 +200,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           onHeight={props.surface === 'modal' ? props.onHeight : undefined}
         />
         <DraftBar
-          footer={
-            <NewThreadFooter
-              paneId={props.paneId}
-              draftId={props.chatId}
-              visible={props.isVisible}
-            />
-          }
+          footer={footerOf(props)}
           wsId={props.wsId}
           hostId={props.hostId}
           pick={pick}

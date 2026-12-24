@@ -3,10 +3,8 @@ import { Switch } from '@/components/ui/toggle/switch'
 import { cn } from '@/lib/styling/class-names'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
-import {
-  SelectChip,
-  type ClaimOpen,
-} from '@/features/agent/composer/new-thread-footer/chip/select-chip'
+import { SelectChip } from '@/features/agent/composer/new-thread-footer/chip/select-chip'
+import type { ClaimOpen } from '@/features/agent/composer/new-thread-footer/chip/claim-open'
 
 interface FieldChipProps {
   extensionId: string
