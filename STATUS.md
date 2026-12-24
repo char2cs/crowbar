@@ -1,5 +1,5 @@
-FINISHED a30515077 (terminals restored and kept; the UF-WRK user flow is NOT written)
-2026-12-24T23:32Z
+WORKING point 3; point 1 (gone only when not found) and point 2 (row written at creation) are already pushed at a30515077
+2026-12-24T23:33Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
