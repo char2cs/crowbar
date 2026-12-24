@@ -348,15 +348,6 @@ describe('a half-given answer', () => {
     expect(mount({ ...form, id: 'ch2' }).result.current.values).toEqual({ name: '' })
   })
 
-  it('is dropped once it is sent', async () => {
-    const first = mount(question)
-    press(first, '2')
-    await act(() => first.result.current.send(['blue']))
-    first.unmount()
-
-    expect(mount(question).result.current.picks).toEqual([])
-  })
-
   it('stays when sending fails', async () => {
     vi.mocked(answerChoice).mockRejectedValue(new Error('down'))
     const first = mount(question)

@@ -8,12 +8,20 @@ import {
   failFeed,
   openFeed,
 } from '@/features/agent/stores/feed/feed-folds'
+import {
+  keepAnswerDraft,
+  readAnswerDraft,
+} from '@/features/agent/composer/draft/persist/answer-draft'
 import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { delta, ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const feed = (chatId = 'chat-1') => chatStore.getState().feeds[chatId]
 
-beforeEach(resetChatStore)
+beforeEach(() => {
+  resetChatStore()
+  dropFeed('chat-1')
+  localStorage.clear()
+})
 
 describe('feed folds', () => {
   it('opens a connecting feed once and keeps it on a second open', () => {
@@ -80,6 +88,32 @@ describe('feed folds', () => {
     dropFeed('chat-1')
     expect(chatStore.getState().feeds).toEqual({})
   })
+
+  it.each(['replayed', 'live', 'batched'])(
+    'removes the draft answer of a question settled in a %s row',
+    (path) => {
+      const settled = { chatId: 'chat-1', choiceId: 'k1' }
+      const open = { chatId: 'chat-1', choiceId: 'k2' }
+      keepAnswerDraft(settled, { step: 1 })
+      keepAnswerDraft(open, { step: 2 })
+      const l = ledger()
+      const rows = [l.ask('k1'), l.ask('k2'), l.answer('k1', 'y')]
+      openFeed('chat-1')
+      if (path !== 'replayed') applyFeedFrame('chat-1', { type: 'ready', epoch: 'e1' })
+
+      if (path === 'batched') {
+        applyFeedBatch(
+          'chat-1',
+          rows.map((row) => ({ type: 'row', row })),
+        )
+      }
+      if (path !== 'batched') rows.forEach((row) => applyFeedFrame('chat-1', { type: 'row', row }))
+      if (path === 'replayed') applyFeedFrame('chat-1', { type: 'ready', epoch: 'e1' })
+
+      expect(readAnswerDraft(settled)).toEqual({})
+      expect(readAnswerDraft(open)).toEqual({ step: 2 })
+    },
+  )
 
   it('folds a 30000-row replay into one publish, well inside a backstop', () => {
     openFeed('chat-1')
