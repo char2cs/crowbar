@@ -1,23 +1,32 @@
-WORKING 2h run on ext-join c9ed74281d: started 19:50 UTC, expected end 21:50 UTC
-2026-12-24 21:37 UTC
-## Reply to 21:20 note (at min 76)
-The HeapAlloc figures I called flat or rising are not the live heap: they include whatever was allocated while the reading was taken. The live heap from the heap profile (in use, after forced GC) does not rise:
-| min | 5 | 15 | 30 | 45 | 60 | 75 |
-|---|---|---|---|---|---|---|
-| live heap in use, bytes (profile) | 25,586,385 | 26,078,627 | 24,519,636 | 25,575,099 | 21,375,118 | 21,963,161 |
-| HeapAlloc | 22,938,992 | 28,290,712 | 30,811,576 | 28,295,088 | 37,596,512 | 33,390,272 |
-| HeapObjects | 87,178 | 90,943 | 119,071 | 93,203 | 88,732 | 90,880 |
-| BuckHashSys | 4,045,132 | 5,557,684 | 6,581,916 | 7,203,476 | 7,617,596 | 7,884,852 |
-Data at min 76: live threads 2, spaces 2, open tabs 0 rows, thread_tombstones 36,243, folder events 181,225, log_facts 100,829 (rising again after the hourly trim), SQLite libc ~6.4 MB.
+FINISHED b13e62ea66
+2026-12-24 21:51 UTC
+Verdict: no memory leak. Live heap, net of open terminals, is flat for 2 h and 273,030 operations. The endurance gate missed on RSS (2,164 KiB grown in hour 2, 1,024 allowed) and on one goroutine sample; figures below. No code changed.
 
-## 2h run so far (forced GC)
-| min | HeapAlloc | HeapInuse | anonymous KiB | RSS KiB | BuckHashSys | SQLite libc bytes | goroutines | open db files |
+## 2 h run on ext-join c9ed74281d (100ms, 19:50-21:50 UTC)
+thread 54,605; terminal 54,606; tree 54,606; git 54,607; reconnect 54,606 with 1 failure. About 2,270/min.
+| min | live heap B (profile) | terminal parser B | heap net of parsers | BuckHashSys | anonymous KiB | SQLite libc B | open db files | goroutines |
 |---|---|---|---|---|---|---|---|---|
-| 5 | 22,938,992 | 35,905,536 | 86,404 | 138,524 | 4,045,132 | 6,250,496 | 173 | 34 |
-| 15 | 28,290,712 | 42,213,376 | 90,720 | 142,840 | 5,557,684 | 6,311,936 | 178 | 34 |
-| 30 | 30,811,576 | 44,064,768 | 90,676 | 142,796 | 6,581,916 | 6,434,816 | 177 | 34 |
-| 60 | 37,596,512 | 52,674,560 | 85,920 | 138,552 | 7,617,596 | 6,385,664 | 186 | 37 |
-No steady rise of live heap or goroutines. Hourly log trim ran about min 60 (log_facts 181,705 -> 26,090 rows); watching min 90 for HeapAlloc.
+| 5 | 25,586,385 | 4,195,711 | 21,390,674 | 4,045,132 | 86,404 | 6,250,496 | 34 | 173 |
+| 30 | 24,519,636 | 4,195,711 | 20,323,925 | 6,581,916 | 90,676 | 6,434,816 | 34 | 177 |
+| 60 | 21,375,118 | 0 | 21,375,118 | 7,617,596 | 85,920 | 6,385,664 | 37 | 186 |
+| 75 | 21,963,161 | 0 | 21,963,161 | 7,884,852 | 97,756 | 6,569,984 | 37 | 179 |
+| 90 | 20,846,363 | 0 | 20,846,363 | 8,090,548 | 98,960 | 6,262,784 | 37 | 181 |
+| 105 | 23,456,399 | 4,195,711 | 19,260,688 | 8,234,212 | 94,740 | 6,385,664 | 37 | 177 |
+| 115 | 28,718,335 | 8,391,422 | 20,326,913 | 8,315,340 | 110,804 | 6,324,224 | 37 | 205 |
+| 119 | 26,114,148 | 4,195,711 | 21,918,437 | 8,342,204 | 90,852 | 6,262,784 | 37 | 206 |
+Each open terminal holds a 4 MiB parser buffer (charmbracelet/x/ansi Parser.SetDataSize). The earlier 28.3 -> 30.8 -> 37.6 MB readings were HeapAlloc, which also counts open terminals and unswept or in-flight allocations.
+Second hour: heap net of parsers +0.54 MB (about 4 B per operation, inside +/-1.3 MB noise); BuckHashSys +0.72 MB (about 5 KB per 1,000 operations).
+Data at min 60/90/115: thread_tombstones ~30k/42,270/52,825; folder events 150k/211,365/264,141; log_facts 26k (just trimmed)/173,173/299,838; live threads 2-5; spaces 2; open tabs 0.
+SQLite cache ceiling: 500 pages x 4,096 = 2,048,000 B per connection; 34-37 open = 70-76 MB; pool maximum 51 = 104 MB. Actual use stays 6.3-6.6 MB, so the caches are not what grows.
+
+## Gate result (rss_bar.go untouched)
+- RSS median grew 2,164 KiB over the measured hour, allowed 1,024. My per-minute sampling (pprof reads, a few forced GCs) ran beside it and may have added to RSS, so this is not a clean gate run.
+- Goroutines 153..172, median 167, allowed +/-5%: the 153 is the final sample after the load stopped; in-load samples were 164-173.
+- One reconnect failed: dial crowbar.sock.hooks: i/o timeout. Cause NOT known; the engine log was removed with the test's directory.
+- Dead letters 0, expired leases 0, restarts 0.
+Harness RSS medians per 10 min, KiB (0-9 ... 110-119): 119368 120610 121888 122792 123456 123980 124832 126224 125888 127040 126120 127326.
+My anonymous medians per 10 min, KiB: 92296 94324 94382 99058 96166 97394 99160 98396 98876 97434 100244 107308.
+The last bin is up because the Go heap region was temporarily less returned at min 110-117 (90,852 KiB again at 119).
 
 ## CORRECTION to the first answer
 The slow non-heap rise is NOT SQLite page caches. SQLite memory is flat. It is the Go runtime memory profiler's stack table (BuckHashSys).
