@@ -3,6 +3,7 @@
 package durable_test
 
 import (
+	"encoding/binary"
 	"io"
 	"io/fs"
 	"net"
@@ -43,6 +44,46 @@ func TestSyncTree_FlushesAHomeWithEntriesItCannotOpen(t *testing.T) {
 	t.Cleanup(func() { require.NoError(t, listener.Close()) })
 
 	require.NoError(t, durable.SyncTree(root))
+}
+
+func TestSyncTree_FlushesEveryEntryButCheckoutsAndOpenDatabases(t *testing.T) {
+	root := t.TempDir()
+	flushed := []string{"state/store/closed.db", "state/store/open.db-wal", "chats/t/attachments/a.png"}
+	left := []string{"state/store/open.db", "state/store/open.db-shm", "projects/p/worktree/main.go"}
+	for _, path := range append(append([]string{"projects/p/worktree/.git"}, flushed...), left...) {
+		put(t, filepath.Join(root, path))
+	}
+	opened := watchOpens(t, root, append(flushed, left...))
+
+	require.NoError(t, durable.SyncTree(root))
+
+	assert.ElementsMatch(t, flushed, opened())
+}
+
+func watchOpens(
+	t *testing.T,
+	root string,
+	paths []string,
+) func() []string {
+	t.Helper()
+	queue, err := unix.InotifyInit1(unix.IN_NONBLOCK)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, unix.Close(queue)) })
+	watched := map[int32]string{}
+	for _, path := range paths {
+		id, err := unix.InotifyAddWatch(queue, filepath.Join(root, path), unix.IN_OPEN)
+		require.NoError(t, err)
+		watched[int32(id)] = path
+	}
+	return func() (opened []string) {
+		events := make([]byte, 64*unix.SizeofInotifyEvent)
+		read, err := unix.Read(queue, events)
+		require.NoError(t, err)
+		for at := 0; at < read; at += unix.SizeofInotifyEvent {
+			opened = append(opened, watched[int32(binary.NativeEndian.Uint32(events[at:]))])
+		}
+		return opened
+	}
 }
 
 func TestSyncTree_AMissingHomeIsAnError(t *testing.T) {
