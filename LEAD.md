@@ -38,3 +38,7 @@ After that, not for tonight: "<mark>![i](u)</mark>" loses its tags on save, and 
 
 Lead note (20:25 UTC): the owner: "do not leave stuff out of tonight's build, bake everything in". So the freeze waits for ALL open items; my earlier times and "not for tonight" are void. Aim: everything pushed by 21:45 UTC, each fix as soon as its own tests pass, quality and rules unchanged. Stay awake until 01:00 UTC.
 Order: text loss in d68cfff61f first (note 20:18); then unedited html text rewritten on save and <mark> around a picture; then the load failures of the coverage run. The no-Space splash, the browser and phone hunt, phone settings and font sizes go to the new unit P1: leave them.
+
+Lead note (20:46 UTC). First the text loss in d68cfff61f (20:18 note): it holds up tonight's build, stop the coverage run for it. GitHub's rule check (tools/scripts/check-standards.sh --changed origin/develop) finds rule violations in today's fixes. Yours are below: fix them all, behaviour unchanged, no change to the checker or a baseline. The cure is a better name, a named boolean, an extracted function, a real test through the public API beside the file (not a hollow one). From now on run that script before EVERY push and look at the lines for your own files. A folder with 7 source files is accepted: ignore that line, never go to 8.
+
+api/internal/engine/agent/internal/transcript/commit/ingest_title.go:10  rule 24  package-level var headingMark is mutable state; only errors.New, fmt.Errorf and problem.New sentinels, or Err re-exports of another package's sentinel, are allowed
