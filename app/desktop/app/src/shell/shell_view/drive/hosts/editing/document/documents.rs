@@ -74,6 +74,12 @@ impl ShellView {
                 self.open_definition((&pane, &path, at), window, cx);
             },
             DocumentRequest::DefinitionOutside { path, .. } => self.definition_outside(path, cx),
+            DocumentRequest::SaveAsFree { pane, path } => {
+                self.write_untitled_as((&pane, &path), window, cx);
+            },
+            DocumentRequest::SaveAsTaken { pane, path } => {
+                self.refuse_taken_name((&pane, &path), cx);
+            },
             _ => {},
         }
     }

@@ -497,4 +497,73 @@ mod tests {
         });
         assert!(writing, "the write was not ended by the reread");
     }
+
+    fn saved_untitled_under(
+        cx: &mut gpui::TestAppContext,
+        name: &str,
+    ) -> (
+        Opened,
+        std::rc::Rc<crate::system::test_support::FakeDocuments>,
+    ) {
+        asked_to_name(cx, name, |opened, pane| {
+            document(opened, DocumentRequest::Save { pane });
+        })
+    }
+
+    fn asked_to_name(
+        cx: &mut gpui::TestAppContext,
+        name: &str,
+        ask: fn(&mut Opened, PaneId),
+    ) -> (
+        Opened,
+        std::rc::Rc<crate::system::test_support::FakeDocuments>,
+    ) {
+        let (mut opened, documents) = open_over_files(cx);
+        let pane = untitled_typed(&mut opened);
+        let chat = opened.shell.read_with(&opened.window, |shell, _| {
+            shell.source.native().editors().untitled_chat(&pane)
+        });
+        documents.loading(&chat.expect("untitled"));
+        documents.holding("taken.rs", "theirs");
+        ask(&mut opened, pane);
+        opened.window.simulate_input(name);
+        opened.window.simulate_keystrokes("enter");
+        opened.window.run_until_parked();
+        (opened, documents)
+    }
+
+    #[gpui::test]
+    fn a_quit_goes_on_waiting_at_a_taken_name_until_it_is_named_or_cancelled(
+        cx: &mut gpui::TestAppContext
+    ) {
+        let (mut opened, documents) = asked_to_name(cx, "taken.rs", |opened, _| {
+            quit_saving(opened);
+        });
+        assert!(closing(&opened), "still waiting for a name");
+        assert_eq!(documents.writes(), []);
+        opened.window.simulate_keystrokes("escape");
+        opened.window.run_until_parked();
+        assert!(!closing(&opened), "cancelled");
+        assert_eq!(opened.quits.get(), 0);
+    }
+
+    #[gpui::test]
+    fn save_as_an_existing_name_writes_nothing_and_keeps_the_prompt(cx: &mut gpui::TestAppContext) {
+        let (mut opened, documents) = saved_untitled_under(cx, "taken.rs");
+        assert_eq!(documents.writes(), []);
+        assert!(being_named(&opened).is_some(), "choose another");
+        opened.window.simulate_input("2");
+        opened.window.simulate_keystrokes("enter");
+        opened.window.run_until_parked();
+        let written: Vec<String> = documents.writes().into_iter().map(|w| w.0).collect();
+        assert_eq!(written, ["taken.rs2"]);
+        assert_eq!(being_named(&opened), None);
+    }
+
+    #[gpui::test]
+    fn save_as_a_free_name_writes_it(cx: &mut gpui::TestAppContext) {
+        let (opened, documents) = saved_untitled_under(cx, "new.rs");
+        assert_eq!(documents.writes().len(), 1);
+        assert_eq!(being_named(&opened), None);
+    }
 }

@@ -88,6 +88,8 @@ const fn document_pane(request: &DocumentRequest) -> &PaneId {
         | DocumentRequest::Save { pane }
         | DocumentRequest::SaveGone { pane }
         | DocumentRequest::StillGone { pane }
+        | DocumentRequest::SaveAsFree { pane, .. }
+        | DocumentRequest::SaveAsTaken { pane, .. }
         | DocumentRequest::RereadFailed { pane, .. }
         | DocumentRequest::SaveConflicted { pane }
         | DocumentRequest::Paused { pane }

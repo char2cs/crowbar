@@ -1,11 +1,39 @@
-use protocol::PaneId;
-use store::{DocumentText, FileDone, FileError};
+use protocol::{DocumentPath, PaneId};
+use store::{DocumentText, Documents, FileDone, FileError};
 
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
 use crate::panes::surface::editor::document::document_source::{NOT_FOUND, save_failed};
 use crate::panes::surface::editor::document::saved_file::SavedFile;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
+
+pub(super) fn checked_into(
+    requests: async_channel::Sender<ShellRequest>,
+    pane: PaneId,
+    path: DocumentPath,
+) -> FileDone<DocumentText> {
+    Box::new(move |result| send(&requests, checked_request(pane, path, result)))
+}
+
+fn checked_request(
+    pane: PaneId,
+    path: DocumentPath,
+    result: Result<DocumentText, FileError>,
+) -> ShellRequest {
+    let taken = |pane, path| ShellRequest::Document(DocumentRequest::SaveAsTaken { pane, path });
+    let Err(error) = result else {
+        return taken(pane, path);
+    };
+    let status = error.refusal().0;
+    if status == NOT_FOUND {
+        return ShellRequest::Document(DocumentRequest::SaveAsFree { pane, path });
+    }
+    let unanswered = status == 0 && Documents::text_of_non_utf8(&error).is_none();
+    if unanswered {
+        return save_failed(pane, &error);
+    }
+    taken(pane, path)
+}
 
 pub(super) fn reread_into(
     requests: async_channel::Sender<ShellRequest>,
@@ -151,6 +179,28 @@ mod tests {
             ),
             "found again: {back:?}"
         );
+    }
+
+    #[test]
+    fn only_a_missing_file_leaves_a_name_free_and_no_answer_is_a_failed_save() {
+        let pane = PaneId::new("f1").unwrap();
+        let path = DocumentPath::new("a.rs").unwrap();
+        let cases = [
+            (Ok("theirs".into()), "taken"),
+            (Err(refused(404, None)), "free"),
+            (Err(refused(400, None)), "taken"),
+            (Err(refused(413, None)), "taken"),
+            (Err(refused(0, None)), "failed"),
+        ];
+        for (read, expected) in cases {
+            let said = match checked_request(pane.clone(), path.clone(), read) {
+                ShellRequest::Document(DocumentRequest::SaveAsTaken { .. }) => "taken",
+                ShellRequest::Document(DocumentRequest::SaveAsFree { .. }) => "free",
+                ShellRequest::Document(DocumentRequest::SaveFailed { .. }) => "failed",
+                _ => "other",
+            };
+            assert_eq!(said, expected);
+        }
     }
 
     #[test]
