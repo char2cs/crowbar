@@ -15,7 +15,9 @@ func placement(
 	placeable bool,
 ) {
 	target, found := listed.ByKey(key)
-	owner, owned := domainowner.ParseKey(key)
-	hasPath := target.Spec.Path != nil && *target.Spec.Path != ""
-	return target, owner, found && owned && hasPath
+	if !found || target.Spec.Path == nil {
+		return target, domainowner.Owner{}, false
+	}
+	owner, owned := domainowner.ParsePlaced(key, *target.Spec.Path)
+	return target, owner, owned && *target.Spec.Path != ""
 }

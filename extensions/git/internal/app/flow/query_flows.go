@@ -47,6 +47,7 @@ func NewQueryFlows(
 			Refs:     refs,
 			Pending:  p.Waits,
 			Branch:   w.Branchout,
+			Folders:  p.FolderReader,
 		})),
 		Identities: c.forge.Identities(),
 	}

@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -356,6 +357,123 @@ func TestARefusedLockRefreshesNothing(t *testing.T) {
 	if !found || shown.Spec.Style.Label != key {
 		t.Fatalf("style = %+v", shown.Spec.Style)
 	}
+}
+
+type detached struct {
+	w      *world.World
+	row    fakeview.Target
+	key    string
+	invoke invocation.Call
+}
+
+func detach(t *testing.T) (d detached) {
+	t.Helper()
+	w := world.New(t)
+	if err := serveAddRepo(w); err != nil {
+		t.Fatalf("add repo: %v", err)
+	}
+	row := branchRow(t, w)
+	key := w.RepoKey() + "/branch:main"
+	call := invocation.Call{
+		SpaceID:         world.Space,
+		SpaceRoot:       filepath.Dir(w.Repo.Dir()),
+		FolderKey:       key,
+		FolderID:        row.ID,
+		PendingThreadID: "thread-1",
+	}
+	d = detached{w: w, row: row, key: key, invoke: call}
+	d.act(t, "git.detach", "")
+	return d
+}
+
+func (d detached) act(
+	t *testing.T,
+	action string,
+	values string,
+) string {
+	t.Helper()
+	result, err := d.w.Router.Action(action, d.invoke, values)
+	if err != nil {
+		t.Fatalf("%s %s: %v", action, values, err)
+	}
+	return result.Value
+}
+
+func (d detached) requireActions(
+	t *testing.T,
+	want ...string,
+) {
+	t.Helper()
+	var got []string
+	for _, shown := range d.w.Host.Decorations.Get(d.row, "row.actions") {
+		for _, action := range shown.Actions {
+			got = append(got, action.ID)
+		}
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("actions = %v, want %v", got, want)
+	}
+}
+
+func (d detached) requireSubtitle(
+	t *testing.T,
+	key string,
+	want string,
+) {
+	t.Helper()
+	folder, _ := d.w.Host.Folders.Find(world.Space, key)
+	call := invocation.Call{SpaceID: world.Space, FolderKey: key, FolderID: folder.ID}
+	if err := d.w.Router.Event(call, invocation.Event{Name: "fs.changed"}); err != nil {
+		t.Fatalf("fs.changed: %v", err)
+	}
+	shown := d.w.Host.Decorations.Get(fakeview.Target{Kind: fakeview.TargetFolder, ID: folder.ID}, "row.subtitle")
+	got := ""
+	if len(shown) == 1 {
+		got = shown[0].Subtitle.Segments[0].Text
+	}
+	if got != want {
+		t.Fatalf("subtitle of %s = %q, want %q", key, got, want)
+	}
+}
+
+func TestADetachedBranchRowTakesThreadsLikeAnyWorktree(t *testing.T) {
+	d := detach(t)
+	footer := d.w.Router.Slot("new-thread.footer", []invocation.Call{d.invoke})
+	if len(footer) != 1 || len(footer[0]) != 1 {
+		t.Fatalf("footer = %+v", footer)
+	}
+	if label := footer[0][0].Footer.Fields[0].Kind.Options.Fixed[0].Label; label != "main · this worktree" {
+		t.Fatalf("footer label = %q", label)
+	}
+	for _, thread := range []string{"thread-1", "thread-2"} {
+		d.invoke.PendingThreadID = thread
+		if got := d.act(t, "git.new-thread", `{"where":"this-worktree"}`); !strings.Contains(got, d.key+`"`) {
+			t.Fatalf("%s went to %s", thread, got)
+		}
+	}
+	d.invoke.PendingThreadID = "thread-3"
+	child := d.act(t, "git.new-thread", `{"where":"new-branch","name":"child"}`)
+	if !strings.Contains(child, d.w.RepoKey()+"/wt:") {
+		t.Fatalf("new branch = %s", child)
+	}
+	folder, _ := d.w.Host.Folders.Find(world.Space, d.key)
+	if err := os.WriteFile(filepath.Join(*folder.Spec.Path, "scratch.txt"), []byte("new\n"), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if got := d.act(t, "git.review-scope", ""); !strings.Contains(got, "scratch.txt") {
+		t.Fatalf("review scope = %s", got)
+	}
+}
+
+func TestADetachedBranchRowShowsWhereEachCheckoutStands(t *testing.T) {
+	d := detach(t)
+	d.requireActions(t, "git.unlock")
+	d.requireSubtitle(t, d.w.RepoKey(), "(detached)")
+	d.requireSubtitle(t, d.key, "main")
+	d.act(t, "git.unlock", "")
+	d.requireActions(t, "git.discard", "git.lock")
+	d.act(t, "git.lock", "")
+	d.requireActions(t, "git.unlock")
 }
 
 type toolsCase struct {

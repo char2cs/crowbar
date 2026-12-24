@@ -50,7 +50,8 @@ func (s *Service) AddExisting(
 	err error,
 ) {
 	onOrigin, err := s.HasTrackingBranch(repo, branch)
-	if err == nil && onOrigin {
+	followsOrigin := err == nil && onOrigin
+	if followsOrigin && !s.hasOwnCommits(repo, branch) {
 		return s.AddTracking(repo, path, branch)
 	}
 	if err = s.addRetrying("worktree add", repo, branch, "worktree", "add", path, branch); err != nil {
@@ -59,6 +60,18 @@ func (s *Service) AddExisting(
 	tip, err := s.revParse(repo, localRefPrefix+branch)
 	s.warn("could not resolve the branch tip; the fork point stays empty", err)
 	return checkout.Added{StartSha: tip}, nil
+}
+
+func (s *Service) hasOwnCommits(
+	repo string,
+	branch string,
+) bool {
+	tip, err := s.localTip(repo, branch)
+	if err == nil && tip == "" {
+		return false
+	}
+	result, err := s.require("rev-list", repo, 0, "rev-list", "--count", originPrefix+branch+".."+localRefPrefix+branch)
+	return err != nil || strings.TrimSpace(result.Stdout) != "0"
 }
 
 func (s *Service) AddTracking(

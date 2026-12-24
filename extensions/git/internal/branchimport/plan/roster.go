@@ -21,6 +21,13 @@ func (r Roster) Add(
 	}
 }
 
+func (r Roster) Unplaced(
+	owner folderowner.Owner,
+	key string,
+) bool {
+	return owner.Kind == folderowner.KindPlaceholder && r.ByKey[key].Spec.Path == nil
+}
+
 func (r Roster) Branches() (names []string) {
 	for branch := range r.ByBranch {
 		names = append(names, branch)

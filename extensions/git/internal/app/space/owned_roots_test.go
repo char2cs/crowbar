@@ -21,6 +21,14 @@ func worktreeSpec(
 	return fakefolder.Spec{SpaceID: spaceID, Key: "repo:" + root + "/wt:" + path, Path: &path}
 }
 
+func branchSpec(
+	spaceID string,
+	root string,
+	path string,
+) fakefolder.Spec {
+	return fakefolder.Spec{SpaceID: spaceID, Key: "repo:" + root + "/branch:main", Path: &path}
+}
+
 type ownedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRootCase struct {
 	name    string
 	space   string
@@ -63,8 +71,9 @@ func TestOwnedRootsAddTheDirectoryOfEachWorktreeOutsideTheSpaceRoot(t *testing.T
 				worktreeSpec("s1", "/work/one", "/home/.crowbar/spaces/s1/git/feat.1"),
 				worktreeSpec("s1", "/work/one", "/work/one/inside"),
 				worktreeSpec("s2", "/work/two", "/home/.crowbar/spaces/s2/git/other.1"),
+				branchSpec("s1", "/work/one", "/elsewhere/main.1"),
 			},
-			want: []string{"/work/one", "/home/.crowbar/spaces/s1/git"},
+			want: []string{"/work/one", "/elsewhere", "/home/.crowbar/spaces/s1/git"},
 		},
 		{
 			name:    "worktree below a Space rooted at the filesystem root adds nothing",

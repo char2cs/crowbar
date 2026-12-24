@@ -111,6 +111,7 @@ func TestFoldersListReadsOwnerKindBranchLockAndBusy(t *testing.T) {
 		wtKey     = "repo:/work/app/wt:/alloc/feat"
 		lockedKey = "repo:/work/app/wt:/alloc/main"
 		holdKey   = "repo:/work/app/branch:release"
+		ownKey    = "repo:/work/app/branch:docs"
 	)
 	source := &folderSource{folders: []spec.Folder{
 		folderSpec(repoKey, nil, pointerTo("/work/app"), "app", spec.PhaseReady),
@@ -118,11 +119,13 @@ func TestFoldersListReadsOwnerKindBranchLockAndBusy(t *testing.T) {
 		folderSpec(lockedKey, pointerTo(repoKey), pointerTo("/alloc/main"), "main", spec.PhaseReady),
 		folderSpec(holdKey, pointerTo(repoKey), nil, "release", spec.PhaseReady),
 		folderSpec("notes", pointerTo(repoKey), nil, "Notes", spec.PhaseReady),
+		folderSpec(ownKey, pointerTo(repoKey), pointerTo("/alloc/docs"), "docs", spec.PhaseReady),
 	}}
 	lister := &worktreeLister{entries: map[string][]checkout.Entry{"/work/app": {
 		{Path: "/work/app", Branch: "main"},
 		{Path: "/alloc/feat/", Branch: "feat"},
 		{Path: "/alloc/main", Branch: "main"},
+		{Path: "/alloc/docs", Branch: "docs"},
 	}}}
 	deps := wire.NewDeps(wire.Ports{
 		Folders:   source,
@@ -140,6 +143,7 @@ func TestFoldersListReadsOwnerKindBranchLockAndBusy(t *testing.T) {
 		{Key: lockedKey, Label: "main", Parent: repoKey, Kind: tree.KindWorktree, Root: "/work/app", Path: "/alloc/main", Branch: "main", Locked: true},
 		{Key: holdKey, Label: "release", Parent: repoKey, Kind: tree.KindPlaceholder, Root: "/work/app", Branch: "release"},
 		{Key: "notes", Label: "Notes", Parent: repoKey, Kind: tree.KindUser},
+		{Key: ownKey, Label: "docs", Parent: repoKey, Kind: tree.KindWorktree, Root: "/work/app", Path: "/alloc/docs", Branch: "docs"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("folders =\n%+v\nwant\n%+v", got, want)

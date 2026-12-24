@@ -73,19 +73,19 @@ func (f worktreeFolders) viewOf(
 	index := slices.IndexFunc(listed, func(candidate spec.Folder) bool {
 		return candidate.Spec.Key == key
 	})
-	owner, owned := folderowner.ParseKey(key)
-	if index < 0 || !owned {
+	if index < 0 {
 		return changefolder.Folder{}, false, nil
 	}
 	item := listed[index].Spec
-	view = changefolder.Folder{
-		Key:     key,
-		Kind:    changefolder.Kind(owner.Kind),
-		Merging: item.State.Phase == spec.PhaseBusy,
-	}
+	view = changefolder.Folder{Key: key, Merging: item.State.Phase == spec.PhaseBusy}
 	if item.Path != nil {
 		view.Path = *item.Path
 	}
+	owner, owned := folderowner.ParsePlaced(key, view.Path)
+	if !owned {
+		return changefolder.Folder{}, false, nil
+	}
+	view.Kind = changefolder.Kind(owner.Kind)
 	if view.Branch, err = f.branchOf(owner, view.Path); err != nil {
 		return changefolder.Folder{}, false, err
 	}

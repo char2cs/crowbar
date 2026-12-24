@@ -31,7 +31,7 @@ func (s *Post) Handle(
 		return answer.ToolOutcome{}, err
 	}
 	owner := invoke.OwnerOf(call)
-	scope, err := s.deps.Scopes.Scope(owner)
+	scope, err := s.deps.Scopes.Scope(call.SpaceID, owner)
 	if err != nil {
 		return answer.ToolOutcome{}, fmt.Errorf(outlineFailed, err)
 	}

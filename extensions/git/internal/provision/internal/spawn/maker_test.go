@@ -38,6 +38,19 @@ func TestNewThreadThisWorktreeTouchesNothing(t *testing.T) {
 	assertion.RequireEqual(t, r.AddCalls(), 0)
 }
 
+func TestNewThreadStaysInABranchRowThatGotItsOwnFolder(t *testing.T) {
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	key, _ := r.PlacedBranch()
+	call := r.Call()
+	call.FolderKey = key
+	result, err := newThread(r, call, "")
+	if err != nil {
+		t.Fatalf("new thread: %v", err)
+	}
+	assertion.RequireEqual(t, provisionrig.FolderOf(t, result), key)
+	assertion.RequireEqual(t, r.AddCalls(), 0)
+}
+
 func TestNewThreadWithoutOwnedRowIsInvalid(t *testing.T) {
 	cases := []unownedCase{
 		{name: "space level this worktree", Key: "", values: ""},

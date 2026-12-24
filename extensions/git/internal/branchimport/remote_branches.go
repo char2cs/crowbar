@@ -33,12 +33,15 @@ func (s *importer) RemoteBranches(
 	err error,
 ) {
 	owner, owned := folderowner.ParseKey(call.FolderKey)
-	if !owned || owner.Kind == folderowner.KindPlaceholder {
+	if !owned {
 		return answer.ActionResult{}, problem.Invalid(reasonNoRepository)
 	}
 	known, err := s.rosterOf(call.SpaceID, owner.Root)
 	if err != nil {
 		return answer.ActionResult{}, err
+	}
+	if known.Unplaced(owner, call.FolderKey) {
+		return answer.ActionResult{}, problem.Invalid(reasonNoRepository)
 	}
 	encoded, err := codec.EncodeJSON(s.choicesFor(owner.Root, known))
 	if err != nil {

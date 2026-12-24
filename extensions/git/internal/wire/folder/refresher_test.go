@@ -297,9 +297,11 @@ func TestRefresherTreatsRepoAndPlaceholderParents(t *testing.T) {
 			ignores:  true,
 		},
 		{
-			name:   "placeholder is not synced for ignores",
-			stored: store.Entry{ID: "f3", Spec: record.Spec{Key: placeholderKey, Path: pointerTo(repoRoot)}},
-			listed: []spec.Folder{hostFolder("f3", placeholderKey, repoRoot, "dev")},
+			name:     "a branch row with a path is synced as a worktree",
+			stored:   store.Entry{ID: "f3", Spec: record.Spec{Key: placeholderKey, Path: pointerTo(treePath)}},
+			listed:   []spec.Folder{hostFolder("f3", placeholderKey, treePath, "dev")},
+			wantKind: listing.KindWorktree,
+			ignores:  true,
 		},
 	}
 	for _, tc := range cases {

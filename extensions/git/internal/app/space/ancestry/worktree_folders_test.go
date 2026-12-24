@@ -1,6 +1,7 @@
 package ancestry_test
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
@@ -54,7 +55,17 @@ func TestChangeFoldersFind(t *testing.T) {
 	stack := newChangeStack(t)
 	stack.world.SeedRepo(t)
 	key, _ := stack.world.SeedWorktree(t, "feat")
+	own := filepath.Join(t.TempDir(), "dev")
+	stack.world.Repo.Git("worktree", "add", own, "-b", "dev")
+	placed := stack.world.RepoKey() + "/branch:dev"
+	stack.world.SeedFolder(t, placed, own, nil)
 	tests := []changeFoldersFindCase{
+		{
+			name:   "a branch row with a path is a worktree",
+			key:    placed,
+			wantOK: true,
+			want:   changefolder.Folder{Key: placed, Kind: changefolder.KindWorktree, Path: own, Branch: "dev"},
+		},
 		{
 			name:   "worktree folder carries its path and branch",
 			key:    key,

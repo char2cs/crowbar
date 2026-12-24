@@ -14,4 +14,5 @@ type Ports struct {
 	Refs     arg.Refs
 	Pending  port.Pending
 	Branch   Branch
+	Folders  scope.Folders
 }

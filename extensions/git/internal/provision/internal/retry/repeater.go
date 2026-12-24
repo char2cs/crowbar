@@ -36,7 +36,7 @@ func (s *repeater) Retry(
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
-	prepared, err := s.prepare(stored, state)
+	prepared, err := s.prepare(call.SpaceID, stored, state)
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
@@ -102,6 +102,7 @@ func refuseHeld(
 }
 
 func (s *repeater) prepare(
+	space string,
 	stored spec.Spec,
 	state trial.RetryState,
 ) (
@@ -117,25 +118,31 @@ func (s *repeater) prepare(
 		prepared.Strategy = trial.StrategyExisting
 		prepared.Branch = stored.Style.Label
 	}
-	if owner.Kind == lineage.KindPlaceholder {
+	if owner.Kind == lineage.KindPlaceholder && stored.Path == nil {
 		prepared.Strategy = trial.StrategyExisting
 		prepared.Branch = owner.Branch
 	}
 	if prepared.Branch == "" {
 		return trial.Attempt{}, problem.Invalid("no branch recorded for this retry")
 	}
-	prepared.Parent, err = s.parentOf(stored.Parent)
+	prepared.Parent, err = s.parentOf(space, stored.Parent)
 	return prepared, err
 }
 
-func (s *repeater) parentOf(key *string) (
+func (s *repeater) parentOf(
+	space string,
+	key *string,
+) (
 	parent lineage.Parent,
 	err error,
 ) {
 	if key == nil {
 		return lineage.Parent{}, nil
 	}
-	owner, found := setup.OwnerOf(s.keys, *key)
+	owner, found, err := s.rows.OwnerAt(space, *key)
+	if err != nil {
+		return lineage.Parent{}, err
+	}
 	if !found || owner.Kind == lineage.KindPlaceholder {
 		return lineage.Parent{}, nil
 	}
@@ -163,6 +170,7 @@ func (s *repeater) stored(
 
 type repeater struct {
 	keys      lineage.Keys
+	rows      setup.Rows
 	allocator port.Allocator
 	listing   spec.Listing
 	executor  perform.Executor
@@ -172,11 +180,12 @@ type repeater struct {
 
 func New(
 	keys lineage.Keys,
+	rows setup.Rows,
 	allocator port.Allocator,
 	listing spec.Listing,
 	executor perform.Executor,
 	builder craft.Builder,
 	holders Holders,
 ) Retrier {
-	return &repeater{keys: keys, allocator: allocator, listing: listing, executor: executor, builder: builder, holders: holders}
+	return &repeater{keys: keys, rows: rows, allocator: allocator, listing: listing, executor: executor, builder: builder, holders: holders}
 }

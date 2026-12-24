@@ -69,7 +69,7 @@ func branched(
 	label string,
 ) rowaction.Facts {
 	facts.Branch = label
-	if owner, found := folderowner.ParseKey(facts.Key); found && owner.Kind == folderowner.KindPlaceholder {
+	if owner, found := folderowner.ParsePlaced(facts.Key, facts.Path); found && owner.Kind == folderowner.KindPlaceholder {
 		facts.Branch = owner.Branch
 	}
 	return facts

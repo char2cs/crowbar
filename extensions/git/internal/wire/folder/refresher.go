@@ -84,8 +84,8 @@ func placedTargets(
 	targets []refresh.Target,
 ) {
 	for _, entry := range stored {
-		owner, owned := domainowner.ParseKey(entry.Spec.Key)
 		path := pathOf(entry)
+		owner, owned := domainowner.ParsePlaced(entry.Spec.Key, path)
 		if !owned || path == "" {
 			continue
 		}
@@ -341,18 +341,19 @@ func branchOf(
 	worktrees func(root string) []worktreecheckout.Entry,
 ) string {
 	parent, found := find(listed, key)
-	owner, owned := domainowner.ParseKey(key)
+	path := ""
+	if found && parent.Spec.Path != nil {
+		path = *parent.Spec.Path
+	}
+	owner, owned := domainowner.ParsePlaced(key, path)
 	if !found || !owned {
 		return ""
 	}
 	if owner.Kind == domainowner.KindPlaceholder {
 		return owner.Branch
 	}
-	if parent.Spec.Path == nil {
-		return ""
-	}
 	for _, entry := range worktrees(owner.Root) {
-		if entry.Path == *parent.Spec.Path {
+		if entry.Path == path {
 			return entry.Branch
 		}
 	}

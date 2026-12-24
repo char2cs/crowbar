@@ -13,7 +13,10 @@ func (s *previewer) Slot(call invocation.Call) (
 	items []slot.Item,
 	err error,
 ) {
-	owner, found := setup.OwnerOf(s.keys, call.FolderKey)
+	owner, found, err := s.rows.OwnerAt(call.SpaceID, call.FolderKey)
+	if err != nil {
+		return nil, err
+	}
 	if !found || owner.Kind == lineage.KindPlaceholder {
 		return nil, nil
 	}
@@ -25,15 +28,15 @@ func (s *previewer) Slot(call invocation.Call) (
 }
 
 type previewer struct {
-	keys    lineage.Keys
+	rows    setup.Rows
 	logger  port.Logger
 	builder craft.Builder
 }
 
 func New(
-	keys lineage.Keys,
+	rows setup.Rows,
 	logger port.Logger,
 	builder craft.Builder,
 ) Slotter {
-	return &previewer{keys: keys, logger: logger, builder: builder}
+	return &previewer{rows: rows, logger: logger, builder: builder}
 }

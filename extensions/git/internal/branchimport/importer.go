@@ -53,7 +53,7 @@ func (s *importer) targetOf(
 	err error,
 ) {
 	owner, owned := folderowner.ParseKey(call.FolderKey)
-	if !owned || owner.Kind == folderowner.KindPlaceholder {
+	if !owned {
 		return plan.Target{}, problem.Invalid(reasonNoRepository)
 	}
 	if call.PendingThreadID == "" {
@@ -66,6 +66,9 @@ func (s *importer) targetOf(
 	known, err := s.rosterOf(call.SpaceID, owner.Root)
 	if err != nil {
 		return plan.Target{}, err
+	}
+	if known.Unplaced(owner, call.FolderKey) {
+		return plan.Target{}, problem.Invalid(reasonNoRepository)
 	}
 	path, err := s.allocate(call.SpaceID, branch)
 	if err != nil {
@@ -153,12 +156,19 @@ func (s *importer) rosterOf(
 	}
 	found = plan.Roster{ByBranch: map[string]string{}, ByKey: map[string]store.Entry{}}
 	for _, stored := range listed {
-		owner, owned := folderowner.ParseKey(stored.Spec.Key)
+		owner, owned := folderowner.ParsePlaced(stored.Spec.Key, pathText(stored.Spec.Path))
 		if owned && owner.Root == repo {
 			found.Add(owner, stored)
 		}
 	}
 	return found, nil
+}
+
+func pathText(path *string) string {
+	if path == nil {
+		return ""
+	}
+	return *path
 }
 
 func (s *importer) nest(t plan.Target) (nested plan.Nesting) {

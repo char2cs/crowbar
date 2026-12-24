@@ -61,6 +61,59 @@ func TestAddExistingTracksOriginWhenTheBranchIsThere(t *testing.T) {
 	requireEqual(t, r.config("branch.feat.remote"), "origin")
 }
 
+type existingCase struct {
+	name    string
+	prepare func(r *rig)
+	wantTip string
+}
+
+func (c existingCase) run(t *testing.T) {
+	r := newRigWithOrigin(t)
+	r.pushFeature()
+	c.prepare(r)
+	want := r.git("rev-parse", c.wantTip)
+	added, err := r.service.AddExisting(r.repo.Dir(), r.path("wt"), featBranch)
+	requireNoError(t, err)
+	requireEqual(t, added, checkout.Added{StartSha: want})
+	requireEqual(t, r.branchOf(r.path("wt")), featBranch)
+	requireEqual(t, r.git("rev-parse", featBranch), want)
+}
+
+func TestAddExistingNeverDropsCommitsOriginLacks(t *testing.T) {
+	cases := []existingCase{
+		{
+			name:    "a branch ahead of origin stays where it is",
+			prepare: func(r *rig) { r.commitOn(featBranch, "unpushed") },
+			wantTip: "refs/heads/" + featBranch,
+		},
+		{
+			name: "a diverged branch stays where it is",
+			prepare: func(r *rig) {
+				r.git("branch", "--quiet", "-f", featBranch, mainBranch)
+				r.commitOn(featBranch, "local only")
+			},
+			wantTip: "refs/heads/" + featBranch,
+		},
+		{
+			name:    "a branch behind origin moves forward",
+			prepare: func(r *rig) { r.git("branch", "--quiet", "-f", featBranch, mainBranch) },
+			wantTip: "refs/remotes/origin/" + featBranch,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func (r *rig) commitOn(
+	branch string,
+	message string,
+) {
+	r.git("checkout", "--quiet", branch)
+	r.commit(message)
+	r.git("checkout", "--quiet", mainBranch)
+}
+
 func TestAddExistingPrunesAGoneWorktreeHoldingTheBranch(t *testing.T) {
 	r := newRig(t)
 	r.git("worktree", "add", "--quiet", "-b", "dev", r.path("old"))

@@ -126,13 +126,13 @@ func (c Adapter) parentBranch(
 	err error,
 ) {
 	parent, found := listed.ByKey(key)
-	owner, owned := domainowner.ParseKey(key)
-	if !found || !owned {
-		return "", nil
-	}
 	path := ""
 	if parent.Spec.Path != nil {
 		path = *parent.Spec.Path
+	}
+	owner, owned := domainowner.ParsePlaced(key, path)
+	if !found || !owned {
+		return "", nil
 	}
 	return c.Branches.BranchOf(owner, path, map[string][]checkout.Entry{})
 }

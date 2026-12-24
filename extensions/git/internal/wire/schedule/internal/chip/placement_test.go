@@ -25,6 +25,11 @@ func (tc placementCase) run(t *testing.T) {
 func TestPlacementShowsChipsOnlyForOwnedFoldersWithAPath(t *testing.T) {
 	cases := []placementCase{
 		{"owned with a path", func(r *rig) string { return r.repoKey() }, 1},
+		{"a branch row with a path", func(r *rig) string {
+			key := owner.BranchKey(r.repo.Dir(), "held")
+			r.seed(key, "", r.repo.Dir(), "")
+			return key
+		}, 1},
 		{"unknown key", func(r *rig) string { return "user:none" }, 0},
 		{"user folder", func(r *rig) string {
 			r.seed("user:1", "", "/u1", "")
