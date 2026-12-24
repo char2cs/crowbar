@@ -102,36 +102,40 @@ interface Placed {
   path: TreeRow[]
 }
 
-function standsAt(parent: string, gone: Gone): { at: string | undefined; path: TreeRow[] } {
-  const path: TreeRow[] = []
-  let at: string | undefined = parent
-  for (let folder = gone.get(parent); folder && path.length < gone.size;) {
-    path.unshift(folderNode(folder).row)
-    at = folder.parentId
-    folder = at ? gone.get(at) : undefined
-  }
-  return { at, path }
+interface Stand {
+  at: string | undefined
+  path: TreeRow[]
 }
 
-function placeOf({ row, parents }: Node, { nodes, alias }: Filed, gone: Gone): Placed {
+function standsAt(at: string | undefined, gone: Gone, path: TreeRow[] = []): Stand {
+  const folder = at ? gone.get(at) : undefined
+  const climbs = folder !== undefined && path.length < gone.size
+  if (!climbs) return { at, path }
+  return standsAt(folder.parentId, gone, [folderNode(folder).row, ...path])
+}
+
+function placedUnder(row: TreeRow, parent: string, { nodes, alias }: Filed, gone: Gone) {
+  const { at, path } = standsAt(alias.get(parent) ?? parent, gone)
+  const found = at ? (alias.get(at) ?? at) : undefined
+  const known = found !== undefined && found !== row.id && nodes.has(found)
+  if (!known && path.length === 0) return undefined
+  return { row: { ...row, parentId: known ? found : null }, path: [...path, row] }
+}
+
+function placeOf({ row, parents }: Node, filed: Filed, gone: Gone): Placed {
   for (const parent of parents) {
-    if (!parent) continue
-    const { at, path } = standsAt(alias.get(parent) ?? parent, gone)
-    const found = at ? (alias.get(at) ?? at) : undefined
-    const known = found !== undefined && found !== row.id && nodes.has(found)
-    if (known || path.length > 0) {
-      return { row: { ...row, parentId: known ? found : null }, path: [...path, row] }
-    }
+    const placed = parent ? placedUnder(row, parent, filed, gone) : undefined
+    if (placed) return placed
   }
   return { row, path: [row] }
 }
 
 function comparePlaced(a: Placed, b: Placed): number {
-  for (let i = 0; i < a.path.length && i < b.path.length; i++) {
-    const compared = compareRows(a.path[i], b.path[i])
-    if (compared !== 0) return compared
-  }
-  return a.path.length - b.path.length
+  const differs = a.path
+    .slice(0, b.path.length)
+    .map((row, depth) => compareRows(row, b.path[depth]))
+    .find((compared) => compared !== 0)
+  return differs ?? a.path.length - b.path.length
 }
 
 function renumbered(placed: readonly Placed[]): TreeRow[] {
