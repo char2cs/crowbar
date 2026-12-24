@@ -63,7 +63,6 @@ func (r *Reader) resolved(
 func (r *Reader) stillLanded(
 	dir string,
 	parent string,
-	merged string,
 ) (
 	held bool,
 	err error,
@@ -75,14 +74,7 @@ func (r *Reader) stillLanded(
 	if landed == "" {
 		return false, nil
 	}
-	kept, err := r.descends(dir, landed, parent)
-	if err != nil {
-		return false, err
-	}
-	if !kept {
-		return false, nil
-	}
-	return r.addsNothing(dir, parent, merged)
+	return r.descends(dir, landed, parent)
 }
 
 func (r *Reader) addsNothing(
@@ -146,7 +138,7 @@ func (r *Reader) mergedSince(
 	if merged == "" {
 		return "", nil
 	}
-	held, err := r.stillLanded(dir, parent, merged)
+	held, err := r.stillLanded(dir, parent)
 	if err != nil {
 		return "", err
 	}

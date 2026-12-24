@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
@@ -137,5 +138,41 @@ func TestMarkMergedReportsFailures(t *testing.T) {
 	}
 	if err = status.New(status.NewScriptedGit(nil)).MarkMerged("/repo", "main", status.Landing{Tip: "abc", Parent: "def"}); err == nil {
 		t.Fatal("a refused update-ref must fail")
+	}
+}
+
+type refusingMergeTree struct {
+	git *status.ExecGit
+}
+
+func (g refusingMergeTree) Run(
+	dir string,
+	args ...string,
+) (
+	cli.Result,
+	error,
+) {
+	if args[0] == "merge-tree" {
+		return cli.Result{}, errors.New("merge-tree on a folder refresh")
+	}
+	return g.git.Run(dir, args...)
+}
+
+func TestReadingAFolderComparesNoContent(t *testing.T) {
+	repo := fake.NewRepo(t)
+	repo.Git("switch", "--quiet", "-c", "feature")
+	commitFile(repo, "one")
+	tip := repo.Git("rev-parse", "HEAD")
+	squashedIntoMain(repo)
+	reader := status.New(refusingMergeTree{git: status.NewExecGit(repo)})
+	landing := status.Landing{Tip: tip, Parent: repo.Git("rev-parse", "main")}
+	if err := reader.MarkMerged(repo.Dir(), "main", landing); err != nil {
+		t.Fatal(err)
+	}
+
+	snap, err := reader.Read(repo.Dir(), "main")
+
+	if err != nil || snap.HasCommits {
+		t.Fatalf("snapshot = %+v, %v; want nothing left to land", snap, err)
 	}
 }
