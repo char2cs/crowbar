@@ -1,5 +1,5 @@
-STUCK extkit red on d6b9d9982a: 14 subtests, git.review-post 'review: missing owner key' (extensions/git/report/extkit-subject.json); all other checks green
-2026-12-24T23:25:26Z
+STUCK extkit red on d6b9d9982a (stale extkit-subject.json), fix proven, patch below for whoever commits; all other checks green; waiting for next COMMIT
+2026-12-24T23:31:00Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
@@ -184,6 +184,42 @@ index 05108f0ae4..810e7ec889 100644
 
 - RED go-lint on 3a43f7e47d (TEST files): internal/engine/extension/registry/internal/grant/approval_book_test.go:816:14 (contextcheck); internal/adapter/adapter_test.go:132, :152, :170 (thelper). Commit 4a32cff2b "E3: keep the new tests within the lint rules", now in ext-join, touches these paths; not re-linted yet.
 
-## RED: extkit on d6b9d9982a (make -C extensions/git extkit; CI job extension-git)
-- TestPackage/Rerun/git.{detach,retry,discard,lock,unlock,remove,add-repo} and Redeliver/{space.opened,folder.deleted,thread.created,thread.opened,thread.changed,thread.moved,fs.changed} fail while seeding: "act git git.review-post: status 400 invalid_argument: review: missing owner key".
-- Cause (reading, fix not yet verified): 5d2b9d8834 "HG2: review comments and viewed marks belong to the folder of the call" takes the owner from the call's folder (extensions/git/internal/review/action_handle.go:54-58). extensions/git/report/extkit-subject.json still sends "workspace" in git.review-post values and names no folderId (lines 33-45 and Inputs). Looks like a TEST data fault; checking.
+## RED: extkit on d6b9d9982a (make -C extensions/git extkit; CI job extension-git): TEST data fault, fix proven
+- 14 subtests (Rerun/git.* and Redeliver/*) fail while seeding: "act git git.review-post: status 400 invalid_argument: review: missing owner key".
+- Cause: 5d2b9d8834 (HG2) takes the review owner from the call's folder (extensions/git/internal/review/action_handle.go:54-58); extensions/git/report/extkit-subject.json:33-45 still sends "workspace" and names no folder.
+- With the patch below, in a throwaway copy: extkit passes, 17 PASS lines, 0 FAIL, the same 2 skips. Not pushed (this session does not push claude/ext-fc).
+```diff
+diff --git a/extensions/git/report/extkit-subject.json b/extensions/git/report/extkit-subject.json
+index 7853c857b9..46e7e4c169 100644
+--- a/extensions/git/report/extkit-subject.json
++++ b/extensions/git/report/extkit-subject.json
+@@ -33,8 +33,8 @@
+     {
+       "id": "git.review-post",
+       "origin": "user",
++      "folderId": "{folder.id}",
+       "values": {
+-        "workspace": "{folder.thread}",
+         "filePath": "README.md",
+         "lineNumber": 1,
+         "side": "right",
+@@ -55,7 +55,6 @@
+       "strategy": "squash"
+     },
+     "git.review-post": {
+-      "workspace": "extkit-branch",
+       "filePath": "README.md",
+       "lineNumber": 1,
+       "side": "right",
+@@ -65,6 +64,10 @@
+     }
+   },
+   "Calls": {
++    "git.review-post": {
++      "id": "git.review-post",
++      "folderId": "{folder.id}"
++    },
+     "git.lock": {
+       "id": "git.lock",
+       "folderId": "{footer.folder}"
+```
