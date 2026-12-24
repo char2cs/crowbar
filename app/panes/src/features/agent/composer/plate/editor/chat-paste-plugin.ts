@@ -8,7 +8,6 @@ import {
   imageMarkdown,
   textAttachmentMarkdown,
 } from '@/features/agent/composer/attach/attachment-markdown'
-import { readClipboardImages } from '@/features/agent/composer/attach/picker/plus-menu'
 import { uploadAttachmentMarkdown } from '@/features/agent/composer/attach/attachment-upload'
 import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
 import {
@@ -20,6 +19,7 @@ import {
   holdDraftPicture,
   settleDraftPicture,
 } from '@/features/agent/composer/draft/persist/draft-persistence'
+import { readPictureFromClipboard } from '@/features/agent/composer/plate/editor/clipboard-picture'
 import { report, UNREACHED } from '@/lib/errors/report'
 
 const PASTED = { image: 'image', file: 'file', text: 'text' } as const
@@ -109,26 +109,6 @@ function pasteFiles(editor: PlateEditor, event: ClipboardEvent, sink: PasteFileS
   return true
 }
 
-function isEmptyPasteEvent(event: ClipboardEvent): boolean {
-  const clipboard = event.clipboardData
-  if (!clipboard) return false
-  if (clipboard.getData('text/plain')) return false
-  return clipboard.items.length === 0 && clipboard.files.length === 0
-}
-
-function readPictureFromClipboard(editor: PlateEditor, event: ClipboardEvent, sink: PasteFileSink) {
-  if (!isEmptyPasteEvent(event)) return false
-  event.preventDefault()
-  void readClipboardImages()
-    .then((files) => {
-      if (files.length > 0) sink(editor, files, PASTED.image)
-    })
-    .catch((err: unknown) =>
-      report(err, { action: 'Could not paste from the clipboard', fallback: UNREACHED }),
-    )
-  return true
-}
-
 function pasteText(editor: PlateEditor, event: ClipboardEvent, sink: PasteFileSink): boolean {
   const text = event.clipboardData?.getData('text/plain') ?? ''
   if (!shouldWrapAsTextAttachment(text)) return false
@@ -144,7 +124,8 @@ function pasteText(editor: PlateEditor, event: ClipboardEvent, sink: PasteFileSi
 function pasteInto(editor: PlateEditor, event: ClipboardEvent, sink: PasteFileSink) {
   if (editor.api.above({ match: isRealCodeBlock })) return
   if (pasteFiles(editor, event, sink) || pasteText(editor, event, sink)) return true
-  if (readPictureFromClipboard(editor, event, sink)) return true
+  const attach = (files: File[]) => sink(editor, files, PASTED.image)
+  if (readPictureFromClipboard(event, attach)) return true
 }
 
 function pressShift(shift: ShiftState, event: KeyboardEvent) {
