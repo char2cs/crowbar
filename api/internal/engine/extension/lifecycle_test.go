@@ -856,6 +856,11 @@ func (r *rig) refuseEveryWrite(
 	books, ok := r.books.(*memory[registry.Book, domainextension.ID])
 	require.True(t, ok)
 	records.refuse, books.refuse, r.rules.refuse, r.emits.refuse = diskFull{}, diskFull{}, diskFull{}, diskFull{}
+	keys, ok := r.ports.Stores.Idempotency.(*memory[record.Idempotency, string])
+	require.True(t, ok)
+	moves, ok := r.ports.Stores.Migration.(*memory[record.Migration, string])
+	require.True(t, ok)
+	keys.refuse, moves.refuse = diskFull{}, diskFull{}
 	require.NoError(t, r.db.Exec("PRAGMA query_only = ON").Error)
 	for _, dir := range []string{r.home, filepath.Join(r.home, string(gitID)), r.state.Name()} {
 		require.NoError(t, os.Chmod(dir, 0o500))
