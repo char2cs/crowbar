@@ -1,5 +1,5 @@
 WORKING faults 3 (new windows, address) and 5 (Ctrl+N, Keybindings): testing; then merge ext-join and fault 1
-2026-12-24 20:53 UTC
+2026-12-24 20:54 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
