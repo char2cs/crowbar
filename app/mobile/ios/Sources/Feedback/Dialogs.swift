@@ -64,6 +64,9 @@ enum Dialogs {
       field.text = options.value
       field.placeholder = options.placeholder
       field.clearButtonMode = .whileEditing
+      field.autocapitalizationType = .none
+      field.autocorrectionType = .no
+      field.spellCheckingType = .no
     }
     alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in answer(nil) })
     alert.addAction(

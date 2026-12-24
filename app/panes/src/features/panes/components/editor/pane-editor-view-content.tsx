@@ -61,6 +61,7 @@ interface EditorSurfaceState {
   hasEditor: boolean
   activeEditorBufferId: string | null
   isActiveSurface: boolean
+  showing: boolean
 }
 
 function shellOf(buffer: PaneContent): PaneRenderBuffer {
@@ -94,13 +95,10 @@ function publishEditorSurface(
   node: HTMLDivElement | null,
   surface: EditorSurfaceState,
 ): (() => void) | undefined {
-  if (!surface.hasEditor || !node) {
-    clearEditorPortalEntry(paneId)
-    return undefined
-  }
-  const { activeEditorBufferId, isActiveSurface } = surface
-  setEditorPortalEntry(paneId, { node, activeEditorBufferId, isActiveSurface })
-  return () => clearEditorPortalEntry(paneId)
+  if (!surface.hasEditor || !node) return undefined
+  const { activeEditorBufferId, isActiveSurface, showing } = surface
+  setEditorPortalEntry(paneId, { node, activeEditorBufferId, isActiveSurface, showing })
+  return () => clearEditorPortalEntry(paneId, node)
 }
 
 function useEditorPortal(
@@ -108,15 +106,16 @@ function useEditorPortal(
   targetRef: RefObject<HTMLDivElement | null>,
   surface: EditorSurfaceState,
 ): void {
-  const { hasEditor, activeEditorBufferId, isActiveSurface } = surface
+  const { hasEditor, activeEditorBufferId, isActiveSurface, showing } = surface
   useEffect(
     () =>
       publishEditorSurface(paneId, targetRef.current, {
         hasEditor,
         activeEditorBufferId,
         isActiveSurface,
+        showing,
       }),
-    [paneId, targetRef, hasEditor, activeEditorBufferId, isActiveSurface],
+    [paneId, targetRef, hasEditor, activeEditorBufferId, isActiveSurface, showing],
   )
 }
 
@@ -261,16 +260,19 @@ function EditorPortalHost({
   paneId,
   shown,
   isActivePane,
+  showing,
 }: {
   paneId: string
   shown: ReturnType<typeof useShownBuffers>
   isActivePane: boolean
+  showing: boolean
 }) {
   const targetRef = useRef<HTMLDivElement>(null)
   useEditorPortal(paneId, targetRef, {
     hasEditor: shown.hasOpenEditorBuffer,
     activeEditorBufferId: shown.activeEditorBufferId,
     isActiveSurface: shown.isEditorTabActive && isActivePane,
+    showing,
   })
   if (!shown.hasOpenEditorBuffer) return null
   return (
@@ -309,7 +311,12 @@ export function PaneEditorViewContent({
     <>
       {!activeBuffer && <NewTabView paneId={paneId} wsId={wsId} />}
       <TerminalSurfaces {...list} />
-      <EditorPortalHost paneId={paneId} shown={shown} isActivePane={isActivePane} />
+      <EditorPortalHost
+        paneId={paneId}
+        shown={shown}
+        isActivePane={isActivePane}
+        showing={showing}
+      />
       <BrowserSurfaces {...list} />
       <ExtensionSurfaces {...list} />
       <Suspense fallback={null}>
