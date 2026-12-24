@@ -618,3 +618,14 @@ func TestCommitTakesExactlyTheChosenFiles(t *testing.T) {
 		t.Run(tc.name, tc.run)
 	}
 }
+
+func (fed execGit) Feed(
+	dir string,
+	_ []byte,
+	args ...string,
+) (
+	cli.Result,
+	error,
+) {
+	return fed.Run(dir, args...)
+}

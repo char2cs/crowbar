@@ -546,3 +546,14 @@ func requireEqual[T comparable](
 func (c scriptedLock) SyncProtected(site.Folder) error {
 	return c.failure
 }
+
+func (fed gitRunner) Feed(
+	dir string,
+	_ []byte,
+	args ...string,
+) (
+	cli.Result,
+	error,
+) {
+	return fed.Run(dir, args...)
+}

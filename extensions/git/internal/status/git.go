@@ -9,4 +9,9 @@ type Git interface {
 		dir string,
 		args ...string,
 	) (cli.Result, error)
+	Feed(
+		dir string,
+		input []byte,
+		args ...string,
+	) (cli.Result, error)
 }

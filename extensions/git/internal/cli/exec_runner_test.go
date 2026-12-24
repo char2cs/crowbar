@@ -3,7 +3,6 @@ package cli_test
 import (
 	"errors"
 	"reflect"
-	"slices"
 	"testing"
 	"time"
 
@@ -185,12 +184,6 @@ func TestRunnerPassesTimeoutsAndEnv(t *testing.T) {
 	}
 	cases := []commandCase{
 		{name: "git defaults to the local timeout", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"status"}}, wantMs: 60000, wantEnv: scripted, wantArgs: []string{"status"}},
-		{name: "a throwaway commit needs no configured identity", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"commit-tree", "tree"}}, wantMs: 60000, wantEnv: append(slices.Clone(scripted),
-			spawn.Pair{Key: "GIT_AUTHOR_NAME", Value: "Crowbar"},
-			spawn.Pair{Key: "GIT_AUTHOR_EMAIL", Value: "crowbar@localhost"},
-			spawn.Pair{Key: "GIT_COMMITTER_NAME", Value: "Crowbar"},
-			spawn.Pair{Key: "GIT_COMMITTER_EMAIL", Value: "crowbar@localhost"},
-		), wantArgs: []string{"commit-tree", "tree"}},
 		{name: "fetch", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"fetch"}, Timeout: cli.TimeoutFetch}, wantMs: 180000, wantEnv: scripted, wantArgs: []string{"fetch"}},
 		{name: "fetch prune", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"fetch", "--prune"}, Timeout: cli.TimeoutFetchPrune}, wantMs: 45000, wantEnv: scripted, wantArgs: []string{"fetch", "--prune"}},
 		{name: "remote branch check", req: cli.Request{Template: cli.TemplateGit, Cwd: repoDir, Args: []string{"ls-remote"}, Timeout: cli.TimeoutRemoteCheck}, wantMs: 30000, wantEnv: scripted, wantArgs: []string{"ls-remote"}},

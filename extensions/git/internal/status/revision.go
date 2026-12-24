@@ -35,7 +35,10 @@ const (
 	cherryOp      = "cherry"
 	droppedMark   = "- "
 	keptMark      = "+ "
-	commitTreeOp  = "commit-tree"
+	hashObjectOp  = "hash-object"
+	standInCommit = "tree %s\n%sauthor %s\ncommitter %s\n\nreplay\n"
+	standInLine   = "parent %s\n"
+	standInAuthor = "crowbar <crowbar@localhost> 0 +0000"
 	unrelatedFlag = "--allow-unrelated-histories"
 	parentSuffix  = "^"
 )
@@ -51,7 +54,7 @@ func (r *Reader) Conflicts(
 	if err != nil {
 		return false, fmt.Errorf("status: merge against %s: %w", base, err)
 	}
-	return out.ExitCode == conflictExit && out.Stdout != "", nil
+	return out.ExitCode == conflictExit, nil
 }
 
 func (r *Reader) RebaseConflicts(
@@ -107,14 +110,17 @@ func (r *Reader) replayClashes(
 	clashes bool,
 	err error,
 ) {
-	tree := onto + treeSuffix
+	tree, err := r.RevParse(dir, onto+treeSuffix)
+	if err != nil {
+		return false, fmt.Errorf("status: tree of %s: %w", onto, err)
+	}
 	for _, commit := range commits {
 		out, err := r.replay(dir, tree, commit)
 		if err != nil {
 			return false, fmt.Errorf("status: replay %s: %w", commit, err)
 		}
 		if out.ExitCode == conflictExit {
-			return out.Stdout != "", nil
+			return true, nil
 		}
 		tree, _, _ = strings.Cut(out.Stdout, "\n")
 	}
@@ -129,31 +135,37 @@ func (r *Reader) replay(
 	out cli.Result,
 	err error,
 ) {
-	parent := commit + parentSuffix
-	_, err = r.RevParse(dir, parent)
+	parent, err := r.RevParse(dir, commit+parentSuffix)
 	if errors.Is(err, ErrRevisionNotFound) {
-		return r.replayOnto(dir, []string{tree}, []string{unrelatedFlag}, commit)
+		return r.replayOnto(dir, standIn(tree, ""), []string{unrelatedFlag}, commit)
 	}
 	if err != nil {
 		return cli.Result{}, err
 	}
-	return r.replayOnto(dir, []string{tree, "-p", parent}, nil, commit)
+	return r.replayOnto(dir, standIn(tree, fmt.Sprintf(standInLine, parent)), nil, commit)
+}
+
+func standIn(
+	tree string,
+	parents string,
+) []byte {
+	return fmt.Appendf(nil, standInCommit, tree, parents, standInAuthor, standInAuthor)
 }
 
 func (r *Reader) replayOnto(
 	dir string,
-	standing []string,
+	object []byte,
 	flags []string,
 	commit string,
 ) (
 	out cli.Result,
 	err error,
 ) {
-	made, err := r.git.Run(dir, append([]string{commitTreeOp, "-m", commitTreeOp}, standing...)...)
+	made, err := r.git.Feed(dir, object, hashObjectOp, "-t", "commit", "-w", "--stdin")
 	if err != nil {
 		return cli.Result{}, err
 	}
-	if err := cli.RequireSuccess(commitTreeOp, made); err != nil {
+	if err := cli.RequireSuccess(hashObjectOp, made); err != nil {
 		return cli.Result{}, err
 	}
 	return r.mergeTree(dir, append(flags, strings.TrimSpace(made.Stdout), commit)...)
@@ -167,7 +179,8 @@ func (r *Reader) mergeTree(
 	err error,
 ) {
 	out, err = r.git.Run(dir, append([]string{mergeTreeOp, writeTreeFlag}, args...)...)
-	if err != nil || out.ExitCode == conflictExit {
+	answered := out.ExitCode == conflictExit && strings.TrimSpace(out.Stdout) != ""
+	if err != nil || answered {
 		return out, err
 	}
 	return out, cli.RequireSuccess(mergeTreeOp, out)

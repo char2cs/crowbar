@@ -4,6 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/selection"
 )
 
@@ -16,4 +18,15 @@ func TestASkippedPathIsMatchedWhole(t *testing.T) {
 	if want := []string{spec("ab")}; !slices.Equal(leaving, want) {
 		t.Fatalf("leaving %q, want %q", leaving, want)
 	}
+}
+
+func (fed scriptedGit) Feed(
+	dir string,
+	_ []byte,
+	args ...string,
+) (
+	cli.Result,
+	error,
+) {
+	return fed.Run(dir, args...)
 }

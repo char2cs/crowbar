@@ -386,3 +386,14 @@ func outcomeOf(outcome witoperations.Outcome) domainoperation.Outcome {
 	}
 	return domainoperation.Outcome{Succeeded: true}
 }
+
+func (fed execGit) Feed(
+	dir string,
+	_ []byte,
+	args ...string,
+) (
+	cli.Result,
+	error,
+) {
+	return fed.Run(dir, args...)
+}

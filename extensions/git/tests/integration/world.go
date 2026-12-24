@@ -84,3 +84,14 @@ func Fault(name string) func(*World) {
 		w.faults[name] = ErrBoom
 	}
 }
+
+func (fed *World) Feed(
+	dir string,
+	_ []byte,
+	args ...string,
+) (
+	cli.Result,
+	error,
+) {
+	return fed.Run(dir, args...)
+}

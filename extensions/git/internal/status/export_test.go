@@ -26,7 +26,18 @@ func (g *ExecGit) Run(
 	out cli.Result,
 	err error,
 ) {
-	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
+	return g.Feed(dir, nil, args...)
+}
+
+func (g *ExecGit) Feed(
+	dir string,
+	input []byte,
+	args ...string,
+) (
+	out cli.Result,
+	err error,
+) {
+	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir, Stdin: input})
 	if err != nil {
 		return cli.Result{}, err
 	}
@@ -46,6 +57,17 @@ func NewScriptedGit(replies map[string]cli.Result) *ScriptedGit {
 
 func NewFailingGit(failure error) *ScriptedGit {
 	return &ScriptedGit{failure: failure}
+}
+
+func (g *ScriptedGit) Feed(
+	dir string,
+	_ []byte,
+	args ...string,
+) (
+	out cli.Result,
+	err error,
+) {
+	return g.Run(dir, args...)
 }
 
 func (g *ScriptedGit) Run(
