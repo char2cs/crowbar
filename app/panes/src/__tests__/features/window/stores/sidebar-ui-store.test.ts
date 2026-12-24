@@ -1,5 +1,5 @@
 import { waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
 import { hydrateSidebarUi, useSidebarUiStore } from '@/features/window/stores/sidebar-ui-store'
 
@@ -9,7 +9,7 @@ const relaunch = async () => {
 }
 
 beforeEach(() => {
-  globalThis.indexedDB = new IDBFactory()
+  vi.stubGlobal('indexedDB', new IDBFactory())
   useSidebarUiStore.setState(useSidebarUiStore.getInitialState(), true)
 })
 
