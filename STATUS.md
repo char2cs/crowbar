@@ -1,5 +1,5 @@
-WORKING engine review against develop
-2026-12-24T16:52:20Z
+WORKING checks and review
+2026-12-24T17:03:01Z
 | # | Sev | What a user sees | Cause | State |
 |---|-----|------------------|-------|-------|
 | 1 | S2 | Queued follow-ups are not sent after their chat tab is closed (texts are kept as stashed prompts) | the chat page owns the queue; closing the tab destroys the page | open; needs app/desktop or a daemon-side queue |
@@ -9,3 +9,5 @@ WORKING engine review against develop
 | 5 | S3 | Chat row menu lacks "New thread" and "Remove" (hover buttons still work) | native row menu builds only rename, folder, move, kill | belongs to app/desktop/crates/sidebarview |
 | 6 | S2 | Editing a queued or failed message replaces text already typed in the composer | the edit action loads over the draft (same on develop, so not changed here) | open; needs a decision |
 | 7 | S3 | The chat page hit an error boundary once ("Plate hooks must be used inside a Plate"); not reproduced | unknown | open |
+| 8 | S2 | Deleting a thread leaves its transcript, tool payloads, pasted images and files on disk | nothing on the delete path forgot the ledger or removed the thread directory | fixed f017501df |
+| 9 | S2 | Deleting a thread whose agent is idle and was never viewed leaves the agent process running | delete forgot records without ending runners | fixed 1136310d1 |
