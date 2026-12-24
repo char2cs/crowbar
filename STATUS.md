@@ -1,6 +1,6 @@
 FINISHED 3c69f09563
-2026-12-24T22:41:16Z
-ext-mf b36a30787e merged, nothing had to be changed. sidebarview on Linux: clippy -D warnings (all features) and its 610 tests pass; it has no ignored GUI tests, so none ran; its look was not compared by picture. Earlier check of panehost, webview, platform still holds; the macOS type check was not repeated. Open from before: the UF-CMP-03 stash-restore step. Waiting for COMMIT.
+2026-12-24T22:46:35Z
+UF-CMP-03 stash restore, not possible today: the app stashes a message only when its own send fails while it still believes it is online (daemon down: the composer refuses to send and keeps the draft; daemon refuses: recorded with Retry/Edit, not stashed), and the harness can fail calls only on its own client and hooks sockets, not on the socket the app dials, so it needs a new proxy on that socket, which I did not build. Seen reading code, not run: a message still QUEUED is also stashed (chat-outbox.ts stashUnsent), and restoring it from + leaves the queued one in the outbox, so it would be sent twice. Waiting for COMMIT.
 
 | flow | surface | result | cause | wrong | fix |
 |---|---|---|---|---|---|
