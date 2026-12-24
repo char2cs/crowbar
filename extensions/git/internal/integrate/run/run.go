@@ -29,7 +29,7 @@ func (s *openedSession) Open(
 	}
 	operation.SaveState(saved)
 	if err = s.hold(space, j); err != nil {
-		s.release(space, j.Keys)
+		s.warnReady(s.Ready(space, j.Keys))
 		return nil, s.conclude(operation, "", err)
 	}
 	return operation, nil
@@ -42,7 +42,12 @@ func (s *openedSession) Finish(
 	note string,
 	cause error,
 ) error {
-	s.release(space, j.Keys)
+	released := s.Ready(space, j.Keys)
+	s.warnReady(released)
+	stranded := released != nil && problem.AsError(released).Kind == problem.KindConflict
+	if cause == nil && stranded {
+		cause = fmt.Errorf("integrate: finish %s: %w: %w", j.Kind, problem.Failed(j.Stranded), released)
+	}
 	return s.conclude(operation, note, cause)
 }
 
@@ -59,13 +64,11 @@ func (s *openedSession) hold(
 	return nil
 }
 
-func (s *openedSession) release(
-	space string,
-	keys []string,
-) {
-	if err := s.Ready(space, keys); err != nil {
-		s.deps.Logger.Warn(err.Error() + " (continuing)")
+func (s *openedSession) warnReady(err error) {
+	if err == nil {
+		return
 	}
+	s.deps.Logger.Warn(err.Error() + " (continuing)")
 }
 
 func (s *openedSession) Ready(

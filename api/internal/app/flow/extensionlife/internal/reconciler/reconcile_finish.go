@@ -2,10 +2,13 @@ package reconciler
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/entry"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
@@ -19,11 +22,23 @@ func (r *reconciler) finish(
 	held registry.Record,
 ) error {
 	if held.Desired == desiredUninstalling {
-		return wrapFinish(held, r.uninstall.Uninstall(ctx, held.ID))
+		return wrapFinish(held, noted(ctx, r.uninstall.Uninstall(ctx, held.ID)))
 	}
 	if held.Desired == entry.DesiredDisabled && slices.Contains(liveStates(), string(held.State)) {
 		return wrapFinish(held, r.power.Disable(ctx, held.ID))
 	}
+	return nil
+}
+
+func noted(
+	ctx context.Context,
+	err error,
+) error {
+	var remain notice.SecretsRemain
+	if !errors.As(err, &remain) {
+		return err
+	}
+	slog.WarnContext(ctx, "extensionlife: finished removal", "notice", remain.Error())
 	return nil
 }
 

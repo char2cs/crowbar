@@ -39,7 +39,7 @@ func open(t *testing.T) rig {
 	db, err := sqlite.OpenDB(filepath.Join(t.TempDir(), "extension.db"))
 	require.NoError(t, err)
 	root := filepath.Join(t.TempDir(), "content")
-	store, err := contentblob.Open(root)
+	store, err := contentblob.Open(root, blob.Holds(db))
 	require.NoError(t, err)
 	blobs, err := blob.New(db, store, store)
 	require.NoError(t, err)
@@ -194,4 +194,16 @@ func TestNewBlobsKeepsTheStoredSchemaNames(t *testing.T) {
 	r := open(t)
 
 	require.Equal(t, []string{"extension_blobs", "idx_extension_blobs_ref"}, schemaNames(t, r.db))
+}
+
+func TestHolds_AQuestionItCannotAnswerIsAnErrorNotAnUnheldBlob(
+	t *testing.T,
+) {
+	r := open(t)
+	cancelled, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	_, err := blob.Holds(r.db)(cancelled, []string{"sha256:any"})
+
+	require.ErrorIs(t, err, context.Canceled)
 }

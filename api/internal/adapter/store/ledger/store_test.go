@@ -403,7 +403,7 @@ func TestStore_ReportsAClosedDatabase(t *testing.T) {
 	require.Error(t, s.Forget(ctx, "warm"))
 	_, err = s.BlobRefs(ctx, "warm")
 	require.Error(t, err)
-	_, err = s.RefInUse(ctx, "sha256:in")
+	_, err = s.RefsInUse(ctx, []string{"sha256:in"})
 	require.Error(t, err)
 	_, _, _, err = s.RunnerStart(ctx, "r1")
 	require.Error(t, err)

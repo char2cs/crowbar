@@ -30,17 +30,8 @@ export function imageClipboard(file: File) {
   }
 }
 
-export const UPLOADED_PASTED_IMAGE = {
-  ref: 'chats/c1/attachments/x-pasted-image.png',
-  filename: 'pasted-image.png',
-  size: 10,
-  contentType: 'image/png',
-}
-
-export function deferredUpload() {
-  let resolve!: (value: typeof UPLOADED_PASTED_IMAGE) => void
-  const promise = new Promise<typeof UPLOADED_PASTED_IMAGE>((done) => {
-    resolve = done
-  })
-  return { promise, resolve }
+export function inDesktopView(read: () => Promise<unknown>) {
+  vi.stubGlobal('__CROWBAR__', { api: 'crowbar://local', host: 'local' })
+  vi.stubGlobal('crowbar', { post: vi.fn(), onmessage: null })
+  vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { read } })
 }

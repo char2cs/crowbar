@@ -33,6 +33,7 @@ type holdings struct {
 	contributions enabled.Contributions
 	records       record.Repository
 	grants        grant.Approvals
+	books         grant.Books
 	catalog       contribution.Catalog
 	tools         tool.Catalogue
 	standing      profile.Reader
@@ -56,6 +57,7 @@ func newHoldings(
 		contributions: enabled.New(catalog),
 		records:       repository,
 		grants:        approvals,
+		books:         grants,
 		catalog:       catalog,
 		tools:         tool.NewCatalogue(),
 	}
@@ -438,4 +440,14 @@ func (r *holdings) WatchIgnore(
 	subscribed bool,
 ) {
 	return r.contributions.WatchIgnore(owner)
+}
+
+func (r *holdings) NeverAskedSecrets(
+	ctx context.Context,
+	id extension.ID,
+) (
+	never bool,
+	err error,
+) {
+	return grant.NeverAskedSecrets(ctx, r.books, id)
 }

@@ -767,6 +767,31 @@ func TestAcceptDropsRemovedGrants(t *testing.T) {
 	require.Equal(t, map[grant.Capability]grant.State{grant.MCP: grant.NeedsApproval}, states(t, grants))
 }
 
+func registerInstalled(
+	grants grant.Approvals,
+	ask grant.Ask,
+) error {
+	return grants.Register(context.Background(), gitID, ask)
+}
+
+func registerAsBundled(
+	grants grant.Approvals,
+	ask grant.Ask,
+) error {
+	return grants.RegisterBundled(context.Background(), gitID, ask, grant.Decision{})
+}
+
+func acceptEach(
+	t *testing.T,
+	grants grant.Approvals,
+	asks []grant.Ask,
+) {
+	t.Helper()
+	for _, next := range asks {
+		require.NoError(t, grants.Accept(t.Context(), gitID, next, grant.Decision{}))
+	}
+}
+
 func TestNeverAskedSecretsOutlivesEveryVersionThatAsked(
 	t *testing.T,
 ) {
@@ -786,13 +811,11 @@ func TestNeverAskedSecretsOutlivesEveryVersionThatAsked(
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			grants, _ := newGrants()
+			grants, stored := newGrants()
 			require.NoError(t, grants.Register(ctx, gitID, tc.asks[0]))
-			for _, next := range tc.asks[1:] {
-				require.NoError(t, grants.Accept(ctx, gitID, next, grant.Decision{}))
-			}
+			acceptEach(t, grants, tc.asks[1:])
 
-			never, err := grants.NeverAskedSecrets(ctx, gitID)
+			never, err := grant.NeverAskedSecrets(ctx, stored, gitID)
 
 			require.NoError(t, err)
 			require.Equal(t, tc.want, never)
@@ -800,16 +823,39 @@ func TestNeverAskedSecretsOutlivesEveryVersionThatAsked(
 	}
 }
 
+func TestASecondInstallOverAKeptBookNeverClaimsSecretsWereNeverAsked(
+	t *testing.T,
+) {
+	ctx := context.Background()
+	plain := gitAsk()
+	plain.Capabilities = []grant.Capability{grant.MCP}
+	secretive := gitAsk()
+	secretive.Capabilities = []grant.Capability{grant.Secret}
+	registers := map[string]func(grant.Approvals, grant.Ask) error{"installed": registerInstalled, "bundled": registerAsBundled}
+	for name, register := range registers {
+		t.Run(name, func(t *testing.T) {
+			grants, stored := newGrants()
+			require.NoError(t, register(grants, secretive))
+			require.NoError(t, register(grants, plain))
+
+			never, err := grant.NeverAskedSecrets(ctx, stored, gitID)
+
+			require.NoError(t, err)
+			require.False(t, never)
+		})
+	}
+}
+
 func TestNeverAskedSecretsIsNotClaimedWithoutARecord(
 	t *testing.T,
 ) {
-	grants, stored := newGrants()
-	never, err := grants.NeverAskedSecrets(context.Background(), gitID)
+	_, stored := newGrants()
+	never, err := grant.NeverAskedSecrets(context.Background(), stored, gitID)
 	require.NoError(t, err)
 	require.False(t, never)
 
 	stored.items[gitID] = grant.Book{Extension: gitID}
-	never, err = grants.NeverAskedSecrets(context.Background(), gitID)
+	never, err = grant.NeverAskedSecrets(context.Background(), stored, gitID)
 	require.NoError(t, err)
 	require.False(t, never)
 }

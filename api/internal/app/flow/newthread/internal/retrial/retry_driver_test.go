@@ -16,6 +16,7 @@ import (
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 )
 
 func TestRetryDrive_NoFolderYet(t *testing.T) {
@@ -82,6 +83,35 @@ func TestRetryDrive_AnUnplacedThreadWhoseOwnerAlreadyReturnedFails(t *testing.T)
 
 	require.ErrorIs(t, err, request.ErrNotPlaced)
 	assert.Len(t, rig.failed, 1)
+}
+
+func TestRetryDrive_ASetupThatSucceededNoLongerCountsAsFailed(
+	t *testing.T,
+) {
+	t.Parallel()
+	tests := []struct {
+		name  string
+		state domainfolder.State
+		want  domainoperation.State
+	}{
+		{"its folder is ready", domainfolder.Ready(), domainoperation.Succeeded},
+		{"its folder is still failed", domainfolder.Failed("held"), domainoperation.Failed},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			owned := request.Footer{Ext: gitExt, Submit: submitID}
+			rig := newRetryRig(t, []request.Footer{owned}, succeeded(owned), request.SetupItem(domainoperation.Failed))
+			drawn := ownedFolder(t, drawnID, gitFolder, "drawn-key", tc.state)
+			rig.tree = insertFolder(t, rig.tree, domainfolder.Restore(drawn, domainfolder.ExtensionOwner(otherExt), threadID), 1)
+			rig.tree = placeThread(t, rig.tree)
+
+			_, err := rig.retry(gitExt, nil)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, rig.op.Items[len(rig.op.Items)-1].State)
+		})
+	}
 }
 
 func placeThread(

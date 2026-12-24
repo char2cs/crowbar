@@ -1,7 +1,7 @@
 package placement
 
 type userFolderPlan struct {
-	rooted  []Folder
+	Rooted  []Folder
 	Beneath []Folder
 	skipped []Item
 }

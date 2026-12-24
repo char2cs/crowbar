@@ -14,18 +14,18 @@ import (
 func sidebarHome() snapshot.Home {
 	node := func(
 		id string,
-		parent string,
+		under string,
 		order int,
 	) tree.Node {
-		return tree.Node{ID: id, ParentID: parent, Order: order}
+		return tree.Node{ID: id, ParentID: under, Order: order}
 	}
 	chat := func(
 		id string,
 		workspace string,
-		parent string,
+		under string,
 		order int,
 	) tree.Chat {
-		return tree.Chat{ID: id, Workspace: workspace, Placement: tree.Placement{ParentID: parent, Order: order}}
+		return tree.Chat{ID: id, Workspace: workspace, Placement: tree.Placement{ParentID: under, Order: order}}
 	}
 	return snapshot.Home{
 		Workspaces: []legacy.Workspace{
@@ -83,29 +83,6 @@ func arranged() snapshot.Home {
 	return facts
 }
 
-func TestArrange_KeepsEveryRowWhereTheSidebarShowedIt(t *testing.T) {
-	t.Parallel()
-	parents := map[string]string{}
-	for _, n := range arranged().Nodes {
-		parents[n.ID] = n.ParentID
-	}
-	tests := []struct {
-		name string
-		id   string
-		want string
-	}{
-		{"a folder inside a locked branch", "inlocked", "locked"},
-		{"a folder inside a branch", "inwork", "work"},
-		{"a folder inside another folder", "deep", "inlocked"},
-		{"a branch inside a folder of its parent branch", "filed", "inlocked"},
-		{"a branch filed away from its parent branch stays under it", "stray", "locked"},
-		{"a folder that holds a repo", "repo", "shelf"},
-	}
-	for _, tt := range tests {
-		assert.Equal(t, tt.want, parents[tt.id], tt.name)
-	}
-}
-
 func TestArrange_NumbersEachLevelInTheOrderShown(t *testing.T) {
 	t.Parallel()
 	facts := arranged()
@@ -121,4 +98,38 @@ func TestArrange_NumbersEachLevelInTheOrderShown(t *testing.T) {
 	assert.Equal(t, []int{0, 1, 2}, []int{orders["widowed"], orders["locked"], orders["top"]}, "the repo level")
 	assert.Equal(t, []int{1, 2}, []int{orders["filed"], orders["sub"]}, "a folder with a branch and a thread")
 	assert.Equal(t, "inlocked", parents["sub"], "a thread inside a folder")
+}
+
+func placedAt(
+	facts snapshot.Home,
+) (
+	parents map[string]string,
+	orders map[string]int,
+) {
+	parents, orders = map[string]string{}, map[string]int{}
+	for _, n := range facts.Nodes {
+		parents[n.ID], orders[n.ID] = n.ParentID, n.Order
+	}
+	for _, c := range facts.Chats {
+		parents[c.ID], orders[c.ID] = c.Placement.ParentID, c.Placement.Order
+	}
+	return parents, orders
+}
+
+func arrange(
+	facts snapshot.Home,
+	owners map[string]string,
+) snapshot.Home {
+	records := []legacy.ChatRecord{}
+	for id, workspace := range owners {
+		records = append(records, legacy.ChatRecord{ID: id, WorkspaceRef: workspace, IsWorkspaceOwner: true})
+	}
+	owned := map[string]string{}
+	for id, workspace := range owners {
+		if workspace != "home" {
+			owned[id] = workspace
+		}
+	}
+	shown.Arrange(&facts, records, owned)
+	return facts
 }

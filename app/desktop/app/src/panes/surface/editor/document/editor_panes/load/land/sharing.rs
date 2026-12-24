@@ -294,7 +294,9 @@ mod tests {
             typed,
             "f2 types at its own caret"
         );
-        window.update(|_, cx| panes.saved(&PaneId::new(SECOND).unwrap(), &typed, cx));
+        let second = PaneId::new(SECOND).unwrap();
+        window.update(|window, cx| panes.save(&second, window, cx));
+        window.update(|_, cx| panes.saved(&second, &typed, cx));
         window.run_until_parked();
         let cleaned = [(PANE.to_owned(), false), (SECOND.to_owned(), false)];
         assert_eq!(dirty_told(&heard), cleaned);

@@ -25,9 +25,10 @@ func New(session run.Session) Runner {
 }
 
 const (
-	Kind          = "git.reparent"
-	reparentLabel = "Move branch"
-	reparentBusy  = "Moving"
+	Kind             = "git.reparent"
+	reparentLabel    = "Move branch"
+	reparentBusy     = "Moving"
+	reparentStranded = "The branch was moved, but its row could not be updated"
 
 	notCheckedOutRefusal = "That branch hasn't been checked out yet — try again once it has"
 	crossContextRefusal  = "A row stays in the project home or the repo it belongs to"
@@ -176,7 +177,13 @@ func (s *reparenter) replayBase(
 }
 
 func reparentJob(child kind.Folder) lifecycle.Job {
-	return lifecycle.Job{Kind: Kind, Label: reparentLabel, Busy: reparentBusy, Keys: []string{child.Key}}
+	return lifecycle.Job{
+		Kind:     Kind,
+		Label:    reparentLabel,
+		Busy:     reparentBusy,
+		Stranded: reparentStranded,
+		Keys:     []string{child.Key},
+	}
 }
 
 func (s *reparenter) output(

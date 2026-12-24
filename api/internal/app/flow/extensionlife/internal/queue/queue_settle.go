@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/entry"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 )
 
 const settleFailure = "extensionlife: queued %s: %w"
@@ -64,7 +66,13 @@ func (q *queue) settleUninstall(
 	if !honoured {
 		return q.settler.Discard(item.Path)
 	}
-	if err = q.installer.Uninstall(ctx, item.ID); err != nil {
+	err = q.installer.Uninstall(ctx, item.ID)
+	var remain notice.SecretsRemain
+	if errors.As(err, &remain) {
+		slog.WarnContext(ctx, "extensionlife: queued removal", "notice", remain.Error())
+		return q.settler.Discard(item.Path)
+	}
+	if err != nil {
 		return q.keepOrQuarantine(ctx, item, err)
 	}
 	return q.settler.Discard(item.Path)

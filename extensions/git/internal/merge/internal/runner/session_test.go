@@ -1,7 +1,10 @@
 package runner_test
 
 import (
+	"errors"
+	"io/fs"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/runner"
@@ -38,5 +41,17 @@ func TestSessionGitDirResolvesPerCheckout(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			verify(t, tc)
 		})
+	}
+}
+
+func TestSessionTextReturnsTheFileContent(t *testing.T) {
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
+	session := runner.New(f.Git(), f.Files())
+	content, err := session.Text(filepath.Join(f.Child(), ".git"))
+	if err != nil || !strings.HasPrefix(content, "gitdir: ") {
+		t.Fatalf("content = %q, err = %v", content, err)
+	}
+	if _, err = session.Text(filepath.Join(f.Child(), "never-made")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("err = %v, want %v", err, fs.ErrNotExist)
 	}
 }

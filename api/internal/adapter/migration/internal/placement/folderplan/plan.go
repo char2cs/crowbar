@@ -211,7 +211,52 @@ func (p Plan) Items() (
 	for _, b := range userPlan.Beneath {
 		items = append(items, userFolderItem(b))
 	}
+	indexAmongFolders(items, userPlan.Rooted)
 	return orderedOwnedItems(items), nil
+}
+
+func indexAmongFolders(
+	items []Item,
+	rooted []placement.Folder,
+) {
+	later := map[[2]string]int{}
+	for _, r := range rooted {
+		level := [2]string{r.Folder.Space, r.Folder.Parent}
+		later[level] = max(later[level], r.Folder.Order)
+	}
+	levels := folderOrders(items, rooted)
+	for i := range items {
+		f := &items[i].Folder
+		level := [2]string{f.Space, f.Parent}
+		if f.Order < later[level] {
+			f.Order, _ = slices.BinarySearch(levels[level], f.Order)
+		}
+	}
+}
+
+func folderOrders(
+	items []Item,
+	rooted []placement.Folder,
+) (
+	levels map[[2]string][]int,
+) {
+	levels = map[[2]string][]int{}
+	add := func(f folder.Folder) {
+		level := [2]string{f.Space, f.Parent}
+		levels[level] = append(levels[level], f.Order)
+	}
+	for _, r := range rooted {
+		add(r.Folder)
+	}
+	for _, item := range items {
+		if item.Folder.ID != "" {
+			add(item.Folder)
+		}
+	}
+	for _, orders := range levels {
+		slices.Sort(orders)
+	}
+	return levels
 }
 
 func (p Plan) ItemOf(

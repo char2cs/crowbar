@@ -10,6 +10,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 )
 
+const textLimit = 1 << 16
+
 type session struct {
 	git   dep.Git
 	files dep.Files
@@ -51,6 +53,17 @@ func (m *session) Require(
 func (m *session) Exists(path string) bool {
 	_, err := m.files.Stat(path)
 	return err == nil
+}
+
+func (m *session) Text(path string) (
+	content string,
+	err error,
+) {
+	data, err := m.files.Read(path, 0, textLimit)
+	if err != nil {
+		return "", fmt.Errorf("merge: read %s: %w", path, err)
+	}
+	return string(data), nil
 }
 
 func (m *session) Found(path string) (

@@ -136,24 +136,6 @@ func toolCallRefs(r ledgerrow.Row) (refs []string) {
 	return refs
 }
 
-func (s *reader) RefInUse(
-	ctx context.Context,
-	ref string,
-) (
-	inUse bool,
-	err error,
-) {
-	var n int64
-	err = s.db.WithContext(ctx).Raw(
-		`SELECT COUNT(*) FROM chat_ledger WHERE kind = ? AND instr(body, ?) > 0`,
-		string(ledgerrow.KindToolCall), `"`+ref+`"`,
-	).Scan(&n).Error
-	if err != nil {
-		return false, fmt.Errorf("ledger: ref in use %s: %w", ref, err)
-	}
-	return n > 0, nil
-}
-
 func (s *reader) RefsInUse(
 	ctx context.Context,
 	refs []string,

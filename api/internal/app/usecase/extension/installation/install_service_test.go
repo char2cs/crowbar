@@ -272,6 +272,7 @@ func TestAccept(t *testing.T) {
 
 func TestUninstall(t *testing.T) {
 	t.Parallel()
+	kept := notice.SecretsRemain{Extension: "demo", Entry: "entry.demo"}
 	tests := []struct {
 		name     string
 		id       string
@@ -279,7 +280,9 @@ func TestUninstall(t *testing.T) {
 		steps    []string
 		wantErr  error
 		wantCode problem.Code
+		told     string
 	}{
+		{name: "secrets left behind are told", id: "demo", fail: kept, steps: []string{"uninstall demo"}, told: kept.Error()},
 		{name: "reaches the flow", id: "demo", steps: []string{"uninstall demo"}},
 		{name: "bad id", id: "Bad Id", wantCode: problem.InvalidArgument},
 		{name: "flow refusal", id: "git", fail: errBoom, steps: []string{"uninstall git"}, wantErr: errBoom},
@@ -289,7 +292,9 @@ func TestUninstall(t *testing.T) {
 			t.Parallel()
 			life := &fakeLife{Fail: tc.fail}
 
-			err := newInstalls(life).Uninstall(context.Background(), tc.id)
+			told, err := newInstalls(life).Uninstall(context.Background(), tc.id)
+
+			assert.Equal(t, tc.told, told)
 
 			assert.Equal(t, tc.wantErr != nil, errors.Is(err, errBoom))
 			assert.Equal(t, tc.wantCode, codeOf(err))

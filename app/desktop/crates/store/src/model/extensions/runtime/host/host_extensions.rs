@@ -75,12 +75,18 @@ impl HostExtensions {
     pub async fn run(
         &self,
         command: Command,
-    ) -> Result<()> {
+    ) -> Result<Option<String>> {
         let undo = self.held().flip(&command);
         self.changed.hear(&self.entries());
         let call = command.call(&Uuid::random().to_string());
-        let Err(refusal) = self.client.send(call).await else {
-            return Ok(());
+        let refusal = match self.client.send(call).await {
+            Ok(answer) => {
+                return Ok(answer
+                    .get("notice")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned));
+            },
+            Err(refusal) => refusal,
         };
         let error = Error::from(refusal);
         self.held().fail(&command, (undo, error.reason()));

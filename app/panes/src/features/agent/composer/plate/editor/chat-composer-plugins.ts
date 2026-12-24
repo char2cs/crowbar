@@ -31,6 +31,7 @@ import {
   markMarkdownRules,
   remarkHtmlMarks,
 } from '@/features/editor/markdown/rule/markdown-mark-rules'
+import { remarkListItemBlocks } from '@/features/editor/markdown/rule/markdown-list-rules'
 import { ChatFreshTextPlugin } from '@/features/agent/transcript/plate/chat-fresh-text-plugin'
 import { ChatMissingPathPlugin } from '@/features/agent/transcript/plate/message/chat-missing-path-plugin'
 import { TypographicLigaturePlugin } from '@/components/editor/plugins/basic/typographic-ligature-kit'
@@ -92,7 +93,7 @@ export const chatComposerPlugins = [
   TypographicLigaturePlugin,
   MarkdownPlugin.configure({
     options: {
-      remarkPlugins: [remarkGfm, remarkHtmlMarks],
+      remarkPlugins: [remarkGfm, remarkHtmlMarks, remarkListItemBlocks],
       remarkStringifyOptions: { emphasis: '*', bullet: '-' },
       rules: { ...calloutMarkdownRules, ...htmlMarkdownRules, ...markMarkdownRules },
     },

@@ -5,6 +5,7 @@ import { BranchRisks } from './branch-risks'
 import {
   CASCADE_LEAD,
   DELETE_LABEL,
+  NAME_FAILED_LABEL,
   REMOVE_AT_RISK_TITLE,
   REMOVE_TITLE,
   repoSubject,
@@ -15,8 +16,11 @@ import { useDialogPage } from '@/discard/use-dialog-page'
 import '@/discard/confirm.css'
 
 export function RemoveRepoModal() {
-  const { label, step, branches, threads, confirm, deleteAnyway } = useRemoveRepo()
+  const { label, step, branches, threads, confirm, retryLabel, deleteAnyway } = useRemoveRepo()
   const atRisk = step === 'risk'
+  const unnamed = label === undefined
+  const unready = step === 'checking' || (unnamed && step !== 'failed')
+  const ask = unnamed ? retryLabel : confirm
   const fitted = useDialogPage()
 
   useEffect(() => {
@@ -26,7 +30,7 @@ export function RemoveRepoModal() {
 
   return (
     <section ref={fitted} className="dc-root">
-      {step === 'failed' && <p role="alert">{FAILED_LABEL}</p>}
+      {step === 'failed' && <p role="alert">{unnamed ? NAME_FAILED_LABEL : FAILED_LABEL}</p>}
       {(atRisk ? DISCARD_LEAD : CASCADE_LEAD).map((line) => (
         <p key={line}>{line}</p>
       ))}
@@ -40,8 +44,8 @@ export function RemoveRepoModal() {
         <button
           type="button"
           data-destructive
-          disabled={step === 'checking'}
-          onClick={atRisk ? deleteAnyway : confirm}
+          disabled={unready}
+          onClick={atRisk ? deleteAnyway : ask}
         >
           {atRisk ? CONFIRM_LABEL : DELETE_LABEL}
         </button>
