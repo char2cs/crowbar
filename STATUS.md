@@ -1,5 +1,5 @@
 WORKING round 2; F1 to F4 and the header marks are pushed, ready for tonight's build; now the rename-during-save check, then items 2 to 8
-2026-12-24T20:13Z
+2026-12-24T20:16Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -52,4 +52,5 @@ Also open:
 | F2 rename onto an open unsaved file | the draft landed on the other file's key | 9b7904327 | retargeting.rs ..._onto_one_open... (seen failing) | done: the tab keeps the old path and says so |
 | F3 draft write fails on rename | the pane moved anyway | 9b7904327 | retargeting.rs ..._cannot_be_written... (seen failing) | done |
 | F4 autosave of a deleted file | reported as unreadable text at every pause | 9e0b30a74 | disk.rs autosaving_a_deleted_file... (seen failing) | done: named missing once |
+| F2 a, b leftovers | a stored draft with no tab was overwritten; a clean tab was told its text could not move | ef850ebce | retargeting.rs a_stored_draft_with_no_tab... (seen failing); ..._live_document added (already held) | done |
 | 2 to 8 | - | - | - | in work |
