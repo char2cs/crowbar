@@ -50,11 +50,11 @@ func (r Refresher) Refresh(
 	worktrees := r.worktreesOnce()
 	var failures []error
 	for _, at := range targets {
-		polled, decorateErr := pull.State{}, listErr
+		polled, snap, decorateErr := pull.State{}, porcelain.Snapshot{}, listErr
 		if listErr == nil {
-			polled, decorateErr = r.decorate(at, listed, worktrees)
+			polled, snap, decorateErr = r.decorate(at, listed, worktrees)
 		}
-		failures = append(failures, decorateErr, r.sync(at), r.present(at, polled))
+		failures = append(failures, decorateErr, r.sync(at, snap), r.present(at, polled))
 	}
 	return errors.Join(failures...)
 }
@@ -97,18 +97,19 @@ func (r Refresher) decorate(
 	worktrees func(root string) []worktreecheckout.Entry,
 ) (
 	polled pull.State,
+	snap porcelain.Snapshot,
 	err error,
 ) {
 	place := placeOf(at, listed, worktrees)
-	snap, err := r.refreshing.Statuses.Read(at.Path, place.Parent)
+	snap, err = r.refreshing.Statuses.Read(at.Path, place.Parent)
 	if err != nil {
-		return polled, fmt.Errorf("folder: status %s: %w", at.Path, err)
+		return polled, snap, fmt.Errorf("folder: status %s: %w", at.Path, err)
 	}
 	place.Branch = snap.Branch
 	polled = r.pollOf(at.Path, snap.Branch)
 	threads, err := r.threadsOf(at, listed)
 	if err != nil {
-		return polled, err
+		return polled, snap, err
 	}
 	checkout := domaincheckout.Checkout{
 		Space:   at.Space,
@@ -121,9 +122,9 @@ func (r Refresher) decorate(
 		Entries: entriesOf(snap),
 	}
 	if err = r.refreshing.Decorations.Refresh(checkout, threads); err != nil {
-		return polled, fmt.Errorf("folder: decorate %s: %w", at.Stored.Spec.Key, err)
+		return polled, snap, fmt.Errorf("folder: decorate %s: %w", at.Stored.Spec.Key, err)
 	}
-	return polled, r.announce(at)
+	return polled, snap, r.announce(at)
 }
 
 func (r Refresher) announce(at refresh.Target) error {
@@ -137,7 +138,10 @@ func (r Refresher) announce(at refresh.Target) error {
 	return nil
 }
 
-func (r Refresher) sync(at refresh.Target) error {
+func (r Refresher) sync(
+	at refresh.Target,
+	snap porcelain.Snapshot,
+) error {
 	if at.Owner.Kind == domainowner.KindPlaceholder {
 		return nil
 	}
@@ -146,6 +150,11 @@ func (r Refresher) sync(at refresh.Target) error {
 		Root:     at.Path,
 		Kind:     listing.KindWorktree,
 		BadgeKey: domainowner.RepoKey(at.Owner.Root),
+	}
+	for _, entry := range snap.Entries {
+		if entry.Kind == porcelain.KindIgnored {
+			checkout.IgnoredEntries = append(checkout.IgnoredEntries, entry.Path)
+		}
 	}
 	if at.Owner.Kind == domainowner.KindRepo {
 		checkout.Kind = listing.KindRepo

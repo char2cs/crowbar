@@ -7,16 +7,18 @@ import (
 )
 
 type World struct {
-	Files     map[string]string
-	Listing   string
-	ListErr   error
-	PushErr   error
-	BadgeErr  error
-	ReadErr   error
-	Patterns  map[string][]string
-	Pushes    int
-	Badges    map[string]badge.Badge
-	ListCalls [][]string
+	Files       map[string]string
+	Listing     string
+	Discoveries [][]string
+	ListErr     error
+	PushErr     error
+	BadgeErr    error
+	ReadErr     error
+	FileErr     error
+	Patterns    map[string][]string
+	Pushes      int
+	Badges      map[string]badge.Badge
+	ListCalls   [][]string
 }
 
 func New() *World {

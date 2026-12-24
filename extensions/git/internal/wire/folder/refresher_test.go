@@ -187,8 +187,23 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 	}
 	wantIgnore := listing.Checkout{Key: treeKey, Root: treePath, Kind: listing.KindWorktree, BadgeKey: repoKey}
 	wantLock := site.Folder{ID: "f2", Owner: treeKey, Kind: scope.KindWorktree}
-	if run.ignored != wantIgnore || run.locked != wantLock {
+	if !reflect.DeepEqual(run.ignored, wantIgnore) || run.locked != wantLock {
 		t.Fatalf("ignored = %+v locked = %+v", run.ignored, run.locked)
+	}
+}
+
+func TestRefresherHandsTheSnapshotsIgnoredEntriesToTheSync(t *testing.T) {
+	source := &folders{listed: []spec.Folder{hostFolder("f2", treeKey, treePath, "feat")}}
+	run := &recorder{snapshot: porcelain.Snapshot{Entries: []porcelain.Entry{
+		{Path: "scratch/venv/", Kind: porcelain.KindIgnored},
+		{Path: "new.go", Kind: porcelain.KindUntracked},
+		{Path: "out.log", Kind: porcelain.KindIgnored},
+	}}}
+	if err := run.refresher(source, nil).Refresh(spaceID, storedTree()); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if want := []string{"scratch/venv/", "out.log"}; !reflect.DeepEqual(run.ignored.IgnoredEntries, want) {
+		t.Fatalf("ignored = %v, want %v", run.ignored.IgnoredEntries, want)
 	}
 }
 
@@ -206,7 +221,7 @@ func (tc parentCase) run(t *testing.T) {
 	if err := run.refresher(&folders{listed: tc.listed}, nil).Refresh(spaceID, tc.stored); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
-	synced := run.ignored != listing.Checkout{}
+	synced := run.ignored.Key != ""
 	kindMatches := !synced || run.ignored.Kind == tc.wantKind
 	placed := run.bases[0] == tc.wantBase && synced == tc.ignores
 	if !placed || !kindMatches {

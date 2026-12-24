@@ -28,14 +28,6 @@ func (f files) ReadFile(path string) (
 	return content, missing(err)
 }
 
-func (f files) ReadDir(path string) (
-	entries []listing.Entry,
-	err error,
-) {
-	entries, err = f.source.ReadDir(path)
-	return entries, missing(err)
-}
-
 func missing(err error) error {
 	var failure problem.Error
 	if errors.As(err, &failure) && failure.Kind == problem.KindNotFound {

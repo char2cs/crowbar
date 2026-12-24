@@ -18,7 +18,7 @@ func (s *pusher) Sync(
 	space string,
 	checkout listing.Checkout,
 ) error {
-	patterns, err := collect.Collect(s.deps.Files, checkout)
+	patterns, err := collect.Collect(s.deps.Files, s.deps.Runner, checkout)
 	if err != nil {
 		return fmt.Errorf("ignore: collect %s: %w", checkout.Root, err)
 	}

@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/host/handover"
 
 	surface "github.com/char2cs/crowbar/extensions/git/internal/host/decoration/surface"
@@ -62,14 +63,14 @@ func TestDepsDriveTheSyncerOverHostPorts(t *testing.T) {
 		Index:       source,
 		Pusher:      source,
 		Files:       disk{failure: problem.Error{Kind: problem.KindNotFound}},
-		Git:         &git{},
+		Git:         &git{result: cli.Result{ExitCode: 128}},
 		Decorations: (&screen{}).imports(),
 	})
 	checkout := listing.Checkout{Key: "repo:/r", Root: "/r", Kind: listing.KindRepo, BadgeKey: "repo:/r"}
 	if err := ignore.New(deps).Sync("space", checkout); err == nil {
 		t.Fatal("sync of a checkout whose directory is missing succeeded")
 	}
-	deps.Files = wire.NewFiles(disk{})
+	deps.Runner = wire.NewRunner(&git{})
 	if err := ignore.New(deps).Sync("space", checkout); err != nil {
 		t.Fatalf("sync: %v", err)
 	}

@@ -5,8 +5,4 @@ type Files interface {
 		content []byte,
 		err error,
 	)
-	ReadDir(path string) (
-		entries []Entry,
-		err error,
-	)
 }
