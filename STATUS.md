@@ -1,5 +1,5 @@
-WORKING round 3
-2026-12-24T21:45:24Z
+FINISHED 24ff51f1075f114c4de390efbfc72025e1c89bec
+2026-12-24T21:59:12Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -87,3 +87,15 @@ Machine and build are kept; watching claude/ext-wb-lead for COMMIT.
 - fault 8 not reachable in a browser; iPhone rename fix never built (no Swift here)
 - phone IDE screen open + main pane republishing alone could blank it (review, read only, low)
 - the 'provider never took this prompt' seen once in a worker's own fake setup: not looked into
+
+## round 3
+
+| item | severity | cause | fix commit | failing test | state |
+|---|---|---|---|---|---|
+| 1 bundle on newest join | - | - | - | budget step | 567777 of 570000 on 24ff51f10 (under 568000, no change needed) |
+| 2 "Leave a comment" heading | S3 | already scaled since 2f12560b6 | - | - | no change; 14px and 22.4px measured in headless Chrome, app not run at size 24 |
+| 3 ts rules | - | - | 8a8184363 | existing space-tree | only unit MD's 6 findings in editor/markdown/rule remain; git ui clean |
+| 4 blank phone IDE screen | S2 | covered pane re-claimed the editor as showing | 24ff51f10 | pane-container | fixed; proven in jsdom, not in a live browser |
+
+On 24ff51f10: tsc, prettier, knip, budget clean; panes, layout, entities, routes tests 129 files, 1118 passed. check-standards on it: nothing of this unit's (MD rules, two app/desktop rust files, 7-file folders). NOT run on it: full coverage, lint:doctor, eslint over everything (changed files only).
+Waiting for COMMIT.
