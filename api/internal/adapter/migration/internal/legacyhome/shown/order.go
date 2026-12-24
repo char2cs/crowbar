@@ -49,7 +49,7 @@ func (s sidebar) nodeRows() (
 	rows []row,
 ) {
 	for id, n := range s.nodes {
-		r := row{id: id, level: s.levelOf(n.ParentID, ""), order: n.Order, rank: func(at int) { n.Order = at }}
+		r := row{id: id, order: n.Order, rank: func(at int) { n.Order = at }}
 		if f, folder := s.folders[id]; folder {
 			ground := cmp.Or(f.RepositoryID, f.HomeID)
 			if ground == "" {
@@ -65,7 +65,8 @@ func (s sidebar) nodeRows() (
 			continue
 		}
 		if s.branch(id) {
-			r.kind, r.created = branchKind, s.workspaces[id].CreatedAt
+			w := s.workspaces[id]
+			r.kind, r.created, r.level = branchKind, w.CreatedAt, s.levelOf(n.ParentID, w.RepositoryID)
 			rows = append(rows, r)
 		}
 	}

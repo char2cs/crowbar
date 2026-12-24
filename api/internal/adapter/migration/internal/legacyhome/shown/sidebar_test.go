@@ -321,7 +321,7 @@ func TestArrange_FindsTheCheckoutOfAChatThroughItsParents(t *testing.T) {
 	parents, _ := placedAt(facts)
 
 	assert.Equal(t,
-		[]string{"thread", "f", "b", "sub", "deep", "pool", "loop"},
+		[]string{"thread", "f", "b", "sub", "deep", "", ""},
 		[]string{parents["sub"], parents["filed"], parents["onbranch"], parents["deep"], parents["back"], parents["loop"], parents["pool"]},
 	)
 }
@@ -409,4 +409,40 @@ func TestArrange_AdoptsALooseFolderIntoTheSameHomeEveryTime(t *testing.T) {
 
 		require.Equal(t, []int{0, 1}, []int{orders["loose"], orders["thread"]})
 	}
+}
+
+func TestArrange_LeavesNoRowInALoopOfParents(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{{ID: "home", ProjectID: "p", Kind: legacy.KindHome}},
+		Folders:    []tree.Folder{{ID: "shelf", HomeID: "home"}},
+		Nodes:      []tree.Node{{ID: "shelf", ParentID: "filed"}},
+		Chats: []tree.Chat{
+			{ID: "filed", Workspace: "home", Placement: tree.Placement{ParentID: "shelf"}},
+			{ID: "one", Placement: tree.Placement{ParentID: "two"}},
+			{ID: "two", Workspace: "home", Placement: tree.Placement{ParentID: "one"}},
+		},
+	}, nil)
+
+	parents, _ := placedAt(facts)
+
+	assert.Equal(t, []string{"", "", "", ""}, []string{parents["shelf"], parents["filed"], parents["one"], parents["two"]})
+}
+
+func TestArrange_RanksFoldersThatWereNeverMoved(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "home", ProjectID: "p", Kind: legacy.KindHome},
+			{ID: "branch", ProjectID: "p", RepositoryID: "repo"},
+		},
+		Repos:   []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Folders: []tree.Folder{{ID: "later", HomeID: "home"}, {ID: "early", HomeID: "home"}, {ID: "inner", RepositoryID: "repo"}},
+		Nodes:   []tree.Node{{ID: "branch", ParentID: "gone"}, {ID: "inner", ParentID: "repo"}},
+	}, nil)
+
+	_, orders := placedAt(facts)
+
+	assert.Equal(t, []int{0, 1, 2}, []int{orders["early"], orders["later"], orders["repo"]}, "the project root")
+	assert.Equal(t, []int{0, 1}, []int{orders["inner"], orders["branch"]}, "the repository root")
 }
