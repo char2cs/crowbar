@@ -132,7 +132,7 @@ func (e *expirer) settle(
 	if err != nil {
 		return err
 	}
-	reason := op.Error.Message
+	reason := reasonOf(op)
 	var threadErr error
 	if op.State == domainoperation.Lapsed || waits(layout, op.Thread, busy) {
 		threadErr = e.failThread(ctx, op, reason)
@@ -203,6 +203,15 @@ func (e *expirer) failThread(
 		return fmt.Errorf("reconcile: stopped %s: fail thread %s: %w", op.ID, op.Thread, err)
 	}
 	return nil
+}
+
+func reasonOf(
+	op domainoperation.Operation,
+) string {
+	if op.Error == nil {
+		return scope.RestartReason
+	}
+	return op.Error.Message
 }
 
 func stopped(

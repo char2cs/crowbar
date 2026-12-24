@@ -519,3 +519,29 @@ func TestALapsedThreadThatCannotFailStillFailsItsFolder(t *testing.T) {
 
 	assert.Len(t, r.folders.upserts, 1)
 }
+
+func TestAFailedOperationWithoutAReasonSettlesAsInterrupted(t *testing.T) {
+	bare := domainoperation.Operation{ID: opID, Space: spaceID, State: domainoperation.Failed}
+	tests := []struct {
+		name   string
+		layout tree.Tree
+		want   []string
+	}{
+		{name: "no folder waits on it", layout: treeOf()},
+		{name: "a folder is busy on it", layout: treeOf(ownedFolder(t, domainfolder.Busy(opID))), want: []string{"Crowbar restarted"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t, tc.layout)
+			r.operations.held = []domainoperation.Operation{bare}
+
+			require.NoError(t, r.deliver(t, changedFact()))
+
+			var reasons []string
+			for _, got := range r.folders.upserts {
+				reasons = append(reasons, got.Spec.State.Reason)
+			}
+			assert.Equal(t, tc.want, reasons)
+		})
+	}
+}
