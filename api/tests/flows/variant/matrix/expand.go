@@ -59,5 +59,5 @@ func faultsEngine(
 ) bool {
 	_, killed := variant.Kill9Step()
 	_, shutDown := variant.ShutdownStep()
-	return killed || shutDown
+	return killed || shutDown || variant == condition.VariantExtCrash
 }

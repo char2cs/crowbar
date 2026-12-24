@@ -172,7 +172,7 @@ impl ShellView {
         }
     }
 
-    fn host_of_space(
+    pub(crate) fn host_of_space(
         &self,
         space: &str,
     ) -> Option<HostId> {

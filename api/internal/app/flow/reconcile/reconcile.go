@@ -16,6 +16,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/stored/lookup"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/stored/step"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/tracking"
+	trackingport "github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/tracking/port"
 )
 
 func New(
@@ -32,10 +33,11 @@ func New(
 		deps.Starter,
 		deps.Intents,
 	)
-	follower := newFollower(deps)
+	lapses := expiry.New(deps.LapseOperations, deps.LapseFolders, deps.Threads, deps.Spaces, deps.Minter)
+	follower := newFollower(deps, lapses)
 	return Flows{
 		Follow:   follower,
-		Boot:     newBoot(deps, removals, follower.DetachGone),
+		Boot:     newBoot(deps, removals, follower.DetachGone, lapses.Sweep),
 		Resume:   retrial.New(deps.LapseFolders, deps.Operations, deps.Attempts, deps.Settler, deps.Retrier),
 		Removals: removals,
 	}
@@ -65,10 +67,11 @@ func NewStoredRemovals(
 
 func newFollower(
 	deps Deps,
+	lapses trackingport.LapseExpiry,
 ) tracking.Reconcile {
 	return tracking.New(
 		deps.Bus,
-		expiry.New(deps.LapseOperations, deps.LapseFolders, deps.Threads, deps.Minter),
+		lapses,
 		struct {
 			detachment.PathSpaces
 			detachment.PathFolders
@@ -89,6 +92,7 @@ func newBoot(
 	deps Deps,
 	removals stored.Removals,
 	paths func(ctx context.Context) error,
+	stopped func(ctx context.Context) error,
 ) bootstrap.Boot {
 	operations := operation.New(
 		deps.Unfinished,
@@ -108,6 +112,7 @@ func newBoot(
 		relocation.New(deps.Recovery, deps.Spaces, deps.LapseFolders, deps.Relocator, deps.Threads),
 		placement.New(deps.Spaces, deps.LapseFolders, deps.ThreadList, deps.Operations, deps.Locator, deps.Rows, deps.Working),
 		operations,
+		stopped,
 		paths,
 		deps.Extensions,
 		deps.Outbox,

@@ -44,7 +44,7 @@ import (
 
 const (
 	scenariosDir  = "scenarios"
-	diskFullBytes = 16 << 20
+	diskFullBytes = 128 << 20
 	slowFSDelay   = 50 * time.Millisecond
 )
 

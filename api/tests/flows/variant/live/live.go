@@ -132,6 +132,9 @@ func (l Live) assemble(
 		return stage.Session{}, nil, err
 	}
 	session, err = l.attachShell(ctx, job, session, home, appBoot, stack)
+	if job.Case.Variant == condition.VariantDiskFull {
+		session.Disk = volume.NewFiller(workdir, volume.CreateFile)
+	}
 	return session, slowDown, err
 }
 

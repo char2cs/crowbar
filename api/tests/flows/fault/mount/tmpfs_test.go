@@ -73,7 +73,7 @@ func TestTmpfsMountAndUnmount(t *testing.T) {
 			require.Equal(t, tc.wantDenied, errors.Is(mountErr, mount.ErrMountDenied))
 			require.Equal(t, "/mnt/home", tmpfs.Dir())
 			require.Equal(t, [][]string{
-				{"mount", "-t", "tmpfs", "-o", "size=65536", "tmpfs", "/mnt/home"},
+				{"mount", "-t", "tmpfs", "-o", "size=65536,nr_inodes=16", "tmpfs", "/mnt/home"},
 				{"umount", "/mnt/home"},
 			}, command.seen)
 		})

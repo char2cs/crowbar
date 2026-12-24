@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant/ledger"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/observe"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/operator"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/volume"
 )
 
 var ErrUnknownHost = errors.New("variant: no such host in this session")
@@ -30,6 +31,7 @@ type Session struct {
 	Shell      desk.Shell
 	Engine     observe.Clock
 	Extensions operator.Extensions
+	Disk       volume.Filler
 	Keep       func() error
 	Close      func(ctx context.Context) error
 }

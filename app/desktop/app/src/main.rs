@@ -7,6 +7,7 @@ mod system;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
+use store::extensions::HostExtensionSet;
 
 use diagnostics::LogPaths;
 use gpui::{App, AppContext as _, Entity, Window};
@@ -140,7 +141,7 @@ fn layout_clock(clock: &Arc<RunClock>) -> Rc<dyn layoutview::Clock> {
 
 fn system_ports(
     preferences_path: PathBuf,
-    clock: Arc<RunClock>,
+    (clock, extensions): (Arc<RunClock>, Arc<HostExtensionSet>),
 ) -> Ports {
     let drafts = preferences_path.with_file_name(DRAFTS_FILE);
     let preferences = DiskPreferences {
@@ -148,6 +149,7 @@ fn system_ports(
     };
     Ports {
         layout_clock: layout_clock(&clock),
+        extensions,
         clock,
         bytes: Arc::new(DiskFiles::default()),
         preferences: Arc::new(preferences),
@@ -168,10 +170,11 @@ fn shell_parts(
     let (data, data_queued) = data_signal::start_data(&link, &link.handle(), &requests);
     let state = ShellState::new(host, store, active_space::of_store(&data))?;
     let preferences_path = options.state_dir().join("sidebar.json");
+    let extensions = link.desk().extensions;
     Ok(ShellParts {
         state,
         link,
-        ports: system_ports(preferences_path.clone(), clock),
+        ports: system_ports(preferences_path.clone(), (clock, extensions)),
         preferences_path,
         data,
         data_queued,

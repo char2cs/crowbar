@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/scenario"
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/condition"
+	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/bundled"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/matrix"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/refuse"
@@ -21,6 +22,7 @@ const (
 type Plan struct {
 	Prepare stage.Hook
 	Between stage.BoundaryHook
+	Attempt func(ctx context.Context, step script.Step, run stage.Hook) error
 	After   stage.StepHook
 	Settle  stage.Reconcile
 	Refused refuse.Refusal
@@ -29,6 +31,7 @@ type Plan struct {
 func constructors() map[condition.Variant]func(stage.Session, string) Plan {
 	return map[condition.Variant]func(stage.Session, string) Plan{
 		condition.VariantShellRestart:  shellRestartTreatment,
+		condition.VariantDiskFull:      diskFullTreatment,
 		condition.VariantNetDrop:       netDropTreatment,
 		condition.VariantExtOff:        extOffTreatment,
 		condition.VariantExtOnAfterOff: extOnAfterOffTreatment,
@@ -56,7 +59,7 @@ func For(
 }
 
 func steadyTreatment() Plan {
-	return Plan{Prepare: nothing, Between: noBoundary, After: noStep, Settle: passThrough, Refused: refuse.Nothing}
+	return Plan{Prepare: nothing, Between: noBoundary, Attempt: once, After: noStep, Settle: passThrough, Refused: refuse.Nothing}
 }
 
 func noStep(
@@ -72,6 +75,14 @@ func noBoundary(
 	int,
 ) error {
 	return nil
+}
+
+func once(
+	ctx context.Context,
+	_ script.Step,
+	run stage.Hook,
+) error {
+	return run(ctx)
 }
 
 func nothing(

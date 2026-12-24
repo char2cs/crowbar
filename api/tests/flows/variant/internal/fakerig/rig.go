@@ -28,6 +28,7 @@ type Rig struct {
 	Testdata   string
 	Hosts      map[string]endpoint.Host
 	Device     endpoint.Link
+	freed      func()
 }
 
 func New() (
@@ -52,6 +53,20 @@ func (r *Rig) Inject(
 	fault condition.Fault,
 ) error {
 	return r.Record("inject:" + fault.Kind + ":" + fault.On)
+}
+
+func (r *Rig) Fill() error {
+	healthy := r.Status
+	r.Status = http.StatusInsufficientStorage
+	r.freed = func() { r.Status = healthy }
+	return r.Record("fill")
+}
+
+func (r *Rig) Free() error {
+	if r.freed != nil {
+		r.freed()
+	}
+	return r.Record("free")
 }
 
 func (r *Rig) WaitHealthy(
@@ -96,6 +111,7 @@ func (r *Rig) Open(
 		Streams:  r,
 		Commands: r,
 		Faults:   r,
+		Disk:     r,
 		Health:   r,
 		Shell:    shell,
 		Extensions: operator.Extensions{

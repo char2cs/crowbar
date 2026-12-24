@@ -1,21 +1,7 @@
 use ui::IconName;
 
 pub(crate) fn action_icon(name: &str) -> Option<IconName> {
-    match name {
-        "x" => Some(IconName::XBold),
-        "link-break" => Some(IconName::LinkBreakBold),
-        "arrow-clockwise" => Some(IconName::ArrowClockwiseBold),
-        "arrow-elbow-down-right" => Some(IconName::ArrowElbowDownRightBold),
-        "dots-three" => Some(IconName::DotsThreeBold),
-        "plus" => Some(IconName::PlusBold),
-        "upload" => Some(IconName::Upload),
-        "link" => Some(IconName::Link),
-        "check" => Some(IconName::CheckBold),
-        "trash" => Some(IconName::Trash),
-        "lock" => Some(IconName::Lock),
-        "lock-open" => Some(IconName::LockOpen),
-        _ => None,
-    }
+    IconName::in_weight("bold", name).or_else(|| IconName::named(name))
 }
 
 #[cfg(test)]
@@ -28,6 +14,9 @@ mod tests {
             ("x", Some(IconName::XBold)),
             ("link-break", Some(IconName::LinkBreakBold)),
             ("arrow-clockwise", Some(IconName::ArrowClockwiseBold)),
+            ("download-simple", Some(IconName::DownloadSimpleBold)),
+            ("trash", Some(IconName::Trash)),
+            ("lock-open", Some(IconName::LockOpen)),
             ("sparkle", None),
             ("", None),
         ];
