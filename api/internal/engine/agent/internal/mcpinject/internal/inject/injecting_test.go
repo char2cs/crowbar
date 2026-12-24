@@ -117,6 +117,12 @@ func (f *fakeRelays) Bind(
 	return f.err
 }
 
+func (f *fakeRelays) Unbind(
+	relayID string,
+) {
+	delete(f.stored, relayID)
+}
+
 type rig struct {
 	injector Service
 	relays   *fakeRelays
@@ -355,7 +361,7 @@ func newInjector(
 		Get(ctx context.Context, providerID string) (*descriptor.Descriptor, error)
 	},
 ) Service {
-	return New(servers, tools.MCPEnabled, listener.URL, relays.Servers, relays.Bind, writeSecretFile, wires.Get)
+	return New(servers, tools.MCPEnabled, listener.URL, relays.Servers, relays.Bind, relays.Unbind, writeSecretFile, wires.Get)
 }
 
 func writeSecretFile(
@@ -388,4 +394,18 @@ func TestInjectorRetireKeepsOnlyRecentRunnersCredentials(t *testing.T) {
 	require.ErrorIs(t, err, mcpspec.ErrUnauthorized)
 	_, err = r.injector.VerifyRelay(relays[299], "crowbar")
 	require.ErrorIs(t, err, mcpspec.ErrNotFound)
+}
+
+func TestInjectorRetireForgetsWhatOldRelaysWereBoundTo(t *testing.T) {
+	r := newRig(t, "hermes", []string{"crw_ext"})
+	for i := range 300 {
+		request := r.request
+		request.RunnerID, request.RelayID = fmt.Sprintf("runner-%d", i), fmt.Sprintf("relay-%d", i)
+		_, err := r.injector.Inject(t.Context(), request)
+		require.NoError(t, err)
+		r.injector.Retire(request.RunnerID)
+	}
+
+	require.Len(t, r.relays.stored, 64)
+	require.Contains(t, r.relays.stored, "relay-299")
 }

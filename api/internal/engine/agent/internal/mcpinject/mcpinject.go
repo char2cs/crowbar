@@ -14,7 +14,7 @@ func New(
 	relays RelayServers,
 	wires Wires,
 ) Injector {
-	return inject.New(servers, tools.MCPEnabled, listener.URL, relays.Servers, relays.Bind, secret.Write, wires.Get)
+	return inject.New(servers, tools.MCPEnabled, listener.URL, relays.Servers, relays.Bind, relays.Unbind, secret.Write, wires.Get)
 }
 
 func NewRelayBindings() RelayServers {

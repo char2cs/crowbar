@@ -33,6 +33,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/telemetry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/run"
 )
 
@@ -125,6 +126,28 @@ func TestThreadEditorDelete_ReleasesTheLedgersHoldOnEveryDeletedThread(t *testin
 	defer w.ledger.mu.Unlock()
 	assert.Len(t, w.ledger.released, 20)
 	assert.Contains(t, w.ledger.released, "t19")
+}
+
+func TestThreadEditorDelete_KeepsNoTelemetryReportOfADeletedThread(t *testing.T) {
+	w, ports := newPorts(t, fakeBin{})
+	for i := range 20 {
+		require.NoError(t, w.telemetry.Save(t.Context(), telemetry.ChatTelemetry{ChatID: fmt.Sprintf("t%d", i), ReportJSON: "{}"}))
+	}
+	var err error
+	w.agent, err = agent.New(t.Context(), ports)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = w.agent.Lifecycle.Shutdown(context.WithoutCancel(t.Context())) })
+
+	for i := range 20 {
+		id := fmt.Sprintf("t%d", i)
+		w.create(t, id)
+		_, err = w.agent.ThreadEditor.Delete(t.Context(), id)
+		require.NoError(t, err)
+	}
+
+	w.telemetry.mu.Lock()
+	defer w.telemetry.mu.Unlock()
+	assert.Empty(t, w.telemetry.rows)
 }
 
 func TestFeedSubscribe_ReceivesARowFrameAfterATranscriptWrite(t *testing.T) {

@@ -27,6 +27,7 @@ type injecting struct {
 	listenerURL  func() (string, error)
 	relayServers func(ctx context.Context, relayID string) ([]string, error)
 	bindRelay    func(ctx context.Context, relayID string, names []string) error
+	unbindRelay  func(relayID string)
 	writeSecret  func(path string, content []byte) error
 	runnerTokens token.Store
 	relayTokens  token.Store
@@ -40,6 +41,7 @@ func New(
 	listenerURL func() (string, error),
 	relayServers func(ctx context.Context, relayID string) ([]string, error),
 	bindRelay func(ctx context.Context, relayID string, names []string) error,
+	unbindRelay func(relayID string),
 	writeSecret func(path string, content []byte) error,
 	wires func(ctx context.Context, providerID string) (*descriptor.Descriptor, error),
 ) Service {
@@ -49,6 +51,7 @@ func New(
 		listenerURL:  listenerURL,
 		relayServers: relayServers,
 		bindRelay:    bindRelay,
+		unbindRelay:  unbindRelay,
 		writeSecret:  writeSecret,
 		runnerTokens: token.NewStore(),
 		relayTokens:  token.NewStore(),
@@ -133,7 +136,9 @@ func (i *injecting) Retire(
 	runnerID string,
 ) {
 	i.runnerTokens.Retire(runnerID)
-	i.relayTokens.Retire(runnerID)
+	for _, relayID := range i.relayTokens.Retire(runnerID) {
+		i.unbindRelay(relayID)
+	}
 }
 
 func (i *injecting) Release(

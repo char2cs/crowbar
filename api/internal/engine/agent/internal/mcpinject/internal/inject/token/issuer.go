@@ -19,7 +19,7 @@ type Issuer interface {
 	)
 	Retire(
 		owner string,
-	)
+	) []string
 	RevokeOwner(
 		owner string,
 	)
