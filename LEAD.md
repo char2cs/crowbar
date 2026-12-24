@@ -19,3 +19,5 @@ Lead note: origin/claude/ext-join has moved to ad642a7df1 (final hg1, hg2, fx3 a
 2. The panes failure "clears the reviving signpost" is still "not examined" in your table: next, please.
 3. platform/tests/macos.rs with autotests=false is accepted. Push it; I have it compiled and run on the Mac.
 4. The 3 gradient/themepicker folders: as answered at 18:42 (one shared external list for both rules).
+
+Lead note: a new unit AF takes `make -C api flows-app` whole, UF-CMP-03 and UF-VER-01/02 on the app surface included; leave the desktop flows out of your run. Yours stay: Go, Rust, panes, root checks, `flows-pr` with the causes of UF-THR-04 and UF-THR-20.
