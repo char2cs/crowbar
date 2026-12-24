@@ -56,6 +56,7 @@ fn fake_ports(
         drafts: Rc::new(move || Box::new(file.clone())),
         documents: Rc::new(|data| Rc::new(data.documents())),
         layout_clock,
+        extensions: Arc::new(HostExtensionSet::new(FakeDaemon::shared())),
     }
 }
 
@@ -137,6 +138,7 @@ impl Rig {
         };
         let (handle, hosts) = (self.streams.handle(), self.parts.link.hosts());
         self.parts.data = Rc::new(store::Store::start(handle, &transport, hosts, wiring));
+        self.parts.ports.extensions = Arc::clone(&extensions);
         extensions
     }
 }

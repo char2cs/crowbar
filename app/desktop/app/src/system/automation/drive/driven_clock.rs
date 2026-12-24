@@ -1,8 +1,14 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
+use gpui::{AnyWindowHandle, App};
+
 use crate::shell::ports::device::clock::Clock;
 use crate::system::adapters::desktop::system_clock::SystemClock;
+use crate::system::automation::input::pointer::mouse;
+
+const LONGEST_FRAME: Duration = Duration::from_millis(64);
+const ANIMATED_SPAN: Duration = Duration::from_secs(4);
 
 #[derive(Debug, Default)]
 pub(crate) struct DrivenClock {
@@ -25,6 +31,32 @@ impl DrivenClock {
         ) {
             held = seen;
         }
+    }
+
+    pub(super) fn run_through(
+        &self,
+        by: Duration,
+        window: AnyWindowHandle,
+        cx: &mut App,
+    ) -> gpui::Result<()> {
+        let mut animated = by.min(ANIMATED_SPAN);
+        self.advance(by.saturating_sub(animated));
+        while !animated.is_zero() {
+            let step = animated.min(LONGEST_FRAME);
+            self.draw_after(step, window, cx)?;
+            animated -= step;
+        }
+        Ok(())
+    }
+
+    fn draw_after(
+        &self,
+        step: Duration,
+        window: AnyWindowHandle,
+        cx: &mut App,
+    ) -> gpui::Result<()> {
+        self.advance(step);
+        window.update(cx, |_, window, cx| mouse::redraw(window, cx))
     }
 
     fn advanced(&self) -> Duration {
