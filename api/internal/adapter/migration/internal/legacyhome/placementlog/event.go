@@ -62,14 +62,24 @@ func (p *event) Chats(
 			unread = append(unread, id)
 			return nil
 		}
-		place, held := places[id]
-		if !held {
-			place = tree.Placement{ParentID: doc.ParentID, Order: doc.Order}
-		}
-		chats = append(chats, tree.Chat{ID: id, Workspace: doc.Workspace, Placement: place})
+		chats = append(chats, chatOf(id, doc, places))
 		return nil
 	})
 	return chats, unread, err
+}
+
+func chatOf(
+	id string,
+	doc Doc,
+	places map[string]tree.Placement,
+) (
+	chat tree.Chat,
+) {
+	place, held := places[id]
+	if !held {
+		place = tree.Placement{ParentID: doc.ParentID, Order: doc.Order}
+	}
+	return tree.Chat{ID: id, Workspace: doc.Workspace, Placement: place}
 }
 
 func (p *event) Places(

@@ -73,28 +73,34 @@ func readLegacySnapshot(
 		snapshot.Snapshot,
 		error,
 	) {
-		events := placementlog.NewEvent(
-			filepath.Join(h.Events(), chatEventsFile),
-			filepath.Join(h.Events(), treeEventsFile),
-		)
-		records := newRecords(view, workspaces)
-		read, err := readHome(ctx, records, events)
-		if err != nil {
-			return snapshot.Snapshot{}, err
-		}
-		if err = readOlderPlacements(ctx, h, records, &read); err != nil {
-			return snapshot.Snapshot{}, err
-		}
-		if len(read.UnreadChats) > 0 {
-			records, places, err := unreadSources(ctx, h, events)
-			if err != nil {
-				return snapshot.Snapshot{}, err
-			}
-			keepUnread(records, places, &read)
-		}
-		implyPlaces(&read)
-		return classifier.Classify(read), nil
+		return classify(ctx, h, newRecords(view, workspaces))
 	})
+}
+
+func classify(
+	ctx context.Context,
+	h home.Home,
+	records *records,
+) (
+	snap snapshot.Snapshot,
+	err error,
+) {
+	events := placementlog.NewEvent(
+		filepath.Join(h.Events(), chatEventsFile),
+		filepath.Join(h.Events(), treeEventsFile),
+	)
+	read, err := readHome(ctx, records, events)
+	if err != nil {
+		return snapshot.Snapshot{}, err
+	}
+	if err = readOlderPlacements(ctx, h, records, &read); err != nil {
+		return snapshot.Snapshot{}, err
+	}
+	if err = rescueUnread(ctx, h, events, &read); err != nil {
+		return snapshot.Snapshot{}, err
+	}
+	implyPlaces(&read)
+	return classifier.Classify(read), nil
 }
 
 func withLegacyDBs(
@@ -160,24 +166,27 @@ func readHome(
 	return legacyFacts, nil
 }
 
-func unreadSources(
+func rescueUnread(
 	ctx context.Context,
 	h home.Home,
 	events interface {
 		Places(ctx context.Context) (map[string]tree.Placement, error)
 	},
-) (
-	records []legacy.ChatRecord,
-	places map[string]tree.Placement,
-	err error,
-) {
-	if records, err = readLegacyChats(ctx, h); err != nil {
-		return nil, nil, err
+	facts *snapshot.Home,
+) error {
+	if len(facts.UnreadChats) == 0 {
+		return nil
 	}
-	if places, err = events.Places(ctx); err != nil {
-		return nil, nil, fmt.Errorf("migration: legacy places: %w", err)
+	records, err := readLegacyChats(ctx, h)
+	if err != nil {
+		return err
 	}
-	return records, places, nil
+	places, err := events.Places(ctx)
+	if err != nil {
+		return fmt.Errorf("migration: legacy places: %w", err)
+	}
+	keepUnread(records, places, facts)
+	return nil
 }
 
 func keepUnread(
