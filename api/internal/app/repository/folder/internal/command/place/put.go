@@ -34,7 +34,7 @@ func placing(
 	thread domainthread.ID,
 	at folder.Placement,
 	working threadview.Working,
-	parented func(current folder.Placement, at folder.Placement) folder.Placement,
+	parented func(current, at folder.Placement) folder.Placement,
 ) asynxModels.Command[ledger.Aggregate] {
 	return treepkg.Edit{
 		Space: space,
