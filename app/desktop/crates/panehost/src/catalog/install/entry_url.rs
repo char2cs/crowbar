@@ -4,6 +4,8 @@ use protocol::{HostId, PaneOrigin, PaneTypeId};
 
 use crate::catalog::registry::pane_type::PaneType;
 
+const BUNDLE_DIR: &str = "ui/";
+
 pub(crate) fn entry_url(
     scheme: &str,
     host: &HostId,
@@ -11,7 +13,10 @@ pub(crate) fn entry_url(
 ) -> String {
     let entry = pane_type.entry.trim_start_matches('/');
     match owner_segment(&pane_type.id) {
-        Some(extension) => format!("{scheme}://{host}/panes/ext/{extension}/{entry}"),
+        Some(extension) => {
+            let page = entry.strip_prefix(BUNDLE_DIR).unwrap_or(entry);
+            format!("{scheme}://{host}/panes/ext/{extension}/{page}")
+        },
         None => format!("{scheme}://{host}/panes/core/{entry}"),
     }
 }
@@ -90,8 +95,17 @@ mod tests {
                 &host,
                 &pane_type("ext.git.review", "/ui/review.html")
             ),
-            "crowbar://local/panes/ext/git/ui/review.html",
-            "extension"
+            "crowbar://local/panes/ext/git/review.html",
+            "extension, whose folder the engine already serves as ui/"
+        );
+        assert_eq!(
+            entry_url(
+                "crowbar",
+                &host,
+                &pane_type("ext.git.discard", "ui/index.html#discard")
+            ),
+            "crowbar://local/panes/ext/git/index.html#discard",
+            "as the manifest writes it"
         );
     }
 
@@ -119,8 +133,8 @@ mod tests {
         (
             "extension with a fragment",
             "ext.git.discard",
-            "crowbar://local/panes/ext/git/ui/index.html#discard",
-            "crowbar://local/panes/ext/git/ui/index.html?t=ext.git.discard&g=4#discard",
+            "crowbar://local/panes/ext/git/index.html#discard",
+            "crowbar://local/panes/ext/git/index.html?t=ext.git.discard&g=4#discard",
         ),
         (
             "extension with a query",

@@ -28,10 +28,10 @@ fn pair(
     name: &str,
     target: &ActionTarget,
 ) -> Result<Option<Pair>, ModalParamsRefused> {
-    let (key, id) = match name {
-        "folder" => ("folderId", &target.folder),
-        "thread" => ("threadId", &target.thread),
-        "space" => ("spaceId", &target.space),
+    let id = match name {
+        "folder" => &target.folder,
+        "thread" => &target.thread,
+        "space" => &target.space,
         other => return Err(ModalParamsRefused::Unknown(other.to_owned())),
     };
     let Some(id) = id else {
@@ -40,7 +40,7 @@ fn pair(
     if id.len() > MAX_BYTES {
         return Err(ModalParamsRefused::TooLong);
     }
-    Ok(Some((key.to_owned(), id.clone())))
+    Ok(Some((name.to_owned(), id.clone())))
 }
 
 #[cfg(test)]
@@ -69,10 +69,10 @@ mod tests {
     fn only_the_declared_ids_the_row_has_are_passed() {
         let cases = [
             (vec![], vec![]),
-            (vec!["folder"], vec![("folderId", "f")]),
+            (vec!["folder"], vec![("folder", "f")]),
             (
                 vec!["space", "folder", "thread"],
-                vec![("spaceId", "p"), ("folderId", "f")],
+                vec![("space", "p"), ("folder", "f")],
             ),
         ];
         for (names, expected) in cases {

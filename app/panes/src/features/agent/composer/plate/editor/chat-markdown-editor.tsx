@@ -376,7 +376,9 @@ function useDraftBox(actions: Actions, persistAs: string | undefined) {
     if (!persistAs) return
     adoptStoredDraft(actions)
     const read = () => chatValueToMarkdown(editor.children as Value)
-    return afterBoth(openDraftBox(persistAs, { read, write: load }), keepRewrite)
+    const settlePicture = (objectUrl: string, markdown: string | null) =>
+      settleImage(actions, objectUrl, markdown)
+    return afterBoth(openDraftBox(persistAs, { read, write: load, settlePicture }), keepRewrite)
   }, [actions, editor, keepRewrite, load, persistAs])
 }
 

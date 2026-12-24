@@ -27,6 +27,7 @@ describe('readThemeTokens', () => {
         'positive',
         'negative',
         'warning',
+        'neutral',
         'muted',
         'accent',
         'editor-selection',

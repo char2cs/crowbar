@@ -1,4 +1,4 @@
-import type { DiscardRisk } from '@/discard/risk/discard-risk'
+import type { RiskCounts } from '@/discard/risk/risk-counts'
 
 export const DISCARD_LEAD = [
   'This work exists nowhere else — not on another branch, a remote or a tag.',
@@ -19,7 +19,7 @@ export function dropBranchLabel(branch: string): string {
   return `Also delete branch ${branch}`
 }
 
-export function riskSummary(risk: DiscardRisk): string {
+export function riskSummary(risk: RiskCounts): string {
   return [
     counted(risk.uncommittedFiles, 'uncommitted file'),
     counted(risk.unmergedCommits, 'unmerged commit'),

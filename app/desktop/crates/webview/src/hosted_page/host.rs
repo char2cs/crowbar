@@ -209,6 +209,7 @@ mod tests {
     fn the_config_reaches_the_backend_unchanged() {
         let git = protocol::ExtensionId::new("git").unwrap();
         let extension = Kind::Extension {
+            scheme: "crowbar".into(),
             host: protocol::HostId::new("local").unwrap(),
             extension: git,
             install: "i1".into(),

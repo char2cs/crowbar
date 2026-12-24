@@ -6,7 +6,9 @@ import type { RepoRisk } from '@/removerepo/repo-risk'
 
 vi.mock('@crowbar/pane-sdk', () => ({
   request: vi.fn(),
-  modal: { params: vi.fn(), close: vi.fn(), setTitle: vi.fn() },
+  modal: { close: vi.fn(), setTitle: vi.fn() },
+  followTheme: vi.fn(),
+  page: vi.fn(),
 }))
 
 const requestMock = vi.mocked(request)
@@ -14,7 +16,7 @@ const closeMock = vi.mocked(modal.close)
 const setTitleMock = vi.mocked(modal.setTitle)
 
 function risk(overrides: Partial<RepoRisk> = {}): RepoRisk {
-  return { uncommittedFiles: 0, unmergedCommits: 0, ...overrides }
+  return { uncommittedFiles: 0, unmergedCommits: 0, branches: [], ...overrides }
 }
 
 function serve(count: RepoRisk | Error): void {
@@ -29,7 +31,6 @@ beforeEach(() => {
   requestMock.mockReset()
   closeMock.mockReset()
   setTitleMock.mockReset()
-  vi.mocked(modal.params).mockReturnValue({ folder: 'f-9' })
 })
 
 describe('RemoveRepoModal', () => {
@@ -51,7 +52,7 @@ describe('RemoveRepoModal', () => {
     fireEvent.click(screen.getByText('Delete repository'))
 
     await waitFor(() => expect(closeMock).toHaveBeenCalledWith({ value: {} }))
-    expect(requestMock).toHaveBeenLastCalledWith('git.work-at-risk', { folder: 'f-9' })
+    expect(requestMock).toHaveBeenLastCalledWith('git.work-at-risk', {})
     expect(requestMock).toHaveBeenCalledTimes(2)
   })
 
@@ -75,6 +76,29 @@ describe('RemoveRepoModal', () => {
       ).toBeTruthy()
     },
   )
+
+  it('lists every branch with its own work at risk', async () => {
+    serve(
+      risk({
+        uncommittedFiles: 2,
+        unmergedCommits: 1,
+        branches: [
+          { branch: 'feat/a', risk: { uncommittedFiles: 2, unmergedCommits: 0 } },
+          { branch: 'feat/b', risk: { uncommittedFiles: 0, unmergedCommits: 1 } },
+        ],
+      }),
+    )
+    render(<RemoveRepoModal />)
+    expect(screen.queryByRole('list')).toBeNull()
+
+    fireEvent.click(screen.getByText('Delete repository'))
+
+    const items = await screen.findAllByRole('listitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      'feat/a2 uncommitted files',
+      'feat/b1 unmerged commit',
+    ])
+  })
 
   it('closes Delete anyway with discard consent and keep resume-consent', async () => {
     serve(risk({ uncommittedFiles: 2 }))

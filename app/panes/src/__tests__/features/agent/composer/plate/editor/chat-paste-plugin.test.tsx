@@ -16,6 +16,7 @@ import {
   chatMarkdownToValue,
   chatValueToMarkdown,
 } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
+import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import {
   expectMigratingShown,
   expectReported,
@@ -26,6 +27,7 @@ import {
 } from '@/__tests__/__fixtures__/daemon/reports'
 
 const INLINE_ATTACHMENT_MAX_BYTES = 32 * 1024
+const PNG = { type: 'image/png' }
 
 const uploadChatAttachmentMock = vi.hoisted(() => vi.fn())
 vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({
@@ -512,12 +514,16 @@ describe('createChatPastePlugin, registered through the real ChatMarkdownEditor'
     })
   }
 
-  async function mountComposer(ref: React.RefObject<ChatMarkdownEditorHandle | null>) {
-    const { container } = renderWithDnd(
+  async function mountComposer(
+    ref: React.RefObject<ChatMarkdownEditorHandle | null>,
+    persistAs?: string,
+  ) {
+    const { container, unmount } = renderWithDnd(
       <ChatMarkdownEditor
         ref={ref}
         wsId="w1"
         chatId="c1"
+        persistAs={persistAs}
         placeholder="Message the agent…"
         ariaLabel="Message the agent"
         onShapeChange={vi.fn()}
@@ -527,7 +533,7 @@ describe('createChatPastePlugin, registered through the real ChatMarkdownEditor'
     const editable = container.querySelector('[data-slate-editor]') as HTMLElement
     expect(editable).toBeTruthy()
     await act(async () => {})
-    return { container, editable }
+    return { container, editable, unmount }
   }
 
   it('uploads and inserts a real pasted image through the actually-mounted composer', async () => {
@@ -558,6 +564,19 @@ describe('createChatPastePlugin, registered through the real ChatMarkdownEditor'
     expect(ref.current?.getMarkdown()).toBe(
       '![pasted-image.png](chats/c1/attachments/x-pasted-image.png)',
     )
+  })
+
+  it('keeps the uploaded picture in the draft of a composer closed before the upload ended', async () => {
+    const upload = deferredUpload()
+    uploadChatAttachmentMock.mockReturnValue(upload.promise)
+    const { editable, unmount } = await mountComposer(createRef(), 'c1')
+    firePaste(editable, imageClipboard(new File(['bytes'], 'pasted-image.png', PNG)))
+    await waitFor(() => expect(readDraft('c1')).toContain('blob:'))
+
+    unmount()
+    await act(async () => upload.resolve(UPLOADED_PASTED_IMAGE))
+
+    expect(readDraft('c1')).toBe('![pasted-image.png](chats/c1/attachments/x-pasted-image.png)')
   })
 
   it('does not intercept a paste it has nowhere to put', async () => {

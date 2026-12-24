@@ -12,8 +12,8 @@ const (
 )
 
 type Risk struct {
-	UncommittedFiles int
-	UnmergedCommits  int
+	UncommittedFiles int `json:"uncommittedFiles"`
+	UnmergedCommits  int `json:"unmergedCommits"`
 }
 
 func (r Risk) Lost() bool {

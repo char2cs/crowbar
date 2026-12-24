@@ -12,6 +12,7 @@ const COLOURS: readonly (readonly [token: string, variable: string])[] = [
   ['positive', '--success'],
   ['negative', '--destructive'],
   ['warning', '--warning'],
+  ['neutral', '--foreground'],
   ['muted', '--muted-foreground'],
   ['accent', '--pane-accent'],
   ['editor-selection', '--editor-selection'],

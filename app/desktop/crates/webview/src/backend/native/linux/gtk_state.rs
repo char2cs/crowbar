@@ -241,6 +241,7 @@ impl GtkState {
                 host,
                 extension,
                 install,
+                ..
             } => {
                 let dir = self
                     .data_dir

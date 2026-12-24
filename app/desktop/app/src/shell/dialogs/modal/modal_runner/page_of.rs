@@ -30,7 +30,7 @@ mod tests {
         let named = (page.extension.as_str(), page.modal.as_str());
         assert_eq!(named, ("git", "discard"));
         assert_eq!(page.entry, "ui/discard.html");
-        assert_eq!(page.params, [("folderId".to_owned(), "f".to_owned())]);
+        assert_eq!(page.params, [("folder".to_owned(), "f".to_owned())]);
         assert_eq!(attribution_of(&opening(None, None)).label(), "Git");
         let remote = ModalOpening {
             host: Some("devbox".into()),

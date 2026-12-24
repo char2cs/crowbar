@@ -15,6 +15,10 @@ import {
   insertPendingImageInto,
   settlePendingImageInto,
 } from '@/features/agent/composer/plate/chat-attachment-insert'
+import {
+  holdDraftPicture,
+  settleDraftPicture,
+} from '@/features/agent/composer/draft/persist/draft-persistence'
 import { report, UNREACHED } from '@/lib/errors/report'
 
 const PASTED = { image: 'image', file: 'file', text: 'text' } as const
@@ -47,13 +51,24 @@ async function uploadImageMarkdown(target: ChatTarget, file: File): Promise<stri
   return imageMarkdown(result.filename, result.ref)
 }
 
+function settleImage(
+  editor: PlateEditor,
+  chatId: string,
+  objectUrl: string,
+  markdown: string | null,
+): void {
+  settlePendingImageInto(editor, objectUrl, markdown)
+  settleDraftPicture(chatId, objectUrl, markdown)
+}
+
 async function attachImage(editor: PlateEditor, target: ChatTarget, file: File): Promise<void> {
   const objectUrl = URL.createObjectURL(file)
+  holdDraftPicture(objectUrl)
   insertPendingImageInto(editor, objectUrl, file.name)
   try {
-    settlePendingImageInto(editor, objectUrl, await uploadImageMarkdown(target, file))
+    settleImage(editor, target.chatId, objectUrl, await uploadImageMarkdown(target, file))
   } catch (err) {
-    settlePendingImageInto(editor, objectUrl, null)
+    settleImage(editor, target.chatId, objectUrl, null)
     throw err
   } finally {
     URL.revokeObjectURL(objectUrl)

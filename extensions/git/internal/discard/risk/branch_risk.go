@@ -1,6 +1,6 @@
 package risk
 
 type BranchRisk struct {
-	Branch string
-	Risk   Risk
+	Branch string `json:"branch"`
+	Risk   Risk   `json:"risk"`
 }

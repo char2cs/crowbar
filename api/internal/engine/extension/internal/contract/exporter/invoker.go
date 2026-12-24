@@ -185,6 +185,36 @@ func wireFailure(
 ) (
 	err error,
 ) {
+	return model.GuestReason{Err: wireFault(owner, wired), Said: wireWords(wired)}
+}
+
+func wireWords(
+	wired wittypes.Error,
+) (
+	said string,
+) {
+	switch value := wired.(type) {
+	case wittypes.ErrorDenied:
+		refusal, _ := value.Value.(wittypes.DenialRefused)
+		return refusal.Value
+	case wittypes.ErrorUnavailable:
+		return value.Value
+	case wittypes.ErrorInvalid:
+		return value.Value
+	case wittypes.ErrorNotFound:
+		return value.Value
+	case wittypes.ErrorFailed:
+		return value.Value
+	}
+	return ""
+}
+
+func wireFault(
+	owner string,
+	wired wittypes.Error,
+) (
+	err error,
+) {
 	switch value := wired.(type) {
 	case wittypes.ErrorDenied:
 		return wireDenied(owner, value.Value)

@@ -125,6 +125,7 @@ impl PaneHost {
                 install: self
                     .installs
                     .of(&(self.config.host.clone(), extension.clone())),
+                scheme: self.config.scheme.clone(),
                 host: self.config.host.clone(),
                 extension,
             },
@@ -285,6 +286,24 @@ mod tests {
         LEAVINGS
             .into_iter()
             .for_each(assert_the_next_pane_gets_a_view_of_its_own);
+    }
+
+    #[test]
+    fn an_extension_view_is_locked_to_the_folder_of_the_page_it_is_sent_to() {
+        let mut f = fixture();
+        f.sync(&[instance("r", "ext.git.review")], &["r"], Some("r"));
+        let calls = f.mock.calls();
+        let bundle = calls.iter().find_map(|call| match call {
+            Call::Create { kind, .. } => kind.bundle(),
+            _ => None,
+        });
+        let page = calls.iter().find_map(|call| match call {
+            Call::Navigate { url, .. } => Some(url.clone()),
+            _ => None,
+        });
+        let (bundle, page) = (bundle.unwrap(), page.unwrap());
+        assert_eq!(bundle, "crowbar://local/panes/ext/git/");
+        assert!(page.starts_with(&bundle), "{page}");
     }
 
     #[test]
