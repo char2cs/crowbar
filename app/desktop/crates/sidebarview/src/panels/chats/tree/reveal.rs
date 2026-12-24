@@ -1,9 +1,10 @@
 use std::collections::HashSet;
 
-use gpui::{Context, point, px};
-use sidebar::{Mode, Row, RowId};
+use gpui::{Context, ScrollHandle, point, px};
+use sidebar::{Mode, ProjectId, Row, RowId};
 
 use crate::panels::Extents;
+use crate::panels::chats::visible::ShownRows;
 use crate::sidebar::{ROW_PITCH, Sidebar};
 
 fn shallower(
@@ -32,7 +33,46 @@ fn ancestors_of(
         .collect()
 }
 
+fn bring_into_view(
+    handle: &ScrollHandle,
+    shown: &ShownRows,
+    at: usize,
+) {
+    let Some(line) = shown.shown.position(at) else {
+        return;
+    };
+    let lines = Extents::Uniform {
+        pitch: ROW_PITCH,
+        count: shown.lines(),
+    };
+    let top = lines.top_of(line);
+    let view = f32::from(handle.bounds().size.height);
+    let shown_from = -f32::from(handle.offset().y);
+    let wanted = if top < shown_from || view < ROW_PITCH {
+        top
+    } else if top + ROW_PITCH > shown_from + view {
+        top + ROW_PITCH - view
+    } else {
+        return;
+    };
+    handle.set_offset(point(px(0.0), px(-wanted)));
+}
+
 impl Sidebar {
+    pub(super) fn follow_arrival(
+        &mut self,
+        project: &ProjectId,
+        shown: &ShownRows,
+    ) {
+        let current = self.data.current_chat();
+        let rows = shown.rows();
+        let arrived = self.lists.arrivals.arrived(project, rows, current.as_ref());
+        let Some(at) = arrived.and_then(|id| rows.iter().position(|row| &row.id == id)) else {
+            return;
+        };
+        bring_into_view(&self.scrolls.of_space(project), shown, at);
+    }
+
     pub fn reveal_folder(
         &mut self,
         folder: &RowId,
@@ -53,20 +93,7 @@ impl Sidebar {
         let Some(shown) = self.shown_rows(&project, HashSet::new()) else {
             return;
         };
-        let Some(line) = shown.shown.position(at) else {
-            return;
-        };
-        let handle = self.scrolls.of_space(&project);
-        let lines = Extents::Uniform {
-            pitch: ROW_PITCH,
-            count: shown.lines(),
-        };
-        let top = lines.top_of(line);
-        let view = f32::from(handle.bounds().size.height);
-        let shown_from = -f32::from(handle.offset().y);
-        if top < shown_from || top + ROW_PITCH > shown_from + view {
-            handle.set_offset(point(px(0.0), px(-top)));
-        }
+        bring_into_view(&self.scrolls.of_space(&project), &shown, at);
         self.changed(cx);
     }
 }

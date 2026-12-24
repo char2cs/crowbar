@@ -4,7 +4,9 @@ mod extension;
 mod form;
 mod list;
 
-pub(crate) use chats::{DragState, Folds, Listed, Listing, RowBounds, ShownCache, row_menu};
+pub(crate) use chats::{
+    Arrivals, DragState, Folds, Listed, Listing, RowBounds, ShownCache, row_menu,
+};
 pub(crate) use chats::{OperationRow, TreeRow, removing_element, skeleton_rows};
 pub(crate) use chats::{
     RowInput, Trailing, hovered_by, input_view, ringed, row_focus, row_hover, row_shell, row_wash,

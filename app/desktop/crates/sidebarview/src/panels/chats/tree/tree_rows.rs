@@ -34,6 +34,7 @@ impl Sidebar {
         }
         let held = self.lists.folds.closing(time.0, time.1);
         let shown = self.shown_rows(project, held)?;
+        self.follow_arrival(project, &shown);
         let mut regions: Vec<Region> = self
             .lists
             .folds
@@ -195,6 +196,85 @@ mod tests {
 
     fn thread_ids() -> impl Iterator<Item = String> {
         (0..MANY).map(|n| format!("t{n}"))
+    }
+
+    fn made(
+        recorder: &crate::test_support::Recorder,
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+        rows: Vec<Row>,
+    ) {
+        recorder.make_current("new");
+        listed_in(recorder, sidebar, cx, rows);
+    }
+
+    fn met_at_start(
+        recorder: &crate::test_support::Recorder,
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+    ) {
+        listed_in(recorder, sidebar, cx, threads(100));
+        sidebar.update(cx, |this, _| {
+            this.lists.arrivals = crate::panels::Arrivals::default();
+        });
+        sidebar.update(cx, Sidebar::data_changed);
+        cx.run_until_parked();
+        scroll_to(sidebar, cx, 0.0);
+    }
+
+    fn with_new(at: usize) -> Vec<Row> {
+        let mut rows = threads(100);
+        rows.insert(at, Row::new("new", RowKind::Chat, 1, "New"));
+        rows
+    }
+
+    fn drawn(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+        id: &str,
+    ) -> bool {
+        !built_among(sidebar, cx, std::iter::once(id.to_owned())).is_empty()
+    }
+
+    #[gpui::test]
+    fn a_thread_made_below_the_view_is_scrolled_into_it(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        met_at_start(&recorder, &sidebar, cx);
+        made(&recorder, &sidebar, cx, with_new(100));
+        assert!(drawn(&sidebar, cx, "new"), "the row just made is in view");
+        assert!(
+            drawn(&sidebar, cx, "t99"),
+            "it sits at the foot of the view"
+        );
+    }
+
+    #[gpui::test]
+    fn a_thread_made_above_the_view_is_scrolled_into_it(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        met_at_start(&recorder, &sidebar, cx);
+        scroll_to(&sidebar, cx, 2000.0);
+        made(&recorder, &sidebar, cx, with_new(0));
+        assert!(drawn(&sidebar, cx, "new"), "the row just made is in view");
+    }
+
+    #[gpui::test]
+    fn choosing_a_thread_that_was_already_listed_leaves_the_view(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        met_at_start(&recorder, &sidebar, cx);
+        recorder.make_current("t90");
+        sidebar.update(cx, Sidebar::data_changed);
+        cx.run_until_parked();
+        assert!(drawn(&sidebar, cx, "t0"), "the view has not moved");
+        assert!(!drawn(&sidebar, cx, "t90"), "an old row is not chased");
+    }
+
+    #[gpui::test]
+    fn a_new_thread_is_followed_once_and_the_view_is_then_left(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        met_at_start(&recorder, &sidebar, cx);
+        made(&recorder, &sidebar, cx, with_new(100));
+        scroll_to(&sidebar, cx, 0.0);
+        assert!(!drawn(&sidebar, cx, "new"), "the user's scroll holds");
     }
 
     #[gpui::test]

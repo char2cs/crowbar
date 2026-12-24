@@ -2,12 +2,13 @@ use std::rc::Rc;
 
 use crate::chrome::Rotation;
 
-use crate::panels::{FileList, Folds, ShownCache};
+use crate::panels::{Arrivals, FileList, Folds, ShownCache};
 
 pub(crate) struct HeldLists {
     pub(crate) rotation: Rotation,
     pub(crate) files: Option<Rc<FileList>>,
     pub(crate) folds: Folds,
+    pub(crate) arrivals: Arrivals,
     pub(crate) shown: ShownCache,
 }
 
@@ -17,6 +18,7 @@ impl HeldLists {
             rotation,
             files: None,
             folds: Folds::default(),
+            arrivals: Arrivals::default(),
             shown: ShownCache::default(),
         }
     }
