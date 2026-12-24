@@ -20,3 +20,5 @@ Lead note (21:11 UTC, real clock): claude/ext-join is 3a43f7e47d now and also th
 2. api/tests/flows/run/lib.sh: when a run fails it must print, before "flows: FAILED", which flows failed with step and reason (from the shard logs, at most about 60 lines), so a failure on a GitHub runner is readable. No upload step, no change of the workflow.
 3. go test -race: is there one failing test left (unit JC says so)? If it is yours, say which.
 Test code goes to claude/ext-fc: push it, that branch does not exist yet.
+
+Lead note (22:06 UTC): the freeze is planned for about 22:28 UTC. Push what is finished on claude/ext-fc NOW, in small commits, base newest claude/ext-join (fb6b498833): the kill-at-every-write thread count (GitHub still fails on it at 04f6d9978e: it needs 41, bootCorpusThreads is 40), lib.sh printing the failing case, THR-20. Do not wait for the coverage run: let it go on and report its number when it is there. Coverage on this old commit may stop as soon as "COMMIT <hash>" arrives; then flows-pr three times first, coverage second, the other Go jobs beside it as the machine allows.
