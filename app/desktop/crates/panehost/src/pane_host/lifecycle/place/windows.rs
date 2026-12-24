@@ -1,9 +1,9 @@
 use protocol::PaneId;
-use webview::ParentWindow;
+use webview::{Color, ParentWindow};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
-use crate::pane_host::reconcile::{Failures, LayoutSnapshot, PaneWindow, WindowLook};
+use crate::pane_host::reconcile::{Failures, LayoutSnapshot, WindowLook};
 
 impl PaneHost {
     #[must_use]
@@ -22,13 +22,27 @@ impl PaneHost {
             .map_or_else(WindowLook::default, |window| self.looks.of(window))
     }
 
+    pub fn paint_sidebar(
+        &mut self,
+        window: ParentWindow,
+        ground: Option<Color>,
+    ) -> Result<()> {
+        let look = WindowLook {
+            sidebar_background: ground,
+            ..self.looks.of(window)
+        };
+        let mut failures = Failures::default();
+        self.dress((window, &look), &mut failures);
+        failures.into_first().map_or(Ok(()), Err)
+    }
+
     pub(crate) fn show_windows(
         &mut self,
         snapshot: &LayoutSnapshot<'_>,
         failures: &mut Failures,
     ) {
         for window in snapshot.windows() {
-            self.dress(window, failures);
+            self.dress((window.parent, &window.look), failures);
         }
         self.evacuate(snapshot, failures);
         let shown = snapshot.windows().flat_map(|window| {
@@ -43,15 +57,15 @@ impl PaneHost {
 
     fn dress(
         &mut self,
-        window: &PaneWindow,
+        (window, look): (ParentWindow, &WindowLook),
         failures: &mut Failures,
     ) {
-        let before = self.looks.wear(window.parent, window.look.clone());
-        if before == window.look {
+        let before = self.looks.wear(window, look.clone());
+        if before == *look {
             return;
         }
-        for pane in self.panes_in(|parent| parent == window.parent) {
-            failures.note(self.restyle(&pane, (&before, &window.look)));
+        for pane in self.panes_in(|parent| parent == window) {
+            failures.note(self.restyle(&pane, (&before, look)));
         }
     }
 

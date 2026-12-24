@@ -48,8 +48,9 @@ impl ShellView {
             Theme::wear(self.pane_area.window.window_id(), look, cx);
         }
         self.state.set_sidebar_ground(ground_of(&space, conditions));
-        if !source.is_held() {
-            self.sync(cx);
+        match self.pane_area.placement {
+            Some((window, _)) if source.is_held() => self.state.paint_sidebar_ground(window),
+            _ => self.sync(cx),
         }
         let blend = source.blend();
         self.theme_memory.applied = Some((source, themed, conditions));

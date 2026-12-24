@@ -38,6 +38,16 @@ impl ShellState {
         self.look.sidebar_background = Some(pane_theme::page_color(ground));
     }
 
+    pub(crate) fn paint_sidebar_ground(
+        &mut self,
+        window: webview::ParentWindow,
+    ) {
+        let ground = self.look.sidebar_background;
+        if let Err(error) = self.host.paint_sidebar(window, ground) {
+            tracing::warn!(%error, "the sidebar pages did not take the ground");
+        }
+    }
+
     pub(crate) fn set_window_width(
         &mut self,
         width: f32,
