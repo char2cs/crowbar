@@ -1,6 +1,6 @@
 use gpui::Context;
 
-use crate::document::{Document, LineEnding};
+use crate::document::{DiskFormat, Document};
 use crate::{DiskTake, SaveMark};
 
 impl Document {
@@ -49,7 +49,7 @@ impl Document {
         text: &str,
         cx: &mut Context<'_, Self>,
     ) {
-        let text = gpui_kit::base::input::Rope::from(self.ending.hold(text));
+        let text = gpui_kit::base::input::Rope::from(self.format.hold(text));
         self.text.update(cx, |shared, cx| shared.set(text, cx));
     }
 
@@ -69,8 +69,8 @@ impl Document {
         disk: &str,
         cx: &mut Context<'_, Self>,
     ) -> DiskTake {
-        self.ending = LineEnding::of(disk);
-        let disk = gpui_kit::base::input::Rope::from(self.ending.hold(disk));
+        self.format = DiskFormat::of(disk);
+        let disk = gpui_kit::base::input::Rope::from(self.format.hold(disk));
         self.saved = disk.clone();
         self.save_mark = next_mark(self.save_mark);
         self.disk_conflict = false;

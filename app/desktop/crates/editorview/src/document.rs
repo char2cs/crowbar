@@ -7,20 +7,20 @@ use crate::lsp::lsp_link::LspLink;
 use crate::{DocumentEvent, DocumentOpening, LanguageServer, SaveMark};
 
 pub(crate) mod disk;
+mod disk_format;
 pub(crate) mod document_event;
 pub(crate) mod document_opening;
-mod line_ending;
 mod quiet;
 mod shared_text;
 
-use line_ending::LineEnding;
+use disk_format::DiskFormat;
 pub(crate) use shared_text::SharedText;
 
 pub struct Document {
     text: Entity<SharedText>,
     path: String,
     saved: Rope,
-    ending: LineEnding,
+    format: DiskFormat,
     save_mark: SaveMark,
     disk_conflict: bool,
     reported_dirty: bool,
@@ -36,9 +36,9 @@ impl Document {
         cx: &mut Context<'_, Self>,
     ) -> Self {
         let DocumentOpening { text, path, saved } = opening;
-        let ending = LineEnding::of(saved.as_deref().unwrap_or(&text));
-        let saved = Rope::from(ending.hold(saved.as_deref().unwrap_or(&text)));
-        let text = ending.hold(&text);
+        let format = DiskFormat::of(saved.as_deref().unwrap_or(&text));
+        let saved = Rope::from(format.hold(saved.as_deref().unwrap_or(&text)));
+        let text = format.hold(&text);
         let reported_dirty = saved != text.as_str();
         let shared = cx.new(|_| SharedText::new(&text));
         let edits = cx.subscribe(&shared, Self::on_edit);
@@ -54,7 +54,7 @@ impl Document {
             text: shared,
             path,
             saved,
-            ending,
+            format,
             save_mark: SaveMark::default(),
             disk_conflict: false,
             reported_dirty,
@@ -89,7 +89,7 @@ impl Document {
         &self,
         held: &str,
     ) -> String {
-        self.ending.restore(held)
+        self.format.restore(held)
     }
 
     #[must_use]
@@ -117,7 +117,7 @@ impl Document {
         text: &str,
         cx: &mut Context<'_, Self>,
     ) {
-        self.saved = Rope::from(self.ending.hold(text));
+        self.saved = Rope::from(self.format.hold(text));
         self.save_mark = disk::disk_text::next_mark(self.save_mark);
         if let Some(link) = &self.lsp {
             link.saved(cx);
@@ -345,16 +345,17 @@ mod tests {
         })
     }
 
-    const ENDING_CASES: [(&str, &str, &str); 4] = [
+    const FORMAT_CASES: [(&str, &str, &str); 5] = [
         ("end", "one\r\ntwo\r\n", "onex\r\ntwo\r\n"),
         ("end enter", "one\r\ntwo\r\n", "one\r\nx\r\ntwo\r\n"),
         ("end enter", "one\ntwo\n", "one\nx\ntwo\n"),
         ("end", "one\r\ntwo\n", "onex\r\ntwo\n"),
+        ("home", "\u{feff}one\n", "\u{feff}xone\n"),
     ];
 
     #[gpui::test]
-    fn typing_keeps_a_files_line_endings(cx: &mut TestAppContext) {
-        for (keys, disk, expected) in ENDING_CASES {
+    fn typing_keeps_a_files_byte_order_mark_and_line_endings(cx: &mut TestAppContext) {
+        for (keys, disk, expected) in FORMAT_CASES {
             let (view, window) = opened((disk, None), crate::Access::Editable, cx);
             let document = document_of(&view, window);
             let read = |window: &mut VisualTestContext| {
