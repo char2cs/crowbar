@@ -291,6 +291,7 @@ mod tests {
             text: "typed".to_owned(),
             saved_text: String::new(),
             detached: false,
+            version: None,
         };
         memory_drafts(&file).keep(draft).unwrap();
         file

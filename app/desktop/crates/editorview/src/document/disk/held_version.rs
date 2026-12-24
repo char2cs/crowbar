@@ -46,6 +46,13 @@ impl Document {
         newly_told
     }
 
+    pub fn keep_version(
+        &mut self,
+        kept: Option<&str>,
+    ) {
+        self.version = kept.map(str::to_owned).or_else(|| self.version.take());
+    }
+
     pub fn rebase(
         &mut self,
         version: Option<&str>,

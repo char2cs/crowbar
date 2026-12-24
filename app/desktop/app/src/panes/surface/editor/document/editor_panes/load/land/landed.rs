@@ -42,11 +42,12 @@ impl Landed {
         document: &Entity<Document>,
         cx: &mut App,
     ) {
-        let Some(disk) = &self.disk else {
-            return;
-        };
-        let version = self.version.as_deref();
-        document.update(cx, |document, _| document.note_version((disk, version)));
+        let kept = self.draft.as_ref().and_then(|d| d.version.as_deref());
+        let read = self.disk.as_deref().zip(self.version.as_deref());
+        document.update(cx, |document, _| {
+            read.map(|(disk, version)| document.note_version((disk, Some(version))));
+            document.keep_version(kept);
+        });
     }
 
     pub(crate) fn text(&self) -> Option<String> {
@@ -175,5 +176,22 @@ mod tests {
             dirty: true,
         });
         assert_eq!(heard_all(&heard), [dirty]);
+    }
+
+    #[gpui::test]
+    fn a_restored_draft_keeps_the_version_it_was_typed_over(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        drop(typed_and_kept(&documents, cx));
+        documents.refusing(PATH, 404);
+        let Opened { view, window, .. } = opened(&documents, cx);
+        let base = window.read(|cx| {
+            let document = view.read(cx).document().read(cx);
+            document.base_version().map(str::to_owned)
+        });
+        assert_eq!(base, Some(FakeDocuments::version_of(TEXT)));
     }
 }

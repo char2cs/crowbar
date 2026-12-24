@@ -363,6 +363,7 @@ mod tests {
             text: "typed".to_owned(),
             saved_text: TEXT.to_owned(),
             detached: false,
+            version: None,
         };
         let (panes, heard) = panes_over(&documents);
         panes.write_draft(draft).unwrap();
