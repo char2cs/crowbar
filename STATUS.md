@@ -1,5 +1,5 @@
-FINISHED 0a0827b700: UF-WRK-09 passes (shell 3 variants, api 2); WRK WIN EDI DOC CMP THR shell flows 36/36; by-hand terminals: text after the engine kill went to a terminal, never to the chat, two points NOT confirmed (below). Waiting for COMMIT.
-2026-12-24T23:52:40Z
+WORKING three questions on d594068fa3 (input lost at open; beta row after kill; offline)
+2026-12-24T23:54:49Z
 Retry flow (UF-PRV-12, api): top level and in a folder: failed start with the "install it" message, Retry while still missing fails with the same message, Retry again, two Retries back to back. Without the fix the first Retry turns the message into "newthread: the owner returned a folder it does not own".
 NOT covered: agent installed then Retry, prompt sent once and answered; and the shell surface (row, banner). No flow step can create an executable, and a provider cannot be removed or replaced, so "install" has no way to happen mid-flow. Harness change: a descriptor fixture can now set a nested key (claude-not-installed).
 
