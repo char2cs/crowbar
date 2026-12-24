@@ -1,5 +1,5 @@
-WORKING live hunt in the desktop app
-2026-12-24T16:49:32Z
+WORKING engine review against develop
+2026-12-24T16:52:20Z
 | # | Sev | What a user sees | Cause | State |
 |---|-----|------------------|-------|-------|
 | 1 | S2 | Queued follow-ups are not sent after their chat tab is closed (texts are kept as stashed prompts) | the chat page owns the queue; closing the tab destroys the page | open; needs app/desktop or a daemon-side queue |
@@ -7,3 +7,5 @@ WORKING live hunt in the desktop app
 | 3 | S1 | A new thread's first turn ignores the chosen permission level (Guarded runs as auto), model and effort | with text only, the prompt travels in the thread-create request, which carries none of the three; the level is written after launch | belongs to app/panes/src/components/layout/draft and api/internal/app/flow/newthread |
 | 4 | S3 | Every answered permission prompt logs "slow request" WARN | the long-held hook route is not exempt from the slow-request warning (same on develop) | belongs to api/internal/api/middleware |
 | 5 | S3 | Chat row menu lacks "New thread" and "Remove" (hover buttons still work) | native row menu builds only rename, folder, move, kill | belongs to app/desktop/crates/sidebarview |
+| 6 | S2 | Editing a queued or failed message replaces text already typed in the composer | the edit action loads over the draft (same on develop, so not changed here) | open; needs a decision |
+| 7 | S3 | The chat page hit an error boundary once ("Plate hooks must be used inside a Plate"); not reproduced | unknown | open |
