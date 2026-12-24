@@ -1,5 +1,5 @@
-FINISHED 505a097cf13e6b25983e3dbf0c59b9dfbe829f7c restore-from-plus double send fixed (22:48 note), on join 63e3de8b3f: tsc, eslint on changed, prettier, knip, ts rules, agent chat+stores+trays 63 files 590 tests pass; full run and bundle not rerun; waiting for COMMIT
-2026-12-24T22:57:19Z
+FINISHED e70b70d8f0f94552587a064f50b2ead5b68485f0 discard/restore drain gap fixed (22:59 note): red then green, tsc, eslint and prettier on changed, ts rules, composer+outbox+trays 18 files 167 tests pass; branch made equal to join by a merge, no force-push; waiting for COMMIT
+2026-12-24T23:05:01Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
