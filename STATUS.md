@@ -1,5 +1,5 @@
-FINISHED e1ffacc54
-2026-12-24T23:32Z
+WORKING narrowing the keyboard handoff to a closed pane (about 23:50); checks on 7226d3900d after
+2026-12-24T23:33Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
