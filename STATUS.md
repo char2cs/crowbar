@@ -1,5 +1,5 @@
-WORKING full rehearsal on the newest ext-join, starting 21:15
-2026-12-24T21:11:24Z
+WORKING full rehearsal on 3a43f7e47d: flows green, coverage running
+2026-12-24T21:18:09Z
 
 
 | stage | check | commit | passed | failed | skipped | duration |
@@ -150,3 +150,8 @@ index 05108f0ae4..810e7ec889 100644
 - Item 1 (killwrite): patch above, proven on 726b5826b3. Not pushed: this session may push only ext-fc-status, so claude/ext-fc is not created here. Someone else must commit both patches.
 - Item 2 (lib.sh failure summary): not done; code changes are outside this test-and-report task.
 - Item 3 (failing -race test): will be answered from this run.
+
+## Full rehearsal on ext-join 3a43f7e47d
+| check | passed | failed | skipped | duration |
+|---|---|---|---|---|
+| flows-pr, 4 shards, nothing beside it | 151 | 0 | 5 (shell variants, no desktop shell here) | 288 s |
