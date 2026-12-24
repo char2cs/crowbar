@@ -8,6 +8,7 @@ const DAEMON_STATE_DOCUMENT: &str = "daemon_state_document";
 pub struct OpenFailure {
     title: String,
     message: String,
+    shown: Option<String>,
 }
 
 impl OpenFailure {
@@ -35,7 +36,25 @@ impl OpenFailure {
         Self {
             title: title.to_owned(),
             message,
+            shown: None,
         }
+    }
+
+    #[must_use]
+    pub fn not_utf8(
+        path: &str,
+        shown: &str,
+    ) -> Self {
+        Self {
+            title: "This file is not UTF-8 text".to_owned(),
+            message: path.to_owned(),
+            shown: Some(shown.to_owned()),
+        }
+    }
+
+    #[must_use]
+    pub fn read_only_text(&self) -> Option<&str> {
+        self.shown.as_deref()
     }
 
     #[must_use]
@@ -73,6 +92,17 @@ mod tests {
         (500, None, "Failed to open file", "a.ts"),
         (0, None, "Failed to open file", "a.ts"),
     ];
+
+    #[test]
+    fn only_a_file_that_is_not_utf_8_can_still_be_shown_read_only() {
+        let cases = [
+            (OpenFailure::not_utf8("a.txt", "caf"), Some("caf")),
+            (OpenFailure::of("a.txt", NOT_FOUND, None), None),
+        ];
+        for (failure, expected) in cases {
+            assert_eq!(failure.read_only_text(), expected);
+        }
+    }
 
     #[test]
     fn each_answer_reads_as_develop_says_it() {

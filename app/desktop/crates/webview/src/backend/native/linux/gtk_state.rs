@@ -286,7 +286,7 @@ mod tests {
     };
     use crate::backend::native::linux::surface::desktop_settings::follow_animations;
     use crate::hosted_page::scheme::{ProtocolHandler, ProtocolRequest, ProtocolResponder};
-    use crate::hosted_page::view::Color;
+    use crate::hosted_page::view::{Color, Visibility};
     use crate::test_support::real_infra::x11_windows::{transient_for, xid};
     use crate::test_support::request_bodies::every_kind_of_body_arrives_byte_for_byte;
 
@@ -435,9 +435,32 @@ mod tests {
         );
     }
 
+    fn keys_holder() -> u32 {
+        use x11rb::protocol::xproto::ConnectionExt as _;
+        let (connection, _) = x11rb::rust_connection::RustConnection::connect(None).unwrap();
+        connection.get_input_focus().unwrap().reply().unwrap().focus
+    }
+
+    fn a_page_hidden_while_it_holds_the_keyboard_gives_it_back() {
+        let mut state = state_serving(Arc::new(Silent));
+        let (_window, parent) = x11_parent();
+        let config = config_at("about:blank", rect(0.0, 0.0, 10.0, 10.0));
+        state
+            .create(Id(1), ParentWindow::X11(parent), &config)
+            .unwrap();
+        state.focus(Id(1)).unwrap();
+        assert_ne!(keys_holder(), parent, "the page holds the keyboard");
+        state.set_visibility(Id(1), Visibility::Hidden).unwrap();
+        assert_eq!(keys_holder(), parent, "a hidden page holds nothing");
+    }
+
     type Case = (&'static str, fn());
 
     const CASES: &[Case] = &[
+        (
+            "a hidden page holding the keyboard",
+            a_page_hidden_while_it_holds_the_keyboard_gives_it_back,
+        ),
         (
             "a parent that is not an X11 window",
             a_parent_that_is_not_an_x11_window_is_refused,

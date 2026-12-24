@@ -9,6 +9,7 @@ use tokio::runtime::Handle;
 use crate::Store;
 use crate::error::Error;
 use crate::model::editing::decode;
+use crate::model::editing::not_utf8::NotUtf8;
 use crate::model::live::DocumentBody;
 use crate::model::live::Hub;
 use crate::model::live::State;
@@ -40,18 +41,28 @@ impl Documents {
             .hub
             .read(|state| owner_of(state, chat, file))
             .ok_or_else(|| Error::Stream(format!("chat {chat} is not loaded")))?;
+        let file = file.as_str().to_owned();
         self.handle.spawn(async move {
             let body: Result<DocumentBody, FileError> = client
                 .read(route)
                 .await
                 .map_err(|error| FileError::Daemon(error.into()));
-            done(body.map(|body| decode::text(&body)));
+            done(body.and_then(|body| editable(&file, &body)));
         });
         Ok(())
     }
 }
 
 impl Documents {
+    #[must_use]
+    pub fn text_of_non_utf8(error: &FileError) -> Option<&str> {
+        let FileError::Local { source, .. } = error else {
+            return None;
+        };
+        let unread = source.get_ref()?.downcast_ref::<NotUtf8>()?;
+        Some(&unread.shown)
+    }
+
     pub fn write(
         &self,
         (chat, file): (&str, &DocumentPath),
@@ -80,6 +91,23 @@ impl Store {
             hub: Arc::clone(&self.hub),
             handle: self.commands.handle.clone(),
         }
+    }
+}
+
+fn editable(
+    file: &str,
+    body: &DocumentBody,
+) -> Result<String, FileError> {
+    decode::text(body).map_err(|unread| unreadable(file, unread))
+}
+
+fn unreadable(
+    file: &str,
+    unread: NotUtf8,
+) -> FileError {
+    FileError::Local {
+        path: file.into(),
+        source: std::io::Error::new(std::io::ErrorKind::InvalidData, unread),
     }
 }
 
@@ -192,5 +220,31 @@ mod tests {
         let put = seen.iter().find(|call| call.method == "PUT").unwrap();
         let body = serde_json::json!({"workspaceId": "hc", "path": "src/a.ts", "content": "b"});
         assert_eq!(put.body, Some(body));
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_file_that_is_not_utf_8_is_never_read_as_editable_text() {
+        let (documents, daemon) = documents();
+        daemon.ok(
+            "GET",
+            "/v1/documents/content?workspace=hc&path=latin.txt",
+            r#"{"content":"Y2Fm6Qo=","encoding":"base64"}"#,
+        );
+        let text = tokio::task::spawn_blocking(move || read(&documents, ("hc", "latin.txt")));
+        assert!(text.await.unwrap().unwrap().is_err());
+    }
+
+    #[test]
+    fn only_a_file_that_is_not_utf_8_has_bytes_to_show() {
+        let unread = NotUtf8 {
+            shown: "caf\u{e9}".into(),
+        };
+        let cases = [
+            (unreadable("latin.txt", unread), Some("caf\u{e9}")),
+            (FileError::NoFileName("a".into()), None),
+        ];
+        for (error, expected) in cases {
+            assert_eq!(Documents::text_of_non_utf8(&error), expected);
+        }
     }
 }

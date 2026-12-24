@@ -1,17 +1,27 @@
 #[derive(Debug, Default)]
-pub(crate) struct PendingWrites(usize);
+pub(crate) struct PendingWrites(std::collections::VecDeque<String>);
 
 impl PendingWrites {
-    pub(super) const fn started(&mut self) {
-        self.0 += 1;
+    pub(super) fn started(
+        &mut self,
+        text: &str,
+    ) {
+        self.0.push_back(text.to_owned());
     }
 
-    pub(super) const fn ended(&mut self) {
-        self.0 = self.0.saturating_sub(1);
+    pub(super) fn ended(&mut self) {
+        self.0.pop_front();
     }
 
-    pub(super) const fn any(&self) -> bool {
-        self.0 > 0
+    pub(super) fn any(&self) -> bool {
+        !self.0.is_empty()
+    }
+
+    pub(super) fn holds(
+        &self,
+        disk: &str,
+    ) -> bool {
+        self.0.iter().any(|written| written == disk)
     }
 }
 
@@ -23,10 +33,11 @@ mod tests {
     fn writes_stay_pending_until_as_many_end_and_a_stray_end_counts_nothing() {
         let mut writes = PendingWrites::default();
         writes.ended();
-        writes.started();
-        writes.started();
+        writes.started("a");
+        writes.started("b");
         writes.ended();
-        assert!(writes.any(), "one is left");
+        assert!(writes.any() && writes.holds("b"), "one is left");
+        assert!(!writes.holds("a"), "the first landed");
         writes.ended();
         assert!(!writes.any(), "none is");
     }
