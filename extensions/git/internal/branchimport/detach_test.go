@@ -48,6 +48,25 @@ func (c detachCase) run(t *testing.T) {
 	expect(t, "failed", len(w.failed), 0)
 }
 
+func TestDetachReadiesAFailedRowAtItsOwnPath(t *testing.T) {
+	own := pathOf(feature) + ".own"
+	w := newWorld()
+	key := worktreeKey(feature)
+	w.hold(key, record.State{Phase: record.PhaseFailed, Detail: "held"})
+	stored := w.folders[key]
+	stored.Spec.Path = &own
+	w.folders[key] = stored
+	w.holders[feature] = checkout.Holder{Kind: checkout.HeldByExternal, Path: heldInOne}
+
+	if _, err := w.service().Detach(call(key), ""); err != nil {
+		t.Fatalf("detach: %v", err)
+	}
+
+	expectDeep(t, "added", w.existing, []created{{repo: repoPath, path: own, branch: feature}})
+	expect(t, "path", deref(w.get(key).Spec.Path), own)
+	expectDeep(t, "allocated", w.allocated, []string(nil))
+}
+
 func TestDetachReleasesTheHolderAndProvisionsTheBranch(t *testing.T) {
 	cases := []detachCase{
 		{

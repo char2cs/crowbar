@@ -7,7 +7,7 @@ vi.mock('@/lib/api/fetch', () => ({ apiFetch: api.fetch }))
 beforeEach(() => api.fetch.mockReset())
 
 describe('readExtensions', () => {
-  it('reads the records, grants and names from the named host', async () => {
+  it('reads the records, grants and settings from the named host', async () => {
     api.fetch.mockImplementation(async (path: string) => {
       if (path === '/v1/permissions') return [{ extension: 'git', capability: 'mcp' }]
       if (path === '/v1/extensions') return { extensions: [{ id: 'git' }], safeMode: {} }
@@ -18,7 +18,6 @@ describe('readExtensions', () => {
     await expect(readExtensions('h1')).resolves.toEqual({
       records: [{ id: 'git' }],
       grants: [{ extension: 'git', capability: 'mcp' }],
-      names: { git: 'Git' },
       declared: { git: [{ key: 'git.x' }] },
       values: [{ key: 'git.x', value: 'true' }],
     })
@@ -35,7 +34,6 @@ describe('readExtensions', () => {
     await expect(readExtensions('h1')).resolves.toEqual({
       records: [],
       grants: [],
-      names: {},
       declared: {},
       values: [],
     })

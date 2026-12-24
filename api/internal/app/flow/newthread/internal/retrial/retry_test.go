@@ -41,6 +41,7 @@ type retryRig struct {
 	starts      []input.Launch
 	failed      []error
 	pulled      map[extension.ID]request.Footer
+	pulls       []input.Retrieval
 	failing     map[extension.ID]error
 	returned    string
 	getErr      error
@@ -173,6 +174,7 @@ func (r *retryRig) Entry(
 	error,
 ) {
 	r.log = append(r.log, "pull:"+in.Ext.String())
+	r.pulls = append(r.pulls, in)
 	return r.pulled[in.Ext], r.pullErr
 }
 

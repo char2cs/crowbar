@@ -13,7 +13,6 @@ type ExtensionRecord = ExtensionsRead['records'][number]
 type Grant = ExtensionsRead['grants'][number]
 
 interface RowContext {
-  names: ExtensionsRead['names']
   grants: Grant[]
   failures: Readonly<Record<string, string>>
   host?: string
@@ -60,8 +59,8 @@ function askOf(capability: string, tools: Row['tools'], subject: string, host?: 
 }
 
 function rowOf(record: ExtensionRecord, context: RowContext): Row {
-  const { names, grants, failures, host, settings } = context
-  const name = names[record.id] || record.id
+  const { grants, failures, host, settings } = context
+  const name = record.name || record.id
   const failure = failures[record.id]
   const state = stateLine(record.state, failure ?? (record.reason || undefined))
   const enabled = record.desired === 'enabled'
@@ -104,11 +103,11 @@ interface Shown {
 }
 
 export function extensionRows(read: ExtensionsRead, { failures, host, spaceId }: Shown): Row[] {
-  const { names, declared, values } = read
+  const { declared, values } = read
   return read.records.flatMap((record) => {
     if (record.desired === 'uninstalling') return []
     const grants = read.grants.filter((g) => g.extension === record.id)
     const settings = settingRows(declared[record.id] ?? [], values, spaceId)
-    return [rowOf(record, { names, grants, failures, host, settings })]
+    return [rowOf(record, { grants, failures, host, settings })]
   })
 }

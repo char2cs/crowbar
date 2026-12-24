@@ -219,4 +219,43 @@ func TestCreate_AFailedThreadThatCannotBeRecordedIsAnError(t *testing.T) {
 	require.ErrorIs(t, err, errNeedsApproval)
 }
 
+func TestCreate_AFailedImmediateStartFailsTheOperationOnce(t *testing.T) {
+	tests := []failedImmediate{
+		{name: "start", threads: "start"},
+		{name: "finish", operations: "finish"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
+
+type failedImmediate struct {
+	name       string
+	threads    string
+	operations string
+}
+
+func (c failedImmediate) check(t *testing.T) {
+	r := newRig(t)
+	r.threads.failOn = c.threads
+	r.operations.failOn = c.operations
+
+	_, err := r.flow.Create(t.Context(), createRequest(nil))
+
+	require.ErrorIs(t, err, errStore)
+	require.Len(t, r.failer.causes, 1)
+	require.ErrorIs(t, r.failer.causes[0], errStore)
+}
+
+func TestCreate_AnOperationSettledByARacingStartIsNotAFailure(t *testing.T) {
+	r := newRig(t)
+	r.operations.failOn = "settled"
+
+	got, err := r.flow.Create(t.Context(), createRequest(nil))
+
+	require.NoError(t, err)
+	assert.Equal(t, "ready", got.State)
+	assert.Empty(t, r.failer.causes)
+}
+
 var errNeedsApproval = problem.New(problem.Conflict, "needs approval")

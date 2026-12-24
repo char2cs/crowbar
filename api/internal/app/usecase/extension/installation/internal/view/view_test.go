@@ -28,6 +28,13 @@ func TestListMapsEveryRecord(t *testing.T) {
 	assert.Equal(t, "2.0.0", got.StagedVersion)
 }
 
+func TestListNamesAnExtensionThatIsOffByItsManifest(t *testing.T) {
+	t.Parallel()
+	got := view.Of(&registry.Record{ID: "demo", Desired: "disabled", State: "off"}, registry.Entry{Name: "Demo"})
+
+	assert.Equal(t, "Demo", got.Name)
+}
+
 func TestListWithoutStagedLeavesItEmpty(t *testing.T) {
 	t.Parallel()
 	got := view.Of(&registry.Record{ID: "demo"}, registry.Entry{})
