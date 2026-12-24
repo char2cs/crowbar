@@ -446,9 +446,7 @@ func (noThreads) Get(
 	return threadview.Info{}, problem.ErrNotFound
 }
 
-type everyPath struct{}
-
-func (everyPath) Exists(
+func everyPath(
 	string,
 ) (
 	bool,
@@ -471,7 +469,7 @@ func TestAnApprovalReachesEveryOpenSpace(t *testing.T) {
 		extension.Space
 		extension.Grant
 	}{r.ext.Dispatch, r.ext.Space, r.ext.Grant}
-	require.NoError(t, delivery.NewRelay(bus, r.reg.Subscriptions, relayed, r.ports.Spaces, noFolders{}, noThreads{}, everyPath{}).Start(t.Context()))
+	require.NoError(t, delivery.NewRelay(bus, r.reg.Subscriptions, relayed, r.ports.Spaces, noFolders{}, noThreads{}, everyPath).Start(t.Context()))
 	grantID := firstGrant(t, r)
 	require.NoError(t, r.ext.Grant.Revoke(t.Context(), grantID, decision()))
 

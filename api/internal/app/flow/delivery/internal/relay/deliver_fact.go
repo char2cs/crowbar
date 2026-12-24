@@ -86,7 +86,7 @@ func (r *deliverRelay) undelivered(
 	if name != event.FsChanged || call.Cwd == "" {
 		return cause
 	}
-	present, err := r.paths.Exists(call.Cwd)
+	present, err := r.exists(call.Cwd)
 	if err != nil {
 		return errors.Join(cause, fmt.Errorf("delivery: look for %s: %w", call.Cwd, err))
 	}

@@ -280,7 +280,7 @@ func newDeliverRig() (
 		threads:    &deliverThreads{held: map[thread.ID]threadview.Info{}},
 		paths:      &deliverPaths{gone: map[string]bool{}},
 	}
-	rig.relay = relay.New(rig.bus, rig.roster, rig.extensions, rig.spaces, rig.folders, rig.threads, rig.paths)
+	rig.relay = relay.New(rig.bus, rig.roster, rig.extensions, rig.spaces, rig.folders, rig.threads, rig.paths.Exists)
 	return rig
 }
 

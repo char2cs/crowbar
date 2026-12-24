@@ -222,7 +222,7 @@ func changed(
 func TestRelayAsksAStuckExtensionToLookAgainOnce(t *testing.T) {
 	live := openBus(t)
 	ext := stuckExtension{calls: make(chan lookAgain, burstChanges+1), release: make(chan struct{})}
-	relayed := delivery.NewRelay(live, watchingRoster{}, ext, oneSpace{}, anyFolder{}, noThreads{}, anyPath{})
+	relayed := delivery.NewRelay(live, watchingRoster{}, ext, oneSpace{}, anyFolder{}, noThreads{}, anyPath)
 	require.NoError(t, relayed.Start(t.Context()))
 
 	changed(live, ownedFolderID, 1)
@@ -242,9 +242,7 @@ func TestRelayAsksAStuckExtensionToLookAgainOnce(t *testing.T) {
 	assert.LessOrEqual(t, calls, 3)
 }
 
-type anyPath struct{}
-
-func (anyPath) Exists(
+func anyPath(
 	string,
 ) (
 	bool,
