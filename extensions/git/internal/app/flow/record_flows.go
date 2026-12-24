@@ -2,8 +2,6 @@ package flow
 
 import (
 	"github.com/char2cs/crowbar/extensions/git/internal/app/port"
-	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
-	"github.com/char2cs/crowbar/extensions/git/internal/app/space/ancestry"
 	"github.com/char2cs/crowbar/extensions/git/internal/discard"
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
@@ -13,7 +11,6 @@ import (
 	wirediscard "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
 	wirefolder "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
 	wiremigrate "github.com/char2cs/crowbar/extensions/git/internal/wire/migrate"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/refusal"
 	wirerepoimport "github.com/char2cs/crowbar/extensions/git/internal/wire/repoimport"
 	wirereview "github.com/char2cs/crowbar/extensions/git/internal/wire/review"
 	wireschedule "github.com/char2cs/crowbar/extensions/git/internal/wire/schedule"
@@ -31,10 +28,7 @@ func NewRecordFlows(
 	p port.Set,
 	c Core,
 	s State,
-	calls appsession.Session,
 ) RecordFlows {
-	folders := ancestry.NewChangeFolders(p.FolderReader, c.Worktrees, refusal.NewLocks(s.Lock))
-	refs := ancestry.NewBaseRefs(calls, folders, c.Status)
 	return RecordFlows{
 		Review: review.New(wirereview.NewDeps(wirereview.Ports{
 			Reader:  p.ReviewReader,
@@ -44,7 +38,6 @@ func NewRecordFlows(
 			Avatars: c.forge.ReviewAvatars(),
 			Clock:   p.Clock,
 			Names:   p.Names,
-			Files:   wirereview.NewFiles(calls, refs, c.Sides),
 		})),
 		Discard: discard.New(wirediscard.NewDeps(wirediscard.Ports{
 			Folders:    p.FolderEditor,

@@ -20,7 +20,6 @@ type reviewService struct {
 	avatars port.Avatars
 	clock   port.Clock
 	minter  port.Minter
-	files   port.Files
 }
 
 func New(deps port.Deps) Service {
@@ -31,7 +30,6 @@ func New(deps port.Deps) Service {
 		avatars: deps.Avatars,
 		clock:   deps.Clock,
 		minter:  deps.Minter,
-		files:   deps.Files,
 	}
 }
 
@@ -63,7 +61,7 @@ func (s *reviewService) Post(
 	if err != nil {
 		return discussion.Thread{}, err
 	}
-	opened := s.anchored(s.opened(placed, in))
+	opened := s.opened(placed, in)
 	thread, err = record.Modify(s.records, record.ThreadKey(owner, opened.ID), func(
 		current *discussion.Thread,
 	) (
