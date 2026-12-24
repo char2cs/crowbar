@@ -19,6 +19,7 @@ const (
 	prefixTree        = "tree:"
 	prefixTab         = "tab:"
 	prefixToast       = "toast:"
+	prefixSaid        = "toast-said:"
 	prefixField       = "modal-field:"
 	prefixRowActivity = "tree-activity:"
 )
@@ -43,6 +44,7 @@ func (s State) Listing() (elements []observe.Element) {
 	}
 	for index, toast := range s.Toasts {
 		elements = append(elements, element(prefixToast+strconv.Itoa(index), toast.Text, []string{toast.Kind}))
+		elements = append(elements, element(prefixSaid+toast.Text, toast.Text, []string{toast.Kind}))
 	}
 	if s.Modal != nil {
 		elements = append(elements, element(idModal, s.Modal.Name, nil))

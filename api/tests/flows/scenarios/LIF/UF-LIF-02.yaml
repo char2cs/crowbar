@@ -10,4 +10,4 @@ when:
   - fault: {kind: kill9}
   - clock.advance: 30s
 then:
-  - shell: {id: "toast:0", text: Backend connection restored., deadline: 60s}
+  - shell: {id: "toast-said:Backend connection restored.", deadline: 60s}
