@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use gpui::{AnyElement, App, Context, IntoElement, Window, px};
 use sidebar::{ProjectId, RowId};
 use ui::Motion;
@@ -36,13 +38,7 @@ impl Sidebar {
         let wanted = self.follow_arrival(project, time, cx);
         let held = self.lists.folds.closing(time.0, time.1);
         let shown = self.shown_rows(project, held)?;
-        let mut regions: Vec<Region> = self
-            .lists
-            .folds
-            .running(time)
-            .filter_map(|running| Region::of(&shown, running))
-            .collect();
-        regions.sort_by_key(|region| region.first);
+        let regions = self.regions(&shown, time);
         let extents = Extents::Uniform {
             pitch: ROW_PITCH,
             count: shown.lines(),
@@ -62,6 +58,19 @@ impl Sidebar {
             return Some(rows.into_any_element());
         };
         Some(self.revealing(rows, project, line).into_any_element())
+    }
+
+    fn regions(
+        &self,
+        shown: &ShownRows,
+        time: (Instant, Motion),
+    ) -> Vec<Region> {
+        let running = self.lists.folds.running(time);
+        let mut regions: Vec<Region> = running
+            .filter_map(|running| Region::of(shown, running))
+            .collect();
+        regions.sort_by_key(|region| region.first);
+        regions
     }
 
     fn revealing(
