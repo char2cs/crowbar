@@ -1,5 +1,5 @@
-WORKING full checks and review
-2026-12-24T19:06:51Z
+WORKING final checks on the last commit
+2026-12-24T19:21:49Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -21,5 +21,6 @@ WORKING full checks and review
 | 16 footer after worktree removal | S3 | desktop shell keeps draft on a removed folder | - | - | open: app/desktop |
 | H1 queued prompt stuck after late busy answer | S2 | busy reply after the turn-end row | f603cbb65, 043eeb4eb | chat-outbox | fixed |
 | H2 highlight/sub/sup/kbd text cannot be sent | S2 | no markdown writer without MDX | 566e3aa18 | chat-composer-plugins | fixed |
+| R1 locked explorer unlocked when the lock gives no reason (review) | S3 | truthiness test on the reason | 763b44a16 | file-explorer-tree | fixed |
 | L1 app names git concepts (lead note) | - | two icon tables, git names | e2953f473 | existing tests | done |
 | L2 source-rule findings in today's fixes | - | - | e0c15a40e | - | done |
