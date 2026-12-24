@@ -1,5 +1,6 @@
-FINISHED b13e62ea66
-2026-12-24 19:42 UTC
+WORKING 2h run on ext-join c9ed74281d: started 19:50 UTC, expected end 21:50 UTC
+2026-12-24 19:52 UTC
+## Final answer of the 60 min run (on b13e62ea66); page-cache proof and disk questions of the 19:15 lead note still being worked
 Verdict: no memory leak found. The live Go heap does not grow with operations; resident memory rises only a few MiB, outside the live heap. No code changed, claude/ext-lk not pushed.
 
 ## Run
