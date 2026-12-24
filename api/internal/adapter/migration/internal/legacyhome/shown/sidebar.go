@@ -17,6 +17,8 @@ type sidebar struct {
 	records    map[string]legacy.ChatRecord
 	homes      map[string]string
 	owned      map[string]string
+	checkouts  map[string]legacy.Workspace
+	hung       map[string]string
 }
 
 func Arrange(
@@ -24,8 +26,9 @@ func Arrange(
 	records []legacy.ChatRecord,
 	owned map[string]string,
 ) {
-	placeRepos(facts)
+	placeUnmoved(facts)
 	s := index(facts, records, owned)
+	s.cutLoops()
 	s.settle()
 	s.placeBranches()
 	s.foldFolders()
@@ -33,7 +36,7 @@ func Arrange(
 	s.rank()
 }
 
-func placeRepos(
+func placeUnmoved(
 	facts *snapshot.Home,
 ) {
 	placed := map[string]bool{}
@@ -43,6 +46,11 @@ func placeRepos(
 	for _, r := range facts.Repos {
 		if !placed[r.ID] {
 			facts.Nodes = append(facts.Nodes, tree.Node{ID: r.ID, Kind: tree.KindRepo})
+		}
+	}
+	for _, f := range facts.Folders {
+		if !placed[f.ID] {
+			facts.Nodes = append(facts.Nodes, tree.Node{ID: f.ID, Kind: tree.KindFolder, ParentID: f.RepositoryID})
 		}
 	}
 }
@@ -63,6 +71,8 @@ func index(
 		records:    map[string]legacy.ChatRecord{},
 		homes:      map[string]string{},
 		owned:      owned,
+		checkouts:  map[string]legacy.Workspace{},
+		hung:       map[string]string{},
 	}
 	for i := range facts.Nodes {
 		s.nodes[facts.Nodes[i].ID] = &facts.Nodes[i]
@@ -80,6 +90,7 @@ func index(
 		s.records[r.ID] = r
 	}
 	s.indexWorkspaces(facts.Workspaces)
+	s.indexCheckouts()
 	return s
 }
 
@@ -107,7 +118,7 @@ func (s sidebar) above(
 	parent string,
 ) {
 	if c, known := s.chats[id]; known {
-		if c.Placement.ParentID != "" {
+		if s.known(c.Placement.ParentID) {
 			return c.Placement.ParentID
 		}
 		return c.Workspace

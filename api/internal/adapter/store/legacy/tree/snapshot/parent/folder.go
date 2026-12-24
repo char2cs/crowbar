@@ -53,7 +53,7 @@ func (p Folder) Flattened(
 	order int,
 ) {
 	above, order := p.beside(p.nodes[id].ParentID)
-	return p.Parents.Of(tree.Node{ParentID: above}, space), order
+	return p.Parents.Of(tree.Node{ParentID: above}, space), max(order, p.nodes[id].Order)
 }
 
 func (p Folder) beside(

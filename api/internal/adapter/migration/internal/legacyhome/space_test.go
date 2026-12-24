@@ -270,7 +270,7 @@ func TestLegacySpaceSource_ReadsTheNodesAndFoldersOfAHomeOlderThanTheTree(t *tes
 	snap, err := NewSpace().Snapshot(t.Context(), h)
 
 	require.NoError(t, err)
-	assert.Equal(t, []tree.Node{{ID: "c1", Kind: tree.KindChat, ParentID: "f1", Order: 2}}, snap.Home.Nodes)
+	assert.Equal(t, []tree.Node{{ID: "c1", Kind: tree.KindChat, ParentID: "f1", Order: 2}, {ID: "f1", Kind: tree.KindFolder}}, snap.Home.Nodes)
 	assert.Equal(t, []tree.Folder{{ID: "f1", Name: "Ideas"}}, snap.Home.Folders)
 }
 
@@ -353,4 +353,34 @@ func TestImplyPlaces_AWorktreeNeverEndsUpInsideItself(t *testing.T) {
 			}, facts.Nodes)
 		})
 	}
+}
+
+func TestImplyPlaces_AChatWithNoWorkspaceUnderAMissingRowGoesToItsProject(t *testing.T) {
+	facts := snapshot.Home{
+		Workspaces: []legacy.Workspace{{ID: "home1", ProjectID: "p1", Kind: legacy.KindHome}},
+		Chats:      []tree.Chat{{ID: "loose", Placement: tree.Placement{ParentID: "gone"}}},
+	}
+
+	implyPlaces(&facts, nil, map[string]string{"loose": "p1"})
+
+	assert.Equal(t, []tree.Chat{{ID: "loose", Workspace: "home1"}}, facts.Chats)
+}
+
+func TestImplyPlaces_AWorktreeFiledUnderAThreadOfItsOwnForkStaysAtItsRepository(t *testing.T) {
+	facts := snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "source", RepositoryID: "r1"},
+			{ID: "fork", RepositoryID: "r1", ParentID: "source", Status: legacy.StatusLocked},
+		},
+		Chats: []tree.Chat{
+			{ID: "source-owner", Workspace: "source", Placement: tree.Placement{ParentID: "beside"}},
+			{ID: "beside", Workspace: "source", Placement: tree.Placement{ParentID: "of-fork"}},
+			{ID: "of-fork", Workspace: "fork", Placement: tree.Placement{ParentID: "gone"}},
+		},
+	}
+	records := []legacy.ChatRecord{{ID: "source-owner", WorkspaceRef: "source", IsWorkspaceOwner: true}}
+
+	implyPlaces(&facts, records, nil)
+
+	assert.Contains(t, facts.Nodes, tree.Node{ID: "source", Kind: tree.KindWorkspace, ParentID: "r1", Order: 1})
 }
