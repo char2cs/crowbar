@@ -42,3 +42,9 @@ Lead note (22:48 UTC): 04109ff30a is joined (63e3de8b3f), no regression. The rev
 Failing tests first, tsc, eslint, knip, ts rules, the draft and layout tests, push, line 1 with your honest time. If point 1 needs more than this, push point 2 first and say what is in the way.
 
 Lead note (22:51 UTC): NOT finished. The note above this one (22:48) is open and first now: (1) the next new-thread composer of a folder takes that folder's unsent draft, on web and desktop by one rule; (2) lock the draft editor while a pop-out's send is pending. Due 23:04 UTC, no full gates after it, push and set line 1 to WORKING now. Before you go into any wait, always read the last notes of LEAD.md first: a note that came while you worked is not a CHANGE for your wait loop.
+
+Lead note (23:01 UTC): 278c173a14 is reviewed: the normal flow is right. Two things to put in with point 2, due 23:14 UTC:
+(a) useDraftPendingStore is a second copy of useDraftSendingStore. Keep ONE store that says "this draft is being sent": true from the press until posted() answered, cleared on acceptance and on refusal, also when something throws. draftIdFor, the locked editor of point 2 and the pop-out path all read that one.
+(b) With a fixed id the auto-open claim of the footer (footer-values.ts claimAutoOpen) survives closing the composer: the list opened by itself for every new composer before, now only once per folder and session. Release the claim when the composer closes (not when its pane only moves), so each newly opened composer behaves as on develop. Picks, files and text staying is right.
+Not needed: two browser tabs at one place share the text, as every thread's composer does today. A reload while the start is still unanswered may show the text again: accepted, losing it would be worse. The desktop shell's own id fault is with JC, do not touch app/desktop.
+Failing tests first. Push, short report, then wait for COMMIT; read the last note of LEAD.md before each wait.
