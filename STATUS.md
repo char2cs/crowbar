@@ -1,5 +1,5 @@
 WORKING THR-20 patch check, then full rehearsal on newest ext-join at 21:15
-2026-12-24T21:01:20Z
+2026-12-24T21:04:09Z
 
 
 | stage | check | commit | passed | failed | skipped | duration |
@@ -104,4 +104,36 @@ index 4106bee312..8a7f6b4057 100644
  	remaining := b.Spec.Threads - tally.Of(b.World).Threads
  	if remaining < 0 {
  		return fmt.Errorf("corpus: %d threads requested, the shapes need %d: %w",
+```
+
+## UF-THR-20 patch (lead accepted the approach), proven in a throwaway copy of ext-join 726b5826b3, NOT pushed
+- 20 of 20 alone (2-4 s each), 5 of 5 beside shard 4 of 4. THR-20 only.
+```diff
+diff --git a/api/tests/flows/scenarios/THR/UF-THR-20.yaml b/api/tests/flows/scenarios/THR/UF-THR-20.yaml
+index 05108f0ae4..810e7ec889 100644
+--- a/api/tests/flows/scenarios/THR/UF-THR-20.yaml
++++ b/api/tests/flows/scenarios/THR/UF-THR-20.yaml
+@@ -31,8 +31,20 @@ when:
+         text: hello
+         clientRequestId: 7a110000-0000-4000-8000-b00000000020
+       expect: {status: 200}
+-  - wait-for: {event: chat, deadline: 30s, match: {/data/id: 7a110000-0000-4000-8000-000000000020, /data/working: false, /data/title: hello}}
+-    versions: {v1: {wait-for: {event: entity, scope: "space:${space.main.id}", deadline: 30s, match: {/kind: thread, /id: 7a110000-0000-4000-8000-000000000020, /data/state: ready, /data/title: hello}}}}
++  - get-until:
++      action: thread.row.list
++      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000020, before: 1000, bytes: 262144}
++      deadline: 30s
++      ordered:
++        /rows:
++          - kind: turn_started
++            body: {requestId: 7a110000-0000-4000-8000-b00000000020}
++          - kind: turn_failed
++  - get-until:
++      action: home.thread.get
++      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000020}
++      deadline: 30s
++      expect: {working: false}
+   - get:
+       action: home.thread.get
+       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000020}
 ```
