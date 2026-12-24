@@ -1,5 +1,5 @@
-WORKING shard 0 hang (lead 22:37): deterministic test for the vfork/dup3 theory
-2026-12-24 22:40 UTC
+WORKING shard 0 hang PROVEN and fixed in the test disk (claude/ext-jc 6d40e0fb6); waiting for "COMMIT <hash>"
+2026-12-24 22:48 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -99,3 +99,13 @@ Build readout and the room the sidebar keeps for it now grow with the size (lead
 Done, pushed 113638d18 (22:13): one row under the folder, "Crowbar cannot read this folder. / It may have been moved or deleted.", gone once it can be read. Store 622, sidebarview 610, app 1116 tests pass; clippy clean; check-standards clean on touched files. Seen in the app under Xvfb: chmod 000 then 755 on an open subfolder. The new tests could not be run red first for the view part (a new enum variant does not compile until every match handles it). The earlier "OPEN: a subfolder keeps its old rows" notes above are closed by this.
 
 Review of 113638d185 (lead 22:20), both fixed and pushed: a folder first opened while unreadable gets the same row; reading a folder again also reads the marked folders inside it, and unfolding a marked folder reads it. Tests first (the two loader tests failed before the fix; the unfold check is part of an existing test and was not run red on its own). Store 626 tests, clippy, check-standards on touched files clean. Not seen again in the app.
+
+## Shard 0 hang: report (lead 22:37)
+
+PROVEN, fixed, pushed 6d40e0fb6. Test code only.
+
+- Mechanism: the process that serves the FUSE mount starts a child with vfork. While setting up descriptors the child dup3s over a number that is open on the mount, which sends a synchronous FUSE_FLUSH before exec. A garbage-collection stop-the-world then waits for the thread stuck in vfork, the goroutines that would answer the flush are stopped, and neither moves. The test binary cannot end itself at the 10 minute limit for the same reason.
+- Test: TestSlowFSNeverStallsAStartThatMovesADescriptor (fault/slow/fs_test.go). A child test process mounts, holds a mount file on the number ForkExec will dup3 onto, runs GC continuously and starts 200 children. Without the fix it stalled in both runs where it ran (killed at 60s, FLUSH the stuck request); with it, 2s, 20 of 20 under -race. A guard aborts the connection and lazy-unmounts, so it cannot hang the suite. No sleeps.
+- Fix (a): delayedNode.Open and Create return FOPEN_NOFLUSH, so closing needs no answer from the mount. No test measures flushing. The mountSlow cleanup lazy-unmounts when Unmount says busy, and still fails.
+- What is and is not shown: this is a certain way for that package to hang, and fault/slow is in shard 0. It does not show which descriptor layout CI hit; the lead's 20:11 finding was slow.test as the only test program still alive, which fits.
+- Not covered: a killed test process still leaves a dead mount (nothing runs its cleanup). The flows with a slow disk use the same mount, so they get the same fix; they were not rerun.
