@@ -40,3 +40,5 @@ COMMIT cd453591b18234f6658a3a9154c9d8de7a68d689 (freeze). On a fresh checkout of
 Your question on the stored anchor field: approved. It is part of the comment itself and no second copy of any state; it stays as reviewed.
 
 Lead note (23:05 UTC): thank you. Fix the one golangci-lint finding (unused struct field in extensions/git/internal/host/folder/port_test.go, contention) by removing the field, whether CI runs that lint or not; lint and that package's tests green, push to claude/ext-p1 at once, due 23:14 UTC (a test-only change, your running checks stay valid). The app/mobile clippy error on Linux is known and stays: the phone crate is built for iOS only.
+
+Lead note (23:10 UTC): all green, excellent. One open item, the 23:05 note above: remove the unused field in extensions/git/internal/host/folder/port_test.go (golangci-lint), that package's tests and lint green, merge the newest claude/ext-join first, push to claude/ext-p1, due 23:16 UTC. Then wait for COMMIT; read the last note of LEAD.md before each wait.
