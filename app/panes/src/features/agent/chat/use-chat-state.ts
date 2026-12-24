@@ -52,15 +52,15 @@ export function useChatDraft(props: AgentChatViewProps) {
   const history = usePromptHistory(readPrompts)
   const catalogActive = active && visible
   const composer = useComposerDraft({ wsId, chatId, providerId, catalogActive, history })
-  const { load, setError } = composer
+  const { editInstead, setError } = composer
   const { reset: resetHistory } = history
   const editPrompt = useCallback(
     (text: string) => {
-      load(text)
+      editInstead(text)
       setError('')
       resetHistory()
     },
-    [load, setError, resetHistory],
+    [editInstead, setError, resetHistory],
   )
   const acceptsDuring =
     providers.find((candidate) => candidate.id === providerId)?.promptAcceptsDuring ?? NO_MOMENTS

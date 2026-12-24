@@ -6,6 +6,7 @@ import {
   loadPromptStashes,
   stashPrompt,
 } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 
 const stored = () => loadPromptStashes('w1', 'c1').map((stash) => stash.markdown)
 
@@ -55,5 +56,44 @@ describe('useComposerDraft — stashed prompts', () => {
     act(() => result.current.restoreStash(older))
 
     expect(stored()).toEqual(['the failed prompt'])
+  })
+})
+
+describe('useComposerDraft — taking a prompt in to edit', () => {
+  function composing(typed: string) {
+    const rendered = renderComposer()
+    let text = typed
+    const handle: Partial<ChatMarkdownEditorHandle> = {
+      getMarkdown: () => text,
+      setMarkdown: (next) => {
+        text = next
+      },
+      appendMarkdown: (next) => {
+        text = `${text}\n\n${next}`
+      },
+    }
+    rendered.result.current.editorRef.current = handle as ChatMarkdownEditorHandle
+    return { ...rendered, shown: () => text }
+  }
+
+  it.each([
+    { name: 'an empty composer takes it and stashes nothing', typed: '', kept: [] },
+    { name: 'text already typed moves to the stash', typed: 'half typed', kept: ['half typed'] },
+  ])('$name', ({ typed, kept }) => {
+    const { result, shown } = composing(typed)
+
+    act(() => result.current.editInstead('the queued one'))
+
+    expect(shown()).toBe('the queued one')
+    expect(stored()).toEqual(kept)
+  })
+
+  it('keeps both in the composer when the typed text cannot be stashed', () => {
+    const long = 'x'.repeat(70 * 1024)
+    const { result, shown } = composing(long)
+
+    act(() => result.current.editInstead('the queued one'))
+
+    expect(shown()).toBe(`${long}\n\nthe queued one`)
   })
 })
