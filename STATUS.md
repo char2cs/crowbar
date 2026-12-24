@@ -1,5 +1,5 @@
-WORKING terminals: (1) restore after restart pushed; note: like develop the session row is written on detach, flush, suspend and shutdown, NOT at creation; checks, unused methods and user flow next
-2026-12-24T23:26Z
+WORKING terminals restored at engine start (498126255 pushed); the user flow is NOT written; like develop, a session row is not written at creation
+2026-12-24T23:29Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -50,3 +50,13 @@ Freeze checks on a fresh checkout of cd453591b1:
 | phone web pages, frontend-checks: prettier, eslint, baselines, knip, tsc, build, budget 567755/570000, react-doctor | pass |
 
 No Linux job builds the phone crate (ios-checks is macOS), so the crate was checked with its Makefile targets. Panes coverage is unit WB's.
+
+Lead note 23:15 (terminals), pushed at 498126255, 23:29:
+- Cause: nothing called Engine.RestorePersisted outside tests. New step "terminals" after "migrate" and before "app", context.WithoutCancel, a failure is a warning. After "migrate" rather than before as on develop, because legacy terminal sessions are imported during that step here.
+- A session whose thread or Space is gone is dropped (row and scrollback).
+- (1) internal/internal/engine/terminals_test.go: start, a Space terminal and a thread terminal, stop, start again: both listed under their ids. Red before the fix. Attach, scrollback and directory are not checked there; the engine's restore tests cover them.
+- (2) Not tested. The row is written on detach, the periodic flush (when the screen changed), suspend, restore and shutdown, not at creation; develop does the same. A terminal killed before any of those is lost. Nothing new built for it: tell me if you want the row at creation.
+- (3) dropped: engine test with an owner that is gone. (4) cap and (5) restored count: the existing RestorePersisted code and its cap tests; the log line is not asserted.
+- User flow (UF-WRK): not written. "Typed text goes to the terminal, never to a chat" needs the desktop shell surface, which I have not run here.
+- Unused methods: KillForThread, ListSessions (now in export_test.go) and IsCommand removed with what only they used; develop calls none of them.
+- Checked: go vet, race tests of the touched packages, golangci-lint on them, rabbyte comments, check-standards on the touched files.
