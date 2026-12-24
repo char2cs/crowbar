@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/fault/internal/testkit"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
@@ -41,7 +43,7 @@ func serveArm(
 	heard *map[string]any,
 ) string {
 	t.Helper()
-	socket := filepath.Join(t.TempDir(), "e.sock")
+	socket := filepath.Join(flowskit.ShortDir(t), "e.sock")
 	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", socket)
 	require.NoError(t, err)
 	server := httptest.NewUnstartedServer(armHandler(t, status, heard))
