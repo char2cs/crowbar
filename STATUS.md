@@ -1,5 +1,5 @@
-WORKING full gates on 0afee2172 (both lead items pushed)
-2026-12-24 22:07 UTC
+WORKING lead 21:58 faults 1 and 2 (draft files/pick/footer, terminal text); later than 22:15, expected 22:30
+2026-12-24 22:10 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -46,3 +46,5 @@ The two review findings above: fix 1 now? keep new windows on macOS?
 1. Draft hand-over: fixed and pushed, e021d87e2. Failing test first (draft-thread.test.ts); 637 web tests of layout, chat pane and new-thread footer, tsc, eslint, prettier, rule check on the touched files pass. Not seen again in the app.
 3 and 4: left as said.
 2. New windows: pushed, 0afee2172. macOS: wry tells the handler nothing about a click and turning the WKWebView preference off needs a new dependency, so the handler is registered on Linux only: on macOS a new-window link still does nothing, as before. Linux: one tab per press (mouse, Enter or space), none without one. Tests, clippy and rule check on the touched files pass; not seen again in the app. macOS build of this cfg not type checked.
+
+Full gates passed on 0afee2172 (fmt, workspace clippy, tests, machete, GUI tests); FINISHED is held back for the two faults of the 21:58 note.
