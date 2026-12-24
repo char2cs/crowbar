@@ -144,7 +144,13 @@ mod tests {
         ));
         let back = ask(Ok("back".into()));
         let released = ShellRequest::SaveAbandoned(pane.clone());
-        assert_eq!(back.last(), Some(&released), "found again");
+        assert!(
+            matches!(
+                &back[..],
+                [ShellRequest::Document(DocumentRequest::DiskRead { .. }), last] if *last == released
+            ),
+            "found again: {back:?}"
+        );
     }
 
     #[test]
