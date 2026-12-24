@@ -49,3 +49,10 @@ Lead note (21:18 UTC), FIRST: GitHub's frontend-checks fail on 3a43f7e47d: "boot
 Then: Review's "Leave a comment" heading does not grow with the UI font size (seen on the Mac at 24). Unit MD now owns app/panes/src/features/editor/markdown/rule.
 
 Lead note (21:22 UTC), after the bundle size: GitHub web-tests (3) on 3a43f7e47d, 1 of 3459 fails: src/__tests__/routes/_shell/index.test.ts "_shell/index beforeLoad sends an install with no host to the add-host screen": TypeError: Cannot read properties of null (reading 'options'). Find the cause (order dependent? P1's first-Space change in the same route?) and fix it at its owner.
+
+Lead note (21:44 UTC): e31cac4946 is joined, very good. More for you, base claude/ext-join 06f33dd5bd, line 1 "WORKING round 3":
+1. Bundle on the newest join: GitHub measured 584179 on 3037a95ae9, without your change (P1's d02f73b851 lets the chat list open Settings and start a thread). Measure now; if it is above 568000 load what is not needed at start later, as you did with the list. Report the number.
+2. Review's "Leave a comment" heading does not grow with the UI font size (seen on the Mac at 24). Check the neighbouring headings in Review and the git extension's UI too.
+3. tools/scripts/check-ts-rules.sh over app/panes/src and extensions/git/ui/src: clear every finding, also those of others (mobile-shell.tsx function length, components/layout/draft), except features/editor/markdown/rule (unit MD does those).
+4. "Possible blank phone IDE screen" from your review: reproduce it at phone size; fix it if real, else say why not.
+Due 22:05 UTC, small pushes. Then the COMMIT note.
