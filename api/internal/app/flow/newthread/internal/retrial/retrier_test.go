@@ -465,64 +465,6 @@ func TestStart_AClosedOperationThatDidNotSucceedStartsNothing(t *testing.T) {
 	}
 }
 
-func lapsed(
-	d delivery,
-) {
-	d.operations.op.State = domainoperation.Lapsed
-}
-
-func broke(
-	d delivery,
-) {
-	d.operations.op.State = domainoperation.Failed
-}
-
-type readyOperation struct {
-	name    string
-	folder  string
-	stop    func(d delivery)
-	deliver func(t *testing.T, d delivery)
-}
-
-func (c readyOperation) check(
-	t *testing.T,
-) {
-	d := newDelivery(t, 0)
-	d.threads.during = func() { c.stop(d) }
-	_, err := d.create.Create(t.Context(), createRequest(inFolder(c.folder)))
-	require.NoError(t, err)
-	c.deliver(t, d)
-	require.Equal(t, "ready", d.threads.record.State)
-	require.NotEqual(t, domainoperation.Succeeded, d.operations.op.State)
-
-	got, err := d.again(t)
-
-	require.NoError(t, err)
-	assert.Equal(t, "ready", got.State)
-	assert.Equal(t, []string{"hello"}, d.threads.delivered)
-	assert.Equal(t, domainoperation.Succeeded, d.operations.op.State)
-}
-
-func provisioned(
-	t *testing.T,
-	d delivery,
-) {
-	t.Helper()
-	require.NoError(t, d.provision.Run(t.Context(), createRequest(inFolder(gitFolder))))
-}
-
-func TestRetry_AStartedThreadOnlyFinishesItsOperation(t *testing.T) {
-	tests := []readyOperation{
-		{name: "lapsed while delivering at once", folder: userDir, stop: lapsed, deliver: createAtOnce},
-		{name: "failed while delivering at once", folder: userDir, stop: broke, deliver: createAtOnce},
-		{name: "lapsed while delivering after provisioning", folder: gitFolder, stop: lapsed, deliver: provisioned},
-		{name: "failed while delivering after provisioning", folder: gitFolder, stop: broke, deliver: provisioned},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, tt.check)
-	}
-}
-
 type declaredExtensions struct{}
 
 func (declaredExtensions) DeclaresFooter(

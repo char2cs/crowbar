@@ -93,3 +93,50 @@ func placeThread(
 	require.NoError(t, err)
 	return layout
 }
+
+type returnedFolderCase struct {
+	name      string
+	forThread thread.ID
+	state     domainfolder.State
+	submits   bool
+}
+
+func (c returnedFolderCase) check(t *testing.T) {
+	t.Parallel()
+	owned := request.Footer{Ext: gitExt, Submit: submitID, Values: json.RawMessage(`{"where":"new"}`)}
+	rig := newRetryRig(t, []request.Footer{owned}, succeeded(owned))
+	drawn := ownedFolder(t, drawnID, gitFolder, "drawn-key", c.state)
+	drawn = domainfolder.Restore(drawn, domainfolder.ExtensionOwner(gitExt), c.forThread)
+	rig.tree = insertFolder(t, rig.tree, drawn, 1)
+	placed, err := rig.tree.InsertThread(threadID, domainfolder.Placement{Folder: drawnID}, 0)
+	require.NoError(t, err)
+	rig.tree = placed
+	rig.placeFolder = drawnID
+
+	_, err = rig.retry(gitExt, nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, []input.Launch{{Space: spaceID, Thread: threadID, Folder: drawnID}}, rig.starts)
+	if !c.submits {
+		assert.Empty(t, rig.calls)
+		return
+	}
+	require.Len(t, rig.calls, 1)
+	assert.Equal(t, idempotency.AttemptKey(threadID, 2), rig.calls[0].Key)
+	assert.JSONEq(t, `{"where":"new"}`, string(rig.calls[0].Values))
+	assert.Empty(t, rig.pulls)
+}
+
+func TestRetryDrive_AnOwnerIsSubmittedAgainOnlyWhenTheFolderItReturnedFailed(t *testing.T) {
+	t.Parallel()
+	busy := domainfolder.Busy(threadID)
+	tests := []returnedFolderCase{
+		{name: "a failed folder made for the thread", forThread: threadID, state: domainfolder.Failed("boom"), submits: true},
+		{name: "a failed folder the owner already held", state: domainfolder.Failed("boom"), submits: true},
+		{name: "a ready folder", forThread: threadID, state: domainfolder.Ready()},
+		{name: "a folder busy on the operation", forThread: threadID, state: busy},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}
