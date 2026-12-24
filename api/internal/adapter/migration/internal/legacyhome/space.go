@@ -4,14 +4,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 
 	gormdb "gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome/placementlog"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/ownership"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot/classifier"
@@ -23,6 +26,7 @@ const (
 	WorkspaceDBFile = "workspace.db"
 	chatEventsFile  = "agent_chat.db"
 	treeEventsFile  = "tree.db"
+	nodeEventsFile  = "node.db"
 )
 
 type space struct {
@@ -70,16 +74,63 @@ func readLegacySnapshot(
 		snapshot.Snapshot,
 		error,
 	) {
-		events := placementlog.NewEvent(
-			filepath.Join(h.Events(), chatEventsFile),
-			filepath.Join(h.Events(), treeEventsFile),
-		)
-		read, err := readHome(ctx, newRecords(view, workspaces), events)
-		if err != nil {
-			return snapshot.Snapshot{}, err
-		}
-		return classifier.Classify(read), nil
+		return classify(ctx, h, newRecords(view, workspaces))
 	})
+}
+
+func classify(
+	ctx context.Context,
+	h home.Home,
+	records *records,
+) (
+	snap snapshot.Snapshot,
+	err error,
+) {
+	events := placementlog.NewEvent(
+		filepath.Join(h.Events(), chatEventsFile),
+		filepath.Join(h.Events(), treeEventsFile),
+	)
+	read, err := readHome(ctx, records, events)
+	if err != nil {
+		return snapshot.Snapshot{}, err
+	}
+	if err = completeHome(ctx, h, records, events, &read); err != nil {
+		return snapshot.Snapshot{}, err
+	}
+	return classifier.Classify(read), nil
+}
+
+func completeHome(
+	ctx context.Context,
+	h home.Home,
+	older interface {
+		OlderFolders(ctx context.Context) ([]tree.Folder, error)
+	},
+	events interface {
+		Places(ctx context.Context) (map[string]tree.Placement, error)
+		Holders(ctx context.Context) (map[string]string, error)
+	},
+	facts *snapshot.Home,
+) error {
+	if err := readOlderPlacements(ctx, h, older, facts); err != nil {
+		return err
+	}
+	chats, err := readLegacyChats(ctx, h)
+	if err != nil {
+		return err
+	}
+	places, err := events.Places(ctx)
+	if err != nil {
+		return fmt.Errorf("migration: legacy places: %w", err)
+	}
+	holders, err := events.Holders(ctx)
+	if err != nil {
+		return fmt.Errorf("migration: legacy holders: %w", err)
+	}
+	keepUnread(chats, places, facts)
+	placeChatsByNodes(facts)
+	implyPlaces(facts, chats, holders)
+	return nil
 }
 
 func withLegacyDBs(
@@ -143,4 +194,245 @@ func readHome(
 		return snapshot.Home{}, fmt.Errorf("migration: legacy folders: %w", err)
 	}
 	return legacyFacts, nil
+}
+
+func keepUnread(
+	records []legacy.ChatRecord,
+	places map[string]tree.Placement,
+	facts *snapshot.Home,
+) {
+	recorded := map[string]string{}
+	for _, record := range records {
+		recorded[record.ID] = record.WorkspaceRef
+	}
+	facts.UnreadChats = slices.DeleteFunc(facts.UnreadChats, func(id string) bool {
+		workspace, known := recorded[id]
+		if known {
+			facts.Chats = append(facts.Chats, tree.Chat{ID: id, Workspace: workspace, Placement: places[id]})
+		}
+		return known
+	})
+}
+
+func implyPlaces(
+	facts *snapshot.Home,
+	records []legacy.ChatRecord,
+	holders map[string]string,
+) {
+	implyRepoParents(facts)
+	owned := ownedWorkspaces(facts, records)
+	homes, homeOf := homeSpaces(facts)
+	for i := range facts.Chats {
+		chat := &facts.Chats[i]
+		if chat.Workspace == "" && chat.Placement.ParentID == "" {
+			chat.Workspace = homeOf[holders[chat.ID]]
+		}
+		placeChat(chat, owned, homes)
+	}
+	breakLoops(facts)
+}
+
+func breakLoops(
+	facts *snapshot.Home,
+) {
+	repos := map[string]string{}
+	for _, w := range facts.Workspaces {
+		repos[w.ID] = w.RepositoryID
+	}
+	parents := parentsOf(facts)
+	for i := range facts.Nodes {
+		row := &facts.Nodes[i]
+		repo, worktree := repos[row.ID]
+		if !worktree || !insideItself(row.ID, parents) {
+			continue
+		}
+		row.ParentID, parents[row.ID] = repo, repo
+	}
+}
+
+func parentsOf(
+	facts *snapshot.Home,
+) (
+	parents map[string]string,
+) {
+	parents = map[string]string{}
+	for _, n := range facts.Nodes {
+		parents[n.ID] = n.ParentID
+	}
+	for _, c := range facts.Chats {
+		parents[c.ID] = c.Placement.ParentID
+	}
+	return parents
+}
+
+func insideItself(
+	id string,
+	parents map[string]string,
+) bool {
+	seen := map[string]bool{}
+	for at := parents[id]; at != "" && !seen[at]; at = parents[at] {
+		if at == id {
+			return true
+		}
+		seen[at] = true
+	}
+	return false
+}
+
+func placeChat(
+	chat *tree.Chat,
+	owned map[string]string,
+	homes map[string]string,
+) {
+	if workspace, owns := owned[chat.ID]; owns {
+		chat.Placement.ParentID = workspace
+		return
+	}
+	_, atHome := homes[chat.Workspace]
+	if chat.Placement.ParentID != "" || atHome {
+		return
+	}
+	chat.Placement.ParentID = chat.Workspace
+}
+
+func homeSpaces(
+	facts *snapshot.Home,
+) (
+	homes map[string]string,
+	of map[string]string,
+) {
+	homes, of = map[string]string{}, map[string]string{}
+	for _, w := range facts.Workspaces {
+		if w.Kind != legacy.KindHome {
+			continue
+		}
+		homes[w.ID] = w.ProjectID
+		of[w.ProjectID] = w.ID
+	}
+	return homes, of
+}
+
+func ownedWorkspaces(
+	facts *snapshot.Home,
+	records []legacy.ChatRecord,
+) (
+	owned map[string]string,
+) {
+	threads := ownership.NewFolderThreads(records)
+	owned = map[string]string{}
+	for _, w := range facts.Workspaces {
+		if w.Kind == legacy.KindHome || w.Status == legacy.StatusDeleted {
+			continue
+		}
+		owner, minted := threads.Of(w)
+		if minted == "" {
+			owned[owner.String()] = w.ID
+		}
+	}
+	return owned
+}
+
+func implyRepoParents(
+	facts *snapshot.Home,
+) {
+	held := map[string]int{}
+	for i, n := range facts.Nodes {
+		held[n.ID] = i
+	}
+	for _, row := range repoRows(facts) {
+		at, placed := held[row.ID]
+		if !placed {
+			facts.Nodes = append(facts.Nodes, row)
+			continue
+		}
+		if facts.Nodes[at].ParentID == "" {
+			facts.Nodes[at].ParentID = row.ParentID
+		}
+	}
+}
+
+func repoRows(
+	facts *snapshot.Home,
+) (
+	rows []tree.Node,
+) {
+	sources := map[string]string{}
+	for _, w := range facts.Workspaces {
+		if forkable(w) {
+			sources[w.ID] = w.RepositoryID
+		}
+	}
+	for _, w := range facts.Workspaces {
+		if w.Kind != legacy.KindHome && w.RepositoryID != "" {
+			rows = append(rows, tree.Node{ID: w.ID, Kind: tree.KindWorkspace, ParentID: rowParent(w, sources)})
+		}
+	}
+	for _, f := range facts.Folders {
+		if f.RepositoryID != "" {
+			rows = append(rows, tree.Node{ID: f.ID, Kind: tree.KindFolder, ParentID: f.RepositoryID})
+		}
+	}
+	return rows
+}
+
+func forkable(
+	w legacy.Workspace,
+) bool {
+	switch {
+	case w.Kind == legacy.KindHome, w.IsDefault:
+		return false
+	default:
+		return w.Status != legacy.StatusDeleted
+	}
+}
+
+func rowParent(
+	w legacy.Workspace,
+	sources map[string]string,
+) string {
+	if sources[w.ParentID] == w.RepositoryID {
+		return w.ParentID
+	}
+	return w.RepositoryID
+}
+
+func readOlderPlacements(
+	ctx context.Context,
+	h home.Home,
+	folders interface {
+		OlderFolders(ctx context.Context) ([]tree.Folder, error)
+	},
+	facts *snapshot.Home,
+) (
+	err error,
+) {
+	_, err = os.Stat(filepath.Join(h.Events(), treeEventsFile))
+	if err == nil {
+		return nil
+	}
+	if !errors.Is(err, fs.ErrNotExist) {
+		return fmt.Errorf("migration: legacy tree: %w", err)
+	}
+	if facts.Nodes, err = placementlog.ReadNodes(ctx, filepath.Join(h.Events(), nodeEventsFile)); err != nil {
+		return fmt.Errorf("migration: legacy nodes: %w", err)
+	}
+	if facts.Folders, err = folders.OlderFolders(ctx); err != nil {
+		return fmt.Errorf("migration: legacy folders: %w", err)
+	}
+	return nil
+}
+
+func placeChatsByNodes(
+	facts *snapshot.Home,
+) {
+	nodes := map[string]tree.Node{}
+	for _, n := range facts.Nodes {
+		nodes[n.ID] = n
+	}
+	for i := range facts.Chats {
+		n, placed := nodes[facts.Chats[i].ID]
+		if placed && n.Kind == tree.KindChat {
+			facts.Chats[i].Placement = tree.Placement{ParentID: n.ParentID, Order: n.Order}
+		}
+	}
 }

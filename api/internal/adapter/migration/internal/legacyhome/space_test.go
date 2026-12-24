@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -210,6 +211,145 @@ func TestReadLegacy_AFailingSourceNamesItself(t *testing.T) {
 
 			require.ErrorIs(t, err, errBroken)
 			assert.ErrorContains(t, err, name)
+		})
+	}
+}
+
+func TestImplyPlaces_GivesDevelopRowsTheParentTheirIDsImply(t *testing.T) {
+	facts := snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "home1", Kind: legacy.KindHome},
+			{ID: "main", RepositoryID: "r1", IsDefault: true},
+			{ID: "side", RepositoryID: "r1"},
+		},
+		Folders: []tree.Folder{{ID: "f1", RepositoryID: "r1"}, {ID: "f2", RepositoryID: "r1"}},
+		Nodes: []tree.Node{
+			{ID: "side", Kind: tree.KindWorkspace, Order: 4},
+			{ID: "f2", Kind: tree.KindFolder, ParentID: "f1"},
+		},
+		Chats: []tree.Chat{
+			{ID: "at-home", Workspace: "home1"},
+			{ID: "on-main", Workspace: "main", Placement: tree.Placement{Order: 2}},
+			{ID: "nested", Workspace: "main", Placement: tree.Placement{ParentID: "on-main"}},
+		},
+	}
+
+	implyPlaces(&facts, nil, nil)
+
+	assert.ElementsMatch(t, []tree.Node{
+		{ID: "main", Kind: tree.KindWorkspace, ParentID: "r1"},
+		{ID: "side", Kind: tree.KindWorkspace, ParentID: "r1", Order: 4},
+		{ID: "f1", Kind: tree.KindFolder, ParentID: "r1"},
+		{ID: "f2", Kind: tree.KindFolder, ParentID: "f1"},
+	}, facts.Nodes)
+	assert.Equal(t, []tree.Chat{
+		{ID: "at-home", Workspace: "home1"},
+		{ID: "on-main", Workspace: "main", Placement: tree.Placement{ParentID: "main", Order: 2}},
+		{ID: "nested", Workspace: "main", Placement: tree.Placement{ParentID: "on-main"}},
+	}, facts.Chats)
+}
+
+func TestKeepUnread_KeepsAChatWhoseHistoryDoesNotReplayButHasARecord(t *testing.T) {
+	facts := snapshot.Home{UnreadChats: []string{"recorded", "unknown"}}
+	records := []legacy.ChatRecord{{ID: "recorded", WorkspaceRef: "main"}}
+	places := map[string]tree.Placement{"recorded": {ParentID: "f1", Order: 3}}
+
+	keepUnread(records, places, &facts)
+
+	assert.Equal(t, []string{"unknown"}, facts.UnreadChats)
+	assert.Equal(t, []tree.Chat{{ID: "recorded", Workspace: "main", Placement: tree.Placement{ParentID: "f1", Order: 3}}}, facts.Chats)
+}
+
+func TestLegacySpaceSource_ReadsTheNodesAndFoldersOfAHomeOlderThanTheTree(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	execViewDB(t, h, projectsDDL+";CREATE TABLE folders (id TEXT, name TEXT, repo_id TEXT);INSERT INTO folders VALUES ('f1','Ideas','')")
+	writeEvent(t, filepath.Join(h.Events(), "node.db"), "c1",
+		`{"version":1,"schema_version":1,"patches":[{"op":"replace","path":"/id","value":"c1"},{"op":"replace","path":"/kind","value":"chat"},{"op":"add","path":"/parentId","value":"f1"},{"op":"replace","path":"/order","value":2}]}`)
+
+	snap, err := NewSpace().Snapshot(t.Context(), h)
+
+	require.NoError(t, err)
+	assert.Equal(t, []tree.Node{{ID: "c1", Kind: tree.KindChat, ParentID: "f1", Order: 2}}, snap.Home.Nodes)
+	assert.Equal(t, []tree.Folder{{ID: "f1", Name: "Ideas"}}, snap.Home.Folders)
+}
+
+func writeEvent(
+	t *testing.T,
+	path string,
+	aggregate string,
+	event string,
+) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), location.StoreDirMode))
+	db, err := sqlite.OpenDB(path)
+	require.NoError(t, err)
+	require.NoError(t, db.Exec("CREATE TABLE events (aggregate_id text, version integer, data blob NOT NULL, PRIMARY KEY (aggregate_id, version))").Error)
+	require.NoError(t, db.Exec("INSERT INTO events VALUES (?, 1, ?)", "events:"+aggregate, []byte(event)).Error)
+	require.NoError(t, location.Close(db))
+}
+
+func TestImplyPlaces_AWorktreeOwnerSitsInItsFolderAndAForkStaysUnderItsSource(t *testing.T) {
+	facts := snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "source", RepositoryID: "r1"},
+			{ID: "fork", RepositoryID: "r1", ParentID: "source"},
+		},
+		Nodes: []tree.Node{},
+		Chats: []tree.Chat{
+			{ID: "owner", Workspace: "fork", Placement: tree.Placement{ParentID: "source", Order: 1}},
+		},
+	}
+	records := []legacy.ChatRecord{{ID: "owner", WorkspaceRef: "fork", IsWorkspaceOwner: true}}
+
+	implyPlaces(&facts, records, nil)
+
+	assert.ElementsMatch(t, []tree.Node{
+		{ID: "source", Kind: tree.KindWorkspace, ParentID: "r1"},
+		{ID: "fork", Kind: tree.KindWorkspace, ParentID: "source"},
+	}, facts.Nodes)
+	assert.Equal(t, []tree.Chat{{ID: "owner", Workspace: "fork", Placement: tree.Placement{ParentID: "fork", Order: 1}}}, facts.Chats)
+}
+
+func TestImplyPlaces_AChatWithNoWorkspaceAtTheTopStaysInItsProject(t *testing.T) {
+	facts := snapshot.Home{
+		Workspaces: []legacy.Workspace{{ID: "home1", ProjectID: "p1", Kind: legacy.KindHome}},
+		Chats:      []tree.Chat{{ID: "loose"}},
+	}
+
+	implyPlaces(&facts, nil, map[string]string{"loose": "p1"})
+
+	assert.Equal(t, []tree.Chat{{ID: "loose", Workspace: "home1"}}, facts.Chats)
+}
+
+func TestImplyPlaces_AWorktreeNeverEndsUpInsideItself(t *testing.T) {
+	tests := []struct {
+		name  string
+		under string
+	}{
+		{"filed under the owner of its own fork", "fork-owner"},
+		{"filed under its own owner", "source-owner"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			facts := snapshot.Home{
+				Workspaces: []legacy.Workspace{
+					{ID: "source", RepositoryID: "r1"},
+					{ID: "fork", RepositoryID: "r1", ParentID: "source"},
+				},
+				Nodes: []tree.Node{{ID: "source", Kind: tree.KindWorkspace, ParentID: tt.under}},
+				Chats: []tree.Chat{{ID: "source-owner", Workspace: "source"}, {ID: "fork-owner", Workspace: "fork"}},
+			}
+			records := []legacy.ChatRecord{
+				{ID: "source-owner", WorkspaceRef: "source", IsWorkspaceOwner: true},
+				{ID: "fork-owner", WorkspaceRef: "fork", IsWorkspaceOwner: true},
+			}
+
+			implyPlaces(&facts, records, nil)
+
+			assert.ElementsMatch(t, []tree.Node{
+				{ID: "source", Kind: tree.KindWorkspace, ParentID: "r1"},
+				{ID: "fork", Kind: tree.KindWorkspace, ParentID: "source"},
+			}, facts.Nodes)
 		})
 	}
 }

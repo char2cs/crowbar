@@ -21,6 +21,8 @@ const (
 	maxNameLength     = 128
 	nameSeparator     = "\n"
 	noKeychainMessage = "no keychain on this host"
+	lockedMessage     = "the system keyring could not be opened; unlock it and try again"
+	lockedDebug       = "secret: the keychain answers but would not open"
 	invalidNameReason = "secret name must be 1 to 128 characters of letters, digits, - and _"
 	uncheckedWarning  = "secret: keychain could not be checked, a secret of the extension may remain"
 )
@@ -36,13 +38,13 @@ func (k *vault) Available() (
 	err error,
 ) {
 	_, err = k.backend.Get(probeKey)
-	if err == nil || errors.Is(err, keychain.ErrSecretMissing) {
-		return true, nil
-	}
 	if errors.Is(err, keychain.ErrNoKeychain) {
 		return false, nil
 	}
-	return false, translate("probe", err)
+	if err != nil && !errors.Is(err, keychain.ErrSecretMissing) {
+		k.log.Debug(lockedDebug, slog.String("error", err.Error()))
+	}
+	return true, nil
 }
 
 func (k *vault) Get(
@@ -140,7 +142,7 @@ func translate(
 	if errors.Is(err, keychain.ErrNoKeychain) {
 		return fault.Unavailable{Reason: noKeychainMessage}
 	}
-	return fmt.Errorf("secret: %s: %w", operation, err)
+	return fmt.Errorf("secret: %s: %w", operation, fault.Failed{Reason: lockedMessage, Cause: err})
 }
 
 func (k *vault) Purge(

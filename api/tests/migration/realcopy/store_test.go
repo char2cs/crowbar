@@ -3,6 +3,7 @@ package realcopy_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -10,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/migration/corpus/probe"
 	"github.com/char2cs/crowbar/api/tests/migration/realcopy"
 	"github.com/char2cs/crowbar/api/tests/migration/realcopy/internal/guard"
+	"github.com/char2cs/crowbar/api/tests/migration/world"
 )
 
 func TestOpenRealCopy_RefusesTheLiveHome(t *testing.T) {
@@ -43,8 +45,39 @@ func TestRealCopy_MaintainerStore(t *testing.T) {
 	require.NoError(t, err)
 	reported, err := copied.Migrate(t)
 	require.NoError(t, err)
-	require.GreaterOrEqual(t, reported.Threads+reported.Skipped, int64(copied.Before.Threads))
+	requireEveryThreadAccounted(t, copied, reported)
 	after, err := realcopy.Checksums(source)
 	require.NoError(t, err)
 	require.Equal(t, before, after)
+}
+
+func requireEveryThreadAccounted(
+	t *testing.T,
+	copied realcopy.Store,
+	reported world.ReportCounts,
+) {
+	t.Helper()
+	skipped := skippedThreads(t, copied)
+	for _, line := range skipped {
+		t.Log(line)
+		require.NotContains(t, line, "unplaced_chats", "develop reads these chats, so the upgrade has to keep them")
+	}
+	require.Equal(t, int64(copied.Before.Threads), reported.Threads+int64(len(skipped)))
+}
+
+func skippedThreads(
+	t *testing.T,
+	copied realcopy.Store,
+) (
+	lines []string,
+) {
+	t.Helper()
+	ledger, err := os.ReadFile(filepath.Join(copied.Home.MigrateDir(), "ledger.jsonl"))
+	require.NoError(t, err)
+	for line := range strings.SplitSeq(string(ledger), "\n") {
+		if strings.Contains(line, `"kind":"checkpoint"`) && strings.Contains(line, `"skipped-thread:`) {
+			lines = append(lines, line)
+		}
+	}
+	return lines
 }

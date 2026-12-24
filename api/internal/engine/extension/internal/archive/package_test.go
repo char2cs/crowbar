@@ -71,6 +71,16 @@ func TestReadPackage(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestReadPackage_AFolderIsRefusedInPlainWords(t *testing.T) {
+	folder := t.TempDir()
+
+	_, _, err := archive.ReadPackage(folder)
+
+	var rejected archive.Rejected
+	require.ErrorAs(t, err, &rejected)
+	assert.Equal(t, folder+" is a folder, not a package file", rejected.Reason)
+}
+
 type testCopyLimitedCase struct {
 	name    string
 	size    int64

@@ -9,8 +9,9 @@ import (
 )
 
 const (
-	legacyChatSchema = 2
-	chatTurnVersion  = 1
+	readerChatSchema    = 3
+	turnStateChatSchema = 1
+	wholeChatSchema     = 2
 )
 
 type Doc struct {
@@ -23,10 +24,12 @@ type Doc struct {
 func KeepChatPlacement(
 	builder *asynx.Builder[Doc],
 ) {
-	builder.WithSchemaVersion(legacyChatSchema).WithUpcaster(chatTurnVersion, dropTurnState)
+	builder.WithSchemaVersion(readerChatSchema).
+		WithUpcaster(turnStateChatSchema, keepPlacementPatches).
+		WithUpcaster(wholeChatSchema, keepPlacementPatches)
 }
 
-func dropTurnState(
+func keepPlacementPatches(
 	_ context.Context,
 	_ string,
 	patches []byte,
@@ -41,7 +44,7 @@ func dropTurnState(
 	remaining := ops[:0]
 	for _, op := range ops {
 		path, _ := op["path"].(string)
-		if !isTurnStatePath(path) {
+		if isDocPath(path) {
 			remaining = append(remaining, op)
 		}
 	}
@@ -51,11 +54,11 @@ func dropTurnState(
 	return kept, nil
 }
 
-func isTurnStatePath(
+func isDocPath(
 	path string,
 ) bool {
 	switch path {
-	case "/working", "/currentTurnStarted", "/lastActivityAt", "/asyncWork", "/ledgerCursor":
+	case "/id", "/workspaceId", "/parentId", "/order":
 		return true
 	}
 	return false

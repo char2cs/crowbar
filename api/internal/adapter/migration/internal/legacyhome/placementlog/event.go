@@ -29,6 +29,8 @@ func NewEvent(
 	Chats(ctx context.Context) (chats []tree.Chat, unread []string, err error)
 	Nodes(ctx context.Context) ([]tree.Node, error)
 	Folders(ctx context.Context) ([]tree.Folder, error)
+	Places(ctx context.Context) (map[string]tree.Placement, error)
+	Holders(ctx context.Context) (map[string]string, error)
 } {
 	return &event{
 		chats: Log[Doc]{Path: chatLogPath, Upcast: KeepChatPlacement},
@@ -43,6 +45,10 @@ func (p *event) Chats(
 	unread []string,
 	err error,
 ) {
+	places, err := p.Places(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
 	err = p.chats.Replay(ctx, func(
 		ctx context.Context,
 		id string,
@@ -57,14 +63,92 @@ func (p *event) Chats(
 			unread = append(unread, id)
 			return nil
 		}
-		chats = append(chats, tree.Chat{
-			ID:        id,
-			Workspace: doc.Workspace,
-			Placement: tree.Placement{ParentID: doc.ParentID, Order: doc.Order},
-		})
+		chats = append(chats, chatOf(id, doc, places))
 		return nil
 	})
 	return chats, unread, err
+}
+
+func chatOf(
+	id string,
+	doc Doc,
+	places map[string]tree.Placement,
+) (
+	chat tree.Chat,
+) {
+	place, held := places[id]
+	if !held {
+		place = tree.Placement{ParentID: doc.ParentID, Order: doc.Order}
+	}
+	return tree.Chat{ID: id, Workspace: doc.Workspace, Placement: place}
+}
+
+func (p *event) Places(
+	ctx context.Context,
+) (
+	places map[string]tree.Placement,
+	err error,
+) {
+	trees, err := p.trees(ctx)
+	if err != nil {
+		return nil, err
+	}
+	slices.SortStableFunc(trees, unplacedFirst)
+	places = map[string]tree.Placement{}
+	for _, t := range trees {
+		maps.Copy(places, t.Chats)
+		placeByNodes(places, t.Nodes)
+	}
+	return places, nil
+}
+
+func (p *event) Holders(
+	ctx context.Context,
+) (
+	holders map[string]string,
+	err error,
+) {
+	trees, err := p.trees(ctx)
+	if err != nil {
+		return nil, err
+	}
+	holders = map[string]string{}
+	for _, t := range trees {
+		if t.ProjectID == tree.Unplaced {
+			continue
+		}
+		for id := range t.Chats {
+			holders[id] = t.ProjectID
+		}
+	}
+	return holders, nil
+}
+
+func placeByNodes(
+	places map[string]tree.Placement,
+	nodes map[string]tree.Node,
+) {
+	for id, n := range nodes {
+		if n.Kind == tree.KindChat {
+			places[id] = tree.Placement{ParentID: n.ParentID, Order: n.Order}
+		}
+	}
+}
+
+func unplacedFirst(
+	a tree.Tree,
+	b tree.Tree,
+) int {
+	if a.ProjectID == b.ProjectID {
+		return 0
+	}
+	if a.ProjectID == tree.Unplaced {
+		return -1
+	}
+	if b.ProjectID == tree.Unplaced {
+		return 1
+	}
+	return 0
 }
 
 func (p *event) Nodes(
@@ -143,4 +227,30 @@ func compareFolders(
 	b tree.Folder,
 ) int {
 	return cmp.Compare(a.ID, b.ID)
+}
+
+func ReadNodes(
+	ctx context.Context,
+	path string,
+) (
+	nodes []tree.Node,
+	err error,
+) {
+	err = Log[tree.Node]{Path: path}.Replay(ctx, func(
+		ctx context.Context,
+		id string,
+		ax asynx.Asynx[tree.Node],
+	) error {
+		n, getErr := ax.Get(ctx, id)
+		if errors.Is(getErr, asynxModels.ErrNotFound) {
+			return nil
+		}
+		if getErr != nil {
+			return fmt.Errorf("migration: node %s: %w", id, getErr)
+		}
+		nodes = append(nodes, n)
+		return nil
+	})
+	slices.SortFunc(nodes, compareNodes)
+	return nodes, err
 }

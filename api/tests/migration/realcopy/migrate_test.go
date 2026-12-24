@@ -11,14 +11,15 @@ import (
 
 func TestRealCopy_MigrateKeepsEveryThreadAndNeverWritesTheSource(t *testing.T) {
 	t.Parallel()
-	source, _ := probe.Small(t)
+	source, counts := probe.Small(t)
 	before, err := realcopy.Checksums(source)
 	require.NoError(t, err)
 	copied, err := realcopy.Open(t.Context(), source, t.TempDir())
 	require.NoError(t, err)
 	reported, err := copied.Migrate(t)
 	require.NoError(t, err)
-	require.GreaterOrEqual(t, reported.Threads+reported.Skipped, int64(copied.Before.Threads))
+	require.Equal(t, int64(counts.Threads), reported.Threads)
+	require.Len(t, skippedThreads(t, copied), counts.Skipped)
 	after, err := realcopy.Checksums(source)
 	require.NoError(t, err)
 	require.Equal(t, before, after)

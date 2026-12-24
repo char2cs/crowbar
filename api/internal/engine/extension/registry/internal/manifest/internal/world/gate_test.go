@@ -25,6 +25,12 @@ func TestGate(t *testing.T) {
 		{"a newer world", "manifest: 1\nworld: crowbar:extension/extension@1.1.0\n", true, "world"},
 		{"an unparsable world is left to later checks", "manifest: 1\nworld: x\n", false, ""},
 		{"a document that is not yaml mapping", "manifest: [", false, "document"},
+		{"a list as a key beside a merge", "? [a]\n: 1\n<<: {manifest: 1}\n", false, "document"},
+		{"a mapping as a key beside a merge", "? {a: 1}\n: 1\n<<: {manifest: 1}\n", false, "document"},
+		{"a mapping as a key inside a merged mapping", "<<: {? {a: 1} : 1, <<: {manifest: 1}}\n", false, "document"},
+		{"an alias of a list as a key", "a: &k [b]\nb:\n  ? *k\n  : 1\n", false, "document"},
+		{"a nested list as a key", "grants:\n  process:\n    - ? [a]\n      : 1\n", false, "document"},
+		{"a merge of a plain mapping", "<<: {manifest: 1}\n", false, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, tt.run)

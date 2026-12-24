@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("? [a]\n: 1\n<<: {manifest: 1}\n")
