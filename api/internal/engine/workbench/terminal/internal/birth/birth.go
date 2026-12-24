@@ -98,16 +98,27 @@ func (b *Birth) Create(
 		b.reaps.Abandon()
 		return "", fmt.Errorf("terminal: create: %w", err)
 	}
-	b.adopt(ctx, &entry.Entry{
+	created := &entry.Entry{
 		ID:        sessionID,
 		Owner:     owner,
 		State:     entry.Live,
 		Shell:     resolved.Shell,
 		CWD:       resolved.CWD,
 		ProfileID: profileID,
-	}, s)
+	}
+	b.adopt(ctx, created, s)
+	b.save(ctx, created)
 	runStartup(s, resolved.Startup)
 	return sessionID, nil
+}
+
+func (b *Birth) save(
+	ctx context.Context,
+	ent *entry.Entry,
+) {
+	ent.Mu.Lock()
+	defer ent.Mu.Unlock()
+	b.store.SaveCreated(ctx, ent)
 }
 
 func runStartup(
@@ -169,7 +180,7 @@ func commandFailure(
 
 func (b *Birth) RestorePersisted(
 	ctx context.Context,
-	present func(context.Context, domainterminal.Owner) bool,
+	absent func(context.Context, domainterminal.Owner) bool,
 ) error {
 	rows, err := b.store.List(ctx)
 	if err != nil {
@@ -178,7 +189,7 @@ func (b *Birth) RestorePersisted(
 	slices.SortStableFunc(rows, newestFirst)
 	counts := make(map[outcome]int)
 	for _, row := range rows {
-		counts[b.restoreRow(ctx, row, present)]++
+		counts[b.restoreRow(ctx, row, absent)]++
 	}
 	if len(rows) > 0 {
 		slog.InfoContext(ctx, "terminal: restored persisted sessions",
@@ -193,10 +204,10 @@ func (b *Birth) RestorePersisted(
 func (b *Birth) restoreRow(
 	ctx context.Context,
 	row sessionrow.Row,
-	present func(context.Context, domainterminal.Owner) bool,
+	absent func(context.Context, domainterminal.Owner) bool,
 ) outcome {
 	owner := domainterminal.Owner{SpaceID: row.SpaceID, ThreadID: row.ThreadID, FolderID: row.FolderID}
-	gone := owner.Key() == "" || !present(ctx, owner)
+	gone := owner.Key() == "" || absent(ctx, owner)
 	if gone {
 		b.store.DeleteRow(ctx, row.ID)
 		b.store.DeleteScrollback(owner, row.ID)

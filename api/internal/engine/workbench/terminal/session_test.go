@@ -176,7 +176,7 @@ func TestEngine_FolderSurvivesRestart(t *testing.T) {
 	first.engine.Shutdown(context.Background())
 
 	second := newRigOn(t, first.home, first.rows, terminal.DefaultLimits())
-	require.NoError(t, second.engine.RestorePersisted(context.Background(), everyOwner))
+	require.NoError(t, second.engine.RestorePersisted(context.Background(), noOwnerAbsent))
 
 	assert.Equal(t, []domainterminal.FolderSession{{ID: id, ThreadID: "thread-1"}}, second.engine.SessionsOfFolder("folder-1"))
 }
@@ -614,7 +614,7 @@ func TestEngine_RestorePersistedRoundTrip(t *testing.T) {
 	first.engine.Shutdown(context.Background())
 
 	second := newRigOn(t, first.home, first.rows, terminal.DefaultLimits())
-	require.NoError(t, second.engine.RestorePersisted(context.Background(), everyOwner))
+	require.NoError(t, second.engine.RestorePersisted(context.Background(), noOwnerAbsent))
 
 	state, ok := second.engine.StateOf(id)
 	assert.True(t, ok)
@@ -692,7 +692,7 @@ func TestEngine_RestorePersistedRows(t *testing.T) {
 			r := newRigLimited(t, limits)
 			seedRows(t, r, tt.rows)
 
-			require.NoError(t, r.engine.RestorePersisted(context.Background(), everyOwner))
+			require.NoError(t, r.engine.RestorePersisted(context.Background(), noOwnerAbsent))
 
 			assertRestored(t, r, tt.wantRestored)
 			assertEvicted(t, r, tt.wantGone)
@@ -712,7 +712,7 @@ func TestEngine_RestoredSessionFallsBackWhenItsDirectoryIsGone(t *testing.T) {
 		State:        "suspended",
 		LastActiveAt: r.clock.Now(),
 	}, "")
-	require.NoError(t, r.engine.RestorePersisted(context.Background(), everyOwner))
+	require.NoError(t, r.engine.RestorePersisted(context.Background(), noOwnerAbsent))
 
 	conn, attached := attachTo(t, r.engine, "vanished")
 
@@ -725,7 +725,7 @@ func TestEngine_RestorePersistedReportsListFailure(t *testing.T) {
 	r := newRig(t)
 	r.rows.fail()
 
-	require.ErrorIs(t, r.engine.RestorePersisted(context.Background(), everyOwner), errStoreDown)
+	require.ErrorIs(t, r.engine.RestorePersisted(context.Background(), noOwnerAbsent), errStoreDown)
 }
 
 func TestEngine_FailedBirthReleasesTheReapTracker(t *testing.T) {
@@ -950,7 +950,7 @@ func stateOfSession(
 func TestEngine_MaintenanceFlushesLiveScreens(t *testing.T) {
 	r := newRig(t)
 	id := readyShell(t, r, threadOwner(), t.TempDir())
-	require.Nil(t, r.row(t, id))
+	require.False(t, r.hasScrollback(threadOwner(), id))
 
 	r.maintain()
 
@@ -1191,25 +1191,35 @@ func TestEngine_StoreFailuresDoNotStopSessions(t *testing.T) {
 	assert.False(t, r.engine.SessionExists(context.Background(), id))
 }
 
-func everyOwner(
+func noOwnerAbsent(
 	context.Context,
 	domainterminal.Owner,
 ) bool {
-	return true
+	return false
 }
 
 func TestEngine_RestorePersistedDropsASessionWhoseOwnerIsGone(t *testing.T) {
 	r := newRig(t)
 	seedRow(t, r, sessionrow.Row{ID: "orphan", ThreadID: "gone", SpaceID: spaceFixtureID}, "")
 
-	require.NoError(t, r.engine.RestorePersisted(context.Background(), noOwner))
+	require.NoError(t, r.engine.RestorePersisted(context.Background(), everyOwnerAbsent))
 
 	assertEvicted(t, r, []string{"orphan"})
 }
 
-func noOwner(
+func everyOwnerAbsent(
 	context.Context,
 	domainterminal.Owner,
 ) bool {
-	return false
+	return true
+}
+
+func TestEngine_ASessionIsStoredAsSoonAsItIsCreated(t *testing.T) {
+	r := newRig(t)
+
+	id := readyShell(t, r, threadOwner(), t.TempDir())
+
+	row := r.row(t, id)
+	require.NotNil(t, row)
+	assert.False(t, row.LastActiveAt.IsZero())
 }

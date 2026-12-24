@@ -170,9 +170,9 @@ func (e *Engine) CreateCommand(
 
 func (e *Engine) RestorePersisted(
 	ctx context.Context,
-	present func(context.Context, domainterminal.Owner) bool,
+	absent func(context.Context, domainterminal.Owner) bool,
 ) error {
-	return e.birth.RestorePersisted(ctx, present)
+	return e.birth.RestorePersisted(ctx, absent)
 }
 
 func (e *Engine) Kill(

@@ -3,10 +3,16 @@ package engine_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
 	"testing"
+
+	domainplace "github.com/char2cs/crowbar/api/internal/domain/folder/place"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+	"github.com/char2cs/crowbar/api/internal/internal/engine"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -99,4 +105,56 @@ func answered(
 	res, err = http.DefaultClient.Do(request)
 	require.NoError(t, err)
 	return res
+}
+
+func TestOwnerIsAbsent(t *testing.T) {
+	cases := []struct {
+		name   string
+		owner  domainterminal.Owner
+		answer error
+		absent bool
+	}{
+		{name: "a thread that is there", owner: domainterminal.Owner{ThreadID: "t1"}},
+		{name: "a thread that does not exist", owner: domainterminal.Owner{ThreadID: "t1"}, answer: problem.ErrNotFound, absent: true},
+		{name: "a thread the store cannot answer for", owner: domainterminal.Owner{ThreadID: "t1"}, answer: errStoreBusy},
+		{name: "a Space that does not exist", owner: domainterminal.Owner{SpaceID: "s1"}, answer: problem.ErrNotFound, absent: true},
+		{name: "a Space the store cannot answer for", owner: domainterminal.Owner{SpaceID: "s1"}, answer: errStoreBusy},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			absent := engine.OwnerIsAbsent(threadAnswering(tc.answer), spaceAnswering(tc.answer))
+
+			assert.Equal(t, tc.absent, absent(t.Context(), tc.owner))
+		})
+	}
+}
+
+var errStoreBusy = errors.New("database is locked")
+
+func threadAnswering(
+	answer error,
+) func(context.Context, string) (domainplace.Terminal, error) {
+	return func(
+		context.Context,
+		string,
+	) (
+		domainplace.Terminal,
+		error,
+	) {
+		return domainplace.Terminal{}, answer
+	}
+}
+
+func spaceAnswering(
+	answer error,
+) func(context.Context, string) (string, error) {
+	return func(
+		context.Context,
+		string,
+	) (
+		string,
+		error,
+	) {
+		return "", answer
+	}
 }

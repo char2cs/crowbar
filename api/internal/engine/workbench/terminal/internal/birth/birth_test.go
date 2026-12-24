@@ -389,7 +389,7 @@ func TestBirth_RestorePersisted(t *testing.T) {
 			r.seed(tt.rows)
 			r.store.listErr = tt.listErr
 
-			err := r.birth.RestorePersisted(context.Background(), everyOwner)
+			err := r.birth.RestorePersisted(context.Background(), noOwnerAbsent)
 
 			require.ErrorIs(t, err, tt.wantErr)
 			assert.ElementsMatch(t, tt.wantIDs, r.reg.IDs())
@@ -469,9 +469,9 @@ func TestBirth_Restore(t *testing.T) {
 	}
 }
 
-func everyOwner(
+func noOwnerAbsent(
 	context.Context,
 	terminal.Owner,
 ) bool {
-	return true
+	return false
 }
