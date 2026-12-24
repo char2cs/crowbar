@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 )
 
 type auditor struct {
@@ -97,6 +98,10 @@ func (m auditor) orphaned(
 	if !errors.As(cause, &failed) || !strings.Contains(failed.Message, notRepository) {
 		return false
 	}
+	result, err := m.session.Run(req.Worktree, "rev-parse", "--git-dir")
+	if err != nil || result.ExitCode == 0 {
+		return false
+	}
 	registered, err := m.registered(req.Repo, req.Worktree)
 	return err == nil && !registered
 }
@@ -116,7 +121,9 @@ func (m auditor) registered(
 		return false, err
 	}
 	for block := range strings.SplitSeq(result.Stdout, "\n\n") {
-		if strings.HasPrefix(block, "worktree "+worktree+"\n") {
+		first, _, _ := strings.Cut(block, "\n")
+		path, named := strings.CutPrefix(first, "worktree ")
+		if named && (checkout.Entry{Path: path}).At(worktree) {
 			return !strings.Contains(block, "\nprunable"), nil
 		}
 	}

@@ -194,3 +194,19 @@ func readText(
 	}
 	return string(content)
 }
+
+func TestWorkAtRiskStillBlocksWhenOnlySomethingInsideIsBroken(t *testing.T) {
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
+	f.In(f.Child(), "update-index", "--add", "--cacheinfo", "160000,1111111111111111111111111111111111111111,sub")
+	broken := filepath.Join(f.Child(), "sub")
+	if err := os.MkdirAll(broken, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(broken, ".git"), []byte("gitdir: /nowhere\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := f.Service().WorkAtRisk(audit.RiskRequest{Repo: fake.NewRepo(t).Dir(), Worktree: f.Child()})
+	if err == nil {
+		t.Fatal("a worktree git still reads was taken for leftover files")
+	}
+}
