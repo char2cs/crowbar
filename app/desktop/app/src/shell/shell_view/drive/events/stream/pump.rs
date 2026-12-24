@@ -342,15 +342,17 @@ mod tests {
         }
     }
 
+    async fn dial_turns() {
+        for _ in 0..DIAL_TURNS {
+            tokio::task::yield_now().await;
+        }
+    }
+
     fn dials(
         opened: &Opened,
         daemon: &FakeDaemon,
     ) -> usize {
-        opened.streams.block_on(async {
-            for _ in 0..DIAL_TURNS {
-                tokio::task::yield_now().await;
-            }
-        });
+        opened.streams.block_on(dial_turns());
         daemon.seen().len()
     }
 

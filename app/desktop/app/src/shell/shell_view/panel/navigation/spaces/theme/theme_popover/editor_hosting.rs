@@ -6,7 +6,7 @@ use ui::{Theme, ThemeMode};
 
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::panel::navigation::sidebar::file::file_tree_flag::refusal;
-use crate::shell::shell_view::panel::navigation::spaces::theme::space_theme::conditions_of;
+use crate::shell::shell_view::panel::navigation::spaces::theme::space_theme::tinting::conditions_of;
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_editor::ThemeEditor;
 use crate::shell::shell_view::panel::settings::font::preferences::appearance_settings::{
     MODE, mode_name,
