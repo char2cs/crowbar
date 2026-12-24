@@ -1,2 +1,2 @@
-WORKING faults 1-8 committed; GUI screenshots
-2026-12-24T15:37:42Z
+WORKING GUI verification; faults 1-8 fixed, 9 under check
+2026-12-24T15:50:39Z
