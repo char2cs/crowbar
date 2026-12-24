@@ -14,6 +14,7 @@ mod quiet;
 mod shared_text;
 
 use disk_format::DiskFormat;
+pub(crate) use disk_format::fold_breaks;
 pub(crate) use shared_text::SharedText;
 
 pub struct Document {
