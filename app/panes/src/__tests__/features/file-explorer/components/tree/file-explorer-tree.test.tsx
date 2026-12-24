@@ -1,6 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+import {
+  projectDTO,
+  putEntities,
+  resetEntities,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { stubLayout } from '@/__tests__/__mocks__/stub-layout'
 import { FileExplorerTree } from '@/features/file-explorer/components/tree/file-explorer-tree'
 import type { FileEntry } from '@/features/file-system/file-entry'
@@ -93,6 +99,19 @@ describe('FileExplorerTree keyboard', () => {
 })
 
 describe('FileExplorerTree context menu', () => {
+  it('offers no New File in a locked root that gives no reason', async () => {
+    onTestFinished(resetEntities)
+    const writeDeny = { denied: true, reason: '' }
+    putEntities('space', [projectDTO({ id: 's1', root: '/space' })])
+    putEntities('folder', [folderRecord({ id: 'f', owner: 'ext', path: '/tree', writeDeny })])
+    putEntities('thread', [threadRecord({ thread: 'ws1', folderId: 'f' })])
+
+    fireEvent.contextMenu(renderTree())
+
+    expect(await screen.findByRole('menu')).toBeInTheDocument()
+    expect(screen.queryByText('New File')).toBeNull()
+  })
+
   it('New File from the menu leaves its name input focused once the menu has closed', async () => {
     function Harness() {
       const [tree, setTree] = useState(files)
