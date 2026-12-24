@@ -14,6 +14,7 @@ const (
 	outOfCPUKind = "out of CPU time"
 	timedOutKind = "timed out"
 	summary      = "%s crashed: %s"
+	stoppedCause = "%w: %w"
 )
 
 type Error struct {
@@ -23,6 +24,10 @@ type Error struct {
 
 func (e *Error) Error() string {
 	return fmt.Sprintf(summary, e.Action, e.Cause)
+}
+
+func (e *Error) StoppedBy(cause error) {
+	e.Cause = fmt.Errorf(stoppedCause, cause, e.Cause)
 }
 
 func (e *Error) Unwrap() error {

@@ -2,6 +2,7 @@ package runtime_test
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -143,6 +144,59 @@ func TestCheck4CPUBudgetStopsRunawayGuest(t *testing.T) {
 	_, err = act(ctx, spinner, "ping", "")
 	require.Error(t, err)
 	requirePing(ctx, t, spawn(ctx, t, engine, module, benchHost()))
+}
+
+type limitStop struct {
+	name    string
+	limits  budget.Limits
+	advance func(clock *fakeClock)
+	cause   error
+	kind    string
+}
+
+func (tc limitStop) run(t *testing.T) {
+	ctx := context.Background()
+	clock := newFakeClock()
+	config := cpuConfig(sharedCache(), clock)
+	config.Limits = tc.limits
+	engine := newEngine(ctx, t, config)
+	spinner := spawn(ctx, t, engine, compileFixture(ctx, t, engine, benchFixture), benchHost())
+	go func() {
+		<-clock.created
+		tc.advance(clock)
+	}()
+
+	_, err := act(ctx, spinner, "spin", "")
+
+	var trap *crash.Error
+	require.ErrorAs(t, err, &trap)
+	require.Equal(t, tc.kind, trap.Kind())
+	require.Equal(t, "action crashed: "+tc.kind, trap.Summary())
+	require.ErrorIs(t, trap.Cause, tc.cause)
+	require.Contains(t, trap.Cause.Error(), tc.cause.Error())
+	require.Equal(t, 1, strings.Count(err.Error(), tc.cause.Error()))
+}
+
+func TestACallStoppedByALimitCrashesWithThatReason(t *testing.T) {
+	cases := []limitStop{
+		{
+			name:    "processor time",
+			limits:  budget.Limits{CPU: cpuLimit},
+			advance: func(clock *fakeClock) { clock.Advance(cpuLimit) },
+			cause:   budget.ErrCPUBudget,
+			kind:    "out of CPU time",
+		},
+		{
+			name:    "wall clock",
+			limits:  budget.Limits{Wall: cpuLimit},
+			advance: func(clock *fakeClock) { clock.AdvanceWall(cpuLimit) },
+			cause:   budget.ErrWallClock,
+			kind:    "timed out",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
 }
 
 func TestCheck4TimeBlockedInImportIsNotCharged(t *testing.T) {
