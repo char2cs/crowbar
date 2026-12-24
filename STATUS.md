@@ -1,6 +1,6 @@
-WORKING UF-TRE-15: cause proven (rows measured while the sidebar slides), 60 runs with the fix in progress
-2026-12-24T21:42:36Z
-Open: UF-TRE-15 stuck "Moving" (product, unit MV; repeat 60x when its fix is joined) and the UF-CMP-03 stash-restore step (no way for a flow to make an unsent send). Staying awake for the COMMIT note.
+FINISHED 8ac453c6ea
+2026-12-24T21:44:27Z
+Open: the UF-CMP-03 stash-restore step only (no way for a flow to make an unsent send). UF-TRE-15: 60/60 after the drag fix. Heap: nothing unbounded. Staying awake for the COMMIT note.
 
 | flow | surface | result | cause | wrong | fix |
 |---|---|---|---|---|---|
@@ -13,7 +13,7 @@ Open: UF-TRE-15 stuck "Moving" (product, unit MV; repeat 60x when its fix is joi
 | UF-EXT-08 | shell | pass | same, proven | product | edfaba914 (base) |
 | UF-CMP-03 | shell, pane | pass | flow used mod+s to stash, removed on purpose by 671093800 | flow | 8d155ce44 |
 | UF-EXT-05 | api, cli, shell | pass, both keyrings | uninstall purged secrets through an unopenable keyring | product | E3 c12e959050 (in join) |
-| UF-TRE-15 | shell | 2 faults; flow fixed, product OPEN | (1) flow posted the move the drag was already making: 403 busy. (2) product: folder left busy after the move, see line 1 | flow + product | 1d825eec2 (flow only) |
+| UF-TRE-15 | shell | 60/60, 3 at a time | (1) flow posted the move the drag was making; (2) product stuck "Moving", fixed by MV eebb04313d; (3) harness measured rows while the sidebar slid | flow, product | 8ac453c6ea |
 | UF-THR-10, 25, UF-WIN-01, 05 | shell | pass | title no longer keeps the heading mark (6913ffc188) | flow | 11837bec1b |
 | UF-CMP-03 stash restore | shell, pane | OPEN | a send the daemon refuses is recorded with Retry/Edit, not stashed; engine-error faults only the hooks socket (hook/internal/proxy/proxy.go:57), so app sends cannot be failed by a flow. Restore from + stays covered by unit tests only | flow/harness | not done |
 
@@ -47,3 +47,10 @@ Growth 40 minus 5 is +5.9 MB, all one site:
 - All 3: step 19, row of feature/b never "expanded". No `rebase` in engine.log, so no move was started: feature/a stays a ready sibling, no write of its row by a move. Shutdown screenshot shows the pointer resting on "Notes", one row below the target.
 - Conflicts: none in the three failing logs (no WARN/ERROR); passing runs keep no logs, so retries cannot be counted.
 - Likely cause, not yet proven: rows grow a branch line after they appear, so the drag's end point lands on the next row. The step only waits for the row to exist.
+
+
+## UF-TRE-15 drag cause, proven from positions (failing run)
+- measured before the drag: from (214.5,251), to (204,287); after one redraw: (178.5,238), (176.5,278); settled: (154,230), (154,270). Rows 40 px high.
+- so the drop fell on the lower edge of the target or on the row below: no move. The sidebar was still sliding after the space switch (drag.rs/mouse.rs carry() measures the last painted frame).
+- fix: `clock.advance: 1s` before each drag (as UF-TRE-09 does). No app change: a person sees the rows they aim at.
+- 60 runs after: 60 pass.
