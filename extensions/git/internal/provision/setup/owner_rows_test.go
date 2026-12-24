@@ -55,3 +55,19 @@ func TestOwnerAtReportsAnUnreadableList(t *testing.T) {
 		t.Fatal("the failure was swallowed")
 	}
 }
+
+func TestOwnerAtTakesAFailedRowForAPlaceholder(t *testing.T) {
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	path := "/work/never-made"
+	failed := spec.State{Phase: spec.PhaseFailed, Detail: "held"}
+	r.Seed(spec.Spec{Key: "repo:/r/branch:b", Path: &path, State: failed})
+	r.Seed(spec.Spec{Key: "repo:/r/wt:/work/never-made", Path: &path, State: failed})
+	rows := setup.NewRows(stubKeys{}, r.Folders)
+	cases := []ownerAtCase{
+		{name: "a branch row", key: "repo:/r/branch:b", want: lineage.Owner{Kind: lineage.KindPlaceholder, Root: "/r", Path: path, Branch: "b"}},
+		{name: "a worktree row", key: "repo:/r/wt:/work/never-made", want: lineage.Owner{Kind: lineage.KindPlaceholder, Root: "/r", Path: path}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run(rows, r.Call().SpaceID))
+	}
+}

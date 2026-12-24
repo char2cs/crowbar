@@ -28,7 +28,7 @@ func (r ownerRows) OwnerAt(
 	err error,
 ) {
 	owner, found = OwnerOf(r.keys, key)
-	if !found || owner.Kind != lineage.KindPlaceholder {
+	if !found || owner.Kind == lineage.KindRepo {
 		return owner, found, nil
 	}
 	specs, err := r.listing.List(space)
@@ -37,8 +37,16 @@ func (r ownerRows) OwnerAt(
 	}
 	for _, listed := range specs {
 		if listed.Key == key {
-			owner, found = r.keys.Placed(key, listed.Path)
+			owner = r.placed(listed)
 		}
 	}
 	return owner, found, nil
+}
+
+func (r ownerRows) placed(listed spec.Spec) lineage.Owner {
+	owner, _ := r.keys.Placed(listed.Key, listed.Path)
+	if listed.State.Phase == spec.PhaseFailed {
+		owner.Kind = lineage.KindPlaceholder
+	}
+	return owner
 }

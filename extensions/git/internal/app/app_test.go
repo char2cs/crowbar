@@ -824,3 +824,55 @@ func TestAChangedWorktreeAnnouncesItsStatusOnce(t *testing.T) {
 		t.Fatalf("announced = %v, want %v", announced, want)
 	}
 }
+
+type vacantCase struct {
+	name   string
+	values string
+	want   string
+}
+
+func (c vacantCase) run(r refused) func(t *testing.T) {
+	return func(t *testing.T) {
+		call := invocation.Call{
+			SpaceID:         world.Space,
+			SpaceRoot:       r.call.SpaceRoot,
+			FolderKey:       r.key,
+			PendingThreadID: "thread-2",
+		}
+		_, err := r.w.Router.Action("git.new-thread", call, c.values)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Fatalf("err = %v, want %q", err, c.want)
+		}
+	}
+}
+
+func TestAThreadUnderARowWhoseRetryFailedIsRefusedInWords(t *testing.T) {
+	r := refusedNewBranch(t)
+	cases := []vacantCase{
+		{name: "new branch", values: `{"where":"new-branch","name":"under"}`, want: "this row cannot start a branch"},
+		{name: "this worktree", values: `{"where":"this-worktree"}`, want: "this row has no worktree"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run(r))
+	}
+}
+
+func TestRetryingAChildOfARowThatWasNeverCheckedOutWorks(t *testing.T) {
+	r := refusedNewBranch(t)
+	r.w.Repo.Git("branch", "child")
+	key := r.w.RepoKey() + "/branch:child"
+	spec := fakefolder.Spec{
+		SpaceID: world.Space,
+		Key:     key,
+		Parent:  &r.key,
+		Style:   fakefolder.Style{Font: "text", Label: "child", TitleFrom: "thread"},
+		State:   fakefolder.State{Phase: fakefolder.PhaseFailed},
+	}
+	if _, err := r.w.Host.Folders.Upsert(spec, nil); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	call := invocation.Call{SpaceID: world.Space, SpaceRoot: r.call.SpaceRoot, FolderKey: key, RetryOf: key}
+	if _, err := r.w.Router.Action("git.retry", call, ""); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+}
