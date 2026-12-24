@@ -3,7 +3,7 @@ import type { MergeNote } from './merge-note'
 import { conflictNote } from './conflict-note'
 import { offersMerge } from './merge-facts'
 
-const DETACHED_PARENT = 'The parent checkout is not on a branch.'
+const DETACHED_PARENT = 'The parent is not on a branch. Check one out there, then merge again.'
 
 interface LocalOutcome {
   conflicts: boolean
