@@ -31,7 +31,7 @@ pub use test_support::DemoShell;
 pub use view::{Confirmation, Deadline, RowTree};
 pub use view::{
     DockSide, ExtensionPanel, KeyStep, Mode, Panel, PeekZone, Preferences, Presentation,
-    ResizeDrag, ResizeKey, Resizing, Visibility,
+    ResizeDrag, ResizeKey, Resizing, Scope, Visibility,
 };
 pub use view::{
     DragArm, DropModes, EdgeScroll, Editing, FilesState, FolderTarget, Hold, MenuContext,

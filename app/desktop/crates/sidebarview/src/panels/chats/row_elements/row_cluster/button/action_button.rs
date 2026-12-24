@@ -92,8 +92,8 @@ mod tests {
     ) -> Vec<RowAction> {
         let (handler, seen) = recording_handler();
         let row = chat("feature");
-        let cx = mount(cx, move |_, cx| {
-            let palette = Theme::of(cx).palette(Surface::Chrome);
+        let cx = mount(cx, move |window, cx| {
+            let palette = Theme::of(window, cx).palette(Surface::Chrome);
             action_button(&spec_of(&row, &palette, &handler), &action)
         });
         cx.simulate_click(point(px(12.0), px(12.0)), Modifiers::none());

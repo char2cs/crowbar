@@ -13,7 +13,7 @@ mod tests {
     fn chrome_ink(opened: &mut Opened) -> Hsla {
         opened
             .window
-            .update(|_, cx| Theme::of(cx).palette(Surface::Chrome).foreground())
+            .update(|window, cx| Theme::of(window, cx).palette(Surface::Chrome).foreground())
     }
 
     fn dock(
@@ -30,8 +30,8 @@ mod tests {
     fn the_chrome_is_written_for_the_edge_the_sidebar_is_docked_to(cx: &mut TestAppContext) {
         let mut opened = open_started_shell(cx);
         register_chat(&mut opened);
-        opened.window.update(|_, cx| {
-            let dark = Theme::of(cx).with_mode(ui::ThemeMode::Dark);
+        opened.window.update(|window, cx| {
+            let dark = Theme::of(window, cx).with_mode(ui::ThemeMode::Dark);
             dark.install(cx);
         });
         let mut theme = SpaceTheme::default();
@@ -73,9 +73,11 @@ mod tests {
     }
 
     fn behind_the_sidebar(opened: &mut Opened) -> Hsla {
-        opened
-            .window
-            .update(|_, cx| Theme::of(cx).palette(Surface::Chrome).sidebar_solid())
+        opened.window.update(|window, cx| {
+            Theme::of(window, cx)
+                .palette(Surface::Chrome)
+                .sidebar_solid()
+        })
     }
 
     #[gpui::test]

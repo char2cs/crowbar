@@ -15,7 +15,7 @@ use crate::shell::dialogs::prompt::unsaved::queue::close_request::CloseRequest;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::compose::assembly::part::built::Built;
-use crate::shell::shell_view::compose::assembly::space::workspace_event::WorkspaceEvent;
+use crate::shell::shell_view::compose::assembly::space::measured::Measured;
 use crate::shell::window::frame::pixels;
 use crate::shell::window::notice::notice_key::NoticeKey;
 
@@ -30,8 +30,8 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) -> Vec<Subscription> {
         vec![
-            cx.subscribe_in(&built.workspace, window, |this, _, event, window, cx| {
-                this.on_workspace(event, window, cx);
+            cx.subscribe_in(&built.stage, window, |this, _, measured, window, cx| {
+                this.on_stage_measured(*measured, window, cx);
             }),
             cx.subscribe_in(&built.tabs, window, |this, _, event, window, cx| {
                 this.on_tabs(event, window, cx);
@@ -49,7 +49,7 @@ impl ShellView {
                 },
             ),
             cx.observe_window_activation(window, Self::on_gpui_activation),
-            cx.observe_global_in::<ui::WindowActivity>(window, Self::on_window_activation),
+            cx.observe_global_in::<ui::WindowActivity>(window, Self::on_reported_activation),
             cx.observe_window_appearance(window, |this, window, cx| {
                 this.follow_system_appearance(window.appearance(), cx);
             }),
@@ -71,18 +71,17 @@ impl ShellView {
         async {}
     }
 
-    fn on_workspace(
+    fn on_stage_measured(
         &mut self,
-        event: &WorkspaceEvent,
+        Measured(bounds): Measured,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let WorkspaceEvent::Measured(bounds) = event;
         match webview::ParentWindow::from_window(window) {
             Ok(parent) => {
                 self.watch_scrolls(parent);
                 self.state.set_window_width(ui::app_window_width(window));
-                self.pane_area.placement = Some((parent, pixels::to_bounds(*bounds)));
+                self.pane_area.placement = Some((parent, pixels::to_bounds(bounds)));
                 self.sync(cx);
             },
             Err(error) => {
@@ -151,7 +150,7 @@ impl ShellView {
             LayoutEvent::Announce(text) => {
                 return self.show_notice(NoticeKey::Command, (ToastKind::Info, text.clone()), cx);
             },
-            LayoutEvent::TabPath { action, path } => self.act_on_path(*action, path, cx),
+            LayoutEvent::TabPath { action, path } => self.act_on_path((*action, path), window, cx),
             LayoutEvent::OpenChat {
                 chat,
                 tab,
@@ -214,7 +213,7 @@ impl ShellView {
         self.refresh(cx);
     }
 
-    fn close_held(
+    pub(crate) fn close_held(
         &mut self,
         rows: &[sidebar::RowId],
         cx: &mut Context<'_, Self>,
@@ -270,13 +269,12 @@ pub(super) fn save_failure<E: std::fmt::Display>(saved: &Result<(), E>) -> Optio
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
-
     use super::*;
     use crate::panes::strip::tracking::focus::open_chats;
     use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::dialogs::prompt::unsaved::queue::close_choice::CloseChoice;
     use crate::shell::shell_view::test_support::{Opened, open_shell};
+    use gpui::TestAppContext;
 
     #[derive(Clone, Copy, Debug)]
     enum Leaving {

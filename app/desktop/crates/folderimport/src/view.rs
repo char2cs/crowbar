@@ -138,14 +138,14 @@ impl View {
 impl Render for View {
     fn render(
         &mut self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let me = cx.entity();
         Dialog::new("folder-import")
             .title(self.title.clone())
             .size(DialogSize::Md)
-            .body(self.body(cx))
+            .body(self.body(window, cx))
             .footer(self.footer(cx))
             .on_close(move |_, cx| me.update(cx, |_, cx| cx.emit(ImportEvent::Close)))
     }

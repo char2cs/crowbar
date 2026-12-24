@@ -47,11 +47,11 @@ impl View {
 impl Render for View {
     fn render(
         &mut self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let state = self.source.state();
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let me = cx.entity();
         let lead =
             stage_copy::lead(state.stage).map(|lead| stage_widgets::muted(&palette).child(lead));
@@ -60,7 +60,7 @@ impl Render for View {
             .flex_col()
             .gap(GAP)
             .children(lead)
-            .child(self.stage_body(&state, (&palette, Theme::of(cx).mono_family())))
+            .child(self.stage_body(&state, (&palette, Theme::of(window, cx).mono_family())))
             .children(stage_widgets::messages(&state, &palette));
         Dialog::new("pairing")
             .title(TITLE)

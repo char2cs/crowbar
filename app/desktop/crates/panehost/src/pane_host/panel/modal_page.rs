@@ -51,12 +51,11 @@ impl ModalPage {
 }
 
 impl PaneHost {
-    pub(crate) fn host_modals(
+    pub(crate) fn host_modals<'a>(
         &mut self,
-        visible: &[VisiblePane],
+        visible: impl Iterator<Item = &'a VisiblePane>,
     ) -> Result<()> {
         visible
-            .iter()
             .filter_map(|shown| shown.modal.as_ref())
             .try_for_each(|page| self.host_modal(page))
     }

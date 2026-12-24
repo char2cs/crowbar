@@ -72,7 +72,7 @@ impl ShellView {
     }
 
     fn focused_section(&self) -> FocusedSection {
-        let tab = self.state.showing()?;
+        let tab = self.state.docked_showing()?;
         let pane = tab.focused()?;
         Some((pane.clone(), self.section_of(tab, pane)))
     }
@@ -142,6 +142,7 @@ mod tests {
 
     use crate::panes::surface::kinds::core::core_panes::{CHAT, EDITOR, TERMINAL};
     use crate::shell::inbox::request::shell_request::ShellRequest;
+    use crate::shell::shell_state::seat::Seat;
     use crate::shell::shell_view::test_support::{
         OTHER, panes_of, review_command, run, run_extension, switch_to,
     };
@@ -258,7 +259,7 @@ mod tests {
         shell.update(&mut opened.window, |shell, _| {
             shell
                 .requests
-                .try_send(ShellRequest::Sidebar(command))
+                .try_send(ShellRequest::Sidebar(Seat::Main, command))
                 .expect("queued");
         });
         opened.window.run_until_parked();

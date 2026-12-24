@@ -12,7 +12,7 @@ pub use control::{
     PaneFrame, PaneOpen, PaneState, PaneTitle, PaneToast, PanelContext, Params, RequestId,
     RpcError, RpcOutcome, RpcResponse, SDK_VERSION, SETTINGS_FRAME_VERSION, SdkVersion, Segment,
     SettingKey, SettingValues, ShellFrame, SlotItems, SlotTone, StatusKind, ThemeTokens, ToastTone,
-    Unanswered,
+    Unanswered, WindowHeader,
 };
 pub use error::{Error, Result};
 pub use identity::{

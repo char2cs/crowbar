@@ -15,6 +15,7 @@ import type { ThemeTokens } from '../theme/theme-tokens.js'
 import type { Breakpoint } from '../layout/breakpoint.js'
 import type { FileDrop } from '../payload/file-drop.js'
 import type { PairedHost } from '../payload/paired-host.js'
+import type { WindowHeader } from '../layout/window-header.js'
 import {
   MAX_STATE_BYTES,
   REQUEST_TIMEOUT_MS,
@@ -83,6 +84,7 @@ export class PaneClient {
   private readonly events = new Map<string, EventSubscription>()
   private readonly documentTexts = new Set<Listener<string>>()
   private readonly fileDrops = new Set<Listener<FileDrop>>()
+  private readonly windowHeaders = new Set<Listener<WindowHeader>>()
   private readonly panelContexts = new StateFeed<PanelContext>()
   private readonly chips = new SlotFeed<SlotChip[]>([])
   private readonly notices = new SlotFeed<SlotNotice[]>([])
@@ -229,6 +231,18 @@ export class PaneClient {
 
   onFilesDropped(listener: Listener<FileDrop>): () => void {
     return this.listen(this.fileDrops, listener)
+  }
+
+  onWindowHeader(listener: Listener<WindowHeader>): () => void {
+    return this.listen(this.windowHeaders, listener)
+  }
+
+  moveWindow(): void {
+    this.send({ kind: 'window.move' })
+  }
+
+  closeWindow(): void {
+    this.send({ kind: 'window.close' })
   }
 
   params(): PaneParams {
@@ -413,6 +427,10 @@ export class PaneClient {
     if (frame.kind === 'panel.context' || frame.kind === 'panel.contextChange') {
       const { threadId, folderId } = frame
       this.panelContexts.set({ threadId, folderId })
+    }
+    if (frame.kind === 'window.header') {
+      const { inset, height, close } = frame
+      this.windowHeaders.forEach((listener) => listener({ inset, height, close }))
     }
     this.dispatchSlot(frame)
     if (frame.kind === 'hosts') this.pairedHosts.set(frame.hosts)

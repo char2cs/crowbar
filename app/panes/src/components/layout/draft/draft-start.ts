@@ -5,6 +5,7 @@ import { report, UNREACHED } from '@/lib/errors/report'
 import { putLocalOperation } from '@/core/entities/operation/list/operations'
 import type { Operation } from '@/core/entities/operation/operation'
 import { forgetLocalOperation } from '@/lib/store/local-operations'
+import type { ChatPlacement } from '@/features/panes/types/chat-placement'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import type { DraftSpec } from './draft-spec'
 import { showSentThread, takeBackSentThread } from './draft-thread'
@@ -23,6 +24,7 @@ interface DraftStart {
   presentation: LandingChatPresentation
   prompt: string
   sent: string
+  placement?: ChatPlacement
   footers: FooterSubmit[]
   onCreated: (chatId: string) => Promise<void>
 }
@@ -98,8 +100,12 @@ export async function startDraftThread(start: DraftStart): Promise<void> {
   const id = crypto.randomUUID()
   const local = creating(start, id)
   putLocalOperation(local)
-  showSentThread(start.draft, id, { text: start.sent, presentation: start.presentation })
+  const { sent, presentation, placement } = start
+  const show = () => showSentThread(start.draft, id, { text: sent, presentation, placement })
+  const opensWindow = placement === 'pip'
+  if (!opensWindow) show()
   if (!(await posted(start, id))) return takeBack(start, id)
+  if (opensWindow) show()
   putLocalOperation({ ...local, state: 'succeeded' })
   await start.onCreated(id)
 }

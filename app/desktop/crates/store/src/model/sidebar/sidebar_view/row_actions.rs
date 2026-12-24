@@ -22,6 +22,7 @@ impl RowActions for SidebarView {
 
 #[cfg(test)]
 mod tests {
+    use crate::model::live::Follower;
     use std::sync::Arc;
 
     use sidebar::{Command, RowActions as _, RowId};
@@ -33,7 +34,10 @@ mod tests {
     #[test]
     fn the_view_serves_what_the_files_reads_serve_and_offers_no_move_for_an_unknown_row() {
         let (state, _) = state();
-        let view = SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default());
+        let view = SidebarView::new(
+            Hub::new(state, Arc::new(|| {})),
+            (SettingsSlot::default(), Follower::MAIN),
+        );
         assert!(view.serves(&Command::OpenSettings));
         assert_eq!(view.move_targets(&RowId::from("nowhere")), []);
     }

@@ -135,6 +135,10 @@ pub enum PaneFrame {
     },
     #[serde(rename = "slot.new-thread.footer.retry")]
     NewThreadFooterRetry,
+    #[serde(rename = "window.move")]
+    WindowMove,
+    #[serde(rename = "window.close")]
+    WindowClose,
 }
 
 #[cfg(test)]

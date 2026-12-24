@@ -1,6 +1,7 @@
 mod desktop;
 mod handle;
 mod page;
+mod window;
 
 pub use desktop::Desktop;
 pub use handle::Handle;

@@ -16,6 +16,7 @@ use tokio::runtime::Handle;
 
 use crate::model::live::Files;
 use crate::model::live::Fleet;
+use crate::model::live::Follower;
 use crate::model::live::Hub;
 use crate::model::live::OutcomeSink;
 use crate::model::live::PlanError;
@@ -31,6 +32,7 @@ pub struct SidebarCommands {
     pub(crate) outcome: OutcomeSink,
     pub(crate) fleet: Arc<Fleet>,
     pub(crate) files: Arc<dyn Files>,
+    pub(crate) follower: Follower,
 }
 
 impl std::fmt::Debug for SidebarCommands {
@@ -94,7 +96,7 @@ impl SidebarCommands {
         command: &Command,
     ) -> Result<(), Error> {
         let (plan, title) = self.hub.read(|state| {
-            let plan = planner::plan((state, self.files.as_ref()), command);
+            let plan = planner::plan((state, self.files.as_ref()), self.follower, command);
             (
                 plan,
                 crate::model::sidebar::plan::failure_title(state, command),
@@ -151,6 +153,7 @@ impl Sink for SidebarCommands {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::live::Follower;
     use crate::model::live::Outcome;
     use crate::store::Store;
     use crate::test_support::{
@@ -247,7 +250,7 @@ mod tests {
         space: &str,
     ) {
         let chosen = Command::SelectProject(ProjectId::from(space));
-        data.commands().dispatch(chosen).unwrap();
+        data.commands(Follower::MAIN).dispatch(chosen).unwrap();
     }
 
     fn view(
@@ -255,7 +258,7 @@ mod tests {
         host: &str,
     ) {
         let chosen = Command::SelectHost(HostId::from(host));
-        data.commands().dispatch(chosen).unwrap();
+        data.commands(Follower::MAIN).dispatch(chosen).unwrap();
     }
 
     #[tokio::test]
@@ -291,7 +294,7 @@ mod tests {
         let held = |active: &str, chosen: &str| (Some(active.into()), Some(chosen.into()));
         data.visit(Some("y"));
         assert_eq!(seen(&data), held("y", "a"), "visited");
-        let shown = data.view().shown_host();
+        let shown = data.view(Follower::MAIN).shown_host();
         assert_eq!(shown, Some(HostId::from("box")), "and its host");
         choose(&data, "a");
         assert_eq!(seen(&data), held("a", "a"), "a pick ends the visit");

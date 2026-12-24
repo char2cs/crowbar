@@ -144,7 +144,7 @@ fn atom(
         .atom)
 }
 
-fn xid(handle: RawWindowHandle) -> Result<u32, Error> {
+pub(crate) fn xid(handle: RawWindowHandle) -> Result<u32, Error> {
     match handle {
         RawWindowHandle::Xcb(xcb) => Ok(xcb.window.get()),
         RawWindowHandle::Xlib(xlib) => u32::try_from(xlib.window).or(Err(Error::ForeignWindow)),

@@ -55,6 +55,7 @@ impl ShellView {
             self.state.set_agents_revision(backend.agents_revision());
         }
         self.sidebar.update(cx, sidebarview::Sidebar::data_changed);
+        self.pane_area.pips.data_changed(cx);
         self.backend.workspace.update(cx, |_, cx| cx.notify());
         self.state.set_paired_hosts(&self.data.paired_hosts());
         let departed = self.data.take_departed_chats();
@@ -142,7 +143,7 @@ impl ShellView {
         self.show_frozen(cx);
     }
 
-    pub(super) fn on_page_painted(
+    pub(crate) fn on_page_painted(
         &mut self,
         painted: &PagePainted,
         cx: &mut Context<'_, Self>,
@@ -156,9 +157,13 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let pages = self.state.frozen_pages();
+        let main = self.pane_area.placement.map(|(parent, _)| parent);
+        let own = pages.iter().filter(|page| Some(page.window) == main);
+        let own: Vec<panehost::FrozenPage> = own.cloned().collect();
         self.pane_area
             .frozen
-            .update(cx, |layer, cx| layer.show(pages, cx));
+            .update(cx, |layer, cx| layer.show(own, cx));
+        self.show_floating_frozen(&pages, cx);
     }
 
     fn tell_also_removed(

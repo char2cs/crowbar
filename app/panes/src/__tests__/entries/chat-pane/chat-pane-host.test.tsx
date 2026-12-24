@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { chatSession } from '@/entries/chat-pane/chat-session'
+import { windowHeader } from '@/entries/window/follow-window-header'
 import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { fillPane } from '@/features/panes/lib/view/view-ops'
 import { initialViewState } from '@/features/panes/lib/view/view-state'
@@ -64,11 +65,17 @@ function clientOf(over: Partial<Parameters<typeof ChatPaneHost>[0]['client']> = 
     setHeight: vi.fn(),
     threadChips: () => [REVIEW],
     onThreadChips: () => () => {},
+    ...windowControls(),
     ...over,
   }
 }
 
+function windowControls() {
+  return { moveWindow: vi.fn(), closeWindow: vi.fn() }
+}
+
 afterEach(() => {
+  windowHeader.setState(windowHeader.getInitialState(), true)
   chat.title = ''
   chat.workspaceId = ''
   resetChatStore()
@@ -157,5 +164,24 @@ describe('ChatPaneHost', () => {
     expect(screen.getByTestId('header')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Review changes' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Open IDE shell' })).toBeNull()
+  })
+
+  it('moves its window from a draft that sits in the window corner and closes it from the button', async () => {
+    windowHeader.setState({ inset: 44, height: 42, close: true })
+    chatSession.setState({ chatId: 'draft-1', active: true })
+    const controls = windowControls()
+    render(<ChatPaneHost client={clientOf(controls)} />)
+    const grip = screen.getByTestId('window-grip')
+    fireEvent.mouseDown(grip, { button: 0 })
+    fireEvent.mouseDown(grip, { button: 2 })
+    screen.getByRole('button', { name: 'Close window' }).click()
+    expect(controls.moveWindow).toHaveBeenCalledTimes(1)
+    expect(controls.closeWindow).toHaveBeenCalledTimes(1)
+  })
+
+  it('draws no grip over a draft away from the window corner', () => {
+    chatSession.setState({ chatId: 'draft-1', active: true })
+    render(<ChatPaneHost client={clientOf()} />)
+    expect(screen.queryByTestId('window-grip')).toBeNull()
   })
 })

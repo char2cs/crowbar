@@ -7,4 +7,6 @@ pub(super) use placement::view_cutout;
 pub(super) use placement::view_focus;
 pub(super) use placement::view_layout;
 pub(super) mod view_lifecycle;
+pub(super) mod view_parent;
 pub(super) mod view_probe;
+pub(super) mod view_window;

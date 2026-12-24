@@ -6,7 +6,7 @@ use protocol::{PaneId, Params};
 use sidebar::{ExtensionPanel, Mode};
 use store::extensions::ActionTarget;
 
-use crate::panes::strip::tracking::focus::focused_chat::focused_chat;
+use crate::panes::strip::tracking::focus::focused_chat::chat_of_tab;
 use crate::panes::strip::tracking::focus::tab_context::tab_context;
 use crate::shell::shell_view::ShellView;
 
@@ -66,7 +66,9 @@ impl ShellView {
         &self,
         command: &ExtensionCommand,
     ) -> bool {
-        let focused = focused_chat(self.state.layout(), &self.state.space());
+        let layout = self.state.layout();
+        let shown = self.state.showing();
+        let focused = shown.and_then(|shown| chat_of_tab(layout, shown));
         let followed = focused.filter(|chat| self.data.chat_project(chat).is_some());
         let folder = self.viewed_folder().or_else(|| {
             let chat = followed.as_deref()?;
@@ -109,7 +111,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let mode = Mode::Extension(ExtensionPanel::new(extension, panel));
-        self.sidebar
+        self.sidebar_of(self.state.seat())
             .update(cx, |sidebar, cx| sidebar.choose_mode(mode, cx));
     }
 

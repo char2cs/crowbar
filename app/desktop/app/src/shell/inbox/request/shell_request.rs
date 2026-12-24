@@ -2,9 +2,10 @@ use crate::panes::surface::content::source::ide_menu::ide_menu_action::IdeMenuAc
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
 use crate::panes::surface::terminals::link::link_choice;
 use crate::shell::dialogs::prompt::unsaved::queue::close_choice::CloseChoice;
+use crate::shell::shell_state::seat::Seat;
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum ShellRequest {
-    Sidebar(sidebar::Command),
+    Sidebar(Seat, sidebar::Command),
     Startup(startup::Command),
     ResumeClosing,
     NameNextUntitled,
@@ -15,8 +16,8 @@ pub(crate) enum ShellRequest {
     DataChanged,
     SettingsWebviewMoved,
     Outcome(store::Outcome),
-    Command(keymap::ShellCommand),
-    Contextual(keymap::ContextualCommand),
+    Command(Seat, keymap::ShellCommand),
+    Contextual(Seat, keymap::ContextualCommand),
     KeymapChanged,
     PaneSettingsChanged,
     AppearanceChanged,

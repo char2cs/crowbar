@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { DraftPrompt } from '@/components/layout/draft/draft-prompt'
 import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
 import * as drafts from '@/components/layout/draft/draft-thread'
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
@@ -8,7 +9,7 @@ import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/
 import * as reports from '@/__tests__/__fixtures__/daemon/reports'
 
 const prompt = { text: 'hello', provider: 'claude', model: '', effort: '' }
-const promote = (sent = prompt) => promoteDraftThread('p1', sent, () => '')
+const promote = (sent: DraftPrompt = prompt) => promoteDraftThread('p1', sent, () => '')
 const draft = {
   paneId: 'p1',
   draftId: 'd1',
@@ -87,6 +88,14 @@ describe('promoteDraftThread', () => {
 
     expect(start.mock.calls[0]?.[0]).toMatchObject({ draft, prompt: carried, providerId: 'claude' })
     expect(finish.mock.calls[0]?.[2].text).toBe(carried ? '' : handed)
+  })
+
+  it('hands the placement of the prompt to the create', async () => {
+    const start = vi.spyOn(starts, 'startDraftThread').mockResolvedValue()
+
+    await promote({ ...prompt, placement: 'pip' })
+
+    expect(start.mock.calls[0]?.[0].placement).toBe('pip')
   })
 
   it('hands the footer values of the draft to the create', async () => {

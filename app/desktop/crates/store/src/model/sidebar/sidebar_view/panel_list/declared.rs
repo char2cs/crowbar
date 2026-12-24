@@ -54,6 +54,7 @@ impl FolderIcons for SidebarView {
 
 #[cfg(test)]
 mod tests {
+    use crate::model::live::Follower;
     use std::sync::Arc;
 
     use sidebar::ActiveSpace as _;
@@ -81,7 +82,10 @@ mod tests {
     }
 
     fn viewing(state: State) -> SidebarView {
-        SidebarView::new(Hub::new(state, Arc::new(|| {})), SettingsSlot::default())
+        SidebarView::new(
+            Hub::new(state, Arc::new(|| {})),
+            (SettingsSlot::default(), Follower::MAIN),
+        )
     }
 
     async fn a_declared_space_action_is_offered_and_an_undeclared_one_is_not() {

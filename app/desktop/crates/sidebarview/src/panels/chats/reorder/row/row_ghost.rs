@@ -3,7 +3,7 @@ use std::rc::Rc;
 use gpui::{AnyElement, App, Context, IntoElement, Pixels, Render, Window};
 use ui::{Portal, layer};
 
-pub(crate) type GhostBuild = Rc<dyn Fn(&mut App) -> AnyElement>;
+pub(crate) type GhostBuild = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
 
 pub(crate) struct RowGhost {
     build: GhostBuild,
@@ -26,8 +26,8 @@ impl Render for RowGhost {
         _cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let (build, radius) = (Rc::clone(&self.build), self.radius);
-        Portal::lifted("row-ghost", move |_, cx| {
-            ui::Shaped::seen(build(cx), radius)
+        Portal::lifted("row-ghost", move |window, cx| {
+            ui::Shaped::seen(build(window, cx), radius)
         })
         .priority(layer::TOOLTIP)
     }
@@ -44,7 +44,7 @@ mod tests {
 
     #[gpui::test]
     fn the_ghost_draws_whatever_the_row_builds(cx: &mut TestAppContext) {
-        let build: GhostBuild = Rc::new(|_| div().h(px(7.0)).into_any_element());
+        let build: GhostBuild = Rc::new(|_, _| div().h(px(7.0)).into_any_element());
         let held = Rc::new(std::cell::OnceCell::new());
         let bounds = measure(cx, move |_, cx| {
             let build = Rc::clone(&build);
@@ -78,7 +78,10 @@ mod tests {
         cx.new(|_| RowGhost::new(Rc::new(ghost), ui::radius::LG))
     }
 
-    fn ghost(_: &mut App) -> AnyElement {
+    fn ghost(
+        _: &mut Window,
+        _: &mut App,
+    ) -> AnyElement {
         div()
             .h(px(7.0))
             .w(px(30.0))

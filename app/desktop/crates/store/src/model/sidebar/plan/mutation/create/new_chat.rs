@@ -1,6 +1,7 @@
 use daemonapi::Call;
 use sidebar::ProjectId;
 
+use crate::model::live::Follower;
 use crate::model::live::PlanError;
 use crate::model::live::State;
 use crate::model::live::Surface;
@@ -10,12 +11,12 @@ use crate::model::sidebar::plan::mutation::create::thread_body;
 use crate::model::sidebar::reads::host_of;
 
 pub(crate) fn plan(
-    state: &State,
+    (state, follower): (&State, Follower),
     project: &ProjectId,
     id: &str,
 ) -> Result<Plan, PlanError> {
     let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
-    let folder = focused_folder(state, project.as_str()).unwrap_or_default();
+    let folder = focused_folder((state, follower), project.as_str()).unwrap_or_default();
     let body = thread_body(id, (&folder, ""), Surface::Default);
     let path = daemonapi::Route::threads(project.as_str());
     Ok(Plan::of(&slot.spec.id, vec![Call::post(path).json(body)])
@@ -24,10 +25,10 @@ pub(crate) fn plan(
 }
 
 fn focused_folder(
-    state: &State,
+    (state, follower): (&State, Follower),
     project: &str,
 ) -> Option<String> {
-    let chat = state.panels.chat.as_deref()?;
+    let chat = state.panels.chat_of(follower)?;
     let slot = host_of(state, project)?;
     let record = slot.store.threads.get(chat)?;
     (record.space_id == project).then(|| record.folder_id.clone())
@@ -56,10 +57,11 @@ mod tests {
     #[test]
     fn the_chord_makes_its_thread_in_the_focused_chats_folder_else_at_the_space_level() {
         let (mut state, _) = state();
-        let home = posted(&plan(&state, &ProjectId::from("p"), "n1").unwrap());
+        let main = Follower::MAIN;
+        let home = posted(&plan((&state, main), &ProjectId::from("p"), "n1").unwrap());
         assert_eq!(home, ("/v1/spaces/p/threads".into(), String::new()));
-        state.panels.follow(Some("bo".into()));
-        let focused = posted(&plan(&state, &ProjectId::from("p"), "n2").unwrap());
+        state.panels.follow(main, Some("bo".into()));
+        let focused = posted(&plan((&state, main), &ProjectId::from("p"), "n2").unwrap());
         assert_eq!(focused, ("/v1/spaces/p/threads".into(), "b".into()));
     }
 }

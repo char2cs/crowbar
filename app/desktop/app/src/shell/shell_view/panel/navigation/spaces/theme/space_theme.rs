@@ -1,12 +1,12 @@
 use gpui::{App, Context, Entity};
-use gradient::{Conditions, SpaceTheme};
+use gradient::SpaceTheme;
 use store::{SettingsAdapter, StoredTheme};
 use themepicker::ThemePicker;
-use ui::Theme;
+use ui::{SpaceLook, Theme};
 
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::panel::navigation::spaces::theme::space_theme::tinting::{
-    conditions_of, ground_of, side_of, solved,
+    beside, ground_of, solved,
 };
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_source::ThemeSource;
 
@@ -28,8 +28,8 @@ impl ShellView {
     ) {
         let active = self.data.active_project();
         let source = self.theme_source(active.as_deref(), cx);
-        let current = *Theme::of(cx);
-        let conditions = self.conditions_under_the_sidebar(&current, cx);
+        let current = Theme::in_window(self.pane_area.window.window_id(), cx);
+        let conditions = beside(&current, &self.sidebar.read(cx).preferences());
         let applied = (source.clone(), current, conditions);
         if self.theme_memory.applied.as_ref() == Some(&applied) {
             return;
@@ -38,19 +38,20 @@ impl ShellView {
         let mut worn =
             |space: &SpaceTheme| tints.of((space, conditions), || solved(space, conditions));
         let space = source.theme(active.as_deref());
-        let themed = current.with_tint(worn(&space));
-        let themed = match source.other(active.as_deref()) {
-            Some((other, come)) => themed.crossfading_from(worn(&other), come),
-            None => themed,
+        let look = SpaceLook::new(worn(&space));
+        let look = match source.other(active.as_deref()) {
+            Some((other, come)) => look.crossfading_from(worn(&other), come),
+            None => look,
         };
+        let themed = current.wearing(look);
         if themed != current {
-            themed.install(cx);
+            Theme::wear(self.pane_area.window.window_id(), look, cx);
         }
+        self.state.set_sidebar_ground(ground_of(&space, conditions));
         if !source.is_held() {
-            self.state.set_theme(themed);
+            self.sync(cx);
         }
         let blend = source.blend();
-        self.state.set_sidebar_ground(ground_of(&space, conditions));
         self.theme_memory.applied = Some((source, themed, conditions));
         self.backdrop.update(cx, |backdrop, cx| match blend {
             Some((ends, progress)) => {
@@ -58,17 +59,7 @@ impl ShellView {
             },
             None => backdrop.show(&space, conditions, cx),
         });
-    }
-
-    fn conditions_under_the_sidebar(
-        &self,
-        theme: &Theme,
-        cx: &App,
-    ) -> Conditions {
-        let sidebar = self.sidebar.read(cx).preferences();
-        conditions_of(theme)
-            .with_sidebar(side_of(sidebar.side))
-            .with_sidebar_width(sidebar.width)
+        self.dress_pips(cx);
     }
 
     pub(crate) fn follow_slide(
@@ -116,7 +107,7 @@ fn unsaved_in(
 
 mod contrast;
 mod dock;
-pub(super) mod tinting;
+pub(crate) mod tinting;
 
 #[cfg(test)]
 mod tests {
@@ -165,7 +156,7 @@ mod tests {
     fn primary(opened: &mut Opened) -> Hsla {
         opened
             .window
-            .update(|_, cx| Theme::of(cx).palette(Surface::Window).primary())
+            .update(|window, cx| Theme::of(window, cx).palette(Surface::Window).primary())
     }
 
     pub(super) fn save(
@@ -223,7 +214,11 @@ mod tests {
         let sent = tokens_sent(&opened, accent_of(&second));
         opened.shell.update(&mut opened.window, |shell, _| {
             let select = Command::SelectProject(ProjectId::from("b"));
-            shell.data.commands().dispatch(select).expect("selected");
+            shell
+                .data
+                .commands(store::Follower::MAIN)
+                .dispatch(select)
+                .expect("selected");
         });
         opened.window.run_until_parked();
         pass(&mut opened, SLIDE);
@@ -248,7 +243,11 @@ mod tests {
         let sent = tokens_sent(&opened, accent_of(&second));
         opened.shell.update(&mut opened.window, |shell, _| {
             let select = Command::SelectProject(ProjectId::from("b"));
-            shell.data.commands().dispatch(select).expect("selected");
+            shell
+                .data
+                .commands(store::Follower::MAIN)
+                .dispatch(select)
+                .expect("selected");
         });
         opened.window.run_until_parked();
         assert_eq!(primary(&mut opened), ends[0], "nothing snaps");

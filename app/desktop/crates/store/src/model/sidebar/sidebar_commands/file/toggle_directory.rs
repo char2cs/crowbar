@@ -2,26 +2,29 @@ use std::sync::Arc;
 
 use super::super::SidebarCommands;
 use crate::model::live::panel_loader;
+use crate::model::sidebar::reads::file::files;
 
 impl SidebarCommands {
     pub(in super::super) fn toggle(
         &self,
         path: &str,
     ) {
-        let (open, listed, chat, client) = self.hub.edit_view(|state| {
-            let workspace =
-                crate::model::sidebar::reads::file::files::followed_thread(state).to_owned();
-            let open = state.panels.expansions.toggle(&workspace, path);
-            let chat = state.panels.chat.clone();
-            let client = chat.as_deref().and_then(|chat| state.client_of_chat(chat));
-            (open, state.panels.listings.contains_key(path), chat, client)
+        let follower = self.follower;
+        let unfolded = self.hub.edit_view(|state| {
+            let workspace = files::followed_thread(state, follower).to_owned();
+            let open = state
+                .panels
+                .following_mut(follower)?
+                .expansions
+                .toggle(&workspace, path);
+            let chat = state.panels.chat_of(follower)?.to_owned();
+            let listed = state.panels.chat(&chat)?.listings.contains_key(path);
+            let client = state.client_of_chat(&chat)?;
+            (open && !listed).then_some((chat, client))
         });
-        let (Some(chat), Some(client)) = (chat, client) else {
+        let Some((chat, client)) = unfolded else {
             return;
         };
-        if !open || listed {
-            return;
-        }
         let (hub, path) = (Arc::clone(&self.hub), path.to_owned());
         let outcome = Arc::clone(&self.outcome);
         self.handle.spawn(async move {
@@ -37,8 +40,9 @@ mod tests {
     use sidebar::{Command, Sink};
 
     use super::*;
+    use crate::model::live::Follower;
     use crate::model::live::panel_loader;
-    use crate::test_support::{FakeDaemon, followed_commands};
+    use crate::test_support::{FakeDaemon, followed_commands, main_panel};
 
     fn commands() -> (SidebarCommands, Arc<FakeDaemon>) {
         followed_commands(Arc::new(|_| {}), &Arc::default())
@@ -50,14 +54,17 @@ mod tests {
     ) {
         while commands
             .hub
-            .read(|state| !state.panels.listings.contains_key(folder))
+            .read(|state| !main_panel(state).listings.contains_key(folder))
         {
             tokio::task::yield_now().await;
         }
     }
 
     async fn until_listed(commands: &SidebarCommands) {
-        while commands.hub.read(|state| state.panels.listings.is_empty()) {
+        while commands
+            .hub
+            .read(|state| main_panel(state).listings.is_empty())
+        {
             tokio::task::yield_now().await;
         }
     }
@@ -107,13 +114,15 @@ mod tests {
         until_listed(&commands).await;
         commands
             .hub
-            .edit(|state| state.panels.follow(Some("bo".into())));
+            .edit(|state| state.panels.follow(Follower::MAIN, Some("bo".into())));
         commands
             .hub
-            .edit(|state| state.panels.follow(Some("hc".into())));
+            .edit(|state| state.panels.follow(Follower::MAIN, Some("hc".into())));
         panel_loader::followed_ask::ask(&commands.hub, (&commands.handle, &commands.outcome));
         until_folder_listed(&commands, "src").await;
-        let rows = commands.hub.read(crate::model::sidebar::reads::files);
+        let rows = commands
+            .hub
+            .read(|state| crate::model::sidebar::reads::files(state, Follower::MAIN));
         let paths: Vec<&str> = rows.iter().map(|row| row.path.as_str()).collect();
         assert_eq!(
             paths,

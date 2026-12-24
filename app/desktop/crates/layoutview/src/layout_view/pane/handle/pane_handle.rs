@@ -45,10 +45,10 @@ impl PaneHandle {
 impl RenderOnce for PaneHandle {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         let ink = palette.primary_foreground();
         let name = self.pane.as_str().to_owned();
         let [leave, enter] = self.on_hover;

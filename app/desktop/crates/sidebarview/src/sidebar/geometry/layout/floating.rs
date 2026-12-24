@@ -54,7 +54,7 @@ impl Sidebar {
                     .occlude()
                     .child(Self::scrim(cx))
                     .child(ui::Shaped::solid(drawer, px(0.0)))
-                    .children(self.rail(geometry.side, cx))
+                    .children(self.rail(geometry.side, window, cx))
                     .into_any_element(),
             );
         }
@@ -77,7 +77,7 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Div {
-        let ground = floating_fill(Theme::of(cx));
+        let ground = floating_fill(&Theme::of(window, cx));
         let width = self.panel.preferred().min(geometry.container);
         let shift = self.shell_shift(geometry.side);
         div()
@@ -101,8 +101,8 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> Div {
         let (side, width, slide) = placement;
-        let ground = floating_fill(Theme::of(cx));
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let ground = floating_fill(&Theme::of(window, cx));
+        let palette = Theme::of(window, cx).palette(Surface::Chrome);
         let inset = PEEK_INSET - (width + PEEK_INSET) * (1.0 - slide);
         div()
             .absolute()
@@ -263,7 +263,7 @@ mod tests {
         part: &'static str,
         cx: &mut VisualTestContext,
     ) {
-        let fill = cx.update(|_, cx| floating_fill(Theme::of(cx)));
+        let fill = cx.update(|window, cx| floating_fill(&Theme::of(window, cx)));
         let found = opaque_at(part, cx);
         let same = |seen: &Hsla| (seen.l - fill.l).abs() < ROUNDING;
         assert!(found.iter().any(same), "{part}: {found:?}, wanted {fill:?}");

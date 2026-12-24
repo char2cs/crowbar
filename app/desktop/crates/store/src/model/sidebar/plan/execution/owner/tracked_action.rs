@@ -57,6 +57,7 @@ fn label_of(
 
 #[cfg(test)]
 mod tests {
+    use crate::model::live::Follower;
     use std::sync::{Arc, Mutex};
 
     use daemonapi::Frame;
@@ -159,7 +160,7 @@ mod tests {
         ) -> tokio::task::JoinHandle<()> {
             let plan = self
                 .hub
-                .read(|state| plan((state, &FakeFiles::default()), command))
+                .read(|state| plan((state, &FakeFiles::default()), Follower::MAIN, command))
                 .unwrap();
             let sink = listening(&self.heard);
             let running = tokio::spawn(run_on(Arc::clone(&self.hub), plan, sink));
@@ -192,7 +193,7 @@ mod tests {
         ) {
             let plan = self
                 .hub
-                .read(|state| plan((state, &FakeFiles::default()), command))
+                .read(|state| plan((state, &FakeFiles::default()), Follower::MAIN, command))
                 .unwrap();
             run(&self.hub, plan, &listening(&self.heard)).await;
         }

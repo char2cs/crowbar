@@ -4,8 +4,6 @@ use journal::Level;
 
 pub(super) enum ThemeEvent<'a> {
     Undescribed { error: &'a protocol::Error },
-    Unsent { error: &'a panehost::Error },
-    Uncoloured { error: &'a panehost::Error },
     Undrawn { error: &'a webview::Error },
 }
 
@@ -17,10 +15,6 @@ impl fmt::Display for ThemeEvent<'_> {
         match self {
             Self::Undescribed { error } => {
                 write!(f, "the theme could not be described to panes error={error}")
-            },
-            Self::Unsent { error } => write!(f, "sending the theme to panes failed error={error}"),
-            Self::Uncoloured { error } => {
-                write!(f, "colouring the pane web views failed error={error}")
             },
             Self::Undrawn { error } => {
                 write!(
@@ -40,8 +34,6 @@ impl journal::Event for ThemeEvent<'_> {
     fn name(&self) -> &'static str {
         match self {
             Self::Undescribed { .. } => "theme_undescribed",
-            Self::Unsent { .. } => "theme_unsent",
-            Self::Uncoloured { .. } => "theme_views_uncoloured",
             Self::Undrawn { .. } => "theme_widgets_undrawn",
         }
     }
@@ -60,22 +52,11 @@ mod tests {
     #[test]
     fn each_theme_event_names_itself_and_reads_as_the_old_log_line() {
         let empty = protocol::Error::EmptyId { kind: "theme" };
-        let frame = panehost::Error::Frame(protocol::Error::EmptyId { kind: "theme" });
         let cases = [
             (
                 ThemeEvent::Undescribed { error: &empty },
                 "theme_undescribed",
                 "the theme could not be described to panes error=theme is empty",
-            ),
-            (
-                ThemeEvent::Unsent { error: &frame },
-                "theme_unsent",
-                "sending the theme to panes failed error=invalid frame from pane: theme is empty",
-            ),
-            (
-                ThemeEvent::Uncoloured { error: &frame },
-                "theme_views_uncoloured",
-                "colouring the pane web views failed error=invalid frame from pane: theme is empty",
             ),
             (
                 ThemeEvent::Undrawn {

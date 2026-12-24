@@ -3,13 +3,19 @@ use std::path::PathBuf;
 
 use sidebar::{Command, Focus, FolderPhase};
 
+use crate::model::live::ChatPanel;
+use crate::model::live::Follower;
+use crate::model::live::Following;
 use crate::model::live::HostSlot;
 use crate::model::live::State;
 use crate::model::live::thread_folder::root_of;
 use crate::slots::{OwnerOrder, SlotStore};
 
-pub(crate) fn host_of_followed(state: &State) -> Option<&HostSlot> {
-    let chat = state.panels.chat.as_deref()?;
+pub(crate) fn host_of_followed(
+    state: &State,
+    follower: Follower,
+) -> Option<&HostSlot> {
+    let chat = state.panels.chat_of(follower)?;
     state
         .hosts
         .iter()
@@ -18,9 +24,12 @@ pub(crate) fn host_of_followed(state: &State) -> Option<&HostSlot> {
 
 pub(crate) type FollowedDecorations<'a> = (&'a SlotStore, &'a str, PathBuf, OwnerOrder);
 
-pub(crate) fn followed_decorations(state: &State) -> Option<FollowedDecorations<'_>> {
-    let slot = host_of_followed(state)?;
-    let chat = state.panels.chat.as_deref()?;
+pub(crate) fn followed_decorations(
+    state: &State,
+    follower: Follower,
+) -> Option<FollowedDecorations<'_>> {
+    let slot = host_of_followed(state, follower)?;
+    let chat = state.panels.chat_of(follower)?;
     let thread = slot.store.threads.get(chat)?;
     let root = root_of(&slot.store, chat)?;
     let entries = slot.extensions.entries();
@@ -28,16 +37,25 @@ pub(crate) fn followed_decorations(state: &State) -> Option<FollowedDecorations<
     Some((&slot.slots, thread.space_id.as_str(), root, order))
 }
 
-pub(crate) fn panel_stamp(state: &State) -> u64 {
+pub(crate) fn panel_stamp(
+    state: &State,
+    follower: Follower,
+) -> u64 {
     let mut hasher = DefaultHasher::new();
-    state.panels.version().hash(&mut hasher);
-    followed_thread(state).hash(&mut hasher);
+    let following = state.panels.following(follower);
+    following.map(Following::version).hash(&mut hasher);
+    let panel = state.panels.panel(follower);
+    panel.map(ChatPanel::version).hash(&mut hasher);
+    followed_thread(state, follower).hash(&mut hasher);
     hasher.finish()
 }
 
-pub(crate) fn followed_thread(state: &State) -> &str {
-    let chat = state.panels.chat.as_deref().unwrap_or_default();
-    host_of_followed(state).map_or("", |_| chat)
+pub(crate) fn followed_thread(
+    state: &State,
+    follower: Follower,
+) -> &str {
+    let chat = state.panels.chat_of(follower).unwrap_or_default();
+    host_of_followed(state, follower).map_or("", |_| chat)
 }
 
 pub(crate) fn focus_of(
@@ -55,22 +73,36 @@ pub(crate) fn focus_of(
     }
 }
 
-pub(crate) fn root(state: &State) -> Option<String> {
-    crate::model::live::workspace_root::of(state).map(|path| path.to_string_lossy().into_owned())
+pub(crate) fn root(
+    state: &State,
+    follower: Follower,
+) -> Option<String> {
+    crate::model::live::workspace_root::of(state, follower)
+        .map(|path| path.to_string_lossy().into_owned())
 }
 
-pub(crate) fn phase(state: &State) -> FolderPhase {
-    if host_of_followed(state).is_none() {
+pub(crate) fn phase(
+    state: &State,
+    follower: Follower,
+) -> FolderPhase {
+    if host_of_followed(state, follower).is_none() {
         return FolderPhase::NoFolder;
     }
-    if state.panels.listing_root() {
+    if state
+        .panels
+        .panel(follower)
+        .is_some_and(ChatPanel::listing_root)
+    {
         return FolderPhase::Loading;
     }
     FolderPhase::Listed
 }
 
-pub(crate) fn local(state: &State) -> bool {
-    host_of_followed(state).is_none_or(|slot| slot.spec.endpoint.is_none())
+pub(crate) fn local(
+    state: &State,
+    follower: Follower,
+) -> bool {
+    host_of_followed(state, follower).is_none_or(|slot| slot.spec.endpoint.is_none())
 }
 
 pub(crate) fn shown(command: &Command) -> bool {
@@ -117,11 +149,15 @@ mod tests {
     #[test]
     fn the_menu_reads_the_followed_threads_root_and_host() {
         let (mut state, _) = state();
-        assert_eq!((root(&state), local(&state)), (None, true));
-        state.panels.follow(Some("hc".into()));
+        let main = Follower::MAIN;
+        assert_eq!((root(&state, main), local(&state, main)), (None, true));
+        state.panels.follow(main, Some("hc".into()));
         state.hosts[0].store.folders.put("w", 99, folder_at_root());
-        assert_eq!((root(&state), local(&state)), (Some("/w".to_owned()), true));
+        assert_eq!(
+            (root(&state, main), local(&state, main)),
+            (Some("/w".to_owned()), true)
+        );
         state.hosts[0].spec.endpoint = Some("far:1".into());
-        assert!(!local(&state));
+        assert!(!local(&state, main));
     }
 }

@@ -1,7 +1,7 @@
 use gpui::{Context, Window};
 use serde_json::Value;
 
-use crate::panes::strip::tracking::focus::focused_chat::focused_chat_pane;
+use crate::panes::strip::tracking::focus::focused_chat::{chat_pane, focused_chat};
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -14,7 +14,9 @@ impl ShellView {
         let Some(then) = then else {
             return;
         };
-        let pane = focused_chat_pane(self.state.layout(), &self.state.space());
+        let layout = self.state.layout();
+        let chat = focused_chat(layout, &self.state.space());
+        let pane = chat.and_then(|chat| chat_pane(layout, &chat));
         let pane = pane.as_ref().map(protocol::PaneId::as_str);
         if let Some(outcome) = self.data.follow_dialog(asked, pane, &then) {
             self.on_data_outcome(outcome, window, cx);

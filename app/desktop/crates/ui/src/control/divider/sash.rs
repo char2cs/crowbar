@@ -54,7 +54,7 @@ impl RenderOnce for Sash {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(self.surface);
+        let palette = Theme::of(window, cx).palette(self.surface);
         let state = hover::track(&self.id, Pose::Off, window, cx);
         let rest = palette.border().opacity(0.0);
         let color = hover::color(

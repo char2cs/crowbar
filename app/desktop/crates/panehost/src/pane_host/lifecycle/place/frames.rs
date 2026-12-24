@@ -43,6 +43,9 @@ impl PaneHost {
             PaneFrame::DocumentEdit { text } => HostEvent::DocumentEdited { pane, text },
             PaneFrame::DocumentShowSource => HostEvent::SourceRequested { pane },
             PaneFrame::DocumentSave => HostEvent::DocumentSaveRequested { pane },
+            frame @ (PaneFrame::WindowMove | PaneFrame::WindowClose) => {
+                return self.window_asked(pane, &frame);
+            },
             frame @ (PaneFrame::Toast(_)
             | PaneFrame::ToastClose { .. }
             | PaneFrame::OpenRefused { .. }

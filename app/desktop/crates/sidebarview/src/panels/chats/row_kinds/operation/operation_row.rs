@@ -30,10 +30,10 @@ pub(crate) struct OperationRow {
 impl RenderOnce for OperationRow {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let Some(operation) = self.row.operation.clone() else {
             return div().into_any_element();
         };
@@ -50,7 +50,11 @@ impl RenderOnce for OperationRow {
         let shell = row_shell(id, self.row.depth, palette);
         answering_cancel(shell, &self.row, &self.handler)
             .opacity(DISABLED_OPACITY)
-            .child(label(operation.label, Theme::of(cx).mono_family(), palette))
+            .child(label(
+                operation.label,
+                Theme::of(window, cx).mono_family(),
+                palette,
+            ))
             .children(operation.detail.map(|detail| progress(detail, palette)))
             .child(tail)
             .into_any_element()

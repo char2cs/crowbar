@@ -15,11 +15,12 @@ import {
 } from '@/features/agent/stores/outbox/chat-outbox'
 import { presetChatLandingPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import type { ChatPlacement } from '@/features/panes/types/chat-placement'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import type { DraftPrompt } from './draft-prompt'
 import type { DraftSpec } from './draft-spec'
 
-type FirstMessage = Omit<DraftPrompt, 'permissionLevel' | 'files'>
+type FirstMessage = Omit<DraftPrompt, 'permissionLevel' | 'files' | 'placement'>
 
 export function draftOfPane(paneId: string): DraftSpec | null {
   const pane = windowPaneStore.getState().panes[paneId]
@@ -39,12 +40,13 @@ export const useDraftSendingStore = create<Record<string, boolean | undefined>>(
 interface SentThread {
   text: string
   presentation: LandingChatPresentation
+  placement?: ChatPlacement
 }
 
 export function showSentThread(draft: DraftSpec, chatId: string, sent: SentThread): void {
   if (sent.text) recordCarriedPrompt(chatId, sent.text)
   presetChatLandingPresentation(chatId, sent.presentation)
-  windowPaneStore.getState().paneActions.retargetPane(draft.paneId, chatId, null)
+  windowPaneStore.getState().paneActions.retargetPane(draft.paneId, chatId, null, sent.placement)
 }
 
 export function takeBackSentThread(draft: DraftSpec, chatId: string): void {
@@ -80,7 +82,7 @@ async function handOverPrompt(
   prompt: DraftPrompt,
   typedSince: () => string,
 ): Promise<void> {
-  const { permissionLevel, files = [], ...message } = prompt
+  const { permissionLevel, files = [], placement: _, ...message } = prompt
   const before = readDraft(chatId)
   if (message.text) writeDraft(chatId, paragraphs([message.text, before]))
   const links = await uploadOrReport(chatId, files)

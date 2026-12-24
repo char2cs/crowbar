@@ -22,7 +22,7 @@ impl RenderOnce for FilterButton {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = Theme::of(window, cx).palette(Surface::Chrome);
         let tint = [palette.foreground(), palette.pane_accent()]
             .get(usize::from(self.active))
             .copied()
@@ -78,7 +78,7 @@ mod tests {
     fn a_filtering_funnel_is_drawn_in_the_accent_made_for_its_ground(cx: &mut TestAppContext) {
         cx.update(|cx| {
             ui::init(cx).expect("ui installs");
-            Theme::of(cx).with_mode(ui::ThemeMode::Dark).install(cx);
+            Theme::app(cx).with_mode(ui::ThemeMode::Dark).install(cx);
         });
         let (_, cx) = cx.add_window_view(|_, _| Host {
             clicks: Rc::default(),
@@ -87,7 +87,10 @@ mod tests {
         let (mark, inks) = cx.update(|window, cx| {
             let sprites = window.rendered_scene().monochrome_sprites.iter();
             let inks: Vec<_> = sprites.map(|sprite| sprite.color).collect();
-            (Theme::of(cx).palette(Surface::Chrome).pane_accent(), inks)
+            (
+                Theme::of(window, cx).palette(Surface::Chrome).pane_accent(),
+                inks,
+            )
         });
         assert_eq!(inks, [mark]);
     }

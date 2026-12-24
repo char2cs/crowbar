@@ -18,6 +18,7 @@ pub(crate) fn of(preferences: &Preferences) -> (ChromeContext, SidebarState) {
         ChromeContext {
             sidebar: edge,
             side,
+            corner: None,
         },
         state,
     )

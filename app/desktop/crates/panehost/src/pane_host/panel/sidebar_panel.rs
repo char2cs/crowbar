@@ -80,15 +80,14 @@ impl PaneHost {
         self.panels.contains_key(pane)
     }
 
-    pub(crate) fn host_panels(
+    pub(crate) fn host_panels<'a>(
         &mut self,
-        visible: &[VisiblePane],
+        visible: impl Iterator<Item = &'a VisiblePane>,
     ) -> Result<()> {
         let panes = &self.panes;
         self.panels
             .retain(|id, _| panes.get(id).is_some_and(|runtime| runtime.slot.is_some()));
         visible
-            .iter()
             .filter_map(|shown| shown.panel.as_ref())
             .try_for_each(|panel| self.host_panel(panel))
     }

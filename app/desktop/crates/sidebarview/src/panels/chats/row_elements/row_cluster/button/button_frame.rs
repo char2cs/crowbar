@@ -75,8 +75,12 @@ mod tests {
     fn a_button_frame_pads_its_icon_on_every_side(cx: &mut TestAppContext) {
         let (handler, _) = recording_handler();
         let row = chat("Refactor");
-        let cx = mount(cx, move |_, cx| {
-            framed(&row, &handler, &Theme::of(cx).palette(Surface::Chrome))
+        let cx = mount(cx, move |window, cx| {
+            framed(
+                &row,
+                &handler,
+                &Theme::of(window, cx).palette(Surface::Chrome),
+            )
         });
         let frame = cx.debug_bounds("frame").unwrap_or_default();
         let side = f32::from(frame.size.width);

@@ -91,8 +91,8 @@ mod tests {
         items: &[Item],
     ) -> f32 {
         let subtitle = Subtitle::from_items(items);
-        let bounds = measure(cx, move |_, cx| {
-            let palette = Theme::of(cx).palette(Surface::Chrome);
+        let bounds = measure(cx, move |window, cx| {
+            let palette = Theme::of(window, cx).palette(Surface::Chrome);
             let timing = (
                 Rotation::new(Instant::now()),
                 Instant::now(),
@@ -115,8 +115,8 @@ mod tests {
             segments: vec![segment("chat"), segment("+3")],
             priority: 0,
         }]);
-        let cx = mount(cx, move |_, cx| {
-            let palette = Theme::of(cx).palette(Surface::Chrome);
+        let cx = mount(cx, move |window, cx| {
+            let palette = Theme::of(window, cx).palette(Surface::Chrome);
             let now = Instant::now();
             let timing = (Rotation::new(now), now, Motion::of(cx));
             subtitle_view(&subtitle, timing, (&palette, "mono", px(14.0)))

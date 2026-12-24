@@ -35,7 +35,7 @@ impl Sidebar {
         capacity: usize,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> Div {
-        let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let active = self.data.active_project();
         let marks: Vec<AnyElement> = spaces
             .iter()

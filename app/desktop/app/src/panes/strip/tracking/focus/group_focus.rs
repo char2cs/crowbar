@@ -1,4 +1,4 @@
-use layout::{Command, EditorView, Layout, PaneGroup, PaneStanding, Rect, Tab};
+use layout::{Command, EditorView, PaneGroup, PaneStanding, Rect, Tab};
 use protocol::PaneId;
 
 const ANY_BOUNDS: Rect = Rect {
@@ -12,13 +12,7 @@ pub(crate) fn focused_group(tab: &Tab) -> Option<&PaneGroup> {
     tab.group_of(tab.focused()?)
 }
 
-pub(crate) fn ide_focused(
-    layout: &Layout,
-    space: &str,
-) -> bool {
-    let Some(tab) = layout.showing(space) else {
-        return false;
-    };
+pub(crate) fn ide_focused(tab: &Tab) -> bool {
     let focused = tab.focused().and_then(|pane| tab.pane(pane));
     let in_a_tab = focused.is_some_and(|pane| PaneStanding::of(&pane.type_id) == PaneStanding::Ide);
     in_a_tab || focused_group(tab).is_some_and(PaneGroup::shows_ide_menu)
@@ -76,7 +70,7 @@ pub(crate) fn placed(tab: &Tab) -> Vec<(Rect, PaneId)> {
 
 #[cfg(test)]
 mod tests {
-    use layout::{PaneInstance, TabId};
+    use layout::{Layout, PaneInstance, TabId};
     use protocol::{PaneState, PaneTypeId, Params};
 
     use super::*;
@@ -176,14 +170,14 @@ mod tests {
             (&[("c1", "core.chat"), ("e1", "core.editor")], None, true),
             (&[("c1", "core.chat"), ("t1", "core.terminal")], None, true),
         ];
-        assert!(!ide_focused(&Layout::default(), ""), "no view");
         for (opened, menu, expected) in CASES {
             let layout = layout_of(opened);
             let layout = match menu {
                 Some(pane) => showing_the_menu(layout, pane),
                 None => layout,
             };
-            assert_eq!(ide_focused(&layout, ""), *expected, "{opened:?} {menu:?}");
+            let focused = layout.showing("").is_some_and(ide_focused);
+            assert_eq!(focused, *expected, "{opened:?} {menu:?}");
         }
     }
 

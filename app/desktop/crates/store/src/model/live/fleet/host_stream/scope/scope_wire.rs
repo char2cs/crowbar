@@ -11,21 +11,29 @@ use crate::model::live::state::{Hub, State};
 const FILES_KIND: &str = "files";
 const SPACE_KIND: &str = "space";
 
-pub(crate) fn followed_scope(
+fn followed_in<'a>(
+    state: &'a State,
+    (host, scope): (&'a str, &'a str),
+) -> impl Iterator<Item = &'a str> {
+    let followed = state.panels.followed().into_iter();
+    followed.filter(move |chat| scope_of(state, FILES_KIND, (host, chat)).as_deref() == Some(scope))
+}
+
+pub(crate) fn is_followed(
     state: &State,
-    host: &str,
-) -> Option<String> {
-    scope_of(state, FILES_KIND, (host, state.panels.chat.as_deref()?))
+    (host, scope): (&str, &str),
+) -> bool {
+    followed_in(state, (host, scope)).next().is_some()
 }
 
 pub(crate) fn wanted_scopes(
     state: &State,
     host: &str,
 ) -> BTreeSet<String> {
-    let focused = state.panels.chat.as_deref();
+    let followed = state.panels.followed();
     let watched = state.watched_chats.iter().map(String::as_str);
     let files = watched
-        .chain(focused)
+        .chain(followed.iter().copied())
         .filter_map(|chat| scope_of(state, FILES_KIND, (host, chat)));
     let operations = OPERATIONS_SCOPE.to_owned();
     files
@@ -91,30 +99,32 @@ fn scope_of(
 
 pub(crate) fn listed_of(
     state: &State,
-    folders: Vec<String>,
+    (host, scope): (&str, &str),
+    folders: &[String],
 ) -> Vec<ReloadTarget> {
-    let Some(chat) = state.panels.chat.clone() else {
-        return Vec::new();
-    };
-    let client = state.client_of_chat(&chat);
-    folders
-        .into_iter()
-        .filter(|folder| state.panels.listings.contains_key(folder))
-        .map(|directory| ReloadTarget {
-            client: client.clone(),
-            chat: chat.clone(),
-            directory,
-        })
+    followed_in(state, (host, scope))
+        .flat_map(|chat| listed_in(state, chat, folders))
         .collect()
 }
 
-pub(crate) async fn load_all(
-    hub: &Hub,
-    targets: Vec<ReloadTarget>,
-) {
-    for target in targets {
-        target.load(hub).await;
-    }
+fn listed_in(
+    state: &State,
+    chat: &str,
+    folders: &[String],
+) -> Vec<ReloadTarget> {
+    let Some(panel) = state.panels.chat(chat) else {
+        return Vec::new();
+    };
+    let client = state.client_of_chat(chat);
+    folders
+        .iter()
+        .filter(|folder| panel.listings.contains_key(*folder))
+        .map(|directory| ReloadTarget {
+            client: client.clone(),
+            chat: chat.to_owned(),
+            directory: directory.clone(),
+        })
+        .collect()
 }
 
 pub(crate) fn send(
@@ -130,16 +140,18 @@ pub(crate) fn send(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::live::Follower;
     use crate::model::live::HostSpec;
     use crate::test_support::{state, state_on};
 
-    #[test]
     fn the_followed_chats_thread_is_wanted_and_only_listed_folders_are_relisted() {
         let (mut state, _) = state();
-        assert_eq!(followed_scope(&state, "local"), None, "no chat followed");
-        state.panels.follow(Some("hc".into()));
+        let followed = |state: &State| is_followed(state, ("local", "files:hc"));
+        assert!(!followed(&state), "no chat followed");
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
         state.watched_chats = ["bo".to_owned(), "gone".to_owned()].into();
-        assert_eq!(followed_scope(&state, "local").as_deref(), Some("files:hc"));
+        assert!(followed(&state));
+        assert!(!is_followed(&state, ("local", "files:bo")), "only watched");
         let wanted: Vec<String> = wanted_scopes(&state, "local").into_iter().collect();
         assert_eq!(
             wanted,
@@ -151,28 +163,57 @@ mod tests {
             1,
             "another host's chats"
         );
-        state.panels.list("hc", "src", Vec::new());
-        let folders = vec!["src".to_owned(), "lib".to_owned()];
-        let listed: Vec<String> = listed_of(&state, folders)
+        if let Some(panel) = state.panels.chat_mut("hc") {
+            panel.list("src", Vec::new());
+        }
+        let folders = ["src".to_owned(), "lib".to_owned()];
+        let elsewhere = listed_of(&state, ("local", "files:bo"), &folders);
+        assert!(elsewhere.is_empty(), "another thread's change");
+        let listed: Vec<String> = listed_of(&state, ("local", "files:hc"), &folders)
             .into_iter()
             .map(|target| target.directory)
             .collect();
         assert_eq!(listed, ["src"]);
     }
 
-    #[test]
     fn a_remote_chats_scopes_are_wanted_only_on_its_own_host() {
         let (mut state, _) = state_on(HostSpec {
             id: "box".into(),
             name: "Box".into(),
             endpoint: Some("box:3737".into()),
         });
-        state.panels.follow(Some("hc".into()));
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
         let wanted: Vec<String> = wanted_scopes(&state, "box").into_iter().collect();
         assert_eq!(wanted, ["files:hc", "operations", "space:p"]);
         assert_eq!(
             wanted_scopes(&state, "local"),
             BTreeSet::from(["operations".to_owned()])
         );
+    }
+
+    fn every_followers_chat_is_wanted_and_a_released_ones_is_dropped() {
+        let (mut state, _) = state();
+        let window = state.panels.add();
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
+        state.panels.follow(window, Some("bo".into()));
+        let wanted: Vec<String> = wanted_scopes(&state, "local").into_iter().collect();
+        assert_eq!(wanted, ["files:bo", "files:hc", "operations", "space:p"]);
+        assert!(is_followed(&state, ("local", "files:bo")));
+        state.panels.release(window);
+        let wanted: Vec<String> = wanted_scopes(&state, "local").into_iter().collect();
+        assert_eq!(wanted, ["files:hc", "operations", "space:p"]);
+    }
+
+    const CASES: [fn(); 3] = [
+        the_followed_chats_thread_is_wanted_and_only_listed_folders_are_relisted,
+        a_remote_chats_scopes_are_wanted_only_on_its_own_host,
+        every_followers_chat_is_wanted_and_a_released_ones_is_dropped,
+    ];
+
+    #[test]
+    fn the_wanted_scopes_follow_every_followed_chat() {
+        for case in CASES {
+            case();
+        }
     }
 }

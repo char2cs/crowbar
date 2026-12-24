@@ -10,8 +10,7 @@ impl ShellView {
         _: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let at = self.window_point(&ask.pane, ask.at, cx);
-        let (Some(at), Some((parent, _))) = (at, self.pane_area.placement) else {
+        let Some((_, parent, at)) = self.window_point(&ask.pane, ask.at, cx) else {
             return ask.answer(None);
         };
         let request = webview::MenuRequest {

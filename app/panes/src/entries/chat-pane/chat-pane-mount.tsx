@@ -121,7 +121,8 @@ function AnnounceChat({ client }: { client: Pick<PaneClient, 'setParams'> }) {
   useEffect(() => {
     if (!chatId || chatId === announced.current) return
     announced.current = chatId
-    client.setParams({ threadId: chatId })
+    const placement = windowPaneStore.getState().panes[ROOT_PANE_ID]?.placement
+    client.setParams({ threadId: chatId, ...(placement && { placement }) })
   }, [client, chatId])
   return null
 }

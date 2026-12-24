@@ -6,7 +6,7 @@ use crate::shell::shell_view::ShellView;
 use crate::shell::window::frame::chrome;
 use gpui::Context;
 use layoutview::ChromeContext;
-use panehost::Overlays;
+use panehost::{Overlays, PaneWindow};
 use ui::Theme;
 use viewtabs::SidebarState;
 
@@ -28,15 +28,19 @@ impl ShellView {
         self.follow_focused_space(cx);
         let layout = self.state.layout();
         let space = self.state.space();
-        self.source.native().follow((layout, &space), &self.keymap);
+        let focused = self.state.showing().and_then(layout::Tab::focused);
+        self.source.native().follow((layout, focused), &self.keymap);
         let tab = layout.showing(&space).cloned();
-        self.data
-            .focus_chat(focused_chat(layout, &space).as_deref());
+        self.data.follow(
+            store::Follower::MAIN,
+            focused_chat(layout, &space).as_deref(),
+        );
         self.data.watch_chats(open_chats::tab_chats(layout));
         let active = active_file::active_file(layout, &space);
         self.sidebar.update(cx, |sidebar, cx| {
             sidebar.set_active_file(active, cx);
         });
+        let departed = self.follow_floating(cx);
         self.push_tabs(cx);
         let (chrome, sidebar_state) = self.chrome(cx);
         self.tabs
@@ -48,6 +52,7 @@ impl ShellView {
         self.announce_evictions(cx);
         self.drop_toasts_of_closed_panes(cx);
         self.sync(cx);
+        self.settle_floating(departed, cx);
         self.check_swipe(cx);
         self.state.publish_tabs();
         cx.notify();
@@ -61,15 +66,16 @@ impl ShellView {
             return;
         };
         let visible = self.shown_panes(area, cx);
-        self.state.set_theme(*Theme::of(cx));
+        self.state
+            .set_theme(Theme::in_window(self.pane_area.window.window_id(), cx));
         let handle = self.layout.read(cx).handle_hole(cx);
         let overlays = Overlays {
             spared: self.spared_pane(cx),
             ..overlays(self.pane_area.cover.read(cx), handle, area)
         };
-        let outcome = self
-            .state
-            .sync(parent, (visible, self.source.as_ref()), overlays);
+        let main = PaneWindow::new(parent, visible).with_overlays(overlays);
+        let floating = self.floating_windows(cx);
+        let outcome = self.state.sync((main, floating), self.source.as_ref());
         self.show_frozen(cx);
         self.apply_outcome(outcome, cx);
     }

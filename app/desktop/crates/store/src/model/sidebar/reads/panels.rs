@@ -1,13 +1,17 @@
 use sidebar::{ExtensionPanel, PanelContext, PanelEntry};
 
 use crate::extensions::SidebarPanelView;
+use crate::model::live::Follower;
 use crate::model::live::State;
 use crate::model::live::thread_folder::owned_folder;
 use crate::model::sidebar::reads::file::files;
 use crate::model::sidebar::reads::shown;
 
-pub(crate) fn panels(state: &State) -> Vec<PanelEntry> {
-    let Some(slot) = files::host_of_followed(state).or_else(|| shown(state)) else {
+pub(crate) fn panels(
+    state: &State,
+    follower: Follower,
+) -> Vec<PanelEntry> {
+    let Some(slot) = files::host_of_followed(state, follower).or_else(|| shown(state)) else {
         return Vec::new();
     };
     let listed = SidebarPanelView::listed(&slot.extensions.rows(), &slot.extensions.entries());
@@ -24,16 +28,22 @@ pub(crate) fn panels(state: &State) -> Vec<PanelEntry> {
         .collect()
 }
 
-pub(crate) fn panel_context(state: &State) -> PanelContext {
+pub(crate) fn panel_context(
+    state: &State,
+    follower: Follower,
+) -> PanelContext {
     PanelContext {
-        thread_id: state.panels.chat.clone(),
-        folder_id: followed_folder(state),
+        thread_id: state.panels.chat_of(follower).map(str::to_owned),
+        folder_id: followed_folder(state, follower),
     }
 }
 
-fn followed_folder(state: &State) -> Option<String> {
-    let store = &files::host_of_followed(state)?.store;
-    owned_folder(store, files::followed_thread(state)).map(|folder| folder.id.clone())
+fn followed_folder(
+    state: &State,
+    follower: Follower,
+) -> Option<String> {
+    let store = &files::host_of_followed(state, follower)?.store;
+    owned_folder(store, files::followed_thread(state, follower)).map(|folder| folder.id.clone())
 }
 
 #[cfg(test)]
@@ -42,8 +52,14 @@ mod tests {
     use crate::test_support::state;
 
     fn titles(state: &State) -> Vec<String> {
-        assert_eq!(panel_context(state), PanelContext::default());
-        panels(state).into_iter().map(|entry| entry.title).collect()
+        assert_eq!(
+            panel_context(state, Follower::MAIN),
+            PanelContext::default()
+        );
+        panels(state, Follower::MAIN)
+            .into_iter()
+            .map(|entry| entry.title)
+            .collect()
     }
 
     #[tokio::test]
@@ -57,9 +73,14 @@ mod tests {
     #[test]
     fn the_context_is_the_followed_thread_and_its_owned_folder() {
         let (mut state, _) = state();
-        state.panels.follow(Some("bo".into()));
-        let context = panel_context(&state);
-        assert_eq!(context.thread_id.as_deref(), Some("bo"));
-        assert_eq!(context.folder_id.as_deref(), Some("b"));
+        let window = state.panels.add();
+        state.panels.follow(Follower::MAIN, Some("bo".into()));
+        state.panels.follow(window, Some("rdo".into()));
+        let found = [Follower::MAIN, window].map(|follower| {
+            let context = panel_context(&state, follower);
+            (context.thread_id, context.folder_id)
+        });
+        let held = |thread: &str, folder: &str| (Some(thread.into()), Some(folder.into()));
+        assert_eq!(found, [held("bo", "b"), held("rdo", "r")], "each its own");
     }
 }

@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use layout::PaneInstance;
 use protocol::{
     EventName, Lifecycle, PaneId, PaneState, PaneTypeId, Params, RequestId, ShellFrame,
+    WindowHeader,
 };
 use webview::Bounds;
 
@@ -96,6 +97,11 @@ impl PaneRuntime {
 
     pub(crate) fn is_visible(&self) -> bool {
         self.stage != Stage::Hidden
+    }
+
+    pub(crate) fn header(&self) -> WindowHeader {
+        let shown = self.shown_at.as_ref();
+        shown.map_or_else(WindowHeader::default, |at| at.header)
     }
 
     pub(crate) fn is_mounted(&self) -> bool {

@@ -102,7 +102,7 @@ mod tests {
     impl Render for Faced {
         fn render(
             &mut self,
-            _: &mut Window,
+            window: &mut Window,
             cx: &mut Context<'_, Self>,
         ) -> impl IntoElement {
             let marks = Marks {
@@ -115,7 +115,9 @@ mod tests {
                 end: TabEnd::Close,
                 marks,
             };
-            div().flex().child(face.frame("a", div(), Theme::of(cx)))
+            div()
+                .flex()
+                .child(face.frame("a", div(), &Theme::of(window, cx)))
         }
     }
 
@@ -123,7 +125,7 @@ mod tests {
     fn a_face_is_thirty_pixels_tall_and_stops_growing_at_two_hundred(cx: &mut TestAppContext) {
         cx.update(|cx| {
             ui::init(cx).expect("ui init");
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
             cx.set_global(Motion::default());
         });
         for label in ["a.rs", &"n".repeat(400)] {

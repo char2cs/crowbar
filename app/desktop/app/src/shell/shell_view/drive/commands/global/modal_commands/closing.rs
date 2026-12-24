@@ -50,7 +50,7 @@ impl ShellView {
         let (row, extension) = (close.row.clone(), close.extension.clone());
         self.sidebar
             .update(cx, |sidebar, cx| sidebar.hide_held(&row, cx));
-        if let Err(error) = self.data.commands().dispatch(command) {
+        if let Err(error) = self.data.commands(store::Follower::MAIN).dispatch(command) {
             return self.post_refused(&row, error.to_string(), cx);
         }
         let asked = (extension.as_str(), space.as_deref());
@@ -80,7 +80,7 @@ impl ShellView {
         };
         let gone = self
             .data
-            .commands()
+            .commands(store::Follower::MAIN)
             .modal_gone((&run.host_id, &run.extension));
         let Some(reason) = gone else {
             return;

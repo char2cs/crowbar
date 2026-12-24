@@ -1,4 +1,4 @@
-use gpui::{AsyncApp, ClipboardItem, Context, WeakEntity, Window};
+use gpui::{AsyncApp, ClipboardItem, Context, WeakEntity};
 use terminal::{ClientMessage, DaemonFrame, sanitize_title};
 
 use crate::terminal_view::TerminalView;
@@ -106,22 +106,7 @@ impl TerminalView {
         cx.notify();
     }
 
-    pub(crate) fn watch_focus(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let focus = self.focus.clone();
-        let entered = cx.on_focus_in(&focus, window, |view, _, cx| {
-            view.focus_changed(FocusState::Focused, cx);
-        });
-        let left = cx.on_focus_out(&focus, window, |view, _, _, cx| {
-            view.focus_changed(FocusState::Unfocused, cx);
-        });
-        self.subscriptions.extend([entered, left]);
-    }
-
-    fn focus_changed(
+    pub(crate) fn focus_changed(
         &mut self,
         state: FocusState,
         cx: &mut Context<'_, Self>,

@@ -16,7 +16,7 @@ use sidebar::{
     FileRow, Focus, MoveTarget, Notice, ProjectId, ProjectTree, Reach, RowKind, ScopeSync,
 };
 
-use crate::model::live::{HostSlot, LinkState, State};
+use crate::model::live::{Follower, HostSlot, LinkState, State};
 use crate::model::sidebar::reads::file::{file_rows, files};
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::spaces::held_actions;
@@ -98,11 +98,13 @@ fn notice(
         .then_some(Notice::Project)
 }
 
-pub(crate) fn focus(state: &State) -> Focus {
+pub(crate) fn focus(
+    state: &State,
+    follower: Follower,
+) -> Focus {
     state
         .panels
-        .chat
-        .as_deref()
+        .chat_of(follower)
         .map_or(Focus::Nothing, |chat| files::focus_of(state, chat))
 }
 
@@ -139,11 +141,23 @@ pub(crate) fn move_targets(
         .collect()
 }
 
-pub(crate) fn files(state: &State) -> Vec<FileRow> {
+pub(crate) fn files(
+    state: &State,
+    follower: Follower,
+) -> Vec<FileRow> {
+    let (Some(panel), Some(following)) = (
+        state.panels.panel(follower),
+        state.panels.following(follower),
+    ) else {
+        return Vec::new();
+    };
     file_rows::of(
-        &state.panels,
-        files::followed_thread(state),
-        files::followed_decorations(state),
+        (
+            panel,
+            &following.expansions,
+            files::followed_thread(state, follower),
+        ),
+        files::followed_decorations(state, follower),
     )
 }
 
@@ -203,11 +217,15 @@ mod tests {
     }
 
     fn a_chat_decides_focus(state: &mut State) {
-        assert_eq!(focus(state), Focus::Nothing);
-        state.panels.follow(Some("t".into()));
-        assert_eq!(focus(state), Focus::Workspace);
-        state.panels.follow(Some("hc".into()));
-        assert_eq!(focus(state), Focus::Workspace);
+        let main = Follower::MAIN;
+        assert_eq!(focus(state, main), Focus::Nothing);
+        state.panels.follow(main, Some("t".into()));
+        assert_eq!(focus(state, main), Focus::Workspace);
+        let window = state.panels.add();
+        assert_eq!(focus(state, window), Focus::Nothing, "each its own");
+        state.panels.follow(window, Some("hc".into()));
+        assert_eq!(focus(state, window), Focus::Workspace);
+        assert_eq!(focus(state, main), Focus::Workspace);
     }
 
     fn move_targets_are_the_other_rows(state: &mut State) {
@@ -348,21 +366,24 @@ mod tests {
     }
 
     fn files_are_marked_by_the_absolute_path_the_engine_stores(state: &mut State) {
-        state.panels.follow(Some("hc".into()));
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
         let listed = [("src", "directory"), ("a.txt", "file")];
         let listed = listed.map(|(path, kind)| crate::model::live::FileEntry {
             name: path.into(),
             path: path.into(),
             kind: kind.into(),
         });
-        state.panels.listings.insert(String::new(), listed.into());
+        crate::test_support::edit_chat(state, "hc", |panel| panel.list("", listed.into()));
         let marks = ["/home/demo/src", "/home/demo/a.txt"].map(mark_on);
         let snapshot = serde_json::json!({"revision": 1, "entries": marks});
         state.hosts[0].slots.open_space("p");
         state.hosts[0]
             .slots
             .load("p", serde_json::from_value(snapshot).unwrap());
-        let marked: Vec<usize> = files(state).iter().map(|row| row.badges.len()).collect();
+        let marked: Vec<usize> = files(state, Follower::MAIN)
+            .iter()
+            .map(|row| row.badges.len())
+            .collect();
         assert_eq!(marked, [1, 1], "the directory and the file");
     }
 

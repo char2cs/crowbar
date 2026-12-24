@@ -1,6 +1,7 @@
 use layout::Rect;
 use layoutview::PaneHole;
 use panehost::{Covered, Overlays, VisiblePane};
+use protocol::WindowHeader;
 use webview::Bounds;
 
 use crate::panes::surface::content::setting::single_precision::single_precision;
@@ -9,10 +10,12 @@ use crate::shell::window::frame::pixels;
 pub(crate) fn visible_panes(
     holes: Vec<PaneHole>,
     area: Bounds,
+    room: impl Fn(Rect) -> WindowHeader,
 ) -> Vec<VisiblePane> {
     holes
         .into_iter()
         .map(|hole| VisiblePane {
+            header: room(hole.rect),
             page: placed(area, hole.rect),
             bounds: placed(area, hole.clip),
             corners: rounded(hole.radius),
@@ -134,6 +137,7 @@ mod tests {
             bounds: across(clip),
             corners: rounded(Corners::default()),
             opacity,
+            header: WindowHeader::default(),
             panel: None,
             modal: None,
         }
@@ -147,8 +151,20 @@ mod tests {
         ];
         for (page, clip, opacity) in cases {
             let holes = vec![hole((page, clip), opacity)];
-            let seen = visible_panes(holes, AREA);
+            let seen = visible_panes(holes, AREA, |_| WindowHeader::default());
             assert_eq!(seen, [shown(page, clip, opacity)], "{page:?}");
         }
+    }
+
+    #[test]
+    fn a_page_carries_the_room_its_header_leaves_for_the_window_button() {
+        let room = WindowHeader {
+            inset: 38.0,
+            height: 42.0,
+            close: true,
+        };
+        let holes = vec![hole((rect(0.0, 400.0), rect(0.0, 400.0)), 1.0)];
+        let shown = visible_panes(holes, AREA, |_| room);
+        assert_eq!(shown.first().map(|pane| pane.header), Some(room));
     }
 }

@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, App, Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled,
     Window, div,
 };
-use sidebar::{Focus, Mode, PanelEntry};
+use sidebar::{Focus, Mode, PanelEntry, Scope};
 use ui::{IconName, Surface, TabItem, Tabs};
 
 use crate::column::mark::LabelVisibility;
@@ -10,7 +10,7 @@ use crate::panels::panel_icons;
 use crate::sidebar::Sidebar;
 use crate::sidebar::{SPACE_MD, SPACE_SM};
 
-type Current<'a> = (&'a Mode, Focus, &'a [PanelEntry]);
+type Current<'a> = (&'a Mode, (Scope, Focus), &'a [PanelEntry]);
 
 fn look(
     mode: &Mode,
@@ -41,7 +41,7 @@ fn item(
     labels: LabelVisibility,
     current: Current<'_>,
 ) -> TabItem {
-    let (shown, focus, panels) = current;
+    let (shown, offered, panels) = current;
     let (icon, selected, label) = look(mode, panels);
     let tab = match (labels, mode == shown) {
         (LabelVisibility::All, _) | (LabelVisibility::ActiveOnly, true) => {
@@ -49,7 +49,8 @@ fn item(
         },
         (LabelVisibility::ActiveOnly | LabelVisibility::Hidden, _) => TabItem::icon(icon, selected),
     };
-    if mode.is_available((focus, panels)) {
+    let (scope, focus) = offered;
+    if scope.is_available(mode, (focus, panels)) {
         return tab;
     }
     tab.disabled()
@@ -93,13 +94,13 @@ impl Sidebar {
         width: f32,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let focus = self.data.focus();
+        let (focus, scope) = (self.data.focus(), self.scope);
         let panels = self.data.extension_panels();
         let shown = self.shown_mode();
         let labels = LabelVisibility::for_sidebar(width);
-        let listed = Mode::listed(&panels);
+        let listed = scope.listed(&panels);
         let selected = listed.iter().position(|mode| *mode == shown).unwrap_or(0);
-        let current = (&shown, focus, panels.as_slice());
+        let current = (&shown, (scope, focus), panels.as_slice());
         let items = listed
             .iter()
             .map(|mode| item(mode, labels, current))
@@ -144,7 +145,9 @@ mod tests {
     #[gpui::test]
     fn the_panel_is_one_tab_after_files(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, with_changes_panel(DemoShell::reference()));
-        let listed = sidebar.read_with(cx, |this, _| Mode::listed(&this.data.extension_panels()));
+        let listed = sidebar.read_with(cx, |this, _| {
+            this.scope.listed(&this.data.extension_panels())
+        });
         assert_eq!(listed, [Mode::Chats, Mode::Files, changes_mode()]);
     }
 
@@ -195,6 +198,24 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_chat_sidebar_offers_files_and_changes_alone(cx: &mut TestAppContext) {
+        let (_, sidebar, cx) = open_chat(cx, with_changes_panel(DemoShell::reference()));
+        sidebar.update_in(cx, |this, window, cx| {
+            this.toggle(window, cx);
+            this.set_mode(changes_mode(), cx);
+        });
+        cx.run_until_parked();
+        let track = cx.debug_bounds("mode-track").expect("the track");
+        let first = point(track.left() + track.size.width / 4.0, track.center().y);
+        cx.simulate_click(first, gpui::Modifiers::none());
+        cx.run_until_parked();
+        assert_eq!(
+            sidebar.read_with(cx, |this, _| this.mode.clone()),
+            Mode::Files
+        );
+    }
+
+    #[gpui::test]
     fn the_mode_track_is_34px_with_6_by_8_margins(cx: &mut TestAppContext) {
         let (_, _, cx) = open(cx, DemoShell::reference());
         let bar = cx.debug_bounds("mode-bar").expect("the bar");
@@ -208,7 +229,11 @@ mod tests {
 
     #[test]
     fn the_active_tab_alone_keeps_its_label_in_a_narrow_column() {
-        let shown = (&Mode::Files, Focus::Workspace, [].as_slice());
+        let shown = (
+            &Mode::Files,
+            (Scope::Window, Focus::Workspace),
+            [].as_slice(),
+        );
         let active = item(&Mode::Files, LabelVisibility::ActiveOnly, shown);
         let idle = item(&Mode::Chats, LabelVisibility::ActiveOnly, shown);
         assert_ne!(format!("{active:?}"), format!("{idle:?}"));

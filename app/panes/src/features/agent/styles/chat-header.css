@@ -3,6 +3,7 @@
 }
 
 .chat-header {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -14,9 +15,16 @@
   display: flex;
   flex: 1;
   flex-direction: column;
+  align-items: flex-start;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
+}
+.chat-header .names > * {
+  max-width: 100%;
+}
+.chat-header .names > input {
+  align-self: stretch;
 }
 .chat-header .route {
   display: flex;
@@ -83,4 +91,18 @@
   .chat-header :is(.review, .route) {
     display: none;
   }
+}
+
+.chat-header .window-close,
+.window-grip .window-close {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  translate: 0 -50%;
+}
+
+.window-grip {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
 }

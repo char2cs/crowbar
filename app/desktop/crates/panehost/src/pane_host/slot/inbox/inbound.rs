@@ -14,6 +14,14 @@ impl Inbound {
     ) -> Self {
         Self(Origin::Host { pane, report })
     }
+
+    #[must_use]
+    pub const fn pane(&self) -> &PaneId {
+        match &self.0 {
+            Origin::Page(message) => &message.pane,
+            Origin::Host { pane, .. } => pane,
+        }
+    }
 }
 
 impl From<IpcMessage> for Inbound {
@@ -44,6 +52,7 @@ mod tests {
         for text in cases {
             let message = posted(&pane, text);
             let inbound = Inbound::from(message.clone());
+            assert_eq!(inbound.pane(), &pane, "{text}");
             assert_eq!(inbound.0, Origin::Page(message), "{text}");
         }
     }

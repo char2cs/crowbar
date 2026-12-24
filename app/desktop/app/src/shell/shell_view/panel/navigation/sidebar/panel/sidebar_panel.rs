@@ -1,8 +1,9 @@
-use gpui::Context;
+use gpui::{App, Entity};
 use panehost::{SidebarPanel, VisiblePane};
-use sidebarview::PanelHole;
+use sidebarview::{PanelHole, Sidebar};
 
 use crate::shell::shell_view::ShellView;
+
 use crate::shell::window::frame::pixels::to_bounds;
 
 fn hosted(hole: PanelHole) -> Option<VisiblePane> {
@@ -25,10 +26,17 @@ fn hosted(hole: PanelHole) -> Option<VisiblePane> {
 impl ShellView {
     pub(crate) fn sidebar_panel_pane(
         &self,
-        cx: &Context<'_, Self>,
+        cx: &App,
     ) -> Option<VisiblePane> {
-        hosted(self.sidebar.read(cx).panel_hole()?)
+        panel_pane(&self.sidebar, cx)
     }
+}
+
+pub(crate) fn panel_pane(
+    sidebar: &Entity<Sidebar>,
+    cx: &App,
+) -> Option<VisiblePane> {
+    hosted(sidebar.read(cx).panel_hole()?)
 }
 
 #[cfg(test)]

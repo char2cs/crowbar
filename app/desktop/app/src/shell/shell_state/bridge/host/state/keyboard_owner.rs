@@ -28,14 +28,14 @@ impl KeyboardOwner {
         }
     }
 
-    pub(crate) fn leave_unshown_panel(
+    pub(crate) fn leave_unshown_panel<'a>(
         &mut self,
-        shown: &[VisiblePane],
+        mut shown: impl Iterator<Item = &'a VisiblePane>,
     ) {
         let Keyboard::Panel(panel) = &self.held else {
             return;
         };
-        if shown.iter().all(|visible| visible.pane != *panel) {
+        if shown.all(|visible| visible.pane != *panel) {
             self.held = Keyboard::Pane;
         }
     }

@@ -56,6 +56,7 @@ export async function promoteDraftThread(
     ...draftLanding(prompt),
     prompt: carried ? prompt.text : '',
     sent: prompt.presentation === 'terminal' ? '' : prompt.text,
+    placement: prompt.placement,
     footers: footerEntries(draft.draftId),
     onCreated: handOver(outcome, draft, handed, typedSince),
   })

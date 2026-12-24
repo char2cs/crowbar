@@ -43,12 +43,7 @@ impl Layout {
             .collect();
         let restored: Vec<PaneId> = self.tabs.iter().flat_map(Tab::pane_ids).collect();
         self.composers.forget(&restored);
-        self.shown.retain(|space, _| !changed.contains(space));
-        self.shown.extend(
-            shown
-                .into_iter()
-                .filter(|(space, _)| changed.contains(space)),
-        );
+        self.restore_shown(shown, &changed);
         Ok(UndoStep {
             arrangement: before,
             parked: pool,
@@ -64,7 +59,8 @@ impl Layout {
         &mut self,
         id: TabId,
     ) {
-        if let Some(space) = self.tab(id).map(|tab| tab.space.clone()) {
+        let docked = self.tab(id).filter(|_| !self.is_floating(id));
+        if let Some(space) = docked.map(|tab| tab.space.clone()) {
             self.shown.insert(space, id);
         }
     }
@@ -137,16 +133,8 @@ impl Layout {
             return None;
         }
         let removed = self.tabs.remove(index);
-        if self.shown.get(&removed.space) != Some(&removed.id()) {
-            return Some(removed);
-        }
-        let same_space = |tab: &&Tab| tab.space == removed.space;
-        let after = self.tabs.iter().skip(index).find(same_space);
-        let heir = after.or_else(|| self.tabs.iter().take(index).rfind(same_space));
-        match heir.map(Tab::id) {
-            Some(heir) => self.shown.insert(removed.space.clone(), heir),
-            None => self.shown.remove(&removed.space),
-        };
+        self.floating.remove(&removed.id());
+        self.hand_over(removed.id(), &removed.space, index);
         Some(removed)
     }
 }

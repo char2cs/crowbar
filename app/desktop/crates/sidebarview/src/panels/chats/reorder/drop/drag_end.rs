@@ -222,7 +222,7 @@ mod tests {
     fn line_painted(cx: &mut gpui::VisualTestContext) -> bool {
         cx.run_until_parked();
         cx.update(|window, cx| {
-            let chrome = ui::Theme::of(cx).palette(ui::Surface::Chrome);
+            let chrome = ui::Theme::of(window, cx).palette(ui::Surface::Chrome);
             let bar = (chrome.sidebar_drop_line(), 2.0 * window.scale_factor());
             window.painted_quads().iter().any(|quad| is_bar(quad, bar))
         })

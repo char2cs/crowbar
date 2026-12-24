@@ -44,9 +44,10 @@ impl ShellView {
         panel: sidebar::ExtensionPanel,
         cx: &mut Context<'_, Self>,
     ) {
-        self.sidebar.update(cx, |sidebar, cx| {
-            sidebar.choose_mode(sidebar::Mode::Extension(panel), cx);
-        });
+        self.sidebar_of(self.state.seat())
+            .update(cx, |sidebar, cx| {
+                sidebar.choose_mode(sidebar::Mode::Extension(panel), cx);
+            });
     }
 
     fn reveal_followed_folder(
@@ -54,9 +55,10 @@ impl ShellView {
         folder: &str,
         cx: &mut Context<'_, Self>,
     ) {
-        self.sidebar.update(cx, |sidebar, cx| {
-            sidebar.reveal_folder(&sidebar::RowId::from(folder), cx);
-        });
+        self.sidebar_of(self.state.seat())
+            .update(cx, |sidebar, cx| {
+                sidebar.reveal_folder(&sidebar::RowId::from(folder), cx);
+            });
     }
 
     fn open_followed_tab(

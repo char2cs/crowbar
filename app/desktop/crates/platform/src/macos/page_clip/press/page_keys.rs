@@ -3,8 +3,11 @@ use objc2::runtime::{AnyClass, Bool, Imp, Sel};
 use objc2::{msg_send, sel};
 use objc2_app_kit::{NSEvent, NSEventModifierFlags, NSView};
 
+use crate::macos::page_clip::PageClip;
+use crate::macos::window::appkit_parent::AppkitParent;
+
 #[expect(unsafe_code, reason = "reads the superview")]
-pub(crate) fn hand_keys_up(view: &NSView) {
+fn hand_keys_up(view: &NSView) {
     // SAFETY: the superview is read on the main thread, which owns the tree.
     let parent = unsafe { view.superview() };
     if let Some(window) = view.window() {
@@ -12,7 +15,21 @@ pub(crate) fn hand_keys_up(view: &NSView) {
     }
 }
 
-pub(crate) fn keep_from_holder(holder: &NSView) {
+impl PageClip {
+    pub fn hand_keys_to_parent(&self) {
+        hand_keys_up(&self.0);
+    }
+
+    pub fn move_into(
+        &self,
+        holder: &AppkitParent,
+    ) {
+        holder.view().addSubview(&self.0);
+        keep_from_holder(holder.view());
+    }
+}
+
+fn keep_from_holder(holder: &NSView) {
     // SAFETY: `class` returns the view's class, which lives for the process.
     #[expect(unsafe_code, reason = "asks a view its class")]
     let class: &AnyClass = unsafe { msg_send![holder, class] };

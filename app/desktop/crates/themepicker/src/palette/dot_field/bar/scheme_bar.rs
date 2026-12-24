@@ -55,7 +55,7 @@ mod tests {
         let editor = open(cx, SpaceTheme::default());
         let accent = editor
             .window
-            .update(|_, cx| Look::of(cx).palette().accent());
+            .update(|window, cx| Look::of(window, cx).palette().accent());
         let quads = editor.window.update(|window, _| window.painted_quads());
         let mut fills = quads.iter().filter_map(|quad| quad.background.as_solid());
         assert!(fills.all(|fill| fill != accent), "no highlight");

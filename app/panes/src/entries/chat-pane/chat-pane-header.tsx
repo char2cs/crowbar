@@ -13,6 +13,11 @@ import type { PaneClient } from '@/sdk/pane/pane-client'
 import type { SlotChip } from '@/sdk/slot/slot-chip'
 import { cn } from '@/lib/styling/class-names'
 import '@/features/agent/styles/chat-header.css'
+import { useWindowDrag } from '../window/use-window-drag'
+import { WindowClose } from '../window/window-close'
+import { useWindowRoom } from '../window/window-grip'
+
+type WindowControls = Pick<PaneClient, 'moveWindow' | 'closeWindow'>
 
 interface ChatPaneHeaderProps {
   chatId: string
@@ -20,9 +25,11 @@ interface ChatPaneHeaderProps {
   chips?: SlotChip[]
   onChip?: (chip: SlotChip & { action: string }) => void
   onToggleIde?: () => void
+  controls?: WindowControls
 }
 
 const NO_CHIPS: SlotChip[] = []
+const PADDING_LEFT = 12
 
 export function useThreadChips(
   client: Pick<PaneClient, 'threadChips' | 'onThreadChips'>,
@@ -39,12 +46,18 @@ export function ChatPaneHeader({
   chips = NO_CHIPS,
   onChip,
   onToggleIde,
+  controls,
 }: ChatPaneHeaderProps) {
   const { title, route } = useChatThreadHeaderModel(chatId)
   const routes = chips.filter((chip) => !isActionChip(chip))
   const actions = chips.filter(isActionChip)
+  const room = useWindowRoom()
+  const held = controls && room.height > 0 ? controls : undefined
+  const style = held && { height: room.height, paddingLeft: Math.max(PADDING_LEFT, room.inset) }
+  const drag = useWindowDrag(held)
   return (
-    <header className="chat-header" data-swipe="handle">
+    <header ref={drag} className="chat-header" data-swipe="handle" style={style}>
+      {held && room.close && <WindowClose controls={held} />}
       <div className="names">
         <HeaderTitle chatId={chatId} title={title} />
         <HeaderRoute routes={routes} project={route?.name} />

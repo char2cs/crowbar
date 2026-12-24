@@ -50,6 +50,7 @@ pub struct SettingsView {
     pub(crate) webview: Option<String>,
     pub(crate) reviewing: bool,
     schemas: Option<SchemaSource>,
+    leaving: ui::WindowBound,
     _subscriptions: Vec<gpui::Subscription>,
     _changes: Subscription,
 }
@@ -92,6 +93,7 @@ impl SettingsView {
             webview: None,
             reviewing: false,
             schemas: config.schemas,
+            leaving: ui::WindowBound::default(),
             _subscriptions: vec![typing],
             _changes: changes,
         };
@@ -152,13 +154,17 @@ impl SettingsView {
                 .cloned()
                 .collect()
         });
+        let mut added = false;
         for row in &missing {
-            input::build(
-                &mut self.fields,
-                (row, &self.state.field_text(row)),
-                (window, cx),
-            );
+            let text = self.state.field_text(row);
+            added |= input::build(&mut self.fields, (row, &text), (window, cx));
         }
+        if !added && !self.leaving.moved(window) {
+            return;
+        }
+        let rows: Vec<settings::Row> = self.state.schema().rows().cloned().collect();
+        let held = input::hear_leaving(&self.fields, &rows, (window, cx));
+        self.leaving.hold(window, held);
     }
 }
 
@@ -193,10 +199,10 @@ fn forward(
 impl Render for SettingsView {
     fn render(
         &mut self,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        let theme = Theme::of(cx);
+        let theme = Theme::of(window, cx);
         walking(div())
             .debug_selector(|| "settings-view".to_owned())
             .relative()

@@ -9,7 +9,6 @@ mod tests {
         Summon, centre, click_on, open_under_it, page_holds_keys, press_into_the_page, summon,
         terminals, typed_into_search, with_a_page_typing,
     };
-    use crate::shell::shell_view::ShellView;
 
     use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::shell::shell_view::test_support::shown_and_focused;
@@ -116,9 +115,9 @@ mod tests {
     }
 
     fn a_browser(opened: &mut Opened) {
-        opened
-            .shell
-            .update(&mut opened.window, ShellView::new_browser);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.new_browser(crate::shell::shell_state::seat::Seat::Main, cx);
+        });
     }
 
     #[gpui::test]

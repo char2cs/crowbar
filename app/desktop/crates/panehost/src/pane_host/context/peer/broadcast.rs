@@ -1,5 +1,5 @@
 use layout::Layout;
-use protocol::{ExtensionStatus, KeyBinding, PaneId, ShellFrame, ThemeTokens};
+use protocol::{ExtensionStatus, KeyBinding, PaneId, ShellFrame};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
@@ -17,23 +17,6 @@ impl PaneHost {
         let frame = ShellFrame::Keybindings {
             bindings: self.keybindings.clone(),
         };
-        self.panes
-            .iter()
-            .filter(|(_, runtime)| runtime.is_mounted())
-            .try_for_each(|(id, _)| self.send(id, &frame))
-    }
-
-    pub fn set_theme(
-        &mut self,
-        tokens: ThemeTokens,
-    ) -> Result<()> {
-        if self.theme.as_ref() == Some(&tokens) {
-            return Ok(());
-        }
-        let frame = ShellFrame::Theme {
-            tokens: tokens.clone(),
-        };
-        self.theme = Some(tokens);
         self.panes
             .iter()
             .filter(|(_, runtime)| runtime.is_mounted())

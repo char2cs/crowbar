@@ -78,7 +78,7 @@ impl RenderOnce for PickerButton {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let look = Look::of(cx);
+        let look = Look::of(window, cx);
         let face = self.face(&look);
         match self.state {
             ButtonState::Disabled => face

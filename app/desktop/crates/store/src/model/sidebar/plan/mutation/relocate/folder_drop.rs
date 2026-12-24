@@ -63,6 +63,7 @@ fn parent_id(
 
 #[cfg(test)]
 mod tests {
+    use crate::model::live::Follower;
     use daemonapi::Frame;
     use serde_json::json;
     use sidebar::DropMode;
@@ -214,7 +215,7 @@ mod tests {
             target: RowId::from("notes"),
             mode: DropMode::Into,
         };
-        let plan = plan((&state, &FakeFiles::default()), &drop).unwrap();
+        let plan = plan((&state, &FakeFiles::default()), Follower::MAIN, &drop).unwrap();
         let hub = Hub::new(state, quiet());
         let heard = Arc::new(Mutex::new(Vec::new()));
         let keep = Arc::clone(&heard);

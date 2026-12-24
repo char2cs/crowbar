@@ -73,11 +73,8 @@ mod tests {
             height: 300.0,
         };
         let shown = panehost::VisiblePane::whole(pane.clone(), bounds, webview::Corners::default());
-        shell.sync(
-            webview::ParentWindow::X11(9),
-            (vec![shown], &()),
-            panehost::Overlays::default(),
-        );
+        let main = panehost::PaneWindow::new(webview::ParentWindow::X11(9), vec![shown]);
+        shell.sync((main, Vec::new()), &());
     }
 
     fn report(

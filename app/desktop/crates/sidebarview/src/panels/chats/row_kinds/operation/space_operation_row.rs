@@ -22,10 +22,10 @@ pub(crate) struct SpaceOperationRow {
 impl RenderOnce for SpaceOperationRow {
     fn render(
         self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let palette = Theme::of(cx).palette(Surface::Chrome);
+        let palette = Theme::of(window, cx).palette(Surface::Chrome);
         let lead = match self.operation.operation.phase {
             OperationPhase::Running => {
                 spinner_of(&RowId::from(self.operation.id.as_str()), &palette)

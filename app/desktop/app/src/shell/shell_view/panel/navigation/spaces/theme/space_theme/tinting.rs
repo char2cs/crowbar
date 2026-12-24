@@ -20,7 +20,16 @@ pub(crate) fn conditions_of(theme: &Theme) -> Conditions {
     Conditions::new(scheme, backing)
 }
 
-pub(super) fn side_of(docked: DockSide) -> SidebarSide {
+pub(crate) fn beside(
+    theme: &Theme,
+    sidebar: &sidebar::Preferences,
+) -> Conditions {
+    conditions_of(theme)
+        .with_sidebar(side_of(sidebar.side))
+        .with_sidebar_width(sidebar.width)
+}
+
+fn side_of(docked: DockSide) -> SidebarSide {
     match docked {
         DockSide::Left => SidebarSide::Left,
         DockSide::Right => SidebarSide::Right,
@@ -45,14 +54,14 @@ pub(super) fn tint_of(tint: &Tint) -> SpaceTint {
         .with_signals(move |color| single_precision(space.legible_share(channels_of(color))))
 }
 
-pub(super) fn solved(
+pub(crate) fn solved(
     theme: &SpaceTheme,
     conditions: Conditions,
 ) -> SpaceTint {
     tint_of(&Tint::of(theme, conditions))
 }
 
-pub(super) fn ground_of(
+pub(crate) fn ground_of(
     theme: &SpaceTheme,
     conditions: Conditions,
 ) -> Rgba {

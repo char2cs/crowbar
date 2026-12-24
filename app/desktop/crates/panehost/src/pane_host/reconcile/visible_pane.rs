@@ -1,4 +1,4 @@
-use protocol::PaneId;
+use protocol::{PaneId, WindowHeader};
 use webview::{Bounds, Corners, Placement};
 
 use crate::error::Result;
@@ -14,6 +14,7 @@ pub struct VisiblePane {
     pub corners: Corners,
     pub panel: Option<SidebarPanel>,
     pub modal: Option<ModalPage>,
+    pub header: WindowHeader,
 }
 
 impl VisiblePane {
@@ -31,6 +32,7 @@ impl VisiblePane {
             corners,
             panel: None,
             modal: None,
+            header: WindowHeader::default(),
         }
     }
 

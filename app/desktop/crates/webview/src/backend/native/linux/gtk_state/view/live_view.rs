@@ -1,4 +1,5 @@
 use std::cell::Cell;
+use std::rc::Rc;
 
 use platform::Card;
 use wry::WebView;
@@ -11,7 +12,7 @@ pub(crate) struct LiveView {
     pub(crate) kind: Kind,
     pub(crate) place: RememberedPlace,
     pub(crate) page_window: u32,
-    pub(crate) parent: u32,
+    pub(crate) parent: Rc<Cell<u32>>,
     pub(crate) shown: Cell<Visibility>,
     pub(crate) opacity: Cell<f32>,
     pub(crate) hole: Cell<Option<Card>>,

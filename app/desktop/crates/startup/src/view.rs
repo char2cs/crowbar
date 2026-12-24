@@ -72,20 +72,24 @@ impl std::fmt::Debug for View {
 impl Render for View {
     fn render(
         &mut self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         if !self.covers() {
             return div();
         }
         let content = match &self.stage {
-            Stage::Starting | Stage::Running => starting_logo(cx),
-            Stage::Upgrading(step) => upgrade_panel(step, cx).into_any_element(),
-            Stage::Halted { report, reached } => {
-                halt_panel(report, reached.as_ref(), &self.actions, cx).into_any_element()
-            },
+            Stage::Starting | Stage::Running => starting_logo(window, cx),
+            Stage::Upgrading(step) => upgrade_panel(step, window, cx).into_any_element(),
+            Stage::Halted { report, reached } => halt_panel(
+                report,
+                reached.as_ref(),
+                &self.actions,
+                &Theme::of(window, cx),
+            )
+            .into_any_element(),
         };
-        let palette = Theme::of(cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Window);
         div()
             .occlude()
             .relative()
@@ -94,7 +98,7 @@ impl Render for View {
             .items_center()
             .justify_center()
             .text_color(palette.foreground())
-            .font_family(Theme::of(cx).ui_family())
+            .font_family(Theme::of(window, cx).ui_family())
             .child(content)
             .child(ui::window_drag_strip(TITLEBAR_HEIGHT))
     }

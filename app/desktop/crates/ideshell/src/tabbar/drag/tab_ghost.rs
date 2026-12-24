@@ -36,8 +36,8 @@ impl RenderOnce for TabGhost {
         _cx: &mut App,
     ) -> impl IntoElement {
         let Self { face, at } = self;
-        let build = move |_: &mut Window, cx: &mut App| {
-            let theme = *Theme::of(cx);
+        let build = move |window: &mut Window, cx: &mut App| {
+            let theme = Theme::of(window, cx);
             let palette = &theme.palette(Surface::Window);
             let end = resting_end(face.state, face.end, palette);
             div()
@@ -157,7 +157,7 @@ mod tests {
     fn themed(cx: &mut TestAppContext) {
         cx.update(|cx| {
             ui::init(cx).expect("ui init");
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
             cx.set_global(Motion::default());
         });
     }

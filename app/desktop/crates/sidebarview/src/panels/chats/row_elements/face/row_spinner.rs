@@ -35,8 +35,8 @@ mod tests {
     fn a_working_rows_spinner_is_16px(cx: &mut TestAppContext) {
         let mut row = chat("Refactor");
         row.activity = Activity::Working;
-        let cx = mount(cx, move |_, cx| {
-            let palette = &Theme::of(cx).palette(Surface::Chrome);
+        let cx = mount(cx, move |window, cx| {
+            let palette = &Theme::of(window, cx).palette(Surface::Chrome);
             div()
                 .flex()
                 .children(row_spinner(&row, palette).map(IntoElement::into_any_element))

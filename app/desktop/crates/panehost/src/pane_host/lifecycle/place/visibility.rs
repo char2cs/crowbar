@@ -11,6 +11,7 @@ use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::panel::sidebar_panel::instance_of;
 use crate::pane_host::reconcile::Failures;
 use crate::pane_host::reconcile::LayoutSnapshot;
+use crate::pane_host::reconcile::PaneKinds;
 use crate::pane_host::slot::HostEvent;
 
 impl PaneHost {
@@ -34,16 +35,15 @@ impl PaneHost {
 
     pub(crate) fn track(
         &mut self,
-        snapshot: &LayoutSnapshot<'_>,
+        (layout, kinds): (&Layout, &dyn PaneKinds),
         id: &PaneId,
     ) {
-        let Some(instance) = instance_of(&self.panels, snapshot.layout, id) else {
+        let Some(instance) = instance_of(&self.panels, layout, id) else {
             return;
         };
         let content = ExtensionView::content_of(&instance.type_id, &instance.params)
             .unwrap_or_else(|| instance.type_id.clone());
-        let kind = snapshot
-            .kinds
+        let kind = kinds
             .kind_of(id)
             .unwrap_or_else(|| self.type_kind(&content));
         let runtime = self
@@ -62,9 +62,7 @@ impl PaneHost {
         let leaving: Vec<PaneId> = self
             .panes
             .iter()
-            .filter(|(id, runtime)| {
-                runtime.is_visible() && !snapshot.visible.iter().any(|visible| &visible.pane == *id)
-            })
+            .filter(|(id, runtime)| runtime.is_visible() && !snapshot.lists(id))
             .map(|(id, _)| id.clone())
             .collect();
         for pane in leaving {
@@ -138,11 +136,11 @@ impl PaneHost {
 mod tests {
     use layout::Command;
     use protocol::Params;
-    use webview::{Bounds, Call, Visibility};
+    use webview::{Bounds, Call};
 
     use super::*;
     use crate::pane_host::reconcile::Keyboard;
-    use crate::pane_host::reconcile::{Covered, Overlays, PaneDisplay, PaneKinds};
+    use crate::pane_host::reconcile::{Covered, Overlays, PaneDisplay};
     use crate::test_support::fixture::Fixture;
     use crate::test_support::*;
     use layout::EditorView;
@@ -215,25 +213,6 @@ mod tests {
             PaneDisplay::Empty,
             "nothing drawn for it"
         );
-    }
-
-    fn view_calls(
-        f: &Fixture,
-        from: usize,
-    ) -> Vec<&'static str> {
-        f.mock.calls()[from..]
-            .iter()
-            .filter_map(|call| match call {
-                Call::SetVisibility { visibility, .. } => Some(match visibility {
-                    Visibility::Hidden => "hide",
-                    Visibility::Covered => "cover",
-                    Visibility::Shown => "show",
-                }),
-                Call::Focus { .. } => Some("focus"),
-                Call::FocusParent { .. } => Some("focus_parent"),
-                _ => None,
-            })
-            .collect()
     }
 
     #[test]

@@ -26,7 +26,10 @@ impl ShellView {
         else {
             return;
         };
-        let opening = self.data.commands().row_opening((row, extension, action));
+        let opening = self
+            .data
+            .commands(store::Follower::MAIN)
+            .row_opening((row, extension, action));
         match opening {
             Err(error) => {
                 self.show_refusal(format!("Failed to run {action}"), error.to_string(), cx);
@@ -50,7 +53,11 @@ impl ShellView {
         command: &Command,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Err(error) = self.data.commands().dispatch(command.clone()) {
+        if let Err(error) = self
+            .data
+            .commands(store::Follower::MAIN)
+            .dispatch(command.clone())
+        {
             self.show_refusal("Failed to run the item".to_owned(), error.to_string(), cx);
         }
     }

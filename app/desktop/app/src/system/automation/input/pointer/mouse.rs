@@ -150,7 +150,7 @@ mod tests {
 
     fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Heard) {
         cx.update(|cx| {
-            cx.set_global(ui::Theme::default());
+            ui::Theme::default().install(cx);
             cx.set_global(ui::Motion::default());
             ui::Modality::install(cx);
         });
@@ -224,7 +224,7 @@ mod tests {
     #[gpui::test]
     fn a_target_below_the_window_is_scrolled_to_before_it_is_pressed(cx: &mut TestAppContext) {
         cx.update(|cx| {
-            cx.set_global(ui::Theme::default());
+            ui::Theme::default().install(cx);
             cx.set_global(ui::Motion::default());
             ui::Modality::install(cx);
         });
@@ -269,7 +269,7 @@ mod tests {
     #[gpui::test]
     fn a_target_beside_the_window_is_not_pressed_and_not_reported_pressed(cx: &mut TestAppContext) {
         cx.update(|cx| {
-            cx.set_global(ui::Theme::default());
+            ui::Theme::default().install(cx);
             cx.set_global(ui::Motion::default());
             ui::Modality::install(cx);
         });
@@ -357,7 +357,7 @@ mod tests {
         cx: &mut TestAppContext
     ) {
         cx.update(|cx| {
-            cx.set_global(ui::Theme::default());
+            ui::Theme::default().install(cx);
             cx.set_global(ui::Motion::default());
             ui::Modality::install(cx);
         });

@@ -16,13 +16,21 @@ import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/work
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import { ChatPaneHeader, useThreadChips } from './chat-pane-header'
 import { chatSession } from './chat-session'
+import { WindowGrip } from '../window/window-grip'
 
 const TOGGLE_IDE = 'panes.toggleEditor'
 const DISMISS_NEW_THREAD = 'newThread.dismiss'
 
 type HostClient = Pick<
   PaneClient,
-  'setTitle' | 'runCommand' | 'slotAction' | 'setHeight' | 'threadChips' | 'onThreadChips'
+  | 'setTitle'
+  | 'runCommand'
+  | 'slotAction'
+  | 'setHeight'
+  | 'threadChips'
+  | 'onThreadChips'
+  | 'moveWindow'
+  | 'closeWindow'
 >
 
 export function ChatPaneHost({ client }: { client: HostClient }) {
@@ -41,7 +49,11 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
       <ChatHeaderSlotProvider>
         <div className="chat-pane-host relative flex h-full min-h-0 w-full flex-col overflow-hidden">
           <TabTitle chatId={chatId} client={client} />
-          {!isDraftChatId(chatId) && <HostHeader chatId={chatId} wsId={wsId} client={client} />}
+          {isDraftChatId(chatId) ? (
+            <WindowGrip controls={client} />
+          ) : (
+            <HostHeader chatId={chatId} wsId={wsId} client={client} />
+          )}
           <div className="min-h-0 flex-1">
             <AgentChatPaneGate
               chatId={chatId}
@@ -78,7 +90,7 @@ function HostHeader({
 }: {
   chatId: string
   wsId: string | null
-  client: Pick<PaneClient, 'runCommand' | 'slotAction' | 'threadChips' | 'onThreadChips'>
+  client: HostClient
 }) {
   const chips = useThreadChips(client)
   const awaiting = useStore(chatSession, (s) => s.awaiting)
@@ -89,6 +101,7 @@ function HostHeader({
       chips={chips}
       onChip={awaiting ? undefined : (chip) => client.slotAction(chip.extensionId, chip.action)}
       onToggleIde={awaiting ? undefined : () => client.runCommand(TOGGLE_IDE)}
+      controls={client}
     />
   )
 }

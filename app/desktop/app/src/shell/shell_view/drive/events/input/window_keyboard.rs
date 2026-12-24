@@ -28,7 +28,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.focus.is_focused(window) {
+        if self.root_focus(window).is_focused(window) {
             return self.state.keyboard.undo_press();
         }
         self.state.keyboard.release();
@@ -46,7 +46,17 @@ impl ShellView {
         self.on_window_activation(window, cx);
     }
 
-    pub(crate) fn on_window_activation(
+    pub(crate) fn on_reported_activation(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if ui::WindowActivity::has_just_changed(window, cx) {
+            self.on_window_activation(window, cx);
+        }
+    }
+
+    fn on_window_activation(
         &mut self,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
@@ -58,6 +68,7 @@ impl ShellView {
         }
         self.notices
             .update(cx, |notices, cx| notices.follow_window(window, cx));
+        self.take_main_seat(window, cx);
         self.return_keyboard(window, cx);
     }
 

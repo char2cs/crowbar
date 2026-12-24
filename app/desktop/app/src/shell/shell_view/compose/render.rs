@@ -1,3 +1,4 @@
+use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::frame::traffic_lights;
 use gpui::Context;
@@ -31,7 +32,7 @@ impl Render for ShellView {
         });
         div()
             .size_full()
-            .text_color(Theme::of(cx).ink())
+            .text_color(Theme::of(window, cx).ink())
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key_down))
             .capture_any_mouse_down(cx.listener(Self::on_shell_pressed))
@@ -43,7 +44,7 @@ impl Render for ShellView {
             .children(gated.then(|| self.pane_area.frozen.clone()))
             .children(sidebar)
             .children(self.theme_popover_layer(cx))
-            .children(self.floating(cx))
+            .children(self.floating(Seat::Main, cx))
     }
 }
 

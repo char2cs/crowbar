@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use gpui::{
     Animation, AnimationExt as _, AnyElement, App, InteractiveElement as _, IntoElement,
-    ParentElement as _, Pixels, Styled as _, div, px,
+    ParentElement as _, Pixels, Styled as _, Window, div, px,
 };
 use ui::{Motion, SPRING, Surface, Theme, Wordmark};
 
@@ -16,8 +16,11 @@ fn entered(elapsed: f32) -> f32 {
     SPRING.ease((elapsed - waiting) / (1.0 - waiting))
 }
 
-pub(crate) fn starting_logo(cx: &App) -> AnyElement {
-    let ink = Theme::of(cx).palette(Surface::Window).foreground();
+pub(crate) fn starting_logo(
+    window: &Window,
+    cx: &App,
+) -> AnyElement {
+    let ink = Theme::of(window, cx).palette(Surface::Window).foreground();
     let logo = div()
         .relative()
         .debug_selector(|| "startup-logo".into())

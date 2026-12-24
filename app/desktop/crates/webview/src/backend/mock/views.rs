@@ -1,3 +1,6 @@
+mod parent;
+mod view_window;
+
 use crate::backend::desktop::caret_blink::CaretReport;
 use crate::backend::desktop::color_scheme::ColorScheme;
 use crate::backend::desktop::desktop_settings::DesktopSettings;

@@ -55,12 +55,12 @@ impl OfferView {
 impl Render for OfferView {
     fn render(
         &mut self,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let state = self.source.state();
-        let palette = Theme::of(cx).palette(Surface::Window);
-        let mono = Theme::of(cx).mono_family();
+        let palette = Theme::of(window, cx).palette(Surface::Window);
+        let mono = Theme::of(window, cx).mono_family();
         let mut renew = Button::new("device-offer-new-code", "New code")
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Sm)

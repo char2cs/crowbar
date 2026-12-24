@@ -7,7 +7,7 @@ use crate::extensions::invocation::actions::action_call::ActionCall;
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
 use crate::extensions::invocation::commands::dispatch::keymap_commands;
 use crate::model::live::thread_folder::owned_folder;
-use crate::model::live::{HostSlot, State};
+use crate::model::live::{Follower, HostSlot, State};
 use crate::model::sidebar::plan::execution::outcome::after::After;
 use crate::model::sidebar::plan::execution::outcome::follow_up::Followed;
 use crate::model::sidebar::plan::{Plan, execution::runner};
@@ -51,9 +51,10 @@ fn target_of(
     state: &State,
     when: &str,
 ) -> Option<ActionTarget> {
-    let thread = Some(files::followed_thread(state)).filter(|id| !id.is_empty());
+    let follower = Follower::MAIN;
+    let thread = Some(files::followed_thread(state, follower)).filter(|id| !id.is_empty());
     let folder = thread
-        .and_then(|id| owned_folder(&files::host_of_followed(state)?.store, id))
+        .and_then(|id| owned_folder(&files::host_of_followed(state, follower)?.store, id))
         .map(|folder| folder.id.clone());
     let target = ActionTarget {
         space: active_project(state).map(|project| project.as_str().to_owned()),
@@ -187,13 +188,13 @@ mod tests {
             json!({"id": SHOW_CHANGES, "origin": "user", "spaceId": active})
         );
         assert!(plan_for(&state, SYNC).is_none(), "no thread is followed");
-        state.panels.follow(Some("hc".into()));
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
         let thread = plan_for(&state, SYNC).expect("a followed thread");
         assert_eq!(body_of(&thread)["threadId"], "hc");
         assert_eq!(body_of(&thread)["origin"], "user");
         assert_eq!(thread.failure.as_deref(), Some("Failed to run git.sync"));
         assert!(plan_for(&state, PRUNE).is_none(), "no folder of its own");
-        state.panels.follow(Some("bo".into()));
+        state.panels.follow(Follower::MAIN, Some("bo".into()));
         let folder = plan_for(&state, PRUNE).expect("the followed thread's folder");
         assert_eq!(body_of(&folder)["folderId"], "b");
     }
@@ -208,7 +209,7 @@ mod tests {
     async fn what_a_command_answers_is_followed_in_the_space_it_ran_in() {
         let mut state = with_git().await;
         let space = active_project(&state).map(|project| project.as_str().to_owned());
-        state.panels.follow(Some("hc".into()));
+        state.panels.follow(Follower::MAIN, Some("hc".into()));
         let after = [SHOW_CHANGES, SYNC]
             .map(|command| plan_for(&state, command).expect("a planned command").after);
         let followed = After::FollowUp(Followed::new(GIT, space.as_deref()));

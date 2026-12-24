@@ -16,7 +16,7 @@ import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
 import { Button } from '@/components/ui/button/button'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
-import { isSendKey } from '@/features/agent/chat/keyboard/send-key'
+import { isPipSendKey, isSendKey } from '@/features/agent/chat/keyboard/send-key'
 import { useNewThreadGreeting } from '@/features/agent/hooks/pane/use-new-thread-greeting'
 import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
 import { DraftAttachments } from '@/features/agent/composer/attach/staged/draft-attachments'
@@ -46,6 +46,7 @@ import { SelectionCluster } from '@/features/agent/controls/provider/selection-c
 import { usePaneProviders } from '@/features/agent/hooks/pane/use-pane-providers'
 import { useDraftFit } from '@/features/agent/hooks/prompt-assist/use-draft-fit'
 import type { ComposerSurface } from '@/features/agent/lib/selection/composer-surface'
+import type { ChatPlacement } from '@/features/panes/types/chat-placement'
 import { PlusIcon } from '@/features/agent/agent-icons'
 import { refusal } from '@/features/agent/stores/outbox/outbox'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/shell/chrome-metrics'
@@ -122,7 +123,7 @@ function useDraftPromotion(
     writeDraft(chatId, rest ? `${prompt}\n\n${rest}` : prompt)
   }
 
-  const send = (raw: string) => {
+  const send = (raw: string, placement?: ChatPlacement) => {
     const prompt = raw.trim()
     const nothingToSend = !prompt && files.length === 0
     if (nothingToSend || sending) return
@@ -130,7 +131,8 @@ function useDraftPromotion(
     setError(refused ?? '')
     if (refused) return
     editorRef.current?.clear()
-    const promoted = promoteDraftThread(paneId, { ...pick, files, text: prompt }, typedSince)
+    const message = { ...pick, files, placement, text: prompt }
+    const promoted = promoteDraftThread(paneId, message, typedSince)
     void promoted.then(
       (accepted) => !accepted && restore(prompt),
       () => restore(prompt),
@@ -233,9 +235,10 @@ function DraftDocument({
 }) {
   const sheetRef = useDraftFit(onHeight)
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>, readMarkdown: () => string) => {
-    if (!isSendKey(event)) return
+    const pip = isPipSendKey(event)
+    if (!pip && !isSendKey(event)) return
     event.preventDefault()
-    draft.send(readMarkdown())
+    draft.send(readMarkdown(), pip ? 'pip' : undefined)
   }
   const focusFromEmptySpace = (event: MouseEvent<HTMLDivElement>) => {
     const area = event.currentTarget

@@ -19,5 +19,5 @@ pub use payload::{
     DisplayText, DocumentPath, ExtensionStatus, ExternalUrl, Field, FieldKind, Footer, FooterState,
     FsPath, ModalConsent, ModalResult, Notice, OpenMode, OptionsSource, PairedHost, PaneOpen,
     PaneState, PaneTitle, PaneToast, PanelContext, Params, Segment, SlotItems, SlotTone,
-    StatusKind, ToastTone, Unanswered,
+    StatusKind, ToastTone, Unanswered, WindowHeader,
 };

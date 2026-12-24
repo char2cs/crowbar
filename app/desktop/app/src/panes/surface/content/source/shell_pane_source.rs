@@ -10,7 +10,8 @@ use crate::panes::surface::kinds::core::serials::Serials;
 
 pub(crate) mod chat_name;
 pub(crate) mod file_icon;
-mod pane_chrome;
+pub(crate) mod floating_source;
+pub(crate) mod pane_chrome;
 mod pane_detach;
 mod read_only;
 

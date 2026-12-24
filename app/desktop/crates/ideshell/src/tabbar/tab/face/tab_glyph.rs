@@ -54,7 +54,7 @@ mod tests {
     fn a_tab_glyph_is_fourteen_pixels_whether_icon_or_artwork(cx: &mut TestAppContext) {
         cx.update(|cx| {
             ui::init(cx).expect("ui init");
-            cx.set_global(Theme::default());
+            Theme::default().install(cx);
         });
         let (_, cx) = cx.add_window_view(|_, _| Glyphs);
         cx.run_until_parked();

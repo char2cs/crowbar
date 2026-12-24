@@ -82,7 +82,7 @@ impl ShellView {
     fn focused_visit(&self) -> Followed {
         let together = self.tab_scope() == TabScope::All;
         let chosen = self.state.space();
-        let Some(pane) = self.state.showing().and_then(Tab::focused).cloned() else {
+        let Some(pane) = self.state.docked_showing().and_then(Tab::focused).cloned() else {
             let nothing = Followed::default();
             return Followed { chosen, ..nothing };
         };

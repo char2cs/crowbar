@@ -64,8 +64,8 @@ mod tests {
     fn a_picker_needs_the_chosen_host_to_exist(cx: &mut TestAppContext) {
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
         let hosts = sidebar.read_with(cx, |this, _| this.data.hosts());
-        let shown = sidebar.update(cx, |_, cx| {
-            let palette = &ui::Theme::of(cx).palette(ui::Surface::Chrome);
+        let shown = sidebar.update_in(cx, |_, window, cx| {
+            let palette = &ui::Theme::of(window, cx).palette(ui::Surface::Chrome);
             let chosen = daemon_picker((&hosts, 1), palette, cx).is_some();
             let missing = daemon_picker((&hosts, hosts.len()), palette, cx).is_some();
             (chosen, missing)

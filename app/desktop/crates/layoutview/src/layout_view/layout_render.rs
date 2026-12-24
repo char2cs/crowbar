@@ -49,10 +49,10 @@ impl Render for LayoutView {
                 .absolute()
                 .size_full(),
             )
-            .children(self.empty_stage(cx))
+            .children(self.empty_stage(window, cx))
             .children(self.pane_cells(window, cx))
             .children(self.sashes(cx))
-            .children(self.drop_layer(cx))
+            .children(self.drop_layer(window, cx))
             .on_drag_move::<DragSubject>(cx.listener(Self::drag_over))
             .on_drag_move::<DraggedRow>(cx.listener(Self::row_over))
             .on_drag_move::<SashDrag>(cx.listener(Self::sash_moved))
@@ -95,6 +95,7 @@ impl LayoutView {
 
     fn empty_stage(
         &self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<AnyElement> {
         if self.tab.is_some() {
@@ -102,7 +103,7 @@ impl LayoutView {
         }
         let local = self.local();
         let frame = PaneFrame::new(local, local, self.chrome);
-        let palette = &Theme::of(cx).palette(Surface::Window);
+        let palette = &Theme::of(window, cx).palette(Surface::Window);
         let stage = pane_box(&frame, local, palette)
             .flex()
             .items_center()
@@ -181,10 +182,11 @@ impl LayoutView {
 
     fn drop_layer(
         &self,
+        window: &Window,
         cx: &App,
     ) -> Option<AnyElement> {
         let rect = self.drop.preview(self.clock.now(), Motion::of(cx))?;
-        let accent = Theme::of(cx).palette(Surface::Window).pane_accent();
+        let accent = Theme::of(window, cx).palette(Surface::Window).pane_accent();
         let preview = Portal::here("drop-preview", move |_, _| {
             ui::Shaped::seen(drop_preview(rect, accent), ui::radius::LG)
         })

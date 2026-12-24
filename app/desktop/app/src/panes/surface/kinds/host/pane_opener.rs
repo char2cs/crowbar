@@ -3,7 +3,9 @@ use protocol::{PaneId, PaneState, PaneTypeId, Params};
 
 use crate::error::Result;
 use crate::panes::strip::tracking::focus::open_chats::composers_showing;
-use crate::panes::surface::kinds::core::core_panes::{THREAD_ID, chat_params};
+use crate::panes::surface::kinds::core::core_panes::{
+    PICTURE_IN_PICTURE, PLACEMENT, THREAD_ID, chat_params,
+};
 use crate::panes::surface::kinds::core::serials::Serials;
 
 pub(crate) fn open_view_commands(
@@ -45,6 +47,7 @@ pub(crate) fn promote_composer(
     let open = Command::OpenComposed {
         pane: pane.clone(),
         tab: serials.next_tab(),
+        floating: params.get(PLACEMENT) == Some(PICTURE_IN_PICTURE),
     };
     let params = chat_params(chat)?;
     Ok(vec![open, Command::SetPaneParams { pane, params }])

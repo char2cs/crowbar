@@ -25,8 +25,15 @@ impl Pool {
         self.slots.get(&id)
     }
 
-    pub(crate) fn views(&self) -> impl Iterator<Item = (&webview::Kind, &webview::Handle)> {
-        self.slots.values().map(|slot| (&slot.kind, &slot.handle))
+    pub(crate) fn get_mut(
+        &mut self,
+        id: Id,
+    ) -> Option<&mut Slot> {
+        self.slots.get_mut(&id)
+    }
+
+    pub(crate) fn slots(&self) -> impl Iterator<Item = &Slot> {
+        self.slots.values()
     }
 
     pub(crate) fn len(&self) -> usize {
@@ -69,6 +76,7 @@ mod tests {
         let id = pool.insert(Slot {
             id: Id(1),
             kind: webview::Kind::Core,
+            parent: ParentWindow::X11(1),
             handle,
             owner: owner.clone(),
         });

@@ -57,6 +57,7 @@ fn seed(
 
 #[cfg(test)]
 mod tests {
+    use crate::model::live::Follower;
     use sidebar::RowId;
 
     use crate::extensions::RowOpening;
@@ -73,9 +74,9 @@ mod tests {
         let data = local_store(1);
         data.list_projects(&["p"]);
         data.list_extension_folder(("p", "f"), (CONTRIBUTIONS, RECORDS));
-        let opening = data
-            .commands()
-            .row_opening((&RowId::from("f"), "git", "git.m"));
+        let opening =
+            data.commands(Follower::MAIN)
+                .row_opening((&RowId::from("f"), "git", "git.m"));
         assert!(matches!(opening, Ok(RowOpening::Modal(_))), "{opening:?}");
     }
 }

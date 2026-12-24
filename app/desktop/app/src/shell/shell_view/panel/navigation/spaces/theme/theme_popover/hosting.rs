@@ -241,17 +241,6 @@ mod tests {
     }
 
     #[gpui::test]
-    fn an_edit_is_saved_to_the_space_and_repaints_it(cx: &mut TestAppContext) {
-        let mut rig = spaces(cx);
-        let before = rig.primary();
-        rig.edit_theme();
-        rig.place_a_dot();
-        assert_eq!(rig.saved("a").field().dots().len(), 1, "saved");
-        assert_eq!(rig.saved("b"), SpaceTheme::default(), "only this space");
-        assert_ne!(rig.primary(), before, "repainted");
-    }
-
-    #[gpui::test]
     fn switching_space_closes_the_editor_without_touching_the_new_space(cx: &mut TestAppContext) {
         let mut rig = spaces(cx);
         rig.edit_theme();
@@ -353,6 +342,17 @@ mod tests {
         rig.opened.window.run_until_parked();
         let right = rig.card().expect("still open");
         assert_eq!(right.right(), window.width - px(10.0), "right dock");
+    }
+
+    #[gpui::test]
+    fn an_edit_is_saved_to_the_space_and_repaints_it(cx: &mut TestAppContext) {
+        let mut rig = spaces(cx);
+        let before = rig.primary();
+        rig.edit_theme();
+        rig.place_a_dot();
+        assert_eq!(rig.saved("a").field().dots().len(), 1, "saved");
+        assert_eq!(rig.saved("b"), SpaceTheme::default(), "only this space");
+        assert_ne!(rig.primary(), before, "repainted");
     }
 
     #[gpui::test]

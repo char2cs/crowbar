@@ -2,6 +2,8 @@ mod hit_row;
 mod search_field;
 mod searching;
 
+pub(super) use hit_row::no_matches;
+
 use std::rc::Rc;
 
 use gpui::{App, Entity, ScrollStrategy, Subscription, UniformListScrollHandle};

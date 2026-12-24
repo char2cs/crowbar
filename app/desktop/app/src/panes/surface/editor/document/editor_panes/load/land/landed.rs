@@ -146,7 +146,7 @@ mod tests {
             &crate::panes::surface::editor::document::editor_panes::tests::layout_with(
                 serde_json::json!({"path": PATH}),
             ),
-            "",
+            None,
         );
         crate::panes::surface::editor::document::editor_panes::tests::landed(&panes, &heard);
         let dirty = ShellRequest::Document(DocumentRequest::Dirty {

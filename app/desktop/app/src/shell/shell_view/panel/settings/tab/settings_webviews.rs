@@ -27,9 +27,9 @@ impl SettingsWebviews {
     pub(crate) fn visible_in(
         &self,
         layout: &layout::Layout,
-        space: &str,
+        shown: Option<&layout::Tab>,
     ) -> Option<VisiblePane> {
-        let tab = layout.showing(space)?;
+        let tab = shown?;
         let showing = tab.pane_ids().iter().any(|pane| is_settings(layout, pane));
         showing.then(|| self.visible())?
     }

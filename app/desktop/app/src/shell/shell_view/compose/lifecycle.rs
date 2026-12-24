@@ -107,7 +107,7 @@ impl ShellView {
         window.focus(&self.focus, cx);
         self.announce_start(cx);
         self.feed_known_phases(window, cx);
-        self.spawn_tasks(queue, window, cx);
+        self.spawn_tasks(queue, cx);
         self.listen_for_swipes(window, cx);
         self.attach_agent_peer();
         self.watch_keymap();

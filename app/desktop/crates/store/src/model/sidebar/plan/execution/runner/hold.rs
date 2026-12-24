@@ -59,6 +59,7 @@ pub(super) fn announce(
 
 #[cfg(test)]
 mod tests {
+    use crate::model::live::Follower;
     use std::sync::{Arc, Mutex, OnceLock, Weak};
 
     use daemonapi::{Call, Frame};
@@ -448,7 +449,13 @@ mod tests {
         let before = rig.hub.read(seen);
         let plan = rig
             .hub
-            .read(|state| plan((state, &FakeFiles::default()), &(case.command)()))
+            .read(|state| {
+                plan(
+                    (state, &FakeFiles::default()),
+                    Follower::MAIN,
+                    &(case.command)(),
+                )
+            })
             .unwrap();
         let id = plan.calls[0]
             .body

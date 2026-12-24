@@ -5,6 +5,7 @@ use store::DraftThread;
 
 use crate::shell::dialogs::creation::new_thread_event::NewThreadEvent;
 use crate::shell::dialogs::creation::new_thread_modal::NewThreadModal;
+use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -27,7 +28,8 @@ impl ShellView {
             },
         );
         self.new_thread = Some((modal, heard));
-        window.focus(&self.focus, cx);
+        self.focus_shell(window, cx);
+        self.state.reveal(Seat::Main);
         self.refresh(cx);
     }
 
@@ -54,11 +56,16 @@ impl ShellView {
         &self,
         cx: &App,
     ) -> bool {
+        self.app_modal_open(cx) || !self.prompt_seats().is_empty()
+    }
+
+    pub(crate) fn app_modal_open(
+        &self,
+        cx: &App,
+    ) -> bool {
         self.startup.read(cx).covers()
             || self.remote_folders.is_some()
             || self.folder_import.is_some()
-            || self.file_prompt.is_some()
-            || self.name_prompt.is_some()
             || self.pairing.is_some()
             || self.device_offer.is_some()
             || self.first_run.is_up()
