@@ -1,5 +1,5 @@
-WORKING last race tests on 79e8a0be7
-2026-12-24 21:33 UTC
+FINISHED 79e8a0be7
+2026-12-24 21:37 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
@@ -23,3 +23,22 @@ Measured (20 threads, one prompt, no tool calls; column bytes, without SQLite ov
 
 ## Review (fresh agent)
 Fixed in e58345c1d: a thread delete scanned the ledger once per blob; a failed table check counted as "nobody holds it". Left: a removal that runs from the queue at start only logs the notice (as the lead asked); removing a failed folder can start the thread's retry, which may draw it again if the extension does not count its earlier answer (not traced).
+
+## Checks
+| check | commit | result |
+|---|---|---|
+| build and vet: noEmbed, +testhooks, +roundtrip | 79e8a0be7 | pass |
+| golangci-lint 2.14.0 (changed packages), deadcode, flows lint, wire-check | 79e8a0be7 | pass |
+| go test -race ./... (full) | d99ee62f2 | 2 packages failed: extkit/race (Rust target missing on the machine; passes after adding it), flows/killwrite boot tests (see below) |
+| go test -race, packages changed after that and extkit/race | 79e8a0be7 | pass (267). The full suite was not rerun on 79e8a0be7 |
+| flows-pr | 79e8a0be7 | 3 of 4 shards pass; shard 4 failed only UF-THR-20 (thread still "working" at the check), which passes 6/6 run alone: intermittent under load, not fixed |
+| rabbyte comments, folders, layers, tree api | 79e8a0be7 | only command/timer 7 files (accepted by the lead) and two tree lines for other units' folders |
+| panes tsc, eslint, prettier, knip, move-marker tests | 88999b65c | pass (that pane file unchanged since) |
+| desktop: panehost tests, clippy, fmt; store tests and clippy | dae82bc7a, 3c7c4f35a | pass; crowbar crate tests not run |
+
+## Not mine, seen
+- flows/killwrite `TestRunBootMigration_*`: the migration corpus now needs 41 threads and the test asks for 40 (by the history, from bebf9018f, another unit). Not changed.
+- git extension: a failing checkout hook shows git's progress line as the reason.
+
+## Proof (d)
+Detach, row Retry, chat Retry and sub-thread delete ran against the real git extension on a live daemon; this found the "retried thread still shown failed" bug (fixed, 866417988, unit test only; not replayed live). The desktop buttons were not clicked. A failed folder that still exists on disk stays after its thread is deleted (existing rule).
