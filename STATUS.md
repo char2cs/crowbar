@@ -1,5 +1,7 @@
-WORKING finishing go test (api, all shards); then chatledger/read per test, alone
+WORKING go test done (1 failure); reproducing it, then chatledger/read per test
 2026-12-24 19:55 UTC
+FAILING GO TEST: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
+
 BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
 
 Branch claude/ext-jc at 8c962614a (all fixes pushed). claude/ext-join has moved on since (af, sh); not merged, waiting for the final commit.
@@ -15,7 +17,7 @@ Branch claude/ext-jc at 8c962614a (all fixes pushed). claude/ext-join has moved 
 | GUI tests (Xvfb + openbox) | pass | 101 passed, 0 failed | 30s |
 | clippy platform for aarch64-apple-darwin | pass (type check only) | | 205s |
 | go build+vet (3 tag sets), deadcode, flows lint, golangci-lint (changed api packages) | pass | 0 issues, deadcode clean | |
-| go test -race (api) | running; 1 failure | 1148 of 1427 packages ok | |
+| go test -race (api) | FAIL (1 test) | 1201 packages ok, 1 failed, 225 without tests | 3517s, loaded |
 | extension build / ui typecheck / lint / knip / test / prettier (without dist/) | pass on 6edc40c17 | | |
 | extension golangci-lint | 5 findings, all in ui/node_modules | | |
 | extension verify on the merged join | running (wasm tests) | | |
