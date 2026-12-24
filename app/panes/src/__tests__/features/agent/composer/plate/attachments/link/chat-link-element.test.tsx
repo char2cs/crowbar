@@ -1,3 +1,4 @@
+import { ComposedMarkdown } from '@/__tests__/__fixtures__/plate/composed-markdown'
 import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -163,7 +164,7 @@ describe('chat attachment file card', () => {
     render(
       <DndScope>
         <ChatMarkdownAssetProvider wsId="ws1">
-          <MarkdownMessage>{'[report.pdf](chats/c1/attachments/report.pdf)'}</MarkdownMessage>
+          <ComposedMarkdown>{'[report.pdf](chats/c1/attachments/report.pdf)'}</ComposedMarkdown>
         </ChatMarkdownAssetProvider>
       </DndScope>,
     )
@@ -208,7 +209,7 @@ describe('chat attachment file card', () => {
     render(
       <DndScope>
         <ChatMarkdownAssetProvider wsId="ws1">
-          <MarkdownMessage>{'[report.pdf](chats/c1/attachments/report.pdf)'}</MarkdownMessage>
+          <ComposedMarkdown>{'[report.pdf](chats/c1/attachments/report.pdf)'}</ComposedMarkdown>
         </ChatMarkdownAssetProvider>
       </DndScope>,
     )
@@ -235,7 +236,7 @@ describe('chat attachment file card', () => {
     render(
       <DndScope>
         <ChatMarkdownAssetProvider wsId="ws1">
-          <MarkdownMessage>{'[report.pdf](chats/c1/attachments/report.pdf)'}</MarkdownMessage>
+          <ComposedMarkdown>{'[report.pdf](chats/c1/attachments/report.pdf)'}</ComposedMarkdown>
         </ChatMarkdownAssetProvider>
       </DndScope>,
     )

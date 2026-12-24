@@ -1,10 +1,10 @@
+import { ComposedMarkdown } from '@/__tests__/__fixtures__/plate/composed-markdown'
 import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/image/chat-markdown-asset-provider'
-import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
 import { resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
 
 beforeEach(() => {
@@ -18,7 +18,7 @@ function draw() {
   render(
     <DndScope>
       <ChatMarkdownAssetProvider wsId="ws1">
-        <MarkdownMessage>{'[report.pdf](chats/c1/attachments/report.pdf)'}</MarkdownMessage>
+        <ComposedMarkdown>{'[report.pdf](chats/c1/attachments/report.pdf)'}</ComposedMarkdown>
       </ChatMarkdownAssetProvider>
     </DndScope>,
   )
