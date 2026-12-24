@@ -5,11 +5,12 @@ use gpui::{
     Pixels, RenderOnce, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div,
     px,
 };
-use sidebar::{Command, Intent, OperationId, OperationPhase, Row};
+use sidebar::{Command, Intent, OperationId, OperationPhase, Row, RowKind};
 use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme};
 
 use crate::panels::chats::row_elements::ClusterSpec;
 use crate::panels::chats::row_elements::own_action_buttons;
+use crate::panels::chats::row_elements::owner_discards_failure;
 use crate::panels::chats::row_elements::report;
 use crate::panels::chats::row_elements::row_shell;
 use crate::panels::chats::row_elements::spinner_of;
@@ -48,7 +49,7 @@ impl RenderOnce for OperationRow {
             },
         };
         let shell = row_shell(id, self.row.depth, palette);
-        answering_cancel(shell, &self.row, &self.handler)
+        answering_menu(shell, &self.row, &self.handler)
             .opacity(DISABLED_OPACITY)
             .child(label(
                 operation.label,
@@ -61,12 +62,13 @@ impl RenderOnce for OperationRow {
     }
 }
 
-fn answering_cancel(
+fn answering_menu(
     shell: Stateful<Div>,
     row: &Row,
     handler: &RowHandler,
 ) -> Stateful<Div> {
-    if row.cancellable_operation().is_none() {
+    let removes_thread = row.kind == RowKind::Chat && owner_discards_failure(row);
+    if row.cancellable_operation().is_none() && !removes_thread {
         return shell;
     }
     with_menu(shell, &row.id, handler)
@@ -130,6 +132,9 @@ fn dismiss_control(
     (handler, palette): (&RowHandler, &Palette),
 ) -> Option<Stateful<Div>> {
     row.operation.as_ref().filter(|held| held.dismissible)?;
+    if owner_discards_failure(row) {
+        return None;
+    }
     let id = format!("dismiss-{}", row.id.as_str());
     let command = Command::Dismiss(row.id.clone());
     let click = report(handler, sending(command));
@@ -208,7 +213,7 @@ mod tests {
     use gpui::{TestAppContext, VisualTestContext};
 
     use super::*;
-    use sidebar::{Operation, RowId, RowKind};
+    use sidebar::{Operation, RowId};
     use slotview::Action;
 
     use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X};
@@ -311,6 +316,35 @@ mod tests {
             let wanted = RowAction::Intent(Intent::Send(command()));
             assert_eq!(*seen.borrow(), [wanted], "{name}");
         }
+    }
+
+    const DISCARD: &str = r#"[
+        {"id":"git.retry","placement":"hover","on":"always","label":"Retry","icon":"arrow-clockwise"},
+        {"id":"git.discard","placement":"hover","on":"always","label":"Discard","icon":"x"}
+    ]"#;
+
+    fn discardable() -> Row {
+        let mut row = row_with(refused());
+        let declared = Action::read_all(DISCARD).unwrap_or_default();
+        let owned = declared.into_iter().map(|it| it.of_extension("git", "Git"));
+        row.actions = owned.collect();
+        row
+    }
+
+    #[gpui::test]
+    fn a_row_its_owner_can_discard_draws_no_second_x(cx: &mut TestAppContext) {
+        let cases: [(fn() -> Row, bool); 2] = [(discardable, false), (unnamed, true)];
+        for (build, dismiss) in cases {
+            let (_, cx) = drawn(&mut *cx, build());
+            assert_eq!(cx.debug_bounds("operation-dismiss").is_some(), dismiss);
+        }
+    }
+
+    #[gpui::test]
+    fn a_failed_thread_without_an_x_of_its_own_answers_a_right_click(cx: &mut TestAppContext) {
+        let (seen, cx) = drawn(cx, discardable());
+        context_press(cx, "row-label");
+        assert!(matches!(seen.borrow().as_slice(), [RowAction::Menu { .. }]));
     }
 
     fn busy(kind: RowKind) -> Row {
