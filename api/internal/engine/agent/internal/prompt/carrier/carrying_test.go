@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/carrier"
@@ -151,7 +152,7 @@ func TestCarrierCommit_AReplacementOverAPIIsDelivered(t *testing.T) {
 }
 
 func TestCarrierLaunch_ASpawnFailureIsClassifiedBeforeItSettlesThePrompt(t *testing.T) {
-	neverStarted := supplier.NewNotStarted(problem.AgentNotStarted, "gone", assert.AnError)
+	neverStarted := flow.NewNotStarted(problem.AgentNotStarted, "gone", assert.AnError)
 	cases := []struct {
 		name string
 		err  error

@@ -7,13 +7,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 )
 
 func failureReason(
 	cause error,
 ) string {
-	var neverStarted *supplier.NotStarted
+	var neverStarted *flow.NotStarted
 	switch {
 	case errors.As(cause, &neverStarted):
 		return prompt.ReasonNotStarted

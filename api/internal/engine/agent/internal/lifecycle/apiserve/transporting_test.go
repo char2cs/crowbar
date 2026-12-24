@@ -9,8 +9,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
@@ -45,7 +45,7 @@ func (s refusingStart) Start(
 }
 
 func TestApiserveTransportForSurfaceStopsWhenTheProgramCannotStart(t *testing.T) {
-	refused := supplier.NewNotStarted(problem.FailedDependency, "no codex", errors.New("boom"))
+	refused := flow.NewNotStarted(problem.FailedDependency, "no codex", errors.New("boom"))
 	d, err := descriptor.New(t.TempDir()).Get(context.Background(), "codex", nil)
 	require.NoError(t, err)
 	transport := apiserve.NewTransport(refusingStart{err: refused}, nil, nil, nil, nil)

@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
@@ -40,7 +40,7 @@ func serveFailure(
 	err error,
 ) error {
 	cause := fmt.Errorf("lifecycle: api transport: start %s: %w", program, err)
-	if refused, ok := supplier.ProgramRefused(filepath.Base(program), program, cause); ok {
+	if refused, ok := flow.ProgramRefused(filepath.Base(program), program, cause); ok {
 		return refused
 	}
 	return cause

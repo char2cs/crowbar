@@ -16,6 +16,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 )
 
@@ -49,7 +50,7 @@ func TestSpawnFailureRecordSaysWhyTheAgentNeverStarted(t *testing.T) {
 	require.NoError(t, err)
 	_, _, err = h.Store.Append(context.Background(), "t1", sent)
 	require.NoError(t, err)
-	gone := supplier.NewNotStarted(problem.AgentNotStarted, "This folder is gone", errors.New("stat /x: no such file"))
+	gone := flow.NewNotStarted(problem.AgentNotStarted, "This folder is gone", errors.New("stat /x: no such file"))
 
 	h.Failure.Record(context.Background(), "t1", "r1", fmt.Errorf("spawn: %w", gone))
 

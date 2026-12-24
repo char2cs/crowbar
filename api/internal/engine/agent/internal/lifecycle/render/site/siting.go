@@ -12,7 +12,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/environment"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
@@ -73,7 +73,7 @@ func requireFolder(
 	if err == nil {
 		return nil
 	}
-	return supplier.NewNotStarted(problem.AgentNotStarted, folderRefusal(err)+dir, err)
+	return flow.NewNotStarted(problem.AgentNotStarted, folderRefusal(err)+dir, err)
 }
 
 func folderRefusal(

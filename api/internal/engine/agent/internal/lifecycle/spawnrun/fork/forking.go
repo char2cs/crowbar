@@ -88,11 +88,11 @@ func notStarted(
 	program string,
 	cause error,
 ) error {
-	if refused, ok := supplier.ProgramRefused(providerID, program, cause); ok {
+	if refused, ok := flow.ProgramRefused(providerID, program, cause); ok {
 		return refused
 	}
 	message := "Crowbar couldn’t start " + providerID + ". The log has the details."
-	return supplier.NewNotStarted(problem.AgentNotStarted, message, cause)
+	return flow.NewNotStarted(problem.AgentNotStarted, message, cause)
 }
 
 func (f *forking) adopt(
