@@ -36,17 +36,21 @@ function closeMark(before: Mdast[], node: Mdast): Mdast[] {
   return [...before.slice(0, at), { type: nodeType(tag), children: inner }]
 }
 
+const asInline = (node: Mdast): Mdast =>
+  node.type === 'html' ? { ...node, data: { inline: true } } : node
+
 function foldHtmlMarks(node: Mdast): Mdast {
   if (!node.children) return node
   const children = node.children.map(foldHtmlMarks)
   if (FLOW_PARENT.test(node.type)) return { ...node, children }
-  return { ...node, children: children.reduce(closeMark, []) }
+  return { ...node, children: children.reduce(closeMark, []).map(asInline) }
 }
 
 interface Mdast {
   type: string
   value?: string
   children?: Mdast[]
+  data?: { inline: boolean }
 }
 
 type Handler = NonNullable<NonNullable<Options['handlers']>['strong']>
@@ -78,8 +82,13 @@ const rootHandler: NonNullable<Options['handlers']>['root'] = (node, _, state, i
   return state.containerFlow(tree, info)
 }
 
+const inlineHtml: Handler = Object.assign(((node) => (node as Mdast).value ?? '') as Handler, {
+  peek: () => '<',
+})
+
 const handlers = {
   root: rootHandler,
+  inlineHtml,
   ...Object.fromEntries(Object.values(HTML_MARKS).map((tag) => [nodeType(tag), htmlHandler(tag)])),
 }
 

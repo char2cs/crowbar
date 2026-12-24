@@ -19,6 +19,13 @@ type StatusReader interface {
 		clashes bool,
 		err error,
 	)
+	RebaseConflicts(
+		dir string,
+		base string,
+	) (
+		clashes bool,
+		err error,
+	)
 	ForkPoint(
 		dir string,
 		base string,
