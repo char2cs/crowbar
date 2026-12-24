@@ -5,3 +5,5 @@ Lead note (18:40 UTC): from GitHub's check `tools/scripts/check-standards.sh --c
 (2) useThreadBranch in features/window/lib/thread-branch.ts (used in use-native-files.ts and its test): a name without git words, file name included.
 (3) `dropBranch` in extension-dialog.test.tsx:120,133 is only a fixture value: use a neutral key.
 Then run the whole script; findings under app/desktop/crates/gradient and themepicker are not yours. Report what else it finds under app/panes.
+
+Lead note (18:56 UTC): BUILD FIXED: origin/claude/ext-join is now b11b088775; it builds the git extension. Merge it into your branch now (git merge, no rebase). This replaces "wait for unit JC" of the 18:33 note.
