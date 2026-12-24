@@ -48,3 +48,16 @@ func TestWindowOfCutsAHunkAfterItsLastWholeChange(t *testing.T) {
 		t.Fatalf("Lines = %d", got.Lines)
 	}
 }
+
+func TestWindowOfAPatchWithinTheLimitCopiesNothing(t *testing.T) {
+	text := "@@ -0,0 +1,3000 @@\n" + strings.Repeat("+row\n", 3000)
+	for _, limit := range []int{0, 5000} {
+		var got hunk.Patch
+		if allocs := testing.AllocsPerRun(1, func() { got = hunk.WindowOf(text, limit) }); allocs != 0 {
+			t.Fatalf("limit %d allocated %v times", limit, allocs)
+		}
+		if got.Text != text || got.Lines != 3001 || got.Truncated {
+			t.Fatalf("limit %d: lines %d truncated %v", limit, got.Lines, got.Truncated)
+		}
+	}
+}

@@ -4,6 +4,7 @@ import { getReviewPatch } from '@/review/gitcall/review-window-api'
 import type { PatchWindowInputs } from '@/review/window/plan/patch-window-inputs'
 import type { PatchState } from '@/review/window/plan/patch-state'
 import { ReviewPatchWindow } from '@/review/window/review-patch-window'
+import { PATCH_LINE_CAP } from '@/review/window/plan/patch-window'
 
 vi.mock('@/review/gitcall/review-window-api', () => ({ getReviewPatch: vi.fn() }))
 
@@ -121,6 +122,20 @@ describe('ReviewPatchWindow', () => {
     patchWindow.runWindow()
 
     await vi.waitFor(() => expect(lastState(states)).toEqual({ 'a.ts': state, 'b.ts': state }))
+  })
+
+  it('asks for a capped patch and lifts the cap only to show all of a file', async () => {
+    const { patchWindow } = setup()
+
+    patchWindow.runWindow()
+    await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(2))
+    patchWindow.expandTruncated('a.ts')
+
+    expect(patchMock.mock.calls.map(([, , maxLines]) => maxLines)).toEqual([
+      PATCH_LINE_CAP,
+      PATCH_LINE_CAP,
+      0,
+    ])
   })
 
   it.each([

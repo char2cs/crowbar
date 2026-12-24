@@ -1,7 +1,7 @@
 import type { FileDiffMetadata } from '@pierre/diffs'
 import type { CodeViewHandle } from '@pierre/diffs/react'
 import { getReviewPatch } from '@/review/gitcall/review-window-api'
-import { planWindow } from '@/review/window/plan/patch-window'
+import { PATCH_LINE_CAP, planWindow } from '@/review/window/plan/patch-window'
 import { parseSingleFilePatch, patchCacheKey } from './review-placeholder'
 import type { ReviewThread } from '@/review/thread/review-thread'
 import type { PatchState } from '@/review/window/plan/patch-state'
@@ -167,7 +167,7 @@ export class ReviewPatchWindow {
     }
   }
 
-  private async load(path: string, maxLines?: number): Promise<void> {
+  private async load(path: string, maxLines = PATCH_LINE_CAP): Promise<void> {
     const token = ++this.token
     this.held.set(path, { token, state: LOADING })
     try {

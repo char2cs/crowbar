@@ -75,7 +75,7 @@ describe('useReviewPatchWindow', () => {
     act(() => result.current.runWindow())
 
     await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalled())
-    expect(patchMock).toHaveBeenCalledWith({ wsId: 'ws-1', commit: undefined }, 'a.ts', undefined)
+    expect(patchMock).toHaveBeenCalledWith({ wsId: 'ws-1', commit: undefined }, 'a.ts', 20000)
   })
 
   it('reloads finished patches when git announces a review change on the branch', async () => {

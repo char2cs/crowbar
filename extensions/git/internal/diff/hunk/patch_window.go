@@ -20,8 +20,12 @@ func WindowOf(
 	text string,
 	maxLines int,
 ) Patch {
+	lines := lineCount(text)
+	if maxLines <= 0 || lines <= maxLines {
+		return Patch{Text: text, Lines: lines}
+	}
 	window := &patchWindow{maxLines: maxLines}
-	for _, line := range strings.SplitAfter(text, scan.LineFeed) {
+	for line := range strings.SplitAfterSeq(text, scan.LineFeed) {
 		if window.truncated {
 			break
 		}
@@ -31,12 +35,16 @@ func WindowOf(
 	return Patch{Text: window.text.String(), Lines: window.written, Truncated: window.truncated}
 }
 
+func lineCount(text string) int {
+	lines := strings.Count(text, scan.LineFeed)
+	if text == "" || strings.HasSuffix(text, scan.LineFeed) {
+		return lines
+	}
+	return lines + 1
+}
+
 func (w *patchWindow) accept(line string) {
 	if line == "" {
-		return
-	}
-	if w.maxLines <= 0 {
-		w.write(line)
 		return
 	}
 	if strings.HasPrefix(line, hunkMarker) {
