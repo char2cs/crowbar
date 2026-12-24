@@ -19,7 +19,6 @@ use crate::panes::surface::editor::document::editor_panes::load::land::landed::L
 use crate::panes::surface::editor::document::editor_panes::load::land::landing::Landing;
 use crate::panes::surface::editor::document::editor_panes::load::land::pane_phase::PanePhase;
 use crate::panes::surface::editor::document::editor_panes::load::land::unavailable_panel;
-use crate::panes::surface::editor::document::editor_panes::save::write::pending_writes::PendingWrites;
 use crate::panes::surface::editor::document::editor_panes::view::focus::keyboard::Keyboard;
 use crate::panes::surface::editor::document::editor_panes::view::show::view_events::listen;
 
@@ -31,7 +30,6 @@ pub(crate) struct Followed {
     access: editorview::Access,
     server: Rc<dyn editorview::LanguageServer>,
     pub(crate) told: Option<Subscription>,
-    pub(crate) writes: PendingWrites,
     pub(crate) told_gone: bool,
 }
 
@@ -53,7 +51,6 @@ impl Followed {
             access,
             server,
             told: None,
-            writes: PendingWrites::default(),
             told_gone: false,
         }
     }

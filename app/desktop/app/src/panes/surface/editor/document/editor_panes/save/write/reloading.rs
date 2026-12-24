@@ -38,9 +38,14 @@ impl EditorPanes {
         pane: &PaneId,
         cx: &App,
     ) {
-        if let Some(followed) = self.panes.borrow_mut().get_mut(pane) {
-            followed.writes.ended();
+        let waiting = self.waiting_on(pane);
+        for other in waiting.iter().filter(|other| *other != pane) {
+            send(&self.requests, ShellRequest::SaveAbandoned(other.clone()));
         }
+        let reader = Some(pane).filter(|pane| self.contains(pane));
+        let Some(pane) = reader.or_else(|| waiting.first()) else {
+            return;
+        };
         let failure = |path: &str| editor::OpenFailure::of(path, NOT_FOUND, None);
         self.reread(pane, cx, |pane, path, since| DocumentRequest::DiskMissing {
             pane,
