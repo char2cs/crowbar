@@ -1,5 +1,5 @@
-WORKING faults 9 and 10 pushed (all review faults 1-10 closed); now the look in the app (about 23:05)
-2026-12-24T22:48Z
+FINISHED f1a8b655c
+2026-12-24T22:57Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -73,3 +73,33 @@ Checks on 3a43f7e47 (tip of claude/ext-join at 21:13, which holds all of claude/
 
 Mac list, code items: held Enter stays open on Linux (GPUI's X11 backend never reports a held key; an app-side fix would need a new guard state, so none was added); the parameterHints key in app/crates/protocol and app/panes is outside this unit; a second copy says Crowbar runs and does not raise the first window. The other code items went to unit JC.
 Review: the round 2 commits were not reviewed by a subagent of this unit; the lead reviews them.
+
+## conditional write, desktop half (lead 21:22 to 22:42)
+
+All pushed. Steps 1-5 and review faults 1-10 done, each with a test; the lead's later notes on them taken.
+
+- A save and an autosave name the version held in Document; `document_changed` re-reads the file, so the existing "changed on disk" warning or the "gone from disk" question takes over. The base is the newest disk state the person was told about; a later change is told again.
+- One write per document; every pane waiting on it is answered or takes over.
+- A restored draft keeps its version (editor::Draft gained an optional `version`).
+- "Create It Again" looks at the disk first; a file that is back is treated as changed.
+
+Paths that write without baseVersion:
+- Save As (a name the person just typed; the engine is not asked whether that name already exists, as before).
+- "Create It Again", only after a read just found the file still gone.
+- A tab with no known version: a draft stored before this change whose file is gone, or an engine or file that answers no version.
+
+Pop-outs: the app builds one EditorPanes (compose/assembly/part/children.rs), so pop-outs share the pending writes. Not driven in the app.
+
+Step 6, seen under Xvfb on 0315d5ead: typed, changed outside: "a.txt changed on disk" and only the save after it overwrote; deleted outside: Cmd+S asks, "Create It Again" wrote the file. NOT seen in the app: two tabs on one file, and a pop-out on the same file (unit tests only).
+
+Not solved: a rename in the middle of a save followed at once by a second save in the same pane is queued behind the old one; a file that returns between "Create It Again"'s read and its write is overwritten.
+
+Checks on f1a8b655c:
+- cargo fmt --all --check: pass
+- cargo clippy --locked --workspace --all-targets --all-features -D warnings: pass
+- cargo test --locked --workspace --all-features: 5256 passed, 0 failed, 102 ignored
+- GUI step: 102 passed, 0 failed
+- cargo machete: pass
+- check-standards --changed origin/develop: only folder-count findings are left (the accepted 7-file folders, gradient, themepicker, and extensions/git/internal/status with 7)
+- clippy for platform and webview on aarch64-apple-darwin (type check only) passed at the rule-findings commit; the macOS tests there have not run
+
