@@ -8,3 +8,5 @@ Lead note (20:46 UTC). Before EVERY push run tools/scripts/check-standards.sh --
 Lead note (20:57 UTC): your four commits are reviewed and joined, good. Small points, after the review comments (your fault 1):
 a. at UI size 24: extensions/git/ui/src/changes/panel/changes.css .ch-path keeps height 16px with a 25.6px line, so text overlaps; two-line rows of height h-9 overflow; the titles of chat rows on touch do not scale (rowBoxStyle sets 16px inline).
 b. "Add your first space" names an action but offers no control in a phone-size browser, because the chat list passes no onAddProject: use the control that exists for it elsewhere in the web app; if there is none, the text must not ask for something one cannot do there.
+
+Lead note (21:10 UTC): your open QUESTION is answered in this file already; take it out of line 1 of STATUS.md, which must name the step you are at NOW. Merge the newest origin/claude/ext-join (6f0f46953f) before the next item. The anchor field on discussion.Thread is approved and ee799cfca3 is joined. Left for you: the leftovers of 20:57 (font size 24, the first-space control), the phone hunt, all seen on a phone-size screen.
