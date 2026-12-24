@@ -1,5 +1,5 @@
-WORKING 8 engine half; faults and fault 6 are pushed
-2026-12-24 20:57 UTC
+WORKING 8 ENGINE HALF IS PUSHED (309736fc1); building the shell half
+2026-12-24 21:01 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -10,10 +10,12 @@ WORKING 8 engine half; faults and fault 6 are pushed
 | 5 pop-out theme preview / reveal | dress_pip read only the stored theme; reveal acted on the pop-out's own sidebar | 7fe9ba6ac | pip_theme.rs a_floating_window_previews..., extension_tabs.rs revealing_a_folder_from... | preview seen mid-drag; reveal NOT seen in the app (no extension view in this build) | done |
 | 6 pasted CRLF leaves a tab unsaved (LEAD 20:40) | is_dirty compared raw buffers | on claude/ext-d3 | document.rs pasted_windows_breaks_leave_a_*_file_clean | paste, save, undo, redo run in the app; the typed-while-a-save-lands case only in the test | done |
 | 7 Linux image paste | WebKitGTK gives the paste event no data for a picture | 0b496ca3f c4f1008c0 afcac65a1 | clipboard-picture.test.ts | Ctrl+V attaches the picture. Outside the Linux desktop view the clipboard is never read, so one paste cannot insert twice (unit tests, not run in a macOS or browser view) | done |
-| 8 conditional write | read and write are two calls | | | | building: engine first |
+| 8 conditional write | read and write were two calls | engine 309736fc1 | engine_test.go AWriteOnItsWayNeverRecreatesARenamedFile, path_locks_test.go, content_version_test.go | - | engine pushed; shell building |
 | 9 draft of a removed folder (lead) | the composer's params kept the folder id after the folder left the space's tree; origin/develop's shell does not handle it, so: moved to the space and says so (the removed record's parent is not known) | d440aec2f | new_thread.rs a_draft_in_a_removed_folder_moves... | removed a folder with a typed draft: notice shown | done |
 
 ## Notes
 - fmt was broken for a while by fd7ddd9ef (module with no file); fixed by a later join.
 - Review finding left as is: a rejected clipboard read on Linux is silent (clipboard-picture.ts), so a real read failure is not said.
 - Faults 1 to 7 and 9 were on claude/ext-d3 with clippy, fmt, the tests of the touched crates and check-standards (touched files) passing; the full check list is still to run.
+- 8 words (none existed): read reply `version` (SHA-256 of the bytes read), write body `baseVersion`, write reply `version`, refusal 409 code `conflict`. A base naming a gone file is refused, never recreated. Without `baseVersion` the write is unconditional.
+
