@@ -224,3 +224,34 @@ func requireValidLines(
 		assert.True(t, json.Valid([]byte(line)), "every line parses: %q", line)
 	}
 }
+
+type countedDisk struct {
+	disk
+	forced int
+}
+
+func (c *countedDisk) Sync() error {
+	c.forced++
+	return c.disk.Sync()
+}
+
+func TestLedger_CheckpointsAreForcedToDiskWithTheRecordThatFollows(t *testing.T) {
+	path := ledgerPathIn(t)
+	l, err := Open(path)
+	require.NoError(t, err)
+	counted := &countedDisk{disk: l.file}
+	l.file = counted
+
+	appendAll(t, l,
+		Record{Kind: KindCheckpoint, At: minute(0), Run: "r1", Step: 1, Name: "a", Key: "k1"},
+		Record{Kind: KindCheckpoint, At: minute(1), Run: "r1", Step: 1, Name: "a", Key: "k2"},
+	)
+
+	assert.Zero(t, counted.forced)
+	assert.Equal(t, 2, strings.Count(readRawLedger(t, path), "\n"), "a stopped process loses no checkpoint")
+
+	appendAll(t, l, Record{Kind: KindStepDone, At: minute(2), Run: "r1", Step: 1, Name: "a"})
+
+	assert.Equal(t, 1, counted.forced)
+	require.NoError(t, l.Close())
+}

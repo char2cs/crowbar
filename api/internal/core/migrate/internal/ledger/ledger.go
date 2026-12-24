@@ -4,15 +4,21 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/durable"
 )
 
+type disk interface {
+	io.WriteCloser
+	Sync() error
+}
+
 type Ledger struct {
 	records []Record
-	file    *os.File
+	file    disk
 	broken  error
 }
 
@@ -69,10 +75,22 @@ func (l *Ledger) Append(
 	if _, err := l.file.Write(append(line, '\n')); err != nil {
 		return l.poison("append", r.Kind, err)
 	}
-	if err := l.file.Sync(); err != nil {
-		return l.poison("sync", r.Kind, err)
+	if err := l.force(r.Kind); err != nil {
+		return err
 	}
 	l.records = append(l.records, r)
+	return nil
+}
+
+func (l *Ledger) force(
+	kind string,
+) error {
+	if kind == KindCheckpoint {
+		return nil
+	}
+	if err := l.file.Sync(); err != nil {
+		return l.poison("sync", kind, err)
+	}
 	return nil
 }
 
