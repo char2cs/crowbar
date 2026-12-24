@@ -69,14 +69,14 @@ func (s sidebar) holds(
 	if f, folder := s.folders[id]; folder {
 		return f.RepositoryID == repo
 	}
-	if s.branch(id) {
+	if s.worktree(id) {
 		return s.workspaces[id].RepositoryID == repo
 	}
 	w, chat := s.checkouts[id]
 	if !chat {
 		return false
 	}
-	if s.ownsRow(id) && !s.branch(w.ID) {
+	if s.ownsRow(id) && !s.worktree(w.ID) {
 		return false
 	}
 	if w.Kind == legacy.KindHome {
@@ -145,7 +145,10 @@ func (s sidebar) loops(
 	id string,
 ) bool {
 	seen := []string{}
-	for at := s.parentOf(id); at != "" && !s.branch(at) && !slices.Contains(seen, at); at = s.parentOf(at) {
+	for at := s.parentOf(id); at != "" && !s.worktree(at); at = s.parentOf(at) {
+		if slices.Contains(seen, at) {
+			break
+		}
 		if at == id {
 			return true
 		}
@@ -192,7 +195,8 @@ func (s sidebar) settleChat(
 	c, repo := s.chats[id], s.checkouts[id].RepositoryID
 	_, onRepository := s.repos[c.Placement.ParentID]
 	homeless := c.Workspace == "" && !s.known(c.Placement.ParentID)
-	if !onRepository && !homeless && !s.lost(id, repo, c.Placement.ParentID) {
+	stays := !onRepository && !homeless
+	if stays && !s.lost(id, repo, c.Placement.ParentID) {
 		return
 	}
 	c.Placement.ParentID = ""
@@ -222,7 +226,8 @@ func (s sidebar) defaultCheckout(
 	id string,
 ) {
 	for _, w := range s.workspaces {
-		if w.RepositoryID == repo && w.IsDefault && w.Status != legacy.StatusDeleted {
+		live := w.IsDefault && w.Status != legacy.StatusDeleted
+		if live && w.RepositoryID == repo {
 			return w.ID
 		}
 	}

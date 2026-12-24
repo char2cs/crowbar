@@ -10,7 +10,7 @@ import (
 
 const (
 	folderKind = iota
-	branchKind
+	workspaceKind
 	chatKind
 	repoKind
 )
@@ -39,7 +39,8 @@ func (s sidebar) hungAfter(
 		if !hung {
 			continue
 		}
-		top.after, top.rank = tail{order: r.order, kind: r.kind, id: r.id}, r.rank
+		top.afterOrder, top.afterKind, top.afterID = r.order, r.kind, r.id
+		top.rank = r.rank
 		rows[i] = top
 	}
 	return rows
@@ -51,10 +52,7 @@ func (s sidebar) nodeRows() (
 	for id, n := range s.nodes {
 		r := row{id: id, order: n.Order, rank: func(at int) { n.Order = at }}
 		if f, folder := s.folders[id]; folder {
-			ground := cmp.Or(f.RepositoryID, f.HomeID)
-			if ground == "" {
-				ground = s.homeFor(id)
-			}
+			ground := cmp.Or(f.RepositoryID, f.HomeID, s.homeFor(id))
 			r.kind, r.level = folderKind, s.levelOf(n.ParentID, ground)
 			rows = append(rows, r)
 			continue
@@ -64,9 +62,9 @@ func (s sidebar) nodeRows() (
 			rows = append(rows, r)
 			continue
 		}
-		if s.branch(id) {
+		if s.worktree(id) {
 			w := s.workspaces[id]
-			r.kind, r.created, r.level = branchKind, w.CreatedAt, s.levelOf(n.ParentID, w.RepositoryID)
+			r.kind, r.created, r.level = workspaceKind, w.CreatedAt, s.levelOf(n.ParentID, w.RepositoryID)
 			rows = append(rows, r)
 		}
 	}
@@ -117,4 +115,21 @@ func (s sidebar) levelOf(
 		return w.RepositoryID
 	}
 	return parent
+}
+
+func compareRows(
+	a row,
+	b row,
+) int {
+	return cmp.Or(
+		cmp.Compare(a.level, b.level),
+		cmp.Compare(a.order, b.order),
+		cmp.Compare(a.kind, b.kind),
+		a.created.Compare(b.created),
+		cmp.Compare(a.id, b.id),
+		cmp.Compare(min(len(a.afterID), 1), min(len(b.afterID), 1)),
+		cmp.Compare(a.afterOrder, b.afterOrder),
+		cmp.Compare(a.afterKind, b.afterKind),
+		cmp.Compare(a.afterID, b.afterID),
+	)
 }
