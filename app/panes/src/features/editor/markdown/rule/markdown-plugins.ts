@@ -22,6 +22,7 @@ import { htmlMarkdownRules } from './markdown-html-rules'
 import { softBreakMarkdownRules } from './markdown-softbreak-rules'
 import { MarkdownImageKit } from '../asset/markdown-image-node'
 import { markMarkdownRules, remarkHtmlMarks } from './markdown-mark-rules'
+import { remarkListItemBlocks } from './markdown-list-rules'
 
 function remarkGfmCompactTables(this: ThisParameterType<typeof remarkGfm>) {
   remarkGfm.call(this, { tablePipeAlign: false })
@@ -44,7 +45,7 @@ export const markdownPlugins = [
   TypographicLigaturePlugin,
   MarkdownPlugin.configure({
     options: {
-      remarkPlugins: [remarkGfmCompactTables, remarkMath, remarkHtmlMarks],
+      remarkPlugins: [remarkGfmCompactTables, remarkMath, remarkHtmlMarks, remarkListItemBlocks],
       remarkStringifyOptions: { emphasis: '*', bullet: '-', rule: '-' },
       rules: {
         ...calloutMarkdownRules,
