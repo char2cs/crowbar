@@ -148,8 +148,15 @@ export class Instance {
       this.daemonBin(),
       ['serve', '--host', `tcp://127.0.0.1:${this.apiPort}`],
       this.runDir,
-      { HOME: join(this.runDir, 'user-home'), PATH: `${join(this.runDir, 'bin')}:/usr/bin:/bin` },
+      this.daemonEnv(),
     )
+  }
+
+  daemonEnv() {
+    return {
+      HOME: join(this.runDir, 'user-home'),
+      PATH: `${join(this.runDir, 'bin')}:/usr/bin:/bin`,
+    }
   }
 
   async launchApp(route) {

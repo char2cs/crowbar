@@ -7,6 +7,7 @@ import { Instance } from '../e2e/lib/instance.mjs'
 import { newThread, showSpace, untilActive } from '../e2e/lib/ui.mjs'
 import { advanceOrigin, createCloneFixture, git } from './lib/fixture.mjs'
 import {
+  DAEMON,
   FsObserver,
   SHIMMED,
   buildNatives,
@@ -44,10 +45,14 @@ class MeteredInstance extends Instance {
     if (env.METER_SHIM_DIR) env.PATH = `${env.METER_SHIM_DIR}:${env.PATH}`
     return env
   }
+
+  daemonEnv() {
+    return { ...super.daemonEnv(), DYLD_INSERT_LIBRARIES: this.meterEnv.METER_DYLIB }
+  }
 }
 
 function refuseSecondDevInstance() {
-  const out = spawnSync('pgrep', ['-fl', 'crowbar-api|crowbar-desktop'], {
+  const out = spawnSync('pgrep', ['-fl', `${DAEMON}|crowbar-api`], {
     encoding: 'utf8',
   }).stdout
   const dev = out.split('\n').filter((l) => l && !l.includes('/Applications/'))
@@ -119,12 +124,13 @@ try {
   const landing = `#/ide/${await spaceAt(inst.daemon, 'meter-landing', landingDir)}`
   await inst.launchApp(landing)
   const driver = { eval: (...a) => inst.driver.eval(...a), until: (...a) => inst.driver.until(...a) }
-  const base = await newThread(driver, rootSpace)
-  const feature = await newThread(driver, featureSpace)
+  let base
+  let feature
   const openViews = async () => {
-    await focus(driver, base)
-    await focus(driver, feature)
+    base = await newThread(driver, rootSpace)
+    feature = await newThread(driver, featureSpace)
   }
+  await openViews()
   console.log(`meter: spaces root=${fx.repoDir} feature=${fx.featureDir}`)
 
   const results = []
@@ -217,7 +223,7 @@ process.exit(exitCode)
 
 function positiveControls(trace, proc, natives, daemonPid, fsObserver) {
   const loads = trace.filter((l) => l.call === 'load')
-  const daemonLoad = loads.find((l) => l.pid === daemonPid && l.path.endsWith('/crowbar-api'))
+  const daemonLoad = loads.find((l) => l.pid === daemonPid && l.path.endsWith(`/${DAEMON}`))
   const daemonOpens = trace.filter((l) => l.pid === daemonPid && l.call === 'open').length
   const children = {}
   for (const l of trace) {
@@ -235,7 +241,6 @@ function positiveControls(trace, proc, natives, daemonPid, fsObserver) {
     daemonPid,
     interposerInDaemon: !!daemonLoad,
     daemonOpens,
-    desktopInterposed: loads.some((l) => l.path.endsWith('/crowbar-desktop')),
     children,
     lsofRegularFiles: fds.byType.REG ?? 0,
     fseventsCanary: fsObserver.events.some((e) => e.path.includes('.meter-canary-')),
@@ -251,7 +256,6 @@ function positiveControls(trace, proc, natives, daemonPid, fsObserver) {
   console.log(
     `interposer in daemon pid ${daemonPid}: ${controls.interposerInDaemon ? 'loaded' : 'NOT LOADED'}, ${daemonOpens} opens logged`,
   )
-  console.log(`interposer in desktop app: ${controls.desktopInterposed ? 'loaded' : 'not loaded'}`)
   console.log('children (exec path: execs, interposed):')
   for (const [path, c] of Object.entries(children).sort((a, b) => b[1].execs - a[1].execs))
     console.log(`  ${path}: ${c.execs}, ${c.interposed}`)
