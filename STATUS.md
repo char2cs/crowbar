@@ -1,5 +1,5 @@
 QUESTION faults 1 (counts) and 6 (design), see table; running review and checks
-2026-12-24T20:23Z
+2026-12-24T20:41Z
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
