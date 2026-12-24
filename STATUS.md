@@ -1,5 +1,5 @@
-QUESTION review of 873d3ab6e found two risks (below): take the fix for the first after 21:45, and may macOS keep opening new windows? Final gates on 873d3ab6e still running.
-2026-12-24 21:41 UTC
+FINISHED 873d3ab6e
+2026-12-24 21:45 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -34,3 +34,10 @@ Fault 1 and 4 (shared code), 3 new-window links (address bar after pushState is 
 1. Fault 1, introduced by this unit: the draft id is now per place. If a first send is still creating or uploading and New thread is opened in the same place and typed into, the hand-over of the first (draft-thread.ts, typedSince and the clear after it) appends the new text to the first thread and clears it from storage. Proposed fix: move the draft's text to the new chat at showSentThread and drop typedSince; about 30 lines plus tests.
 2. New windows are not limited by user gesture in our code. WebKitGTK blocks window.open without a click; WKWebView on macOS allows it by default (Apple's documented default, not verified), so a page there could open tabs on its own. Inside one click a page can open many on both. Choice: keep, or register the handler on Linux only.
 Also: pop-out windows and the files panel do not follow UI Font Size (other units' files); macOS pushState as noted above.
+
+## Checks on 873d3ab6e
+Passed: cargo fmt --check; workspace clippy -D warnings; cargo test --workspace --all-features; GUI tests (--ignored under Xvfb + openbox); cargo machete; check-cycles on changed crates; rabbyte comments and folders (nothing on P2 files); web: tsc, knip; eslint, prettier and vitest on the draft folder only. check-rust-rules.sh on the whole tree exits 1; 0 of its lines are in files P2 touched. macOS type check NOT done: it fails building an Objective-C helper (no Apple compiler here).
+One app test (following.rs, a_follow_up_the_shell_does_not_know...) failed once on the font-size commit before its last fix and passed in every later run.
+
+## Questions for the lead
+The two review findings above: fix 1 now? keep new windows on macOS?
