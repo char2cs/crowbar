@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	domainledger "github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
@@ -21,11 +22,30 @@ type released struct {
 	mcpinject.Injector
 
 	states  map[string]ledger.State
+	owned   map[string]string
 	failing bool
 	held    []string
 	reports []string
 	drafts  []string
 	relays  []string
+}
+
+type owners struct {
+	ledgerport.Owners
+
+	recorded map[string]string
+}
+
+func (o owners) RelayOwner(
+	_ context.Context,
+	relayID string,
+) (
+	string,
+	bool,
+	error,
+) {
+	chatID, ok := o.recorded[relayID]
+	return chatID, ok, nil
 }
 
 type releasedSweep struct {
@@ -74,8 +94,8 @@ func (f forgottenReports) Forget(
 
 func threadRelease(
 	r *released,
-) relay.ThreadRelease {
-	return relay.NewThreadRelease(releasedSweep{record: r}, r, forgottenReports{r}.Forget, r.ForgetChat, mcpinject.Injector{Applier: r})
+) func(context.Context, modelrecord.Change) {
+	return relay.NewThreadRelease(releasedSweep{record: r}, r, owners{recorded: r.owned}, forgottenReports{r}.Forget, r.ForgetChat, mcpinject.Injector{Applier: r})
 }
 
 func bound(
@@ -84,7 +104,7 @@ func bound(
 ) ledger.State {
 	t.Helper()
 	row, err := ledger.NewRow(ledger.KindSessionBound, "", "", session.Bound{Provider: "claude", SessionID: "s1", RelayID: relayID})
-	assert.NoError(t, err)
+	require.NoError(t, err)
 	return domainledger.Fold("t1", []ledger.Row{row})
 }
 
@@ -92,7 +112,7 @@ func TestThreadRelease_AForgottenThreadLeavesNothingBehind(t *testing.T) {
 	for _, failing := range []bool{false, true} {
 		r := &released{states: map[string]ledger.State{"t1": bound(t, "relay-1")}, failing: failing}
 
-		threadRelease(r).Changed(t.Context(), modelrecord.Change{ThreadID: "t1", Forgotten: true})
+		threadRelease(r)(t.Context(), modelrecord.Change{ThreadID: "t1", Forgotten: true})
 
 		assert.Equal(t, []string{"t1"}, r.held)
 		assert.Equal(t, []string{"t1"}, r.reports)
@@ -108,10 +128,18 @@ func TestThreadRelease_AForgottenThreadLeavesNothingBehind(t *testing.T) {
 func TestThreadRelease_AThreadThatOnlyChangedKeepsEverything(t *testing.T) {
 	r := &released{}
 
-	threadRelease(r).Changed(t.Context(), modelrecord.Change{ThreadID: "t1"})
+	threadRelease(r)(t.Context(), modelrecord.Change{ThreadID: "t1"})
 
 	assert.Empty(t, r.held)
 	assert.Empty(t, r.reports)
 	assert.Empty(t, r.drafts)
+	assert.Empty(t, r.relays)
+}
+
+func TestThreadRelease_ARelayThatMovedToAnotherThreadStaysBound(t *testing.T) {
+	r := &released{states: map[string]ledger.State{"t1": bound(t, "relay-1")}, owned: map[string]string{"relay-1": "t2"}}
+
+	threadRelease(r)(t.Context(), modelrecord.Change{ThreadID: "t1", Forgotten: true})
+
 	assert.Empty(t, r.relays)
 }

@@ -134,9 +134,11 @@ func (i *injecting) VerifyRelay(
 
 func (i *injecting) Retire(
 	runnerID string,
+) (
+	relayIDs []string,
 ) {
 	i.runnerTokens.Retire(runnerID)
-	i.relayTokens.Retire(runnerID)
+	return i.relayTokens.Retire(runnerID)
 }
 
 func (i *injecting) Unbind(

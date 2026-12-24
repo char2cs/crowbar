@@ -39,7 +39,8 @@ func (idleInjector) Unbind(
 
 func (idleInjector) Retire(
 	string,
-) {
+) []string {
+	return nil
 }
 
 func (idleInjector) Release(

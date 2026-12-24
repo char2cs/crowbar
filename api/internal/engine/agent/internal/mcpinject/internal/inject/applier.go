@@ -19,7 +19,7 @@ type Applier interface {
 	)
 	Retire(
 		runnerID string,
-	)
+	) []string
 	Release(
 		runnerID string,
 		tmpDir string,

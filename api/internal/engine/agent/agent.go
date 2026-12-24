@@ -72,10 +72,11 @@ func New(
 	records.Subscribe(relay.NewThreadRelease(
 		ports.LedgerSweep,
 		ports.LedgerReader,
+		ports.LedgerOwners,
 		stage.Feeds.Telemetry.Forget,
 		stage.Ingest.Committing.ForgetChat,
 		stage.Spawn.Injector,
-	).Changed)
+	))
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	stage.Termwait.Run(background)
 	ports.LedgerFeed.Subscribe(recovery.NewLedgerSubscriber(
