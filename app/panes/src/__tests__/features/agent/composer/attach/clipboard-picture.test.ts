@@ -1,7 +1,7 @@
 import type { ClipboardEvent } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { inDesktopView } from '@/__tests__/__fixtures__/composer/paste-events'
-import { readPictureFromClipboard } from '@/features/agent/composer/plate/editor/clipboard-picture'
+import { readPictureFromClipboard } from '@/features/agent/composer/attach/clipboard-picture'
 
 const PNG = 'image/png'
 

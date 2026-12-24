@@ -8,4 +8,5 @@ type Reviser interface {
 	SetIgnorePatterns(space, key string, patterns []string) error
 	SetState(space, key string, state spec.State) error
 	Move(space, key, parent string) error
+	Relabel(space, key, label string) error
 }

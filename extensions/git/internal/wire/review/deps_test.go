@@ -113,6 +113,7 @@ func newRig(t *testing.T) *rig {
 		Avatars: avatarView{},
 		Clock:   host.Clock,
 		Names:   &sequenceNames{},
+		Files:   fake.NoSides{},
 	})
 	return &rig{host: host, service: review.New(deps)}
 }

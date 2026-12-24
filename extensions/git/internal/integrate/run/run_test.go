@@ -64,8 +64,9 @@ func TestOperationLifecycle(t *testing.T) {
 			states: []string{"wt:a=ready:", "repo:/r=ready:"},
 		},
 		{
-			name:   "a release failure is logged and the merge still succeeds",
+			name:   "a release failure fails the operation",
 			fault:  "state:ready",
+			failed: true,
 			warned: true,
 			op:     true,
 			states: []string{"wt:a=busy:Merging", "repo:/r=busy:Merging"},
@@ -223,5 +224,40 @@ func TestARowThatStaysContendedFailsTheOperation(t *testing.T) {
 	want := "The branch was merged, but its row could not be updated"
 	if problem.AsError(err).Message != want || w.Operation().Reason() != want {
 		t.Fatalf("err = %v, reason = %q, want %q", err, w.Operation().Reason(), want)
+	}
+}
+
+type keyedFailures struct {
+	port.Folders
+	ready map[string]error
+}
+
+func (f keyedFailures) SetState(
+	space string,
+	key string,
+	state kind.State,
+) error {
+	if state.Phase == kind.PhaseReady {
+		return f.ready[key]
+	}
+	return f.Folders.SetState(space, key, state)
+}
+
+func TestAnyRowLeftBusyFailsTheOperation(t *testing.T) {
+	w := integration.NewWorld()
+	deps := w.Deps()
+	deps.Folders = keyedFailures{Folders: deps.Folders, ready: map[string]error{
+		"wt:a": problem.Error{Kind: problem.KindUnavailable, Message: "down"},
+		"wt:b": problem.Error{Kind: problem.KindConflict},
+	}}
+	session := run.New(deps)
+	job := lifecycle.Job{Kind: "git.merge", Busy: "Merging", Stranded: "stranded", Keys: []string{"wt:a", "wt:b"}}
+	operation, err := session.Open("s1", job)
+	if err != nil {
+		t.Fatalf("open = %v", err)
+	}
+	err = session.Finish("s1", job, operation, "", nil)
+	if problem.AsError(err).Message != "stranded" || w.Operation().Reason() != "stranded" {
+		t.Fatalf("err = %v, reason = %q", err, w.Operation().Reason())
 	}
 }

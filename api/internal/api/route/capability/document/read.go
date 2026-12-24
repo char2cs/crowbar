@@ -20,6 +20,6 @@ func readHandler(reader Reader) gin.HandlerFunc {
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, view.Document{Ref: view.Of(doc.Ref), Content: doc.Content, Encoding: doc.Encoding})
+		response.WriteQueryOK(c, view.Document{Ref: view.Of(doc.Ref), Content: doc.Content, Encoding: doc.Encoding, Version: doc.Version})
 	}
 }

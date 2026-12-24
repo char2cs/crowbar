@@ -136,6 +136,7 @@ func ledgerUser(
 		func(),
 		func(),
 	) {
+		t.Helper()
 		name := func() {
 			body := `{"toolId":"u1","phase":"post","resultRef":"` + ref + `"}`
 			row := ledgerrow.Row{Kind: ledgerrow.KindToolCall, TurnID: "turn-1", Body: []byte(body)}
@@ -156,6 +157,7 @@ func extensionUser(
 		func(),
 		func(),
 	) {
+		t.Helper()
 		db := opened.Store(Extension)
 		name := func() {
 			require.NoError(t, db.Create(&extblob.Row{Owner: "ext", Name: "n", Ref: ref}).Error)
@@ -174,6 +176,7 @@ func iconUser(
 		func(),
 		func(),
 	) {
+		t.Helper()
 		db := opened.Store(Folder)
 		name := func() {
 			digest := strings.TrimPrefix(ref, blob.RefPrefix)

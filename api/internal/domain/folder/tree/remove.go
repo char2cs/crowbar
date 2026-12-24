@@ -128,15 +128,6 @@ func (t Tree) DetachOwnedBy(
 	return detached, nil
 }
 
-func (t Tree) DrawnParent(
-	parent string,
-) string {
-	if stored, found := t.folders[parent]; found && stored.Detached {
-		return ""
-	}
-	return parent
-}
-
 func (t Tree) withDetached(
 	stored folder.Folder,
 ) Tree {

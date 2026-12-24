@@ -11,6 +11,8 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	folderrecord "github.com/char2cs/crowbar/extensions/git/internal/folder/record"
+	hostfolder "github.com/char2cs/crowbar/extensions/git/internal/host/folder"
+	hostfolderspec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/decoration"
 	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
@@ -25,6 +27,7 @@ import (
 type execGit struct {
 	exec    *process.Exec
 	failure error
+	before  func(args []string)
 }
 
 func (g *execGit) Run(
@@ -36,6 +39,9 @@ func (g *execGit) Run(
 ) {
 	if g.failure != nil {
 		return cli.Result{}, g.failure
+	}
+	if g.before != nil {
+		g.before(args)
 	}
 	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
 	if err != nil {
@@ -260,6 +266,19 @@ func (f hostFolders) Upsert(
 	_, err := f.host.Folders.Upsert(toFake(space, spec), nil)
 	return err
 }
+
+func (f hostFolders) Relabel(
+	space string,
+	key string,
+	label string,
+) error {
+	_, _, reviser := hostfolder.New(fakefolder.Table(f.host.Folders), unobserved{})
+	return reviser.Relabel(space, key, label)
+}
+
+type unobserved struct{}
+
+func (unobserved) Written(hostfolderspec.Folder) {}
 
 func (f hostFolders) Remove(
 	space string,

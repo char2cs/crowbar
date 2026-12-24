@@ -19,7 +19,7 @@ import {
   holdDraftPicture,
   settleDraftPicture,
 } from '@/features/agent/composer/draft/persist/draft-persistence'
-import { readPictureFromClipboard } from '@/features/agent/composer/plate/editor/clipboard-picture'
+import { readPictureFromClipboard } from '@/features/agent/composer/attach/clipboard-picture'
 import { report, UNREACHED } from '@/lib/errors/report'
 
 const PASTED = { image: 'image', file: 'file', text: 'text' } as const

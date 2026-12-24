@@ -75,8 +75,12 @@ describe('MobileSidebarPage', () => {
     push(snapshot)
     const items = screen.getAllByRole('button').filter((el) => el.dataset.sidebarRowId)
     expect(items).toHaveLength(4)
-    expect(new Set(items.map((el) => el.style.height))).toEqual(new Set(['40px']))
-    expect(new Set(items.map((el) => el.style.fontSize))).toEqual(new Set(['16px']))
+    expect(new Set(items.map((el) => el.style.height))).toEqual(
+      new Set(['calc(40px * var(--app-ui-scale, 1))']),
+    )
+    expect(new Set(items.map((el) => el.style.fontSize))).toEqual(
+      new Set(['calc(16px * var(--app-ui-scale, 1))']),
+    )
   })
 
   it('draws every row’s mark at one size', () => {
@@ -95,7 +99,7 @@ describe('MobileSidebarPage', () => {
     const header = screen.getByTestId('sidebar-project-switcher')
     expect(parseInt(header.style.height)).toBeGreaterThanOrEqual(44)
     expect(parseInt(header.style.height)).toBeGreaterThan(
-      parseInt(screen.getByRole('button', { name: 'Ideas' }).style.height),
+      parseInt(screen.getByRole('button', { name: 'Ideas' }).style.height.replace('calc(', '')),
     )
   })
 

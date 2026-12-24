@@ -27,4 +27,22 @@ describe('remarkListItemBlocks', () => {
   ])('keeps the block that opens a list item: %s', (markdown, written) => {
     expect(saved(markdown)).toBe(written)
   })
+
+  it.each([
+    '- [^1]: z',
+    '- # h',
+    '1. # h\n2. b',
+    '- > q\n  > r',
+    '- - a\n  - b\n- c',
+    '- ![i](a.png)',
+    '- ![i](a.png) tail',
+    '- a ![i](a.png)',
+    '- [x]: http://a.b',
+    '[x]: http://a.b',
+    'a[x]\n\n[x]: http://a.b',
+    'see ![i][p] here\n\n[p]: a.png',
+  ])('keeps the source of what the editor cannot show: %j', (markdown) => {
+    expect(saved(markdown)).toBe(markdown)
+    expect(saved(saved(markdown))).toBe(markdown)
+  })
 })

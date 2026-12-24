@@ -67,6 +67,31 @@ describe('moveRow', () => {
     expect(thread('a')).toMatchObject(under)
   })
 
+  it('keeps the rows of a gone folder together when a row is dropped between them', async () => {
+    putEntities('folder', [folderRecord({ id: 'g', order: 0, detached: true })])
+    putEntities('thread', [
+      threadRecord({ thread: 'g1', folderId: 'g', order: 0 }),
+      threadRecord({ thread: 'g2', folderId: 'g', order: 1 }),
+      threadRecord({ thread: 't', order: 1 }),
+    ])
+    const { byKind } = entityStore.getState()
+    const rows = spaceRows({
+      spaceId: 's1',
+      hostId: 'local',
+      tree: [tree('g1'), tree('g2', { order: 1 }), tree('t', { order: 2 })],
+      folders: byKind.folder,
+      threads: byKind.thread,
+      decorations: undefined,
+      operations: {},
+    })
+
+    await moveRow(space, rows, { subjectId: 't', targetId: 'g2', mode: 'before' })
+
+    expect(daemon.placed).toHaveBeenCalledWith('s1', 't', expect.objectContaining({ index: 1 }))
+    expect(entityStore.getState().byKind.folder.g!.data.order).toBe(0)
+    expect([thread('g1').order, thread('g2').order, thread('t').order]).toEqual([0, 1, 1])
+  })
+
   it('moves a folder by its own call, naming the container only when it changes', async () => {
     await moveRow(space, listed(), { subjectId: 'f', targetId: 't', mode: 'into' })
 

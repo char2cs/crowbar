@@ -30,6 +30,7 @@ export type ProblemCode =
   | 'catalog_superseded'
   | 'host_document_requires_local_transport'
   | 'daemon_state_document'
+  | 'document_changed'
   | 'work_at_risk'
   | 'id_conflict'
   | 'operation_id_conflict'

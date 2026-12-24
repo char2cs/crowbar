@@ -15,7 +15,9 @@ type Contents interface {
 	WriteContent(
 		root string,
 		path string,
-		text string,
-		encoding string,
-	) error
+		change file.Replacement,
+	) (
+		version string,
+		err error,
+	)
 }

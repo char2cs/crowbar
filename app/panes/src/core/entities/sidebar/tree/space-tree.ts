@@ -95,6 +95,56 @@ function compareRows(a: TreeRow, b: TreeRow): number {
   return age || a.id.localeCompare(b.id)
 }
 
+type Gone = ReadonlyMap<string, Folder>
+
+interface Placed {
+  row: TreeRow
+  path: TreeRow[]
+}
+
+function standsAt(parent: string, gone: Gone): { at: string | undefined; path: TreeRow[] } {
+  const path: TreeRow[] = []
+  let at: string | undefined = parent
+  for (let folder = gone.get(parent); folder && path.length < gone.size;) {
+    path.unshift(folderNode(folder).row)
+    at = folder.parentId
+    folder = at ? gone.get(at) : undefined
+  }
+  return { at, path }
+}
+
+function placeOf({ row, parents }: Node, { nodes, alias }: Filed, gone: Gone): Placed {
+  for (const parent of parents) {
+    if (!parent) continue
+    const { at, path } = standsAt(alias.get(parent) ?? parent, gone)
+    const found = at ? (alias.get(at) ?? at) : undefined
+    const known = found !== undefined && found !== row.id && nodes.has(found)
+    if (known || path.length > 0) {
+      return { row: { ...row, parentId: known ? found : null }, path: [...path, row] }
+    }
+  }
+  return { row, path: [row] }
+}
+
+function comparePlaced(a: Placed, b: Placed): number {
+  for (let i = 0; i < a.path.length && i < b.path.length; i++) {
+    const compared = compareRows(a.path[i], b.path[i])
+    if (compared !== 0) return compared
+  }
+  return a.path.length - b.path.length
+}
+
+function renumbered(placed: readonly Placed[]): TreeRow[] {
+  const spliced = new Set(placed.filter((p) => p.path.length > 1).map((p) => p.row.parentId))
+  const seen = new Map<string | null, number>()
+  return placed.map(({ row }) => {
+    if (!spliced.has(row.parentId)) return row
+    const order = seen.get(row.parentId) ?? 0
+    seen.set(row.parentId, order + 1)
+    return { ...row, order }
+  })
+}
+
 export function spaceTree(
   folders: readonly Folder[],
   threads: readonly Thread[],
@@ -102,18 +152,10 @@ export function spaceTree(
 ): TreeRow[] {
   const loose = new Map(pending.map((p) => [p.id, pendingNode(p)]))
   for (const thread of threads) loose.set(thread.thread, threadNode(thread))
-  const { nodes, alias } = nodesOf(folders, loose)
-  const parents = new Map<string, string | null>()
-  for (const [id, node] of nodes) {
-    const found = node.parents
-      .map((parent) => (parent ? (alias.get(parent) ?? parent) : undefined))
-      .find((parent) => parent !== undefined && parent !== id && nodes.has(parent))
-    parents.set(id, found ?? null)
-  }
-  return [...nodes.values()]
-    .map(({ row }) => ({
-      ...row,
-      parentId: closesCycle(row.id, parents) ? null : (parents.get(row.id) ?? null),
-    }))
-    .sort(compareRows)
+  const filed = nodesOf(folders, loose)
+  const gone = new Map(folders.filter((f) => f.detached).map((f) => [f.id, f]))
+  const placed = [...filed.nodes.values()].map((node) => placeOf(node, filed, gone))
+  const parents = new Map(placed.map(({ row }) => [row.id, row.parentId]))
+  for (const { row } of placed) if (closesCycle(row.id, parents)) row.parentId = null
+  return renumbered(placed.sort(comparePlaced))
 }
