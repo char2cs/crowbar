@@ -1,5 +1,5 @@
 QUESTION S1 fault 17 (review comments never reach the agent): fix is in extensions/git/internal/review (not my folder). May I change it, or who takes it? Also fault 13 (stored fork point, needs change/status/decorate/app). Without an answer both stay open; other work goes on.
-updated 2026-12-24T18:00Z
+updated 2026-12-24T18:10Z
 Area: changes, review, commit, stash, merge, push (git extension pages).
 | # | Sev | What a user sees | Cause | State |
 |---|-----|------------------|-------|-------|
@@ -24,3 +24,27 @@ Area: changes, review, commit, stash, merge, push (git extension pages).
 | 17 | S1 | Comments written on the Review page are invisible to the agent tools, do not count on the panel and do not block a merge; panel "Viewed" ticks do not show in Review | page sends the thread id and panel the folder id as `workspace`; internal/review/actions.go and viewed.go use it as the storage key, tools and merge card use the folder owner key (ownedKey(call), as status/merge/commit do) | open, not my folder |
 | 18 | S1 | Review: a diff whose selected line leaves it (after a comment or while commenting) shows "Could not load", Retry never ends, page can go blank | the diff library throws when a held line selection does not fit the new diff | fixed, seen in app |
 | 19 | S3 | Line comments do not follow their line after lines are inserted; drag over line numbers selects one line; own comments not editable without a gh login | same code as develop | open |
+
+## Last commit
+a773ceb48 on claude/ext-hg2 (includes the merge of claude/ext-fx1). All work is finished and checked; waiting until 18:35 UTC for an answer to the question above.
+
+## Checked in the running app
+Changes tree (modified, deleted, renamed, mode change, symlink, binary, image, CRLF, no final newline, very long line, 30,000-line file, quotes/accents/emoji, nested new folders, submodule, 2,000 files), commit (message, failing hook, missing identity, double click, unticked and staged files), Review (side by side, inline, scrolling, jump from the panel, comments, reply, resolve, search, narrow width, dark, file list changing from a terminal), merge card (merge, squash, rebase, conflict, main moved on, detached parent, double click). No stash, push, per-file discard or stage controls exist in these pages.
+
+## Checks on a773ceb48
+| check | result |
+|---|---|
+| make -C extensions/git verify | FAILS at test-lists, same on the base: internal/folder/record is in no test list (not my folder) |
+| its other steps run one by one: vet-handwritten, no-reflect-json, test, wasm-test | pass |
+| make -C extensions/git build | pass |
+| ui typecheck, eslint --max-warnings 0, prettier, knip, test | pass (prettier after removing the built dist/) |
+| golangci-lint --new-from-rev= ./... | 0 issues (in a copy without ui/node_modules; with it, the linter also reads Go files inside node_modules) |
+| rabbyte go, comments, folders on extensions/git | 0 findings |
+| make wire-check | pass |
+| flows UF-GIT-03,05,10,14,18,20,23, UF-REV-01..06, UF-TOL-03,04,06 | 25 run, 0 failed, 0 skipped (run before the last commit, which changes tests only) |
+
+## Review
+One Sonnet reviewer who wrote none of it: 6 findings (commit during a merge could drop merged changes; paths read as patterns; unlisted changes unstaged; unborn repo; partial staging of an unticked file; "Show all" undone by refresh). Fixed all but two, on purpose: unborn repo (commit is only offered on worktree rows) and loss of a partial staging of an unticked file (develop does the same). Re-review: no remaining faults. Fixes made after the re-review (dropping a held line selection, moving tests) were not reviewed.
+
+## Still open
+13 and 17 (question above), 15, 16, 19. Not covered by anyone: reopening a resolved thread, viewed marks after a ticked file changes again, the agent committing in its own turn, PR link against develop.
