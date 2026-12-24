@@ -1,5 +1,5 @@
-WORKING rehearsal 055932fa30: 98 cases ran, 97 passed, 1 red (none skipped). UF-GIT-03 shell, PRODUCT (lead traces it). Rate: 1 of 11 runs of the case. Now: rate on a729ba9a7d.
-2026-12-24T23:33:44Z
+FINISHED rehearsal 055932fa30: 98 ran, 97 passed, 1 red, none skipped. UF-GIT-03 shell, PRODUCT (lead traces it): 1 of 11 on 055932fa30, 0 of 11 on a729ba9a7d; ff99a30f6 did not make it by its code (it only changes top-level threads, this one is in a folder). Waiting for COMMIT.
+2026-12-24T23:37:51Z
 Retry flow (UF-PRV-12, api): top level and in a folder: failed start with the "install it" message, Retry while still missing fails with the same message, Retry again, two Retries back to back. Without the fix the first Retry turns the message into "newthread: the owner returned a folder it does not own".
 NOT covered: agent installed then Retry, prompt sent once and answered; and the shell surface (row, banner). No flow step can create an executable, and a provider cannot be removed or replaced, so "install" has no way to happen mid-flow. Harness change: a descriptor fixture can now set a nested key (claude-not-installed).
 
