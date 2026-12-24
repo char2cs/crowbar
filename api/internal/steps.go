@@ -145,8 +145,8 @@ func openApp(
 		return stack.Layers{}, nil, err
 	}
 	built := in.App
-	return in, func(context.Context) error {
-		built.Close()
+	return in, func(ctx context.Context) error {
+		built.Close(ctx)
 		return nil
 	}, nil
 }

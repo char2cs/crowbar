@@ -53,8 +53,14 @@ func (c *Container) Start(
 	return nil
 }
 
-func (c *Container) Close() {
-	c.Flows.Lifecycle.Close()
+func (c *Container) Cancel() {
+	c.Flows.Lifecycle.Cancel()
+}
+
+func (c *Container) Close(
+	ctx context.Context,
+) {
+	c.Flows.Lifecycle.Close(ctx)
 }
 
 func NewRepositories(

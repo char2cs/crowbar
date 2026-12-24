@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/dependency"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/flowset/internal/provisioning"
 )
 
 type Flows struct {
@@ -16,7 +17,10 @@ type Flows struct {
 		Start(
 			ctx context.Context,
 		) error
-		Close()
+		Cancel()
+		Close(
+			ctx context.Context,
+		)
 	}
 	Structure structure.Flows
 	Newthread Newthread
@@ -29,12 +33,12 @@ func New(
 ) (
 	flows *Flows,
 ) {
-	life := &lifecycle{inputs: in}
+	life := &lifecycle{inputs: in, background: provisioning.NewBackground()}
 	flows = &Flows{Lifecycle: life}
 	life.flows = flows
 	flows.Extension = newExtension(in)
 	flows.Structure = newStructure(in)
-	flows.Newthread = newNewthread(in, &life.running)
+	flows.Newthread = newNewthread(in, life.background)
 	flows.Reconcile = newReconcile(in, flows.Structure, flows.Newthread.Reprovision)
 	return flows
 }
