@@ -310,6 +310,21 @@ func TestRefresherKeepsGoingAndJoinsEveryFailure(t *testing.T) {
 	}
 }
 
+func TestRefresherLocksABranchRowWithoutAWorktreeAndReadsNothing(t *testing.T) {
+	key := owner.BranchKey(repoRoot, "dev")
+	source := &folders{}
+	run := &recorder{}
+	stored := store.Entry{ID: "f3", Spec: record.Spec{Key: key, Parent: pointerTo(repoKey)}}
+	if err := run.refresher(source, nil).Refresh(spaceID, stored); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	want := site.Folder{ID: "f3", Owner: key, Kind: scope.KindPlaceholder}
+	lockedOnly := run.locked == want && source.lists == 0
+	if !reflect.DeepEqual(run.calls, []string{"protect"}) || !lockedOnly {
+		t.Fatalf("calls = %v locked = %+v lists = %d", run.calls, run.locked, source.lists)
+	}
+}
+
 type failureCase struct {
 	name     string
 	source   *folders

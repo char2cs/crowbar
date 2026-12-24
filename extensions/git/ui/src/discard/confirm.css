@@ -1,5 +1,4 @@
 body:has(.dc-root) {
-  margin: 0;
   background: var(--surface, #ffffff);
 }
 
@@ -76,12 +75,6 @@ body:has(.dc-root) {
   overflow-wrap: anywhere;
 }
 
-.dc-root input {
-  flex: none;
-  margin: 0;
-  accent-color: var(--dc-accent);
-}
-
 .dc-root footer {
   display: flex;
   flex-wrap: wrap;
@@ -104,11 +97,6 @@ body:has(.dc-root) {
 
 .dc-root button:hover {
   background: var(--dc-hover);
-}
-
-.dc-root button:focus-visible {
-  outline: 2px solid var(--dc-accent);
-  outline-offset: 2px;
 }
 
 .dc-root button[data-destructive] {
