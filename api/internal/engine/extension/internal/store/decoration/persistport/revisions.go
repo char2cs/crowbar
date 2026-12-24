@@ -13,5 +13,8 @@ type Revisions interface {
 	Bump(
 		ctx context.Context,
 		space string,
-	) error
+	) (
+		uint64,
+		error,
+	)
 }

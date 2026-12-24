@@ -52,10 +52,45 @@ func runRemoval(
 	stored.Detached = test.detached
 	w.folders[key] = stored
 	w.present[wtPath] = test.present
-	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}
+	w.worktrees = []folderrepo.Worktree{{Path: wtPath, Branch: "feat", Prunable: !test.present}}
 	requireNoError(t, w.service().Reconcile(space))
 	if got := len(w.removed) == 1; got != test.removed {
 		t.Fatalf("removed = %v, want %v", w.removed, test.removed)
+	}
+}
+
+type statCase struct {
+	name    string
+	listed  []folderrepo.Worktree
+	stats   int
+	removed bool
+}
+
+func (tc statCase) run(t *testing.T) {
+	w := newWorld()
+	w.addRepo()
+	w.addWorktree(wtPath, "feat")
+	w.present[wtPath] = !tc.removed
+	w.worktrees = tc.listed
+	requireNoError(t, w.service().Reconcile(space))
+	if w.stats[wtPath] != tc.stats {
+		t.Fatalf("stats = %d, want %d", w.stats[wtPath], tc.stats)
+	}
+	if got := len(w.removed) == 1; got != tc.removed {
+		t.Fatalf("removed = %v, want %v", w.removed, tc.removed)
+	}
+}
+
+func TestReconcileLooksOnlyAtWorktreesGitCannotVouchFor(t *testing.T) {
+	tests := []statCase{
+		{name: "listed", listed: []folderrepo.Worktree{{Path: wtPath, Branch: "feat"}}},
+		{name: "prunable", listed: []folderrepo.Worktree{{Path: wtPath, Prunable: true}}, stats: 1, removed: true},
+		{name: "locked and deleted", listed: []folderrepo.Worktree{{Path: wtPath, Locked: true}}, stats: 1, removed: true},
+		{name: "locked and present", listed: []folderrepo.Worktree{{Path: wtPath, Locked: true}}, stats: 1},
+		{name: "unlisted and deleted", stats: 1, removed: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.run)
 	}
 }
 
@@ -487,6 +522,7 @@ type world struct {
 	upserts   []record.Spec
 	refreshed []string
 	present   map[string]bool
+	stats     map[string]int
 	worktrees []folderrepo.Worktree
 	locked    map[string]bool
 	verifyErr error
@@ -503,6 +539,7 @@ func newWorld() *world {
 	return &world{
 		folders: map[string]store.Entry{},
 		present: map[string]bool{},
+		stats:   map[string]int{},
 		locked:  map[string]bool{},
 	}
 }
@@ -626,6 +663,7 @@ func (w *world) Exists(target string) (
 	exists bool,
 	err error,
 ) {
+	w.stats[target]++
 	return w.present[target], w.statErr
 }
 

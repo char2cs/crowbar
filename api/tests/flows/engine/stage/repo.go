@@ -18,6 +18,12 @@ const (
 	commitFileFmt = "file-%d.txt"
 	commitBodyFmt = "commit %d\n"
 	commitMsgFmt  = "commit %d"
+	linkedHook    = ".git/hooks/post-checkout"
+	hookMode      = 0o700
+	linkedHookFmt = `#!/bin/sh
+[ "$(git rev-parse --git-dir)" != "$(git rev-parse --git-common-dir)" ] || exit 0
+git ls-files -- 'g*/f*.txt' | head -n %d | while IFS= read -r file; do echo changed >>"$file"; done
+`
 )
 
 var (
@@ -81,7 +87,24 @@ func populate(
 	if err := stepLeaveMain.Run(ctx, dir, ""); err != nil {
 		return err
 	}
-	return bigtree.PlantUntracked(dir)
+	if err := bigtree.PlantUntracked(dir); err != nil {
+		return err
+	}
+	return changeLinkedWorktrees(dir, spec.Changed)
+}
+
+func changeLinkedWorktrees(
+	dir string,
+	count int,
+) error {
+	if count == 0 {
+		return nil
+	}
+	hook := filepath.Join(dir, linkedHook)
+	if err := os.WriteFile(hook, []byte(fmt.Sprintf(linkedHookFmt, count)), hookMode); err != nil {
+		return fmt.Errorf("build repo: write %s: %w", hook, err)
+	}
+	return nil
 }
 
 func commitAll(

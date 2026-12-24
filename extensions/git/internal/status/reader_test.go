@@ -4,6 +4,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -100,6 +101,52 @@ func TestReadRealRepository(t *testing.T) {
 	}
 }
 
+type settingCase struct {
+	name    string
+	setting string
+	want    map[string]porcelain.Kind
+}
+
+func (tc settingCase) run(t *testing.T) {
+	repo := fake.NewRepo(t)
+	repo.Write(".gitignore", "node_modules/\n")
+	repo.Git("add", ".gitignore")
+	repo.Git("commit", "--quiet", "-m", "ignore")
+	for i := range 20000 {
+		repo.Write("node_modules/p"+strconv.Itoa(i%100)+"/f"+strconv.Itoa(i), "x\n")
+	}
+	repo.Write("venv/.gitignore", "*\n")
+	repo.Write("venv/lib/one", "1\n")
+	if tc.setting != "" {
+		repo.Git("config", "status.showUntrackedFiles", tc.setting)
+	}
+	snap, err := status.New(status.NewExecGit(repo)).Read(repo.Dir(), "")
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if got := entryKinds(snap); !maps.Equal(got, tc.want) {
+		t.Fatalf("entries = %d %.300v, want %v", len(got), got, tc.want)
+	}
+}
+
+func TestReadFollowsTheUntrackedSettingWithoutListingIgnoredFolders(t *testing.T) {
+	whole := map[string]porcelain.Kind{"node_modules/": porcelain.KindIgnored, "venv/": porcelain.KindIgnored}
+	every := map[string]porcelain.Kind{
+		"node_modules/":   porcelain.KindIgnored,
+		"venv/.gitignore": porcelain.KindIgnored,
+		"venv/lib/":       porcelain.KindIgnored,
+	}
+	cases := []settingCase{
+		{name: "unset", want: whole},
+		{name: "normal", setting: "normal", want: whole},
+		{name: "all", setting: "all", want: every},
+		{name: "no", setting: "no", want: map[string]porcelain.Kind{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
 func TestReadCountsAgainstTheForkPoint(t *testing.T) {
 	repo := fake.NewRepo(t)
 	repo.Git("checkout", "--quiet", "-b", "feature")
@@ -180,6 +227,7 @@ func TestReadFailures(t *testing.T) {
 	failure := errors.New("spawn failed")
 	cases := []failureCase{
 		{name: "spawn failure", git: status.NewFailingGit(failure), wantErr: failure},
+		{name: "unreadable config", git: status.NewScriptedGit(map[string]cli.Result{configKey: {Stderr: "fatal: bad config\n", ExitCode: 128}}), wantExt: true},
 		{name: "status exits non-zero", git: status.NewScriptedGit(map[string]cli.Result{statusKey: {Stderr: "fatal: not a git repository\n", ExitCode: 128}}), wantExt: true},
 		{name: "status without stderr reports stdout", git: status.NewScriptedGit(map[string]cli.Result{statusKey: {Stdout: "boom\n", ExitCode: 2}}), wantExt: true},
 	}
@@ -189,6 +237,7 @@ func TestReadFailures(t *testing.T) {
 }
 
 const (
+	configKey     = "config --get status.showUntrackedFiles"
 	forkCommit    = "1111111111111111111111111111111111111111"
 	originMainKey = "rev-list --count origin/main..HEAD"
 	mainKey       = "rev-list --count main..HEAD"

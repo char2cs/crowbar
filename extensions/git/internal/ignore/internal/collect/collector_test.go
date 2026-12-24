@@ -123,6 +123,12 @@ func TestCollectCheckoutAnchorsNestedPatternsAndSkipsIgnoredDirectories(t *testi
 			want:    []string{"*.log", "/scratch/venv/**/*"},
 		},
 		{
+			name:    "a folder git names by its own ignore file gives its patterns too",
+			ignored: []string{"scratch/venv/.gitignore", "scratch/venv/lib/", ".gitignore", "other.txt"},
+			files:   map[string]string{".gitignore": "*.log\n", "scratch/venv/.gitignore": "*\n"},
+			want:    []string{"*.log", "/scratch/venv/**/*"},
+		},
+		{
 			name:    "a folder that only holds ignored files adds nothing",
 			ignored: []string{"logs/", "only/"},
 			files:   map[string]string{".gitignore": "*.log\n", "logs/a.log": "", "only/venv/.gitignore": "*\n"},
@@ -197,6 +203,19 @@ func TestCollectReadsEachListedFileOnce(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, test.run)
+	}
+}
+
+func TestCollectReadsAnIgnoredIgnoreFileBeforeTheOnesBelowIt(t *testing.T) {
+	w := ignorefile.New()
+	w.Files = rooted(map[string]string{"x/.gitignore": "*.log\n", "x/y/.gitignore": "!keep.log\n"})
+	checkout := ignorefile.Repo()
+	checkout.IgnoredEntries = []string{"x/.gitignore"}
+	patterns, err := collect.Collect(w, listed("x/y/.gitignore\x00"), checkout)
+	assertion.RequireNoError(t, err)
+	want := []string{"/x/**/*.log", "!/x/y/**/keep.log", "!/.git/", "!/.git/**"}
+	if !slices.Equal(patterns, want) {
+		t.Fatalf("patterns = %q, want %q", patterns, want)
 	}
 }
 

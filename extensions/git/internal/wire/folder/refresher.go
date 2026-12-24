@@ -49,10 +49,11 @@ func (r Refresher) Refresh(
 		listErr = fmt.Errorf("folder: list %s: %w", space, listErr)
 	}
 	worktrees := r.worktreesOnce()
+	flags := r.ignoredFlagsOnce()
 	for _, at := range targets {
 		polled, snap, decorateErr := pull.State{}, porcelain.Snapshot{}, listErr
 		if listErr == nil {
-			polled, snap, decorateErr = r.decorate(at, listed, worktrees)
+			polled, snap, decorateErr = r.decorate(at, listed, worktrees, flags)
 		}
 		failures = append(failures, decorateErr, r.sync(at, snap), r.present(at, polled))
 	}
@@ -115,17 +116,46 @@ func (r Refresher) worktreesOnce() func(root string) []worktreecheckout.Entry {
 	}
 }
 
+func (r Refresher) ignoredFlagsOnce() func(root string) (
+	flag string,
+	err error,
+) {
+	asked := map[string]string{}
+	return func(root string) (
+		flag string,
+		err error,
+	) {
+		if flag, found := asked[root]; found {
+			return flag, nil
+		}
+		flag, err = r.refreshing.Statuses.IgnoredFlag(root)
+		if err != nil {
+			return "", err
+		}
+		asked[root] = flag
+		return flag, nil
+	}
+}
+
 func (r Refresher) decorate(
 	at refresh.Target,
 	listed []spec.Folder,
 	worktrees func(root string) []worktreecheckout.Entry,
+	flags func(root string) (
+		flag string,
+		err error,
+	),
 ) (
 	polled pull.State,
 	snap porcelain.Snapshot,
 	err error,
 ) {
 	place := placeOf(at, listed, worktrees)
-	snap, err = r.refreshing.Statuses.Read(at.Path, place.Parent)
+	flag, err := flags(at.Owner.Root)
+	if err != nil {
+		return polled, snap, fmt.Errorf("folder: status setting %s: %w", at.Owner.Root, err)
+	}
+	snap, err = r.refreshing.Statuses.ReadWith(at.Path, place.Parent, flag)
 	if err != nil {
 		return polled, snap, fmt.Errorf("folder: status %s: %w", at.Path, err)
 	}

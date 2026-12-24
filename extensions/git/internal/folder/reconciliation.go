@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/failure"
 	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
@@ -82,7 +83,7 @@ func (s *reconciliation) reconcileMember(
 	m folderowner.Member,
 	worktrees []repo.Worktree,
 ) error {
-	gone, err := s.gone(m)
+	gone, err := s.gone(m, worktrees)
 	if err != nil {
 		s.deps.Rows.OfferListed(space, m.Entry, worktrees)
 		return unlessDenied(err)
@@ -114,12 +115,16 @@ func (s *reconciliation) offerUnlisted(
 	}
 }
 
-func (s *reconciliation) gone(m folderowner.Member) (
+func (s *reconciliation) gone(
+	m folderowner.Member,
+	worktrees []repo.Worktree,
+) (
 	gone bool,
 	err error,
 ) {
 	path, found := pathOf(m)
-	if !found || !removable(m) {
+	kept := !found || !removable(m)
+	if kept || vouched(worktrees, path) {
 		return false, nil
 	}
 	exists, err := s.deps.Paths.Exists(path)
@@ -127,6 +132,16 @@ func (s *reconciliation) gone(m folderowner.Member) (
 		return false, fmt.Errorf("folder: stat %s: %w", path, err)
 	}
 	return !exists, nil
+}
+
+func vouched(
+	worktrees []repo.Worktree,
+	path string,
+) bool {
+	return slices.ContainsFunc(worktrees, func(listed repo.Worktree) bool {
+		intact := !listed.Prunable && !listed.Locked
+		return listed.Path == path && intact
+	})
 }
 
 func (s *reconciliation) remove(

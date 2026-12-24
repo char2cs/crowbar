@@ -76,6 +76,7 @@ const (
 	headLinePrefix     = "HEAD "
 	branchLinePrefix   = "branch refs/heads/"
 	prunableLine       = "prunable"
+	lockedLine         = "locked"
 )
 
 func (s *Service) List(repo string) (
@@ -129,9 +130,9 @@ func applyLine(
 		entry.Branch = branch
 		return entry
 	}
-	if line == prunableLine || strings.HasPrefix(line, prunableLine+" ") {
-		entry.Prunable = true
-	}
+	label, _, _ := strings.Cut(line, " ")
+	entry.Prunable = entry.Prunable || label == prunableLine
+	entry.Locked = entry.Locked || label == lockedLine
 	return entry
 }
 

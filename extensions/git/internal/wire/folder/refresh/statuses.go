@@ -5,9 +5,14 @@ import (
 )
 
 type Statuses interface {
-	Read(
+	IgnoredFlag(repo string) (
+		flag string,
+		err error,
+	)
+	ReadWith(
 		dir string,
 		base string,
+		ignored string,
 	) (
 		snap porcelain.Snapshot,
 		err error,

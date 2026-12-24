@@ -5,10 +5,13 @@ import (
 	"fmt"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persisted"
 )
+
+const bumpRevision = `INSERT INTO extension_decoration_revisions (space, value) VALUES (?, 1)
+ON CONFLICT (space) DO UPDATE SET value = value + 1
+RETURNING value`
 
 type gormRevisions struct {
 	db *gorm.DB
@@ -35,14 +38,13 @@ func (r gormRevisions) Current(
 func (r gormRevisions) Bump(
 	ctx context.Context,
 	space string,
-) error {
-	next := clause.OnConflict{
-		Columns:   []clause.Column{{Name: "space"}},
-		DoUpdates: clause.Assignments(map[string]any{"value": gorm.Expr("value + 1")}),
-	}
-	err := r.db.WithContext(ctx).Clauses(next).Create(&persisted.RevisionRecord{Space: space, Value: 1}).Error
+) (
+	value uint64,
+	err error,
+) {
+	err = r.db.WithContext(ctx).Raw(bumpRevision, space).Row().Scan(&value)
 	if err != nil {
-		return fmt.Errorf("decoration: bump revision %s: %w", space, err)
+		return 0, fmt.Errorf("decoration: bump revision %s: %w", space, err)
 	}
-	return nil
+	return value, nil
 }

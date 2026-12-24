@@ -42,6 +42,8 @@ type recorder struct {
 	ignored  listing.Checkout
 	locked   site.Folder
 	bases    []string
+	flags    []string
+	asked    []string
 	failures map[string]error
 	state    pull.State
 	polled   []string
@@ -62,15 +64,25 @@ func (r *recorder) SyncProtected(folder site.Folder) error {
 	return r.failures["protect"]
 }
 
-func (r *recorder) Read(
+func (r *recorder) IgnoredFlag(repo string) (
+	flag string,
+	err error,
+) {
+	r.asked = append(r.asked, repo)
+	return "--ignored=matching", r.failures["config"]
+}
+
+func (r *recorder) ReadWith(
 	dir string,
 	base string,
+	ignored string,
 ) (
 	snap porcelain.Snapshot,
 	err error,
 ) {
 	r.calls = append(r.calls, "status")
 	r.bases = append(r.bases, base)
+	r.flags = append(r.flags, ignored)
 	return r.snapshot, r.failures["status"]
 }
 
@@ -259,6 +271,10 @@ func TestRefresherReadsEachListOnceForAllTheFoldersOfACall(t *testing.T) {
 	}
 	if !reflect.DeepEqual(run.bases, []string{"main", "main", "main"}) {
 		t.Fatalf("bases = %v", run.bases)
+	}
+	sameFlags := reflect.DeepEqual(run.flags, []string{"--ignored=matching", "--ignored=matching", "--ignored=matching"})
+	if !reflect.DeepEqual(run.asked, []string{repoRoot}) || !sameFlags {
+		t.Fatalf("settings read = %v, flags = %v", run.asked, run.flags)
 	}
 }
 

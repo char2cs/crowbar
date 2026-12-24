@@ -26,6 +26,7 @@ const (
 func (c *collector) ignoreDirs(
 	runner Runner,
 	untracked []string,
+	ignored []string,
 ) (
 	dirs []string,
 	err error,
@@ -48,7 +49,7 @@ func (c *collector) ignoreDirs(
 		}
 		names = append(names, inside...)
 	}
-	return parentsFirst(names), nil
+	return parentsFirst(append(names, ignored...)), nil
 }
 
 func (c *collector) nested(

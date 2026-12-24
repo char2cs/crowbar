@@ -42,7 +42,7 @@ func Collect(
 			return nil, err
 		}
 	}
-	if err = c.readListed(runner, checkout.UntrackedEntries); err != nil {
+	if err = c.readListed(runner, checkout.UntrackedEntries, checkout.IgnoredEntries); err != nil {
 		return nil, err
 	}
 	if err = c.readIgnored(checkout.IgnoredEntries); err != nil {
@@ -54,8 +54,9 @@ func Collect(
 func (c *collector) readListed(
 	runner Runner,
 	untracked []string,
+	ignored []string,
 ) error {
-	dirs, err := c.ignoreDirs(runner, untracked)
+	dirs, err := c.ignoreDirs(runner, untracked, ignored)
 	if err != nil {
 		return err
 	}

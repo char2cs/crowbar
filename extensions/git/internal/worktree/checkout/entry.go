@@ -5,4 +5,5 @@ type Entry struct {
 	Branch   string
 	Head     string
 	Prunable bool
+	Locked   bool
 }

@@ -71,3 +71,15 @@ func TestBuildRepoWithATreeLeavesMainForGitToCheckOut(t *testing.T) {
 	require.Equal(t, "?? scratch/", gitOutput(t, repo.Path, "status", "--porcelain"))
 	require.FileExists(t, filepath.Join(repo.Path, bigtree.HiddenName))
 }
+
+func TestBuildRepoChangesTrackedFilesInLinkedWorktreesOnly(t *testing.T) {
+	spec := stage.RepoSpec{Commits: 1, Tree: bigtree.Shape{Folders: 100, Files: 200}, Changed: 7}
+
+	repo, err := stage.BuildRepo(context.Background(), t.TempDir(), spec)
+
+	require.NoError(t, err)
+	require.Empty(t, gitOutput(t, repo.Path, "diff", "--name-only"))
+	linked := filepath.Join(t.TempDir(), "linked")
+	gitOutput(t, repo.Path, "worktree", "add", "-q", linked, "main")
+	require.Len(t, strings.Split(gitOutput(t, linked, "diff", "--name-only"), "\n"), 7)
+}

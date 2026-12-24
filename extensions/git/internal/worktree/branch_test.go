@@ -1,6 +1,7 @@
 package worktree_test
 
 import (
+	"os"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
@@ -113,6 +114,14 @@ prunable gitdir file points to non-existent location
 worktree /wt/bare-prunable
 HEAD ddd444
 prunable
+
+worktree /wt/kept
+HEAD eee555
+locked
+
+worktree /wt/why
+HEAD fff666
+locked on a removable disk
 `
 
 type listCase struct {
@@ -147,6 +156,8 @@ func TestList(t *testing.T) {
 				{Path: "/wt/one", Head: "bbb222", Branch: "feat/one"},
 				{Path: "/wt/gone", Head: "ccc333", Prunable: true},
 				{Path: "/wt/bare-prunable", Head: "ddd444", Prunable: true},
+				{Path: "/wt/kept", Head: "eee555", Locked: true},
+				{Path: "/wt/why", Head: "fff666", Locked: true},
 			},
 		},
 		{name: "empty output has no entries", reply: okReply("\n")},
@@ -155,6 +166,19 @@ func TestList(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
 	}
+}
+
+func TestListTellsADeletedWorktreeFromADeletedLockedOne(t *testing.T) {
+	r := newRig(t)
+	r.git("worktree", "add", "--quiet", "-b", featBranch, r.path("free"))
+	r.git("worktree", "add", "--quiet", "-b", "held", r.path("held"))
+	r.git("worktree", "lock", r.path("held"))
+	requireNoError(t, os.RemoveAll(r.path("free")))
+	requireNoError(t, os.RemoveAll(r.path("held")))
+	entries, err := r.service.List(r.repo.Dir())
+	requireNoError(t, err)
+	requireEqual(t, []bool{entries[1].Prunable, entries[1].Locked}, []bool{true, false})
+	requireEqual(t, []bool{entries[2].Prunable, entries[2].Locked}, []bool{false, true})
 }
 
 func TestListSeesWorktreesGitCreated(t *testing.T) {

@@ -46,7 +46,12 @@ func (g Git) Worktrees(repo string) (
 	}
 	worktrees = make([]folderrepo.Worktree, 0, len(entries))
 	for _, entry := range entries {
-		worktrees = append(worktrees, folderrepo.Worktree{Path: entry.Path, Branch: entry.Branch, Prunable: entry.Prunable})
+		worktrees = append(worktrees, folderrepo.Worktree{
+			Path:     entry.Path,
+			Branch:   entry.Branch,
+			Prunable: entry.Prunable,
+			Locked:   entry.Locked,
+		})
 	}
 	return worktrees, nil
 }

@@ -23,7 +23,50 @@ func (r *Reader) Read(
 	snap porcelain.Snapshot,
 	err error,
 ) {
-	out, err := r.git.Run(dir, "status", "--porcelain=v2", "--branch", "--ignored", "-z")
+	ignored, err := r.IgnoredFlag(dir)
+	if err != nil {
+		return porcelain.Snapshot{}, err
+	}
+	return r.ReadWith(dir, base, ignored)
+}
+
+const (
+	untrackedSetting = "status.showUntrackedFiles"
+	untrackedAll     = "all"
+	ignoredFlag      = "--ignored"
+	matchingFlag     = "--ignored=matching"
+	unsetExitCode    = 1
+)
+
+func (r *Reader) IgnoredFlag(repo string) (
+	flag string,
+	err error,
+) {
+	out, err := r.git.Run(repo, "config", "--get", untrackedSetting)
+	if err != nil {
+		return "", err
+	}
+	if out.ExitCode == unsetExitCode {
+		return ignoredFlag, nil
+	}
+	if err := cli.RequireSuccess("config", out); err != nil {
+		return "", err
+	}
+	if strings.TrimSpace(out.Stdout) == untrackedAll {
+		return matchingFlag, nil
+	}
+	return ignoredFlag, nil
+}
+
+func (r *Reader) ReadWith(
+	dir string,
+	base string,
+	ignored string,
+) (
+	snap porcelain.Snapshot,
+	err error,
+) {
+	out, err := r.git.Run(dir, "status", "--porcelain=v2", "--branch", ignored, "-z")
 	if err != nil {
 		return porcelain.Snapshot{}, err
 	}
@@ -42,8 +85,6 @@ func (r *Reader) Read(
 	}
 	return snap, nil
 }
-
-const numstatMinFields = 2
 
 func (r *Reader) numstat(
 	dir string,
@@ -72,12 +113,13 @@ func sumNumstat(output string) (
 	deleted int,
 ) {
 	for line := range strings.SplitSeq(output, "\n") {
-		fields := strings.Fields(line)
-		if len(fields) < numstatMinFields {
+		insertions, rest, counted := strings.Cut(line, "\t")
+		if !counted {
 			continue
 		}
-		added += numstatCount(fields[0])
-		deleted += numstatCount(fields[1])
+		deletions, _, _ := strings.Cut(rest, "\t")
+		added += numstatCount(insertions)
+		deleted += numstatCount(deletions)
 	}
 	return added, deleted
 }
