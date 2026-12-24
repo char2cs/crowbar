@@ -12,6 +12,7 @@ import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chi
 import { loadChoices } from '@/features/agent/composer/new-thread-footer/feed/load-choices'
 
 type Loaded = SlotChoice[] | 'loading' | 'failed'
+type FocusRef = ReturnType<typeof useFocusOnShow>['show']
 
 interface SelectChipProps {
   extensionId: string
@@ -75,11 +76,17 @@ function useChoices({ source, extensionId, target }: SelectChipProps) {
 }
 
 function useFocusOnShow() {
-  return useCallback((node: HTMLElement | null) => {
-    if (!node) return
-    const frame = window.requestAnimationFrame(() => node.focus())
-    return () => window.cancelAnimationFrame(frame)
-  }, [])
+  const frame = useRef(0)
+  const cancel = useCallback(() => window.cancelAnimationFrame(frame.current), [])
+  const show = useCallback(
+    (node: HTMLElement | null) => {
+      if (!node) return
+      frame.current = window.requestAnimationFrame(() => node.focus())
+      return cancel
+    },
+    [cancel],
+  )
+  return { show, cancel }
 }
 
 function useHighlight(shown: SlotChoice[], pick: (choice: SlotChoice) => void) {
@@ -107,15 +114,16 @@ function Choices({
   props,
   choices,
   onPick,
+  focusOnShow,
 }: {
   props: SelectChipProps
   choices: SlotChoice[]
   onPick: (choice: SlotChoice) => void
+  focusOnShow: FocusRef
 }) {
   const [query, setQuery] = useState('')
   const shown = matching(choices, query)
   const highlight = useHighlight(shown, onPick)
-  const focusOnShow = useFocusOnShow()
   const searched = props.source.kind === 'fromAction' || choices.length > UNSEARCHED_CHOICES
   const held = new Set(chosenOf(props.value))
   return (
@@ -166,15 +174,17 @@ function Panel({
   props,
   loaded,
   onPick,
+  focusOnShow,
 }: {
   props: SelectChipProps
   loaded: Loaded
   onPick: (choice: SlotChoice) => void
+  focusOnShow: FocusRef
 }) {
   if (loaded === LOADING)
     return <p className="px-2 py-1">{props.field.placeholder ?? LOADING_TEXT}</p>
   if (loaded === FAILED) return <p className="px-2 py-1">{FAILED_TEXT}</p>
-  return <Choices props={props} choices={loaded} onPick={onPick} />
+  return <Choices props={props} choices={loaded} onPick={onPick} focusOnShow={focusOnShow} />
 }
 
 function Trigger({
@@ -210,10 +220,15 @@ export function SelectChip(props: SelectChipProps) {
   const { loaded, refresh } = useChoices(props)
   const [open, setOpen] = useState(false)
   const anchorRef = useRef<HTMLButtonElement>(null)
-  const close = useCallback(() => setOpen(false), [])
+  const { show, cancel } = useFocusOnShow()
+  const close = useCallback(() => {
+    cancel()
+    setOpen(false)
+  }, [cancel])
   const toggle = () => {
-    if (!open) refresh()
-    setOpen(!open)
+    if (open) return close()
+    refresh()
+    setOpen(true)
   }
   const pick = (choice: SlotChoice) => {
     props.onChange(picked(props, choice))
@@ -239,7 +254,7 @@ export function SelectChip(props: SelectChipProps) {
         className="chat-menu"
         style={{ width: MENU_WIDTH_PX }}
       >
-        <Panel props={props} loaded={loaded} onPick={pick} />
+        <Panel props={props} loaded={loaded} onPick={pick} focusOnShow={show} />
       </Dropdown>
     </>
   )

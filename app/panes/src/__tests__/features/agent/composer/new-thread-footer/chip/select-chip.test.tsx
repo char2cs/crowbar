@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SelectChip } from '@/features/agent/composer/new-thread-footer/chip/select-chip'
@@ -142,6 +142,14 @@ describe('SelectChip', () => {
     await open()
     await userEvent.click(screen.getByRole('option', { name: 'Beta' }))
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    expect(document.activeElement).toBe(trigger())
+  })
+
+  it('keeps the keyboard on the chip when a pick beats the list’s own focus', async () => {
+    draw()
+    fireEvent.click(trigger())
+    fireEvent.click(screen.getByRole('option', { name: 'Beta' }))
+    await act(() => new Promise((frame) => window.requestAnimationFrame(frame)))
     expect(document.activeElement).toBe(trigger())
   })
 

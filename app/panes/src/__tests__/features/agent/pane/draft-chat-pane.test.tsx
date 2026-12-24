@@ -205,27 +205,16 @@ describe('DraftChatPane', () => {
   })
 
   it.each([
-    ['the area below the text', '.thread-doc'],
-    ['the sheet around the text', '.thread-sheet'],
-  ])('puts the cursor in the message on a press on %s', (_name, area) => {
+    ['the area below the text', '.thread-doc', 0, true],
+    ['the sheet around the text', '.thread-sheet', 0, true],
+    ['the scrollbar', '.thread-doc', -1, false],
+    ['the text', '[role="textbox"]', 0, false],
+  ])('takes the cursor to the message on a press on %s', (_name, at, width, taken) => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width)
     render(pane({ isActive: false }))
-    expect(box()).not.toHaveFocus()
-
-    expect(fireEvent.mouseDown(document.querySelector(area)!)).toBe(false)
-
-    expect(box()).toHaveFocus()
+    expect(fireEvent.mouseDown(document.querySelector(at)!)).toBe(!taken)
+    expect(document.activeElement === box()).toBe(taken)
   })
-
-  it('leaves a press on the text, a scrollbar or a file to what was pressed', () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(-1)
-    render(pane({ isActive: false }))
-
-    expect(fireEvent.mouseDown(document.querySelector('.thread-doc')!)).toBe(true)
-    expect(fireEvent.mouseDown(box())).toBe(true)
-
-    expect(box()).not.toHaveFocus()
-  })
-
   it('keeps what was typed across a remount of the same draft', async () => {
     const first = render(pane())
     await type('fix the bug')
