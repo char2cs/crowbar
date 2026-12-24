@@ -87,6 +87,7 @@ const fn document_pane(request: &DocumentRequest) -> &PaneId {
         | DocumentRequest::Dirty { pane, .. }
         | DocumentRequest::Save { pane }
         | DocumentRequest::SaveGone { pane }
+        | DocumentRequest::StillGone { pane }
         | DocumentRequest::SaveConflicted { pane }
         | DocumentRequest::Paused { pane }
         | DocumentRequest::Saved { pane, .. }

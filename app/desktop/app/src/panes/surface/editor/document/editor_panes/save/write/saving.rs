@@ -64,8 +64,10 @@ impl EditorPanes {
         if self.refused(pane, cx) {
             return;
         }
+        let shown = self.document_of(pane, cx);
         let mut panes = self.panes.borrow_mut();
-        if let Some(busy) = panes.get_mut(pane).filter(|f| f.writes.any()) {
+        let mut writers = panes.values_mut().filter(|f| f.writes.any());
+        if let Some(busy) = writers.find(|f| f.document(cx) == shown) {
             return busy.writes.ask_another();
         }
         let writable = panes.get_mut(pane).and_then(|followed| {
@@ -310,6 +312,30 @@ mod tests {
         let read = FakeDocuments::version_of(TEXT);
         assert_eq!(documents.bases(), [Some(read), Some(first)]);
         assert_eq!(documents.writes()[1].1, format!("xy{TEXT}"));
+    }
+
+    #[gpui::test]
+    fn a_save_in_a_second_pane_on_the_file_waits_for_the_first(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.hold_writes();
+        documents.loading("c1");
+        documents.loading("c2");
+        documents.holding(PATH, TEXT);
+        let (panes, _heard) = panes_over(&documents);
+        panes.follow(&two_panes_on(PATH), None);
+        let [first, second] = [PANE, "f2"].map(|pane| PaneId::new(pane).unwrap());
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        panes.land(&first, Ok(TEXT.into()));
+        panes.land(&second, Ok(TEXT.into()));
+        for pane in [&first, &second] {
+            window.update(|window, cx| panes.content(pane, window, cx));
+        }
+        for pane in [&first, &second] {
+            window.update(|window, cx| panes.save(pane, window, cx));
+        }
+        assert_eq!(documents.writes().len(), 1, "one at a time per file");
     }
 
     #[gpui::test]
