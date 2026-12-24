@@ -68,12 +68,12 @@ func (r *reprovisionRig) Get(
 func (r *reprovisionRig) Of(
 	_ context.Context,
 	space string,
-	folder string,
+	at string,
 ) (
 	request.Contributors,
 	error,
 ) {
-	r.asked = append(r.asked, space+"/"+folder)
+	r.asked = append(r.asked, space+"/"+at)
 	return r.who, r.rosterErr
 }
 
