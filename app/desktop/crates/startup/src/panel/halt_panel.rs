@@ -202,12 +202,18 @@ pub(crate) fn halt_panel(
         .w(WIDTH)
         .children(board)
         .child(card(report, reached, theme));
+    let reason = HaltReason::from_code(report.reason());
     let (log, quit) = (Command::OpenLog, Command::Quit);
-    StagePanel::new(TITLE)
-        .paragraph(HaltReason::from_code(report.reason()).explanation())
+    let open_log = reason
+        .has_log()
+        .then(|| StageAction::quiet(log.id(), log.label()).on_press(performs(log, actions)));
+    let panel = StagePanel::new(TITLE)
+        .paragraph(reason.explanation())
         .paragraph(AFTERWARDS)
-        .body(body)
-        .action(StageAction::quiet(log.id(), log.label()).on_press(performs(log, actions)))
+        .body(body);
+    open_log
+        .into_iter()
+        .fold(panel, StagePanel::action)
         .action(StageAction::primary(quit.id(), quit.label()).on_press(performs(quit, actions)))
 }
 

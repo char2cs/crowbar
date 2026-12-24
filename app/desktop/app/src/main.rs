@@ -31,6 +31,7 @@ use crate::shell::window::frame::window_corners;
 use crate::shell::window::frame::window_vibrancy;
 use crate::shell::window::lifecycle::app_menu;
 use crate::shell::window::lifecycle::desktop_follower;
+use crate::shell::window::lifecycle::home_refusal::HomeRefusal;
 use crate::shell::window::lifecycle::quitting;
 use crate::shell::window::lifecycle::window_memory::WindowMemory;
 #[cfg(not(feature = "automation"))]
@@ -186,16 +187,24 @@ fn shell_parts(
     })
 }
 
-fn main() -> anyhow::Result<()> {
-    #[cfg(target_os = "linux")]
-    platform::force_x11();
-    window_corners::draw_continuous();
-    let options = AppOptions::from_env(|key| std::env::var(key).ok());
+fn prepare_home(options: &AppOptions) -> anyhow::Result<()> {
     supervisor::private_dir(&options.home)?;
     diagnostics::start(
         &LogPaths::in_data_dir(&options.state_dir()),
         env!("CARGO_PKG_VERSION"),
     )?;
+    Ok(())
+}
+
+fn main() -> anyhow::Result<()> {
+    #[cfg(target_os = "linux")]
+    platform::force_x11();
+    window_corners::draw_continuous();
+    let options = AppOptions::from_env(|key| std::env::var(key).ok());
+    if let Err(error) = prepare_home(&options) {
+        HomeRefusal::show(HomeRefusal::report(&options.home, &error));
+        return Err(error);
+    }
     let link = Rc::new(DaemonLink::start(&options, termination_signals)?);
     let (caret, caret_changes) = desktop_follower::channel();
     let (motion, motion_changes) = desktop_follower::channel();

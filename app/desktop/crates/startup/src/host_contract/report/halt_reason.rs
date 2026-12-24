@@ -9,6 +9,7 @@ pub(crate) enum HaltReason {
     StepFailed,
     VerifyFailed,
     NoImplementation,
+    HomeUnwritable,
     Other,
 }
 
@@ -24,6 +25,7 @@ impl HaltReason {
             Some("step_failed") => Self::StepFailed,
             Some("verify_failed") => Self::VerifyFailed,
             Some("no_implementation") => Self::NoImplementation,
+            Some("home_unwritable") => Self::HomeUnwritable,
             _ => Self::Other,
         }
     }
@@ -55,8 +57,15 @@ impl HaltReason {
             Self::NoImplementation => {
                 "This version of Crowbar cannot perform a step your data needs. Install the latest version."
             },
+            Self::HomeUnwritable => {
+                "Crowbar cannot write to its data folder. Check the permissions and free disk space of the folder named below."
+            },
             Self::Other => "Crowbar's background service stopped before it finished starting.",
         }
+    }
+
+    pub(crate) fn has_log(&self) -> bool {
+        *self != Self::HomeUnwritable
     }
 }
 
@@ -76,6 +85,7 @@ mod tests {
             (Some("step_failed"), true),
             (Some("verify_failed"), true),
             (Some("no_implementation"), true),
+            (Some("home_unwritable"), true),
             (Some("brand_new"), false),
             (None, false),
         ];
@@ -83,6 +93,8 @@ mod tests {
         for &(code, known) in CASES {
             let reason = HaltReason::from_code(code);
             assert_eq!(reason.explanation() != generic, known, "{code:?}");
+            let logged = code != Some("home_unwritable");
+            assert_eq!(reason.has_log(), logged, "{code:?}");
         }
     }
 }
