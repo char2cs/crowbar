@@ -46,7 +46,7 @@ func (s *siting) Resolve(
 			"lifecycle: spawn runner: thread %s has no working directory: %w", record.ID, problem.ErrUnprocessable,
 		)
 	}
-	if err = requireFolder(record.Cwd); err != nil {
+	if err = RequireFolder(record.Cwd); err != nil {
 		return environment.Paths{}, err
 	}
 	tmpDir := s.paths.RunnerDir(s.home, record.ID, runnerID, providerID)
@@ -66,7 +66,7 @@ func CanonicalDir(
 	return resolved
 }
 
-func requireFolder(
+func RequireFolder(
 	dir string,
 ) error {
 	_, err := os.Stat(dir + string(filepath.Separator) + ".")

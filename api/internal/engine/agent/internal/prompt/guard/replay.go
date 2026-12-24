@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	promptledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	modelsubmission "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
@@ -31,6 +32,9 @@ func (g *guarding) Replay(
 		return modelsubmission.Submission{}, false, nil
 	}
 	carrier, ok := g.deps.ByRunner(prior.RunnerID)
+	if !ok && prior.Status == promptledger.StatusDelivered {
+		return modelsubmission.Submission{RunnerID: prior.RunnerID}, true, nil
+	}
 	if !ok {
 		return modelsubmission.Submission{}, true, fmt.Errorf("prompt: send: resend: carrier: %w", record.ErrNoLiveRunner)
 	}

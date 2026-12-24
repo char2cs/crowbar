@@ -3,6 +3,8 @@ package guard_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 
@@ -38,4 +40,19 @@ func TestGuardReplay(t *testing.T) {
 			assert.Equal(t, tc.want.TerminalSessionID, got.TerminalSessionID)
 		})
 	}
+}
+
+func TestGuardReplay_ADeliveredPromptWhoseCarrierIsGoneIsNotSentAgain(t *testing.T) {
+	l := newLedger()
+	pendingReceipt(t, l, "gone")
+	row, err := ledger.NewRow(ledger.KindTurnStarted, "U-1", "", turn.Started{RequestID: requestID, RunnerID: "gone"})
+	require.NoError(t, err)
+	_, _, err = l.Append(t.Context(), threadID, row)
+	require.NoError(t, err)
+
+	got, done, err := newGuard(l).Replay(t.Context(), threadID, requestID, "hello")
+
+	require.NoError(t, err)
+	assert.True(t, done)
+	assert.Equal(t, submission.Submission{RunnerID: "gone"}, got)
 }

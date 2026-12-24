@@ -71,7 +71,19 @@ func (s *courier) Held(
 			return admitted, err
 		}
 	}
+	if err := s.requireFolder(record); err != nil {
+		return submission.Submission{}, fmt.Errorf("prompt: send: %w", err)
+	}
 	return s.deliver(ctx, held, record, requestID, text)
+}
+
+func (s *courier) requireFolder(
+	record modelrecord.Record,
+) error {
+	if record.Cwd == "" {
+		return nil
+	}
+	return s.deps.RequireFolder(record.Cwd)
 }
 
 func (s *courier) deliver(
