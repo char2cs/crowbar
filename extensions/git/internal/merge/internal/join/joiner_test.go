@@ -191,7 +191,8 @@ func TestARebaseConflictingCommitByCommitCountsItsFiles(t *testing.T) {
 		ChildBranch:  mergescript.FeatBranch,
 	})
 
-	if err != nil || !outcome.ConflictsPending || outcome.ConflictFiles != 1 {
+	counted := outcome.ConflictsPending && outcome.ConflictFiles == 1
+	if err != nil || !counted {
 		t.Fatalf("outcome = %+v, %v; want one conflicting file", outcome, err)
 	}
 	f.RequireClean(f.Child())

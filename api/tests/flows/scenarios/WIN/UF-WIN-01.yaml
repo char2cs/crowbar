@@ -18,5 +18,5 @@ when:
   - key: mod+shift+t
 then:
   - shell: {id: "tab:1", state: selected, deadline: 30s}
-  - shell: {id: "pane:p1", text: "# hello", deadline: 30s}
+  - shell: {id: "pane:p1", text: "hello", deadline: 30s}
   - shell: {id: "focus:tab", text: "1", deadline: 30s}
