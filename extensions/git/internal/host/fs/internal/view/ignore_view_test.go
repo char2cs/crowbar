@@ -26,3 +26,15 @@ func seeded(t *testing.T) entry.Files {
 	}
 	return files
 }
+
+func TestFolderViewListsAndReads(t *testing.T) {
+	shown := view.Ignore(seeded(t))
+	for _, name := range []string{"/repo/sub", "/repo/b.txt"} {
+		if found, err := shown.Exists(name); err != nil || !found {
+			t.Fatalf("Exists(%q) = %v, %v", name, found, err)
+		}
+	}
+	if found, err := shown.Exists("/repo/absent"); found || err == nil {
+		t.Fatalf("Exists of a missing path = %v, %v", found, err)
+	}
+}
