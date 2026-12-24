@@ -1,5 +1,5 @@
-WORKING rust tests, go tests, panes coverage (lead notes up to 19:02 followed)
-2026-12-24 19:10 UTC
+WORKING rust tests, go tests, panes coverage (lead notes followed: ext-join merged through 8c962614a, flows-app left to unit AF)
+2026-12-24 19:19 UTC
 BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
 
 
@@ -24,7 +24,8 @@ BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
 | cargo clippy (linux, all features) | pass | | 1715s |
 | clippy platform for aarch64-apple-darwin, all targets, appkit-probe | pass (type check only) | | 205s |
 | go build+vet noEmbed,roundtrip | pass | | |
-| everything else | running or not run yet | | |
+| go test -race (api) | running, no failure so far | 445 packages ok | |
+| cargo test, extension verify (rerun on the newly merged join), panes coverage, flows-pr | running or not run yet | | |
 
 | what | cause | join or one side | fix commit | state |
 |---|---|---|---|---|
