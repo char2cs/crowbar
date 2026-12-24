@@ -37,6 +37,9 @@ impl TabBar {
         event: &MouseDownEvent,
         cx: &mut Context<'_, Self>,
     ) {
+        if event.button == MouseButton::Middle {
+            return self.close_unpinned(index, cx);
+        }
         if event.button != MouseButton::Left {
             return;
         }
@@ -46,6 +49,17 @@ impl TabBar {
             origin: event.position,
         });
         cx.notify();
+    }
+
+    fn close_unpinned(
+        &self,
+        index: usize,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(tab) = self.tabs.get(index).filter(|tab| !tab.pinned) else {
+            return;
+        };
+        cx.emit(Event::Apply(vec![Command::CloseTab { tab: tab.id }]));
     }
 
     pub(crate) fn moved(

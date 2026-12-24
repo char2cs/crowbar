@@ -15,11 +15,11 @@ use crate::strip::event::Event;
 use crate::strip::strip_metrics::{
     BODY_HEIGHT, BODY_TOP, LEAD_TOGGLE_GAP, LIGHTS_CLIP, ROW_HEIGHT, TRAIL_TOGGLE_GAP,
 };
-use crate::tab_bar::TabBar;
 use crate::tab_bar::pointer::follow_pointer;
 use crate::tab_bar::render::lights_clip::LightsClip;
 use crate::tab_bar::slots::sidebar_state::SidebarState;
 use crate::tab_bar::window_grip;
+use crate::tab_bar::{TabBar, position};
 
 const DROP_LINE_INSET: f32 = 4.0;
 const DROP_LINE_WIDTH: f32 = 2.0;
@@ -141,6 +141,9 @@ impl TabBar {
     ) {
         let was = (self.row.size.width, self.scroll.offset());
         self.row = row;
+        if was.0 != row.size.width {
+            self.reveal = self.active.and_then(|id| position(&self.tabs, id));
+        }
         self.reveal_active();
         if was != (row.size.width, self.scroll.offset()) {
             cx.defer_in(window, |_, _, cx| cx.notify());
