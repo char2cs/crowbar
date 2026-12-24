@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"context"
+	"os/exec"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -20,6 +21,8 @@ func TestStartReadsReadyAddress(t *testing.T) {
 func TestStartRefusesBinaryThatExitsEarly(t *testing.T) {
 	homeDir, err := config.NewHome(crowbar.ShortDir(t), crowbar.HomeEnvName)
 	require.NoError(t, err)
-	_, err = engine.Start(context.Background(), "/bin/true", homeDir)
+	quits, err := exec.LookPath("true")
+	require.NoError(t, err)
+	_, err = engine.Start(context.Background(), quits, homeDir)
 	require.ErrorIs(t, err, engine.ErrExitedEarly)
 }

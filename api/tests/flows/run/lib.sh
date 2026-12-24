@@ -13,6 +13,17 @@ require_count() {
 	[[ $value =~ ^[1-9][0-9]*$ ]] || die "$name must be a positive integer, got '$value'"
 }
 
+require_volume_support() {
+	[[ $(uname -s) == Linux ]] || return 0
+	local -a missing=()
+	[[ $(id -u) == 0 ]] || missing+=("root (the disk-full cases mount a tmpfs)")
+	[[ -c /dev/fuse && -r /dev/fuse && -w /dev/fuse ]] || missing+=("a readable and writable /dev/fuse (the slow-fs cases)")
+	command -v fusermount3 >/dev/null || command -v fusermount >/dev/null || missing+=("fusermount from the fuse3 package (the slow-fs cases)")
+	((${#missing[@]} == 0)) && return 0
+	local IFS=';'
+	die "this machine cannot run every case, missing: ${missing[*]}"
+}
+
 flows_out_dir() {
 	local out=${FLOWS_OUT:-}
 	if [[ -z $out ]]; then

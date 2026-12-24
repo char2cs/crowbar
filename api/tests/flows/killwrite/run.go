@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/session"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/snapshot"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine"
@@ -66,15 +67,22 @@ func confirmed(
 func specFor(
 	config world.Config,
 	home sandbox.Home,
-) engine.Spec {
+) (
+	spec engine.Spec,
+	err error,
+) {
+	isolated, err := sandbox.IsolateProvider(home.Root, config.BranchOutScript)
+	if err != nil {
+		return engine.Spec{}, fmt.Errorf("spec: %w", err)
+	}
 	return engine.Spec{
 		Binary:   config.Binary,
 		Home:     home,
-		Env:      map[string]string{fake.EnvScript: config.BranchOutScript},
+		Env:      map[string]string{fake.EnvScript: isolated.Script, sandbox.EnvClaudeConfig: isolated.ClaudeConfig},
 		Version:  daemon.V1,
 		Timeouts: engine.DefaultTimeouts(),
 		Fakes:    provider.FakesDir(),
-	}
+	}, nil
 }
 
 func attempt(
@@ -91,7 +99,11 @@ func attempt(
 	if err != nil {
 		return false, err
 	}
-	open, err := session.OpenSession(ctx, specFor(config, home))
+	spec, err := specFor(config, home)
+	if err != nil {
+		return false, err
+	}
+	open, err := session.OpenSession(ctx, spec)
 	if err != nil {
 		return false, err
 	}
@@ -123,7 +135,14 @@ func strike(
 	if killed, err = rig.Session.Reap(ctx); err != nil {
 		return false, fmt.Errorf("reap: %w", err)
 	}
-	return killed, verify(ctx, rig, point, scenario, fireErr)
+	after, err := settledAfterRestart(ctx, rig, point, scenario, fireErr)
+	if err != nil {
+		return killed, err
+	}
+	if !killed && !point.Applied(scenario, after) {
+		return killed, fmt.Errorf("undisturbed: %w", ErrNeverApplied)
+	}
+	return killed, nil
 }
 
 func prime(
@@ -190,23 +209,25 @@ func awaitApplied(
 	return rig.Quiesce(ctx, scenario.Space)
 }
 
-func verify(
+func settledAfterRestart(
 	ctx context.Context,
 	rig *world.World,
 	point world.Point,
 	scenario world.Scenario,
 	fireErr error,
-) error {
-	if err := rig.Session.Restart(ctx); err != nil {
-		return fmt.Errorf("restart: %w", err)
+) (
+	after snapshot.Snapshot,
+	err error,
+) {
+	if err = rig.Session.Restart(ctx); err != nil {
+		return snapshot.Snapshot{}, fmt.Errorf("restart: %w", err)
 	}
-	after, err := rig.Settle(ctx, scenario.Space)
-	if err != nil {
-		return err
+	if after, err = rig.Settle(ctx, scenario.Space); err != nil {
+		return snapshot.Snapshot{}, err
 	}
 	err = errors.Join(after.Faults(), point.Intact(scenario, after))
 	if point.Acknowledged(fireErr) && !point.Applied(scenario, after) {
 		err = errors.Join(err, ErrNotDurable)
 	}
-	return err
+	return after, err
 }

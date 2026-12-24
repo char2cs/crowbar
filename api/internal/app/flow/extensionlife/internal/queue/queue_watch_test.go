@@ -192,3 +192,33 @@ func TestWatchStopsWhenCancelled(t *testing.T) {
 	require.Empty(t, followed(setup.queue().Open(ctx)))
 	assert.Empty(t, setup.journal.steps)
 }
+
+func TestOpenFollowsTheQueueFolder(t *testing.T) {
+	t.Parallel()
+	setup := newQueueRig()
+
+	setup.queue().Open(context.Background())
+
+	assert.Equal(t, queueFolder, setup.changes.folder)
+}
+
+func TestAFolderThatCannotBeWatchedIsReportedAndStillDrained(t *testing.T) {
+	t.Parallel()
+	for name, breakRig := range map[string]func(setup *queueRig){
+		"no folder": func(setup *queueRig) { setup.files.folderFail = errBoom },
+		"no watch":  func(setup *queueRig) { setup.changes.fail = errBoom },
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			setup := newQueueRig()
+			breakRig(setup)
+			setup.files.entries = []entry.QueueEntry{packageEntry("a1", "alpha", releaseOne())}
+
+			reported := followed(setup.queue().Open(context.Background()))
+
+			require.Len(t, reported, 1)
+			require.ErrorIs(t, reported[0], errBoom)
+			assert.Equal(t, []string{"install a1", "discard a1"}, setup.journal.steps)
+		})
+	}
+}

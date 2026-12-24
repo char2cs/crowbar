@@ -15,11 +15,25 @@ func shellRestartTreatment(
 	_ string,
 ) Plan {
 	treatment := steadyTreatment()
-	treatment.Between = func(ctx context.Context) error {
+	restarted := false
+	treatment.Between = func(
+		ctx context.Context,
+		done int,
+		total int,
+	) (
+		err error,
+	) {
+		if restarted || done < total/halves {
+			return nil
+		}
 		if session.Shell.Restarter == nil {
 			return fmt.Errorf("restart shell: %w", desk.ErrNoShell)
 		}
-		return look.RestoredAfter(ctx, session.Shell.Snapshots, session.Shell.Restarter.Restart)
+		if done == total {
+			return look.RestartOnceUncovered(ctx, session.Shell)
+		}
+		restarted, err = look.RestartIfUncovered(ctx, session.Shell)
+		return err
 	}
 	return treatment
 }
@@ -29,7 +43,14 @@ func netDropTreatment(
 	_ string,
 ) Plan {
 	treatment := steadyTreatment()
-	treatment.Between = func(ctx context.Context) error {
+	treatment.Between = func(
+		ctx context.Context,
+		done int,
+		total int,
+	) error {
+		if done != total/halves {
+			return nil
+		}
 		if err := session.Faults.Inject(ctx, condition.Fault{Kind: condition.FaultNetDrop}); err != nil {
 			return fmt.Errorf("drop network: %w", err)
 		}

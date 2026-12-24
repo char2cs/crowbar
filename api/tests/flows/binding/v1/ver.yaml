@@ -1,3 +1,4 @@
 hello.get: {method: GET, path: "/v1/hello", query: [client-revision, features]}
 legacy.health: {method: GET, path: "/v0/health"}
 legacy.thread.send: {method: POST, path: "/v0/threads/{id}/send"}
+legacy.client.list: {method: GET, path: "/v0/clients"}

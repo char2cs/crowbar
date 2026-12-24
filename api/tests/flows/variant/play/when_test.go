@@ -272,3 +272,25 @@ func TestWhenShellWaitHoldsUntilTheElementAppears(t *testing.T) {
 		})
 	}
 }
+
+func TestWhenAnExtOffFlowRunsTheOwnerStepsWrittenForExtOffAlone(t *testing.T) {
+	tests := []struct {
+		name    string
+		onlyIn  []condition.Variant
+		wantRun bool
+	}{
+		{name: "written for ext-off, where the flow says what the owner answers", onlyIn: []condition.Variant{condition.VariantExtOff}, wantRun: true},
+		{name: "written for every variant"},
+		{name: "written for more than ext-off", onlyIn: []condition.Variant{condition.VariantSteady, condition.VariantExtOff}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := fakerig.New()
+			step := playbook.Post("git.commit")
+			step.OnlyIn = tc.onlyIn
+			job := playbook.Job(condition.VariantExtOff, []script.Step{step}, []script.Check{{Stream: "x"}})
+			err := play.NewActor(daemon.V1, r).Execute(context.Background(), job)
+			require.Equal(t, tc.wantRun, err == nil, "%v", err)
+		})
+	}
+}

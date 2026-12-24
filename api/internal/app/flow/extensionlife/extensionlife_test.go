@@ -24,6 +24,13 @@ func (brokenFiles) Pending(
 	return nil, errBoom
 }
 
+func (brokenFiles) Folder() (
+	dir string,
+	err error,
+) {
+	return "", errBoom
+}
+
 func TestNew(t *testing.T) {
 	flows := extensionlife.New(extensionlife.Deps{Files: brokenFiles{}})
 

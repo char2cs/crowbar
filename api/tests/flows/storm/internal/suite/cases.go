@@ -224,6 +224,7 @@ func systemCases() map[string]scene.Args {
 		"legacy.thread.send":               func(w scene.World) map[string]any { return map[string]any{"id": w.ThreadID} },
 		"perf.post":                        func(scene.World) map[string]any { return map[string]any{} },
 		"permission.approve":               func(scene.World) map[string]any { return map[string]any{"extension": "git", "grant": "process:git"} },
+		"permission.revoke":                func(scene.World) map[string]any { return map[string]any{"id": "git:process:git"} },
 		"pair.code":                        func(scene.World) map[string]any { return map[string]any{} },
 		"pair.redeem":                      func(scene.World) map[string]any { return map[string]any{"code": "000000", "name": "storm"} },
 		"settings.chat.descriptor.add":     func(scene.World) map[string]any { return descriptor() },

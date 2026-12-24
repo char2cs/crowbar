@@ -81,6 +81,7 @@ func TestStepsForDropsEachShellStepKindOnHeadlessSurfaces(t *testing.T) {
 		{name: "right click", step: script.Step{RightClick: "row"}},
 		{name: "drag", step: script.Step{Drag: &gesture.StepDrag{}}},
 		{name: "menu", step: script.Step{Menu: &gesture.StepMenu{}}},
+		{name: "wait declared for the shell", step: script.Step{Surface: kind.SurfaceShell, WaitFor: &invoke.WaitFor{Event: "e"}}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

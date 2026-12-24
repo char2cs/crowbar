@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os/exec"
 	"syscall"
+	"time"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
 	"github.com/char2cs/crowbar/api/tests/flows/client"
@@ -16,10 +17,11 @@ import (
 )
 
 const (
-	killExitCode = 137
-	exitPath     = "/testhooks/exit"
-	healthPath   = "/v1/health"
-	commitKey    = "commit"
+	killExitCode  = 137
+	aliveDeadline = 5 * time.Second
+	exitPath      = "/testhooks/exit"
+	healthPath    = "/v1/health"
+	commitKey     = "commit"
 )
 
 var ErrStatus = errors.New("killwrite: unexpected response status")
@@ -124,6 +126,8 @@ func (s *Session) Arm(
 func (s *Session) Alive(
 	ctx context.Context,
 ) bool {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), aliveDeadline)
+	defer cancel()
 	return s.Send(ctx, http.MethodGet, healthPath, nil, nil) == nil
 }
 

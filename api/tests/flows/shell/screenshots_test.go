@@ -42,7 +42,7 @@ func TestScreenshotsRefusals(t *testing.T) {
 		wantErr error
 	}{
 		{name: "capture tool missing", binary: filepath.Join(t.TempDir(), "missing"), wantErr: fs.ErrNotExist},
-		{name: "capture prints no image", binary: "/bin/true", wantErr: shell.ErrUnsupportedImage},
+		{name: "capture prints no image", binary: testkit.Program(t, "true"), wantErr: shell.ErrUnsupportedImage},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -119,7 +119,7 @@ func requireCaptured(
 }
 
 func TestScreenshotsReportAFailingWindowProbe(t *testing.T) {
-	shots := shell.NewScreenshots("/bin/true", "/bin/false", ":"+double.StubDisplay)
+	shots := shell.NewScreenshots(testkit.Program(t, "true"), testkit.Program(t, "false"), ":"+double.StubDisplay)
 	_, err := shots.Screenshot(context.Background())
 	require.ErrorContains(t, err, "window manager")
 }
@@ -162,7 +162,7 @@ func TestRunningShellScreenshotIsNotUniform(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), renderTimeout)
 	defer cancel()
-	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
+	home, err := sandbox.NewHome(t.Context(), testkit.ShortDir(t), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	driven, stop, err := shell.NewLauncher(config)(ctx, nil, home)
 	require.NoError(t, err)

@@ -27,5 +27,9 @@ func TypeText(
 	if session.Shell.Keys == nil {
 		return fmt.Errorf("type %q: %w", text, desk.ErrNoShell)
 	}
-	return session.Shell.Keys.Type(ctx, text)
+	typed, err := session.Scope.ExpandText(text)
+	if err != nil {
+		return fmt.Errorf("type %q: %w", text, err)
+	}
+	return session.Shell.Keys.Type(ctx, typed)
 }

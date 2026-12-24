@@ -38,8 +38,8 @@ func startMarked(
 	pid int,
 ) {
 	t.Helper()
-	cmd := exec.CommandContext(context.Background(), "sleep", "30")
-	cmd.Env = append(os.Environ(), env...)
+	cmd := exec.CommandContext(context.Background(), os.Args[0])
+	cmd.Env = append(HelperEnv("block", ""), env...)
 	require.NoError(t, cmd.Start())
 	t.Cleanup(func() {
 		_ = cmd.Process.Kill()

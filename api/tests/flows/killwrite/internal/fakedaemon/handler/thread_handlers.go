@@ -3,7 +3,9 @@ package handler
 import (
 	"encoding/json"
 	"net/http"
+	"os"
 	"slices"
+	"strings"
 
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/model"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/serving"
@@ -20,6 +22,7 @@ const (
 	threadPrefix      = "th-"
 	worktreePrefix    = "wt-"
 	phaseLive         = "live"
+	providerHomeEnv   = "CLAUDE_CONFIG_DIR"
 	gitOwner          = "git"
 )
 
@@ -80,11 +83,25 @@ func (d *threadHandlers) prompt(
 	if err != nil {
 		return err
 	}
+	if !d.reaches(held, r.PathValue("thread")) {
+		return wire.Ack(w)
+	}
 	held.Folders = append(held.Folders, d.worktree())
 	if err = d.Store.Commit(); err != nil {
 		return err
 	}
 	return wire.Ack(w)
+}
+
+func (d *threadHandlers) reaches(
+	held *model.Space,
+	id string,
+) bool {
+	branched := slices.ContainsFunc(held.Threads, func(candidate model.Thread) bool {
+		return candidate.Thread == id && strings.HasPrefix(candidate.Folder, worktreePrefix)
+	})
+	configured := os.Getenv(providerHomeEnv) != ""
+	return configured && !branched && !d.Behaviour.Deaf
 }
 
 func (d *threadHandlers) createIn(

@@ -2,6 +2,8 @@ package shell_test
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -23,7 +25,7 @@ func requireOutlived(
 	var left *reap.LeftoverError
 	require.ErrorAs(t, err, &left)
 	require.Len(t, left.Members, 1)
-	require.Equal(t, double.OrphanBinary, left.Members[0].Command)
+	require.Equal(t, filepath.Base(os.Args[0]), filepath.Base(left.Members[0].Command))
 }
 
 func requireNothingLeft(
@@ -57,7 +59,7 @@ func TestLauncherKillsAndReportsWhatOutlivesTheApp(t *testing.T) {
 
 func TestLauncherKillsAndReportsWhatAFailedLaunchLeaves(t *testing.T) {
 	ctx := context.Background()
-	home, err := sandbox.NewHome(ctx, t.TempDir(), testkit.PathsBinary(t))
+	home, err := sandbox.NewHome(ctx, testkit.ShortDir(t), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	config := double.StubConfig()
 	config.Env[double.OrphanEnv] = double.OrphanAbort

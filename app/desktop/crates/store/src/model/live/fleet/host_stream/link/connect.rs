@@ -22,11 +22,6 @@ impl HostStream {
             state.lose_snapshot(&self.host);
             state.link(&self.host, link);
         });
-        if matches!(ended, Ended::UpdateRequired) {
-            self.redial.notified().await;
-            backoff.reset();
-            return ended;
-        }
         tokio::select! {
             () = tokio::time::sleep(backoff.wait()) => {},
             () = self.redial.notified() => backoff.reset(),

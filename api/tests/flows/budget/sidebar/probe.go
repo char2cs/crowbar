@@ -107,7 +107,7 @@ func (p *probe) take(
 	if err = arrange(ctx, held); err != nil {
 		return verdict, err
 	}
-	if held.baseline, err = open.Resident(); err != nil {
+	if held.baseline, err = open.Resident(ctx); err != nil {
 		return verdict, err
 	}
 	return measure(ctx, held)

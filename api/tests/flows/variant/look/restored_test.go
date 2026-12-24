@@ -3,6 +3,7 @@ package look_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -21,8 +22,7 @@ import (
 func TestShellRestartWaitsForTheRestoredPanesAndDrafts(t *testing.T) {
 	held := []observe.Element{
 		{ID: "pane:t1", Text: "Terminal", States: []string{"selected"}},
-		{ID: "modal", Text: "new-thread"},
-		{ID: "modal-field:prompt", Text: "draft text"},
+		{ID: "pane:p2", Text: "Chat"},
 		{ID: "tab:1", Text: "ignored"},
 	}
 	tests := []struct {
@@ -33,8 +33,8 @@ func TestShellRestartWaitsForTheRestoredPanesAndDrafts(t *testing.T) {
 		{name: "everything is back", relaunched: held},
 		{name: "extra elements are fine", relaunched: append([]observe.Element{{ID: "toast:0"}}, held...)},
 		{name: "a pane never returns", relaunched: held[1:], wantErr: context.DeadlineExceeded},
-		{name: "the shown pane returns unfocused", relaunched: []observe.Element{{ID: "pane:t1", Text: "Terminal"}, held[1], held[2]}, wantErr: context.DeadlineExceeded},
-		{name: "the draft text is lost", relaunched: []observe.Element{held[0], held[1], {ID: "modal-field:prompt"}}, wantErr: context.DeadlineExceeded},
+		{name: "the shown pane returns unfocused", relaunched: []observe.Element{{ID: "pane:t1", Text: "Terminal"}, held[1]}, wantErr: context.DeadlineExceeded},
+		{name: "another pane never returns", relaunched: []observe.Element{held[0]}, wantErr: context.DeadlineExceeded},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -62,4 +62,77 @@ func TestShellRestartReportsASnapshotFailureBeforeRestarting(t *testing.T) {
 	job := playbook.Job(condition.VariantShellRestart, playbook.KeyPresses(2), []script.Check{{Stream: "x"}})
 	require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job), errBoom)
 	require.NotContains(t, r.Ops(), "restart")
+}
+
+func TestShellRestartWaitsForAStepWithNothingOpen(t *testing.T) {
+	dialog := []observe.Element{{ID: "modal", Text: "new-thread"}}
+	popover := []observe.Element{{ID: "popover", Text: "theme"}}
+	tests := []struct {
+		name   string
+		queued [][]observe.Element
+		want   int
+	}{
+		{name: "nothing open at the middle", want: 2},
+		{name: "a dialog at the middle", queued: [][]observe.Element{dialog}, want: 3},
+		{name: "a popover until the last step", queued: [][]observe.Element{popover, popover}, want: 4},
+		{name: "a dialog that closes after the last step", queued: [][]observe.Element{dialog, dialog, dialog, dialog}, want: 4},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := fakerig.New()
+			r.Queued = tc.queued
+			job := playbook.Job(condition.VariantShellRestart, playbook.KeyPresses(4), []script.Check{{Stream: "x"}})
+			require.NoError(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job))
+			require.Equal(t, tc.want, keysBeforeRestart(r.Ops()))
+		})
+	}
+}
+
+func keysBeforeRestart(
+	ops []string,
+) (
+	keys int,
+) {
+	for _, op := range ops[:slices.Index(ops, "restart")] {
+		if op == "key:k" {
+			keys++
+		}
+	}
+	return keys
+}
+
+func TestShellRestartFailsWhenADialogStaysOpen(t *testing.T) {
+	r := fakerig.New()
+	r.Elements = []observe.Element{{ID: "modal", Text: "new-thread"}}
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	job := playbook.Job(condition.VariantShellRestart, playbook.KeyPresses(2), []script.Check{{Stream: "x"}})
+	require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(ctx, job), context.DeadlineExceeded)
+	require.NotContains(t, r.Ops(), "restart")
+}
+
+func TestShellRestartWaitsForTheThreadComposer(t *testing.T) {
+	held := []observe.Element{
+		{ID: "pane:p1", Text: "# hello"},
+		{ID: "pane-kind:p1", Text: "core.chat"},
+	}
+	tests := []struct {
+		name     string
+		composer string
+		wantErr  error
+	}{
+		{name: "the composer is back", composer: `[{"name":"Message the agent"}]`},
+		{name: "the composer never returns", composer: "[]", wantErr: context.DeadlineExceeded},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := fakerig.New()
+			r.Elements, r.PaneText = held, tc.composer
+			ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+			defer cancel()
+			job := playbook.Job(condition.VariantShellRestart, playbook.KeyPresses(2), []script.Check{{Stream: "x"}})
+			require.ErrorIs(t, play.NewActor(daemon.V1, r).Execute(ctx, job), tc.wantErr)
+			require.Contains(t, r.Ops(), "query:Message the agent")
+		})
+	}
 }

@@ -1,3 +1,4 @@
+mod greeting;
 mod pair_request;
 mod probe;
 pub(crate) mod probe_event;
@@ -29,10 +30,21 @@ use crate::transport::TokenStore;
 use crate::transport::dial;
 use crate::transport::remote::secrets::credential_io;
 use crate::transport::{CertificateDigest, certificate_digest};
+use crate::transport::{Channel, open_channel, send};
 use crate::transport::{REMOTE_BODY_LIMIT, bearer};
-use crate::transport::{open_channel, send};
 
 const PAIR_TIMEOUT: Duration = Duration::from_secs(30);
+
+pub async fn greet_remote_host(
+    endpoint: &str,
+    fingerprint: &str,
+) -> Result<(), Error> {
+    let host = Host {
+        endpoint: Endpoint::parse(endpoint)?,
+        pin: Pin::Confirmed(fingerprint.to_owned()),
+    };
+    within_deadline(&host.endpoint, async { greeted(&host).await.map(drop) }).await
+}
 
 pub async fn pair_remote_host(
     registry: &Arc<HostRegistry>,
@@ -153,8 +165,7 @@ async fn redeem(
         endpoint: host.endpoint.to_string(),
         source: Box::new(source),
     };
-    let tls = dial(host).await?;
-    let pin = peer_digest(&tls).ok_or_else(|| Error::NoCertificate(host.endpoint.to_string()))?;
+    let (mut channel, pin) = greeted(host).await?;
     let body = serde_json::json!({ "code": request.code, "name": request.name }).to_string();
     let http_request = Request::builder()
         .method(Method::POST)
@@ -162,7 +173,6 @@ async fn redeem(
         .header(header::CONTENT_TYPE, "application/json")
         .body(body.into_bytes())
         .map_err(|e| exchange_failed(Error::bad_request(e)))?;
-    let mut channel = open_channel(Box::new(tls)).await.map_err(exchange_failed)?;
     let response = send(&mut channel, http_request, REMOTE_BODY_LIMIT)
         .await
         .map_err(exchange_failed)?;
@@ -173,6 +183,19 @@ async fn redeem(
         client_id,
         channel,
     })
+}
+
+async fn greeted(host: &Host) -> Result<(Channel, CertificateDigest), Error> {
+    let tls = dial(host).await?;
+    let pin = peer_digest(&tls).ok_or_else(|| Error::NoCertificate(host.endpoint.to_string()))?;
+    let mut channel = open_channel(Box::new(tls))
+        .await
+        .map_err(|source| Error::PairExchange {
+            endpoint: host.endpoint.to_string(),
+            source: Box::new(source),
+        })?;
+    greeting::greet(&mut channel, &host.endpoint).await?;
+    Ok((channel, pin))
 }
 
 fn peer_digest(tls: &TlsStream<TcpStream>) -> Option<CertificateDigest> {

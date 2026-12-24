@@ -124,7 +124,7 @@ func idleSize(
 	if err = awaitUnloaded(ctx, open); err != nil {
 		return 0, err
 	}
-	return open.Resident()
+	return open.Resident(ctx)
 }
 
 func asItIs(

@@ -102,7 +102,7 @@ func gitActive(
 			return false, statusErr
 		}
 		peak = highest(peak, status)
-		now, residentErr := held.open.Resident()
+		now, residentErr := held.open.Resident(ctx)
 		if residentErr != nil {
 			return false, residentErr
 		}

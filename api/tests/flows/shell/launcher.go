@@ -32,12 +32,15 @@ const (
 	defaultWM      = "xfwm4"
 	defaultXprop   = "xprop"
 	defaultDBus    = "dbus-daemon"
+	defaultKeyring = "gnome-keyring-daemon"
+	defaultSecrets = "secret-tool"
 	envBusAddress  = "DBUS_SESSION_BUS_ADDRESS"
 )
 
 var (
-	ErrExitedEarly = errors.New("shell: exited before the driver was ready")
-	ErrNoBus       = errors.New("shell: no dbus-daemon to give it a session bus")
+	ErrNoSecretTool = errors.New("shell: no secret-tool to fill its keyring")
+	ErrExitedEarly  = errors.New("shell: exited before the driver was ready")
+	ErrNoBus        = errors.New("shell: no dbus-daemon to give it a session bus")
 )
 
 func NewLauncher(
@@ -64,6 +67,9 @@ func NewLauncher(
 		if err != nil {
 			return desk.Shell{}, nil, fmt.Errorf("launch shell: %w", err)
 		}
+		if err = fillKeyring(ctx, home, bus, helpers); err != nil {
+			return desk.Shell{}, nil, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus())
+		}
 		display, release, err := openDisplay(ctx, config, bus, helpers)
 		if err != nil {
 			return desk.Shell{}, nil, abandoned(ctx, tag, config.Timeouts.Stop, errors.Join(fmt.Errorf("launch shell: %w", err), releaseBus()))
@@ -89,6 +95,23 @@ func NewLauncher(
 			Log:         log,
 		}, leavingNothing(instance.Stop, tag, config.Timeouts.Stop), nil
 	}
+}
+
+func fillKeyring(
+	ctx context.Context,
+	home sandbox.Home,
+	bus string,
+	env []string,
+) error {
+	value, err := desk.KeyringSeed(home)
+	if err != nil || value == "" {
+		return err
+	}
+	tool := toolOf("", defaultSecrets)
+	if tool == "" {
+		return ErrNoSecretTool
+	}
+	return desktop.StoreSecret(ctx, tool, bus, env, value)
 }
 
 func screenshotsOf(
@@ -160,6 +183,13 @@ func openBus(
 	bus, err := desktop.StartBus(ctx, binary, env)
 	if err != nil {
 		return "", nil, err
+	}
+	keyring := toolOf(config.Keyring, defaultKeyring)
+	if keyring == "" {
+		return bus.Address(), bus.Stop, nil
+	}
+	if err = desktop.UnlockKeyring(ctx, keyring, bus.Address(), env); err != nil {
+		return "", nil, errors.Join(err, bus.Stop())
 	}
 	return bus.Address(), bus.Stop, nil
 }

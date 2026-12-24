@@ -43,7 +43,7 @@ func StartDisplay(
 	defer func() { err = errors.Join(err, reader.Close()) }()
 	cmd := &exec.Cmd{
 		Path:       binary,
-		Args:       []string{binary, "-displayfd", strconv.Itoa(displayFD), "-screen", "0", screen, "-nolisten", "tcp"},
+		Args:       []string{binary, "-displayfd", strconv.Itoa(displayFD), "-screen", "0", screen, "-nolisten", "tcp", "-noreset"},
 		ExtraFiles: []*os.File{writer},
 	}
 	if err = cmd.Start(); err != nil {

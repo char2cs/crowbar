@@ -117,11 +117,12 @@ func (s Scenario) validateHeader() error {
 }
 
 func (s Scenario) validateOnlyIn(
-	step script.Step,
+	id string,
+	onlyIn []condition.Variant,
 ) error {
-	for _, variant := range step.OnlyIn {
+	for _, variant := range onlyIn {
 		if !slices.Contains(s.Variants, variant) {
-			return fmt.Errorf("validate step %q: only-in %q: %w", step.ID, string(variant), invoke.ErrUnlistedVariant)
+			return fmt.Errorf("validate step %q: only-in %q: %w", id, string(variant), invoke.ErrUnlistedVariant)
 		}
 	}
 	return nil
@@ -173,7 +174,7 @@ func (s Scenario) validateBody() error {
 func (s Scenario) validateOverrides() error {
 	var calls []*invoke.Call
 	for _, step := range s.When {
-		if err := s.validateOnlyIn(step); err != nil {
+		if err := s.validateOnlyIn(step.ID, step.OnlyIn); err != nil {
 			return err
 		}
 		calls = append(calls, step.Calls()...)
@@ -182,6 +183,9 @@ func (s Scenario) validateOverrides() error {
 		}
 	}
 	for _, check := range s.Then {
+		if err := s.validateOnlyIn("then", check.OnlyIn); err != nil {
+			return err
+		}
 		if check.Get != nil {
 			calls = append(calls, check.Get)
 		}
@@ -202,7 +206,7 @@ func (s Scenario) ForVariant(
 	for index := range s.When {
 		s.When[index] = s.When[index].ForVersion(version).ForVariant(variant)
 	}
-	s.Then = slices.Clone(s.Then)
+	s.Then = slices.DeleteFunc(slices.Clone(s.Then), func(check script.Check) bool { return !check.RunsIn(variant) })
 	for index := range s.Then {
 		s.Then[index].Get = invoke.ResolvedCall(s.Then[index].Get, variant)
 	}

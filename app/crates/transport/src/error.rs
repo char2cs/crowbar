@@ -99,6 +99,8 @@ pub enum Error {
         #[source]
         source: Box<Error>,
     },
+    #[error("{}", protocol::UPDATE_THIS_HOST)]
+    HostOutdated,
     #[error("the host refused ({status}): {reason}")]
     Refused { status: u16, reason: String },
     #[error("the host's pairing answer carried no {0}")]

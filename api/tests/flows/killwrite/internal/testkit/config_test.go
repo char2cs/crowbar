@@ -1,6 +1,7 @@
 package testkit_test
 
 import (
+	"os"
 	"strings"
 	"testing"
 
@@ -22,7 +23,9 @@ func TestConfig(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			config := testkit.Config(t, tc.flags...)
 			want := strings.Join(append([]string{serving.ScriptName}, tc.flags...), serving.ScriptSplit)
-			require.Equal(t, want, config.BranchOutScript)
+			script, err := os.ReadFile(config.BranchOutScript)
+			require.NoError(t, err)
+			require.Equal(t, want, string(script))
 			require.NotEmpty(t, config.Binary.Path)
 			require.Equal(t, "ext@2", config.Update.Package)
 		})

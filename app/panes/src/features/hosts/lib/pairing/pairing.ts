@@ -1,4 +1,5 @@
 import { pairRemoteHost } from '@/lib/host/remote/remote-host-commands'
+import { HOST_OUTDATED_MESSAGE } from '@/lib/host/host-greeting'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import type { Host } from '@/features/hosts/types/host'
 import type { PairingRedemption } from '@/features/hosts/types/pairing/pairing-redemption'
@@ -51,6 +52,7 @@ const STILL_LISTED = /revoking it on the host failed/
 
 export function pairingFailureText(err: unknown, address: string, name: string): string {
   const text = err instanceof Error ? err.message : String(err)
+  if (text === HOST_OUTDATED_MESSAGE) return text
   if (KEYCHAIN.test(text)) return keychainFailureText(text, address)
   const refused = REFUSED.exec(text)
   if (refused?.[1] === '401') {

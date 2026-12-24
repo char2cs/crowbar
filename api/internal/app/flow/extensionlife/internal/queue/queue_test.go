@@ -11,6 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 )
 
+const queueFolder = "incoming"
+
 var errBoom = errors.New("boom")
 
 type journal struct {
@@ -24,8 +26,9 @@ func (j *journal) add(
 }
 
 type fakeQueueFiles struct {
-	entries []entry.QueueEntry
-	fail    error
+	entries    []entry.QueueEntry
+	fail       error
+	folderFail error
 }
 
 func (f *fakeQueueFiles) Pending(
@@ -35,6 +38,13 @@ func (f *fakeQueueFiles) Pending(
 	error,
 ) {
 	return append([]entry.QueueEntry(nil), f.entries...), f.fail
+}
+
+func (f *fakeQueueFiles) Folder() (
+	dir string,
+	err error,
+) {
+	return queueFolder, f.folderFail
 }
 
 type fakeQueueSettler struct {
@@ -112,12 +122,19 @@ func (f *fakeQueueFailures) Fail(
 
 type fakeQueueChanges struct {
 	signals chan struct{}
+	folder  string
+	fail    error
 }
 
-func (f *fakeQueueChanges) Changes(
+func (f *fakeQueueChanges) Arrivals(
 	_ context.Context,
-) <-chan struct{} {
-	return f.signals
+	dir string,
+) (
+	signals <-chan struct{},
+	err error,
+) {
+	f.folder = dir
+	return f.signals, f.fail
 }
 
 type queueRig struct {

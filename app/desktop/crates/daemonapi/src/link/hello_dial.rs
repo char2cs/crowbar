@@ -1,7 +1,9 @@
 use std::sync::Arc;
 
 use crate::error::Result;
-use crate::link::hello::{Handshake, update_required_refusal};
+use protocol::Handshake;
+
+use crate::link::hello::update_required_refusal;
 use crate::link::stream::{Connection, Dial, Opening};
 use crate::request::client::Client;
 

@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,15 +15,13 @@ import (
 const failedDir = "failed"
 
 type spool struct {
-	dir    string
-	logger *slog.Logger
+	dir string
 }
 
 func newSpool(
 	home string,
-	logger *slog.Logger,
 ) *spool {
-	return &spool{dir: filepath.Join(home, layout.IncomingDir), logger: logger}
+	return &spool{dir: filepath.Join(home, layout.IncomingDir)}
 }
 
 func (i *spool) Files() (
@@ -44,6 +41,16 @@ func (i *spool) Files() (
 		}
 	}
 	return paths, nil
+}
+
+func (i *spool) Folder() (
+	dir string,
+	err error,
+) {
+	if err = os.MkdirAll(i.dir, layout.DirMode); err != nil {
+		return "", err
+	}
+	return i.dir, nil
 }
 
 func (i *spool) Sweep() error {
@@ -140,8 +147,7 @@ func (i *spool) require(
 
 func New(
 	home string,
-	logger *slog.Logger,
 ) Incoming {
-	held := newSpool(home, logger)
+	held := newSpool(home)
 	return held
 }

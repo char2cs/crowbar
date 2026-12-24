@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/shell"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/double"
 )
@@ -27,21 +28,29 @@ func TestWindowManagerRefusals(t *testing.T) {
 		wantErr error
 	}{
 		{name: "binary is missing", binary: filepath.Join(t.TempDir(), "missing"), wantErr: fs.ErrNotExist},
-		{name: "exits before owning the root", binary: "/bin/true", wantErr: shell.ErrManagerExited},
+		{name: "exits before owning the root", binary: testkit.Program(t, "true"), wantErr: shell.ErrManagerExited},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := shell.StartWindowManager(context.Background(), tc.binary, "/bin/false", ":"+double.StubDisplay, double.StubBusAddress, os.Environ())
+			_, err := shell.StartWindowManager(context.Background(), tc.binary, testkit.Program(t, "false"), ":"+double.StubDisplay, double.StubBusAddress, os.Environ())
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
+}
+
+func TestWindowManagerReportsWhatItWroteBeforeItExited(t *testing.T) {
+	manager := filepath.Join(t.TempDir(), "wm")
+	require.NoError(t, os.WriteFile(manager, []byte("#!/bin/sh\necho 'cannot open display' >&2\nexit 1\n"), 0o700))
+	_, err := shell.StartWindowManager(context.Background(), manager, testkit.Program(t, "false"), ":"+double.StubDisplay, double.StubBusAddress, os.Environ())
+	require.ErrorIs(t, err, shell.ErrManagerExited)
+	require.ErrorContains(t, err, "cannot open display")
 }
 
 func TestWindowManagerGivesUpWhenItsContextEnds(t *testing.T) {
 	cancelled, cancel := context.WithCancel(context.Background())
 	cancel()
 	t.Setenv(double.StubEnv, double.StubHang)
-	_, err := shell.StartWindowManager(cancelled, os.Args[0], "/bin/false", ":"+double.StubDisplay, double.StubBusAddress, os.Environ())
+	_, err := shell.StartWindowManager(cancelled, os.Args[0], testkit.Program(t, "false"), ":"+double.StubDisplay, double.StubBusAddress, os.Environ())
 	require.ErrorIs(t, err, context.Canceled)
 }
 

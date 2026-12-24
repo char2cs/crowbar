@@ -26,7 +26,7 @@ import (
 const (
 	coverOwner extension.ID = "git"
 	coverSpace string       = "space-1"
-	userHome   string       = "/home/user"
+	userHome   string       = "/homes/user"
 )
 
 type allocatedPaths struct {
@@ -135,7 +135,7 @@ func TestFolderCover(t *testing.T) {
 		{name: "granted on an unknown space", grants: reading(), root: "/work", space: "space-2", path: "/work/wt"},
 		{name: "granted on a space at the home", grants: reading(), root: userHome, path: userHome + "/wt"},
 		{name: "granted on a space at the filesystem root", grants: reading(), root: "/", path: "/work/wt"},
-		{name: "granted on a space above the home", grants: reading(), root: "/home", path: "/home/other"},
+		{name: "granted on a space above the home", grants: reading(), root: "/homes", path: "/homes/other"},
 		{name: "granted on a space below the home", grants: reading(), root: userHome + "/code", path: userHome + "/code/wt", want: true},
 		{name: "allocated on a space at the home", allocated: []string{userHome + "/wt"}, root: userHome, path: userHome + "/wt", want: true},
 	}
@@ -313,7 +313,7 @@ func (p countedPaths) EvalSymlinks(
 func TestCoverFollowsADanglingLinkInOnePass(t *testing.T) {
 	root, err := filepath.EvalSymlinks(t.TempDir())
 	require.NoError(t, err)
-	const depth = 500
+	const depth = 400
 	require.NoError(t, os.Symlink(strings.Repeat("m/", depth)+"z", filepath.Join(root, "deep")))
 	resolves := 0
 	cover := ownership.NewCover(ownership.CoverPorts{

@@ -96,7 +96,7 @@ func TestLauncherKeepsTheSessionBusOutOfTheHostsSession(t *testing.T) {
 	} {
 		t.Setenv(name, value)
 	}
-	home, err := sandbox.NewHome(ctx, t.TempDir(), testkit.PathsBinary(t))
+	home, err := sandbox.NewHome(ctx, testkit.ShortDir(t), testkit.PathsBinary(t))
 	require.NoError(t, err)
 	busDump, managerDump := filepath.Join(home.Root, "bus.env"), filepath.Join(home.Root, "wm.env")
 	config := double.StubConfig()

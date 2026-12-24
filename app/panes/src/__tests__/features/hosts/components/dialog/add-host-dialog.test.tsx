@@ -6,7 +6,10 @@ vi.mock('@/features/hosts/lib/pairing/pairing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/hosts/lib/pairing/pairing')>()),
   redeemPairingCode: vi.fn(),
 }))
-vi.mock('@/lib/host/remote/remote-host-commands', () => ({ probeRemoteFingerprint: vi.fn() }))
+vi.mock('@/lib/host/remote/remote-host-commands', () => ({
+  probeRemoteFingerprint: vi.fn(),
+  greetRemoteHost: vi.fn(async () => {}),
+}))
 vi.mock('@/features/hosts/lib/pairing/device-access', () => ({ localDaemonFingerprint: vi.fn() }))
 
 import { redeemPairingCode } from '@/features/hosts/lib/pairing/pairing'
