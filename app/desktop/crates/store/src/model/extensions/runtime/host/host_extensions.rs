@@ -80,7 +80,12 @@ impl HostExtensions {
         self.changed.hear(&self.entries());
         let call = command.call(&Uuid::random().to_string());
         let refusal = match self.client.send(call).await {
-            Ok(answer) => return Ok(answer["notice"].as_str().map(str::to_owned)),
+            Ok(answer) => {
+                return Ok(answer
+                    .get("notice")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned));
+            },
             Err(refusal) => refusal,
         };
         let error = Error::from(refusal);

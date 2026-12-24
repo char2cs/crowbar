@@ -47,14 +47,6 @@ impl ShellView {
         }
     }
 
-    pub(crate) fn tell_noted(
-        &mut self,
-        text: String,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.show_notice(NoticeKey::Command, (ToastKind::Info, text), cx);
-    }
-
     pub(crate) fn show_notice(
         &mut self,
         key: NoticeKey,
