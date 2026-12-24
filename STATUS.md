@@ -1,4 +1,4 @@
-QUESTION item 5: origin/develop also creates user files with a fixed 0600/0700 (engine/fs/internal/mutate/mutate.go), so it does not follow the umask; loosen anyway? | uninstall notice: a removal queued and finished at next start only logs (queue_settle.go:72, reconcile_finish.go:41), no way to tell the user exists there
+WORKING first-run keyboard focus (lead item 3), in the running app
 2026-12-24 20:53 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
@@ -72,4 +72,4 @@ Other slow packages in my loaded run, without -coverpkg: tests/extkit 564s, exte
 | join broke clippy (D3: panel_loader.rs, hosting.rs) | fixed, pushed |
 | 3 first-run focus | in progress |
 | 1, 2, 4 | not started |
-| 5 file permissions | not changed, see line 1 |
+| 5 file permissions | no change, lead: stays as on develop |
