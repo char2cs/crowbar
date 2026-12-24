@@ -1,19 +1,19 @@
-QUESTION (c) how to return the removal notice (see below); working on (d) proof and (k)
-2026-12-24 20:09 UTC
+WORKING fault (g), then final checks
+2026-12-24 20:17 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
 | a | a top-level move records no target and the pane required one | 3db0e25de | move-marker.test.tsx | done |
 | b | engine had no rule; only the desktop checked | 76a76980c | move_thread_test.go | done |
 | c | a failed keyring purge blocked the removal | 143cb7d45, c12e95905 | vault_test.go, install_test.go, approval_book_test.go | removal succeeds; notice only logged until the QUESTION below is answered |
-| d | sibling deletions handled concurrently; a removed folder never re-checked the thread | 92cc8ce78 | thread_test.go, reprovision_test.go | fixed; real-git proof running |
+| d | sibling deletions handled concurrently; a removed folder never re-checked the thread; a good retry left the setup item failed | 92cc8ce78, 866417988 | thread_test.go, reprovision_test.go, retry_driver_test.go | done; Detach, row Retry, chat Retry and sub-thread delete proved against the real git extension (before 866417988) |
 | e | start failure detail and the not-connected notice printed the error chain | e2a57c9fb | detail_test.go, transporting_test.go | done |
 | k | Expire had no production caller; the operation expiry timer now runs it | f837718c3 | repository_test.go | done |
 | f | EN f4f73c9d7 already refuses the next prompt in words; origin/develop has no other word for a live agent | | | QUESTION below |
 | g | | | | open |
 | h | origin/develop lists a link as a file too (engine/fs/internal/tree: IsDir only); the reverted HI fix broke Open All Files | none | | no change: already as develop; say if a linked folder should open anyway |
 | i | blobs have three users and no owner; develop collects a thread's blobs on delete | not built | | QUESTION below |
-| j | | | | open |
+| j | thread data was copied without sync and originals removed before the home was flushed | de4e154c0 | item_test.go | done (found by reading; not reproduced with a real power cut) |
 
 ## (c) notes
 - Owner of "could never save a secret": the approval book of the extension (it now remembers whether any accepted version asked for `secret`; older installs and missing books count as "may have saved").
