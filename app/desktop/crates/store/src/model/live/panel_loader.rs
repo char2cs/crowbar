@@ -162,7 +162,9 @@ mod tests {
 
     const INJECTED: &str = r#"{"success":false,"error":"rig fault: injected 500"}"#;
 
-    const FAILED_LISTING_CASES: [(&str, &str, &[&str]); 2] = [
+    type FailedListing = (&'static str, &'static str, &'static [&'static str]);
+
+    const FAILED_LISTING_CASES: [FailedListing; 2] = [
         ("", "/v1/threads/hc/files/tree?path=.", &[]),
         (
             "src",
