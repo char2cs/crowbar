@@ -47,22 +47,22 @@ when:
       expect: {status: 201}
   - get-until:
       action: chat.search
-      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-kept-needle}
+      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-needle g000/kept.txt}
       expect: {status: 200, /results/0/filePath: g000/kept.txt}
       deadline: 30s
   - get-until:
       action: chat.search
-      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-loose-needle}
+      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-needle scratch/loose.txt}
       expect: {status: 200, /results/0/filePath: scratch/loose.txt}
       deadline: 30s
   - get-until:
       action: chat.search
-      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-hidden-needle}
+      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-needle scratch/toolcache/entry.txt}
       expect: {status: 200, /results/0: null, /truncated: false}
       deadline: 30s
   - get-until:
       action: chat.search
-      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-edited-needle}
+      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-needle g000/edited.txt}
       expect: {status: 200, /results/0/filePath: g000/edited.txt}
       deadline: 30s
   - post:
@@ -80,7 +80,7 @@ when:
       expect: {status: 200}
   - get-until:
       action: chat.search
-      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-edited-needle}
+      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-needle g000/edited.txt}
       expect: {status: 200, /results/0: null, /truncated: false}
       deadline: 30s
 then:

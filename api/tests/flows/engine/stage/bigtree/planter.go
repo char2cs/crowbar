@@ -11,14 +11,11 @@ import (
 
 const (
 	EditedName    = "g000/edited.txt"
-	EditedToken   = "crowbar-edited-needle"
 	KeptName      = "g000/kept.txt"
-	KeptToken     = "crowbar-kept-needle"
 	LooseName     = "scratch/loose.txt"
-	LooseToken    = "crowbar-loose-needle"
 	HiddenName    = "scratch/toolcache/entry.txt"
-	HiddenToken   = "crowbar-hidden-needle"
 	LogName       = "logs/only.bak00"
+	needle        = "crowbar-needle "
 	ignoreName    = ".gitignore"
 	selfIgnore    = "scratch/toolcache/.gitignore"
 	groupSize     = 100
@@ -37,8 +34,8 @@ func Plant(
 		files[filepath.Join(folders[group*groupSize], ignoreName)] = fmt.Sprintf("*.cache%02d\n", group)
 	}
 	if len(folders) > 0 {
-		files[EditedName] = EditedToken + "\n"
-		files[KeptName] = KeptToken + "\n"
+		files[EditedName] = needle + EditedName + "\n"
+		files[KeptName] = needle + KeptName + "\n"
 	}
 	for index := 0; len(files) < shape.Files && len(folders) > 0; index++ {
 		name := filepath.Join(folders[index%len(folders)], fmt.Sprintf("f%d.txt", index/len(folders)))
@@ -54,8 +51,8 @@ func Plant(
 
 func PlantUntracked(dir string) error {
 	return write(dir, map[string]string{
-		LooseName:  LooseToken + "\n",
-		HiddenName: HiddenToken + "\n",
+		LooseName:  needle + LooseName + "\n",
+		HiddenName: needle + HiddenName + "\n",
 		LogName:    "ignored\n",
 		selfIgnore: "*\n",
 	})
