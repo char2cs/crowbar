@@ -19,9 +19,10 @@ func New(session Session) Probe {
 }
 
 const (
-	headRef     = "HEAD"
-	localPrefix = "refs/heads/"
-	excludeFlag = "--exclude="
+	headRef       = "HEAD"
+	localPrefix   = "refs/heads/"
+	excludeFlag   = "--exclude="
+	notRepository = "not a git repository"
 )
 
 func (m auditor) WorkAtRisk(req RiskRequest) (
@@ -33,10 +34,10 @@ func (m auditor) WorkAtRisk(req RiskRequest) (
 		return Risk{}, fmt.Errorf("work at risk: checkout: %w", err)
 	}
 	if live {
-		risk.UncommittedFiles, err = m.uncommittedFiles(req.Worktree)
-		if err != nil {
-			return Risk{}, fmt.Errorf("work at risk: uncommitted: %w", err)
-		}
+		risk.UncommittedFiles, live, err = m.working(req)
+	}
+	if err != nil {
+		return Risk{}, fmt.Errorf("work at risk: uncommitted: %w", err)
 	}
 	dir, tips := req.Repo, []string(nil)
 	if live {
@@ -74,6 +75,30 @@ func (m auditor) checkedOut(
 		return false, errors.Join(err, listErr)
 	}
 	return false, nil
+}
+
+func (m auditor) working(req RiskRequest) (
+	count int,
+	live bool,
+	err error,
+) {
+	count, err = m.uncommittedFiles(req.Worktree)
+	if m.orphaned(req, err) {
+		return 0, false, nil
+	}
+	return count, true, err
+}
+
+func (m auditor) orphaned(
+	req RiskRequest,
+	cause error,
+) bool {
+	var failed *cli.GitError
+	if !errors.As(cause, &failed) || !strings.Contains(failed.Message, notRepository) {
+		return false
+	}
+	registered, err := m.registered(req.Repo, req.Worktree)
+	return err == nil && !registered
 }
 
 func (m auditor) registered(

@@ -186,6 +186,7 @@ func TestDiscardChecksOnceThenRemovesUnderAnOperation(t *testing.T) {
 				"folder.reparent wt:l repo:/r",
 				"worktree.force /crowbar/b",
 				"thread.delete t-b",
+				`operation.save {"kind":"discard","checked":false}`,
 				"operation.finish failed",
 			},
 			wantRisks: subtreeQueries(),

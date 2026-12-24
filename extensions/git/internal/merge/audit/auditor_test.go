@@ -2,7 +2,9 @@ package audit_test
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
@@ -166,4 +168,29 @@ func TestWorkAtRiskOfAFolderNeverMadeCountsNoCheckout(t *testing.T) {
 	if err != nil || risk != (audit.Risk{}) {
 		t.Fatalf("risk = %+v, err = %v", risk, err)
 	}
+}
+
+func TestWorkAtRiskOfFilesGitNoLongerTracksDoesNotBlockRemoval(t *testing.T) {
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
+	dirtyChild(f)
+	admin := strings.TrimSpace(strings.TrimPrefix(readText(t, filepath.Join(f.Child(), ".git")), "gitdir:"))
+	if err := os.RemoveAll(admin); err != nil {
+		t.Fatal(err)
+	}
+	risk, err := f.Service().WorkAtRisk(audit.RiskRequest{Repo: f.Parent(), Worktree: f.Child()})
+	if err != nil || risk != (audit.Risk{}) {
+		t.Fatalf("risk = %+v, err = %v", risk, err)
+	}
+}
+
+func readText(
+	t *testing.T,
+	path string,
+) string {
+	t.Helper()
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(content)
 }

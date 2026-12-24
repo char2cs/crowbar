@@ -60,6 +60,9 @@ func (s *discarding) checkedDiscard(
 	}
 	operation.SaveState(request.CheckedJSON)
 	cause := s.execute(req.Space, p, tds)
+	if cause != nil {
+		operation.SaveState(request.RecheckJSON)
+	}
 	if finishErr := operation.Finish(cause); finishErr != nil {
 		s.deps.Logger.Warn("discard: finish operation (continuing): " + finishErr.Error())
 	}
