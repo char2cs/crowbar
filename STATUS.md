@@ -1,5 +1,5 @@
-WORKING round 2, item 1 (header marks)
-2026-12-24T19:43Z
+WORKING round 2, item 2 (discard toast); item 1 is pushed, ready for the build
+2026-12-24T19:51Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -47,4 +47,5 @@ Also open:
 
 | item | cause | fix commit | failing test | state |
 |---|---|---|---|---|
-| 1 to 8 | - | - | - | in work |
+| 1 header marks | every mark was built each frame | b991a6edd | space_marks.rs: builds only in view (500), only whole marks show, name stays whole; store: read only as far as asked (restored) | done |
+| 2 to 8 | - | - | - | in work |
