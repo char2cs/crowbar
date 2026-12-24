@@ -407,6 +407,12 @@ mod tests {
     type Gone<'a> = &'a [(&'a str, i64, &'a str)];
     type Placed<'a> = &'a [(&'a str, i64, &'a str)];
 
+    fn detached_folder((id, order, parent): &(&str, i64, &str)) -> Frame {
+        let data = json!({"id": id, "spaceId": "p", "parentId": parent, "order": order,
+            "detached": true, "style": {"label": id}});
+        tree_row("folder", id, data)
+    }
+
     fn under_repo(
         gone: Gone<'_>,
         placed: Placed<'_>,
@@ -424,14 +430,7 @@ mod tests {
             "repo",
             json!({"id": "repo", "spaceId": "p", "style": {"label": "repo"}}),
         );
-        let folders = gone.iter().map(|(id, order, parent)| {
-            tree_row(
-                "folder",
-                id,
-                json!({"id": id, "spaceId": "p", "parentId": parent, "order": order,
-                    "detached": true, "style": {"label": id}}),
-            )
-        });
+        let folders = gone.iter().map(detached_folder);
         let threads = placed.iter().map(|(id, order, folder)| {
             thread_row(json!({"thread": id, "folderId": folder, "order": order}))
         });
