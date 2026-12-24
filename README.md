@@ -100,7 +100,7 @@ Builds are not code-signed yet, so macOS will ask you to confirm the first launc
 
 Crowbar is open-source and contributions are welcome. Building it needs:
 
-- Go 1.26, [Bun](https://bun.sh), [Node](https://nodejs.org) with npm, and Python 3
+- Go 1.26, [Bun](https://bun.sh), Node 22 with npm from [nodejs.org](https://nodejs.org) (not a distribution package), and Python 3
 - Rust, plus `rustup target add wasm32-unknown-unknown wasm32-wasip2` run at the repository root
 - [TinyGo](https://tinygo.org) 0.44.0, [wasm-tools](https://github.com/bytecodealliance/wasm-tools) 1.263.0, [wit-bindgen](https://github.com/bytecodealliance/wit-bindgen) 0.53.1 and [wkg](https://github.com/bytecodealliance/wasm-pkg-tools) 0.16.3
 - On macOS, [Binaryen](https://github.com/WebAssembly/binaryen) for `wasm-opt`
