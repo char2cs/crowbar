@@ -1,5 +1,5 @@
-WORKING final checks on d6b9d9982a: flows runs 1 and 2 green, run 3 running
-2026-12-24T22:33:07Z
+WORKING final checks on d6b9d9982a: flows-pr 3 of 3 green, race + coverage running (result ~23:06)
+2026-12-24T22:37:15Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
@@ -7,6 +7,7 @@ WORKING final checks on d6b9d9982a: flows runs 1 and 2 green, run 3 running
 |---|---|---|---|---|---|---|
 | 2 | flows-pr run 1, 4 shards | d6b9d9982a | 151 | 0 (make rc=0) | 5 (shell variants: no desktop shell here) | 272 s |
 | 2 | flows-pr run 2, 4 shards | d6b9d9982a | 151 | 0 (make rc=0) | 5 (shell variants: no desktop shell here) | 243 s |
+| 2 | flows-pr run 3, 4 shards | d6b9d9982a | 151 | 0 (make rc=0) | 5 (shell variants: no desktop shell here) | 244 s |
 
 ## Earlier (rehearsals and findings)
 
