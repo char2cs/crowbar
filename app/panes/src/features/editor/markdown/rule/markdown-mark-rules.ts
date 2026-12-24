@@ -19,17 +19,21 @@ const nodeType = (tag: string) => `${tag}TextMark`
 const FLOW_PARENT = /^(root|blockquote|listItem|footnoteDefinition)$/
 const CLOSING_TAG = new RegExp(`^</(${Object.values(HTML_MARKS).join('|')})>$`)
 
-interface Mdast {
-  type: string
-  value?: string
-  children?: Mdast[]
-}
+const MARKABLE = /^(text|inlineCode|emphasis|strong|delete|\w+TextMark)$/
+
+const isMarkable = (node: Mdast): boolean =>
+  MARKABLE.test(node.type) && (node.children ?? []).every(isMarkable)
 
 function closeMark(before: Mdast[], node: Mdast): Mdast[] {
   const tag = node.type === 'html' ? CLOSING_TAG.exec(node.value ?? '')?.[1] : undefined
-  const at = before.map((sibling) => sibling.value).lastIndexOf(`<${tag}>`)
-  if (!tag || at < 0) return [...before, node]
-  return [...before.slice(0, at), { type: nodeType(tag), children: before.slice(at + 1) }]
+  const openers = before.map((sibling) => (sibling.type === 'html' ? sibling.value : ''))
+  const at = openers.lastIndexOf(`<${tag}>`)
+  const inner = before.slice(at + 1)
+  const opened = Boolean(tag) && at >= 0
+  const wraps = inner.length > 0 && inner.every(isMarkable)
+  const folds = opened && wraps
+  if (!tag || !folds) return [...before, node]
+  return [...before.slice(0, at), { type: nodeType(tag), children: inner }]
 }
 
 function foldHtmlMarks(node: Mdast): Mdast {
@@ -37,6 +41,12 @@ function foldHtmlMarks(node: Mdast): Mdast {
   const children = node.children.map(foldHtmlMarks)
   if (FLOW_PARENT.test(node.type)) return { ...node, children }
   return { ...node, children: children.reduce(closeMark, []) }
+}
+
+interface Mdast {
+  type: string
+  value?: string
+  children?: Mdast[]
 }
 
 type Handler = NonNullable<NonNullable<Options['handlers']>['strong']>
@@ -49,9 +59,29 @@ function htmlHandler(tag: string): Handler {
   return Object.assign(handler, { peek: () => '<' })
 }
 
-const handlers = Object.fromEntries(
-  Object.values(HTML_MARKS).map((tag) => [nodeType(tag), htmlHandler(tag)]),
-)
+const EMPHASIS = /^(strong|emphasis|delete)$/
+
+function tagsOutside(node: Mdast): Mdast {
+  if (!node.children) return node
+  const settled = { ...node, children: node.children.map(tagsOutside) }
+  const [only, ...others] = settled.children
+  const wrapsOneTag = others.length === 0 && /TextMark$/.test(only?.type ?? '')
+  const swaps = EMPHASIS.test(node.type) && wrapsOneTag
+  if (!only || !swaps) return settled
+  return { ...only, children: [{ ...settled, children: only.children }] }
+}
+
+const rootHandler: NonNullable<Options['handlers']>['root'] = (node, _, state, info) => {
+  const tree = tagsOutside(node as Mdast) as typeof node
+  const inline = tree.children.some((child: Mdast) => child.type === 'text')
+  if (inline) return state.containerPhrasing(tree as never, info)
+  return state.containerFlow(tree, info)
+}
+
+const handlers = {
+  root: rootHandler,
+  ...Object.fromEntries(Object.values(HTML_MARKS).map((tag) => [nodeType(tag), htmlHandler(tag)])),
+}
 
 export function remarkHtmlMarks(this: ThisParameterType<RemarkPlugin>) {
   const data = this.data() as { toMarkdownExtensions?: Options[] }

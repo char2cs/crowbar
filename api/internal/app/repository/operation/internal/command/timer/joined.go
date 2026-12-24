@@ -6,9 +6,15 @@ import (
 	"time"
 )
 
-type Joined []Expirer
+type joined []Expirer
 
-func (j Joined) Expire(
+func Joined(
+	expirers ...Expirer,
+) Expirer {
+	return joined(expirers)
+}
+
+func (j joined) Expire(
 	ctx context.Context,
 	now time.Time,
 ) error {

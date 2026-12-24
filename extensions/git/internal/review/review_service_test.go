@@ -13,6 +13,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/review/port"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/render"
+	source "github.com/char2cs/crowbar/extensions/git/internal/side/source"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/call"
 	fakefault "github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
@@ -119,12 +120,34 @@ type rig struct {
 	host    *fake.Host
 	avatars *scriptedAvatars
 	service review.Service
+	files   *sideFiles
+}
+
+type sideFiles struct {
+	current map[string]string
+	base    map[string]string
+	reads   int
+}
+
+func (f *sideFiles) Texts(path string) (
+	texts source.Texts,
+	err error,
+) {
+	f.reads++
+	if text, present := f.current[path]; present {
+		texts.New = &text
+	}
+	if text, present := f.base[path]; present {
+		texts.Old = &text
+	}
+	return texts, nil
 }
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
 	host := fake.NewHost("/reviewhost")
 	avatars := &scriptedAvatars{urls: map[string]string{}, failing: map[string]bool{}}
+	files := &sideFiles{}
 	service := review.New(port.Deps{
 		Reader:  storageAdapter{storage: host.Storage},
 		Writer:  storageAdapter{storage: host.Storage},
@@ -133,8 +156,9 @@ func newRig(t *testing.T) *rig {
 		Avatars: avatars,
 		Clock:   host.Clock,
 		Minter:  &sequentialMinter{},
+		Files:   files,
 	})
-	return &rig{t: t, host: host, avatars: avatars, service: service}
+	return &rig{t: t, host: host, avatars: avatars, service: service, files: files}
 }
 
 func (r *rig) post(

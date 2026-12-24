@@ -6,4 +6,12 @@ import (
 
 type Files interface {
 	Stat(path string) (entry port.Entry, err error)
+	Read(
+		path string,
+		offset uint64,
+		length uint32,
+	) (
+		data []byte,
+		err error,
+	)
 }

@@ -46,17 +46,29 @@ describe('RemoveRepoModal', () => {
     expect(container.textContent?.toLowerCase()).not.toContain('folder')
   })
 
-  it.each([
-    ['is still loading', () => new Promise<never>(() => {})],
-    ['failed to load', () => Promise.reject(new Error('denied'))],
-  ])('does not offer the delete while the repository name %s', async (_name, answer) => {
-    requestMock.mockImplementation(answer)
+  it('does not offer the delete while the repository name is still loading', async () => {
+    requestMock.mockImplementation(() => new Promise<never>(() => {}))
 
     render(<RemoveRepoModal />)
 
     await waitFor(() => expect(requestMock).toHaveBeenCalled())
     const confirm = screen.getByRole<HTMLButtonElement>('button', { name: 'Delete repository' })
     expect(confirm.disabled).toBe(true)
+  })
+
+  it('says the name could not be read and reads it again on the next press, deleting nothing', async () => {
+    requestMock.mockRejectedValueOnce(new Error('denied'))
+    requestMock.mockResolvedValueOnce('billing')
+    render(<RemoveRepoModal />)
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('Could not read the repository’s name')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete repository' }))
+
+    expect(await screen.findByText('Repository “billing”')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(requestMock).not.toHaveBeenCalledWith('git.work-at-risk', {})
+    expect(closeMock).not.toHaveBeenCalled()
   })
 
   it('closes with a result and no consent when nothing is at risk', async () => {

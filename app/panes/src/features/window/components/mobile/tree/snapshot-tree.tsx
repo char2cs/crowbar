@@ -19,27 +19,60 @@ export function SnapshotTree({
   onFold,
   wrapRow = (_, row) => row,
 }: SnapshotTreeProps) {
-  const byParent = childrenByParent(rows)
-  const folded = new Set(collapsed)
-  const renderRow = (row: SidebarRowType, depth: number) => {
-    const isFolder = row.kind === 'folder'
-    const isFolded = folded.has(row.id)
-    return (
-      <div key={row.id}>
-        {wrapRow(
-          row.id,
-          <div style={{ marginInlineStart: rowIndent(depth, TOUCH_ROW_METRICS) }}>
-            <SidebarRow
-              row={row}
-              onOpen={isFolder ? onFold : onOpen}
-              folded={isFolder ? isFolded : undefined}
-              hasViewIdle
-            />
-          </div>,
-        )}
-        {!isFolded && (byParent.get(row.id) ?? []).map((child) => renderRow(child, depth + 1))}
-      </div>
-    )
+  const wiring = {
+    byParent: childrenByParent(rows),
+    folded: new Set(collapsed),
+    onOpen,
+    onFold,
+    wrapRow,
   }
-  return <>{(byParent.get(null) ?? []).map((row) => renderRow(row, 0))}</>
+  return <Siblings wiring={wiring} parentId={null} depth={0} />
+}
+
+interface TreeWiring extends Pick<SnapshotTreeProps, 'onOpen' | 'onFold'> {
+  byParent: ReturnType<typeof childrenByParent>
+  folded: Set<string>
+  wrapRow: NonNullable<SnapshotTreeProps['wrapRow']>
+}
+
+function Siblings({
+  wiring,
+  parentId,
+  depth,
+}: {
+  wiring: TreeWiring
+  parentId: string | null
+  depth: number
+}) {
+  const siblings = wiring.byParent.get(parentId) ?? []
+  return siblings.map((row) => <TreeRow key={row.id} wiring={wiring} row={row} depth={depth} />)
+}
+
+function TreeRow({
+  wiring,
+  row,
+  depth,
+}: {
+  wiring: TreeWiring
+  row: SidebarRowType
+  depth: number
+}) {
+  const isFolder = row.kind === 'folder'
+  const isFolded = wiring.folded.has(row.id)
+  return (
+    <div>
+      {wiring.wrapRow(
+        row.id,
+        <div style={{ marginInlineStart: rowIndent(depth, TOUCH_ROW_METRICS) }}>
+          <SidebarRow
+            row={row}
+            onOpen={isFolder ? wiring.onFold : wiring.onOpen}
+            folded={isFolder ? isFolded : undefined}
+            hasViewIdle
+          />
+        </div>,
+      )}
+      {!isFolded && <Siblings wiring={wiring} parentId={row.id} depth={depth + 1} />}
+    </div>
+  )
 }

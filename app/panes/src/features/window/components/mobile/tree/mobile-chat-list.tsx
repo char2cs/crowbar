@@ -1,4 +1,5 @@
 import { XIcon } from '@phosphor-icons/react'
+import { NativeReadoutView } from '@/components/layout/readout/native-readout-view'
 import { SidebarProjectSwitcher } from '@/components/layout/sidebar-panel/sidebar-project-switcher'
 import { RowMetricsContext, TOUCH_ROW_METRICS } from '@/components/sidebar/row/row-metrics'
 import { Button } from '@/components/ui/button/button'
@@ -18,7 +19,7 @@ interface MobileChatListProps {
 export function MobileChatList({ snapshot, send }: MobileChatListProps) {
   return (
     <RowMetricsContext value={TOUCH_ROW_METRICS}>
-      <div className="fixed inset-0 z-30 flex flex-col bg-chrome-bg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <div className="fixed inset-0 z-30 flex flex-col bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <div className="flex shrink-0 justify-end px-2">
           <Button variant="ghost" size="icon" aria-label="Close chat list" onClick={close}>
             <XIcon size={CLOSE_ICON_SIZE} />
@@ -39,6 +40,9 @@ export function MobileChatList({ snapshot, send }: MobileChatListProps) {
             onFold={(id) => send({ type: 'toggleFold', id })}
           />
         </nav>
+        {snapshot.readout && (
+          <NativeReadoutView readout={snapshot.readout} className="items-end px-4 text-right" />
+        )}
       </div>
     </RowMetricsContext>
   )

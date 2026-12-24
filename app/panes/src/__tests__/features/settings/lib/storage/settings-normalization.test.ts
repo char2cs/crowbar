@@ -32,8 +32,6 @@ const valueCases: [keyof Settings, unknown, unknown][] = [
   ['browserZoom', 900, 300],
   ['browserZoom', 125.4, 125],
   ['browserZoom', Number.NaN, 100],
-  ['sidebarFollowsFocus', 'yes', false],
-  ['sidebarFollowsFocus', true, true],
   ['tabListScope', 'everything', 'project'],
   ['tabListScope', 'all', 'all'],
   ['theme', 'terra', 'crowbar'],
@@ -76,11 +74,6 @@ const snapshotCases: [string, Partial<Record<keyof Settings, unknown>>, Partial<
     { browserSearchEngine: 'altavista', browserZoom: 'big' },
     { browserSearchEngine: 'duckduckgo', browserZoom: 100 },
   ],
-  [
-    'keeps an explicit sidebarFollowsFocus',
-    { sidebarFollowsFocus: true },
-    { sidebarFollowsFocus: true },
-  ],
   ['coerces an unknown theme id', { theme: 'terra' }, { theme: 'crowbar' }],
   ['coerces a non-string theme', { theme: undefined }, { theme: 'crowbar' }],
   ['keeps a registered theme id', { theme: 'frosted' }, { theme: 'frosted' }],
@@ -95,11 +88,5 @@ describe('settings normalization', () => {
     const normalized = normalizeSettings({ ...getDefaultSettingsSnapshot(), ...patch } as Settings)
 
     expect(normalized).toMatchObject(expected)
-  })
-
-  it('turns sidebarFollowsFocus off when a profile carries no value', () => {
-    const { sidebarFollowsFocus: _omitted, ...older } = getDefaultSettingsSnapshot()
-
-    expect(normalizeSettings(older as Settings).sidebarFollowsFocus).toBe(false)
   })
 })

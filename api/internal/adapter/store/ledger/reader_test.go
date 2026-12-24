@@ -64,12 +64,9 @@ func TestRead_ABlobRefIsInUseWhileAToolCallCarriesIt(t *testing.T) {
 	assert.Equal(t, []string{"sha256:in", "sha256:out"}, refs)
 
 	require.NoError(t, s.Forget(ctx, "c1"))
-	inUse, err := s.RefInUse(ctx, "sha256:in")
+	inUse, err := s.RefsInUse(ctx, refs)
 	require.NoError(t, err)
-	assert.True(t, inUse, "another chat still carries it")
-	inUse, err = s.RefInUse(ctx, "sha256:out")
-	require.NoError(t, err)
-	assert.False(t, inUse)
+	assert.Equal(t, map[string]bool{"sha256:in": true}, inUse, "another chat still carries only the input")
 }
 
 func TestRead_RefsInUseChecksABatchInOnePass(t *testing.T) {

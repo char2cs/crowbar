@@ -38,7 +38,8 @@ export function ShellLanding() {
   if (landing) return <Navigate {...landing} replace />
   if (chatShown) return null
   const hasNoHost = useHostConfigStore.getState().hosts.length === 0
-  if (hasLocalDaemon() && synced && hasNoHost) return <FirstSpace />
+  const awaitsFirstSpace = hasLocalDaemon() && synced && hasNoHost
+  if (awaitsFirstSpace) return <FirstSpace />
   return (
     <HostProjectsPending
       onProject={(projectId) =>

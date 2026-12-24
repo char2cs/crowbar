@@ -64,12 +64,6 @@ function SnapshotBody({ snapshot }: { snapshot: NativeSidebar }) {
     const byId = new Map(snapshot.rows.map((r) => [r.id, r]))
     return snapshot.active.flatMap(({ id }) => byId.get(id) ?? [])
   }, [snapshot.rows, snapshot.active])
-  const navClassName = cn(
-    'min-h-0 flex-1 overflow-y-auto select-none [-webkit-touch-callout:none]',
-    CLEAR_FLOATING_BUTTONS_PB,
-    running.length > 0 && 'pb-0',
-  )
-
   return (
     <HostViewsContext value={hostViews}>
       <RowMetricsContext value={TOUCH_ROW_METRICS}>
@@ -80,24 +74,41 @@ function SnapshotBody({ snapshot }: { snapshot: NativeSidebar }) {
           onRenameProject={renameProject}
           onOpenHostSettings={openSettings}
         />
-        <RowDragScope
-          drop={snapshot.drop}
-          overlay={(id) => <DragOverlayRow rows={snapshot.rows} id={id} />}
-          onMenu={(id, node) => showRowMenu(id, node, snapshot.actions)}
-        >
-          <nav aria-label="Chats" className={navClassName}>
-            <SnapshotTree
-              rows={snapshot.rows}
-              collapsed={snapshot.collapsed}
-              onOpen={selectRow}
-              onFold={toggleFold}
-              wrapRow={draggableRow}
-            />
-          </nav>
-          <ActiveSection running={running} />
-        </RowDragScope>
+        <DraggableTree snapshot={snapshot} running={running} />
       </RowMetricsContext>
     </HostViewsContext>
+  )
+}
+
+function DraggableTree({
+  snapshot,
+  running,
+}: {
+  snapshot: NativeSidebar
+  running: SidebarRowType[]
+}) {
+  const navClassName = cn(
+    'min-h-0 flex-1 overflow-y-auto select-none [-webkit-touch-callout:none]',
+    CLEAR_FLOATING_BUTTONS_PB,
+    running.length > 0 && 'pb-0',
+  )
+  return (
+    <RowDragScope
+      drop={snapshot.drop}
+      overlay={(id) => <DragOverlayRow rows={snapshot.rows} id={id} />}
+      onMenu={(id, node) => showRowMenu(id, node, snapshot.actions)}
+    >
+      <nav aria-label="Chats" className={navClassName}>
+        <SnapshotTree
+          rows={snapshot.rows}
+          collapsed={snapshot.collapsed}
+          onOpen={selectRow}
+          onFold={toggleFold}
+          wrapRow={draggableRow}
+        />
+      </nav>
+      <ActiveSection running={running} />
+    </RowDragScope>
   )
 }
 

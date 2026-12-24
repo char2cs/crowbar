@@ -1,8 +1,10 @@
 package blob
 
+import "context"
+
 type collector interface {
 	Collect(
-		ref string,
-		inUse func(string) (bool, error),
+		ctx context.Context,
+		refs ...string,
 	) error
 }

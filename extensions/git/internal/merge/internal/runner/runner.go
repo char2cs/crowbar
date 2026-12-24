@@ -8,6 +8,10 @@ type Runner interface {
 	shell.Runner
 	shell.Requirer
 	shell.Probe
+	Text(path string) (
+		content string,
+		err error,
+	)
 	Found(path string) (
 		found bool,
 		err error,

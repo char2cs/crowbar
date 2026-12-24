@@ -78,7 +78,8 @@ func (s sidebar) oldestHome() (
 ) {
 	var oldest legacy.Workspace
 	for _, w := range s.workspaces {
-		if w.Kind == legacy.KindHome && (oldest.ID == "" || older(w, oldest)) {
+		first := oldest.ID == "" || older(w, oldest)
+		if first && w.Kind == legacy.KindHome {
 			oldest = w
 		}
 	}
