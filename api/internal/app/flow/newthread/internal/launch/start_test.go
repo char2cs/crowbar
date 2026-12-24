@@ -3,6 +3,8 @@ package launch_test
 import (
 	"context"
 	"errors"
+	"fmt"
+	"sync"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/input"
@@ -331,4 +333,83 @@ func ownedFolder(
 	held.Parent = parent
 	held.State = state
 	return held
+}
+
+type heldDelivery struct {
+	mu         sync.Mutex
+	started    bool
+	delivering chan struct{}
+	delivery   chan error
+}
+
+func (h *heldDelivery) Start(
+	_ context.Context,
+	id string,
+) (
+	agent.Thread,
+	error,
+) {
+	h.mu.Lock()
+	repeat := h.started
+	h.started = true
+	h.mu.Unlock()
+	if repeat {
+		return agent.Thread{ID: id, State: "ready"}, fmt.Errorf("start: %w", agent.ErrThreadStarted)
+	}
+	close(h.delivering)
+	if err := <-h.delivery; err != nil {
+		return agent.Thread{ID: id, State: "failed"}, err
+	}
+	return agent.Thread{ID: id, State: "ready"}, nil
+}
+
+type drivenTwice struct {
+	name  string
+	first func(ctx context.Context, start launch.Starter) error
+	then  func(ctx context.Context, start launch.Starter) error
+}
+
+func runsTheStart(
+	ctx context.Context,
+	start launch.Starter,
+) error {
+	_, err := start.Run(ctx, input.Launch{Space: spaceID, Thread: threadID, Folder: repoFolder})
+	return err
+}
+
+func hearsTheFolder(
+	ctx context.Context,
+	start launch.Starter,
+) error {
+	return start.Heard(ctx, event.Fact{Name: event.FolderChanged, Space: spaceID, Target: repoFolder})
+}
+
+func (c drivenTwice) check(t *testing.T) {
+	t.Parallel()
+	rig := &startRig{tree: startTree(t, domainfolder.Ready()), operations: []domainoperation.Operation{awaiting(threadID, nil)}}
+	threads := &heldDelivery{delivering: make(chan struct{}), delivery: make(chan error)}
+	start := launch.New(rig, rig, rig, rig, threads, rig)
+	ctx := t.Context()
+	answered := make(chan error, 1)
+	go func() { answered <- c.first(ctx, start) }()
+	<-threads.delivering
+
+	require.NoError(t, c.then(ctx, start))
+
+	assert.NotContains(t, rig.log, "finish:"+threadID)
+	assert.Empty(t, rig.failures)
+	threads.delivery <- errStore
+	require.ErrorIs(t, <-answered, errStore)
+	assert.NotContains(t, rig.log, "finish:"+threadID)
+}
+
+func TestAStartDrivenTwiceIsFinishedOnlyByTheCallerThatDelivers(t *testing.T) {
+	t.Parallel()
+	tests := []drivenTwice{
+		{name: "the folder changes while the request delivers", first: runsTheStart, then: hearsTheFolder},
+		{name: "the request starts while the folder change delivers", first: hearsTheFolder, then: runsTheStart},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
 }
