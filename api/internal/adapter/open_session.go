@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"strings"
 	"time"
 
 	gormdb "gorm.io/gorm"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
+	extensionblob "github.com/char2cs/crowbar/api/internal/adapter/extension/blob"
 	buslog "github.com/char2cs/crowbar/api/internal/adapter/log"
 	"github.com/char2cs/crowbar/api/internal/adapter/outbox"
 	ledgerstore "github.com/char2cs/crowbar/api/internal/adapter/store/ledger"
@@ -73,18 +75,53 @@ func (o *openSession) log(
 
 func (o *openSession) blobs(
 	root string,
+	opened *adapter,
 ) (
 	store blob.Store,
 ) {
 	if o.err != nil {
 		return nil
 	}
-	store, err := blob.Open(root)
+	store, err := blob.Open(
+		root,
+		opened.ledger.RefInUse,
+		extensionblob.Holds(opened.stores[Extension]),
+		IconHolder(opened.stores[Folder]),
+	)
 	if err != nil {
 		o.err = fmt.Errorf("adapter: blob store: %w", err)
 		return nil
 	}
 	return store
+}
+
+func IconHolder(
+	db *gormdb.DB,
+) func(
+	context.Context,
+	string,
+) (
+	bool,
+	error,
+) {
+	return func(
+		ctx context.Context,
+		ref string,
+	) (
+		bool,
+		error,
+	) {
+		held := db.WithContext(ctx)
+		if !held.Migrator().HasTable(blob.IconsTable) {
+			return false, nil
+		}
+		var count int64
+		err := held.Table(blob.IconsTable).Where("ref = ?", strings.TrimPrefix(ref, blob.RefPrefix)).Count(&count).Error
+		if err != nil {
+			return false, fmt.Errorf("adapter: icon holds %s: %w", ref, err)
+		}
+		return count > 0, nil
+	}
 }
 
 func (o *openSession) eventStore(

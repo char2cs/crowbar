@@ -10,25 +10,15 @@ import (
 
 const (
 	folderKind = iota
-	branchKind
+	workspaceKind
 	chatKind
 	repoKind
 )
 
 func (s sidebar) rank() {
-	rows := append(s.nodeRows(), s.chatRows()...)
-	slices.SortFunc(rows, func(
-		a row,
-		b row,
-	) int {
-		return cmp.Or(
-			cmp.Compare(a.level, b.level),
-			cmp.Compare(a.order, b.order),
-			cmp.Compare(a.kind, b.kind),
-			a.created.Compare(b.created),
-			cmp.Compare(a.id, b.id),
-		)
-	})
+	threads := s.chatRows()
+	rows := append(s.hungAfter(s.nodeRows(), threads), threads...)
+	slices.SortFunc(rows, compareRows)
 	next := map[string]int{}
 	for _, r := range rows {
 		r.rank(next[r.level])
@@ -36,13 +26,34 @@ func (s sidebar) rank() {
 	}
 }
 
+func (s sidebar) hungAfter(
+	rows []row,
+	threads []row,
+) []row {
+	byID := map[string]row{}
+	for _, t := range threads {
+		byID[t.id] = t
+	}
+	for i, r := range rows {
+		top, hung := byID[s.hung[r.id]]
+		if !hung {
+			continue
+		}
+		top.afterOrder, top.afterKind, top.afterID = r.order, r.kind, r.id
+		top.rank = r.rank
+		rows[i] = top
+	}
+	return rows
+}
+
 func (s sidebar) nodeRows() (
 	rows []row,
 ) {
 	for id, n := range s.nodes {
-		r := row{id: id, level: s.levelOf(n.ParentID, ""), order: n.Order, rank: func(at int) { n.Order = at }}
+		r := row{id: id, order: n.Order, rank: func(at int) { n.Order = at }}
 		if f, folder := s.folders[id]; folder {
-			r.kind, r.level = folderKind, s.levelOf(n.ParentID, cmp.Or(f.RepositoryID, f.HomeID))
+			ground := cmp.Or(f.RepositoryID, f.HomeID, s.homeFor(id))
+			r.kind, r.level = folderKind, s.levelOf(n.ParentID, ground)
 			rows = append(rows, r)
 			continue
 		}
@@ -51,8 +62,9 @@ func (s sidebar) nodeRows() (
 			rows = append(rows, r)
 			continue
 		}
-		if s.branch(id) {
-			r.kind, r.created = branchKind, s.workspaces[id].CreatedAt
+		if s.worktree(id) {
+			w := s.workspaces[id]
+			r.kind, r.created, r.level = workspaceKind, w.CreatedAt, s.levelOf(n.ParentID, w.RepositoryID)
 			rows = append(rows, r)
 		}
 	}
@@ -103,4 +115,21 @@ func (s sidebar) levelOf(
 		return w.RepositoryID
 	}
 	return parent
+}
+
+func compareRows(
+	a row,
+	b row,
+) int {
+	return cmp.Or(
+		cmp.Compare(a.level, b.level),
+		cmp.Compare(a.order, b.order),
+		cmp.Compare(a.kind, b.kind),
+		a.created.Compare(b.created),
+		cmp.Compare(a.id, b.id),
+		cmp.Compare(min(len(a.afterID), 1), min(len(b.afterID), 1)),
+		cmp.Compare(a.afterOrder, b.afterOrder),
+		cmp.Compare(a.afterKind, b.afterKind),
+		cmp.Compare(a.afterID, b.afterID),
+	)
 }

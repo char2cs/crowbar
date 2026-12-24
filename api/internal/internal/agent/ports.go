@@ -40,6 +40,8 @@ func agentCore(
 		Servers:          in.Toolset,
 		Blobs:            in.Adapters.Blobs(),
 		BlobNaming:       in.Adapters.Blobs(),
+		BlobCollector:    in.Adapters.Blobs(),
+		LedgerRefs:       in.Adapters.Ledger(),
 		PromptTexts:      texts,
 		HandoffTexts:     texts,
 		HTTP:             &http.Client{},

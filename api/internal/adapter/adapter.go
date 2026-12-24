@@ -76,7 +76,7 @@ func openContainer(
 	}
 	opened.log = o.log(opened.stores[Bus], o.viewDB(h.Store(), Bus.file(), "bus log reads"))
 	opened.ledger = o.ledger(ctx, filepath.Join(h.Store(), Agents.file()), cfg.clock)
-	opened.blobs = o.blobs(h.Content())
+	opened.blobs = o.blobs(h.Content(), opened)
 	if o.err != nil {
 		return nil, o.err
 	}

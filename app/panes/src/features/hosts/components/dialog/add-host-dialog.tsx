@@ -28,7 +28,7 @@ interface AddHostDialogProps {
   onPaired?: (hostId: string) => void
 }
 
-const HINT_TEXT = 'text-[12px] text-muted-foreground'
+const HINT_TEXT = 'text-[length:calc(12px*var(--app-ui-scale))] text-muted-foreground'
 const FIELD_GROUP = 'space-y-2'
 const LEAD_TEXT = 'text-sm text-muted-foreground'
 const BUTTON_TYPE = 'button'
@@ -87,7 +87,7 @@ interface AddHostFormProps {
 function StepError({ error }: { error: string | null }) {
   if (!error) return null
   return (
-    <p role="alert" className="text-[12px] text-destructive">
+    <p role="alert" className="text-[length:calc(12px*var(--app-ui-scale))] text-destructive">
       {error}
     </p>
   )
@@ -140,7 +140,7 @@ function AddressField({ flow, disabled }: { flow: PairingFlow; disabled: boolean
         autoCapitalize="off"
         autoCorrect="off"
         spellCheck={false}
-        className="font-mono text-[12px]"
+        className="font-mono text-[length:calc(12px*var(--app-ui-scale))]"
         disabled={disabled}
       />
       <p id={addressHintId} className={HINT_TEXT}>
@@ -201,7 +201,7 @@ function FingerprintStep({ flow }: { flow: PairingFlow }) {
           role="group"
           tabIndex={-1}
           aria-labelledby={`${promptId} ${fingerprintId}`}
-          className="break-all rounded-lg border bg-muted/50 px-3 py-2 font-mono text-[12px]"
+          className="break-all rounded-lg border bg-muted/50 px-3 py-2 font-mono text-[length:calc(12px*var(--app-ui-scale))]"
           data-selectable
         >
           {flow.fingerprint}
@@ -238,7 +238,7 @@ function CodeSlots({ hintId }: { hintId: string }) {
 
 function CodeHint({ hintId, turnedAway }: { hintId: string; turnedAway: boolean }) {
   return (
-    <div className="text-[12px]">
+    <div className="text-[length:calc(12px*var(--app-ui-scale))]">
       <p id={hintId} className="text-muted-foreground">
         The {CODE_LENGTH}-digit code shown on the host.
       </p>

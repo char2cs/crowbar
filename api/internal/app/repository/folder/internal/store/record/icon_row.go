@@ -1,9 +1,13 @@
 package record
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/blob"
+)
 
 const (
-	IconsTable  = "icon_refs"
+	IconsTable  = blob.IconsTable
 	ImagePrefix = "image:"
 )
 

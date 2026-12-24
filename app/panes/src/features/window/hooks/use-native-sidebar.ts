@@ -213,9 +213,9 @@ function rowContext(spaceId: string, { hostId, list }: Listening, navigate: Navi
   }
 }
 
-function useSidebarIntents(listening: Listening): void {
+function useSidebarIntents(listening: Listening): (intent: NativeChromeIntent) => void {
   const navigate = useNavigate()
-  const onIntent = useEffectEvent((intent: NativeChromeIntent) => {
+  const run = (intent: NativeChromeIntent) => {
     const { projectId, list, selectHost, onSelectProject } = listening
     switch (intent.type) {
       case 'rowAction':
@@ -244,8 +244,10 @@ function useSidebarIntents(listening: Listening): void {
       case 'openSettings':
         return openSettings()
     }
-  })
+  }
+  const onIntent = useEffectEvent(run)
   useEffect(() => onNativeChromeIntent(onIntent), [])
+  return run
 }
 
 export function useNativeSidebar({
@@ -262,11 +264,12 @@ export function useNativeSidebar({
   const { hostVersion, ...host } = useHostInputs()
   const { hostIds, shown, shownProjects, selectHost } = filter
   const input = { ...list.snapshot, projectId, shownProjects, hostIds, runningIds, collapsed }
-  usePushSnapshot({ ...input, ...host }, shown, hostVersion)
+  const snapshotInput = { ...input, ...host }
+  usePushSnapshot(snapshotInput, shown, hostVersion)
 
   useEffect(() => () => setNativeSidebar(EMPTY), [])
 
-  useSidebarIntents({ projectId, hostId, list, selectHost, onSelectProject })
+  const send = useSidebarIntents({ projectId, hostId, list, selectHost, onSelectProject })
 
-  return { shownHost: shown ?? null }
+  return { shownHost: shown ?? null, snapshot: nativeSidebarSnapshot(snapshotInput), send }
 }

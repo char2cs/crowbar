@@ -151,8 +151,11 @@ async fn run_and_report(
         Command::PutSetting { key, space, .. } => Some((key.clone(), space.clone())),
         _ => None,
     };
-    if let Err(error) = extensions.run(command).await {
-        core.refuse(&error);
+    match extensions.run(command).await {
+        Ok(notice) => notice
+            .into_iter()
+            .for_each(|text| (core.outcome)(Outcome::Noted(text))),
+        Err(error) => core.refuse(&error),
     }
     core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
     let held = put.and_then(|(key, space)| {
@@ -169,7 +172,10 @@ mod tests {
     use serde_json::json;
     use settings::{Change, Key, Value};
 
+    use std::sync::Arc;
+
     use super::spec::spec_of;
+    use super::{Command, Outcome, run_and_report};
     use crate::test_support::SettingsRig;
 
     pub(super) const DENSE: &str = "git.dense";
@@ -212,6 +218,19 @@ mod tests {
         let extensions = rig.core.host_extensions().unwrap();
         extensions.connect().await.unwrap();
         rig
+    }
+
+    #[tokio::test]
+    async fn a_removal_that_leaves_something_behind_tells_the_engines_notice() {
+        const NOTICE: &str = "Saved passwords may remain in your keychain.";
+        let rig = rig_with_settings().await;
+        let answer = json!({"id": "git", "notice": NOTICE}).to_string();
+        rig.extensions.ok("DELETE", "/v1/extensions/git", &answer);
+        let extensions = rig.core.host_extensions().unwrap();
+        let removal = Command::Uninstall("git".to_owned());
+        run_and_report(Arc::clone(&rig.core), extensions, removal).await;
+        let told = rig.told.lock().unwrap().clone();
+        assert_eq!(told, [Outcome::Noted(NOTICE.to_owned())]);
     }
 
     #[tokio::test]

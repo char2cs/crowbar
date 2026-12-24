@@ -12,7 +12,7 @@ grants:
   - process:
       git:  { program: git,  deny-args: ["-c", "--upload-pack", "--receive-pack", "--exec", "--config-env"],
               allow-config: ["core.quotePath=false"],
-              env: [GIT_OPTIONAL_LOCKS] }
+              env: [GIT_OPTIONAL_LOCKS, LC_ALL, LANGUAGE] }
       gh:   { program: gh,   env: [] }
       glab: { program: glab, env: [] }
   - net: [avatars.githubusercontent.com]

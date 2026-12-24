@@ -139,6 +139,10 @@ impl EditorPanes {
         text: &str,
         cx: &mut App,
     ) {
+        let ours = self.panes.borrow().get(pane).map(|f| f.writes.holds(text));
+        if ours != Some(true) {
+            return;
+        }
         if let Some(document) = self.document_of(pane, cx) {
             document.update(cx, |document, cx| document.mark_saved(text, cx));
         }
@@ -203,6 +207,41 @@ mod tests {
             text: TEXT.to_owned(),
         });
         assert_eq!(heard.try_recv().unwrap(), saved);
+    }
+
+    #[gpui::test]
+    fn an_answer_to_a_write_made_before_a_rename_leaves_the_new_tab_unsaved(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        documents.holding("b.ts", TEXT);
+        let (panes, heard) = panes_over(&documents);
+        panes.follow(&layout_with(json!({"path": PATH})), None);
+        landed(&panes, &heard);
+        let (view, window) = shown_in(&panes, cx);
+        window.update(|window, cx| window.focus(&view.focus_handle(cx), cx));
+        window.simulate_input("x");
+        documents.hold_writes();
+        let pane = PaneId::new(PANE).unwrap();
+        window.update(|window, cx| panes.save(&pane, window, cx));
+        let sent = format!("x{TEXT}");
+        window.update(|_, cx| panes.keep_draft(&pane, cx));
+        panes.follow(&layout_with(json!({"path": "b.ts"})), None);
+        panes.land(&pane, Ok(TEXT.to_owned()));
+        window.update(|window, cx| {
+            panes.content(&pane, window, cx);
+            panes.document_of(&pane, cx).expect("the new tab");
+        });
+        window.update(|_, cx| {
+            let document = panes.document_of(&pane, cx).expect("the new tab");
+            document.update(cx, |document, cx| document.mark_saved("older", cx));
+            panes.saved(&pane, &sent, cx);
+            assert_eq!(document.read(cx).saved_text(), "older", "not its write");
+        });
     }
 
     #[gpui::test]

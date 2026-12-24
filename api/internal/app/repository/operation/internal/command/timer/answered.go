@@ -6,15 +6,21 @@ import (
 	"time"
 )
 
-type Answered struct {
-	Answers Answers
+type answered struct {
+	answers Answers
 }
 
-func (a Answered) Expire(
+func Answered(
+	answers Answers,
+) Expirer {
+	return answered{answers: answers}
+}
+
+func (a answered) Expire(
 	ctx context.Context,
 	_ time.Time,
 ) error {
-	if _, err := a.Answers.Expire(ctx); err != nil {
+	if _, err := a.answers.Expire(ctx); err != nil {
 		return fmt.Errorf("repository/operation: expire answers: %w", err)
 	}
 	return nil

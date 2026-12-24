@@ -63,7 +63,14 @@ func TestApiserveTransportForSurfaceKeepsTheErrorChainOutOfTheNotice(
 	d, err := descriptor.New(t.TempDir()).Get(context.Background(), "claude", nil)
 	require.NoError(t, err)
 	var said []string
-	divide := func(_ context.Context, _, _, detail string) { said = append(said, detail) }
+	divide := func(
+		_ context.Context,
+		_ string,
+		_ string,
+		detail string,
+	) {
+		said = append(said, detail)
+	}
 	transport := apiserve.NewTransport(refusingStart{err: chain}, nil, nil, nil, divide)
 
 	_, err = transport.ForSurface(context.Background(), "r1", d, template.Values{ChatID: "t1"}, "", "")

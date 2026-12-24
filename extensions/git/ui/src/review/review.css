@@ -20,7 +20,7 @@
   --diffs-font-family: var(--font-mono, 'Geist Mono', ui-monospace, monospace);
   --diffs-header-font-family: var(--font, system-ui, sans-serif);
   font-family: var(--font, system-ui, sans-serif);
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale, 1));
 }
 
 .rv-root *,
@@ -31,16 +31,16 @@
 
 .rv-muted {
   color: var(--rv-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
 }
 
 .rv-text-sm {
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale, 1));
 }
 
 .rv-mono {
   font-family: var(--font-mono, 'Geist Mono', ui-monospace, monospace);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
 }
 
 .rv-truncate {
@@ -53,7 +53,7 @@
 .rv-error {
   margin: 0;
   color: var(--rv-negative);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
 }
 
 .rv-contents {
@@ -83,7 +83,7 @@
 }
 
 .rv-heading-sm {
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale, 1));
   font-family: var(--rv-heading);
   font-weight: 400;
 }
@@ -134,13 +134,13 @@
 .rv-button-sm {
   height: 28px;
   padding: 0 9px;
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale, 1));
 }
 
 .rv-button-xs {
   height: 24px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
 }
 
 .rv-button-icon {
@@ -202,7 +202,7 @@
   background: none;
   color: var(--rv-accent);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
   font-weight: 500;
   cursor: pointer;
 }
@@ -245,7 +245,7 @@
   border-radius: 6px;
   background: var(--rv-primary);
   color: var(--secondary-foreground, var(--rv-on-primary));
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
   font-weight: 500;
 }
 
@@ -298,7 +298,7 @@
   border-radius: 50%;
   background: var(--rv-hover);
   color: var(--rv-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
   font-weight: 600;
 }
 
@@ -396,7 +396,7 @@
 
 .rv-dialog-title {
   margin: 0 0 8px;
-  font-size: 20px;
+  font-size: calc(20px * var(--app-ui-scale, 1));
   line-height: 1;
   font-family: var(--rv-heading);
   font-weight: 400;
@@ -436,7 +436,7 @@
   background: none;
   color: var(--rv-muted);
   font: inherit;
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale, 1));
   font-weight: 500;
   cursor: pointer;
 }
@@ -445,7 +445,7 @@
   min-width: 16px;
   height: 16px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: calc(10px * var(--app-ui-scale, 1));
 }
 
 .rv-segmented-item:hover {
@@ -477,7 +477,7 @@
 }
 
 .rv-prose {
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale, 1));
   line-height: 1.43;
   overflow-wrap: anywhere;
 }
@@ -498,7 +498,7 @@
 .rv-prose h5,
 .rv-prose h6 {
   margin: 12px 0 6px;
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale, 1));
   font-weight: 600;
 }
 
@@ -542,7 +542,7 @@
   border-radius: 4px;
   background: var(--rv-hover);
   font-family: var(--font-mono, 'Geist Mono', ui-monospace, monospace);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
 }
 
 .rv-prose pre {
@@ -585,7 +585,7 @@
 .rv-composer-title {
   padding: 8px 12px;
   border-bottom: 1px solid var(--rv-border);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
   font-weight: 600;
 }
 
@@ -720,7 +720,7 @@
 }
 
 .rv-author {
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale, 1));
   font-weight: 600;
 }
 
@@ -798,7 +798,7 @@
 .rv-title {
   margin: 0;
   overflow: hidden;
-  font-size: 24px;
+  font-size: calc(24px * var(--app-ui-scale, 1));
   line-height: 1.33;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -833,7 +833,7 @@
   border-radius: 6px;
   background: var(--rv-tray);
   font-family: var(--font-mono, 'Geist Mono', ui-monospace, monospace);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -933,7 +933,7 @@
   align-items: center;
   gap: 6px;
   color: var(--rv-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
   cursor: pointer;
 }
 
@@ -985,7 +985,7 @@
 .rv-search-position {
   min-width: 52px;
   color: var(--rv-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -1009,7 +1009,7 @@
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
   text-align: left;
   cursor: pointer;
 }
@@ -1048,7 +1048,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale, 1));
   text-align: left;
 }
 
@@ -1089,7 +1089,7 @@
 .rv-zoom-level {
   width: 48px;
   color: var(--rv-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
   text-align: center;
 }
 
@@ -1116,7 +1116,7 @@
   gap: 4px;
   padding: 4px 0;
   border-bottom: 1px solid var(--rv-border);
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale, 1));
   font-weight: 500;
 }
 

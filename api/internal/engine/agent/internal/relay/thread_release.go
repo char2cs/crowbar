@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	blobport "github.com/char2cs/crowbar/api/internal/engine/agent/port/blob"
 	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
@@ -15,6 +16,8 @@ type threadRelease struct {
 	sweep        ledgerport.Sweep
 	reader       ledgerport.Reader
 	owners       ledgerport.Owners
+	refs         ledgerport.Refs
+	blobs        blobport.Collector
 	forgetReport func(ctx context.Context, threadID string)
 	forgetChat   func(chatID string)
 	injector     mcpinject.Injector
@@ -25,6 +28,8 @@ func NewThreadRelease(
 	sweep ledgerport.Sweep,
 	reader ledgerport.Reader,
 	owners ledgerport.Owners,
+	refs ledgerport.Refs,
+	blobs blobport.Collector,
 	forgetReport func(ctx context.Context, threadID string),
 	forgetChat func(chatID string),
 	injector mcpinject.Injector,
@@ -34,6 +39,8 @@ func NewThreadRelease(
 		sweep:        sweep,
 		reader:       reader,
 		owners:       owners,
+		refs:         refs,
+		blobs:        blobs,
 		forgetReport: forgetReport,
 		forgetChat:   forgetChat,
 		injector:     injector,
@@ -61,8 +68,25 @@ func (r *threadRelease) forgetTranscript(
 	ctx context.Context,
 	threadID string,
 ) {
+	refs, err := r.refs.BlobRefs(ctx, threadID)
+	if err != nil {
+		slog.WarnContext(ctx, "agent: list a deleted thread's tool output", "thread_id", threadID, "err", err)
+	}
 	if err := r.sweep.Forget(ctx, threadID); err != nil {
 		slog.WarnContext(ctx, "agent: forget a deleted thread's transcript", "thread_id", threadID, "err", err)
+		return
+	}
+	for _, ref := range refs {
+		r.collect(ctx, ref)
+	}
+}
+
+func (r *threadRelease) collect(
+	ctx context.Context,
+	ref string,
+) {
+	if err := r.blobs.Collect(ctx, ref); err != nil {
+		slog.WarnContext(ctx, "agent: remove a deleted thread's tool output", "ref", ref, "err", err)
 	}
 }
 

@@ -1,6 +1,7 @@
 package blob_test
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -12,22 +13,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 )
 
-func alwaysInUse(
-	string,
-) (
-	bool,
-	error,
-) {
-	return true, nil
+type holding struct {
+	used bool
+	fail error
 }
 
-func neverInUse(
+func (h *holding) holds(
+	context.Context,
 	string,
 ) (
 	bool,
 	error,
 ) {
-	return false, nil
+	return h.used, h.fail
 }
 
 func isNestedDir(
@@ -40,18 +38,57 @@ func isNestedDir(
 }
 
 func TestCollect_RemovesABlobNoRowNames(t *testing.T) {
-	s := newStore(t)
+	held := &holding{used: true}
+	s, err := blob.Open(filepath.Join(t.TempDir(), "content"), (&holding{}).holds, held.holds)
+	require.NoError(t, err)
 	ref, err := s.Put([]byte("tool output"))
 	require.NoError(t, err)
 
-	require.NoError(t, s.Collect(ref, alwaysInUse))
+	require.NoError(t, s.Collect(t.Context(), ref))
 	_, err = s.Get(ref)
 	require.NoError(t, err, "a blob a row names is kept")
 
-	require.NoError(t, s.Collect(ref, neverInUse))
+	held.used = false
+	require.NoError(t, s.Collect(t.Context(), ref))
 	_, err = s.Get(ref)
 	require.ErrorIs(t, err, blob.ErrNotFound)
-	assert.NoError(t, s.Collect(ref, neverInUse), "a missing blob is a no-op")
+	assert.NoError(t, s.Collect(t.Context(), ref), "a missing blob is a no-op")
+}
+
+func TestCollect_KeepsBytesWrittenAgainWhileItWasDeciding(t *testing.T) {
+	entered, decide := make(chan struct{}), make(chan struct{})
+	named := false
+	paused := func(
+		context.Context,
+		string,
+	) (
+		bool,
+		error,
+	) {
+		entered <- struct{}{}
+		<-decide
+		return named, nil
+	}
+	s, err := blob.Open(filepath.Join(t.TempDir(), "content"), paused)
+	require.NoError(t, err)
+	ref, err := s.Put([]byte("same bytes"))
+	require.NoError(t, err)
+	collected, written := make(chan error, 1), make(chan error, 1)
+	go func() { collected <- s.Collect(context.Background(), ref) }()
+	<-entered
+	go func() {
+		release := s.Naming()
+		defer release()
+		_, err := s.Put([]byte("same bytes"))
+		written <- err
+	}()
+
+	decide <- struct{}{}
+
+	require.NoError(t, <-collected)
+	require.NoError(t, <-written)
+	_, err = s.Get(ref)
+	assert.NoError(t, err)
 }
 
 func TestCollect_LeavesNoEmptyShardBehind(t *testing.T) {
@@ -63,7 +100,7 @@ func TestCollect_LeavesNoEmptyShardBehind(t *testing.T) {
 	kept, err := s.Put([]byte("kept"))
 	require.NoError(t, err)
 
-	require.NoError(t, s.Collect(gone, neverInUse))
+	require.NoError(t, s.Collect(t.Context(), gone))
 
 	var dirs []string
 	require.NoError(t, filepath.WalkDir(root, func(
@@ -79,7 +116,7 @@ func TestCollect_LeavesNoEmptyShardBehind(t *testing.T) {
 	assert.Len(t, dirs, 2, "only the kept blob's two shard levels remain: %v", dirs)
 	_, err = s.Get(kept)
 	require.NoError(t, err)
-	require.NoError(t, s.Collect(kept, neverInUse))
+	require.NoError(t, s.Collect(t.Context(), kept))
 	entries, err := os.ReadDir(root)
 	require.NoError(t, err)
 	assert.Empty(t, entries, "the root stays, empty")
@@ -87,25 +124,18 @@ func TestCollect_LeavesNoEmptyShardBehind(t *testing.T) {
 
 func TestCollect_IsANoOpOnAnEmptyOrMalformedRef(t *testing.T) {
 	s := newStore(t)
-	assert.NoError(t, s.Collect("", neverInUse))
-	assert.NoError(t, s.Collect("not-a-ref", neverInUse))
+	assert.NoError(t, s.Collect(t.Context(), ""))
+	assert.NoError(t, s.Collect(t.Context(), "not-a-ref"))
 }
 
 func TestCollect_ReportsAFailedCheckAndKeepsTheBlob(t *testing.T) {
-	s := newStore(t)
+	boom := errors.New("boom")
+	s, err := blob.Open(filepath.Join(t.TempDir(), "content"), (&holding{fail: boom}).holds)
+	require.NoError(t, err)
 	ref, err := s.Put([]byte("tool output"))
 	require.NoError(t, err)
 
-	boom := errors.New("boom")
-	failing := func(
-		string,
-	) (
-		bool,
-		error,
-	) {
-		return false, boom
-	}
-	require.ErrorIs(t, s.Collect(ref, failing), boom)
+	require.ErrorIs(t, s.Collect(t.Context(), ref), boom)
 	_, err = s.Get(ref)
 	assert.NoError(t, err)
 }
@@ -113,7 +143,7 @@ func TestCollect_ReportsAFailedCheckAndKeepsTheBlob(t *testing.T) {
 func TestCollect_ReportsABlobItCannotDelete(t *testing.T) {
 	s, ref := unreadableBlob(t)
 
-	assert.Error(t, s.Collect(ref, neverInUse))
+	assert.Error(t, s.Collect(t.Context(), ref))
 }
 
 func TestNaming_HoldsCollectionOffUntilReleased(t *testing.T) {
@@ -123,7 +153,7 @@ func TestNaming_HoldsCollectionOffUntilReleased(t *testing.T) {
 
 	release := s.Naming()
 	done := make(chan error, 1)
-	go func() { done <- s.Collect(ref, neverInUse) }()
+	go func() { done <- s.Collect(context.Background(), ref) }()
 	select {
 	case err := <-done:
 		t.Fatalf("collection ran while naming was held: %v", err)
