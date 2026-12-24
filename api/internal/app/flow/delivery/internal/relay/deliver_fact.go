@@ -72,17 +72,18 @@ func (r *deliverRelay) deliver(
 		return err
 	}
 	if err = r.send(ctx, id, fact, call); err != nil {
-		return r.undelivered(ctx, call, fmt.Errorf("delivery: deliver %s to %s: %w", fact.Name, id, err))
+		return r.undelivered(ctx, fact.Name, call, fmt.Errorf("delivery: deliver %s to %s: %w", fact.Name, id, err))
 	}
 	return nil
 }
 
 func (r *deliverRelay) undelivered(
 	ctx context.Context,
+	name event.Name,
 	call shape.CallContext,
 	cause error,
 ) error {
-	if call.Cwd == "" {
+	if name != event.FsChanged || call.Cwd == "" {
 		return cause
 	}
 	present, err := r.paths.Exists(call.Cwd)
