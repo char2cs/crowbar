@@ -341,6 +341,21 @@ describe('chat outbox', () => {
     expect(reported).not.toHaveBeenCalled()
   })
 
+  it('sends again when the turn ended while the daemon was still calling it busy', async () => {
+    const l = ledger('c1')
+    seedFeed('c1', [])
+    const sent = deferred<typeof accepted>()
+    submit.mockReturnValueOnce(sent.promise)
+    send('late answer')
+
+    seedFeed('c1', [l.start('turn-x'), l.end('turn-x')])
+    sent.reject(new ApiError('busy: conflict', 409, 'chat_busy'))
+    await flush()
+
+    expect(submit).toHaveBeenCalledTimes(2)
+    expect(sentId(1)).toBe(sentId(0))
+  })
+
   it('reports a send refused before its row, but not a lost session', async () => {
     const stashed = () => loadPromptStashes('w1', 'c1').map((stash) => stash.markdown)
     seedFeed('c1', [])

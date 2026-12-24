@@ -186,6 +186,7 @@ function promptOptions(chatId: string, item: OutboxItem): SubmitAgentPromptOptio
 
 async function send(chatId: string, item: OutboxItem) {
   update(chatId, (items) => onSending(items, item.requestId))
+  const feedAtSend = chatStore.getState().feeds[chatId]
   let failure: unknown
   try {
     await submitAgentPrompt(promptOptions(chatId, item))
@@ -194,7 +195,8 @@ async function send(chatId: string, item: OutboxItem) {
   } catch (error) {
     failure = error
     update(chatId, (items) => onSendFailed(items, item.requestId, failureOf(error)))
-    if (failureOf(error).code !== 'chat_busy') drain(chatId)
+    const movedOn = chatStore.getState().feeds[chatId]?.facts !== feedAtSend?.facts
+    if (failureOf(error).code !== 'chat_busy' || movedOn) drain(chatId)
   }
   const waiting = takeBacks.claim(item.requestId)
   if (waiting) {
