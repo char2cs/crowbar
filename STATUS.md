@@ -1,9 +1,9 @@
-QUESTION May I edit extensions/git/ui/src/removerepo so the Delete Repo dialog says how many threads go (fault 1)? Everything else goes on.
-2026-12-24T16:58:55Z
+WORKING final checks and re-review (the question about removerepo is answered)
+2026-12-24T17:12:38Z
 
 | # | Severity | What a user sees | Cause | State |
 |---|---|---|---|---|
-| 1 | S1 | Delete Repo with a changed locked worktree half-deletes the repo | risk dialog and removal disagree about locked branches | fixed b1fc2c292 (thread count in dialog: needs extensions/git/ui, see question) |
+| 1 | S1 | Delete Repo with a changed locked worktree half-deletes the repo | risk dialog and removal disagreed about locked worktrees | fixed b1fc2c292, thread count dd388f1b3 |
 | 2 | S1 | a branch differing only in case is accepted, commits land on the other | name check was case-sensitive | fixed a813c3a27 |
 | 3 | S1 | merge into the detached repo row commits on no branch | no check that the parent is on a branch | fixed fbcecc89f |
 | 4 | S3 | locked row shows the branch name twice | subtitle repeated the title | fixed 725e6057d |
@@ -13,3 +13,16 @@ QUESTION May I edit extensions/git/ui/src/removerepo so the Delete Repo dialog s
 | 8 | S3 | ERROR lines after a worktree is removed outside the app (lead note) | rows refreshed by running git in a gone folder | fixed 86e00c1da |
 | 9 | S3 | header branch chip stays after Detach (lead note) | chip kept for rows whose folder is gone; a detached checkout already redraws it | fixed (gone folder), checked in the app |
 | 10 | S2 | after a failed new branch, its row cannot be discarded and Delete Repo says it could not read the work at risk | the engine refuses, not "missing", a file check in a folder never created (engine, broker/internal/fs) | fixed 892e6ed8d |
+| 11 | S2 | a symlinked Crowbar home or a submodule repo would show rows as gone; merge refused as not on a branch (found in review of this work) | paths compared as text | fixed, see git log |
+| 12 | S1 | Retry after a failed removal could remove new work unchecked; leftover files could block removal for good (review) | saved "checked" state outlived the failure | fixed 26cbaae3c |
+| 13 | S2 | branch notices redrawn into every open space, never forgotten (review) | notices kept without their space | fixed 355f5b26f |
+| 14 | S2 | importing a linked worktree or submodule shows a raw error and leaves the repo half added | .git is a file | fixed, see git log |
+| 15 | S2 | new branch in a repo with no commit fails with no reason | untyped error | fixed, see git log |
+| 16 | S2 | after Detach the thread still says it failed until Retry | the failed state is the new-thread flow state | open, belongs to api/internal (new-thread flow) |
+| 17 | S2 | deleting a failed thread leaves its failed row (its x removes it) | nothing tells the extension a thread was deleted | open, engine new-thread flow |
+| 18 | S3 | branch name goes stale after a switch in a linked-worktree or submodule repo until a file changes | git dir outside the watched folder | open, engine watcher |
+| 19 | S3 | a branch held outside the Space does not say where | fixed text | open |
+| 20 | S3 | importing a bare repo says not a git repository | no bare check | open |
+| 21 | S3 | Discard dialog title is cut off with long branch names | dialog header | open, extensions/git/ui/src/discard or the shell |
+| 22 | S3 | review header shows an empty target when the parent is detached | - | open, extensions/git/ui/src/review |
+| 23 | - | make -C extensions/git verify stops at test-lists: internal/diff/untracked is in no list | base failure | open, extensions/git/Makefile and internal/diff |
