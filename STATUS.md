@@ -1,4 +1,4 @@
-WORKING full checks and review
-2026-12-24T16:47:52Z
+WORKING final checks and re-review
+2026-12-24T16:55:14Z
 
-Lead note 16:20 read: deadline 19:00 UTC understood. Five fixes pushed, one commit each, plus one commit of rule-driven splitting. Real app checked. Now: full workspace checks and review in parallel.
+Lead note 16:20 read: deadline 19:00 UTC understood. All five fixes plus one review fix pushed (6b58ffd9b). Now: final checks on that commit and the single re-review.
