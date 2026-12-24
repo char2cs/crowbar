@@ -25,7 +25,6 @@ type Deps struct {
 	Editor interface {
 		failure.Threads
 		launchport.StartThreads
-		submissionport.SubmitThreads
 		Create(
 			ctx context.Context,
 			spec agent.ThreadSpec,

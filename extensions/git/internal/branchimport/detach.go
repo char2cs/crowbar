@@ -95,7 +95,7 @@ func (s *importer) readd(
 	branch string,
 	stored store.Entry,
 ) error {
-	path, err := s.allocate(call.SpaceID, branch)
+	path, err := s.pathOf(call.SpaceID, branch, stored)
 	if err != nil {
 		return err
 	}
@@ -109,6 +109,20 @@ func (s *importer) readd(
 		return err
 	}
 	return nil
+}
+
+func (s *importer) pathOf(
+	space string,
+	branch string,
+	stored store.Entry,
+) (
+	path string,
+	err error,
+) {
+	if stored.Spec.Path != nil && *stored.Spec.Path != "" {
+		return *stored.Spec.Path, nil
+	}
+	return s.allocate(space, branch)
 }
 
 func (s *importer) abandon(

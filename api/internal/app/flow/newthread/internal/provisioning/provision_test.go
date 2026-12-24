@@ -16,13 +16,17 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-var errProvision = errors.New("provision failed")
+var (
+	errProvision = errors.New("provision failed")
+	errRecord    = errors.New("record failed")
+)
 
 type provisionRig struct {
 	who       request.Contributors
 	rosterErr error
 	submitErr error
 	startErr  error
+	failErr   error
 	outcome   request.Outcome
 	submitted []input.Submission
 	started   []input.Launch
@@ -72,7 +76,7 @@ func (f provisionFailer) Run(
 	cause error,
 ) error {
 	f.rig.failed = append(f.rig.failed, cause)
-	return nil
+	return f.rig.failErr
 }
 
 func (r *provisionRig) flow() provisioning.Provisioner {
@@ -102,6 +106,7 @@ func TestProvisionRun(t *testing.T) {
 			rig:        provisionRig{who: who, submitErr: errProvision},
 			wantErr:    errProvision,
 			wantSubmit: true,
+			wantFailed: 1,
 		},
 		{
 			name:        "a failed start is reported",
@@ -109,6 +114,14 @@ func TestProvisionRun(t *testing.T) {
 			wantErr:     errProvision,
 			wantSubmit:  true,
 			wantStarted: []input.Launch{{Space: spaceID, Thread: threadID}},
+			wantFailed:  1,
+		},
+		{
+			name:       "a failure that cannot be recorded reports both errors",
+			rig:        provisionRig{who: who, submitErr: errProvision, failErr: errRecord},
+			wantErr:    errRecord,
+			wantSubmit: true,
+			wantFailed: 1,
 		},
 		{
 			name:       "an unreadable roster fails the thread",
@@ -135,7 +148,11 @@ func (c provisionCase) check(
 
 	require.ErrorIs(t, err, c.wantErr)
 	assert.Equal(t, c.wantStarted, rig.started)
-	assert.Len(t, rig.failed, c.wantFailed)
+	require.Len(t, rig.failed, c.wantFailed)
+	for _, cause := range rig.failed {
+		require.ErrorIs(t, err, cause)
+		assert.Contains(t, []error{errProvision}, cause)
+	}
 	require.Equal(t, c.wantSubmit, len(rig.submitted) == 1)
 	if c.wantSubmit {
 		assert.Equal(t, input.Submission{Request: createRequest(nil), Owner: who.Owner, Declared: who.Declared, Attempt: 1}, rig.submitted[0])

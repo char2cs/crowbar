@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/serving"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/testkit"
@@ -26,12 +27,12 @@ func TestKillWrite_SurvivesAKillAtEveryCommit(t *testing.T) {
 	for _, site := range point.All(config) {
 		t.Run(site.Name, func(t *testing.T) {
 			t.Parallel()
-			require.NoError(t, killwrite.Run(t.Context(), config, testkit.SocketDir(t), site))
+			require.NoError(t, killwrite.Run(t.Context(), config, flowskit.ShortDir(t), site))
 		})
 	}
 	t.Run(killwrite.PointBootMigration, func(t *testing.T) {
 		t.Parallel()
-		require.NoError(t, killwrite.RunBootMigration(t.Context(), config, testkit.SocketDir(t)))
+		require.NoError(t, killwrite.RunBootMigration(t.Context(), config, flowskit.ShortDir(t)))
 	})
 }
 

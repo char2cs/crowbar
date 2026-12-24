@@ -35,12 +35,10 @@ type submitRig struct {
 	pulls      []input.Retrieval
 	stored     []fact.Intent
 	items      []domainoperation.Item
-	failed     []string
 	failing    map[extension.ID]error
 	placeErr   error
 	pullErr    error
 	storeErr   error
-	failErr    error
 	returned   string
 	pulledWith map[extension.ID]request.Footer
 }
@@ -107,19 +105,6 @@ func (r *submitRig) Progress(
 	return domainoperation.Operation{}, nil
 }
 
-func (r *submitRig) Fail(
-	_ context.Context,
-	id string,
-	reason string,
-) (
-	agent.Thread,
-	error,
-) {
-	r.log = append(r.log, "fail")
-	r.failed = append(r.failed, id+":"+reason)
-	return agent.Thread{ID: id}, r.failErr
-}
-
 type submitCase struct {
 	name       string
 	owner      extension.ID
@@ -128,7 +113,6 @@ type submitCase struct {
 	configure  func(*submitRig)
 	wantLog    []string
 	wantFolder string
-	wantFailed bool
 	wantErr    error
 }
 
@@ -178,56 +162,42 @@ func TestSubmitRun(t *testing.T) {
 			wantFolder: placedID,
 		},
 		{
-			name:       "an owner that fails stops everything and fails the thread",
-			owner:      gitExt,
-			footer:     []request.Footer{owned, other},
-			configure:  func(r *submitRig) { r.failing[gitExt] = errStore },
-			wantLog:    []string{"submit:git", "fail"},
-			wantFailed: true,
-			wantErr:    errStore,
+			name:      "an owner that fails stops everything",
+			owner:     gitExt,
+			footer:    []request.Footer{owned, other},
+			configure: func(r *submitRig) { r.failing[gitExt] = errStore },
+			wantLog:   []string{"submit:git"},
+			wantErr:   errStore,
 		},
 		{
-			name:       "a contributor that fails fails the thread after the owner's success",
-			owner:      gitExt,
-			footer:     []request.Footer{owned, other},
-			configure:  func(r *submitRig) { r.failing[otherExt] = errStore },
-			wantLog:    []string{"submit:git", "progress:git/git.new-thread", "place:git", "submit:lint", "fail"},
-			wantFailed: true,
-			wantErr:    errStore,
+			name:      "a contributor that fails is an error after the owner's success",
+			owner:     gitExt,
+			footer:    []request.Footer{owned, other},
+			configure: func(r *submitRig) { r.failing[otherExt] = errStore },
+			wantLog:   []string{"submit:git", "progress:git/git.new-thread", "place:git", "submit:lint"},
+			wantErr:   errStore,
 		},
 		{
-			name:       "an owner that placed nothing fails the thread",
-			owner:      gitExt,
-			footer:     []request.Footer{owned},
-			configure:  func(r *submitRig) { r.placeErr = request.ErrNotPlaced },
-			wantLog:    []string{"submit:git", "progress:git/git.new-thread", "place:git", "fail"},
-			wantFailed: true,
-			wantErr:    request.ErrNotPlaced,
+			name:      "an owner that placed nothing is an error",
+			owner:     gitExt,
+			footer:    []request.Footer{owned},
+			configure: func(r *submitRig) { r.placeErr = request.ErrNotPlaced },
+			wantLog:   []string{"submit:git", "progress:git/git.new-thread", "place:git"},
+			wantErr:   request.ErrNotPlaced,
 		},
 		{
-			name:       "a failed pull fails the thread",
-			owner:      gitExt,
-			configure:  func(r *submitRig) { r.pullErr = errStore },
-			wantLog:    []string{"pull:git", "fail"},
-			wantFailed: true,
-			wantErr:    errStore,
+			name:      "a failed pull is an error",
+			owner:     gitExt,
+			configure: func(r *submitRig) { r.pullErr = errStore },
+			wantLog:   []string{"pull:git"},
+			wantErr:   errStore,
 		},
 		{
-			name:       "an intent that cannot be stored fails the thread",
-			owner:      gitExt,
-			configure:  func(r *submitRig) { r.pulledWith[gitExt] = owned; r.storeErr = errStore },
-			wantLog:    []string{"pull:git", "store", "fail"},
-			wantFailed: true,
-			wantErr:    errStore,
-		},
-		{
-			name:       "a thread that cannot be failed reports both errors",
-			owner:      gitExt,
-			footer:     []request.Footer{owned},
-			configure:  func(r *submitRig) { r.failing[gitExt] = errStore; r.failErr = errOther },
-			wantLog:    []string{"submit:git", "fail"},
-			wantFailed: true,
-			wantErr:    errOther,
+			name:      "an intent that cannot be stored is an error",
+			owner:     gitExt,
+			configure: func(r *submitRig) { r.pulledWith[gitExt] = owned; r.storeErr = errStore },
+			wantLog:   []string{"pull:git", "store"},
+			wantErr:   errStore,
 		},
 	}
 	for _, tc := range tests {
@@ -242,13 +212,12 @@ func (c submitCase) check(t *testing.T) {
 	if c.configure != nil {
 		c.configure(rig)
 	}
-	submit := submission.New(rig, rig, rig, rig, rig, rig)
+	submit := submission.New(rig, rig, rig, rig, rig)
 	req := createRequest(func(r *request.Request) { r.Footer = c.footer })
 
 	got, err := submit.Run(context.Background(), input.Submission{Request: req, Owner: c.owner, OwnerKey: ownerKey, Declared: c.declared, Attempt: 1})
 
 	assert.Equal(t, c.wantLog, rig.log)
-	assert.Equal(t, c.wantFailed, len(rig.failed) == 1)
 	if c.wantErr != nil {
 		require.ErrorIs(t, err, c.wantErr)
 		return
@@ -271,8 +240,6 @@ func (c submitCase) check(t *testing.T) {
 		assert.Equal(t, c.wantKeyOf(sent.Ext), sent.OwnerKey)
 	}
 }
-
-var errOther = errors.New("fail thread failed")
 
 func (c submitCase) wantKeyOf(
 	ext extension.ID,

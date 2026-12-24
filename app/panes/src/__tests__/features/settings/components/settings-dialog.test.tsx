@@ -94,7 +94,7 @@ describe('Settings dialog — Extensions', () => {
 
   beforeEach(() => {
     daemon = new ExtensionDaemon()
-    daemon.records = [extensionRecord('git', { desired: 'enabled', state: 'running' })]
+    daemon.records = [extensionRecord('git', { name: 'Git', desired: 'enabled', state: 'running' })]
     daemon.grants = [grantOf('git', 'process:git')]
     api.fetch.mockImplementation(daemon.fetch)
   })

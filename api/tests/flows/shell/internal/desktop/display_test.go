@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/desktop"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/double"
 )
@@ -41,7 +42,7 @@ func checkDisplayRefusal(
 
 func TestDisplayRefusals(t *testing.T) {
 	tests := []displayRefusal{
-		{name: "exits without a number", binary: "/bin/true", want: desktop.ErrDisplayExited},
+		{name: "exits without a number", binary: testkit.Program(t, "true"), want: desktop.ErrDisplayExited},
 		{name: "binary is missing", binary: filepath.Join(t.TempDir(), "missing")},
 	}
 	for _, tc := range tests {

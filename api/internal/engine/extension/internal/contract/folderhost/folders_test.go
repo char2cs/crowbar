@@ -78,6 +78,7 @@ type world struct {
 	threads        []threadview.ThreadInfo
 	moves          []moveCall
 	moveErr        error
+	moved          func()
 	spaces         []space.Space
 	spaceErr       error
 	resolves       map[string]string
@@ -228,6 +229,9 @@ func (w *world) Move(
 	_ json.RawMessage,
 ) error {
 	w.moves = append(w.moves, moveCall{thread: id, key: key})
+	if w.moved != nil {
+		w.moved()
+	}
 	return w.moveErr
 }
 

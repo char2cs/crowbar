@@ -66,6 +66,13 @@ func (f *folders) upsert(
 	if err = f.placeThreads(ctx, call, spec, current); err != nil {
 		return wittypes.Folder{}, err
 	}
+	placed, found, err := f.ports.Lister.ByKey(ctx, f.owner, wired.SpaceId, spec.Key)
+	if err != nil {
+		return wittypes.Folder{}, fmt.Errorf(upsertFailure, spec.Key, err)
+	}
+	if found {
+		stored = placed
+	}
 	return folderwire.Folder(stored, ownership.FolderKeys(listed)), nil
 }
 

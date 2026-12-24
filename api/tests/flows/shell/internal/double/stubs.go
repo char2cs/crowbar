@@ -9,13 +9,15 @@ import (
 	"fmt"
 	"net"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"syscall"
+
+	"github.com/char2cs/crowbar/api/internal/testutil/process"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
 )
 
 const (
@@ -28,18 +30,23 @@ func Dispatch() {
 	switch stubMode() {
 	case StubShell:
 		runStubShell()
+	case StubKeyring:
+		os.Exit(0)
 	case StubXvfb:
 		runStubXvfb()
 	case StubBus:
 		runStubBus()
 	case StubHang:
-		select {}
+		process.Block()
 	case StubOwner:
 		RunBusOwner()
 	}
 }
 
 func stubMode() string {
+	if slices.Contains(os.Args, "--daemonize") {
+		return StubKeyring
+	}
 	mode := os.Getenv(StubEnv)
 	if mode != StubHang && slices.Contains(os.Args, "--print-address=3") {
 		return StubBus
@@ -146,9 +153,14 @@ func runStubShell() {
 func leaveOrphan(
 	leave string,
 ) {
-	orphan := exec.CommandContext(context.Background(), OrphanBinary, "600")
-	orphan.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	if err := orphan.Start(); err != nil {
+	self, err := os.Executable()
+	if err != nil {
+		os.Exit(1)
+	}
+	if _, err := os.StartProcess(self, []string{self}, &os.ProcAttr{
+		Env: []string{StubEnv + "=" + StubHang, reap.EnvReapTag + "=" + os.Getenv(reap.EnvReapTag)},
+		Sys: &syscall.SysProcAttr{Setsid: true},
+	}); err != nil {
 		os.Exit(1)
 	}
 	if leave == OrphanAbort {

@@ -88,6 +88,9 @@ func (f *fakeThreads) Start(
 	error,
 ) {
 	f.started = append(f.started, id)
+	if f.failOn == "start" {
+		return agent.Thread{}, errStore
+	}
 	if f.failOn == "deliver" {
 		return f.failDelivery(id)
 	}
@@ -124,6 +127,12 @@ func (f *fakeOperations) Finish(
 	error,
 ) {
 	f.finished = append(f.finished, id)
+	if f.failOn == "settled" {
+		return domainoperation.Operation{}, problem.ErrConflict
+	}
+	if f.failOn == "finish" {
+		return domainoperation.Operation{}, errStore
+	}
 	return domainoperation.Operation{ID: id}, nil
 }
 

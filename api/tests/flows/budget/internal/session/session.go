@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -22,9 +22,9 @@ const (
 	streamPath = "/v1/stream"
 	spaceScope = "space:"
 
-	statusPathFmt = "/proc/%d/status"
-	residentKey   = "VmRSS:"
-	kibibyte      = 1 << 10
+	kibibyte = 1 << 10
+
+	residentColumns = 2
 )
 
 var (
@@ -54,7 +54,9 @@ type Session interface {
 		*client.Stream,
 		error,
 	)
-	Resident() (
+	Resident(
+		ctx context.Context,
+	) (
 		int64,
 		error,
 	)
@@ -104,34 +106,39 @@ func Attach(
 	return &session{process: process, api: client.Local(endpoint), logs: logs}, nil
 }
 
-func (s *session) Resident() (
+func (s *session) Resident(
+	ctx context.Context,
+) (
 	bytes int64,
 	err error,
 ) {
-	return residentOf(s.process.PID())
+	return residentOf(ctx, s.process.PID())
 }
 
 func residentOf(
+	ctx context.Context,
 	pid int,
 ) (
 	bytes int64,
 	err error,
 ) {
-	written, err := os.ReadFile(fmt.Sprintf(statusPathFmt, pid))
-	if err != nil {
-		return 0, fmt.Errorf("resident size: %w", err)
-	}
-	_, after, found := strings.Cut(string(written), residentKey)
-	fields := strings.Fields(after)
-	missing := !found || len(fields) == 0
-	if missing {
-		return 0, fmt.Errorf("resident size of %d: %w", pid, errNoResident)
-	}
-	kib, err := strconv.ParseInt(fields[0], 10, 64)
+	listed, err := exec.CommandContext(ctx, "/bin/ps", "-axo", "pid=,rss=").Output()
 	if err != nil {
 		return 0, fmt.Errorf("resident size of %d: %w", pid, err)
 	}
-	return kib * kibibyte, nil
+	wanted := strconv.Itoa(pid)
+	for line := range strings.Lines(string(listed)) {
+		fields := strings.Fields(line)
+		if len(fields) != residentColumns || fields[0] != wanted {
+			continue
+		}
+		kib, parseErr := strconv.ParseInt(fields[1], 10, 64)
+		if parseErr != nil {
+			return 0, fmt.Errorf("resident size of %d: %w", pid, parseErr)
+		}
+		return kib * kibibyte, nil
+	}
+	return 0, fmt.Errorf("resident size of %d: %w", pid, errNoResident)
 }
 
 func (s *session) Watch(

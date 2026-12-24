@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
@@ -91,4 +92,18 @@ func TestRetryAnswer_AnIntentThatCannotBeStoredFailsTheThread(t *testing.T) {
 	require.ErrorIs(t, err, errStore)
 	assert.Empty(t, rig.calls)
 	assert.Len(t, rig.failed, 1)
+}
+
+func TestRetryRun_TheOwnerIsPulledWithTheKeyOfItsFolder(t *testing.T) {
+	t.Parallel()
+	rig := newRetryRig(t, nil)
+	rig.pulled[gitExt] = request.Footer{Ext: gitExt, Submit: submitID}
+	rig.pulled[otherExt] = request.Footer{Ext: otherExt, Submit: otherSubmit}
+
+	_, err := rig.retry(gitExt, []extension.ID{gitExt, otherExt})
+
+	require.NoError(t, err)
+	require.Len(t, rig.pulls, 2)
+	assert.Equal(t, "repo-key", rig.pulls[0].OwnerKey)
+	assert.Empty(t, rig.pulls[1].OwnerKey)
 }
