@@ -251,7 +251,7 @@ describe('NewThreadFooter', () => {
     submit: 'git.create',
   }
 
-  function drawBranching(chosen = 'tree') {
+  function drawForking(chosen = 'tree') {
     useFooterValues.setState({ [SHOWN.draftId]: { git: { where: chosen } } })
     render(<textarea aria-label="Message" />)
     const message = screen.getByRole('textbox', { name: 'Message' })
@@ -265,7 +265,7 @@ describe('NewThreadFooter', () => {
   }
 
   it('puts the keyboard in the field a choice opens', async () => {
-    drawBranching()
+    drawForking()
 
     await choose('New branch')
 
@@ -273,7 +273,7 @@ describe('NewThreadFooter', () => {
   })
 
   it('opens the list a choice reveals, ready to be searched', async () => {
-    drawBranching()
+    drawForking()
 
     await choose('Import branch')
 
@@ -282,7 +282,7 @@ describe('NewThreadFooter', () => {
   })
 
   it('gives the keyboard back to the message after a choice that opens nothing', async () => {
-    const message = drawBranching('new')
+    const message = drawForking('new')
 
     await choose('this worktree')
 
@@ -290,7 +290,7 @@ describe('NewThreadFooter', () => {
   })
 
   it('treats the option already chosen like a fresh choice', async () => {
-    drawBranching('new')
+    drawForking('new')
 
     await choose('New branch')
 
@@ -298,7 +298,7 @@ describe('NewThreadFooter', () => {
   })
 
   it('focuses, without opening, the list the choice had revealed on Escape', async () => {
-    drawBranching('import')
+    drawForking('import')
     await userEvent.click(screen.getByRole('button', { name: 'Branch' }))
 
     await userEvent.keyboard('{Escape}')
@@ -314,7 +314,7 @@ describe('NewThreadFooter', () => {
     ['the message when nothing is open', 'tree', 'Message'],
     ['the field the choice had opened', 'new', 'Branch name'],
   ])('hands the keyboard on Escape to %s', async (_name, chosen, target) => {
-    drawBranching(chosen)
+    drawForking(chosen)
     await userEvent.click(screen.getByRole('button', { name: 'Branch' }))
 
     await userEvent.keyboard('{Escape}')

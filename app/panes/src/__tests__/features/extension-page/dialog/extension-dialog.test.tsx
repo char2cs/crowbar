@@ -117,7 +117,7 @@ describe('ExtensionDialog', () => {
 
   it('posts the on-close action once for a result and hides the row at once', async () => {
     const page = open()
-    const result = { value: { dropBranch: true }, consent: 'discard-work-at-risk' }
+    const result = { value: { confirmed: true }, consent: 'discard-work-at-risk' }
 
     page.say({ kind: 'modal.close', result })
     page.say({ kind: 'modal.close', result })
@@ -130,7 +130,7 @@ describe('ExtensionDialog', () => {
       {
         id: 'git.discard-done',
         origin: 'user',
-        values: { dropBranch: true },
+        values: { confirmed: true },
         consent: 'discard-work-at-risk',
         resumeConsent: 'discard-work-at-risk',
         spaceId: 's1',

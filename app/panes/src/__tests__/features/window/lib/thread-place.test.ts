@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { extensionStore } from '@/core/entities/extension/extension-store'
 import type { SpaceDecorations } from '@/core/entities/extension/space-decorations'
-import { useThreadBranch, useThreadPlace } from '@/features/window/lib/thread-branch'
+import { useThreadSubtitle, useThreadPlace } from '@/features/window/lib/thread-place'
 import {
   putEntities,
   resetEntities,
@@ -18,7 +18,7 @@ const subtitle = (...segments: [text: string, tone: string][]) => ({
 })
 const decorate = (decorations: SpaceDecorations) =>
   act(() => extensionStore.getState().keepDecorations('local', 'p1', decorations))
-const mount = () => renderHook(() => useThreadBranch('t1')).result
+const mount = () => renderHook(() => useThreadSubtitle('t1')).result
 
 beforeEach(() => {
   resetEntities()
@@ -26,7 +26,7 @@ beforeEach(() => {
   threadAt('t1', '/repos/checkout')
 })
 
-describe('useThreadBranch', () => {
+describe('useThreadSubtitle', () => {
   it.each([
     ['t1', 'p1'],
     ['unlisted', ''],
