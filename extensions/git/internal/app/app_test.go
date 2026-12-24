@@ -471,7 +471,7 @@ func TestADetachedBranchRowShowsWhereEachCheckoutStands(t *testing.T) {
 	d := detach(t)
 	d.requireActions(t, "git.unlock")
 	d.requireSubtitle(t, d.w.RepoKey(), "(detached)")
-	d.requireSubtitle(t, d.key, "main")
+	d.requireSubtitle(t, d.key, "")
 	d.act(t, "git.unlock", "")
 	d.requireActions(t, "git.discard", "git.lock")
 	d.act(t, "git.lock", "")

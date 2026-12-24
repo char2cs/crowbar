@@ -11,6 +11,7 @@ import (
 type subtitleCase struct {
 	name    string
 	place   decoratecheckout.Place
+	title   string
 	added   int
 	deleted int
 	want    []view.Segment
@@ -19,7 +20,7 @@ type subtitleCase struct {
 func (tc subtitleCase) run(t *testing.T) {
 	r := newRig(t)
 	c := checkout()
-	c.Place, c.Added, c.Deleted = tc.place, tc.added, tc.deleted
+	c.Place, c.Title, c.Added, c.Deleted = tc.place, tc.title, tc.added, tc.deleted
 	requireNoError(t, r.service.Refresh(c, nil))
 	if tc.want == nil {
 		requireEqual(t, len(r.subtitle()), 0)
@@ -48,6 +49,13 @@ func TestRefreshSetsTheRowSubtitle(t *testing.T) {
 		},
 		{
 			name:  "added only",
+			added: 4,
+			want:  []view.Segment{{Text: "+4", Tone: "positive", Mono: true}},
+		},
+		{
+			name:  "a row titled with its branch does not repeat it",
+			place: decoratecheckout.Place{Branch: "main"},
+			title: "main",
 			added: 4,
 			want:  []view.Segment{{Text: "+4", Tone: "positive", Mono: true}},
 		},

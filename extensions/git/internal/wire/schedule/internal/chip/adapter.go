@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule/chat"
 
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
+	style "github.com/char2cs/crowbar/extensions/git/internal/host/folder/style"
 	pr "github.com/char2cs/crowbar/extensions/git/internal/schedule/pr"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
@@ -93,11 +94,19 @@ func (c Adapter) checkoutOf(
 		Space:   space,
 		Folder:  target.ID,
 		Path:    *target.Spec.Path,
+		Title:   titleOf(target.Spec.Style),
 		Place:   place,
 		Added:   snap.Added,
 		Deleted: snap.Deleted,
 	}
 	return entry, true, nil
+}
+
+func titleOf(shown style.Style) string {
+	if shown.TitleFrom != style.TitleFromLabel {
+		return ""
+	}
+	return shown.Label
 }
 
 func (c Adapter) placeOf(

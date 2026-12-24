@@ -182,6 +182,7 @@ func (r Refresher) decorate(
 		Space:   at.Space,
 		Folder:  at.Stored.ID,
 		Path:    at.Path,
+		Title:   titleOf(at.Stored.Spec.Style),
 		Place:   place,
 		Added:   snap.Added,
 		Deleted: snap.Deleted,
@@ -331,6 +332,13 @@ func userChildren(
 		}
 	}
 	return keys
+}
+
+func titleOf(style record.Style) string {
+	if style.TitleFrom != record.TitleFromLabel {
+		return ""
+	}
+	return style.Label
 }
 
 func placeOf(
