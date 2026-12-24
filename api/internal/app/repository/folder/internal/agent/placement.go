@@ -32,6 +32,15 @@ func (p *Placement) Place(
 	return p.writer.Place(ctx, space, thread, placement, trust.Idle(nil))
 }
 
+func (p *Placement) Put(
+	ctx context.Context,
+	space string,
+	thread domainthread.ID,
+	placement domainfolder.Placement,
+) error {
+	return p.writer.Put(ctx, space, thread, placement, trust.Idle(nil))
+}
+
 func (p *Placement) Path(
 	ctx context.Context,
 	folderID string,

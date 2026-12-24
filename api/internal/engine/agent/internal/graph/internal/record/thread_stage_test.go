@@ -55,6 +55,15 @@ func (onePlacement) Place(
 	return nil
 }
 
+func (onePlacement) Put(
+	context.Context,
+	string,
+	domainthread.ID,
+	folder.Placement,
+) error {
+	return nil
+}
+
 func (onePlacement) Path(
 	context.Context,
 	string,

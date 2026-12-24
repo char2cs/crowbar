@@ -12,6 +12,7 @@ import (
 
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -51,7 +52,11 @@ func (o *moving) place(
 	if applying.Order != nil {
 		placement.Order = *applying.Order
 	}
-	if err := o.placement.Place(ctx, record.SpaceID, domainthread.ID(record.ID), placement); err != nil {
+	write := o.placement.Place
+	if applying.By == event.OriginKindUser {
+		write = o.placement.Put
+	}
+	if err := write(ctx, record.SpaceID, domainthread.ID(record.ID), placement); err != nil {
 		return fmt.Errorf("thread: apply move %s: place: %w", record.ID, err)
 	}
 	if record.Cwd == applying.ToDir {

@@ -140,6 +140,7 @@ type placement struct {
 	paths  map[string]string
 	states map[string]folder.State
 	placed []placed
+	put    []placed
 }
 
 func (p *placement) Place(
@@ -149,6 +150,16 @@ func (p *placement) Place(
 	at folder.Placement,
 ) error {
 	p.placed = append(p.placed, placed{Space: space, Thread: id, Placement: at})
+	return nil
+}
+
+func (p *placement) Put(
+	_ context.Context,
+	space string,
+	id domainthread.ID,
+	at folder.Placement,
+) error {
+	p.put = append(p.put, placed{Space: space, Thread: id, Placement: at})
 	return nil
 }
 
