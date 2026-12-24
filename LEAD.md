@@ -14,3 +14,5 @@ Lead note (21:42 UTC), ANSWERS; the design of the queue is very good, thank you,
 3. Address bar after pushState on macOS: do NOT add the observer now; it stays as today and is listed for the owner.
 4. Files panel and pop-out windows at UI Font Size: unit JC takes them, leave them.
 Then the COMMIT note.
+
+Lead note (21:47 UTC): you are not done yet, my answers of 21:42 stand just above. In short: (1) the draft hand-over fix NOW, due 22:05 UTC, line 1 "WORKING draft hand-over", pushed by itself; (2) no page opens a window without a click on macOS, and at most one per click, without a new lint expectation; (3) no address-bar observer; (4) Files panel and pop-outs belong to JC. The owner has decided the queue: an issue (#311), nothing is built. One more, small, from the review of 5d94977ab: desktop "open terminal" with typed text clears the old draft only after the answer; if that page is gone first, the next new thread in the same place starts with the old text. Close it with (1).
