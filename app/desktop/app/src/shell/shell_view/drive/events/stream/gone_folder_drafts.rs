@@ -11,6 +11,19 @@ const PLACE: [&str; 2] = ["folderId", "parentThreadId"];
 const MOVED: &str = "That folder is gone. The new thread now starts in the space.";
 
 impl ShellView {
+    pub(super) fn rearrange_loaded(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let separated = self.separate_per_space();
+        let moved = self.move_drafts_out_of_gone_folders(cx);
+        let opened = self.open_started_composers(cx);
+        let rearranged = opened || separated || moved;
+        if rearranged {
+            self.refresh(cx);
+        }
+    }
+
     pub(crate) fn move_drafts_out_of_gone_folders(
         &mut self,
         cx: &mut Context<'_, Self>,
@@ -50,4 +63,49 @@ fn without_place(params: &Params) -> Option<Params> {
     let mut kept = params.iter().filter(|(key, _)| !PLACE.contains(key));
     kept.try_fold(Params::default(), |all, (key, value)| all.with(key, value))
         .ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+    use store::DraftThread;
+
+    use crate::shell::shell_view::ShellView;
+    use crate::shell::shell_view::test_support::{OTHER, Opened, composer, open_shell};
+
+    #[gpui::test]
+    fn a_draft_in_a_removed_folder_moves_to_its_space_and_says_so(cx: &mut TestAppContext) {
+        let mut opened = open_shell(cx);
+        let draft = DraftThread {
+            id: "draft-b".into(),
+            space: OTHER.into(),
+            folder: "gone".into(),
+            parent: "c-parent".into(),
+            mode: store::footer::Mode::New,
+        };
+        let shell = opened.shell.clone();
+        shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_data_outcome(store::Outcome::OpenDraft(draft), window, cx);
+        });
+        opened.window.run_until_parked();
+        let held = |opened: &Opened| composer(opened, OTHER).expect("a draft").1;
+        assert_eq!(held(&opened).get("folderId"), Some("gone"), "not yet known");
+        let notices = |opened: &Opened| {
+            let read = |shell: &ShellView, cx: &gpui::App| shell.notices.read(cx).len();
+            shell.read_with(&opened.window, read)
+        };
+        let before = notices(&opened);
+        shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_projects(&[OTHER]);
+            shell.move_drafts_out_of_gone_folders(cx);
+        });
+        opened.window.run_until_parked();
+        let moved = held(&opened);
+        assert_eq!(
+            [moved.get("folderId"), moved.get("parentThreadId")],
+            [None, None]
+        );
+        assert_eq!(moved.get("threadId"), Some("draft-b"), "the same draft");
+        assert_eq!(notices(&opened), before + 1, "and says so");
+    }
 }
