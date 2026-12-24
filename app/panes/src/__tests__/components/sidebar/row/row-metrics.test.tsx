@@ -26,10 +26,10 @@ describe('row metrics', () => {
     expect(rowIndent(3, metrics)).toBe(3 * step)
   })
 
-  it('sizes a touch row from its metrics', () => {
+  it('sizes a touch row from its metrics, its title and height following the UI font size', () => {
     expect(rowBoxStyle(TOUCH_ROW_METRICS)).toEqual({
-      height: TOUCH_ROW_METRICS.height,
-      fontSize: TOUCH_ROW_METRICS.titleSize,
+      height: 'calc(40px * var(--app-ui-scale, 1))',
+      fontSize: 'calc(16px * var(--app-ui-scale, 1))',
       gap: TOUCH_ROW_METRICS.gap,
       paddingInline: TOUCH_ROW_METRICS.padX,
     })

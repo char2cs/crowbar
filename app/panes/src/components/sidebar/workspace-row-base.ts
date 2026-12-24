@@ -3,7 +3,7 @@ export const ROW_SHAPE =
   'px-1.5 text-[length:calc(13px*var(--app-ui-scale))] font-medium outline-none [touch-action:pan-x_pan-y] ' +
   'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background'
 
-export const ROW_BASE = `${ROW_SHAPE} h-9 mx-1.5 my-0.5`
+export const ROW_BASE = `${ROW_SHAPE} h-[calc(--spacing(9)*var(--app-ui-scale,1))] mx-1.5 my-0.5`
 
 export const ROW_INACTIVE = 'border-transparent text-foreground hover:bg-sidebar-element-idle'
 

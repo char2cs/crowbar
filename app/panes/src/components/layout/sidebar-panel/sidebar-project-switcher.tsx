@@ -9,7 +9,7 @@ import { HostStatusDot } from '@/features/hosts/components/status/host-status-do
 import { useHostView } from '@/features/hosts/hooks/use-host-status'
 import { hostDotLabel, hostTone, hostToneText } from '@/features/hosts/lib/probe/host-tone'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
-import { useRowMetrics } from '@/components/sidebar/row/row-metrics'
+import { useRowMetrics, scaledByUiFont } from '@/components/sidebar/row/row-metrics'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { cn } from '@/lib/styling/class-names'
 import type { HostedSpace } from '@/core/entities/hosted-space'
@@ -78,11 +78,11 @@ function useHeaderScale() {
   const metrics = useRowMetrics()
   if (!metrics) return null
   const tile = { width: metrics.projectTile, height: metrics.projectTile }
-  const titleLineHeight = `${metrics.projectTitleSize + TITLE_LEADING_PX}px`
+  const titleLineHeight = scaledByUiFont(metrics.projectTitleSize + TITLE_LEADING_PX)
   return {
     tile,
     bar: { height: metrics.projectHeight },
-    name: { fontSize: metrics.projectTitleSize, lineHeight: titleLineHeight },
+    name: { fontSize: scaledByUiFont(metrics.projectTitleSize), lineHeight: titleLineHeight },
   }
 }
 

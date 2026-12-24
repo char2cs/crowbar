@@ -121,6 +121,7 @@ const NORMALIZERS = {
     getDefaultSetting('chatSplitPresentationEnabled'),
   ),
   tabListScope: normalizeTabListScope,
+  sidebarPosition: () => getDefaultSetting('sidebarPosition'),
 } satisfies Partial<Record<keyof Settings, (value: unknown) => unknown>>
 
 type NormalizedKey = keyof typeof NORMALIZERS
