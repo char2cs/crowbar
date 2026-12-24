@@ -27,7 +27,7 @@ import { HtmlKit } from '@/features/editor/markdown/asset/html-node'
 import { MarkdownImageKit } from '@/features/editor/markdown/asset/markdown-image-node'
 import { calloutMarkdownRules } from '@/features/editor/markdown/rule/markdown-callout-rules'
 import { htmlMarkdownRules } from '@/features/editor/markdown/rule/markdown-html-rules'
-import { underlineMarkdownRules } from '@/features/editor/markdown/rule/markdown-underline-rules'
+import { markMarkdownRules } from '@/features/editor/markdown/rule/markdown-mark-rules'
 import { ChatFreshTextPlugin } from '@/features/agent/transcript/plate/chat-fresh-text-plugin'
 import { ChatMissingPathPlugin } from '@/features/agent/transcript/plate/message/chat-missing-path-plugin'
 import { TypographicLigaturePlugin } from '@/components/editor/plugins/basic/typographic-ligature-kit'
@@ -91,7 +91,7 @@ export const chatComposerPlugins = [
     options: {
       remarkPlugins: [remarkGfm],
       remarkStringifyOptions: { emphasis: '*', bullet: '-' },
-      rules: { ...calloutMarkdownRules, ...htmlMarkdownRules, ...underlineMarkdownRules },
+      rules: { ...calloutMarkdownRules, ...htmlMarkdownRules, ...markMarkdownRules },
     },
   }),
 ]

@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
 import { createStaticEditor, PlateStatic } from 'platejs/static'
+import { MarkdownPlugin } from '@platejs/markdown'
 
 import {
   chatComposerPlugins,
@@ -39,6 +40,19 @@ describe('chatComposerPlugins', () => {
     editor.tf.insertNodes(line('b'), { at: [1] })
     expect(editor.children).toHaveLength(2)
     expect(stringify).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['highlight', '<mark>x</mark>'],
+    ['subscript', '<sub>x</sub>'],
+    ['superscript', '<sup>x</sup>'],
+    ['underline', '<u>x</u>'],
+    ['kbd', '<kbd>x</kbd>'],
+  ])('writes %s text out as markdown', (mark, written) => {
+    const value = [{ type: 'p', children: [{ text: 'x', [mark]: true }] }]
+    const editor = createPlateEditor({ plugins: chatComposerPlugins, value })
+
+    expect(editor.getApi(MarkdownPlugin).markdown.serialize().trim()).toBe(written)
   })
 
   it('still finds a node that is there and nothing where there is none', () => {
