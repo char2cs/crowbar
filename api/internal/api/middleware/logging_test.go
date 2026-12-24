@@ -6,7 +6,10 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
@@ -15,7 +18,7 @@ import (
 func TestLogger_PassesThrough(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Use(Logger())
+	r.Use(Logger(""))
 	r.GET("/health", func(c *gin.Context) {
 		c.Status(http.StatusOK)
 	})
@@ -29,7 +32,7 @@ func TestLogger_PassesThrough(t *testing.T) {
 func TestLogger_SkipsWebsocketRoutes(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Use(Logger())
+	r.Use(Logger(""))
 	r.GET("/v0/projects/:id/files/ws", func(c *gin.Context) { c.Status(http.StatusOK) })
 	r.GET("/v0/projects/:id/git/status", func(c *gin.Context) { c.Status(http.StatusOK) })
 
@@ -50,7 +53,7 @@ func TestLogger_SkipsWebsocketRoutes(t *testing.T) {
 func TestLogger_SkipsWebsocketUpgrades(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Use(Logger())
+	r.Use(Logger(""))
 	r.GET("/v0/console/logs", func(c *gin.Context) { c.Status(http.StatusOK) })
 
 	buf := captureSlog(t)
@@ -73,7 +76,7 @@ func captureSlog(t *testing.T) *bytes.Buffer {
 func TestLogger_LevelFollowsOutcome(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Use(Logger())
+	r.Use(Logger(""))
 	r.GET("/ok", func(c *gin.Context) { c.Status(http.StatusOK) })
 	r.GET("/boom", func(c *gin.Context) { c.Status(http.StatusInternalServerError) })
 
@@ -89,7 +92,7 @@ func TestLogger_LevelFollowsOutcome(t *testing.T) {
 func TestLogger_AClientThatLeftIsNotAFailure(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Use(Logger())
+	r.Use(Logger(""))
 	ctx, cancel := context.WithCancel(t.Context())
 	r.GET("/gone", func(c *gin.Context) {
 		cancel()
@@ -100,4 +103,34 @@ func TestLogger_AClientThatLeftIsNotAFailure(t *testing.T) {
 	r.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(ctx, http.MethodGet, "/gone", nil))
 	assert.NotContains(t, buf.String(), "level=ERROR")
 	assert.Contains(t, buf.String(), "client went away")
+}
+
+func TestLogger_DoesNotCallAHeldOpenRouteSlow(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	tests := []struct {
+		name  string
+		route string
+		warns bool
+	}{
+		{"the held open route", "/hooks/:event", false},
+		{"any other route", "/status", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				r := gin.New()
+				r.Use(Logger("/hooks/:event"))
+				r.POST(tt.route, func(c *gin.Context) {
+					time.Sleep(slowRequest)
+					c.Status(http.StatusOK)
+				})
+				buf := captureSlog(t)
+				req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, tt.route, nil)
+
+				r.ServeHTTP(httptest.NewRecorder(), req)
+
+				assert.Equal(t, tt.warns, strings.Contains(buf.String(), "http: slow request"))
+			})
+		})
+	}
 }
