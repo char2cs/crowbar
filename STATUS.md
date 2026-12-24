@@ -1,5 +1,14 @@
-FINISHED b13e62ea66
-2026-12-24 21:51 UTC
+WORKING preparing the clean 2h run; waiting for COMMIT
+2026-12-24 21:53 UTC
+## The failed reconnect (21:53 note)
+Not the engine, as far as the code shows: a harness race at the end of the load window, widened by a busy machine.
+- Go's net dialer returns "i/o timeout" without ever calling connect when the context deadline has already passed (src/net/dial.go, partialDeadline in dialSerial). The only deadline on that dial is the load window's.
+- load.go records a cycle error whenever ctx.Err() == nil; ctx.Err() can still be nil for a moment after the deadline, until the context's timer fires.
+- A full accept backlog on a unix socket gives "resource temporarily unavailable" at once, not a timeout (backlog is somaxconn, 4096).
+- The .hooks socket is a testhooks-only fault proxy (cmd/crowbar/serve/internal/hook/internal/proxy) in front of the engine socket.
+Not proven: the report does not give the time of the failure. A second one with a kept log would show it. No code changed.
+
+## Results so far (previous first line: FINISHED b13e62ea66)
 Verdict: no memory leak. Live heap, net of open terminals, is flat for 2 h and 273,030 operations. The endurance gate missed on RSS (2,164 KiB grown in hour 2, 1,024 allowed) and on one goroutine sample; figures below. No code changed.
 
 ## 2 h run on ext-join c9ed74281d (100ms, 19:50-21:50 UTC)
