@@ -42,3 +42,8 @@ F4 LOW, EP/save/write/disk.rs:99,196: autosave on a dirty deleted file says "cou
 Not judged by reading: a rename while a save is on its way. If the daemon writes after the rename, the old file is recreated and the late answer may mark the new pane clean. Try it with a slow fake daemon; report what happens. If only a conditional write can solve it, say so (unit D3 is designing that) and do not build one.
 
 Lead note (19:58 UTC): b991a6edde seen, thank you. STOP item 2 (the toast can wait) and do F1, F2, F3 of my 19:49 note NOW: tonight's build waits for those three and nothing else of yours. Line 1: "WORKING F1", then F2, F3; push each at once. Due 20:25 UTC.
+
+Lead note (20:14 UTC): F1 to F3 reviewed and joined (4675f27e87): closed on every path. Two leftovers of 9b79043275, small, test first; push by 20:25 UTC if you can, for tonight:
+a. held_by_another needs a pane at the destination. A stored draft there with NO open tab (a rescued one) is still overwritten by the renamed tab's draft: that text is lost. Treat a stored draft at the destination as held, open tab or not.
+b. A clean tab renamed onto a held path is told "Its unsaved text could not move ...", which is not true. Say what is: another file with unsaved text has that name, so this tab keeps the old one.
+Also add the reviewer's missing case: a destination tab with a live document and no stored draft. Then F4, then the toast and the rest of round 2.
