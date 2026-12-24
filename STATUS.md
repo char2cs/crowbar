@@ -1,13 +1,13 @@
-WORKING testing faults 1, 3, 5 together on the merge with ext-join; fault 6 in a second worktree
-2026-12-24 21:22 UTC
+WORKING seeing faults 1, 3, 4, 5 in the real app; fault 6 to be verified next (ddd16f475 pushed)
+2026-12-24 21:27 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
-| 1 new-thread text lost | composers are not saved and each got a random draft id, so stored text was orphaned | committed, not pushed | draft_reads.rs, draft-thread.test.ts | - | web tests pass; Rust tests running |
+| 1 new-thread text lost | composers are not saved and each got a random draft id, so stored text was orphaned | ddd16f475 branch (pushed) | draft_reads.rs, draft-thread.test.ts | not yet | pushed; tests pass |
 | 2 queued messages stop on tab close | queue is memory of the chat page | - | - | - | design below, owner decides |
-| 3 browser new window / address bar | no new-window handler; address only from page loads | committed, not pushed | browsing.rs | - | Rust tests running; macOS pushState: see note |
-| 4 divider position lost | chat_share was #[serde(skip)] | f39988056 | two tests in layout pane_group.rs | not yet | pushed; layout tests pass |
-| 5 Ctrl+B / Ctrl+N | Ctrl+B stays as macOS (lead). Sidebar toggle unlisted; Ctrl+N reopened the menu already open | committed, not pushed | keybindings.rs, ide_menu.rs | - | Rust tests running |
+| 3 browser new window / address bar | no new-window handler; address only from page loads | pushed | browsing.rs, page_reports.rs | not yet | pushed; tests pass; macOS pushState: see note |
+| 4 divider position lost | chat_share was #[serde(skip)] | pushed | pane_group.rs | not yet | pushed; tests pass |
+| 5 Ctrl+B / Ctrl+N | Ctrl+B stays as macOS (lead). Sidebar toggle unlisted; Ctrl+N reopened the menu already open | pushed | keybindings.rs, ide_menu.rs | not yet | pushed; tests pass |
 | 6 UI font size | fixed pixel sizes in the native shell | - | - | - | being written in a second worktree |
 
 ## Fault 2 design (A, the engine owns the queue) - for the owner to decide, nothing built
