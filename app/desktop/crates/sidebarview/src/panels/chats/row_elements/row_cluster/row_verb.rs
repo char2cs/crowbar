@@ -18,15 +18,20 @@ impl RowVerb {
             return Vec::new();
         }
         let before = [is_repo_menu_row(row).then_some(Self::RepoMenu)];
-        let after = [
-            is_removable(row).then_some(Self::Remove),
-            is_threadable(row).then_some(Self::Thread),
-        ];
+        let after = [Self::removal_of(row), Self::thread_of(row)];
         Hover::compose(
             before.into_iter().flatten().collect(),
             &row.actions,
             after.into_iter().flatten().collect(),
         )
+    }
+
+    pub(crate) fn removal_of(row: &Row) -> Option<Self> {
+        (!row.greyed && is_removable(row)).then_some(Self::Remove)
+    }
+
+    pub(crate) fn thread_of(row: &Row) -> Option<Self> {
+        (!row.greyed && is_threadable(row)).then_some(Self::Thread)
     }
 
     pub(crate) fn icon(self) -> IconName {

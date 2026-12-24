@@ -2,9 +2,11 @@ use sidebar::{Command, Intent, MenuContext, MoveTarget, OperationId, Question, R
 
 use crate::chrome::MenuEntry;
 use crate::panels::chats::menu::extension_items;
-use crate::panels::chats::row_elements::owner_discards_failure;
+use crate::panels::chats::row_elements::{RowVerb, owner_discards_failure};
 
 const RENAME: &str = "Rename";
+const NEW_THREAD: &str = "New thread";
+const REMOVE: &str = "Remove";
 
 pub(crate) fn row_menu(
     row: &Row,
@@ -19,7 +21,9 @@ pub(crate) fn row_menu(
     let core = rename_entry(row)
         .into_iter()
         .chain(folder_entry(row))
+        .chain(RowVerb::thread_of(row).and_then(|verb| verb_entry(row, verb, NEW_THREAD)))
         .chain(move_entries(row, context))
+        .chain(RowVerb::removal_of(row).and_then(|verb| verb_entry(row, verb, REMOVE)))
         .collect();
     extension_items::compose(core, row)
 }
@@ -30,7 +34,16 @@ fn cancel_entry(operation: OperationId) -> MenuEntry {
 }
 
 fn remove_entry(row: &Row) -> MenuEntry {
-    MenuEntry::action("Remove", Intent::RequestRemoval(row.id.clone()))
+    MenuEntry::action(REMOVE, Intent::RequestRemoval(row.id.clone()))
+}
+
+fn verb_entry(
+    row: &Row,
+    verb: RowVerb,
+    label: &str,
+) -> Option<MenuEntry> {
+    let intent = verb.intent(row)?;
+    Some(MenuEntry::action(label, intent))
 }
 
 fn rename_entry(row: &Row) -> Option<MenuEntry> {
@@ -309,8 +322,10 @@ mod tests {
             &[
                 "Rename",
                 "New folder",
+                "New thread",
                 "---",
                 "Kill agent",
+                "Remove",
                 "---",
                 "Lock",
                 "More",
@@ -319,29 +334,54 @@ mod tests {
         (
             "a row with a lead badge offers no rename",
             lead_badged_chat,
-            &["New folder"],
+            &["New folder", "New thread", "Remove"],
         ),
         (
             "chats offer move in order",
             chat,
-            &["Rename", "New folder", "Move to…"],
+            &["Rename", "New folder", "New thread", "Move to…", "Remove"],
         ),
         (
             "a running agent can be killed",
             running_chat,
-            &["Rename", "New folder", "---", "Kill agent"],
+            &[
+                "Rename",
+                "New folder",
+                "New thread",
+                "---",
+                "Kill agent",
+                "Remove",
+            ],
         ),
         (
             "cancel move comes before the kill, which sits apart",
             running_moving_chat,
-            &["Rename", "New folder", "Cancel move", "---", "Kill agent"],
+            &[
+                "Rename",
+                "New folder",
+                "New thread",
+                "Cancel move",
+                "---",
+                "Kill agent",
+                "Remove",
+            ],
         ),
         (
             "a pending move offers cancel",
             moving_chat,
-            &["Rename", "New folder", "Cancel move"],
+            &[
+                "Rename",
+                "New folder",
+                "New thread",
+                "Cancel move",
+                "Remove",
+            ],
         ),
-        ("a lead badge removes rename", lead_badged, &["New folder"]),
+        (
+            "a lead badge removes rename",
+            lead_badged,
+            &["New folder", "New thread", "Remove"],
+        ),
         (
             "an off extension's folder offers no new folder",
             owner_off,
@@ -355,7 +395,7 @@ mod tests {
         (
             "a user folder inside an off one offers no new folder",
             user_folder_of_off,
-            &["Rename"],
+            &["Rename", "New thread", "Remove"],
         ),
         (
             "core never offers delete on an owned folder",
@@ -502,7 +542,7 @@ mod tests {
         let entries = row_menu(&row, &context);
         let MenuEntry::Submenu {
             entries: targets, ..
-        } = &entries[2]
+        } = &entries[3]
         else {
             panic!("move to is a submenu");
         };
