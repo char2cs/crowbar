@@ -1,5 +1,5 @@
 use gpui::{App, Context, Entity, Rgba};
-use gradient::{Backing, Conditions, Rgb, Scheme, SidebarSide, SpaceTheme, Tint};
+use gradient::{Backing, Conditions, Fill, Rgb, Scheme, SidebarSide, SpaceTheme, Tint};
 use sidebar::DockSide;
 use store::{SettingsAdapter, StoredTheme};
 use themepicker::ThemePicker;
@@ -56,6 +56,17 @@ fn solved(
     tint_of(&Tint::of(theme, conditions))
 }
 
+fn ground_of(
+    theme: &SpaceTheme,
+    conditions: Conditions,
+) -> Rgba {
+    let blank = theme.color_count() == 0 && conditions.backing() == Backing::Opaque;
+    match gradient::fill(theme, conditions) {
+        Fill::Solid(drawn) if blank => color_of(drawn),
+        Fill::Solid(_) | Fill::Blend { .. } => rgba_of(Tint::of(theme, conditions).solid()),
+    }
+}
+
 fn channels_of(color: Rgba) -> gradient::Rgba {
     let channels = [color.r, color.g, color.b].map(|channel| f64::from(channel) * BYTE);
     gradient::Rgba::new(channels, f64::from(color.a))
@@ -105,8 +116,7 @@ impl ShellView {
             self.state.set_theme(themed);
         }
         let blend = source.blend();
-        let ground = gradient::behind_sidebar(&space, conditions);
-        self.state.set_sidebar_ground(ground);
+        self.state.set_sidebar_ground(ground_of(&space, conditions));
         self.theme_memory.applied = Some((source, themed, conditions));
         self.backdrop.update(cx, |backdrop, cx| match blend {
             Some((ends, progress)) => {
@@ -294,6 +304,22 @@ mod tests {
             });
         let drawn = painted.next_back().expect("a painted view");
         assert_eq!((drawn.red, drawn.green, drawn.blue), (233, 233, 233));
+    }
+
+    #[test]
+    fn a_page_in_the_sidebar_stands_on_the_blank_window_or_on_the_tint_s_solid() {
+        let blank = [(Scheme::Light, 233.0), (Scheme::Dark, 19.0)];
+        for (scheme, shade) in blank {
+            let opaque = Conditions::new(scheme, Backing::Opaque);
+            let translucent = Conditions::new(scheme, Backing::Translucent);
+            let plain = SpaceTheme::default();
+            let drawn = color_of(gradient::Rgba::new([shade; 3], 1.0));
+            assert_eq!(ground_of(&plain, opaque), drawn, "{scheme:?}");
+            for (theme, conditions) in [(plain, translucent), (preset_theme(0), opaque)] {
+                let solid = rgba_of(Tint::of(&theme, conditions).solid());
+                assert_eq!(ground_of(&theme, conditions), solid, "{conditions:?}");
+            }
+        }
     }
 
     #[test]

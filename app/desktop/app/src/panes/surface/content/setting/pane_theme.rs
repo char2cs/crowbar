@@ -69,8 +69,12 @@ pub(crate) fn color_scheme(theme: Theme) -> webview::ColorScheme {
 }
 
 pub(crate) fn surface_color(theme: Theme) -> webview::Color {
-    let rgba = gpui::Rgba::from(theme.palette(Surface::Window).pane_background());
-    let [red, green, blue, alpha] = u32::from(rgba).to_be_bytes();
+    let background = theme.palette(Surface::Window).pane_background();
+    page_color(gpui::Rgba::from(background))
+}
+
+pub(crate) fn page_color(color: gpui::Rgba) -> webview::Color {
+    let [red, green, blue, alpha] = u32::from(color).to_be_bytes();
     webview::Color {
         red,
         green,

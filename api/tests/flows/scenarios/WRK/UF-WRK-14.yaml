@@ -1,5 +1,5 @@
 id: UF-WRK-14
-surfaces: [shell, api]
+surfaces: [shell]
 variants: [steady]
 given:
   - space: main

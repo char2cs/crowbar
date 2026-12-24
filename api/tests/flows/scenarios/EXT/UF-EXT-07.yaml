@@ -1,5 +1,5 @@
 id: UF-EXT-07
-surfaces: [shell, api]
+surfaces: [shell]
 variants: [steady, ext-off]
 given:
   - space: main

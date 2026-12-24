@@ -1,5 +1,5 @@
 id: UF-WIN-03
-surfaces: [shell, api]
+surfaces: [shell]
 variants: [steady, shell-restart]
 given:
   - space: main

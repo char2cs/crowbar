@@ -1,5 +1,5 @@
 id: UF-TRE-10
-surfaces: [api, shell]
+surfaces: [shell]
 variants: [steady, shell-restart]
 given:
   - provider: claude-echo

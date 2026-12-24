@@ -9,7 +9,7 @@ pub use color::color_dot::{ColorDot, DotKind, DotSet, Point};
 pub use color::dot_color::dot_color;
 pub use color::harmony::Harmony;
 pub use color::rgb::{Rgb, Rgba, contrast_ratio, mix_linear, mix_oklab, readable_on_white, titles};
-pub use color::tint::{Tint, behind_sidebar};
+pub use color::tint::Tint;
 pub use gradient::fill;
 pub use paint::backdrop::{Backing, Conditions, Fill, Raster, Scheme, SidebarSide, Strength};
 pub use paint::texture::{Error, Texture, TextureKind, Tile, Turn};

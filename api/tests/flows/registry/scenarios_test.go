@@ -1,9 +1,12 @@
 package registry_test
 
 import (
+	"os"
+	"slices"
 	"testing"
 	"testing/fstest"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/daemon"
@@ -65,4 +68,13 @@ then:
 	require.NoError(t, err)
 	resolved := loaded["UF-THR-03"].ForVariant(condition.VariantSteady, daemon.V0)
 	require.Equal(t, 201, resolved.When[0].Post.Expect["status"])
+}
+
+func TestShippedScenariosCheckEverySurfaceTheyList(t *testing.T) {
+	loaded, err := registry.LoadScenarios(os.DirFS("../scenarios"))
+	require.NoError(t, err)
+	for id, declared := range loaded {
+		unchecked := slices.DeleteFunc(slices.Clone(declared.Surfaces), declared.ChecksOn)
+		assert.Empty(t, unchecked, id)
+	}
 }
