@@ -1,4 +1,4 @@
-WORKING hunt findings: blank review, squash merge, dark pill
+QUESTION fault 13: may I add a stored fork point (as develop keeps after a merge)? It needs changes in extensions/git/internal/{change,status,decorate,app}, outside my folders. Without an answer it stays open; other work goes on.
 updated 2026-12-24T17:01Z
 Area: changes, review, commit, stash, merge, push (git extension pages).
 | # | Sev | What a user sees | Cause | State |
@@ -17,5 +17,5 @@ Area: changes, review, commit, stash, merge, push (git extension pages).
 | 10 | S1 | A failed commit throws away the message and re-ticks excluded files | draft cleared before the job ran | fixed 4d8ddb2a0 |
 | 11 | S2 | Clicking a panel file in a folder or with space/accent does not jump to it | pane params only allow word characters; path now encoded by the page | fixed, seen in app |
 | 12 | S2 | Review bodies can go blank after the branch changes while open | to be diagnosed | open |
-| 13 | S2 | After squash and merge the card still offers the same merge | parent tip of the squash is not recorded | open |
+| 13 | S2 | After squash and merge the card still lists the files and offers the same merge; a second click does nothing | base is merge-base(parent, child), which a squash does not move; develop stores the parent tip as the new fork point. MergeResult.ParentTip is returned and unused | open, see question |
 | 14 | S3 | Branch pill stays white in dark mode; conflict note stays after conflict is gone; commit errors show raw prefixes | various | open |
