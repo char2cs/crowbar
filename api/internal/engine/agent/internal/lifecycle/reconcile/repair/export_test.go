@@ -64,6 +64,11 @@ func (s FakeSweep) OpenChats(
 	return s.Open, s.Err
 }
 
+func (FakeSweep) Release(
+	string,
+) {
+}
+
 func (s FakeSweep) CompactingChats(
 	_ context.Context,
 ) (

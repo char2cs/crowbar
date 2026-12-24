@@ -3,6 +3,7 @@ package agent_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -106,6 +107,24 @@ func TestFeedSnapshot_RefusesAThreadAfterItIsDeleted(t *testing.T) {
 
 	_, err = w.agent.Feed.Snapshot(t.Context(), "t1")
 	require.Error(t, err)
+}
+
+func TestThreadEditorDelete_ReleasesTheLedgersHoldOnEveryDeletedThread(t *testing.T) {
+	w := newWorld(t)
+	for i := range 20 {
+		id := fmt.Sprintf("t%d", i)
+		w.create(t, id)
+		_, err := w.agent.Feed.Snapshot(t.Context(), id)
+		require.NoError(t, err)
+
+		_, err = w.agent.ThreadEditor.Delete(t.Context(), id)
+		require.NoError(t, err)
+	}
+
+	w.ledger.mu.Lock()
+	defer w.ledger.mu.Unlock()
+	assert.Len(t, w.ledger.released, 20)
+	assert.Contains(t, w.ledger.released, "t19")
 }
 
 func TestFeedSubscribe_ReceivesARowFrameAfterATranscriptWrite(t *testing.T) {

@@ -174,6 +174,7 @@ type fakeLedger struct {
 
 	subscribers []func(string, []modelledger.Row, modelledger.State)
 	beforeState func()
+	released    []string
 }
 
 func (l *fakeLedger) Do(
@@ -1135,6 +1136,14 @@ func (fakeLedgerSweep) Forget(
 	string,
 ) error {
 	return nil
+}
+
+func (s fakeLedgerSweep) Release(
+	id string,
+) {
+	s.ledger.mu.Lock()
+	defer s.ledger.mu.Unlock()
+	s.ledger.released = append(s.ledger.released, id)
 }
 
 type fakeLedgerWindow struct{}

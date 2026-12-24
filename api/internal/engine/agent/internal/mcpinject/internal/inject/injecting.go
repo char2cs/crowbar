@@ -129,6 +129,13 @@ func (i *injecting) VerifyRelay(
 	return i.relayTokens.Verify(credential, serverName)
 }
 
+func (i *injecting) Retire(
+	runnerID string,
+) {
+	i.runnerTokens.Retire(runnerID)
+	i.relayTokens.Retire(runnerID)
+}
+
 func (i *injecting) Release(
 	runnerID string,
 	tmpDir string,
@@ -173,11 +180,12 @@ func (i *injecting) MintRunnerToken(
 
 func (i *injecting) MintRelayToken(
 	relayID string,
+	runnerID string,
 ) (
 	credential string,
 	err error,
 ) {
-	return i.relayTokens.Issue(relayID, relayID, nil)
+	return i.relayTokens.Issue(relayID, runnerID, nil)
 }
 
 func serverURL(

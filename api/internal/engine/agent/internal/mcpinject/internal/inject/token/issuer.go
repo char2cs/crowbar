@@ -17,6 +17,9 @@ type Issuer interface {
 		string,
 		error,
 	)
+	Retire(
+		owner string,
+	)
 	RevokeOwner(
 		owner string,
 	)

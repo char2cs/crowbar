@@ -1,14 +1,17 @@
 package ledger
 
 func (s *Store) WriterIdle(chatID string) bool {
-	w := s.chat(chatID)
-	if !w.mu.TryLock() {
+	w, release := s.chats.Acquire(chatID)
+	defer release()
+	if !w.TryLock() {
 		return false
 	}
-	w.mu.Unlock()
+	w.Unlock()
 	return true
 }
 
 func (s *Store) HoldsState(chatID string) bool {
-	return s.chat(chatID).state != nil
+	w, release := s.chats.Acquire(chatID)
+	defer release()
+	return w.State != nil
 }

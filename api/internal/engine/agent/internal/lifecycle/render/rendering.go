@@ -54,7 +54,7 @@ func (r *rendering) Render(
 		RunnerToken:     r.tokens.MintRunner(in.RunnerID),
 		RelayID:         in.RelayID,
 		RelayDir:        r.paths.RelayDir(r.cfg.Home, threadID),
-		RelayToken:      r.relayToken(in.RelayID),
+		RelayToken:      r.relayToken(in.RelayID, in.RunnerID),
 		HookBase:        r.hookBase(),
 		Provider:        in.ProviderID,
 		ProjectID:       in.Record.SpaceID,
@@ -75,11 +75,12 @@ func (r *rendering) Render(
 
 func (r *rendering) relayToken(
 	relayID string,
+	runnerID string,
 ) string {
 	if relayID == "" {
 		return ""
 	}
-	return r.tokens.MintRelay(relayID)
+	return r.tokens.MintRelay(relayID, runnerID)
 }
 
 func (r *rendering) hookBase() string {

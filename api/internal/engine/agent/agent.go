@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/relocation"
@@ -67,6 +70,7 @@ func New(
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
 	records.Subscribe(stage.Snapshot.Changes.Changed)
+	records.Subscribe(releaseForgotten(ports.LedgerSweep))
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	stage.Termwait.Run(background)
 	ports.LedgerFeed.Subscribe(recovery.NewLedgerSubscriber(
@@ -81,4 +85,17 @@ func New(
 	built := newServices(ports, stage, parked)
 	built.Lifecycle = &lifecycle{stage: stage, providers: built.Providers, warmStop: func() {}, stop: stop}
 	return built, nil
+}
+
+func releaseForgotten(
+	sweep ledgerport.Sweep,
+) func(context.Context, modelrecord.Change) {
+	return func(
+		_ context.Context,
+		change modelrecord.Change,
+	) {
+		if change.Forgotten {
+			sweep.Release(change.ThreadID)
+		}
+	}
 }

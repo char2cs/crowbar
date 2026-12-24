@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/adapter/store/ledger/internal/chat"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/ledger/internal/index"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/ledger/internal/retention"
 
@@ -13,6 +14,8 @@ import (
 )
 
 const FileName = "chat_ledger.db"
+
+const idleChats = 64
 
 type Store struct {
 	*writer
@@ -37,7 +40,7 @@ func Open(
 	}
 	reads := &reader{db: db}
 	s = &Store{
-		writer:     &writer{db: db, clock: clock, reads: reads, writers: map[string]*chatWriter{}},
+		writer:     &writer{db: db, clock: clock, reads: reads, chats: chat.NewTable(idleChats)},
 		reader:     reads,
 		Relay:      index.NewRelay(db),
 		Deadletter: retention.NewDeadletter(db, clock),
