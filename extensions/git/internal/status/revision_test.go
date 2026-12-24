@@ -250,3 +250,15 @@ func TestConflictsPropagatesSpawnFailures(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestAGitWithoutMergeTreeNamesNoConflict(t *testing.T) {
+	old := status.NewScriptedGit(map[string]cli.Result{
+		"merge-tree --write-tree main HEAD": {ExitCode: 129, Stderr: "usage: git merge-tree"},
+	})
+
+	got, err := status.New(old).Conflicts("/repo", "main")
+
+	if err != nil || got {
+		t.Fatalf("conflicts = %v, %v; want none", got, err)
+	}
+}

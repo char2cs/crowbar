@@ -4,6 +4,7 @@ import (
 	"errors"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
@@ -109,6 +110,7 @@ type mergeCase struct {
 	Outcome plan.Outcome
 	want    plan.Strategy
 	Note    string
+	Refusal string
 }
 
 func (tc mergeCase) run(t *testing.T) {
@@ -121,7 +123,7 @@ func (tc mergeCase) run(t *testing.T) {
 	if err != nil {
 		t.Fatalf("merge: %v", err)
 	}
-	want := combine.MergeResult{ConflictsPending: tc.Outcome.ConflictsPending, ParentTip: tc.Outcome.ParentTip}
+	want := combine.MergeResult{ConflictsPending: tc.Outcome.ConflictsPending, ParentTip: tc.Outcome.ParentTip, Refusal: tc.Refusal}
 	if result != want {
 		t.Fatalf("result = %+v, want %+v", result, want)
 	}
@@ -173,6 +175,7 @@ func TestMerge(t *testing.T) {
 			Outcome: plan.Outcome{ConflictsPending: true},
 			want:    plan.StrategySquash,
 			Note:    "conflicts pending",
+			Refusal: "feat/a could not be merged into main: conflicts in 0 files. Nothing was changed.",
 		},
 	}
 	for _, tc := range cases {
@@ -261,6 +264,8 @@ type mergeActionCase struct {
 	call     invocation.Call
 	values   string
 	conflict bool
+	standing bool
+	refusal  string
 	reply    string
 	Kind     problem.ErrorKind
 	Chosen   plan.Strategy
@@ -268,10 +273,16 @@ type mergeActionCase struct {
 
 func (tc mergeActionCase) run(t *testing.T) {
 	w := integration.NewWorld()
-	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict})
+	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict, ConflictFiles: 2})
+	if tc.standing {
+		w.Clash("/w/c", "main")
+	}
 	result, err := integration.Invoke(t, w, "git.merge", tc.call, tc.values)
 	if tc.Kind != "" {
 		integration.RequireKind(t, err, tc.Kind)
+		if !strings.HasSuffix(err.Error(), tc.refusal) {
+			t.Fatalf("err = %q, want %q", err, tc.refusal)
+		}
 		return
 	}
 	if err != nil {
@@ -299,8 +310,17 @@ func TestMergeAction(t *testing.T) {
 			call:     invocation.Call{FolderKey: integration.CKey, OwnedFolder: integration.CKey},
 			values:   `{"workspace":"f1","strategy":"rebase"}`,
 			conflict: true,
+			standing: true,
 			reply:    `{"conflictsPending":true}`,
 			Chosen:   plan.StrategyRebase,
+		},
+		{
+			name:     "a rebase conflict the two tips do not show",
+			call:     invocation.Call{FolderKey: integration.CKey, OwnedFolder: integration.CKey},
+			values:   `{"workspace":"f1","strategy":"rebase"}`,
+			conflict: true,
+			Kind:     problem.KindRefused,
+			refusal:  "feat/c could not be rebased onto main: conflicts in 2 files. Nothing was changed.",
 		},
 		{name: "a row with no parent", call: invocation.Call{FolderKey: integration.RepoKey}, values: `{"workspace":"f1"}`, Kind: problem.KindRefused},
 		{name: "malformed values", call: invocation.Call{FolderKey: integration.CKey}, values: `{`, Kind: problem.KindInvalid},

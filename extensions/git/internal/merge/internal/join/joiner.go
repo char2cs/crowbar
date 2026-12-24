@@ -25,8 +25,9 @@ func (m joiner) Merge(req plan.Request) (
 ) {
 	err = m.apply(req)
 	if errors.Is(err, fault.ErrConflict) {
+		files := m.conflicting(req)
 		m.abortConflict(req)
-		return plan.Outcome{ConflictsPending: true}, nil
+		return plan.Outcome{ConflictsPending: true, ConflictFiles: files}, nil
 	}
 	if err != nil {
 		return plan.Outcome{}, fmt.Errorf("merge: run: %w", err)
@@ -49,11 +50,24 @@ func (m joiner) apply(req plan.Request) error {
 	return m.mergeCommit(req.ParentPath, req.ChildBranch)
 }
 
-func (m joiner) abortConflict(req plan.Request) {
-	dir := req.ParentPath
-	if req.Strategy == plan.StrategyRebase {
-		dir = req.ChildPath
+func (m joiner) conflicting(req plan.Request) int {
+	result, err := m.session.Run(conflictDir(req), "diff", "--name-only", "--diff-filter=U", "-z")
+	if err != nil {
+		m.logger.Warn("merge: count conflicting files (continuing): " + err.Error())
+		return 0
 	}
+	return strings.Count(result.Stdout, "\x00")
+}
+
+func conflictDir(req plan.Request) string {
+	if req.Strategy == plan.StrategyRebase {
+		return req.ChildPath
+	}
+	return req.ParentPath
+}
+
+func (m joiner) abortConflict(req plan.Request) {
+	dir := conflictDir(req)
 	if err := m.session.Abort(dir); err != nil {
 		m.logger.Warn("merge: abort after conflict failed; worktree may be stuck: " + dir + ": " + err.Error())
 	}
