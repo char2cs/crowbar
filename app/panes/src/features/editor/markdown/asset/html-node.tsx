@@ -36,7 +36,8 @@ function routeAnchorClicks(el: HTMLElement, linkWorkspace: string | null): () =>
 }
 
 function HtmlElement(props: PlateElementProps) {
-  const { html: raw = '', inline } = props.element as unknown as { html?: string; inline?: boolean }
+  const element = props.element as unknown as { html?: string; inline?: boolean; preview?: string }
+  const { inline, preview: raw = element.html ?? '' } = element
   const Box = inline ? 'span' : 'div'
   const clean = DOMPurify.sanitize(raw, HTML_BLOCK_POLICY)
 
