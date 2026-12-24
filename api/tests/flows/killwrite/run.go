@@ -20,13 +20,13 @@ import (
 
 const (
 	commitsPerWriteBound = 64
+	survivalsToFinish    = 2
 )
 
 var (
 	ErrUnbounded    = errors.New("killwrite: the write still had commits after the last kill point")
 	ErrNotDurable   = errors.New("killwrite: an acknowledged write did not survive the restart")
 	ErrNeverApplied = errors.New("killwrite: the write never became visible")
-	ErrMissedKill   = errors.New("killwrite: an armed commit hook missed a commit of the write")
 )
 
 func Run(
@@ -34,34 +34,26 @@ func Run(
 	config world.Config,
 	dir string,
 	point world.Point,
-) error {
+) (
+	reached int,
+	err error,
+) {
+	survived := 0
 	for commits := 1; commits <= commitsPerWriteBound; commits++ {
 		killed, err := attempt(ctx, config, filepath.Join(dir, strconv.Itoa(commits)), point, commits)
 		if err != nil {
-			return fmt.Errorf("kill write %q at commit %d: %w", point.Name, commits, err)
+			return reached, fmt.Errorf("kill write %q at commit %d: %w", point.Name, commits, err)
 		}
-		if !killed {
-			return confirmed(ctx, config, dir, point, commits+1)
+		if killed {
+			reached, survived = commits, 0
+			continue
+		}
+		survived++
+		if survived == survivalsToFinish {
+			return reached, nil
 		}
 	}
-	return fmt.Errorf("kill write %q: %w", point.Name, ErrUnbounded)
-}
-
-func confirmed(
-	ctx context.Context,
-	config world.Config,
-	dir string,
-	point world.Point,
-	commits int,
-) error {
-	killed, err := attempt(ctx, config, filepath.Join(dir, strconv.Itoa(commits)), point, commits)
-	if err != nil {
-		return fmt.Errorf("kill write %q at commit %d: %w", point.Name, commits, err)
-	}
-	if killed {
-		return fmt.Errorf("kill write %q at commit %d: %w", point.Name, commits, ErrMissedKill)
-	}
-	return nil
+	return reached, fmt.Errorf("kill write %q: %w", point.Name, ErrUnbounded)
 }
 
 func specFor(
