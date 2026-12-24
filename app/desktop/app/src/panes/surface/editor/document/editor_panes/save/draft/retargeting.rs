@@ -8,6 +8,12 @@ use store::FileMove;
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
 
 const PATH: &str = "path";
+const NAME_TAKEN: &str =
+    "Another file with unsaved text has that name, so this tab keeps the old one.";
+const TEXT_STUCK: &str =
+    "Its unsaved text could not move to the new name, so this tab keeps the old one.";
+
+type Kept = (PaneId, &'static str);
 
 impl EditorPanes {
     pub(crate) fn retarget(
@@ -15,24 +21,27 @@ impl EditorPanes {
         layout: &Layout,
         moved: &FileMove,
         cx: &App,
-    ) -> (Vec<Command>, Vec<PaneId>) {
+    ) -> (Vec<Command>, Vec<Kept>) {
         let Some(workspace) = (self.chats.workspaces)(&moved.thread) else {
             return Default::default();
         };
         let inside = self.moved_panes(&workspace, (&moved.from, &moved.to));
-        let followed = inside.into_iter().map(|(pane, path)| {
+        let judged = inside.into_iter().map(|(pane, path)| {
+            let held = self.held_at(&pane, (&workspace, &path), cx);
+            (pane, path, held)
+        });
+        let (occupied, free): (Vec<_>, Vec<_>) = judged.partition(|(_, _, held)| *held);
+        let followed = free.into_iter().map(|(pane, path, _)| {
             let took = self.follow_file(&pane, (&workspace, &path), cx);
             let command = took.then(|| repointed(layout, pane.clone(), path));
             (pane, command.flatten())
         });
-        let (taken, kept): (Vec<_>, Vec<_>) = followed.partition(|(_, command)| command.is_some());
-        (
-            taken
-                .into_iter()
-                .filter_map(|(_, command)| command)
-                .collect(),
-            kept.into_iter().map(|(pane, _)| pane).collect(),
-        )
+        let (taken, unwritten): (Vec<_>, Vec<_>) =
+            followed.partition(|(_, command)| command.is_some());
+        let occupied = occupied.into_iter().map(|(pane, _, _)| (pane, NAME_TAKEN));
+        let unwritten = unwritten.into_iter().map(|(pane, _)| (pane, TEXT_STUCK));
+        let commands = taken.into_iter().filter_map(|(_, command)| command);
+        (commands.collect(), occupied.chain(unwritten).collect())
     }
 
     fn follow_file(
@@ -41,9 +50,6 @@ impl EditorPanes {
         (workspace, path): (&str, &str),
         cx: &App,
     ) -> bool {
-        if self.held_by_another(pane, (workspace, path), cx) {
-            return false;
-        }
         if let Err(error) = self.move_draft(pane, (workspace, path), cx) {
             tracing::warn!(%error, %pane, "a draft did not follow its file");
             return false;
@@ -51,19 +57,21 @@ impl EditorPanes {
         true
     }
 
-    fn held_by_another(
+    fn held_at(
         &self,
         pane: &PaneId,
         (workspace, path): (&str, &str),
         cx: &App,
     ) -> bool {
         let uri = editor::workspace_uri(workspace, path);
-        let drafted = self.drafts.borrow().get(&uri).is_some();
+        if self.drafts.borrow().get(&uri).is_some() {
+            return true;
+        }
         let there = self.moved_panes(workspace, (path, path));
         let panes = self.panes.borrow();
         there.iter().any(|(other, _)| {
             let holds = panes.get(other).and_then(|followed| followed.document(cx));
-            other != pane && (drafted || holds.is_some())
+            other != pane && holds.is_some()
         })
     }
 
@@ -134,7 +142,7 @@ mod tests {
 
     use super::*;
     use crate::panes::surface::editor::document::editor_panes::tests::{
-        PANE, PATH as FILE, TEXT, layout_in, typed_and_kept, with_pane,
+        PANE, PATH as FILE, TEXT, layout_in, panes_over, typed_and_kept, with_pane,
     };
     use crate::system::test_support::{FakeDocuments, memory_drafts};
 
@@ -209,13 +217,69 @@ mod tests {
         panes.follow(&layout, None);
         let (commands, kept) = cx.update(|cx| panes.retarget(&layout, &moving("b.ts"), cx));
         assert!(commands.is_empty(), "{commands:?}");
-        assert_eq!(kept, [PaneId::new(PANE).unwrap()]);
+        assert_eq!(kept, [(PaneId::new(PANE).unwrap(), NAME_TAKEN)]);
         let drafts = memory_drafts(&documents.drafts());
         assert_eq!(
             drafts.get(&other).map(|draft| draft.text.as_str()),
             Some("theirs")
         );
         assert!(drafts.get(&editor::workspace_uri("w1", FILE)).is_some());
+    }
+
+    #[gpui::test]
+    fn a_stored_draft_with_no_tab_is_not_written_over(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(FILE, TEXT);
+        let panes = typed_and_kept(&documents, cx);
+        let other = editor::workspace_uri("w1", "b.ts");
+        let rescued = Draft {
+            uri: other.clone(),
+            text: "rescued".into(),
+            saved_text: String::new(),
+            detached: true,
+        };
+        panes.write_draft(rescued).unwrap();
+        let layout = layout_in("c1", json!({"path": FILE}));
+        panes.follow(&layout, None);
+        let commands = cx
+            .update(|cx| panes.retarget(&layout, &moving("b.ts"), cx))
+            .0;
+        assert!(commands.is_empty(), "{commands:?}");
+        let kept = panes
+            .drafts
+            .borrow()
+            .get(&other)
+            .map(|draft| draft.text.clone());
+        assert_eq!(kept.as_deref(), Some("rescued"));
+    }
+
+    #[gpui::test]
+    fn a_tab_is_not_moved_onto_a_file_open_in_a_live_document(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.loading("c2");
+        documents.holding(FILE, TEXT);
+        documents.holding("b.ts", "theirs");
+        let (panes, _heard) = panes_over(&documents);
+        let layout = with_pane(
+            layout_in("c1", json!({"path": FILE})),
+            ("f2", "c2"),
+            json!({"path": "b.ts"}),
+        );
+        panes.follow(&layout, None);
+        let theirs = PaneId::new("f2").unwrap();
+        panes.land(&theirs, Ok("theirs".into()));
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        window.update(|window, cx| panes.content(&theirs, window, cx));
+        let commands = window
+            .update(|_, cx| panes.retarget(&layout, &moving("b.ts"), cx))
+            .0;
+        assert!(commands.is_empty(), "{commands:?}");
     }
 
     #[gpui::test]
@@ -231,6 +295,6 @@ mod tests {
         documents.drafts().refuse_writes();
         let (commands, kept) = cx.update(|cx| panes.retarget(&layout, &moving("b.ts"), cx));
         assert!(commands.is_empty(), "{commands:?}");
-        assert_eq!(kept, [PaneId::new(PANE).unwrap()]);
+        assert_eq!(kept, [(PaneId::new(PANE).unwrap(), TEXT_STUCK)]);
     }
 }

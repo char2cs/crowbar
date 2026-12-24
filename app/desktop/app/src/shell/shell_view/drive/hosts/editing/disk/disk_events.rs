@@ -32,8 +32,8 @@ impl ShellView {
     ) {
         let editors = self.source.native().editors();
         let (commands, kept) = editors.retarget(self.state.layout(), moved, cx);
-        for pane in &kept {
-            self.tell_kept(pane, cx);
+        for (pane, why) in &kept {
+            self.tell_kept(pane, why, cx);
         }
         if commands.is_empty() {
             return;
@@ -45,17 +45,14 @@ impl ShellView {
     fn tell_kept(
         &mut self,
         pane: &PaneId,
+        why: &'static str,
         cx: &mut Context<'_, Self>,
     ) {
         let name = self.source.native().editors().file_name(pane);
         let Some(name) = name else {
             return;
         };
-        let said = ToastContent::new(
-            ToastKind::Error,
-            "Its unsaved text could not move to the new name, so this tab keeps the old one.",
-        )
-        .titled(format!("{name} was renamed"));
+        let said = ToastContent::new(ToastKind::Error, why).titled(format!("{name} was renamed"));
         self.show_keyed(&format!("kept:{pane}"), (said, ToastLifetime::Auto), cx);
     }
 

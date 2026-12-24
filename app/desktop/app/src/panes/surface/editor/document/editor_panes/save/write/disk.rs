@@ -88,13 +88,28 @@ impl EditorPanes {
             return !std::mem::replace(&mut followed.told_gone, true);
         }
         if dirty {
-            self.say_not_autosaved(since);
+            self.say_unreadable(&failure, since);
         }
         if dirty || since.asks_autosave() {
             return false;
         }
         followed.phase = PanePhase::Unavailable(failure);
         true
+    }
+
+    fn say_unreadable(
+        &self,
+        failure: &editor::OpenFailure,
+        since: SaveMark,
+    ) {
+        if since.asks_autosave() {
+            return self.say_not_autosaved(since);
+        }
+        let said = store::Outcome::Refused {
+            title: failure.title().to_owned(),
+            reason: "Your changes are kept.".to_owned(),
+        };
+        send(&self.requests, ShellRequest::Outcome(said));
     }
 
     fn say_not_autosaved(
@@ -330,6 +345,37 @@ mod tests {
             heard.try_recv(),
             Ok(ShellRequest::Document(DocumentRequest::DiskMissing { .. }))
         ));
+    }
+
+    #[gpui::test]
+    fn an_edited_file_that_is_no_longer_text_is_reported(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let Opened {
+            panes,
+            heard,
+            window,
+            ..
+        } = opened(&documents, cx);
+        window.simulate_input("x");
+        window.run_until_parked();
+        while heard.try_recv().is_ok() {}
+        documents.refusing(PATH, 404);
+        window.update(|_, cx| panes.disk_changed(("c1", Some(PATH)), cx));
+        let Ok(ShellRequest::Document(DocumentRequest::DiskMissing { pane, since, .. })) =
+            heard.try_recv()
+        else {
+            panic!("the file reads again");
+        };
+        let failure = editor::OpenFailure::not_utf8(PATH, "shown");
+        window.update(|_, cx| panes.disk_missing((&pane, failure, since), cx));
+        assert!(
+            matches!(heard.try_recv(), Ok(ShellRequest::Outcome(_))),
+            "said"
+        );
     }
 
     fn autosaved_over_nothing(
