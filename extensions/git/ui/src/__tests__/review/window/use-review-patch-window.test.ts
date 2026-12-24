@@ -41,6 +41,7 @@ function fakeHandle() {
     getItem: () => FAKE_ITEM,
     updateItem: vi.fn(),
     scrollTo: vi.fn(),
+    getSelectedLines: () => null,
   }
 }
 

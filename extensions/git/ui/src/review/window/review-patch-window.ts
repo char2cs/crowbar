@@ -128,6 +128,7 @@ export class ReviewPatchWindow {
   }
 
   private publish(path: string, fileDiff: FileDiffMetadata): void {
+    if (this.handle?.getSelectedLines()?.id === path) this.handle.clearSelectedLines()
     this.published.set(path, fileDiff)
     this.handle?.updateItem({
       id: path,

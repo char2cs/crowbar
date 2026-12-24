@@ -50,6 +50,8 @@ function setup(overrides: Partial<PatchWindowInputs> = {}) {
     getItem: (id: string) => items[id],
     updateItem: vi.fn((item: TestItem) => Object.assign(items[item.id], item)),
     scrollTo: vi.fn(),
+    getSelectedLines: vi.fn<() => { id: string } | null>(() => null),
+    clearSelectedLines: vi.fn(),
   }
   const inputs: PatchWindowInputs = {
     scope: { wsId: 'ws-1' },
@@ -175,6 +177,28 @@ describe('ReviewPatchWindow', () => {
 
     await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(2))
     expect(patchMock.mock.calls[1][2]).toBe(0)
+  })
+
+  it('drops a line selection before it replaces the diff that holds it', async () => {
+    const { patchWindow, handle } = setup({ paths: ['a.ts'] })
+    handle.getSelectedLines.mockReturnValue({ id: 'a.ts' })
+
+    patchWindow.runWindow()
+
+    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalled())
+    expect(handle.clearSelectedLines.mock.invocationCallOrder[0]).toBeLessThan(
+      handle.updateItem.mock.invocationCallOrder[0],
+    )
+  })
+
+  it('leaves a line selection in another file alone', async () => {
+    const { patchWindow, handle } = setup({ paths: ['a.ts'] })
+    handle.getSelectedLines.mockReturnValue({ id: 'b.ts' })
+
+    patchWindow.runWindow()
+
+    await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalled())
+    expect(handle.clearSelectedLines).not.toHaveBeenCalled()
   })
 
   it.each([
