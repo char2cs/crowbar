@@ -1,0 +1,147 @@
+package shown
+
+import (
+	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
+)
+
+type sidebar struct {
+	nodes      map[string]*tree.Node
+	chats      map[string]*tree.Chat
+	folders    map[string]tree.Folder
+	workspaces map[string]legacy.Workspace
+	repos      map[string]legacy.Repository
+	records    map[string]legacy.ChatRecord
+	homes      map[string]string
+	owned      map[string]string
+}
+
+func Arrange(
+	facts *snapshot.Home,
+	records []legacy.ChatRecord,
+	owned map[string]string,
+) {
+	s := index(facts, records, owned)
+	s.placeBranches()
+	s.foldFolders()
+	s.rank()
+}
+
+func index(
+	facts *snapshot.Home,
+	records []legacy.ChatRecord,
+	owned map[string]string,
+) (
+	s sidebar,
+) {
+	s = sidebar{
+		nodes:      map[string]*tree.Node{},
+		chats:      map[string]*tree.Chat{},
+		folders:    map[string]tree.Folder{},
+		workspaces: map[string]legacy.Workspace{},
+		repos:      map[string]legacy.Repository{},
+		records:    map[string]legacy.ChatRecord{},
+		homes:      map[string]string{},
+		owned:      owned,
+	}
+	for i := range facts.Nodes {
+		s.nodes[facts.Nodes[i].ID] = &facts.Nodes[i]
+	}
+	for i := range facts.Chats {
+		s.chats[facts.Chats[i].ID] = &facts.Chats[i]
+	}
+	for _, f := range facts.Folders {
+		s.folders[f.ID] = f
+	}
+	for _, r := range facts.Repos {
+		s.repos[r.ID] = r
+	}
+	for _, r := range records {
+		s.records[r.ID] = r
+	}
+	s.indexWorkspaces(facts.Workspaces)
+	return s
+}
+
+func (s sidebar) indexWorkspaces(
+	workspaces []legacy.Workspace,
+) {
+	for _, w := range workspaces {
+		s.workspaces[w.ID] = w
+		if w.Kind == legacy.KindHome {
+			s.homes[w.ProjectID] = w.ID
+		}
+	}
+}
+
+func (s sidebar) branch(
+	id string,
+) bool {
+	w, known := s.workspaces[id]
+	return known && w.Kind != legacy.KindHome && !w.IsDefault && w.Status != legacy.StatusDeleted
+}
+
+func (s sidebar) above(
+	id string,
+) (
+	parent string,
+) {
+	if c, known := s.chats[id]; known {
+		if c.Placement.ParentID != "" {
+			return c.Placement.ParentID
+		}
+		return c.Workspace
+	}
+	if n, known := s.nodes[id]; known {
+		return n.ParentID
+	}
+	return ""
+}
+
+func (s sidebar) anchor(
+	id string,
+) (
+	branch string,
+) {
+	seen := []string{}
+	for id != "" && !slices.Contains(seen, id) {
+		if s.branch(id) {
+			return id
+		}
+		seen = append(seen, id)
+		id = s.above(id)
+	}
+	return ""
+}
+
+func (s sidebar) container(
+	id string,
+) (
+	holder string,
+) {
+	seen := []string{}
+	for !slices.Contains(seen, id) {
+		seen = append(seen, id)
+		if workspace, owns := s.owned[id]; owns {
+			return workspace
+		}
+		if _, chat := s.chats[id]; !chat {
+			return id
+		}
+		id = s.above(id)
+	}
+	return ""
+}
+
+func (s sidebar) holds(
+	id string,
+) bool {
+	_, folder := s.folders[id]
+	_, workspace := s.workspaces[id]
+	_, repo := s.repos[id]
+	_, chat := s.chats[id]
+	return folder || workspace || repo || chat
+}

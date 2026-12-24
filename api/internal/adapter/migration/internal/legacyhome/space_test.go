@@ -3,6 +3,7 @@ package legacyhome
 import (
 	"context"
 	"errors"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -238,13 +239,13 @@ func TestImplyPlaces_GivesDevelopRowsTheParentTheirIDsImply(t *testing.T) {
 
 	assert.ElementsMatch(t, []tree.Node{
 		{ID: "main", Kind: tree.KindWorkspace, ParentID: "r1"},
-		{ID: "side", Kind: tree.KindWorkspace, ParentID: "r1", Order: 4},
+		{ID: "side", Kind: tree.KindWorkspace, ParentID: "r1", Order: 2},
 		{ID: "f1", Kind: tree.KindFolder, ParentID: "r1"},
 		{ID: "f2", Kind: tree.KindFolder, ParentID: "f1"},
 	}, facts.Nodes)
 	assert.Equal(t, []tree.Chat{
 		{ID: "at-home", Workspace: "home1"},
-		{ID: "on-main", Workspace: "main", Placement: tree.Placement{ParentID: "main", Order: 2}},
+		{ID: "on-main", Workspace: "main", Placement: tree.Placement{ParentID: "main", Order: 1}},
 		{ID: "nested", Workspace: "main", Placement: tree.Placement{ParentID: "on-main"}},
 	}, facts.Chats)
 }
@@ -307,7 +308,7 @@ func TestImplyPlaces_AWorktreeOwnerSitsInItsFolderAndAForkStaysUnderItsSource(t 
 		{ID: "source", Kind: tree.KindWorkspace, ParentID: "r1"},
 		{ID: "fork", Kind: tree.KindWorkspace, ParentID: "source"},
 	}, facts.Nodes)
-	assert.Equal(t, []tree.Chat{{ID: "owner", Workspace: "fork", Placement: tree.Placement{ParentID: "fork", Order: 1}}}, facts.Chats)
+	assert.Equal(t, []tree.Chat{{ID: "owner", Workspace: "fork", Placement: tree.Placement{ParentID: "fork", Order: math.MaxInt32}}}, facts.Chats)
 }
 
 func TestImplyPlaces_AChatWithNoWorkspaceAtTheTopStaysInItsProject(t *testing.T) {

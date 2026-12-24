@@ -1,0 +1,98 @@
+package shown
+
+import (
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
+)
+
+func (s sidebar) placeBranches() {
+	places := map[string]tree.Placement{}
+	for id := range s.workspaces {
+		if _, placed := s.nodes[id]; placed && s.branch(id) {
+			places[id] = s.branchPlace(id)
+		}
+	}
+	for id, place := range places {
+		s.nodes[id].ParentID, s.nodes[id].Order = place.ParentID, place.Order
+	}
+}
+
+func (s sidebar) branchPlace(
+	id string,
+) (
+	place tree.Placement,
+) {
+	w := s.workspaces[id]
+	place = s.filedAt(w)
+	fork := s.forkOf(w)
+	folder := place.ParentID
+	if owned, owns := s.owned[folder]; owns {
+		folder = owned
+	}
+	if fork == "" && folder != "" && !s.holds(folder) {
+		return place
+	}
+	if s.holds(folder) && folder != id && folder != w.RepositoryID && (fork == "" || s.anchor(place.ParentID) == fork) {
+		place.ParentID = folder
+		return place
+	}
+	place.ParentID = fork
+	if fork == "" {
+		place.ParentID = w.RepositoryID
+	}
+	return place
+}
+
+func (s sidebar) filedAt(
+	w legacy.Workspace,
+) (
+	place tree.Placement,
+) {
+	node := s.nodes[w.ID]
+	place = tree.Placement{ParentID: node.ParentID, Order: node.Order}
+	if w.Status == legacy.StatusLocked {
+		return place
+	}
+	for chat, workspace := range s.owned {
+		if owner, known := s.chats[chat]; known && workspace == w.ID && s.records[chat].IsWorkspaceOwner && s.filed(owner, w.ID) {
+			return owner.Placement
+		}
+	}
+	return place
+}
+
+func (s sidebar) filed(
+	chat *tree.Chat,
+	own string,
+) bool {
+	_, placed := s.nodes[chat.ID]
+	at := chat.Placement.ParentID
+	return at != own && (placed || at != "")
+}
+
+func (s sidebar) forkOf(
+	w legacy.Workspace,
+) (
+	fork string,
+) {
+	if s.branch(w.ParentID) && s.workspaces[w.ParentID].RepositoryID == w.RepositoryID {
+		return w.ParentID
+	}
+	return ""
+}
+
+func (s sidebar) foldFolders() {
+	held := map[string]string{}
+	for id := range s.folders {
+		n, placed := s.nodes[id]
+		if !placed {
+			continue
+		}
+		if _, chat := s.chats[n.ParentID]; chat {
+			held[id] = s.container(n.ParentID)
+		}
+	}
+	for id, parent := range held {
+		s.nodes[id].ParentID = parent
+	}
+}
