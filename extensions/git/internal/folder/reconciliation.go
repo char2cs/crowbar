@@ -123,7 +123,8 @@ func (s *reconciliation) gone(
 	err error,
 ) {
 	path, found := pathOf(m)
-	if !found || !removable(m) || vouched(worktrees, path) {
+	kept := !found || !removable(m)
+	if kept || vouched(worktrees, path) {
 		return false, nil
 	}
 	exists, err := s.deps.Paths.Exists(path)
@@ -138,7 +139,8 @@ func vouched(
 	path string,
 ) bool {
 	return slices.ContainsFunc(worktrees, func(listed repo.Worktree) bool {
-		return listed.Path == path && !listed.Prunable && !listed.Locked
+		intact := !listed.Prunable && !listed.Locked
+		return listed.Path == path && intact
 	})
 }
 

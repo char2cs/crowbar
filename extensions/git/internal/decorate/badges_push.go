@@ -27,12 +27,12 @@ func (s *decorator) pushBadges(current checkout.Checkout) error {
 	if err != nil {
 		return fmt.Errorf("decorate: badged %s: %w", current.Folder, err)
 	}
-	files, badge, conflicted := s.badgesOf(current)
+	badges, conflicted := s.badgesOf(current)
 	had, gone := recorded(current, previous)
-	if err := s.clearAll(current.Space, append(gone, released(current, had, badge, conflicted)...)); err != nil {
+	if err := s.clearAll(current.Space, append(gone, released(current, had, badges, conflicted)...)); err != nil {
 		return err
 	}
-	pushed, err := s.pushAll(current, inPriority(files, conflicted), badge, had)
+	pushed, err := s.pushAll(current, badges, inPriority(badges, conflicted), had)
 	if err != nil {
 		return err
 	}
@@ -51,55 +51,38 @@ func (s *decorator) pushBadges(current checkout.Checkout) error {
 }
 
 func (s *decorator) badgesOf(current checkout.Checkout) (
-	files []string,
-	badge func(rel string) (view.Badge, bool),
-	conflicted map[string]bool,
+	badges map[string]view.Badge,
+	conflicted map[string]struct{},
 ) {
-	ignored := map[string]bool{}
+	badges, conflicted = make(map[string]view.Badge, len(current.Entries)), map[string]struct{}{}
 	for _, entry := range current.Entries {
 		if entry.Kind == decoratemark.KindIgnored {
-			ignored[path.Clean(entry.Path)] = true
+			badges[path.Clean(entry.Path)] = view.Badge{Tone: view.ToneMuted}
 		}
 	}
-	shown := current.Entries
 	if s.setting(settingFileTree) == settingOff {
-		shown = nil
+		return badges, conflicted
 	}
 	compact := s.setting(settingCompact) == settingOn
-	marks := decoratemark.Of(shown)
-	conflicted = map[string]bool{}
-	files = make([]string, 0, len(marks)+len(ignored))
-	for rel, status := range marks {
-		files = append(files, rel)
+	for rel, status := range decoratemark.Of(current.Entries) {
+		badge := status.Badge()
+		badge.Compact = compact
+		badges[rel] = badge
 		if status.Conflicted() {
-			conflicted[rel] = true
+			conflicted[rel] = struct{}{}
 		}
 	}
-	for rel := range ignored {
-		if _, marked := marks[rel]; !marked {
-			files = append(files, rel)
-		}
-	}
-	badge = func(rel string) (view.Badge, bool) {
-		status, marked := marks[rel]
-		if !marked {
-			return view.Badge{Tone: view.ToneMuted}, ignored[rel]
-		}
-		shown := status.Badge()
-		shown.Compact = compact
-		return shown, true
-	}
-	return files, badge, conflicted
+	return badges, conflicted
 }
 
 func recorded(
 	current checkout.Checkout,
 	previous []string,
 ) (
-	had map[string]bool,
+	had map[string]struct{},
 	gone []string,
 ) {
-	had = make(map[string]bool, len(previous))
+	had = make(map[string]struct{}, len(previous))
 	root := rootOf(current)
 	for _, file := range previous {
 		rel, inside := strings.CutPrefix(file, root)
@@ -107,48 +90,47 @@ func recorded(
 			gone = append(gone, file)
 			continue
 		}
-		had[rel] = true
+		had[rel] = struct{}{}
 	}
 	return had, gone
 }
 
 func inPriority(
-	files []string,
-	conflicted map[string]bool,
-) (ordered []string) {
-	slices.SortFunc(files, strings.Compare)
-	ordered = make([]string, 0, len(files))
+	badges map[string]view.Badge,
+	conflicted map[string]struct{},
+) (files []string) {
+	files = make([]string, 0, len(badges))
 	var rest []string
-	for _, file := range files {
-		if conflicted[file] {
-			ordered = append(ordered, file)
+	for _, file := range slices.SortedFunc(maps.Keys(badges), strings.Compare) {
+		if _, first := conflicted[file]; first {
+			files = append(files, file)
 			continue
 		}
 		rest = append(rest, file)
 	}
-	return append(ordered, rest...)
+	return append(files, rest...)
 }
 
 func released(
 	current checkout.Checkout,
-	had map[string]bool,
-	badge func(rel string) (view.Badge, bool),
-	conflicted map[string]bool,
+	had map[string]struct{},
+	badges map[string]view.Badge,
+	conflicted map[string]struct{},
 ) (files []string) {
 	arriving := 0
 	for rel := range conflicted {
-		if !had[rel] {
+		if _, held := had[rel]; !held {
 			arriving++
 		}
 	}
 	root := rootOf(current)
 	var yielding []string
 	for _, rel := range slices.SortedFunc(maps.Keys(had), strings.Compare) {
-		if _, kept := badge(rel); !kept {
+		if _, kept := badges[rel]; !kept {
 			files = append(files, root+rel)
 			continue
 		}
-		if !conflicted[rel] {
+		if _, first := conflicted[rel]; !first {
 			yielding = append(yielding, rel)
 		}
 	}
@@ -170,9 +152,9 @@ func rootOf(current checkout.Checkout) string {
 
 func (s *decorator) pushAll(
 	current checkout.Checkout,
+	badges map[string]view.Badge,
 	files []string,
-	badge func(rel string) (view.Badge, bool),
-	had map[string]bool,
+	had map[string]struct{},
 ) (
 	pushed []string,
 	err error,
@@ -180,11 +162,11 @@ func (s *decorator) pushAll(
 	root := rootOf(current)
 	refused := false
 	for _, file := range files {
-		if refused && !had[file] {
+		if _, held := had[file]; refused && !held {
 			continue
 		}
-		drawn, _ := badge(file)
-		shown := []view.Decoration{{Badge: &drawn}}
+		badge := badges[file]
+		shown := []view.Decoration{{Badge: &badge}}
 		err := s.set(fileTarget(current.Space, root+file), target.SurfaceBadges, shown)
 		var full FullError
 		if errors.As(err, &full) {

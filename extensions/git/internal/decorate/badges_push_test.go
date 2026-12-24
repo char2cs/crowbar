@@ -116,12 +116,12 @@ func newCappedRig(
 	t *testing.T,
 	limit int,
 ) (
-	*rig,
-	*capped,
+	built *rig,
+	store *capped,
 ) {
 	t.Helper()
 	host := fake.NewHost("/decoratehost")
-	store := &capped{
+	store = &capped{
 		decorationsAdapter: decorationsAdapter{decorations: host.Decorations},
 		limit:              limit,
 		held:               map[string]bool{},

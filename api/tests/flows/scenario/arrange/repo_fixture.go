@@ -27,13 +27,15 @@ func (r *RepoFixture) Validate() error {
 	if r.Commits < 0 {
 		return fmt.Errorf("validate repo commits %d: %w", r.Commits, ErrNegativeCommits)
 	}
-	if r.Folders < 0 || r.Files < 0 || r.Changed < 0 {
+	negativeTree := r.Folders < 0 || r.Files < 0
+	if negativeTree || r.Changed < 0 {
 		return fmt.Errorf("validate repo tree %d/%d/%d: %w", r.Folders, r.Files, r.Changed, ErrNegativeTree)
 	}
 	if r.Commits == 0 && r.Folders+r.Files > 0 {
 		return fmt.Errorf("validate repo tree: %w", ErrTreeNoCommits)
 	}
-	if r.Changed > 0 && (r.Folders == 0 || r.Changed > r.Files) {
+	tooFewPlanted := r.Folders == 0 || r.Changed > r.Files
+	if r.Changed > 0 && tooFewPlanted {
 		return fmt.Errorf("validate repo tree %d changed: %w", r.Changed, ErrChangedNoTree)
 	}
 	if r.Name == "" {

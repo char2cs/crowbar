@@ -116,13 +116,19 @@ func (r Refresher) worktreesOnce() func(root string) []worktreecheckout.Entry {
 	}
 }
 
-func (r Refresher) ignoredFlagsOnce() func(root string) (string, error) {
+func (r Refresher) ignoredFlagsOnce() func(root string) (
+	flag string,
+	err error,
+) {
 	asked := map[string]string{}
-	return func(root string) (string, error) {
+	return func(root string) (
+		flag string,
+		err error,
+	) {
 		if flag, found := asked[root]; found {
 			return flag, nil
 		}
-		flag, err := r.refreshing.Statuses.IgnoredFlag(root)
+		flag, err = r.refreshing.Statuses.IgnoredFlag(root)
 		if err != nil {
 			return "", err
 		}
@@ -135,7 +141,10 @@ func (r Refresher) decorate(
 	at refresh.Target,
 	listed []spec.Folder,
 	worktrees func(root string) []worktreecheckout.Entry,
-	flags func(root string) (string, error),
+	flags func(root string) (
+		flag string,
+		err error,
+	),
 ) (
 	polled pull.State,
 	snap porcelain.Snapshot,
