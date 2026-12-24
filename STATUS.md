@@ -1,5 +1,5 @@
-QUESTION Fault 4 vs flow UF-GIT-24: the flow expects "main +5000" under a row titled "main". The branch is now dropped only when it is alone (flow stays green). May I drop it always and update api/tests/flows/scenarios/GIT/UF-GIT-24.yaml?
-2026-12-24T17:59:05Z
+WORKING lead list of 18:15 (fault 4, HX 12, HX 15, 19, 20, 21)
+2026-12-24T18:13:01Z
 
 | # | Severity | What a user sees | Cause | State |
 |---|---|---|---|---|
