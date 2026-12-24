@@ -58,3 +58,13 @@ func TestRelayBindings_KeepsACopy(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"crw", "crw_a"}, again)
 }
+
+func TestRelayBindings_AnUnboundRelayIsNotKept(t *testing.T) {
+	bindings := bound(t, map[string][]string{"r1": {"crw"}})
+
+	bindings.Unbind("r1")
+
+	got, err := bindings.Servers(t.Context(), "r1")
+	require.NoError(t, err)
+	assert.Empty(t, got)
+}

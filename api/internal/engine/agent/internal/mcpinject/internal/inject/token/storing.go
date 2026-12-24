@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -14,11 +15,13 @@ import (
 const (
 	tokenSeparator = "."
 	tokenEntropy   = 32
+	retiredOwners  = 64
 )
 
 type storing struct {
 	mu      sync.Mutex
 	entries map[string]entry
+	retired []string
 }
 
 func NewStore() Store {
@@ -132,14 +135,43 @@ func (t *storing) authenticate(
 	return found, id, nil
 }
 
+func (t *storing) Retire(
+	owner string,
+) (
+	revoked []string,
+) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if slices.Contains(t.retired, owner) {
+		return nil
+	}
+	t.retired = append(t.retired, owner)
+	if len(t.retired) <= retiredOwners {
+		return nil
+	}
+	revoked = t.revokeLocked(t.retired[0])
+	t.retired = slices.Delete(t.retired, 0, 1)
+	return revoked
+}
+
 func (t *storing) RevokeOwner(
 	owner string,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	t.revokeLocked(owner)
+}
+
+func (t *storing) revokeLocked(
+	owner string,
+) (
+	revoked []string,
+) {
 	for id, entry := range t.entries {
 		if entry.owner == owner {
 			delete(t.entries, id)
+			revoked = append(revoked, id)
 		}
 	}
+	return revoked
 }

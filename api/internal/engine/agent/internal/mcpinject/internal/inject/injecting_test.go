@@ -3,6 +3,7 @@ package inject
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -114,6 +115,12 @@ func (f *fakeRelays) Bind(
 ) error {
 	f.stored[relayID] = names
 	return f.err
+}
+
+func (f *fakeRelays) Unbind(
+	relayID string,
+) {
+	delete(f.stored, relayID)
 }
 
 type rig struct {
@@ -321,7 +328,7 @@ func TestInjectorMintRunnerTokenIsRevokedWithTheRunner(t *testing.T) {
 func TestInjectorMintRelayTokenOpensNoServerUntilInjected(t *testing.T) {
 	r := newRig(t, "hermes", []string{"crw_ext"})
 
-	minted, err := r.injector.MintRelayToken("relay-1")
+	minted, err := r.injector.MintRelayToken("relay-1", "runner-1")
 	require.NoError(t, err)
 
 	relayID, err := r.injector.VerifyRelay(minted, "crw")
@@ -354,7 +361,7 @@ func newInjector(
 		Get(ctx context.Context, providerID string) (*descriptor.Descriptor, error)
 	},
 ) Service {
-	return New(servers, tools.MCPEnabled, listener.URL, relays.Servers, relays.Bind, writeSecretFile, wires.Get)
+	return New(servers, tools.MCPEnabled, listener.URL, relays.Servers, relays.Bind, relays.Unbind, writeSecretFile, wires.Get)
 }
 
 func writeSecretFile(
@@ -365,4 +372,37 @@ func writeSecretFile(
 		return err
 	}
 	return os.WriteFile(path, content, 0o600)
+}
+
+func TestInjectorRetireKeepsOnlyRecentRunnersCredentials(t *testing.T) {
+	r := newRig(t, "hermes", []string{"crw_ext"})
+	runners := make([]string, 0, 300)
+	relays := make([]string, 0, 300)
+	for i := range 300 {
+		runnerID := fmt.Sprintf("runner-%d", i)
+		runner, err := r.injector.MintRunnerToken(runnerID)
+		require.NoError(t, err)
+		relay, err := r.injector.MintRelayToken(fmt.Sprintf("relay-%d", i), runnerID)
+		require.NoError(t, err)
+		r.injector.Retire(runnerID)
+		runners, relays = append(runners, runner), append(relays, relay)
+	}
+
+	require.ErrorIs(t, r.injector.VerifyHook(runners[0], "runner-0"), mcpspec.ErrUnauthorized)
+	require.NoError(t, r.injector.VerifyHook(runners[299], "runner-299"))
+	_, err := r.injector.VerifyRelay(relays[0], "crowbar")
+	require.ErrorIs(t, err, mcpspec.ErrUnauthorized)
+	_, err = r.injector.VerifyRelay(relays[299], "crowbar")
+	require.ErrorIs(t, err, mcpspec.ErrNotFound)
+}
+
+func TestInjectorUnbindForgetsWhatARelayWasBoundTo(t *testing.T) {
+	r := newRig(t, "hermes", []string{"crw_ext"})
+	_, err := r.injector.Inject(t.Context(), r.request)
+	require.NoError(t, err)
+	require.Contains(t, r.relays.stored, r.request.RelayID)
+
+	r.injector.Unbind(r.request.RelayID)
+
+	require.Empty(t, r.relays.stored)
 }

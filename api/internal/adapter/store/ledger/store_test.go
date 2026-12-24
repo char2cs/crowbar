@@ -454,3 +454,43 @@ func TestStore_AnImportLeavesNoStateHeld(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), st.Head(), "the next touch folds the imported rows")
 }
+
+func TestStore_KeepsOnlyAFixedNumberOfIdleChatsStates(t *testing.T) {
+	s := newStore(t)
+	for i := range 500 {
+		_, _, err := s.Append(t.Context(), fmt.Sprintf("c%d", i), prompt(t, "r1", "a"))
+		require.NoError(t, err)
+	}
+
+	held := 0
+	for i := range 500 {
+		if s.HoldsState(fmt.Sprintf("c%d", i)) {
+			held++
+		}
+	}
+
+	assert.LessOrEqual(t, held, 64)
+	st, err := s.State(t.Context(), "c0")
+	require.NoError(t, err)
+	assert.Len(t, st.PendingPrompts(), 1, "a dropped state is folded again from its rows")
+}
+
+func TestStore_ReleaseDropsTheStateAndKeepsTheRows(t *testing.T) {
+	s := newStore(t)
+	_, _, err := s.Append(t.Context(), "c1", prompt(t, "r1", "a"))
+	require.NoError(t, err)
+	_, changed, err := s.Watch(t.Context(), "c1")
+	require.NoError(t, err)
+
+	s.Release("c1")
+
+	assert.False(t, s.HoldsState("c1"))
+	select {
+	case <-changed:
+	default:
+		t.Fatal("a released chat wakes its watchers")
+	}
+	st, err := s.State(t.Context(), "c1")
+	require.NoError(t, err)
+	assert.Len(t, st.PendingPrompts(), 1)
+}

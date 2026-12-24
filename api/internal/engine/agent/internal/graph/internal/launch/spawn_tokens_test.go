@@ -22,6 +22,7 @@ func (prefixedTokens) MintRunnerToken(
 
 func (prefixedTokens) MintRelayToken(
 	id string,
+	_ string,
 ) (
 	string,
 	error,
@@ -33,7 +34,7 @@ func TestSpawnTokens_MintRunnerAndRelayTokensAreDistinctAndNonEmpty(t *testing.T
 	tokens := launch.NewSpawnTokens(mcpinject.Injector{Minter: prefixedTokens{}})
 
 	runner := tokens.MintRunner("r1")
-	relay := tokens.MintRelay("r1")
+	relay := tokens.MintRelay("r1", "run")
 
 	assert.NotEmpty(t, runner)
 	assert.NotEmpty(t, relay)

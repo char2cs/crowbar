@@ -99,6 +99,11 @@ func (s sweep) OpenChats(
 	return s, nil
 }
 
+func (sweep) Release(
+	string,
+) {
+}
+
 func (s sweep) CompactingChats(
 	context.Context,
 ) (

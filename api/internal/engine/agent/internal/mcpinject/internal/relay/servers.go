@@ -15,4 +15,7 @@ type Servers interface {
 		relayID string,
 		names []string,
 	) error
+	Unbind(
+		relayID string,
+	)
 }

@@ -19,4 +19,7 @@ type Sweep interface {
 		ctx context.Context,
 		chatID string,
 	) error
+	Release(
+		chatID string,
+	)
 }

@@ -9,6 +9,7 @@ type Minter interface {
 	)
 	MintRelayToken(
 		relayID string,
+		runnerID string,
 	) (
 		string,
 		error,

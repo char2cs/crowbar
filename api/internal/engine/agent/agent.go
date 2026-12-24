@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/relocation"
@@ -67,6 +69,14 @@ func New(
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
 	records.Subscribe(stage.Snapshot.Changes.Changed)
+	records.Subscribe(relay.NewThreadRelease(
+		ports.LedgerSweep,
+		ports.LedgerReader,
+		ports.LedgerOwners,
+		stage.Feeds.Telemetry.Forget,
+		stage.Ingest.Committing.ForgetChat,
+		stage.Spawn.Injector,
+	))
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	stage.Termwait.Run(background)
 	ports.LedgerFeed.Subscribe(recovery.NewLedgerSubscriber(

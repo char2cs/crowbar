@@ -14,6 +14,12 @@ type Applier interface {
 		mcpspec.Injection,
 		error,
 	)
+	Unbind(
+		relayID string,
+	)
+	Retire(
+		runnerID string,
+	) []string
 	Release(
 		runnerID string,
 		tmpDir string,

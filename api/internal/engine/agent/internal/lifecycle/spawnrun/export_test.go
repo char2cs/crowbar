@@ -425,6 +425,7 @@ func (FakeTokens) MintRunner(
 
 func (FakeTokens) MintRelay(
 	relayID string,
+	_ string,
 ) string {
 	return "relay-" + relayID
 }

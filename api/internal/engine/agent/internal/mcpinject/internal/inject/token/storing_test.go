@@ -1,6 +1,7 @@
 package token
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mcpspec"
@@ -102,4 +103,41 @@ func TestTokensVerifyID(t *testing.T) {
 			require.ErrorIs(t, tokens.VerifyID(tc.token, tc.id), tc.err)
 		})
 	}
+}
+
+func TestTokensOfRetiredOwnersAreKeptOnlyForTheMostRecent(t *testing.T) {
+	tokens := NewStore()
+	minted := make([]string, 0, 500)
+	for i := range 500 {
+		id := fmt.Sprintf("run%d", i)
+		token, err := tokens.Issue(id, id, []string{"crw"})
+		require.NoError(t, err)
+		tokens.Retire(id)
+		tokens.Retire(id)
+		minted = append(minted, token)
+	}
+
+	accepted := 0
+	for _, token := range minted {
+		if _, err := tokens.Verify(token, "crw"); err == nil {
+			accepted++
+		}
+	}
+
+	require.Equal(t, 64, accepted)
+	_, err := tokens.Verify(minted[499], "crw")
+	require.NoError(t, err, "a hook that arrives just after the runner ended is still its own")
+}
+
+func TestTokensOfALiveOwnerOutlastAnyNumberOfRetirements(t *testing.T) {
+	tokens := NewStore()
+	live, err := tokens.Issue("live", "live", []string{"crw"})
+	require.NoError(t, err)
+	for i := range 500 {
+		tokens.Retire(fmt.Sprintf("run%d", i))
+	}
+
+	_, err = tokens.Verify(live, "crw")
+
+	require.NoError(t, err)
 }
