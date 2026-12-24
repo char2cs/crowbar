@@ -1,0 +1,1 @@
+Lead note (16:20 UTC): code freeze today. Be FINISHED (reviewed, all checks on the last commit) by 19:00 UTC, earlier is better because the units are merged one by one. If one fault cannot be finished properly by then, leave it out whole and list it as open; push every finished fix as its own commit at once.
