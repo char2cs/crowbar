@@ -75,12 +75,12 @@ impl Render for ReadoutView {
                 .left(px(INSET))
                 .bottom(px(FOOTER_HEIGHT))
                 .w(px(width - 2.0 * INSET))
-                .h(px(READOUT_HEIGHT)),
+                .min_h(text_size::of(READOUT_HEIGHT)),
             ReadoutDock::Right(width) => text
                 .right(px(INSET))
                 .bottom(px(FOOTER_HEIGHT))
                 .w(px(width - 2.0 * INSET))
-                .h(px(READOUT_HEIGHT)),
+                .min_h(text_size::of(READOUT_HEIGHT)),
             ReadoutDock::Top => text.top_0().left_0().right_0().mx_auto().w(px(TOP_WIDTH)),
         }
     }
@@ -126,5 +126,24 @@ mod tests {
         });
         let shown = view.read_with(cx, |view, _| (view.lines.clone(), view.dock));
         assert_eq!(shown, (lines, ReadoutDock::Right(300.0)));
+    }
+
+    #[gpui::test]
+    fn the_readout_s_box_grows_to_hold_larger_text(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        let (view, cx) = cx.add_window_view(|_, _| ReadoutView::default());
+        cx.update(|window, _| window.set_rem_size(px(25.6)));
+        let lines = ReadoutLines {
+            build: "build 0123456789abcdef".into(),
+            net: "net DOWN".into(),
+            stats: "cpu 100% memory 1234 MB frames 120".into(),
+            warns: false,
+        };
+        view.update(cx, |view, cx| {
+            view.show((lines, ReadoutDock::Left(200.0)), cx);
+        });
+        cx.run_until_parked();
+        let shown = cx.debug_bounds("build-readout").expect("the readout");
+        assert!(f32::from(shown.size.height) > 64.0, "{shown:?}");
     }
 }
