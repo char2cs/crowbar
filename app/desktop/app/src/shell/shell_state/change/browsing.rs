@@ -94,7 +94,8 @@ mod tests {
         rig.mock.simulate_page(view, event).unwrap();
         let inbox = rig.shell.host().inbox();
         while let Ok(inbound) = inbox.try_recv() {
-            rig.shell.handle_ipc(inbound);
+            let heard = rig.shell.handle_ipc(inbound);
+            rig.shell.apply(heard.opens);
         }
     }
 
@@ -126,9 +127,12 @@ mod tests {
 
     type Then = fn(&mut ShellRig, &PaneId);
 
-    const LAST_SENT_TO: &[(&str, Then)] = &[
+    const LAST_SENT_CASES: &[(&str, Then)] = &[
         ("an address that never loaded", |rig, pane| {
             go(&mut rig.shell, pane, SECOND);
+        }),
+        ("an address the page changed itself", |rig, _| {
+            report(rig, PageEvent::Moved(SECOND.into()));
         }),
         ("a followed link that has only committed", |rig, _| {
             report(rig, PageEvent::Loading(SECOND.into()));
@@ -142,7 +146,7 @@ mod tests {
 
     #[test]
     fn after_a_restart_a_browser_loads_the_address_it_was_last_sent_to() {
-        for (name, then) in LAST_SENT_TO {
+        for (name, then) in LAST_SENT_CASES {
             let (mut rig, pane) = rig_with_browser();
             go(&mut rig.shell, &pane, FIRST);
             show(&mut rig.shell, &pane);
@@ -151,5 +155,29 @@ mod tests {
             then(&mut rig, &pane);
             assert_eq!(opened_after_restart(rig, &pane), [SECOND], "{name}");
         }
+    }
+
+    fn loaded_browser() -> (ShellRig, PaneId) {
+        let (mut rig, pane) = rig_with_browser();
+        go(&mut rig.shell, &pane, FIRST);
+        show(&mut rig.shell, &pane);
+        report(&mut rig, PageEvent::Loaded(FIRST.into()));
+        (rig, pane)
+    }
+
+    #[test]
+    fn a_link_that_wants_a_new_window_opens_a_browser_tab_beside_its_page() {
+        let (mut rig, pane) = loaded_browser();
+        report(&mut rig, PageEvent::Pressed);
+        report(&mut rig, PageEvent::NewWindow(SECOND.into()));
+        let layout = rig.shell.layout();
+        let tab = layout.tab_of(&pane).expect("the tab");
+        let strip = tab.group_of(&pane).expect("the strip").tabs().to_vec();
+        assert_eq!(strip.len(), 2, "{strip:?}");
+        assert_eq!(strip[0], pane, "beside the page that asked");
+        let opened = layout.pane(&strip[1]).expect("the new pane");
+        assert_eq!(opened.type_id.as_str(), BROWSER);
+        let state = opened.state.as_value();
+        assert_eq!(state["url"], SECOND);
     }
 }

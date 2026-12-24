@@ -444,10 +444,10 @@ describe('DraftChatPane', () => {
     })
 
     expect(spy).toHaveBeenCalledOnce()
-    const [paneId, prompt, typedSince] = spy.mock.calls[0]!
+    const [paneId, prompt] = spy.mock.calls[0]!
     expect(paneId).toBe('p1')
     expect(prompt).toMatchObject({ presentation: 'terminal', text: '' })
-    expect(typedSince()).toContain('fix the bug')
+    expect(boxText()).toContain('fix the bug')
   })
 
   it('cannot send the draft again from a pane remounted mid-send', async () => {
@@ -527,6 +527,8 @@ describe('DraftChatPane', () => {
     render(pane())
     await type('and add a test')
 
+    const [{ draft, sent, presentation }] = create.created.mock.calls[0]!
+    act(() => drafts.showSentThread(draft, 'c1', { text: sent, presentation }))
     await create.accept('c1')
 
     expect(readDraft('c1')).toBe('# and add a test')

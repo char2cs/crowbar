@@ -3,6 +3,7 @@ use gpui::{
     Styled, div, px, rgb,
 };
 use sidebar::Mark;
+use ui::text_size;
 use ui::{FlickerSpinner, Icon, IconName, Logo};
 
 use crate::tab::member::member_kind::MemberKind;
@@ -61,12 +62,15 @@ fn mark_tile(
     match mark {
         Mark::Letter { letter, tint } => Some(
             tile.bg(rgb(tint.rgb()))
-                .text_size(px(TILE_LETTER))
+                .text_size(text_size::of(TILE_LETTER))
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(on_tint)
                 .child(letter.to_string()),
         ),
-        Mark::Emoji(text) => Some(tile.text_size(px(TILE_EMOJI)).child(text.clone())),
+        Mark::Emoji(text) => Some(
+            tile.text_size(text_size::of(TILE_EMOJI))
+                .child(text.clone()),
+        ),
         Mark::Image(path) => {
             Some(tile.child(Logo::new(path).size(px(TILE)).rounded(px(TILE_CORNER))))
         },

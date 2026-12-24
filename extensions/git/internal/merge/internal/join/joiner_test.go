@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/plan"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
@@ -16,6 +17,7 @@ type mergeCase struct {
 	strategy plan.Strategy
 	setup    func(f mergedisk.Fixture)
 	pending  bool
+	empty    bool
 	WantErr  error
 	verify   func(
 		t *testing.T,
@@ -43,7 +45,11 @@ func (tc mergeCase) Run(t *testing.T) {
 	if outcome.ConflictsPending != tc.pending {
 		t.Fatalf("conflicts pending = %v, want %v", outcome.ConflictsPending, tc.pending)
 	}
-	if tc.WantErr == nil && !tc.pending {
+	landed := tc.WantErr == nil && !tc.pending
+	if tc.empty && outcome.ParentTip != "" {
+		t.Fatalf("parent tip = %q, want none", outcome.ParentTip)
+	}
+	if landed && !tc.empty {
 		requireParentTip(t, f, outcome)
 	}
 	if tc.verify != nil {
@@ -169,7 +175,7 @@ func requireSquashCommit(
 func TestMergeSquash(t *testing.T) {
 	cases := []mergeCase{
 		{Name: "clean squash", strategy: plan.StrategySquash, setup: mergedisk.ChildWork, verify: requireSquashCommit},
-		{Name: "nothing to squash", strategy: plan.StrategySquash, verify: requireParentClean},
+		{Name: "nothing to squash", strategy: plan.StrategySquash, empty: true, verify: requireParentClean},
 		{Name: "conflict is aborted", strategy: plan.StrategySquash, setup: diverge, pending: true, verify: requireParentClean},
 	}
 	for _, tc := range cases {
@@ -215,5 +221,39 @@ func TestAConflictThatCannotBeUndoneSaysSo(t *testing.T) {
 
 	if err != nil || !outcome.Stuck {
 		t.Fatalf("outcome = %+v, %v; want it stuck", outcome, err)
+	}
+}
+
+type emptySquashStuck struct {
+	mergescript.Git
+}
+
+func (g emptySquashStuck) Run(
+	dir string,
+	args ...string,
+) (
+	cli.Result,
+	error,
+) {
+	switch args[0] {
+	case "commit":
+		return cli.Result{ExitCode: 1, Stdout: "nothing to commit, working tree clean"}, nil
+	case "reset":
+		return mergescript.CannotAbort(), nil
+	}
+	return g.Git.Run(dir, args...)
+}
+
+func TestAnEmptySquashThatCannotBeRestoredIsNotASuccess(t *testing.T) {
+	git := emptySquashStuck{Git: mergescript.NewScript(mergescript.Script{})}
+
+	_, err := merge.New(git, git, mergescript.NewRecorder()).Merge(plan.Request{
+		Strategy:    plan.StrategySquash,
+		ParentPath:  mergescript.Dir,
+		ChildBranch: mergescript.FeatBranch,
+	})
+
+	if err == nil || !strings.Contains(err.Error(), "restoring the worktree") {
+		t.Fatalf("err = %v, want the failed restore", err)
 	}
 }

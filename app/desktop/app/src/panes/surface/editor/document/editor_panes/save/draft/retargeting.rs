@@ -1,7 +1,8 @@
 use editor::Draft;
-use gpui::App;
+use editorview::Document;
+use gpui::{App, Entity};
 use layout::{Command, Layout};
-use protocol::{PaneId, PaneState};
+use protocol::{DocumentPath, PaneId, PaneState};
 use serde_json::Value;
 use store::FileMove;
 
@@ -20,7 +21,7 @@ impl EditorPanes {
         &self,
         layout: &Layout,
         moved: &FileMove,
-        cx: &App,
+        cx: &mut App,
     ) -> (Vec<Command>, Vec<Kept>) {
         let Some(workspace) = (self.chats.workspaces)(&moved.thread) else {
             return Default::default();
@@ -28,14 +29,17 @@ impl EditorPanes {
         let inside = self.moved_panes(&workspace, (&moved.from, &moved.to));
         let judged = inside.into_iter().map(|(pane, path)| {
             let typed = self.own_text(&pane, cx).is_some();
-            let held = typed && self.taken_at(&pane, (&workspace, &path), cx);
-            (pane, path, held)
+            let taken = self.taken_at(&pane, (&workspace, &path), cx);
+            (pane, path, (typed && taken, taken))
         });
-        let (occupied, free): (Vec<_>, Vec<_>) = judged.partition(|(_, _, held)| *held);
-        let followed = free.into_iter().map(|(pane, path, _)| {
+        let (occupied, free): (Vec<_>, Vec<_>) = judged.partition(|(_, _, (held, _))| *held);
+        let followed = free.into_iter().map(|(pane, path, (_, joins))| {
             let took = self.follow_file(&pane, (&workspace, &path), cx);
-            let command = took.then(|| repointed(layout, pane.clone(), path));
-            (pane, command.flatten())
+            let command = took.then(|| repointed(layout, pane.clone(), path.clone()));
+            let command = command.flatten();
+            let carries = command.is_some() && !joins;
+            carries.then(|| self.carry_document(&pane, &path, cx));
+            (pane, command)
         });
         let (taken, unwritten): (Vec<_>, Vec<_>) =
             followed.partition(|(_, command)| command.is_some());
@@ -43,6 +47,35 @@ impl EditorPanes {
         let unwritten = unwritten.into_iter().map(|(pane, _)| (pane, TEXT_STUCK));
         let commands = taken.into_iter().filter_map(|(_, command)| command);
         (commands.collect(), occupied.chain(unwritten).collect())
+    }
+
+    fn carry_document(
+        &self,
+        pane: &PaneId,
+        path: &str,
+        cx: &mut App,
+    ) {
+        let Some(document) = self.renamed(pane, path, cx) else {
+            return;
+        };
+        document.update(cx, |document, cx| document.rebind(path, cx));
+    }
+
+    fn renamed(
+        &self,
+        pane: &PaneId,
+        path: &str,
+        cx: &App,
+    ) -> Option<Entity<Document>> {
+        let file = DocumentPath::new(path).ok()?;
+        let mut panes = self.panes.borrow_mut();
+        let followed = panes.get_mut(pane)?;
+        let document = followed.document(cx)?;
+        followed.told_gone = false;
+        followed.target.file = Some(file);
+        path.clone_into(&mut followed.target.label);
+        followed.key = self.key_of(&followed.target);
+        Some(document)
     }
 
     fn follow_file(
@@ -324,5 +357,95 @@ mod tests {
         let (commands, kept) = cx.update(|cx| panes.retarget(&layout, &moving("b.ts"), cx));
         assert!(commands.is_empty(), "{commands:?}");
         assert_eq!(kept, [(PaneId::new(PANE).unwrap(), TEXT_STUCK)]);
+    }
+
+    #[gpui::test]
+    fn a_renamed_file_s_tab_keeps_its_document_and_so_its_undo_history(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(FILE, TEXT);
+        let panes = typed_and_kept(&documents, cx);
+        panes.follow(&layout_in("c1", json!({"path": FILE})), None);
+        let pane = PaneId::new(PANE).unwrap();
+        panes.land(&pane, Ok(TEXT.into()));
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        window.update(|window, cx| panes.content(&pane, window, cx));
+        let held = window.update(|_, cx| panes.document_of(&pane, cx));
+        let layout = layout_in("c1", json!({"path": FILE}));
+        window.update(|_, cx| panes.retarget(&layout, &moving("b.ts"), cx));
+        panes.follow(&layout_in("c1", json!({"path": "b.ts"})), None);
+        let after = window.update(|_, cx| panes.document_of(&pane, cx));
+        assert!(held.is_some() && after == held, "{after:?}");
+        let path = window.update(|_, cx| held.map(|held| held.read(cx).path().to_owned()));
+        assert_eq!(path.as_deref(), Some("b.ts"));
+    }
+
+    #[gpui::test]
+    fn a_clean_tab_renamed_onto_an_open_file_shares_that_document(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.loading("c2");
+        let (panes, _heard) = panes_over(&documents);
+        let layout = with_pane(
+            layout_in("c1", json!({"path": FILE})),
+            ("f2", "c2"),
+            json!({"path": "b.ts"}),
+        );
+        panes.follow(&layout, None);
+        let [mine, theirs] = [PANE, "f2"].map(|pane| PaneId::new(pane).unwrap());
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        for pane in [&mine, &theirs] {
+            panes.land(pane, Ok(TEXT.into()));
+            window.update(|window, cx| panes.content(pane, window, cx));
+        }
+        window.update(|_, cx| panes.retarget(&layout, &moving("b.ts"), cx));
+        let renamed = with_pane(
+            layout_in("c1", json!({"path": "b.ts"})),
+            ("f2", "c2"),
+            json!({"path": "b.ts"}),
+        );
+        panes.follow(&renamed, None);
+        panes.land(&mine, Ok(TEXT.into()));
+        window.update(|window, cx| panes.content(&mine, window, cx));
+        let held = window.update(|_, cx| [&mine, &theirs].map(|pane| panes.document_of(pane, cx)));
+        assert!(held[0].is_some() && held[0] == held[1], "{held:?}");
+    }
+
+    #[gpui::test]
+    fn a_tab_still_loading_keeps_its_old_target_so_it_is_read_again(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        let (panes, _heard) = panes_over(&documents);
+        let layout = layout_in("c1", json!({"path": FILE}));
+        panes.follow(&layout, None);
+        let (commands, _) = cx.update(|cx| panes.retarget(&layout, &moving("b.ts"), cx));
+        assert_eq!(commands.len(), 1, "{commands:?}");
+        let pane = PaneId::new(PANE).unwrap();
+        assert_eq!(panes.file_name(&pane).as_deref(), Some("pricing.ts"));
+    }
+
+    #[gpui::test]
+    fn a_renamed_file_is_no_longer_told_as_gone(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(FILE, TEXT);
+        let panes = typed_and_kept(&documents, cx);
+        let layout = layout_in("c1", json!({"path": FILE}));
+        panes.follow(&layout, None);
+        let pane = PaneId::new(PANE).unwrap();
+        panes.land(&pane, Ok(TEXT.into()));
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        window.update(|window, cx| panes.content(&pane, window, cx));
+        panes.panes.borrow_mut().get_mut(&pane).unwrap().told_gone = true;
+        window.update(|_, cx| panes.retarget(&layout, &moving("b.ts"), cx));
+        assert!(!panes.is_gone(&pane));
     }
 }

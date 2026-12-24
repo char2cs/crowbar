@@ -23,6 +23,7 @@ const (
 	detachedHead  = "this worktree is not on a branch"
 	takenReason   = "a branch named %q already exists"
 	missingExit   = 1
+	busyReason    = "Something in here is busy; try again when it is done"
 )
 
 func (s *branchOut) SetBranchName(
@@ -63,9 +64,7 @@ func (s *branchOut) rename(
 	if err = s.moveBranch(target.Root, current, name); err != nil {
 		return err
 	}
-	spec := target.Spec
-	spec.Style.Label = name
-	if err = s.deps.Folders.Upsert(target.Space, spec); err != nil {
+	if err = s.deps.Folders.Relabel(target.Space, target.Key, name); err != nil {
 		return fmt.Errorf("branchout: relabel folder: %w", err)
 	}
 	if err = s.deps.Chips.Refresh(target.Space, target.Key); err != nil {
@@ -99,7 +98,10 @@ func (s *branchOut) locate(call invocation.Call) (
 	if index < 0 {
 		return rename.Renaming{}, problem.Error{Kind: problem.KindNotFound, Message: "no folder " + key}
 	}
-	return rename.Renaming{Space: call.SpaceID, Key: key, Root: owner.Root, Path: owner.Path, Spec: specs[index]}, nil
+	if specs[index].State.Phase == record.PhaseBusy {
+		return rename.Renaming{}, problem.Refused(busyReason)
+	}
+	return rename.Renaming{Space: call.SpaceID, Key: key, Root: owner.Root, Path: owner.Path}, nil
 }
 
 func requireWorktree(owner branchoutowner.Owner) error {

@@ -1,4 +1,5 @@
 use std::rc::Rc;
+use ui::text_size;
 
 use gpui::{
     App, BoxShadow, Div, FontWeight, Hsla, InteractiveElement as _, ParentElement as _, Pixels,
@@ -17,7 +18,7 @@ const CARD_TOP: Pixels = px(26.0);
 const CARD_PADDING: Pixels = px(14.0);
 const CARD_CORNER: Pixels = px(14.0);
 const CARD_GAP: Pixels = px(10.0);
-const CARD_TEXT: Pixels = px(13.0);
+const CARD_TEXT: gpui::Rems = text_size::of(13.0);
 const HEADER_GAP: Pixels = px(8.0);
 const SHADOW_INK: u32 = 0x0000_0059;
 const SHADOW_DROP: Pixels = px(10.0);
@@ -27,15 +28,15 @@ const BADGE_SIDE: Pixels = px(8.0);
 const BADGE_ENDS: Pixels = px(2.0);
 const BADGE_FILL: u32 = 0xd034_2c1f;
 const BADGE_DARK_INK: u32 = 0x00ff_8a80;
-const BADGE_TEXT: Pixels = px(11.0);
-const BADGE_LINE: Pixels = px(16.0);
+const BADGE_TEXT: gpui::Rems = text_size::of(11.0);
+const BADGE_LINE: gpui::Rems = text_size::of(16.0);
 const MESSAGE_SIDE: Pixels = px(12.0);
 const MESSAGE_ENDS: Pixels = px(10.0);
 const MESSAGE_MAX_HEIGHT: Pixels = px(150.0);
 const MESSAGE_CORNER: Pixels = px(10.0);
-const MESSAGE_TEXT: Pixels = px(11.5);
-const MESSAGE_LINE: Pixels = px(17.0);
-const BACKUP_LABEL: Pixels = px(12.0);
+const MESSAGE_TEXT: gpui::Rems = text_size::of(11.5);
+const MESSAGE_LINE: gpui::Rems = text_size::of(17.0);
+const BACKUP_LABEL: gpui::Rems = text_size::of(12.0);
 
 fn heading(
     report: &HaltReport,

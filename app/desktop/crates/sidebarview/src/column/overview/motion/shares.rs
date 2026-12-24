@@ -1,4 +1,4 @@
-use crate::sidebar::{INDENT_STEP, RAIL_WIDTH, ROW_PITCH};
+use crate::sidebar::{INDENT_STEP, RAIL_WIDTH, row_pitch};
 
 const STAGGER: f32 = 0.15;
 const LAST_STAGGERED: usize = 3;
@@ -52,8 +52,11 @@ impl Shares {
         self.clamped()
     }
 
-    pub(crate) fn head_height(self) -> f32 {
-        self.clamped() * ROW_PITCH
+    pub(crate) fn head_height(
+        self,
+        ui_scale: f32,
+    ) -> f32 {
+        self.clamped() * row_pitch(ui_scale)
     }
 
     pub(crate) fn foot_share(self) -> f32 {
@@ -122,7 +125,7 @@ mod tests {
                 shares.modes_alpha(),
                 shares.find_alpha(),
                 shares.view_alpha(),
-                shares.head_height(),
+                shares.head_height(1.0),
                 shares.foot_share(),
                 shares.indent(),
             ];

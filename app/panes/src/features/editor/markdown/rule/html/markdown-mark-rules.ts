@@ -15,6 +15,7 @@ const HTML_MARKS = {
   underline: 'u',
 }
 
+const HTML = 'html'
 const nodeType = (tag: string) => `${tag}TextMark`
 const FLOW_PARENT = /^(root|blockquote|listItem|footnoteDefinition)$/
 const CLOSING_TAG = new RegExp(`^</(${Object.values(HTML_MARKS).join('|')})>$`)
@@ -24,20 +25,24 @@ const MARKABLE = /^(text|inlineCode|emphasis|strong|delete|\w+TextMark)$/
 const isMarkable = (node: Mdast): boolean =>
   MARKABLE.test(node.type) && (node.children ?? []).every(isMarkable)
 
+const holds = (node: Mdast, type: string): boolean =>
+  node.type === type || (node.children ?? []).some((child) => holds(child, type))
+
 function closeMark(before: Mdast[], node: Mdast): Mdast[] {
-  const tag = node.type === 'html' ? CLOSING_TAG.exec(node.value ?? '')?.[1] : undefined
-  const openers = before.map((sibling) => (sibling.type === 'html' ? sibling.value : ''))
+  const tag = node.type === HTML ? CLOSING_TAG.exec(node.value ?? '')?.[1] : undefined
+  const openers = before.map((sibling) => (sibling.type === HTML ? sibling.value : ''))
   const at = openers.lastIndexOf(`<${tag}>`)
   const inner = before.slice(at + 1)
   const opened = Boolean(tag) && at >= 0
   const wraps = inner.length > 0 && inner.every(isMarkable)
-  const folds = opened && wraps
+  const nests = inner.some((child) => holds(child, nodeType(tag ?? '')))
+  const folds = opened && wraps && !nests
   if (!tag || !folds) return [...before, node]
   return [...before.slice(0, at), { type: nodeType(tag), children: inner }]
 }
 
 const asInline = (node: Mdast): Mdast =>
-  node.type === 'html' ? { ...node, data: { inline: true } } : node
+  node.type === HTML ? { ...node, data: { inline: true } } : node
 
 function foldHtmlMarks(node: Mdast): Mdast {
   if (!node.children) return node
@@ -86,8 +91,16 @@ const inlineHtml: Handler = Object.assign(((node) => (node as Mdast).value ?? ''
   peek: () => '<',
 })
 
+const MDX_COMMENT = /\{\/\\\*[\s\S]*?\\\*\/\}/g
+
+const textHandler: Handler = (node, _, state, info) =>
+  state
+    .safe((node as Mdast).value, info)
+    .replace(MDX_COMMENT, (comment) => comment.replace(/\\(?=\*)/g, ''))
+
 const handlers = {
   root: rootHandler,
+  text: textHandler,
   inlineHtml,
   ...Object.fromEntries(Object.values(HTML_MARKS).map((tag) => [nodeType(tag), htmlHandler(tag)])),
 }

@@ -3,7 +3,7 @@ use gpui::{
 };
 use ui::{Surface, Theme};
 
-use crate::sidebar::{SPACE_LG, SPACE_XL, TEXT_BODY};
+use crate::sidebar::{SCALED_BODY, SPACE_LG, SPACE_XL};
 
 const MIN_HEIGHT: Pixels = px(96.0);
 
@@ -20,7 +20,7 @@ pub(crate) fn panel_message(
         .min_h(MIN_HEIGHT)
         .px(SPACE_LG)
         .py(SPACE_XL)
-        .text_size(TEXT_BODY)
+        .text_size(SCALED_BODY)
         .text_color(palette.muted_foreground())
         .child(div().min_w_0().text_center().child(text.into()))
         .into_any_element()

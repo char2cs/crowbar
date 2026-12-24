@@ -26,11 +26,14 @@ import { MarkFloatingToolbarKit } from '@/components/editor/mark-floating-toolba
 import { HtmlKit } from '@/features/editor/markdown/asset/html-node'
 import { MarkdownImageKit } from '@/features/editor/markdown/asset/markdown-image-node'
 import { calloutMarkdownRules } from '@/features/editor/markdown/rule/markdown-callout-rules'
-import { htmlMarkdownRules } from '@/features/editor/markdown/rule/markdown-html-rules'
+import {
+  htmlMarkdownRules,
+  pasteAsWritten,
+} from '@/features/editor/markdown/rule/html/markdown-html-rules'
 import {
   markMarkdownRules,
   remarkHtmlMarks,
-} from '@/features/editor/markdown/rule/markdown-mark-rules'
+} from '@/features/editor/markdown/rule/html/markdown-mark-rules'
 import { remarkListItemBlocks } from '@/features/editor/markdown/rule/markdown-list-rules'
 import { tableMarkdownRules } from '@/features/editor/markdown/rule/markdown-table-rules'
 import { ChatFreshTextPlugin } from '@/features/agent/transcript/plate/chat-fresh-text-plugin'
@@ -103,7 +106,7 @@ export const chatComposerPlugins = [
         ...tableMarkdownRules,
       },
     },
-  }),
+  }).extend(pasteAsWritten),
 ]
 
 const STATIC_NODE_OVERRIDES: Record<string, (typeof chatComposerPlugins)[number]> = {

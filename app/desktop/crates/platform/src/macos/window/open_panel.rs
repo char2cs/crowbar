@@ -8,15 +8,32 @@ use objc2_app_kit::{NSModalPanelWindowLevel, NSModalResponse, NSModalResponseOK,
 
 type Chosen = Box<dyn FnOnce(Vec<PathBuf>)>;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpenPanel {
+    Folder,
+    File,
+    Files,
+}
+
+impl OpenPanel {
+    fn folders(self) -> bool {
+        self == Self::Folder
+    }
+
+    fn several(self) -> bool {
+        self == Self::Files
+    }
+}
+
 pub fn open_panel(
-    (folders, several): (bool, bool),
+    what: OpenPanel,
     chosen: Chosen,
     main_thread: MainThreadMarker,
 ) -> Retained<NSOpenPanel> {
     let panel = NSOpenPanel::openPanel(main_thread);
-    panel.setCanChooseDirectories(folders);
-    panel.setCanChooseFiles(!folders);
-    panel.setAllowsMultipleSelection(several);
+    panel.setCanChooseDirectories(what.folders());
+    panel.setCanChooseFiles(!what.folders());
+    panel.setAllowsMultipleSelection(what.several());
     panel.setCanCreateDirectories(true);
     panel.setResolvesAliases(false);
     let asked = Retained::clone(&panel);
@@ -27,6 +44,13 @@ pub fn open_panel(
     panel.beginWithCompletionHandler(&handler);
     panel.setLevel(NSModalPanelWindowLevel);
     panel
+}
+
+#[cfg(feature = "appkit-probe")]
+#[expect(unsafe_code, reason = "cancel takes an untyped sender")]
+pub fn dismiss_panel(panel: &NSOpenPanel) {
+    // SAFETY: cancel reads no sender.
+    unsafe { panel.cancel(None) };
 }
 
 fn answer(
@@ -47,4 +71,24 @@ fn picked(
     }
     let urls = panel.URLs().to_vec();
     urls.iter().filter_map(|url| url.to_file_path()).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    type Case = (OpenPanel, (bool, bool));
+
+    const CASES: [Case; 3] = [
+        (OpenPanel::Folder, (true, false)),
+        (OpenPanel::File, (false, false)),
+        (OpenPanel::Files, (false, true)),
+    ];
+
+    #[test]
+    fn a_panel_chooses_folders_or_files_and_several_only_when_asked() {
+        for (what, want) in CASES {
+            assert_eq!((what.folders(), what.several()), want, "{what:?}");
+        }
+    }
 }

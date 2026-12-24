@@ -1,4 +1,5 @@
 use std::rc::Rc;
+use ui::text_size;
 
 use gpui::{
     Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Render, Styled,
@@ -50,7 +51,7 @@ impl Render for ProjectsFailed {
             .child(warning(palette))
             .child(
                 div()
-                    .text_size(px(TITLE_TEXT))
+                    .text_size(text_size::of(TITLE_TEXT))
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(palette.foreground())
                     .child(TITLE),
@@ -66,7 +67,7 @@ impl Render for ProjectsFailed {
 
 fn warning(palette: &Palette) -> gpui::Div {
     div()
-        .text_size(px(GLYPH_TEXT))
+        .text_size(text_size::of(GLYPH_TEXT))
         .text_color(palette.foreground())
         .opacity(GLYPH_OPACITY)
         .child(GLYPH)

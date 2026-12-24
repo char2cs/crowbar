@@ -6,7 +6,7 @@ use crate::panes::surface::editor::document::document_request::DocumentRequest;
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
-use store::FileDone;
+use store::{DocumentText, FileDone};
 
 impl EditorPanes {
     pub(crate) fn reload(
@@ -31,15 +31,35 @@ impl EditorPanes {
         }
     }
 
+    pub(crate) fn write_conflicted(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) {
+        let read = self.panes.borrow_mut().get_mut(pane).and_then(|followed| {
+            followed.writes.ended();
+            let file = followed.target.file.clone()?;
+            let since = followed.document(cx)?.read(cx).save_mark();
+            Some((pane.clone(), followed.target.chat.clone(), file, since))
+        });
+        if let Some(read) = read {
+            self.read_again(read);
+        }
+    }
+
     pub(crate) fn take_reloaded(
         &self,
-        (pane, read): (&PaneId, (&str, editorview::SaveMark)),
+        (pane, (disk, since)): (&PaneId, (&DocumentText, editorview::SaveMark)),
         cx: &mut App,
     ) -> DiskTake {
         let Some(document) = self.document_of(pane, cx) else {
             return DiskTake::Kept;
         };
-        document.update(cx, |document, cx| document.take_reloaded_text(read, cx))
+        document.update(cx, |document, cx| {
+            let took = document.take_reloaded_text((&disk.text, since), cx);
+            document.note_version((&disk.text, disk.version.as_deref()));
+            took
+        })
     }
 
     pub(crate) fn document_of(
@@ -70,7 +90,7 @@ fn reloaded_into(
     requests: async_channel::Sender<ShellRequest>,
     pane: PaneId,
     since: editorview::SaveMark,
-) -> FileDone<String> {
+) -> FileDone<DocumentText> {
     Box::new(move |result| match result {
         Ok(text) => send(
             &requests,

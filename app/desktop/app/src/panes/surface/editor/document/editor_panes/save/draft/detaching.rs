@@ -249,6 +249,7 @@ mod tests {
         let saved = SavedFile {
             path: DocumentPath::new(PATH).unwrap(),
             text: "hi".to_owned(),
+            version: None,
         };
         window.simulate_input("!");
         window.update(|_, cx| panes.rebind((&pane, file_pane.clone()), &saved, cx));

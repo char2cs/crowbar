@@ -63,27 +63,28 @@ func (s *service) Read(
 	if err != nil {
 		return documentview.Document{}, fmt.Errorf("document access: read: %w", err)
 	}
-	return documentview.Document{Ref: ref, Content: content.Content, Encoding: content.Encoding}, nil
+	doc = documentview.Document{Ref: ref, Content: content.Content, Encoding: content.Encoding, Version: content.Version}
+	return doc, nil
 }
 
 func (s *service) Write(
 	ctx context.Context,
 	target documentview.Ref,
-	text string,
-	encoding string,
+	change documentview.Change,
 	transport documentview.Transport,
 ) (
-	ref documentview.Ref,
+	written documentview.Revision,
 	err error,
 ) {
-	ref, err = s.resolve(target, transport)
+	ref, err := s.resolve(target, transport)
 	if err != nil {
-		return documentview.Ref{}, err
+		return documentview.Revision{}, err
 	}
-	if err := s.write(ctx, ref, text, encoding); err != nil {
-		return documentview.Ref{}, fmt.Errorf("document access: write: %w", err)
+	version, err := s.write(ctx, ref, workbench.Replacement(change))
+	if err != nil {
+		return documentview.Revision{}, fmt.Errorf("document access: write: %w", err)
 	}
-	return ref, nil
+	return documentview.Revision{Ref: ref, Version: version}, nil
 }
 
 func (s *service) Host(
@@ -196,23 +197,25 @@ func (s *service) read(
 func (s *service) write(
 	ctx context.Context,
 	ref documentview.Ref,
-	text string,
-	encoding string,
-) error {
+	change workbench.Replacement,
+) (
+	version string,
+	err error,
+) {
 	if ref.Authority == documentview.AuthorityHost {
-		return s.host.WriteHostContent(ref.Path, text, encoding)
+		return s.host.WriteHostContent(ctx, ref.Path, change)
 	}
 	if ref.SpaceID != "" {
-		return s.writeSpace(ctx, ref, text, encoding)
+		return s.writeSpace(ctx, ref, change)
 	}
 	place, err := s.folders.Place(ctx, ref.ThreadID)
 	if err != nil {
-		return fmt.Errorf("place of %s: %w", ref.ThreadID, err)
+		return "", fmt.Errorf("place of %s: %w", ref.ThreadID, err)
 	}
 	if err := s.checkWritable(ctx, place); err != nil {
-		return err
+		return "", err
 	}
-	return s.contents.WriteContent(place.Root, ref.Path, text, encoding)
+	return s.contents.WriteContent(ctx, place.Root, ref.Path, change)
 }
 
 func (s *service) readSpace(
@@ -232,14 +235,16 @@ func (s *service) readSpace(
 func (s *service) writeSpace(
 	ctx context.Context,
 	ref documentview.Ref,
-	text string,
-	encoding string,
-) error {
+	change workbench.Replacement,
+) (
+	version string,
+	err error,
+) {
 	root, err := s.spaceRoot(ctx, ref)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return s.contents.WriteContent(root, ref.Path, text, encoding)
+	return s.contents.WriteContent(ctx, root, ref.Path, change)
 }
 
 func (s *service) checkWritable(

@@ -13,6 +13,12 @@ const (
 	landedRefFormat = "refs/worktree/crowbar/merged/%s/landed"
 	updateRefOp     = "update-ref"
 	mergeTreeOp     = "merge-tree"
+	forEachRefOp    = "for-each-ref"
+	checkedFormat   = "refs/worktree/crowbar/merged/%s/checked/%s/"
+	pointsAtFlag    = "--points-at="
+	refNameFormat   = "--format=%(refname)"
+	heldAnswer      = "held"
+	droppedAnswer   = "dropped"
 	writeTreeFlag   = "--write-tree"
 	treeSuffix      = "^{tree}"
 	revertOfFormat  = "--grep=This reverts commit %s"
@@ -78,9 +84,73 @@ func (r *Reader) stillLanded(
 	return r.descends(dir, landed, parent)
 }
 
-func (r *Reader) reverted(
+func (r *Reader) holds(
 	dir string,
 	parent string,
+	merged string,
+) (
+	held bool,
+	err error,
+) {
+	prefix := fmt.Sprintf(checkedFormat, parent, merged)
+	out, err := r.git.Run(dir, forEachRefOp, pointsAtFlag+parent, refNameFormat, prefix)
+	if err != nil {
+		return false, err
+	}
+	switch strings.TrimSpace(out.Stdout) {
+	case prefix + heldAnswer:
+		return true, nil
+	case prefix + droppedAnswer:
+		return false, nil
+	}
+	return r.compare(dir, parent, merged, prefix)
+}
+
+func (r *Reader) compare(
+	dir string,
+	parent string,
+	merged string,
+	prefix string,
+) (
+	held bool,
+	err error,
+) {
+	tip, err := r.resolved(dir, parent)
+	if err != nil {
+		return false, err
+	}
+	held, err = r.addsNothing(dir, parent, tip, merged)
+	if err != nil {
+		return false, err
+	}
+	answer := droppedAnswer
+	if held {
+		answer = heldAnswer
+	}
+	r.keep(dir, prefix+answer, tip)
+	return held, nil
+}
+
+func (r *Reader) keep(
+	dir string,
+	ref string,
+	tip string,
+) {
+	failure := r.point(dir, ref, tip)
+	if failure == nil {
+		return
+	}
+	stored, err := r.resolved(dir, ref)
+	if err == nil && stored == tip {
+		return
+	}
+	r.logger.Warn(fmt.Sprintf("status: keep the answer in %s (continuing): %v", ref, failure))
+}
+
+func (r *Reader) landingReverted(
+	dir string,
+	parent string,
+	tip string,
 ) (
 	found bool,
 	err error,
@@ -89,31 +159,51 @@ func (r *Reader) reverted(
 	if err != nil {
 		return false, err
 	}
-	out, err := r.git.Run(dir, revListOp, "--count", fmt.Sprintf(revertOfFormat, landed), landed+".."+parent)
+	return r.reverted(dir, tip, landed)
+}
+
+func (r *Reader) reverted(
+	dir string,
+	parent string,
+	commit string,
+) (
+	found bool,
+	err error,
+) {
+	grep := fmt.Sprintf(revertOfFormat, commit)
+	out, err := r.git.Run(dir, revListOp, "--max-count=1", grep, commit+".."+parent)
 	if err != nil {
 		return false, err
 	}
-	count, ok := parseCount(out)
-	return ok && count > 0, nil
+	revert := strings.TrimSpace(out.Stdout)
+	if out.ExitCode != 0 || revert == "" {
+		return false, nil
+	}
+	takenBack, err := r.reverted(dir, parent, revert)
+	if err != nil {
+		return false, err
+	}
+	return !takenBack, nil
 }
 
 func (r *Reader) addsNothing(
 	dir string,
 	parent string,
+	tip string,
 	merged string,
 ) (
 	nothing bool,
 	err error,
 ) {
-	out, err := r.git.Run(dir, mergeTreeOp, writeTreeFlag, parent, merged)
+	out, err := r.mergeTree(dir, tip, merged)
 	if err != nil {
 		return false, err
 	}
 	if out.ExitCode != 0 {
-		reverted, err := r.reverted(dir, parent)
+		reverted, err := r.landingReverted(dir, parent, tip)
 		return !reverted, err
 	}
-	tree, err := r.resolved(dir, parent+treeSuffix)
+	tree, err := r.resolved(dir, tip+treeSuffix)
 	if err != nil {
 		return false, err
 	}

@@ -26,17 +26,17 @@ import { MobileIdeScreen } from './mobile-ide-screen'
 import { MobileTopBar } from './mobile-top-bar'
 import { useLaunchDraft } from './use-launch-draft'
 
-const IDE = {
-  label: 'Open IDE',
-  icon: <CodeIcon size={20} />,
-  onClick: () => useMobileScreenStore.getState().open('ide'),
-}
-
 const MobileChatList = lazy(() =>
   import('@/features/window/components/mobile/tree/mobile-chat-list').then((m) => ({
     default: m.MobileChatList,
   })),
 )
+
+const IDE = {
+  label: 'Open IDE',
+  icon: <CodeIcon size={20} />,
+  onClick: () => useMobileScreenStore.getState().open('ide'),
+}
 
 const CHAT_LIST = {
   label: 'Open chat list',
@@ -82,12 +82,12 @@ function ShellChrome() {
   )
 }
 
-function BrowserChatList(props: ComponentProps<typeof MobileChatList>) {
+function BrowserChatList(list: ComponentProps<typeof MobileChatList>) {
   const open = useMobileScreenStore((s) => s.chatListOpen)
   if (!open || hasNativeChrome()) return null
   return (
-    <Suspense>
-      <MobileChatList {...props} />
+    <Suspense fallback={null}>
+      <MobileChatList {...list} />
     </Suspense>
   )
 }

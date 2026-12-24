@@ -41,7 +41,7 @@ func legacyWithTargetProject(
 func TestCopyTable_KeepsAnIdenticalRowOnce(t *testing.T) {
 	h := legacyWithTargetProject(t, "one")
 
-	rows, err := splitviewdb.CopyTable(context.Background(), h, projectsCopy())
+	rows, err := splitviewdb.CopyTable(context.Background(), h, projectsCopy(), func(string) {})
 
 	require.NoError(t, err)
 	assert.EqualValues(t, 2, rows)
@@ -50,7 +50,7 @@ func TestCopyTable_KeepsAnIdenticalRowOnce(t *testing.T) {
 func TestCopyTable_RefusesAConflictingRow(t *testing.T) {
 	h := legacyWithTargetProject(t, "other")
 
-	_, err := splitviewdb.CopyTable(context.Background(), h, projectsCopy())
+	_, err := splitviewdb.CopyTable(context.Background(), h, projectsCopy(), func(string) {})
 
 	require.ErrorIs(t, err, splitviewdb.ErrRowsMissing)
 }

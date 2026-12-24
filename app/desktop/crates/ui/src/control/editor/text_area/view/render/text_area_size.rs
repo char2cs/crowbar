@@ -1,4 +1,4 @@
-use gpui::{Pixels, px};
+use gpui::{Pixels, Rems, px};
 
 use crate::foundation::design::tokens::space::radius;
 use crate::foundation::design::tokens::space::stroke;
@@ -55,14 +55,14 @@ impl TextAreaSize {
         })
     }
 
-    pub(crate) fn line_height(self) -> Pixels {
+    pub(crate) fn line_height(self) -> Rems {
         match self {
-            Self::Field => px(FIELD_LINE),
+            Self::Field => text_size::of(FIELD_LINE),
             Self::Small | Self::Default | Self::Large => text_size::LINE_HEIGHT,
         }
     }
 
-    pub(crate) fn text(self) -> Pixels {
+    pub(crate) fn text(self) -> Rems {
         match self {
             Self::Field => text_size::XS,
             Self::Small | Self::Default | Self::Large => text_size::SM,

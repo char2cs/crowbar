@@ -26,7 +26,18 @@ func (g *ExecGit) Run(
 	out cli.Result,
 	err error,
 ) {
-	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir})
+	return g.Feed(dir, nil, args...)
+}
+
+func (g *ExecGit) Feed(
+	dir string,
+	input []byte,
+	args ...string,
+) (
+	out cli.Result,
+	err error,
+) {
+	child, err := g.exec.Run(process.Command{Template: gitTemplate, Args: args, Cwd: dir, Stdin: input})
 	if err != nil {
 		return cli.Result{}, err
 	}
@@ -48,6 +59,17 @@ func NewFailingGit(failure error) *ScriptedGit {
 	return &ScriptedGit{failure: failure}
 }
 
+func (g *ScriptedGit) Feed(
+	dir string,
+	_ []byte,
+	args ...string,
+) (
+	out cli.Result,
+	err error,
+) {
+	return g.Run(dir, args...)
+}
+
 func (g *ScriptedGit) Run(
 	_ string,
 	args ...string,
@@ -63,4 +85,12 @@ func (g *ScriptedGit) Run(
 		return cli.Result{ExitCode: 1}, nil
 	}
 	return reply, nil
+}
+
+type Notes struct {
+	Messages []string
+}
+
+func (n *Notes) Warn(message string) {
+	n.Messages = append(n.Messages, message)
 }

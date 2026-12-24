@@ -1,5 +1,5 @@
 import { dropSlot } from '@/components/sidebar/drop/tree-drop-targets'
-import { patchEntities } from '@/core/entities/entity/entity-store'
+import { entityOf, entityStore, patchEntities } from '@/core/entities/entity/entity-store'
 import type { Folder } from '@/core/entities/wire/folder'
 import type { Thread } from '@/core/entities/wire/thread'
 import { entityKey } from '@/core/stream/scope/host-scope'
@@ -9,6 +9,8 @@ import type { RowFacts } from '@/features/window/space-rows/row-facts'
 import type { SpaceRows } from '@/features/window/space-rows/space-rows'
 import type { HostedSpace } from '@/core/entities/hosted-space'
 import { report } from '@/lib/errors/report'
+
+const FOLDER = 'folder'
 
 type Slot = NonNullable<ReturnType<typeof dropSlot>>
 type Facts = SpaceRows['facts']
@@ -38,21 +40,39 @@ function patchRow(
   [id, order]: [string, number],
 ): void {
   const held = facts.get(id)
+  const folderId = held?.folder?.id ?? entityOf(entityStore.getState(), FOLDER, hostId, id)?.id
   const moved = id === movedId
   const container = parentId ? facts.get(parentId) : undefined
-  if (held?.folder) {
+  if (folderId) {
     const under = { parentId: container?.folder?.id ?? parentId ?? '' }
-    patches.folders[entityKey(hostId, held.folder.id)] = { order, ...(moved && under) }
+    patches.folders[entityKey(hostId, folderId)] = { order, ...(moved && under) }
     return
   }
   const under = threadParent(parentId, container)
   patches.threads[entityKey(hostId, id)] = { order, ...(moved && under) }
 }
 
+function holderOf(hostId: string, id: string, held: RowFacts | undefined): string {
+  const s = entityStore.getState()
+  const thread = entityOf(s, 'thread', hostId, id)
+  let parent = held?.folder?.parentId ?? (thread?.parentThreadId ? undefined : thread?.folderId)
+  let holder = id
+  while (parent) {
+    const folder = entityOf(s, FOLDER, hostId, parent)
+    if (!folder?.detached) break
+    holder = folder.id
+    parent = folder.parentId
+  }
+  return holder
+}
+
 function shownAtOnce({ hostId }: SpaceRef, moved: Moved): () => void {
   const patches: Patches = { folders: {}, threads: {} }
-  moved.slot.siblings.forEach((id, order) => patchRow(patches, hostId, moved, [id, order]))
-  const undo = [patchEntities('folder', patches.folders), patchEntities('thread', patches.threads)]
+  const held = moved.slot.siblings.map((id) =>
+    id === moved.movedId ? id : holderOf(hostId, id, moved.facts.get(id)),
+  )
+  ;[...new Set(held)].forEach((id, order) => patchRow(patches, hostId, moved, [id, order]))
+  const undo = [patchEntities(FOLDER, patches.folders), patchEntities('thread', patches.threads)]
   return () => undo.forEach((restore) => restore())
 }
 

@@ -1,4 +1,5 @@
 use gpui::{App, Div, ParentElement as _, Pixels, Styled as _, Window, div, px};
+use ui::text_size;
 use ui::{StagePanel, Surface, Theme};
 
 use crate::flip_board::{BoardRun, FlipBoard};
@@ -8,9 +9,9 @@ const TITLE: &str = "Crowbar is upgrading its data";
 const PARAGRAPH: &str = "Crowbar opens as soon as this finishes.";
 const NOW_TOP: Pixels = px(34.0);
 const NOW_GAP: Pixels = px(4.0);
-const NAME_TEXT: Pixels = px(28.0);
-const NAME_LINE: Pixels = px(34.0);
-const PLACE_TEXT: Pixels = px(12.0);
+const NAME_TEXT: gpui::Rems = text_size::of(28.0);
+const NAME_LINE: gpui::Rems = text_size::of(34.0);
+const PLACE_TEXT: gpui::Rems = text_size::of(12.0);
 
 fn place(step: &MigrationStep) -> String {
     format!("Step {} of {}", step.index(), step.total())

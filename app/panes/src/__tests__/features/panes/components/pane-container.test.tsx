@@ -1,5 +1,5 @@
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
 import {
@@ -21,7 +21,10 @@ import {
   seedEditorTab,
   seedTerminalTab,
   hideEditorView,
+  showChatTabOnly,
 } from '@/__tests__/__fixtures__/panes/pane-container-setup'
+import { MobileIdeScreen } from '@/components/layout/mobile/mobile-ide-screen'
+import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 
 function recorded<A extends unknown[], R>(fn: (...args: A) => R, calls: unknown[][]) {
   return (...args: A): R => {
@@ -45,6 +48,25 @@ function recordPaneActions(
 
 beforeEach(() => {
   resetWindowPaneStoreForTests()
+})
+
+describe('PaneContainer under the phone IDE screen', () => {
+  afterEach(() => useMobileScreenStore.setState({ screen: 'chat' }))
+
+  it('leaves the editor on the IDE screen when its own layout changes underneath', async () => {
+    const store = getOrCreateWorkspaceStore('w1')
+    windowPaneStore.getState().paneActions.openChat('chat-1', { workspaceId: 'w1' })
+    seedEditorTab(store, ROOT_PANE_ID, 'under')
+    await renderPane(store)
+    act(() => useMobileScreenStore.getState().open('ide'))
+    await act(async () => void render(<MobileIdeScreen hidden={false} />))
+    const ide = screen.getByRole('region', { name: 'IDE' })
+    expect(ide).toContainElement(screen.getByTestId('editor-marker-under'))
+
+    act(() => showChatTabOnly())
+
+    expect(ide).toContainElement(screen.getByTestId('editor-marker-under'))
+  })
 })
 
 describe('PaneContainer — chat/editor-view hosting', () => {

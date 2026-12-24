@@ -1,4 +1,4 @@
-use gpui::{BoxShadow, Hsla, Pixels, hsla, point, px};
+use gpui::{BoxShadow, Hsla, Pixels, Rems, hsla, point, px};
 
 use crate::foundation::design::tokens::opacity;
 use crate::foundation::design::tokens::space::radius;
@@ -38,16 +38,16 @@ pub enum DialogStyle {
 }
 
 impl DialogStyle {
-    pub fn title_size(self) -> Pixels {
+    pub fn title_size(self) -> Rems {
         match self {
             Self::App => text_size::SM,
             Self::Plain => text_size::XL,
         }
     }
 
-    pub fn title_line(self) -> Pixels {
+    pub fn title_line(self) -> Rems {
         match self {
-            Self::App => spacing::STEP_3_5,
+            Self::App => text_size::of(f32::from(spacing::STEP_3_5)),
             Self::Plain => text_size::XL,
         }
     }
@@ -100,8 +100,16 @@ mod tests {
             (DialogStyle::Plain, 20.0, 20.0, 16.0, 0.0),
         ];
         for &(style, size, line, corner, body) in CASES {
-            assert_eq!(f32::from(style.title_size()), size, "{style:?} size");
-            assert_eq!(f32::from(style.title_line()), line, "{style:?} line");
+            assert_eq!(
+                f32::from(style.title_size().to_pixels(px(16.0))),
+                size,
+                "{style:?} size"
+            );
+            assert_eq!(
+                f32::from(style.title_line().to_pixels(px(16.0))),
+                line,
+                "{style:?} line"
+            );
             assert_eq!(f32::from(style.corner()), corner, "{style:?} corner");
             assert_eq!(f32::from(style.body_padding()), body, "{style:?} body");
         }

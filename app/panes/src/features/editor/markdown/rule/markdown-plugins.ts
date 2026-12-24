@@ -18,11 +18,11 @@ import { TableKit } from '@/components/editor/plugins/table-kit'
 import { TypographicLigaturePlugin } from '@/components/editor/plugins/basic/typographic-ligature-kit'
 import { HtmlKit } from '../asset/html-node'
 import { calloutMarkdownRules } from './markdown-callout-rules'
-import { htmlMarkdownRules } from './markdown-html-rules'
+import { htmlMarkdownRules, pasteAsWritten } from './html/markdown-html-rules'
 import { softBreakMarkdownRules } from './markdown-softbreak-rules'
 import { MarkdownImageKit } from '../asset/markdown-image-node'
-import { markMarkdownRules, remarkHtmlMarks } from './markdown-mark-rules'
-import { remarkListItemBlocks } from './markdown-list-rules'
+import { markMarkdownRules, remarkHtmlMarks } from './html/markdown-mark-rules'
+import { remarkListItemBlocks, remarkListItemSource } from './markdown-list-rules'
 import { tableMarkdownRules } from './markdown-table-rules'
 
 function remarkGfmCompactTables(this: ThisParameterType<typeof remarkGfm>) {
@@ -46,7 +46,13 @@ export const markdownPlugins = [
   TypographicLigaturePlugin,
   MarkdownPlugin.configure({
     options: {
-      remarkPlugins: [remarkGfmCompactTables, remarkMath, remarkHtmlMarks, remarkListItemBlocks],
+      remarkPlugins: [
+        remarkGfmCompactTables,
+        remarkMath,
+        remarkHtmlMarks,
+        remarkListItemSource,
+        remarkListItemBlocks,
+      ],
       remarkStringifyOptions: { emphasis: '*', bullet: '-', rule: '-' },
       rules: {
         ...calloutMarkdownRules,
@@ -56,5 +62,5 @@ export const markdownPlugins = [
         ...tableMarkdownRules,
       },
     },
-  }),
+  }).extend(pasteAsWritten),
 ]

@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, beforeEach } from 'vitest'
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest'
 import { isRedirect } from '@tanstack/react-router'
 import { Route } from '@/routes/_shell/index'
 import { useProjectStore } from '@/core/entities/selection/active-project'
@@ -9,6 +9,14 @@ import {
   resetEntities,
   seedProjects,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+
+const platform = vi.hoisted(() => ({ mobile: false }))
+vi.mock('@/lib/shell/platform', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/shell/platform')>()),
+  get IS_MOBILE() {
+    return platform.mobile
+  },
+}))
 
 function runBeforeLoad(): unknown {
   try {
@@ -27,6 +35,7 @@ describe('_shell/index beforeLoad', () => {
     useProjectStore.setState({ activeProjectId: '' })
   })
   afterEach(() => {
+    platform.mobile = false
     useHostConfigStore.setState({ hosts: [] })
   })
 
@@ -44,9 +53,15 @@ describe('_shell/index beforeLoad', () => {
     })
   })
 
-  it('stays on the landing when the local daemon has no Space', () => {
+  it('keeps a browser with its own daemon on the landing, where the first Space is added', () => {
     markProjectsSynced()
     expect(runBeforeLoad()).toBeNull()
+  })
+
+  it('sends a phone with no host to the add-host screen', () => {
+    platform.mobile = true
+    markProjectsSynced()
+    expect(target(runBeforeLoad())).toMatchObject({ to: '/add-host' })
   })
 
   it('stays on the landing while the local daemon has not listed its Spaces', () => {

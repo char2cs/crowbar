@@ -9,6 +9,7 @@ use tokio::runtime::Handle;
 use crate::Store;
 use crate::error::Error;
 use crate::model::editing::decode;
+use crate::model::editing::document_text::DocumentText;
 use crate::model::editing::not_utf8::NotUtf8;
 use crate::model::live::DocumentBody;
 use crate::model::live::Hub;
@@ -35,7 +36,7 @@ impl Documents {
         &self,
         chat: &str,
         file: &DocumentPath,
-        done: FileDone<String>,
+        done: FileDone<DocumentText>,
     ) -> Result<(), Error> {
         let (client, route) = self
             .hub
@@ -65,19 +66,21 @@ impl Documents {
 
     pub fn write(
         &self,
-        (chat, file): (&str, &DocumentPath),
-        text: &str,
-        done: FileDone<()>,
+        target: (&str, &DocumentPath),
+        (text, base): (&str, Option<&str>),
+        done: FileDone<Option<String>>,
     ) -> Result<(), Error> {
-        let (client, body) = self
+        let (chat, file) = target;
+        let (client, mut body) = self
             .hub
             .read(|state| writer_of(state, (chat, file), text))
             .ok_or_else(|| Error::Stream(format!("chat {chat} is not loaded")))?;
+        based_on(&mut body, base);
         self.handle.spawn(async move {
             let written = client.send(daemonapi::Call::put(CONTENT).json(body)).await;
             done(
                 written
-                    .map(drop)
+                    .map(|answer| version_of(&answer))
                     .map_err(|error| FileError::Daemon(error.into())),
             );
         });
@@ -97,8 +100,23 @@ impl Store {
 fn editable(
     file: &str,
     body: &DocumentBody,
-) -> Result<String, FileError> {
-    decode::text(body).map_err(|unread| unreadable(file, unread))
+) -> Result<DocumentText, FileError> {
+    let text = decode::text(body).map_err(|unread| unreadable(file, unread))?;
+    let version = body.version.clone();
+    Ok(DocumentText { text, version })
+}
+
+fn based_on(
+    body: &mut Value,
+    base: Option<&str>,
+) {
+    if let Some(base) = base {
+        body["baseVersion"] = Value::from(base);
+    }
+}
+
+fn version_of(answer: &Value) -> Option<String> {
+    answer["version"].as_str().map(str::to_owned)
 }
 
 fn unreadable(
@@ -168,9 +186,13 @@ mod tests {
         (chat, path): (&str, &str),
     ) -> Result<Result<String, String>, Error> {
         let (sender, receiver) = mpsc::channel();
-        let done: FileDone<String> = Box::new(move |result| {
+        let done: FileDone<DocumentText> = Box::new(move |result| {
             sender
-                .send(result.map_err(|error| error.to_string()))
+                .send(
+                    result
+                        .map(|read| read.text)
+                        .map_err(|error| error.to_string()),
+                )
                 .unwrap();
         });
         documents.read(chat, &DocumentPath::new(path).unwrap(), done)?;
@@ -194,9 +216,11 @@ mod tests {
         chat: &str,
     ) -> Result<bool, Error> {
         let (sender, receiver) = mpsc::channel();
-        let done: FileDone<()> = Box::new(move |result| sender.send(result.is_ok()).unwrap());
+        let done = Box::new(move |result: Result<Option<String>, FileError>| {
+            sender.send(result.is_ok()).unwrap();
+        });
         let file = DocumentPath::new("src/a.ts").unwrap();
-        documents.write((chat, &file), "b", done)?;
+        documents.write((chat, &file), ("b", None), done)?;
         Ok(receiver.recv().unwrap())
     }
 
@@ -220,6 +244,39 @@ mod tests {
         let put = seen.iter().find(|call| call.method == "PUT").unwrap();
         let body = serde_json::json!({"workspaceId": "hc", "path": "src/a.ts", "content": "b"});
         assert_eq!(put.body, Some(body));
+    }
+
+    fn versioned(documents: &Documents) -> (Option<String>, Option<String>) {
+        let file = DocumentPath::new("src/a.ts").unwrap();
+        let (sender, receiver) = mpsc::channel();
+        let read = sender.clone();
+        let done: FileDone<DocumentText> =
+            Box::new(move |result| read.send(result.unwrap().version).unwrap());
+        documents.read("hc", &file, done).unwrap();
+        let read = receiver.recv().unwrap();
+        let done: FileDone<Option<String>> =
+            Box::new(move |result| sender.send(result.unwrap()).unwrap());
+        documents
+            .write(("hc", &file), ("b", read.as_deref()), done)
+            .unwrap();
+        (read, receiver.recv().unwrap())
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_save_names_the_version_it_was_read_at_and_answers_the_new_one() {
+        let (documents, daemon) = documents();
+        let route = "/v1/documents/content?workspace=hc&path=src/a.ts";
+        daemon.ok("GET", route, r#"{"content":"a","version":"v1"}"#);
+        daemon.ok("PUT", "/v1/documents/content", r#"{"version":"v2"}"#);
+        let answered = tokio::task::spawn_blocking(move || versioned(&documents));
+        let (read, written) = answered.await.unwrap();
+        assert_eq!(
+            (read.as_deref(), written.as_deref()),
+            (Some("v1"), Some("v2"))
+        );
+        let seen = daemon.seen();
+        let put = seen.iter().find(|call| call.method == "PUT").unwrap();
+        assert_eq!(put.body.as_ref().unwrap()["baseVersion"], "v1");
     }
 
     #[tokio::test(flavor = "multi_thread")]

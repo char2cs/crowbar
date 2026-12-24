@@ -9,7 +9,7 @@ use ui::{ClickTarget as _, Icon, IconName, Surface, Theme};
 
 use crate::column::overview::space::TailLine;
 use crate::panels::{row_shell, washed_on_hover};
-use crate::sidebar::{ICON_LARGE, Sidebar, TEXT_BODY, TEXT_SMALL};
+use crate::sidebar::{ICON_LARGE, SCALED_BODY, SCALED_SMALL, Sidebar};
 
 const MARGIN_X: f32 = 12.0;
 const TOP: f32 = 12.0;
@@ -24,7 +24,7 @@ pub(in crate::column::overview) fn note(
         .mx(px(MARGIN_X))
         .mt(px(TOP))
         .mb(px(BOTTOM))
-        .text_size(TEXT_SMALL)
+        .text_size(SCALED_SMALL)
         .text_color(ink)
         .child(text.into())
 }
@@ -35,7 +35,7 @@ pub(in crate::column::overview) fn action_row(
 ) -> Stateful<Div> {
     let palette = &theme.palette(Surface::Chrome);
     let label = div()
-        .text_size(TEXT_BODY)
+        .text_size(SCALED_BODY)
         .font_weight(FontWeight::MEDIUM)
         .child(label);
     washed_on_hover(row_shell(selector.into(), 0, palette), palette)

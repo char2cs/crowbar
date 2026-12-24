@@ -1,6 +1,8 @@
 package port
 
 import (
+	"context"
+
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file"
 )
 
@@ -13,9 +15,12 @@ type Contents interface {
 		err error,
 	)
 	WriteContent(
+		ctx context.Context,
 		root string,
 		path string,
-		text string,
-		encoding string,
-	) error
+		change file.Replacement,
+	) (
+		version string,
+		err error,
+	)
 }

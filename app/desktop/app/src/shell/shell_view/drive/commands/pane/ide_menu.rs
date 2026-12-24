@@ -43,7 +43,7 @@ mod tests {
     use crate::panes::strip::tracking::focus::group_focus::focused_group;
     use crate::panes::surface::kinds::core::core_panes::{TERMINAL, chat_params, chat_type};
     use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
-    use crate::shell::shell_view::test_support::Opened;
+    use crate::shell::shell_view::test_support::{Opened, SPACE};
     use crate::shell::shell_view::test_support::{keys_of, panes_of, with_terminal};
 
     fn shown_tab(opened: &Opened) -> Option<PaneId> {
@@ -67,6 +67,12 @@ mod tests {
         opened.window.run_until_parked();
     }
 
+    fn composing(opened: &Opened) -> Option<PaneId> {
+        opened.shell.read_with(&opened.window, |shell, cx| {
+            shell.new_thread_pane(cx).cloned()
+        })
+    }
+
     const TERMINAL_KEEPS_THE_CHORD: bool = !cfg!(target_os = "macos");
 
     fn open_menu(opened: &mut Opened) {
@@ -85,6 +91,21 @@ mod tests {
         assert_eq!(pane_count(&opened), before, "no new pane");
         let kept = TERMINAL_KEEPS_THE_CHORD.then_some(terminal);
         assert_eq!(shown_tab(&opened), kept, "the selected IDE tab");
+    }
+
+    #[gpui::test]
+    fn command_n_with_the_empty_menu_already_up_starts_a_new_thread(cx: &mut TestAppContext) {
+        let (mut opened, _) = with_terminal(cx);
+        opened.shell.update(&mut opened.window, |shell, cx| {
+            shell.data.list_projects(&[SPACE]);
+            shell.data.sync_projects();
+            shell.on_data_changed(cx);
+        });
+        opened.window.run_until_parked();
+        open_menu(&mut opened);
+        assert!(composing(&opened).is_none(), "the menu first");
+        open_menu(&mut opened);
+        assert!(composing(&opened).is_some(), "then a composer");
     }
 
     #[gpui::test]

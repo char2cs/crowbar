@@ -12,6 +12,7 @@ var (
 	ErrNotAbsolute          = safepath.ErrNotAbsolute
 	ErrDanglingSymlink      = safepath.ErrDanglingSymlink
 	ErrFileTooLarge         = safepath.ErrFileTooLarge
+	ErrDocumentChanged      = safepath.ErrDocumentChanged
 )
 
 func DefaultExcludeNames() []string {

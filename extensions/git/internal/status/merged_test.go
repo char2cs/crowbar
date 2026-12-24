@@ -2,6 +2,9 @@ package status_test
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -59,7 +62,7 @@ func (tc mergedCase) run(t *testing.T) {
 	names["merged"] = repo.Git("rev-parse", "HEAD")
 	squashedIntoMain(repo)
 	names["parent"] = repo.Git("rev-parse", "main")
-	reader := status.New(status.NewExecGit(repo))
+	reader := status.New(status.NewExecGit(repo), &status.Notes{})
 	if err := reader.MarkMerged(repo.Dir(), "main", status.Landing{Tip: names["merged"], Parent: names["parent"]}); err != nil {
 		t.Fatal(err)
 	}
@@ -96,6 +99,15 @@ func TestForkPointAfterASquashMerge(t *testing.T) {
 			},
 			want:        "fork",
 			wantCommits: true,
+		},
+		{
+			name: "stays there when the parent writes over a revert taken back",
+			after: func(repo *fake.Repo) {
+				revertedInMain(repo)
+				revertedInMain(repo)
+				committedInMain(repo, "one", "rewritten")
+			},
+			want: "merged",
 		},
 		{
 			name: "moves there again once the revert is reverted",
@@ -141,20 +153,32 @@ func TestForkPointAfterASquashMerge(t *testing.T) {
 
 func TestMarkMergedReportsFailures(t *testing.T) {
 	failure := errors.New("spawn failed")
-	err := status.New(status.NewFailingGit(failure)).MarkMerged("/repo", "main", status.Landing{Tip: "abc", Parent: "def"})
+	err := status.New(status.NewFailingGit(failure), &status.Notes{}).MarkMerged("/repo", "main", status.Landing{Tip: "abc", Parent: "def"})
 	if !errors.Is(err, failure) {
 		t.Fatalf("err = %v", err)
 	}
-	if err = status.New(status.NewScriptedGit(nil)).MarkMerged("/repo", "main", status.Landing{Tip: "abc", Parent: "def"}); err == nil {
+	if err = status.New(status.NewScriptedGit(nil), &status.Notes{}).MarkMerged("/repo", "main", status.Landing{Tip: "abc", Parent: "def"}); err == nil {
 		t.Fatal("a refused update-ref must fail")
 	}
 }
 
-type refusingMergeTree struct {
-	git *status.ExecGit
+type countingGit struct {
+	git      *status.ExecGit
+	compared *int
 }
 
-func (g refusingMergeTree) Run(
+func (g countingGit) Feed(
+	dir string,
+	input []byte,
+	args ...string,
+) (
+	cli.Result,
+	error,
+) {
+	return g.git.Feed(dir, input, args...)
+}
+
+func (g countingGit) Run(
 	dir string,
 	args ...string,
 ) (
@@ -162,26 +186,67 @@ func (g refusingMergeTree) Run(
 	error,
 ) {
 	if args[0] == "merge-tree" {
-		return cli.Result{}, errors.New("merge-tree on a folder refresh")
+		*g.compared++
 	}
 	return g.git.Run(dir, args...)
 }
 
-func TestReadingAFolderComparesNoContent(t *testing.T) {
+func TestReadingAFolderComparesContentOncePerPairOfTips(t *testing.T) {
 	repo := fake.NewRepo(t)
 	repo.Git("switch", "--quiet", "-c", "feature")
 	commitFile(repo, "one")
 	tip := repo.Git("rev-parse", "HEAD")
 	squashedIntoMain(repo)
-	reader := status.New(refusingMergeTree{git: status.NewExecGit(repo)})
+	compared := 0
+	reader := status.New(countingGit{git: status.NewExecGit(repo), compared: &compared}, &status.Notes{})
 	landing := status.Landing{Tip: tip, Parent: repo.Git("rev-parse", "main")}
 	if err := reader.MarkMerged(repo.Dir(), "main", landing); err != nil {
+		t.Fatal(err)
+	}
+	read := func(want ...any) {
+		t.Helper()
+		snap, err := reader.Read(repo.Dir(), "main")
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := []any{snap.HasCommits, snap.Added, compared}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("commits, added, comparisons = %v, want %v", got, want)
+		}
+	}
+
+	read(false, 0, 1)
+	read(false, 0, 1)
+	revertedInMain(repo)
+	read(true, 1, 2)
+	read(true, 1, 2)
+}
+
+func TestAReadStandsWhenItsAnswerCannotBeKept(t *testing.T) {
+	repo := fake.NewRepo(t)
+	repo.Git("switch", "--quiet", "-c", "feature")
+	commitFile(repo, "one")
+	tip := repo.Git("rev-parse", "HEAD")
+	squashedIntoMain(repo)
+	notes := &status.Notes{}
+	reader := status.New(status.NewExecGit(repo), notes)
+	landing := status.Landing{Tip: tip, Parent: repo.Git("rev-parse", "main")}
+	if err := reader.MarkMerged(repo.Dir(), "main", landing); err != nil {
+		t.Fatal(err)
+	}
+	lock := repo.Git("rev-parse", "--git-path", "refs/worktree/crowbar/merged/main/checked/"+tip+"/held.lock")
+	lock = filepath.Join(repo.Dir(), lock)
+	if err := os.MkdirAll(filepath.Dir(lock), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(lock, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
 	snap, err := reader.Read(repo.Dir(), "main")
 
-	if err != nil || snap.HasCommits {
-		t.Fatalf("snapshot = %+v, %v; want nothing left to land", snap, err)
+	held := !snap.HasCommits && len(notes.Messages) == 1
+	if err != nil || !held {
+		t.Fatalf("snapshot = %+v, %v, notes = %v", snap, err, notes.Messages)
 	}
 }

@@ -42,7 +42,6 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', async (importOri
 }))
 
 const { MobileShell } = await import('@/components/layout/mobile/mobile-shell')
-await import('@/features/window/components/mobile/tree/mobile-chat-list')
 
 const project = { id: 'p1', name: 'crowbar', path: '/c', hostId: 'local' } as unknown as HostedSpace
 
@@ -57,6 +56,14 @@ beforeEach(() => {
 })
 
 const TARGET = { spaceId: 'p1', folderId: '', parentThreadId: '', mode: 'new' } as const
+
+async function openChatList() {
+  await act(() => vi.dynamicImportSettled())
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Open chat list' }))
+    await vi.dynamicImportSettled()
+  })
+}
 
 describe('MobileShell', () => {
   it('shows the routed Space’s root as the one pane', () => {
@@ -149,12 +156,10 @@ describe('MobileShell', () => {
       chats: [{ id: 'c-a', repoId: '', title: 'Alpha', order: 1, workspaceId: 'home-1' }],
     })
     render(<MobileShell />)
-    const shown = () => Object.values(windowPaneStore.getState().panes).some((p) => p.chatId)
-    await vi.waitFor(() => expect(shown()).toBe(true))
     expect(screen.queryByRole('navigation', { name: 'Chats' })).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open chat list' }))
-    const list = await screen.findByRole('navigation', { name: 'Chats' })
+    await openChatList()
+    const list = screen.getByRole('navigation', { name: 'Chats' })
     fireEvent.click(within(list).getByText('Alpha'))
 
     expect(router.navigate).toHaveBeenCalledWith({
@@ -165,13 +170,13 @@ describe('MobileShell', () => {
     resetWindowPaneStoreForTests()
   })
 
-  it('shows the build readout in the browser’s chat list while it is on', () => {
+  it('shows the build readout in the browser’s chat list while it is on', async () => {
     useSettingsStore.setState((state) => {
       state.settings.buildReadout = true
       state.settings.buildBadgeOverride = 'beta'
     })
     render(<MobileShell />)
-    fireEvent.click(screen.getByRole('button', { name: 'Open chat list' }))
+    await openChatList()
     expect(screen.getByText('beta 0.0.0-beta.1')).toBeInTheDocument()
     useSettingsStore.setState((state) => {
       state.settings.buildReadout = false
@@ -181,8 +186,8 @@ describe('MobileShell', () => {
 
   it('closes the browser’s chat list without choosing', async () => {
     render(<MobileShell />)
-    fireEvent.click(screen.getByRole('button', { name: 'Open chat list' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Close chat list' }))
+    await openChatList()
+    fireEvent.click(screen.getByRole('button', { name: 'Close chat list' }))
     expect(screen.queryByRole('navigation', { name: 'Chats' })).toBeNull()
   })
 

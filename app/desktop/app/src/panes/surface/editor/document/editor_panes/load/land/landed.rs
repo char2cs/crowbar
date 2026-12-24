@@ -1,4 +1,5 @@
-use editorview::{Access, DocumentOpening, Opening, SaveMark};
+use editorview::{Access, Document, DocumentOpening, Opening, SaveMark};
+use gpui::{App, Entity};
 use protocol::PaneId;
 
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
@@ -9,6 +10,7 @@ use crate::shell::inbox::signal::request_queue::{Requests, send};
 #[derive(Debug, Default)]
 pub(crate) struct Landed {
     pub(crate) disk: Option<String>,
+    pub(crate) version: Option<String>,
     pub(crate) draft: Option<editor::Draft>,
     pub(crate) sealed: bool,
 }
@@ -33,6 +35,18 @@ impl Landed {
             access,
         };
         (document, opening)
+    }
+
+    pub(crate) fn name_version(
+        &self,
+        document: &Entity<Document>,
+        cx: &mut App,
+    ) {
+        let Some(disk) = &self.disk else {
+            return;
+        };
+        let version = self.version.as_deref();
+        document.update(cx, |document, _| document.note_version((disk, version)));
     }
 
     pub(crate) fn text(&self) -> Option<String> {
@@ -73,6 +87,8 @@ impl Landed {
             return;
         }
         let (pane, text) = (pane.clone(), disk.clone());
+        let version = self.version.clone();
+        let text = store::DocumentText { text, version };
         let read = DocumentRequest::DiskRead { pane, text, since };
         send(requests, ShellRequest::Document(read));
     }
@@ -119,6 +135,10 @@ mod tests {
             "restored dirty"
         );
         let since = window.read(|cx| view.read(cx).document().read(cx).save_mark());
+        let moved = store::DocumentText {
+            text: "moved\n".to_owned(),
+            version: Some(FakeDocuments::version_of("moved\n")),
+        };
         let told = [
             ShellRequest::Document(DocumentRequest::Dirty {
                 pane: pane.clone(),
@@ -126,7 +146,7 @@ mod tests {
             }),
             ShellRequest::Document(DocumentRequest::DiskRead {
                 pane,
-                text: "moved\n".to_owned(),
+                text: moved,
                 since,
             }),
         ];

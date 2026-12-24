@@ -19,7 +19,7 @@ use ui::{
 use crate::column::mark::{SPACE_TILE, mark_view};
 use crate::column::space::space_icon::space_icon_editor;
 use crate::panels::{hovered_by, ringed, row_focus, row_hover, row_shell, washed_on_hover};
-use crate::sidebar::{ICON_LARGE, ROW_HEIGHT, ROW_MARGIN_X, ROW_MARGIN_Y, Sidebar};
+use crate::sidebar::{ICON_LARGE, ROW_MARGIN_X, ROW_MARGIN_Y, Sidebar, row_height};
 
 const ROOM_FOR_DOTS: f32 = 34.0;
 const DOTS: f32 = 24.0;
@@ -167,7 +167,7 @@ impl Sidebar {
         let anchor = div()
             .absolute()
             .left(px(ROW_MARGIN_X + ANCHOR_INSET))
-            .top(px(ROW_MARGIN_Y + ROW_HEIGHT));
+            .top(px(ROW_MARGIN_Y + row_height(Theme::app(cx).ui_scale())));
         Some(anchor.child(popover))
     }
 }

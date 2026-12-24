@@ -14,12 +14,14 @@ mod quiet;
 mod shared_text;
 
 use disk_format::DiskFormat;
+pub(crate) use disk_format::fold_breaks;
 pub(crate) use shared_text::SharedText;
 
 pub struct Document {
     text: Entity<SharedText>,
     path: String,
     saved: Rope,
+    version: Option<String>,
     format: DiskFormat,
     save_mark: SaveMark,
     disk_conflict: bool,
@@ -55,6 +57,7 @@ impl Document {
             text: shared,
             path,
             saved,
+            version: None,
             format,
             save_mark: SaveMark::default(),
             disk_conflict: false,

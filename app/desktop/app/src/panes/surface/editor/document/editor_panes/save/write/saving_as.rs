@@ -2,10 +2,11 @@ use editorview::DiskTake;
 use gpui::App;
 use protocol::{DocumentPath, PaneId};
 
-use crate::panes::surface::editor::document::document_source::{save_failed, saved_as_into};
+use crate::panes::surface::editor::document::document_source::save_failed;
 use crate::panes::surface::editor::document::editor_panes::load::follow::arrival::Arrival;
 use crate::panes::surface::editor::document::editor_panes::view::show::view_events::listen;
 use crate::panes::surface::editor::document::editor_panes::{Adoption, EditorPanes, SaveAsPanes};
+use crate::panes::surface::editor::document::save_answers::saved_as_into;
 use crate::panes::surface::editor::document::saved_file::SavedFile;
 use crate::shell::inbox::signal::request_queue::send;
 
@@ -40,11 +41,12 @@ impl EditorPanes {
         let saved = SavedFile {
             path: path.clone(),
             text: text.clone(),
+            version: None,
         };
         let done = saved_as_into(self.requests.clone(), pane.clone(), saved);
         if let Err(error) = self
             .documents
-            .write((&followed.target.chat, path), &text, done)
+            .write((&followed.target.chat, path), (&text, None), done)
         {
             send(&self.requests, save_failed(pane.clone(), &error));
         }
@@ -68,7 +70,8 @@ impl EditorPanes {
             .map(|view| listen(view, (&file_pane, &self.requests), cx));
         if let Some(document) = followed.document(cx) {
             document.update(cx, |document, cx| document.rebind(saved.path.as_str(), cx));
-            document.update(cx, |document, cx| document.mark_saved(&saved.text, cx));
+            let written = (saved.text.as_str(), saved.version.as_deref());
+            document.update(cx, |document, cx| document.mark_saved_at(written, cx));
         }
         self.panes.borrow_mut().insert(file_pane, followed);
     }
@@ -171,11 +174,9 @@ mod tests {
         let saved = SavedFile {
             path,
             text: "hi".to_owned(),
+            version: Some(FakeDocuments::version_of("hi")),
         };
-        assert!(
-            saved_as_told(&heard, (&pane, &saved)),
-            "told it was saved as"
-        );
+        assert!(saved_as_told(&heard, (&pane, &saved)), "told");
         let file_pane = PaneId::new("f2").unwrap();
         window.update(|_, cx| panes.rebind((&pane, file_pane.clone()), &saved, cx));
         assert!(
@@ -207,6 +208,7 @@ mod tests {
         let saved = SavedFile {
             path,
             text: "hi".to_owned(),
+            version: None,
         };
         let (pane, file_pane) = (PaneId::new(PANE).unwrap(), PaneId::new("f2").unwrap());
         window.update(|_, cx| panes.rebind((&pane, file_pane.clone()), &saved, cx));
@@ -245,6 +247,7 @@ mod tests {
         let saved = SavedFile {
             path: DocumentPath::new(PATH).unwrap(),
             text: "written\n".to_owned(),
+            version: None,
         };
         let untitled = PaneId::new("u1").unwrap();
         let both = SaveAsPanes {
@@ -383,6 +386,7 @@ mod tests {
         let saved = SavedFile {
             path: DocumentPath::new(PATH).unwrap(),
             text: "written\n".to_owned(),
+            version: None,
         };
         let (holder_pane, untitled_pane) =
             (PaneId::new(PANE).unwrap(), PaneId::new(UNTITLED).unwrap());

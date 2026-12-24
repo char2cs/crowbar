@@ -26,6 +26,7 @@ import (
 const (
 	threadID = "t1"
 	owner    = "git"
+	spaceID  = "s1"
 	folder   = "wt"
 	rel      = "a/b.txt"
 	text     = "hello"
@@ -106,13 +107,16 @@ func (f *fakeStore) ReadContent(
 }
 
 func (f *fakeStore) WriteContent(
+	_ context.Context,
 	root string,
 	path string,
-	text string,
-	encoding string,
-) error {
-	f.writes = append(f.writes, root+"|"+path+"|"+text+"|"+encoding)
-	return f.writeErr
+	change workbench.Replacement,
+) (
+	string,
+	error,
+) {
+	f.writes = append(f.writes, root+"|"+path+"|"+change.Content+"|"+change.Encoding)
+	return "", f.writeErr
 }
 
 func (f *fakeStore) ReadHostContent(
@@ -126,12 +130,15 @@ func (f *fakeStore) ReadHostContent(
 }
 
 func (f *fakeStore) WriteHostContent(
+	_ context.Context,
 	absPath string,
-	text string,
-	encoding string,
-) error {
-	f.writes = append(f.writes, "host|"+absPath+"|"+text+"|"+encoding)
-	return f.writeErr
+	change workbench.Replacement,
+) (
+	string,
+	error,
+) {
+	f.writes = append(f.writes, "host|"+absPath+"|"+change.Content+"|"+change.Encoding)
+	return "", f.writeErr
 }
 
 type rig struct {
@@ -204,7 +211,6 @@ func TestService_ReadHost(
 ) {
 	r := newRig(t, ownedPlace(), nil)
 	path := filepath.Join(r.dir, "f.txt")
-
 	doc, err := r.service.Read(context.Background(), documentview.Ref{Path: path}, documentview.TransportLocal)
 
 	require.NoError(t, err)
@@ -233,7 +239,7 @@ func TestService_ResolveRefusals(
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := r.service.Read(context.Background(), tt.ref, tt.transport)
 			require.ErrorIs(t, err, tt.want)
-			_, err = r.service.Write(context.Background(), tt.ref, text, encoding, tt.transport)
+			_, err = r.service.Write(context.Background(), tt.ref, documentview.Change{Content: text, Encoding: encoding}, tt.transport)
 			require.ErrorIs(t, err, tt.want)
 		})
 	}
@@ -261,10 +267,10 @@ func TestService_WriteWorkspace(
 			r := newRig(t, tt.place, nil)
 			r.constraints.rules = tt.rules
 
-			ref, err := r.service.Write(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, text, encoding, documentview.TransportRemote)
+			written, err := r.service.Write(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, documentview.Change{Content: text, Encoding: encoding}, documentview.TransportRemote)
 
 			require.NoError(t, err)
-			assert.Equal(t, documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: threadID, Path: rel}, ref)
+			assert.Equal(t, documentview.Ref{Authority: documentview.AuthorityWorkspace, ThreadID: threadID, Path: rel}, written.Ref)
 			assert.Equal(t, []string{root + "|" + rel + "|" + text + "|" + encoding}, r.store.writes)
 		})
 	}
@@ -292,10 +298,10 @@ func TestService_WriteWorkspaceFailures(
 			r.constraints.err = tt.ruleErr
 			r.store.writeErr = tt.writeErr
 
-			ref, err := r.service.Write(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, text, encoding, documentview.TransportRemote)
+			written, err := r.service.Write(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, documentview.Change{Content: text, Encoding: encoding}, documentview.TransportRemote)
 
 			require.ErrorIs(t, err, tt.want)
-			assert.Equal(t, documentview.Ref{}, ref)
+			assert.Equal(t, documentview.Revision{}, written)
 			assert.Len(t, r.store.writes, tt.written)
 		})
 	}
@@ -306,7 +312,7 @@ func TestService_WritePlaceError(
 ) {
 	r := newRig(t, folderplace.Document{}, errBoom)
 
-	_, err := r.service.Write(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, text, encoding, documentview.TransportRemote)
+	_, err := r.service.Write(context.Background(), documentview.Ref{ThreadID: threadID, Path: rel}, documentview.Change{Content: text, Encoding: encoding}, documentview.TransportRemote)
 
 	require.ErrorIs(t, err, errBoom)
 	assert.Empty(t, r.store.writes)
@@ -319,15 +325,15 @@ func TestService_WriteHostIgnoresConstraints(
 	r.constraints.rules = []ignore.Rule{{On: "file-write", Effect: "deny", Reason: "locked"}}
 	path := filepath.Join(r.dir, "f.txt")
 
-	ref, err := r.service.Write(context.Background(), documentview.Ref{Path: path}, text, encoding, documentview.TransportLocal)
+	written, err := r.service.Write(context.Background(), documentview.Ref{Path: path}, documentview.Change{Content: text, Encoding: encoding}, documentview.TransportLocal)
 
 	require.NoError(t, err)
-	assert.Equal(t, documentview.AuthorityHost, ref.Authority)
+	assert.Equal(t, documentview.AuthorityHost, written.Ref.Authority)
 	assert.Empty(t, r.constraints.asked)
-	assert.Equal(t, []string{"host|" + ref.Path + "|" + text + "|" + encoding}, r.store.writes)
+	assert.Equal(t, []string{"host|" + written.Ref.Path + "|" + text + "|" + encoding}, r.store.writes)
 
 	r.store.writeErr = errBoom
-	_, err = r.service.Write(context.Background(), documentview.Ref{Path: path}, text, encoding, documentview.TransportLocal)
+	_, err = r.service.Write(context.Background(), documentview.Ref{Path: path}, documentview.Change{Content: text, Encoding: encoding}, documentview.TransportLocal)
 	require.ErrorIs(t, err, errBoom)
 }
 
@@ -407,8 +413,6 @@ func TestService_Admit(
 	}
 }
 
-const spaceID = "s1"
-
 type spaceRig struct {
 	service     access.Access
 	constraints *fakeConstraints
@@ -452,12 +456,12 @@ func TestService_SpaceReadAndWrite(
 	assert.Equal(t, want, doc.Ref)
 	assert.Equal(t, text, doc.Content)
 
-	ref, err := r.service.Write(context.Background(), target, "changed", "", documentview.TransportRemote)
+	written, err := r.service.Write(context.Background(), target, documentview.Change{Content: "changed"}, documentview.TransportRemote)
 	require.NoError(t, err)
-	assert.Equal(t, want, ref)
-	written, err := os.ReadFile(filepath.Join(r.root, rel))
+	assert.Equal(t, want, written.Ref)
+	onDisk, err := os.ReadFile(filepath.Join(r.root, rel))
 	require.NoError(t, err)
-	assert.Equal(t, "changed", string(written))
+	assert.Equal(t, "changed", string(onDisk))
 	assert.Empty(t, r.constraints.asked)
 }
 
@@ -484,12 +488,12 @@ func TestService_SpaceRefusals(
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := r.service.Read(context.Background(), tt.ref, documentview.TransportRemote)
 			require.ErrorIs(t, err, tt.want)
-			_, err = r.service.Write(context.Background(), tt.ref, "changed", "", documentview.TransportRemote)
+			_, err = r.service.Write(context.Background(), tt.ref, documentview.Change{Content: "changed"}, documentview.TransportRemote)
 			require.ErrorIs(t, err, tt.want)
 		})
 	}
 	for _, link := range []string{"dangling", "stateward"} {
-		_, err := r.service.Write(context.Background(), documentview.Ref{SpaceID: spaceID, Path: link}, "changed", "", documentview.TransportRemote)
+		_, err := r.service.Write(context.Background(), documentview.Ref{SpaceID: spaceID, Path: link}, documentview.Change{Content: "changed"}, documentview.TransportRemote)
 
 		require.ErrorIs(t, err, workbench.ErrDanglingSymlink, link)
 	}

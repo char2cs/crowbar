@@ -1,12 +1,16 @@
 package content
 
 import (
+	"cmp"
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/pathlock"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/safepath"
 )
 
@@ -16,85 +20,153 @@ const (
 )
 
 func Write(
+	ctx context.Context,
+	locks *pathlock.Table,
 	repoPath string,
 	filePath string,
-	content string,
-	encoding string,
-) error {
-	data, err := decodeContent(content, encoding)
-	if err != nil {
-		return fmt.Errorf("content: write %s: %w", filePath, err)
-	}
+	change model.Replacement,
+) (
+	string,
+	error,
+) {
 	full, err := safepath.Resolve(repoPath, filePath)
 	if err != nil {
-		return fmt.Errorf("content: write %s: %w", filePath, err)
+		return "", fmt.Errorf("content: write %s: %w", filePath, err)
 	}
-	if err := writeFile(full, data); err != nil {
-		return fmt.Errorf("content: write %s: %w", filePath, err)
+	version, err := replace(ctx, locks, full, change)
+	if err != nil {
+		return "", fmt.Errorf("content: write %s: %w", filePath, err)
 	}
-	return nil
+	return version, nil
 }
 
 func WriteAbs(
+	ctx context.Context,
+	locks *pathlock.Table,
 	abs string,
-	content string,
-	encoding string,
-) error {
+	change model.Replacement,
+) (
+	string,
+	error,
+) {
 	if err := requireAbs(abs); err != nil {
-		return fmt.Errorf("content: write %s: %w", abs, err)
+		return "", fmt.Errorf("content: write %s: %w", abs, err)
 	}
-	data, err := decodeContent(content, encoding)
+	version, err := replace(ctx, locks, abs, change)
 	if err != nil {
-		return fmt.Errorf("content: write %s: %w", abs, err)
+		return "", fmt.Errorf("content: write %s: %w", abs, err)
 	}
-	if err := writeFile(abs, data); err != nil {
-		return fmt.Errorf("content: write %s: %w", abs, err)
+	return version, nil
+}
+
+func replace(
+	ctx context.Context,
+	locks *pathlock.Table,
+	full string,
+	change model.Replacement,
+) (
+	string,
+	error,
+) {
+	data, err := decodeContent(change.Content, change.Encoding)
+	if err != nil {
+		return "", err
+	}
+	target, err := writeTarget(full)
+	if err != nil {
+		return "", cmp.Or(requireVersion(full, change.BaseVersion), err)
+	}
+	release, err := locks.File(ctx, filepath.Clean(full), safepath.Canonical(target))
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	if err := makeParent(target, change.BaseVersion); err != nil {
+		return "", err
+	}
+	if err := writeAtomic(target, data, change.BaseVersion); err != nil {
+		return "", err
+	}
+	return versionOf(data), nil
+}
+
+func makeParent(
+	target string,
+	baseVersion string,
+) error {
+	if baseVersion != "" {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(target), dirPerm); err != nil {
+		return fmt.Errorf("mkdirall: %w", err)
 	}
 	return nil
 }
 
-func writeFile(
-	full string,
-	data []byte,
+func requireVersion(
+	target string,
+	baseVersion string,
 ) error {
-	if err := os.MkdirAll(filepath.Dir(full), dirPerm); err != nil {
-		return fmt.Errorf("mkdirall: %w", err)
+	if baseVersion == "" {
+		return nil
 	}
-	return writeAtomic(full, data)
+	current, err := diskVersion(target)
+	if err != nil {
+		return err
+	}
+	if current != baseVersion {
+		return safepath.ErrDocumentChanged
+	}
+	return nil
 }
 
 func writeAtomic(
 	full string,
 	data []byte,
-) (err error) {
-	full, err = writeTarget(full)
-	if err != nil {
-		return err
-	}
+	baseVersion string,
+) error {
 	perm, err := writeMode(full)
 	if err != nil {
 		return err
 	}
+	staged, err := stage(full, data, perm)
+	if err != nil {
+		return cmp.Or(requireVersion(full, baseVersion), err)
+	}
+	if err := requireVersion(full, baseVersion); err != nil {
+		return errors.Join(err, os.Remove(staged))
+	}
+	if err := os.Rename(staged, full); err != nil {
+		return errors.Join(err, os.Remove(staged))
+	}
+	return nil
+}
+
+func stage(
+	full string,
+	data []byte,
+	perm os.FileMode,
+) (
+	name string,
+	err error,
+) {
 	tmp, err := os.CreateTemp(filepath.Dir(full), "."+filepath.Base(full)+".tmp-*")
 	if err != nil {
-		return err
+		return "", err
 	}
-	tmpName := tmp.Name()
+	name = tmp.Name()
 	defer func() {
 		if err != nil {
-			err = errors.Join(err, os.Remove(tmpName))
+			err = errors.Join(err, os.Remove(name))
 		}
 	}()
 	if _, err = tmp.Write(data); err != nil {
-		return errors.Join(err, tmp.Close())
+		return name, errors.Join(err, tmp.Close())
 	}
 	if err = tmp.Close(); err != nil {
-		return err
+		return name, err
 	}
-	if err = os.Chmod(tmpName, perm); err != nil {
-		return err
-	}
-	return os.Rename(tmpName, full)
+	return name, os.Chmod(name, perm)
 }
 
 func writeTarget(

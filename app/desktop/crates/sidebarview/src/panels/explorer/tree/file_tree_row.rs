@@ -29,7 +29,7 @@ pub(crate) use crate::panels::explorer::tree::file_tree_row::glyph::{glyph, pict
 use crate::panels::explorer::tree::file_tree_row::row_name::shown_name;
 pub(crate) use crate::panels::explorer::tree::file_tree_row::tree_guides::tree_guides;
 use crate::panels::washed_on_hover;
-use crate::sidebar::{ICON_MEDIUM, ICON_TINY, SPACE_SM, TEXT_BODY, TEXT_SMALL};
+use crate::sidebar::{ICON_MEDIUM, ICON_TINY, SCALED_BODY, SCALED_SMALL, SPACE_SM};
 use crate::sidebar::{RowAction, RowHandler, claim_press};
 
 const BASE_PADDING: f32 = 6.0;
@@ -132,7 +132,7 @@ fn slot_of(path: &str) -> Div {
 fn copy_note(note: CopyNote) -> Div {
     div()
         .flex_none()
-        .text_size(TEXT_SMALL)
+        .text_size(SCALED_SMALL)
         .text_color(gpui::rgb(COPIED_INK))
         .child(note.text())
 }
@@ -158,7 +158,7 @@ pub(crate) fn frame(
         .rounded(radius::LG)
         .border_1()
         .border_color(gpui::transparent_black())
-        .text_size(TEXT_BODY)
+        .text_size(SCALED_BODY)
         .font_weight(FontWeight::MEDIUM)
         .text_color(palette.foreground())
         .opacity(Badges::new(&entry.badges).opacity())

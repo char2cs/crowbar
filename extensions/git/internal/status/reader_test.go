@@ -32,7 +32,7 @@ type realCase struct {
 func (tc realCase) run(t *testing.T) {
 	repo := fake.NewRepo(t)
 	tc.setup(repo)
-	snap, err := status.New(status.NewExecGit(repo)).Read(repo.Dir(), "")
+	snap, err := status.New(status.NewExecGit(repo), &status.Notes{}).Read(repo.Dir(), "")
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
@@ -120,7 +120,7 @@ func (tc settingCase) run(t *testing.T) {
 	if tc.setting != "" {
 		repo.Git("config", "status.showUntrackedFiles", tc.setting)
 	}
-	snap, err := status.New(status.NewExecGit(repo)).Read(repo.Dir(), "")
+	snap, err := status.New(status.NewExecGit(repo), &status.Notes{}).Read(repo.Dir(), "")
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
@@ -153,7 +153,7 @@ func TestReadCountsAgainstTheForkPoint(t *testing.T) {
 	repo.Write("a.txt", "a\nb\nc\n")
 	repo.Git("commit", "--quiet", "-am", "grow")
 	repo.Write("a.txt", "a\nb\n")
-	snap, err := status.New(status.NewExecGit(repo)).Read(repo.Dir(), "main")
+	snap, err := status.New(status.NewExecGit(repo), &status.Notes{}).Read(repo.Dir(), "main")
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
@@ -178,7 +178,7 @@ func TestReadReportsUnmergedPathsAsConflicts(t *testing.T) {
 	if exit, _ := child.Wait(); exit == 0 {
 		t.Fatalf("merge did not conflict")
 	}
-	snap, err := status.New(status.NewExecGit(repo)).Read(repo.Dir(), "")
+	snap, err := status.New(status.NewExecGit(repo), &status.Notes{}).Read(repo.Dir(), "")
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
@@ -193,7 +193,7 @@ func TestReadReportsUpstream(t *testing.T) {
 	clone.Git("remote", "add", "origin", remote.Dir())
 	clone.Git("fetch", "--quiet", "origin")
 	clone.Git("branch", "--set-upstream-to=origin/main", "main")
-	snap, err := status.New(status.NewExecGit(clone)).Read(clone.Dir(), "")
+	snap, err := status.New(status.NewExecGit(clone), &status.Notes{}).Read(clone.Dir(), "")
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
@@ -210,7 +210,7 @@ type failureCase struct {
 }
 
 func (tc failureCase) run(t *testing.T) {
-	_, err := status.New(tc.git).Read("/repo", "main")
+	_, err := status.New(tc.git, &status.Notes{}).Read("/repo", "main")
 	var exit *cli.GitError
 	if tc.wantExt {
 		if !errors.As(err, &exit) || exit.Error() == "" {
@@ -258,7 +258,7 @@ func (tc numstatCase) run(t *testing.T) {
 		originMainKey: {Stdout: "2\n"},
 		mergeBaseKey:  {Stdout: forkCommit + "\n"},
 		numstatKey:    tc.numstat,
-	}))
+	}), &status.Notes{})
 	snap, err := reader.Read("/repo", "main")
 	if err != nil {
 		t.Fatalf("read: %v", err)

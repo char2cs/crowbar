@@ -77,7 +77,7 @@ func (s *combiner) runMerge(
 	result MergeResult,
 	err error,
 ) {
-	forks := status.New(s.session.Deps().Git)
+	forks := status.New(s.session.Deps().Git, s.session.Deps().Logger)
 	tip, err := forks.RevParse(child.Path, headRevision)
 	if err != nil {
 		return MergeResult{}, fmt.Errorf("integrate: tip of %s: %w", child.Key, err)
@@ -119,7 +119,7 @@ func (s *combiner) conflictRefusal(
 	if outcome.Stuck {
 		return refusalText(child, parent, verb, outcome.ConflictFiles, fmt.Sprintf(leftConflicted, left)), nil
 	}
-	forks := status.New(s.session.Deps().Git)
+	forks := status.New(s.session.Deps().Git, s.session.Deps().Logger)
 	ask := forks.Conflicts
 	if rebasing {
 		ask = forks.RebaseConflicts
@@ -157,10 +157,11 @@ func (s *combiner) markSquashed(
 	outcome plan.Outcome,
 ) error {
 	squashed := strategy == scope.StrategySquash
-	if !squashed || outcome.ConflictsPending {
+	landed := outcome.ParentTip != "" && !outcome.ConflictsPending
+	if !squashed || !landed {
 		return nil
 	}
-	if err := status.New(s.session.Deps().Git).MarkMerged(child.Path, parent.Branch, landing); err != nil {
+	if err := status.New(s.session.Deps().Git, s.session.Deps().Logger).MarkMerged(child.Path, parent.Branch, landing); err != nil {
 		return fmt.Errorf("integrate: fork point of %s: %w", child.Key, err)
 	}
 	return nil

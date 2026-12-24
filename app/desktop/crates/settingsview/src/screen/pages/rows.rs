@@ -7,6 +7,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 use settings::{LabelStyle, Row};
+use ui::text_size;
 use ui::{ClickTarget as _, ScaledText, Surface, Theme, radius};
 
 use crate::frame::Frame;
@@ -29,8 +30,8 @@ const DISABLED_OPACITY: f32 = 0.64;
 const TAG_GAP: Pixels = px(8.0);
 const TAG_INSET: Pixels = px(7.0);
 const TAG_PAD: Pixels = px(1.0);
-const TAG_TEXT: Pixels = px(10.5);
-const TAG_LINE: Pixels = px(15.0);
+const TAG_TEXT: gpui::Rems = text_size::of(10.5);
+const TAG_LINE: gpui::Rems = text_size::of(15.0);
 const TAG_TINT: f32 = 0.16;
 
 pub(crate) fn row_view(
@@ -188,8 +189,8 @@ fn label_text(
             .line_height(gpui::relative(CAPTION_LEADING))
             .text_color(palette.muted_foreground()),
         LabelStyle::Label => div()
-            .text_size(px(LABEL_TEXT))
-            .line_height(px(LABEL_TEXT_LINE))
+            .text_size(text_size::of(LABEL_TEXT))
+            .line_height(text_size::of(LABEL_TEXT_LINE))
             .font_weight(FontWeight::MEDIUM)
             .text_color(palette.foreground()),
     }
@@ -220,16 +221,20 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_label_keeps_its_13px_text_while_the_ui_font_size_grows(cx: &mut TestAppContext) {
+    fn a_label_grows_with_the_ui_font_size(cx: &mut TestAppContext) {
         let (_, cx) = open(cx, "appearance");
         let before = cx.debug_bounds("row-label-iconTheme").unwrap_or_default();
         let text = cx.debug_bounds("row-text-iconTheme").unwrap_or_default();
-        cx.update(|_, cx| ui::Theme::app(cx).with_ui_font_size(24.0).install(cx));
+        cx.update(|window, cx| {
+            let theme = ui::Theme::app(cx).with_ui_font_size(24.0);
+            window.set_rem_size(theme.rem_size());
+            theme.install(cx);
+        });
         cx.run_until_parked();
         let after = cx.debug_bounds("row-label-iconTheme").unwrap_or_default();
         let grown = cx.debug_bounds("row-text-iconTheme").unwrap_or_default();
         assert_eq!(before.size.height, gpui::px(18.0));
-        assert_eq!(after.size, before.size);
+        assert_eq!(after.size.height.round(), gpui::px(29.0), "18px x 1.6");
         assert!(grown.size.height > text.size.height, "{text:?} {grown:?}");
     }
 

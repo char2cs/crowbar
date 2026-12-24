@@ -30,6 +30,7 @@ pub(in crate::schema::catalog) fn preset_overrides(preset: &str) -> BTreeMap<Str
 }
 
 const NAVIGATION: &[(&str, &str, &str)] = &[
+    ("navigation.toggleSidebar", "Toggle sidebar", "mod+b"),
     ("navigation.toggleConsole", "Toggle console", "mod+`"),
     ("navigation.sidebarChats", "Sidebar: Chats", "mod+1"),
     ("navigation.sidebarFiles", "Sidebar: Files", "mod+2"),
@@ -210,10 +211,10 @@ mod tests {
             .iter()
             .flat_map(|group| group.shortcuts.iter().map(Shortcut::command))
             .collect();
-        assert_eq!(commands.len(), 24);
+        assert_eq!(commands.len(), 25);
         commands.sort_unstable();
         commands.dedup();
-        assert_eq!(commands.len(), 24, "no command repeats");
+        assert_eq!(commands.len(), 25, "no command repeats");
     }
 
     #[test]
@@ -279,6 +280,17 @@ mod tests {
             .map(|(group, shortcut)| (group.title.as_str(), shortcut.command()))
             .collect();
         assert_eq!(held, [("Panes", "panes.toggleEditor")]);
+    }
+
+    #[test]
+    fn every_shell_command_with_a_default_chord_is_listed() {
+        let page = page(&[]);
+        let listed: Vec<&str> = page
+            .shortcut_groups()
+            .flat_map(ShortcutGroup::shortcuts)
+            .map(Shortcut::command)
+            .collect();
+        assert!(listed.contains(&"navigation.toggleSidebar"), "{listed:?}");
     }
 
     #[test]

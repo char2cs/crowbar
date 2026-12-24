@@ -44,8 +44,7 @@ func (s *openedSession) Finish(
 ) error {
 	released := s.Ready(space, j.Keys)
 	s.warnReady(released)
-	stranded := released != nil && problem.AsError(released).Kind == problem.KindConflict
-	if cause == nil && stranded {
+	if cause == nil && released != nil {
 		cause = fmt.Errorf("integrate: finish %s: %w: %w", j.Kind, problem.Failed(j.Stranded), released)
 	}
 	return s.conclude(operation, note, cause)

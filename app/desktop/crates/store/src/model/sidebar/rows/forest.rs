@@ -99,6 +99,27 @@ pub(crate) fn fold_owners(
     merge(kept, owners, &detached)
 }
 
+pub(crate) fn spliced(
+    level: Vec<Tree>,
+    gone: &HashSet<String>,
+) -> Vec<Tree> {
+    level
+        .into_iter()
+        .flat_map(|node| replaced(node, gone))
+        .collect()
+}
+
+fn replaced(
+    node: Tree,
+    gone: &HashSet<String>,
+) -> Vec<Tree> {
+    let children = spliced(node.children, gone);
+    if gone.contains(&node.id) {
+        return children;
+    }
+    vec![Tree { children, ..node }]
+}
+
 fn strip(
     level: Vec<Tree>,
     owner_ids: &HashSet<&str>,

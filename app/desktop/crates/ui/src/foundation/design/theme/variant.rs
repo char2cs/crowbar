@@ -1,3 +1,5 @@
+use gpui::{Pixels, px};
+
 use crate::foundation::design::theme::Theme;
 use crate::foundation::design::theme::scheme::appearance::Appearance;
 use crate::foundation::design::theme::scheme::theme_mode::ThemeMode;
@@ -5,6 +7,7 @@ use crate::foundation::design::theme::scheme::vibrancy::Vibrancy;
 use crate::foundation::design::theme::themes::SpaceLook;
 use crate::foundation::design::theme::tint::space_tint::SpaceTint;
 
+const REM_POINTS: f32 = 16.0;
 const DEFAULT_UI_FONT_SIZE: f32 = 15.0;
 const MIN_UI_FONT_SIZE: f32 = 10.0;
 const MAX_UI_FONT_SIZE: f32 = 24.0;
@@ -73,6 +76,11 @@ impl Theme {
         vibrancy: Vibrancy,
     ) -> Self {
         Self { vibrancy, ..self }
+    }
+
+    #[must_use]
+    pub fn rem_size(&self) -> Pixels {
+        px(REM_POINTS * self.ui_scale)
     }
 
     #[must_use]

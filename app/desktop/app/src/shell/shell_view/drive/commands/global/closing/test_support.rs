@@ -176,6 +176,7 @@ pub(super) fn saved_as(
     let saved = SavedFile {
         path,
         text: text.to_owned(),
+        version: None,
     };
     let pane = pane.clone();
     document(opened, DocumentRequest::SavedAs { pane, saved });

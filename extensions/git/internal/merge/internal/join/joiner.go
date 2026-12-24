@@ -29,6 +29,9 @@ func (m joiner) Merge(req plan.Request) (
 		stuck := !m.abortConflict(req)
 		return plan.Outcome{ConflictsPending: true, ConflictFiles: files, Stuck: stuck}, nil
 	}
+	if errors.Is(err, fault.ErrNothingToCommit) {
+		return plan.Outcome{}, nil
+	}
 	if err != nil {
 		return plan.Outcome{}, fmt.Errorf("merge: run: %w", err)
 	}
@@ -120,12 +123,19 @@ func (m joiner) mergeSquash(
 		return nil
 	}
 	if resetErr := m.session.Require("reset --merge", dir, "reset", "--merge"); resetErr != nil {
-		return fmt.Errorf("%w; restoring the worktree: %w", err, resetErr)
-	}
-	if errors.Is(err, fault.ErrNothingToCommit) {
-		return nil
+		return restoreFailure(err, resetErr)
 	}
 	return err
+}
+
+func restoreFailure(
+	cause error,
+	resetErr error,
+) error {
+	if errors.Is(cause, fault.ErrNothingToCommit) {
+		return fmt.Errorf("merge squash: restoring the worktree: %w", resetErr)
+	}
+	return fmt.Errorf("%w; restoring the worktree: %w", cause, resetErr)
 }
 
 func (m joiner) refuseUnsettledParent(dir string) error {

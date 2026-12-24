@@ -44,6 +44,9 @@ func (w *World) Run(
 	if !found && args[0] == "symbolic-ref" {
 		return w.headOf(dir), nil
 	}
+	if !found && args[0] == "merge-tree" {
+		return cli.Result{Stdout: "tree\n"}, nil
+	}
 	if !found {
 		return cli.Result{ExitCode: 1, Stderr: "unscripted"}, nil
 	}

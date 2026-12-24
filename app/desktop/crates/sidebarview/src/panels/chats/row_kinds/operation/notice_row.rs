@@ -2,7 +2,7 @@ use gpui::{App, IntoElement, ParentElement, RenderOnce, Styled, Window, div, px}
 use sidebar::{Command, Intent, Notice, ProjectId};
 use ui::{Button, ButtonSize, ButtonVariant, Icon, IconName, Surface, Theme};
 
-use crate::sidebar::{ICON_MEDIUM, SPACE_LG, SPACE_MD, SPACE_SM, TEXT_SMALL};
+use crate::sidebar::{ICON_MEDIUM, SCALED_SMALL, SPACE_LG, SPACE_MD, SPACE_SM};
 use crate::sidebar::{RowAction, RowHandler};
 
 #[derive(IntoElement)]
@@ -25,7 +25,7 @@ impl RenderOnce for NoticeRow {
             .gap(SPACE_MD)
             .px(SPACE_LG)
             .py(SPACE_SM)
-            .text_size(TEXT_SMALL)
+            .text_size(SCALED_SMALL)
             .text_color(palette.muted_foreground())
             .child(
                 div().mt(px(2.0)).child(

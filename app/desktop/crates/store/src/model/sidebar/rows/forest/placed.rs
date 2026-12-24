@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::model::live::Placing;
 use crate::model::sidebar::rows::forest::item_kind::ItemKind;
@@ -8,7 +8,7 @@ type Owners = HashMap<String, String>;
 
 pub(crate) fn placed(
     mut trees: Vec<Tree>,
-    owners: &Owners,
+    (owners, gone): (&Owners, &HashSet<String>),
     placing: &Placing,
 ) -> Vec<Tree> {
     if !can_go_under(&trees, owners, placing) {
@@ -21,8 +21,32 @@ pub(crate) fn placed(
         Some(parent) => &mut parent.children,
         None => &mut trees,
     };
-    level.insert(placing.index.min(level.len()), moved);
+    level.insert(position(level, gone, placing.index), moved);
     trees
+}
+
+fn position(
+    level: &[Tree],
+    gone: &HashSet<String>,
+    drawn: usize,
+) -> usize {
+    let mut before = 0;
+    let follows = |node: &Tree| {
+        let reached = drawn <= before;
+        before += width(node, gone);
+        reached
+    };
+    level.iter().position(follows).unwrap_or(level.len())
+}
+
+fn width(
+    node: &Tree,
+    gone: &HashSet<String>,
+) -> usize {
+    if !gone.contains(&node.id) {
+        return 1;
+    }
+    node.children.iter().map(|child| width(child, gone)).sum()
 }
 
 fn can_go_under(
@@ -154,7 +178,7 @@ mod tests {
         let owners = Owners::from([("w".to_owned(), "owner".to_owned())]);
         for (row, under, index, expected) in CASES {
             let placing = placing(row, under, index);
-            let moved = placed(trees(), &owners, &placing);
+            let moved = placed(trees(), (&owners, &HashSet::new()), &placing);
             assert_eq!(drawn(&moved), expected, "{row} under {under:?}");
         }
     }

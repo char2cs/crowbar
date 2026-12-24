@@ -1,4 +1,4 @@
-use gpui::{Pixels, px};
+use gpui::{AbsoluteLength, Pixels, px};
 
 use crate::foundation::ControlScale;
 use crate::foundation::ScaledText;
@@ -57,10 +57,10 @@ impl TextInputStyle {
         self,
         theme: Theme,
         point: ControlScale,
-    ) -> (Pixels, Pixels) {
+    ) -> (Pixels, AbsoluteLength) {
         match self {
             Self::Standard | Self::Compact | Self::Outlined => {
-                (self.height() + point.growth(), point.text())
+                (self.height() + point.growth(), point.text().into())
             },
             Self::Stepper | Self::Bare => (self.height(), self.text(theme)),
         }
@@ -69,11 +69,11 @@ impl TextInputStyle {
     fn text(
         self,
         theme: Theme,
-    ) -> Pixels {
+    ) -> AbsoluteLength {
         match self {
-            Self::Bare => px(BARE_TEXT),
-            Self::Stepper => ScaledText::Sm.size(&theme),
-            Self::Standard | Self::Compact | Self::Outlined => text_size::SM,
+            Self::Bare => text_size::of(BARE_TEXT).into(),
+            Self::Stepper => ScaledText::Sm.size(&theme).into(),
+            Self::Standard | Self::Compact | Self::Outlined => text_size::SM.into(),
         }
     }
 
