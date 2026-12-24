@@ -35,6 +35,9 @@ impl ShellView {
         if event.keystroke.key == "escape" && self.escape_pane_modal(cx) {
             return cx.stop_propagation();
         }
+        if holds_unnamed_modifier(event.keystroke.modifiers) {
+            return;
+        }
         let stroke = heard(&event.keystroke, cx);
         if let Some(command) = self.keymap.resolve(&stroke) {
             cx.stop_propagation();
@@ -200,6 +203,13 @@ fn keystroke_of(
         key: stroke.key.clone(),
         physical,
     }
+}
+
+fn holds_unnamed_modifier(modifiers: gpui::Modifiers) -> bool {
+    if PRIMARY_IS_COMMAND {
+        return modifiers.control;
+    }
+    modifiers.platform
 }
 
 fn modifiers_of(modifiers: gpui::Modifiers) -> Modifiers {

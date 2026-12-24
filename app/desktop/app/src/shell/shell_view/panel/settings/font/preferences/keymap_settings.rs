@@ -160,7 +160,9 @@ mod tests {
 
     use super::*;
     use crate::shell::shell_view::pips::test_support::{float, tabs, with_two_tabs};
-    use crate::shell::shell_view::test_support::{Opened, keys_of, register_chat, with_terminal};
+    use crate::shell::shell_view::test_support::{
+        Opened, keys_of, open_started_shell, register_chat, with_terminal,
+    };
 
     fn press(chord_key: &str) -> Keystroke {
         Keystroke {
@@ -312,6 +314,35 @@ mod tests {
         pip.simulate_resize(gpui::size(gpui::px(1200.0), gpui::px(700.0)));
         pip.run_until_parked();
         assert!(!escape_forwarded(&opened), "wide enough to dock the panel");
+    }
+
+    fn panes_and_search_after(
+        opened: &mut Opened,
+        keys: &str,
+    ) -> (usize, bool) {
+        opened.window.simulate_keystrokes(keys);
+        opened.window.run_until_parked();
+        let panes = opened.shell.read_with(&opened.window, |shell, _| {
+            let tabs = shell.state.layout().tabs().iter();
+            tabs.map(|tab| tab.pane_ids().len()).sum()
+        });
+        (panes, opened.window.debug_bounds("space-search").is_some())
+    }
+
+    #[gpui::test]
+    fn a_chord_holding_a_modifier_it_does_not_name_is_left_to_the_system(cx: &mut TestAppContext) {
+        let mut opened = open_started_shell(cx);
+        let other = if cfg!(target_os = "macos") {
+            "ctrl"
+        } else {
+            "super"
+        };
+        let terminal = keys_of(ShellCommand::NewTerminal);
+        let (before, _) = panes_and_search_after(&mut opened, &format!("{other}-secondary-f"));
+        let held = panes_and_search_after(&mut opened, &format!("{other}-{terminal}"));
+        assert_eq!(held, (before, false), "neither chord was taken");
+        let (_, searching) = panes_and_search_after(&mut opened, "secondary-f");
+        assert!(searching, "the chord itself still searches");
     }
 
     #[test]
