@@ -23,6 +23,29 @@ digest() {
   shasum -a 256 "$1" | cut -d' ' -f1
 }
 
+store() {
+  node -e '
+    const fs = require("fs")
+    const zlib = require("zlib")
+    const file = process.argv[1]
+    const tar = zlib.gunzipSync(fs.readFileSync(file))
+    const size = 65535
+    const parts = [Buffer.from([31, 139, 8, 0, 0, 0, 0, 0, 0, 255])]
+    for (let at = 0; at < tar.length; at += size) {
+      const block = tar.subarray(at, at + size)
+      const head = Buffer.alloc(5)
+      head[0] = at + size < tar.length ? 0 : 1
+      head.writeUInt16LE(block.length, 1)
+      head.writeUInt16LE(block.length ^ size, 3)
+      parts.push(head, block)
+    }
+    const tail = Buffer.alloc(8)
+    tail.writeUInt32LE(zlib.crc32(tar), 0)
+    tail.writeUInt32LE(tar.length, 4)
+    fs.writeFileSync(file, Buffer.concat([...parts, tail]))
+  ' "$1"
+}
+
 cp -r "$panes"/src/sdk/. "$stage"
 cp "$panes/src/sdk/pane-sdk.ts" "$stage/index.ts"
 cp "$here/package.json" "$here/tsconfig.json" "$stage"
@@ -39,9 +62,11 @@ sed -e '/^\/\*/d' -e "s/'Geist Mono Variable'/'Geist Mono'/" -e 's#\./files/#./f
   "$geist/index.css" "$geist/wght-italic.css" >>"$stage/dist/fonts.css"
 sed -e '/^\/\*/d' -e 's#, url([^)]*\.woff) [^;]*##' -e 's#\./files/#./fonts/#' \
   "$instrument"/latin{,-ext}-400{,-italic}.css >>"$stage/dist/fonts.css"
+chmod -R u=rwX,go=rX "$stage"
 (cd "$stage" && npm pack --silent --pack-destination "$stage" >/dev/null)
 
 tarball="$stage/crowbar-pane-sdk-$version.tgz"
+store "$tarball"
 sha=$(digest "$tarball")
 if "$scripts/artifact.sh" resolve pane-sdk pane-sdk "$version" "$sha" >/dev/null 2>&1; then
   echo "$sha"
