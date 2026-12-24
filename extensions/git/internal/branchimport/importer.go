@@ -156,19 +156,12 @@ func (s *importer) rosterOf(
 	}
 	found = plan.Roster{ByBranch: map[string]string{}, ByKey: map[string]store.Entry{}}
 	for _, stored := range listed {
-		owner, owned := folderowner.ParsePlaced(stored.Spec.Key, pathText(stored.Spec.Path))
+		owner, owned := folderowner.ParsePlaced(stored.Spec.Key, record.PathText(stored.Spec.Path))
 		if owned && owner.Root == repo {
 			found.Add(owner, stored)
 		}
 	}
 	return found, nil
-}
-
-func pathText(path *string) string {
-	if path == nil {
-		return ""
-	}
-	return *path
 }
 
 func (s *importer) nest(t plan.Target) (nested plan.Nesting) {

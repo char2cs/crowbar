@@ -24,7 +24,7 @@ func (b rowsBridge) Written(folder spec.Folder) {
 		ID:     folder.ID,
 		Key:    written.Key,
 		Space:  written.SpaceID,
-		Path:   textOf(written.Path),
+		Path:   record.PathText(written.Path),
 		Phase:  record.Phase(written.State.Phase),
 		Detail: written.State.Detail,
 	}, written.Style.Label))
@@ -58,7 +58,7 @@ func factsOf(
 		ID:     stored.ID,
 		Key:    listed.Key,
 		Space:  space,
-		Path:   textOf(listed.Path),
+		Path:   record.PathText(listed.Path),
 		Phase:  listed.State.Phase,
 		Detail: listed.State.Detail,
 	}, listed.Style.Label)
@@ -73,11 +73,4 @@ func branched(
 		facts.Branch = owner.Branch
 	}
 	return facts
-}
-
-func textOf(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
 }

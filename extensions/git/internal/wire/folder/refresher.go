@@ -74,7 +74,7 @@ func (r Refresher) protectUnplaced(
 	for _, entry := range stored {
 		owner, owned := domainowner.ParseKey(entry.Spec.Key)
 		branchRow := owned && owner.Kind == domainowner.KindPlaceholder
-		if !branchRow || pathOf(entry) != "" {
+		if !branchRow || record.PathText(entry.Spec.Path) != "" {
 			continue
 		}
 		at := refresh.Target{Space: space, Stored: entry, Owner: owner}
@@ -90,7 +90,7 @@ func placedTargets(
 	targets []refresh.Target,
 ) {
 	for _, entry := range stored {
-		path := pathOf(entry)
+		path := record.PathText(entry.Spec.Path)
 		owner, owned := domainowner.ParsePlaced(entry.Spec.Key, path)
 		if !owned || path == "" {
 			continue
@@ -112,13 +112,6 @@ func vacant(
 	return !slices.ContainsFunc(worktrees(at.Owner.Root), func(listed worktreecheckout.Entry) bool {
 		return filepath.Clean(listed.Path) == filepath.Clean(at.Path)
 	})
-}
-
-func pathOf(entry store.Entry) string {
-	if entry.Spec.Path == nil {
-		return ""
-	}
-	return *entry.Spec.Path
 }
 
 func (r Refresher) worktreesOnce() func(root string) []worktreecheckout.Entry {
