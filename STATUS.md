@@ -1,4 +1,4 @@
-QUESTION fault 7 only: may HX change api/internal/app/repository/folder and api/internal/internal/migrate so homes already upgraded by the faulty build repair themselves? Restoring the backup already brings everything back. HX goes on: review and checks running.
+QUESTION fault 7 only: may HX change api/internal/app/repository/folder and api/internal/internal/migrate so homes already upgraded by the faulty build repair themselves? Restoring the backup already works. Code is final at 76018ab82; last flow run on it is running.
 2026-12-24T17:45:04Z
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
