@@ -1,5 +1,4 @@
 mod alert;
-#[cfg(target_os = "linux")]
 mod file_chooser;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) mod float;
@@ -12,7 +11,6 @@ pub(crate) fn install(
     cx: &mut App,
 ) {
     let desktop = host.desktop();
-    #[cfg(target_os = "linux")]
     file_chooser::install(desktop.clone(), cx);
     menu::install(desktop.clone(), cx);
     alert::install(desktop, cx);
@@ -29,7 +27,7 @@ mod tests {
     use crate::system::test_support::mock_host;
 
     #[gpui::test]
-    fn menus_and_dialogs_are_the_desktop_s_and_choosers_are_on_linux(cx: &mut TestAppContext) {
+    fn menus_dialogs_and_choosers_are_the_desktop_s(cx: &mut TestAppContext) {
         let host = mock_host(&Rc::new(MockPlatform::default()));
         let installed = cx.update(|cx| {
             install(&host, cx);
@@ -39,7 +37,6 @@ mod tests {
                 cx.has_global::<ui::NativeAlert>(),
             )
         });
-        let linux = cfg!(target_os = "linux");
-        assert_eq!(installed, (linux, true, true));
+        assert_eq!(installed, (true, true, true));
     }
 }
