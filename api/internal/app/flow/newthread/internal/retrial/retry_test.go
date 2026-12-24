@@ -52,6 +52,7 @@ type retryRig struct {
 	treeErr     error
 	storeErr    error
 	reviveErr   error
+	finishErr   error
 	placeFolder string
 }
 
@@ -201,6 +202,21 @@ func (r *retryRig) Run(
 	return true, r.startErr
 }
 
+func (r *retryRig) Finish(
+	_ context.Context,
+	_ string,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	r.log = append(r.log, "finish")
+	if r.finishErr != nil {
+		return domainoperation.Operation{}, r.finishErr
+	}
+	r.op.State = domainoperation.Succeeded
+	return *r.op, nil
+}
+
 type retryFailer struct {
 	rig *retryRig
 }
@@ -252,7 +268,7 @@ func (t retryThreads) Retry(
 
 func (r *retryRig) flow() retrial.Retrier {
 	driver := retrial.NewDriver(r, r, r, r, r, r)
-	return retrial.New(r, r, retryThreads{rig: r}, retryThreads{rig: r}, driver, r, retryFailer{rig: r})
+	return retrial.New(r, r, retryThreads{rig: r}, retryThreads{rig: r}, driver, r, retryFailer{rig: r}, r)
 }
 
 func (r *retryRig) retry(
@@ -384,6 +400,36 @@ func (c retryRefusalCase) check(t *testing.T) {
 	require.ErrorIs(t, err, c.wantErr)
 	assert.Equal(t, c.wantLog, rig.log)
 	assert.Empty(t, rig.failed)
+}
+
+func TestRetryRun_AStartedThreadSubmitsAndRevivesNothing(t *testing.T) {
+	t.Parallel()
+	owned := []request.Footer{{Ext: gitExt, Submit: submitID}}
+	tests := []struct {
+		name      string
+		state     string
+		finishErr error
+		wantErr   error
+	}{
+		{name: "ready", state: "ready"},
+		{name: "working", state: "running"},
+		{name: "already settled elsewhere", state: "ready", finishErr: problem.ErrConflict},
+		{name: "a finish that cannot be written leaves the thread alone", state: "ready", finishErr: errStore, wantErr: errStore},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			rig := newRetryRig(t, owned)
+			rig.thread.State = tc.state
+			rig.finishErr = tc.finishErr
+
+			_, err := rig.retry(gitExt, []extension.ID{otherExt})
+
+			require.ErrorIs(t, err, tc.wantErr)
+			assert.Equal(t, []string{"begin", "finish"}, rig.log)
+			assert.Empty(t, rig.failed)
+		})
+	}
 }
 
 type retryFailureCase struct {
