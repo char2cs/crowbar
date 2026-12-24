@@ -1,5 +1,5 @@
-WORKING THR-20 patch check, then full rehearsal on newest ext-join at 21:15
-2026-12-24T21:04:09Z
+WORKING full rehearsal on the newest ext-join, starting 21:15
+2026-12-24T21:06:00Z
 
 
 | stage | check | commit | passed | failed | skipped | duration |
@@ -137,3 +137,10 @@ index 05108f0ae4..810e7ec889 100644
        action: home.thread.get
        args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000020}
 ```
+
+## Engines "not ready within 30 s": which start step (LEAD 20:27 item 2)
+- Step: compiling the bundled git extension's WebAssembly at boot, before the daemon listens. Goroutine dump of a slow start: serve.go:71 > internal.go:87,124 > internal/steps.go:163 > engine/extension/lifecycle.go:443 (Boot, SeedBundled) > internal/seed/seed.go:17 > internal/bundle/packages.go:50,101,148 > runtime/engine_compile.go:34 > runtime/loader/bound.go:63 > wazero CompileModule.
+- Timing on 4 CPUs: whole boot 2.1-2.6 s quiet, about 2.25 s of it between the last discovery warning and "daemon: listening". With 24 CPU burners: not listening after 10 s in 3 of 3 (dumps show the main goroutine in the wazero compiler).
+- The compile cache lives under each daemon home (runtime/engine.go:44), so every fresh test home compiles again.
+- Judgement: MACHINE/load for the reds seen (only with my extra loops; run r0 had none). Not shown to be slow without need in a real install, where the cache persists. Whether boot should listen before compiling is the lead's call.
+- origin/develop (9b61273c) has neither thread.changed publisher, so it does not publish that entity event at all.
