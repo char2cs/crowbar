@@ -2,6 +2,7 @@ package content_test
 
 import (
 	"encoding/base64"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -93,6 +94,26 @@ func TestWrite_ThroughSymlinkKeepsLink(t *testing.T) {
 	target, err := os.ReadFile(filepath.Join(dir, "target.txt"))
 	require.NoError(t, err)
 	assert.Equal(t, "new", string(target))
+}
+
+func TestWrite_ThroughSymlinkReplacesTheTargetInOneStep(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target.txt")
+	require.NoError(t, os.WriteFile(target, []byte("before"), 0o600))
+	require.NoError(t, os.Symlink("target.txt", filepath.Join(dir, "link.txt")))
+	held, err := os.Open(target)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, held.Close()) })
+
+	require.NoError(t, content.Write(dir, "link.txt", "after", ""))
+
+	old, err := io.ReadAll(held)
+	require.NoError(t, err)
+	assert.Equal(t, "before", string(old), "the old bytes are never truncated in place")
+	now, err := os.ReadFile(target)
+	require.NoError(t, err)
+	assert.Equal(t, "after", string(now))
 }
 
 func TestWrite_RefusesDanglingSymlink(t *testing.T) {
