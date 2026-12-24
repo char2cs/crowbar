@@ -1,0 +1,78 @@
+id: UF-GIT-22
+surfaces: [api]
+variants: [steady]
+given:
+  - provider: claude-echo
+  - space: main
+  - repo: {name: big, commits: 1, folders: 5000, files: 20000}
+when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: big, path: "${repo.big.path}"}
+      expect: {status: 201}
+    capture: {bigSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${bigSpace}"}}
+  - id: repo
+    post:
+      action: git.action
+      args:
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${bigSpace}"
+        values: {path: "${repo.big.path}", name: big}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${bigSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
+  - get-until:
+      action: home.folder.list
+      args: {projectId: "${bigSpace}"}
+      expect: {status: 200}
+      contains:
+        /folders:
+          - {id: "${repoFolder}", state: {kind: ready}}
+          - {parentId: "${repoFolder}", style: {label: main}, state: {kind: ready}}
+      deadline: 30s
+  - post:
+      action: thread.create
+      args:
+        projectId: "${bigSpace}"
+        id: 7a140000-0000-4000-8000-000000002201
+        folder: "${repoFolder}"
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
+      expect: {status: 201}
+  - get-until:
+      action: chat.search
+      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-kept-needle}
+      expect: {status: 200, /results/0/filePath: g000/kept.txt}
+      deadline: 30s
+  - get-until:
+      action: chat.search
+      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-loose-needle}
+      expect: {status: 200, /results/0/filePath: scratch/loose.txt}
+      deadline: 30s
+  - get-until:
+      action: chat.search
+      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-hidden-needle}
+      expect: {status: 200, /results/0: null, /truncated: false}
+      deadline: 30s
+  - get-until:
+      action: chat.search
+      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-edited-needle}
+      expect: {status: 200, /results/0/filePath: g000/edited.txt}
+      deadline: 30s
+  - post:
+      action: document.put
+      args: {workspaceId: 7a140000-0000-4000-8000-000000002201, path: g000/.gitignore, content: "edited.txt\n"}
+      expect: {status: 200}
+  - get-until:
+      action: chat.search
+      args: {chatId: 7a140000-0000-4000-8000-000000002201, query: crowbar-edited-needle}
+      expect: {status: 200, /results/0: null, /truncated: false}
+      deadline: 30s
+then:
+  - file: {path: "${repo.big.path}/g000/.gitignore", contains: edited.txt}
