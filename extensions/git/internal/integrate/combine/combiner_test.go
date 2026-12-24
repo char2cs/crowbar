@@ -60,14 +60,6 @@ func detach(key string) func(*integration.World) {
 func TestMergeRefuses(t *testing.T) {
 	cases := []mergeRefusal{
 		{name: "a locked parent", key: integration.UnderLock, refusal: "parent is locked"},
-		{
-			name:    "a parent without a branch",
-			key:     integration.AKey,
-			refusal: "The parent checkout is not on a branch.",
-			setup: func(w *integration.World) {
-				w.Edit(integration.RepoKey, func(f *kind.Folder) { f.Branch = "" })
-			},
-		},
 		{name: "a placeholder parent", key: integration.UnderHold, refusal: "parent branch is not yet provisioned"},
 		{
 			name:    "a detached parent",

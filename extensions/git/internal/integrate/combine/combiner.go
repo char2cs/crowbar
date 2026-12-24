@@ -33,7 +33,6 @@ const (
 	parentLockedRefusal  = "parent is locked"
 	detachedRefusal      = "The parent is not on a branch. Check one out there, then merge again."
 	nonLeafRefusal       = "rebase forbidden for non-leaf child"
-	detachedRefusal      = "The parent checkout is not on a branch."
 )
 
 func (s *combiner) Merge(req MergeRequest) (
@@ -114,9 +113,6 @@ func refuseParent(parent kind.Folder) error {
 	}
 	if parent.Locked {
 		return refuse.Error{Reason: parentLockedRefusal}
-	}
-	if parent.Branch == "" {
-		return refuse.Error{Reason: detachedRefusal}
 	}
 	return nil
 }
