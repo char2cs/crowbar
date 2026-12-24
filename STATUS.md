@@ -1,5 +1,5 @@
-WORKING revert of the revert, and a squash with nothing to commit
-2026-12-24T21:06Z
+WORKING counts after a revert, once per pair of commit ids
+2026-12-24T21:09Z
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
