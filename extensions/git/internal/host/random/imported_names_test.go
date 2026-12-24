@@ -103,7 +103,3 @@ func (r released) requireOnce(
 		}
 	}
 }
-
-func handed(text string) string {
-	return string([]byte(text))
-}
