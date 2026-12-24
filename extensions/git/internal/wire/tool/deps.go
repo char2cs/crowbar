@@ -11,6 +11,7 @@ func NewDeps(ports Ports) port.Deps {
 		BranchOut: ports.Branch,
 		Rename:    ports.Branch,
 		Reader:    thread.NewReader(ports.Reviews),
+		History:   thread.NewReader(ports.History),
 		Writer:    thread.NewWriter(ports.Comments),
 		Scopes:    scope.Adapter{Diff: ports.Diff, Refs: ports.Refs, Folders: ports.Folders},
 		Pending:   ports.Pending,

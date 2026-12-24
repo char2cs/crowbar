@@ -42,6 +42,7 @@ func NewQueryFlows(
 		}),
 		Tool: tool.New(wiretool.NewDeps(wiretool.Ports{
 			Reviews:  r.Listing,
+			History:  r.History,
 			Comments: r.Review,
 			Diff:     c.Diff,
 			Refs:     refs,

@@ -41,12 +41,12 @@ func TestNewFilesReadsBothSidesWhereTheCallRuns(t *testing.T) {
 	sides := &askedSides{}
 	files := wire.NewFiles(calls, fixedBase{}, sides)
 
-	before, err := files.Texts("a.go")
+	before, err := files.Opened()("a.go")
 	if err != nil || before.New != nil {
 		t.Fatalf("outside a folder: %+v %v", before, err)
 	}
 	calls.Enter(invocation.Call{CWD: "/work"})
-	texts, err := files.Texts("a.go")
+	texts, err := files.Opened()("a.go")
 
 	read := err == nil && texts.New != nil
 	asked := sides.dir == "/work" && sides.ref == "base"

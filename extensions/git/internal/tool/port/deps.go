@@ -8,6 +8,7 @@ type Deps struct {
 	BranchOut BranchOuter
 	Rename    BranchRenamer
 	Reader    ThreadReader
+	History   ThreadReader
 	Writer    ThreadWriter
 	Scopes    filescope.Scopes
 	Pending   Pending

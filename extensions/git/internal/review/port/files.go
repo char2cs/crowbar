@@ -5,7 +5,7 @@ import (
 )
 
 type Files interface {
-	Texts(path string) (
+	Opened() func(path string) (
 		texts source.Texts,
 		err error,
 	)
