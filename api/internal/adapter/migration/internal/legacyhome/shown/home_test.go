@@ -43,3 +43,18 @@ func TestArrange_AdoptsALooseFolderIntoTheSameHomeEveryTime(t *testing.T) {
 		require.Equal(t, []int{0, 1}, []int{orders["loose"], orders["thread"]})
 	}
 }
+
+func TestArrange_AdoptsALooseFolderFiledUnderAHomeOwnerIntoThatHome(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "first", ProjectID: "a", Kind: legacy.KindHome},
+			{ID: "home", ProjectID: "b", Kind: legacy.KindHome},
+		},
+		Folders: []tree.Folder{{ID: "loose"}},
+		Nodes:   []tree.Node{{ID: "loose", ParentID: "owner"}},
+		Chats:   []tree.Chat{{ID: "owner", Workspace: "home"}},
+	}, map[string]string{"owner": "home"})
+
+	assert.Equal(t, "home", facts.Folders[0].HomeID)
+}

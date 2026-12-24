@@ -195,3 +195,15 @@ func TestNewBlobsKeepsTheStoredSchemaNames(t *testing.T) {
 
 	require.Equal(t, []string{"extension_blobs", "idx_extension_blobs_ref"}, schemaNames(t, r.db))
 }
+
+func TestHolds_AQuestionItCannotAnswerIsAnErrorNotAnUnheldBlob(
+	t *testing.T,
+) {
+	r := open(t)
+	cancelled, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	_, err := blob.Holds(r.db)(cancelled, []string{"sha256:any"})
+
+	require.ErrorIs(t, err, context.Canceled)
+}

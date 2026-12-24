@@ -19,13 +19,17 @@ type holding struct {
 }
 
 func (h *holding) holds(
-	context.Context,
-	string,
+	_ context.Context,
+	refs []string,
 ) (
-	bool,
-	error,
+	held map[string]bool,
+	err error,
 ) {
-	return h.used, h.fail
+	held = map[string]bool{}
+	for _, ref := range refs {
+		held[ref] = h.used
+	}
+	return held, h.fail
 }
 
 func isNestedDir(
@@ -57,17 +61,16 @@ func TestCollect_RemovesABlobNoRowNames(t *testing.T) {
 
 func TestCollect_KeepsBytesWrittenAgainWhileItWasDeciding(t *testing.T) {
 	entered, decide := make(chan struct{}), make(chan struct{})
-	named := false
 	paused := func(
 		context.Context,
-		string,
+		[]string,
 	) (
-		bool,
+		map[string]bool,
 		error,
 	) {
 		entered <- struct{}{}
 		<-decide
-		return named, nil
+		return nil, nil
 	}
 	s, err := blob.Open(filepath.Join(t.TempDir(), "content"), paused)
 	require.NoError(t, err)

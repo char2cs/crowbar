@@ -99,3 +99,105 @@ func TestArrange_PutsABranchRightAfterTheThreadItWasFiledUnder(t *testing.T) {
 
 	assert.Equal(t, nodes["nested"].Order+1, order)
 }
+
+func TestArrange_KeepsABranchOutOfTheBranchForkedFromIt(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "source", ProjectID: "p", RepositoryID: "repo", Status: legacy.StatusLocked},
+			{ID: "fork", ProjectID: "p", RepositoryID: "repo", ParentID: "source"},
+		},
+		Repos: []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Nodes: []tree.Node{{ID: "source", ParentID: "forkowner"}},
+		Chats: []tree.Chat{{ID: "forkowner", Workspace: "fork"}},
+	}, map[string]string{"forkowner": "fork"})
+
+	parents, _ := placedAt(facts)
+
+	assert.Equal(t, "repo", parents["source"])
+}
+
+func TestArrange_ReadsTheForkChainThroughOwnerThreadsAsTheSidebarDoes(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "base", ProjectID: "p", RepositoryID: "repo"},
+			{ID: "one", ProjectID: "p", RepositoryID: "repo", ParentID: "base"},
+			{ID: "two", ProjectID: "p", RepositoryID: "repo", ParentID: "base"},
+		},
+		Repos: []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Nodes: []tree.Node{{ID: "base", ParentID: "repo"}, {ID: "one", ParentID: "base"}, {ID: "two", ParentID: "base"}},
+		Chats: []tree.Chat{
+			{ID: "baseowner", Workspace: "base", Placement: tree.Placement{ParentID: "repo"}},
+			{ID: "oneowner", Workspace: "one", Placement: tree.Placement{ParentID: "twoowner"}},
+			{ID: "twoowner", Workspace: "two", Placement: tree.Placement{ParentID: "baseowner"}},
+		},
+	}, map[string]string{"baseowner": "base", "oneowner": "one", "twoowner": "two"})
+
+	parents, _ := placedAt(facts)
+
+	assert.Equal(t, []string{"two", "base"}, []string{parents["one"], parents["two"]})
+}
+
+func TestArrange_PutsBranchesFiledIntoEachOtherAtTheirRepository(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "one", ProjectID: "p", RepositoryID: "repo"},
+			{ID: "two", ProjectID: "p", RepositoryID: "repo", Status: legacy.StatusLocked},
+		},
+		Repos: []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Nodes: []tree.Node{{ID: "one", ParentID: "repo"}, {ID: "two", ParentID: "oneowner"}},
+		Chats: []tree.Chat{{ID: "oneowner", Workspace: "one", Placement: tree.Placement{ParentID: "two"}}},
+	}, map[string]string{"oneowner": "one"})
+
+	parents, _ := placedAt(facts)
+
+	assert.Equal(t, []string{"repo", "repo"}, []string{parents["one"], parents["two"]})
+}
+
+func TestArrange_ReadsAThreadFiledOnTheDefaultBranchFromItsOwnCheckout(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "main", ProjectID: "p", RepositoryID: "repo", IsDefault: true},
+			{ID: "base", ProjectID: "p", RepositoryID: "repo"},
+			{ID: "one", ProjectID: "p", RepositoryID: "repo", ParentID: "base"},
+			{ID: "two", ProjectID: "p", RepositoryID: "repo", ParentID: "base"},
+		},
+		Repos: []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Nodes: []tree.Node{{ID: "base", ParentID: "repo"}, {ID: "one", ParentID: "twoowner"}},
+		Chats: []tree.Chat{
+			{ID: "baseowner", Workspace: "base", Placement: tree.Placement{ParentID: "main"}},
+			{ID: "twoowner", Workspace: "two", Placement: tree.Placement{ParentID: "between"}},
+			{ID: "between", Workspace: "base", Placement: tree.Placement{ParentID: "baseowner"}},
+		},
+	}, map[string]string{"baseowner": "base", "twoowner": "two"})
+
+	parents, _ := placedAt(facts)
+
+	assert.Equal(t, "two", parents["one"])
+}
+
+func TestArrange_ReadsPastTheDefaultBranchOwnerAboveAThread(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "main", ProjectID: "p", RepositoryID: "repo", IsDefault: true},
+			{ID: "base", ProjectID: "p", RepositoryID: "repo", Status: legacy.StatusLocked},
+			{ID: "one", ProjectID: "p", RepositoryID: "repo", ParentID: "base"},
+			{ID: "two", ProjectID: "p", RepositoryID: "repo"},
+		},
+		Repos: []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Nodes: []tree.Node{{ID: "base", ParentID: "repo"}, {ID: "one", ParentID: "twoowner"}},
+		Chats: []tree.Chat{
+			{ID: "mainowner", Workspace: "main"},
+			{ID: "baseowner", Workspace: "base", Placement: tree.Placement{ParentID: "mainowner"}},
+			{ID: "twoowner", Workspace: "two", Placement: tree.Placement{ParentID: "baseowner"}},
+		},
+	}, map[string]string{"mainowner": "main", "baseowner": "base", "twoowner": "two"})
+
+	parents, _ := placedAt(facts)
+
+	assert.Equal(t, "two", parents["one"])
+}

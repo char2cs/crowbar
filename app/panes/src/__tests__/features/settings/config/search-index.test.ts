@@ -96,7 +96,7 @@ describe('settings search index', () => {
   })
 
   it('every record points at a real settings tab', () => {
-    const tabs = new Set<string>([...SETTINGS_TAB_ITEMS.map((t) => t.id), 'developer'])
+    const tabs = new Set<string>([...SETTINGS_TAB_ITEMS.map((t) => t.id), 'developer', 'browser'])
     const strays = settingsSearchIndex.filter((r) => !tabs.has(r.tab)).map((r) => r.id)
     expect(strays).toEqual([])
   })

@@ -12,6 +12,10 @@ type Session interface {
 		result cli.Result,
 		err error,
 	)
+	Text(path string) (
+		content string,
+		err error,
+	)
 	Found(path string) (
 		found bool,
 		err error,

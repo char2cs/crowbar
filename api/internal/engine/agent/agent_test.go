@@ -1253,7 +1253,7 @@ func (fakeToolOutput) RefsInUse(
 
 func (fakeToolOutput) Collect(
 	context.Context,
-	string,
+	...string,
 ) error {
 	return nil
 }
