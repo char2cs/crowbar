@@ -1,5 +1,7 @@
-QUESTION rabbyte folders rule 15 fails on 4 folders that are identical on enhancement/extension-system (not from the join): restructure them here, or leave them?
-2026-12-24 18:45 UTC
+WORKING running checks (lead notes up to 18:56 followed)
+2026-12-24 18:53 UTC
+BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
+
 
 | check | result | count | duration |
 |---|---|---|---|
@@ -15,11 +17,17 @@ QUESTION rabbyte folders rule 15 fails on 4 folders that are identical on enhanc
 | panes build + bundle budget | pass | | 81s |
 | extension build | pass after fix | | 157s |
 | extension ui typecheck / lint / knip | pass | | |
+| extension ui test / prettier (without dist/) | pass | | 421s |
+| extension golangci-lint | pass (5 findings, all in ui/node_modules/flatted) | | |
+| go build+vet noEmbed, noEmbed,testhooks | pass | | |
+| rabbyte unit tests | pass | | |
 | everything else | running or not run yet | | |
 
 | what | cause | join or one side | fix commit | state |
 |---|---|---|---|---|
-| extensions/git did not compile: detachedRefusal declared twice | two fixes for merging into a parent on no branch | join | 6edc40c17 | fixed, verify rerunning |
-| make verify stops at test-lists (folder/record in no list) | test added without a list entry | one side (base, 9f37febe8) | d23b7b6df | fixed, verify rerunning |
-| rabbyte folders: gradient/src/test_support, gradient/src/theme/preset, themepicker/src/palette/look, platform/tests | single source file in a folder | one side (base) | | open, see first line |
+| extensions/git did not compile: detachedRefusal declared twice | two fixes for merging into a parent on no branch | join | 6edc40c17 | fixed, build passes |
+| make verify stops at test-lists (folder/record in no list) | test added without a list entry | one side (base, 9f37febe8) | d23b7b6df | fixed, build passes |
+| rabbyte folders: gradient/src/test_support, gradient/src/theme/preset, themepicker/src/palette/look, platform/tests | single source file in a folder | one side (base) | | gradient/themepicker fixed 2ee5667b3 (lead 18:42); platform/tests only shows when the folder is checked alone, not in check-standards |
 | panes test: agent-chat-pane "clears the reviving signpost" | not examined yet; machine was heavily loaded | unknown | | to examine |
+| check-standards: nogit, legacyhome/records.go RepoID | field name from HX | one side (HX) | see branch tip | fixed |
+| check-standards: nogit findings under app/panes/src | assigned to unit WB (lead 18:40) | | | not touched |
