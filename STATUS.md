@@ -1,5 +1,5 @@
-WORKING Retry of a failed top-level new thread (lead 23:11, due 23:24)
-2026-12-24 23:11 UTC
+WORKING waiting for the COMMIT note (until 04:00 UTC)
+2026-12-24 23:17 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -115,3 +115,8 @@ Lead 22:53, done, 659c18309: the guard sets WaitDelay and also has its own bound
 ## Draft ids in an owned folder (lead 23:01)
 
 Done, pushed 15c6b9c1a: the store builds and names the draft for (space, folder) (draft_in); New chat no longer copies the space root draft and changes its folder. Store test failed first against the old behaviour. The lead's app-level scenario (two composers) is NOT written: app tests have no way to seed an extension-owned folder. Store 626 and app 1133 tests, clippy, check-standards on touched files clean. Other places: owner_of.rs (gone or switched-off folder) still moves a draft to the space level keeping its old id, inside the store and on purpose so the typed text stays; composing.rs only swaps the id for the held one.
+
+## Retry of a top-level new thread (lead 23:11)
+
+Done, pushed ff99a30f6. Cause confirmed: launch/start.go advance looked up folder "" and refused it; no folder now launches. Failed first, then pass: the launch table case, and through the public API a retry of a failed top-level thread (ends succeeded) and a first start at the top level. newthread/..., flowset, usecase/thread, repository/operation and extension/submit pass under -race; go vet, golangci-lint (new code), rabbyte go clean; no check-standards finding in newthread.
+Also read: noteSetup and conclude are harmless with an empty folder; Heard resumes only on a folder change, which a top-level thread never waits for; a retry after an engine restart goes through the same advance. Not run: a retry with claude actually missing in the app (no Mac here).
