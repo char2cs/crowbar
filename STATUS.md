@@ -1,5 +1,5 @@
-QUESTION push the 3-line test-rig fix for fake/codex/wire? (confirmed, not pushed because of the 19:35 rule); meanwhile: waiting for ext verify, then chatledger/read per test
-2026-12-24 19:55 UTC
+QUESTION push the 3-line test-rig fix for fake/codex/wire? (confirmed, not pushed because of the 19:35 rule); meanwhile: timing chatledger/read per test, alone
+2026-12-24 20:01 UTC
 FAILING GO TEST: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -21,9 +21,8 @@ Branch claude/ext-jc at 8c962614a (all fixes pushed). claude/ext-join has moved 
 | go build+vet (3 tag sets), deadcode, flows lint, golangci-lint (changed api packages) | pass | 0 issues, deadcode clean | |
 | go test -race (api) | FAIL (1 test) | 1201 packages ok, 1 failed, 225 without tests | 3517s, loaded |
 | extension build / ui typecheck / lint / knip / test / prettier (without dist/) | pass on 6edc40c17 | | |
-| extension golangci-lint | 5 findings, all in ui/node_modules | | |
-| extension verify on the merged join | running (wasm tests) | | |
-| extension rerun of ui checks and ui-lock-verify on the merged join | not run yet | | |
+| extension verify on the merged join (8c962614a) | pass | | 2694s, loaded |
+| extension build, ui-lock-verify, ui typecheck / lint / knip / test / prettier, golangci-lint on the merged join | pass | 833 ui tests, 0 lint issues | |
 | panes tsc / eslint / prettier / knip / doctor / build + budget | pass (before the later merges) | | |
 | panes coverage | not finished; moved to unit WB | 6 load failures, 98/98 pass when the 5 files run alone | |
 | flows-pr, UF-THR-04/20 | not run; moved to unit FC | | |
