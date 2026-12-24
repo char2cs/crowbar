@@ -4,6 +4,7 @@ import type { ReplyToThreadInput } from '@/review/thread/action/reply-to-thread-
 import type { ReviewFileSummary } from '@/review/file/review-file-summary'
 import type { ReviewMessage } from '@/review/thread/review-message'
 import type { ReviewThread } from '@/review/thread/review-thread'
+import type { ReviewSubject } from '@/review/pane/title/review-subject'
 import { callGit, GIT_ACTION } from './git-call'
 import { DIFF_VIEW, diffArgs } from './review-window-api'
 
@@ -142,4 +143,11 @@ export async function editMessage(
     message: messageId,
     body,
   })
+}
+
+export async function getReviewSubject(scope: DiffScope): Promise<ReviewSubject> {
+  const { title, branch, parent } = await callGit<ReviewSubject>(GIT_ACTION.status, {
+    workspace: scope.wsId,
+  })
+  return { title, branch, parent }
 }

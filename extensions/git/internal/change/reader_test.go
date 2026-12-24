@@ -206,7 +206,7 @@ func TestPayloadFixtureMatchesTheChangesPanelStatus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const want = `{"branch":"feature","parent":"main","files":[{"path":"src/a.ts","status":"renamed","added":2,"deleted":1,"signature":"R|src/b.ts|2|1"}],"threads":{},"merge":{"parent":"main","merged":false,"strategy":"merge","blocked":null,"uncommitted":[],"work":"idle","working":null,"error":null},"error":null}`
+	const want = `{"branch":"feature","title":"","parent":"main","files":[{"path":"src/a.ts","status":"renamed","added":2,"deleted":1,"signature":"R|src/b.ts|2|1"}],"threads":{},"merge":{"parent":"main","merged":false,"strategy":"merge","blocked":null,"uncommitted":[],"work":"idle","working":null,"error":null},"error":null}`
 	if string(encoded) != want {
 		t.Fatalf("json = %s\nwant   %s", encoded, want)
 	}
@@ -261,6 +261,7 @@ func (w *world) service() change.Service {
 		Status:     w,
 		Diff:       w,
 		Threads:    w,
+		Titles:     titles{world: w},
 		Strategies: w,
 		Pulls:      w,
 		Logger:     w,

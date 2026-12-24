@@ -1,7 +1,9 @@
+import type { GitDiff } from '@/review/file/git-diff'
 import { useState } from 'react'
 import { useReviewFilesSummary } from '@/review/file/summary/use-review-files-summary'
 import { useReviewThreads } from '@/review/thread/feed/use-review-threads'
-import { BranchReviewHeader } from './branch-review-header'
+import { BranchReviewHeader } from './title/branch-review-header'
+import { useReviewSubject } from './title/use-review-subject'
 import { SegmentedTabs } from '@/review/overlay/segmented-tabs'
 import type { DiffLayout } from '@/review/tab/diff-layout'
 import { ScrollMemory } from '@/review/scroll/scroll-memory'
@@ -46,6 +48,18 @@ function PaneTabs({ view, onChange, wsId, fileCount, setToolbarHost }: PaneTabsP
   )
 }
 
+interface PaneTitleProps {
+  wsId: string
+  files: readonly GitDiff[]
+  loaded: boolean
+}
+
+function PaneTitle({ wsId, files, loaded }: PaneTitleProps) {
+  const subject = useReviewSubject(wsId)
+  const stats = useBranchStats(files)
+  return <BranchReviewHeader subject={subject} stats={loaded ? stats : undefined} />
+}
+
 export function BranchReviewPane(props: BranchReviewPaneProps) {
   const { wsId, view, onViewChange } = props
   const [toolbarHost, setToolbarHost] = useState<HTMLElement | null>(null)
@@ -53,12 +67,11 @@ export function BranchReviewPane(props: BranchReviewPaneProps) {
   const [refresh, setRefresh] = useState(0)
   const { files, loaded } = useReviewFilesSummary(wsId)
   const { lineRequest, setView, jumpToLine } = useLineRequest(onViewChange)
-  const stats = useBranchStats(files)
 
   return (
     <div className="rv-pane">
       <div className="rv-pane-top">
-        <BranchReviewHeader stats={loaded ? stats : undefined} />
+        <PaneTitle wsId={wsId} files={files} loaded={loaded} />
         <PaneTabs
           view={view}
           onChange={setView}

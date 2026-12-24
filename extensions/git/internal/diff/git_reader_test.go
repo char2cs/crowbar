@@ -517,6 +517,7 @@ const (
 	statusKey     = "status --porcelain=v2 -z"
 	nameStatusKey = "diff --name-status -M -z base --"
 	numstatKey    = "diff --numstat -M -z base --"
+	newFilesKey   = "ls-files --others --exclude-standard -z"
 	statusEntry   = " N... 100644 100644 100644 aaaa bbbb "
 )
 
@@ -534,6 +535,7 @@ type workingTreeCase struct {
 func (tc workingTreeCase) run(t *testing.T) {
 	git := diff.NewScriptedGit(map[string]cli.Result{
 		statusKey:     tc.status,
+		newFilesKey:   {Stdout: nul("a.txt", "dir/one.txt", "dir/two.txt", "new file.txt")},
 		nameStatusKey: {Stdout: tc.nameStatus},
 		numstatKey:    {},
 	})
@@ -583,7 +585,8 @@ func TestFilesMergeTheWorkingTree(t *testing.T) {
 			nameStatus: nul("A", "a.txt"),
 			want: []summary.Summary{
 				{Path: "a.txt", Status: summary.StatusAdded, Uncommitted: true},
-				{Path: "dir/", Status: summary.StatusUntracked, Uncommitted: true},
+				{Path: "dir/one.txt", Status: summary.StatusUntracked, Uncommitted: true},
+				{Path: "dir/two.txt", Status: summary.StatusUntracked, Uncommitted: true},
 				{Path: "new file.txt", Status: summary.StatusUntracked, Uncommitted: true},
 			},
 		},
@@ -869,9 +872,21 @@ func TestOutline(t *testing.T) {
 			want:  []scan.FileOutline{{Path: "b.txt", OldPath: "a.txt", Hunks: []scan.HunkShape{}}},
 		},
 		{
-			name:  "untracked files are not part of the diff",
+			name:  "untracked text files have no outline",
 			setup: func(repo *fake.Repo) { repo.Write("new.txt", "n\n") },
 			want:  []scan.FileOutline{},
+		},
+		{
+			name: "untracked binary files are marked",
+			setup: func(repo *fake.Repo) {
+				repo.Write("a.txt", "a\nb\n")
+				repo.Write("new.txt", "n\n")
+				repo.Write("dir/new.bin", "\x00\x01")
+			},
+			want: []scan.FileOutline{
+				{Path: "a.txt", Hunks: []scan.HunkShape{{OldStart: 1, OldLines: 1, NewStart: 1, NewLines: 2}}},
+				{Path: "dir/new.bin", Hunks: []scan.HunkShape{}, IsBinary: true},
+			},
 		},
 	}
 	for _, tc := range cases {
@@ -1180,6 +1195,91 @@ func TestPatchTreatsThePathAsLiteral(t *testing.T) {
 	}
 	if !strings.Contains(patch.Text, "+star") || strings.Contains(patch.Text, "+b") {
 		t.Fatalf("patch = %q", patch.Text)
+	}
+}
+
+type newFilePatchCase struct {
+	name string
+	path string
+	text string
+	want string
+}
+
+func (tc newFilePatchCase) run(t *testing.T) {
+	repo := fake.NewRepo(t)
+	base := repo.Git("rev-parse", "HEAD")
+	repo.Write("other.txt", "x\n")
+	repo.Write(tc.path, tc.text)
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, tc.path, 0)
+	if err != nil {
+		t.Fatalf("patch: %v", err)
+	}
+	if !strings.HasPrefix(patch.Text, "diff --git a/"+tc.path+" b/"+tc.path+"\nnew file mode 100644\n") {
+		t.Fatalf("patch does not name the new file: %q", patch.Text)
+	}
+	if !strings.HasSuffix(patch.Text, tc.want) {
+		t.Fatalf("patch = %q, want it to end with %q", patch.Text, tc.want)
+	}
+}
+
+func TestPatchShowsAFileGitDoesNotTrackYet(t *testing.T) {
+	cases := []newFilePatchCase{
+		{name: "text", path: "new.txt", text: "n\nm\n", want: "@@ -0,0 +1,2 @@\n+n\n+m\n"},
+		{name: "in a new folder", path: "dir/new.txt", text: "n\n", want: "@@ -0,0 +1 @@\n+n\n"},
+		{name: "literal path", path: "*.txt", text: "star\n", want: "@@ -0,0 +1 @@\n+star\n"},
+		{name: "leading dash", path: "-n.txt", text: "n\n", want: "@@ -0,0 +1 @@\n+n\n"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestPatchOfAnUnchangedFileIsEmpty(t *testing.T) {
+	repo := fake.NewRepo(t)
+	base := repo.Git("rev-parse", "HEAD")
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base, "a.txt", 0)
+	if err != nil || patch.Text != "" {
+		t.Fatalf("patch = %+v, error %v, want an empty patch", patch, err)
+	}
+}
+
+func TestPatchOfACommitLeavesNewFilesOut(t *testing.T) {
+	repo := fake.NewRepo(t)
+	base := repo.Git("rev-parse", "HEAD")
+	repo.Write("new.txt", "n\n")
+	patch, err := diff.New(diff.NewExecGit(repo)).Patch(repo.Dir(), base+"..HEAD", "new.txt", 0)
+	if err != nil || patch.Text != "" {
+		t.Fatalf("patch = %+v, error %v, want an empty patch", patch, err)
+	}
+}
+
+type newFolderCase struct {
+	name  string
+	files int
+	want  int
+}
+
+func (tc newFolderCase) run(t *testing.T) {
+	repo := fake.NewRepo(t)
+	for i := range tc.files {
+		repo.Write(fmt.Sprintf("dir/%04d.txt", i), "n\n")
+	}
+	files, err := diff.New(diff.NewExecGit(repo)).Files(repo.Dir(), "HEAD")
+	if err != nil {
+		t.Fatalf("files: %v", err)
+	}
+	if len(files) != tc.want {
+		t.Fatalf("%d entries, want %d", len(files), tc.want)
+	}
+}
+
+func TestFilesListTheFilesOfANewFolder(t *testing.T) {
+	cases := []newFolderCase{
+		{name: "each file", files: 3, want: 3},
+		{name: "a very large folder stays one entry", files: 1001, want: 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
 	}
 }
 

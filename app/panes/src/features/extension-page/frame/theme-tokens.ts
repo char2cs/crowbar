@@ -2,6 +2,7 @@ import { colorOf } from '@/lib/native/native-palette'
 import type { ThemeTokens } from '@/sdk/theme/theme-tokens'
 import { isDarkMode } from '@/features/editor/palette/use-theme-version'
 import {
+  DEFAULT_HEADING_FONT_FAMILY,
   DEFAULT_MONO_FONT_FAMILY,
   DEFAULT_UI_FONT_FAMILY,
 } from '@/features/settings/config/typography-defaults'
@@ -30,6 +31,8 @@ const SDK_FONT_NAMES: readonly (readonly [own: string, sdk: string])[] = [
 
 const DEFAULT_MONO_STACK = `'${DEFAULT_MONO_FONT_FAMILY}', ui-monospace, monospace`
 
+const DEFAULT_HEADING_STACK = `"${DEFAULT_HEADING_FONT_FAMILY}", serif`
+
 function underSdkNames(families: string): string {
   return SDK_FONT_NAMES.reduce(
     (held, [own, sdk]) => held.replace(new RegExp(`^(["']?)${own}\\1(?=,|$)`), `"${sdk}"`),
@@ -47,6 +50,9 @@ export function readThemeTokens(): ThemeTokens {
     'font-mono': underSdkNames(
       getComputedStyle(root).getPropertyValue('--editor-font-family').trim() || DEFAULT_MONO_STACK,
     ),
+    'font-heading':
+      getComputedStyle(root).getPropertyValue('--app-heading-font-family').trim() ||
+      DEFAULT_HEADING_STACK,
     ...Object.fromEntries(colours),
   }
 }

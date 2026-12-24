@@ -15,7 +15,7 @@ export function DiffLayoutToggle({ value, onChange }: DiffLayoutToggleProps) {
     <div role="group" aria-label="Diff layout" className="rv-toggle-group">
       <Button
         size="icon-sm"
-        variant={value === SPLIT ? 'secondary' : 'ghost'}
+        variant="ghost"
         aria-pressed={value === SPLIT}
         aria-label="Side-by-side diff"
         tooltip="Side-by-side"
@@ -25,7 +25,7 @@ export function DiffLayoutToggle({ value, onChange }: DiffLayoutToggleProps) {
       </Button>
       <Button
         size="icon-sm"
-        variant={value === UNIFIED ? 'secondary' : 'ghost'}
+        variant="ghost"
         aria-pressed={value === UNIFIED}
         aria-label="Inline diff"
         tooltip="Inline"

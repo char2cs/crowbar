@@ -20,6 +20,7 @@ describe('readThemeTokens', () => {
         'radius',
         'font',
         'font-mono',
+        'font-heading',
         'primary',
         'primary-foreground',
         'secondary-foreground',
@@ -58,5 +59,14 @@ describe('readThemeTokens', () => {
   ])('sends the fixed-width font for %s', (chosen, sent) => {
     root.style.setProperty('--editor-font-family', chosen)
     expect(readThemeTokens()['font-mono']).toBe(sent)
+  })
+
+  it.each([
+    ['', '"Instrument Serif", serif'],
+    ['"Instrument Serif", Georgia, serif', '"Instrument Serif", Georgia, serif'],
+    ['"Lora", Georgia, serif', '"Lora", Georgia, serif'],
+  ])('sends the heading font for %s', (chosen, sent) => {
+    root.style.setProperty('--app-heading-font-family', chosen)
+    expect(readThemeTokens()['font-heading']).toBe(sent)
   })
 })

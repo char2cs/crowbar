@@ -6,6 +6,7 @@ const THEME_TYPE: &str = "theme-type";
 const RADIUS: &str = "radius";
 const FONT: &str = "font";
 const FONT_MONO: &str = "font-mono";
+const FONT_HEADING: &str = "font-heading";
 const HALF_STEP: f32 = 0.5 / 255.0;
 
 fn type_name(appearance: Appearance) -> &'static str {
@@ -53,7 +54,11 @@ pub(crate) fn tokens_of(theme: Theme) -> protocol::Result<ThemeTokens> {
         .with(THEME_TYPE, type_name(theme.appearance()))?
         .with(RADIUS, format!("{}px", f32::from(ui::radius::LG)))?
         .with(FONT, format!("\"{}\", sans-serif", theme.ui_family()))?
-        .with(FONT_MONO, format!("\"{}\", monospace", theme.mono_family()))?;
+        .with(FONT_MONO, format!("\"{}\", monospace", theme.mono_family()))?
+        .with(
+            FONT_HEADING,
+            format!("\"{}\", serif", theme.heading_family()),
+        )?;
     colours
         .into_iter()
         .try_fold(named, |tokens, (name, color)| {
@@ -106,7 +111,8 @@ mod tests {
         let tokens = tokens_of(
             Theme::default()
                 .with_mode(ThemeMode::Light)
-                .with_mono_family("Fira Code"),
+                .with_mono_family("Fira Code")
+                .with_heading_family("Lora"),
         )
         .unwrap();
         let cases = [
@@ -126,6 +132,7 @@ mod tests {
             ("radius", "10px"),
             ("font", "\"Cal Sans UI\", sans-serif"),
             ("font-mono", "\"Fira Code\", monospace"),
+            ("font-heading", "\"Lora\", serif"),
             ("editor-selection", "#606c3833"),
             ("brand", "#606c38"),
         ];

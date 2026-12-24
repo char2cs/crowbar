@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/summary"
 	difftree "github.com/char2cs/crowbar/extensions/git/internal/diff/tree"
+	"github.com/char2cs/crowbar/extensions/git/internal/diff/untracked"
 )
 
 type gitReader struct {
@@ -289,7 +290,29 @@ func (r *gitReader) Outline(
 		return nil, err
 	}
 	workingTree, treeErr := difftree.ReadWorkingTree(r.git, dir)
-	if treeErr != nil || workingTree.HasTracked() {
+	if treeErr != nil {
+		return r.scan(diffcache.Key{Dir: dir, Ref: ref})
+	}
+	files, err = r.trackedOutline(dir, ref, workingTree)
+	if err != nil || !workingTree.HasUntracked() {
+		return files, err
+	}
+	binaries, err := untracked.Binaries(r.git, dir)
+	if err != nil {
+		return nil, err
+	}
+	return append(files, binaries...), nil
+}
+
+func (r *gitReader) trackedOutline(
+	dir string,
+	ref string,
+	workingTree *difftree.WorkingTree,
+) (
+	files []scan.FileOutline,
+	err error,
+) {
+	if workingTree.HasTracked() {
 		return r.scan(diffcache.Key{Dir: dir, Ref: ref})
 	}
 	head, found := r.Head(dir)
@@ -362,5 +385,12 @@ func (r *gitReader) Patch(
 	if err = cli.RequireSuccess("diff: file patch", out); err != nil {
 		return hunk.Patch{}, err
 	}
-	return hunk.WindowOf(out.Stdout, maxLines), nil
+	if out.Stdout != "" || strings.Contains(ref, arg.RangeMarker) {
+		return hunk.WindowOf(out.Stdout, maxLines), nil
+	}
+	text, err := untracked.Patch(r.git, dir, path)
+	if err != nil {
+		return hunk.Patch{}, err
+	}
+	return hunk.WindowOf(text, maxLines), nil
 }

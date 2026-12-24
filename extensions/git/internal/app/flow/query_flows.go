@@ -35,6 +35,7 @@ func NewQueryFlows(
 			Status:     c.Status,
 			Diff:       c.Diff,
 			Threads:    r.Review,
+			Titles:     p.ThreadReader,
 			Strategies: s.Lock,
 			Pulls:      c.forge.Pulls(),
 			Logger:     p.Logger,
