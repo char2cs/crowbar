@@ -5,7 +5,10 @@ import (
 )
 
 type Reviews interface {
-	List(owner string) (
+	List(
+		owner string,
+		withResolved bool,
+	) (
 		threads []discussion.Thread,
 		err error,
 	)

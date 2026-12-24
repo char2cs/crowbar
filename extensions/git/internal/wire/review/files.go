@@ -2,6 +2,7 @@ package review
 
 import (
 	"fmt"
+	"sync"
 
 	appsession "github.com/char2cs/crowbar/extensions/git/internal/app/session"
 	"github.com/char2cs/crowbar/extensions/git/internal/app/space/ancestry"
@@ -23,17 +24,25 @@ func NewFiles(
 	return files{calls: calls, refs: refs, sides: sides}
 }
 
-func (f files) Texts(path string) (
+func (f files) Opened() func(path string) (
 	texts source.Texts,
 	err error,
 ) {
 	call := f.calls.Current()
-	if call.CWD == "" {
-		return source.Texts{}, nil
+	base := sync.OnceValues(func() (string, error) {
+		return f.refs.Base(call)
+	})
+	return func(path string) (
+		texts source.Texts,
+		err error,
+	) {
+		if call.CWD == "" {
+			return source.Texts{}, nil
+		}
+		ref, err := base()
+		if err != nil {
+			return source.Texts{}, fmt.Errorf("review: base of %s: %w", path, err)
+		}
+		return f.sides.Read(call.CWD, ref, path, "")
 	}
-	ref, err := f.refs.Base(call)
-	if err != nil {
-		return source.Texts{}, fmt.Errorf("review: base of %s: %w", path, err)
-	}
-	return f.sides.Read(call.CWD, ref, path, "")
 }

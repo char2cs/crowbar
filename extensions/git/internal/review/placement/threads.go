@@ -14,7 +14,7 @@ func Anchored(
 	if thread.FilePath == "" {
 		return thread
 	}
-	lines := sidesOf(files, thread.FilePath)[thread.Side].Lines()
+	lines := sidesOf(files.Opened(), thread.FilePath)[thread.Side].Lines()
 	thread.Anchor = place.Capture(lines, thread.StartLine, thread.EndLine)
 	return thread
 }
@@ -23,13 +23,39 @@ func Threads(
 	files port.Files,
 	threads []discussion.Thread,
 ) []discussion.Thread {
+	return placedWhere(files, threads, every)
+}
+
+func Open(
+	files port.Files,
+	threads []discussion.Thread,
+) []discussion.Thread {
+	return placedWhere(files, threads, unresolved)
+}
+
+func every(discussion.Thread) bool {
+	return true
+}
+
+func unresolved(thread discussion.Thread) bool {
+	return !thread.IsResolved()
+}
+
+func placedWhere(
+	files port.Files,
+	threads []discussion.Thread,
+	asked func(discussion.Thread) bool,
+) []discussion.Thread {
+	texts := files.Opened()
 	read := map[string]map[discussion.Side]place.Index{}
 	for i, thread := range threads {
-		if thread.Anchor == nil {
+		skipped := thread.Anchor == nil || !asked(thread)
+		if skipped {
+			threads[i].Anchor = nil
 			continue
 		}
 		if _, known := read[thread.FilePath]; !known {
-			read[thread.FilePath] = sidesOf(files, thread.FilePath)
+			read[thread.FilePath] = sidesOf(texts, thread.FilePath)
 		}
 		threads[i] = moved(thread, read[thread.FilePath][thread.Side])
 	}
@@ -37,12 +63,12 @@ func Threads(
 }
 
 func sidesOf(
-	files port.Files,
+	read func(path string) (source.Texts, error),
 	path string,
 ) (
 	sides map[discussion.Side]place.Index,
 ) {
-	texts, err := files.Texts(path)
+	texts, err := read(path)
 	if err != nil {
 		return nil
 	}

@@ -29,7 +29,7 @@ func (s *List) Handle(
 	if err != nil {
 		return answer.ToolOutcome{}, err
 	}
-	threads, err := s.deps.Reader.List(invoke.OwnerOf(call))
+	threads, err := s.deps.Reader.List(invoke.OwnerOf(call), in.asksForResolved())
 	if err != nil {
 		return answer.ToolOutcome{}, fmt.Errorf(listFailed, err)
 	}
@@ -74,4 +74,8 @@ func singleThread(
 	}
 	item := threads[index]
 	return invoke.Done(fmt.Sprintf(oneThread, item.ID, len(item.Messages)) + render.Thread(item)), nil
+}
+
+func (in listArgs) asksForResolved() bool {
+	return in.IncludeResolved || in.ThreadID != ""
 }

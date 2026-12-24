@@ -10,11 +10,14 @@ type reader struct {
 	Reviews Reviews
 }
 
-func (r reader) List(owner string) (
+func (r reader) List(
+	owner string,
+	withResolved bool,
+) (
 	threads []toolthread.Thread,
 	err error,
 ) {
-	listed, err := r.Reviews.List(owner)
+	listed, err := r.Reviews.List(owner, withResolved)
 	if err != nil {
 		return nil, err
 	}

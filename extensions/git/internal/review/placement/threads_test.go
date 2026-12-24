@@ -18,7 +18,14 @@ type sideFiles struct {
 	reads   int
 }
 
-func (f *sideFiles) Texts(path string) (
+func (f *sideFiles) Opened() func(path string) (
+	texts source.Texts,
+	err error,
+) {
+	return f.texts
+}
+
+func (f *sideFiles) texts(path string) (
 	texts source.Texts,
 	err error,
 ) {

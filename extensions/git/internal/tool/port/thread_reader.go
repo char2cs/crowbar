@@ -5,7 +5,10 @@ import (
 )
 
 type ThreadReader interface {
-	List(owner string) (
+	List(
+		owner string,
+		withResolved bool,
+	) (
 		threads []thread.Thread,
 		err error,
 	)

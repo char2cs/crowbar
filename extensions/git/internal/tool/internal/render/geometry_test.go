@@ -129,7 +129,10 @@ type fakeThreads struct {
 	writeErr  error
 }
 
-func (f *fakeThreads) List(owner string) (
+func (f *fakeThreads) List(
+	owner string,
+	_ bool,
+) (
 	threads []thread.Thread,
 	err error,
 ) {

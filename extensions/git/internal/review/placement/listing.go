@@ -6,24 +6,30 @@ import (
 )
 
 type listing struct {
-	threads Lister
+	threads Store
 	files   port.Files
 }
 
 func NewListing(
-	threads Lister,
+	threads Store,
 	files port.Files,
 ) Lister {
 	return listing{threads: threads, files: files}
 }
 
-func (l listing) List(owner string) (
+func (l listing) List(
+	owner string,
+	withResolved bool,
+) (
 	threads []discussion.Thread,
 	err error,
 ) {
 	threads, err = l.threads.List(owner)
 	if err != nil {
 		return nil, err
+	}
+	if !withResolved {
+		return Open(l.files, threads), nil
 	}
 	return Threads(l.files, threads), nil
 }

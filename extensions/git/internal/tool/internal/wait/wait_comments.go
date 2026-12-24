@@ -32,7 +32,7 @@ func (s *Wait) Handle(
 		return answer.ToolOutcome{}, err
 	}
 	owner := invoke.OwnerOf(call)
-	threads, err := s.deps.Reader.List(owner)
+	threads, err := s.deps.Reader.List(owner, false)
 	if err != nil {
 		return answer.ToolOutcome{}, fmt.Errorf(waitFailed, err)
 	}

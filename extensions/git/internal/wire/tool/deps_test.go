@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/review/placement"
+
 	port "github.com/char2cs/crowbar/extensions/git/internal/review/port"
 	record "github.com/char2cs/crowbar/extensions/git/internal/review/record"
 	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
@@ -211,7 +213,7 @@ func newRig(t *testing.T) (built *rig) {
 	})
 	built = &rig{host: host, diff: &scriptedDiff{}, refs: &fixedRefs{}}
 	deps := wire.NewDeps(wire.Ports{
-		Reviews:  service,
+		Reviews:  placement.NewListing(service, fake.NoSides{}),
 		Comments: service,
 		Diff:     built.diff,
 		Refs:     built.refs,
