@@ -98,12 +98,7 @@ fn watch_pages<'a>(
     let on_load = Arc::clone(handler);
     let on_title = Arc::clone(handler);
     let on_drop = Arc::clone(handler);
-    let on_window = Arc::clone(handler);
-    builder
-        .with_new_window_req_handler(move |url, _| {
-            on_window(PageEvent::NewWindow(url));
-            NewWindowResponse::Deny
-        })
+    ask_for_new_windows(builder, handler)
         .with_navigation_handler(move |url| on_navigate(PageEvent::Navigating(url)))
         .with_on_page_load_handler(move |event, url| {
             let event = match event {
@@ -116,6 +111,20 @@ fn watch_pages<'a>(
             on_title(PageEvent::Title(title));
         })
         .with_drag_drop_handler(move |event| take_drop(&on_drop, event))
+}
+
+fn ask_for_new_windows<'a>(
+    builder: WebViewBuilder<'a>,
+    handler: &PageHandler,
+) -> WebViewBuilder<'a> {
+    if cfg!(target_os = "macos") {
+        return builder;
+    }
+    let on_window = Arc::clone(handler);
+    builder.with_new_window_req_handler(move |url, _| {
+        on_window(PageEvent::NewWindow(url));
+        NewWindowResponse::Deny
+    })
 }
 
 fn take_drop(
