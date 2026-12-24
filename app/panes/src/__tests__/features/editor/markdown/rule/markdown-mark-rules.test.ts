@@ -5,6 +5,7 @@ import {
   markMarkdownRules,
   remarkHtmlMarks,
 } from '@/features/editor/markdown/rule/markdown-mark-rules'
+import { markdownPlugins } from '@/features/editor/markdown/rule/markdown-plugins'
 
 const plugins = [
   MarkdownPlugin.configure({
@@ -21,6 +22,12 @@ function read(markdown: string) {
   const editor = createPlateEditor({ plugins })
   const [block] = editor.getApi(MarkdownPlugin).markdown.deserialize(markdown, { withoutMdx: true })
   return (block as { children: unknown[] }).children
+}
+
+function saved(markdown: string) {
+  const editor = createPlateEditor({ plugins: markdownPlugins })
+  const api = editor.getApi(MarkdownPlugin).markdown
+  return api.serialize({ value: api.deserialize(markdown, { withoutMdx: true }) }).trim()
 }
 
 describe('markMarkdownRules', () => {
@@ -110,5 +117,14 @@ describe('markMarkdownRules', () => {
 
   it('reads nested html marks back', () => {
     expect(read('<mark><u>x</u></mark>')).toEqual([{ text: 'x', highlight: true, underline: true }])
+  })
+
+  it.each([
+    '<sup>2<sup>n</sup></sup>',
+    '<sub>a<sub>b</sub></sub>',
+    '<kbd><kbd>Ctrl</kbd>+<kbd>C</kbd></kbd>',
+  ])('keeps the nesting of %s', (markdown) => {
+    expect(saved(markdown)).toBe(markdown)
+    expect(saved(saved(markdown))).toBe(markdown)
   })
 })
