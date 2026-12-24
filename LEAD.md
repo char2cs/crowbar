@@ -106,3 +106,5 @@ Not needed: a close frame for open streams.
 Failing tests first. No timer, no flag, no comments. race tests of what you touch and the host tests of start and stop, golangci-lint new code, rabbyte go and layers. Merge the newest claude/ext-join first. Line 1 to WORKING now; push 1 as soon as it is done.
 
 Lead note (23:20 UTC): the 23:19 note above (quit: cancel long work, save terminal screens first, tool log line; due 23:36) is your job now, not COMMIT. Line 1 to WORKING with it, please.
+
+Lead note (23:43 UTC): 0c319ca382 and 71e35aa9a3 are reviewed: no blocker, well done. They conflict with P1's "terminals" step in api/internal/steps_test.go: merge claude/ext-join (0a0827b700f1ae286351af62af661531c6db3e9c) into claude/ext-jc now, keep both steps ("terminals" after "migrate", "quit" where you put it), run the api/internal package tests with -race (restored terminals must survive your early Terminal.Shutdown: open, quit, start, listed), push. The tool usage log line may come in the same push if it is ready, else right after; due 23:52 UTC for both. Then the go-tests shards on it once, and wait for COMMIT.
