@@ -155,3 +155,19 @@ describe('what follows the first line of a list item', () => {
     expect(written).toBe('step\n\nmore')
   })
 })
+
+describe('a later paragraph that only looks like it opens a block', () => {
+  it.each(['`npm i` then run', '#1 priority', '+1 from me', '~5 minutes'])(
+    'stays editable text: %s',
+    (line) => {
+      const markdown = `- a\n\n  ${line}\n`
+      const { value, source } = parseMarkdown(markdown)
+      const [item] = value
+      const kinds = (item.children as { type?: string }[]).map((child) => child.type)
+
+      expect(kinds).not.toContain('html')
+      expect(plateValueToMarkdown(value, source)).toBe(markdown)
+      expect(plateValueToMarkdown(value).trim().replace('\\', '')).toBe(markdown.trim())
+    },
+  )
+})
