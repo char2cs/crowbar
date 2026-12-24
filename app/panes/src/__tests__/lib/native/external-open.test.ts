@@ -63,24 +63,14 @@ describe('openExternalUrl in the desktop app', () => {
 })
 
 describe('openExternalUrl in the phone app', () => {
-  it('navigates to the link, which the app’s guard hands to the system', async () => {
+  it('refuses, opening nothing in or over the app', async () => {
     platform.mobile = true
     ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = { invoke: vi.fn() }
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
 
-    await openExternalUrl('https://example.com/a')
+    await expect(openExternalUrl('https://example.com/a')).rejects.toThrow(/phone app/)
 
     expect(shellOpen).not.toHaveBeenCalled()
-    expect(open).toHaveBeenCalledExactlyOnceWith('https://example.com/a', '_self')
-  })
-
-  it('refuses what the guard would not hand on, navigating nowhere', async () => {
-    platform.mobile = true
-    ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = { invoke: vi.fn() }
-    const open = vi.spyOn(window, 'open').mockReturnValue(null)
-
-    await expect(openExternalUrl('crowbar://local/v1/projects')).rejects.toThrow()
-
     expect(open).not.toHaveBeenCalled()
   })
 

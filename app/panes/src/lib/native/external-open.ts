@@ -11,6 +11,6 @@ export async function openExternalUrl(url: string): Promise<void> {
     await open(url)
     return
   }
-  if (isTauri()) return void window.open(url, '_self')
+  if (isTauri()) throw new Error(`the phone app cannot open links yet: ${url}`)
   window.open(url, '_blank', 'noopener,noreferrer')
 }
