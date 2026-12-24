@@ -34,7 +34,10 @@ impl Sidebar {
             .w_full()
             .overflow_hidden()
             .window_control_area(WindowControlArea::Drag)
-            .pl(px(leading_padding(side, self.corner_taken())))
+            .pl(px(leading_padding(
+                side,
+                (!window.is_fullscreen()).then(|| self.corner_taken()),
+            )))
             .pr(px(PADDING))
             .when(side == DockSide::Right, Styled::flex_row_reverse);
         if !self.scope.is_window_wide() {
@@ -64,11 +67,13 @@ impl Sidebar {
 
 fn leading_padding(
     side: DockSide,
-    taken: f32,
+    lights_taken: Option<f32>,
 ) -> f32 {
-    match side {
-        DockSide::Left => TRAFFIC_LIGHT_INSET + (PADDING - TRAFFIC_LIGHT_INSET) * taken,
-        DockSide::Right => PADDING,
+    match (side, lights_taken) {
+        (DockSide::Left, Some(taken)) => {
+            TRAFFIC_LIGHT_INSET + (PADDING - TRAFFIC_LIGHT_INSET) * taken
+        },
+        (DockSide::Left | DockSide::Right, _) => PADDING,
     }
 }
 
@@ -154,7 +159,7 @@ mod tests {
 
     fn leading_padding_or_edge(side: DockSide) -> f32 {
         match side {
-            DockSide::Left => leading_padding(side, 0.0),
+            DockSide::Left => leading_padding(side, Some(0.0)),
             DockSide::Right => 8.0,
         }
     }
@@ -168,7 +173,22 @@ mod tests {
             (DockSide::Right, 1.0, 8.0),
         ];
         for (side, taken, padding) in cases {
-            assert_eq!(leading_padding(side, taken), padding, "{side:?} {taken}");
+            assert_eq!(
+                leading_padding(side, Some(taken)),
+                padding,
+                "{side:?} {taken}"
+            );
+            assert_eq!(leading_padding(side, None), 8.0, "{side:?} {taken}");
+        }
+    }
+
+    #[gpui::test]
+    fn full_screen_gives_the_traffic_light_room_back_until_it_is_left(cx: &mut TestAppContext) {
+        let (_, _, cx) = open(cx, DemoShell::rich());
+        for wanted in [EDGE, TRAFFIC_LIGHT_INSET] {
+            cx.update(|window, _| window.toggle_fullscreen());
+            cx.run_until_parked();
+            assert_eq!(lead(cx), wanted);
         }
     }
 
