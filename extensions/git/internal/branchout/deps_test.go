@@ -208,6 +208,10 @@ func (n hostNotices) Set(
 	return n.host.Decorations.Set(noticeTarget(thread), noticeSurface, []decoration.Decoration{{Notice: &stored}})
 }
 
+func (n hostNotices) Replay(string) error {
+	return nil
+}
+
 func (n hostNotices) Get(thread string) (
 	notice branchoutnotice.Notice,
 	found bool,

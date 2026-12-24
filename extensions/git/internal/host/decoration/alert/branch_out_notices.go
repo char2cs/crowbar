@@ -6,5 +6,4 @@ import (
 
 type BranchOutNotices interface {
 	Set(thread string, value domainnotice.Notice) error
-	Get(thread string) (value domainnotice.Notice, found bool, err error)
 }

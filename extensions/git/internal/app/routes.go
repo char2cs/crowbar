@@ -80,6 +80,7 @@ func assemble(
 	q flow.QueryFlows,
 	tools toolcheck.Checker,
 	warn func(string),
+	replay func(string) error,
 ) (
 	routes guest.Routes,
 	err error,
@@ -115,6 +116,7 @@ func assemble(
 		folderEvents[name] = checked(folderEvents[name], tools)
 	}
 	folderEvents[eventSpaceOpened] = opened(folderEvents[eventSpaceOpened], r.Schedule.SpaceOpened)
+	folderEvents[eventExtensionActive] = opened(folderEvents[eventExtensionActive], replay)
 	events, err := appsession.Union("event", folderEvents, r.Schedule.Events(), w.Branchout.Events())
 	if err != nil {
 		return guest.Routes{}, err

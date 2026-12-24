@@ -10,4 +10,5 @@ type Store interface {
 		found bool,
 		err error,
 	)
+	Replay(space string) error
 }
