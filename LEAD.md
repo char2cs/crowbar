@@ -17,3 +17,5 @@ Lead note (20:22 UTC): the engine side of your commits is reviewed, no blocker. 
 
 Lead note (20:25 UTC): the owner: "do not leave stuff out of tonight's build, bake everything in". So the freeze waits for ALL open items; my earlier times and "not for tonight" are void. Aim: everything pushed by 21:45 UTC, each fix as soon as its own tests pass, quality and rules unchanged. Stay awake until 01:00 UTC.
 Order: remove-repo-modal (name unknown); fault 6 with the terms of 20:16; rebase check and the abort text of 20:22; counts after a revert; then all seen in the app.
+
+Lead note (20:30 UTC): your questions on faults 1 and 6 are ANSWERED in LEAD.md since 20:16 (counts: once per pair of commit ids; fault 6: build it, with limits). a503a06ca1 and 5f81c31e9f are joined. Low point on a503a06ca1: when the name fails to load the alert says 'Could not read the work at risk'; say that the repository's name could not be read, with the way to try again the modal already has for the other failure.
