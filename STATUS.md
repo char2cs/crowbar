@@ -1,5 +1,5 @@
-FINISHED de694aed6
-2026-12-24 22:34 UTC
+WORKING lead 22:28/22:30: text leaves the draft only when the create is accepted; expected 22:58
+2026-12-24 22:35 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
