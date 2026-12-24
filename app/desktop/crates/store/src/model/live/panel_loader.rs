@@ -14,7 +14,6 @@ use crate::model::live::state::Hub;
 use crate::model::live::{Outcome, OutcomeSink};
 
 const ROOT_QUERY: &str = ".";
-const LOAD_TREE: &str = "Load the file tree";
 const LOAD_FOLDER: &str = "Load the folder";
 
 pub(crate) fn tree_path(
@@ -72,10 +71,10 @@ pub(crate) async fn load_reported(
     };
     tracing::warn!(chat, directory, %error, "a directory could not be listed");
     if directory.is_empty() {
-        edit_chat(hub, chat, ChatPanel::fail_root);
+        return edit_chat(hub, chat, ChatPanel::fail_root);
     }
     outcome(Outcome::Refused {
-        title: load_action(directory).to_owned(),
+        title: LOAD_FOLDER.to_owned(),
         reason: error.to_string(),
     });
 }
@@ -86,13 +85,6 @@ fn edit_chat(
     edit: impl FnOnce(&mut ChatPanel),
 ) {
     hub.edit_view(|state| state.panels.chat_mut(chat).map(edit));
-}
-
-fn load_action(directory: &str) -> &'static str {
-    if directory.is_empty() {
-        return LOAD_TREE;
-    }
-    LOAD_FOLDER
 }
 
 #[cfg(test)]
@@ -170,28 +162,31 @@ mod tests {
 
     const INJECTED: &str = r#"{"success":false,"error":"rig fault: injected 500"}"#;
 
-    const FAILED_LISTING_CASES: [(&str, &str, &str); 2] = [
-        ("", "/v1/threads/hc/files/tree?path=.", "Load the file tree"),
+    const FAILED_LISTING_CASES: [(&str, &str, &[&str]); 2] = [
+        ("", "/v1/threads/hc/files/tree?path=.", &[]),
         (
             "src",
             "/v1/threads/hc/files/tree?path=src",
-            "Load the folder",
+            &["Load the folder"],
         ),
     ];
 
     #[test]
-    fn a_listing_that_fails_is_toasted_and_an_unlisted_root_reads_as_unreadable() {
+    fn only_a_folder_below_the_root_is_toasted_as_the_panel_says_the_root_is_unreadable() {
         let runtime = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
             .unwrap();
         let (hub, client, daemon) = rig();
         hub.edit(|state| crate::test_support::ask(state, "hc"));
-        for (directory, route, title) in FAILED_LISTING_CASES {
+        for (directory, route, titles) in FAILED_LISTING_CASES {
             daemon.answer(("GET", route), 500, INJECTED);
             let heard = runtime.block_on(failed(&hub, &client, directory));
-            let said = (title.to_owned(), "rig fault: injected 500".to_owned());
-            assert_eq!(heard, [said], "{directory:?}");
+            let said = titles
+                .iter()
+                .map(|title| (title.to_string(), "rig fault: injected 500".to_owned()))
+                .collect::<Vec<_>>();
+            assert_eq!(heard, said, "{directory:?}");
         }
         let phase = hub
             .read(|state| crate::model::sidebar::reads::file::files::phase(state, Follower::MAIN));
