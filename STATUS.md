@@ -1,15 +1,15 @@
-WORKING faults 3, 4, 5, 6, 9; QUESTION 8 open (below)
-2026-12-24 20:05 UTC
+WORKING faults 4, 5, 6, 9, then 8 as LEAD.md answers it
+2026-12-24 20:12 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
 | 1 theme picker cut off | the popover card was held to the window's height but its content neither shrank nor scrolled | 89dcd0ce7 | theme_popover/hosting.rs a_short_window_scrolls_to_every_part_of_the_editor | 900x420: wheel reaches the controls row | done |
 | 2 narrow window with sidebar | below 640 pt the sidebar is a drawer over the content; sidebar geometry and panel rules are the same as origin/develop | none | - | - | report only |
-| 3 tab of a gone folder | | | | | open |
+| 3 tab of a gone folder | the root listing failure was toasted besides what the panel says (SH 101c49cf9), and that message was one clipped line | 5b51a4f85 | panel_loader.rs only_a_folder_below_the_root..., message.rs a_long_message_wraps... | no toast, message readable; the file tab says File not found | done |
 | 4 Move to list | | | | | open |
 | 5 pop-out theme preview / reveal | | | | | open |
 | 6 CRLF shown as changed | | | | | open |
-| 7 Linux image paste | WebKitGTK gives the paste event no data for a picture; the page never read the clipboard | 0b496ca3f | chat-paste-plugin.test.tsx | Ctrl+V adds pasted-image.png | done |
+| 7 Linux image paste | WebKitGTK gives the paste event no data for a picture | 0b496ca3f c4f1008c0 | chat-paste-plugin.test.tsx | Ctrl+V adds pasted-image.png on WebKitGTK; a paste that carries the picture or text never reads the clipboard (unit test with a stubbed event, not run in a real macOS or browser view) | done |
 | 8 autosave overwrites a disk change | read and write are two calls; the write is unconditional | none (design only) | - | - | QUESTION |
 | 9 draft of a removed worktree (lead) | | | | | open |
 
