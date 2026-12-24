@@ -1,5 +1,5 @@
-FINISHED 8ac453c6ea
-2026-12-24T21:44:27Z
+WORKING checking claude/ext-mf (due 22:36)
+2026-12-24T22:22:16Z
 Open: the UF-CMP-03 stash-restore step only (no way for a flow to make an unsent send). UF-TRE-15: 60/60 after the drag fix. Heap: nothing unbounded. Staying awake for the COMMIT note.
 
 | flow | surface | result | cause | wrong | fix |
