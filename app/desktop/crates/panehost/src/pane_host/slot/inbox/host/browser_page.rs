@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use browser::{BROWSER_PANE_TYPE, PageUpdate, PageUrl};
 use protocol::{PaneState, PaneTypeId};
@@ -27,7 +28,8 @@ pub(crate) fn page_handler(
     owner: Owner,
     sink: async_channel::Sender<Inbound>,
 ) -> PageHandler {
-    Arc::new(move |event| on_page(&owner, &sink, event))
+    let pressed = AtomicBool::new(false);
+    Arc::new(move |event| on_page((&owner, &pressed), &sink, event))
 }
 
 pub(crate) fn pick_handler(
@@ -69,7 +71,7 @@ fn send_report(
 }
 
 fn on_page(
-    owner: &Owner,
+    (owner, pressed): (&Owner, &AtomicBool),
     sink: &async_channel::Sender<Inbound>,
     event: PageEvent,
 ) -> bool {
@@ -79,7 +81,13 @@ fn on_page(
         PageEvent::Loaded(url) if PageUrl::is_loadable(&url) => PageUpdate::Loaded { url },
         PageEvent::Moved(url) if PageUrl::is_loadable(&url) => PageUpdate::Moved { url },
         PageEvent::Title(title) => PageUpdate::title(&title),
-        PageEvent::NewWindow(url) if PageUrl::is_loadable(&url) => {
+        PageEvent::Pressed => {
+            pressed.store(true, Ordering::Relaxed);
+            return true;
+        },
+        PageEvent::NewWindow(url)
+            if PageUrl::is_loadable(&url) && pressed.swap(false, Ordering::Relaxed) =>
+        {
             send_report(owner, sink, HostReport::NewWindow(url));
             return true;
         },
@@ -139,6 +147,22 @@ mod tests {
             assert!(!handler(PageEvent::Navigating(url.into())), "{url}");
         }
         assert!(handler(PageEvent::Navigating("https://a.test/".into())));
+    }
+
+    #[test]
+    fn a_page_opens_one_window_for_each_press_and_none_without_one() {
+        let (sink, inbox) = async_channel::bounded(8);
+        let owner = Owner::default();
+        owner.assign(PaneId::new("p1").unwrap());
+        let handler = page_handler(owner, sink);
+        let ask = || handler(PageEvent::NewWindow("https://a.test/".into()));
+        ask();
+        assert!(inbox.try_recv().is_err(), "nobody pressed");
+        handler(PageEvent::Pressed);
+        ask();
+        ask();
+        let opened = std::iter::from_fn(|| inbox.try_recv().ok()).count();
+        assert_eq!(opened, 1, "one window for one press");
     }
 
     #[test]

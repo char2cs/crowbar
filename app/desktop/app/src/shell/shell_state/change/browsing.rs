@@ -168,6 +168,7 @@ mod tests {
     #[test]
     fn a_link_that_wants_a_new_window_opens_a_browser_tab_beside_its_page() {
         let (mut rig, pane) = loaded_browser();
+        report(&mut rig, PageEvent::Pressed);
         report(&mut rig, PageEvent::NewWindow(SECOND.into()));
         let layout = rig.shell.layout();
         let tab = layout.tab_of(&pane).expect("the tab");
