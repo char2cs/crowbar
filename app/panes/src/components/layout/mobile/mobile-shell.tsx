@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { useStore } from 'zustand'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { CodeIcon, SidebarSimpleIcon } from '@phosphor-icons/react'
@@ -8,7 +8,6 @@ import { ExtensionDialog } from '@/features/extension-page/dialog/extension-dial
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
-import { MobileChatList } from '@/features/window/components/mobile/tree/mobile-chat-list'
 import { useMobileNativeChrome } from '@/features/window/hooks/use-mobile-native-chrome'
 import { useNativeSidebar } from '@/features/window/hooks/use-native-sidebar'
 import { useUIState } from '@/features/window/stores/ui-state-store'
@@ -32,6 +31,12 @@ const IDE = {
   icon: <CodeIcon size={20} />,
   onClick: () => useMobileScreenStore.getState().open('ide'),
 }
+
+const MobileChatList = lazy(() =>
+  import('@/features/window/components/mobile/tree/mobile-chat-list').then((m) => ({
+    default: m.MobileChatList,
+  })),
+)
 
 const CHAT_LIST = {
   label: 'Open chat list',
@@ -107,7 +112,11 @@ export function MobileShell() {
         </div>
       </div>
       <MobileIdeScreen hidden={screen !== 'ide'} />
-      {chatListOpen && !hasNativeChrome() && <MobileChatList snapshot={snapshot} send={send} />}
+      {chatListOpen && !hasNativeChrome() && (
+        <Suspense>
+          <MobileChatList snapshot={snapshot} send={send} />
+        </Suspense>
+      )}
       <NativeSettingsFeeds
         spaceId={route.activeProjectId}
         agentsHostId={agentsHostId}

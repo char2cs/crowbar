@@ -42,6 +42,7 @@ vi.mock('@/features/window/native-chrome/native-chrome-bridge', async (importOri
 }))
 
 const { MobileShell } = await import('@/components/layout/mobile/mobile-shell')
+await import('@/features/window/components/mobile/tree/mobile-chat-list')
 
 const project = { id: 'p1', name: 'crowbar', path: '/c', hostId: 'local' } as unknown as HostedSpace
 
@@ -141,17 +142,19 @@ describe('MobileShell', () => {
     resetWindowPaneStoreForTests()
   })
 
-  it('lists the Space’s chats in a plain browser, and opens the one chosen', () => {
+  it('lists the Space’s chats in a plain browser, and opens the one chosen', async () => {
     resetWindowPaneStoreForTests()
     seedHomeTree('p1', {
       folders: [],
       chats: [{ id: 'c-a', repoId: '', title: 'Alpha', order: 1, workspaceId: 'home-1' }],
     })
     render(<MobileShell />)
+    const shown = () => Object.values(windowPaneStore.getState().panes).some((p) => p.chatId)
+    await vi.waitFor(() => expect(shown()).toBe(true))
     expect(screen.queryByRole('navigation', { name: 'Chats' })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Open chat list' }))
-    const list = screen.getByRole('navigation', { name: 'Chats' })
+    const list = await screen.findByRole('navigation', { name: 'Chats' })
     fireEvent.click(within(list).getByText('Alpha'))
 
     expect(router.navigate).toHaveBeenCalledWith({
@@ -176,10 +179,10 @@ describe('MobileShell', () => {
     })
   })
 
-  it('closes the browser’s chat list without choosing', () => {
+  it('closes the browser’s chat list without choosing', async () => {
     render(<MobileShell />)
     fireEvent.click(screen.getByRole('button', { name: 'Open chat list' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Close chat list' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Close chat list' }))
     expect(screen.queryByRole('navigation', { name: 'Chats' })).toBeNull()
   })
 
