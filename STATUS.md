@@ -1,5 +1,5 @@
 WORKING round 2: headingMark, then html rewrite; NOTE text-loss fix already pushed as 506b0b8e3 (red then green) before the 20:48 note was read
-2026-12-24T20:42:16Z
+2026-12-24T20:42:29Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
