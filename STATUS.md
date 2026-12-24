@@ -1,5 +1,5 @@
-WORKING flows-pr on b96438764
-2026-12-24 19:20 UTC
+QUESTION fault 11: UF-GIT-17 and UF-GIT-21 expect the failed discard operation; may they change? Rerunning flows on 37208b26d
+2026-12-24 19:28 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ WORKING flows-pr on b96438764
 | 8 | a live runner took the prompt although the folder was gone; a delivered prompt whose carrier died was refused on replay | f4f73c9d7 | courier_test, replay_test | done |
 | 9 | stops released their parks one by one and rows were forgotten before runners had exited | 80d692f76 | remover removing_test | a, b done; c left out: blobs are shared by ledger payloads, extension storage and folder icons with no owner index, needs a redesign |
 | 10 | access log had no notion of the held-open hook route | 4b63e5eaf | middleware logging_test | done |
-| 11 | the held operation recorded the extension's question as a failure | 09bfe7d4a | stored_removals_test | done |
+| 11 | the held operation records the extension's question as a failure | reverted | UF-GIT-17 and UF-GIT-21 expect the failed operation | LEFT OUT: QUESTION may those two flows expect a cancelled operation instead, or should the panes unit hide the toast? |
 | 12 | refusals carried the whole error chain to the user | 3cd38310f | serve refusal_test, archive rejected_test | done |
 
 ## Checks (on b96438764 unless noted)
