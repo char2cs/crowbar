@@ -12,7 +12,7 @@ use crate::column::overview::host::{HostAction, action_row, note};
 use crate::column::overview::space::SpaceRef;
 use crate::column::overview::space::tail::{Tail, TailLine};
 use crate::panels::{OperationRow, TreeRow, removing_element, row_shell, washed_on_hover};
-use crate::sidebar::{ICON_MEDIUM, RowAction, RowHandler, Sidebar, TEXT_SMALL};
+use crate::sidebar::{ICON_MEDIUM, RowAction, RowHandler, SCALED_SMALL, Sidebar};
 
 fn reference(project: &Project) -> SpaceRef {
     (project.host.clone(), project.id.clone())
@@ -41,7 +41,7 @@ impl Sidebar {
             .flex_col()
             .flex_none()
             .w_full()
-            .h(px(line.height()));
+            .h(px(line.height(Theme::of(window, cx).ui_scale())));
         Some(line.children(content).into_any_element())
     }
 
@@ -141,7 +141,7 @@ impl Sidebar {
             .flex_1()
             .min_w_0()
             .truncate()
-            .text_size(TEXT_SMALL)
+            .text_size(SCALED_SMALL)
             .text_color(palette.muted_foreground())
             .child(text);
         let id = format!("tail-notice-{}", project.id.as_str());
@@ -160,7 +160,7 @@ impl Sidebar {
             .flex_1()
             .min_w_0()
             .truncate()
-            .text_size(TEXT_SMALL)
+            .text_size(SCALED_SMALL)
             .text_color(palette.muted_foreground())
             .child(text);
         let id = format!("tail-operation-{}", project.id.as_str());

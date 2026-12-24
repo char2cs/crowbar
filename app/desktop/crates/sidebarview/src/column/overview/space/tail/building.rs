@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use gpui::{AnyElement, Context, IntoElement};
 use sidebar::ProjectTree;
+use ui::Theme;
 
 use crate::column::overview::space::tail::tail_key::TailKey;
 use crate::column::overview::space::tail::{Tail, TailLine, others_after};
@@ -11,11 +12,15 @@ use crate::panels::VirtualRows;
 use crate::sidebar::Sidebar;
 
 impl Sidebar {
-    pub(in crate::column::overview) fn tail(&mut self) -> Rc<Tail> {
+    pub(in crate::column::overview) fn tail(
+        &mut self,
+        ui_scale: f32,
+    ) -> Rc<Tail> {
         let key = TailKey {
             spaces: self.listed(),
             active: self.data.active_project(),
             shape: self.tree.shape(),
+            ui_scale,
         };
         let held = self.overview.as_ref().and_then(|view| view.tail.as_ref());
         if let Some(tail) = held.filter(|tail| tail.key == key) {
@@ -64,7 +69,7 @@ impl Sidebar {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let tail = self.tail();
+        let tail = self.tail(Theme::app(cx).ui_scale());
         let extents = tail.extents.clone();
         let build = cx.processor(move |this, range: Range<usize>, window, cx| {
             range

@@ -1,4 +1,5 @@
-import { XIcon } from '@phosphor-icons/react'
+import type { ReactNode } from 'react'
+import { GearSixIcon, NotePencilIcon, XIcon } from '@phosphor-icons/react'
 import { NativeReadoutView } from '@/components/layout/readout/native-readout-view'
 import { SidebarProjectSwitcher } from '@/components/layout/sidebar-panel/sidebar-project-switcher'
 import { RowMetricsContext, TOUCH_ROW_METRICS } from '@/components/sidebar/row/row-metrics'
@@ -8,7 +9,7 @@ import type { NativeSidebar } from '@/features/window/native-chrome/screen/nativ
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { SnapshotTree } from './snapshot-tree'
 
-const CLOSE_ICON_SIZE = 20
+const ICON_SIZE = 20
 const close = () => useMobileScreenStore.getState().setChatListOpen(false)
 
 interface MobileChatListProps {
@@ -16,15 +17,43 @@ interface MobileChatListProps {
   send: (intent: NativeChromeIntent) => void
 }
 
+interface HeaderButtonProps {
+  label: string
+  icon: ReactNode
+  onClick: () => void
+}
+
+function HeaderButton({ label, icon, onClick }: HeaderButtonProps) {
+  return (
+    <Button variant="ghost" size="icon" aria-label={label} onClick={onClick}>
+      {icon}
+    </Button>
+  )
+}
+
+function ListActions({ send }: Pick<MobileChatListProps, 'send'>) {
+  return (
+    <div className="flex shrink-0 justify-end px-2">
+      <HeaderButton
+        label="New thread"
+        icon={<NotePencilIcon size={ICON_SIZE} />}
+        onClick={() => send({ type: 'newThread' })}
+      />
+      <HeaderButton
+        label="Settings"
+        icon={<GearSixIcon size={ICON_SIZE} />}
+        onClick={() => send({ type: 'openSettings' })}
+      />
+      <HeaderButton label="Close chat list" icon={<XIcon size={ICON_SIZE} />} onClick={close} />
+    </div>
+  )
+}
+
 export function MobileChatList({ snapshot, send }: MobileChatListProps) {
   return (
     <RowMetricsContext value={TOUCH_ROW_METRICS}>
       <div className="fixed inset-0 z-30 flex flex-col bg-background pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-        <div className="flex shrink-0 justify-end px-2">
-          <Button variant="ghost" size="icon" aria-label="Close chat list" onClick={close}>
-            <XIcon size={CLOSE_ICON_SIZE} />
-          </Button>
-        </div>
+        <ListActions send={send} />
         <SidebarProjectSwitcher
           projects={snapshot.projects}
           activeProjectId={snapshot.activeProjectId ?? undefined}

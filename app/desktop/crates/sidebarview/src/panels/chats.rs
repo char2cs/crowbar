@@ -27,7 +27,7 @@ use gpui::{
 use sidebar::{
     EdgeScroll, HostId, HostTone, Notice, Project, ProjectTree, ScopeSync, SpaceOperation,
 };
-use ui::{DraggedRow, ScrollArea};
+use ui::{DraggedRow, ScrollArea, Theme};
 
 use crate::column::overview::Shares;
 use crate::panels::chats::row_kinds::operation::notice_row::NoticeRow;
@@ -253,7 +253,7 @@ impl Sidebar {
             .flex()
             .flex_col()
             .flex_none()
-            .h(px(shares.head_height()))
+            .h(px(shares.head_height(Theme::app(cx).ui_scale())))
             .overflow_hidden()
             .opacity(shares.view_alpha())
             .child(head)

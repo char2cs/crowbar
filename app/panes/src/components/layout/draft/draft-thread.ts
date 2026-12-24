@@ -41,7 +41,15 @@ interface SentThread {
   placement?: ChatPlacement
 }
 
+function moveTypedText(draftId: string, chatId: string): void {
+  const typed = readDraft(draftId)
+  if (!typed) return
+  writeDraft(chatId, paragraphs([typed, readDraft(chatId)]))
+  writeDraft(draftId, '')
+}
+
 export function showSentThread(draft: DraftSpec, chatId: string, sent: SentThread): void {
+  moveTypedText(draft.draftId, chatId)
   if (sent.text) recordCarriedPrompt(chatId, sent.text)
   presetChatLandingPresentation(chatId, sent.presentation)
   windowPaneStore.getState().paneActions.retargetPane(draft.paneId, chatId, null, sent.placement)
@@ -62,12 +70,9 @@ export async function finishDraftThread(
   draft: DraftSpec,
   chatId: string,
   prompt: DraftPrompt,
-  typedSince: () => string,
 ): Promise<void> {
   useDraftSendingStore.setState({ [chatId]: true })
-  await handOverPrompt(chatId, prompt, typedSince)
-    .then(() => writeDraft(draft.draftId, ''))
-    .finally(() => leaveDraft(draft, chatId))
+  await handOverPrompt(chatId, prompt).finally(() => leaveDraft(draft, chatId))
 }
 
 function leaveDraft({ draftId }: DraftSpec, chatId: string): void {
@@ -77,20 +82,15 @@ function leaveDraft({ draftId }: DraftSpec, chatId: string): void {
   forgetFooterValues(draftId)
 }
 
-async function handOverPrompt(
-  chatId: string,
-  prompt: DraftPrompt,
-  typedSince: () => string,
-): Promise<void> {
+async function handOverPrompt(chatId: string, prompt: DraftPrompt): Promise<void> {
   const { permissionLevel: _level, files = [], placement: _, ...message } = prompt
   const before = readDraft(chatId)
   if (message.text) writeDraft(chatId, paragraphs([message.text, before]))
   const links = await uploadOrReport(chatId, files)
   if (message.text) dropCarriedPrompt(chatId)
   const unsent = sendOrKeep(chatId, message, links)
-  const typed = typedSince()
-  const parts = prompt.presentation === 'terminal' ? [typed, ...unsent] : [...unsent, typed]
-  writeDraft(chatId, paragraphs([...parts, before]))
+  const parts = prompt.presentation === 'terminal' ? [before, ...unsent] : [...unsent, before]
+  writeDraft(chatId, paragraphs(parts))
 }
 
 function paragraphs(parts: string[]): string {

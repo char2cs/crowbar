@@ -31,3 +31,18 @@ func TestListingListsThreadsWhereTheirLinesAreNow(t *testing.T) {
 		t.Fatalf("got %+v %v", listed, err)
 	}
 }
+
+func TestListingReadsForResolvedThreadsOnlyWhenAsked(t *testing.T) {
+	files := &sideFiles{current: map[string]string{"a.go": original}}
+	resolved := comment(files, discussion.SideRight, 4, 4)
+	resolved.Status = discussion.StatusResolved
+	files.current["a.go"] = "new\n" + original
+	files.reads = 0
+
+	skipped, err := placement.NewListing(heldThreads{held: []discussion.Thread{resolved}}, files).List("o1")
+
+	untouched := err == nil && files.reads == 0
+	if !untouched || skipped[0].Anchor != nil {
+		t.Fatalf("got %+v after %d reads, %v", skipped, files.reads, err)
+	}
+}

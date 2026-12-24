@@ -10,7 +10,7 @@ use ui::{Button, ButtonSize, ButtonVariant, Icon, IconName, Palette, Surface, Th
 use crate::panels::chats::row_elements::report;
 use crate::panels::chats::row_elements::spinner_of;
 use crate::panels::chats::row_kinds::operation::failure_buttons::{glyph_button, sending};
-use crate::sidebar::{ICON_MEDIUM, SPACE_LG, SPACE_MD, SPACE_SM, TEXT_SMALL};
+use crate::sidebar::{ICON_MEDIUM, SCALED_SMALL, SPACE_LG, SPACE_MD, SPACE_SM};
 use crate::sidebar::{RowAction, RowHandler};
 
 #[derive(IntoElement)]
@@ -39,7 +39,7 @@ impl RenderOnce for SpaceOperationRow {
             .gap(SPACE_MD)
             .px(SPACE_LG)
             .py(SPACE_SM)
-            .text_size(TEXT_SMALL)
+            .text_size(SCALED_SMALL)
             .text_color(palette.muted_foreground())
             .child(lead)
             .child(header_text(&self.operation))

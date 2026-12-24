@@ -3,12 +3,13 @@ use gpui::{
     App, BoxShadow, Div, Entity, Focusable as _, InteractiveElement as _, IntoElement,
     ParentElement, Pixels, RenderOnce, SharedString, Styled, Window, div, point, px,
 };
+use ui::text_size;
 use ui::{Palette, Surface, TextInput, Theme, radius};
 
 pub(crate) const CODE_LENGTH: usize = 6;
 const SLOT: Pixels = px(32.0);
 const SLOT_GAP: Pixels = px(8.0);
-const SLOT_TEXT: Pixels = px(14.0);
+const SLOT_TEXT: gpui::Rems = text_size::of(14.0);
 const RULE: (Pixels, Pixels) = (px(12.0), px(2.0));
 const RING_ALPHA: f32 = 0.24;
 const SPLIT_AT: usize = 3;

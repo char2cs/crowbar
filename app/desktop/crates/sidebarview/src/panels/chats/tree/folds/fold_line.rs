@@ -3,45 +3,44 @@ use std::vec::IntoIter;
 
 use gpui::{AnyElement, InteractiveElement, IntoElement, ParentElement, Styled, div, px};
 
-use crate::sidebar::{ROW_HEIGHT, ROW_MARGIN_Y};
-
-const ROW_PITCH: f32 = ROW_HEIGHT + 2.0 * ROW_MARGIN_Y;
-
 pub(crate) struct FoldLine {
     pub(crate) depth: u8,
     pub(crate) fold: Option<f32>,
     pub(crate) element: AnyElement,
 }
 
-pub(crate) fn nest(lines: Vec<FoldLine>) -> Vec<AnyElement> {
-    let (shown, _) = below(&mut lines.into_iter().peekable(), None);
+pub(crate) fn nest(
+    lines: Vec<FoldLine>,
+    pitch: f32,
+) -> Vec<AnyElement> {
+    let (shown, _) = below(&mut lines.into_iter().peekable(), (None, pitch));
     shown
 }
 
 fn below(
     lines: &mut Peekable<IntoIter<FoldLine>>,
-    parent: Option<u8>,
+    (parent, pitch): (Option<u8>, f32),
 ) -> (Vec<AnyElement>, f32) {
     let mut shown = Vec::new();
     let mut height = 0.0;
     while let Some(line) = lines.next_if(|line| parent.is_none_or(|depth| line.depth > depth)) {
-        height += placed(line, lines, &mut shown);
+        height += placed((line, pitch), lines, &mut shown);
     }
     (shown, height)
 }
 
 fn placed(
-    line: FoldLine,
+    (line, pitch): (FoldLine, f32),
     lines: &mut Peekable<IntoIter<FoldLine>>,
     shown: &mut Vec<AnyElement>,
 ) -> f32 {
     shown.push(line.element);
     let Some(share) = line.fold else {
-        return ROW_PITCH;
+        return pitch;
     };
-    let (rows, natural) = below(lines, Some(line.depth));
+    let (rows, natural) = below(lines, (Some(line.depth), pitch));
     shown.push(clipped(rows, natural * share, share));
-    ROW_PITCH + natural * share
+    pitch + natural * share
 }
 
 fn clipped(
@@ -64,6 +63,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
+    const ROW_PITCH: f32 = 40.0;
     use crate::test_support::measure;
 
     fn line(
@@ -82,7 +82,10 @@ mod tests {
         let (outer, inner) = folds;
         let lines = [(0, outer), (1, inner), (2, None), (1, None), (0, None)];
         let lines = lines.map(|(depth, fold)| line(depth, fold));
-        div().flex().flex_col().children(nest(lines.into()))
+        div()
+            .flex()
+            .flex_col()
+            .children(nest(lines.into(), ROW_PITCH))
     }
 
     #[gpui::test]

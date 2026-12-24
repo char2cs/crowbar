@@ -2,7 +2,8 @@ package file
 
 import (
 	"context"
-	"sync"
+	"fmt"
+	"path/filepath"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/content"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/mutate"
@@ -18,7 +19,6 @@ type Engine struct {
 	registry *registry.Registry
 	host     *watch.Host
 	writes   *pathlock.Table
-	tree     sync.RWMutex
 }
 
 func New(
@@ -54,6 +54,7 @@ func (e *Engine) ReadContent(
 }
 
 func (e *Engine) WriteContent(
+	ctx context.Context,
 	root string,
 	path string,
 	change Replacement,
@@ -61,9 +62,7 @@ func (e *Engine) WriteContent(
 	version string,
 	err error,
 ) {
-	e.tree.RLock()
-	defer e.tree.RUnlock()
-	return content.Write(e.writes, root, path, change)
+	return content.Write(ctx, e.writes, root, path, change)
 }
 
 func (e *Engine) ReadHostContent(
@@ -76,15 +75,14 @@ func (e *Engine) ReadHostContent(
 }
 
 func (e *Engine) WriteHostContent(
+	ctx context.Context,
 	absPath string,
 	change Replacement,
 ) (
 	version string,
 	err error,
 ) {
-	e.tree.RLock()
-	defer e.tree.RUnlock()
-	return content.WriteAbs(e.writes, absPath, change)
+	return content.WriteAbs(ctx, e.writes, absPath, change)
 }
 
 func (e *Engine) CreateFile(
@@ -114,8 +112,11 @@ func (e *Engine) Rename(
 	oldPath string,
 	newPath string,
 ) error {
-	e.tree.Lock()
-	defer e.tree.Unlock()
+	release, err := e.writes.Tree(context.Background(), append(entryPaths(root, oldPath), entryPaths(root, newPath)...)...)
+	if err != nil {
+		return fmt.Errorf("file: rename %s: %w", oldPath, err)
+	}
+	defer release()
 	return mutate.Rename(root, oldPath, newPath)
 }
 
@@ -123,9 +124,20 @@ func (e *Engine) Delete(
 	root string,
 	path string,
 ) error {
-	e.tree.Lock()
-	defer e.tree.Unlock()
+	release, err := e.writes.Tree(context.Background(), entryPaths(root, path)...)
+	if err != nil {
+		return fmt.Errorf("file: delete %s: %w", path, err)
+	}
+	defer release()
 	return mutate.Delete(root, path)
+}
+
+func entryPaths(
+	root string,
+	path string,
+) []string {
+	entry := filepath.Join(root, path)
+	return []string{entry, filepath.Join(Canonical(filepath.Dir(entry)), filepath.Base(entry))}
 }
 
 func (e *Engine) Watch(

@@ -148,6 +148,7 @@ func newRig() (built *rig) {
 		BranchOut: fakeBranch{},
 		Rename:    fakeBranch{},
 		Reader:    built.threads,
+		History:   built.threads,
 		Writer:    built.threads,
 		Scopes:    built.scopes,
 		Pending:   built.pending,

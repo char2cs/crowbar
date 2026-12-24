@@ -25,6 +25,14 @@ impl TreeLook {
             guides: view.guides,
         }
     }
+
+    pub(crate) fn scaled(
+        self,
+        ui_scale: f32,
+    ) -> Self {
+        let height = self.height * ui_scale.max(1.0);
+        Self { height, ..self }
+    }
 }
 
 impl Default for TreeLook {

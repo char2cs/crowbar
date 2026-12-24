@@ -14,8 +14,8 @@ use crate::shell::inbox::request::shell_request::ShellRequest;
 
 const WIDTH: Pixels = px(360.0);
 const TIGHT_MARGIN: Pixels = px(2.0);
-const ROW_TEXT: Pixels = px(13.0);
-const HINT_TEXT: Pixels = px(11.0);
+const ROW_TEXT: gpui::Rems = text_size::of(13.0);
+const HINT_TEXT: gpui::Rems = text_size::of(11.0);
 
 type Group = (&'static str, &'static [IdeMenuAction]);
 

@@ -158,6 +158,7 @@ function patchRootPane(patch: Partial<PaneGroup>): void {
 
 export const showEditorView = () => patchRootPane({ editorOpen: true })
 export const hideEditorView = () => patchRootPane({ editorOpen: false })
+export const showChatTabOnly = () => patchRootPane({ editorOpen: false, chatSelected: true })
 
 export function seedEditorTab(
   _store: ReturnType<typeof createWorkspaceStore>,

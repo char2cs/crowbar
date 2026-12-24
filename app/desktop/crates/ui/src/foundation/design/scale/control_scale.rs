@@ -1,4 +1,4 @@
-use gpui::{Pixels, Window, px};
+use gpui::{Pixels, Rems, Window, px};
 
 use crate::foundation::design::scale::Breakpoint;
 use crate::foundation::design::tokens::text::text_size;
@@ -28,7 +28,7 @@ impl ControlScale {
         }
     }
 
-    pub(crate) fn text(self) -> Pixels {
+    pub(crate) fn text(self) -> Rems {
         match self {
             Self::Base => text_size::BASE,
             Self::Sm => text_size::SM,
@@ -52,7 +52,10 @@ mod tests {
         let base = ControlScale::Base;
         let sm = ControlScale::Sm;
         assert_eq!(base.growth() - sm.growth(), px(4.0));
-        assert_eq!((base.text(), sm.text()), (px(16.0), px(14.0)));
+        assert_eq!(
+            (base.text(), sm.text()),
+            (text_size::of(16.0), text_size::of(14.0))
+        );
         assert_eq!((base.icon(), sm.icon()), (px(18.0), px(16.0)));
     }
 }

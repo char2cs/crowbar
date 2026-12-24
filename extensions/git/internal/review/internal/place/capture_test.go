@@ -2,7 +2,9 @@ package place_test
 
 import (
 	"reflect"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/place"
@@ -22,5 +24,16 @@ func TestCaptureKeepsTheLinesAndTheirContext(t *testing.T) {
 func TestCaptureHasNothingToKeepOutsideTheText(t *testing.T) {
 	if got := place.Capture(place.Lines(""), 1, 1); got != nil {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestLinesCapsWhatAnAnchorStoresOfALongLine(t *testing.T) {
+	long := strings.Repeat("é", 1000)
+
+	got := place.Capture(place.Lines(long+"\n"+long), 1, 1)
+
+	stored := len(got.Lines[0]) + len(got.After[0])
+	if stored > 400 || !utf8.ValidString(got.Lines[0]) {
+		t.Fatalf("stored %d bytes", stored)
 	}
 }

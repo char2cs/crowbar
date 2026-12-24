@@ -2,13 +2,13 @@ use std::time::Instant;
 
 use gpui::{AnyElement, App, Context, IntoElement, Window, px};
 use sidebar::{ProjectId, RowId};
-use ui::Motion;
+use ui::{Motion, Theme};
 
 use crate::panels::chats::tree::reveal::bring_into_view;
 use crate::panels::chats::visible::region::{self, Region};
 use crate::panels::chats::visible::{Frame, ShownRows};
 use crate::panels::{Extents, VirtualRows};
-use crate::sidebar::{ROW_PITCH, Sidebar};
+use crate::sidebar::{Sidebar, row_pitch};
 
 fn trimmed(
     extents: Extents,
@@ -40,10 +40,13 @@ impl Sidebar {
         let shown = self.shown_rows(project, held)?;
         let regions = self.regions(&shown, time);
         let extents = Extents::Uniform {
-            pitch: ROW_PITCH,
+            pitch: row_pitch(Theme::app(cx).ui_scale()),
             count: shown.lines(),
         };
-        let extents = trimmed(extents, region::trim(&regions));
+        let extents = trimmed(
+            extents,
+            region::trim(&regions, row_pitch(Theme::app(cx).ui_scale())),
+        );
         let line = wanted.and_then(|id| line_of(&shown, &id));
         let frame = Frame {
             shown,
@@ -57,7 +60,11 @@ impl Sidebar {
         let Some(line) = line else {
             return Some(rows.into_any_element());
         };
-        Some(self.revealing(rows, project, line).into_any_element())
+        let pitch = row_pitch(Theme::app(cx).ui_scale());
+        Some(
+            self.revealing(rows, project, (line, pitch))
+                .into_any_element(),
+        )
     }
 
     fn regions(
@@ -77,12 +84,12 @@ impl Sidebar {
         &mut self,
         rows: VirtualRows,
         project: &ProjectId,
-        line: usize,
+        (line, pitch): (usize, f32),
     ) -> VirtualRows {
         let handle = self.scrolls.of_space(project);
-        let into = px(ROW_PITCH) * line;
+        let into = px(pitch) * line;
         rows.on_placed(move |top, view, window, cx| {
-            let moved = bring_into_view(&handle, (top + into, view));
+            let moved = bring_into_view(&handle, (top + into, view), pitch);
             moved.then(|| draw_again(window, cx));
         })
     }

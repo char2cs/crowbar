@@ -225,7 +225,7 @@ func TestStatusAndSideRunOverRealRepository(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	snap, err := status.New(git).Read(repo.Dir(), "")
+	snap, err := status.New(git, &warnings{}).Read(repo.Dir(), "")
 	if err != nil {
 		t.Fatalf("status: %v", err)
 	}

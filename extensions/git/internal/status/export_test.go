@@ -64,3 +64,11 @@ func (g *ScriptedGit) Run(
 	}
 	return reply, nil
 }
+
+type Notes struct {
+	Messages []string
+}
+
+func (n *Notes) Warn(message string) {
+	n.Messages = append(n.Messages, message)
+}

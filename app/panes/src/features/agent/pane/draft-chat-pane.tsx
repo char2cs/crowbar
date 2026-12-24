@@ -118,10 +118,9 @@ function useDraftPromotion(
   const [error, setError] = useState('')
   const attachments = useDraftAttachments({ chatId, sending }, setError)
   const { files } = attachments
-  const typedSince = () => readDraft(chatId)
 
   const restore = (prompt: string) => {
-    const rest = typedSince().trim()
+    const rest = readDraft(chatId).trim()
     writeDraft(chatId, rest ? `${prompt}\n\n${rest}` : prompt)
   }
 
@@ -134,7 +133,7 @@ function useDraftPromotion(
     if (refused) return
     editorRef.current?.clear()
     const message = { ...pick, files, placement, text: prompt }
-    const promoted = promoteDraftThread(paneId, message, typedSince)
+    const promoted = promoteDraftThread(paneId, message)
     void promoted.then(
       (accepted) => !accepted && restore(prompt),
       () => restore(prompt),
@@ -144,7 +143,7 @@ function useDraftPromotion(
   const openTerminal = () => {
     if (sending) return
     const prompt = { ...pick, files, presentation: 'terminal' as const, text: '' }
-    void promoteDraftThread(paneId, prompt, typedSince)
+    void promoteDraftThread(paneId, prompt)
   }
 
   return { sending, error, send, openTerminal, ...attachments }

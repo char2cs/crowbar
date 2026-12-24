@@ -201,6 +201,7 @@ impl Render for PipWindow {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        window.set_rem_size(Theme::of(window, cx).rem_size());
         let peek = self.sidebar.read(cx).header_shift(window, cx);
         let (corner, paged) = self.layout.read(cx).title_corner();
         let at = pip_corner::lights_shift(corner, peek);
@@ -243,6 +244,18 @@ mod tests {
     use crate::shell::shell_view::pips::test_support::{
         MAIN, float, floating_count, listed, moved_to, tab_of, tabs, with_two_tabs,
     };
+
+    #[gpui::test]
+    fn a_floating_window_takes_the_ui_font_size_as_it_changes(cx: &mut TestAppContext) {
+        let mut opened = with_two_tabs(cx);
+        let tab = tabs(&opened)[0];
+        let mut pip = float(&mut opened, tab);
+        pip.update(|_, cx| ui::Theme::default().with_ui_font_size(24.0).install(cx));
+        pip.update(|window, _| window.refresh());
+        pip.run_until_parked();
+        let rem = pip.update(|window, _| f32::from(window.rem_size()));
+        assert!((rem - 25.6).abs() < 1e-3, "{rem}");
+    }
 
     #[gpui::test]
     fn closing_a_floating_window_brings_its_tab_home(cx: &mut TestAppContext) {

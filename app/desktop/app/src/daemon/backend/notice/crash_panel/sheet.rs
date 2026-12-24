@@ -2,6 +2,7 @@ use gpui::{
     BoxShadow, Div, FontWeight, Hsla, InteractiveElement as _, ParentElement as _, Pixels,
     Stateful, StatefulInteractiveElement as _, Styled as _, div, point, px, rgba,
 };
+use ui::text_size;
 use ui::{Palette, Surface, Theme};
 
 const TITLE: &str = "Crowbar's backend keeps crashing";
@@ -16,17 +17,17 @@ const SHADOW_DROP: Pixels = px(24.0);
 const SHADOW_BLUR: Pixels = px(70.0);
 const SHADOW_SPREAD: Pixels = px(-20.0);
 const TITLE_TEXT: Pixels = px(28.0);
-const TITLE_LINE: Pixels = px(34.0);
-const BODY_TEXT: Pixels = px(13.5);
-const BODY_LINE: Pixels = px(20.0);
+const TITLE_LINE: gpui::Rems = text_size::of(34.0);
+const BODY_TEXT: gpui::Rems = text_size::of(13.5);
+const BODY_LINE: gpui::Rems = text_size::of(20.0);
 const REPORT_SIDE: Pixels = px(12.0);
 const REPORT_ENDS: Pixels = px(10.0);
 const REPORT_MAX_HEIGHT: Pixels = px(150.0);
 const REPORT_CORNER: Pixels = px(10.0);
-const REPORT_TEXT: Pixels = px(11.5);
-const REPORT_LINE: Pixels = px(17.0);
-const FAILURE_TEXT: Pixels = px(12.0);
-const FAILURE_LINE: Pixels = px(16.0);
+const REPORT_TEXT: gpui::Rems = text_size::of(11.5);
+const REPORT_LINE: gpui::Rems = text_size::of(17.0);
+const FAILURE_TEXT: gpui::Rems = text_size::of(12.0);
+const FAILURE_LINE: gpui::Rems = text_size::of(16.0);
 
 fn shadow(ring: Hsla) -> Vec<BoxShadow> {
     let drop = BoxShadow {

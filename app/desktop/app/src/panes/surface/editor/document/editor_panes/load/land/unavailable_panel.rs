@@ -3,6 +3,7 @@ use gpui::{
     AnyElement, App, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement as _,
     Styled as _, div, px,
 };
+use ui::text_size;
 use ui::{Button, ButtonSize, ButtonVariant, Palette};
 
 use crate::panes::surface::editor::document::editor_panes::load::follow::retry::Retry;
@@ -27,12 +28,12 @@ pub(crate) fn panel(
         .when(retry == Retry::Running, Button::loading)
         .on_click(move |_, _, cx| on_retry(cx));
     let title = div()
-        .text_size(px(TITLE_TEXT))
+        .text_size(text_size::of(TITLE_TEXT))
         .font_weight(FontWeight::MEDIUM)
         .text_color(palette.foreground())
         .child(failure.title().to_owned());
     let message = div()
-        .text_size(px(MESSAGE_TEXT))
+        .text_size(text_size::of(MESSAGE_TEXT))
         .text_color(palette.muted_foreground())
         .child(failure.message().to_owned());
     div()

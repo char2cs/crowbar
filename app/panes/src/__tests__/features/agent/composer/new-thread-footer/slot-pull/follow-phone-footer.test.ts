@@ -119,7 +119,7 @@ describe('followPhoneFooter', () => {
     setFooterValue('draft-1', 'git', 'where', 'branch')
 
     const paneId = windowPaneStore.getState().activePaneId
-    await promoteDraftThread(paneId, { text: 'hi', provider: '', model: '', effort: '' }, () => '')
+    await promoteDraftThread(paneId, { text: 'hi', provider: '', model: '', effort: '' })
 
     expect(created[0]).toMatchObject({
       footers: [{ ext: 'git', submit: 'git.new-thread', values: { where: 'branch' } }],

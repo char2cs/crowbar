@@ -118,7 +118,8 @@ fn baseline(
 
 #[cfg(test)]
 mod tests {
-    use gpui::{ParentElement, Styled, TestAppContext, div, px};
+    use crate::foundation::design::tokens::text::text_size;
+    use gpui::{ParentElement, Styled, TestAppContext, div};
 
     use super::*;
     use crate::testing::test_support::probe::measure;
@@ -133,7 +134,7 @@ mod tests {
     ) -> f32 {
         let bounds = measure(cx, move |_, _| {
             div()
-                .text_size(px(SIZE))
+                .text_size(text_size::of(SIZE))
                 .child(TrackedText::new(SAMPLE, em))
         });
         f32::from(bounds.size.width)

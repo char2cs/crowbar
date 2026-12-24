@@ -24,7 +24,7 @@ func writeHandler(writer Writer) gin.HandlerFunc {
 		change := documentview.Change{Content: body.Content, Encoding: body.Encoding, BaseVersion: body.BaseVersion}
 		written, err := writer.Write(c.Request.Context(), target, change, documentview.TransportOf(c.Request.Context()))
 		if err != nil {
-			response.Fail(c, err)
+			response.FailLive(c, err)
 			return
 		}
 		response.WriteQueryOK(c, view.Written{Ref: view.Of(written.Ref), Version: written.Version})
