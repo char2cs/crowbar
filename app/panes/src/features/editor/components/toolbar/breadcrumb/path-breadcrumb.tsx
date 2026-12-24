@@ -42,7 +42,7 @@ function InteractiveSegment({
       variant="ghost"
       compact
       className={cn(
-        'min-w-0 gap-1 whitespace-nowrap rounded px-1 py-0.5 ui-text-xs',
+        'min-w-0 shrink gap-1 whitespace-nowrap rounded px-1 py-0.5 ui-text-xs',
         isLast
           ? 'font-medium text-foreground hover:text-foreground'
           : 'text-muted-foreground hover:text-foreground',
@@ -57,7 +57,7 @@ function InteractiveSegment({
 
 function StaticSegment({ segment, path, isLast }: SegmentProps) {
   return (
-    <Tooltip content={path} side="bottom">
+    <Tooltip content={path} side="bottom" triggerClassName="min-w-0">
       <span
         className={cn(
           'truncate rounded px-1 py-0.5 ui-text-xs',
