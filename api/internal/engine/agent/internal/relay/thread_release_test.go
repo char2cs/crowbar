@@ -3,6 +3,8 @@ package relay_test
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -28,6 +30,10 @@ type released struct {
 	reports []string
 	drafts  []string
 	relays  []string
+
+	forgotten  []string
+	home       string
+	forgetFail bool
 }
 
 type owners struct {
@@ -52,6 +58,17 @@ type releasedSweep struct {
 	ledgerport.Sweep
 
 	record *released
+}
+
+func (s releasedSweep) Forget(
+	_ context.Context,
+	chatID string,
+) error {
+	if s.record.forgetFail {
+		return errors.New("locked")
+	}
+	s.record.forgotten = append(s.record.forgotten, chatID)
+	return nil
 }
 
 func (s releasedSweep) Release(
@@ -95,7 +112,8 @@ func (f forgottenReports) Forget(
 func threadRelease(
 	r *released,
 ) func(context.Context, modelrecord.Change) {
-	return relay.NewThreadRelease(releasedSweep{record: r}, r, owners{recorded: r.owned}, forgottenReports{r}.Forget, r.ForgetChat, mcpinject.Injector{Applier: r})
+	return relay.NewThreadRelease(releasedSweep{record: r}, r, owners{recorded: r.owned}, forgottenReports{r}.Forget, r.ForgetChat, mcpinject.Injector{Applier: r},
+		func(threadID string) string { return filepath.Join(r.home, threadID) })
 }
 
 func bound(
@@ -122,6 +140,19 @@ func TestThreadRelease_AForgottenThreadLeavesNothingBehind(t *testing.T) {
 			continue
 		}
 		assert.Equal(t, []string{"relay-1"}, r.relays)
+	}
+}
+
+func TestThreadRelease_AForgottenThreadLosesItsTranscriptAndFiles(t *testing.T) {
+	for _, forgetFail := range []bool{false, true} {
+		r := &released{home: t.TempDir(), forgetFail: forgetFail}
+		require.NoError(t, os.MkdirAll(filepath.Join(r.home, "t1", "attachments"), 0o750))
+
+		threadRelease(r)(t.Context(), modelrecord.Change{ThreadID: "t1", Forgotten: true})
+
+		assert.Equal(t, forgetFail, len(r.forgotten) == 0)
+		assert.NoDirExists(t, filepath.Join(r.home, "t1"))
+		assert.Equal(t, []string{"t1"}, r.held)
 	}
 }
 

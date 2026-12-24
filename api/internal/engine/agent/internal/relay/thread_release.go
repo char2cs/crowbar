@@ -3,6 +3,7 @@ package relay
 import (
 	"context"
 	"log/slog"
+	"os"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
@@ -17,6 +18,7 @@ type threadRelease struct {
 	forgetReport func(ctx context.Context, threadID string)
 	forgetChat   func(chatID string)
 	injector     mcpinject.Injector
+	threadDir    func(threadID string) string
 }
 
 func NewThreadRelease(
@@ -26,6 +28,7 @@ func NewThreadRelease(
 	forgetReport func(ctx context.Context, threadID string),
 	forgetChat func(chatID string),
 	injector mcpinject.Injector,
+	threadDir func(threadID string) string,
 ) func(context.Context, modelrecord.Change) {
 	release := &threadRelease{
 		sweep:        sweep,
@@ -34,6 +37,7 @@ func NewThreadRelease(
 		forgetReport: forgetReport,
 		forgetChat:   forgetChat,
 		injector:     injector,
+		threadDir:    threadDir,
 	}
 	return release.changed
 }
@@ -49,6 +53,26 @@ func (r *threadRelease) changed(
 	r.forgetChat(change.ThreadID)
 	r.forgetReport(ctx, change.ThreadID)
 	r.sweep.Release(change.ThreadID)
+	r.forgetTranscript(context.WithoutCancel(ctx), change.ThreadID)
+	r.removeFiles(ctx, change.ThreadID)
+}
+
+func (r *threadRelease) forgetTranscript(
+	ctx context.Context,
+	threadID string,
+) {
+	if err := r.sweep.Forget(ctx, threadID); err != nil {
+		slog.WarnContext(ctx, "agent: forget a deleted thread's transcript", "thread_id", threadID, "err", err)
+	}
+}
+
+func (r *threadRelease) removeFiles(
+	ctx context.Context,
+	threadID string,
+) {
+	if err := os.RemoveAll(r.threadDir(threadID)); err != nil {
+		slog.WarnContext(ctx, "agent: remove a deleted thread's files", "thread_id", threadID, "err", err)
+	}
 }
 
 func (r *threadRelease) unbindRelays(

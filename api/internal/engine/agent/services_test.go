@@ -128,6 +128,22 @@ func TestThreadEditorDelete_ReleasesTheLedgersHoldOnEveryDeletedThread(t *testin
 	assert.Contains(t, w.ledger.released, "t19")
 }
 
+func TestThreadEditorDelete_RemovesTheThreadsTranscriptAndFiles(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	upload := filepath.Join(paths.AttachmentsDir(w.home, "t1"), "shot.png")
+	require.NoError(t, os.MkdirAll(filepath.Dir(upload), 0o750))
+	require.NoError(t, os.WriteFile(upload, []byte("png"), 0o600))
+
+	_, err := w.agent.ThreadEditor.Delete(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.NoDirExists(t, paths.ThreadDir(w.home, "t1"))
+	w.ledger.mu.Lock()
+	defer w.ledger.mu.Unlock()
+	assert.Contains(t, w.ledger.forgotten, "t1")
+}
+
 func TestThreadEditorDelete_KeepsNoTelemetryReportOfADeletedThread(t *testing.T) {
 	w, ports := newPorts(t, fakeBin{})
 	for i := range 20 {

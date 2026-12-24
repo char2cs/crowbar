@@ -167,10 +167,11 @@ func (p *fakePlacement) Owner(
 }
 
 type fakeLedger struct {
-	mu     sync.Mutex
-	states map[string]modelledger.State
-	rows   map[string][]modelledger.Row
-	seq    int64
+	forgotten []string
+	mu        sync.Mutex
+	states    map[string]modelledger.State
+	rows      map[string][]modelledger.Row
+	seq       int64
 
 	subscribers []func(string, []modelledger.Row, modelledger.State)
 	beforeState func()
@@ -1131,10 +1132,13 @@ func (fakeLedgerSweep) CompactingChats(
 	return nil, nil
 }
 
-func (fakeLedgerSweep) Forget(
-	context.Context,
-	string,
+func (s fakeLedgerSweep) Forget(
+	_ context.Context,
+	id string,
 ) error {
+	s.ledger.mu.Lock()
+	defer s.ledger.mu.Unlock()
+	s.ledger.forgotten = append(s.ledger.forgotten, id)
 	return nil
 }
 
