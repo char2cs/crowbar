@@ -1,7 +1,9 @@
 package place
 
 import (
+	"hash/fnv"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
@@ -11,6 +13,9 @@ const (
 	contextLines  = 3
 	keptAtEachEnd = 20
 	keptOfLine    = 200
+	keptOfCutLine = 160
+	hashMark      = "#"
+	hashBase      = 16
 )
 
 func Lines(text string) []string {
@@ -29,7 +34,10 @@ func clipped(line string) string {
 	if len(line) <= keptOfLine {
 		return line
 	}
-	return strings.ToValidUTF8(line[:keptOfLine], "")
+	whole := fnv.New64a()
+	whole.Write([]byte(line))
+	beginning := strings.ToValidUTF8(line[:keptOfCutLine], "")
+	return beginning + hashMark + strconv.FormatUint(whole.Sum64(), hashBase)
 }
 
 func Capture(

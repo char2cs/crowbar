@@ -104,7 +104,7 @@ type rig struct {
 
 func newRig(t *testing.T) *rig {
 	t.Helper()
-	host := fake.NewHost(t.TempDir())
+	host := fake.NewHost("/reviewwirehost")
 	deps := wire.NewDeps(wire.Ports{
 		Reader:  storeView{storage: host.Storage},
 		Writer:  storeView{storage: host.Storage},
