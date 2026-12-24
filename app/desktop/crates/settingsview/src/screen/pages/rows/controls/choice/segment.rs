@@ -1,10 +1,12 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    App, ClickEvent, ElementId, InteractiveElement as _, IntoElement, MouseButton,
+    App, ClickEvent, ElementId, Hsla, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement as _, Pixels, RenderOnce, SharedString, StatefulInteractiveElement as _,
     Styled as _, Window, div, px,
 };
-use ui::{ClickTarget as _, Modality, Pose, Surface, Theme, focus_ring, shadow};
+use ui::{
+    Appearance, ClickTarget as _, Modality, Palette, Pose, Surface, Theme, focus_ring, shadow,
+};
 
 const HEIGHT: Pixels = px(24.0);
 const PADDING: Pixels = px(12.0);
@@ -13,6 +15,16 @@ const TEXT: Pixels = px(12.5);
 const LIFT_ALPHA: f32 = 31.0 / 255.0;
 
 type Choose = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
+
+fn lifted(
+    palette: &Palette,
+    appearance: Appearance,
+) -> Hsla {
+    match appearance {
+        Appearance::Light => palette.card(),
+        Appearance::Dark => palette.input(),
+    }
+}
 
 #[derive(IntoElement)]
 pub(super) struct Segment {
@@ -57,7 +69,9 @@ impl RenderOnce for Segment {
         });
         let focus = kept.read(cx).clone();
         let rung = Modality::rings(&focus, window, cx);
-        let palette = Theme::of(window, cx).palette(Surface::Window);
+        let theme = Theme::of(window, cx);
+        let palette = theme.palette(Surface::Window);
+        let fill = lifted(&palette, theme.appearance());
         let name = self.name;
         div()
             .id(id)
@@ -71,7 +85,7 @@ impl RenderOnce for Segment {
             .cursor_pointer()
             .track_focus(&focus)
             .when(self.pose == Pose::On, |segment| {
-                segment.bg(palette.card()).shadow(shadow::xs(LIFT_ALPHA))
+                segment.bg(fill).shadow(shadow::xs(LIFT_ALPHA))
             })
             .when(rung, |segment| segment.shadow(focus_ring(&palette)))
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
@@ -93,5 +107,16 @@ mod tests {
         let bounds = measure(cx, |_, _| Segment::new("s".to_owned(), "", |_, _, _| {}));
         let size = (f32::from(bounds.size.width), f32::from(bounds.size.height));
         assert_eq!(size, (24.0, 24.0));
+    }
+
+    #[gpui::test]
+    fn the_chosen_segment_stands_off_its_track_in_light_and_dark(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap_or_else(|error| panic!("{error}")));
+        let window = cx.add_empty_window();
+        window.update(|window, cx| {
+            let palette = Theme::of(window, cx).palette(Surface::Window);
+            assert_eq!(lifted(&palette, Appearance::Light), palette.card());
+            assert_eq!(lifted(&palette, Appearance::Dark), palette.input());
+        });
     }
 }
