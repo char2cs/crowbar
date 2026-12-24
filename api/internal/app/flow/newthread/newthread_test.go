@@ -61,7 +61,8 @@ const (
 )
 
 type scenarioThreads struct {
-	held agent.Thread
+	held        agent.Thread
+	unstartable error
 }
 
 func (s *scenarioThreads) Get(
@@ -95,6 +96,9 @@ func (s *scenarioThreads) Start(
 	agent.Thread,
 	error,
 ) {
+	if s.unstartable != nil {
+		return s.held, s.unstartable
+	}
 	s.held.State = "ready"
 	return s.held, nil
 }
@@ -405,6 +409,63 @@ func TestAThreadWhoseFirstAttemptFailsIsRetryable(t *testing.T) {
 
 	git.refused = nil
 	require.NoError(t, flows.Reprovision.Retry(t.Context(), thread.ID(threadID)))
+
+	assert.Equal(t, "ready", threads.held.State)
+	assert.Equal(t, domainoperation.Succeeded, operations.held.State)
+}
+
+func topLevel(
+	t *testing.T,
+	threads *scenarioThreads,
+	operations *scenarioOperations,
+) (
+	flows newthread.Flows,
+	req newthread.CreateRequest,
+) {
+	t.Helper()
+	git := &scenarioGit{}
+	flows = newthread.New(newthread.Deps{
+		Reader:     threads,
+		Editor:     threads,
+		Relocator:  threads,
+		Starter:    operations,
+		Settler:    operations,
+		Operations: operations,
+		Progress:   operations,
+		Intents:    operations,
+		Folders:    scenarioFolders{layout: scenarioLayout(t)},
+		Footing:    git,
+		Footers:    git,
+		Submits:    git,
+		Retries:    scenarioRetries{},
+	})
+	req = newthread.CreateRequest{ID: threadID, Space: spaceID, Prompt: "hello", Surface: agent.SurfaceChat}
+	return flows, req
+}
+
+func TestAThreadAtTheTopOfASpaceThatCouldNotStartIsRetried(t *testing.T) {
+	threads := &scenarioThreads{unstartable: problem.New(problem.Conflict, refusal)}
+	operations := &scenarioOperations{}
+	flows, req := topLevel(t, threads, operations)
+	_, err := flows.Create.Create(t.Context(), req)
+	require.Error(t, err)
+	require.Equal(t, "failed", threads.held.State)
+	threads.unstartable = nil
+
+	require.NoError(t, flows.Reprovision.Retry(t.Context(), thread.ID(threadID)))
+
+	assert.Equal(t, "ready", threads.held.State)
+	assert.Equal(t, domainoperation.Succeeded, operations.held.State)
+}
+
+func TestAFirstStartAtTheTopOfASpaceLaunchesTheThread(t *testing.T) {
+	threads := &scenarioThreads{}
+	operations := &scenarioOperations{}
+	flows, req := topLevel(t, threads, operations)
+	_, err := flows.Create.Create(t.Context(), req)
+	require.NoError(t, err)
+
+	require.NoError(t, flows.Provision.Run(t.Context(), req))
 
 	assert.Equal(t, "ready", threads.held.State)
 	assert.Equal(t, domainoperation.Succeeded, operations.held.State)

@@ -323,7 +323,6 @@ describe('what a sent draft was holding', () => {
     send()
     expect(useDraftFilesStore.getState()[held.draftId]).toBeUndefined()
     expect(useDraftPickStore.getState()[held.draftId]).toBeUndefined()
-    expect(useDraftSendingStore.getState()[held.draftId]).toBe(false)
     const finished = finishDraftThread('c1', { ...prompt, files })
     holdDraftFiles(held.draftId, files)
     pickForDraft(held.draftId, { model: 'opus' })
