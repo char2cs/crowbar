@@ -1,5 +1,5 @@
-WORKING final checks on round 2
-2026-12-24T21:27:36Z
+FINISHED e31cac49465571b4254ccf2e74493b40da569bec
+2026-12-24T21:43:39Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
@@ -73,3 +73,17 @@ Machine and build are kept; watching claude/ext-wb-lead for COMMIT.
 | lead: mark around a picture | S3 | - | 506b0b8e3 | markdown-mark-rules | fixed |
 | lead: rule 24 headingMark | - | package var | f424f5552 | ingest_title | done |
 | lead: load failures | - | - | - | - | not reproduced: full coverage alone 10532/10532 on 46443f8725; agent-chat-pane 20/20 idle, 20/20 with all cores busy; JC's 6 failures and the signpost one stay unexplained |
+
+## checks and lead 21:18/21:22
+- c6ea60384: coverage 1308 files, 10560 tests passed; tsc, prettier, knip, doctor, build, budget, comments, folders, nogit clean; eslint clean when run alone (it crashed beside coverage); check-ts-rules 1 finding (components/layout/draft, not this unit)
+- what grew: snapshot-tree and popover chunks (+13.9 kB) through P1's static import of MobileChatList in mobile-shell; now loaded on open; boot 580688 -> about 567345 (aim 565000 not reached)
+- route test: stale after P1's first-Space change, not order dependent; now covers phone and browser
+- on the merged branch only the shell, layout/routes tests, tsc, lint, format, knip, budget ran; NOT the full coverage run or the whole check-standards.sh
+- check-ts-rules still reports markdown rule files that unit MD owns (rule/html, list, table rules)
+- not done from 21:18: Review's "Leave a comment" heading size (not mine to start at 21:40)
+
+## open
+- 16 footer after worktree removal (app/desktop); 5 web with no project is P1's now
+- fault 8 not reachable in a browser; iPhone rename fix never built (no Swift here)
+- phone IDE screen open + main pane republishing alone could blank it (review, read only, low)
+- the 'provider never took this prompt' seen once in a worker's own fake setup: not looked into
