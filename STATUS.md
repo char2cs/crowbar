@@ -1,5 +1,5 @@
-WORKING extension-git job: make extkit fails with missing owner key (lead note 22:24)
-2026-12-24T22:26Z
+FINISHED 2093fec1c (extension-git extkit job green; waiting for more work)
+2026-12-24T22:36Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -27,3 +27,9 @@ Lead notes 21:56 (pushed at e829ed6ae, about 22:22, after the 22:14 due time):
 - wire/review test uses a fixed root; internal/review and wire/review pass under TinyGo, errno 52 gone.
 - The page's list action places resolved threads because the page shows them, at their line, dimmed: they are asked for.
 - Took claude/ext-join's mobile-shell.tsx and test; BrowserChatList dropped.
+
+Lead note 22:24 (extkit), fix e9b2096a2:
+- Not a product fault in the review page: the web review tab sends threadId, the desktop page sends folderId and threadId. The seed named neither; {folder.thread} is a thread id and was passed only as a value the service no longer reads. The seed entry now has "threadId": "{folder.thread}".
+- make -C extensions/git extkit: failed with the same 14 cases before, passes after (run on 4b9f64288 plus the seed line; join merged once more afterwards).
+- Read, not run: a thread outside every folder the git extension owns would give an empty owner and the same error. I expect no diff to comment on there, but I have not tried it.
+- OffOn and KillWrite are skipped because extkit would have to reinstall git, which is bundled. KillWrite: the flows-killwrite job builds the engine with gitBundle and runs a branch-out script, with a sample package as the installed subject, so it is not the same check. OffOn: the ext-off variant flows and the storm suite disable the bundled git; I found no job doing extkit's off-then-on check on it.
