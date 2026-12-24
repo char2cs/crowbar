@@ -1,9 +1,16 @@
 import { create } from 'zustand'
 import { report, UNREACHED } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
-import { holdDraftFiles, type DraftFile } from '@/features/agent/composer/draft/persist/draft-file'
-import { forgetDraftPick } from '@/features/agent/composer/draft/persist/draft-pick'
-import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
+import {
+  moveDraftFiles,
+  useDraftFilesStore,
+  type DraftFile,
+} from '@/features/agent/composer/draft/persist/draft-file'
+import { forgetDraftPick, moveDraftPick } from '@/features/agent/composer/draft/persist/draft-pick'
+import {
+  forgetFooterValues,
+  moveFooterValues,
+} from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { uploadDraftFiles } from '@/features/agent/composer/attach/upload-draft-files'
 import {
@@ -48,8 +55,16 @@ function moveTypedText(draftId: string, chatId: string): void {
   writeDraft(draftId, '')
 }
 
+function handHoldings(from: string, to: string): void {
+  moveDraftFiles(from, to)
+  moveDraftPick(from, to)
+  moveFooterValues(from, to)
+}
+
 export function showSentThread(draft: DraftSpec, chatId: string, sent: SentThread): void {
   moveTypedText(draft.draftId, chatId)
+  handHoldings(draft.draftId, chatId)
+  useDraftSendingStore.setState({ [draft.draftId]: false })
   if (sent.text) recordCarriedPrompt(chatId, sent.text)
   presetChatLandingPresentation(chatId, sent.presentation)
   windowPaneStore.getState().paneActions.retargetPane(draft.paneId, chatId, null, sent.placement)
@@ -58,6 +73,7 @@ export function showSentThread(draft: DraftSpec, chatId: string, sent: SentThrea
 export function takeBackSentThread(draft: DraftSpec, chatId: string): void {
   const { paneId, draftId, ...target } = draft
   dropCarriedPrompt(chatId)
+  handHoldings(chatId, draftId)
   const typed = readDraft(chatId)
   if (typed) writeDraft(draftId, paragraphs([readDraft(draftId), typed]))
   const { panes, paneActions } = windowPaneStore.getState()
@@ -66,20 +82,16 @@ export function takeBackSentThread(draft: DraftSpec, chatId: string): void {
   paneActions.holdDraftTarget(draftId, target)
 }
 
-export async function finishDraftThread(
-  draft: DraftSpec,
-  chatId: string,
-  prompt: DraftPrompt,
-): Promise<void> {
+export async function finishDraftThread(chatId: string, prompt: DraftPrompt): Promise<void> {
   useDraftSendingStore.setState({ [chatId]: true })
-  await handOverPrompt(chatId, prompt).finally(() => leaveDraft(draft, chatId))
+  await handOverPrompt(chatId, prompt).finally(() => leaveDraft(chatId))
 }
 
-function leaveDraft({ draftId }: DraftSpec, chatId: string): void {
+function leaveDraft(chatId: string): void {
   useDraftSendingStore.setState({ [chatId]: false })
-  holdDraftFiles(draftId, [])
-  forgetDraftPick(draftId)
-  forgetFooterValues(draftId)
+  useDraftFilesStore.setState({ [chatId]: undefined })
+  forgetDraftPick(chatId)
+  forgetFooterValues(chatId)
 }
 
 async function handOverPrompt(chatId: string, prompt: DraftPrompt): Promise<void> {

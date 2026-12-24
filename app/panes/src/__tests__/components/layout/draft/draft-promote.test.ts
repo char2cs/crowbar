@@ -55,6 +55,7 @@ describe('promoteDraftThread', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.spyOn(drafts, 'finishDraftThread').mockRejectedValue(reports.refusal('storage is full'))
     vi.spyOn(starts, 'startDraftThread').mockImplementation(async (start) => {
+      drafts.showSentThread(start.draft, 'c1', { text: '', presentation: 'chat' })
       await start.onCreated('c1')
     })
 
@@ -87,7 +88,7 @@ describe('promoteDraftThread', () => {
     await promote(sent)
 
     expect(start.mock.calls[0]?.[0]).toMatchObject({ draft, prompt: carried, providerId: 'claude' })
-    expect(finish.mock.calls[0]?.[2].text).toBe(carried ? '' : handed)
+    expect(finish.mock.calls[0]?.[1].text).toBe(carried ? '' : handed)
   })
 
   it('hands the chosen model, effort and level to the create', async () => {
