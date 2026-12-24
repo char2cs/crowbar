@@ -6,6 +6,11 @@ import (
 	"slices"
 	"testing"
 
+	placementspace "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/space"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot/classifier"
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	foldertree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+
 	folderstep "github.com/char2cs/crowbar/api/internal/adapter/migration/internal/placement/folderplan/folder"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree/snapshot"
@@ -74,6 +79,41 @@ func TestFoldersImpl_SkipsWhatTheLegacyTreeNeverShowed(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, report.Last)
 	assert.Equal(t, int64(1), report.Last.Counts["skipped"])
+}
+
+func TestFoldersImpl_AThreadBetweenTwoKindsOfFolderKeepsItsPlace(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	facts := snapshot.Home{
+		Projects:   []legacy.Project{{ID: "p1", Name: "Alpha", Path: "/code/p1"}},
+		Workspaces: []legacy.Workspace{{ID: "home1", ProjectID: "p1", Kind: legacy.KindHome}},
+		Repos:      []legacy.Repository{{ID: "r1", ProjectID: "p1", Name: "app", Path: "/code/p1/app"}},
+		Folders:    []tree.Folder{{ID: "notes", Name: "Notes", HomeID: "home1"}},
+		Nodes: []tree.Node{
+			{ID: "r1", Kind: tree.KindRepo, Order: 1},
+			{ID: "notes", Kind: tree.KindFolder, Order: 2},
+		},
+		Chats: []tree.Chat{{ID: "c1", Workspace: "home1"}},
+	}
+	classified := classifier.Classify(facts)
+	source := spacecorpus.SnapshotSource{Home: classified.Home}
+	spaces, owned := spacecorpus.NewRecordedSpaces(), foldercorpus.NewRecordedFolders()
+	require.NoError(t, viewhome.RunSteps(t, h, apply.Routines{
+		viewhome.SpacesStep:  placementspace.Impl(source, spaces),
+		viewhome.FoldersStep: folderstep.Impl(source, foldercorpus.RecordedChats{}, owned),
+	}))
+
+	shown, err := foldertree.Empty("p1").InsertFolder(spaces.Folders["notes"], spaces.Folders["notes"].Order)
+	require.NoError(t, err)
+	shown, err = shown.InsertFolder(owned.Folders["r1"], owned.Folders["r1"].Order)
+	require.NoError(t, err)
+	shown, err = shown.InsertThread("c1", folder.Placement{}, 0)
+	require.NoError(t, err)
+
+	ids := []string{}
+	for _, row := range shown.Children("") {
+		ids = append(ids, row.ID)
+	}
+	assert.Equal(t, []string{"c1", "r1", "notes"}, ids)
 }
 
 func RunFolders(
