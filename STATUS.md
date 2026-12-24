@@ -1,5 +1,5 @@
-FINISHED 11837bec1b
-2026-12-24T20:54:01Z
+WORKING heap growth
+2026-12-24T20:57:14Z
 Open: UF-TRE-15 stuck "Moving" (product, unit MV; repeat 60x when its fix is joined) and the UF-CMP-03 stash-restore step (no way for a flow to make an unsent send). Staying awake for the COMMIT note.
 
 | flow | surface | result | cause | wrong | fix |
