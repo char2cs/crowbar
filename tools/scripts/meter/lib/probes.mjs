@@ -14,7 +14,7 @@ import { until } from '../../e2e/lib/wait.mjs'
 
 const NATIVE = join(dirname(fileURLToPath(import.meta.url)), '../native')
 export const SHIMMED = ['git', 'gh', 'glab', 'codex', 'curl']
-const ROOTS = 'crowbar-api,crowbar-desktop'
+export const DAEMON = 'crowbar-daemon'
 
 function clang(args) {
   execFileSync('clang', ['-Wall', '-Wextra', '-O2', ...args], { stdio: 'inherit' })
@@ -44,16 +44,10 @@ function script(path, body) {
 }
 
 export function meterEnv(natives, { shims }) {
-  const triple = `${process.arch === 'arm64' ? 'aarch64' : 'x86_64'}-apple-darwin`
-  const runner = script(
-    join(dirname(natives.dylib), 'cargo-runner'),
-    'DYLD_INSERT_LIBRARIES="$METER_DYLIB" exec "$@"\n',
-  )
   const env = {
-    [`CARGO_TARGET_${triple.toUpperCase().replace(/-/g, '_')}_RUNNER`]: runner,
     METER_DYLIB: natives.dylib,
     METER_LOG: natives.trace,
-    METER_ROOTS: ROOTS,
+    METER_ROOTS: DAEMON,
   }
   if (!shims) return env
   mkdirSync(natives.shimDir, { recursive: true })
