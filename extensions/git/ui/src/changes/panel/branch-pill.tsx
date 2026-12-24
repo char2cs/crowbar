@@ -11,7 +11,7 @@ export function BranchPill({ branch, parent }: BranchPillProps) {
     <div className="ch-pill">
       <GitBranch size={ICON_HEADER} className="ch-glyph" aria-hidden />
       <span className="ch-pill-branch">{branch}</span>
-      {parent !== null && (
+      {Boolean(parent) && (
         <span className="ch-pill-parent">
           <span aria-hidden>→</span>
           <span className="ch-pill-branch">{parent}</span>

@@ -6,6 +6,7 @@ describe('BranchPill', () => {
   it.each([
     ['feature', 'main', 'feature→main'],
     ['feature', null, 'feature'],
+    ['feature', '', 'feature'],
   ])('%s with parent %s reads %j', (branch, parent, text) => {
     const { container } = render(<BranchPill branch={branch} parent={parent} />)
     expect(container.textContent).toBe(text)
