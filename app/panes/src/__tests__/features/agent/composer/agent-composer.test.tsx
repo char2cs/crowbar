@@ -187,15 +187,37 @@ describe('AgentComposer', () => {
     expect(screen.getByRole('textbox', { name: 'Message the agent' })).toBeInTheDocument()
   })
 
-  it('marks the pill multiline once the field grows past two lines', () => {
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
-      height: 60,
-      width: 0,
-    } as DOMRect)
-    const { pill } = draw()
+  it.each([
+    ['docked from the start', 'dock'],
+    ['docked after its first message leaves the document', 'document'],
+  ] as const)(
+    'takes its multiline shape in the same turn the field is measured, %s',
+    (_name, placement) => {
+      const observers: Array<() => void> = []
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(report: () => void) {
+            observers.push(report)
+          }
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        },
+      )
+      const { pill, rerenderWith } = draw({ placement })
+      rerenderWith({ placement: 'dock' })
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+        height: 60,
+        width: 0,
+      } as DOMRect)
 
-    expect(pill()).toHaveAttribute('data-multiline', 'true')
-  })
+      for (const report of observers) report()
+
+      expect(pill()).toHaveAttribute('data-multi')
+      vi.unstubAllGlobals()
+    },
+  )
 
   it('places the same editor in the document with its own controls and banner', () => {
     draw({ placement: 'document', controls: <span data-testid="chips" /> })

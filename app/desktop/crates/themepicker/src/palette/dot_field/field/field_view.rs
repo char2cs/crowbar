@@ -7,7 +7,7 @@ use gpui::{
     MouseButton, MouseUpEvent, ParentElement as _, Pixels, RenderImage, Stateful, Styled as _,
     Window, canvas, div, point, px, white,
 };
-use gradient::Rgb;
+use gradient::{Harmony, Rgb};
 use ui::{Appearance, ClickTarget as _, Motion, radius, text_size};
 
 use crate::knob::knob_button::drag_probe;
@@ -33,7 +33,7 @@ impl ThemePicker {
         let probe = drag_probe(
             cx.entity().downgrade(),
             |picker: &mut Self, bounds| picker.field.origin = bounds.origin,
-            Self::drag_primary,
+            Self::drag_dot,
         );
         let colors = self.theme.color_count();
         surface(look, cx)
@@ -109,11 +109,13 @@ fn dots(
     let colors = picker.theme.field().dots().iter().map(|dot| dot.color());
     let mut placed = colors.zip(picker.field.travel.shown(clock));
     let first = placed.next();
-    let primary = first.map(|shown| grip(dot(look, shown, PRIMARY), cx));
-    let others = placed.enumerate().map(|(index, shown)| {
-        dot(look, shown, OTHER)
-            .id(("theme-dot", index + 1))
-            .debug_selector(move || format!("theme-dot-{}", index + 1))
+    let primary = first.map(|shown| primary_grip(dot(look, shown, PRIMARY), cx));
+    let free = picker.theme.field().harmony() == Harmony::Free;
+    let others = (1..).zip(placed).map(|(index, shown)| {
+        let other = dot(look, shown, OTHER)
+            .id(("theme-dot", index))
+            .debug_selector(move || format!("theme-dot-{index}"));
+        other.when(free, |other| grip(other, index, cx))
     });
     others.chain(primary).collect()
 }
@@ -146,18 +148,24 @@ fn dot(
 }
 
 fn grip(
-    primary: Div,
+    dot: Stateful<Div>,
+    index: usize,
     cx: &mut Context<'_, ThemePicker>,
 ) -> Stateful<Div> {
-    let grab = cx.listener(|picker: &mut ThemePicker, _, _, _| picker.grab_primary());
-    let remove = cx.listener(|picker: &mut ThemePicker, _, _, cx| picker.remove_primary(cx));
-    primary
-        .id("theme-primary")
-        .click_target()
-        .debug_selector(|| "theme-primary".into())
+    let grab = cx.listener(move |picker: &mut ThemePicker, _, _, _| picker.grab(index));
+    dot.click_target()
         .occlude()
         .cursor_pointer()
         .on_mouse_down(MouseButton::Left, grab)
+}
+
+fn primary_grip(
+    primary: Div,
+    cx: &mut Context<'_, ThemePicker>,
+) -> Stateful<Div> {
+    let remove = cx.listener(|picker: &mut ThemePicker, _, _, cx| picker.remove_primary(cx));
+    grip(primary.id("theme-primary"), 0, cx)
+        .debug_selector(|| "theme-primary".into())
         .on_mouse_up(MouseButton::Right, remove)
 }
 

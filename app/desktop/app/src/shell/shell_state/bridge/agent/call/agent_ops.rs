@@ -89,6 +89,7 @@ impl ShellState {
         }
         let existing = chat_browser(self.history.layout(), chat).filter(|_| !*new_tab);
         if let Some(pane) = existing {
+            self.run(vec![Command::SurfacePane { pane: pane.clone() }]);
             let answer = json!({ TAB: pane.as_str(), REUSED: true });
             return match url {
                 Some(url) => self.navigate_for_agent(call, &pane, NavigationTarget { url, answer }),
@@ -201,6 +202,7 @@ mod tests {
     use webview::{Call, ParentWindow};
 
     use super::*;
+    use crate::panes::surface::kinds::host::pane_spec::PaneSpec;
     use crate::system::test_support::{ShellRig, open_chat, settled, shell_rig};
 
     const WINDOW: Option<ParentWindow> = Some(ParentWindow::X11(9));
@@ -268,6 +270,19 @@ mod tests {
             1,
             "the chat's browser was reused"
         );
+    }
+
+    #[test]
+    fn a_reused_browser_is_brought_back_to_the_front_of_its_strip() {
+        let mut rig = chat_rig();
+        run(&mut rig, &command("1", ("c1", ""), open_op(None)));
+        let browser = PaneId::new(&rig.shell.browser_tabs()[0].id).unwrap();
+        rig.shell
+            .open_spec(PaneSpec::editor("c1", "src/a.ts").unwrap());
+        run(&mut rig, &command("2", ("c1", ""), open_op(None)));
+        let tab = &rig.shell.layout().tabs()[0];
+        let shown = tab.group_of(&browser).and_then(|group| group.shown());
+        assert_eq!(shown, Some(&browser));
     }
 
     #[test]

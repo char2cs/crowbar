@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { layoutHeight } from '@/lib/styling/layout-size'
 import { playArrival } from '@/features/agent/chat/view/arrival-animation'
 import { measureScrollbarWidth } from '@/features/agent/chat/view/scrollbar-width'
@@ -18,10 +19,16 @@ function dockMeasurer(
   }
 }
 
-function observeResize(node: HTMLDivElement, onResize: () => void): ResizeObserver {
-  const observer = new ResizeObserver(onResize)
+function watchDock(
+  node: HTMLDivElement,
+  setHeight: (height: number) => void,
+  setTop: (top: number) => void,
+) {
+  const measure = dockMeasurer(node, setHeight, setTop)
+  measure()
+  const observer = new ResizeObserver(() => flushSync(measure))
   observer.observe(node)
-  return observer
+  return { measure, observer }
 }
 
 function useRemeasureOnResize(measure: { current: () => void }) {
@@ -49,10 +56,9 @@ export function useDock() {
   const attach = useCallback((node: HTMLDivElement) => {
     playArrival(node, arrivalOrigin.current)
     arrivalOrigin.current = null
-    const report = dockMeasurer(node, setDockHeight, setDockTop)
-    measure.current = report
-    report()
-    observer.current = observeResize(node, report)
+    const dock = watchDock(node, setDockHeight, setDockTop)
+    measure.current = dock.measure
+    observer.current = dock.observer
   }, [])
   const dockRef = useCallback(
     (node: HTMLDivElement | null) => {

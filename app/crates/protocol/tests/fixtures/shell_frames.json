@@ -1,6 +1,7 @@
 [
   "{\"kind\":\"breakpoints\",\"cleared\":[\"sm\",\"md\"]}",
   "{\"kind\":\"chat.zoom\",\"percent\":120}",
+  "{\"kind\":\"shell.pressed\"}",
   "{\"kind\":\"agents.changed\"}",
   "{\"kind\":\"hosts\",\"hosts\":[{\"id\":\"h1\",\"name\":\"rigremote\",\"endpoint\":\"127.0.0.1:4747\"}]}",
   "{\"kind\":\"document.text\",\"text\":\"Title\\n\"}",

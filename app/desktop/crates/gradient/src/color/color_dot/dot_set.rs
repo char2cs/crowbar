@@ -1,9 +1,11 @@
+mod applied;
+mod free;
+
 use serde::{Deserialize, Serialize};
 
 use crate::color::color_dot::{ColorDot, DotKind, Point};
 use crate::color::dot_color::dot_color;
 use crate::color::harmony::Harmony;
-use crate::theme::preset::Preset;
 
 const MAX_DOTS: usize = 3;
 const DEFAULT_LIGHTNESS: u8 = 50;
@@ -50,7 +52,7 @@ impl DotSet {
     pub fn add(&mut self) {
         let count = self.dots.len();
         if let Some(primary) = ColorDot::primary(&self.dots).filter(|_| count < MAX_DOTS) {
-            self.harmony = Harmony::with_angles(count);
+            self.widen(primary, Harmony::with_angles(count));
             self.arrange(primary);
         }
     }
@@ -60,7 +62,9 @@ impl DotSet {
         if self.dots.is_empty() {
             *self = Self::default();
         }
-        self.harmony = Harmony::with_angles(self.dots.len().saturating_sub(1));
+        if self.harmony != Harmony::Free || self.dots.len() < 2 {
+            self.harmony = Harmony::with_angles(self.dots.len().saturating_sub(1));
+        }
         if let Some(primary) = ColorDot::primary(&self.dots) {
             self.arrange(primary);
         }
@@ -77,20 +81,6 @@ impl DotSet {
         if let Some(primary) = ColorDot::primary(&self.dots).filter(|_| count > 1) {
             self.harmony = self.harmony.next_among(count - 1);
             self.arrange(primary);
-        }
-    }
-
-    pub fn apply(
-        &mut self,
-        preset: &Preset,
-    ) {
-        self.kind = preset.kind();
-        self.harmony = preset.harmony();
-        self.lightness = preset.lightness().or(self.lightness);
-        self.dots.truncate(preset.swatch().len());
-        self.arrange(preset.at());
-        if let Some((primary, exact)) = self.dots.first_mut().zip(preset.exact()) {
-            *primary = ColorDot::new(primary.at(), exact);
         }
     }
 
@@ -133,13 +123,6 @@ mod tests {
     type Step = (Act, Harmony, u8, Shown);
     type Half = ((f64, f64), usize, [u8; 3]);
     type Moved = (Act, Harmony, Shown);
-    type Applied = (
-        (usize, usize),
-        usize,
-        (DotKind, Harmony, u8),
-        &'static [[u8; 3]],
-    );
-
     const RIGHT: (f64, f64) = (300.0, 171.0);
     const RED: [u8; 3] = [253, 99, 101];
     const PAIR: Shown = &[(RIGHT, RED), ((42.0, 171.0), [104, 252, 253])];
@@ -167,6 +150,7 @@ mod tests {
         (DotSet::add, Harmony::SplitComplementary, 70, SPLIT),
         (DotSet::cycle_harmony, Harmony::Analogous, 69, ANALOGOUS),
         (DotSet::cycle_harmony, Harmony::Triadic, 70, TRIADIC),
+        (DotSet::cycle_harmony, Harmony::Free, 70, TRIADIC),
         (
             DotSet::cycle_harmony,
             Harmony::SplitComplementary,
@@ -220,18 +204,6 @@ mod tests {
         ),
     ];
 
-    const THREE: &[[u8; 3]] = &[[242, 234, 228], [237, 242, 221], [242, 222, 230]];
-    const LIT: DotKind = DotKind::ExplicitLightness;
-    const GREY: DotKind = DotKind::ExplicitBlackWhite;
-    const APPLIED: &[Applied] = &[
-        ((1, 0), 0, (LIT, Harmony::Analogous, 95), THREE),
-        ((1, 0), 3, (LIT, Harmony::Analogous, 95), THREE),
-        ((6, 0), 0, (GREY, Harmony::Floating, 90), &[[230, 230, 230]]),
-        ((6, 4), 3, (GREY, Harmony::Floating, 53), &[[135, 135, 135]]),
-        ((0, 0), 3, (LIT, Harmony::Floating, 95), &[[242, 234, 228]]),
-        ((0, 3), 0, (LIT, Harmony::Floating, 95), &[[242, 94, 107]]),
-    ];
-
     fn place_right(set: &mut DotSet) {
         set.place(Point::new(RIGHT.0, RIGHT.1));
     }
@@ -279,25 +251,6 @@ mod tests {
             act(&mut set);
             assert_eq!(set.harmony(), harmony, "row {row}");
             assert_shows(&set, shown, &format!("row {row}"));
-        }
-    }
-
-    #[test]
-    fn a_preset_replaces_the_dots_with_its_own() {
-        for &((page, index), before, expected, colors) in APPLIED {
-            let mut set = filled(before);
-            set.apply(&pages()[page][index]);
-            let shown: Vec<[u8; 3]> = set
-                .dots()
-                .iter()
-                .map(|dot| dot.color().channels())
-                .collect();
-            let state = (set.kind(), set.harmony(), set.lightness());
-            assert_eq!(
-                (state, shown.as_slice()),
-                (expected, colors),
-                "[{page}][{index}] over {before}"
-            );
         }
     }
 

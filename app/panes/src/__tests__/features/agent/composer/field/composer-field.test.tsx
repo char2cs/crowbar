@@ -23,7 +23,6 @@ function drawField(
       expanded={false}
       onShapeChange={onShapeChange}
       onKeyDown={onKeyDown}
-      onHeightChange={vi.fn()}
     />,
   )
 }

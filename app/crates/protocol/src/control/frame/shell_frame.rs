@@ -42,6 +42,8 @@ pub enum ShellFrame {
     },
     #[serde(rename = "pane.save")]
     Save,
+    #[serde(rename = "shell.pressed")]
+    ShellPressed,
     Response(RpcResponse),
     #[serde(rename = "extension.event")]
     ExtensionEvent {

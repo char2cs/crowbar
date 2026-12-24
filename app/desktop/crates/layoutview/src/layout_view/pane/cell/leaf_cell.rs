@@ -447,8 +447,8 @@ mod tests {
             height: card.size.height.into(),
         };
         let radius = Corners {
-            bottom_left: 16.0,
-            bottom_right: 16.0,
+            bottom_left: 8.0,
+            bottom_right: 8.0,
             ..Corners::default()
         };
         let pane = pane_id("a");

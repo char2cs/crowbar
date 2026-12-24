@@ -21,7 +21,7 @@ impl ShellView {
     ) {
         match self.state.reopen_closed() {
             Reopened::Nothing => {},
-            Reopened::File => self.refresh(cx),
+            Reopened::Pane => self.refresh(cx),
             Reopened::View(tab) => {
                 self.separate_per_space();
                 self.refresh(cx);
@@ -44,11 +44,11 @@ impl ShellView {
         });
     }
 
-    pub(super) fn reopen_closed_file(
+    pub(super) fn reopen_closed_pane(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.state.reopen_closed_file() {
+        if self.state.reopen_closed_pane() {
             self.refresh(cx);
         }
     }

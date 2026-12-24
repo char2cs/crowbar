@@ -14,6 +14,7 @@ mod seating;
 #[cfg(test)]
 pub(crate) mod test_support;
 mod window;
+pub(crate) use window::window_spot::WindowSpot;
 
 #[derive(Default)]
 pub(crate) struct Pips(BTreeMap<TabId, Pip>);

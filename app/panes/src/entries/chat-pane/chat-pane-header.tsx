@@ -69,7 +69,7 @@ export function ChatPaneHeader({
       <ChatHeaderSlot />
       {wsId && onToggleIde && (
         <Button
-          variant="outline"
+          variant="ghost"
           className="chip"
           aria-label="Open IDE shell"
           tooltip="Open IDE shell"

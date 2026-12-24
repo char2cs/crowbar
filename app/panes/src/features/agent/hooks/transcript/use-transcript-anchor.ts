@@ -3,6 +3,11 @@ import {
   createFollowScroll,
   type FollowScroll,
 } from '@/features/agent/hooks/transcript/follow-scroll'
+import {
+  readRowAnchor,
+  rowDrift,
+  type RowAnchor,
+} from '@/features/agent/hooks/transcript/row-anchor'
 import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-position'
 import type { TranscriptAnchor } from '@/features/agent/hooks/transcript/transcript-anchor'
 
@@ -67,6 +72,7 @@ class AnchorEngine {
   private holding = false
   private reading = false
   private seen: number | null = null
+  private place: RowAnchor | null = null
   private touchY: number | null = null
   private wasMeasuring = false
   private shown: boolean
@@ -113,10 +119,20 @@ class AnchorEngine {
     this.wrote(el.scrollTop)
   }
 
+  private holdRow(el: HTMLElement, { land }: Arrival): boolean {
+    const settled = this.seen !== null && Math.abs(el.scrollTop - this.seen) <= SCROLL_ECHO_PX
+    const drift = land || settled ? rowDrift(el, this.place) : null
+    if (drift === null) return false
+    if (drift !== 0) this.write(el, el.scrollTop + drift)
+    this.fromBottom = distanceFromBottomOf(el)
+    return true
+  }
+
   private keepAway(el: HTMLElement, keep: number | null): boolean {
     if (keep === null || keep <= el.scrollHeight) {
       if (keep !== null) this.write(el, Math.max(0, el.scrollHeight - keep))
       this.fromBottom = distanceFromBottomOf(el)
+      this.place = readRowAnchor(el)
       return true
     }
     if (this.wasMeasuring) {
@@ -125,6 +141,10 @@ class AnchorEngine {
     }
     this.setStuck(true)
     return false
+  }
+
+  private holdPlace(el: HTMLElement, arrival: Arrival): boolean {
+    return this.holdRow(el, arrival) || this.keepAway(el, arrival.land ? this.fromBottom : null)
   }
 
   private repositions(el: HTMLElement, target: number, from: number, arrival: Arrival): boolean {
@@ -162,11 +182,11 @@ class AnchorEngine {
   resync = (correcting = false) => {
     const el = this.scrollRef.current
     if (!el || el.clientHeight === 0) return
-    const land = this.landNext
+    const arrival = { land: this.landNext, correcting }
     this.landNext = false
     this.holding = false
-    if (!this.stuck && this.keepAway(el, land ? this.fromBottom : null)) return
-    this.followBottom(el, { land, correcting })
+    if (!this.stuck && this.holdPlace(el, arrival)) return
+    this.followBottom(el, arrival)
   }
 
   private position(el: HTMLElement): TranscriptScrollPosition {
@@ -259,6 +279,7 @@ class AnchorEngine {
     const rising = this.seen !== null && el.scrollTop < this.seen - SCROLL_ECHO_PX
     this.seen = el.scrollTop
     this.fromBottom = distanceFromBottomOf(el)
+    this.place = readRowAnchor(el)
     if (this.reading && rising) return
     this.setStuck(el.scrollHeight - el.scrollTop - el.clientHeight <= STICK_SLACK)
     if (this.stuck) this.reading = false
@@ -272,7 +293,9 @@ class AnchorEngine {
     this.easeFrom = null
     this.follow?.pause()
     const el = this.scrollRef.current
-    if (el) this.fromBottom = distanceFromBottomOf(el)
+    if (!el) return
+    this.fromBottom = distanceFromBottomOf(el)
+    this.place = readRowAnchor(el)
   }
 
   private onWheel = (event: React.WheelEvent) => {

@@ -27,6 +27,7 @@ export type ShellFrame =
     }
   | { kind: 'protocol.error'; message: string }
   | { kind: 'pane.save' }
+  | { kind: 'shell.pressed' }
   | { kind: 'theme'; tokens: ThemeTokens }
   | { kind: 'breakpoints'; cleared: Breakpoint[] }
   | { kind: 'chat.zoom'; percent: number }

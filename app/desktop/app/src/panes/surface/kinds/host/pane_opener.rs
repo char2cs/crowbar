@@ -106,7 +106,7 @@ pub(crate) fn extension_tab_commands(
     onto: &PaneId,
     (instance, context): (PaneInstance, (&str, &str)),
 ) -> Vec<Command> {
-    match held_tab(layout, &instance, context) {
+    match held_tab(layout, &instance.type_id, context) {
         Some(held) => reopened(layout, held, instance),
         None => vec![Command::OpenPaneInGroup {
             instance,
@@ -116,14 +116,14 @@ pub(crate) fn extension_tab_commands(
     }
 }
 
-fn held_tab<'a>(
+pub(crate) fn held_tab<'a>(
     layout: &'a Layout,
-    instance: &PaneInstance,
+    type_id: &PaneTypeId,
     (key, value): (&str, &str),
 ) -> Option<&'a PaneInstance> {
     let panes = layout.tabs().iter().flat_map(Tab::pane_ids);
     let mut found = panes.filter_map(|pane| layout.pane(&pane));
-    found.find(|held| held.type_id == instance.type_id && held.params.get(key) == Some(value))
+    found.find(|held| held.type_id == *type_id && held.params.get(key) == Some(value))
 }
 
 fn reopened(

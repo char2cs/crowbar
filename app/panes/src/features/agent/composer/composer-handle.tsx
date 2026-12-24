@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react'
 import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
-import { handleOffset } from '@/features/agent/composer/handle-geometry'
 
 interface ComposerHandleProps {
-  fieldHeight: number
   hasText: boolean
   working: boolean
   canStop: boolean
@@ -15,7 +13,6 @@ interface ComposerHandleProps {
 }
 
 export function ComposerHandle({
-  fieldHeight,
   hasText,
   working,
   canStop,
@@ -26,7 +23,7 @@ export function ComposerHandle({
   attach,
 }: ComposerHandleProps) {
   return (
-    <div className="handle" style={{ transform: `translateY(${handleOffset(fieldHeight)}px)` }}>
+    <div className="handle">
       {attach}
       <ComposerActionButton
         hasText={hasText}

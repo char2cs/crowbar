@@ -25,6 +25,16 @@ impl PageControl for GtkPlatform {
         let url = url.to_owned();
         self.post_logged("navigate", move |state| state.navigate(id, &url))
     }
+
+    fn zoom(
+        &self,
+        id: Id,
+        factor: f64,
+    ) -> Result<()> {
+        self.post_logged("zoom", move |state| {
+            Ok(state.live(id)?.view.zoom(factor)?)
+        })
+    }
 }
 
 impl ViewProbe for GtkPlatform {

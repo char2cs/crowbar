@@ -10,7 +10,10 @@ const HIDDEN_BUTTONS: [NSWindowButton; 2] = [
     NSWindowButton::ZoomButton,
 ];
 
-pub fn picture_in_picture(window: RawWindowHandle) -> Result<(), Error> {
+pub fn picture_in_picture(
+    window: RawWindowHandle,
+    _: (i32, i32),
+) -> Result<(), Error> {
     let RawWindowHandle::AppKit(handle) = window else {
         return Err(Error::ForeignWindow);
     };
@@ -89,6 +92,9 @@ mod tests {
     #[test]
     fn a_handle_that_is_not_an_appkit_view_is_refused() {
         let web = RawWindowHandle::Web(raw_window_handle::WebWindowHandle::new(1));
-        assert!(matches!(picture_in_picture(web), Err(Error::ForeignWindow)));
+        assert!(matches!(
+            picture_in_picture(web, (0, 0)),
+            Err(Error::ForeignWindow)
+        ));
     }
 }

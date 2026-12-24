@@ -36,9 +36,7 @@ impl Layout {
                 tab_commands::add(self, id, title, space).map(none_removed)
             },
             Command::CloseTab { tab } => tab_commands::close(self, tab),
-            Command::RestoreTab { tab, index } => {
-                tab_commands::restore(self, *tab, index).map(none_removed)
-            },
+            Command::RestoreTab { tab } => tab_commands::restore(self, *tab).map(none_removed),
             Command::ActivateTab { tab } => tab_commands::activate(self, tab).map(none_removed),
             Command::FloatTab { tab } => self.float(tab).map(none_removed),
             Command::DockTab { tab } => self.dock(tab).map(none_removed),
@@ -62,7 +60,8 @@ impl Layout {
             | Command::PeekIde { .. }
             | Command::UnpeekIde { .. }
             | Command::ResizeChat { .. }
-            | Command::ShowIdeMenu { .. }) => {
+            | Command::ShowIdeMenu { .. }
+            | Command::SurfacePane { .. }) => {
                 view_commands::execute(self, viewing).map(none_removed)
             },
             pane_command => self.execute_pane(pane_command),

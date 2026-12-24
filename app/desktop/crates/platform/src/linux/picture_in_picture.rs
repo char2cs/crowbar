@@ -2,13 +2,18 @@ use raw_window_handle::RawWindowHandle;
 use x11rb::connection::Connection as _;
 use x11rb::errors::{ConnectError, ReplyError};
 use x11rb::protocol::xproto::{
-    AtomEnum, ClientMessageEvent, ConnectionExt as _, EventMask, KeyButMask, PropMode,
+    AtomEnum, ClientMessageEvent, ConnectionExt as _, EventMask, PropMode,
 };
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
 use crate::error::Error;
 use crate::linux::x11::float::xid;
+
+mod move_request;
+mod placement;
+
+pub use move_request::move_with_pointer;
 
 const ADD: u32 = 1;
 const FROM_APPLICATION: u32 = 1;
@@ -17,31 +22,18 @@ const STATE: &str = "_NET_WM_STATE";
 const KEPT: [&str; 2] = ["_NET_WM_STATE_ABOVE", "_NET_WM_STATE_STICKY"];
 const DESKTOP: &str = "_NET_WM_DESKTOP";
 const EVERY_DESKTOP: u32 = u32::MAX;
-const MOVE_RESIZE: &str = "_NET_WM_MOVERESIZE";
-const MOVE: u32 = 8;
-const LEFT_BUTTON: u32 = 1;
-const WORK_AREA: &str = "_NET_WORKAREA";
-const CURRENT_DESKTOP: &str = "_NET_CURRENT_DESKTOP";
-const FRAME_EXTENTS: &str = "_NET_FRAME_EXTENTS";
-const MOVE_RESIZE_WINDOW: &str = "_NET_MOVERESIZE_WINDOW";
-const RECT: usize = 4;
-const NORTH_WEST: u32 = 1;
-const X_AND_Y: u32 = 0b11 << 8;
-const SOURCE_AT: u32 = 12;
-type Rect = [u32; RECT];
 
-pub fn picture_in_picture(window: RawWindowHandle) -> Result<(), Error> {
+pub fn picture_in_picture(
+    window: RawWindowHandle,
+    at: (i32, i32),
+) -> Result<(), Error> {
     let window = xid(window)?;
     let (connection, root) = connected()?;
     keep_above(&connection, (root, window))
         .and_then(|()| on_every_desktop(&connection, (root, window)))
-        .and_then(|()| centre_in_work_area(&connection, (root, window)))
-        .map_err(Error::KeepAbove)
-}
-
-pub fn move_with_pointer(window: u32) -> Result<(), Error> {
-    let (connection, root) = connected()?;
-    asked_to_move(&connection, (root, window)).map_err(|source| Error::Move { window, source })
+        .map_err(Error::KeepAbove)?;
+    placement::moved_into_work_area(&connection, (root, window), [at.0, at.1])
+        .map_err(|source| Error::Move { window, source })
 }
 
 fn connected() -> Result<(RustConnection, u32), Error> {
@@ -53,31 +45,6 @@ fn connected() -> Result<(RustConnection, u32), Error> {
         .ok_or(ConnectError::InvalidScreen)?
         .root;
     Ok((connection, root))
-}
-
-fn asked_to_move(
-    connection: &RustConnection,
-    (root, window): (u32, u32),
-) -> Result<(), ReplyError> {
-    let pointer = connection.query_pointer(root)?.reply()?;
-    if !pointer.mask.contains(KeyButMask::BUTTON1) {
-        return Ok(());
-    }
-    let move_resize = atom(connection, MOVE_RESIZE)?;
-    let at = [pointer.root_x, pointer.root_y].map(signed_word);
-    let asked = ClientMessageEvent::new(
-        WORDS,
-        window,
-        move_resize,
-        [at[0], at[1], MOVE, LEFT_BUTTON, FROM_APPLICATION],
-    );
-    connection
-        .send_event(false, root, to_the_manager(), asked)?
-        .check()
-}
-
-fn signed_word(coordinate: i16) -> u32 {
-    u32::from_ne_bytes(i32::from(coordinate).to_ne_bytes())
 }
 
 fn to_the_manager() -> EventMask {
@@ -144,37 +111,6 @@ fn on_every_desktop(
         .check()
 }
 
-fn centre_in_work_area(
-    connection: &RustConnection,
-    (root, window): (u32, u32),
-) -> Result<(), ReplyError> {
-    let desktop = values(connection, (root, CURRENT_DESKTOP))?
-        .first()
-        .copied()
-        .unwrap_or_default();
-    let areas = values(connection, (root, WORK_AREA))?;
-    let from = usize::try_from(desktop).unwrap_or_default() * RECT;
-    let area = areas.get(from..from + RECT).map(Rect::try_from);
-    let Some(Ok([left, top, room_wide, room_high])) = area else {
-        return Ok(());
-    };
-    let extents = values(connection, (window, FRAME_EXTENTS))?;
-    let [near, far, above, below] = Rect::try_from(extents).unwrap_or_default();
-    let size = connection.get_geometry(window)?.reply()?;
-    let wide = u32::from(size.width) + near + far;
-    let high = u32::from(size.height) + above + below;
-    let move_resize = atom(connection, MOVE_RESIZE_WINDOW)?;
-    let flags = NORTH_WEST | X_AND_Y | (FROM_APPLICATION << SOURCE_AT);
-    let at = [
-        left + room_wide.saturating_sub(wide) / 2,
-        top + room_high.saturating_sub(high) / 2,
-    ];
-    let asked = ClientMessageEvent::new(WORDS, window, move_resize, [flags, at[0], at[1], 0, 0]);
-    connection
-        .send_event(false, root, to_the_manager(), asked)?
-        .check()
-}
-
 fn values(
     connection: &RustConnection,
     (window, name): (u32, &str),
@@ -199,6 +135,7 @@ mod tests {
     use x11rb::protocol::xtest::ConnectionExt as _;
     use x11rb::{COPY_DEPTH_FROM_PARENT, CURRENT_TIME, NONE};
 
+    use super::move_request::{LEFT_BUTTON, MOVE, MOVE_RESIZE};
     use super::*;
     use crate::linux::x11::float::FloatPlacer;
 
@@ -294,7 +231,7 @@ mod tests {
     ) -> u32 {
         let pip = managed(connection, root);
         let other = managed(connection, root);
-        picture_in_picture(raw(pip)).unwrap();
+        picture_in_picture(raw(pip), (0, 0)).unwrap();
         activated(connection, root, other);
         let stacking = held(connection, (root, "_NET_CLIENT_LIST_STACKING"));
         let at = |window| stacking.iter().position(|listed| *listed == window);
@@ -379,25 +316,29 @@ mod tests {
             .unwrap()
     }
 
-    fn a_pip_window_opens_in_the_middle_of_the_work_area_the_panels_leave_free(
+    fn a_pip_window_opens_where_asked_but_clear_of_the_panels(
         connection: &RustConnection,
         root: u32,
     ) {
         panel_taking_the_top(connection, root);
         let area = work_area_below_the_panel(connection, root);
         let pip = managed(connection, root);
-        picture_in_picture(raw(pip)).unwrap();
-        let [first, last] = [managed(connection, root), managed(connection, root)];
-        assert_ne!(first, last);
-        activated(connection, root, first);
-        let frame = top_of(connection, pip);
-        let at = connection.get_geometry(frame).unwrap().reply().unwrap();
-        let want = [
-            area[0] + (area[2] - u32::from(at.width)) / 2,
-            area[1] + (area[3] - u32::from(at.height)) / 2,
+        let asked = [area[0] + 40, area[1] + 30];
+        let cases = [
+            (asked.map(|at| i32::try_from(at).unwrap()), asked),
+            ([0, 0], [area[0], area[1]]),
         ];
-        let here = [i32::from(at.x), i32::from(at.y)].map(|point| u32::try_from(point).unwrap());
-        assert_eq!(here, want, "centred in {area:?}");
+        for ([x, y], want) in cases {
+            picture_in_picture(raw(pip), (x, y)).unwrap();
+            let [first, last] = [managed(connection, root), managed(connection, root)];
+            assert_ne!(first, last);
+            activated(connection, root, first);
+            let frame = top_of(connection, pip);
+            let at = connection.get_geometry(frame).unwrap().reply().unwrap();
+            let here =
+                [i32::from(at.x), i32::from(at.y)].map(|point| u32::try_from(point).unwrap());
+            assert_eq!(here, want, "asked for {x},{y} in {area:?}");
+        }
     }
 
     fn a_pip_window_is_moved_from_where_the_pointer_is_only_while_the_button_is_down(
@@ -441,7 +382,7 @@ mod tests {
             root,
             pip,
         );
-        a_pip_window_opens_in_the_middle_of_the_work_area_the_panels_leave_free(&connection, root);
+        a_pip_window_opens_where_asked_but_clear_of_the_panels(&connection, root);
     }
 
     fn panel_taking_the_top(
@@ -487,7 +428,7 @@ mod tests {
     fn a_handle_that_is_not_an_x_window_is_refused() {
         let web = RawWindowHandle::Web(raw_window_handle::WebWindowHandle::new(1));
         assert!(
-            matches!(picture_in_picture(web), Err(Error::ForeignWindow)),
+            matches!(picture_in_picture(web, (0, 0)), Err(Error::ForeignWindow)),
             "refused"
         );
     }

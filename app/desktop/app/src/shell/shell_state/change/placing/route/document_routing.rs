@@ -17,7 +17,7 @@ impl ShellState {
         if let Some(holder) = self.document_holder(&spec) {
             return Ok(focus_commands(layout, &holder));
         }
-        spec.open_in_chat(layout, &self.serials)
+        spec.open_beside_host(layout, &self.serials)
     }
 
     pub(crate) fn open_spec_onto(

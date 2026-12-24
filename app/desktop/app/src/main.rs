@@ -27,6 +27,7 @@ use crate::shell::shell_state::session::active_space;
 use crate::shell::shell_state::session::persistence::disk::layout_store::LayoutStore;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::compose::assembly::part::shell_parts::ShellParts;
+use crate::shell::window::frame::window_corners;
 use crate::shell::window::frame::window_vibrancy;
 use crate::shell::window::lifecycle::app_menu;
 use crate::shell::window::lifecycle::desktop_follower;
@@ -188,6 +189,7 @@ fn shell_parts(
 fn main() -> anyhow::Result<()> {
     #[cfg(target_os = "linux")]
     platform::force_x11();
+    window_corners::draw_continuous();
     let options = AppOptions::from_env(|key| std::env::var(key).ok());
     supervisor::private_dir(&options.home)?;
     diagnostics::start(

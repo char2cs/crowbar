@@ -8,7 +8,6 @@ function draw(overrides: Partial<Parameters<typeof ComposerHandle>[0]> = {}) {
   const onStop = vi.fn()
   const view = render(
     <ComposerHandle
-      fieldHeight={20}
       hasText={false}
       working={false}
       canStop={false}
@@ -45,10 +44,30 @@ describe('ComposerHandle', () => {
     expect(onSend).toHaveBeenCalled()
   })
 
-  it('sends text even mid-delivery, when there is no running turn to stop', () => {
-    draw({ hasText: true, sending: true })
+  it.each([
+    {
+      name: 'sends text mid-delivery when there is no running turn to stop',
+      props: { hasText: true, sending: true },
+      label: 'Send prompt',
+      enabled: true,
+    },
+    {
+      name: 'stays inert when working but nothing can stop it',
+      props: { working: true, canStop: false },
+      label: 'Send prompt',
+      enabled: false,
+    },
+    {
+      name: 'prefers the stop control over the sending spinner',
+      props: { working: true, canStop: true, sending: true },
+      label: 'Stop this turn',
+      enabled: true,
+    },
+  ])('$name', ({ props, label, enabled }) => {
+    draw(props)
 
-    expect(screen.getByRole('button', { name: 'Send prompt' })).toBeEnabled()
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: label })
+    expect(button.disabled).toBe(!enabled)
     expect(screen.queryByRole('status')).toBeNull()
   })
 
@@ -90,13 +109,6 @@ describe('ComposerHandle', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Stop this turn' }))
     expect(onStop).toHaveBeenCalled()
-  })
-
-  it('prefers the stop control over the sending spinner when both apply', () => {
-    draw({ working: true, canStop: true, sending: true })
-
-    expect(screen.getByRole('button', { name: 'Stop this turn' })).toBeInTheDocument()
-    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('renders send and plus as siblings, plus first in DOM order', () => {

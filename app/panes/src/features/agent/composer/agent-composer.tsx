@@ -1,4 +1,4 @@
-import type { DragEvent, KeyboardEvent, ReactNode, Ref, RefObject } from 'react'
+import type { DragEvent, KeyboardEvent, ReactNode, Ref, RefCallback, RefObject } from 'react'
 import { useCallback, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AgentTerminalWait } from '@/core/entities/wire/chat/agent-terminal-wait'
@@ -24,7 +24,7 @@ import {
 import { AgentEmptyDocument } from '@/features/agent/chat/empty/agent-empty-document'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 import { isAttachShortcut } from '@/features/agent/composer/attach/picker/plus-menu'
-import { isMultiline } from '@/features/agent/composer/handle-geometry'
+import { watchPillShape } from '@/features/agent/composer/pill-shape'
 import { IS_MOBILE } from '@/lib/shell/platform'
 import { useAttachmentUpload } from '@/features/agent/composer/attach/use-attachment-upload'
 import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
@@ -32,7 +32,6 @@ import { useKeyboardTarget } from '@/features/agent/composer/field/use-keyboard-
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
-import { cn } from '@/lib/styling/class-names'
 
 interface AgentComposerProps {
   wsId: string
@@ -74,7 +73,6 @@ interface AgentComposerProps {
 }
 
 const DOCUMENT = 'document'
-const SINGLE_LINE_FIELD_PX = 20
 const PHONE_RAIN_WIDTH_PX = 330
 const WIDE_RAIN_WIDTH_PX = 720
 const RAIN_WIDTH_PX = IS_MOBILE ? PHONE_RAIN_WIDTH_PX : WIDE_RAIN_WIDTH_PX
@@ -86,7 +84,6 @@ function refuseLockedDrop() {
 }
 
 function useComposerShape(onShapeChange: AgentComposerProps['onShapeChange']) {
-  const [fieldHeight, setFieldHeight] = useState(SINGLE_LINE_FIELD_PX)
   const [empty, setEmpty] = useState(true)
   const handleShape = useCallback(
     (shape: ComposerShape, origin: ShapeOrigin) => {
@@ -95,7 +92,7 @@ function useComposerShape(onShapeChange: AgentComposerProps['onShapeChange']) {
     },
     [onShapeChange],
   )
-  return { fieldHeight, setFieldHeight, empty, handleShape }
+  return { empty, handleShape }
 }
 
 function useEditorInserts(editorRef: AgentComposerProps['editorRef']) {
@@ -202,7 +199,6 @@ function ComposerFooter({
   }
   return (
     <ComposerHandle
-      fieldHeight={shape.fieldHeight}
       hasText={!shape.empty && !locked}
       working={props.working}
       canStop={props.canStop}
@@ -218,10 +214,10 @@ function ComposerFooter({
 function ComposerEditor({
   props,
   shape,
-  docRef,
-}: Pick<ComposerBodyProps, 'props' | 'shape' | 'docRef'>) {
+  fieldBoxRef,
+}: Pick<ComposerPillProps, 'props' | 'shape' | 'fieldBoxRef'>) {
   return (
-    <div ref={docRef} className={isDocument(props) ? 'doc' : undefined}>
+    <div ref={fieldBoxRef} className={isDocument(props) ? 'doc' : undefined}>
       <ComposerField
         ref={props.editorRef}
         wsId={props.wsId}
@@ -233,13 +229,13 @@ function ComposerEditor({
         controls={props.slashOpen ? 'agent-skill-picker' : undefined}
         onShapeChange={shape.handleShape}
         onKeyDown={props.onKeyDown}
-        onHeightChange={shape.setFieldHeight}
       />
     </div>
   )
 }
 
 interface ComposerPillProps extends ComposerBodyProps {
+  fieldBoxRef: RefCallback<HTMLDivElement>
   drops: Drops
   input: boolean
   onAttachShortcut: (e: KeyboardEvent) => void
@@ -248,13 +244,11 @@ interface ComposerPillProps extends ComposerBodyProps {
 function ComposerPill(pill: ComposerPillProps) {
   const { props, shape, drops } = pill
   const document = isDocument(props)
-  const multiline = !document && isMultiline(shape.fieldHeight)
   return (
     <div
       hidden={!pill.input}
       data-testid={document ? 'agent-empty-document' : undefined}
-      className={cn(document ? 'docwrap' : 'pill', multiline && 'multi')}
-      data-multiline={multiline || undefined}
+      className={document ? 'docwrap' : 'pill'}
       data-touch={IS_MOBILE || undefined}
       onKeyDown={pill.onAttachShortcut}
       onDragOver={drops.onDragOver}
@@ -262,7 +256,7 @@ function ComposerPill(pill: ComposerPillProps) {
     >
       <div className="contents" inert={props.locked ?? false}>
         {!document && props.compacting && <CompactionRain width={RAIN_WIDTH_PX} />}
-        <ComposerEditor props={props} shape={shape} docRef={pill.docRef} />
+        <ComposerEditor props={props} shape={shape} fieldBoxRef={pill.fieldBoxRef} />
         <ComposerFooter {...pill} />
       </div>
     </div>
@@ -316,9 +310,22 @@ function AttachDialog({
   )
 }
 
+function useFieldBox(placement: AgentComposerProps['placement']) {
+  const docRef = useRef<HTMLDivElement>(null)
+  const fieldBoxRef = useCallback(
+    (box: HTMLDivElement | null) => {
+      docRef.current = box
+      const docked = box && placement !== DOCUMENT
+      return docked ? watchPillShape(box) : undefined
+    },
+    [placement],
+  )
+  return { docRef, fieldBoxRef }
+}
+
 export function AgentComposer(props: AgentComposerProps) {
   const [attachOpen, setAttachOpen] = useState(false)
-  const docRef = useRef<HTMLDivElement>(null)
+  const { docRef, fieldBoxRef } = useFieldBox(props.placement)
   const shape = useComposerShape(props.onShapeChange)
   const drops = useFileDrops(props)
   const state = composerStateOf(props)
@@ -338,6 +345,7 @@ export function AgentComposer(props: AgentComposerProps) {
     plusButton,
     sendBlockedReason,
     docRef,
+    fieldBoxRef,
     drops,
     input,
     onAttachShortcut,

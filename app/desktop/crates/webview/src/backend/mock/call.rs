@@ -49,6 +49,10 @@ pub enum Call {
         id: Id,
         url: String,
     },
+    Zoom {
+        id: Id,
+        factor: f64,
+    },
     Ask {
         id: Id,
         script: String,

@@ -288,7 +288,7 @@ mod tests {
         crate::test_support::open_tab(&mut split, "t1");
         assert_eq!(
             radii(&split, &plain),
-            [corners(16.0, 0.0, 0.0, 0.0), corners(0.0, 0.0, 16.0, 16.0)],
+            [corners(16.0, 0.0, 0.0, 0.0), corners(0.0, 0.0, 8.0, 8.0)],
             "the chat keeps the left corner, the editor rounds the foot of its card"
         );
     }

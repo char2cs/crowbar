@@ -27,7 +27,7 @@ impl ShellView {
         let focus = Command::FocusPane { pane: chat.clone() };
         self.apply_guarded(vec![focus], cx);
         if action == IdeMenuAction::ReopenClosed {
-            return self.following_focus(cx, Self::reopen_closed_file);
+            return self.following_focus(cx, Self::reopen_closed_pane);
         }
         self.run_shell_command(action.command(), window, cx);
     }

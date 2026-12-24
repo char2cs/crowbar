@@ -16,6 +16,7 @@ use crate::shell::shell_state::ShellState;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::compose::assembly::part::built::Built;
 use crate::shell::shell_view::compose::assembly::space::measured::Measured;
+use crate::shell::shell_view::pips::WindowSpot;
 use crate::shell::window::frame::pixels;
 use crate::shell::window::notice::notice_key::NoticeKey;
 
@@ -61,6 +62,7 @@ impl ShellView {
             }),
             cx.observe_window_bounds(window, |this, window, cx| {
                 this.pane_area.viewport = window.viewport_size();
+                this.pane_area.spot = WindowSpot::of(window, cx);
                 this.forward_bindings(window, cx);
             }),
         ]

@@ -42,7 +42,7 @@ mod tests {
             layout.apply(command).unwrap();
         }
         let file = PaneSpec::editor("c1", "src/pricing.ts").unwrap();
-        for command in file.open_in_chat(&layout, &serials).unwrap() {
+        for command in file.open_beside_host(&layout, &serials).unwrap() {
             layout.apply(command).unwrap();
         }
         let editor = layout.tabs()[0].pane_ids()[1].clone();

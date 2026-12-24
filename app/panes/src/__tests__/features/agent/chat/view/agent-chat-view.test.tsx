@@ -26,7 +26,7 @@ import {
   openStashes,
   stashEntry,
   stashPicker,
-} from '@/__tests__/__fixtures__/chat/stash-picker'
+} from '@/__tests__/__fixtures__/composer/stash-picker'
 import {
   box,
   COMPOSER,

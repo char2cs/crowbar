@@ -410,6 +410,29 @@ describe('PaneClient', () => {
     expect(heard.mock.calls).toEqual([[{ wordWrap: true }]])
   })
 
+  it('commits a field that asks to be left when the shell is pressed outside the page', () => {
+    new PaneClient(pane.channel, 'core.chat')
+    const field = document.body.appendChild(document.createElement('input'))
+    const composer = document.body.appendChild(document.createElement('input'))
+    field.dataset.blurOnShellPress = ''
+    const left = vi.fn()
+    field.addEventListener('blur', left)
+    composer.addEventListener('blur', left)
+
+    composer.focus()
+    pane.deliver({ sdk: 1, kind: 'shell.pressed' })
+    expect(document.activeElement).toBe(composer)
+    expect(left).not.toHaveBeenCalled()
+
+    field.focus()
+    left.mockClear()
+    pane.deliver({ sdk: 1, kind: 'shell.pressed' })
+    expect(left).toHaveBeenCalledOnce()
+
+    field.remove()
+    composer.remove()
+  })
+
   it('hears the window’s chat zoom', () => {
     const client = new PaneClient(pane.channel, 'core.chat')
     const heard = vi.fn()

@@ -66,6 +66,11 @@ function settling(timer: ReturnType<typeof setTimeout>, pending: Pending): Pendi
 
 const encoder = new TextEncoder()
 
+function leaveFieldPressedOutside(): void {
+  const field = document.activeElement
+  if (field instanceof HTMLElement && field.dataset.blurOnShellPress !== undefined) field.blur()
+}
+
 const NO_PANEL_CONTEXT: PanelContext = Object.freeze({})
 
 const NO_SETTINGS: SettingValues = Object.freeze({})
@@ -415,6 +420,7 @@ export class PaneClient {
     if (frame.kind === 'protocol.error')
       console.error('crowbar: the shell refused a frame', frame.message)
     if (frame.kind === 'pane.save') this.saves.forEach((listener) => listener())
+    if (frame.kind === 'shell.pressed') leaveFieldPressedOutside()
     if (frame.kind === 'theme') this.themes.set(frame.tokens)
     if (frame.kind === 'breakpoints') this.breakpoints.set(frame.cleared)
     if (frame.kind === 'chat.zoom') this.chatZooms.set(frame.percent)

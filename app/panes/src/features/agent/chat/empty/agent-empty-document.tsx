@@ -9,10 +9,11 @@ import {
 import type { ReactNode, Ref, RefObject } from 'react'
 import { ComposerActionButton } from '@/features/agent/composer/field/composer-action-button'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
+import { keepCaretInView } from '@/features/agent/lib/keep-caret-in-view'
 import { IS_MOBILE } from '@/lib/shell/platform'
 
-const MOBILE_FIRST_LINE_OFFSET_PX = 68
-const DESKTOP_FIRST_LINE_OFFSET_PX = 88
+const FIRST_LINE_TOP_PX = IS_MOBILE ? 30 : 48
+const UNDER_HEADER_PX = IS_MOBILE ? 38 : 40
 const HANDLE_LEAD = 4
 
 interface AgentEmptyDocumentProps {
@@ -33,8 +34,7 @@ interface AgentEmptyDocumentProps {
 }
 
 function firstLineTop(headerClearancePx: number): number {
-  const offset = IS_MOBILE ? MOBILE_FIRST_LINE_OFFSET_PX : DESKTOP_FIRST_LINE_OFFSET_PX
-  return offset + headerClearancePx
+  return FIRST_LINE_TOP_PX + headerClearancePx + UNDER_HEADER_PX
 }
 
 function lastLineTop(doc: HTMLElement, headerClearancePx = 0): number {
@@ -63,9 +63,16 @@ function useHandlePlacement(docRef: RefObject<HTMLDivElement | null>, headerClea
   useLayoutEffect(place)
 
   const onSelectionChange = useEffectEvent(() => {
-    const anchor = document.getSelection()?.anchorNode ?? null
-    if (!anchor || !docRef.current?.contains(anchor)) return
+    const selection = document.getSelection()
+    const doc = docRef.current
+    const anchor = selection?.anchorNode
+    if (!anchor || !doc?.contains(anchor)) return
     place()
+    const scroller = doc.closest<HTMLElement>('.docwrap')
+    const handle = handleRef.current
+    const followsCaret = selection.isCollapsed && scroller && handle
+    if (!followsCaret) return
+    keepCaretInView(scroller, HANDLE_LEAD + handle.getBoundingClientRect().height)
   })
   useEffect(() => {
     document.addEventListener('selectionchange', onSelectionChange)

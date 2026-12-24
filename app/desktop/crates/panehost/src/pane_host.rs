@@ -456,6 +456,46 @@ mod tests {
         assert!(navigated);
     }
 
+    fn zooms(f: &Fixture) -> Vec<f64> {
+        let calls = f.mock.calls().into_iter();
+        let factors = calls.filter_map(|call| match call {
+            Call::Zoom { factor, .. } => Some(factor),
+            _ => None,
+        });
+        factors.collect()
+    }
+
+    fn store_zoom(
+        f: &mut Fixture,
+        percent: Option<f64>,
+    ) {
+        let values = SettingValues::default();
+        let values = match percent {
+            Some(percent) => values.with("browserZoom", serde_json::json!(percent)),
+            None => Ok(values),
+        };
+        f.host.set_settings(values.unwrap()).unwrap();
+    }
+
+    fn a_browser_pane_opens_at_the_page_zoom_setting() {
+        let cases = [(None, vec![]), (Some(150.0), vec![1.5])];
+        for (percent, expected) in cases {
+            let mut f = fixture();
+            f.host
+                .registry_mut()
+                .register(pane_type("core.browser", PaneLifecycle::Parkable))
+                .unwrap();
+            store_zoom(&mut f, percent);
+            f.sync(
+                &[browser_at("b1", "https://example.com/")],
+                &["b1"],
+                Some("b1"),
+            );
+            let zoomed = zooms(&f);
+            assert_eq!(zoomed, expected, "{percent:?}");
+        }
+    }
+
     const CASES: &[fn()] = &[
         a_visible_pane_gets_a_hidden_then_shown_web_view_at_its_entry_url,
         register_mounts_with_params_and_state_then_activates_the_focused_pane,
@@ -469,6 +509,7 @@ mod tests {
         send_to_a_pane_without_a_web_view_is_a_typed_error,
         a_browser_pane_gets_no_origin_so_the_relay_never_authorises_it,
         only_a_browser_pane_with_a_web_view_can_be_browsed,
+        a_browser_pane_opens_at_the_page_zoom_setting,
     ];
 
     #[test]

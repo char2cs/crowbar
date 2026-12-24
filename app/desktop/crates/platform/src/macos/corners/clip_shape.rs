@@ -1,9 +1,12 @@
 use objc2_core_foundation::{CFRetained, CGPoint, CGRect, CGSize};
 use objc2_core_graphics::CGMutablePath;
 
+use crate::macos::corners::continuous_corner::ContinuousCorner;
+
 pub(crate) const CORNERS: usize = 4;
 
 const HOLE_RADIUS: f64 = 8.0;
+const STEPS: u8 = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct ClipShape {
@@ -43,51 +46,61 @@ fn rect_of(frame: [f64; CORNERS]) -> CGRect {
     CGRect::new(CGPoint::new(x, y), CGSize::new(width, height))
 }
 
-#[expect(
-    unsafe_code,
-    reason = "CGPathMoveToPoint takes a nullable matrix pointer"
-)]
 fn rounded(
     path: &CGMutablePath,
     rect: CGRect,
     radii: [f64; CORNERS],
 ) {
-    let [top_left, top_right, bottom_right, bottom_left] = radii;
     let (x, y) = (rect.origin.x, rect.origin.y);
     let (right, bottom) = (x + rect.size.width, y + rect.size.height);
-    let at = CGPoint::new;
-    // SAFETY: a null matrix means no transform.
-    unsafe { CGMutablePath::move_to_point(Some(path), std::ptr::null(), x + top_left, y) };
-    arc(path, (at(right, y), at(right, bottom)), top_right);
-    arc(path, (at(right, bottom), at(x, bottom)), bottom_right);
-    arc(path, (at(x, bottom), at(x, y)), bottom_left);
-    arc(path, (at(x, y), at(right, y)), top_left);
+    let room = rect.size.width.min(rect.size.height) / 2.0;
+    let [top_left, top_right, bottom_right, bottom_left] =
+        radii.map(|radius| ContinuousCorner::new(radius, room));
+    let turns = || (0..=STEPS).map(|step| f64::from(step) / f64::from(STEPS));
+    let top_right = turns().rev().map(move |turn| {
+        let (side, end) = top_right.point(turn);
+        (right - side, y + end)
+    });
+    let bottom_right = turns().map(move |turn| {
+        let (side, end) = bottom_right.point(turn);
+        (right - side, bottom - end)
+    });
+    let bottom_left = turns().rev().map(move |turn| {
+        let (side, end) = bottom_left.point(turn);
+        (x + side, bottom - end)
+    });
+    let last = turns().map(move |turn| {
+        let (side, end) = top_left.point(turn);
+        (x + side, y + end)
+    });
+    let outline = top_right.chain(bottom_right).chain(bottom_left).chain(last);
+    move_to(path, (x + top_left.extent, y));
+    outline.for_each(|to| line_to(path, to));
     CGMutablePath::close_subpath(Some(path));
 }
 
 #[expect(
     unsafe_code,
-    reason = "CGPathAddArcToPoint takes a nullable matrix pointer"
+    reason = "CGPathMoveToPoint takes a nullable matrix pointer"
 )]
-fn arc(
+fn move_to(
     path: &CGMutablePath,
-    ends: (CGPoint, CGPoint),
-    radius: f64,
+    (x, y): (f64, f64),
 ) {
-    let (corner, next) = ends;
-    let none = std::ptr::null();
     // SAFETY: a null matrix means no transform.
-    unsafe {
-        CGMutablePath::add_arc_to_point(
-            Some(path),
-            none,
-            corner.x,
-            corner.y,
-            next.x,
-            next.y,
-            radius,
-        );
-    }
+    unsafe { CGMutablePath::move_to_point(Some(path), std::ptr::null(), x, y) };
+}
+
+#[expect(
+    unsafe_code,
+    reason = "CGPathAddLineToPoint takes a nullable matrix pointer"
+)]
+fn line_to(
+    path: &CGMutablePath,
+    (x, y): (f64, f64),
+) {
+    // SAFETY: a null matrix means no transform.
+    unsafe { CGMutablePath::add_line_to_point(Some(path), std::ptr::null(), x, y) };
 }
 
 #[cfg(test)]
@@ -128,5 +141,20 @@ mod tests {
         }
         assert!(shape.cuts(CGPoint::new(90.0, 5.0)), "the hole");
         assert!(!shape.cuts(CGPoint::new(90.0, 25.0)), "below it");
+    }
+
+    #[test]
+    fn a_corner_starts_to_turn_before_its_radius_and_is_as_deep_as_the_arc() {
+        let shape = ClipShape {
+            corners: [10.0, 10.0, 10.0, 10.0],
+            hole: None,
+        };
+        let path = shape.outline(CGSize::new(200.0, 100.0));
+        for point in [(12.0, 0.01), (188.0, 0.01), (188.0, 99.99), (12.0, 99.99)] {
+            assert!(!shows(&path, point), "already turning at {point:?}");
+        }
+        assert!(shows(&path, (16.0, 0.01)), "straight from there on");
+        assert!(shows(&path, (3.1, 3.1)), "inside on the diagonal");
+        assert!(!shows(&path, (2.8, 2.8)), "outside on the diagonal");
     }
 }

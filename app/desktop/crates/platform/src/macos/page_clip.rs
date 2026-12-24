@@ -14,9 +14,9 @@ pub(crate) mod picture;
 pub(crate) mod press;
 
 use crate::error::Error;
+use crate::macos::corners::CORNERS;
 use crate::macos::page_clip::picture::clip_state::ClipState;
 use crate::macos::window::appkit_parent::AppkitParent;
-use crate::macos::window::clip_shape::CORNERS;
 pub use press::drop_points::DropPoints;
 #[cfg(feature = "appkit-probe")]
 pub use press::drop_points::{file_drag_target, web_page};
