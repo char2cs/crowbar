@@ -37,9 +37,8 @@ impl EditorPanes {
             let took = self.follow_file(&pane, (&workspace, &path), cx);
             let command = took.then(|| repointed(layout, pane.clone(), path.clone()));
             let command = command.flatten();
-            if command.is_some() && !joins {
-                self.carry_document(&pane, &path, cx);
-            }
+            let carries = command.is_some() && !joins;
+            carries.then(|| self.carry_document(&pane, &path, cx));
             (pane, command)
         });
         let (taken, unwritten): (Vec<_>, Vec<_>) =
