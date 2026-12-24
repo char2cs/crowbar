@@ -1,0 +1,5 @@
+from: ../../../../internal/engine/agent/descriptor/descriptors/claude.yaml
+set:
+  display_name: Claude not installed
+  spawn.cmd: crowbar-flows-no-such-cli
+  runtime.spawn.cmd: crowbar-flows-no-such-cli
