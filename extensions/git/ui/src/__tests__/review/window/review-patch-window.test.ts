@@ -207,14 +207,14 @@ describe('ReviewPatchWindow', () => {
     patchWindow.runWindow()
     await vi.waitFor(() => expect(handle.updateItem).toHaveBeenCalledTimes(2))
     patchWindow.reset()
-    inputs.placeholders = new Map([['a.ts', placeholder(3)]])
+    inputs.placeholders = new Map([['a.ts', placeholder(7)]])
     patchMock.mockReturnValue(new Promise(() => {}))
     handle.updateItem.mockClear()
 
     patchWindow.retry('a.ts')
 
     expect(handle.updateItem.mock.calls[0][0]).toMatchObject({
-      fileDiff: { unifiedLineCount: 3 },
+      fileDiff: { unifiedLineCount: 7 },
     })
   })
 
