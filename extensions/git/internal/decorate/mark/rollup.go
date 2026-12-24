@@ -6,7 +6,7 @@ import (
 )
 
 func Of(entries []Entry) (marks map[string]mark) {
-	marks = map[string]mark{}
+	marks = make(map[string]mark, len(entries))
 	for _, entry := range entries {
 		if entry.Kind != KindIgnored {
 			marks[path.Clean(entry.Path)] = mark{kind: entry.Kind, conflicted: entry.Conflicted}
@@ -21,7 +21,7 @@ func Of(entries []Entry) (marks map[string]mark) {
 }
 
 func rollUp(marks map[string]mark) (rolled map[string]mark) {
-	rolled = map[string]mark{}
+	rolled = make(map[string]mark, len(marks))
 	for rel, own := range marks {
 		raise(rolled, rel, own)
 	}
