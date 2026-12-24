@@ -8,7 +8,7 @@ RUN mkdir /dist
 
 FROM web-${WEB} AS web
 
-FROM golang:1.26-bookworm AS git-extension
+FROM golang:1.26-trixie AS git-extension
 ARG WASM_TOOLS_VERSION=1.263.0
 ARG WKG_VERSION=0.16.3
 ARG WIT_BINDGEN_VERSION=0.53.1
