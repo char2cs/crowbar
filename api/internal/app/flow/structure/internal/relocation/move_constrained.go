@@ -59,7 +59,12 @@ func (m *treeMover) runThen(
 	if err != nil {
 		return fmt.Errorf("values: %w", err)
 	}
+	held, err := m.spaces.Get(ctx, req.Space)
+	if err != nil {
+		return fmt.Errorf("space %s: %w", req.Space, err)
+	}
 	call := rule.FolderCall(ctx, req.Space, stored)
+	call.SpaceRoot = held.Root
 	if _, err = m.actions.Action(ctx, owner, then.Then, event.UserOrigin(), call, string(values)); err != nil {
 		return refusal.MoveRefused{Extension: owner, Reason: problem.Of(err).Message}
 	}

@@ -136,6 +136,7 @@ func TestMoveFolder_SourceErrorsSurface(t *testing.T) {
 	}{
 		{"tree", func(w *moveWorld) { w.repo.err = errBoom }, "wt"},
 		{"constraints", func(w *moveWorld) { w.extensions.constraintErr = errBoom }, "wt"},
+		{"space", func(w *moveWorld) { w.spaces.err = errBoom }, "wt"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
