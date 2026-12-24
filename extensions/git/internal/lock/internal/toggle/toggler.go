@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 
+	folderowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
@@ -39,9 +41,10 @@ func (s toggler) switched(
 	if err != nil {
 		return err
 	}
-	target.Kind = scope.KindPlaceholder
-	if stored.Spec.Path != nil {
-		target.Kind = scope.KindWorktree
+	placed, _ := folderowner.ParsePlaced(call.FolderKey, record.PathText(stored.Spec.Path))
+	target.Kind = scope.Kind(placed.Kind)
+	if !listed {
+		target.Kind = scope.KindPlaceholder
 	}
 	err = change(target)
 	if listed {

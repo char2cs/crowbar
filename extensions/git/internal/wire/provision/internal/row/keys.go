@@ -9,6 +9,13 @@ type Keys interface {
 		owner lineage.Owner,
 		found bool,
 	)
+	Placed(
+		key string,
+		path *string,
+	) (
+		owner lineage.Owner,
+		found bool,
+	)
 	Worktree(
 		root string,
 		path string,

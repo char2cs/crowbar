@@ -22,7 +22,7 @@ func (s *Scope) Tool(
 	if err != nil {
 		return answer.ToolOutcome{}, err
 	}
-	scope, err := s.deps.Scopes.Scope(invoke.OwnerOf(call))
+	scope, err := s.deps.Scopes.Scope(call.SpaceID, invoke.OwnerOf(call))
 	if err != nil {
 		return answer.ToolOutcome{}, fmt.Errorf(scopeFailed, err)
 	}

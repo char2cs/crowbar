@@ -93,6 +93,18 @@ func TestRemoteBranchesRefusesRowsWithoutARepository(t *testing.T) {
 	}
 }
 
+func TestRemoteBranchesAnswersOnABranchRowThatGotItsOwnFolder(t *testing.T) {
+	w := newWorld()
+	w.place(feature, heldKey)
+	stored := w.folders[heldKey]
+	path := pathOf(feature)
+	stored.Spec.Path = &path
+	w.folders[heldKey] = stored
+	if _, err := w.service().RemoteBranches(call(heldKey), ""); err != nil {
+		t.Fatalf("remote branches: %v", err)
+	}
+}
+
 func TestRemoteBranchesReportsAFailingFolderList(t *testing.T) {
 	w := newWorld()
 	w.listErr = errBoom

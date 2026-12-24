@@ -180,7 +180,10 @@ type fakeScopes struct {
 	owner string
 }
 
-func (f *fakeScopes) Scope(owner string) (
+func (f *fakeScopes) Scope(
+	_ string,
+	owner string,
+) (
 	scope filescope.Scope,
 	err error,
 ) {

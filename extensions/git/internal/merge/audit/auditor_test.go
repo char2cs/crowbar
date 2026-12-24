@@ -1,9 +1,13 @@
 package audit_test
 
 import (
+	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
+
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/runner"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/mergedisk"
 	"github.com/char2cs/crowbar/extensions/git/tests/mergescript"
@@ -148,5 +152,26 @@ func TestWorkAtRiskFailsOutsideARepository(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("expected an error outside a repository")
+	}
+}
+
+var errUnreadable = errors.New("permission denied")
+
+type unreadableFiles struct{}
+
+func (unreadableFiles) Stat(string) (
+	entry port.Entry,
+	err error,
+) {
+	return port.Entry{}, errUnreadable
+}
+
+func TestWorkAtRiskFailsWhenTheCheckoutCannotBeRead(t *testing.T) {
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
+	dirtyChild(f)
+	auditor := audit.New(runner.New(f.Git(), unreadableFiles{}))
+	_, err := auditor.WorkAtRisk(audit.RiskRequest{Repo: f.Parent(), Worktree: f.Child(), Removal: audit.RemovalForced})
+	if !errors.Is(err, errUnreadable) {
+		t.Fatalf("err = %v, want %v", err, errUnreadable)
 	}
 }

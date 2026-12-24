@@ -74,7 +74,7 @@ func TestWorktreeServiceRunsOverRealRepository(t *testing.T) {
 	current := func() invocation.Call { return call }
 	path := filepath.Join(allocated, "feat.1")
 	owned := wire.NewOwnership(current, ownedBySpace{paths: map[string][]string{"s1": {path}}})
-	service := worktree.New(runner, log, wire.NewRoots(current, space), owned)
+	service := worktree.New(runner, log, wire.NewRoots(current, space), owned, fake.DiskPaths{})
 
 	if _, err := service.Create(repo.Dir(), path, "feat", checkout.Parent{Branch: "main"}); err != nil {
 		t.Fatalf("create: %v", err)

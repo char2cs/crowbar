@@ -62,6 +62,15 @@ func requireScheduled(
 
 const exhaustedNames = 20
 
+func TestBranchOutFromABranchRowThatGotItsOwnFolder(t *testing.T) {
+	r := newRig(t)
+	key, _ := r.placedBranch()
+	if _, err := r.service.BranchOut(r.callAt(key), `{"name":"fix-login"}`); err != nil {
+		t.Fatalf("BranchOut: %v", err)
+	}
+	r.requireQueued("fix-login")
+}
+
 func TestGeneratedNamesSkipTakenBranches(t *testing.T) {
 	r := newRig(t)
 	r.repo.Git("branch", "chat-aaaa1111")
@@ -120,6 +129,12 @@ func TestScheduleRefusals(t *testing.T) {
 		{
 			name:      "a branch with no worktree yet",
 			folderKey: func(r *rig) string { return r.repoKey() + branchMark + "feat" },
+			want:      notInRepository,
+		},
+		{
+			name:      "a branch whose path is empty",
+			folderKey: func(r *rig) string { return r.repoKey() + branchMark + "feat" },
+			setup:     (*rig).drawBranchWithEmptyPath,
 			want:      notInRepository,
 		},
 		{
@@ -321,6 +336,32 @@ func (r *rig) worktree() (
 		r.t.Fatalf("seed: %v", err)
 	}
 	return key, path
+}
+
+func (r *rig) placedBranch() (
+	key string,
+	path string,
+) {
+	r.t.Helper()
+	worktreeKey, path := r.worktree()
+	stored, _ := r.folder(worktreeKey)
+	if err := r.host.Folders.Remove(spaceID, worktreeKey); err != nil {
+		r.t.Fatalf("remove: %v", err)
+	}
+	stored.Spec.Key = r.repoKey() + branchMark + oldBranch
+	if _, err := r.host.Folders.Upsert(stored.Spec, nil); err != nil {
+		r.t.Fatalf("seed: %v", err)
+	}
+	return stored.Spec.Key, path
+}
+
+func (r *rig) drawBranchWithEmptyPath() {
+	r.t.Helper()
+	empty := ""
+	spec := fakefolder.Spec{SpaceID: spaceID, Key: r.repoKey() + branchMark + "feat", Path: &empty}
+	if _, err := r.host.Folders.Upsert(spec, nil); err != nil {
+		r.t.Fatalf("seed: %v", err)
+	}
 }
 
 func (r *rig) drawThreadAsFolder() {

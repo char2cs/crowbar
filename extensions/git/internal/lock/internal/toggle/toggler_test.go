@@ -76,10 +76,11 @@ func (tc targetCase) run(t *testing.T) {
 }
 
 func TestLockTargetsTheRowByItsPath(t *testing.T) {
-	path := "/work/wt"
+	path, empty := "/work/wt", ""
 	cases := []targetCase{
 		{name: "detached branch with a path", key: "repo:/r/branch:b", rows: rows{path: &path}, want: scope.KindWorktree},
 		{name: "branch without a path", key: "repo:/r/branch:b", want: scope.KindPlaceholder},
+		{name: "branch with an empty path", key: "repo:/r/branch:b", rows: rows{path: &empty}, want: scope.KindPlaceholder},
 		{name: "unlisted row", key: "repo:/r/wt:/gone", rows: rows{path: &path}, want: scope.KindPlaceholder},
 		{name: "repo home", key: "repo:/r", want: scope.KindRepo},
 		{name: "listing fault", key: "repo:/r/branch:b", rows: rows{failure: errListing}},

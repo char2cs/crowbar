@@ -187,7 +187,7 @@ func TestRefresherRunsDecorationsIgnoresAndLockInOrder(t *testing.T) {
 		Space:   spaceID,
 		Folder:  "f2",
 		Path:    treePath,
-		Place:   checkout.Place{Repo: "crowbar", RepoIcon: "icon-crowbar", Parent: "main", Branch: "feat"},
+		Place:   checkout.Place{Repo: "crowbar", RepoIcon: "icon-crowbar", Parent: "main", Base: "main", Branch: "feat"},
 		Added:   3,
 		Deleted: 1,
 		Entries: []mark.Entry{{Path: "a.go", Kind: mark.KindModified}, {Path: "b.go", Kind: mark.KindModified, Conflicted: true}},
@@ -297,9 +297,11 @@ func TestRefresherTreatsRepoAndPlaceholderParents(t *testing.T) {
 			ignores:  true,
 		},
 		{
-			name:   "placeholder is not synced for ignores",
-			stored: store.Entry{ID: "f3", Spec: record.Spec{Key: placeholderKey, Path: pointerTo(repoRoot)}},
-			listed: []spec.Folder{hostFolder("f3", placeholderKey, repoRoot, "dev")},
+			name:     "a branch row with a path is synced as a worktree",
+			stored:   store.Entry{ID: "f3", Spec: record.Spec{Key: placeholderKey, Path: pointerTo(treePath)}},
+			listed:   []spec.Folder{hostFolder("f3", placeholderKey, treePath, "dev")},
+			wantKind: listing.KindWorktree,
+			ignores:  true,
 		},
 	}
 	for _, tc := range cases {
@@ -357,6 +359,19 @@ func TestRefresherLocksABranchRowWithoutAWorktreeAndReadsNothing(t *testing.T) {
 	lockedOnly := run.locked == want && source.lists == 0
 	if !reflect.DeepEqual(run.calls, []string{"protect"}) || !lockedOnly {
 		t.Fatalf("calls = %v locked = %+v lists = %d", run.calls, run.locked, source.lists)
+	}
+}
+
+func TestRefresherReadsNothingFromAnUnfinishedRowWithoutAWorktree(t *testing.T) {
+	for _, phase := range []record.Phase{record.PhaseFailed, record.PhaseBusy} {
+		run := &recorder{}
+		stored := store.Entry{ID: "f2", Spec: record.Spec{Key: treeKey, Path: pointerTo(treePath), State: record.State{Phase: phase}}}
+		if err := run.refresher(&folders{}, nil).Refresh(spaceID, stored); err != nil {
+			t.Fatalf("refresh %s: %v", phase, err)
+		}
+		if !reflect.DeepEqual(run.calls, []string{"lock"}) {
+			t.Fatalf("%s: calls = %v", phase, run.calls)
+		}
 	}
 }
 

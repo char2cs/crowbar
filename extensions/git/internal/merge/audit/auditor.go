@@ -27,7 +27,10 @@ func (m auditor) WorkAtRisk(req RiskRequest) (
 	risk Risk,
 	err error,
 ) {
-	live := req.Worktree != "" && m.session.Exists(filepath.Join(req.Worktree, ".git"))
+	live, err := m.checkedOut(req.Worktree)
+	if err != nil {
+		return Risk{}, fmt.Errorf("work at risk: checkout: %w", err)
+	}
 	if live && req.Removal == RemovalForced {
 		risk.UncommittedFiles, err = m.uncommittedFiles(req.Worktree)
 		if err != nil {
@@ -49,6 +52,16 @@ func (m auditor) WorkAtRisk(req RiskRequest) (
 		return Risk{}, fmt.Errorf("work at risk: unmerged commits: %w", err)
 	}
 	return risk, nil
+}
+
+func (m auditor) checkedOut(worktree string) (
+	found bool,
+	err error,
+) {
+	if worktree == "" {
+		return false, nil
+	}
+	return m.session.Found(filepath.Join(worktree, ".git"))
 }
 
 func (m auditor) uncommittedFiles(dir string) (

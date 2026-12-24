@@ -61,6 +61,56 @@ func TestAddExistingTracksOriginWhenTheBranchIsThere(t *testing.T) {
 	requireEqual(t, r.config("branch.feat.remote"), "origin")
 }
 
+type existingCase struct {
+	name    string
+	prepare func(r *rig)
+	wantTip string
+}
+
+func (c existingCase) run(t *testing.T) {
+	r := newRigWithOrigin(t)
+	r.pushFeature()
+	c.prepare(r)
+	want := r.git("rev-parse", c.wantTip)
+	added, err := r.service.AddExisting(r.repo.Dir(), r.path("wt"), featBranch)
+	requireNoError(t, err)
+	requireEqual(t, added, checkout.Added{StartSha: want})
+	requireEqual(t, r.branchOf(r.path("wt")), featBranch)
+	requireEqual(t, r.git("rev-parse", featBranch), want)
+}
+
+func TestAddExistingNeverDropsCommitsOriginLacks(t *testing.T) {
+	cases := []existingCase{
+		{
+			name:    "a branch ahead of origin stays where it is",
+			prepare: func(r *rig) { r.commitOnFeature("unpushed") },
+			wantTip: "refs/heads/" + featBranch,
+		},
+		{
+			name: "a diverged branch stays where it is",
+			prepare: func(r *rig) {
+				r.git("branch", "--quiet", "-f", featBranch, mainBranch)
+				r.commitOnFeature("local only")
+			},
+			wantTip: "refs/heads/" + featBranch,
+		},
+		{
+			name:    "a branch behind origin moves forward",
+			prepare: func(r *rig) { r.git("branch", "--quiet", "-f", featBranch, mainBranch) },
+			wantTip: "refs/remotes/origin/" + featBranch,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func (r *rig) commitOnFeature(message string) {
+	r.git("checkout", "--quiet", featBranch)
+	r.commit(message)
+	r.git("checkout", "--quiet", mainBranch)
+}
+
 func TestAddExistingPrunesAGoneWorktreeHoldingTheBranch(t *testing.T) {
 	r := newRig(t)
 	r.git("worktree", "add", "--quiet", "-b", "dev", r.path("old"))
@@ -85,7 +135,7 @@ func TestAddExistingKeepsAnEmptyForkPointWhenTheTipIsUnreadable(t *testing.T) {
 		return okReply("")
 	}}
 	log := &recorder{}
-	added, err := worktree.New(runner, log, noRoots, fake.OwnedWorktrees()).AddExisting("/repo", "/wt", "dev")
+	added, err := worktree.New(runner, log, noRoots, fake.OwnedWorktrees(), fake.DiskPaths{}).AddExisting("/repo", "/wt", "dev")
 	requireNoError(t, err)
 	requireEqual(t, added, checkout.Added{})
 	requireEqual(t, log.mentions("the fork point stays empty"), true)
@@ -98,10 +148,10 @@ func (r *rig) localFeatureBranch(message string) {
 }
 
 type trackingCase struct {
-	name         string
-	prepare      func(r *rig)
-	wantCreated  bool
-	wantDiverged bool
+	name        string
+	prepare     func(r *rig)
+	wantTip     string
+	wantCreated bool
 }
 
 func (c trackingCase) run(t *testing.T) {
@@ -109,35 +159,65 @@ func (c trackingCase) run(t *testing.T) {
 	r.pushFeature()
 	r.git("branch", "--quiet", "-D", featBranch)
 	c.prepare(r)
-	originTip := r.git("rev-parse", "origin/"+featBranch)
-	added, err := r.service.AddTracking(r.repo.Dir(), r.path("wt"), featBranch)
+	want := r.git("rev-parse", c.wantTip)
+	added, err := c.add(r, r.path("wt"))
 	requireNoError(t, err)
-	requireEqual(t, added, checkout.Added{StartSha: originTip, CreatedBranch: c.wantCreated})
+	requireEqual(t, added, checkout.Added{StartSha: want, CreatedBranch: c.wantCreated})
 	requireEqual(t, r.branchOf(r.path("wt")), featBranch)
-	requireEqual(t, r.git("rev-parse", featBranch), originTip)
-	requireEqual(t, r.log.mentions("had diverged from origin"), c.wantDiverged)
+	requireEqual(t, r.git("rev-parse", featBranch), want)
+	requireEqual(t, r.config("branch."+featBranch+".remote"), "origin")
+	requireEqual(t, r.config("branch."+featBranch+".merge"), "refs/heads/"+featBranch)
 }
 
-func TestAddTrackingChecksTheBranchOutAtOriginsTip(t *testing.T) {
+func (c trackingCase) add(
+	r *rig,
+	path string,
+) (
+	added checkout.Added,
+	err error,
+) {
+	return r.service.AddTracking(r.repo.Dir(), path, featBranch)
+}
+
+func TestAddTrackingNeverDropsCommitsOriginLacks(t *testing.T) {
+	remote := "refs/remotes/origin/" + featBranch
+	local := "refs/heads/" + featBranch
 	cases := []trackingCase{
-		{name: "no local branch creates it", prepare: func(*rig) {}, wantCreated: true},
+		{name: "no local branch creates it", prepare: func(*rig) {}, wantTip: remote, wantCreated: true},
 		{
-			name: "a local branch behind origin is moved forward without a warning",
-			prepare: func(r *rig) {
-				r.git("branch", "--quiet", featBranch, mainBranch)
-			},
+			name:    "a local branch behind origin is moved forward",
+			prepare: func(r *rig) { r.git("branch", "--quiet", featBranch, mainBranch) },
+			wantTip: remote,
 		},
 		{
-			name: "a diverged local branch is reset to origin with a warning",
+			name: "a local branch ahead of origin stays where it is",
 			prepare: func(r *rig) {
-				r.localFeatureBranch("local only")
+				r.git("branch", "--quiet", featBranch, remote)
+				r.commitOnFeature("unpushed")
 			},
-			wantDiverged: true,
+			wantTip: local,
+		},
+		{
+			name:    "a diverged local branch stays where it is",
+			prepare: func(r *rig) { r.localFeatureBranch("local only") },
+			wantTip: local,
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
 	}
+}
+
+func TestCreateOnADivergedBranchOfOriginKeepsItsCommits(t *testing.T) {
+	r := newRigWithOrigin(t)
+	r.pushFeature()
+	r.git("branch", "--quiet", "-D", featBranch)
+	r.localFeatureBranch("local only")
+	want := r.git("rev-parse", featBranch)
+	added, err := r.service.Create(r.repo.Dir(), r.path("wt"), featBranch, checkout.Parent{Branch: mainBranch})
+	requireNoError(t, err)
+	requireEqual(t, added, checkout.Added{StartSha: want})
+	requireEqual(t, r.git("-C", r.path("wt"), "rev-parse", "HEAD"), want)
 }
 
 func TestAddTrackingGivesTheBranchDevelopsUpstreamConfig(t *testing.T) {
@@ -170,7 +250,7 @@ func (c fetchFailureCase) run(t *testing.T) {
 		return okReply("")
 	}}
 	log := &recorder{}
-	_, err := worktree.New(runner, log, noRoots, fake.OwnedWorktrees()).AddTracking("/repo", "/wt", featBranch)
+	_, err := worktree.New(runner, log, noRoots, fake.OwnedWorktrees(), fake.DiskPaths{}).AddTracking("/repo", "/wt", featBranch)
 	requireEqual(t, err != nil, c.wantError)
 	requireEqual(t, log.mentions("could not fetch origin branch"), c.wantWarn)
 	if c.wantError {
@@ -286,6 +366,42 @@ func TestCreateReportsAFailingRemoteLookup(t *testing.T) {
 	runner := &scriptedRunner{reply: func(port.Request) port.Result {
 		return failReply("fatal: broken")
 	}}
-	_, err := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees()).Create("/repo", "/wt", "x", checkout.Parent{Branch: "main"})
+	_, err := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees(), fake.DiskPaths{}).Create("/repo", "/wt", "x", checkout.Parent{Branch: "main"})
 	requireErrorContains(t, err, "worktree: create:")
+}
+
+func TestAddTrackingSaysWhenItCannotCompareTheBranchWithOrigin(t *testing.T) {
+	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
+		switch req.Args[0] {
+		case "rev-list":
+			return failReply("fatal: bad revision")
+		case "rev-parse":
+			return okReply("abc123\n")
+		}
+		return okReply("")
+	}}
+	log := &recorder{}
+	added, err := worktree.New(runner, log, noRoots, fake.OwnedWorktrees(), fake.DiskPaths{}).AddTracking("/repo", "/wt", featBranch)
+	requireNoError(t, err)
+	requireEqual(t, added, checkout.Added{StartSha: "abc123"})
+	requireEqual(t, log.mentions("could not compare feat with origin; keeping it"), true)
+}
+
+func TestAddTrackingReportsAKeptBranchThatIsAlsoBehindOrigin(t *testing.T) {
+	r := newRigWithOrigin(t)
+	r.pushFeature()
+	r.git("branch", "--quiet", "-f", featBranch, mainBranch)
+	r.commitOnFeature("local only")
+	_, err := r.service.AddTracking(r.repo.Dir(), r.path("wt"), featBranch)
+	requireNoError(t, err)
+	requireEqual(t, r.log.messages, []string{"worktree: keeping feat as it is: 1 commit(s) origin lacks, 1 commit(s) of origin it lacks"})
+}
+
+func TestAddTrackingKeepsABranchThatIsOnlyAheadQuietly(t *testing.T) {
+	r := newRigWithOrigin(t)
+	r.pushFeature()
+	r.commitOnFeature("unpushed")
+	_, err := r.service.AddTracking(r.repo.Dir(), r.path("wt"), featBranch)
+	requireNoError(t, err)
+	requireEqual(t, r.log.messages, []string(nil))
 }

@@ -21,23 +21,35 @@ func (l Lookup) BranchOf(
 	branch string,
 	err error,
 ) {
+	found, err := l.CheckoutOf(owner, path, listed)
+	return found.Branch, err
+}
+
+func (l Lookup) CheckoutOf(
+	owner domainowner.Owner,
+	path string,
+	listed map[string][]checkout.Entry,
+) (
+	found checkout.Entry,
+	err error,
+) {
 	if owner.Kind == domainowner.KindPlaceholder {
-		return owner.Branch, nil
+		return checkout.Entry{Branch: owner.Branch}, nil
 	}
 	if path == "" {
-		return "", nil
+		return checkout.Entry{}, nil
 	}
 	entries, known := listed[owner.Root]
 	if !known {
 		entries, err = l.Lister.List(owner.Root)
 		if err != nil {
-			return "", fmt.Errorf("schedule: list worktrees of %s: %w", owner.Root, err)
+			return checkout.Entry{}, fmt.Errorf("schedule: list worktrees of %s: %w", owner.Root, err)
 		}
 		listed[owner.Root] = entries
 	}
 	at := slices.IndexFunc(entries, func(candidate checkout.Entry) bool { return candidate.Path == path })
 	if at < 0 {
-		return "", nil
+		return checkout.Entry{}, nil
 	}
-	return entries[at].Branch, nil
+	return entries[at], nil
 }

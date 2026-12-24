@@ -120,7 +120,7 @@ func newRig(t *testing.T) (r *rig) {
 		Folders:    hostFolders{host: h},
 		Allocator:  hostFolders{host: h},
 		Git:        git,
-		Worktrees:  worktree.New(worktreeRunner{git: git}, r.Log, func() []string { return []string{filepath.Dir(t.TempDir())} }, fake.OwnedWorktrees()),
+		Worktrees:  worktree.New(worktreeRunner{git: git}, r.Log, func() []string { return []string{filepath.Dir(t.TempDir())} }, fake.OwnedWorktrees(), fake.DiskPaths{}),
 		Operations: hostOperations{host: h},
 		Names:      names{Name: "aaaa1111"},
 		Locks:      r.Locks,

@@ -18,6 +18,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
+	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
 	"github.com/char2cs/crowbar/extensions/git/internal/tool"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/tool"
@@ -156,6 +157,15 @@ func (f *fixedRefs) Base(invoked invocation.Call) (
 	return baseCommit, f.err
 }
 
+type noFolders struct{}
+
+func (noFolders) List(string) (
+	folders []spec.Folder,
+	err error,
+) {
+	return nil, nil
+}
+
 type namedBranch struct{}
 
 func (namedBranch) BranchOut(
@@ -206,6 +216,7 @@ func newRig(t *testing.T) (built *rig) {
 		Refs:     built.refs,
 		Pending:  waits,
 		Branch:   namedBranch{},
+		Folders:  noFolders{},
 	})
 	built.router = guest.NewRouter(guest.Routes{Tools: tool.New(deps).Tools()})
 	return built

@@ -2,6 +2,7 @@ package row
 
 import (
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
+	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
 	lineage "github.com/char2cs/crowbar/extensions/git/internal/provision/lineage"
 )
 
@@ -21,6 +22,17 @@ func (k keyed) Parse(key string) (
 	return k.parse(key)
 }
 
+func (k keyed) Placed(
+	key string,
+	path *string,
+) (
+	owner lineage.Owner,
+	found bool,
+) {
+	parsed, found := domainowner.ParsePlaced(key, record.PathText(path))
+	return lineageOf(parsed), found
+}
+
 func (k keyed) Worktree(
 	root string,
 	path string,
@@ -36,10 +48,14 @@ func ownerOf(key string) (
 	if !found {
 		return lineage.Owner{}, false
 	}
+	return lineageOf(parsed), true
+}
+
+func lineageOf(parsed domainowner.Owner) lineage.Owner {
 	return lineage.Owner{
 		Kind:   lineage.Kind(parsed.Kind),
 		Root:   parsed.Root,
 		Path:   parsed.Path,
 		Branch: parsed.Branch,
-	}, true
+	}
 }

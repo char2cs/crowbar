@@ -2,6 +2,7 @@ package problem
 
 import (
 	"errors"
+	"io/fs"
 )
 
 const WorkAtRiskReason = "work-at-risk"
@@ -37,6 +38,13 @@ func WorkAtRisk(counts string) Error {
 		return Refused(WorkAtRiskReason)
 	}
 	return Refused(WorkAtRiskReason + " " + counts)
+}
+
+func IsMissing(err error) bool {
+	if errors.Is(err, fs.ErrNotExist) {
+		return true
+	}
+	return AsError(err).Kind == KindNotFound
 }
 
 func AsError(err error) Error {

@@ -48,6 +48,20 @@ func TestSlotOffering(t *testing.T) {
 	}
 }
 
+func TestSlotOffersThreadsOnABranchRowThatGotItsOwnFolder(t *testing.T) {
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	key, _ := r.PlacedBranch()
+	call := r.Call()
+	call.FolderKey = key
+	items, err := r.Slot(call)
+	if err != nil {
+		t.Fatalf("slot: %v", err)
+	}
+	assertion.RequireEqual(t, len(items), 1)
+	label := items[0].Footer.Fields[0].Kind.Options.Fixed[0].Label
+	assertion.RequireEqual(t, label, provisionrig.FeatBranch+" · this worktree")
+}
+
 func TestSlotDetachedRowShowsNoBranch(t *testing.T) {
 	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
 	r.Repo.Git("checkout", "--quiet", "--detach")

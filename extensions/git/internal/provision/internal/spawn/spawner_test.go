@@ -18,6 +18,21 @@ func TestNewThreadNeedsPendingThread(t *testing.T) {
 	assertion.RequireEqual(t, len(r.Host.Folders.Allocations()), 0)
 }
 
+func TestNewThreadBranchesOffABranchRowThatGotItsOwnFolder(t *testing.T) {
+	r := provisionrig.NewRig(t, fake.NewRepo(t), t.TempDir())
+	key, path := r.PlacedBranch()
+	r.Repo.Git("-C", path, "commit", "--quiet", "--allow-empty", "-m", "only on the branch")
+	call := r.Call()
+	call.FolderKey = key
+	result, err := newThread(r, call, `{"where":"new-branch","name":"child"}`)
+	if err != nil {
+		t.Fatalf("new thread: %v", err)
+	}
+	folder := r.Folder(provisionrig.FolderOf(t, result))
+	assertion.RequireEqual(t, *folder.Spec.Parent, key)
+	assertion.RequireEqual(t, r.Repo.Git("rev-parse", "child"), r.Repo.Git("rev-parse", provisionrig.FeatBranch))
+}
+
 type newThreadOnANewBranchCreatesAReadyWorktreeCase struct {
 	name       string
 	values     string

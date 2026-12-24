@@ -22,6 +22,7 @@ type Service struct {
 	logger port.Logger
 	roots  port.Roots
 	owned  Ownership
+	paths  port.Paths
 }
 
 func New(
@@ -29,8 +30,9 @@ func New(
 	logger port.Logger,
 	roots port.Roots,
 	owned Ownership,
+	paths port.Paths,
 ) *Service {
-	return &Service{runner: runner, logger: logger, roots: roots, owned: owned}
+	return &Service{runner: runner, logger: logger, roots: roots, owned: owned, paths: paths}
 }
 
 func (s *Service) run(

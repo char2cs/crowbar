@@ -141,7 +141,7 @@ func newRig(t *testing.T) (r *rig) {
 	service := decorate.New(decorate.Deps{Decorations: hostScreen{host: h}, Settings: setting.NewSettings(), Marked: r.marked})
 	r.ports = wire.Ports{
 		Folders:     hostFolders{host: h},
-		Lister:      worktree.New(worktreeRunner{git: git}, r.log, func() []string { return nil }, fake.OwnedWorktrees()),
+		Lister:      worktree.New(worktreeRunner{git: git}, r.log, func() []string { return nil }, fake.OwnedWorktrees(), fake.DiskPaths{}),
 		Threads:     hostThreads{host: h},
 		Forge:       r.forge,
 		Runner:      cliRunner{git: git},

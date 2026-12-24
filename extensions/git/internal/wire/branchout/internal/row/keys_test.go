@@ -29,3 +29,11 @@ func TestKeysParseAndBuildOwnerKeys(t *testing.T) {
 	}
 	requireEqual(t, keys.Worktree("/r", "/w"), domainownerx.WorktreeKey("/r", "/w"))
 }
+
+func TestKeysPlacedCountsABranchRowWithAPathAsAWorktree(t *testing.T) {
+	path := "/w"
+	got, _ := row.OwnerKeys().Placed(domainownerx.BranchKey("/r", "main"), &path)
+	requireEqual(t, got, domainowner.Owner{Kind: domainowner.KindWorktree, Root: "/r", Path: path})
+	got, _ = row.OwnerKeys().Placed(domainownerx.BranchKey("/r", "main"), nil)
+	requireEqual(t, got.Kind, domainowner.KindPlaceholder)
+}

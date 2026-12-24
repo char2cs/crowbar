@@ -1,8 +1,6 @@
 package file
 
 import (
-	"errors"
-
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/repo"
 )
@@ -23,8 +21,7 @@ func (p Paths) Exists(path string) (
 	if err == nil {
 		return true, nil
 	}
-	var failure problem.Error
-	if errors.As(err, &failure) && failure.Kind == problem.KindNotFound {
+	if problem.IsMissing(err) {
 		return false, nil
 	}
 	return false, repo.Denial(err, repo.OpFs)

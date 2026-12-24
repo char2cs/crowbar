@@ -321,9 +321,12 @@ func (s *reconciliation) members(space string) (
 		return nil, fmt.Errorf("folder: list: %w", err)
 	}
 	for _, folder := range listed {
-		owner, found := folderowner.ParseKey(folder.Spec.Key)
+		member := folderowner.Member{Entry: folder}
+		path, _ := pathOf(member)
+		owner, found := folderowner.ParsePlaced(folder.Spec.Key, path)
 		if found {
-			members = append(members, folderowner.Member{Entry: folder, Owner: owner})
+			member.Owner = owner
+			members = append(members, member)
 		}
 	}
 	return members, nil
