@@ -94,3 +94,13 @@ when:
 then:
   - shell: {id: "pane-kind:p2", text: ext.git.review, deadline: 10s}
   - shell: {id: "pane-kind:p3", present: false, deadline: 10s}
+  - get:
+      action: git.action
+      args:
+        actionId: git.diff
+        origin: user
+        spaceId: "${appSpace}"
+        folderId: "${worktreeFolder}"
+        threadId: 7a130000-0000-4000-8000-002300000002
+        values: {view: sides, path: beta.txt}
+      expect: {status: 200}
