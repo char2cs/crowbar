@@ -8,6 +8,7 @@ import (
 	gormdb "gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/sqlite"
 )
 
@@ -79,4 +80,36 @@ func readRows[T any](
 		return nil, fmt.Errorf("migration: read %s: %w", what, err)
 	}
 	return rows, nil
+}
+
+const foldersTable = "folders"
+
+func (r *records) OlderFolders(
+	ctx context.Context,
+) (
+	folders []tree.Folder,
+	err error,
+) {
+	present, err := sqlite.HasTable(ctx, r.view, foldersTable)
+	if err != nil || !present {
+		return nil, err
+	}
+	var rows []struct {
+		ID     string
+		Name   string
+		RepoID string
+		HomeID string
+	}
+	home := "''"
+	if r.view.Migrator().HasColumn(foldersTable, "home_id") {
+		home = "home_id"
+	}
+	err = r.view.WithContext(ctx).Raw("SELECT id, name, repo_id, " + home + " AS home_id FROM folders ORDER BY id").Scan(&rows).Error
+	if err != nil {
+		return nil, fmt.Errorf("migration: read folders: %w", err)
+	}
+	for _, row := range rows {
+		folders = append(folders, tree.Folder{ID: row.ID, Name: row.Name, RepositoryID: row.RepoID, HomeID: row.HomeID})
+	}
+	return folders, nil
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -24,6 +25,7 @@ const (
 	WorkspaceDBFile = "workspace.db"
 	chatEventsFile  = "agent_chat.db"
 	treeEventsFile  = "tree.db"
+	nodeEventsFile  = "node.db"
 )
 
 type space struct {
@@ -75,8 +77,12 @@ func readLegacySnapshot(
 			filepath.Join(h.Events(), chatEventsFile),
 			filepath.Join(h.Events(), treeEventsFile),
 		)
-		read, err := readHome(ctx, newRecords(view, workspaces), events)
+		records := newRecords(view, workspaces)
+		read, err := readHome(ctx, records, events)
 		if err != nil {
+			return snapshot.Snapshot{}, err
+		}
+		if err = readOlderPlacements(ctx, h, records, &read); err != nil {
 			return snapshot.Snapshot{}, err
 		}
 		if len(read.UnreadChats) > 0 {
@@ -243,4 +249,43 @@ func repoRows(
 		}
 	}
 	return rows
+}
+
+func readOlderPlacements(
+	ctx context.Context,
+	h home.Home,
+	folders interface {
+		OlderFolders(ctx context.Context) ([]tree.Folder, error)
+	},
+	facts *snapshot.Home,
+) (
+	err error,
+) {
+	_, err = os.Stat(filepath.Join(h.Events(), treeEventsFile))
+	if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if facts.Nodes, err = placementlog.ReadNodes(ctx, filepath.Join(h.Events(), nodeEventsFile)); err != nil {
+		return fmt.Errorf("migration: legacy nodes: %w", err)
+	}
+	if facts.Folders, err = folders.OlderFolders(ctx); err != nil {
+		return fmt.Errorf("migration: legacy folders: %w", err)
+	}
+	placeChatsByNodes(facts)
+	return nil
+}
+
+func placeChatsByNodes(
+	facts *snapshot.Home,
+) {
+	nodes := map[string]tree.Node{}
+	for _, n := range facts.Nodes {
+		nodes[n.ID] = n
+	}
+	for i := range facts.Chats {
+		n, placed := nodes[facts.Chats[i].ID]
+		if placed && n.Kind == tree.KindChat {
+			facts.Chats[i].Placement = tree.Placement{ParentID: n.ParentID, Order: n.Order}
+		}
+	}
 }

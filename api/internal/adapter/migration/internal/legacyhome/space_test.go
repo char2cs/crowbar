@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -257,4 +258,32 @@ func TestKeepUnread_KeepsAChatWhoseHistoryDoesNotReplayButHasARecord(t *testing.
 
 	assert.Equal(t, []string{"unknown"}, facts.UnreadChats)
 	assert.Equal(t, []tree.Chat{{ID: "recorded", Workspace: "main", Placement: tree.Placement{ParentID: "f1", Order: 3}}}, facts.Chats)
+}
+
+func TestLegacySpaceSource_ReadsTheNodesAndFoldersOfAHomeOlderThanTheTree(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	execViewDB(t, h, projectsDDL+";CREATE TABLE folders (id TEXT, name TEXT, repo_id TEXT);INSERT INTO folders VALUES ('f1','Ideas','')")
+	writeEvent(t, filepath.Join(h.Events(), "node.db"), "c1",
+		`{"version":1,"schema_version":1,"patches":[{"op":"replace","path":"/id","value":"c1"},{"op":"replace","path":"/kind","value":"chat"},{"op":"add","path":"/parentId","value":"f1"},{"op":"replace","path":"/order","value":2}]}`)
+
+	snap, err := NewSpace().Snapshot(t.Context(), h)
+
+	require.NoError(t, err)
+	assert.Equal(t, []tree.Node{{ID: "c1", Kind: tree.KindChat, ParentID: "f1", Order: 2}}, snap.Home.Nodes)
+	assert.Equal(t, []tree.Folder{{ID: "f1", Name: "Ideas"}}, snap.Home.Folders)
+}
+
+func writeEvent(
+	t *testing.T,
+	path string,
+	aggregate string,
+	event string,
+) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), location.StoreDirMode))
+	db, err := sqlite.OpenDB(path)
+	require.NoError(t, err)
+	require.NoError(t, db.Exec("CREATE TABLE events (aggregate_id text, version integer, data blob NOT NULL, PRIMARY KEY (aggregate_id, version))").Error)
+	require.NoError(t, db.Exec("INSERT INTO events VALUES (?, 1, ?)", "events:"+aggregate, []byte(event)).Error)
+	require.NoError(t, location.Close(db))
 }

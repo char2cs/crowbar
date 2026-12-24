@@ -195,3 +195,29 @@ func compareFolders(
 ) int {
 	return cmp.Compare(a.ID, b.ID)
 }
+
+func ReadNodes(
+	ctx context.Context,
+	path string,
+) (
+	nodes []tree.Node,
+	err error,
+) {
+	err = Log[tree.Node]{Path: path}.Replay(ctx, func(
+		ctx context.Context,
+		id string,
+		ax asynx.Asynx[tree.Node],
+	) error {
+		n, getErr := ax.Get(ctx, id)
+		if errors.Is(getErr, asynxModels.ErrNotFound) {
+			return nil
+		}
+		if getErr != nil {
+			return fmt.Errorf("migration: node %s: %w", id, getErr)
+		}
+		nodes = append(nodes, n)
+		return nil
+	})
+	slices.SortFunc(nodes, compareNodes)
+	return nodes, err
+}

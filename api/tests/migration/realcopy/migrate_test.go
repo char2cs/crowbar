@@ -19,7 +19,7 @@ func TestRealCopy_MigrateKeepsEveryThreadAndNeverWritesTheSource(t *testing.T) {
 	reported, err := copied.Migrate(t)
 	require.NoError(t, err)
 	require.Equal(t, int64(counts.Threads), reported.Threads)
-	require.Equal(t, counts.Skipped, len(skippedThreads(t, copied)))
+	require.Len(t, skippedThreads(t, copied), counts.Skipped)
 	after, err := realcopy.Checksums(source)
 	require.NoError(t, err)
 	require.Equal(t, before, after)
