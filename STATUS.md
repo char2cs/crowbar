@@ -1,5 +1,5 @@
-WORKING final gates on 873d3ab6e (all fixes pushed)
-2026-12-24 21:38 UTC
+QUESTION review of 873d3ab6e found two risks (below): take the fix for the first after 21:45, and may macOS keep opening new windows? Final gates on 873d3ab6e still running.
+2026-12-24 21:41 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -29,3 +29,8 @@ Linux follows pushState through WebKitGTK's uri notification. macOS needs a key-
 
 ## To look at on a Mac
 Fault 1 and 4 (shared code), 3 new-window links (address bar after pushState is unchanged there), 6 at size 24. No macOS type check was run.
+
+## Review findings on 873d3ab6e (not fixed)
+1. Fault 1, introduced by this unit: the draft id is now per place. If a first send is still creating or uploading and New thread is opened in the same place and typed into, the hand-over of the first (draft-thread.ts, typedSince and the clear after it) appends the new text to the first thread and clears it from storage. Proposed fix: move the draft's text to the new chat at showSentThread and drop typedSince; about 30 lines plus tests.
+2. New windows are not limited by user gesture in our code. WebKitGTK blocks window.open without a click; WKWebView on macOS allows it by default (Apple's documented default, not verified), so a page there could open tabs on its own. Inside one click a page can open many on both. Choice: keep, or register the handler on Linux only.
+Also: pop-out windows and the files panel do not follow UI Font Size (other units' files); macOS pushState as noted above.
