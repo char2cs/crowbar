@@ -1,5 +1,5 @@
 WORKING seeing faults 1, 3, 4, 5 in the real app; fault 6 to be verified next (ddd16f475 pushed)
-2026-12-24 21:27 UTC
+2026-12-24 21:36 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
