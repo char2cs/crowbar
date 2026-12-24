@@ -1,5 +1,5 @@
-WORKING freeze checks on cd453591b1: GitHub-run checks pass so far; outside CI: golangci-lint 1 unused field (extensions/git host/folder/port_test.go:335), app/mobile clippy 1 error (src/app.rs:19); extkit running
-2026-12-24T23:04Z
+FINISHED cd453591b1 freeze checks: every GitHub-run check passes; outside CI two small findings (see table below)
+2026-12-24T23:09Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
@@ -33,3 +33,20 @@ Lead note 22:24 (extkit), fix e9b2096a2:
 - make -C extensions/git extkit: failed with the same 14 cases before, passes after (run on 4b9f64288 plus the seed line; join merged once more afterwards).
 - Read, not run: a thread outside every folder the git extension owns would give an empty owner and the same error. I expect no diff to comment on there, but I have not tried it.
 - OffOn and KillWrite are skipped because extkit would have to reinstall git, which is bundled. KillWrite: the flows-killwrite job builds the engine with gitBundle and runs a branch-out script, with a sample package as the installed subject, so it is not the same check. OffOn: the ext-off variant flows and the storm suite disable the bundled git; I found no job doing extkit's off-then-on check on it.
+
+Freeze checks on a fresh checkout of cd453591b1:
+
+| check | result |
+|---|---|
+| extensions/git make verify (incl. go test -race and tinygo wasm tests) | pass |
+| extensions/git make build | pass |
+| extensions/git go test -race ./... | pass |
+| extensions/git make extkit | pass (OffOn, KillWrite skipped: bundled) |
+| extensions/git golangci-lint (not run by CI) | FAIL: internal/host/folder/port_test.go:335 field failure unused; not a P1 file |
+| git UI build, typecheck, lint, knip, test (843) | pass |
+| git UI prettier --check . | flags only the built dist/; CI's bun run lint checks sources and passes |
+| phone crate cargo test (92 passed, 23 ignored), fmt, check --lib, plugin clippy, icon check | pass |
+| phone crate make lint, crate-wide clippy (not run by CI) | FAIL: src/app.rs:19 disallowed std::process::exit from generate_context; app/mobile unchanged by P1 |
+| phone web pages, frontend-checks: prettier, eslint, baselines, knip, tsc, build, budget 567755/570000, react-doctor | pass |
+
+No Linux job builds the phone crate (ios-checks is macOS), so the crate was checked with its Makefile targets. Panes coverage is unit WB's.
