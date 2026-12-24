@@ -1,5 +1,5 @@
-FINISHED bb5b3bfab (UF-WRK-09 now covers thread terminals across an engine kill)
-2026-12-24T23:39Z
+WORKING save the terminal row before its reaper can run (note 23:43)
+2026-12-24T23:46Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
