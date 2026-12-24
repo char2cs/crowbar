@@ -7,11 +7,6 @@ import { useCommitDraft } from '@/changes/commit/use-commit-draft'
 import { useMergeRun } from '@/changes/merge/use-merge-run'
 import { useStrategyChoice } from '@/changes/merge/strategy/use-strategy-choice'
 
-async function mergeNotingConflicts(folderId: string, onConflicts: () => void): Promise<void> {
-  const outcome = await mergeIntoParent(folderId)
-  if (outcome.conflictsPending) onConflicts()
-}
-
 export function useMergeCard(input: MergeCardInput): MergeCardState {
   const { folderId, refresh } = input
   const draft = useCommitDraft(input.box.uncommitted)
@@ -34,8 +29,7 @@ export function useMergeCard(input: MergeCardInput): MergeCardState {
   }
 
   const merge = () => {
-    mergeRun.clearConflicts()
-    void mergeRun.run('merging', mergeNotingConflicts(folderId, mergeRun.noteConflicts))
+    void mergeRun.run('merging', mergeIntoParent(folderId))
   }
 
   return {

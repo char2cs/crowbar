@@ -30,6 +30,22 @@ func (r *Reader) MergeBase(
 	return strings.TrimSpace(out.Stdout), nil
 }
 
+const conflictExit = 1
+
+func (r *Reader) Conflicts(
+	dir string,
+	base string,
+) (
+	clashes bool,
+	err error,
+) {
+	out, err := r.git.Run(dir, mergeTreeOp, writeTreeFlag, base, "HEAD")
+	if err != nil {
+		return false, fmt.Errorf("status: merge against %s: %w", base, err)
+	}
+	return out.ExitCode == conflictExit && out.Stdout != "", nil
+}
+
 const revParseOp = "rev-parse"
 
 var ErrRevisionNotFound = errors.New("revision not found")

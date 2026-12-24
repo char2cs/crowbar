@@ -207,3 +207,46 @@ func TestForkPointPropagatesSpawnFailures(t *testing.T) {
 }
 
 const revListHeadKey = "rev-list --count HEAD"
+
+type conflictCase struct {
+	name       string
+	parentFile string
+	base       string
+	want       bool
+}
+
+func (tc conflictCase) run(t *testing.T) {
+	repo := fake.NewRepo(t)
+	repo.Git("switch", "--quiet", "-c", "feature")
+	commitFile(repo, "one")
+	repo.Git("switch", "--quiet", "main")
+	repo.Write(tc.parentFile, "parent\n")
+	repo.Git("add", tc.parentFile)
+	repo.Git("commit", "--quiet", "-m", "parent")
+	repo.Git("switch", "--quiet", "feature")
+
+	got, err := status.New(status.NewExecGit(repo)).Conflicts(repo.Dir(), tc.base)
+
+	if err != nil || got != tc.want {
+		t.Fatalf("conflicts = %v, %v; want %v", got, err, tc.want)
+	}
+}
+
+func TestConflictsSaysWhetherTheBranchesMergeCleanly(t *testing.T) {
+	cases := []conflictCase{
+		{name: "both wrote the same file", parentFile: "one", base: "main", want: true},
+		{name: "work in separate files", parentFile: "other", base: "main"},
+		{name: "a parent git cannot read", parentFile: "one", base: "missing"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestConflictsPropagatesSpawnFailures(t *testing.T) {
+	failure := errors.New("spawn failed")
+	_, err := status.New(status.NewFailingGit(failure)).Conflicts("/repo", "main")
+	if !errors.Is(err, failure) {
+		t.Fatalf("err = %v", err)
+	}
+}

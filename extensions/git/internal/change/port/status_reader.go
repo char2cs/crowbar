@@ -12,6 +12,13 @@ type StatusReader interface {
 		snap porcelain.Snapshot,
 		err error,
 	)
+	Conflicts(
+		dir string,
+		base string,
+	) (
+		clashes bool,
+		err error,
+	)
 	ForkPoint(
 		dir string,
 		base string,
