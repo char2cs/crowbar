@@ -33,7 +33,7 @@ import {
   useDraftPickStore,
   type DraftPick,
 } from '@/features/agent/composer/draft/persist/draft-pick'
-import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
+import { report, UNREACHED } from '@/lib/errors/report'
 import { formatChord } from '@/features/keymaps/lib/chord'
 import { SEND_DOCUMENT_CHORD } from '@/features/agent/chat/keyboard/send-key'
 import { ChatMarkdownEditor } from '@/features/agent/composer/plate/editor/chat-markdown-editor'
@@ -111,18 +111,12 @@ function useDraftAttachments(
 
 function useDraftPromotion(
   { paneId, chatId }: Pick<DraftChatPaneProps, 'paneId' | 'chatId'>,
-  editorRef: EditorRef,
   pick: DraftPick,
 ) {
   const sending = useDraftSendingStore((s) => s[chatId]) ?? false
   const [error, setError] = useState('')
   const attachments = useDraftAttachments({ chatId, sending }, setError)
   const { files } = attachments
-
-  const restore = (prompt: string) => {
-    const rest = readDraft(chatId).trim()
-    writeDraft(chatId, rest ? `${prompt}\n\n${rest}` : prompt)
-  }
 
   const send = (raw: string, placement?: ChatPlacement) => {
     const prompt = raw.trim()
@@ -131,12 +125,9 @@ function useDraftPromotion(
     const refused = refusal(prompt)
     setError(refused ?? '')
     if (refused) return
-    editorRef.current?.clear()
     const message = { ...pick, files, placement, text: prompt }
-    const promoted = promoteDraftThread(paneId, message)
-    void promoted.then(
-      (accepted) => !accepted && restore(prompt),
-      () => restore(prompt),
+    void promoteDraftThread(paneId, message).catch((err: unknown) =>
+      report(err, { action: 'Could not start that thread', fallback: UNREACHED }),
     )
   }
 
@@ -166,7 +157,7 @@ function useDraftSurface(props: DraftChatPaneProps) {
   const [hasText, setHasText] = useState(false)
   const [entrance] = useState(props.surface === 'welcome')
   const pick = useDraftPickStore((s) => s[props.chatId]) ?? NO_PICK
-  const draft = useDraftPromotion(props, editorRef, pick)
+  const draft = useDraftPromotion(props, pick)
   const greeting = useNewThreadGreeting(props)
   useTauriFileDrop(surfaceRef, draft.attachPaths)
   return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting }
