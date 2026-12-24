@@ -1,5 +1,5 @@
-WORKING lead note: rechecking 909061b9a (8cf2485c0 was finished and checked)
-updated 2026-12-24T18:48Z
+FINISHED 909061b9a
+updated 2026-12-24T19:08Z
 
 Area: changes, review, commit, stash, merge, push (git extension pages). Branch claude/ext-hg2, includes the merge of claude/ext-fx1.
 
@@ -37,12 +37,13 @@ Area: changes, review, commit, stash, merge, push (git extension pages). Branch 
 - Review comments stored under the old key exist only in test builds; no migration (lead answer).
 
 ## Merge note
-HG1 fbcecc89f/00e9f0275 also refuses a detached parent in integrate/combine/combiner.go and reads the live HEAD. On conflict take HG1's version and drop my refuseParent check and its test case. HG1 also edits decorate and app; my changes there are tests only (app/app_test.go).
+Lead note 18:56 followed: no second guard. claude/ext-join (b11b088775) already dropped my refuseParent check. Merging 909061b9a into it conflicts in one hunk, the constant block of integrate/combine/combiner.go: keep the headRevision line, drop detachedRefusal. Tried in a scratch copy with the branch at 909061b9a: go test ./internal/... ./tests/... passes.
+The blank-name note in change/blocker/obstacles.go could happen (child with conflicts, or a locked row, under a detached parent); fixed 909061b9a.
 
 ## Checked in the running app
 Changes tree (modified, deleted, renamed, mode change, symlink, binary, image, CRLF, no final newline, very long line, 30,000-line file, quotes/accents/emoji, nested new folders, submodule, 2,000 files), commit (message, failing hook, missing identity, double click, unticked and staged files, glob-like names), Review (side by side, inline, scrolling, jump from the panel, line and general comments, reply, resolve, search, narrow width, dark, file list changing from a terminal), merge card (merge, squash, rebase, conflict, main moved on, detached parent, double click), panel Viewed ticks showing in Review, a page comment blocking the merge. No stash, push, per-file discard or stage controls exist in these pages.
 
-## Checks on 8cf2485c0
+## Checks on 909061b9a
 | check | result |
 |---|---|
 | make -C extensions/git verify | FAILS at test-lists, same on the base: internal/folder/record is in no test list (not my folder) |
@@ -52,10 +53,10 @@ Changes tree (modified, deleted, renamed, mode change, symlink, binary, image, C
 | golangci-lint --new-from-rev= on ./internal ./tests ./report | 0 issues (./... also 0 in a copy without ui/node_modules, run on an earlier commit; with node_modules it reads Go files inside them) |
 | rabbyte go, comments, folders on extensions/git | 0 findings |
 | make wire-check | pass |
-| flows UF-GIT-03,05,10,14,18,20,23, UF-REV-01..06, UF-TOL-03,04,06 | 25 run, 1 failed: UF-GIT-03 shell, an event deadline in its permission-retry part while the TinyGo tests ran alongside; run alone it passed 2 of 2 |
+| flows UF-GIT-03,05,10,14,18,20,23, UF-REV-01..06, UF-TOL-03,04,06 | 25 run, 0 failed, 0 skipped (on 8cf2485c0 one run failed once: UF-GIT-03 shell, an event deadline while the TinyGo tests ran alongside; alone it passed, and here all pass) |
 
 ## Review
-One Sonnet reviewer who wrote none of it. Round 1: 6 findings (commit during a merge could drop merged changes; paths read as patterns; unlisted changes unstaged; unborn repo; partial staging; "Show all" undone by refresh), fixed except unborn repo (commit is only offered on worktree rows) and partial staging. Round 2: no remaining faults. Round 3 (comment key, fork point): 1 finding (undoing a merge in the parent hid the child's work), fixed in 8cf2485c0. Not reviewed: that last fix, the line-selection fix and the review header fix.
+One Sonnet reviewer who wrote none of it. Round 1: 6 findings (commit during a merge could drop merged changes; paths read as patterns; unlisted changes unstaged; unborn repo; partial staging; "Show all" undone by refresh), fixed except unborn repo (commit is only offered on worktree rows) and partial staging. Round 2: no remaining faults. Round 3 (comment key, fork point): 1 finding (undoing a merge in the parent hid the child's work), fixed in 8cf2485c0. Not reviewed: that last fix, the line-selection fix, the review header fix and 909061b9a.
 
 ## Not covered
 Reopening a resolved thread, viewed marks after a ticked file changes again, the agent committing in its own turn, the pull request link compared with develop, merge-commit and rebase strategies against a real repository after the fork point change.
