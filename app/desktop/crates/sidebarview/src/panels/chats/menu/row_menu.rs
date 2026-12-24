@@ -16,7 +16,8 @@ pub(crate) fn row_menu(
         return vec![cancel_entry(operation)];
     }
     if row.kind == RowKind::Chat && owner_discards_failure(row) {
-        return extension_items::compose(vec![remove_entry(row)], row);
+        let remove = verb_entry(row, RowVerb::Remove, REMOVE);
+        return extension_items::compose(remove.into_iter().collect(), row);
     }
     let core = rename_entry(row)
         .into_iter()
@@ -31,10 +32,6 @@ pub(crate) fn row_menu(
 fn cancel_entry(operation: OperationId) -> MenuEntry {
     let command = Command::CancelOperation(operation);
     MenuEntry::action("Cancel", Intent::Send(command))
-}
-
-fn remove_entry(row: &Row) -> MenuEntry {
-    MenuEntry::action(REMOVE, Intent::RequestRemoval(row.id.clone()))
 }
 
 fn verb_entry(

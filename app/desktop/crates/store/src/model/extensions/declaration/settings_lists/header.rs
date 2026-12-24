@@ -6,6 +6,7 @@ use crate::extensions::declaration::views::keychain::Keychain;
 use crate::extensions::declaration::views::row::Row;
 
 const BUNDLED: &str = "git";
+const UNINSTALL_LABEL: &str = "Uninstall";
 const LEFT_OUT_OF_HERMES: &str =
     "Not given to Hermes agents: Hermes takes at most 15 extensions with tools";
 
@@ -50,10 +51,10 @@ fn uninstall(row: &Row) -> RecordAction {
     let confirm = Confirm::new(
         format!("Uninstall {}?", row.name),
         "Its settings, stored data and secrets are deleted. This cannot be undone.",
-        "Uninstall",
+        UNINSTALL_LABEL,
     );
-    let action = RecordAction::new(UNINSTALL, "trash", "Uninstall")
-        .labelled("Uninstall")
+    let action = RecordAction::new(UNINSTALL, "trash", UNINSTALL_LABEL)
+        .labelled(UNINSTALL_LABEL)
         .confirm(confirm);
     if row.enabled() {
         return action.disabled();

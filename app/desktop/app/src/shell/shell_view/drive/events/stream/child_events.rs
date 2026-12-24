@@ -72,7 +72,8 @@ impl ShellView {
         &mut self,
         cx: &App,
     ) -> impl Future<Output = ()> + use<> {
-        self.keep_drafts(&self.state.dirty().all(), cx);
+        let editors = self.source.native().editors();
+        editors.keep_drafts(&self.state.dirty().all(), cx);
         self.state.close_web_views();
         async {}
     }

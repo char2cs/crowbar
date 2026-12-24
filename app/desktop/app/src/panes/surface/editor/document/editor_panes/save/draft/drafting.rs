@@ -27,6 +27,16 @@ impl EditorPanes {
         }
     }
 
+    pub(crate) fn keep_drafts(
+        &self,
+        panes: &[PaneId],
+        cx: &App,
+    ) {
+        for pane in panes {
+            self.keep_draft(pane, cx);
+        }
+    }
+
     pub(crate) fn write_draft(
         &self,
         draft: Draft,

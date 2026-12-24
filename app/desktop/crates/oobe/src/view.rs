@@ -1,7 +1,6 @@
 use gpui::{
     AnyView, Context, Div, EventEmitter, FocusHandle, InteractiveElement as _, IntoElement,
-    KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Render, SharedString, Styled, Window,
-    div, px,
+    MouseButton, MouseDownEvent, ParentElement, Render, SharedString, Styled, Window, div, px,
 };
 use ui::Theme;
 
@@ -13,6 +12,7 @@ use crate::view::motion::step_motion::StepMotion;
 use crate::view::screen::Screen;
 
 mod departure;
+mod keyboard;
 mod motion;
 mod page;
 mod screen;
@@ -115,49 +115,6 @@ impl View {
                 MouseButton::Left,
                 cx.listener(|_, _: &MouseDownEvent, _, cx| cx.emit(Event::MoveWindow)),
             )
-    }
-}
-
-impl View {
-    fn keyboard(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> FocusHandle {
-        if let Some(focus) = &self.focus {
-            return focus.clone();
-        }
-        let focus = cx.focus_handle();
-        window.focus(&focus, cx);
-        self.focus = Some(focus.clone());
-        focus
-    }
-
-    fn key_pressed(
-        &mut self,
-        event: &KeyDownEvent,
-        _: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        if event.is_held {
-            return;
-        }
-        match event.keystroke.key.as_str() {
-            "enter" => self.confirm(cx),
-            "escape" if self.screen == Screen::PickColors => self.back(cx),
-            _ => return,
-        }
-        cx.stop_propagation();
-    }
-
-    fn confirm(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        if self.screen == Screen::AddSpace && self.folder.is_none() {
-            return self.ask_folder(cx);
-        }
-        self.advance(cx);
     }
 }
 

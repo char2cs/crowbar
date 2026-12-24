@@ -1,4 +1,4 @@
-use gpui::{App, Context, Window};
+use gpui::{Context, Window};
 use protocol::{DisplayText, PaneId};
 
 use ui::{ToastContent, ToastKind, ToastLifetime};
@@ -125,16 +125,6 @@ impl ShellView {
         self.state.clear_dirty(pane);
         self.dirty_changed(cx);
         self.send_preview_texts(pane, cx);
-    }
-
-    pub(crate) fn keep_drafts(
-        &self,
-        panes: &[PaneId],
-        cx: &App,
-    ) {
-        for pane in panes {
-            self.source.native().editors().keep_draft(pane, cx);
-        }
     }
 
     fn edits_paused(
