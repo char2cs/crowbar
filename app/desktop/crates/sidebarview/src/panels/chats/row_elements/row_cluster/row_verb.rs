@@ -37,6 +37,18 @@ impl RowVerb {
         }
     }
 
+    pub(crate) fn tooltip(
+        self,
+        row: &Row,
+    ) -> String {
+        let name = row.shown_label();
+        match self {
+            Self::RepoMenu => format!("More actions for {name}"),
+            Self::Remove => format!("Remove {name}"),
+            Self::Thread => format!("Thread {name}"),
+        }
+    }
+
     pub(crate) fn intent(
         self,
         row: &Row,
@@ -274,6 +286,19 @@ mod tests {
         ];
         for (build, expected) in cases {
             assert_eq!(owner_discards_failure(&build()), expected);
+        }
+    }
+
+    #[test]
+    fn a_core_verb_is_named_after_its_row() {
+        let row = user_chat();
+        let cases = [
+            (RowVerb::RepoMenu, "More actions for hi"),
+            (RowVerb::Remove, "Remove hi"),
+            (RowVerb::Thread, "Thread hi"),
+        ];
+        for (verb, expected) in cases {
+            assert_eq!(verb.tooltip(&row), expected);
         }
     }
 

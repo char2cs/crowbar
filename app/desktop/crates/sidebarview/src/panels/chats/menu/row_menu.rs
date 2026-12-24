@@ -289,8 +289,7 @@ mod tests {
             detail: None,
             dismissible: true,
         });
-        let discard =
-            r#"[{"id":"git.discard","placement":"hover","on":"always","label":"Discard","icon":"x"}]"#;
+        let discard = r#"[{"id":"git.discard","placement":"hover","on":"always","label":"Discard","icon":"x"}]"#;
         let declared = Action::read_all(discard).unwrap_or_default().into_iter();
         row.actions = declared.map(|it| it.of_extension("git", "Git")).collect();
         (row, MenuContext::default())

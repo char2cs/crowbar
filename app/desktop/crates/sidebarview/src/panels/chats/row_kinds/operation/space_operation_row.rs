@@ -5,7 +5,7 @@ use gpui::{
     Styled, Window, div, px,
 };
 use sidebar::{Command, Intent, OperationId, OperationPhase, RowId, SpaceOperation};
-use ui::{Button, ButtonSize, ButtonVariant, Icon, IconName, Palette, Surface, Theme};
+use ui::{Button, ButtonSize, ButtonVariant, Icon, IconName, Palette, Surface, Theme, Tooltip};
 
 use crate::panels::chats::row_elements::report;
 use crate::panels::chats::row_elements::spinner_of;
@@ -67,7 +67,8 @@ fn dismiss_button(
     let id = format!("space-operation-dismiss-{}", operation.as_str());
     let command = Command::Dismiss(RowId::from(operation.as_str()));
     let click = report(handler, sending(command));
-    let button = glyph_button((id, IconName::XBold), click, palette);
+    let button = glyph_button((id.clone(), IconName::XBold), click, palette);
+    let button = Tooltip::new(gpui::SharedString::from(id), "Dismiss", button);
     div()
         .debug_selector(|| "space-operation-dismiss".into())
         .flex()
@@ -140,7 +141,7 @@ fn failed_mark(palette: &Palette) -> Div {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{mount, press, recording_handler};
+    use crate::test_support::{hover, mount, press, recording_handler};
     use gpui::{TestAppContext, VisualTestContext};
 
     fn held(phase: OperationPhase) -> SpaceOperation {
@@ -205,6 +206,21 @@ mod tests {
             heights.push(cx.debug_bounds("probe").unwrap_or_default().size.height);
         }
         assert_eq!(heights, [heights[0]; 3]);
+    }
+
+    #[gpui::test]
+    fn the_dismiss_x_says_what_it_is(cx: &mut TestAppContext) {
+        let cx = drawn(
+            cx,
+            held(OperationPhase::Failed {
+                reason: "no".into(),
+            }),
+        );
+        hover(cx, "space-operation-dismiss");
+        assert!(
+            cx.debug_bounds("tooltip-space-operation-dismiss-op")
+                .is_some()
+        );
     }
 
     #[gpui::test]

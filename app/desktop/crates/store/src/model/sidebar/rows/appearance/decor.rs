@@ -130,9 +130,8 @@ impl<'a> Decor<'a> {
         actions: &mut Vec<Action>,
     ) {
         actions.retain(|action| {
-            let retries = |retry: &Action| {
-                retry.extension == action.extension && retry.id == action.id
-            };
+            let retries =
+                |retry: &Action| retry.extension == action.extension && retry.id == action.id;
             !self.retries.iter().any(retries)
         });
     }
@@ -359,7 +358,11 @@ mod tests {
         push(&state.hosts[0].slots, "git.retry");
         let rows = crate::model::sidebar::reads::tree(&state, &"p".into()).rows;
         let row = rows.iter().find(|row| row.id.as_str() == "r").unwrap();
-        let shown: Vec<&str> = row.actions.iter().map(|action| action.id.as_str()).collect();
+        let shown: Vec<&str> = row
+            .actions
+            .iter()
+            .map(|action| action.id.as_str())
+            .collect();
         assert!(!shown.contains(&"git.retry"), "{shown:?}");
     }
 

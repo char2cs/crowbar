@@ -8,7 +8,7 @@ use gpui::{
     Styled, Window, div, px, relative,
 };
 use sidebar::{Expansion, Hold, Intent, RemovalTray, Row, Titling};
-use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme, radius, spacing};
+use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme, Tooltip, radius, spacing};
 
 use crate::chrome::tone_color;
 use crate::column::row_mark_view;
@@ -69,6 +69,7 @@ impl RenderOnce for RemovingRow {
             "removing-{}",
             self.row.id.as_str()
         )));
+        let undo = SharedString::from(format!("keep-{}", self.row.id.as_str()));
         let hover = row_hover(&id, window, cx);
         let wash = row_wash(&palette).opacity(wash_share(&hover, window, cx));
         let shell = row_shell(id, self.row.depth, &palette).bg(wash);
@@ -76,7 +77,11 @@ impl RenderOnce for RemovingRow {
             .children(glyph(&self.row, &palette))
             .child(title(&self.row, (theme.mono_family(), &palette)))
             .child(seconds)
-            .child(keep_button(&palette).on_click(report(&self.handler, keep)))
+            .child(Tooltip::new(
+                undo,
+                "Keep",
+                keep_button(&palette).on_click(report(&self.handler, keep)),
+            ))
             .child(drain_bar(drain, &palette))
     }
 }
@@ -161,6 +166,7 @@ fn keep_button(palette: &Palette) -> Stateful<Div> {
     let undo = Icon::new(IconName::ArrowUUpLeftBold).size(ICON_SMALL);
     div()
         .id("keep")
+        .debug_selector(|| "keep-button".into())
         .flex()
         .flex_none()
         .items_center()
@@ -185,7 +191,7 @@ mod tests {
     use super::*;
     use sidebar::{Deadline, RemovalKind, RowId, RowKind};
 
-    use crate::test_support::{chat, measure, mount, recording_handler};
+    use crate::test_support::{chat, hover, measure, mount, recording_handler};
 
     #[gpui::test]
     fn a_held_row_keeps_its_height_while_it_drains(cx: &mut TestAppContext) {
@@ -205,6 +211,27 @@ mod tests {
             handler: Rc::clone(&handler),
         });
         assert_eq!(f32::from(bounds.size.height), 40.0);
+    }
+
+    #[gpui::test]
+    fn the_undo_button_says_it_keeps_the_row(cx: &mut TestAppContext) {
+        let (handler, _) = recording_handler();
+        let now = Instant::now();
+        let hold = Hold {
+            row: RowId::from("chat"),
+            kind: RemovalKind::Chat,
+            label: "x".into(),
+            deadline: Deadline::At(now + Duration::from_secs(4)),
+            run: None,
+        };
+        let cx = mount(cx, move |_, _| RemovingRow {
+            row: chat("x"),
+            hold: hold.clone(),
+            now,
+            handler: Rc::clone(&handler),
+        });
+        hover(cx, "keep-button");
+        assert!(cx.debug_bounds("tooltip-keep-chat").is_some());
     }
 
     #[test]

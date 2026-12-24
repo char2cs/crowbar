@@ -28,8 +28,7 @@ impl Removals {
         row: &Row,
         now: Instant,
     ) {
-        self.tray
-            .hold(
+        self.tray.hold(
             row.id.clone(),
             (removal_kind(row), row.shown_label().to_owned()),
             now,

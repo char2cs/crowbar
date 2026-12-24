@@ -6,7 +6,7 @@ use gpui::{
     px,
 };
 use sidebar::{Command, Intent, OperationId, OperationPhase, Row, RowKind};
-use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme};
+use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme, Tooltip};
 
 use crate::panels::chats::row_elements::ClusterSpec;
 use crate::panels::chats::row_elements::own_action_buttons;
@@ -141,21 +141,30 @@ fn failure(
         .gap(SPACE_SM)
         .text_size(TEXT_SMALL)
         .child(div().text_color(palette.destructive()).child("failed"))
-        .child(
-            div()
-                .max_w(LABEL_MAX_WIDTH)
-                .truncate()
-                .text_color(palette.muted_foreground())
-                .child(reason.to_owned()),
-        )
+        .child(explained_reason(row, reason, palette))
         .children(retry_control(row, (handler, palette)))
         .children(dismiss)
+}
+
+fn explained_reason(
+    row: &Row,
+    reason: &str,
+    palette: &Palette,
+) -> Tooltip {
+    let text = div()
+        .debug_selector(|| "operation-reason".into())
+        .max_w(LABEL_MAX_WIDTH)
+        .truncate()
+        .text_color(palette.muted_foreground())
+        .child(reason.to_owned());
+    let id = SharedString::from(format!("reason-{}", row.id.as_str()));
+    Tooltip::new(id, reason.to_owned(), text)
 }
 
 fn dismiss_control(
     row: &Row,
     (handler, palette): (&RowHandler, &Palette),
-) -> Option<Stateful<Div>> {
+) -> Option<Tooltip> {
     row.operation.as_ref().filter(|held| held.dismissible)?;
     if owner_discards_failure(row) {
         return None;
@@ -163,8 +172,9 @@ fn dismiss_control(
     let id = format!("dismiss-{}", row.id.as_str());
     let command = Command::Dismiss(row.id.clone());
     let click = report(handler, sending(command));
-    let dismiss = glyph_button((id, IconName::XBold), click, palette);
-    Some(dismiss.debug_selector(|| "operation-dismiss".into()))
+    let dismiss = glyph_button((id.clone(), IconName::XBold), click, palette)
+        .debug_selector(|| "operation-dismiss".into());
+    Some(Tooltip::new(SharedString::from(id), "Dismiss", dismiss))
 }
 
 fn retry_control(
@@ -186,9 +196,10 @@ fn retry_button(
     let id = format!("retry-{}", row.id.as_str());
     let command = Command::RetryOperation(operation);
     let click = report(handler, sending(command));
-    glyph_button((id, IconName::ArrowClockwiseBold), click, palette)
-        .debug_selector(|| "operation-retry".into())
-        .into_any_element()
+    let retry = glyph_button((id.clone(), IconName::ArrowClockwiseBold), click, palette)
+        .debug_selector(|| "operation-retry".into());
+    let named = format!("Retry {}", row.shown_label());
+    Tooltip::new(SharedString::from(id), named, retry).into_any_element()
 }
 
 fn own_retry(
@@ -243,7 +254,9 @@ mod tests {
 
     use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X};
 
-    use crate::test_support::{chat, context_press, measure, mount, press, recording_handler};
+    use crate::test_support::{
+        chat, context_press, hover, measure, mount, press, recording_handler,
+    };
 
     const INSIDE: f32 = 7.0;
 
@@ -372,6 +385,21 @@ mod tests {
         assert!(matches!(seen.borrow().as_slice(), [RowAction::Menu { .. }]));
     }
 
+    const HINTS: &[(&str, &str)] = &[
+        ("operation-retry", "tooltip-retry-chat"),
+        ("operation-dismiss", "tooltip-dismiss-chat"),
+        ("operation-reason", "tooltip-reason-chat"),
+    ];
+
+    #[gpui::test]
+    fn every_control_and_the_reason_of_a_failed_row_say_what_they_are(cx: &mut TestAppContext) {
+        for (target, tooltip) in HINTS {
+            let (_, cx) = drawn(&mut *cx, named());
+            hover(cx, target);
+            assert!(cx.debug_bounds(tooltip).is_some(), "{target}");
+        }
+    }
+
     #[gpui::test]
     fn only_a_failed_row_without_a_thread_answers_a_click(cx: &mut TestAppContext) {
         let folder = || {
@@ -383,7 +411,11 @@ mod tests {
         for (build, opens) in cases {
             let (seen, cx) = drawn(&mut *cx, build());
             press(cx, "row-label");
-            let opened = seen.borrow().iter().filter(|sent| matches!(sent, RowAction::Open(_))).count();
+            let opened = seen
+                .borrow()
+                .iter()
+                .filter(|sent| matches!(sent, RowAction::Open(_)))
+                .count();
             assert_eq!(opened, opens);
         }
     }

@@ -67,12 +67,11 @@ fn verb_button(
     if let Some(reason) = disabled {
         return Tooltip::new(id, reason, frame).into_any_element();
     }
-    match verb.intent(spec.row) {
-        Some(intent) => frame
-            .on_click(report(&spec.handler, RowAction::Intent(intent)))
-            .into_any_element(),
-        None => with_repo_menu(frame, spec).into_any_element(),
-    }
+    let button = match verb.intent(spec.row) {
+        Some(intent) => frame.on_click(report(&spec.handler, RowAction::Intent(intent))),
+        None => with_repo_menu(frame, spec),
+    };
+    Tooltip::new(id, verb.tooltip(spec.row), button).into_any_element()
 }
 
 fn with_repo_menu(
@@ -111,17 +110,26 @@ fn caret_turn(unfolded: f32) -> f32 {
     std::f32::consts::FRAC_PI_2 * unfolded
 }
 
+fn fold_hint(spec: &ClusterSpec<'_>) -> String {
+    let name = spec.row.shown_label();
+    if spec.unfolded > 0.0 {
+        return format!("Collapse {name}");
+    }
+    format!("Expand {name}")
+}
+
 fn fold_button(spec: &ClusterSpec<'_>) -> impl IntoElement {
     let id = ElementId::from(SharedString::from(format!("fold-{}", spec.group)));
     let action = RowAction::Intent(Intent::ToggleFold(spec.row.id.clone()));
-    button_frame(id, spec, ButtonState::Live)
+    let button = button_frame(id.clone(), spec, ButtonState::Live)
         .child(
             Icon::new(IconName::CaretRightBold)
                 .size(px(VERB_ICON))
                 .color(spec.palette.muted_foreground())
                 .rotate(caret_turn(spec.unfolded)),
         )
-        .on_click(report(&spec.handler, action))
+        .on_click(report(&spec.handler, action));
+    Tooltip::new(id, fold_hint(spec), button)
 }
 
 #[cfg(test)]
@@ -137,7 +145,7 @@ mod tests {
     use crate::panels::chats::row_elements::pointer::{hovered_by, row_hover};
     use crate::panels::chats::row_elements::row_shell::row_shell;
     use crate::sidebar::RowHandler;
-    use crate::test_support::{chat, mount, recording_handler};
+    use crate::test_support::{chat, hover, mount, recording_handler};
     use gpui::{InteractiveElement, ParentElement, Styled, div, point};
 
     fn spec_of<'a>(
@@ -159,6 +167,42 @@ mod tests {
         for (unfolded, degrees) in [(0.0, 0.0_f32), (0.5, 45.0), (1.0, 90.0)] {
             let turn = caret_turn(unfolded).to_degrees();
             assert!((turn - degrees).abs() < 1e-3, "{unfolded}: {turn}");
+        }
+    }
+
+    #[test]
+    fn a_fold_says_what_the_next_press_does() {
+        let (handler, _) = recording_handler();
+        let palette = Theme::default().palette(Surface::Chrome);
+        let row = chat("src");
+        let cases = [(0.0, "Expand src"), (1.0, "Collapse src")];
+        for (unfolded, expected) in cases {
+            let spec = ClusterSpec {
+                unfolded,
+                ..spec_of(&row, &palette, &handler)
+            };
+            assert_eq!(fold_hint(&spec), expected);
+        }
+    }
+
+    const HINTS: &[(&str, &str)] = &[
+        ("verb-row-Remove", "tooltip-verb-row-Remove"),
+        ("verb-row-Thread", "tooltip-verb-row-Thread"),
+        ("fold-row", "tooltip-fold-row"),
+    ];
+
+    #[gpui::test]
+    fn every_icon_button_of_a_row_says_what_it_does(cx: &mut TestAppContext) {
+        for (target, tooltip) in HINTS {
+            let (handler, _) = recording_handler();
+            let mut row = chat("Refactor");
+            row.nesting = Nesting::Parent;
+            let cx = mount(&mut *cx, move |window, cx| {
+                let palette = &Theme::of(window, cx).palette(Surface::Chrome);
+                cluster(&spec_of(&row, palette, &handler))
+            });
+            hover(cx, target);
+            assert!(cx.debug_bounds(tooltip).is_some(), "{target}");
         }
     }
 
