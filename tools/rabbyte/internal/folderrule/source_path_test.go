@@ -16,6 +16,8 @@ func TestRunCountsOnlySourceSuffixes(t *testing.T) {
 		{name: "swift over the limit", dir: "Sources", suffix: ".swift", want: 1},
 		{name: "markdown is not source", dir: "docs", suffix: ".md"},
 		{name: "vendored terminal is skipped", dir: "third_party/x-vt/src", suffix: ".go"},
+		{name: "external gradient crate is skipped", dir: "app/desktop/crates/gradient/src", suffix: ".rs"},
+		{name: "external themepicker crate is skipped", dir: "app/desktop/crates/themepicker/src", suffix: ".rs"},
 		{name: "hidden folders are skipped", dir: ".cache", suffix: ".go"},
 		{name: "fixtures are skipped", dir: "testdata", suffix: ".go"},
 	}

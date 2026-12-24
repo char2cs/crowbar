@@ -54,6 +54,7 @@ type Deps struct {
 	}
 	Progress interface {
 		launchport.StartProgress
+		failure.Progress
 		submissionport.SubmitProgress
 		step.RetryProgress
 	}
@@ -64,6 +65,8 @@ type Deps struct {
 	}
 	Folders interface {
 		creationport.CreateFolders
+		failure.Folders
+		reprovisioning.Folders
 		placement.Folders
 		roster.Folders
 		launchport.StartFolders

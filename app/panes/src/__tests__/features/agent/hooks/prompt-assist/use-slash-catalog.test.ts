@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { useSlashCatalog } from '@/features/agent/hooks/prompt-assist/use-slash-catalog'
+import { useLocalOperationsStore } from '@/lib/store/local-operations'
 import { putEntities, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 
@@ -30,6 +31,20 @@ beforeEach(() => {
   )
 })
 
+const sentCreate = {
+  id: 'c1',
+  kind: 'thread.create',
+  label: 'New thread',
+  spaceId: 'p1',
+  threadId: 'c1',
+  state: 'succeeded' as const,
+  items: [],
+  dismissed: false,
+  createdAt: '2026-01-01T00:00:00Z',
+  updatedAt: '2026-01-01T00:00:00Z',
+  local: true as const,
+}
+
 const threadIs = (state: 'pending' | 'ready') =>
   putEntities('thread', [threadRecord({ thread: 'c1', spaceId: 'p1', state })])
 
@@ -43,6 +58,19 @@ describe('useSlashCatalog presaving', () => {
     act(() => threadIs('ready'))
 
     await waitFor(() => expect(getSlashCatalog).toHaveBeenCalledTimes(1))
+    resetEntities()
+  })
+
+  it('asks nothing of a sent thread the stream has not listed yet', async () => {
+    resetEntities()
+    useLocalOperationsStore.setState({ ops: { c1: sentCreate } })
+    mount({ active: true })
+    expect(getSlashCatalog).not.toHaveBeenCalled()
+
+    act(() => threadIs('ready'))
+
+    await waitFor(() => expect(getSlashCatalog).toHaveBeenCalledTimes(1))
+    useLocalOperationsStore.setState({ ops: {} })
     resetEntities()
   })
 

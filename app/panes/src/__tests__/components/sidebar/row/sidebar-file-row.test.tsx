@@ -21,6 +21,8 @@ describe('SidebarFileRow', () => {
     expect(row.style.height).toBe('26px')
     expect(row).toContainElement(screen.getByTestId('icon'))
     expect(row).toHaveTextContent('client.tsMsrc/apitrailing')
+    expect(screen.getByText('client.ts')).toHaveAttribute('dir', 'auto')
+    expect(screen.getByText('src/api')).toHaveAttribute('dir', 'auto')
   })
 
   it.each([

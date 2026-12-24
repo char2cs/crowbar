@@ -39,6 +39,10 @@ func (o *operationRecord) Note() string {
 	return o.note
 }
 
+func (o *operationRecord) Reason() string {
+	return o.reason
+}
+
 func (o *operationRecord) Failed() bool {
 	return o.result == failed
 }

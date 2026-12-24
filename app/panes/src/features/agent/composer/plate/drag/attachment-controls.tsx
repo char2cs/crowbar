@@ -1,4 +1,5 @@
 import { DotsSixVerticalIcon, TrashIcon } from '@phosphor-icons/react'
+import { useReadOnly } from 'platejs/react'
 import { Button } from '@/components/ui/button/button'
 import type { AttachmentHandleProps } from '@/features/agent/composer/plate/drag/attachment-handle-props'
 import { cn } from '@/lib/styling/class-names'
@@ -53,6 +54,8 @@ export function AttachmentControls({
   handleProps?: AttachmentHandleProps
   onDelete: () => void
 }) {
+  const readOnly = useReadOnly()
+  if (readOnly) return null
   return (
     <div
       contentEditable={false}

@@ -105,6 +105,15 @@ func (p *placement) Place(
 	return nil
 }
 
+func (p *placement) Put(
+	ctx context.Context,
+	space string,
+	id domainthread.ID,
+	at folder.Placement,
+) error {
+	return p.Place(ctx, space, id, at)
+}
+
 func (p *placement) Path(
 	context.Context,
 	string,

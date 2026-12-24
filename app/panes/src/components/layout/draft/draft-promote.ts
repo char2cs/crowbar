@@ -54,6 +54,11 @@ export async function promoteDraftThread(
   await startDraftThread({
     draft,
     ...draftLanding(prompt),
+    choice: {
+      model: prompt.model,
+      effort: prompt.effort,
+      permissionLevel: prompt.permissionLevel,
+    },
     prompt: carried ? prompt.text : '',
     sent: prompt.presentation === 'terminal' ? '' : prompt.text,
     placement: prompt.placement,

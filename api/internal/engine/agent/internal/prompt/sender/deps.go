@@ -20,6 +20,7 @@ type Deps struct {
 	AwaitDormant     func(ctx context.Context, threadID string) (runner model.Runner, live bool, err error)
 	ByThread         func(threadID string) (runner model.Runner, ok bool)
 	Target           func(ctx context.Context, threadID, providerID string) (submission.Target[*mapping.AliasDescriptor], error)
+	RequireFolder    func(dir string) error
 	Replay           func(ctx context.Context, threadID, requestID, text string) (submission submission.Submission, done bool, err error)
 	RequireIdle      func(ctx context.Context, threadID, runnerID string) error
 	RequireNoPending func(ctx context.Context, threadID string) error

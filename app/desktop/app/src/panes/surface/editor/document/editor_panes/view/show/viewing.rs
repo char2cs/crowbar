@@ -71,7 +71,8 @@ impl EditorPanes {
             return false;
         };
         let text = view.read(cx).text(cx);
-        if protocol::encode(&ShellFrame::DocumentText { text }).is_ok() {
+        let sealed = view.read(cx).document().read(cx).notice().is_some();
+        if !sealed && protocol::encode(&ShellFrame::DocumentText { text }).is_ok() {
             return false;
         }
         let Some(uri) = self.uri_of(&followed.target) else {

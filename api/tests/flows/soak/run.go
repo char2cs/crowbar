@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/phase"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/reconnect"
 	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/sampler"
+	"github.com/char2cs/crowbar/api/tests/flows/soak/internal/tally"
 	"github.com/char2cs/crowbar/api/tests/flows/storm"
 )
 
@@ -23,6 +24,7 @@ func Run(
 	ctx context.Context,
 	config Config,
 	clock harness.Clock,
+	record *tally.Tally,
 ) (
 	series sampler.Series,
 	err error,
@@ -44,8 +46,8 @@ func Run(
 		return nil, fmt.Errorf("run: %w", err)
 	}
 	gate := &phase.Quiet{}
-	work := phase.NewLoad(flow)
-	work.Cycles = gate.Wrap(work.Cycles)
+	work := phase.NewLoad(flow, config.Pace)
+	work.Cycles = gate.Wrap(record.Wrap(work.Cycles))
 	return measure(ctx, sampler.PlanWindow(config.Duration), work, gate, sampler.NewProbe(endpoint, sampler.PS, clock), clock)
 }
 

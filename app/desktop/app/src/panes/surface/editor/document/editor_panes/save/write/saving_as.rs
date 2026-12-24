@@ -26,6 +26,9 @@ impl EditorPanes {
         path: &DocumentPath,
         cx: &App,
     ) {
+        if self.refused(pane, cx) {
+            return;
+        }
         let panes = self.panes.borrow();
         let shown = panes
             .get(pane)

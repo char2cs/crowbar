@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -66,6 +68,18 @@ type fakeOperations struct {
 	snapshotErr error
 	cancelErr   map[string]error
 	cancelled   []string
+	reopened    []string
+}
+
+func (f *fakeOperations) BeginAttempt(
+	_ context.Context,
+	id string,
+) (
+	idempotency.Key,
+	error,
+) {
+	f.reopened = append(f.reopened, id)
+	return idempotency.AttemptKey(id, 2), nil
 }
 
 func (f *fakeOperations) Get(
@@ -118,6 +132,17 @@ type fakeFolders struct {
 	upserts   []folder.Upsert
 	detached  []string
 	dropped   []thread.ID
+	removed   []domainfolder.Key
+}
+
+func (f *fakeFolders) Remove(
+	_ context.Context,
+	_ extension.ID,
+	_ string,
+	key domainfolder.Key,
+) error {
+	f.removed = append(f.removed, key)
+	return nil
 }
 
 func (f *fakeFolders) Drop(
@@ -276,6 +301,7 @@ type detachmentFake struct {
 type deletionFake struct {
 	*fakeOperations
 	*fakeFolders
+	*fakePaths
 }
 
 type rig struct {
@@ -309,7 +335,7 @@ func newRig(
 		r.bus,
 		expiry.New(r.operations, r.folders, r.threads, fakeSpaces{ids: []string{spaceID}}, r.threads),
 		detachmentFake{fakeSpaces: fakeSpaces{ids: []string{spaceID}}, fakeFolders: r.folders, fakePaths: r.paths},
-		deletionFake{fakeOperations: r.operations, fakeFolders: r.folders},
+		deletionFake{fakeOperations: r.operations, fakeFolders: r.folders, fakePaths: r.paths},
 		r.decorations,
 		r.terminals,
 		r.threads,

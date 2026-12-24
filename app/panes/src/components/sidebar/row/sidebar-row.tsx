@@ -1,17 +1,7 @@
 import { Fragment, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
-import {
-  ChatsCircle,
-  Folder,
-  GitBranch,
-  GitMerge,
-  GitPullRequest,
-  Lock,
-  LockOpen,
-  Star,
-  Warning,
-  type Icon,
-} from '@phosphor-icons/react'
+import { ChatsCircle, Folder } from '@phosphor-icons/react'
 import { cn } from '@/lib/styling/class-names'
+import { NAMED_ICONS } from '@/components/ui/decoration/named-icons'
 import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
 import {
   ROW_BASE,
@@ -65,17 +55,6 @@ type RowTone = RowBadge['tone']
 
 const GLYPH_SIZE = 'size-4'
 
-const NAMED_GLYPHS: Record<string, Icon> = {
-  'git-branch': GitBranch,
-  'git-merge': GitMerge,
-  'git-pull-request': GitPullRequest,
-  lock: Lock,
-  'lock-fill': Lock,
-  'lock-open': LockOpen,
-  star: Star,
-  warning: Warning,
-}
-
 const TONE_CLASS: Record<RowTone, string> = {
   neutral: 'text-foreground',
   muted: 'text-muted-foreground',
@@ -86,7 +65,7 @@ const TONE_CLASS: Record<RowTone, string> = {
 }
 
 function NamedGlyph({ name, className }: { name: string; className: string }) {
-  const Glyph = NAMED_GLYPHS[name]
+  const Glyph = NAMED_ICONS[name]
   if (!Glyph) return null
   const weight = name.endsWith('-fill') ? 'fill' : 'regular'
   return <Glyph data-testid={`row-glyph-${name}`} className={className} weight={weight} />
@@ -94,13 +73,13 @@ function NamedGlyph({ name, className }: { name: string; className: string }) {
 
 function RowMarkGlyph({ row }: { row: SidebarRowType }) {
   const lead = row.badges?.find((badge) => badge.lead)?.icon
-  if (lead && NAMED_GLYPHS[lead]) return <NamedGlyph name={lead} className={GLYPH_SIZE} />
+  if (lead && NAMED_ICONS[lead]) return <NamedGlyph name={lead} className={GLYPH_SIZE} />
   const { mark } = row
   if (mark?.kind === 'image') {
     return <img src={mark.value} alt="" className={cn(GLYPH_SIZE, 'rounded-sm')} />
   }
   if (mark?.kind === 'emoji') return <span>{mark.value}</span>
-  if (mark && NAMED_GLYPHS[mark.value]) {
+  if (mark && NAMED_ICONS[mark.value]) {
     return <NamedGlyph name={mark.value} className={GLYPH_SIZE} />
   }
   const Glyph = row.kind === 'folder' ? Folder : ChatsCircle
@@ -175,8 +154,9 @@ function RowLabel({
   return (
     <span
       data-sidebar-row-label=""
+      dir={segments ? undefined : 'auto'}
       className={cn(
-        'min-w-0 flex-1',
+        'min-w-0 flex-1 text-left',
         segments ? 'flex flex-col justify-center' : 'truncate',
         !segments && !tab && row.mono && 'font-mono',
         row.labelProvisional && 'italic',
@@ -185,7 +165,9 @@ function RowLabel({
     >
       {segments ? (
         <>
-          <span className="truncate text-[0.85em] leading-tight">{title}</span>
+          <span dir="auto" className="truncate text-left text-[0.85em] leading-tight">
+            {title}
+          </span>
           <RowSecondLine segments={segments} />
         </>
       ) : (

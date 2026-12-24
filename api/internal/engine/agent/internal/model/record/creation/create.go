@@ -12,15 +12,18 @@ import (
 )
 
 type Create struct {
-	ID         string
-	SpaceID    string
-	Cwd        string
-	Surface    string
-	ProviderID string
-	State      string
-	Prompt     string
-	CreatedBy  string
-	Now        time.Time
+	ID              string
+	SpaceID         string
+	Cwd             string
+	Surface         string
+	ProviderID      string
+	Model           string
+	Effort          string
+	PermissionLevel string
+	State           string
+	Prompt          string
+	CreatedBy       string
+	Now             time.Time
 }
 
 func (c Create) AggregateID() string  { return c.ID }
@@ -43,14 +46,18 @@ func (c Create) EmitEvent(
 	_ *record.Record,
 ) record.Record {
 	return record.Record{
-		ID:         c.ID,
-		SpaceID:    c.SpaceID,
-		Cwd:        c.Cwd,
-		Surface:    c.Surface,
-		ProviderID: c.ProviderID,
-		State:      c.State,
-		Prompt:     c.Prompt,
-		CreatedBy:  c.CreatedBy,
-		CreatedAt:  c.Now,
+		ID:                      c.ID,
+		SpaceID:                 c.SpaceID,
+		Cwd:                     c.Cwd,
+		Surface:                 c.Surface,
+		ProviderID:              c.ProviderID,
+		Model:                   c.Model,
+		Effort:                  c.Effort,
+		PermissionLevel:         c.PermissionLevel,
+		PermissionLevelExplicit: c.PermissionLevel != "",
+		State:                   c.State,
+		Prompt:                  c.Prompt,
+		CreatedBy:               c.CreatedBy,
+		CreatedAt:               c.Now,
 	}
 }

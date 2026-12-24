@@ -43,6 +43,7 @@ const start = (over = {}) =>
     prompt: 'hello',
     sent: 'hello',
     footers,
+    choice: { model: 'opus', effort: 'high', permissionLevel: 'guarded' },
     onCreated,
     ...over,
   })
@@ -79,6 +80,9 @@ describe('startDraftThread', () => {
       folder: 'f1',
       parentThreadId: 't1',
       prompt: 'hello',
+      model: 'opus',
+      effort: 'high',
+      permissionLevel: 'guarded',
       footers,
     })
     expect(onCreated).toHaveBeenCalledExactlyOnceWith(body.id)

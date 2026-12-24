@@ -66,7 +66,9 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let editors = self.source.native().editors();
-        let name = editors.file_name(pane).filter(|_| editors.is_gone(pane));
+        let name = editors
+            .file_name(pane)
+            .filter(|_| editors.is_dirty(pane, cx));
         let Some(name) = name else {
             return;
         };

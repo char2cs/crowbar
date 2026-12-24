@@ -3,6 +3,7 @@ import {
   loadPromptStashes,
   promptStashesSnapshot,
   savePromptStashes,
+  stashPrompt,
   subscribePromptStashes,
 } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
 import type { PromptStash } from '@/features/agent/composer/draft/stash/prompt-stash'
@@ -26,12 +27,12 @@ interface EditorAccess {
   read: () => string
   load: (text: string) => void
   clear: () => void
+  putBack: (text: string) => boolean
 }
 
 function useEditorAccess(): EditorAccess & {
   completeMention: (text: string) => void
   completeCommand: (text: string) => void
-  putBack: (text: string) => boolean
 } {
   const editorRef = useRef<ChatMarkdownEditorHandle>(null)
   const read = useCallback(() => editorRef.current?.getMarkdown() ?? '', [])
@@ -77,9 +78,22 @@ function usePromptStashes(wsId: string, chatId: string): PromptStash[] {
   )
 }
 
+function useEditInstead(wsId: string, chatId: string, { read, load, putBack }: EditorAccess) {
+  return useCallback(
+    (text: string) => {
+      const typed = read()
+      if (typed.trim() === '') return load(text)
+      if (!stashPrompt(promptStashRegistry, wsId, chatId, typed)) return void putBack(text)
+      load(text)
+    },
+    [wsId, chatId, read, load, putBack],
+  )
+}
+
 function useStashFlow({ wsId, chatId, editor, resetHistory }: StashFlowDeps) {
   const stashes = usePromptStashes(wsId, chatId)
   const { setPickerOpen, setError, ...notice } = useStashNotice()
+  const editInstead = useEditInstead(wsId, chatId, editor)
 
   const restoreStash = (item: PromptStash) => {
     const busy = editor.read().trim() !== ''
@@ -98,7 +112,7 @@ function useStashFlow({ wsId, chatId, editor, resetHistory }: StashFlowDeps) {
     setPickerOpen(true)
   }
 
-  return { ...notice, setError, stashes, restoreStash, openStashes }
+  return { ...notice, setError, stashes, restoreStash, openStashes, editInstead }
 }
 
 interface DraftDeps {

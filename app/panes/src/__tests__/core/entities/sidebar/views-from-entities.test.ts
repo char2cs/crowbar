@@ -64,15 +64,20 @@ describe('the sidebar views of the entity store', () => {
     expect(views().trees.p0).toEqual([])
   })
 
-  it('shows a thread at the nearest folder path above it, read-only under a denying folder', () => {
+  it('shows a thread at the nearest folder path above it, read-only under a locked branch', () => {
     putEntities('folder', [
-      folderRecord({ id: 'top', spaceId: 'p1', writeDeny: { denied: true } }),
+      folderRecord({
+        id: 'top',
+        spaceId: 'p1',
+        owner: 'git',
+        writeDeny: { denied: true, reason: 'locked' },
+      }),
       folderRecord({ id: 'mid', spaceId: 'p1', parentId: 'top', path: '/wt/mid' }),
       folderRecord({ id: 'leaf', spaceId: 'p1', parentId: 'mid' }),
     ])
     putEntities('thread', [threadRecord({ thread: 'deep', spaceId: 'p1', folderId: 'leaf' })])
-    expect(views().roots.deep).toEqual({ path: '/wt/mid', readOnly: true })
-    expect(views().roots['c-fork']).toEqual({ path: views().roots.p1.path, readOnly: false })
+    expect(views().roots.deep).toEqual({ path: '/wt/mid', readOnlyReason: 'locked' })
+    expect(views().roots['c-fork']).toEqual({ path: views().roots.p1.path, readOnlyReason: null })
   })
 
   it('drops the row of a thread being deleted and draws it again when the delete is forgotten', () => {

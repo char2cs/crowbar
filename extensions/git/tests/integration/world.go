@@ -27,6 +27,7 @@ type World struct {
 	operation *operationRecord
 	states    []string
 	moves     []string
+	marks     []string
 	merges    []plan.Request
 	reparents []move.ReparentRequest
 	commits   []save.CommitRequest

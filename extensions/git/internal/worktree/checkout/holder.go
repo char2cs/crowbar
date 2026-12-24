@@ -5,7 +5,7 @@ import (
 )
 
 const (
-	ReasonHeldOutside = "held outside this Space"
+	reasonHeldOutside = "held outside this Space, at "
 	ReasonHeldManaged = "branch is checked out in another Crowbar workspace"
 	ReasonHeldAt      = "branch %s is checked out at %s"
 )
@@ -13,6 +13,10 @@ const (
 type Holder struct {
 	Kind HolderKind
 	Path string
+}
+
+func (h Holder) OutsideReason() string {
+	return reasonHeldOutside + h.Path
 }
 
 func (h Holder) Retryable() bool {

@@ -7,6 +7,9 @@ use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 
 const NOTHING_TO_WRITE: &str = "this pane holds nothing to save";
+const LOCKED_TITLE: &str = "Workspace is read-only";
+const LOCKED_REASON: &str = "Create or switch to a child workspace to edit files.";
+const SEALED_TITLE: &str = "File not saved";
 
 impl EditorPanes {
     pub(crate) fn save(
@@ -46,11 +49,14 @@ impl EditorPanes {
         }
     }
 
-    fn write(
+    pub(super) fn write(
         &self,
         pane: &PaneId,
         cx: &App,
     ) {
+        if self.refused(pane, cx) {
+            return;
+        }
         let mut panes = self.panes.borrow_mut();
         let writable = panes.get_mut(pane).and_then(|followed| {
             let text = followed.view()?.read(cx).text(cx);
@@ -60,12 +66,39 @@ impl EditorPanes {
         let Some((followed, file, text)) = writable else {
             return send(&self.requests, save_failed(pane.clone(), &NOTHING_TO_WRITE));
         };
-        followed.writes.started();
+        followed.writes.started(&text);
         let done = saved_into(self.requests.clone(), pane.clone(), text.clone());
         let target = (followed.target.chat.as_str(), &file);
         if let Err(error) = self.documents.write(target, &text, done) {
             send(&self.requests, save_failed(pane.clone(), &error));
         }
+    }
+
+    pub(super) fn refused(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) -> bool {
+        let Some(said) = self.refusal(pane, cx) else {
+            return false;
+        };
+        send(&self.requests, ShellRequest::Outcome(said));
+        send(&self.requests, ShellRequest::SaveAbandoned(pane.clone()));
+        true
+    }
+
+    fn refusal(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) -> Option<store::Outcome> {
+        let panes = self.panes.borrow();
+        let followed = panes.get(pane)?;
+        if (self.chats.locks)(&followed.target.chat).is_some() {
+            return Some(refused_with(LOCKED_TITLE, LOCKED_REASON));
+        }
+        let reason = followed.document(cx)?.read(cx).notice()?;
+        Some(refused_with(SEALED_TITLE, reason))
     }
 
     pub(crate) fn write_ended(
@@ -87,6 +120,19 @@ impl EditorPanes {
             .is_some_and(|followed| followed.writes.any())
     }
 
+    pub(super) fn is_writing_text(
+        &self,
+        (pane, disk): (&PaneId, &str),
+        cx: &App,
+    ) -> bool {
+        let Some(shown) = self.document_of(pane, cx) else {
+            return false;
+        };
+        self.panes.borrow().values().any(|followed| {
+            followed.writes.holds(disk) && followed.document(cx).as_ref() == Some(&shown)
+        })
+    }
+
     pub(crate) fn saved(
         &self,
         pane: &PaneId,
@@ -96,7 +142,6 @@ impl EditorPanes {
         if let Some(document) = self.document_of(pane, cx) {
             document.update(cx, |document, cx| document.mark_saved(text, cx));
         }
-        self.found(pane);
     }
 
     pub(crate) fn autosave(
@@ -104,10 +149,19 @@ impl EditorPanes {
         pane: &PaneId,
         cx: &App,
     ) {
-        let wanted = self.is_dirty(pane, cx) && !self.is_gone(pane);
-        if wanted && self.untitled_chat(pane).is_none() {
-            self.write(pane, cx);
+        if self.is_dirty(pane, cx) && self.untitled_chat(pane).is_none() {
+            self.read_before_writing(pane, cx);
         }
+    }
+}
+
+fn refused_with(
+    title: &str,
+    reason: &str,
+) -> store::Outcome {
+    store::Outcome::Refused {
+        title: title.to_owned(),
+        reason: reason.to_owned(),
     }
 }
 
@@ -122,7 +176,7 @@ mod tests {
     use crate::panes::surface::editor::document::document_request::DocumentRequest;
     use crate::panes::surface::editor::document::editor_panes::Landing;
     use crate::panes::surface::editor::document::editor_panes::tests::{
-        PANE, PATH, TEXT, landed, layout_with, panes_over, shown_in, two_panes_on,
+        PANE, PATH, TEXT, landed, layout_with, panes_locked, panes_over, shown_in, two_panes_on,
     };
     use crate::system::test_support::FakeDocuments;
 
@@ -175,6 +229,7 @@ mod tests {
             window.simulate_input(typed);
             let pane = PaneId::new(PANE).unwrap();
             window.update(|_, cx| panes.autosave(&pane, cx));
+            told_disk(&panes, &heard, window);
             assert_eq!(documents.writes(), expected, "{state}, typed {typed:?}");
         }
     }
@@ -286,5 +341,103 @@ mod tests {
         }
         assert!(documents.writes().is_empty(), "{:?}", documents.writes());
         assert_eq!(abandoned(&heard), [PANE, "f2"], "each close is given up");
+    }
+
+    type Autosaved = (Vec<(String, String)>, String);
+
+    fn autosaved_over(
+        disk: &str,
+        cx: &mut TestAppContext,
+    ) -> Autosaved {
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let (panes, heard) = panes_over(&documents);
+        panes.follow(&layout_with(json!({"path": PATH})), None);
+        landed(&panes, &heard);
+        let (view, window) = shown_in(&panes, cx);
+        window.update(|window, cx| window.focus(&view.focus_handle(cx), cx));
+        window.simulate_input("x");
+        documents.holding(PATH, disk);
+        let pane = PaneId::new(PANE).unwrap();
+        for _ in 0..2 {
+            window.update(|_, cx| panes.autosave(&pane, cx));
+            told_disk(&panes, &heard, window);
+        }
+        let shown = view.read_with(window, editorview::EditorView::text);
+        (documents.writes(), shown)
+    }
+
+    #[gpui::test]
+    fn an_autosave_never_writes_over_a_file_changed_on_disk(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let (writes, shown) = autosaved_over("theirs\n", cx);
+        assert!(writes.is_empty(), "{writes:?}");
+        assert_eq!(shown, format!("x{TEXT}"), "the typed text stays");
+    }
+
+    #[gpui::test]
+    fn a_save_in_a_locked_workspace_says_so_as_develop_does(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let (panes, heard) = panes_locked(&documents, Rc::new(|_| Some("locked".to_owned())));
+        panes.follow(&layout_with(json!({"path": PATH})), None);
+        landed(&panes, &heard);
+        let (_view, window) = shown_in(&panes, cx);
+        let pane = PaneId::new(PANE).unwrap();
+        window.update(|window, cx| panes.save(&pane, window, cx));
+        assert!(documents.writes().is_empty(), "{:?}", documents.writes());
+        let said = store::Outcome::Refused {
+            title: "Workspace is read-only".to_owned(),
+            reason: "Create or switch to a child workspace to edit files.".to_owned(),
+        };
+        assert_eq!(heard.try_recv().unwrap(), ShellRequest::Outcome(said));
+        assert_eq!(abandoned(&heard), [PANE], "a waiting close is given up");
+    }
+
+    #[gpui::test]
+    fn an_autosave_that_cannot_read_the_file_says_so_and_writes_nothing(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let (panes, heard) = panes_over(&documents);
+        panes.follow(&layout_with(json!({"path": PATH})), None);
+        landed(&panes, &heard);
+        let (view, window) = shown_in(&panes, cx);
+        window.update(|window, cx| window.focus(&view.focus_handle(cx), cx));
+        window.simulate_input("x");
+        while heard.try_recv().is_ok() {}
+        documents.refusing(PATH, 500);
+        let pane = PaneId::new(PANE).unwrap();
+        window.update(|_, cx| panes.autosave(&pane, cx));
+        told_disk_missing(&panes, &heard, window);
+        assert!(documents.writes().is_empty(), "{:?}", documents.writes());
+        let said = std::iter::from_fn(|| heard.try_recv().ok());
+        assert!(
+            said.into_iter()
+                .any(|request| matches!(request, ShellRequest::Outcome(_)))
+        );
+    }
+
+    fn told_disk_missing(
+        panes: &EditorPanes,
+        heard: &async_channel::Receiver<ShellRequest>,
+        cx: &mut TestAppContext,
+    ) {
+        let Ok(ShellRequest::Document(DocumentRequest::DiskMissing {
+            pane,
+            failure,
+            since,
+        })) = heard.try_recv()
+        else {
+            panic!("the failed read reaches the shell");
+        };
+        cx.update(|cx| panes.disk_missing((&pane, failure, since), cx));
     }
 }

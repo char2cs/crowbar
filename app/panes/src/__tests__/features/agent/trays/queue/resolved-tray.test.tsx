@@ -34,6 +34,14 @@ describe('ResolvedTray', () => {
     ])
   })
 
+  it('claims neither an allow nor a terminal answer for an ask settled elsewhere', () => {
+    const settled = askItem({ id: 'a1', pending: false, resolution: 'proceeded' }).choice
+    render(<ResolvedTray choices={[settled]} />)
+    fireEvent.click(screen.getByRole('button', { name: /1 request closed/ }))
+    expect(screen.getByRole('button')).toHaveTextContent('1 not answered')
+    expect(screen.getByRole('listitem').firstChild).toHaveTextContent('Not answered here')
+  })
+
   it.each([
     {
       name: 'says one request in the singular',

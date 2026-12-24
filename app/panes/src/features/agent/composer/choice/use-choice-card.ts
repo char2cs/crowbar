@@ -16,6 +16,12 @@ import {
 } from '@/features/agent/composer/choice/ask/ask-form'
 import type { FormField } from '@/features/agent/composer/choice/flow/form-field'
 import type { FormValues } from '@/features/agent/composer/choice/flow/form-values'
+import {
+  dropAnswerDraft,
+  keepAnswerDraft,
+  readAnswerDraft,
+} from '@/features/agent/composer/draft/persist/answer-draft'
+import type { AnswerKey } from '@/features/agent/composer/draft/persist/answer-key'
 import { digitIndex, toggledPicks } from '@/features/agent/composer/choice/ask/question-picks'
 import { isImeKey } from '@/lib/interaction/is-ime-key'
 
@@ -42,9 +48,9 @@ const KEY_SOURCE = { card: 'card', page: 'page' } as const
 
 type KeySource = (typeof KEY_SOURCE)[keyof typeof KEY_SOURCE]
 
-function freshCard(choiceId: string): CardState {
+function freshCard(key: AnswerKey): CardState {
   return {
-    choiceId,
+    choiceId: key.choiceId,
     byQuestion: {},
     step: 0,
     values: null,
@@ -54,18 +60,27 @@ function freshCard(choiceId: string): CardState {
     error: '',
     gateClosed: false,
     unsupportedHere: false,
+    ...readAnswerDraft(key),
   }
 }
 
-function useCardState(choiceId: string) {
-  const [stored, setStored] = useState<CardState>(() => freshCard(choiceId))
-  const state = stored.choiceId === choiceId ? stored : freshCard(choiceId)
-  const update: UpdateCard = (patch) =>
-    setStored((current) => ({
-      ...(current.choiceId === choiceId ? current : freshCard(choiceId)),
-      ...patch,
-      choiceId,
-    }))
+function patched(key: AnswerKey, patch: Partial<CardState>) {
+  const { choiceId } = key
+  return (current: CardState): CardState => ({
+    ...(current.choiceId === choiceId ? current : freshCard(key)),
+    ...patch,
+    choiceId,
+  })
+}
+
+function useCardState(key: AnswerKey) {
+  const { choiceId } = key
+  const [stored, setStored] = useState<CardState>(() => freshCard(key))
+  const state = stored.choiceId === choiceId ? stored : freshCard(key)
+  const update: UpdateCard = (patch) => {
+    keepAnswerDraft(key, patch)
+    setStored(patched(key, patch))
+  }
   return { state, update }
 }
 
@@ -97,6 +112,7 @@ async function submitAnswer(scope: AnswerScope, optionIds: string[], content?: u
   update({ error: '', sending: true })
   try {
     await answerChoice(wsId, chatId, choiceId, content ? { optionIds, content } : { optionIds })
+    dropAnswerDraft(scope)
     update({ sent: true, sending: false })
   } catch (failure) {
     update(failurePatch(failure))
@@ -250,7 +266,7 @@ export function useChoiceCard({
   choice: AgentChoice
   active: boolean
 }) {
-  const { state, update } = useCardState(choice.id)
+  const { state, update } = useCardState({ chatId, choiceId: choice.id })
   const isElicitation = choice.options.length === 0 && choice.kind === 'elicitation'
   const fields = useMemo(
     () => (isElicitation ? parseForm(choice.schema) : null),

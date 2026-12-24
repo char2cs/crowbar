@@ -33,6 +33,13 @@ func (w *World) Run(
 	if err = w.faults["git"]; err != nil {
 		return cli.Result{}, err
 	}
+	if args[0] == "update-ref" {
+		w.marks = append(w.marks, dir+" "+strings.Join(args[1:], " "))
+		return cli.Result{}, w.faults["update-ref"]
+	}
+	if strings.Join(args, " ") == "rev-parse --verify --quiet HEAD" {
+		return w.head(), w.faults["rev-parse"]
+	}
 	scripted, found := w.scripts[dir+" "+strings.Join(args, " ")]
 	if !found && args[0] == "symbolic-ref" {
 		return w.headOf(dir), nil
@@ -107,4 +114,11 @@ func (w *World) Unscript(
 	args ...string,
 ) {
 	delete(w.scripts, dir+" "+strings.Join(args, " "))
+}
+
+func (w *World) head() cli.Result {
+	if len(w.merges) == 0 {
+		return cli.Result{Stdout: "before-merge\n"}
+	}
+	return cli.Result{Stdout: "after-merge\n"}
 }

@@ -32,7 +32,6 @@ func TestActionErrorsMapToGuestKinds(t *testing.T) {
 		want   problem.ErrorKind
 	}{
 		{"unknown thread", review.ActionResolve, `{"workspace":"o1","thread":"nope","resolved":true}`, problem.KindNotFound},
-		{"missing owner", review.ActionList, `{}`, problem.KindInvalid},
 		{"incomplete anchor", review.ActionPost, `{"workspace":"o1","filePath":"","lineNumber":2,"side":"right","body":"x"}`, problem.KindInvalid},
 		{"unknown message", review.ActionDeleteMessage, `{"workspace":"o1","thread":"` + posted.ID + `","message":"nope"}`, problem.KindInvalid},
 	}
@@ -101,7 +100,7 @@ func (r *rig) act(
 	if !found {
 		r.t.Fatalf("no action %s", id)
 	}
-	return handler(invocation.Call{}, values)
+	return handler(invocation.Call{OwnedFolder: ownerOne}, values)
 }
 
 func (r *rig) post(

@@ -12,6 +12,7 @@ vi.mock('@/features/agent/api/chat/agent-chat-commands', () => ({
 }))
 
 beforeEach(() => {
+  localStorage.clear()
   answerChoiceFn.mockReset()
   answerChoiceFn.mockResolvedValue(undefined)
 })

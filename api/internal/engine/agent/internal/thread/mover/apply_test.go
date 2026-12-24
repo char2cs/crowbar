@@ -3,12 +3,14 @@ package mover_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -56,6 +58,42 @@ func TestMoverApplyMove_AFolderWithoutAPathGivesTheThreadTheSpaceRoot(t *testing
 	got, err := w.records.Get(t.Context(), threadID)
 	require.NoError(t, err)
 	assert.Equal(t, rootDir, got.Cwd)
+}
+
+func TestMoverApplyMove_AUsersOwnMovePutsTheThreadExactlyThere(t *testing.T) {
+	w := newWorld(record.StatePending)
+	row, err := ledger.NewRow(ledger.KindMove, "", "", runner.Move{
+		Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, By: event.OriginKindUser,
+	})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), threadID, row)
+	require.NoError(t, err)
+
+	require.NoError(t, w.moving.ApplyMove(t.Context(), threadID, requestID, ""))
+
+	assert.Empty(t, w.placement.placed)
+	require.Len(t, w.placement.put, 1)
+	assert.Equal(t, folder.Placement{Folder: targetKey, Order: folder.NoPosition}, w.placement.put[0].Placement)
+}
+
+func TestMoverApplyMove_AMoveToTheSpaceRootGivesTheThreadTheSpaceRoot(t *testing.T) {
+	for _, phase := range []string{runner.MoveRequested, runner.MoveApplying} {
+		t.Run(phase, func(t *testing.T) {
+			w := newWorld(record.StatePending)
+			row, err := ledger.NewRow(ledger.KindMove, "", "", runner.Move{Phase: phase, RequestID: requestID, ToDir: rootDir})
+			require.NoError(t, err)
+			_, _, err = w.ledger.Append(t.Context(), threadID, row)
+			require.NoError(t, err)
+
+			require.NoError(t, w.moving.ApplyMove(t.Context(), threadID, requestID, ""))
+
+			got, err := w.records.Get(t.Context(), threadID)
+			require.NoError(t, err)
+			assert.Equal(t, rootDir, got.Cwd)
+			require.Len(t, w.placement.placed, 1)
+			assert.Empty(t, w.placement.placed[0].Placement.Folder)
+		})
+	}
 }
 
 func TestMoverApplyMove_ResumesAnApplyingMoveAfterACrash(t *testing.T) {

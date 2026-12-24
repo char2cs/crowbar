@@ -12,6 +12,7 @@ import (
 
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
@@ -51,7 +52,11 @@ func (o *moving) place(
 	if applying.Order != nil {
 		placement.Order = *applying.Order
 	}
-	if err := o.placement.Place(ctx, record.SpaceID, domainthread.ID(record.ID), placement); err != nil {
+	write := o.placement.Place
+	if applying.By == event.OriginKindUser {
+		write = o.placement.Put
+	}
+	if err := write(ctx, record.SpaceID, domainthread.ID(record.ID), placement); err != nil {
 		return fmt.Errorf("thread: apply move %s: place: %w", record.ID, err)
 	}
 	if record.Cwd == applying.ToDir {
@@ -110,6 +115,9 @@ func (o *moving) targetDir(
 	string,
 	error,
 ) {
+	if move.To == "" {
+		return o.rootDir(ctx, record)
+	}
 	target, err := o.placement.State(ctx, move.To)
 	if err != nil {
 		return "", fmt.Errorf("thread: apply move %s: target state: %w", record.ID, err)
@@ -127,6 +135,16 @@ func (o *moving) targetDir(
 	if dir != "" {
 		return dir, nil
 	}
+	return o.rootDir(ctx, record)
+}
+
+func (o *moving) rootDir(
+	ctx context.Context,
+	record modelrecord.Record,
+) (
+	string,
+	error,
+) {
 	root, err := o.spaceRoot(ctx, record.SpaceID)
 	if err != nil {
 		return "", fmt.Errorf("thread: apply move %s: space root: %w", record.ID, err)

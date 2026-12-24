@@ -6,9 +6,7 @@ import (
 	mcproute "github.com/char2cs/crowbar/api/internal/api/route/capability/runner/internal/mcp"
 )
 
-const (
-	hookPath = "/spaces/:id/runners/:segid/hooks/:provider/:event"
-)
+const HookPath = "/spaces/:id/runners/:segid/hooks/:provider/:event"
 
 func Register(
 	rg *gin.RouterGroup,
@@ -17,5 +15,5 @@ func Register(
 	answers Answers,
 ) {
 	mcproute.Register(rg, mcp)
-	rg.POST(hookPath, serveHook(hooks, answers))
+	rg.POST(HookPath, serveHook(hooks, answers))
 }

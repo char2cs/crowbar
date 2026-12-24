@@ -1,29 +1,14 @@
-import {
-  GitBranchIcon,
-  GitMergeIcon,
-  GitPullRequestIcon,
-  LockIcon,
-  WarningIcon,
-  type Icon,
-} from '@phosphor-icons/react'
+import { NAMED_ICONS } from '@/components/ui/decoration/named-icons'
 import { Button } from '@/components/ui/button/button'
 import type { SlotChip } from '@/sdk/slot/slot-chip'
 import { renderSegments } from '@/features/tabs/components/chip/chip-segments'
-
-const CHIP_ICONS: Record<string, Icon> = {
-  'git-branch': GitBranchIcon,
-  'git-merge': GitMergeIcon,
-  'git-pull-request': GitPullRequestIcon,
-  lock: LockIcon,
-  warning: WarningIcon,
-}
 
 function chipText(chip: SlotChip): string {
   return chip.segments.map((segment) => segment.text).join('')
 }
 
 function ChipIcon({ name }: { name: string | undefined }) {
-  const Glyph = name ? CHIP_ICONS[name] : undefined
+  const Glyph = name ? NAMED_ICONS[name] : undefined
   return Glyph ? <Glyph className="size-3" /> : null
 }
 

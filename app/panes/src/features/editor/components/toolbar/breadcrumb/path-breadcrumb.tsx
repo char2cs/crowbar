@@ -50,7 +50,7 @@ function InteractiveSegment({
       tooltip={path}
       tooltipSide="bottom"
     >
-      {segment}
+      <span className="truncate">{segment}</span>
     </Button>
   )
 }
@@ -89,7 +89,7 @@ function PathSegment({
   const path = breadcrumbSegmentPath(segments, index)
   const isLast = index === segments.length - 1
   return (
-    <div className="flex shrink-0 items-center gap-0.5">
+    <div className={cn('flex items-center gap-0.5', isLast ? 'min-w-0' : 'shrink-0')}>
       {index > 0 && <ChevronRight className="mx-0.5 shrink-0 text-muted-foreground" />}
       {interactive ? (
         <InteractiveSegment
@@ -118,11 +118,19 @@ export function PathBreadcrumb({
   if (segments.length === 0) return null
 
   const fileName = segments[segments.length - 1] || fullPath || ''
+  const segmentAt = (index: number) => (
+    <PathSegment
+      key={breadcrumbSegmentPath(segments, index)}
+      segments={segments}
+      index={index}
+      interactive={interactive}
+      onSegmentClick={onSegmentClick}
+      setSegmentRef={setSegmentRef}
+    />
+  )
 
   return (
-    <div
-      className={cn('flex min-w-0 items-center gap-0.5 overflow-x-auto scrollbar-none', className)}
-    >
+    <div className={cn('flex min-w-0 items-center gap-0.5 overflow-hidden', className)}>
       <span className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground">
         <FileExplorerIcon
           fileName={fileName}
@@ -132,16 +140,16 @@ export function PathBreadcrumb({
         />
       </span>
 
-      {segments.map((_, index) => (
-        <PathSegment
-          key={breadcrumbSegmentPath(segments, index)}
-          segments={segments}
-          index={index}
-          interactive={interactive}
-          onSegmentClick={onSegmentClick}
-          setSegmentRef={setSegmentRef}
-        />
-      ))}
+      {segments.length > 1 && (
+        <div
+          role="group"
+          aria-label="Folders"
+          className="flex min-w-0 shrink-[9999] items-center gap-0.5 overflow-x-auto scrollbar-none"
+        >
+          {segments.slice(0, -1).map((_, index) => segmentAt(index))}
+        </div>
+      )}
+      {segmentAt(segments.length - 1)}
     </div>
   )
 }

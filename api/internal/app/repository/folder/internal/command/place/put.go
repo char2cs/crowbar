@@ -17,6 +17,25 @@ func Thread(
 	at folder.Placement,
 	working threadview.Working,
 ) asynxModels.Command[ledger.Aggregate] {
+	return placing(space, thread, at, working, keepingParent)
+}
+
+func Exact(
+	space string,
+	thread domainthread.ID,
+	at folder.Placement,
+	working threadview.Working,
+) asynxModels.Command[ledger.Aggregate] {
+	return placing(space, thread, at, working, asAsked)
+}
+
+func placing(
+	space string,
+	thread domainthread.ID,
+	at folder.Placement,
+	working threadview.Working,
+	parented func(current, at folder.Placement) folder.Placement,
+) asynxModels.Command[ledger.Aggregate] {
 	return treepkg.Edit{
 		Space: space,
 		Name:  "placed",
@@ -30,13 +49,20 @@ func Thread(
 			if !placed {
 				return tree.InsertThread(thread, at, at.Order)
 			}
-			at = keepingParent(current, at)
-			if alreadyThere(tree, thread, at) {
+			wanted := parented(current, at)
+			if alreadyThere(tree, thread, wanted) {
 				return tree, nil
 			}
-			return tree.MoveThread(thread, at, at.Order, working)
+			return tree.MoveThread(thread, wanted, wanted.Order, working)
 		},
 	}
+}
+
+func asAsked(
+	_ folder.Placement,
+	at folder.Placement,
+) folder.Placement {
+	return at
 }
 
 func keepingParent(

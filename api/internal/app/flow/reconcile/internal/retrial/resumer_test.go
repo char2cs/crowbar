@@ -76,6 +76,18 @@ type retryFake struct {
 	runs      []owned.Task
 	finished  []string
 	failed    map[string]error
+	threads   []domainthread.ID
+	threadErr error
+}
+
+type retryThreads struct{ fake *retryFake }
+
+func (r retryThreads) Retry(
+	_ context.Context,
+	id domainthread.ID,
+) error {
+	r.fake.threads = append(r.fake.threads, id)
+	return r.fake.threadErr
 }
 
 func (f *retryFake) Tree(
@@ -142,7 +154,7 @@ func (f *retryFake) Run(
 }
 
 func (f *retryFake) retry() retrial.Retry {
-	return retrial.New(f, f, f, f, f)
+	return retrial.New(f, f, f, f, f, retryThreads{fake: f})
 }
 
 func failedTree(
@@ -171,10 +183,6 @@ func attemptOf(
 func TestRetryRefusals(t *testing.T) {
 	removal := attemptOf("rm", domainoperation.Failed, time.Hour)
 	removal.Action = &call.Action{ID: "git.discard-done", Target: "wt"}
-	create := attemptOf("create", domainoperation.Failed, 0)
-	create.Kind = domainoperation.ThreadCreate
-	create.Folder = ""
-	create.Thread = "t1"
 	ready := treeOf(ownedFolder(t, "wt", "/work/wt", domainfolder.Ready()))
 	tests := []struct {
 		name string
@@ -187,7 +195,6 @@ func TestRetryRefusals(t *testing.T) {
 		{name: "a failed removal", tree: failedTree, held: []domainoperation.Operation{removal}, want: retrial.ErrRetryRemoval},
 		{name: "a cancelled setup", tree: failedTree, held: []domainoperation.Operation{attemptOf("c", domainoperation.Cancelled, 0)}, want: retrial.ErrRetryCancelled},
 		{name: "an attempt still running", tree: failedTree, held: []domainoperation.Operation{attemptOf("r", domainoperation.Running, 0)}, want: retrial.ErrRetryRunning},
-		{name: "an open thread.create operation", tree: failedTree, held: []domainoperation.Operation{create}, want: retrial.ErrRetryThread},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -199,6 +206,45 @@ func TestRetryRefusals(t *testing.T) {
 			assert.Empty(t, fake.runs)
 		})
 	}
+}
+
+func TestRetryOfAThreadsFolderRetriesTheThread(t *testing.T) {
+	tests := []struct {
+		name    string
+		thread  domainthread.ID
+		state   domainoperation.State
+		threads []domainthread.ID
+		runs    int
+	}{
+		{"its own failed create", "t1", domainoperation.Failed, []domainthread.ID{"t1"}, 0},
+		{"its own lapsed create", "t1", domainoperation.Lapsed, []domainthread.ID{"t1"}, 0},
+		{"its own create still running", "t1", domainoperation.Running, []domainthread.ID{"t1"}, 0},
+		{"a thread only started inside it", "t2", domainoperation.Failed, nil, 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			create := attemptOf(tc.thread.String(), tc.state, 0)
+			create.Kind = domainoperation.ThreadCreate
+			create.Thread = tc.thread
+			fake := &retryFake{tree: failedTree(t), held: []domainoperation.Operation{create}}
+
+			require.NoError(t, fake.retry().Run(t.Context(), spaceID, "wt"))
+
+			assert.Equal(t, tc.threads, fake.threads)
+			assert.Len(t, fake.runs, tc.runs)
+		})
+	}
+}
+
+func TestRetryReportsAThreadThatCannotBeRetried(t *testing.T) {
+	create := attemptOf("t1", domainoperation.Failed, 0)
+	create.Kind = domainoperation.ThreadCreate
+	create.Thread = "t1"
+	fake := &retryFake{tree: failedTree(t), held: []domainoperation.Operation{create}, threadErr: problem.ErrConflict}
+
+	err := fake.retry().Run(t.Context(), spaceID, "wt")
+
+	require.ErrorIs(t, err, problem.ErrConflict)
 }
 
 func TestRetryRunsTheDeclaredActionWithTheSavedState(t *testing.T) {
@@ -303,7 +349,7 @@ func TestRetryRunsOneAttemptAtATime(t *testing.T) {
 		held: []domainoperation.Operation{attemptOf("new", domainoperation.Lapsed, time.Hour)},
 	}
 	gate := &gatedRetry{RetryRunner: fake, entered: make(chan struct{}, 2), release: make(chan struct{})}
-	retry := retrial.New(fake, fake, fake, fake, gate)
+	retry := retrial.New(fake, fake, fake, fake, gate, retryThreads{fake: fake})
 	var group sync.WaitGroup
 	group.Go(func() { assert.NoError(t, retry.Run(t.Context(), spaceID, "wt")) })
 	<-gate.entered

@@ -2,5 +2,5 @@ internal/adapter/migration/internal/handoff/scan/moves.go Branch
 internal/adapter/migration/internal/handoff/scan/moves.go BranchOut
 internal/adapter/store/legacy/movestate/move.go Branch
 internal/adapter/store/legacy/movestate/move.go BranchOut
-features/tabs/components/action-chip.tsx GitBranchIcon
-features/tabs/components/action-chip.tsx GitPullRequestIcon
+components/ui/decoration/named-icons.ts GitBranchIcon
+components/ui/decoration/named-icons.ts GitPullRequestIcon

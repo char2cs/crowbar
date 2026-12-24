@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/creation"
 
@@ -41,6 +42,9 @@ func (o *creating) Create(
 	if err := o.requireProvider(ctx, spec); err != nil {
 		return modelrecord.Record{}, err
 	}
+	if err := o.requireLevel(ctx, spec); err != nil {
+		return modelrecord.Record{}, err
+	}
 	cwd, err := o.pendingCwd(ctx, spec)
 	if err != nil {
 		return modelrecord.Record{}, err
@@ -57,6 +61,23 @@ func (o *creating) requireProvider(
 	}
 	if err := o.deps.RequireProvider(ctx, spec.ProviderID); err != nil {
 		return fmt.Errorf("thread: create %s: %w", spec.ID, err)
+	}
+	return nil
+}
+
+func (o *creating) requireLevel(
+	ctx context.Context,
+	spec Spec,
+) error {
+	if spec.PermissionLevel == "" || spec.ProviderID == "" {
+		return nil
+	}
+	levels, err := o.deps.Levels(ctx, spec.ProviderID)
+	if err != nil {
+		return fmt.Errorf("thread: create %s: levels: %w", spec.ID, err)
+	}
+	if !slices.Contains(levels, spec.PermissionLevel) {
+		return fmt.Errorf("thread: create %s: %q: %w", spec.ID, spec.PermissionLevel, modelrecord.ErrUnknownLevel)
 	}
 	return nil
 }
@@ -186,21 +207,27 @@ func (o *creating) insert(
 		return modelrecord.Record{}, fmt.Errorf("thread: create %s: place: %w", spec.ID, err)
 	}
 	record, err := o.deps.Records.Apply(ctx, creation.Create{
-		ID:         spec.ID,
-		SpaceID:    spec.SpaceID,
-		Cwd:        cwd,
-		Surface:    spec.Surface,
-		ProviderID: spec.ProviderID,
-		State:      state,
-		Prompt:     spec.Prompt,
-		CreatedBy:  spec.CreatedBy,
-		Now:        o.deps.Now(),
+		ID:              spec.ID,
+		SpaceID:         spec.SpaceID,
+		Cwd:             cwd,
+		Surface:         spec.Surface,
+		ProviderID:      spec.ProviderID,
+		Model:           spec.Model,
+		Effort:          spec.Effort,
+		PermissionLevel: spec.PermissionLevel,
+		State:           state,
+		Prompt:          spec.Prompt,
+		CreatedBy:       spec.CreatedBy,
+		Now:             o.deps.Now(),
 	})
 	if problem.CodeOf(err) == problem.IDConflict {
 		return o.deps.Records.Get(ctx, spec.ID)
 	}
 	if err != nil {
 		return modelrecord.Record{}, err
+	}
+	if record.PermissionLevelExplicit {
+		return record, nil
 	}
 	seeded, err := o.seedPermissionLevel(ctx, record)
 	if err != nil {

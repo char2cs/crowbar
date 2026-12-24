@@ -19,6 +19,7 @@ describe('BranchReviewHeader', () => {
   it.each([
     { parent: 'main', shown: ['feature/tax', 'main'] },
     { parent: null, shown: ['feature/tax'] },
+    { parent: '', shown: ['feature/tax'] },
   ])('names the branch and its parent $parent', ({ parent, shown }) => {
     render(<BranchReviewHeader subject={{ ...SUBJECT, parent }} />)
 

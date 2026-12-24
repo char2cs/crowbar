@@ -17,6 +17,10 @@ func (e Rejected) Error() string {
 	return ErrRejected.Error() + ": " + e.Key + ": " + e.Reason
 }
 
+func (e Rejected) Detail() string {
+	return fmt.Sprintf("This is a bad package and was not installed. %s: %s.", e.Key, e.Reason)
+}
+
 func (e Rejected) Unwrap() error { return ErrRejected }
 
 func Reject(

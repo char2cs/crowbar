@@ -20,6 +20,17 @@ func (w *Writer) Place(
 	return err
 }
 
+func (w *Writer) Put(
+	ctx context.Context,
+	space string,
+	thread domainthread.ID,
+	at folder.Placement,
+	working threadview.Working,
+) error {
+	_, err := w.send(ctx, place.Exact(space, thread, at, working))
+	return err
+}
+
 func (w *Writer) Drop(
 	ctx context.Context,
 	space string,

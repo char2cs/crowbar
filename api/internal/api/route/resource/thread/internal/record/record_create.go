@@ -17,27 +17,33 @@ func create(
 ) {
 	return func(c *gin.Context) {
 		var in struct {
-			ID           string                        `json:"id"`
-			Folder       string                        `json:"folder"`
-			ParentThread string                        `json:"parentThreadId"`
-			Provider     string                        `json:"provider"`
-			Prompt       string                        `json:"prompt"`
-			Surface      string                        `json:"surface"`
-			Footers      []threadcreation.CreateFooter `json:"footers"`
+			ID              string                        `json:"id"`
+			Folder          string                        `json:"folder"`
+			ParentThread    string                        `json:"parentThreadId"`
+			Provider        string                        `json:"provider"`
+			Model           string                        `json:"model"`
+			Effort          string                        `json:"effort"`
+			PermissionLevel string                        `json:"permissionLevel"`
+			Prompt          string                        `json:"prompt"`
+			Surface         string                        `json:"surface"`
+			Footers         []threadcreation.CreateFooter `json:"footers"`
 		}
 		if err := c.ShouldBindJSON(&in); err != nil {
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
 			return
 		}
 		created, err := creation.Create(c.Request.Context(), threadcreation.CreateRequest{
-			ID:           in.ID,
-			Space:        c.Param(scope.SpaceParam),
-			Folder:       in.Folder,
-			ParentThread: in.ParentThread,
-			Prompt:       in.Prompt,
-			Provider:     in.Provider,
-			Surface:      in.Surface,
-			Footer:       in.Footers,
+			ID:              in.ID,
+			Space:           c.Param(scope.SpaceParam),
+			Folder:          in.Folder,
+			ParentThread:    in.ParentThread,
+			Prompt:          in.Prompt,
+			Provider:        in.Provider,
+			Model:           in.Model,
+			Effort:          in.Effort,
+			PermissionLevel: in.PermissionLevel,
+			Surface:         in.Surface,
+			Footer:          in.Footers,
 		})
 		if err != nil {
 			response.Fail(c, err)

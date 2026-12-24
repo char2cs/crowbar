@@ -15,6 +15,7 @@ vi.mock('@/lib/workspace/workspace-link', async (importOriginal) => ({
 }))
 
 import { MarkdownPreviewView } from '@/features/editor/markdown/markdown-preview-view'
+import { toastManager } from '@/lib/interaction/toast-manager'
 import { workspaceRef } from '@/lib/api/document/documents'
 
 const DOC = workspaceRef('ws-1', 'docs/index.md')
@@ -76,5 +77,21 @@ describe('MarkdownPreviewView', () => {
     await userEvent.click(await screen.findByText('go'))
     expect(exists).not.toHaveBeenCalled()
     expect(openPreview).toHaveBeenCalledWith({ authority: 'host', path: '/home/u/other.md' })
+  })
+
+  it('says so when an external link cannot be opened', async () => {
+    const toast = vi.spyOn(toastManager, 'add')
+    const open = vi.spyOn(window, 'open').mockImplementation(() => {
+      throw new SyntaxError('invalid URL')
+    })
+    view('[go](https://a.example:99999/)\n')
+    await userEvent.click(await screen.findByText('go'))
+    await vi.waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'error', title: 'Failed to open link' }),
+      ),
+    )
+    open.mockRestore()
+    toast.mockRestore()
   })
 })

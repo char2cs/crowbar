@@ -107,6 +107,15 @@ func (p *placement) Place(
 	return nil
 }
 
+func (p *placement) Put(
+	ctx context.Context,
+	space string,
+	id domainthread.ID,
+	at folder.Placement,
+) error {
+	return p.Place(ctx, space, id, at)
+}
+
 func (p *placement) Path(
 	_ context.Context,
 	folderID string,
@@ -185,6 +194,15 @@ func newWorld() (
 		) {
 			return "default", nil
 		},
+		Levels: func(
+			context.Context,
+			string,
+		) (
+			[]string,
+			error,
+		) {
+			return []string{"default", "guarded"}, nil
+		},
 		Now: func() time.Time { return time.Unix(100, 0).UTC() },
 	})
 	return w
@@ -243,6 +261,31 @@ func TestCreatorCreate_StoresThePromptPlacesTheThreadAndSeedsTheLevel(t *testing
 		Thread:    threadID,
 		Placement: folder.Placement{Folder: folderKey, ParentThread: domainthread.ID("parent")},
 	}}, w.placement.placed)
+}
+
+func TestCreatorCreate_RecordsTheChosenSelectionAndLevel(t *testing.T) {
+	w := newWorld()
+	in := spec()
+	in.Model, in.Effort, in.PermissionLevel = "opus", "high", "guarded"
+
+	got, err := w.creating.Create(t.Context(), in)
+
+	require.NoError(t, err)
+	assert.Equal(t, "opus", got.Model)
+	assert.Equal(t, "high", got.Effort)
+	assert.Equal(t, "guarded", got.PermissionLevel)
+	assert.True(t, got.PermissionLevelExplicit)
+}
+
+func TestCreatorCreate_RefusesALevelTheProviderDoesNotDeclare(t *testing.T) {
+	w := newWorld()
+	in := spec()
+	in.PermissionLevel = "everything"
+
+	_, err := w.creating.Create(t.Context(), in)
+
+	require.ErrorIs(t, err, record.ErrUnknownLevel)
+	assert.Empty(t, w.placement.placed)
 }
 
 func TestCreatorCreate_IsIdempotentOnTheId(t *testing.T) {

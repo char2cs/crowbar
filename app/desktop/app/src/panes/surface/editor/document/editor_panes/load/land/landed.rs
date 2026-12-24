@@ -10,6 +10,7 @@ use crate::shell::inbox::signal::request_queue::{Requests, send};
 pub(crate) struct Landed {
     pub(crate) disk: Option<String>,
     pub(crate) draft: Option<editor::Draft>,
+    pub(crate) sealed: bool,
 }
 
 impl Landed {

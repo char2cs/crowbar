@@ -83,6 +83,10 @@ impl GtkState {
         let was = live.cut();
         live.shown.set(visibility);
         self.recut(live, was)?;
+        let leaving_with_keys = visibility == Visibility::Hidden && page_focus::holds_keys(live);
+        if leaving_with_keys {
+            self.focus_parent(id)?;
+        }
         match visibility {
             Visibility::Hidden => Ok(live.view.set_visible(false)?),
             Visibility::Shown | Visibility::Covered => live.place.show(&live.view),

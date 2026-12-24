@@ -4,6 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/dependency"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/flowset/internal/provisioning"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
 )
@@ -11,6 +12,7 @@ import (
 func newReconcile(
 	in dependency.Inputs,
 	flows structure.Flows,
+	threads provisioning.Reprovision,
 ) reconcile.Flows {
 	repos := in.Repositories
 	agents := in.Engines.Agents
@@ -49,6 +51,8 @@ func newReconcile(
 		Intents:          repos.Operation.Intents,
 		Runner:           flows.Space,
 		Retrier:          flows.Retry,
+		RetryThreads:     threads,
+		FailedRows:       repos.Folder.Extension.Folders,
 		Extensions:       view.Boot(host.Process),
 		Outbox:           events.Drain,
 	})

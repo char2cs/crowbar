@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
@@ -68,6 +69,20 @@ func (f *extensionsFake) Action(
 
 const retryAction = "git.retry"
 
+const spaceRoot = "/space"
+
+type spacesFake struct{}
+
+func (spacesFake) Get(
+	_ context.Context,
+	id string,
+) (
+	space.Space,
+	error,
+) {
+	return space.Space{ID: id, Root: spaceRoot}, nil
+}
+
 func TestFolderRetry_Run(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -87,7 +102,7 @@ func TestFolderRetry_Run(t *testing.T) {
 			extensions.actionErr = tt.actionErr
 			task := owned.Task{Folder: failedFolder(), Origin: event.UserOrigin()}
 
-			err := retrial.New(extensions, extensions).Run(context.Background(), task)
+			err := retrial.New(extensions, extensions, spacesFake{}).Run(context.Background(), task)
 
 			require.ErrorIs(t, err, tt.wantErr)
 			require.Len(t, extensions.calls, tt.wantCalls)
@@ -106,7 +121,7 @@ func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
 		State:     json.RawMessage(`{"step":"rebase"}`),
 	}
 
-	require.NoError(t, retrial.New(extensions, extensions).Run(context.Background(), task))
+	require.NoError(t, retrial.New(extensions, extensions, spacesFake{}).Run(context.Background(), task))
 
 	require.Len(t, extensions.calls, 1)
 	call := extensions.calls[0]
@@ -114,6 +129,7 @@ func TestFolderRetry_RunCarriesTheAttemptToTheOwner(t *testing.T) {
 	assert.Equal(t, retryAction, call.action)
 	assert.Equal(t, event.UserOrigin(), call.origin)
 	assert.Equal(t, spaceID, call.call.SpaceID)
+	assert.Equal(t, spaceRoot, call.call.SpaceRoot)
 	assert.Equal(t, "wt", call.call.FolderID)
 	assert.Equal(t, shape.FolderKey("wt:wt"), call.call.RetryOf)
 	assert.Equal(t, idempotency.AttemptKey("op", 2), call.call.IdempotencyKey)

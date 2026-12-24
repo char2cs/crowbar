@@ -20,11 +20,23 @@ func (r *rig) act(
 	err error,
 ) {
 	r.t.Helper()
+	return r.actAs(invocation.Call{OwnedFolder: ownerOne}, id, values)
+}
+
+func (r *rig) actAs(
+	call invocation.Call,
+	id string,
+	values string,
+) (
+	result answer.ActionResult,
+	err error,
+) {
+	r.t.Helper()
 	handler, found := r.service.Actions()[id]
 	if !found {
 		r.t.Fatalf("no action %s", id)
 	}
-	return handler(invocation.Call{}, values)
+	return handler(call, values)
 }
 
 func (r *rig) actValue(
@@ -63,7 +75,7 @@ func TestActionsAreTheEightReviewIds(t *testing.T) {
 }
 
 const (
-	uiPost = `{"workspace":"o1","filePath":"README.md","lineNumber":10,"startLine":8,"endLine":12,"side":"left","author":"me","isAgent":false,"body":"note"}`
+	uiPost = `{"workspace":"a-thread-id","filePath":"README.md","lineNumber":10,"startLine":8,"endLine":12,"side":"left","author":"me","isAgent":false,"body":"note"}`
 )
 
 func TestListIsEmptyWithoutThreadsAndThreadsAfterPost(t *testing.T) {
@@ -73,7 +85,33 @@ func TestListIsEmptyWithoutThreadsAndThreadsAfterPost(t *testing.T) {
 	var listed []discussion.Thread
 	requireNoError(t, codec.DecodeJSON([]byte(r.actValue(review.ActionList, `{"workspace":"o1"}`)), &listed))
 	requireEqual(t, listed, []discussion.Thread{posted})
-	requireEqual(t, r.actValue(review.ActionList, `{"workspace":"o2"}`), "[]")
+	other, err := r.actAs(invocation.Call{OwnedFolder: ownerTwo}, review.ActionList, `{"workspace":"o1"}`)
+	requireNoError(t, err)
+	requireEqual(t, other.Value, "[]")
+}
+
+type ownerCase struct {
+	name string
+	call invocation.Call
+}
+
+func (tc ownerCase) run(t *testing.T) {
+	r := newRig(t)
+	_, err := r.actAs(tc.call, review.ActionPost, uiPost)
+	requireNoError(t, err)
+	listed, err := r.service.List(ownerOne)
+	requireNoError(t, err)
+	requireEqual(t, len(listed), 1)
+}
+
+func TestACommentBelongsToTheFolderOfTheCallWhateverThePageSends(t *testing.T) {
+	cases := []ownerCase{
+		{name: "the folder the thread owns", call: invocation.Call{OwnedFolder: ownerOne, FolderKey: ownerTwo}},
+		{name: "the folder the thread sits in", call: invocation.Call{FolderKey: ownerOne}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
 }
 
 func TestPostAnchorsWithTheWireSide(t *testing.T) {

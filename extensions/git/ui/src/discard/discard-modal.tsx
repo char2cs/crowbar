@@ -5,8 +5,9 @@ import {
   CANCEL_LABEL,
   CONFIRM_LABEL,
   DISCARD_LEAD,
+  DISCARD_TITLE,
   FAILED_LABEL,
-  discardTitle,
+  discardSubject,
   dropBranchLabel,
   riskSummary,
 } from './discard-copy'
@@ -24,7 +25,7 @@ export function DiscardModal() {
   const label = risk?.label
 
   useEffect(() => {
-    if (label !== undefined) modal.setTitle(discardTitle(label))
+    if (label !== undefined) modal.setTitle(DISCARD_TITLE)
   }, [label])
 
   return (
@@ -60,6 +61,7 @@ function RiskBody({ risk, dropBranch, onDropBranch }: RiskBodyProps) {
       {DISCARD_LEAD.map((line) => (
         <p key={line}>{line}</p>
       ))}
+      <p data-subject>{discardSubject(risk.label)}</p>
       <p>{riskSummary(risk)}</p>
       {!risk.defaultBranch && (
         <label>

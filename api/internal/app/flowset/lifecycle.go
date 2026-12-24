@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/app/dependency"
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 const newthreadSubscriber = "newthread-start"
@@ -43,7 +44,7 @@ func (l *lifecycle) Start(
 		l.flows.Extension.presence.Start(ctx),
 		l.flows.Reconcile.Follow.Start(ctx),
 		l.flows.Structure.Due.Start(ctx),
-		l.inputs.Engines.Bus.Follow(ctx, newthreadSubscriber, l.flows.Newthread.Flows.Start.Heard),
+		l.inputs.Engines.Bus.Follow(ctx, newthreadSubscriber, l.heard),
 	)
 	if err != nil {
 		return fmt.Errorf("app: start flows: %w", err)
@@ -52,6 +53,18 @@ func (l *lifecycle) Start(
 		follow(func(failure error) { slog.Warn("app: extension queue", "err", failure) })
 	})
 	return nil
+}
+
+func (l *lifecycle) heard(
+	ctx context.Context,
+	fact event.Fact,
+) error {
+	started := l.flows.Newthread.Flows.Start.Heard(ctx, fact)
+	subject, recovered, err := l.flows.Newthread.Flows.Reprovision.Recovered(ctx, fact)
+	if err != nil || !recovered {
+		return errors.Join(started, err)
+	}
+	return errors.Join(started, l.flows.Newthread.Reprovision.Retry(ctx, subject))
 }
 
 func (l *lifecycle) Close() {

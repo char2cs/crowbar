@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPlateEditor, Plate, PlateContent } from 'platejs/react'
 import { createStaticEditor, PlateStatic } from 'platejs/static'
+import { MarkdownPlugin } from '@platejs/markdown'
 
 import {
   chatComposerPlugins,
@@ -17,13 +18,13 @@ describe('chatComposerPluginsStatic', () => {
     )
   })
 
-  it('swaps only link, callout, inline code, code_block, code_syntax, paragraph and img; drops the floating toolbar and dnd rather than swapping them', () => {
+  it('swaps only link, callout, inline code, code_block, code_syntax, list, paragraph and img; drops the floating toolbar and dnd rather than swapping them', () => {
     expect(chatComposerPluginsStatic.some((p) => DROPPED_KEYS.has(p.key))).toBe(false)
     const shared = chatComposerPluginsStatic.filter((p) => !DROPPED_KEYS.has(p.key))
     const interactiveWithoutDropped = chatComposerPlugins.filter((p) => !DROPPED_KEYS.has(p.key))
     const changed = shared.filter((plugin, i) => plugin !== interactiveWithoutDropped[i])
     expect(changed.map((p) => p.key).sort()).toEqual(
-      ['a', 'callout', 'code', 'code_block', 'code_syntax', 'img', 'p', 'p'].sort(),
+      ['a', 'callout', 'code', 'code_block', 'code_syntax', 'img', 'list', 'p', 'p'].sort(),
     )
   })
 })
@@ -39,6 +40,13 @@ describe('chatComposerPlugins', () => {
     editor.tf.insertNodes(line('b'), { at: [1] })
     expect(editor.children).toHaveLength(2)
     expect(stringify).not.toHaveBeenCalled()
+  })
+
+  it('writes marked text out with the chat’s own rules', () => {
+    const value = [{ type: 'p', children: [{ text: 'x', subscript: true }] }]
+    const editor = createPlateEditor({ plugins: chatComposerPlugins, value })
+
+    expect(editor.getApi(MarkdownPlugin).markdown.serialize().trim()).toBe('<sub>x</sub>')
   })
 
   it('still finds a node that is there and nothing where there is none', () => {

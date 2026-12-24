@@ -49,7 +49,7 @@ const OUTCOMES: Partial<Record<ToolItem['status'], Outcome>> = {
 
 function noteKind(note: string): string {
   if (note.startsWith('Denied')) return DENIED
-  if (note === 'Timed out' || note === 'Not answered') return UNAVAILABLE
+  if (note === 'Timed out' || note.startsWith('Not answered')) return UNAVAILABLE
   return 'allowed'
 }
 

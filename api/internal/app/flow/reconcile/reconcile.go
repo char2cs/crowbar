@@ -38,7 +38,7 @@ func New(
 	return Flows{
 		Follow:   follower,
 		Boot:     newBoot(deps, removals, follower.DetachGone, lapses.Sweep),
-		Resume:   retrial.New(deps.LapseFolders, deps.Operations, deps.Attempts, deps.Settler, deps.Retrier),
+		Resume:   retrial.New(deps.LapseFolders, deps.Operations, deps.Attempts, deps.Settler, deps.Retrier, deps.RetryThreads),
 		Removals: removals,
 	}
 }
@@ -81,7 +81,12 @@ func newFollower(
 			deleted.ThreadOperations
 			deleted.ThreadCancel
 			deleted.ThreadPlacement
-		}{deps.ThreadOperations, deps.ThreadCancel, deps.Rows},
+			deleted.ThreadCreates
+			deleted.ThreadAttempts
+			detachment.PathFolders
+			deleted.ThreadRows
+			detachment.PathStat
+		}{deps.ThreadOperations, deps.ThreadCancel, deps.Rows, deps.LapseOperations, deps.Attempts, deps.PathFolders, deps.FailedRows, deps.Paths},
 		deps.Decorations,
 		deps.Terminals,
 		deps.Working,

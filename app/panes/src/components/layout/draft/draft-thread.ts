@@ -1,6 +1,4 @@
 import { create } from 'zustand'
-import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
-import { setChatPermissionLevel } from '@/features/agent/api/chat/agent-chat-commands'
 import { report, UNREACHED } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { holdDraftFiles, type DraftFile } from '@/features/agent/composer/draft/persist/draft-file'
@@ -82,11 +80,10 @@ async function handOverPrompt(
   prompt: DraftPrompt,
   typedSince: () => string,
 ): Promise<void> {
-  const { permissionLevel, files = [], placement: _, ...message } = prompt
+  const { permissionLevel: _level, files = [], placement: _, ...message } = prompt
   const before = readDraft(chatId)
   if (message.text) writeDraft(chatId, paragraphs([message.text, before]))
   const links = await uploadOrReport(chatId, files)
-  if (permissionLevel) await writeLevel(chatId, permissionLevel)
   if (message.text) dropCarriedPrompt(chatId)
   const unsent = sendOrKeep(chatId, message, links)
   const typed = typedSince()
@@ -103,12 +100,6 @@ function uploadOrReport(chatId: string, files: DraftFile[]): Promise<string[] | 
     report(err, { action: 'Could not attach that file', fallback: UNREACHED })
     return null
   })
-}
-
-function writeLevel(chatId: string, level: PermissionLevel): Promise<unknown> {
-  return setChatPermissionLevel(chatId, chatId, level).catch((err: unknown) =>
-    report(err, { action: 'Could not set permission level', fallback: UNREACHED }),
-  )
 }
 
 function sendOrKeep(

@@ -32,7 +32,6 @@ pub(crate) struct Followed {
     server: Rc<dyn editorview::LanguageServer>,
     pub(crate) told: Option<Subscription>,
     pub(crate) writes: PendingWrites,
-    pub(crate) gone: bool,
 }
 
 impl Followed {
@@ -54,7 +53,6 @@ impl Followed {
             server,
             told: None,
             writes: PendingWrites::default(),
-            gone: false,
         }
     }
 
@@ -143,9 +141,13 @@ impl Followed {
             return;
         };
         let landed = std::mem::take(landed);
+        let sealed = landed.sealed;
         let (document, opening) = landed.opening(&self.target, self.access);
         let server = Some(Rc::clone(&self.server));
         let document = cx.new(|cx| Document::new(document, server, cx));
+        if sealed {
+            document.update(cx, |document, _| document.seal());
+        }
         let since = document.read(cx).save_mark();
         let view = cx.new(|cx| EditorView::new(document, opening, window, cx));
         self.told = Some(listen(&view, (pane, requests), cx));

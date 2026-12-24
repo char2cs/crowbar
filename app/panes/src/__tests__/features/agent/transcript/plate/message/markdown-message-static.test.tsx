@@ -85,6 +85,20 @@ const RENDERS: [string, string, () => void][] = [
     },
   ],
   [
+    'a horizontal rule',
+    'above\n\n---\n\nbelow',
+    () => expect(screen.getByRole('separator')).toBeInTheDocument(),
+  ],
+  [
+    'a task list with its boxes',
+    '- [x] done\n- [ ] still open',
+    () => {
+      expect(screen.getByText('still open')).toBeInTheDocument()
+      const boxes = screen.getAllByRole('checkbox')
+      expect(boxes.map((box) => box.getAttribute('aria-checked'))).toEqual(['true', 'false'])
+    },
+  ],
+  [
     'no drag handle for a settled attachment — text-attachment fence or file-card link',
     '```text-attachment:AbC123xy\nsome long pasted text\n```',
     () => expect(screen.queryByRole('button', { name: /reorder this attachment/i })).toBeNull(),

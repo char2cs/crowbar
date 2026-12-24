@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/retrystate"
 )
 
@@ -87,22 +88,12 @@ func (s *openedSession) conclude(
 	cause error,
 ) error {
 	if cause != nil {
-		reason := problem.Readable(cause)
-		s.explain(reason, cause)
-		s.warn(operation.Fail(reason))
+		s.deps.Logger.Warn("integrate: operation failed: " + cause.Error())
+		s.warn(operation.Fail(problem.Readable(refuse.ActionError(cause))))
 		return cause
 	}
 	s.warn(operation.Succeed(note))
 	return nil
-}
-
-func (s *openedSession) explain(
-	reason string,
-	cause error,
-) {
-	if reason != cause.Error() {
-		s.deps.Logger.Warn("integrate: " + cause.Error())
-	}
 }
 
 func (s *openedSession) warn(err error) {

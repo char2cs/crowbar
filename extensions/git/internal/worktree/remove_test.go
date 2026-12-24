@@ -440,3 +440,19 @@ func TestRemovingAFolderThatWasNeverMadeIsQuiet(t *testing.T) {
 	requireNoError(t, service.ForceRemove(removeRepo, removePath))
 	requireEqual(t, log.messages, []string(nil))
 }
+
+type vanishedRunner struct{}
+
+func (vanishedRunner) Run(port.Request) (
+	result port.Result,
+	err error,
+) {
+	return port.Result{}, problem.Error{Kind: problem.KindNotFound, Message: "no such file"}
+}
+
+func TestRemovingAWorktreeOfARepositoryThatIsGoneDoesNotBlockDeletion(t *testing.T) {
+	log := &recorder{}
+	service := worktree.New(vanishedRunner{}, log, rootsOf(removeRoot), fake.OwnedWorktrees(), fake.DiskPaths{})
+	requireNoError(t, service.ForceRemove(removeRepo, removePath))
+	requireEqual(t, log.mentions("its worktree stays on disk: "+removePath), true)
+}

@@ -14,13 +14,15 @@ import (
 type folderRetrier struct {
 	extensions Extensions
 	actions    Actions
+	spaces     Spaces
 }
 
 func New(
 	extensions Extensions,
 	actions Actions,
+	spaces Spaces,
 ) FolderRetry {
-	return &folderRetrier{extensions: extensions, actions: actions}
+	return &folderRetrier{extensions: extensions, actions: actions, spaces: spaces}
 }
 
 func (f *folderRetrier) Run(
@@ -33,7 +35,11 @@ func (f *folderRetrier) Run(
 	if !declared {
 		return fmt.Errorf("structure: retry folder %s: %w", held.ID, ErrRetryNotOffered)
 	}
-	call := rule.FolderCall(ctx, held.Space, held)
+	space, err := f.spaces.Get(ctx, held.Space)
+	if err != nil {
+		return fmt.Errorf("structure: retry folder %s: space %s: %w", held.ID, held.Space, err)
+	}
+	call := rule.FolderCall(ctx, space, held)
 	call.RetryOf = shape.FolderKey(held.OwnerKey)
 	call.IdempotencyKey = task.Key
 	call.RetryState = task.State
