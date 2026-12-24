@@ -5,19 +5,19 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/app/dependency"
+	"github.com/char2cs/crowbar/api/internal/app/flowset/internal/provisioning"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 )
 
 const newthreadSubscriber = "newthread-start"
 
 type lifecycle struct {
-	flows   *Flows
-	inputs  dependency.Inputs
-	stop    context.CancelFunc
-	running sync.WaitGroup
+	flows      *Flows
+	inputs     dependency.Inputs
+	stop       context.CancelFunc
+	background *provisioning.Background
 }
 
 func (l *lifecycle) Boot(
@@ -49,7 +49,7 @@ func (l *lifecycle) Start(
 	if err != nil {
 		return fmt.Errorf("app: start flows: %w", err)
 	}
-	l.running.Go(func() {
+	l.background.Run(ctx, func(context.Context) {
 		follow(func(failure error) { slog.Warn("app: extension queue", "err", failure) })
 	})
 	return nil
@@ -67,9 +67,16 @@ func (l *lifecycle) heard(
 	return errors.Join(started, l.flows.Newthread.Reprovision.Retry(ctx, subject))
 }
 
-func (l *lifecycle) Close() {
+func (l *lifecycle) Cancel() {
+	l.background.Cancel()
 	if l.stop != nil {
 		l.stop()
 	}
-	l.running.Wait()
+}
+
+func (l *lifecycle) Close(
+	ctx context.Context,
+) {
+	l.Cancel()
+	l.background.Wait(ctx)
 }

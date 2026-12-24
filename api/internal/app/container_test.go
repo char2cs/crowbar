@@ -178,7 +178,7 @@ func TestNew_AssemblesEveryLayer(t *testing.T) {
 func TestContainer_CloseBeforeStartIsSafe(t *testing.T) {
 	container := newContainer(t)
 
-	assert.NotPanics(t, container.Close)
+	assert.NotPanics(t, func() { container.Close(t.Context()) })
 }
 
 func TestEnableCancelsAQueuedUninstall(t *testing.T) {
@@ -374,7 +374,7 @@ func TestContainer_StartTellsAnOpenStreamThatItsToolsChanged(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.NoError(t, container.Start(t.Context()))
-	t.Cleanup(container.Close)
+	t.Cleanup(func() { container.Close(context.Background()) })
 	notices, err := container.Access.RunnerMCP.Stream(t.Context(), mcpview.Request{Server: "crw_git"})
 	require.NoError(t, err)
 

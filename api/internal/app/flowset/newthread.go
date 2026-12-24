@@ -1,8 +1,6 @@
 package flowset
 
 import (
-	"sync"
-
 	"github.com/char2cs/crowbar/api/internal/app/dependency"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 	"github.com/char2cs/crowbar/api/internal/app/flowset/internal/provisioning"
@@ -18,7 +16,7 @@ type Newthread struct {
 
 func newNewthread(
 	in dependency.Inputs,
-	running *sync.WaitGroup,
+	background *provisioning.Background,
 ) Newthread {
 	repos := in.Repositories
 	host := in.Engines.Extensions
@@ -39,7 +37,7 @@ func newNewthread(
 	})
 	return Newthread{
 		Flows:       flows,
-		Provision:   provisioning.NewProvision(flows.Provision, running),
-		Reprovision: provisioning.NewReprovision(flows.Reprovision, running),
+		Provision:   provisioning.NewProvision(flows.Provision, background),
+		Reprovision: provisioning.NewReprovision(flows.Reprovision, background),
 	}
 }

@@ -3,7 +3,6 @@ package provisioning
 import (
 	"context"
 	"log/slog"
-	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread"
 )
@@ -15,7 +14,7 @@ type submitter struct {
 			req newthread.CreateRequest,
 		) error
 	}
-	running *sync.WaitGroup
+	background *Background
 }
 
 func NewProvision(
@@ -25,17 +24,17 @@ func NewProvision(
 			req newthread.CreateRequest,
 		) error
 	},
-	running *sync.WaitGroup,
+	background *Background,
 ) Provision {
-	return &submitter{flow: flow, running: running}
+	return &submitter{flow: flow, background: background}
 }
 
 func (p *submitter) Submit(
 	ctx context.Context,
 	req newthread.CreateRequest,
 ) error {
-	p.running.Go(func() {
-		if err := p.flow.Run(context.WithoutCancel(ctx), req); err != nil {
+	p.background.Run(ctx, func(ctx context.Context) {
+		if err := p.flow.Run(ctx, req); err != nil {
 			slog.Warn("app: provision thread", "thread", req.ID, "err", err)
 		}
 	})
