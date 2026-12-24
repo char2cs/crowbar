@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { promptStashRegistry } from '@/features/agent/stores/prompt/prompt-stash-registry'
 import { useComposerDraft } from '@/features/agent/chat/input/use-composer-draft'
 import {
@@ -7,6 +7,15 @@ import {
   stashPrompt,
 } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
+
+import * as commands from '@/features/agent/api/chat/agent-chat-commands'
+import * as feeds from '@/features/agent/stores/feed/chat-feed'
+import * as hosts from '@/lib/host/host-resolve'
+import { discardUnsent, sendPrompt } from '@/features/agent/stores/outbox/chat-outbox'
+import { chatStore } from '@/features/agent/stores/chat-store'
+import { ApiError } from '@/lib/errors/problem/api-error'
+import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
+import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const stored = () => loadPromptStashes('w1', 'c1').map((stash) => stash.markdown)
 
@@ -95,5 +104,60 @@ describe('useComposerDraft — taking a prompt in to edit', () => {
     act(() => result.current.editInstead('the queued one'))
 
     expect(shown()).toBe(`${long}\n\nthe queued one`)
+  })
+})
+
+describe('useComposerDraft — restoring the stash of an unsent message', () => {
+  const outbox = () => chatStore.getState().outbox.c1 ?? []
+  const send = (text: string) => sendPrompt('w1', 'c1', { text, acceptsDuring: [] })
+
+  beforeEach(() => {
+    resetChatStore()
+    vi.spyOn(hosts, 'chatHostOf').mockReturnValue('local')
+    vi.spyOn(feeds, 'attachFeed').mockReturnValue(() => {})
+  })
+  afterEach(() => {
+    discardUnsent('c1')
+    vi.restoreAllMocks()
+  })
+
+  function queued(text: string) {
+    const l = ledger('c1')
+    seedFeed('c1', [l.prompt('r0', 'earlier'), l.start('turn-0', 'r0')])
+    send(text)
+    return () => seedFeed('c1', [l.end('turn-0')])
+  }
+
+  async function failed(text: string) {
+    seedFeed('c1', [])
+    vi.spyOn(commands, 'submitAgentPrompt').mockRejectedValue(new ApiError('no such model', 400))
+    await act(async () => void send(text))
+  }
+
+  it.each([
+    ['queued', queued],
+    ['failed', failed],
+  ])('takes a %s message out of the outbox and keeps what was typed', async (_, leave) => {
+    await leave('the unsent one')
+    const { result, shown } = composing('half typed')
+
+    act(() => result.current.openStashes())
+
+    expect(outbox()).toEqual([])
+    expect(shown()).toBe('the unsent one')
+    expect(stored()).toEqual(['half typed'])
+  })
+
+  it('offers no second copy of a message that has started sending', () => {
+    const endTurn = queued('on its way')
+    vi.spyOn(commands, 'submitAgentPrompt').mockReturnValue(new Promise(() => {}))
+    const { result, shown } = composing('')
+    const listed = result.current.stashes[0]
+    act(() => void endTurn())
+
+    act(() => result.current.restoreStash(listed))
+
+    expect(outbox()).toMatchObject([{ state: 'sending' }])
+    expect(shown()).toBe('')
   })
 })
