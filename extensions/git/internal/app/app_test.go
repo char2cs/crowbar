@@ -609,14 +609,13 @@ func TestRetryOnAnOccupiedPathFailsUntilItIsFreed(t *testing.T) {
 
 type moveCase struct {
 	name   string
+	moved  func(t *testing.T, d detached) string
 	target func(t *testing.T, d detached) string
 }
 
 func (tc moveCase) run(t *testing.T) {
 	d := detach(t)
-	repo := d.invoke
-	repo.FolderKey = d.w.RepoKey()
-	child := d.branchFrom(t, repo, "child")
+	child := tc.moved(t, d)
 	d.commit(t, child, "child.txt")
 	target := tc.target(t, d)
 	d.commit(t, target, "parent.txt")
@@ -631,6 +630,25 @@ func (tc moveCase) run(t *testing.T) {
 	if base := d.w.Repo.Git("-C", d.pathOf(child), "rev-parse", "HEAD~1"); base != tip {
 		t.Fatalf("child sits on %s, want %s", base, tip)
 	}
+}
+
+func newChild(
+	t *testing.T,
+	d detached,
+) string {
+	t.Helper()
+	repo := d.invoke
+	repo.FolderKey = d.w.RepoKey()
+	return d.branchFrom(t, repo, "child")
+}
+
+func unlockedDetachedMain(
+	t *testing.T,
+	d detached,
+) string {
+	t.Helper()
+	d.act(t, "git.unlock", "")
+	return d.key
 }
 
 func (d detached) branchFrom(
@@ -696,8 +714,9 @@ func lockedBranch(
 
 func TestABranchRowMovesUnderALockedBranch(t *testing.T) {
 	cases := []moveCase{
-		{"a held branch that was detached", detachedMain},
-		{"a locked worktree branch", lockedBranch},
+		{"a new branch onto a held branch that was detached", newChild, detachedMain},
+		{"a new branch onto a locked worktree branch", newChild, lockedBranch},
+		{"a detached held branch onto a locked worktree branch", unlockedDetachedMain, lockedBranch},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
@@ -988,4 +1007,52 @@ func TestDetachingTheMainCheckoutKeepsASiblingsCounts(t *testing.T) {
 	if after != before {
 		t.Fatalf("after detach = %+v, want %+v", after, before)
 	}
+}
+
+func switched(t *testing.T) (d detached) {
+	t.Helper()
+	d = detach(t)
+	d.act(t, "git.unlock", "")
+	d.w.Repo.Git("-C", d.pathOf(d.key), "switch", "--quiet", "-c", "renamed")
+	d.requireSubtitle(t, d.key, "renamed")
+	return d
+}
+
+func TestARowSwitchedToAnotherBranchStillTakesThreadsAndLocks(t *testing.T) {
+	d := switched(t)
+	footer := d.w.Router.Slot("new-thread.footer", []invocation.Call{d.invoke})
+	if label := footer[0][0].Footer.Fields[0].Kind.Options.Fixed[0].Label; label != "renamed · this worktree" {
+		t.Fatalf("footer label = %q", label)
+	}
+	if got := d.act(t, "git.new-thread", `{"where":"this-worktree"}`); !strings.Contains(got, d.key+`"`) {
+		t.Fatalf("this worktree = %s", got)
+	}
+	d.act(t, "git.lock", "")
+	d.requireActions(t, "git.unlock")
+	d.act(t, "git.unlock", "")
+	d.requireActions(t, "git.discard", "git.lock")
+}
+
+func TestARowSwitchedToAnotherBranchTakesAMergeAndIsDiscarded(t *testing.T) {
+	d := switched(t)
+	child := d.branchFrom(t, d.invoke, "kid")
+	d.commit(t, child, "kid.txt")
+	folder, _ := d.w.Host.Folders.Find(world.Space, child)
+	row := d.invoke
+	d.invoke = invocation.Call{SpaceID: world.Space, FolderKey: child, FolderID: folder.ID}
+	d.act(t, "git.merge", "")
+	path := d.pathOf(d.key)
+	if _, err := os.Stat(filepath.Join(path, "kid.txt")); err != nil {
+		t.Fatalf("merge did not reach %s: %v", path, err)
+	}
+	d.invoke = row
+	d.invoke.Consent = "discard-work-at-risk"
+	d.act(t, "git.discard-done", `{"dropBranch":false}`)
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("worktree left at %s: %v", path, err)
+	}
+	if _, found := d.w.Host.Folders.Find(world.Space, d.key); found {
+		t.Fatal("the row is still there")
+	}
+	d.w.Repo.Git("rev-parse", "--verify", "renamed")
 }
