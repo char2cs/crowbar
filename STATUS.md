@@ -1,5 +1,5 @@
-FINISHED a30515077 (points 1 and 2 done; point 3: scenario run by script against the real engine, no UF flow in the repository)
-2026-12-24T23:33Z
+WORKING user flow UF-WRK: terminals survive an engine kill (note 23:34)
+2026-12-24T23:36Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
