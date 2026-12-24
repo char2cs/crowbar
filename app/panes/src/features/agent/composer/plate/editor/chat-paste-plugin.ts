@@ -109,16 +109,15 @@ function pasteFiles(editor: PlateEditor, event: ClipboardEvent, sink: PasteFileS
   return true
 }
 
-function carriesNothing(event: ClipboardEvent): boolean {
+function isEmptyPasteEvent(event: ClipboardEvent): boolean {
   const clipboard = event.clipboardData
   if (!clipboard) return false
   if (clipboard.getData('text/plain')) return false
   return clipboard.items.length === 0 && clipboard.files.length === 0
 }
 
-// WebKitGTK gives the paste event no data for a picture; only an async read sees it.
-function pasteUnlistedImages(editor: PlateEditor, event: ClipboardEvent, sink: PasteFileSink) {
-  if (!carriesNothing(event)) return false
+function readPictureFromClipboard(editor: PlateEditor, event: ClipboardEvent, sink: PasteFileSink) {
+  if (!isEmptyPasteEvent(event)) return false
   event.preventDefault()
   void readClipboardImages()
     .then((files) => {
@@ -145,7 +144,7 @@ function pasteText(editor: PlateEditor, event: ClipboardEvent, sink: PasteFileSi
 function pasteInto(editor: PlateEditor, event: ClipboardEvent, sink: PasteFileSink) {
   if (editor.api.above({ match: isRealCodeBlock })) return
   if (pasteFiles(editor, event, sink) || pasteText(editor, event, sink)) return true
-  if (pasteUnlistedImages(editor, event, sink)) return true
+  if (readPictureFromClipboard(editor, event, sink)) return true
 }
 
 function pressShift(shift: ShiftState, event: KeyboardEvent) {

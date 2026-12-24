@@ -26,6 +26,8 @@ import {
   watchToasts,
 } from '@/__tests__/__fixtures__/daemon/reports'
 import {
+  deferredUpload,
+  UPLOADED_PASTED_IMAGE,
   imageClipboard,
   imageItem,
   pasteEvent,
@@ -90,21 +92,6 @@ function editorWith(markdown: string): PlateEditor {
   return createPlateEditor({ plugins: chatComposerPlugins, value: chatMarkdownToValue(markdown) })
 }
 
-const UPLOADED_PASTED_IMAGE = {
-  ref: 'chats/c1/attachments/x-pasted-image.png',
-  filename: 'pasted-image.png',
-  size: 10,
-  contentType: 'image/png',
-}
-
-function deferredUpload() {
-  let resolve!: (value: typeof UPLOADED_PASTED_IMAGE) => void
-  const promise = new Promise<typeof UPLOADED_PASTED_IMAGE>((done) => {
-    resolve = done
-  })
-  return { promise, resolve }
-}
-
 describe('createChatPastePlugin', () => {
   it('reads the clipboard for a picture the paste event does not carry', async () => {
     const picture = new Blob(['png'], PNG)
@@ -119,6 +106,22 @@ describe('createChatPastePlugin', () => {
 
     expect(preventDefault).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(chatValueToMarkdown(editor.children)).toContain('x-pasted-image'))
+    vi.unstubAllGlobals()
+  })
+
+  it('never reads the clipboard when the event carries the text or the picture', () => {
+    const read = vi.fn()
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { read } })
+    uploadChatAttachmentMock.mockResolvedValue(UPLOADED_PASTED_IMAGE)
+    const { onPaste } = pastePluginHandlers()
+    const editor = editorWith('')
+    const picture = imageItem(new File(['png'], 'shot.png', PNG))
+
+    onPaste({ editor, event: pasteEvent('', [picture]).event })
+    onPaste({ editor, event: pasteEvent('short').event })
+
+    expect(uploadChatAttachmentMock).toHaveBeenCalledTimes(1)
+    expect(read).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
   })
 
