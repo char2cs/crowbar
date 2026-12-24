@@ -34,3 +34,5 @@ Lead note (21:06 UTC), the freeze waits for this: the conditional write is wante
 Due 21:35 UTC. Your a56a347743 is joined. Line 1 of STATUS.md, at once: which step of the shell half you are at.
 
 Lead note (21:14 UTC), low, with your shell half: a56a347743 dropped a test step in editorview/src/document.rs (undo, save, redo: unsaved must equal shown != saved), so the steps after it start from another state. Put it back.
+
+Lead note (21:17 UTC), STOP on the engine half of the conditional write: unit VW builds it and is nearly done (contract in my 21:06 note). Do not push anything under api/ for it. Your work is the SHELL half, now, against a fake backend: version in Document beside the disk text; DocumentRequest and save/write/* carry it; 409 document_changed becomes the existing question for a file changed on disk; gone file asks before it is made again; rename during a save; restored drafts. Line 1 says SHELL HALF and the step.
