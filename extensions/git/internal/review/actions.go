@@ -5,6 +5,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/draft"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/internal/input"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/placement"
 )
 
 const (
@@ -38,7 +39,11 @@ func (s *reviewService) list(
 	reply any,
 	err error,
 ) {
-	return s.List(owner)
+	threads, err := s.List(owner)
+	if err != nil {
+		return nil, err
+	}
+	return placement.Threads(s.files, threads), nil
 }
 
 func (s *reviewService) post(

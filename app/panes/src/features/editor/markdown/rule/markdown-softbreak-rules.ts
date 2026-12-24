@@ -31,7 +31,9 @@ export const softBreakMarkdownRules: MdRules = {
   p: {
     deserialize: paragraph.deserialize,
     serialize(node, options) {
-      const children = (node.children as Leaf[]).map((child) =>
+      const all = node.children as Leaf[]
+      const written = all.filter((child) => child.text !== '')
+      const children = (written.length > 0 ? written : all).map((child) =>
         child.softBreak && child.text
           ? { ...child, text: child.text.replace(/\r?\n/g, SOFT) }
           : child,

@@ -18,6 +18,16 @@ impl View {
         focus
     }
 
+    pub(super) fn take_keyboard(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let Some(focus) = &self.focus {
+            window.focus(focus, cx);
+        }
+    }
+
     pub(super) fn key_pressed(
         &mut self,
         event: &KeyDownEvent,
@@ -52,7 +62,7 @@ mod tests {
 
     use crate::event::Event;
     use crate::view::screen::Screen;
-    use crate::view::tests::{choose, events, open, screen_of, settle};
+    use crate::view::tests::{choose, click, events, open, screen_of, settle};
 
     #[gpui::test]
     fn the_keyboard_walks_the_first_run(cx: &mut TestAppContext) {
@@ -70,6 +80,20 @@ mod tests {
         cx.simulate_keystrokes("escape");
         settle(cx);
         assert_eq!(screen_of(&view, cx), Screen::AddSpace);
+    }
+
+    #[gpui::test]
+    fn the_keyboard_stays_with_first_run_after_the_colours_are_left(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, Screen::AddSpace);
+        choose(&view, cx);
+        cx.simulate_keystrokes("enter");
+        settle(cx);
+        click(cx, "oobe-colors");
+        cx.simulate_keystrokes("escape");
+        settle(cx);
+        cx.simulate_keystrokes("enter");
+        settle(cx);
+        assert_eq!(screen_of(&view, cx), Screen::PickColors);
     }
 
     #[gpui::test]

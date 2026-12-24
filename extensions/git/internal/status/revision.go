@@ -30,7 +30,11 @@ func (r *Reader) MergeBase(
 	return strings.TrimSpace(out.Stdout), nil
 }
 
-const conflictExit = 1
+const (
+	conflictExit = 1
+	cherryOp     = "cherry"
+	droppedMark  = "- "
+)
 
 func (r *Reader) Conflicts(
 	dir string,
@@ -44,6 +48,41 @@ func (r *Reader) Conflicts(
 		return false, fmt.Errorf("status: merge against %s: %w", base, err)
 	}
 	return out.ExitCode == conflictExit && out.Stdout != "", nil
+}
+
+func (r *Reader) RebaseConflicts(
+	dir string,
+	base string,
+) (
+	clashes bool,
+	err error,
+) {
+	clashes, err = r.Conflicts(dir, base)
+	if err != nil || !clashes {
+		return false, err
+	}
+	picked, err := r.alreadyPicked(dir, base)
+	if err != nil {
+		return false, fmt.Errorf("status: commits %s already has: %w", base, err)
+	}
+	return !picked, nil
+}
+
+func (r *Reader) alreadyPicked(
+	dir string,
+	base string,
+) (
+	picked bool,
+	err error,
+) {
+	out, err := r.git.Run(dir, cherryOp, base, "HEAD")
+	if err != nil {
+		return false, err
+	}
+	if err := cli.RequireSuccess(cherryOp, out); err != nil {
+		return false, err
+	}
+	return strings.HasPrefix(out.Stdout, droppedMark) || strings.Contains(out.Stdout, "\n"+droppedMark), nil
 }
 
 const revParseOp = "rev-parse"

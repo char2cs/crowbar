@@ -8,7 +8,7 @@ import (
 	changefolder "github.com/char2cs/crowbar/extensions/git/internal/change/folder"
 	changepayload "github.com/char2cs/crowbar/extensions/git/internal/change/payload"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
-	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
+	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 )
 
 const (
@@ -109,25 +109,27 @@ func (s *reader) gather(
 	if err != nil {
 		return blocker.Facts{}, fmt.Errorf("changes: threads %s: %w", folder.Key, err)
 	}
-	read.Clashes, err = s.clashes(folder, parent, point)
-	if err != nil {
-		return blocker.Facts{}, err
-	}
+	read.Committed = point.HasCommits
 	return read, nil
 }
 
 func (s *reader) clashes(
 	folder changefolder.Folder,
 	parent changefolder.Ancestor,
-	point porcelain.ForkPoint,
+	read blocker.Facts,
+	strategy scope.Strategy,
 ) (
 	clashes bool,
 	err error,
 ) {
-	if !parent.Found || !point.HasCommits {
+	if !parent.Found || !read.Committed {
 		return false, nil
 	}
-	clashes, err = s.deps.Status.Conflicts(folder.Path, parent.Base())
+	ask := s.deps.Status.Conflicts
+	if strategy == scope.StrategyRebase {
+		ask = s.deps.Status.RebaseConflicts
+	}
+	clashes, err = ask(folder.Path, parent.Base())
 	if err != nil {
 		return false, fmt.Errorf("changes: conflicts %s: %w", folder.Key, err)
 	}
@@ -147,12 +149,16 @@ func (s *reader) mergeBox(
 	if err != nil {
 		return changepayload.MergeBox{}, fmt.Errorf("changes: strategy %s: %w", folder.Key, err)
 	}
+	clashes, err := s.clashes(folder, parent, read, strategy)
+	if err != nil {
+		return changepayload.MergeBox{}, err
+	}
 	uncommitted := changepayload.UncommittedPaths(read.Summaries)
 	blocked := blocker.Obstacles{
 		Files:       len(read.Summaries),
 		Uncommitted: len(uncommitted),
 		OpenThreads: open.Total,
-		Conflicted:  read.Clashes || len(read.Snap.Conflicts) > 0,
+		Conflicted:  clashes || len(read.Snap.Conflicts) > 0,
 		Parent:      parent,
 	}
 	return changepayload.MergeBox{

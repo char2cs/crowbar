@@ -3,6 +3,7 @@ package row_test
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
@@ -16,11 +17,10 @@ import (
 )
 
 type folderSource struct {
-	folders  []spec.Folder
-	upserted []spec.Spec
-	revs     []uint64
-	removed  []string
-	err      error
+	folders []spec.Folder
+	moved   []string
+	removed []string
+	err     error
 }
 
 func (s *folderSource) List(space string) (
@@ -30,16 +30,17 @@ func (s *folderSource) List(space string) (
 	return s.folders, s.err
 }
 
-func (s *folderSource) Upsert(
-	item spec.Spec,
-	expectedRev *uint64,
-) (
-	folder spec.Folder,
-	err error,
-) {
-	s.upserted = append(s.upserted, item)
-	s.revs = append(s.revs, *expectedRev)
-	return spec.Folder{Spec: item}, s.err
+func (s *folderSource) Move(
+	_ string,
+	key string,
+	parent string,
+) error {
+	known := slices.ContainsFunc(s.folders, func(held spec.Folder) bool { return held.Spec.Key == key })
+	if s.err == nil && !known {
+		return errUnknownFolder
+	}
+	s.moved = append(s.moved, key+" > "+parent)
+	return s.err
 }
 
 func (s *folderSource) Remove(
@@ -185,11 +186,10 @@ func TestFoldersListReturnsHostFailure(t *testing.T) {
 }
 
 type reparentCase struct {
-	name       string
-	key        string
-	parent     string
-	wantParent *string
-	wantErr    bool
+	name    string
+	key     string
+	parent  string
+	wantErr bool
 }
 
 func checkReparent(
@@ -202,17 +202,14 @@ func checkReparent(
 	}}
 	deps := wire.NewDeps(wire.Ports{Folders: source})
 	err := deps.Folders.Reparent("space", tc.key, tc.parent)
-	if (err != nil) != tc.wantErr {
+	if errors.Is(err, errUnknownFolder) != tc.wantErr {
 		t.Fatalf("reparent err = %v, want failure %v", err, tc.wantErr)
 	}
 	if tc.wantErr {
 		return
 	}
-	if !reflect.DeepEqual(source.upserted[0].Parent, tc.wantParent) {
-		t.Fatalf("parent = %v, want %v", source.upserted[0].Parent, tc.wantParent)
-	}
-	if source.revs[0] != 4 {
-		t.Fatalf("expected revision = %d, want 4", source.revs[0])
+	if want := []string{tc.key + " > " + tc.parent}; !slices.Equal(source.moved, want) {
+		t.Fatalf("moved = %v, want %v", source.moved, want)
 	}
 }
 
@@ -221,11 +218,13 @@ const (
 	reparentChild  = "repo:/work/app/wt:/alloc/feat"
 )
 
+var errUnknownFolder = errors.New("unknown folder")
+
 func TestFoldersReparent(t *testing.T) {
 	cases := []reparentCase{
-		{"to a folder", reparentChild, reparentParent, pointerTo(reparentParent), false},
-		{"to the top level", reparentChild, "", nil, false},
-		{"unknown folder", "repo:/missing", reparentParent, nil, true},
+		{"to a folder", reparentChild, reparentParent, false},
+		{"to the top level", reparentChild, "", false},
+		{"unknown folder", "repo:/missing", reparentParent, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) { checkReparent(t, tc) })
