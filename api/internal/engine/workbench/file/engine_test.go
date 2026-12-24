@@ -412,11 +412,8 @@ func TestEngine_AReplacedWatchReportsWhatItHeld(t *testing.T) {
 }
 
 type gitlinkCase struct {
-	name    string
-	written func(
-		root string,
-		gitDir string,
-	) string
+	name     string
+	relative bool
 }
 
 func (tc gitlinkCase) run(t *testing.T) {
@@ -425,7 +422,11 @@ func (tc gitlinkCase) run(t *testing.T) {
 	gitDir := filepath.Join(base, "store")
 	require.NoError(t, os.Mkdir(root, 0o700))
 	require.NoError(t, os.Mkdir(gitDir, 0o700))
-	writeFile(t, root, ".git", "gitdir: "+tc.written(root, gitDir)+"\n")
+	link := gitDir
+	if tc.relative {
+		link = "../store"
+	}
+	writeFile(t, root, ".git", "gitdir: "+link+"\n")
 	writeFile(t, gitDir, "HEAD", "ref: refs/heads/main\n")
 	engine, sink := newEngine(t)
 	require.NoError(t, engine.WatchFolder(root, "folder-1", nil, nil))
@@ -440,8 +441,8 @@ func (tc gitlinkCase) run(t *testing.T) {
 
 func TestEngine_WatchFolderHearsTheHeadOfAGitDirElsewhere(t *testing.T) {
 	cases := []gitlinkCase{
-		{name: "linked worktree", written: func(_, gitDir string) string { return gitDir }},
-		{name: "submodule", written: func(_, _ string) string { return "../store" }},
+		{name: "linked worktree"},
+		{name: "submodule", relative: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
