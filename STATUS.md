@@ -1,5 +1,5 @@
 QUESTION 8: may the document write name the version it was based on, so the daemon refuses a stale autosave (design below)? Other faults go on.
-2026-12-24 19:53 UTC
+2026-12-24 19:58 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -9,7 +9,7 @@ QUESTION 8: may the document write name the version it was based on, so the daem
 | 4 Move to list | | | | | open |
 | 5 pop-out theme preview / reveal | | | | | open |
 | 6 CRLF shown as changed | | | | | open |
-| 7 Linux image paste | | | | | open |
+| 7 Linux image paste | WebKitGTK gives the paste event no data for a picture; the page never read the clipboard | 0b496ca3f | chat-paste-plugin.test.tsx | Ctrl+V adds pasted-image.png | done |
 | 8 autosave overwrites a disk change | read and write are two calls; the write is unconditional | none (design only) | - | - | QUESTION |
 | 9 draft of a removed worktree (lead) | | | | | open |
 
