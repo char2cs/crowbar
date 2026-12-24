@@ -2,7 +2,10 @@ use std::cell::Cell;
 
 use block2::RcBlock;
 use objc2::rc::Retained;
-use objc2_app_kit::{NSAlert, NSAlertFirstButtonReturn, NSAlertStyle, NSModalResponse};
+use objc2_app_kit::{
+    NSAlert, NSAlertFirstButtonReturn, NSAlertStyle, NSModalPanelWindowLevel, NSModalResponse,
+    NSWindow,
+};
 use objc2_foundation::{MainThreadMarker, NSString};
 use platform::AppkitParent;
 
@@ -32,9 +35,20 @@ impl AlertAsking for AppkitPlatform {
         let handler = RcBlock::new(move |response: NSModalResponse| {
             deliver(&answer, pressed(response, &order));
         });
-        alert.beginSheetModalForWindow_completionHandler(&window, Some(&handler));
+        alert.beginSheetModalForWindow_completionHandler(&topmost(window), Some(&handler));
+        let sheet = alert.window();
+        sheet.setLevel(NSModalPanelWindowLevel);
+        sheet.makeKeyWindow();
         Ok(())
     }
+}
+
+fn topmost(window: Retained<NSWindow>) -> Retained<NSWindow> {
+    let mut top = window;
+    while let Some(sheet) = top.attachedSheet() {
+        top = sheet;
+    }
+    top
 }
 
 fn alert_for(
