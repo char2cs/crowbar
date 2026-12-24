@@ -44,9 +44,9 @@ describe('_shell/index beforeLoad', () => {
     })
   })
 
-  it('sends an install with no host to the add-host screen', () => {
+  it('stays on the landing when the local daemon has no Space', () => {
     markProjectsSynced()
-    expect(target(runBeforeLoad())).toMatchObject({ to: '/add-host' })
+    expect(runBeforeLoad()).toBeNull()
   })
 
   it('stays on the landing while the local daemon has not listed its Spaces', () => {
