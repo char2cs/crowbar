@@ -3,7 +3,9 @@ use gpui::App;
 use protocol::PaneId;
 
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
+use crate::panes::surface::editor::document::document_source::{NOT_FOUND, save_failed};
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
+use crate::panes::surface::editor::document::save_answers::reread_into;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 use store::{DocumentText, FileDone};
@@ -36,14 +38,43 @@ impl EditorPanes {
         pane: &PaneId,
         cx: &App,
     ) {
-        let read = self.panes.borrow_mut().get_mut(pane).and_then(|followed| {
+        if let Some(followed) = self.panes.borrow_mut().get_mut(pane) {
             followed.writes.ended();
-            let file = followed.target.file.clone()?;
-            let since = followed.document(cx)?.read(cx).save_mark();
-            Some((pane.clone(), followed.target.chat.clone(), file, since))
+        }
+        let failure = |path: &str| editor::OpenFailure::of(path, NOT_FOUND, None);
+        self.reread(pane, cx, |pane, path, since| DocumentRequest::DiskMissing {
+            pane,
+            failure: failure(path),
+            since,
         });
-        if let Some(read) = read {
-            self.read_again(read);
+    }
+
+    pub(crate) fn recreate(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) {
+        self.reread(pane, cx, |pane, _, _| DocumentRequest::StillGone { pane });
+    }
+
+    fn reread(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+        gone: impl FnOnce(PaneId, &str, editorview::SaveMark) -> DocumentRequest,
+    ) {
+        let panes = self.panes.borrow();
+        let Some(followed) = panes.get(pane) else {
+            return;
+        };
+        let (Some(document), Some(file)) = (followed.document(cx), &followed.target.file) else {
+            return;
+        };
+        let since = document.read(cx).save_mark();
+        let gone = gone(pane.clone(), file.as_str(), since);
+        let done = reread_into(self.requests.clone(), pane.clone(), (since, gone));
+        if let Err(error) = self.documents.read(&followed.target.chat, file, done) {
+            send(&self.requests, save_failed(pane.clone(), &error));
         }
     }
 
