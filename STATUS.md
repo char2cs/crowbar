@@ -1,6 +1,7 @@
 WORKING endurance 2h started 22:23 UTC, ends 00:25 UTC
-2026-12-24 23:23 UTC
+2026-12-24 23:25 UTC
 Clean run on d6b9d9982a: no pprof, no forced GC, no extra sampler; engine log kept. Report at about 23:25 and at the end.
+HALF (23:25, warm-up done): engine up 60 min, same process (no restart); engine log 57,461 INFO, 1 WARN, 0 ERROR. The harness prints no memory figures until the end.
 ## The failed reconnect (21:53 note)
 Not the engine, as far as the code shows: a harness race at the end of the load window, widened by a busy machine.
 - Go's net dialer returns "i/o timeout" without ever calling connect when the context deadline has already passed (src/net/dial.go, partialDeadline in dialSerial). The only deadline on that dial is the load window's.
