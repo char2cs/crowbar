@@ -23,6 +23,8 @@ pub use press::drop_points::{file_drag_target, web_page};
 pub use press::on_press::OnPress;
 #[cfg(feature = "appkit-probe")]
 pub use press::page_press::DragProbe;
+#[cfg(feature = "appkit-probe")]
+pub use press::swallowing_holder::SwallowingHolder;
 
 define_class!(
     #[unsafe(super(NSView))]

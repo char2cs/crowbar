@@ -5,7 +5,7 @@ use objc2_app_kit::{
     NSEventType, NSFloatingWindowLevel, NSMenu, NSView, NSViewController, NSWindow,
 };
 use objc2_foundation::{NSDate, NSPoint, NSRect, NSSize, ns_string};
-use platform::{AppkitParent, ClipShape, ContextMenu, Frost, MenuRow, PageClip};
+use platform::{AppkitParent, ClipShape, ContextMenu, Frost, MenuRow, OpenPanel, PageClip};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 pub(crate) fn run() -> Result<(), String> {
@@ -303,17 +303,19 @@ fn frosting_puts_one_blur_view_under_the_window_s_content(
     }
 }
 
-#[expect(unsafe_code, reason = "cancel takes an untyped sender")]
 fn a_chooser_opens_above_a_floating_window(main_thread: MainThreadMarker) -> Result<(), String> {
     let _app = NSApplication::sharedApplication(main_thread);
-    for (folders, several) in [(true, false), (false, true)] {
-        let panel = platform::open_panel((folders, several), Box::new(drop), main_thread);
-        let kinds = (panel.canChooseDirectories(), panel.canChooseFiles());
+    let cases = [
+        (OpenPanel::Folder, (true, false), false),
+        (OpenPanel::Files, (false, true), true),
+    ];
+    for (what, kinds, several) in cases {
+        let panel = platform::open_panel(what, Box::new(drop), main_thread);
+        let chooses = (panel.canChooseDirectories(), panel.canChooseFiles());
         let above = panel.level() > NSFloatingWindowLevel;
-        let found = (kinds, panel.allowsMultipleSelection(), above);
-        // SAFETY: cancel reads no sender.
-        unsafe { panel.cancel(None) };
-        let want = ((folders, !folders), several, true);
+        let found = (chooses, panel.allowsMultipleSelection(), above);
+        platform::dismiss_panel(&panel);
+        let want = (kinds, several, true);
         (found == want)
             .then_some(())
             .ok_or_else(|| format!("the chooser opened as {found:?}, not {want:?}"))?;
