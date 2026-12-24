@@ -1,5 +1,5 @@
-WORKING 17 and HG1-22 fixed; 13 (subagent) and 15 in progress
-updated 2026-12-24T18:17Z
+WORKING final checks on 8cf2485c0
+updated 2026-12-24T18:27Z
 Area: changes, review, commit, stash, merge, push (git extension pages).
 | # | Sev | What a user sees | Cause | State |
 |---|-----|------------------|-------|-------|
@@ -17,7 +17,7 @@ Area: changes, review, commit, stash, merge, push (git extension pages).
 | 10 | S1 | A failed commit throws away the message and re-ticks excluded files | draft cleared before the job ran | fixed 4d8ddb2a0, seen in app |
 | 11 | S2 | Clicking a panel file in a folder or with space/accent does not jump to it | pane params only allow word characters; path now encoded by the page | fixed, seen in app |
 | 12 | S2 | Review bodies can go blank after the branch changes while open | not reproduced here; the stale diffs of the previous file list it could push are now dropped | fixed the stale-diff cause, blank not reproduced |
-| 13 | S2 | After squash and merge the card still lists the files and offers the same merge; a second click does nothing | base is merge-base(parent, child), which a squash does not move; develop stores the parent tip as the new fork point. MergeResult.ParentTip is returned and unused | open, see question |
+| 13 | S2 | After squash and merge the card still listed the files and offered the same merge | base was merge-base only; now the merged tip and the landed commit are stored per worktree and used while the parent still holds them | fixed 2af779f18, 46a7b8bca, 8cf2485c0, squash seen in app. A second squash over the same lines can still report a conflict (plain git merge --squash, as develop) |
 | 14 | S3 | Commit errors show internal paths and are clipped | full wrapped error sent to the page; note did not wrap | fixed cb2f3f1be |
 | 15 | S3 | "Conflicts with <parent>" note stays until the next merge | page keeps the outcome of the last merge | open |
 | 16 | S3 | A file mode change is not indicated in Review | diff library shows no mode; same on develop not verified | open |
