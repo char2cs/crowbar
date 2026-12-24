@@ -28,3 +28,5 @@ api/internal/engine/workbench/file/engine_test.go:443  rule 1  parameters and re
 api/internal/engine/workbench/file/engine_test.go:444  rule 1  parameters and results must sit one per line, with ( on the func line and ) on its own line
 api/internal/engine/workbench/file/internal/watch/gitlink/proc.go:1  rule 42  proc.go needs proc_test.go beside it
 extensions/git/internal/merge/internal/join/joiner_test.go:194  rule 5  condition has 3 operands; extract a named boolean
+
+Lead note (21:10 UTC): your open QUESTION is answered in this file already; take it out of line 1 of STATUS.md, which must name the step you are at NOW. Merge the newest origin/claude/ext-join (6f0f46953f) before the next item. Counts: once per pair of commit ids; fault 6: build it within the limits of 20:16. 77a54c9a1b is joined, good. Left: rule lines of 20:46, fault 6, counts, revert of the revert, rebase check, abort text. If one of them cannot be done by 21:45 UTC, say which in line 1 now.
