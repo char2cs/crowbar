@@ -1,5 +1,5 @@
 SHELL HALF NOT STARTED, plan without it. SH's ask-before-recreating-a-deleted-file is RESTORED at b9f2643c7 (seen in the app). Running the full checks on c822817ef.
-2026-12-24 21:05 UTC
+2026-12-24 21:15 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
