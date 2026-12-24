@@ -44,6 +44,7 @@ const emptyFacts: TurnFacts = {
   running: null,
   prompts: {},
   compacting: false,
+  ran: false,
   openAsks: [],
   decidedAsks: [],
   liveSubagents: [],
@@ -102,6 +103,10 @@ export class FeedFold {
     this.seq = base.seq
     this.from = base.from
     this.grouping = base.grouping
+  }
+
+  get ranBefore(): boolean {
+    return this.from > 0 || this.facts.ran
   }
 
   startAt(from: number) {
