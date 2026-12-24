@@ -1,5 +1,5 @@
-WORKING lead 22:48 points 1 and 2; honest time 23:10
-2026-12-24 22:53 UTC
+WORKING point 1 pushed (278c173a1); point 2 (lock editor while sending), expected 23:08
+2026-12-24 22:59 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
