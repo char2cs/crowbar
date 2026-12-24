@@ -290,3 +290,86 @@ func TestArrange_LeavesNoRowUnderADeletedRowOrAnotherRepository(t *testing.T) {
 
 	assert.Equal(t, []string{"repo", "repo", "repo", ""}, []string{parents["a"], parents["b"], parents["lost"], parents["thread"]})
 }
+
+func TestArrange_FindsTheCheckoutOfAChatThroughItsParents(t *testing.T) {
+	t.Parallel()
+	under := func(
+		id string,
+		workspace string,
+		parent string,
+	) tree.Chat {
+		return tree.Chat{ID: id, Workspace: workspace, Placement: tree.Placement{ParentID: parent}}
+	}
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{{ID: "b", ProjectID: "p", RepositoryID: "repo"}},
+		Repos:      []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Folders:    []tree.Folder{{ID: "f", RepositoryID: "repo"}},
+		Nodes:      []tree.Node{{ID: "b", ParentID: "repo"}, {ID: "f", ParentID: "repo"}},
+		Chats: []tree.Chat{
+			under("thread", "b", "b"),
+			under("sub", "", "thread"),
+			under("filed", "", "f"),
+			under("onbranch", "", "b"),
+			under("deep", "", "sub"),
+			under("back", "b", "deep"),
+			under("loop", "", "pool"),
+			under("pool", "", "loop"),
+		},
+	}, nil)
+
+	parents, _ := placedAt(facts)
+
+	assert.Equal(t,
+		[]string{"thread", "f", "b", "sub", "deep", "pool", "loop"},
+		[]string{parents["sub"], parents["filed"], parents["onbranch"], parents["deep"], parents["back"], parents["loop"], parents["pool"]},
+	)
+}
+
+func TestArrange_PutsWhatHungFromAThreadDirectlyAfterIt(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "locked", ProjectID: "p", RepositoryID: "repo", Status: legacy.StatusLocked},
+			{ID: "child", ProjectID: "p", RepositoryID: "repo", ParentID: "locked"},
+		},
+		Repos:   []legacy.Repository{{ID: "repo", ProjectID: "p"}},
+		Folders: []tree.Folder{{ID: "kept", RepositoryID: "repo"}, {ID: "next", RepositoryID: "repo"}},
+		Nodes: []tree.Node{
+			{ID: "locked", ParentID: "repo"},
+			{ID: "kept", ParentID: "nested"},
+			{ID: "child", ParentID: "thread", Order: 1},
+			{ID: "next", ParentID: "locked", Order: 1},
+		},
+		Chats: []tree.Chat{
+			{ID: "thread", Workspace: "locked", Placement: tree.Placement{ParentID: "locked"}},
+			{ID: "nested", Workspace: "locked", Placement: tree.Placement{ParentID: "thread"}},
+		},
+	}, nil)
+	nodes := map[string]tree.Node{}
+	for _, n := range facts.Nodes {
+		nodes[n.ID] = n
+	}
+	for _, c := range facts.Chats {
+		nodes[c.ID] = tree.Node{ID: c.ID, Kind: tree.KindChat, ParentID: c.Placement.ParentID, Order: c.Placement.Order}
+	}
+
+	_, flattened := parent.NewFolder(parent.Space{}, snapshot.Snapshot{}, nodes).Flattened("child", "")
+	parents, orders := placedAt(facts)
+
+	assert.Equal(t, "locked", parents["kept"])
+	assert.Equal(t, []int{0, 1, 2, 3}, []int{orders["thread"], orders["kept"], flattened, orders["next"]})
+}
+
+func TestArrange_RanksALooseFolderInItsHome(t *testing.T) {
+	t.Parallel()
+	facts := arrange(snapshot.Home{
+		Workspaces: []legacy.Workspace{{ID: "home", ProjectID: "p", Kind: legacy.KindHome}},
+		Folders:    []tree.Folder{{ID: "loose"}},
+		Nodes:      []tree.Node{{ID: "loose"}},
+		Chats:      []tree.Chat{{ID: "thread", Workspace: "home"}},
+	}, nil)
+
+	_, orders := placedAt(facts)
+
+	assert.Equal(t, []int{0, 1}, []int{orders["loose"], orders["thread"]})
+}

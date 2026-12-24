@@ -1,6 +1,11 @@
 package shown
 
-import "github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+import (
+	"cmp"
+	"slices"
+
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+)
 
 func (s sidebar) known(
 	id string,
@@ -10,6 +15,47 @@ func (s sidebar) known(
 	_, repo := s.repos[id]
 	_, chat := s.chats[id]
 	return folder || workspace || repo || chat
+}
+
+func (s sidebar) indexCheckouts() {
+	for id := range s.chats {
+		s.checkouts[id] = s.checkoutOf(id)
+	}
+}
+
+func (s sidebar) checkoutOf(
+	id string,
+) (
+	checkout legacy.Workspace,
+) {
+	seen := []string{}
+	repo := ""
+	for id != "" && !slices.Contains(seen, id) {
+		seen = append(seen, id)
+		if c, chat := s.chats[id]; chat && c.Workspace != "" {
+			return s.workspaces[c.Workspace]
+		}
+		if w, workspace := s.workspaces[id]; workspace {
+			return w
+		}
+		repo = cmp.Or(s.folders[id].RepositoryID, repo)
+		id = s.parentOf(id)
+	}
+	return legacy.Workspace{RepositoryID: repo}
+}
+
+func (s sidebar) parentOf(
+	id string,
+) (
+	parent string,
+) {
+	if c, chat := s.chats[id]; chat {
+		return c.Placement.ParentID
+	}
+	if n, placed := s.nodes[id]; placed {
+		return n.ParentID
+	}
+	return ""
 }
 
 func (s sidebar) holds(
@@ -22,11 +68,10 @@ func (s sidebar) holds(
 	if s.branch(id) {
 		return s.workspaces[id].RepositoryID == repo
 	}
-	c, chat := s.chats[id]
+	w, chat := s.checkouts[id]
 	if !chat {
 		return false
 	}
-	w := s.workspaces[c.Workspace]
 	if s.ownsRow(id) && !s.branch(w.ID) {
 		return false
 	}
@@ -53,7 +98,7 @@ func (s sidebar) settle() {
 		}
 	}
 	for id, c := range s.chats {
-		if !s.ownsRow(id) && s.lost(s.workspaces[c.Workspace].RepositoryID, c.Placement.ParentID) {
+		if !s.ownsRow(id) && s.lost(s.checkouts[id].RepositoryID, c.Placement.ParentID) {
 			c.Placement.ParentID = ""
 		}
 	}

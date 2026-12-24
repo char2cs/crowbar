@@ -17,6 +17,8 @@ type sidebar struct {
 	records    map[string]legacy.ChatRecord
 	homes      map[string]string
 	owned      map[string]string
+	checkouts  map[string]legacy.Workspace
+	hung       map[string]string
 }
 
 func Arrange(
@@ -63,6 +65,8 @@ func index(
 		records:    map[string]legacy.ChatRecord{},
 		homes:      map[string]string{},
 		owned:      owned,
+		checkouts:  map[string]legacy.Workspace{},
+		hung:       map[string]string{},
 	}
 	for i := range facts.Nodes {
 		s.nodes[facts.Nodes[i].ID] = &facts.Nodes[i]
@@ -80,6 +84,7 @@ func index(
 		s.records[r.ID] = r
 	}
 	s.indexWorkspaces(facts.Workspaces)
+	s.indexCheckouts()
 	return s
 }
 

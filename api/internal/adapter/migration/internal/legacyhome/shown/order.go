@@ -16,24 +16,33 @@ const (
 )
 
 func (s sidebar) rank() {
-	rows := append(s.nodeRows(), s.chatRows()...)
-	slices.SortFunc(rows, func(
-		a row,
-		b row,
-	) int {
-		return cmp.Or(
-			cmp.Compare(a.level, b.level),
-			cmp.Compare(a.order, b.order),
-			cmp.Compare(a.kind, b.kind),
-			a.created.Compare(b.created),
-			cmp.Compare(a.id, b.id),
-		)
-	})
+	threads := s.chatRows()
+	rows := append(s.hungAfter(s.nodeRows(), threads), threads...)
+	slices.SortFunc(rows, compareRows)
 	next := map[string]int{}
 	for _, r := range rows {
 		r.rank(next[r.level])
 		next[r.level]++
 	}
+}
+
+func (s sidebar) hungAfter(
+	rows []row,
+	threads []row,
+) []row {
+	byID := map[string]row{}
+	for _, t := range threads {
+		byID[t.id] = t
+	}
+	for i, r := range rows {
+		top, hung := byID[s.hung[r.id]]
+		if !hung {
+			continue
+		}
+		top.after, top.rank = tail{order: r.order, kind: r.kind, id: r.id}, r.rank
+		rows[i] = top
+	}
+	return rows
 }
 
 func (s sidebar) nodeRows() (
@@ -42,7 +51,11 @@ func (s sidebar) nodeRows() (
 	for id, n := range s.nodes {
 		r := row{id: id, level: s.levelOf(n.ParentID, ""), order: n.Order, rank: func(at int) { n.Order = at }}
 		if f, folder := s.folders[id]; folder {
-			r.kind, r.level = folderKind, s.levelOf(n.ParentID, cmp.Or(f.RepositoryID, f.HomeID))
+			ground := cmp.Or(f.RepositoryID, f.HomeID)
+			if ground == "" {
+				ground = s.homeFor(id)
+			}
+			r.kind, r.level = folderKind, s.levelOf(n.ParentID, ground)
 			rows = append(rows, r)
 			continue
 		}

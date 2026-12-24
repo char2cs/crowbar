@@ -1,6 +1,8 @@
 package shown
 
 import (
+	"slices"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 )
@@ -14,6 +16,7 @@ func (s sidebar) placeBranches() {
 	}
 	for id, place := range places {
 		s.nodes[id].ParentID, s.nodes[id].Order = place.ParentID, place.Order
+		s.hang(id, place.ParentID)
 	}
 }
 
@@ -90,6 +93,7 @@ func (s sidebar) foldFolders() {
 		}
 		if _, chat := s.chats[n.ParentID]; chat {
 			held[id] = s.container(n.ParentID)
+			s.hang(id, n.ParentID)
 		}
 	}
 	for id, parent := range held {
@@ -103,4 +107,23 @@ func (s sidebar) liftThreads() {
 			c.Placement.ParentID = workspace
 		}
 	}
+}
+
+func (s sidebar) hang(
+	row string,
+	thread string,
+) {
+	if _, chat := s.chats[thread]; !chat || s.ownsRow(thread) {
+		return
+	}
+	seen := []string{}
+	for !slices.Contains(seen, thread) {
+		seen = append(seen, thread)
+		above := s.chats[thread].Placement.ParentID
+		if _, chat := s.chats[above]; !chat || s.ownsRow(above) {
+			break
+		}
+		thread = above
+	}
+	s.hung[row] = thread
 }
