@@ -1,5 +1,5 @@
-WORKING rebase check and abort text (fault 6 handed off by the lead)
-2026-12-24T20:59Z
+WORKING revert of the revert, and a squash with nothing to commit
+2026-12-24T21:06Z
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
