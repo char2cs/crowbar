@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"container/list"
 	"context"
 	"errors"
 	"fmt"
@@ -8,7 +9,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/char2cs/crowbar/api/internal/adapter/store/ledger/internal/chat"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/ledger/internal/index"
 
 	"gorm.io/gorm"
@@ -26,10 +26,10 @@ type writer struct {
 	clock func() time.Time
 	reads *reader
 
-	chats chat.Table
-
-	mu   sync.Mutex
-	subs []Subscriber
+	mu    sync.Mutex
+	chats map[string]*chatWriter
+	idle  *list.List
+	subs  []Subscriber
 }
 
 func (s *writer) Import(
@@ -75,8 +75,8 @@ func (s *writer) importAt(
 	if err := s.commit(ctx, chatID, kept, next); err != nil {
 		return err
 	}
-	w.State = nil
-	w.Wake()
+	w.state = nil
+	w.wake()
 	return nil
 }
 
@@ -138,8 +138,8 @@ func (s *writer) Do(
 	if err := s.commit(ctx, chatID, stamped, next); err != nil {
 		return nil, cur.Clone(), err
 	}
-	w.State = &next
-	w.Wake()
+	w.state = &next
+	w.wake()
 	for _, fn := range s.subscribers() {
 		fn(chatID, stamped, next)
 	}
@@ -207,7 +207,10 @@ func (s *writer) Watch(
 	if err != nil {
 		return ledger.State{}, nil, err
 	}
-	return cur.Clone(), w.Changed(), nil
+	if w.changed == nil {
+		w.changed = make(chan struct{})
+	}
+	return cur.Clone(), w.changed, nil
 }
 
 func (s *writer) Forget(
@@ -222,16 +225,16 @@ func (s *writer) Forget(
 	if err != nil {
 		return fmt.Errorf("ledger: forget %s: %w", chatID, err)
 	}
-	w.State = nil
-	w.Wake()
+	w.state = nil
+	w.wake()
 	return nil
 }
 
 func (s *writer) Release(chatID string) {
 	w, done := s.lock(chatID)
 	defer done()
-	w.State = nil
-	w.Wake()
+	w.state = nil
+	w.wake()
 }
 
 func deleteChat(
@@ -247,14 +250,54 @@ func deleteChat(
 }
 
 func (s *writer) lock(chatID string) (
-	w *chat.Writer,
+	w *chatWriter,
 	done func(),
 ) {
-	w, release := s.chats.Acquire(chatID)
-	w.Lock()
+	w = s.acquire(chatID)
+	w.mu.Lock()
 	return w, func() {
-		w.Unlock()
-		release()
+		w.mu.Unlock()
+		s.release(w)
+	}
+}
+
+func (s *writer) acquire(chatID string) *chatWriter {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	w, ok := s.chats[chatID]
+	if !ok {
+		w = &chatWriter{id: chatID}
+		s.chats[chatID] = w
+	}
+	if w.idle != nil {
+		s.idle.Remove(w.idle)
+		w.idle = nil
+	}
+	w.users++
+	return w
+}
+
+func (s *writer) release(w *chatWriter) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	w.users--
+	if w.users > 0 || w.changed != nil {
+		return
+	}
+	if w.state == nil {
+		delete(s.chats, w.id)
+		return
+	}
+	w.idle = s.idle.PushFront(w)
+	s.evict()
+}
+
+func (s *writer) evict() {
+	for s.idle.Len() > idleChats {
+		oldest, ok := s.idle.Remove(s.idle.Back()).(*chatWriter)
+		if ok {
+			delete(s.chats, oldest.id)
+		}
 	}
 }
 
@@ -267,20 +310,20 @@ func (s *writer) subscribers() []Subscriber {
 func (s *writer) load(
 	ctx context.Context,
 	chatID string,
-	w *chat.Writer,
+	w *chatWriter,
 ) (
 	ledger.State,
 	error,
 ) {
-	if w.State != nil {
-		return *w.State, nil
+	if w.state != nil {
+		return *w.state, nil
 	}
 	rows, err := s.reads.Read(ctx, chatID, 0, 0)
 	if err != nil {
 		return ledger.State{}, err
 	}
 	st := ledger.Fold(chatID, rows)
-	w.State = &st
+	w.state = &st
 	return st, nil
 }
 

@@ -136,9 +136,13 @@ func (i *injecting) Retire(
 	runnerID string,
 ) {
 	i.runnerTokens.Retire(runnerID)
-	for _, relayID := range i.relayTokens.Retire(runnerID) {
-		i.unbindRelay(relayID)
-	}
+	i.relayTokens.Retire(runnerID)
+}
+
+func (i *injecting) Unbind(
+	relayID string,
+) {
+	i.unbindRelay(relayID)
 }
 
 func (i *injecting) Release(

@@ -396,16 +396,13 @@ func TestInjectorRetireKeepsOnlyRecentRunnersCredentials(t *testing.T) {
 	require.ErrorIs(t, err, mcpspec.ErrNotFound)
 }
 
-func TestInjectorRetireForgetsWhatOldRelaysWereBoundTo(t *testing.T) {
+func TestInjectorUnbindForgetsWhatARelayWasBoundTo(t *testing.T) {
 	r := newRig(t, "hermes", []string{"crw_ext"})
-	for i := range 300 {
-		request := r.request
-		request.RunnerID, request.RelayID = fmt.Sprintf("runner-%d", i), fmt.Sprintf("relay-%d", i)
-		_, err := r.injector.Inject(t.Context(), request)
-		require.NoError(t, err)
-		r.injector.Retire(request.RunnerID)
-	}
+	_, err := r.injector.Inject(t.Context(), r.request)
+	require.NoError(t, err)
+	require.Contains(t, r.relays.stored, r.request.RelayID)
 
-	require.Len(t, r.relays.stored, 64)
-	require.Contains(t, r.relays.stored, "relay-299")
+	r.injector.Unbind(r.request.RelayID)
+
+	require.Empty(t, r.relays.stored)
 }

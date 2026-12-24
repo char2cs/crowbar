@@ -32,6 +32,11 @@ func (idleInjector) Inject(
 	return mcpinject.Injection{}, nil
 }
 
+func (idleInjector) Unbind(
+	string,
+) {
+}
+
 func (idleInjector) Retire(
 	string,
 ) {

@@ -4,9 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/telemetry"
-	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/extension"
@@ -71,7 +69,13 @@ func New(
 		return nil, fmt.Errorf("agent: new: %w", err)
 	}
 	records.Subscribe(stage.Snapshot.Changes.Changed)
-	records.Subscribe(releaseForgotten(ports.LedgerSweep, stage.Feeds.Telemetry))
+	records.Subscribe(relay.NewThreadRelease(
+		ports.LedgerSweep,
+		ports.LedgerReader,
+		stage.Feeds.Telemetry.Forget,
+		stage.Ingest.Committing.ForgetChat,
+		stage.Spawn.Injector,
+	).Changed)
 	background, stop := context.WithCancel(context.WithoutCancel(ctx))
 	stage.Termwait.Run(background)
 	ports.LedgerFeed.Subscribe(recovery.NewLedgerSubscriber(
@@ -86,20 +90,4 @@ func New(
 	built := newServices(ports, stage, parked)
 	built.Lifecycle = &lifecycle{stage: stage, providers: built.Providers, warmStop: func() {}, stop: stop}
 	return built, nil
-}
-
-func releaseForgotten(
-	sweep ledgerport.Sweep,
-	reports telemetry.Telemetry,
-) func(context.Context, modelrecord.Change) {
-	return func(
-		ctx context.Context,
-		change modelrecord.Change,
-	) {
-		if !change.Forgotten {
-			return
-		}
-		sweep.Release(change.ThreadID)
-		reports.Forget(ctx, change.ThreadID)
-	}
 }

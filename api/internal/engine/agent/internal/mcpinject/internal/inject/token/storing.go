@@ -137,21 +137,18 @@ func (t *storing) authenticate(
 
 func (t *storing) Retire(
 	owner string,
-) (
-	revoked []string,
 ) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if slices.Contains(t.retired, owner) {
-		return nil
+		return
 	}
 	t.retired = append(t.retired, owner)
 	if len(t.retired) <= retiredOwners {
-		return nil
+		return
 	}
-	revoked = t.revokeLocked(t.retired[0])
+	t.revokeLocked(t.retired[0])
 	t.retired = slices.Delete(t.retired, 0, 1)
-	return revoked
 }
 
 func (t *storing) RevokeOwner(
@@ -164,14 +161,10 @@ func (t *storing) RevokeOwner(
 
 func (t *storing) revokeLocked(
 	owner string,
-) (
-	revoked []string,
 ) {
 	for id, entry := range t.entries {
 		if entry.owner == owner {
 			delete(t.entries, id)
-			revoked = append(revoked, id)
 		}
 	}
-	return revoked
 }
