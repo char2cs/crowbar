@@ -48,6 +48,9 @@ func (o Obstacles) parentReason() string {
 	if !o.Parent.Found {
 		return noParentText
 	}
+	if o.Parent.Folder.Branch == "" {
+		return ""
+	}
 	if o.Conflicted {
 		return fmt.Sprintf(conflictsText, o.Parent.Folder.Branch)
 	}

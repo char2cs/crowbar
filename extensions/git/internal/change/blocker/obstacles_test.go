@@ -29,6 +29,8 @@ func TestObstaclesReason(t *testing.T) {
 		{name: "no parent", in: blocker.Obstacles{Files: 1}, want: "This branch has no parent to merge into."},
 		{name: "conflicts", in: blocker.Obstacles{Files: 1, Conflicted: true, Parent: parent}, want: "Conflicts with main — resolve them first."},
 		{name: "protected", in: blocker.Obstacles{Files: 1, Parent: folder.Ancestor{Folder: folder.Folder{Branch: "main", Locked: true}, Found: true}}, want: "main is protected — open a pull request instead."},
+		{name: "a locked parent on no branch is not named", in: blocker.Obstacles{Files: 1, OpenThreads: 1, Parent: folder.Ancestor{Folder: folder.Folder{Locked: true}, Found: true}}, want: "1 open thread must be resolved before merging."},
+		{name: "conflicts with a parent on no branch are not named", in: blocker.Obstacles{Files: 1, OpenThreads: 1, Conflicted: true, Parent: folder.Ancestor{Folder: folder.Folder{Head: "abc"}, Found: true}}, want: "1 open thread must be resolved before merging."},
 		{name: "open threads", in: blocker.Obstacles{Files: 1, OpenThreads: 2, Parent: parent}, want: "2 open threads must be resolved before merging."},
 	}
 	for _, tc := range tests {
