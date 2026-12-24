@@ -36,7 +36,7 @@ func (w *GitWorking) Read(
 	if err != nil || !present {
 		return "", false, err
 	}
-	out, err := w.git.Run(dir, source.DiffOp, source.NoIndexFlag, source.TextFlag, source.NoPrefixFlag, source.FullContext, source.PathsFollow, source.EmptySide, path)
+	out, err := w.git.Run(dir, source.DiffOp, source.NoIndexFlag, source.TextFlag, source.NoTextconvFlag, source.NoPrefixFlag, source.FullContext, source.PathsFollow, source.EmptySide, path)
 	if err != nil {
 		return "", false, fmt.Errorf("side: read %s: %w", path, err)
 	}

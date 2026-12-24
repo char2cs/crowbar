@@ -5,6 +5,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/failer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/starter"
@@ -258,14 +259,44 @@ func TestStarterStart_AFailedDeliveryFailsTheThreadKeepingThePrompt(t *testing.T
 	assert.Equal(t, "hello", got.Prompt)
 }
 
-func TestStarterStart_RefusesAFailedThreadAndAMissingOne(t *testing.T) {
-	starting := newStarter(newMemory(record.Record{ID: threadID, State: record.StateFailed}), &prompts{delivered: map[string]string{}})
+func TestStarterStart_AnswersAFailedThreadWithItsReasonAndRefusesAMissingOne(t *testing.T) {
+	failedThread := record.Record{ID: threadID, State: record.StateFailed, Reason: "no directory"}
+	starting := newStarter(newMemory(failedThread), &prompts{delivered: map[string]string{}})
 
-	_, failedErr := starting.Start(t.Context(), threadID)
+	answered, failedErr := starting.Start(t.Context(), threadID)
 	_, missingErr := starting.Start(t.Context(), "missing")
 
-	require.ErrorIs(t, failedErr, record.ErrNotPending)
+	require.Error(t, failedErr)
+	assert.Equal(t, problem.Problem{Code: problem.Conflict, Message: "no directory"}, problem.Of(failedErr))
+	assert.Equal(t, record.StateFailed, answered.State)
 	require.ErrorIs(t, missingErr, record.ErrNotFound)
+}
+
+func TestStarterStart_ACallerThatLosesToAFailedDeliveryIsToldItsReason(t *testing.T) {
+	records := &heldRead{
+		memory:  newMemory(pendingThread()),
+		release: map[string]chan struct{}{"late": make(chan struct{})},
+		held:    map[string]bool{"": true},
+	}
+	failure := problem.New(problem.Unavailable, "provider is gone")
+	sending := &prompts{delivered: map[string]string{}, err: failure}
+	starting := starter.New(sending, records, failer.New(failer.Deps{Records: records}))
+	lateContext := context.WithValue(t.Context(), caller{}, "late")
+	late := make(chan error, 1)
+	records.read.Add(1)
+	go func() {
+		_, err := starting.Start(lateContext, threadID)
+		late <- err
+	}()
+	records.read.Wait()
+
+	_, firstErr := starting.Start(t.Context(), threadID)
+	close(records.release["late"])
+	lateErr := <-late
+
+	require.ErrorIs(t, firstErr, failure)
+	require.Error(t, lateErr)
+	assert.Equal(t, "provider is gone", problem.Of(lateErr).Message)
 }
 
 type heldPrompts struct {

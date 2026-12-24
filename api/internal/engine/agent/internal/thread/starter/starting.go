@@ -2,7 +2,6 @@ package starter
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -34,18 +33,12 @@ func (o *starting) Start(
 	if err != nil {
 		return modelrecord.Record{}, err
 	}
-	if modelrecord.StateOf(record) == modelrecord.StateReady {
-		return record, fmt.Errorf("thread: start %s: %w", id, modelrecord.ErrStarted)
-	}
 	if modelrecord.StateOf(record) != modelrecord.StatePending {
-		return modelrecord.Record{}, fmt.Errorf("thread: start %s: %w", id, modelrecord.ErrNotPending)
+		return refused(id, record)
 	}
 	ready, err := o.records.Apply(ctx, Ready{ThreadID: id})
-	if errors.Is(err, modelrecord.ErrStarted) {
-		return o.startedElsewhere(ctx, id, err)
-	}
 	if err != nil {
-		return modelrecord.Record{}, fmt.Errorf("thread: start %s: %w", id, err)
+		return o.overtaken(ctx, id, err)
 	}
 	if ready.Prompt == "" {
 		return ready, nil
@@ -56,7 +49,7 @@ func (o *starting) Start(
 	return ready, nil
 }
 
-func (o *starting) startedElsewhere(
+func (o *starting) overtaken(
 	ctx context.Context,
 	id string,
 	cause error,
@@ -68,7 +61,26 @@ func (o *starting) startedElsewhere(
 	if err != nil {
 		return modelrecord.Record{}, fmt.Errorf("thread: start %s: %w", id, err)
 	}
-	return current, fmt.Errorf("thread: start %s: %w", id, cause)
+	if modelrecord.StateOf(current) == modelrecord.StatePending {
+		return modelrecord.Record{}, fmt.Errorf("thread: start %s: %w", id, cause)
+	}
+	return refused(id, current)
+}
+
+func refused(
+	id string,
+	current modelrecord.Record,
+) (
+	modelrecord.Record,
+	error,
+) {
+	switch modelrecord.StateOf(current) {
+	case modelrecord.StateReady:
+		return current, fmt.Errorf("thread: start %s: %w", id, modelrecord.ErrStarted)
+	case modelrecord.StateFailed:
+		return current, fmt.Errorf("thread: start %s: %w", id, problem.New(problem.Conflict, current.Reason))
+	}
+	return modelrecord.Record{}, fmt.Errorf("thread: start %s: %w", id, modelrecord.ErrNotPending)
 }
 
 func (o *starting) failDelivery(
