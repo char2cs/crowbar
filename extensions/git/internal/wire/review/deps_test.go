@@ -7,8 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/sides"
-
 	discussion "github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	record "github.com/char2cs/crowbar/extensions/git/internal/review/record"
 	render "github.com/char2cs/crowbar/extensions/git/internal/review/render"
@@ -115,7 +113,7 @@ func newRig(t *testing.T) *rig {
 		Avatars: avatarView{},
 		Clock:   host.Clock,
 		Names:   &sequenceNames{},
-		Files:   sides.None{},
+		Files:   fake.NoSides{},
 	})
 	return &rig{host: host, service: review.New(deps)}
 }

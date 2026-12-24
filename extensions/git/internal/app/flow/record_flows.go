@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/migrate"
 	"github.com/char2cs/crowbar/extensions/git/internal/repoimport"
 	"github.com/char2cs/crowbar/extensions/git/internal/review"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/placement"
 	"github.com/char2cs/crowbar/extensions/git/internal/schedule"
 	wirebranchimport "github.com/char2cs/crowbar/extensions/git/internal/wire/branchimport"
 	wirediscard "github.com/char2cs/crowbar/extensions/git/internal/wire/discard"
@@ -21,6 +22,7 @@ import (
 
 type RecordFlows struct {
 	Review     review.Service
+	Listing    placement.Lister
 	Discard    discard.Service
 	Repoimport repoimport.Service
 	Schedule   schedule.Service
@@ -35,17 +37,20 @@ func NewRecordFlows(
 ) RecordFlows {
 	folders := ancestry.NewChangeFolders(p.FolderReader, c.Worktrees, refusal.NewLocks(s.Lock))
 	refs := ancestry.NewBaseRefs(calls, folders, c.Status)
+	files := wirereview.NewFiles(calls, refs, c.Sides)
+	reviews := review.New(wirereview.NewDeps(wirereview.Ports{
+		Reader:  p.ReviewReader,
+		Writer:  p.ReviewWriter,
+		Events:  p.Events,
+		Calls:   p.Waits,
+		Avatars: c.forge.ReviewAvatars(),
+		Clock:   p.Clock,
+		Names:   p.Names,
+		Files:   files,
+	}))
 	return RecordFlows{
-		Review: review.New(wirereview.NewDeps(wirereview.Ports{
-			Reader:  p.ReviewReader,
-			Writer:  p.ReviewWriter,
-			Events:  p.Events,
-			Calls:   p.Waits,
-			Avatars: c.forge.ReviewAvatars(),
-			Clock:   p.Clock,
-			Names:   p.Names,
-			Files:   wirereview.NewFiles(calls, refs, c.Sides),
-		})),
+		Review:  reviews,
+		Listing: placement.NewListing(reviews, files),
 		Discard: discard.New(wirediscard.NewDeps(wirediscard.Ports{
 			Folders:    p.FolderEditor,
 			Locks:      s.Lock,

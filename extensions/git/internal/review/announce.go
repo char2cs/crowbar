@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/discussion"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/review/placement"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/review/render"
 )
@@ -25,7 +26,7 @@ func (s *reviewService) committed(
 	if err != nil {
 		return discussion.Thread{}, err
 	}
-	committed = s.placed(s.withAvatars([]discussion.Thread{thread}))[0]
+	committed = placement.Threads(s.files, s.withAvatars([]discussion.Thread{thread}))[0]
 	if err = s.announceThreads(owner); err != nil {
 		return committed, fault.AnnounceError{Err: err}
 	}
