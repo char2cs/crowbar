@@ -33,10 +33,13 @@ func (f fixedRefs) Base(invocation.Call) (
 	return f.ref, f.err
 }
 
+var encodedImage = "T0xE"
+
 type fixedSides struct {
-	texts source.Texts
-	err   error
-	got   [3]string
+	texts  source.Texts
+	images source.Images
+	err    error
+	got    [3]string
 }
 
 func (f *fixedSides) Read(
@@ -50,6 +53,19 @@ func (f *fixedSides) Read(
 ) {
 	f.got = [3]string{ref, path, oldPath}
 	return f.texts, f.err
+}
+
+func (f *fixedSides) Images(
+	_ string,
+	ref string,
+	path string,
+	oldPath string,
+) (
+	images source.Images,
+	err error,
+) {
+	f.got = [3]string{ref, path, oldPath}
+	return f.images, f.err
 }
 
 type actionCase struct {
@@ -159,6 +175,12 @@ func TestDiffActionServesTheUIPayloads(t *testing.T) {
 			values: `{"workspace":"ws-1","view":"sides","path":"a.ts","oldPath":"old.ts"}`,
 			sides:  &fixedSides{},
 			want:   `{"old":null,"new":null}`,
+		},
+		{
+			name: "images", action: diff.ActionDiff,
+			values: `{"workspace":"ws-1","view":"images","path":"a.png"}`,
+			sides:  &fixedSides{images: source.Images{Old: &encodedImage}},
+			want:   `{"old_blob_base64":"T0xE","new_blob_base64":null,"too_large":false}`,
 		},
 	}
 	for _, tc := range cases {

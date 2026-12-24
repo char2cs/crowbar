@@ -5,6 +5,7 @@ const (
 	ViewOutline    = "outline"
 	ViewPatch      = "patch"
 	ViewSides      = "sides"
+	ViewImages     = "images"
 	UnknownViewFmt = "unknown view: %s"
 )
 

@@ -1,0 +1,164 @@
+package side_test
+
+import (
+	"encoding/base64"
+	"strings"
+	"testing"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/side"
+	"github.com/char2cs/crowbar/extensions/git/internal/side/fault"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+)
+
+const (
+	oldPixels = "\x89PNG\r\n\x1a\n\x00\x00old\n\x00\xff"
+	newPixels = "\x89PNG\r\n\x1a\n\x00\x00new\r\n\x00\xfe\n"
+)
+
+func encoded(pixels string) *string {
+	return text(base64.StdEncoding.EncodeToString([]byte(pixels)))
+}
+
+func commitFile(
+	repo *fake.Repo,
+	path string,
+	content string,
+) {
+	repo.Write(path, content)
+	repo.Git("add", path)
+	repo.Git("commit", "--quiet", "-m", path)
+}
+
+type imagesCase struct {
+	name    string
+	setup   func(repo *fake.Repo)
+	ref     func(repo *fake.Repo) string
+	path    string
+	oldPath string
+	wantOld *string
+	wantNew *string
+	tooBig  bool
+}
+
+func (tc imagesCase) runAll(t *testing.T) {
+	eachKind(t, tc.run)
+}
+
+func (tc imagesCase) run(
+	t *testing.T,
+	kind workingKind,
+) {
+	t.Helper()
+	repo := fake.NewRepo(t)
+	tc.setup(repo)
+	runner := side.NewExecGit(repo)
+	reader := side.New(runner, kind.build(runner, &side.DiskFiles{}))
+	got, err := reader.Images(repo.Dir(), tc.ref(repo), tc.path, tc.oldPath)
+	if err != nil {
+		t.Fatalf("images: %v", err)
+	}
+	if !same(got.Old, tc.wantOld) || !same(got.New, tc.wantNew) || got.TooLarge != tc.tooBig {
+		t.Fatalf("images = %v / %v / %v", deref(got.Old), deref(got.New), got.TooLarge)
+	}
+}
+
+func TestImagesByChange(t *testing.T) {
+	committed := func(repo *fake.Repo) { commitFile(repo, "logo.png", oldPixels) }
+	cases := []imagesCase{
+		{
+			name: "modified has both",
+			setup: func(repo *fake.Repo) {
+				committed(repo)
+				repo.Write("logo.png", newPixels)
+			},
+			ref: headRef, path: "logo.png",
+			wantOld: encoded(oldPixels), wantNew: encoded(newPixels),
+		},
+		{
+			name:  "untracked has only the new one",
+			setup: func(repo *fake.Repo) { repo.Write("new.PNG", newPixels) },
+			ref:   headRef, path: "new.PNG",
+			wantNew: encoded(newPixels),
+		},
+		{
+			name: "deleted has only the old one",
+			setup: func(repo *fake.Repo) {
+				committed(repo)
+				repo.Git("rm", "--quiet", "logo.png")
+			},
+			ref: headRef, path: "logo.png",
+			wantOld: encoded(oldPixels),
+		},
+		{
+			name: "renamed with changes has both",
+			setup: func(repo *fake.Repo) {
+				committed(repo)
+				repo.Git("mv", "logo.png", "mark.png")
+				repo.Write("mark.png", newPixels)
+			},
+			ref: headRef, path: "mark.png", oldPath: "logo.png",
+			wantOld: encoded(oldPixels), wantNew: encoded(newPixels),
+		},
+		{
+			name: "committed range reads both revisions",
+			setup: func(repo *fake.Repo) {
+				committed(repo)
+				commitFile(repo, "logo.png", newPixels)
+				repo.Write("logo.png", "dirty")
+			},
+			ref: rangeRef, path: "logo.png",
+			wantOld: encoded(oldPixels), wantNew: encoded(newPixels),
+		},
+		{
+			name: "a text conversion does not rewrite the bytes",
+			setup: func(repo *fake.Repo) {
+				repo.Write(".gitattributes", "*.png diff=pixels\n")
+				repo.Git("config", "diff.pixels.textconv", "wc -c")
+				repo.Write("new.png", newPixels)
+			},
+			ref: headRef, path: "new.png",
+			wantNew: encoded(newPixels),
+		},
+		{
+			name:  "over the limit",
+			setup: func(repo *fake.Repo) { repo.Write("huge.png", strings.Repeat("x", oversize)) },
+			ref:   headRef, path: "huge.png",
+			tooBig: true,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.runAll)
+	}
+}
+
+func TestImagesAcceptTheImageTypes(t *testing.T) {
+	cases := []struct {
+		path    string
+		refused bool
+	}{
+		{path: "a.png"},
+		{path: "a.jpg"},
+		{path: "a.JPEG"},
+		{path: "a.gif"},
+		{path: "a.webp"},
+		{path: "a.svg"},
+		{path: "a.bmp"},
+		{path: "a.ico", refused: true},
+		{path: "a.bin", refused: true},
+		{path: "png", refused: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.path, func(t *testing.T) {
+			repo := fake.NewRepo(t)
+			runner := side.NewExecGit(repo)
+			_, err := side.New(runner, side.NewGitWorking(runner)).Images(repo.Dir(), "HEAD", tc.path, "")
+			if !tc.refused {
+				if err != nil {
+					t.Fatalf("images: %v", err)
+				}
+				return
+			}
+			requireAs[fault.InvalidError](t, err)
+		})
+	}
+}

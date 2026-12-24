@@ -12,6 +12,7 @@ export const DIFF_VIEW = {
   outline: 'outline',
   patch: 'patch',
   sides: 'sides',
+  images: 'images',
 } as const
 
 type DiffView = (typeof DIFF_VIEW)[keyof typeof DIFF_VIEW]
@@ -61,15 +62,35 @@ export async function getReviewPatch(
   return { patch: raw.text, truncated: raw.truncated }
 }
 
+interface ReviewImages {
+  old_blob_base64: string | null
+  new_blob_base64: string | null
+  too_large: boolean
+}
+
+function renameArgs(path: string, oldPath?: string): { oldPath?: string } {
+  return oldPath !== undefined && oldPath !== path ? { oldPath } : {}
+}
+
+export async function getReviewImages(
+  scope: DiffScope,
+  path: string,
+  oldPath?: string,
+): Promise<ReviewImages> {
+  return callGit<ReviewImages>(
+    GIT_ACTION.diff,
+    diffArgs(scope, DIFF_VIEW.images, { path, ...renameArgs(path, oldPath) }),
+  )
+}
+
 export async function getReviewFileSides(
   scope: DiffScope,
   path: string,
   oldPath?: string,
 ): Promise<ReviewFileSides> {
-  const renamed = oldPath !== undefined && oldPath !== path ? { oldPath } : {}
   return callGit<ReviewFileSides>(
     GIT_ACTION.diff,
-    diffArgs(scope, DIFF_VIEW.sides, { path, ...renamed }),
+    diffArgs(scope, DIFF_VIEW.sides, { path, ...renameArgs(path, oldPath) }),
   )
 }
 

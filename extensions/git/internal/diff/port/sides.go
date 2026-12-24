@@ -14,4 +14,13 @@ type Sides interface {
 		texts source.Texts,
 		err error,
 	)
+	Images(
+		dir string,
+		ref string,
+		path string,
+		oldPath string,
+	) (
+		images source.Images,
+		err error,
+	)
 }
