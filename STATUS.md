@@ -1,5 +1,5 @@
-WORKING lead item 2 (new windows without a click); item 1 pushed as e021d87e2
-2026-12-24 22:05 UTC
+WORKING full gates on 0afee2172 (both lead items pushed)
+2026-12-24 22:07 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -45,3 +45,4 @@ The two review findings above: fix 1 now? keep new windows on macOS?
 ## After the lead's 21:42 note
 1. Draft hand-over: fixed and pushed, e021d87e2. Failing test first (draft-thread.test.ts); 637 web tests of layout, chat pane and new-thread footer, tsc, eslint, prettier, rule check on the touched files pass. Not seen again in the app.
 3 and 4: left as said.
+2. New windows: pushed, 0afee2172. macOS: wry tells the handler nothing about a click and turning the WKWebView preference off needs a new dependency, so the handler is registered on Linux only: on macOS a new-window link still does nothing, as before. Linux: one tab per press (mouse, Enter or space), none without one. Tests, clippy and rule check on the touched files pass; not seen again in the app. macOS build of this cfg not type checked.
