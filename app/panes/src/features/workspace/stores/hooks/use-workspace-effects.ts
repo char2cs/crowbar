@@ -18,19 +18,24 @@ interface WorkspaceEffectsOptions {
 const USER_OWNER = 'user'
 const MAX_DEPTH = 64
 
+function ownedAbove(
+  s: EntityState,
+  hostId: string,
+  at: string | undefined,
+  depth = 0,
+): Folder | undefined {
+  if (!at || depth >= MAX_DEPTH) return undefined
+  const folder = entityOf(s, 'folder', hostId, at)
+  if (folder?.owner && folder.owner !== USER_OWNER) return folder
+  return ownedAbove(s, hostId, folder?.parentId, depth + 1)
+}
+
 function folderOfThread(s: EntityState, hostId: string, threadId: string): Folder | undefined {
   const keyed = Object.entries(s.byKind.folder).find(
     ([key, { data }]) =>
       data.forThread === threadId && !data.detached && key === entityKey(hostId, data.id),
   )
-  if (keyed) return keyed[1].data
-  let at = entityOf(s, 'thread', hostId, threadId)?.folderId
-  for (let depth = 0; at && depth < MAX_DEPTH; depth++) {
-    const folder = entityOf(s, 'folder', hostId, at)
-    if (folder?.owner && folder.owner !== USER_OWNER) return folder
-    at = folder?.parentId
-  }
-  return undefined
+  return keyed?.[1].data ?? ownedAbove(s, hostId, entityOf(s, 'thread', hostId, threadId)?.folderId)
 }
 
 export function useWorkspaceEffects({ wsId, active }: WorkspaceEffectsOptions) {
