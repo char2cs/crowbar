@@ -1,5 +1,5 @@
-WORKING gates on COMMIT 18947af2cb (coverage running)
-2026-12-24T23:14:14Z
+WORKING 18947af2cb: BUNDLE BUDGET FAILS (boot 897903 of 570000, fresh checkout); coverage 10714 and all other gates pass; finding the cause
+2026-12-24T23:37:42Z
 
 | fault | severity | cause | fix commit | failing test | state |
 |---|---|---|---|---|---|
