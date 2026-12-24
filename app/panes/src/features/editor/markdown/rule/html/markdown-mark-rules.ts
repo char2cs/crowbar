@@ -90,8 +90,16 @@ const inlineHtml: Handler = Object.assign(((node) => (node as Mdast).value ?? ''
   peek: () => '<',
 })
 
+const MDX_COMMENT = /\{\/\\\*[\s\S]*?\\\*\/\}/g
+
+const textHandler: Handler = (node, _, state, info) =>
+  state
+    .safe((node as Mdast).value, info)
+    .replace(MDX_COMMENT, (comment) => comment.replace(/\\(?=\*)/g, ''))
+
 const handlers = {
   root: rootHandler,
+  text: textHandler,
   inlineHtml,
   ...Object.fromEntries(Object.values(HTML_MARKS).map((tag) => [nodeType(tag), htmlHandler(tag)])),
 }
