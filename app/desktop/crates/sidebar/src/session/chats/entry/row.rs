@@ -8,6 +8,7 @@ use crate::session::chats::operation::OperationId;
 use crate::session::chats::row_display::Font;
 use crate::session::chats::row_display::Nesting;
 use crate::session::chats::row_display::Operation;
+use crate::session::chats::row_display::OperationPhase;
 use crate::session::chats::row_display::Presence;
 use crate::session::chats::row_display::Titling;
 
@@ -78,6 +79,20 @@ impl Row {
         self.kind == RowKind::Folder
     }
 
+    pub fn draws_as_operation(&self) -> bool {
+        let own_failure = self.operation.as_ref().is_some_and(|operation| {
+            matches!(operation.phase, OperationPhase::Failed { .. }) && operation.id.is_none()
+        });
+        self.operation.is_some() && !(self.owned_root && own_failure)
+    }
+
+    pub fn shown_label(&self) -> &str {
+        match &self.operation {
+            Some(operation) if self.draws_as_operation() => &operation.label,
+            _ => &self.label,
+        }
+    }
+
     pub fn cancellable_operation(&self) -> Option<OperationId> {
         self.operation.as_ref()?.cancellable()
     }
@@ -95,7 +110,6 @@ impl Row {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::session::chats::row_display::OperationPhase;
 
     type Ownership = (
         &'static str,
@@ -176,6 +190,36 @@ mod tests {
             row.operation = Some(running(id));
             let named = row.cancellable_operation();
             assert_eq!(named, id.map(OperationId::from), "{name}");
+        }
+    }
+
+    fn failed(id: Option<&str>) -> Operation {
+        let mut operation = running(id);
+        operation.label = "feature".into();
+        operation.phase = OperationPhase::Failed {
+            reason: "no".into(),
+        };
+        operation
+    }
+
+    #[test]
+    fn a_row_is_drawn_and_named_as_an_operation_unless_it_is_a_failed_repo_root() {
+        let cases = [
+            (None, false, false),
+            (Some(running(None)), false, true),
+            (Some(running(None)), true, true),
+            (Some(failed(None)), false, true),
+            (Some(failed(None)), true, false),
+            (Some(failed(Some("action"))), true, true),
+        ];
+        for (operation, owned_root, drawn) in cases {
+            let mut row = Row::new("r", RowKind::Folder, 1, "src");
+            row.owned_root = owned_root;
+            row.operation = operation;
+            assert_eq!(row.draws_as_operation(), drawn);
+            let named = row.operation.as_ref().filter(|_| drawn);
+            let expected = named.map_or("src", |operation| operation.label.as_str());
+            assert_eq!(row.shown_label(), expected);
         }
     }
 

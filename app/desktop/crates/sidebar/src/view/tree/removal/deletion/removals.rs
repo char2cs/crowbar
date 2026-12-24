@@ -29,7 +29,11 @@ impl Removals {
         now: Instant,
     ) {
         self.tray
-            .hold(row.id.clone(), (removal_kind(row), row.label.clone()), now);
+            .hold(
+            row.id.clone(),
+            (removal_kind(row), row.shown_label().to_owned()),
+            now,
+        );
     }
 
     pub(crate) fn request_project(
@@ -84,6 +88,7 @@ fn removal_kind(row: &Row) -> RemovalKind {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::session::{Operation, OperationPhase};
 
     #[test]
     fn every_row_kind_may_be_removed_without_asking() {
@@ -94,5 +99,23 @@ mod tests {
             assert!(removals.tray().get(&row.id).is_some(), "{kind:?} held");
             assert!(removals.confirmation().is_none(), "{kind:?} asks");
         }
+    }
+
+    #[test]
+    fn a_held_row_is_named_as_it_was_drawn() {
+        let mut row = Row::new("r", RowKind::Chat, 1, "New thread");
+        row.operation = Some(Operation {
+            label: "feature".into(),
+            phase: OperationPhase::Failed {
+                reason: "no".into(),
+            },
+            id: None,
+            detail: None,
+            dismissible: true,
+        });
+        let mut removals = Removals::default();
+        removals.request(&row, Instant::now());
+        let held = removals.tray().get(&row.id).map(|hold| hold.label.as_str());
+        assert_eq!(held, Some("feature"));
     }
 }

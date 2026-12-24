@@ -16,7 +16,7 @@ use crate::panels::chats::row_elements::RowGlyph;
 use crate::panels::chats::row_elements::report;
 use crate::panels::chats::row_elements::row_shell;
 use crate::panels::chats::row_elements::{hovered_by, row_hover, row_wash, wash_share};
-use crate::sidebar::{ICON_LARGE, ICON_SMALL, TEXT_BODY};
+use crate::sidebar::{ICON_LARGE, ICON_SMALL, TEXT_BODY, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
 
 const BAR_INSET: f32 = 8.0;
@@ -74,21 +74,30 @@ impl RenderOnce for RemovingRow {
         let shell = row_shell(id, self.row.depth, &palette).bg(wash);
         hovered_by(shell, &hover)
             .children(glyph(&self.row, &palette))
-            .child(title(&self.row))
+            .child(title(&self.row, (theme.mono_family(), &palette)))
             .child(seconds)
             .child(keep_button(&palette).on_click(report(&self.handler, keep)))
             .child(drain_bar(drain, &palette))
     }
 }
 
-fn title(row: &Row) -> Div {
-    div()
+fn title(
+    row: &Row,
+    (mono, palette): (&'static str, &Palette),
+) -> Div {
+    let name = div()
         .flex_1()
         .min_w_0()
         .truncate()
-        .text_size(TEXT_BODY)
+        .child(row.shown_label().to_owned());
+    if row.draws_as_operation() {
+        return name
+            .font_family(mono)
+            .text_size(TEXT_SMALL)
+            .text_color(palette.muted_foreground());
+    }
+    name.text_size(TEXT_BODY)
         .when(row.titling == Titling::Provisional, Styled::italic)
-        .child(row.label.clone())
 }
 
 fn drain_bar(

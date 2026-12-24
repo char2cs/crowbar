@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use sidebar::{Editing, Nesting, OperationPhase, Presence, Row, VisibleRow};
+use sidebar::{Editing, Nesting, Presence, Row, VisibleRow};
 
 use crate::panels::chats::reorder::RowDrag;
 use crate::panels::chats::row_elements::{RowGestures, RowInput, Trailing};
@@ -28,13 +28,6 @@ fn pitched(element: AnyElement) -> AnyElement {
         .h(px(ROW_PITCH))
         .child(element)
         .into_any_element()
-}
-
-fn draws_as_operation(row: &Row) -> bool {
-    let own_failure = row.operation.as_ref().is_some_and(|operation| {
-        matches!(operation.phase, OperationPhase::Failed { .. }) && operation.id.is_none()
-    });
-    row.operation.is_some() && !(row.owned_root && own_failure)
 }
 
 fn glides(
@@ -134,7 +127,7 @@ impl Sidebar {
         if let Some(hold) = visible.removal {
             return removing_element((row, hold), now, handler);
         }
-        if draws_as_operation(&row) {
+        if row.draws_as_operation() {
             return OperationRow { row, handler }.into_any_element();
         }
         let input = self.input_for(&row);
@@ -191,7 +184,7 @@ impl Sidebar {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{OperationId, RowKind};
+    use sidebar::RowKind;
 
     use super::*;
 
@@ -206,42 +199,6 @@ mod tests {
             .chain(kids)
             .chain(std::iter::once(sibling))
             .collect()
-    }
-
-    fn operation_row(phase: Option<OperationPhase>) -> Row {
-        let mut row = Row::new("r", RowKind::Folder, 1, "r");
-        row.operation = phase.map(|phase| sidebar::Operation {
-            label: "w".into(),
-            phase,
-            id: None,
-            detail: None,
-            dismissible: true,
-        });
-        row
-    }
-
-    #[test]
-    fn only_a_failed_owned_root_row_is_drawn_as_a_row_instead_of_an_operation() {
-        let failed = || Some(OperationPhase::Failed { reason: "r".into() });
-        let running = || Some(OperationPhase::Running);
-        let cases = [
-            (None, false, false),
-            (running(), false, true),
-            (running(), true, true),
-            (failed(), false, true),
-            (failed(), true, false),
-        ];
-        for (phase, owned_root, as_operation) in cases {
-            let mut row = operation_row(phase);
-            row.owned_root = owned_root;
-            assert_eq!(draws_as_operation(&row), as_operation);
-        }
-        let mut held = operation_row(failed());
-        held.owned_root = true;
-        if let Some(operation) = held.operation.as_mut() {
-            operation.id = Some(OperationId::from("action"));
-        }
-        assert!(draws_as_operation(&held), "a failed action of the root row");
     }
 
     #[test]
