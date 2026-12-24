@@ -130,7 +130,7 @@ func newThreads(
 	t.Cleanup(func() { _ = records.Shutdown(context.WithoutCancel(t.Context())) })
 	var prompts starter.Prompts
 	return record.NewThreadStage(
-		records, presence.NewRunning(), onePlacement{}, onePlacement{}, nil, nil, nil, nil,
+		records, presence.NewRunning(), onePlacement{}, onePlacement{}, nil, nil, nil,
 		storedLevel(level), descriptor.New(t.TempDir()), permission.NewLevels(setting.PermissionLevels()), everyProvider{},
 		prompts, nil, nil, nil, nil, time.Now,
 	)

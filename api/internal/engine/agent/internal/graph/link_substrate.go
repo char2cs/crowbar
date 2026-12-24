@@ -35,7 +35,7 @@ func linkSubstrate(
 	built.Terminal = live.NewTerminalStages(ports.TerminalScreen)
 	built.Following = record.NewFollowingRecords(built.Records, built.Provider.Defaults)
 	built.Thread = record.NewThreadStage(
-		built.Records, built.Live.Running, ports.Placement, ports.PlacementOwner, ports.ThreadFolders, ports.Ledger, ports.FooterDeclarer,
+		built.Records, built.Live.Running, ports.Placement, ports.PlacementOwner, ports.Ledger, ports.FooterDeclarer,
 		ports.PlacementFolders, built.Provider.Defaults, built.Descriptors, built.Levels, built.Provider.Choices,
 		relay.NewPrompts(&built.Deliver), ports.PlacementTree, record.NewThreadStopper(&built.Stopper), ports.Operations,
 		built.Live.Table, ports.Now,

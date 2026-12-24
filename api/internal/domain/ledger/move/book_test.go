@@ -71,6 +71,14 @@ func TestMoveBook_AMoveWithinOneDirectoryOwesNoNote(t *testing.T) {
 	assert.Equal(t, "/wt", b.MovedTo())
 }
 
+func TestMoveBook_AThreadThatWorkedNowhereLeavesNothingAndOwesNoNote(t *testing.T) {
+	b := fold(t, ledgermove.Move{Phase: ledgermove.Done, RequestID: "m1", ToDir: "/wt", To: "ws-a", Note: "You are on branch b."})
+
+	assert.Empty(t, b.Note())
+	assert.Empty(t, b.Left())
+	assert.Equal(t, "/wt", b.MovedTo())
+}
+
 func TestMoveBook_ApplyingKeepsTheRequestPendingUntilItEnds(t *testing.T) {
 	b := fold(t,
 		ledgermove.Move{Phase: ledgermove.Requested, RequestID: "m1", To: "ws-b"},
