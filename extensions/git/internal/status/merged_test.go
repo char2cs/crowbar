@@ -2,6 +2,7 @@ package status_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/status"
@@ -28,6 +29,24 @@ func squashedIntoMain(repo *fake.Repo) {
 	repo.Git("switch", "--quiet", "main")
 	repo.Git("merge", "--squash", "feature")
 	repo.Git("commit", "--quiet", "-m", "squash")
+	repo.Git("switch", "--quiet", "feature")
+}
+
+func revertedInMain(repo *fake.Repo) {
+	repo.Git("switch", "--quiet", "main")
+	repo.Git("revert", "--no-edit", "HEAD")
+	repo.Git("switch", "--quiet", "feature")
+}
+
+func committedInMain(
+	repo *fake.Repo,
+	name string,
+	content ...string,
+) {
+	repo.Git("switch", "--quiet", "main")
+	repo.Write(name, strings.Join(append(content, name), "\n")+"\n")
+	repo.Git("add", name)
+	repo.Git("commit", "--quiet", "-m", "parent "+name)
 	repo.Git("switch", "--quiet", "feature")
 }
 
@@ -61,6 +80,30 @@ func TestForkPointAfterASquashMerge(t *testing.T) {
 			after:       func(repo *fake.Repo) { repo.Git("branch", "--force", "main", "main~1") },
 			want:        "fork",
 			wantCommits: true,
+		},
+		{
+			name:        "goes back once the parent reverts the merge",
+			after:       revertedInMain,
+			want:        "fork",
+			wantCommits: true,
+		},
+		{
+			name: "moves there again once the revert is reverted",
+			after: func(repo *fake.Repo) {
+				revertedInMain(repo)
+				revertedInMain(repo)
+			},
+			want: "merged",
+		},
+		{
+			name:  "stays there under parent work elsewhere",
+			after: func(repo *fake.Repo) { committedInMain(repo, "other") },
+			want:  "merged",
+		},
+		{
+			name:  "stays there under parent work over the merged lines",
+			after: func(repo *fake.Repo) { committedInMain(repo, "one", "rewritten") },
+			want:  "merged",
 		},
 		{
 			name:        "stays there under new commits",
