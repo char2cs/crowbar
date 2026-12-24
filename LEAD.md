@@ -119,3 +119,5 @@ Lead note (22:39 UTC): 413c28da09 is joined (9ca80ccbd0) and reviewed: both faul
 9. saving.rs write_ended: when the pane that takes over cannot start its write (refused(), or nothing to write), the remaining waiters are dropped without an answer (three panes on one file). Go on to the next waiter until one writes or all are answered.
 10. documents.rs save_refused calls write_ended for ANY SaveFailed, also for a failed REREAD after a 409. Cmd+S pressed again while that reread is out: the failed reread ends the newer write early, its success is ignored, and the next save says "changed on disk". A failed reread must only answer the reread, never end a write.
 Push the rule findings first if 9 and 10 take longer. Then the look in the app as planned; that part does not hold the build, the Mac looks too.
+
+Lead note (22:42 UTC): 50ed4eaa20 seen, fine. One check got weaker in it: a_reread_says_what_became_of_the_save looks only at back.last(). Assert the whole answer for a file found again: first Document(DiskRead), then SaveAbandoned, nothing else (as the removed test did). Take it with points 9 and 10.
