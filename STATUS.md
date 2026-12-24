@@ -1,5 +1,5 @@
-WORKING full gates on de694aed6 (21:58 fault 1 pushed; fault 2 question below)
-2026-12-24 22:27 UTC
+FINISHED de694aed6
+2026-12-24 22:31 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -53,3 +53,4 @@ Full gates passed on 0afee2172 (fmt, workspace clippy, tests, machete, GUI tests
 1. Files, agent pick and footer choices are handed to the new chat at showSentThread, back to the draft on failure: pushed, de694aed6 (tests first; 1759 web tests of layout, chat pane and composer, tsc, eslint, knip, rule check on the touched files pass). One changed expectation: leaving now clears the new chat's holdings, not the draft's. One duplicate test row removed (the function no longer takes the draft).
 2. Terminal text: a failed create already brings it back to the draft (test added). NOT covered: the app closing before the create is answered. Recovering on the next start needs a persisted "pending" record beside the draft text, a second copy of that state: should P2 add it?
 The background status loop ended at its 2 h limit; status is now pushed by hand at each step and wait.
+Full gates passed on de694aed6 (fmt, workspace clippy -D warnings, workspace tests, machete, GUI tests).
