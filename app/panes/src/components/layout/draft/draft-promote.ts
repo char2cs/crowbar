@@ -32,23 +32,14 @@ function reportAfterCreate(outcome: Outcome, err: unknown): void {
   report(err, { action: NOT_SENT, fallback: UNREACHED })
 }
 
-function handOver(
-  outcome: Outcome,
-  draft: DraftSpec,
-  prompt: DraftPrompt,
-  typedSince: () => string,
-) {
+function handOver(outcome: Outcome, draft: DraftSpec, prompt: DraftPrompt) {
   return (chatId: string): Promise<void> => {
     outcome.created = true
-    return finishDraftThread(draft, chatId, prompt, typedSince)
+    return finishDraftThread(draft, chatId, prompt)
   }
 }
 
-export async function promoteDraftThread(
-  paneId: string,
-  prompt: DraftPrompt,
-  typedSince: () => string,
-): Promise<boolean> {
+export async function promoteDraftThread(paneId: string, prompt: DraftPrompt): Promise<boolean> {
   const draft = draftOfPane(paneId)
   if (!draft || useDraftSendingStore.getState()[draft.draftId]) return false
   startSending(draft)
@@ -63,7 +54,7 @@ export async function promoteDraftThread(
     sent: prompt.presentation === 'terminal' ? '' : prompt.text,
     placement: prompt.placement,
     footers: footerEntries(draft.draftId),
-    onCreated: handOver(outcome, draft, handed, typedSince),
+    onCreated: handOver(outcome, draft, handed),
   })
     .catch((err: unknown) => reportAfterCreate(outcome, err))
     .finally(() => stopSending(draft))
