@@ -1,9 +1,9 @@
-WORKING setup, fault 1
-2026-12-24 18:20 UTC
+WORKING fault 2
+2026-12-24 18:23 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
-| 1 | | | | open |
+| 1 | create request carried no level, model or effort; level written after launch | 83e6bc633 | creator, record route, draft-start/promote tests | done |
 | 2 | | | | open |
 | 3 | | | | open |
 | 4 | | | | open |
