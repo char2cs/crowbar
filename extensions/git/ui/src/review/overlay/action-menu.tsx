@@ -1,5 +1,7 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { classNames } from '@/review/control/class-names'
+import { menuPlaceAt, type MenuPlace } from './menu-place'
 import { useDismiss } from './use-dismiss'
 
 interface MenuItem {
@@ -17,13 +19,15 @@ interface ActionMenuProps {
 }
 
 interface MenuListProps {
+  listRef: RefObject<HTMLDivElement | null>
+  place: MenuPlace
   items: readonly MenuItem[]
   onSelect(item: MenuItem): void
 }
 
-function MenuList({ items, onSelect }: MenuListProps) {
-  return (
-    <div role="menu" className="rv-menu">
+function MenuList({ listRef, place, items, onSelect }: MenuListProps) {
+  return createPortal(
+    <div ref={listRef} role="menu" className="rv-menu" style={place.style}>
       {items.map((item) => (
         <div key={item.label}>
           {item.separated && <hr className="rv-menu-separator" />}
@@ -38,15 +42,17 @@ function MenuList({ items, onSelect }: MenuListProps) {
           </button>
         </div>
       ))}
-    </div>
+    </div>,
+    place.host,
   )
 }
 
 export function ActionMenu({ label, icon, items }: ActionMenuProps) {
-  const [open, setOpen] = useState(false)
-  const rootRef = useRef<HTMLSpanElement>(null)
-  const close = useCallback(() => setOpen(false), [])
-  useDismiss(rootRef, { active: open, onDismiss: close })
+  const [place, setPlace] = useState<MenuPlace | null>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const close = useCallback(() => setPlace(null), [])
+  useDismiss(triggerRef, { active: place !== null, onDismiss: close, floatingRef: listRef })
 
   const select = (item: MenuItem) => {
     close()
@@ -54,18 +60,19 @@ export function ActionMenu({ label, icon, items }: ActionMenuProps) {
   }
 
   return (
-    <span ref={rootRef} className="rv-menu-root">
+    <span className="rv-menu-root">
       <button
+        ref={triggerRef}
         type="button"
         aria-label={label}
         aria-haspopup="menu"
-        aria-expanded={open}
+        aria-expanded={place !== null}
         className="rv-menu-trigger"
-        onClick={() => setOpen((current) => !current)}
+        onClick={(event) => setPlace(place ? null : menuPlaceAt(event.currentTarget))}
       >
         {icon}
       </button>
-      {open && <MenuList items={items} onSelect={select} />}
+      {place && <MenuList listRef={listRef} place={place} items={items} onSelect={select} />}
     </span>
   )
 }

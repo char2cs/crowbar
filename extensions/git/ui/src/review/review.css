@@ -309,7 +309,6 @@
 }
 
 .rv-menu-root {
-  position: relative;
   margin-left: auto;
 }
 
@@ -336,15 +335,13 @@
 }
 
 .rv-menu {
-  position: absolute;
-  top: 100%;
-  right: 0;
+  position: fixed;
   z-index: 30;
   min-width: 160px;
   padding: 4px;
   border: 1px solid var(--rv-border);
   border-radius: var(--rv-radius);
-  background: var(--rv-surface);
+  background: var(--rv-card);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
 }
 
@@ -360,6 +357,7 @@
   color: inherit;
   font: inherit;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
 }
 
