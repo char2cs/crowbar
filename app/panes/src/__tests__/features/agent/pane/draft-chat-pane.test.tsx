@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as promote from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
@@ -15,6 +16,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { useDraftFilesStore } from '@/features/agent/composer/draft/persist/draft-file'
 import { useDraftPickStore } from '@/features/agent/composer/draft/persist/draft-pick'
+import { formatChord } from '@/features/keymaps/lib/chord'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import {
   box,
@@ -40,7 +42,8 @@ const agent = provider('agent-a', 'Agent A', {
 const platform = vi.hoisted(() => ({ mobile: false }))
 const catalog = vi.hoisted(() => ({ providers: [] as unknown[] }))
 
-vi.mock('@/lib/shell/platform', () => ({
+vi.mock('@/lib/shell/platform', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   get IS_MOBILE() {
     return platform.mobile
   },
@@ -125,6 +128,16 @@ describe('DraftChatPane', () => {
       vi.unstubAllGlobals()
     },
   )
+
+  it('names the chord that starts the thread, since Enter alone adds a line here', async () => {
+    render(pane())
+    await type('hello')
+
+    await userEvent.hover(start())
+
+    expect(await screen.findByText(`Send — ${formatChord('mod+enter')}`)).toBeInTheDocument()
+    expect(screen.queryByText('Send — Enter')).toBeNull()
+  })
 
   it('draws the model chip inside the scope the chat pane styles it under', () => {
     render(pane())

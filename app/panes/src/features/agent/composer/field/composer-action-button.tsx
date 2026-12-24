@@ -14,12 +14,10 @@ const MODE = {
 
 type Mode = (typeof MODE)[keyof typeof MODE]
 
-const TITLES: Record<Mode, string> = {
+const TITLES: Partial<Record<Mode, string>> = {
   stop: 'Stop this turn — Esc',
   queue: 'Queue — sends when this turn ends',
-  send: 'Send — Enter',
   sending: 'Sending…',
-  idle: 'Send — Enter',
 }
 
 interface ComposerActionButtonProps {
@@ -28,6 +26,7 @@ interface ComposerActionButtonProps {
   canStop: boolean
   sending: boolean
   idleLabel?: string
+  sendKeys?: string
   sendBlockedReason?: string
   onSend: () => void
   onStop?: () => void
@@ -67,6 +66,7 @@ export function ComposerActionButton({
   canStop,
   sending,
   idleLabel = 'Send prompt',
+  sendKeys = 'Enter',
   sendBlockedReason,
   onSend,
   onStop,
@@ -83,7 +83,7 @@ export function ComposerActionButton({
 
   return (
     <WithTooltip
-      content={blocked ? sendBlockedReason : TITLES[mode]}
+      content={blocked ? sendBlockedReason : (TITLES[mode] ?? `Send — ${sendKeys}`)}
       trigger={
         <button
           type="button"
