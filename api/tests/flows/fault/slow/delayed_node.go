@@ -59,7 +59,7 @@ func (n *delayedNode) Open(
 	if errno != 0 || !wrappable {
 		return opened, fuseFlags, errno
 	}
-	return &delayedFile{LoopbackFile: loopbackFile, pause: n.pause}, fuseFlags, errno
+	return &delayedFile{LoopbackFile: loopbackFile, pause: n.pause}, fuseFlags | fuse.FOPEN_NOFLUSH, errno
 }
 
 func (n *delayedNode) Create(
@@ -80,5 +80,5 @@ func (n *delayedNode) Create(
 	if errno != 0 || !wrappable {
 		return node, created, fuseFlags, errno
 	}
-	return node, &delayedFile{LoopbackFile: loopbackFile, pause: n.pause}, fuseFlags, errno
+	return node, &delayedFile{LoopbackFile: loopbackFile, pause: n.pause}, fuseFlags | fuse.FOPEN_NOFLUSH, errno
 }
