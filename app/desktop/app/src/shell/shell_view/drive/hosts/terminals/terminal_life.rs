@@ -1,6 +1,4 @@
-use std::rc::Rc;
-
-use gpui::{Context, FocusHandle, Focusable, Subscription, Window};
+use gpui::{App, Context, Window};
 use layout::Command;
 use protocol::{PaneId, PaneState};
 use ptysession::Report;
@@ -8,6 +6,7 @@ use ui::{ToastContent, ToastKind};
 
 use crate::panes::surface::terminals::session::terminal_ids::SESSION_KEY;
 use crate::shell::inbox::signal::logged::emit;
+use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;
 
@@ -21,6 +20,7 @@ impl ShellView {
     pub(crate) fn on_terminal_session(
         &mut self,
         (pane, report): (&PaneId, Report),
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         if let Some(content) = notice_of(&report) {
@@ -28,7 +28,7 @@ impl ShellView {
         }
         match report {
             Report::Bound(session) => self.remember_session(pane, &session),
-            Report::Gone => self.close_terminal(pane, cx),
+            Report::Gone => self.close_terminal(pane, window, cx),
             Report::Failed(reason) => emit(&SessionEvent::NotStarted { reason: &reason }),
             Report::StopFailed(words) => emit(&SessionEvent::KeptRunning { words: &words }),
         }
@@ -37,69 +37,46 @@ impl ShellView {
     pub(super) fn close_terminal(
         &mut self,
         pane: &PaneId,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        let held = self.pane_holds_keyboard(pane, window, cx);
         self.state.close_pane(pane.clone());
         self.refresh(cx);
+        if held {
+            self.hand_keyboard_to_heir(window, cx);
+        }
     }
 
-    pub(crate) fn watch_pane_keyboards(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let terminals = self.watch_keyboard::<terminalview::TerminalView>(cx);
-        let editors = self.watch_keyboard::<editorview::EditorView>(cx);
-        self.subscriptions.extend([terminals, editors]);
-    }
-
-    fn watch_keyboard<V: Focusable>(
+    pub(crate) fn pane_holding_keyboard(
         &self,
-        cx: &mut Context<'_, Self>,
-    ) -> Subscription {
-        let panes = Rc::clone(&self.watches.pane_keyboards);
-        cx.observe_new::<V>(move |view, _, cx| {
-            let mut panes = panes.borrow_mut();
-            panes.retain(|held| held.upgrade().is_some());
-            panes.push(view.focus_handle(cx).downgrade());
-        })
+        seat: Seat,
+        window: &Window,
+        cx: &App,
+    ) -> Option<PaneId> {
+        let panes = self.state.showing_in(seat)?.pane_ids();
+        let mut panes = panes.into_iter();
+        panes.find(|pane| self.pane_holds_keyboard(pane, window, cx))
     }
 
-    pub(crate) fn on_keyboard_lost(
+    fn pane_holds_keyboard(
+        &self,
+        pane: &PaneId,
+        window: &Window,
+        cx: &App,
+    ) -> bool {
+        let native = self.source.native();
+        native.terminals().holds_keyboard(pane, window, cx)
+            || native.editors().holds_keyboard(pane, window, cx)
+    }
+
+    pub(crate) fn hand_on_if_closed(
         &mut self,
+        held: Option<PaneId>,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let root = self.focus.clone();
-        self.keyboard_back_to(&root, window, cx);
-    }
-
-    pub(crate) fn keyboard_lost_in(
-        root: FocusHandle
-    ) -> impl FnOnce(&mut Self, &mut Window, &mut Context<'_, Self>) {
-        move |shell, window, cx| shell.keyboard_back_to(&root, window, cx)
-    }
-
-    fn keyboard_back_to(
-        &mut self,
-        root: &FocusHandle,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let lost = window.focused(cx);
-        window.focus(root, cx);
-        self.hand_keyboard_on(lost, window, cx);
-    }
-
-    fn hand_keyboard_on(
-        &mut self,
-        lost: Option<FocusHandle>,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let panes = self.watches.pane_keyboards.borrow();
-        let was_a_pane = lost.is_some_and(|lost| panes.iter().any(|held| *held == lost));
-        drop(panes);
-        if was_a_pane {
+        if held.is_some_and(|pane| self.state.layout().pane(&pane).is_none()) {
             self.hand_keyboard_to_heir(window, cx);
         }
     }
@@ -154,7 +131,11 @@ fn notice_of(report: &Report) -> Option<ToastContent> {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use std::rc::Rc;
+
+    use gpui::{FocusHandle, TestAppContext};
+
+    use sidebar::RowId;
 
     use super::*;
     use crate::panes::surface::kinds::core::core_panes::TERMINAL;
@@ -178,8 +159,9 @@ mod tests {
     #[gpui::test]
     fn a_saved_session_that_ended_unseen_closes_its_tab(cx: &mut TestAppContext) {
         let (mut opened, terminal) = with_terminal(cx);
-        let left = opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.on_terminal_session((&terminal, Report::Gone), cx);
+        let shell = opened.shell.clone();
+        let left = shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_terminal_session((&terminal, Report::Gone), window, cx);
             panes_of(shell, TERMINAL)
         });
         assert!(left.is_empty(), "{left:?}");
@@ -207,8 +189,9 @@ mod tests {
     #[gpui::test]
     fn a_bound_session_is_saved_with_its_pane_for_the_next_start(cx: &mut TestAppContext) {
         let (mut opened, terminal) = with_terminal(cx);
-        let saved = opened.shell.update(&mut opened.window, |shell, cx| {
-            shell.on_terminal_session((&terminal, Report::Bound("s9".into())), cx);
+        let shell = opened.shell.clone();
+        let saved = shell.update_in(&mut opened.window, |shell, window, cx| {
+            shell.on_terminal_session((&terminal, Report::Bound("s9".into())), window, cx);
             let instance = shell.state.layout().pane(&terminal).cloned();
             instance.and_then(|i| i.state.as_value().get(SESSION_KEY).cloned())
         });
@@ -309,5 +292,28 @@ mod tests {
         drop(boxed);
         opened.shell.update(&mut opened.window, |_, cx| cx.notify());
         assert_ne!(keyboard(&mut opened), terminals, "nobody chose it");
+    }
+
+    fn open_name_field(opened: &mut Opened) {
+        let sidebar = opened
+            .shell
+            .read_with(&opened.window, |shell, _| shell.sidebar.clone());
+        sidebar.update_in(&mut opened.window, |sidebar, window, cx| {
+            sidebar.name_new_row((RowId::from("chat"), "name"), window, cx);
+        });
+    }
+
+    #[gpui::test]
+    fn a_name_field_confirmed_or_cancelled_beside_a_terminal_gives_it_no_keys(
+        cx: &mut TestAppContext
+    ) {
+        for keys in ["enter", "escape"] {
+            let (mut opened, _terminal) = with_terminal(cx);
+            let terminals = keyboard(&mut opened);
+            open_name_field(&mut opened);
+            assert_ne!(keyboard(&mut opened), terminals, "{keys}: in the field");
+            opened.window.simulate_keystrokes(keys);
+            assert_ne!(keyboard(&mut opened), terminals, "{keys}: closed");
+        }
     }
 }
