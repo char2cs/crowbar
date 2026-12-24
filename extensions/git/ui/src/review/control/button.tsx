@@ -3,7 +3,7 @@ import { classNames } from './class-names'
 
 type ButtonVariant = 'default' | 'outline' | 'ghost' | 'secondary' | 'destructive' | 'link'
 
-type ButtonSize = 'md' | 'sm' | 'xs' | 'icon' | 'icon-sm'
+type ButtonSize = 'md' | 'sm' | 'xs' | 'icon' | 'icon-sm' | 'icon-xs'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant

@@ -20,7 +20,7 @@ export function GutterCommentButton({ path, getHoveredLine, onStart }: GutterCom
   }
   return (
     <Button
-      size="icon-sm"
+      size="icon-xs"
       className="rv-gutter-button"
       aria-label={`Comment on a line in ${path}`}
       onClick={start}

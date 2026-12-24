@@ -153,6 +153,11 @@
   height: 28px;
 }
 
+.rv-button-icon-xs {
+  width: 24px;
+  height: 24px;
+}
+
 .rv-pill {
   border-radius: 999px;
 }
@@ -425,7 +430,7 @@
   border: 0;
   border-radius: 999px;
   background: none;
-  color: color-mix(in srgb, var(--rv-muted) 72%, transparent);
+  color: light-dark(var(--rv-muted), color-mix(in srgb, var(--rv-muted) 72%, transparent));
   font: inherit;
   font-size: 14px;
   font-weight: 500;
@@ -593,6 +598,10 @@
   padding: 8px 12px;
 }
 
+.rv-general-composer .rv-composer-footer {
+  padding: 0;
+}
+
 .rv-textarea,
 .rv-input {
   width: 100%;
@@ -715,7 +724,9 @@
 }
 
 .rv-gutter-button {
+  position: relative;
   z-index: 10;
+  border-radius: 8px;
 }
 
 .rv-pane {
