@@ -80,14 +80,19 @@ impl Sidebar {
     ) -> Div {
         let shift = docked.map_or(0.0, |side| self.shell_shift(side));
         let rail = docked.and_then(|side| self.rail(side, window, cx));
-        let row = row.relative().left(px(shift));
+        let row = row.pl(px(shift.max(0.0))).pr(px((-shift).max(0.0)));
         div().relative().size_full().child(row).children(rail)
     }
 
     fn content_box(&self) -> Div {
         let filling = StyleRefinement::default().size_full();
         let content = self.content.clone().cached(filling);
-        div().flex_1().min_w_0().h_full().child(content)
+        div()
+            .debug_selector(|| "sidebar-content".into())
+            .flex_1()
+            .min_w_0()
+            .h_full()
+            .child(content)
     }
 
     fn float_kind(
