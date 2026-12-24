@@ -14,6 +14,7 @@ use crate::hosted_page::scheme::ProtocolResponse;
 use crate::hosted_page::view::Bounds;
 use crate::hosted_page::view::Config;
 use crate::hosted_page::view::Id;
+use crate::hosted_page::view::Kind;
 use crate::hosted_page::view::Visibility;
 use crate::hosted_page::view::{PageEvent, PageHandler};
 
@@ -75,6 +76,7 @@ pub(crate) fn common_attributes<'a>(
         .with_id(id)
         .with_url(&config.url)
         .with_bounds(to_rect(config.bounds))
+        .with_clipboard(config.kind == Kind::Core)
         .with_visible(config.visibility == Visibility::Shown)
         .with_ipc_handler(move |request| on_ipc(request.into_body()));
     let builder = match &config.on_page {

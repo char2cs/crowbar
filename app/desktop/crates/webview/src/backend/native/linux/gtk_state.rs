@@ -454,12 +454,38 @@ mod tests {
         assert_eq!(keys_holder(), parent, "a hidden page holds nothing");
     }
 
+    fn reads_the_clipboard(kind: Kind) -> bool {
+        use webkit2gtk::SettingsExt as _;
+        let mut state = state_serving(Arc::new(Silent));
+        let (_window, parent) = x11_parent();
+        let config = Config {
+            kind,
+            ..config_at("about:blank", rect(0.0, 0.0, 10.0, 10.0))
+        };
+        state
+            .create(Id(1), ParentWindow::X11(parent), &config)
+            .unwrap();
+        let view = state.live(Id(1)).unwrap().view.webview();
+        webkit2gtk::WebViewExt::settings(&view)
+            .unwrap()
+            .is_javascript_can_access_clipboard()
+    }
+
+    fn only_the_shell_s_own_pages_read_the_clipboard() {
+        assert!(reads_the_clipboard(Kind::Core), "a core page pastes images");
+        assert!(!reads_the_clipboard(Kind::Browser), "a web site does not");
+    }
+
     type Case = (&'static str, fn());
 
     const CASES: &[Case] = &[
         (
             "a hidden page holding the keyboard",
             a_page_hidden_while_it_holds_the_keyboard_gives_it_back,
+        ),
+        (
+            "which pages read the clipboard",
+            only_the_shell_s_own_pages_read_the_clipboard,
         ),
         (
             "a parent that is not an X11 window",
