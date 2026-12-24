@@ -1,5 +1,5 @@
-WORKING final checks on 42a878485 (all fixes pushed)
-2026-12-24T21:36Z
+WORKING full coverage run on 179452912 (all fixes pushed)
+2026-12-24T21:41Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
