@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -34,6 +35,7 @@ func (e *engine) Install(
 ) {
 	unpacked, err := e.unpacker.Stage(ctx, path)
 	if err != nil {
+		slog.WarnContext(ctx, "extension: package refused", "path", path, "err", err)
 		return nil, "", fmt.Errorf(installFailure, err)
 	}
 	outcome, err := e.registry.Staging.Decide(ctx, candidateOf(unpacked))
