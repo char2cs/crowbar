@@ -2,7 +2,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use crate::extensions::declaration::declared::surface::setting_decl::SettingDecl;
 use crate::extensions::declaration::permissions::grant_view::GrantView;
 use crate::extensions::declaration::views::entry_view::EntryView;
 use crate::extensions::declaration::views::row::Row;
@@ -124,20 +123,10 @@ impl Registry {
         self.entries.clone()
     }
 
-    fn listed(&self) -> impl Iterator<Item = &RecordView> {
+    pub(crate) fn rows(&self) -> Vec<Row> {
         self.records
             .iter()
             .filter(|record| record.desired != Desired::Uninstalling)
-    }
-
-    pub(crate) fn declared_settings(&self) -> Vec<SettingDecl> {
-        self.listed()
-            .flat_map(|record| record.settings.iter().cloned())
-            .collect()
-    }
-
-    pub(crate) fn rows(&self) -> Vec<Row> {
-        self.listed()
             .map(|record| {
                 let name = self
                     .entries

@@ -69,8 +69,7 @@ mod tests {
         assert_eq!(shown, expected);
     }
 
-    #[test]
-    fn a_records_settings_and_page_become_native_rows_and_a_webview_section() {
+    fn workflows() -> (Row, [EntryView; 1]) {
         let listed = row(json!({
             "id": "dw", "name": "Workflows", "desired": "enabled", "state": "running",
             "settings": [
@@ -79,11 +78,17 @@ mod tests {
             ],
             "settingsPage": "ui/index.html#settings"
         }));
-        let entries: [EntryView; 1] = [serde_json::from_value(json!({
+        let entry = serde_json::from_value(json!({
             "id": "dw",
             "commands": [{"id": "dw.run", "title": "Run", "keybinding": "mod+4"}]
         }))
-        .unwrap()];
+        .unwrap();
+        (listed, [entry])
+    }
+
+    #[test]
+    fn a_records_settings_and_page_become_native_rows_and_a_webview_section() {
+        let (listed, entries) = workflows();
         let spec = spec_of((&listed, &entries), |_| false);
         let schema = settings::schema_with_extensions(&[spec]).unwrap();
         let page = schema

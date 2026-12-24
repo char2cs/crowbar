@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use crate::extensions::declaration::declared::surface::setting_decl::SettingDecl;
 use crate::extensions::declaration::views::settings_page::setting_view::SettingView;
 use crate::extensions::runtime::host::host_extensions::HostExtensions;
 use crate::extensions::runtime::lifecycle::state::held_setting::HeldSetting;
@@ -60,6 +61,13 @@ impl HeldSettings {
 }
 
 impl HostExtensions {
+    pub(crate) fn declared_settings(&self) -> Vec<SettingDecl> {
+        self.rows()
+            .into_iter()
+            .flat_map(|row| row.settings)
+            .collect()
+    }
+
     pub(crate) fn is_reset(
         &self,
         key: &str,

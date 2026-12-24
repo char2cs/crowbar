@@ -4,7 +4,6 @@ use daemonapi::{Client, Uuid};
 use serde_json::Value;
 
 use crate::error::{Error, Result};
-use crate::extensions::declaration::declared::surface::setting_decl::SettingDecl;
 use crate::extensions::declaration::views::entry_view::EntryView;
 use crate::extensions::declaration::views::row::Row;
 use crate::extensions::invocation::commands::dispatch::command::Command;
@@ -91,10 +90,6 @@ impl HostExtensions {
 
     pub fn rows(&self) -> Vec<Row> {
         self.held().rows()
-    }
-
-    pub(crate) fn declared_settings(&self) -> Vec<SettingDecl> {
-        self.held().declared_settings()
     }
 
     pub fn entries(&self) -> Vec<EntryView> {
