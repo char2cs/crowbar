@@ -33,7 +33,10 @@ export function ChatThreadHeaderView({
   return (
     <div
       data-testid="chat-thread-header"
-      className={cn('flex items-center gap-2 text-[13px]', className)}
+      className={cn(
+        'flex items-center gap-2 text-[length:calc(13px*var(--app-ui-scale))]',
+        className,
+      )}
       onDoubleClick={onDoubleClick}
     >
       {lead ? (

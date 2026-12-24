@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { useStore } from 'zustand'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { CodeIcon } from '@phosphor-icons/react'
+import { CodeIcon, SidebarSimpleIcon } from '@phosphor-icons/react'
 import { SidebarProvider } from '@/components/ui/sidebar/sidebar-provider'
 import SettingsDialog from '@/features/settings/components/settings-dialog'
 import { ExtensionDialog } from '@/features/extension-page/dialog/extension-dialog'
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
+import { MobileChatList } from '@/features/window/components/mobile/tree/mobile-chat-list'
 import { useMobileNativeChrome } from '@/features/window/hooks/use-mobile-native-chrome'
 import { useNativeSidebar } from '@/features/window/hooks/use-native-sidebar'
 import { useUIState } from '@/features/window/stores/ui-state-store'
@@ -30,6 +31,12 @@ const IDE = {
   label: 'Open IDE',
   icon: <CodeIcon size={20} />,
   onClick: () => useMobileScreenStore.getState().open('ide'),
+}
+
+const CHAT_LIST = {
+  label: 'Open chat list',
+  icon: <SidebarSimpleIcon size={20} />,
+  onClick: () => useMobileScreenStore.getState().setChatListOpen(true),
 }
 
 type ShownHost = ReturnType<typeof useNativeSidebar>['shownHost']
@@ -78,7 +85,8 @@ export function MobileShell() {
   const wsId = route.effectiveActiveWorkspaceId
   const hasChat = useStore(windowPaneStore, (s) => Boolean(s.panes[s.activePaneId]?.chatId))
   useNewThreadScreens(route, navigate)
-  const { shownHost } = useNativeSidebar({
+  const chatListOpen = useMobileScreenStore((s) => s.chatListOpen)
+  const { shownHost, snapshot, send } = useNativeSidebar({
     activeProjectId: route.activeProjectId,
     projects: route.allProjects,
     onSelectProject: route.handleSelectProject,
@@ -88,7 +96,7 @@ export function MobileShell() {
   return (
     <SidebarProvider className="h-dvh min-h-0 flex-1 text-foreground" open={false}>
       <div className="flex h-full w-full flex-col bg-background">
-        <MobileTopBar trailing={{ ...IDE, disabled: !hasChat }} />
+        <MobileTopBar leading={CHAT_LIST} trailing={{ ...IDE, disabled: !hasChat }} />
         <div className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]">
           <IdeShellWorkspaceContent
             effectiveActiveWorkspaceId={wsId}
@@ -99,6 +107,7 @@ export function MobileShell() {
         </div>
       </div>
       <MobileIdeScreen hidden={screen !== 'ide'} />
+      {chatListOpen && !hasNativeChrome() && <MobileChatList snapshot={snapshot} send={send} />}
       <NativeSettingsFeeds
         spaceId={route.activeProjectId}
         agentsHostId={agentsHostId}

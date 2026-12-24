@@ -28,7 +28,7 @@ export function ChatTabItem({ chatId, isActive, onSelect }: ChatTabItemProps) {
       onClick={onSelect}
       isActive={isActive}
       variant="ghost"
-      className="h-8 shrink-0 gap-1.5 px-2.5 text-[13px]"
+      className="h-8 shrink-0 gap-1.5 px-2.5 text-[length:calc(13px*var(--app-ui-scale))]"
     >
       <AgentChatGlyph providerIcon={providerIcon} working={working} className="size-3.5" />
       <span

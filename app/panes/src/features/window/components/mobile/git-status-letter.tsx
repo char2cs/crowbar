@@ -29,7 +29,7 @@ export function GitStatusLetter({ letter, tone }: GitMark) {
   return (
     <span
       className={cn(
-        'file-tree-git-letter shrink-0 select-none font-mono text-[10px] leading-none opacity-80',
+        'file-tree-git-letter shrink-0 select-none font-mono text-[length:calc(10px*var(--app-ui-scale))] leading-none opacity-80',
         gitColourOf({ letter, tone }),
       )}
       aria-label={Object.hasOwn(LABELS, letter) ? LABELS[letter] : letter}

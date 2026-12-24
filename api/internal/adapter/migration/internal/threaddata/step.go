@@ -77,16 +77,29 @@ func copyPending(
 	return copied, nil
 }
 
+func markCopied(
+	cp *savepoint.Checkpoints,
+	key string,
+	copied map[string]migratetally.Counts,
+) error {
+	counts, pending := copied[key]
+	if !pending {
+		return nil
+	}
+	if err := cp.Mark(key, counts); err != nil {
+		return fmt.Errorf("%s: checkpoint %s: %w", dataScope, key, err)
+	}
+	return nil
+}
+
 func settle(
 	cp *savepoint.Checkpoints,
 	items []item,
 	copied map[string]migratetally.Counts,
 ) error {
 	for _, item := range items {
-		if counts, pending := copied[item.key()]; pending {
-			if err := cp.Mark(item.key(), counts); err != nil {
-				return fmt.Errorf("%s: checkpoint %s: %w", dataScope, item.key(), err)
-			}
+		if err := markCopied(cp, item.key(), copied); err != nil {
+			return err
 		}
 		if err := item.removeOriginals(); err != nil {
 			return err

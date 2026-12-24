@@ -28,7 +28,7 @@
   align-items: center;
   gap: 8px;
   padding: 9px 14px 4px;
-  font-size: 11px;
+  font-size: calc(11px * var(--app-ui-scale));
   font-weight: 500;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -49,7 +49,7 @@
   background: none;
   color: var(--foreground);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   text-align: left;
   cursor: pointer;
 }
@@ -60,7 +60,7 @@
   flex: 0 0 172px;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   font-weight: 500;
   color: var(--primary);
   text-overflow: ellipsis;
@@ -88,7 +88,7 @@
 .agent-chat .slash .k {
   flex: none;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--app-ui-scale));
   color: color-mix(in oklch, var(--foreground) 46%, transparent);
 }
 .agent-chat .slash .fi {
@@ -108,13 +108,13 @@
   min-width: 0;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--app-ui-scale));
   color: color-mix(in oklch, var(--foreground) 46%, transparent);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .agent-chat .slash .tag {
-  font-size: 11px;
+  font-size: calc(11px * var(--app-ui-scale));
   color: color-mix(in oklch, var(--foreground) 46%, transparent);
 }
 .agent-chat .slash .pf {
@@ -124,7 +124,7 @@
   padding: 7px 14px;
   border-top: 1px solid var(--border);
   background: var(--background);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 .agent-chat .slash .grow {
@@ -137,19 +137,19 @@
   border-radius: 4px;
   background: var(--card);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--app-ui-scale));
   color: var(--foreground);
 }
 @media (pointer: coarse) {
   .agent-chat .slash .gh {
     padding: 10px 14px 4px;
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--app-ui-scale));
   }
   .agent-chat .slash .row {
     gap: 10px;
     min-height: 46px;
     padding: 6px 10px;
-    font-size: 15px;
+    font-size: calc(15px * var(--app-ui-scale));
   }
   .agent-chat .slash .row.two {
     flex-direction: column;
@@ -161,15 +161,15 @@
   .agent-chat .slash .c.wide {
     flex: 0 0 auto;
     max-width: 100%;
-    font-size: 14.5px;
+    font-size: calc(14.5px * var(--app-ui-scale));
   }
   .agent-chat .slash .row.two .d {
     width: 100%;
-    font-size: 13px;
-    line-height: 17px;
+    font-size: calc(13px * var(--app-ui-scale));
+    line-height: calc(17px * var(--app-ui-scale));
   }
   .agent-chat .slash .fp {
-    font-size: 12.5px;
+    font-size: calc(12.5px * var(--app-ui-scale));
   }
   .agent-chat .slash .k,
   .agent-chat .slash .pf {
@@ -240,7 +240,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
 }
 .agent-chat .stash-picker-time {
   color: var(--muted-foreground);
@@ -276,7 +276,7 @@
   border-radius: 9px;
   background: none;
   color: var(--foreground);
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   text-align: left;
 }
 .plus-item:is(:hover, [data-highlighted]) {
@@ -297,7 +297,7 @@
 .plus-hint {
   margin-left: auto;
   font-family: var(--editor-font-family, 'Geist Mono Variable', ui-monospace, monospace);
-  font-size: 11px;
+  font-size: calc(11px * var(--app-ui-scale));
   color: color-mix(in oklch, var(--foreground) 46%, transparent);
 }
 .plus-rule {
@@ -325,9 +325,9 @@
 .attach-sheet .attach-title {
   margin: 6px 8px 6px;
   font-family: var(--app-heading-font-family, 'Instrument Serif', serif);
-  font-size: 25px;
+  font-size: calc(25px * var(--app-ui-scale));
   font-weight: 400;
-  line-height: 30px;
+  line-height: calc(30px * var(--app-ui-scale));
 }
 
 .attach-dlg.attach-dlg {
@@ -340,9 +340,9 @@
 .attach-title {
   margin: 0;
   font-family: var(--app-heading-font-family, 'Instrument Serif', serif);
-  font-size: 24px;
+  font-size: calc(24px * var(--app-ui-scale));
   font-weight: 400;
-  line-height: 28px;
+  line-height: calc(28px * var(--app-ui-scale));
 }
 .attach-close,
 .attach-x {
@@ -385,11 +385,11 @@
   background: color-mix(in oklch, var(--primary) 9%, var(--background));
 }
 .attach-drop-big {
-  font-size: 14px;
+  font-size: calc(14px * var(--app-ui-scale));
   font-weight: 500;
 }
 .attach-drop-sm {
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 .attach-link {
@@ -409,7 +409,7 @@
 }
 .attach-help {
   margin: 8px 6px 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 .attach-files {
@@ -429,7 +429,7 @@
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--card);
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
 }
 .attach-file[data-status='bad'] {
   border-color: color-mix(in oklch, var(--destructive) 50%, transparent);
@@ -441,13 +441,13 @@
 .attach-file-name {
   overflow: hidden;
   font-weight: 500;
-  line-height: 17px;
+  line-height: calc(17px * var(--app-ui-scale));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .attach-file-note {
-  font-size: 11.5px;
-  line-height: 15px;
+  font-size: calc(11.5px * var(--app-ui-scale));
+  line-height: calc(15px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 .attach-file[data-status='bad'] .attach-file-note {
@@ -503,7 +503,7 @@
   flex: 1;
 }
 .attach-hint {
-  font-size: 12px;
+  font-size: calc(12px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
 .attach-btn {
@@ -517,7 +517,7 @@
   border-radius: 99px;
   background: var(--background);
   color: var(--foreground);
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   font-weight: 500;
   white-space: nowrap;
 }
@@ -533,7 +533,7 @@
 }
 .attach-btn kbd {
   font-family: var(--editor-font-family, 'Geist Mono Variable', ui-monospace, monospace);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--app-ui-scale));
   font-weight: 400;
   opacity: 0.62;
   letter-spacing: 0.02em;
@@ -542,7 +542,7 @@
   height: 44px;
   padding: 0 14px;
   border-radius: 9999px;
-  font-size: 15px;
+  font-size: calc(15px * var(--app-ui-scale));
 }
 .attach-sheet .attach-foot .attach-btn {
   flex: 1 1 0;
@@ -558,7 +558,7 @@
   border-radius: 9px;
   background: none;
   color: var(--foreground);
-  font-size: 13px;
+  font-size: calc(13px * var(--app-ui-scale));
   text-align: left;
 }
 .lvl-row:is(:hover, [data-highlighted]) {
@@ -582,8 +582,8 @@
 }
 .lvl-row small {
   display: block;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: calc(12px * var(--app-ui-scale));
+  line-height: calc(16px * var(--app-ui-scale));
   font-weight: 400;
   color: var(--muted-foreground);
 }

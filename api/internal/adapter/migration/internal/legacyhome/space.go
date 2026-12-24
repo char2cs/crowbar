@@ -236,12 +236,35 @@ func adoptHomeless(
 	homeOf map[string]string,
 	holders map[string]string,
 ) {
+	rows := rowsOf(facts)
 	for i := range facts.Chats {
 		chat := &facts.Chats[i]
-		if chat.Workspace == "" && chat.Placement.ParentID == "" {
+		if chat.Workspace == "" && !rows[chat.Placement.ParentID] {
+			chat.Placement.ParentID = ""
 			chat.Workspace = homeOf[holders[chat.ID]]
 		}
 	}
+}
+
+func rowsOf(
+	facts *snapshot.Home,
+) (
+	rows map[string]bool,
+) {
+	rows = map[string]bool{}
+	for _, c := range facts.Chats {
+		rows[c.ID] = true
+	}
+	for _, w := range facts.Workspaces {
+		rows[w.ID] = true
+	}
+	for _, r := range facts.Repos {
+		rows[r.ID] = true
+	}
+	for _, f := range facts.Folders {
+		rows[f.ID] = true
+	}
+	return rows
 }
 
 func breakLoops(
@@ -271,8 +294,12 @@ func parentsOf(
 	for _, n := range facts.Nodes {
 		parents[n.ID] = n.ParentID
 	}
+	rows := rowsOf(facts)
 	for _, c := range facts.Chats {
 		parents[c.ID] = c.Placement.ParentID
+		if !rows[c.Placement.ParentID] {
+			parents[c.ID] = c.Workspace
+		}
 	}
 	return parents
 }

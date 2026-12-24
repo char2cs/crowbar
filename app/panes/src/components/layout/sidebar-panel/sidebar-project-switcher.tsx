@@ -21,10 +21,11 @@ const TITLE_LEADING_PX = 6
 
 const TILE = 'flex size-7 shrink-0 items-center justify-center rounded-[8px]'
 
-const PROJECT_NAME_TEXT = 'font-heading text-[19px] leading-6 font-normal tracking-tight'
+const PROJECT_NAME_TEXT =
+  'font-heading text-[length:calc(19px*var(--app-ui-scale))] leading-[calc(24px*var(--app-ui-scale))] font-normal tracking-tight'
 
 const HOST_LINE =
-  'flex min-w-0 max-w-full cursor-pointer items-center gap-1 self-start rounded-sm text-[10px]/[12px] ' +
+  'flex min-w-0 max-w-full cursor-pointer items-center gap-1 self-start rounded-sm text-[length:calc(10px*var(--app-ui-scale))]/[calc(12px*var(--app-ui-scale))] ' +
   'outline-none focus-visible:ring-1 focus-visible:ring-ring'
 
 function ProjectHostLine({ hostId, onOpen }: { hostId: string; onOpen: () => void }) {

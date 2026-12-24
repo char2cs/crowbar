@@ -314,16 +314,17 @@ func parentLabel(
 	t *testing.T,
 	h home.Home,
 	label string,
-) string {
+) (
+	above string,
+) {
 	t.Helper()
 	db, err := sql.Open("sqlite", filepath.Join(h.Store(), "folder.db"))
 	require.NoError(t, err)
 	defer func() { require.NoError(t, db.Close()) }()
-	var parent string
 	require.NoError(t, db.QueryRowContext(t.Context(),
 		"SELECT above.label FROM folders f JOIN folders above ON above.id = f.parent WHERE f.label = ?", label,
-	).Scan(&parent))
-	return parent
+	).Scan(&above))
+	return above
 }
 
 func TestMigration_BootRunsTheCorpusThroughTheRealStores(t *testing.T) {
