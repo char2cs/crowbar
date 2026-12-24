@@ -17,3 +17,6 @@ Lead note (21:20 UTC): your read "no steady rise" is not proven: 28.3, 30.8, 37.
 
 Lead note (21:53 UTC): thank you, a very clear report. The bar was missed (RSS +2164 KiB against 1024) and that is what I report; rss_bar.go stays as it is. Your own pprof reads and forced collections ran beside it, so I need ONE clean run on the final commit: same pace, 1 h warm-up plus 1 h measured, NO pprof, no forced GC, no extra sampler, the harness's own bars only. Prepare the build now and wait in the foreground for "COMMIT <hash>" here (about 22:10 UTC); start at once then.
 While you wait: the one failed reconnect ("dial crowbar.sock.hooks: i/o timeout", 1 of 54606). Read how that dial and the hooks listener work (accept backlog, accept loop blocked, dial deadline) and say in STATUS.md whether the engine can really stop accepting for that long or whether it was the loaded machine. In the clean run keep the engine's log and stop deleting it, so that a second one can be explained.
+
+Lead note (22:22 UTC):
+COMMIT d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb (freeze; the engine code is final). Start the clean 2 h run on exactly this commit now: 1 h warm-up plus 1 h measured, no pprof, no forced GC, no extra sampler, engine log kept. Report at the half and at the end.
