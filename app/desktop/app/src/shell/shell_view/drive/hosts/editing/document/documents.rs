@@ -31,7 +31,6 @@ impl ShellView {
             DocumentRequest::SavedAs { pane, saved } => {
                 self.adopt_saved_as((&pane, &saved), cx);
             },
-            DocumentRequest::SaveGone { pane } => self.ask_to_recreate(&pane, window, cx),
             DocumentRequest::Paused { pane } => self.edits_paused(&pane, cx),
             DocumentRequest::Saved { pane, text } => self.save_landed((&pane, &text), cx),
             DocumentRequest::SaveFailed { pane, reason } => self.save_refused(&pane, reason, cx),

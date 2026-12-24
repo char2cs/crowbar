@@ -324,15 +324,8 @@ mod tests {
         let pane = PaneId::new(PANE).unwrap();
         window.update(|_, cx| panes.autosave(&pane, cx));
         assert_eq!(documents.writes(), [], "nothing recreates it unasked");
-        while heard.try_recv().is_ok() {}
         window.update(|window, cx| panes.save(&pane, window, cx));
-        assert_eq!(documents.writes(), [], "a save asks before it creates");
-        assert!(matches!(
-            heard.try_recv(),
-            Ok(ShellRequest::Document(DocumentRequest::SaveGone { .. }))
-        ));
-        window.update(|_, cx| panes.recreate(&pane, cx));
-        assert_eq!(documents.writes().len(), 1, "once agreed to");
+        assert_eq!(documents.writes().len(), 1, "an asked save does");
     }
 
     #[gpui::test]

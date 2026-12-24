@@ -1,4 +1,4 @@
-use gpui::{Context, TaskExt as _, Window};
+use gpui::{Context, Window};
 use protocol::{PaneId, ShellFrame};
 
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
@@ -47,40 +47,6 @@ impl ShellView {
         if let Some(pane) = next.cloned() {
             self.save_document(&pane, window, cx);
         }
-    }
-
-    pub(crate) fn ask_to_recreate(
-        &self,
-        pane: &PaneId,
-        window: &Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(name) = self.source.native().editors().file_name(pane) else {
-            return;
-        };
-        let create = ui::AlertButton::new("Create It Again", ui::AlertRole::Accept);
-        let said = "Saving creates it again with the text shown here.";
-        let title = format!("{name} is gone from disk");
-        let request = ui::AlertRequest::confirm(title, said, "Cancel", create);
-        let answer = ui::NativeAlert::ask(request, window, cx);
-        let pane = pane.clone();
-        cx.spawn(async move |this, cx| {
-            let chosen = answer.await;
-            this.update(cx, |this, cx| this.recreate_answered(&pane, chosen, cx))
-        })
-        .detach_and_log_err(cx);
-    }
-
-    fn recreate_answered(
-        &self,
-        pane: &PaneId,
-        chosen: Option<usize>,
-        cx: &Context<'_, Self>,
-    ) {
-        if chosen != Some(ui::AlertRequest::GO) {
-            return self.abandon_save(pane);
-        }
-        self.source.native().editors().recreate(pane, cx);
     }
 
     pub(crate) fn abandon_save(
@@ -438,42 +404,5 @@ mod tests {
         let written = (HOST_FILE.to_owned(), "typed".to_owned());
         assert_eq!(documents.writes(), [written], "saved once told");
         assert_eq!(opened.quits.get(), 1);
-    }
-
-    fn answer_dialogs(
-        opened: &mut Opened,
-        button: usize,
-    ) {
-        let ask: ui::AskAlert = std::rc::Rc::new(move |_, _, _| gpui::Task::ready(Some(button)));
-        opened
-            .window
-            .update(|_, cx| cx.set_global(ui::NativeAlert::new(ask)));
-    }
-
-    fn deleted_and_saved(
-        cx: &mut gpui::TestAppContext,
-        button: usize,
-    ) -> usize {
-        let (mut opened, documents) = open_over_files(cx);
-        let pane = typed_host_file(&mut opened);
-        opened.shell.update(&mut opened.window, |shell, cx| {
-            let editors = shell.source.native().editors();
-            let document = editors.document_of(&pane, cx).expect("the file is shown");
-            let since = document.read(cx).save_mark();
-            let failure = editor::OpenFailure::of(HOST_FILE, 404, None);
-            assert!(editors.disk_missing((&pane, failure, since), cx));
-        });
-        answer_dialogs(&mut opened, button);
-        opened.shell.update(&mut opened.window, |shell, _| {
-            shell.request_saves(std::slice::from_ref(&pane));
-        });
-        opened.window.run_until_parked();
-        documents.writes().len()
-    }
-
-    #[gpui::test]
-    fn saving_a_deleted_file_creates_it_only_once_agreed(cx: &mut gpui::TestAppContext) {
-        assert_eq!(deleted_and_saved(cx, 0), 0, "cancelled");
-        assert_eq!(deleted_and_saved(cx, ui::AlertRequest::GO), 1, "agreed");
     }
 }

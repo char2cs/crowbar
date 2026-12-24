@@ -1,7 +1,6 @@
 use gpui::{App, Window};
 use protocol::PaneId;
 
-use crate::panes::surface::editor::document::document_request::DocumentRequest;
 use crate::panes::surface::editor::document::document_source::{save_failed, saved_into};
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
 use crate::shell::inbox::request::shell_request::ShellRequest;
@@ -23,10 +22,6 @@ impl EditorPanes {
         self.build_unseen(pane, window, cx);
         if unwarned {
             return send(&self.requests, ShellRequest::SaveAbandoned(pane.clone()));
-        }
-        if self.is_gone(pane) {
-            let ask = DocumentRequest::SaveGone { pane: pane.clone() };
-            return send(&self.requests, ShellRequest::Document(ask));
         }
         self.write(pane, cx);
     }
@@ -54,7 +49,7 @@ impl EditorPanes {
         }
     }
 
-    pub(in crate::panes::surface::editor::document::editor_panes::save) fn write(
+    pub(super) fn write(
         &self,
         pane: &PaneId,
         cx: &App,
@@ -183,6 +178,7 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+    use crate::panes::surface::editor::document::document_request::DocumentRequest;
     use crate::panes::surface::editor::document::editor_panes::Landing;
     use crate::panes::surface::editor::document::editor_panes::tests::{
         PANE, PATH, TEXT, landed, layout_with, panes_locked, panes_over, shown_in, two_panes_on,
