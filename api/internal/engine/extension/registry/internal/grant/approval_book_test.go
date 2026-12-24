@@ -782,13 +782,14 @@ func registerAsBundled(
 }
 
 func acceptEach(
+	ctx context.Context,
 	t *testing.T,
 	grants grant.Approvals,
 	asks []grant.Ask,
 ) {
 	t.Helper()
 	for _, next := range asks {
-		require.NoError(t, grants.Accept(t.Context(), gitID, next, grant.Decision{}))
+		require.NoError(t, grants.Accept(ctx, gitID, next, grant.Decision{}))
 	}
 }
 
@@ -813,7 +814,7 @@ func TestNeverAskedSecretsOutlivesEveryVersionThatAsked(
 		t.Run(tc.name, func(t *testing.T) {
 			grants, stored := newGrants()
 			require.NoError(t, grants.Register(ctx, gitID, tc.asks[0]))
-			acceptEach(t, grants, tc.asks[1:])
+			acceptEach(ctx, t, grants, tc.asks[1:])
 
 			never, err := grant.NeverAskedSecrets(ctx, stored, gitID)
 
