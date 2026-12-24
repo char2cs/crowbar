@@ -1,5 +1,5 @@
 WORKING fault 1 (Delete Repo with a locked worktree)
-2026-12-24T16:26:06Z
+2026-12-24T16:28:49Z
 
 | # | Severity | What a user sees | Cause | State |
 |---|---|---|---|---|
