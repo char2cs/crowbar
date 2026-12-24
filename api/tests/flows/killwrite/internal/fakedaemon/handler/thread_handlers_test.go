@@ -50,13 +50,16 @@ func TestThreadRoutes_BranchWithoutAThreadLeavesTheWorktree(t *testing.T) {
 	require.Empty(t, d.Store.State.Spaces[0].Threads)
 }
 
-func TestThreadRoutes_PromptAddsAWorktree(t *testing.T) {
+func TestThreadRoutes_PromptAddsAWorktreeAndMovesTheThreadIntoIt(t *testing.T) {
 	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	d := spaceDaemon(t)
+
+	d.Store.State.Spaces[0].Threads = append(d.Store.State.Spaces[0].Threads, model.Thread{Thread: "t", Folder: "repo"})
 
 	testkit.Call(t, routes(d), http.MethodPost, "/v1/spaces/s/threads/t/prompts", "")
 
 	require.Len(t, d.Store.State.Spaces[0].Folders, 1)
+	require.Equal(t, d.Store.State.Spaces[0].Folders[0].ID, d.Store.State.Spaces[0].Threads[0].Folder)
 }
 
 func TestThreadRoutes_DeleteRemovesThreadAndRecord(t *testing.T) {

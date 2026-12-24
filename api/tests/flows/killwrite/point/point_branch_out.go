@@ -56,7 +56,9 @@ func branchOut() world.Point {
 			snap snapshot.Snapshot,
 		) bool {
 			record, _ := snap.Record(scenario.Thread)
-			return snap.OwnedFolders(world.GitExtension) > scenario.Worktrees && !record.Working
+			placed, _ := snap.Thread(scenario.Thread)
+			moved := placed.Folder != scenario.Repo
+			return snap.OwnedFolders(world.GitExtension) > scenario.Worktrees && !record.Working && moved
 		},
 		Intact: func(
 			scenario world.Scenario,
