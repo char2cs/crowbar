@@ -385,6 +385,7 @@ mod tests {
         spring: ui::Spring,
         clock: Arc<DrivenClock>,
         drawn: Rc<Cell<f32>>,
+        due: Option<std::time::Instant>,
     }
 
     impl Render for Sliding {
@@ -393,39 +394,77 @@ mod tests {
             _: &mut Window,
             _: &mut Context<'_, Self>,
         ) -> impl IntoElement {
+            release_when_due(self);
             self.drawn.set(self.spring.step(self.clock.instant()));
             div().size_full()
         }
     }
 
     impl Sliding {
-        fn released(
+        fn after(
+            wait: Duration,
             clock: Arc<DrivenClock>,
             drawn: Rc<Cell<f32>>,
         ) -> Self {
-            let mut spring = ui::Spring::resting(0.0, SLIDE);
-            spring.release((1.0, 0.0), clock.instant(), ui::Motion::default());
+            let due = Some(clock.instant() + wait);
             Self {
-                spring,
+                spring: ui::Spring::resting(0.0, SLIDE),
                 clock,
                 drawn,
+                due,
             }
         }
     }
 
+    fn release_when_due(slide: &mut Sliding) {
+        let now = slide.clock.instant();
+        let Some(_) = slide.due.take_if(|due| now >= *due) else {
+            return;
+        };
+        slide.spring.release((1.0, 0.0), now, ui::Motion::default());
+    }
+
+    const SLIDES: [(u64, &[u64]); 2] = [(0, &[1_000, 600_000]), (5_000, &[60_000])];
+
     #[gpui::test]
     fn an_advance_runs_every_frame_a_slide_needs_to_end(cx: &mut TestAppContext) {
+        for (wait, advances) in SLIDES {
+            let (driver, drawn) = sliding(cx, Duration::from_millis(wait));
+            ends_after_each(cx, (&driver, &drawn), advances);
+        }
+    }
+
+    fn ends_after_each(
+        cx: &mut TestAppContext,
+        (driver, drawn): (&Driver, &Cell<f32>),
+        advances: &[u64],
+    ) {
+        for millis in advances {
+            let advance = Request::ClockAdvance { millis: *millis };
+            assert_eq!(answered(cx, driver, advance), Outcome::Done, "{millis}");
+            assert_eq!(drawn.get().to_bits(), 1.0_f32.to_bits(), "{millis}");
+        }
+    }
+
+    fn sliding(
+        cx: &mut TestAppContext,
+        wait: Duration,
+    ) -> (Driver, Rc<Cell<f32>>) {
         let clock = Arc::new(DrivenClock::default());
         let drawn = Rc::new(Cell::new(0.0));
         let (held, seen) = (Arc::clone(&clock), Rc::clone(&drawn));
-        let window = cx.add_window(move |_, _| Sliding::released(held, seen));
-        let driver = Driver::new(window.into(), clock);
-        for millis in [1_000, 600_000] {
-            let (reply, answer) = std::sync::mpsc::channel();
-            cx.update(|cx| driver.execute(Request::ClockAdvance { millis }, &reply, cx));
-            assert_eq!(answer.try_recv().unwrap(), Outcome::Done, "{millis}");
-            assert_eq!(drawn.get().to_bits(), 1.0_f32.to_bits(), "{millis}");
-        }
+        let window = cx.add_window(move |_, _| Sliding::after(wait, held, seen));
+        (Driver::new(window.into(), clock), drawn)
+    }
+
+    fn answered(
+        cx: &mut TestAppContext,
+        driver: &Driver,
+        request: Request,
+    ) -> Outcome {
+        let (reply, answer) = std::sync::mpsc::channel();
+        cx.update(|cx| driver.execute(request, &reply, cx));
+        answer.try_recv().unwrap()
     }
 
     #[gpui::test]

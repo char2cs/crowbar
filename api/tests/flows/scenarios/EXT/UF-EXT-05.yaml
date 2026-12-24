@@ -26,6 +26,9 @@ when:
   - post: {action: permission.approve, args: {extension: workflow, grant: "process:echo"}, expect: {status: 200}}
   - post: {action: permission.approve, args: {extension: workflow, grant: "secret"}, expect: {status: 200}}
   - post: {action: extension.enable, args: {id: workflow}, expect: {status: 200}}
+  - {only-in: [ext-uninstall-reinstall], surface: shell, click: {target: rail-extension-workflow}}
+  - {only-in: [ext-uninstall-reinstall], surface: shell, click: {target: switch-workflow.showBadges}}
+  - {only-in: [ext-uninstall-reinstall], surface: shell, shell-wait: {id: "settings-row:workflow.showBadges", text: "off", deadline: 10s}}
   - id: reinstall
     post:
       action: extension.action

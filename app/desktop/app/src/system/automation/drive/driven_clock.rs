@@ -40,12 +40,13 @@ impl DrivenClock {
         cx: &mut App,
     ) -> gpui::Result<()> {
         let mut animated = by.min(ANIMATED_SPAN);
+        self.advance(by.saturating_sub(animated));
         while !animated.is_zero() {
             let step = animated.min(LONGEST_FRAME);
             self.draw_after(step, window, cx)?;
             animated -= step;
         }
-        self.draw_after(by.saturating_sub(ANIMATED_SPAN), window, cx)
+        Ok(())
     }
 
     fn draw_after(

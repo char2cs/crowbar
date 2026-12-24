@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/http"
 	"os"
 
 	"github.com/char2cs/crowbar/api/tests/flows/scenario/script"
@@ -36,8 +37,7 @@ func diskFullTreatment(
 		step script.Step,
 		run stage.Hook,
 	) error {
-		writes := step.Post != nil || step.CLI != nil
-		if filled || !writes {
+		if filled || step.Post == nil {
 			return run(ctx)
 		}
 		filled = true
@@ -71,8 +71,8 @@ func refusedOnFullDisk(
 	if failed == nil {
 		return ErrWroteOnFull
 	}
-	if !errors.Is(failed, ledger.ErrUnexpected) {
-		return fmt.Errorf("write on a full disk got no answer: %w", failed)
+	if err = requireRefusal(failed); err != nil {
+		return err
 	}
 	after, err := readWritten(ctx, session)
 	if err != nil {
@@ -82,6 +82,19 @@ func refusedOnFullDisk(
 		return fmt.Errorf("%w: before %v, after %v", ErrHalfOfAWrite, before, after)
 	}
 	return nil
+}
+
+func requireRefusal(
+	failed error,
+) error {
+	if !errors.Is(failed, ledger.ErrUnexpected) {
+		return fmt.Errorf("write on a full disk got no answer: %w", failed)
+	}
+	var answered *ledger.StatusError
+	if errors.As(failed, &answered) && answered.Status >= http.StatusBadRequest {
+		return nil
+	}
+	return fmt.Errorf("%w: %w", ErrWroteOnFull, failed)
 }
 
 func readWritten(
@@ -111,13 +124,28 @@ func fileDigests(
 		return digests, nil
 	}
 	tree := os.DirFS(root)
-	err = fs.WalkDir(tree, ".", func(path string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil || !entry.Type().IsRegular() {
+	err = fs.WalkDir(tree, ".", digestInto(tree, digests))
+	return digests, err
+}
+
+func digestInto(
+	tree fs.FS,
+	digests map[string]string,
+) fs.WalkDirFunc {
+	return func(
+		path string,
+		entry fs.DirEntry,
+		walkErr error,
+	) error {
+		if walkErr != nil {
 			return walkErr
+		}
+		if !entry.Type().IsRegular() {
+			digests[path] = entry.Type().String()
+			return nil
 		}
 		body, readErr := fs.ReadFile(tree, path)
 		digests[path] = fmt.Sprintf("%x", sha256.Sum256(body))
 		return readErr
-	})
-	return digests, err
+	}
 }

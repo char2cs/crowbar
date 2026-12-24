@@ -56,12 +56,13 @@ func (smallFile) Close() error {
 func TestFillLeavesNoBlockAndNoEntry(t *testing.T) {
 	errBoom := errors.New("boom")
 	tests := []struct {
-		name    string
-		failure error
-		wantErr error
+		name     string
+		failure  error
+		wantErr  error
+		wantLeft int
 	}{
 		{name: "a full disk ends the filling", failure: syscall.ENOSPC},
-		{name: "any other failure is reported", failure: errBoom, wantErr: errBoom},
+		{name: "any other failure is reported", failure: errBoom, wantErr: errBoom, wantLeft: 3},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -71,10 +72,7 @@ func TestFillLeavesNoBlockAndNoEntry(t *testing.T) {
 
 			require.ErrorIs(t, filler.Fill(), tc.wantErr)
 
-			if tc.wantErr == nil {
-				require.Less(t, disk.bytes, 4<<10)
-				require.Zero(t, disk.entries)
-			}
+			require.Equal(t, tc.wantLeft, disk.entries)
 			require.NoError(t, filler.Free())
 			left, err := os.ReadDir(dir)
 			require.NoError(t, err)

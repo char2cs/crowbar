@@ -50,7 +50,7 @@ func TestThreadRoutes_BranchWithoutAThreadLeavesTheWorktree(t *testing.T) {
 	require.Empty(t, d.Store.State.Spaces[0].Threads)
 }
 
-func TestThreadRoutes_PromptAddsAWorktreeAndMovesTheThreadIntoIt(t *testing.T) {
+func TestThreadRoutes_PromptAddsAWorktree(t *testing.T) {
 	t.Setenv("CLAUDE_CONFIG_DIR", t.TempDir())
 	d := spaceDaemon(t)
 

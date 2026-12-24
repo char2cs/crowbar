@@ -79,14 +79,21 @@ func TestTreatmentsPerVariant(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := fakerig.New()
-			steps := two
-			if tc.steps != nil {
-				steps = tc.steps
-			}
-			require.NoError(t, play.NewActor(daemon.V1, r).Execute(context.Background(), playbook.Job(tc.variant, steps, then, tc.given...)))
+			job := playbook.Job(tc.variant, stepsOr(tc.steps, two), then, tc.given...)
+			require.NoError(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job))
 			require.Equal(t, tc.want, r.Ops())
 		})
 	}
+}
+
+func stepsOr(
+	steps []script.Step,
+	fallback []script.Step,
+) []script.Step {
+	if steps != nil {
+		return steps
+	}
+	return fallback
 }
 
 func offTree(

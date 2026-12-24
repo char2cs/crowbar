@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 use serde_json::Value;
@@ -14,7 +15,9 @@ pub(super) fn query(
     reply: Sender<Outcome>,
 ) -> webview::Result<()> {
     let pending = awaiting(reply);
-    pane.query(label, move |text| pending.give(elements_in(&text)))
+    let heard = Arc::clone(&pending);
+    let asked = pane.query(label, move |text| heard.give(elements_in(&text)));
+    told(&pending, asked)
 }
 
 pub(super) fn eval(
@@ -23,11 +26,20 @@ pub(super) fn eval(
     reply: Sender<Outcome>,
 ) -> webview::Result<()> {
     let pending = awaiting(reply);
-    pane.ask(script, move |text| pending.give(value_in(text)))
+    let heard = Arc::clone(&pending);
+    let asked = pane.ask(script, move |text| heard.give(value_in(text)));
+    told(&pending, asked)
 }
 
-fn awaiting(reply: Sender<Outcome>) -> PageAnswer {
-    PageAnswer::new(reply, Outcome::failed(UNANSWERED))
+fn awaiting(reply: Sender<Outcome>) -> Arc<PageAnswer> {
+    Arc::new(PageAnswer::new(reply, Outcome::failed(UNANSWERED)))
+}
+
+fn told(
+    pending: &PageAnswer,
+    asked: webview::Result<()>,
+) -> webview::Result<()> {
+    asked.inspect_err(|error| pending.give(Outcome::failed(error)))
 }
 
 fn value_in(value: String) -> Outcome {
@@ -42,10 +54,12 @@ fn elements_in(reply: &str) -> Outcome {
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
-    use std::sync::Arc;
     use std::sync::mpsc;
 
-    use webview::{Bounds, Config, Handle, Host, Kind, MockPlatform, ParentWindow, Visibility};
+    use webview::{
+        Bounds, Config, Handle, Host, Kind, MockPlatform, ParentWindow, ViewLifecycle as _,
+        Visibility,
+    };
 
     use super::*;
 
@@ -113,6 +127,15 @@ mod tests {
             answers.try_recv(),
             Ok(Outcome::failed("the pane's page did not answer"))
         );
+    }
+
+    #[test]
+    fn a_view_that_cannot_be_asked_is_answered_with_its_own_reason() {
+        let (mock, handle) = pane();
+        mock.destroy(handle.id()).unwrap();
+        let (sink, answers) = mpsc::channel();
+        let refused = query(&handle, "Send", sink).unwrap_err();
+        assert_eq!(answers.try_recv(), Ok(Outcome::failed(refused)));
     }
 
     #[test]

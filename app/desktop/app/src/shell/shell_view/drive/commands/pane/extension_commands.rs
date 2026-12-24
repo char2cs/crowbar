@@ -1,11 +1,11 @@
 use gpui::Context;
 use keymap::{ExtensionCommand, Opens};
 use layout::Command;
-use panehost::Offer;
 use protocol::{PaneId, Params};
 use sidebar::{ExtensionPanel, Mode};
+use store::OwnerOf;
 
-use crate::panes::strip::tracking::focus::tab_context::tab_context;
+use crate::panes::strip::tracking::focus::focused_chat::focused_chat;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {
@@ -64,31 +64,28 @@ impl ShellView {
         &self,
         command: &ExtensionCommand,
     ) -> bool {
-        let wanted = self.declared_offer(command);
-        if wanted == Offer::Any {
-            return true;
-        }
-        let Some(from) = self.state.showing().and_then(|tab| tab.focused()) else {
-            return false;
-        };
-        let context = tab_context(self.state.layout(), &self.state.space(), from);
-        context.is_some_and(|context| context.offer == wanted)
+        let followed = focused_chat(self.state.layout(), &self.state.space());
+        let owned = followed
+            .as_deref()
+            .and_then(|chat| self.data.chat_owned_folder(chat));
+        let when = self.declared_when(command);
+        holds(&when, followed.as_deref(), owned.as_ref())
     }
 
-    fn declared_offer(
+    fn declared_when(
         &self,
         command: &ExtensionCommand,
-    ) -> Offer {
+    ) -> String {
         let Some(host) = self.host_of_space("") else {
-            return Offer::Any;
+            return String::new();
         };
         let entries = self.ports.extensions.on(&host).entries();
         let declared = entries
-            .iter()
+            .into_iter()
             .filter(|entry| entry.id == command.extension)
-            .flat_map(|entry| &entry.commands)
+            .flat_map(|entry| entry.commands)
             .find(|declared| declared.id == command.id);
-        declared.map_or(Offer::Any, |declared| Offer::parse(&declared.when))
+        declared.map_or_else(String::new, |declared| declared.when)
     }
 
     fn show_sidebar_panel(
@@ -116,12 +113,26 @@ impl ShellView {
     }
 }
 
+fn holds(
+    when: &str,
+    followed: Option<&str>,
+    owned: Option<&OwnerOf>,
+) -> bool {
+    match when {
+        "thread" => followed.is_some(),
+        "folder" => owned.is_some(),
+        _ => true,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use daemonapi::FakeDaemon;
     use gpui::TestAppContext;
     use keymap::ExtensionCommand;
+    use store::OwnerOf;
 
+    use super::holds;
     use crate::panes::surface::kinds::core::core_panes::CHAT;
     use crate::shell::shell_view::test_support::{
         Opened, SPACE, open_shell, open_shell_to, panes_of, review_command, run_extension,
@@ -129,6 +140,31 @@ mod tests {
     use crate::system::test_support::{GIT_REVIEW, local};
 
     const CASES: [(&str, usize); 3] = [("folder", 0), ("thread", 1), ("space", 1)];
+
+    type Standing = (&'static str, bool, bool, bool);
+
+    const RULES: [Standing; 7] = [
+        ("space", false, false, true),
+        ("thread", false, false, false),
+        ("thread", true, false, true),
+        ("folder", false, false, false),
+        ("folder", true, false, false),
+        ("folder", true, true, true),
+        ("", false, false, true),
+    ];
+
+    #[test]
+    fn a_when_holds_as_it_does_for_a_command_that_posts() {
+        let owner = OwnerOf {
+            space: "p".to_owned(),
+            folder: "f".to_owned(),
+        };
+        for (when, followed, owns, offered) in RULES {
+            let followed = followed.then_some("c");
+            let owned = owns.then_some(&owner);
+            assert_eq!(holds(when, followed, owned), offered, "{when} {followed:?}");
+        }
+    }
 
     fn count(
         opened: &Opened,
