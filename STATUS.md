@@ -1,5 +1,5 @@
 WORKING preparing the clean 2h run; waiting for COMMIT
-2026-12-24 21:53 UTC
+2026-12-24 22:08 UTC
 ## The failed reconnect (21:53 note)
 Not the engine, as far as the code shows: a harness race at the end of the load window, widened by a busy machine.
 - Go's net dialer returns "i/o timeout" without ever calling connect when the context deadline has already passed (src/net/dial.go, partialDeadline in dialSerial). The only deadline on that dial is the load window's.
