@@ -1,5 +1,5 @@
 WORKING lead items A (open tabs follow renames) and B (drafts flushed on quit and close)
-2026-12-24T19:07Z
+2026-12-24T19:19Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -16,5 +16,5 @@ WORKING lead items A (open tabs follow renames) and B (drafts flushed on quit an
 | 11 | dead switch; welcome had no key handling | 5fb6473af ed718d264 d328bb571 | welcome.rs | committed; UI Font Size same as develop (lead); menus are dark with an installed GTK theme, light only when the configured theme is missing (container sets Yaru without it): no change | - |
 | 12 | nothing stopped a second shell on one home | 0f8bbee96 | instance_lock.rs | committed | open the app twice |
 
-| A | - | - | - | in work | - |
-| B | - | - | - | in work | - |
+| A | a rename changed the path on disk only; a dirty tab over a deleted file autosaved it back | HEAD of claude/ext-sh | retargeting.rs, disk.rs an_edited_file_gone... | committed, real-app check running | rename and move in Files, delete in a terminal |
+| B | drafts were written only by the 1 s quiet timer | 81dc3a818 | answering.rs text_typed_a_moment_ago... | committed, real-app check running | quit right after typing |
