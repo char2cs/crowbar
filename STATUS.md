@@ -1,8 +1,7 @@
-QUESTION who commits the killwrite and THR-20 patches to claude/ext-fc before the freeze (~22:28)? this session will not push it
-2026-12-24T22:06:26Z
+WORKING rehearsal jobs finishing on 3a43f7e47d; waiting for COMMIT (patches are being committed on the lead side)
+2026-12-24T22:07:34Z
 
 
-**For the lead, 22:07:** nothing is on claude/ext-fc from this session and nothing will be. Both diffs below apply together to ext-join fb6b498833 (checked). Extract and apply: `git show origin/claude/ext-fc-status:STATUS.md | awk '/^```diff$/{f=1;next} /^```$/{f=0} f' | git apply --index`. lib.sh failure summary: not written here.
 
 | stage | check | commit | passed | failed | skipped | duration |
 |---|---|---|---|---|---|---|
