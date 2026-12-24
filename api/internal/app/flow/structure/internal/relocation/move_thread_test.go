@@ -136,6 +136,17 @@ func failedTarget(
 	return folders
 }
 
+func TestMoveThread_ARequestedMoveNeedsItsRequestID(t *testing.T) {
+	w := threadWorld("/r")
+
+	err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: "elsewhere"})
+
+	require.Error(t, err)
+	assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
+	assert.Equal(t, "requestId is required", problem.Of(err).Message)
+	assert.Empty(t, w.threads.moves)
+}
+
 func TestMoveThread_SourceErrorsSurface(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -180,7 +191,7 @@ func TestMoveThread_WorkingThreadBlocksOnlyTheDragInsideItsCwd(t *testing.T) {
 			w := threadWorld("/r")
 			w.working["t1"] = true
 
-			err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: tc.parent})
+			err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: tc.parent, RequestID: "r1"})
 
 			expectOutcome(t, err, tc.wantCode, "")
 			assert.Len(t, w.threads.moves, tc.wantMove)

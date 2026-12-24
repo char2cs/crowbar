@@ -60,7 +60,11 @@ mod tests {
     ) -> (String, Value) {
         let plan = drop_row(state, (row, target), mode).unwrap();
         let call = &plan.calls[0];
-        (call.path.clone(), call.body.clone().unwrap_or_default())
+        let mut body = call.body.clone().unwrap_or_default();
+        if let Some(sent) = body.as_object_mut() {
+            sent.remove("requestId");
+        }
+        (call.path.clone(), body)
     }
 
     fn a_thread_dropped_into_a_folder_of_another_workspace_moves_there() {

@@ -13,7 +13,11 @@ pub(super) fn plan(
     slot: &Slot,
 ) -> Result<Plan, PlanError> {
     let held = host_of(state, &moved.project).ok_or(PlanError::SpaceNotLoaded)?;
-    let body = json!({"parentId": slot.parent, "index": slot.index});
+    let body = json!({
+        "parentId": slot.parent,
+        "index": slot.index,
+        "requestId": daemonapi::Uuid::random().to_string(),
+    });
     let thread = moved.chat()?;
     let path = format!("{}/placement", Route::thread(&moved.project, thread));
     let placing = Placing {
@@ -47,6 +51,11 @@ mod tests {
         let plan = plan(&state, &moved, &slot).unwrap();
         let call = &plan.calls[0];
         assert_eq!(call.path, "/v1/spaces/p/threads/t/placement");
-        assert_eq!(call.body, Some(json!({"parentId": "f", "index": 2})));
+        let body = call.body.clone().unwrap();
+        assert_eq!(
+            (&body["parentId"], &body["index"]),
+            (&json!("f"), &json!(2))
+        );
+        assert!(body["requestId"].as_str().is_some_and(|id| !id.is_empty()));
     }
 }
