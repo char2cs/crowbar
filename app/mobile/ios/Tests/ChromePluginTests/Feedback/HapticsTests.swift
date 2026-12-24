@@ -9,6 +9,12 @@ final class HapticsTests: XCTestCase {
     var selections = 0
   }
 
+  private struct FeedbackCase {
+    let name: String
+    let fire: (Haptics) -> Void
+    let expected: Fired
+  }
+
   private func fired(_ fire: (Haptics) -> Void) -> Fired {
     var result = Fired()
     fire(Haptics(impact: { result.impacts.append($0) }, selection: { result.selections += 1 }))
@@ -16,13 +22,13 @@ final class HapticsTests: XCTestCase {
   }
 
   func testEachFeedbackKindFiresItsGenerator() {
-    let cases: [(String, (Haptics) -> Void, Fired)] = [
-      ("tap", { $0.tap() }, Fired(impacts: [.light])),
-      ("lift", { $0.lift() }, Fired(impacts: [.medium])),
-      ("select", { $0.select() }, Fired(selections: 1)),
+    let cases = [
+      FeedbackCase(name: "tap", fire: { $0.tap() }, expected: Fired(impacts: [.light])),
+      FeedbackCase(name: "lift", fire: { $0.lift() }, expected: Fired(impacts: [.medium])),
+      FeedbackCase(name: "select", fire: { $0.select() }, expected: Fired(selections: 1)),
     ]
-    for (name, fire, expected) in cases {
-      XCTAssertEqual(fired(fire), expected, name)
+    for item in cases {
+      XCTAssertEqual(fired(item.fire), item.expected, item.name)
     }
   }
 }
