@@ -1,5 +1,5 @@
-FINISHED ad6cbc985 (golangci-lint finding fixed; waiting for more work)
-2026-12-24T23:12Z
+WORKING terminals are not restored at engine start (lead note 23:15)
+2026-12-24T23:18Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
