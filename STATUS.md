@@ -1,5 +1,5 @@
-WORKING waiting for COMMIT; branch is 7ef3dad34, all fixes on it are finished and tested
-2026-12-24T20:29Z
+WORKING a (clean tab follows a rename); then b. Workspace clippy on claude/ext-join did fail on Linux (8 errors), fixed in a5181deff
+2026-12-24T20:40Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
