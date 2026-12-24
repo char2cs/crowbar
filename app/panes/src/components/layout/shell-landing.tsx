@@ -17,7 +17,7 @@ type Landing =
   { to: typeof ADD_HOST_ROUTE } | { to: typeof SPACE_ROUTE; params: { spaceId: string } }
 
 export function landingFor(
-  { spaces, synced }: Pick<SelectState, 'spaces' | 'synced'>,
+  { spaces }: Pick<SelectState, 'spaces'>,
   activeId: string,
 ): Landing | null {
   const project = spaces.find((p) => p.id === activeId) ?? spaces[0]
@@ -34,7 +34,7 @@ export function ShellLanding() {
     Object.values(s.panes).some((p) => p.type === 'group' && p.chatId && isChatRecalled(p.chatId)),
   )
   const navigate = useNavigate()
-  const landing = landingFor({ spaces: projects, synced }, activeId)
+  const landing = landingFor({ spaces: projects }, activeId)
   if (landing) return <Navigate {...landing} replace />
   if (chatShown) return null
   const hasNoHost = useHostConfigStore.getState().hosts.length === 0
