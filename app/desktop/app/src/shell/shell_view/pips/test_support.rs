@@ -4,6 +4,7 @@ use daemonapi::FakeDaemon;
 use gpui::{Context, Entity, TestAppContext, VisualTestContext, Window};
 use layout::{Tab, TabId};
 use protocol::PaneId;
+use sidebarview::Sidebar;
 
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
@@ -163,6 +164,64 @@ pub(crate) fn popped(
     }
 }
 
+fn choose_in(
+    (shell, seat): (&mut ShellView, Seat),
+    window: &mut Window,
+    cx: &mut Context<'_, ShellView>,
+) {
+    let panel = sidebar::ExtensionPanel::new("git", "changes");
+    let sidebar = shell.sidebar_of(seat).clone();
+    sidebar.update(cx, |sidebar, cx| {
+        sidebar.choose_mode(sidebar::Mode::Extension(panel), cx);
+        open_floating((sidebar, seat), window, cx);
+    });
+}
+
+fn open_floating(
+    (sidebar, seat): (&mut Sidebar, Seat),
+    window: &mut Window,
+    cx: &mut Context<'_, Sidebar>,
+) {
+    if seat != Seat::Main {
+        sidebar.toggle(window, cx);
+    }
+}
+
+fn holds(
+    layout: &layout::Layout,
+    (tab, type_id): (&Tab, &str),
+) -> bool {
+    let panes = tab.pane_ids();
+    let mut held = panes.iter().filter_map(|pane| layout.pane(pane));
+    held.any(|pane| pane.type_id.as_str() == type_id)
+}
+
+fn shows_changes(
+    call: &webview::Call,
+    view: webview::Id,
+) -> bool {
+    matches!(call, webview::Call::Navigate { id, url } if *id == view && url.contains("changes.html"))
+}
+
+fn placement_of(
+    call: &webview::Call,
+    view: webview::Id,
+) -> Option<webview::ParentWindow> {
+    match call {
+        webview::Call::Create { id, parent, .. } | webview::Call::Reparent { id, parent } => {
+            (*id == view).then_some(*parent)
+        },
+        _ => None,
+    }
+}
+
+fn parent_of(
+    calls: &[webview::Call],
+    view: webview::Id,
+) -> Option<webview::ParentWindow> {
+    calls.iter().rev().find_map(|call| placement_of(call, view))
+}
+
 impl Popped {
     pub(crate) fn mode_of(
         &self,
@@ -181,11 +240,7 @@ impl Popped {
             .shell
             .read_with(&self.opened.window, |shell, _| {
                 let layout = shell.state.layout();
-                let holds = |tab: &&Tab| {
-                    let panes = tab.pane_ids();
-                    let mut held = panes.iter().filter_map(|pane| layout.pane(pane));
-                    held.any(|pane| pane.type_id.as_str() == type_id)
-                };
+                let holds = |tab: &&Tab| holds(layout, (tab, type_id));
                 layout.tabs().iter().filter(holds).map(Tab::id).collect()
             })
     }
@@ -202,6 +257,13 @@ impl Popped {
         self.opened.window.run_until_parked();
     }
 
+    pub(crate) fn close_window(&mut self) {
+        let tab = self.floated;
+        let dock = |shell: &mut ShellView, cx: &mut Context<'_, ShellView>| shell.dock_pip(tab, cx);
+        self.opened.shell.update(&mut self.opened.window, dock);
+        self.opened.window.run_until_parked();
+    }
+
     pub(crate) fn drive(&mut self) {
         let sent = self.opened.streams.spawn(async {});
         self.opened.streams.block_on(sent).expect("driven");
@@ -214,44 +276,20 @@ impl Popped {
     ) {
         let shell = self.opened.shell.clone();
         let window = shell.read_with(&self.opened.window, |shell, _| shell.window_of_seat(seat));
-        let chosen = window.update(&mut self.opened.window, |_, window, cx| {
-            shell.update(cx, |shell, cx| {
-                let panel = sidebar::ExtensionPanel::new("git", "changes");
-                let sidebar = shell.sidebar_of(seat).clone();
-                sidebar.update(cx, |sidebar, cx| {
-                    sidebar.choose_mode(sidebar::Mode::Extension(panel), cx);
-                    if seat != Seat::Main {
-                        sidebar.toggle(window, cx);
-                    }
-                });
-            });
+        let mut at = VisualTestContext::from_window(window, &self.opened.window);
+        act_in(&shell, &mut at, |shell, window, cx| {
+            choose_in((shell, seat), window, cx);
         });
-        chosen.expect("a window");
         self.opened.window.run_until_parked();
         self.pip.run_until_parked();
     }
 
     pub(crate) fn panel_pages(&self) -> Vec<(webview::Id, webview::ParentWindow)> {
         let calls = self.opened.mock.calls();
-        let mut pages: Vec<(webview::Id, webview::ParentWindow)> = self
-            .opened
-            .mock
-            .live_views()
-            .into_iter()
-            .filter(|view| {
-                calls.iter().any(|call| {
-                    matches!(call, webview::Call::Navigate { id, url } if id == view && url.contains("changes.html"))
-                })
-            })
-            .filter_map(|view| {
-                let parent = calls.iter().rev().find_map(|call| match call {
-                    webview::Call::Create { id, parent, .. }
-                    | webview::Call::Reparent { id, parent } => (*id == view).then_some(*parent),
-                    _ => None,
-                })?;
-                Some((view, parent))
-            })
-            .collect();
+        let live = self.opened.mock.live_views().into_iter();
+        let shown = live.filter(|view| calls.iter().any(|call| shows_changes(call, *view)));
+        let placed = shown.filter_map(|view| Some((view, parent_of(&calls, view)?)));
+        let mut pages: Vec<(webview::Id, webview::ParentWindow)> = placed.collect();
         pages.sort_by_key(|(_, parent)| *parent != MAIN);
         pages
     }

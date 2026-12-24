@@ -38,11 +38,11 @@ impl ShellView {
             Ok(RowOpening::Modal(opening)) => self.open_declared_modal(row, &opening, (window, cx)),
             Ok(RowOpening::NewThread(draft)) => self.open_new_thread(&draft, window, cx),
             Ok(RowOpening::IdeTab(tab)) => {
-                self.run_follow_up(followed_tab(extension, tab), cx);
+                self.run_follow_up(followed_tab(extension, tab), window, cx);
             },
             Ok(RowOpening::Sidebar(panel)) => {
                 let panel = sidebar::ExtensionPanel::new(extension.clone(), panel);
-                self.run_follow_up(store::Outcome::ShowPanel(panel), cx);
+                self.run_follow_up(store::Outcome::ShowPanel(panel), window, cx);
             },
             Ok(RowOpening::Held) => self.hold_row_item((row, extension, action), cx),
         }

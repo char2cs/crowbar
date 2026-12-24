@@ -28,7 +28,15 @@ impl Store {
         asked: (&str, &str, Follower),
         action: &SlotAction,
     ) -> bool {
-        let Some(plan) = self.hub.read(|state| plan_of(state, asked, action)) else {
+        let (pane, thread, window) = asked;
+        let origin = Origin {
+            window,
+            thread: Some(thread.to_owned()),
+        };
+        let Some(plan) = self
+            .hub
+            .read(|state| plan_of(state, (pane, origin), action))
+        else {
             return false;
         };
         let (hub, outcome) = (Arc::clone(&self.hub), Arc::clone(&self.commands.outcome));
@@ -41,13 +49,11 @@ impl Store {
 
 fn plan_of(
     state: &State,
-    (pane, thread, window): (&str, &str, Follower),
+    (pane, origin): (&str, Origin),
     action: &SlotAction,
 ) -> Option<Plan> {
-    let origin = Origin {
-        window,
-        thread: Some(thread.to_owned()),
-    };
+    let thread = origin.thread.clone()?;
+    let thread = thread.as_str();
     let space = crate::model::live::chat_project::of(state, thread)?;
     let slot = host_of(state, &space)?;
     let followed = Followed::new(&action.extension, Some(&space)).started_by(pane);
@@ -97,10 +103,10 @@ mod tests {
         }
     }
 
-    fn asked_by_hc() -> Origin {
+    fn asked_by(thread: &str) -> Origin {
         Origin {
             window: Follower::MAIN,
-            thread: Some("hc".into()),
+            thread: Some(thread.into()),
         }
     }
 
@@ -119,14 +125,14 @@ mod tests {
             (action(&[("branch", "feat/x")]), with_values),
         ];
         for (asked, body) in cases {
-            let plan = plan_of(&state, ("pane-1", "hc", Follower::MAIN), &asked)
+            let plan = plan_of(&state, ("pane-1", asked_by("hc")), &asked)
                 .expect("a thread of a known space");
             assert_eq!(plan.host, "local");
             assert_eq!(plan.calls[0].path, "/v1/ext/git/action");
             assert_eq!(plan.calls[0].body, Some(body));
             let followed = Followed::new("git", Some("p"))
                 .started_by("pane-1")
-                .asked_from(asked_by_hc());
+                .asked_from(asked_by("hc"));
             assert_eq!(plan.after, After::FollowUp(followed));
             assert_eq!(
                 plan.failure.as_deref(),
@@ -138,7 +144,7 @@ mod tests {
     #[test]
     fn a_thread_that_is_not_loaded_plans_nothing() {
         let (state, _) = state();
-        assert!(plan_of(&state, ("pane-1", "gone", Follower::MAIN), &action(&[])).is_none());
+        assert!(plan_of(&state, ("pane-1", asked_by("gone")), &action(&[])).is_none());
     }
 
     async fn sent_and_heard(action: &str) -> (usize, Vec<Outcome>) {
@@ -150,8 +156,7 @@ mod tests {
             action: action.into(),
             params: BTreeMap::new(),
         };
-        let plan =
-            plan_of(&state, ("pane-1", "hc", Follower::MAIN), &asked).expect("a known thread");
+        let plan = plan_of(&state, ("pane-1", asked_by("hc")), &asked).expect("a known thread");
         let heard = Arc::new(Mutex::new(Vec::new()));
         let keep = Arc::clone(&heard);
         let sink: OutcomeSink = Arc::new(move |outcome| keep.lock().unwrap().push(outcome));
@@ -174,7 +179,7 @@ mod tests {
             sent_and_heard("git.compose-changes").await,
         ];
         let addressed = |then| Outcome::AskedFrom {
-            origin: asked_by_hc(),
+            origin: asked_by("hc"),
             then: Box::new(then),
         };
         assert_eq!(

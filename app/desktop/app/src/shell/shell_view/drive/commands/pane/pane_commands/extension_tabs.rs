@@ -25,8 +25,12 @@ impl ShellView {
     pub(crate) fn run_follow_up(
         &mut self,
         outcome: store::Outcome,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        if let store::Outcome::AskedFrom { origin, then } = outcome {
+            return self.run_asked_from(&origin, *then, (window, cx));
+        }
         let seat = self.state.seat();
         let shown = self.state.showing();
         let from = shown.and_then(|tab| tab.focused().cloned());
@@ -61,7 +65,10 @@ impl ShellView {
                 extension,
                 tab,
                 params,
-            } => self.open_followed_tab((&extension, &tab), (from, params), cx),
+            } => {
+                let found = self.followed_tab((&extension, &tab), params);
+                self.open_followed_tab(from, found, cx);
+            },
             store::Outcome::ShowPanel(panel) => self.show_followed_panel((seat, panel), cx),
             store::Outcome::EnterFolder(folder) => self.enter_folder(&folder, cx),
             store::Outcome::RevealFolder(folder) => {
@@ -91,23 +98,29 @@ impl ShellView {
         });
     }
 
+    fn followed_tab(
+        &self,
+        (extension, tab): (&str, &str),
+        params: Vec<(String, String)>,
+    ) -> Option<(IdeTab, Params)> {
+        let id = ExtensionId::new(extension).ok()?;
+        let found = self.state.host().ide_tab(&id, tab)?;
+        let mut params = params.into_iter();
+        let extra = params.try_fold(Params::default(), |all, (key, value)| all.with(key, value));
+        Some((found, extra.ok()?))
+    }
+
     fn open_followed_tab(
         &mut self,
-        (extension, tab): (&str, &str),
-        (from, params): (Option<PaneId>, Vec<(String, String)>),
+        from: Option<PaneId>,
+        found: Option<(IdeTab, Params)>,
         cx: &mut Context<'_, Self>,
     ) {
-        let found = ExtensionId::new(extension)
-            .ok()
-            .and_then(|id| self.state.host().ide_tab(&id, tab));
-        let extra = params
-            .into_iter()
-            .try_fold(Params::default(), |all, (key, value)| all.with(key, value));
-        let (Some(from), Some(found), Ok(extra)) = (from, found, extra) else {
-            tracing::info!(extension, tab, "the follow-up tab cannot be opened");
+        let (Some(from), Some((tab, extra))) = (from, found) else {
+            tracing::info!("the follow-up tab cannot be opened");
             return;
         };
-        self.state.follow_extension_tab(&from, (&found, extra));
+        self.state.follow_extension_tab(&from, (&tab, extra));
         self.refresh(cx);
     }
 
@@ -318,14 +331,7 @@ mod tests {
         popped.pip.simulate_keystrokes("secondary-9");
         popped.use_main_window();
         if matches!(meanwhile, Meanwhile::ClosedTheWindow) {
-            let tab = popped.floated;
-            popped
-                .opened
-                .shell
-                .update(&mut popped.opened.window, |shell, cx| {
-                    shell.dock_pip(tab, cx)
-                });
-            popped.opened.window.run_until_parked();
+            popped.close_window();
         }
         popped.drive();
         popped

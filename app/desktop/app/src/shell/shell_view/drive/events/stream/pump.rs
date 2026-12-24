@@ -7,6 +7,7 @@ use crate::shell::shell_view::ShellView;
 mod page_pointer;
 mod request_seat;
 mod routed;
+mod told_openings;
 
 use routed::{Locate, Route, Step, in_main, routed};
 

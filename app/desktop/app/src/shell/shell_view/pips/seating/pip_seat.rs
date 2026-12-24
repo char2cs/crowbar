@@ -3,8 +3,6 @@ use layoutview::LayoutView;
 use protocol::PaneId;
 use sidebarview::Sidebar;
 
-use crate::panes::strip::tracking::focus::focused_chat::chat_of_tab;
-use crate::panes::strip::tracking::focus::open_chats::panes_showing;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::pips::pip::Pip;
@@ -106,62 +104,6 @@ impl ShellView {
     ) -> store::Follower {
         self.pip_of(seat)
             .map_or(store::Follower::MAIN, |pip| pip.follower)
-    }
-
-    pub(crate) fn space_of_seat(
-        &self,
-        seat: Seat,
-    ) -> String {
-        let shown = self.state.showing_in(seat);
-        let space = shown
-            .map(layout::Tab::space)
-            .filter(|space| !space.is_empty());
-        let named = space.map(str::to_owned);
-        named
-            .or_else(|| self.data.active_project())
-            .unwrap_or_default()
-    }
-
-    pub(crate) fn place_of(
-        &self,
-        origin: &store::Origin,
-    ) -> (Seat, Option<PaneId>) {
-        let layout = self.state.layout();
-        let thread = origin.thread.as_ref();
-        let chat = thread.and_then(|thread| {
-            panes_showing(layout, std::slice::from_ref(thread))
-                .into_iter()
-                .next()
-        });
-        let seat = chat.as_ref().map_or_else(
-            || self.seat_of_follower(origin.window),
-            |pane| self.seat_of_pane(pane),
-        );
-        let from = chat.or_else(|| self.state.showing_in(seat)?.focused().cloned());
-        (seat, from)
-    }
-
-    fn seat_of_follower(
-        &self,
-        follower: store::Follower,
-    ) -> Seat {
-        let mut pips = self.pane_area.pips.0.iter();
-        let asking = pips.find(|(_, pip)| pip.follower == follower);
-        asking.map_or(Seat::Main, |(tab, _)| Seat::Pinned(*tab))
-    }
-
-    pub(crate) fn thread_space_of(
-        &self,
-        seat: Seat,
-    ) -> String {
-        let layout = self.state.layout();
-        let tab = match seat {
-            Seat::Main => return self.data.active_project().unwrap_or_default(),
-            Seat::Pinned(tab) => layout.tab(tab),
-        };
-        let chat = tab.and_then(|tab| chat_of_tab(layout, tab));
-        chat.and_then(|chat| self.data.chat_project(&chat))
-            .unwrap_or_else(|| self.space_of_seat(seat))
     }
 
     pub(crate) fn layout_holding(

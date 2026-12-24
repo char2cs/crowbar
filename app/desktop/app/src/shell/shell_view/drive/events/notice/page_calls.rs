@@ -154,23 +154,13 @@ impl ShellView {
         mounted: &[PaneId],
     ) {
         for pane in mounted {
-            self.halt_page(pane);
+            self.apply_to_page(pane, |status| status.status() != StatusKind::Running);
         }
-    }
-
-    fn halt_page(
-        &mut self,
-        pane: &PaneId,
-    ) {
-        let halting = self.statuses_of_page(pane).into_iter();
-        let halting = halting.filter(|status| status.status() != StatusKind::Running);
-        self.apply_to_page(pane, halting);
     }
 
     pub(crate) fn follow_panel_status(&mut self) {
         for panel in self.panel_spaces().into_keys() {
-            let statuses = self.statuses_of_page(&panel);
-            self.apply_to_page(&panel, statuses);
+            self.apply_to_page(&panel, |_| true);
         }
     }
 
@@ -182,21 +172,15 @@ impl ShellView {
             .collect()
     }
 
-    fn statuses_of_page(
-        &self,
-        pane: &PaneId,
-    ) -> Vec<ExtensionStatus> {
-        let host = self.host_of_space(&self.space_of_page(pane));
-        host.map_or_else(Vec::new, |host| self.data.page_statuses(&host))
-    }
-
     fn apply_to_page(
         &mut self,
         pane: &PaneId,
-        statuses: impl IntoIterator<Item = ExtensionStatus>,
+        wanted: fn(&ExtensionStatus) -> bool,
     ) {
+        let host = self.host_of_space(&self.space_of_page(pane));
+        let statuses = host.map_or_else(Vec::new, |host| self.data.page_statuses(&host));
         let only = |other: &PaneId, _: &str| other == pane;
-        for status in statuses {
+        for status in statuses.into_iter().filter(wanted) {
             self.state.show_extension_status(&status, &only);
         }
     }
@@ -626,15 +610,9 @@ mod tests {
         let mut popped = popped(cx, PANELS);
         let remote = HostId::new("h1").unwrap();
         let panel = popped_from_a_remote_space(&mut popped);
-        let shown = |popped: &Popped| {
-            let shell = &popped.opened.shell;
-            shell.read_with(&popped.opened.window, |shell, _| {
-                shell.state.host().display(&panel)
-            })
-        };
         popped.use_main_window();
         state_on(&mut popped, &remote, ("disabled", "off"));
-        assert_eq!(shown(&popped), off(), "its own host went off");
+        assert_eq!(display_of(&popped, &panel), off(), "its own host went off");
         popped
             .opened
             .shell
@@ -643,13 +621,38 @@ mod tests {
             });
         switch_to(&mut popped.opened, "p2");
         assert_eq!(
-            shown(&popped),
+            display_of(&popped, &panel),
             off(),
             "the main window's space does not speak for it"
         );
         state_on(&mut popped, &remote, ("enabled", "running"));
         state_on(&mut popped, &local(), ("disabled", "off"));
-        assert_ne!(shown(&popped), off(), "nor does its host");
+        assert_ne!(display_of(&popped, &panel), off(), "nor does its host");
+    }
+
+    fn display_of(
+        popped: &Popped,
+        pane: &PaneId,
+    ) -> panehost::PaneDisplay {
+        let shell = &popped.opened.shell;
+        shell.read_with(&popped.opened.window, |shell, _| {
+            shell.state.host().display(pane)
+        })
+    }
+
+    fn focus_or_open(
+        shell: &mut ShellView,
+        (chat, tab): (&str, layout::TabId),
+    ) {
+        let layout = shell.state.layout();
+        let held = panes_showing(layout, &[chat.to_owned()]).into_iter().next();
+        if let Some(pane) = held {
+            return shell.state.apply(vec![layout::Command::FocusPane { pane }]);
+        }
+        let target = layout.tab(tab).unwrap().pane_ids()[0].clone();
+        let edge = layout::Edge::Right;
+        let placement = layout::Placement { target, edge };
+        shell.state.open_chat_at(chat, (tab, placement));
     }
 
     fn focus_chat_in_pip(
@@ -659,17 +662,7 @@ mod tests {
         let shell = popped.opened.shell.clone();
         let tab = popped.floated;
         act_in(&shell, &mut popped.pip, |shell, _, cx| {
-            let layout = shell.state.layout();
-            let held = panes_showing(layout, &[chat.to_owned()]).into_iter().next();
-            match held {
-                Some(pane) => shell.state.apply(vec![layout::Command::FocusPane { pane }]),
-                None => {
-                    let target = layout.tab(tab).unwrap().pane_ids()[0].clone();
-                    let edge = layout::Edge::Right;
-                    let placement = layout::Placement { target, edge };
-                    shell.state.open_chat_at(chat, (tab, placement));
-                },
-            }
+            focus_or_open(shell, (chat, tab));
             shell.refresh(cx);
         });
         popped.pip.run_until_parked();
@@ -705,16 +698,14 @@ mod tests {
             &HostId::new("h1").unwrap(),
             ("disabled", "off"),
         );
-        let shown = |popped: &Popped| {
-            let shell = &popped.opened.shell;
-            shell.read_with(&popped.opened.window, |shell, _| {
-                shell.state.host().display(&panel)
-            })
-        };
-        assert_ne!(shown(&popped), off(), "the local thread's");
+        assert_ne!(display_of(&popped, &panel), off(), "the local thread's");
         focus_chat_in_pip(&mut popped, "t9");
-        assert_eq!(shown(&popped), off(), "the remote thread's");
+        assert_eq!(display_of(&popped, &panel), off(), "the remote thread's");
         focus_chat_in_pip(&mut popped, "t2");
-        assert_ne!(shown(&popped), off(), "back to the local thread's");
+        assert_ne!(
+            display_of(&popped, &panel),
+            off(),
+            "back to the local thread's"
+        );
     }
 }

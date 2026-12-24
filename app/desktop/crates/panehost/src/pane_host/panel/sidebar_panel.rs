@@ -330,10 +330,12 @@ mod tests {
         }
     }
 
+    const SHOWN: [(&str, &str); 3] = [("a", "a"), ("b", "b"), ("c", "b")];
+
     #[test]
     fn each_window_keeps_its_own_hidden_pages_and_loses_them_all_when_it_closes() {
         let mut f = fixture();
-        for panels in [("a", "a"), ("b", "b"), ("c", "b")] {
+        for panels in SHOWN {
             show_both(&mut f, panels);
         }
         assert_eq!(f.host.web_view_count(), 5, "three in main, two popped out");

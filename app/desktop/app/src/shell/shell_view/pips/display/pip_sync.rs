@@ -336,14 +336,7 @@ mod tests {
     fn a_window_that_closes_takes_its_page_and_leaves_the_main_window_s(cx: &mut TestAppContext) {
         let mut popped = both_showing_changes(cx);
         let main = popped.panel_pages()[0];
-        let tab = popped.floated;
-        popped
-            .opened
-            .shell
-            .update(&mut popped.opened.window, |shell, cx| {
-                shell.dock_pip(tab, cx)
-            });
-        popped.opened.window.run_until_parked();
+        popped.close_window();
         assert_eq!(popped.panel_pages(), [main]);
     }
 }
