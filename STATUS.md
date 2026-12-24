@@ -1,4 +1,4 @@
-SHELL HALF: reading the save, read and draft paths (daemon half is VW's; my 309736fc1 is reverted on claude/ext-d3, do not take it)
+SHELL HALF NOT STARTED: it cannot be green by 21:35, plan without it. Restoring SH's ask-before-recreating-a-deleted-file (revert of 4c5a326e6) on claude/ext-d3 now.
 2026-12-24 21:01 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
@@ -10,7 +10,7 @@ SHELL HALF: reading the save, read and draft paths (daemon half is VW's; my 3097
 | 5 pop-out theme preview / reveal | dress_pip read only the stored theme; reveal acted on the pop-out's own sidebar | 7fe9ba6ac | pip_theme.rs a_floating_window_previews..., extension_tabs.rs revealing_a_folder_from... | preview seen mid-drag; reveal NOT seen in the app (no extension view in this build) | done |
 | 6 pasted CRLF leaves a tab unsaved (LEAD 20:40) | is_dirty compared raw buffers | on claude/ext-d3 | document.rs pasted_windows_breaks_leave_a_*_file_clean | paste, save, undo, redo run in the app; the typed-while-a-save-lands case only in the test | done |
 | 7 Linux image paste | WebKitGTK gives the paste event no data for a picture | 0b496ca3f c4f1008c0 afcac65a1 | clipboard-picture.test.ts | Ctrl+V attaches the picture. Outside the Linux desktop view the clipboard is never read, so one paste cannot insert twice (unit tests, not run in a macOS or browser view) | done |
-| 8 conditional write | read and write were two calls | | | | shell half building; daemon half is unit VW's |
+| 8 conditional write | read and write were two calls | | | | NOT BUILT: daemon half is unit VW's, shell half not started |
 | 9 draft of a removed folder (lead) | the composer's params kept the folder id after the folder left the space's tree; origin/develop's shell does not handle it, so: moved to the space and says so (the removed record's parent is not known) | d440aec2f | new_thread.rs a_draft_in_a_removed_folder_moves... | removed a folder with a typed draft: notice shown | done |
 
 ## Notes
