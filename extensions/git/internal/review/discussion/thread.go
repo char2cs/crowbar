@@ -12,7 +12,6 @@ type Thread struct {
 	Status     Status    `json:"status"`
 	Messages   []Message `json:"messages"`
 	CreatedAt  time.Time `json:"createdAt"`
-	Anchor     *Anchor   `json:"anchor,omitempty"`
 }
 
 func (t Thread) IsResolved() bool {

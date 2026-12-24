@@ -25,7 +25,7 @@ func (s *reviewService) committed(
 	if err != nil {
 		return discussion.Thread{}, err
 	}
-	committed = s.placed(s.withAvatars([]discussion.Thread{thread}))[0]
+	committed = s.withAvatars([]discussion.Thread{thread})[0]
 	if err = s.announceThreads(owner); err != nil {
 		return committed, fault.AnnounceError{Err: err}
 	}
