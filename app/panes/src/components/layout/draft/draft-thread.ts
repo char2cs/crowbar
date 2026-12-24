@@ -44,8 +44,6 @@ export function draftLanding(prompt: DraftPrompt): {
 
 export const useDraftSendingStore = create<Record<string, boolean | undefined>>()(() => ({}))
 
-export const useDraftPendingStore = create<Record<string, boolean | undefined>>()(() => ({}))
-
 interface SentThread {
   text: string
   presentation: LandingChatPresentation
@@ -75,7 +73,6 @@ function handHoldings(from: string, to: string): void {
 
 export function showSentThread(draft: DraftSpec, chatId: string, sent: SentThread): void {
   handHoldings(draft.draftId, chatId)
-  useDraftSendingStore.setState({ [draft.draftId]: false })
   if (sent.text) recordCarriedPrompt(chatId, sent.text)
   presetChatLandingPresentation(chatId, sent.presentation)
   windowPaneStore.getState().paneActions.retargetPane(draft.paneId, chatId, null, sent.placement)

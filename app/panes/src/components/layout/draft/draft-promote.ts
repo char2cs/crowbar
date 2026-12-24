@@ -32,9 +32,10 @@ function reportAfterCreate(outcome: Outcome, err: unknown): void {
   report(err, { action: NOT_SENT, fallback: UNREACHED })
 }
 
-function handOver(outcome: Outcome, prompt: DraftPrompt) {
+function handOver(outcome: Outcome, draft: DraftSpec, prompt: DraftPrompt) {
   return (chatId: string): Promise<void> => {
     outcome.created = true
+    stopSending(draft)
     return finishDraftThread(chatId, prompt)
   }
 }
@@ -54,7 +55,7 @@ export async function promoteDraftThread(paneId: string, prompt: DraftPrompt): P
     sent: prompt.presentation === 'terminal' ? '' : prompt.text,
     placement: prompt.placement,
     footers: footerEntries(draft.draftId),
-    onCreated: handOver(outcome, handed),
+    onCreated: handOver(outcome, draft, handed),
   })
     .catch((err: unknown) => reportAfterCreate(outcome, err))
     .finally(() => !outcome.created && stopSending(draft))

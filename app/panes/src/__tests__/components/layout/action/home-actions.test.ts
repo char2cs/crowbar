@@ -25,7 +25,8 @@ const listGlobalProviders = vi
 import { handleCreateHomeThread as openHomeDraft } from '@/components/layout/action/home-actions'
 import { startThread } from '@/components/layout/action/thread-create'
 import { draftPaneId } from '@/__tests__/__fixtures__/chat/draft-thread'
-import { useDraftPendingStore } from '@/components/layout/draft/draft-thread'
+import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
+import { claimAutoOpen } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { destroyHostRuntime } from '@/features/hosts/host-runtime-registry'
@@ -323,11 +324,19 @@ describe('the draft a new thread composer opens on', () => {
     expect(await opened()).toBe(first)
   })
 
+  it('lets the footer open its list by itself again for each newly opened composer', async () => {
+    terminalless()
+    const first = await opened()
+    expect(claimAutoOpen(first)).toBe(true)
+    leave()
+    expect(claimAutoOpen(await opened())).toBe(true)
+  })
+
   it('is a fresh one while the create from it is still pending', async () => {
     terminalless()
     const first = await opened()
     leave()
-    useDraftPendingStore.setState({ [first]: true })
+    useDraftSendingStore.setState({ [first]: true })
     expect(await opened()).not.toBe(first)
   })
 })
