@@ -1,5 +1,5 @@
 WORKING full rehearsal on the newest ext-join, starting 21:15
-2026-12-24T21:06:00Z
+2026-12-24T21:11:24Z
 
 
 | stage | check | commit | passed | failed | skipped | duration |
@@ -144,3 +144,9 @@ index 05108f0ae4..810e7ec889 100644
 - The compile cache lives under each daemon home (runtime/engine.go:44), so every fresh test home compiles again.
 - Judgement: MACHINE/load for the reds seen (only with my extra loops; run r0 had none). Not shown to be slow without need in a real install, where the cache persists. Whether boot should listen before compiling is the lead's call.
 - origin/develop (9b61273c) has neither thread.changed publisher, so it does not publish that entity event at all.
+
+## LEAD 21:11
+- Full rehearsal started ~21:12 on claude/ext-join 3a43f7e47d. Both patches above still apply to it.
+- Item 1 (killwrite): patch above, proven on 726b5826b3. Not pushed: this session may push only ext-fc-status, so claude/ext-fc is not created here. Someone else must commit both patches.
+- Item 2 (lib.sh failure summary): not done; code changes are outside this test-and-report task.
+- Item 3 (failing -race test): will be answered from this run.
