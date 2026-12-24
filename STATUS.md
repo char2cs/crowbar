@@ -1,14 +1,21 @@
-WORKING fault 3 (merge card), then 4c; hunter subagent running
-updated 2026-12-24T16:48Z
+WORKING fixing hunt findings
+updated 2026-12-24T16:54Z
 Area: changes, review, commit, stash, merge, push (git extension pages).
 | # | Sev | What a user sees | Cause | State |
 |---|-----|------------------|-------|-------|
 | 1 | S2 | Review cannot show a new untracked file | new text, emoji/quote names and nested folders all load on this base; the failure seen was the large-file crash (5) | covered by 5 |
 | 2 | S3 | Changes panel lists an untracked directory as one file | base already lists the files (diff/tree/new_folder.go); only a folder over 1000 files stays one row | checking |
-| 3 | S2 | Merge card: "Merge into" with no branch, and "nothing to merge" on a branch that is ahead | to be diagnosed | open |
 | 4a | S3 | Review: "More unchanged context may be available" on a file shown whole | patch did not say it held the whole file | fixed f411954f7, seen in app |
 | 4b | S3 | Review: file header counts read "-5 +3", top reads "+3 -5" | header order of the diff library | fixed, seen in app |
 | 4c | S3 | Review: that row cut off at narrow widths | to be checked in the app | open |
 | 5 | S1 | Large new file in Review stops the git extension ("out of CPU time"); Review and Changes go blank | patch cut split every line (slow under TinyGo) and the page asked for no limit | fixed b77534193 and earlier, seen in app |
 | 6 | S3 | Review header shows escaped names (with space \\303\\251 \\"q\\" ...) | diff library reads git's quoted patch header | fixed b77534193 |
-| 7 | S2 | Review shows a renamed file as entirely new (+30) | patch read ignored the old path | fixed, app check pending |
+| 3 | S1 | Parent detached: card says "Merge into" with no name and offers a merge; the merge succeeds into a detached HEAD, where no branch holds it | merge did not require a parent branch | fixed (app check pending) |
+| 7 | S2 | Review shows a renamed file as entirely new | patch read ignored the old path | fixed, app check pending |
+| 8 | S1 | Unticked files that were already staged get committed | staged paths were never passed to the commit | fixed 3ea68d78a |
+| 9 | S1 | Commit fails for ever when a deletion is already staged | git add of a path gone from index and worktree | fixed 3ea68d78a (integrate/internal/selection) |
+| 10 | S1 | A failed commit throws away the message and re-ticks excluded files | draft cleared before the job ran | fixed 4d8ddb2a0 |
+| 11 | S2 | Clicking a panel file whose path has "/", space or accent does not jump to it | pane params only allow word characters (app/crates/protocol) | open |
+| 12 | S2 | Review bodies can go blank after the branch changes while open | to be diagnosed | open |
+| 13 | S2 | After squash and merge the card still offers the same merge | parent tip of the squash is not recorded | open |
+| 14 | S3 | Branch pill stays white in dark mode; conflict note stays after conflict is gone; commit errors show raw prefixes | various | open |
