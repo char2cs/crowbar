@@ -23,18 +23,23 @@ function renderComposer() {
 
 beforeEach(() => localStorage.clear())
 
-describe('useComposerDraft — stashes written while the composer is open', () => {
-  it('shows a stash added meanwhile and keeps it when stashing its own draft', () => {
+describe('useComposerDraft — stashed prompts', () => {
+  it.each([
+    { name: 'restores a lone stash straight away', held: ['the only one'], open: false, kept: [] },
+    {
+      name: 'opens the picker over several, changing nothing until one is chosen',
+      held: ['older', 'newer'],
+      open: true,
+      kept: ['newer', 'older'],
+    },
+  ])('$name', ({ held, open, kept }) => {
+    for (const words of held) stashPrompt(promptStashRegistry, 'w1', 'c1', words)
     const { result } = renderComposer()
 
-    act(() => {
-      stashPrompt(promptStashRegistry, 'w1', 'c1', 'the failed prompt')
-    })
-    expect(result.current.stashes.map((stash) => stash.markdown)).toEqual(['the failed prompt'])
+    act(() => result.current.openStashes())
 
-    act(() => result.current.stashOrRestore('my draft'))
-
-    expect(stored()).toEqual(['my draft', 'the failed prompt'])
+    expect(result.current.stashPickerOpen).toBe(open)
+    expect(stored()).toEqual(kept)
   })
 
   it('keeps a stash added meanwhile when restoring another', () => {

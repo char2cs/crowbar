@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
@@ -6,8 +7,8 @@ import * as uploadApi from '@/features/agent/api/upload/upload-chat-attachment'
 import { deliverShellFileDrop } from '@/features/file-system/tauri-file-drop'
 import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
 import {
-  createPromptStash,
-  savePromptStashes,
+  loadPromptStashes,
+  stashPrompt,
 } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
 import { promptStashRegistry } from '@/features/agent/stores/prompt/prompt-stash-registry'
 import { writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
@@ -20,12 +21,20 @@ import { entityStore } from '@/core/entities/entity/entity-store'
 import { applyFeedFrame, failFeed } from '@/features/agent/stores/feed/feed-folds'
 import { provider, slashCatalog } from '@/__tests__/__fixtures__/chat/agent-chat'
 import {
+  drawRunningWithStashes,
+  holdStashes,
+  openStashes,
+  stashEntry,
+  stashPicker,
+} from '@/__tests__/__fixtures__/chat/stash-picker'
+import {
   box,
   COMPOSER,
   drawChatView as draw,
   focusBox,
   grabbed,
   markdown,
+  plainSend,
   press,
   submitted,
   type,
@@ -63,17 +72,6 @@ afterEach(() => {
 })
 
 const DOCUMENT = /describe the change/i
-
-const plainSend = (text: string) => ({
-  wsId: 'w1',
-  id: 'c1',
-  text,
-  clientRequestId: expect.any(String),
-  provider: '',
-  model: '',
-  effort: '',
-  retryOf: undefined,
-})
 
 const transcriptReads = () =>
   fetchSpy.mock.calls.filter(([url]) => /\/(messages|activity)\b/.test(String(url)))
@@ -310,6 +308,39 @@ describe('AgentChatView one composer', () => {
     expect(markdown()).toBe('')
   })
 
+  it.each([{ metaKey: true }, { ctrlKey: true }])(
+    'keeps a long draft when Save (%o) is pressed out of habit',
+    async (modifier) => {
+      seedFeed('c1', [])
+      draw('c1')
+
+      await type('a long draft I must not lose', DOCUMENT)
+      await press('s', DOCUMENT, modifier)
+
+      expect(markdown()).toContain('a long draft I must not lose')
+      expect(loadPromptStashes('w1', 'c1')).toEqual([])
+    },
+  )
+
+  it('restores a stashed prompt from the + menu, and only offers it when there is one', async () => {
+    const user = userEvent.setup()
+    seedFeed('c1', [])
+    const view = draw('c1')
+    await user.click(screen.getByRole('button', { name: /add to this message/i }))
+    await screen.findByRole('menuitem', { name: /run a command/i })
+    expect(screen.queryByRole('menuitem', { name: /restore stash/i })).toBeNull()
+    await user.keyboard('{Escape}')
+    view.unmount()
+
+    stashPrompt(promptStashRegistry, 'w1', 'c1', 'a stashed prompt')
+    draw('c1')
+    await user.click(screen.getByRole('button', { name: /add to this message/i }))
+    await user.click(await screen.findByRole('menuitem', { name: /restore stash/i }))
+
+    await waitFor(() => expect(markdown()).toContain('a stashed prompt'))
+    expect(loadPromptStashes('w1', 'c1')).toEqual([])
+  })
+
   it('attaches a host file dropped on the transcript, outlining the whole chat while it hovers', async () => {
     const upload = vi.spyOn(uploadApi, 'uploadChatAttachment').mockResolvedValue({
       ref: 'chats/c1/attachments/z-c.txt',
@@ -413,75 +444,54 @@ describe('AgentChatView typing with nothing focused', () => {
   })
 })
 
-describe('AgentChatView mod+s while a turn runs', () => {
-  const held = (...words: string[]) =>
-    savePromptStashes(
-      promptStashRegistry,
-      'w1',
-      'c1',
-      words.map((word) => createPromptStash(word, { id: word })!),
-    )
-  const running = async (...words: string[]) => {
-    const l = ledger('c1')
-    seedFeed('c1', [l.prompt('r0', 'earlier'), l.start('turn-0', 'r0')])
-    held(...words)
-    draw('c1')
-    await focusBox()
-  }
-  const stashChord = async () => {
-    const chat = await focusBox()
-    await act(async () => void fireEvent.keyDown(chat, { key: 's', ctrlKey: true }))
-  }
-  const picker = () => screen.queryByRole('menu', { name: 'Stashed prompts' })
-  const entry = (name: RegExp) => screen.getByRole('menuitem', { name })
-
+describe('AgentChatView stashed prompts while a turn runs', () => {
   it('restores the only stash into the message, which keeps the keyboard', async () => {
-    await running('one')
+    await drawRunningWithStashes('one')
 
-    await stashChord()
+    await openStashes()
 
-    expect(picker()).toBeNull()
+    expect(stashPicker()).toBeNull()
     expect(markdown()).toBe('one')
     expect(box()).toHaveFocus()
   })
 
   it('hands the keyboard back to the message when Escape closes the picker', async () => {
-    await running('one', 'two')
-    await stashChord()
-    expect(entry(/one/)).toHaveFocus()
+    await drawRunningWithStashes('one', 'two')
+    await openStashes()
+    expect(stashEntry(/one/)).toHaveFocus()
 
-    await act(async () => void fireEvent.keyDown(entry(/one/), { key: 'Escape' }))
+    await act(async () => void fireEvent.keyDown(stashEntry(/one/), { key: 'Escape' }))
 
-    expect(picker()).toBeNull()
+    expect(stashPicker()).toBeNull()
     expect(box()).toHaveFocus()
   })
 
   it('keeps the keyboard in the picker when the entry holding it is delivered', async () => {
-    await running('queued', 'mine')
-    await stashChord()
+    await drawRunningWithStashes('queued', 'mine')
+    await openStashes()
 
-    await act(async () => void held('mine'))
+    await act(async () => void holdStashes('mine'))
 
-    expect(entry(/mine/)).toHaveFocus()
+    expect(stashEntry(/mine/)).toHaveFocus()
   })
 
   it('closes on the message once every entry has left', async () => {
-    await running('queued', 'mine')
-    await stashChord()
+    await drawRunningWithStashes('queued', 'mine')
+    await openStashes()
 
-    await act(async () => void held())
+    await act(async () => void holdStashes())
 
-    expect(picker()).toBeNull()
+    expect(stashPicker()).toBeNull()
     expect(box()).toHaveFocus()
   })
 
   it('hands the keyboard back when the draft changing closes the picker', async () => {
-    await running('one', 'two')
-    await stashChord()
+    await drawRunningWithStashes('one', 'two')
+    await openStashes()
 
     await act(async () => grabbed.editor!.tf.insertText('typed'))
 
-    expect(picker()).toBeNull()
+    expect(stashPicker()).toBeNull()
     expect(box()).toHaveFocus()
   })
 })

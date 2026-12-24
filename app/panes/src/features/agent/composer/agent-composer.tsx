@@ -64,6 +64,7 @@ interface AgentComposerProps {
   ) => void
   onSend: () => void
   onStop: () => void
+  onRestoreStash?: () => void
   onOpenTerminal: () => void
   controls?: ReactNode
   banner?: ReactNode
@@ -288,6 +289,7 @@ function PlusButton({ props, drops, onAttach }: PlusButtonProps) {
       onFiles={drops.attachFiles}
       onMentionFile={() => editorRef.current?.insertTrigger('@')}
       onStartCommand={() => editorRef.current?.startCommand()}
+      onRestoreStash={props.onRestoreStash}
     />
   )
 }

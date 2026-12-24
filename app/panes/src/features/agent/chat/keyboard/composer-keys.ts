@@ -1,6 +1,5 @@
 import type { KeyboardEvent } from 'react'
 import type { PickerItem } from '@/features/agent/composer/draft/stash/picker-item'
-import { matchesPromptStashShortcut } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
 import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
 import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
 import { isSendKey } from '@/features/agent/chat/keyboard/send-key'
@@ -22,7 +21,6 @@ interface ComposerKeyTargets {
   canStop: boolean
   stop: () => void
   retract: () => boolean
-  stashOrRestore: (markdown: string) => void
   selectSlashItem: (item: PickerItem) => void
   send: (markdown: string) => void
   enterSends: boolean
@@ -40,14 +38,6 @@ interface KeyContext {
 const ESCAPE = 'Escape'
 const ARROW_DOWN = 'ArrowDown'
 const ARROW_UP = 'ArrowUp'
-
-function stashKey({ targets, event, readMarkdown }: KeyContext): boolean {
-  if (!matchesPromptStashShortcut(event)) return false
-  event.preventDefault()
-  event.stopPropagation()
-  targets.stashOrRestore(readMarkdown())
-  return true
-}
 
 function closeSlash(targets: ComposerKeyTargets): boolean {
   targets.slash.close()
@@ -131,15 +121,7 @@ function recallKey(ctx: KeyContext): boolean {
   return true
 }
 
-const KEY_HANDLERS = [
-  stashKey,
-  escapeKey,
-  slashArrowKey,
-  slashTabKey,
-  sendKey,
-  searchHistoryKey,
-  recallKey,
-]
+const KEY_HANDLERS = [escapeKey, slashArrowKey, slashTabKey, sendKey, searchHistoryKey, recallKey]
 
 export function handleComposerKey(ctx: KeyContext) {
   if (isImeKey(ctx.event.nativeEvent)) return

@@ -5,7 +5,6 @@ import {
   addPromptStash,
   createPromptStash,
   loadPromptStashes,
-  matchesPromptStashShortcut,
   promptStashesSnapshot,
   savePromptStashes,
   stashPrompt,
@@ -243,31 +242,5 @@ describe('stash subscriptions', () => {
     savePromptStashes(registry, 'w1', 'c1', [stash('b')])
     expect(promptStashesSnapshot(registry, 'w1', 'c1')).not.toBe(first)
     expect(promptStashesSnapshot(registry, 'w1', 'c1').map((item) => item.id)).toEqual(['b'])
-  })
-})
-
-describe('matchesPromptStashShortcut', () => {
-  const event = (patch: object) => ({
-    key: 's',
-    metaKey: false,
-    ctrlKey: false,
-    shiftKey: false,
-    altKey: false,
-    repeat: false,
-    ...patch,
-  })
-
-  it.each([
-    ['command-s on a Mac', event({ metaKey: true }), true, true],
-    ['control-s on a Mac', event({ ctrlKey: true }), true, false],
-    ['control-s elsewhere', event({ ctrlKey: true }), false, true],
-    ['command-s elsewhere', event({ metaKey: true }), false, false],
-    ['capital S', event({ ctrlKey: true, key: 'S' }), false, true],
-    ['with shift', event({ ctrlKey: true, shiftKey: true }), false, false],
-    ['with alt', event({ ctrlKey: true, altKey: true }), false, false],
-    ['held down', event({ ctrlKey: true, repeat: true }), false, false],
-    ['another key', event({ ctrlKey: true, key: 'x' }), false, false],
-  ])('%s', (_, keyEvent, macOS, expected) => {
-    expect(matchesPromptStashShortcut(keyEvent, macOS)).toBe(expected)
   })
 })

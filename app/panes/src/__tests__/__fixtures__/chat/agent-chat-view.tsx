@@ -64,7 +64,11 @@ export async function type(text: string, name = COMPOSER) {
   await focusBox(name)
   await act(async () => grabbed.editor!.tf.insertText(text))
 }
-export async function press(key: string, name = COMPOSER, modifiers: { metaKey?: boolean } = {}) {
+export async function press(
+  key: string,
+  name = COMPOSER,
+  modifiers: { metaKey?: boolean; ctrlKey?: boolean } = {},
+) {
   fireEvent.keyDown(await focusBox(name), { key, ...modifiers })
 }
 export const markdown = () => serialization.chatValueToMarkdown(grabbed.editor!.children as Value)
@@ -73,3 +77,14 @@ export const submitted = () =>
   vi
     .spyOn(commands, 'submitAgentPrompt')
     .mockResolvedValue({ runnerId: 'r1', terminalSessionId: 'pty1' })
+
+export const plainSend = (text: string) => ({
+  wsId: 'w1',
+  id: 'c1',
+  text,
+  clientRequestId: expect.any(String),
+  provider: '',
+  model: '',
+  effort: '',
+  retryOf: undefined,
+})
