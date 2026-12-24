@@ -1,5 +1,5 @@
-WORKING review fixes 1-6 pushed; now step 5, drafts keep their version (about 22:35), then step 6 seen in the app (about 22:45)
-2026-12-24T22:22Z
+WORKING conditional write: steps 1-5 and review 1-6 pushed; now step 6 seen in the app (about 22:45)
+2026-12-24T22:27Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
