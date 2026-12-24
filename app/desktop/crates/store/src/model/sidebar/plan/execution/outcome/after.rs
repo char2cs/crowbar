@@ -10,6 +10,7 @@ pub(crate) enum After {
     },
     OpenDraft(crate::model::live::DraftThread),
     ComposeChat(crate::model::live::DraftThread),
+    Reveal(String),
     SelectProject(String),
     NameFolder {
         id: String,
