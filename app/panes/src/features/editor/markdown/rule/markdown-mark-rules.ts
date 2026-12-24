@@ -25,11 +25,21 @@ interface Mdast {
   children?: Mdast[]
 }
 
+const MARKABLE = /^(text|inlineCode|emphasis|strong|delete|\w+TextMark)$/
+
+const isMarkable = (node: Mdast): boolean =>
+  MARKABLE.test(node.type) && (node.children ?? []).every(isMarkable)
+
 function closeMark(before: Mdast[], node: Mdast): Mdast[] {
   const tag = node.type === 'html' ? CLOSING_TAG.exec(node.value ?? '')?.[1] : undefined
-  const at = before.map((sibling) => sibling.value).lastIndexOf(`<${tag}>`)
-  if (!tag || at < 0) return [...before, node]
-  return [...before.slice(0, at), { type: nodeType(tag), children: before.slice(at + 1) }]
+  const openers = before.map((sibling) => (sibling.type === 'html' ? sibling.value : ''))
+  const at = openers.lastIndexOf(`<${tag}>`)
+  const inner = before.slice(at + 1)
+  const opened = Boolean(tag) && at >= 0
+  const wraps = inner.length > 0 && inner.every(isMarkable)
+  const folds = opened && wraps
+  if (!tag || !folds) return [...before, node]
+  return [...before.slice(0, at), { type: nodeType(tag), children: inner }]
 }
 
 function foldHtmlMarks(node: Mdast): Mdast {
