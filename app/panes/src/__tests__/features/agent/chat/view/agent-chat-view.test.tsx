@@ -5,7 +5,7 @@ import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/tran
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as uploadApi from '@/features/agent/api/upload/upload-chat-attachment'
 import { deliverShellFileDrop } from '@/features/file-system/tauri-file-drop'
-import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
+import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import {
   loadPromptStashes,
   stashPrompt,

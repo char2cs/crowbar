@@ -13,7 +13,7 @@ import {
 } from 'react'
 import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
-import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
+import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import { Button } from '@/components/ui/button/button'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { isPipSendKey, isSendKey } from '@/features/agent/chat/keyboard/send-key'

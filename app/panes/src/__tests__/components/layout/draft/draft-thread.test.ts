@@ -1,3 +1,4 @@
+import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import { act, createElement, createRef } from 'react'
 import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -31,7 +32,6 @@ import {
   finishDraftThread,
   showSentThread,
   takeBackSentThread,
-  useDraftSendingStore,
 } from '@/components/layout/draft/draft-thread'
 import type { DraftSpec } from '@/components/layout/draft/draft-spec'
 

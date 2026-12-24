@@ -3,8 +3,11 @@ import { draftModeOf, type DraftTarget } from '@/entries/document/draft-target'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import type { NavigateFn } from './navigate-fn'
-import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
-import { newDraftChatId, placedDraftChatId } from '@/features/agent/lib/chat/draft-chat'
+import {
+  newDraftChatId,
+  placedDraftChatId,
+  useDraftSendingStore,
+} from '@/features/agent/lib/chat/draft-chat'
 import { releaseAutoOpen } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { createSurfaceFor } from '@/features/agent/api/provider/agent-providers-api'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
