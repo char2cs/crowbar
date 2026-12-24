@@ -119,6 +119,7 @@ impl ViewLifecycle for AppkitPlatform {
         let web_view = common_attributes(builder, &id_text, &config)
             .with_bounds(to_rect(inside(Placement::whole(config.bounds))))
             .build_as_child(&clip)?;
+        clip.report_keys();
         let refusal = refusal_for(&config.kind, &web_view)?;
         let page = Page::new(web_view, clip, refusal);
         page.hold(config.visibility);
