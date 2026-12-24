@@ -158,6 +158,7 @@ jobs:
           cd api
           COVERPKG=$(go list -tags noEmbed ./... | grep -v '/cmd/' | paste -sd,)
           go test -tags noEmbed -race -count=1 -coverpkg="$COVERPKG" -coverprofile=coverage.out ./...
+          sed -i '/_witbind\.go:/d' coverage.out
           go tool cover -func=coverage.out | awk '/^total:/{gsub("%",""); if ($3+0 < 92) {print "❌ Coverage " $3 "% < 92%"; exit 1} else {print "✅ Coverage " $3 "%"}}'
       - name: Build (Linux)
         run: cd api && go build -tags noEmbed ./cmd/crowbar

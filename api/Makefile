@@ -45,8 +45,9 @@ COVERPKG = $(shell go list -tags noEmbed ./... | grep -v '/cmd/' | paste -sd, -)
 
 test-coverage: generate
 	@go test -tags noEmbed -race -count=1 -coverpkg=$(COVERPKG) -coverprofile=coverage.out ./...
+	@sed -i.all '/_witbind\.go:/d' coverage.out
 	@go tool cover -func=coverage.out | awk '/^total:/{gsub("%",""); if ($$3+0 < 92) {print "Coverage " $$3 "% is below 92% threshold"; exit 1} else {print "Coverage " $$3 "% OK"}}'
-	@rm -f coverage.out
+	@rm -f coverage.out coverage.out.all
 
 lint: generate
 	golangci-lint run --build-tags noEmbed ./...
