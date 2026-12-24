@@ -1,5 +1,5 @@
-WORKING full rehearsal on 3a43f7e47d: flows green, coverage restarted ~21:39, total expected ~22:00
-2026-12-24T21:37:26Z
+WORKING full rehearsal on 3a43f7e47d: flows green, coverage running (715 packages ok, 0 failed so far)
+2026-12-24T21:56:54Z
 
 
 | stage | check | commit | passed | failed | skipped | duration |
