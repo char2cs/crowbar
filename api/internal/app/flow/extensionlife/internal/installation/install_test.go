@@ -19,7 +19,6 @@ import (
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainsetting "github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
@@ -50,6 +49,18 @@ type fakePackages struct {
 	journal *journal
 	record  *registry.Record
 	fail    error
+	never   bool
+	unread  error
+}
+
+func (f *fakePackages) NeverHeldSecrets(
+	context.Context,
+	extension.ID,
+) (
+	bool,
+	error,
+) {
+	return f.never, f.unread
 }
 
 func (f *fakePackages) Install(
@@ -282,11 +293,33 @@ func TestUninstallRemovesAnExtensionWhoseSecretsCannotBeErased(
 	setup := newRig()
 	setup.secrets.fail = notice.SecretsRemain{Extension: extensionID, Entry: "entry.flow"}
 
-	err := setup.life().Uninstall(context.Background(), extensionID)
+	require.NoError(t, setup.life().Uninstall(context.Background(), extensionID))
 
-	require.ErrorAs(t, err, &notice.SecretsRemain{})
-	assert.Equal(t, problem.Of(setup.secrets.fail).Message, problem.Of(err).Message)
 	assert.Equal(t, "remove flow", setup.journal.steps[len(setup.journal.steps)-1])
+}
+
+func TestUninstallLeavesTheKeyringAloneForAnExtensionThatNeverAskedForSecrets(
+	t *testing.T,
+) {
+	t.Parallel()
+	setup := newRig()
+	setup.packages.never = true
+
+	require.NoError(t, setup.life().Uninstall(context.Background(), extensionID))
+
+	assert.NotContains(t, setup.journal.steps, "secrets flow")
+}
+
+func TestUninstallKeepsTheRecordWhenTheSecretGrantCannotBeRead(
+	t *testing.T,
+) {
+	t.Parallel()
+	setup := newRig()
+	setup.packages.unread = errBoom
+
+	require.ErrorIs(t, setup.life().Uninstall(context.Background(), extensionID), errBoom)
+
+	assert.NotContains(t, setup.journal.steps, "remove flow")
 }
 
 func TestUninstallRefusedTouchesNothingElse(t *testing.T) {

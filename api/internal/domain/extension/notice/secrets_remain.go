@@ -2,7 +2,6 @@ package notice
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 type SecretsRemain struct {
@@ -11,13 +10,6 @@ type SecretsRemain struct {
 }
 
 func (s SecretsRemain) Error() string {
-	return s.Unwrap().Error()
-}
-
-func (s SecretsRemain) Unwrap() error {
-	return problem.New(
-		problem.Locked,
-		s.Extension.String()+" was removed, but its saved passwords and keys could not be erased: "+
-			"the system keyring could not be opened. Unlock it and delete the entries starting "+s.Entry,
-	)
+	return s.Extension.String() + " was removed. Passwords or keys it saved may still be in the system keyring, " +
+		"because it could not be opened. Unlock it and delete the entries starting " + s.Entry
 }

@@ -251,6 +251,20 @@ func (a *approvalBook) Check(
 	return nil
 }
 
+func (a *approvalBook) NeverAskedSecrets(
+	ctx context.Context,
+	owner extension.ID,
+) (
+	never bool,
+	err error,
+) {
+	book, err := a.books.FindByKey(ctx, owner)
+	if err != nil {
+		return false, fmt.Errorf("grant: secrets of %s: %w", owner, err)
+	}
+	return book != nil && book.NeverSecrets, nil
+}
+
 func (a *approvalBook) Hosts(
 	ctx context.Context,
 	owner extension.ID,

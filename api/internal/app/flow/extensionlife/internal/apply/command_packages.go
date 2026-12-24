@@ -21,6 +21,13 @@ type CommandPackages interface {
 		id extension.ID,
 		decision registry.Decision,
 	) error
+	NeverHeldSecrets(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		bool,
+		error,
+	)
 	BeginRemoval(
 		ctx context.Context,
 		id extension.ID,

@@ -767,6 +767,53 @@ func TestAcceptDropsRemovedGrants(t *testing.T) {
 	require.Equal(t, map[grant.Capability]grant.State{grant.MCP: grant.NeedsApproval}, states(t, grants))
 }
 
+func TestNeverAskedSecretsOutlivesEveryVersionThatAsked(
+	t *testing.T,
+) {
+	ctx := context.Background()
+	plain := gitAsk()
+	plain.Capabilities = []grant.Capability{grant.MCP}
+	secretive := gitAsk()
+	secretive.Capabilities = []grant.Capability{grant.Secret}
+	tests := []struct {
+		name string
+		asks []grant.Ask
+		want bool
+	}{
+		{"never asked", []grant.Ask{plain, plain}, true},
+		{"the first version asked", []grant.Ask{secretive, plain}, false},
+		{"a later version asked", []grant.Ask{plain, secretive, plain}, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			grants, _ := newGrants()
+			require.NoError(t, grants.Register(ctx, gitID, tc.asks[0]))
+			for _, next := range tc.asks[1:] {
+				require.NoError(t, grants.Accept(ctx, gitID, next, grant.Decision{}))
+			}
+
+			never, err := grants.NeverAskedSecrets(ctx, gitID)
+
+			require.NoError(t, err)
+			require.Equal(t, tc.want, never)
+		})
+	}
+}
+
+func TestNeverAskedSecretsIsNotClaimedWithoutARecord(
+	t *testing.T,
+) {
+	grants, stored := newGrants()
+	never, err := grants.NeverAskedSecrets(context.Background(), gitID)
+	require.NoError(t, err)
+	require.False(t, never)
+
+	stored.items[gitID] = grant.Book{Extension: gitID}
+	never, err = grants.NeverAskedSecrets(context.Background(), gitID)
+	require.NoError(t, err)
+	require.False(t, never)
+}
+
 func TestAcceptUnknownExtension(t *testing.T) {
 	grants, _ := newGrants()
 

@@ -17,6 +17,13 @@ type Package interface {
 		result extension.InstallResult,
 		err error,
 	)
+	NeverHeldSecrets(
+		ctx context.Context,
+		id extension.ID,
+	) (
+		never bool,
+		err error,
+	)
 	BeginRemoval(
 		ctx context.Context,
 		id extension.ID,

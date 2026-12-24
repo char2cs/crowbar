@@ -7,7 +7,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/extensionlife/internal/entry"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
-	"github.com/char2cs/crowbar/api/internal/domain/extension/notice"
 )
 
 const settleFailure = "extensionlife: queued %s: %w"
@@ -65,11 +64,7 @@ func (q *queue) settleUninstall(
 	if !honoured {
 		return q.settler.Discard(item.Path)
 	}
-	err = q.installer.Uninstall(ctx, item.ID)
-	if errors.As(err, &notice.SecretsRemain{}) {
-		return errors.Join(fmt.Errorf(settleFailure, item.Path, err), q.settler.Discard(item.Path))
-	}
-	if err != nil {
+	if err = q.installer.Uninstall(ctx, item.ID); err != nil {
 		return q.keepOrQuarantine(ctx, item, err)
 	}
 	return q.settler.Discard(item.Path)
