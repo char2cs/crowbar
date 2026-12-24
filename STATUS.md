@@ -1,2 +1,2 @@
-WORKING setup: toolchain and base checks
-2026-12-24T14:55:44Z
+WORKING fault 2: images on the review page
+2026-12-24T14:58:00Z
