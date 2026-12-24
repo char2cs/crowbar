@@ -1,9 +1,9 @@
-QUESTION 8: may the document write name the version it was based on, so the daemon refuses a stale autosave (design below)? Other faults go on.
-2026-12-24 20:03 UTC
+WORKING faults 3, 4, 5, 6, 9; QUESTION 8 open (below)
+2026-12-24 20:05 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
-| 1 theme picker cut off | | | | | open |
+| 1 theme picker cut off | the popover card was held to the window's height but its content neither shrank nor scrolled | 89dcd0ce7 | theme_popover/hosting.rs a_short_window_scrolls_to_every_part_of_the_editor | 900x420: wheel reaches the controls row | done |
 | 2 narrow window with sidebar | below 640 pt the sidebar is a drawer over the content; sidebar geometry and panel rules are the same as origin/develop | none | - | - | report only |
 | 3 tab of a gone folder | | | | | open |
 | 4 Move to list | | | | | open |
