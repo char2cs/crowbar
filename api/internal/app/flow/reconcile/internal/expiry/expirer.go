@@ -2,9 +2,9 @@ package expiry
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/scope"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/tracking/port"
@@ -13,14 +13,17 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type expirer struct {
 	operations Operations
 	folders    Folders
 	threads    Threads
+	spaces     Spaces
 	failer     interface {
 		Fail(
 			ctx context.Context,
@@ -37,6 +40,7 @@ func New(
 	operations Operations,
 	folders Folders,
 	threads Threads,
+	spaces Spaces,
 	failer interface {
 		Fail(
 			ctx context.Context,
@@ -48,7 +52,7 @@ func New(
 		)
 	},
 ) port.LapseExpiry {
-	return &expirer{operations: operations, folders: folders, threads: threads, failer: failer}
+	return &expirer{operations: operations, folders: folders, threads: threads, spaces: spaces, failer: failer}
 }
 
 func (e *expirer) Get(
@@ -65,42 +69,111 @@ func (e *expirer) Expire(
 	ctx context.Context,
 	fact event.Fact,
 ) error {
-	var payload Payload
-	if err := json.Unmarshal(fact.Payload, &payload); err != nil {
-		return fmt.Errorf("reconcile: lapse %s: payload: %w", fact.Target, err)
-	}
 	op, err := e.operations.Get(ctx, fact.Target)
 	if err != nil {
-		return fmt.Errorf("reconcile: lapse %s: read operation: %w", fact.Target, err)
+		return fmt.Errorf("reconcile: stopped %s: read operation: %w", fact.Target, err)
 	}
-	if op == nil || op.State != domainoperation.Lapsed {
+	if op == nil || !stopped(*op) {
 		return nil
 	}
-	return errors.Join(
-		e.failFolder(ctx, *op, payload.Reason),
-		e.failThread(ctx, *op, payload.Reason),
-	)
+	return e.settle(ctx, *op)
 }
 
-func (e *expirer) failFolder(
+func (e *expirer) Sweep(
 	ctx context.Context,
-	op domainoperation.Operation,
-	reason string,
 ) error {
-	if op.Space == "" {
-		return nil
-	}
-	snapshot, err := e.folders.Tree(ctx, op.Space)
+	spaces, err := e.spaces.List(ctx)
 	if err != nil {
-		return fmt.Errorf("reconcile: lapse %s: read tree: %w", op.ID, err)
+		return fmt.Errorf("reconcile: stopped: list spaces: %w", err)
+	}
+	var failures []error
+	for _, held := range spaces {
+		failures = append(failures, e.sweepSpace(ctx, held.ID))
+	}
+	return errors.Join(failures...)
+}
+
+func (e *expirer) sweepSpace(
+	ctx context.Context,
+	space string,
+) error {
+	snapshot, err := e.folders.Tree(ctx, space)
+	if err != nil {
+		return fmt.Errorf("reconcile: stopped: read tree of %s: %w", space, err)
 	}
 	var failures []error
 	for _, held := range snapshot.Tree.Folders() {
-		if !busyOn(held, op.ID) {
-			continue
+		if held.State.Kind == domainfolder.StateBusy {
+			failures = append(failures, e.settleFailed(ctx, held.State.Operation))
 		}
+	}
+	return errors.Join(failures...)
+}
+
+func (e *expirer) settleFailed(
+	ctx context.Context,
+	id string,
+) error {
+	op, err := e.operations.Get(ctx, id)
+	if err != nil {
+		return fmt.Errorf("reconcile: stopped %s: read operation: %w", id, err)
+	}
+	if op == nil || op.State != domainoperation.Failed {
+		return nil
+	}
+	return e.settle(ctx, *op)
+}
+
+func (e *expirer) settle(
+	ctx context.Context,
+	op domainoperation.Operation,
+) error {
+	layout, busy, err := e.busyOf(ctx, op)
+	if err != nil {
+		return err
+	}
+	reason := op.Error.Message
+	if op.State == domainoperation.Lapsed || waits(layout, op.Thread, busy) {
+		if err := e.failThread(ctx, op, reason); err != nil {
+			return err
+		}
+	}
+	return e.failFolders(ctx, op, busy, reason)
+}
+
+func (e *expirer) busyOf(
+	ctx context.Context,
+	op domainoperation.Operation,
+) (
+	layout tree.Tree,
+	busy []domainfolder.Folder,
+	err error,
+) {
+	if op.Space == "" {
+		return tree.Tree{}, nil, nil
+	}
+	snapshot, err := e.folders.Tree(ctx, op.Space)
+	if err != nil {
+		return tree.Tree{}, nil, fmt.Errorf("reconcile: stopped %s: read tree: %w", op.ID, err)
+	}
+	for _, held := range snapshot.Tree.Folders() {
+		if busyOn(held, op.ID) {
+			busy = append(busy, held)
+		}
+	}
+	return snapshot.Tree, busy, nil
+}
+
+func (e *expirer) failFolders(
+	ctx context.Context,
+	op domainoperation.Operation,
+	busy []domainfolder.Folder,
+	reason string,
+) error {
+	var failures []error
+	for _, held := range busy {
 		if _, err := e.folders.Upsert(ctx, failedUpsert(held, reason)); err != nil {
-			failures = append(failures, fmt.Errorf("reconcile: lapse %s: fail folder %s: %w", op.ID, held.ID, err))
+			failures = append(failures, fmt.Errorf("reconcile: stopped %s: fail folder %s: %w", op.ID, held.ID, err))
 		}
 	}
 	return errors.Join(failures...)
@@ -119,15 +192,32 @@ func (e *expirer) failThread(
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("reconcile: lapse %s: read thread %s: %w", op.ID, op.Thread, err)
+		return fmt.Errorf("reconcile: stopped %s: read thread %s: %w", op.ID, op.Thread, err)
 	}
 	if held.State != scope.PendingState {
 		return nil
 	}
 	if _, err := e.failer.Fail(ctx, op.Thread.String(), reason); err != nil {
-		return fmt.Errorf("reconcile: lapse %s: fail thread %s: %w", op.ID, op.Thread, err)
+		return fmt.Errorf("reconcile: stopped %s: fail thread %s: %w", op.ID, op.Thread, err)
 	}
 	return nil
+}
+
+func stopped(
+	op domainoperation.Operation,
+) bool {
+	return op.State == domainoperation.Lapsed || op.State == domainoperation.Failed
+}
+
+func waits(
+	layout tree.Tree,
+	subject thread.ID,
+	busy []domainfolder.Folder,
+) bool {
+	at, placed := layout.Placement(subject)
+	return slices.ContainsFunc(busy, func(held domainfolder.Folder) bool {
+		return held.ForThread() == subject || (placed && at.Folder == held.ID)
+	})
 }
 
 func busyOn(
