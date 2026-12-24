@@ -1,58 +1,39 @@
 use gpui::{
     AnyElement, Context, Div, ElementId, InteractiveElement, IntoElement, MouseButton,
-    ParentElement, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
+    ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::Project;
 use ui::{ClickTarget as _, HoverFill, Palette, Surface, Theme, Tooltip, radius};
 
-use super::{GAP, PADDING};
 use crate::column::mark::{SPACE_TILE, mark_view};
 use crate::sidebar::Sidebar;
 
 const SIZE: f32 = 26.0;
 const MARGIN: f32 = 6.0;
 const IDLE_ALPHA: f32 = 0.8;
-const BUTTON_FLOOR: f32 = 2.0 * 8.0 + SPACE_TILE;
-
-pub(super) fn capacity(
-    width: f32,
-    lead: f32,
-) -> usize {
-    let spent = lead + PADDING + 2.0 * (GAP + MARGIN) + BUTTON_FLOOR;
-    tiles_in(width - spent)
-}
-
-fn tiles_in(room: f32) -> usize {
-    std::iter::successors(Some(room), |left| Some(left - SIZE))
-        .take_while(|left| *left >= SIZE)
-        .count()
-}
 
 impl Sidebar {
     pub(super) fn space_marks(
         &self,
         spaces: &[Project],
-        capacity: usize,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
-    ) -> Div {
+    ) -> Stateful<Div> {
         let palette = &Theme::of(window, cx).palette(Surface::Chrome);
         let active = self.data.active_project();
         let marks: Vec<AnyElement> = spaces
             .iter()
             .filter(|project| Some(&project.id) != active.as_ref())
-            .take(capacity)
             .map(|project| Self::space_mark(project, palette, (window, cx)))
             .collect();
         div()
+            .id("space-marks")
             .debug_selector(|| "space-marks".into())
             .flex()
-            .flex_wrap()
             .min_w_0()
             .h(px(SIZE))
             .mx(px(MARGIN))
-            .overflow_hidden()
+            .overflow_x_scroll()
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(div().flex_none().w_0().h(px(SIZE)))
             .children(marks)
     }
 
@@ -101,33 +82,21 @@ fn mark_frame(
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Bounds, Entity, Pixels, VisualTestContext};
+    use gpui::{Bounds, Entity, Pixels, ScrollDelta, ScrollEvent, VisualTestContext, point};
     use sidebar::DockSide;
     use ui::Motion;
 
-    use super::tiles_in;
     use crate::sidebar::Sidebar;
     use crate::test_support::prelude::*;
     use crate::test_support::{Recorder, press};
 
     const NARROWEST: u16 = 250;
-    const WIDER: u16 = 420;
     const WIDEST: u16 = 640;
     const EDGE: f32 = 8.0;
+    const SNAP: f32 = 0.5;
     const NAMED: &str = "crowbar-site";
     const LONG: &str = "an-extraordinarily-long-space-name";
     const LENT: [&str; 5] = ["one", "two", "three", "four", "five"];
-    const MARKS: [&str; 8] = [
-        "space-quick-inv",
-        "space-quick-website",
-        "space-quick-api",
-        "space-quick-one",
-        "space-quick-two",
-        "space-quick-three",
-        "space-quick-four",
-        "space-quick-five",
-    ];
-
     fn bounds(
         cx: &mut VisualTestContext,
         selector: &'static str,
@@ -162,111 +131,45 @@ mod tests {
         cx.run_until_parked();
     }
 
-    fn on_first_row(
-        cx: &mut VisualTestContext,
-        name: &'static str,
-        room: Bounds<Pixels>,
-    ) -> bool {
-        cx.debug_bounds(name)
-            .is_some_and(|mark| mark.top() < room.bottom())
+    fn scroll_to_end(cx: &mut VisualTestContext) {
+        let at = bounds(cx, "space-marks").center();
+        cx.simulate_event(ScrollEvent {
+            position: at,
+            delta: ScrollDelta::Pixels(point(px(0.0), px(-5000.0))),
+            ..ScrollEvent::default()
+        });
+        cx.run_until_parked();
     }
 
-    fn whole_marks(cx: &mut VisualTestContext) -> usize {
+    #[gpui::test]
+    fn spaces_that_do_not_fit_are_reached_by_scrolling_the_marks(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        crowded(&recorder, &sidebar, cx, NAMED);
+        widen(&sidebar, cx, NARROWEST);
         let room = bounds(cx, "space-marks");
-        let mut shown = 0;
-        for mark in MARKS
-            .into_iter()
-            .filter_map(|selector| cx.debug_bounds(selector))
-        {
-            shown += usize::from(shows_whole(mark, room));
-        }
-        shown
-    }
-
-    fn shows_whole(
-        mark: Bounds<Pixels>,
-        room: Bounds<Pixels>,
-    ) -> bool {
-        assert_eq!(mark.size, gpui::size(px(26.0), px(26.0)));
-        if mark.top() >= room.bottom() {
-            return false;
-        }
-        let whole = mark.left() >= room.left() && mark.right() <= room.right();
-        assert!(whole, "a mark is cut: {mark:?} in {room:?}");
-        true
-    }
-
-    fn sweep(
-        sidebar: &Entity<Sidebar>,
-        cx: &mut VisualTestContext,
-    ) {
-        for width in NARROWEST..=WIDER {
-            widen(sidebar, cx, width);
-            let room = bounds(cx, "space-marks");
-            let fits = tiles_in(f32::from(room.size.width));
-            assert_eq!(whole_marks(cx), fits.min(MARKS.len()), "{width}");
-        }
-    }
-
-    const BULK: usize = 500;
-
-    fn bulk_names() -> Vec<&'static str> {
-        (0..BULK)
-            .map(|at| &*Box::leak(format!("space-quick-bulk-{at}").into_boxed_str()))
-            .collect()
+        let last = "space-quick-five";
+        assert!(bounds(cx, last).left() >= room.right(), "out of view");
+        scroll_to_end(cx);
+        let shown = bounds(cx, last);
+        assert!(
+            shown.right() <= room.right() + px(SNAP),
+            "{shown:?} {room:?}"
+        );
+        assert!(shown.left() >= room.left(), "{shown:?} {room:?}");
     }
 
     #[gpui::test]
-    fn a_crowded_header_builds_only_the_marks_that_fit_one_row(cx: &mut TestAppContext) {
-        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
-        for at in 0..BULK {
-            recorder.lend("local", &format!("bulk-{at}"));
-        }
-        for width in [NARROWEST, 294, WIDEST] {
-            widen(&sidebar, cx, width);
-            let room = bounds(cx, "space-marks");
-            let built = bulk_names()
-                .into_iter()
-                .filter(|name| cx.debug_bounds(name).is_some())
-                .count();
-            let row = tiles_in(f32::from(room.size.width));
-            let shown = MARKS[..3]
-                .iter()
-                .chain(&bulk_names())
-                .filter(|name| on_first_row(cx, name, room))
-                .count();
-            assert_eq!(shown, row, "{width}: marks in the one visible row");
-            let ceiling = tiles_in(f32::from(width));
-            assert!(built <= ceiling, "{width}: {built} built, {row} fit");
-        }
-    }
-
-    #[gpui::test]
-    fn only_whole_marks_show_when_the_header_runs_out_of_room(cx: &mut TestAppContext) {
-        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
-        crowded(&recorder, &sidebar, cx, LONG);
-        for side in [DockSide::Left, DockSide::Right] {
-            sidebar.update(cx, |this, cx| this.dock_to(side, cx));
-            sweep(&sidebar, cx);
-        }
-    }
-
-    #[gpui::test]
-    fn the_current_name_stays_whole_and_the_other_marks_give_way(cx: &mut TestAppContext) {
+    fn the_current_name_stays_whole_and_the_marks_give_way(cx: &mut TestAppContext) {
         for side in [DockSide::Left, DockSide::Right] {
             let (recorder, sidebar, cx) = open(&mut *cx, DemoShell::rich());
             crowded(&recorder, &sidebar, cx, NAMED);
             sidebar.update(cx, |this, cx| this.dock_to(side, cx));
             widen(&sidebar, cx, WIDEST);
             let natural = bounds(cx, "space-button").size.width;
-            assert_eq!(whole_marks(cx), MARKS.len(), "{side:?}");
             widen(&sidebar, cx, NARROWEST);
             assert_eq!(bounds(cx, "space-button").size.width, natural, "{side:?}");
-            let closed = whole_marks(cx);
-            assert!(closed < MARKS.len(), "{side:?}: {closed}");
             press(cx, "space-button");
             assert_eq!(bounds(cx, "space-button").size.width, natural, "{side:?}");
-            assert!(whole_marks(cx) >= closed, "{side:?}");
         }
     }
 

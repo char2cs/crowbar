@@ -7,7 +7,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window,
     WindowControlArea, div, px,
 };
-use sidebar::{DockSide, ProjectId, Visibility};
+use sidebar::{DockSide, Visibility};
 
 use crate::column::overview::Shares;
 use crate::sidebar::Sidebar;
@@ -40,17 +40,11 @@ impl Sidebar {
             return strip.into_any_element();
         }
         let shown = self.shown_spaces(cx);
-        let named: Vec<ProjectId> = shown.iter().map(|(id, _)| id.clone()).collect();
-        let marks = space_marks::capacity(
-            self.live_width(Self::container_width(window))
-                .max(self.panel.preferred()),
-            leading_padding(side, self.corner_taken()),
-        );
-        let spaces = self.data.projects_among(marks + 1, &named);
+        let spaces = self.data.projects();
         strip
             .child(self.space_button(&spaces, shown, (window, cx)))
             .child(div().flex_1())
-            .child(self.space_marks(&spaces, marks, (window, cx)))
+            .child(self.space_marks(&spaces, (window, cx)))
             .into_any_element()
     }
 

@@ -10,7 +10,7 @@ pub(crate) use project::selection::{
 };
 
 pub(crate) use panels::{panel_context, panels};
-pub(crate) use project::listing::{host_of_slot, projects, projects_among, projects_on};
+pub(crate) use project::listing::{host_of_slot, projects, projects_on};
 
 use sidebar::{
     DropMode, DropModes, FileRow, Focus, MoveTarget, Notice, ProjectId, ProjectTree, Reach,
