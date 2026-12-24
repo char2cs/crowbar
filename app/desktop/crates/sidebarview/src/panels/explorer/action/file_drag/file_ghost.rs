@@ -8,7 +8,7 @@ use gpui::{
 use ui::{Surface, Theme, radius};
 
 use crate::panels::chats::{GhostBuild, RowGhost};
-use crate::sidebar::{SPACE_LG, SPACE_SM, TEXT_SMALL};
+use crate::sidebar::{SCALED_SMALL, SPACE_LG, SPACE_SM};
 
 const BESIDE_POINTER: Point<Pixels> = point(px(10.0), px(-10.0));
 const OPACITY: f32 = 0.95;
@@ -40,9 +40,12 @@ fn card_width(
         underline: None,
         strikethrough: None,
     };
-    let shaped = window
-        .text_system()
-        .shape_line(name.clone(), TEXT_SMALL, &[run], None);
+    let shaped = window.text_system().shape_line(
+        name.clone(),
+        SCALED_SMALL.to_pixels(window.rem_size()),
+        &[run],
+        None,
+    );
     shaped.width + (SPACE_LG + stroke::HAIRLINE) * 2.0
 }
 
@@ -74,7 +77,7 @@ fn card(
         .rounded(radius::SM)
         .shadow(vec![shadow])
         .font_family(theme.ui_family())
-        .text_size(TEXT_SMALL)
+        .text_size(SCALED_SMALL)
         .text_color(palette.control_foreground())
         .debug_selector(|| "file-ghost".into())
         .child(name)
