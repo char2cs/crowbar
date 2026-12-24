@@ -1,5 +1,6 @@
-FINISHED b2ffaed1ab (not green: UF-EXT-05 open, one failure seen in UF-TRE-15, three greens in a row not reached)
+FINISHED b2ffaed1ab
 2026-12-24T20:13:09Z
+Not green: UF-EXT-05 is open (closed keyring), UF-TRE-15 failed once, three greens in a row were not reached. Machine and build are kept.
 
 Full flows-app, 98 cases, nothing else running:
 - b8371cf3d, keyring closed: 95/98, only UF-EXT-05
