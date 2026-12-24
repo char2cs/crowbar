@@ -1,5 +1,5 @@
-WORKING a (clean tab follows a rename); then b. Workspace clippy on claude/ext-join did fail on Linux (8 errors), fixed in a5181deff
-2026-12-24T20:59Z
+WORKING b (second message behind the discard question); a is done in d4b7710ab, rule fixes up to c44498c5b. Clippy on claude/ext-join failed on Linux too (8 errors), fixed in a5181deff (your 36e4649f22 may overlap)
+2026-12-24T21:00Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
