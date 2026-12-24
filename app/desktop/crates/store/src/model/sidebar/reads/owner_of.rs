@@ -39,10 +39,27 @@ fn in_slot(
     Some(OwnerOf::new(&thread.space_id, &owned.id))
 }
 
+pub(crate) fn outside_gone_folder(
+    state: &State,
+    draft: &DraftThread,
+) -> Option<DraftThread> {
+    let slot = crate::model::sidebar::reads::project::selection::host_of(state, &draft.space)?;
+    let listed = slot.store.tree_landed(&draft.space);
+    let shown = state.intents.view(slot);
+    let held = shown.folders.get(&draft.folder).is_some();
+    let gone = listed && !held && !draft.folder.is_empty();
+    gone.then(|| DraftThread {
+        folder: String::new(),
+        parent: String::new(),
+        ..draft.clone()
+    })
+}
+
 pub(crate) fn settled(
     state: &State,
     draft: DraftThread,
 ) -> DraftThread {
+    let draft = outside_gone_folder(state, &draft).unwrap_or(draft);
     let Some(slot) = crate::model::sidebar::reads::project::selection::host_of(state, &draft.space)
     else {
         return draft;
@@ -107,8 +124,11 @@ pub(crate) fn lacks_checkout(
 mod tests {
     use serde_json::json;
 
+    use daemonapi::Frame;
+
     use super::*;
     use crate::footer::Mode;
+    use crate::model::live::Intent;
     use crate::test_support::state;
 
     fn folders(state: &mut State) {
@@ -136,6 +156,13 @@ mod tests {
             store
                 .threads
                 .put(chat, 1, serde_json::from_value(row).unwrap());
+        }
+    }
+
+    fn tree_synced(scope: &str) -> Frame {
+        Frame::Synced {
+            scope: scope.into(),
+            unread: Vec::new(),
         }
     }
 
@@ -184,6 +211,25 @@ mod tests {
             let is_off = |owner: &str| owner == off;
             assert_eq!(owner_is_off(slot, &is_off, folder), expected, "{name}");
         }
+    }
+
+    #[test]
+    fn a_draft_in_a_folder_still_being_made_stays_there() {
+        let (mut state, _) = state();
+        state.apply("local", tree_synced("space:p"));
+        assert!(
+            outside_gone_folder(&state, &draft_at("n")).is_some(),
+            "gone"
+        );
+        let made = Intent::FolderMade {
+            space: "p".into(),
+            folder: "n".into(),
+            parent: String::new(),
+            name: "New".into(),
+        };
+        let store = state.hosts[0].store.clone();
+        state.intents.hold(("local", made), &store);
+        assert_eq!(outside_gone_folder(&state, &draft_at("n")), None);
     }
 
     #[test]

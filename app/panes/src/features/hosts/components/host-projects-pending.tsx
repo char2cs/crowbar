@@ -49,7 +49,7 @@ function HostLine({ hostId }: { hostId: string }) {
     <li className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
       <HostStatusIcon hostId={hostId} state={state} />
       <span className="min-w-0 flex-1 truncate text-left">{name}</span>
-      <span className="text-[12px] text-muted-foreground">
+      <span className="text-[length:calc(12px*var(--app-ui-scale))] text-muted-foreground">
         {listed ? 'No projects' : hostDotLabel(state)}
       </span>
     </li>

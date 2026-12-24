@@ -19,7 +19,7 @@ pub use linux::{
 pub use macos::{
     AppkitParent, ClipShape, ContextMenu, DropPoints, FloatPlacer, Frost, HistoryRefusal, MenuRow,
     OnPress, PageClip, PagePixels, PictureTaken, ProcessExit, ScrollMonitor, alignment_tick,
-    draw_continuous_corners, follow_motion, frost_window, on_main_thread, on_next_turn,
+    draw_continuous_corners, follow_motion, frost_window, on_main_thread, on_next_turn, open_panel,
     picture_in_picture,
 };
 #[cfg(all(target_os = "macos", feature = "appkit-probe"))]

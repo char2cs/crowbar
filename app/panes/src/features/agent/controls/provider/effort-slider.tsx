@@ -102,7 +102,7 @@ function EffortLevelButton({
       type="button"
       onClick={() => onPick(level)}
       className={cn(
-        'rounded px-1 py-0.5 text-[10px] hover:bg-muted hover:text-foreground',
+        'rounded px-1 py-0.5 text-[length:calc(10px*var(--app-ui-scale))] hover:bg-muted hover:text-foreground',
         current ? 'font-bold text-foreground' : 'text-muted-foreground',
       )}
     >

@@ -7,9 +7,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/audit"
+	"github.com/char2cs/crowbar/extensions/git/internal/merge/dep"
 	"github.com/char2cs/crowbar/extensions/git/internal/merge/internal/runner"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 	"github.com/char2cs/crowbar/extensions/git/tests/mergedisk"
@@ -170,16 +172,62 @@ func TestWorkAtRiskOfAFolderNeverMadeCountsNoCheckout(t *testing.T) {
 	}
 }
 
-func TestWorkAtRiskOfFilesGitNoLongerTracksDoesNotBlockRemoval(t *testing.T) {
+type diskStat struct{}
+
+func (diskStat) Stat(path string) (
+	entry port.Entry,
+	err error,
+) {
+	_, err = os.Stat(path)
+	return port.Entry{}, err
+}
+
+type rewordedGit struct {
+	git   dep.Git
+	words string
+}
+
+func (g rewordedGit) Run(
+	dir string,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	result, err = g.git.Run(dir, args...)
+	if result.ExitCode != 0 {
+		result.Stderr = g.words
+	}
+	return result, err
+}
+
+type wordingCase struct {
+	name  string
+	words string
+}
+
+func (tc wordingCase) run(t *testing.T) {
 	f := mergedisk.NewFixture(t, fake.NewRepo(t))
 	dirtyChild(f)
 	admin := strings.TrimSpace(strings.TrimPrefix(readText(t, filepath.Join(f.Child(), ".git")), "gitdir:"))
 	if err := os.RemoveAll(admin); err != nil {
 		t.Fatal(err)
 	}
-	risk, err := f.Service().WorkAtRisk(audit.RiskRequest{Repo: f.Parent(), Worktree: f.Child()})
+	auditor := audit.New(runner.New(rewordedGit{git: f.Git(), words: tc.words}, diskStat{}))
+	risk, err := auditor.WorkAtRisk(audit.RiskRequest{Repo: f.Parent(), Worktree: f.Child()})
 	if err != nil || risk != (audit.Risk{}) {
 		t.Fatalf("risk = %+v, err = %v", risk, err)
+	}
+}
+
+func TestWorkAtRiskOfFilesGitNoLongerTracksDoesNotBlockRemoval(t *testing.T) {
+	cases := []wordingCase{
+		{name: "older git", words: "fatal: not a git repository: /gone"},
+		{name: "newer git", words: "fatal: gitfile does not point to a valid repository: /wt/.git"},
+		{name: "translated", words: "Schwerwiegend: Kein Git-Repository"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
 	}
 }
 

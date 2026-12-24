@@ -56,7 +56,9 @@ export function ActiveSessionsSettings() {
   return (
     <div className="space-y-4">
       <div className="mb-2 px-1 py-1.5">
-        <h3 className="font-heading text-[32px] text-foreground">Active sessions</h3>
+        <h3 className="font-heading text-[length:calc(32px*var(--app-ui-scale))] text-foreground">
+          Active sessions
+        </h3>
         <p className="ui-font ui-text-sm text-muted-foreground">
           Closing a chat only detaches from it; its agent keeps running. Kill one here to end it.
         </p>

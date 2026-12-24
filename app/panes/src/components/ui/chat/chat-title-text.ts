@@ -1,1 +1,2 @@
-export const CHAT_TITLE_TEXT = 'font-heading text-[17px] leading-5 font-normal tracking-normal'
+export const CHAT_TITLE_TEXT =
+  'font-heading text-[length:calc(17px*var(--app-ui-scale))] leading-[calc(20px*var(--app-ui-scale))] font-normal tracking-normal'

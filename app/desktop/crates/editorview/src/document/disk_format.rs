@@ -1,3 +1,5 @@
+use gpui_kit::base::input::Rope;
+
 const CRLF: &str = "\r\n";
 const LF: &str = "\n";
 const BYTE_ORDER_MARK: &str = "\u{feff}";
@@ -22,6 +24,15 @@ impl DiskFormat {
     ) -> String {
         let unmarked = text.strip_prefix(self.mark).unwrap_or(text);
         unmarked.replace(self.newline, LF)
+    }
+
+    pub(crate) fn writes_alike(
+        self,
+        held: &Rope,
+        other: &Rope,
+    ) -> bool {
+        let folded = self.newline == CRLF;
+        folded && self.restore(&held.to_string()) == self.restore(&other.to_string())
     }
 
     pub(crate) fn restore(

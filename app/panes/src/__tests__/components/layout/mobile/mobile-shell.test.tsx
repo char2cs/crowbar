@@ -1,11 +1,15 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMobileScreenStore } from '@/features/window/stores/viewport/mobile-screen-store'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import type { HostedSpace } from '@/core/entities/hosted-space'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
-import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import {
+  resetEntities,
+  seedHomeTree,
+  seedProjects,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { extensionStore } from '@/core/entities/extension/extension-store'
 import { holdRowRemoval } from '@/lib/store/local-operations'
@@ -134,6 +138,41 @@ describe('MobileShell', () => {
     render(<MobileShell />)
     expect(screen.getByRole('heading', { level: 1, name: 'Fix login' })).toBeInTheDocument()
     resetWindowPaneStoreForTests()
+  })
+
+  it('lists the Space’s chats in a plain browser, and opens the one chosen', () => {
+    resetWindowPaneStoreForTests()
+    seedHomeTree('p1', {
+      folders: [],
+      chats: [{ id: 'c-a', repoId: '', title: 'Alpha', order: 1, workspaceId: 'home-1' }],
+    })
+    render(<MobileShell />)
+    expect(screen.queryByRole('navigation', { name: 'Chats' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open chat list' }))
+    const list = screen.getByRole('navigation', { name: 'Chats' })
+    fireEvent.click(within(list).getByText('Alpha'))
+
+    expect(router.navigate).toHaveBeenCalledWith({
+      to: '/ide/$spaceId',
+      params: { spaceId: 'p1' },
+    })
+    expect(screen.queryByRole('navigation', { name: 'Chats' })).toBeNull()
+    resetWindowPaneStoreForTests()
+  })
+
+  it('closes the browser’s chat list without choosing', () => {
+    render(<MobileShell />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open chat list' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close chat list' }))
+    expect(screen.queryByRole('navigation', { name: 'Chats' })).toBeNull()
+  })
+
+  it('leaves the chat list to the native drawer when native chrome is drawn', () => {
+    chrome.native = true
+    useMobileScreenStore.setState({ chatListOpen: true })
+    render(<MobileShell />)
+    expect(screen.queryByRole('navigation', { name: 'Chats' })).toBeNull()
   })
 
   it('puts the chat list away once a chat is opened from it', () => {

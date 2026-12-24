@@ -21,7 +21,7 @@ export function DragGhostRows({ rows }: { rows: GhostRows }) {
     >
       <div ref={mount} className="absolute inset-0" />
       {rows.count > 1 && (
-        <span className="absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-medium text-primary-foreground tabular-nums shadow-sm">
+        <span className="absolute -right-1.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[length:calc(10px*var(--app-ui-scale))] font-medium text-primary-foreground tabular-nums shadow-sm">
           {rows.count}
         </span>
       )}

@@ -2,7 +2,7 @@ use objc2::MainThreadMarker;
 use objc2::rc::Retained;
 use objc2_app_kit::{
     NSAppearanceCustomization as _, NSApplication, NSEvent, NSEventMask, NSEventModifierFlags,
-    NSEventType, NSMenu, NSView, NSViewController, NSWindow,
+    NSEventType, NSFloatingWindowLevel, NSMenu, NSView, NSViewController, NSWindow,
 };
 use objc2_foundation::{NSDate, NSPoint, NSRect, NSSize, ns_string};
 use platform::{AppkitParent, ClipShape, ContextMenu, Frost, MenuRow, PageClip};
@@ -12,6 +12,7 @@ pub(crate) fn run() -> Result<(), String> {
     let main_thread =
         MainThreadMarker::new().ok_or("the AppKit cases must run on the main thread")?;
     crate::page_keys::a_focused_page_is_asked_before_the_view_holding_it(main_thread)?;
+    crate::page_keys::a_command_the_page_leaves_passes_the_view_holding_it(main_thread)?;
     crate::page_drags::a_hidden_page_takes_no_file_drag(main_thread)?;
     crate::page_drags::a_drop_is_read_at_its_point_on_the_page(main_thread)?;
     crate::page_moves::a_page_moves_its_window_from_the_press_that_hit_it_whatever_is_current_later(
@@ -23,6 +24,7 @@ pub(crate) fn run() -> Result<(), String> {
     crate::float_panel::a_pip_window_shows_on_every_space_after_the_app_is_left_and_so_do_its_floats(
         main_thread,
     )?;
+    a_chooser_opens_above_a_floating_window(main_thread)?;
     finds_a_nested_view_of_an_open_window_and_presents_it(main_thread)?;
     a_view_no_open_window_shows_is_not_found(main_thread)?;
     frosting_puts_one_blur_view_under_the_window_s_content(main_thread)?;
@@ -299,6 +301,24 @@ fn frosting_puts_one_blur_view_under_the_window_s_content(
             "expected one blur view below the drawn view, got {other:?}"
         )),
     }
+}
+
+#[expect(unsafe_code, reason = "cancel takes an untyped sender")]
+fn a_chooser_opens_above_a_floating_window(main_thread: MainThreadMarker) -> Result<(), String> {
+    let _app = NSApplication::sharedApplication(main_thread);
+    for (folders, several) in [(true, false), (false, true)] {
+        let panel = platform::open_panel((folders, several), Box::new(drop), main_thread);
+        let kinds = (panel.canChooseDirectories(), panel.canChooseFiles());
+        let above = panel.level() > NSFloatingWindowLevel;
+        let found = (kinds, panel.allowsMultipleSelection(), above);
+        // SAFETY: cancel reads no sender.
+        unsafe { panel.cancel(None) };
+        let want = ((folders, !folders), several, true);
+        (found == want)
+            .then_some(())
+            .ok_or_else(|| format!("the chooser opened as {found:?}, not {want:?}"))?;
+    }
+    Ok(())
 }
 
 fn finds_a_nested_view_of_an_open_window_and_presents_it(

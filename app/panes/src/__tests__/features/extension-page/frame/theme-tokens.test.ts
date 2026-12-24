@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 describe('readThemeTokens', () => {
-  it('sends the names the desktop sends, from the current theme', () => {
+  it('sends the names a page reads, from the current theme', () => {
     root.style.setProperty('--success', '#4e7a36')
     root.style.setProperty('--radius', '0.625rem')
     const tokens = readThemeTokens()
@@ -35,11 +35,18 @@ describe('readThemeTokens', () => {
         'accent',
         'editor-selection',
         'brand',
+        'app-ui-scale',
       ].sort(),
     )
     expect(tokens).toMatchObject({ 'theme-type': 'light', radius: '0.625rem', positive: '#4e7a36' })
     root.classList.add('dark')
     expect(readThemeTokens()['theme-type']).toBe('dark')
+  })
+
+  it('sends the UI font scale a page sizes its text by', () => {
+    expect(readThemeTokens()['app-ui-scale']).toBe('1')
+    root.style.setProperty('--app-ui-scale', '1.6')
+    expect(readThemeTokens()['app-ui-scale']).toBe('1.6')
   })
 
   it.each([
