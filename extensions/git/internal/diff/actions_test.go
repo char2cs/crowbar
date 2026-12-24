@@ -33,7 +33,10 @@ func (f fixedRefs) Base(invocation.Call) (
 	return f.ref, f.err
 }
 
-var encodedImage = "T0xE"
+func encodedImage() *string {
+	value := "T0xE"
+	return &value
+}
 
 type fixedSides struct {
 	texts  source.Texts
@@ -179,7 +182,7 @@ func TestDiffActionServesTheUIPayloads(t *testing.T) {
 		{
 			name: "images", action: diff.ActionDiff,
 			values: `{"workspace":"ws-1","view":"images","path":"a.png"}`,
-			sides:  &fixedSides{images: source.Images{Old: &encodedImage}},
+			sides:  &fixedSides{images: source.Images{Old: encodedImage()}},
 			want:   `{"old_blob_base64":"T0xE","new_blob_base64":null,"too_large":false}`,
 		},
 	}

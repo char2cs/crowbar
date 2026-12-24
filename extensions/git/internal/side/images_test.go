@@ -2,11 +2,13 @@ package side_test
 
 import (
 	"encoding/base64"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 	"github.com/char2cs/crowbar/extensions/git/internal/side/fault"
+	"github.com/char2cs/crowbar/extensions/git/internal/side/source"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
 
@@ -57,7 +59,8 @@ func (tc imagesCase) run(
 	if err != nil {
 		t.Fatalf("images: %v", err)
 	}
-	if !same(got.Old, tc.wantOld) || !same(got.New, tc.wantNew) || got.TooLarge != tc.tooBig {
+	want := source.Images{Old: tc.wantOld, New: tc.wantNew, TooLarge: tc.tooBig}
+	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("images = %v / %v / %v", deref(got.Old), deref(got.New), got.TooLarge)
 	}
 }
@@ -131,11 +134,26 @@ func TestImagesByChange(t *testing.T) {
 	}
 }
 
+type imageType struct {
+	path    string
+	refused bool
+}
+
+func (tc imageType) run(t *testing.T) {
+	repo := fake.NewRepo(t)
+	runner := side.NewExecGit(repo)
+	_, err := side.New(runner, side.NewGitWorking(runner)).Images(repo.Dir(), "HEAD", tc.path, "")
+	if tc.refused {
+		requireAs[fault.InvalidError](t, err)
+		return
+	}
+	if err != nil {
+		t.Fatalf("images: %v", err)
+	}
+}
+
 func TestImagesAcceptTheImageTypes(t *testing.T) {
-	cases := []struct {
-		path    string
-		refused bool
-	}{
+	cases := []imageType{
 		{path: "a.png"},
 		{path: "a.jpg"},
 		{path: "a.JPEG"},
@@ -148,17 +166,6 @@ func TestImagesAcceptTheImageTypes(t *testing.T) {
 		{path: "png", refused: true},
 	}
 	for _, tc := range cases {
-		t.Run(tc.path, func(t *testing.T) {
-			repo := fake.NewRepo(t)
-			runner := side.NewExecGit(repo)
-			_, err := side.New(runner, side.NewGitWorking(runner)).Images(repo.Dir(), "HEAD", tc.path, "")
-			if !tc.refused {
-				if err != nil {
-					t.Fatalf("images: %v", err)
-				}
-				return
-			}
-			requireAs[fault.InvalidError](t, err)
-		})
+		t.Run(tc.path, tc.run)
 	}
 }
