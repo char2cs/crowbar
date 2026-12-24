@@ -27,6 +27,7 @@ const (
 	noParentRefusal      = "This branch has no parent to merge into."
 	unprovisionedRefusal = "parent branch is not yet provisioned"
 	parentLockedRefusal  = "parent is locked"
+	detachedRefusal      = "The parent is not on a branch. Check one out there, then merge again."
 	nonLeafRefusal       = "rebase forbidden for non-leaf child"
 )
 
@@ -105,6 +106,9 @@ func refuseParent(parent kind.Folder) error {
 	}
 	if parent.Locked {
 		return refuse.Error{Reason: parentLockedRefusal}
+	}
+	if parent.Branch == "" {
+		return refuse.Error{Reason: detachedRefusal}
 	}
 	return nil
 }
