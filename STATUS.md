@@ -1,5 +1,5 @@
-WORKING lead 20:25 items 1 to 5 (user-facing fixes) on base ba5b2867b1
-2026-12-24 20:26 UTC
+QUESTION item 5: origin/develop also creates user files with a fixed 0600/0700 (engine/fs/internal/mutate/mutate.go), so it does not follow the umask; loosen anyway? | uninstall notice: a removal queued and finished at next start only logs (queue_settle.go:72, reconcile_finish.go:41), no way to tell the user exists there
+2026-12-24 20:36 UTC
 FAILING GO TEST: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -62,3 +62,14 @@ Other slow packages in my loaded run, without -coverpkg: tests/extkit 564s, exte
 - app/panes/src/features/tabs/components/chip/action-chip.tsx: 2 4 14 16
 - app/panes/src/features/window/hooks/use-native-files.ts: 5 69
 - app/panes/src/features/window/lib/thread-branch.ts: 51
+
+
+## Lead list from 20:25
+
+| item | state |
+|---|---|
+| uninstall notice | done, pushed (test failed first; store 152 extension tests, clippy clean). Not seen in the running app |
+| join broke clippy (D3: panel_loader.rs, hosting.rs) | fixed, pushed |
+| 3 first-run focus | in progress |
+| 1, 2, 4 | not started |
+| 5 file permissions | not changed, see line 1 |
