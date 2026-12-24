@@ -29,6 +29,8 @@ type world struct {
 	reasons   []string
 	marking   error
 	installed error
+	unpacked  unpack.Result
+	enrolls   int
 	enrolled  error
 }
 
@@ -69,13 +71,14 @@ func (w *world) Install(
 	unpack.Result,
 	error,
 ) {
-	return unpack.Result{}, w.installed
+	return w.unpacked, w.installed
 }
 
 func (w *world) Enroll(
 	context.Context,
 	unpack.Result,
 ) error {
+	w.enrolls++
 	return w.enrolled
 }
 
@@ -231,6 +234,45 @@ func TestSeedBundledOverAnInstalledGit(t *testing.T) {
 			require.ErrorIs(t, err, tt.wantErr)
 		})
 	}
+}
+
+func TestSeedBundledRecordsOnlyAChange(t *testing.T) {
+	bundled := unpack.Result{ID: "git", Version: "1.0.0", Digest: "d1"}
+	held := func(version registry.Release) *registry.Record {
+		record := enabled("git")
+		record.Current = version
+		return record
+	}
+	tests := []struct {
+		name    string
+		records []*registry.Record
+		enrolls int
+		wantErr error
+	}{
+		{name: "the recorded release is not written again", records: []*registry.Record{held(registry.Release{Version: "1.0.0", Digest: "d1"})}},
+		{name: "another version is", records: []*registry.Record{held(registry.Release{Version: "0.9.0", Digest: "d1"})}, enrolls: 1, wantErr: sqliteError(13)},
+		{name: "other bytes of the version are", records: []*registry.Record{held(registry.Release{Version: "1.0.0", Digest: "d0"})}, enrolls: 1, wantErr: sqliteError(13)},
+		{name: "a first record is", enrolls: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := newWorld(tt.records...)
+			w.unpacked, w.enrolled = bundled, sqliteError(13)
+
+			err := w.startup(t, []byte("pkg")).SeedBundled(t.Context())
+
+			require.ErrorIs(t, err, tt.wantErr)
+			require.Equal(t, tt.enrolls, w.enrolls)
+		})
+	}
+}
+
+func TestSeedBundledReportsAnUnreadableRecordList(t *testing.T) {
+	w := newWorld()
+	w.listing = errors.New("unreadable")
+
+	require.ErrorIs(t, w.startup(t, []byte("pkg")).SeedBundled(t.Context()), w.listing)
+	require.Zero(t, w.enrolls)
 }
 
 type sqliteError int
