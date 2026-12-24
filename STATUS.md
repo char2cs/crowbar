@@ -1,5 +1,5 @@
 WORKING full flows-app run 1 of 3
-2026-12-24T19:38:39Z
+2026-12-24T19:43:51Z
 
 First pass on 8d155ce44, keyring that will not open (session bus, no default collection): 23/23 cases of the listed flows passed. Causes of REV-01 and EXT-08 still to be proven (planned: same build with the old vault probe).
 
