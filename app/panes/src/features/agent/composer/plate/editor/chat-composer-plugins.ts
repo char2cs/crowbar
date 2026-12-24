@@ -6,7 +6,7 @@ import remarkGfm from 'remark-gfm'
 import { BasicNodesKit } from '@/components/editor/plugins/basic/basic-nodes-kit'
 import { CalloutKit } from '@/components/editor/plugins/callout-kit'
 import { IndentPlugin } from '@platejs/indent/react'
-import { ListKit } from '@/components/editor/plugins/basic/list-kit'
+import { ListKit, ListPluginStatic } from '@/components/editor/plugins/basic/list-kit'
 import { ParagraphPlugin } from 'platejs/react'
 import { ParagraphElement } from '@/components/ui/text-node/paragraph-element'
 import {
@@ -98,6 +98,7 @@ export const chatComposerPlugins = [
 
 const STATIC_NODE_OVERRIDES: Record<string, (typeof chatComposerPlugins)[number]> = {
   [LinkPlugin.key]: ChatLinkKitStatic[0],
+  [ListPluginStatic.key]: ListPluginStatic,
   [CalloutPlugin.key]: CalloutKitStatic[0],
   [CodeBlockPlugin.key]: ChatCodeBlockPluginStatic,
   [CodeSyntaxPlugin.key]: CodeSyntaxPlugin.withComponent(CodeSyntaxLeafStatic),

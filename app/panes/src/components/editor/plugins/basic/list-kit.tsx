@@ -3,13 +3,13 @@
 import { BulletedListRules, isOrderedList, OrderedListRules, TaskListRules } from '@platejs/list'
 import { ListPlugin } from '@platejs/list/react'
 import { KEYS } from 'platejs'
+import type { RenderNodeWrapper } from 'platejs/react'
 
 import { IndentKit } from '@/components/editor/plugins/basic/indent-kit'
-import { BlockList } from '@/components/ui/block/block-list'
+import { BlockList, BlockListStatic } from '@/components/ui/block/block-list'
 
-export const ListKit = [
-  ...IndentKit,
-  ListPlugin.configure({
+function listPlugin(belowNodes: RenderNodeWrapper) {
+  return ListPlugin.configure({
     inputRules: [
       BulletedListRules.markdown({ variant: '-' }),
       BulletedListRules.markdown({ variant: '*' }),
@@ -44,8 +44,10 @@ export const ListKit = [
         KEYS.img,
       ],
     },
-    render: {
-      belowNodes: BlockList,
-    },
-  }),
-]
+    render: { belowNodes },
+  })
+}
+
+export const ListKit = [...IndentKit, listPlugin(BlockList)]
+
+export const ListPluginStatic = listPlugin(BlockListStatic)
