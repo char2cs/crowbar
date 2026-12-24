@@ -7,3 +7,5 @@ Lead note (18:56 UTC): BUILD FIXED: origin/claude/ext-join is now b11b088775; it
 Lead answer (19:05 UTC): fault 10b: yes, the store (owner of the threads) tells which threads this window made and the sidebar's guess from the listing goes away entirely; no second copy of that state. If it is not done and tested by 19:35 UTC, leave it out whole.
 Fault 11, UI Font Size: no. The fixed text sizes are develop's on purpose (settingsview rows.rs has a test "a label keeps its 13px text while the ui font size grows"). Leave it, list it as "same as develop".
 Then menus in dark mode, the review and the final checks. FINISHED by 19:50 UTC stands.
+
+Lead note (19:08 UTC): unit ED follows renamed and moved files in open tabs and will touch the pane paths in app/desktop/app/src/shell and crates/layout. Leave that to it.
