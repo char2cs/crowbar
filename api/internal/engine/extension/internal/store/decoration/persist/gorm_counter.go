@@ -23,24 +23,16 @@ func (c gormCounter) Count(
 	count int,
 	err error,
 ) {
-	var total int64
-	query := c.db.WithContext(ctx).
-		Model(&persisted.EntryRecord{}).
-		Where("owner = ?", owner.String()).
-		Where(classFilter(class), string(subject.TargetFile))
-	if err = query.Count(&total).Error; err != nil {
+	var records []persisted.CountRecord
+	err = c.db.WithContext(ctx).
+		Where("owner = ? AND file = ?", owner.String(), class == subject.ClassFile).
+		Limit(1).
+		Find(&records).Error
+	if err != nil {
 		return 0, fmt.Errorf("decoration: count %s: %w", owner, err)
 	}
-	return int(total), nil
-}
-
-func classFilter(
-	class subject.Class,
-) (
-	condition string,
-) {
-	if class == subject.ClassFile {
-		return "target_kind = ?"
+	if len(records) == 0 {
+		return 0, nil
 	}
-	return "target_kind <> ?"
+	return records[0].Value, nil
 }
