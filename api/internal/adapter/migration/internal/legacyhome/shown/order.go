@@ -10,9 +10,9 @@ import (
 
 const (
 	folderKind = iota
-	repoKind
 	branchKind
 	chatKind
+	repoKind
 )
 
 func (s sidebar) rank() {
@@ -87,7 +87,7 @@ func (s sidebar) ownsRow(
 	}
 	record := s.records[chat]
 	w := s.workspaces[record.WorkspaceRef]
-	return record.IsWorkspaceOwner && w.Kind == legacy.KindHome
+	return record.IsWorkspaceOwner && (w.Kind == legacy.KindHome || w.IsDefault)
 }
 
 func (s sidebar) levelOf(
@@ -96,7 +96,7 @@ func (s sidebar) levelOf(
 ) (
 	level string,
 ) {
-	if ground != "" && !s.holds(parent) {
+	if ground != "" && !s.known(parent) {
 		parent = ground
 	}
 	if w := s.workspaces[parent]; w.IsDefault {
