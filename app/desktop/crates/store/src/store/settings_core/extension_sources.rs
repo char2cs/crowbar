@@ -151,8 +151,10 @@ async fn run_and_report(
         Command::PutSetting { key, space, .. } => Some((key.clone(), space.clone())),
         _ => None,
     };
-    if let Err(error) = extensions.run(command).await {
-        core.refuse(&error);
+    match extensions.run(command).await {
+        Ok(Some(notice)) => (core.outcome)(Outcome::Told(notice)),
+        Ok(None) => {},
+        Err(error) => core.refuse(&error),
     }
     core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
     let held = put.and_then(|(key, space)| {
@@ -170,6 +172,8 @@ mod tests {
     use settings::{Change, Key, Value};
 
     use super::spec::spec_of;
+    use crate::extensions::invocation::commands::dispatch::command::Command;
+    use crate::model::live::Outcome;
     use crate::test_support::SettingsRig;
 
     pub(super) const DENSE: &str = "git.dense";
@@ -322,6 +326,28 @@ mod tests {
         let body = json!({"value": false});
         assert_eq!(written(&rig), [(WIDE_PATH.to_owned(), Some(body))]);
         assert_eq!(rig.core.get(&wide), Some(Value::Bool(false)));
+    }
+
+    async fn something_told(rig: &SettingsRig) {
+        while rig.told.lock().unwrap().is_empty() {
+            tokio::task::yield_now().await;
+        }
+    }
+
+    const NOTED: &str = r#"{"id":"dw","notice":"dw was removed. Its passwords may remain."}"#;
+
+    #[tokio::test]
+    async fn a_removal_the_engine_has_something_to_say_about_is_told() {
+        let rig = rig_with_settings().await;
+        rig.extensions.ok("DELETE", "/v1/extensions/dw", NOTED);
+        let extensions = rig.core.host_extensions().unwrap();
+        rig.core
+            .run_extension_command(extensions, Command::Uninstall("dw".to_owned()));
+        let deadline = std::time::Duration::from_secs(5);
+        let waited = tokio::time::timeout(deadline, something_told(&rig)).await;
+        assert!(waited.is_ok());
+        let said = "dw was removed. Its passwords may remain.".to_owned();
+        assert_eq!(*rig.told.lock().unwrap(), [Outcome::Told(said)]);
     }
 
     pub(super) fn choose(
