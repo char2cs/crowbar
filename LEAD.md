@@ -88,3 +88,9 @@ Steps, each pushed when green, failing test first:
 No timer, no retry, no second copy of the text. Aim 22:05 UTC. Unclear or bigger than thought: QUESTION in line 1 at once with the step.
 
 Lead note (21:44 UTC): JC's 4fd2e48958 "a renamed file keeps its undo history" went into claude/ext-join 06f33dd5bd; it changes your save/draft/retargeting.rs (68 lines). Merge the join NOW, before you go further in that file; if your version already did it, keep one way only. JC does not touch save/ any more. Push each finished step of the conditional write by itself and set line 1 to the step you are on: I watch the clock for 22:05 UTC.
+
+Lead note (21:47 UTC), with step 4 (rename), from the review of JC's 4fd2e48958 in retargeting.rs renamed(), which is yours now:
+a) a CLEAN tab renamed onto a file that is open in another tab keeps its own Document: two buffers share one path and the later save wins. It must join the open document as before (dirty ones are refused, that stays).
+b) target and key change before it is known that there is a document, so a tab still loading is not read again and can stay unavailable under the new name: change them only when there is a document.
+c) told_gone is not reset by a rename: a renamed file is not gone.
+Failing tests first. And tell me the step you are on now, line 1.
