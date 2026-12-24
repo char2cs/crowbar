@@ -1,5 +1,5 @@
-use crate::model::live::{LinkState, State};
-use crate::store::Store;
+use crate::model::live::{HostSlot, LinkState, State};
+use crate::store::{LinkRecovery, Store};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LocalLink {
@@ -12,17 +12,24 @@ impl Store {
     pub fn local_link(&self) -> LocalLink {
         self.hub.read(link_of)
     }
+
+    pub fn local_recovery(&self) -> Option<LinkRecovery> {
+        self.hub.read(|state| local_slot(state)?.outage.last())
+    }
 }
 
 fn link_of(state: &State) -> LocalLink {
-    let local = state.hosts.iter().find(|slot| slot.spec.endpoint.is_none());
-    match local.map(|slot| slot.link) {
+    match local_slot(state).map(|slot| slot.link) {
         None => LocalLink::Unfollowed,
         Some(LinkState::Live) => LocalLink::Live,
         Some(LinkState::Connecting | LinkState::Down | LinkState::UpdateRequired) => {
             LocalLink::Lost
         },
     }
+}
+
+fn local_slot(state: &State) -> Option<&HostSlot> {
+    state.hosts.iter().find(|slot| slot.spec.endpoint.is_none())
 }
 
 #[cfg(test)]
@@ -48,6 +55,9 @@ mod tests {
         ];
         let seen = cases.map(|(link, _)| (link, linked(&data, link)));
         assert_eq!(seen, cases);
+        assert_eq!(data.local_recovery(), None, "not back yet");
+        linked(&data, LinkState::Live);
+        assert!(data.local_recovery().is_some());
         assert_eq!(local_store(0).local_link(), LocalLink::Unfollowed);
     }
 }

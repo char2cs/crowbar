@@ -32,7 +32,7 @@ pub(super) fn page(spec: &ExtensionSpec) -> Page {
         page = page.block(Heading::new(reset_message(&spec.reset)));
     }
     page = sections(&spec.settings).into_iter().fold(page, Page::block);
-    if spec.settings.is_empty() {
+    if spec.settings.is_empty() && spec.declared {
         page = page.block(EmptyNotice::new("books", "No settings of its own"));
     }
     if let Some(entry) = &spec.settings_page {
@@ -145,6 +145,10 @@ mod tests {
         ExtensionSpec::new("dw", "DW")
     }
 
+    fn unread() -> ExtensionSpec {
+        bare().undeclared()
+    }
+
     fn with_page() -> ExtensionSpec {
         git().settings_page("ui/index.html#settings")
     }
@@ -219,6 +223,16 @@ mod tests {
             &[
                 "extension-header:dw",
                 "other",
+                "extension-permissions:dw",
+                "extension-activity:dw",
+            ],
+        ),
+        (
+            "settings nobody has read are not called absent",
+            unread,
+            shapes,
+            &[
+                "extension-header:dw",
                 "extension-permissions:dw",
                 "extension-activity:dw",
             ],

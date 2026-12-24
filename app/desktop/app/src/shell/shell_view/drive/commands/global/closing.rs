@@ -44,13 +44,24 @@ impl ShellView {
         self.guard(Closing::Panes(commands).into(), cx);
     }
 
+    pub(super) fn apply_closing(
+        &mut self,
+        closing: &Closing,
+    ) {
+        let commands = closing.commands().to_vec();
+        if matches!(closing, Closing::Departed(_) | Closing::Withdrawn(_)) {
+            return self.state.apply_unasked(commands);
+        }
+        self.state.apply(commands);
+    }
+
     pub(crate) fn guard(
         &mut self,
         request: CloseRequest,
         cx: &mut Context<'_, Self>,
     ) {
         if self.unsaved_in(&request.closing).is_empty() {
-            self.state.apply(request.closing.commands().to_vec());
+            self.apply_closing(&request.closing);
             self.refresh(cx);
             return;
         }

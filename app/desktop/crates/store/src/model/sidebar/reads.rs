@@ -335,7 +335,39 @@ mod tests {
         assert_eq!(sync_on(state, "local"), ScopeSync::Ready, "a lost link");
     }
 
-    const CASES: [Check; 9] = [
+    fn mark_on(path: &str) -> serde_json::Value {
+        let badge =
+            serde_json::json!({"text": "M", "tone": "warning", "lead": false, "compact": false});
+        serde_json::json!({
+            "owner": "git",
+            "targetKind": "file",
+            "targetId": path,
+            "surface": "row.badges",
+            "items": [{"kind": "badge", "data": badge}],
+        })
+    }
+
+    fn files_are_marked_by_the_absolute_path_the_engine_stores(state: &mut State) {
+        state.panels.follow(Some("hc".into()));
+        let listed = [("src", "directory"), ("a.txt", "file")];
+        let listed = listed.map(|(path, kind)| crate::model::live::FileEntry {
+            name: path.into(),
+            path: path.into(),
+            kind: kind.into(),
+        });
+        state.panels.listings.insert(String::new(), listed.into());
+        let marks = ["/home/demo/src", "/home/demo/a.txt"].map(mark_on);
+        let snapshot = serde_json::json!({"revision": 1, "entries": marks});
+        state.hosts[0].slots.open_space("p");
+        state.hosts[0]
+            .slots
+            .load("p", serde_json::from_value(snapshot).unwrap());
+        let marked: Vec<usize> = files(state).iter().map(|row| row.badges.len()).collect();
+        assert_eq!(marked, [1, 1], "the directory and the file");
+    }
+
+    const CASES: [Check; 10] = [
+        files_are_marked_by_the_absolute_path_the_engine_stores,
         a_tree_is_pending_until_its_own_landed_unless_its_space_was_refused,
         a_host_is_ready_once_every_space_tree_has_landed_and_stays_so,
         a_thread_being_created_is_one_row_wearing_the_daemons_operation,

@@ -38,7 +38,11 @@ impl Row {
         let reported = Some(&record.reason).filter(|reason| !reason.is_empty());
         Self {
             id: record.id.clone(),
-            name: name.unwrap_or(&record.id).to_owned(),
+            name: Some(record.name.as_str())
+                .filter(|listed| !listed.is_empty())
+                .or(name)
+                .unwrap_or(&record.id)
+                .to_owned(),
             version: record.version.clone(),
             author: record.author.clone(),
             desired: record.desired,
@@ -129,6 +133,9 @@ mod tests {
         assert_eq!(named.name, "Deterministic Workflows");
         assert_eq!(named.last_error, None);
         assert_eq!(Row::of(&calm, None, Vec::new(), None).name, "dw");
+        let mut listed = record("disabled", "", "");
+        listed.name = "Workflows".into();
+        assert_eq!(Row::of(&listed, None, Vec::new(), None).name, "Workflows");
         assert!(!named.enabled());
     }
 

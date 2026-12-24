@@ -20,6 +20,7 @@ impl ShellState {
         (visible, kinds): (Vec<VisiblePane>, &dyn PaneKinds),
         overlays: Overlays,
     ) -> Outcome {
+        self.keyboard.leave_unshown_panel(&visible);
         let spared = overlays.spared.as_ref();
         let focus = spared.or_else(|| self.showing().and_then(layout::Tab::focused));
         let focus = focus.cloned();

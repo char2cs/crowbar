@@ -1,4 +1,4 @@
-use panehost::Keyboard;
+use panehost::{Keyboard, VisiblePane};
 
 #[derive(Debug, Default)]
 pub(crate) struct KeyboardOwner {
@@ -9,7 +9,35 @@ pub(crate) struct KeyboardOwner {
 
 impl KeyboardOwner {
     pub(crate) fn held(&self) -> Keyboard {
-        self.held
+        self.held.clone()
+    }
+
+    pub(crate) fn press_page(
+        &mut self,
+        page: Keyboard,
+    ) {
+        self.lent = page.clone();
+        self.held = page;
+        self.pressing = false;
+    }
+
+    pub(crate) fn yield_to_pane(&mut self) {
+        let rests_in_panel = !self.pressing && matches!(self.held, Keyboard::Panel(_));
+        if !rests_in_panel {
+            self.give_to_pane();
+        }
+    }
+
+    pub(crate) fn leave_unshown_panel(
+        &mut self,
+        shown: &[VisiblePane],
+    ) {
+        let Keyboard::Panel(panel) = &self.held else {
+            return;
+        };
+        if shown.iter().all(|visible| visible.pane != *panel) {
+            self.held = Keyboard::Pane;
+        }
     }
 
     pub(crate) fn give_to_pane(&mut self) {
@@ -45,14 +73,17 @@ impl KeyboardOwner {
     }
 
     pub(crate) fn take_back(&mut self) {
-        if self.lent == Keyboard::Pane {
-            self.give_to_pane();
+        if self.lent != Keyboard::Shell {
+            self.held = self.lent.clone();
+            self.pressing = false;
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use protocol::PaneId;
+
     use super::*;
 
     type Case = (&'static str, &'static [fn(&mut KeyboardOwner)], Keyboard);
@@ -104,6 +135,16 @@ mod tests {
             ],
             Keyboard::Pane,
         ),
+        (
+            "a page pressed while it was lent keeps it",
+            &[
+                |owner| owner.press_page(Keyboard::Panel(PaneId::new("panel").unwrap())),
+                KeyboardOwner::lend,
+                |owner| owner.press_page(Keyboard::Pane),
+                KeyboardOwner::take_back,
+            ],
+            Keyboard::Pane,
+        ),
     ];
 
     fn after(
@@ -116,9 +157,9 @@ mod tests {
 
     #[test]
     fn a_borrowed_keyboard_returns_to_whoever_had_it() {
-        for &(name, moves, wanted) in CASES {
+        for (name, moves, wanted) in CASES {
             let owner = moves.iter().copied().fold(KeyboardOwner::default(), after);
-            assert_eq!(owner.held(), wanted, "{name}");
+            assert_eq!(owner.held(), *wanted, "{name}");
         }
     }
 }

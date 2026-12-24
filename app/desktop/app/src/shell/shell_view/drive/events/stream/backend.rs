@@ -1,11 +1,11 @@
 use std::rc::Rc;
-use std::time::Duration;
 
 use gpui::{AppContext as _, AsyncApp, Context, Entity, WeakEntity};
 use store::LocalLink;
 use supervisor::DaemonEvent;
 use ui::{ToastContent, ToastLifetime};
 
+pub(crate) use crate::daemon::backend::SHOW_DELAY;
 use crate::daemon::backend::{
     BackendStatus, BackendWatch, ConnectionNotice, CrashPanel, NoticeAct, backend_status,
     reports_answer,
@@ -15,7 +15,6 @@ use crate::shell::shell_view::compose::assembly::space::workspace::Workspace;
 
 const CONNECTION_KEY: &str = "connection-indicator";
 const CRASH_KEY: &str = "daemon-crash-panel";
-pub(crate) const SHOW_DELAY: Duration = Duration::from_millis(500);
 
 impl ShellView {
     pub(crate) fn follow_backend(
@@ -41,7 +40,8 @@ impl ShellView {
         }
         let status = backend_status(event, link);
         self.follow_crash(&status, cx);
-        let act = self.backend.connection.follow(status);
+        let recovery = self.data.local_recovery();
+        let act = self.backend.connection.follow((status, recovery));
         if act != NoticeAct::Keep {
             self.backend.warning = None;
         }

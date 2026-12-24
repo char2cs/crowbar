@@ -9,6 +9,7 @@ pub struct ExtensionSpec {
     pub(super) commands: Vec<CommandSpec>,
     pub(super) reset: Vec<String>,
     pub(super) settings_page: Option<String>,
+    pub(super) declared: bool,
 }
 
 impl ExtensionSpec {
@@ -23,6 +24,7 @@ impl ExtensionSpec {
             commands: Vec::new(),
             reset: Vec::new(),
             settings_page: None,
+            declared: true,
         }
     }
 
@@ -64,6 +66,12 @@ impl ExtensionSpec {
         entry: impl Into<String>,
     ) -> Self {
         self.settings_page = Some(entry.into());
+        self
+    }
+
+    #[must_use]
+    pub fn undeclared(mut self) -> Self {
+        self.declared = false;
         self
     }
 

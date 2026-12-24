@@ -12,6 +12,10 @@ impl PaneModal {
         self
     }
 
+    pub(crate) fn hosts_a_page(&self) -> bool {
+        self.hosting.is_some()
+    }
+
     pub(crate) fn running(
         mut self,
         run: ModalRun,
@@ -51,6 +55,8 @@ mod tests {
             entry: "ui/discard.html".into(),
             params: Vec::new(),
         };
+        assert!(!modal().hosts_a_page());
+        assert!(modal().hosting(page.clone()).hosts_a_page());
         let shown = modal()
             .hosting(page.clone())
             .visible_card(gpui::size(gpui::px(1280.0), gpui::px(800.0)));

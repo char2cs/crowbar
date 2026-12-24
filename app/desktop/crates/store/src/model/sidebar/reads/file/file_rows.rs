@@ -1,15 +1,17 @@
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use sidebar::{Expansion, FileKind, FileRow};
 use slotview::{Ancestor, Badge};
 
 use crate::model::live::FileEntry;
 use crate::model::live::PanelState;
+use crate::model::sidebar::reads::file::files::FollowedDecorations;
 use crate::slots::{Decoration, DecorationKind, OwnerOrder, SlotStore, Target, TargetKind};
 
 const BADGES: &str = "row.badges";
 
-type Decorations<'a> = Option<(&'a SlotStore, &'a str, OwnerOrder)>;
+type Decorations<'a> = Option<FollowedDecorations<'a>>;
 type Held = (String, Vec<Badge>);
 type Owned = (String, Held);
 
@@ -43,14 +45,14 @@ fn ancestors_of(
     panel: &PanelState,
     decorations: Decorations<'_>,
 ) -> Vec<Ancestor> {
-    let Some((store, space, order)) = decorations else {
+    let Some((store, space, root, order)) = decorations else {
         return Vec::new();
     };
     let reported = panel
         .listings
         .values()
         .flatten()
-        .flat_map(|entry| badges_at(store, space, &entry.path));
+        .flat_map(|entry| badges_at((store, space), &root, &entry.path));
     in_order(by_owner(reported), &order)
         .into_iter()
         .map(|(_, held)| Ancestor::new(held))
@@ -75,11 +77,12 @@ fn by_owner(reported: impl Iterator<Item = Owned>) -> BTreeMap<String, Vec<Held>
 }
 
 fn badges_at(
-    store: &SlotStore,
-    space: &str,
+    (store, space): (&SlotStore, &str),
+    root: &Path,
     path: &str,
 ) -> Vec<Owned> {
-    let target = Target::new(TargetKind::File, path);
+    let absolute = root.join(path);
+    let target = Target::new(TargetKind::File, &absolute.to_string_lossy());
     let decorations = store.items(space, &target, BADGES);
     decorations
         .chunk_by(|left, right| left.owner == right.owner)
@@ -162,6 +165,8 @@ fn kind_of(
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+
     use serde_json::json;
     use slotview::Tone;
 
@@ -169,6 +174,7 @@ mod tests {
     use crate::slots::SnapshotView;
 
     const W: &str = "w";
+    const ROOT: &str = "/work/tree";
     const SPACE: &str = "s";
 
     fn entry(
@@ -215,10 +221,17 @@ mod tests {
         json!({
             "owner": owner,
             "targetKind": "file",
-            "targetId": path,
+            "targetId": format!("{ROOT}/{path}"),
             "surface": BADGES,
             "items": [item],
         })
+    }
+
+    fn marked_in<'a>(
+        (store, space): (&'a SlotStore, &'a str),
+        order: OwnerOrder,
+    ) -> FollowedDecorations<'a> {
+        (store, space, PathBuf::from(ROOT), order)
     }
 
     fn slots(reported: Reported<'_>) -> SlotStore {
@@ -235,10 +248,14 @@ mod tests {
         panel: &PanelState,
         store: &SlotStore,
     ) -> Vec<usize> {
-        of(panel, W, Some((store, SPACE, OwnerOrder::default())))
-            .iter()
-            .map(|row| row.badges.len())
-            .collect()
+        of(
+            panel,
+            W,
+            Some(marked_in((store, SPACE), OwnerOrder::default())),
+        )
+        .iter()
+        .map(|row| row.badges.len())
+        .collect()
     }
 
     #[test]
@@ -249,7 +266,7 @@ mod tests {
             ("zz", "a.txt", marked("z")),
         ]);
         let order = OwnerOrder::of(["git", "zz", "aa"]);
-        let rows = of(&panel(), W, Some((&store, SPACE, order)));
+        let rows = of(&panel(), W, Some(marked_in((&store, SPACE), order)));
         let drawn: Vec<Option<&str>> = rows[2]
             .badges
             .iter()
@@ -310,7 +327,11 @@ mod tests {
     #[test]
     fn a_row_inherits_the_ignored_badge_and_keeps_it_text_less() {
         let store = slots(&[("git", "src", dimmed())]);
-        let rows = of(&panel(), W, Some((&store, SPACE, OwnerOrder::default())));
+        let rows = of(
+            &panel(),
+            W,
+            Some(marked_in((&store, SPACE), OwnerOrder::default())),
+        );
         let inherited = &rows[1].badges;
         assert_eq!(inherited.len(), 1);
         assert_eq!(
@@ -333,7 +354,7 @@ mod tests {
         let other_space = of(
             &panel(),
             W,
-            Some((&store, "elsewhere", OwnerOrder::default())),
+            Some(marked_in((&store, "elsewhere"), OwnerOrder::default())),
         );
         assert!(other_space.iter().all(|row| row.badges.is_empty()));
     }

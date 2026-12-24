@@ -40,7 +40,9 @@ func TestStateListsItsPartsAsElements(t *testing.T) {
 				{ID: "tree-activity:c1", Text: "working", States: []string{}},
 				{ID: "tab:7", Text: "Chat", States: []string{"selected"}},
 				{ID: "toast:0", Text: "Saved", States: []string{"success"}},
+				{ID: "toast-said:Saved", Text: "Saved", States: []string{"success"}},
 				{ID: "toast:1", Text: "Down", States: []string{"error"}},
+				{ID: "toast-said:Down", Text: "Down", States: []string{"error"}},
 				{ID: "modal", Text: "folder-import", States: []string{}},
 				{ID: "modal-field:folder", Text: "/work", States: []string{}},
 				{ID: "modal-field:name", Text: "", States: []string{}},
@@ -62,6 +64,15 @@ func TestStateListsItsPartsAsElements(t *testing.T) {
 				{ID: "screen", Text: "workbench", States: []string{}},
 				{ID: "theme", Text: "dark", States: []string{}},
 				{ID: "host:old", Text: "Update Crowbar on this host", States: []string{}},
+			},
+		},
+		{
+			name:  "a backend the app has connected to",
+			state: model.State{Screen: "workbench", Theme: "dark", Backend: "connected"},
+			want: []observe.Element{
+				{ID: "screen", Text: "workbench", States: []string{}},
+				{ID: "theme", Text: "dark", States: []string{}},
+				{ID: "backend", Text: "connected", States: []string{}},
 			},
 		},
 		{

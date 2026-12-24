@@ -32,7 +32,7 @@ pub(crate) fn shell_opens(
         .find_map(|decl| decl.opens.as_ref().and_then(OpensDecl::shell))
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EntryView {
     pub id: String,

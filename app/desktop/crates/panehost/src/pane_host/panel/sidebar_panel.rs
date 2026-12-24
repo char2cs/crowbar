@@ -72,6 +72,14 @@ pub(crate) fn instance_of<'a>(
 }
 
 impl PaneHost {
+    #[must_use]
+    pub fn is_panel(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        self.panels.contains_key(pane)
+    }
+
     pub(crate) fn host_panels(
         &mut self,
         visible: &[VisiblePane],

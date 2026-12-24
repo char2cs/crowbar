@@ -14,8 +14,8 @@ pub(crate) use command::run;
 pub(super) use command::{keys_of, review_command, run_extension};
 pub(crate) use opened::Opened;
 pub(super) use pane::{
-    composer, keys_after, page_focuses, panes_of, pictured, register_chat, shown_and_focused,
-    tabs_of, tell, tell_shell, view_of, visibility_of,
+    composer, keys_after, open_panel, page_focuses, panes_of, pictured, register_chat,
+    shown_and_focused, tabs_of, tell, tell_shell, view_of, visibility_of,
 };
 pub(crate) use pane::{in_modal, register};
 pub(super) use rig::shell_rig;

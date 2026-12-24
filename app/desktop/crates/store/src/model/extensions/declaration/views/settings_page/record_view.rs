@@ -24,6 +24,8 @@ pub(crate) struct RecordView {
     #[serde(default)]
     pub author: String,
     #[serde(default)]
+    pub name: String,
+    #[serde(default)]
     pub adds: Vec<AddView>,
     #[serde(default)]
     pub tools: Vec<ToolView>,

@@ -7,6 +7,7 @@ import (
 
 type State struct {
 	Screen   string                 `json:"screen"`
+	Backend  string                 `json:"backend"`
 	Hosts    []HostEntry            `json:"hosts"`
 	Spaces   []workbench.SpaceEntry `json:"spaces"`
 	Tree     []workbench.TreeEntry  `json:"tree"`

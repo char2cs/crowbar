@@ -2,6 +2,7 @@ use gpui::Context;
 use panehost::IdeTab;
 use protocol::{ExtensionId, PaneId, Params};
 
+use crate::shell::dialogs::prompt::unsaved::dialog::closing::Closing;
 use crate::shell::shell_view::drive::commands::pane::pane_commands::ShellView;
 
 impl ShellView {
@@ -75,7 +76,8 @@ impl ShellView {
             tracing::info!(extension, tab, "the follow-up tab cannot be opened");
             return;
         };
-        self.open_tab_from(&from, (&found, extra), cx);
+        self.state.follow_extension_tab(&from, (&found, extra));
+        self.refresh(cx);
     }
 
     pub(crate) fn close_withdrawn_extension_tabs(
@@ -86,7 +88,7 @@ impl ShellView {
         if withdrawn.is_empty() {
             return;
         }
-        self.apply_guarded(withdrawn, cx);
+        self.guard(Closing::Withdrawn(withdrawn).into(), cx);
     }
 
     pub(crate) fn open_tab_from(
