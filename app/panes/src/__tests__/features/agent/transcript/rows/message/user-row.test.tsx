@@ -146,6 +146,18 @@ describe('UserRow', () => {
     expect(actions.retry).toHaveBeenCalledWith('r1')
   })
 
+  it('a prompt whose agent never started stays, sendable, without a second explanation', () => {
+    const l = ledger('c1')
+    seedFeed('c1', [l.prompt('r1', 'try me'), l.settle('r1', false, 'not_started')])
+    draw()
+
+    expect(screen.getByText('try me')).toBeInTheDocument()
+    expect(screen.queryByText(/never took this prompt|retry sends it again/i)).toBeNull()
+    fireEvent.click(screen.getByLabelText('Retry prompt'))
+    expect(actions.retry).toHaveBeenCalledWith('r1')
+    expect(screen.getByLabelText('Edit prompt')).toBeInTheDocument()
+  })
+
   it('a command the CLI ran itself says it ran in the terminal, with no Retry', () => {
     const l = ledger('c1')
     seedFeed('c1', [l.prompt('r1', '/context'), l.settle('r1', true, 'provider_builtin')])

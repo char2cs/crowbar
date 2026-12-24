@@ -29,6 +29,7 @@ interface PromptState {
 }
 
 function refusedWords(reason: string) {
+  if (reason === 'not_started') return undefined
   if (reason === 'session_lost') return SESSION_LOST_TEXT
   if (reason === 'stopped') return 'Stopped before it was answered. Retry sends it again.'
   return 'The provider never took this prompt. Retry sends it again.'

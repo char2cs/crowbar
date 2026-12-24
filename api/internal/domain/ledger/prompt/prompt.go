@@ -29,6 +29,7 @@ const (
 	ReasonSessionLost     = "session_lost"
 	ReasonRetracted       = "retracted"
 	ReasonJoinedTurn      = "joined_turn"
+	ReasonNotStarted      = "not_started"
 )
 
 type Prompt struct {

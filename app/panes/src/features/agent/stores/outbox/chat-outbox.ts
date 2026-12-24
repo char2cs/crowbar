@@ -1,4 +1,5 @@
 import { ApiError, isNotFoundError } from '@/lib/errors/problem/api-error'
+import type { ProblemCode } from '@/lib/errors/problem/problem-code'
 import { report } from '@/lib/errors/report'
 import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
 import { toastManager } from '@/lib/interaction/toast-manager'
@@ -51,6 +52,12 @@ const SENDING = 'sending'
 const FAILED = 'failed'
 const CONFLICT_STATUS = 409
 const NO_ITEMS: OutboxItem[] = []
+const SHOWN_WITHOUT_A_TOAST: readonly ProblemCode[] = [
+  'chat_busy',
+  'session_lost',
+  'agent_not_started',
+  'failed_dependency',
+]
 interface Pending {
   promise: Promise<string | null>
   resolve: (text: string | null) => void
@@ -196,7 +203,7 @@ async function send(chatId: string, item: OutboxItem) {
   }
   const { code } = failureOf(failure)
   const stillHere = itemsOf(chatId).some((left) => left.requestId === item.requestId)
-  const expected = code === 'chat_busy' || code === 'session_lost'
+  const expected = code !== undefined && SHOWN_WITHOUT_A_TOAST.includes(code)
   const surfaced = stillHere && !expected
   if (failure && surfaced) report(failure, { action: 'Couldn’t send the prompt' })
 }

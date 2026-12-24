@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 
 	modelselection "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 
@@ -61,6 +62,10 @@ func (t *transporting) ForSurface(
 	attachArgv, err = t.apply(ctx, runnerID, d, tctx, resumeContext)
 	if err == nil || errors.Is(err, protocol.ErrApidriverSessionLost) {
 		return attachArgv, err
+	}
+	var neverStarted *supplier.NotStarted
+	if errors.As(err, &neverStarted) {
+		return nil, err
 	}
 	if step.APIIsOnlyChannel(d, storedSurface) {
 		return nil, &flow.ApiserveFailure{Cause: err}

@@ -32,6 +32,7 @@ const (
 	LiveTUIRequired         Code = "live_tui_required"
 	SessionLost             Code = "session_lost"
 	PromptWithProvider      Code = "prompt_with_provider"
+	AgentNotStarted         Code = "agent_not_started"
 
 	CatalogUnsupported        Code = "catalog_unsupported"
 	CatalogTimeout            Code = "catalog_timeout"
@@ -79,7 +80,7 @@ func (c Code) Status() int {
 		return http.StatusConflict
 	case TooLarge:
 		return http.StatusRequestEntityTooLarge
-	case Unprocessable, PromptSubmitUnsupported, LiveTUIRequired, CatalogUnsupported:
+	case Unprocessable, PromptSubmitUnsupported, LiveTUIRequired, CatalogUnsupported, AgentNotStarted:
 		return http.StatusUnprocessableEntity
 	case FailedDependency, CatalogCommandUnavailable:
 		return http.StatusFailedDependency

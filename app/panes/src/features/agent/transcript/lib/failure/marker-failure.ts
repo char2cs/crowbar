@@ -57,7 +57,7 @@ function runnerExited(item: MarkerItem, provider: string | undefined): MarkerFai
     tone: DANGER,
     headline,
     hint: item.detail ?? 'Check that its CLI is installed.',
-    tag: `Stopped · ${headline}${item.detail ? `: ${item.detail}` : ''}`,
+    tag: `Stopped · ${headline}`,
     way: 'none',
   }
 }

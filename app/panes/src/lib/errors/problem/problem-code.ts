@@ -20,6 +20,7 @@ export type ProblemCode =
   | 'live_tui_required'
   | 'session_lost'
   | 'prompt_with_provider'
+  | 'agent_not_started'
   | 'catalog_unsupported'
   | 'catalog_timeout'
   | 'catalog_command_unavailable'

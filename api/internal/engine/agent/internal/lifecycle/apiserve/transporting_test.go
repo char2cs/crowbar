@@ -2,11 +2,19 @@ package apiserve_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/apiserve"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 
 	"github.com/stretchr/testify/require"
 )
@@ -19,4 +27,31 @@ func TestApiserveTransportForSurfaceWithoutTransport(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, assembled.AttachArgv)
 	require.Empty(t, assembled.Template.Session)
+}
+
+type refusingStart struct{ err error }
+
+func (s refusingStart) Start(
+	context.Context,
+	string,
+	*spawn.AliasDescriptor,
+	template.Values,
+) (
+	*link.Conn[protocol.Conn, *spawn.AliasDescriptor],
+	context.Context,
+	error,
+) {
+	return nil, nil, s.err
+}
+
+func TestApiserveTransportForSurfaceStopsWhenTheProgramCannotStart(t *testing.T) {
+	refused := supplier.NewNotStarted(problem.FailedDependency, "no codex", errors.New("boom"))
+	d, err := descriptor.New(t.TempDir()).Get(context.Background(), "codex", nil)
+	require.NoError(t, err)
+	transport := apiserve.NewTransport(refusingStart{err: refused}, nil, nil, nil, nil)
+
+	argv, err := transport.ForSurface(context.Background(), "r1", d, template.Values{ChatID: "t1"}, "", "")
+
+	require.Same(t, refused, err)
+	require.Empty(t, argv)
 }

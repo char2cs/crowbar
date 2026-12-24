@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
@@ -28,7 +30,18 @@ func ForkApiserve(
 	ownProcessGroup(cmd)
 	stdio, err = protocol.StartServe(cmd)
 	if err != nil {
-		return nil, protocol.JSONRPCStdio{}, fmt.Errorf("lifecycle: api transport: start %s: %w", argv[0], err)
+		return nil, protocol.JSONRPCStdio{}, serveFailure(argv[0], err)
 	}
 	return reapApiserve(cmd).Kill, stdio, nil
+}
+
+func serveFailure(
+	program string,
+	err error,
+) error {
+	cause := fmt.Errorf("lifecycle: api transport: start %s: %w", program, err)
+	if refused, ok := supplier.ProgramRefused(filepath.Base(program), program, cause); ok {
+		return refused
+	}
+	return cause
 }
