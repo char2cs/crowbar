@@ -43,3 +43,9 @@ Suspect, not proven: app/flow/reconcile/internal/expiry/expirer.go. Expire is to
 Step 2, fix at the owner of the state, with a failing test through the package API first (channels, no sleep): a decision about an attempt may only be carried out while that attempt is still the current one (the operation has Version and Attempt; failing or settling with the version it was read at would do). No retry, timer or flag; no comments; 45 rules.
 Step 3: the case 40 times under load green; -race on the touched packages. Push to claude/ext-fc; report cause with the caught stack, fix, counts. Say also whether a person's second Retry recovers from it. If by 00:05 nothing was caught in at least 60 runs, tell me the numbers.
 Line 1 to WORKING now.
+
+Lead note (23:54 UTC): caught, with the stack, in 12 minutes: excellent. A fix is written by another unit and joined: 6a1536832a, in d594068fa3f33e00d1daa99f076fe04288dd97e2 (intent.Keeper.Settle: the expirer reads, decides and writes under a gate that BeginAttempt also takes). Whether it covers THIS case is open. Now, first priority, findings by 00:08 UTC:
+1. The same experiment on d594068fa3 (6 streams + 4 burners), at least 400 runs, or until the first red. Report the count after 100 already in line 1.
+2. In the same throwaway copy also log in expirer.settle: op.ID, op.Kind, op.State, op.Attempt, op.Version, fact.Target, each busy folder's State.Operation, and what waits() answered; and in retry.go the id and attempt that BeginAttempt gave. The question: is the stopped operation the thread.create that the retry reopens, or another one (Git's own, a child) that no new attempt ever reopens? In the second case the gate cannot help and I need to know at once.
+3. If all green: does a person's second Retry recover on the OLD commit (for the notes only, last).
+Line 1 to WORKING now.
