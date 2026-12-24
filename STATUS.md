@@ -1,5 +1,5 @@
-WORKING b (second message behind the discard question); a is done in d4b7710ab, rule fixes up to c44498c5b. Clippy on claude/ext-join failed on Linux too (8 errors), fixed in a5181deff (your 36e4649f22 may overlap)
-2026-12-24T21:00Z
+FINISHED 3a43f7e47
+2026-12-24T21:15Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -20,7 +20,7 @@ WORKING b (second message behind the discard question); a is done in d4b7710ab, 
 | 12 | nothing stopped a second shell on one home | 0f8bbee96 | instance_lock.rs (real-infra, ran in the GUI step) | done: says it already runs; does not raise the first window | open the app twice |
 | A | rename changed the path on disk only; removals never reached the editors | 1717eaab5 dc6132d94 dcd858aad a90819508 | retargeting.rs, disk.rs folder and edited-gone, file_change.rs | done; rename and outside delete seen under Xvfb before the merge | rename and move in Files, delete a file or folder in a terminal |
 | B | drafts written only by the 1 s quiet timer | 81dc3a818 | answering.rs text_typed_a_moment_ago... (red first) | done, type then SIGTERM seen under Xvfb; SIGKILL loses under 1 s, as develop | quit right after typing |
-| discard toast (lead 19:31) | not located | none | - | OPEN: a matching work-at-risk refusal already raises no toast in modal_commands (existing test), so the toast comes by another route; needs the running git extension to trace | - |
+| discard toast (lead 19:31) | see round 2 | none | - | not reproduced, see below | - |
 
 Checks on a90819508 (merge of claude/ext-join c9ed74281):
 - cargo fmt --all --check: pass
@@ -38,10 +38,9 @@ NOT reviewed by the reviewer: fault 10's store-driven part, A, B, the rules clea
 Also open:
 - first-run keyboard focus is lost if the startup gate covers the welcome screen
 - a non-empty folder that stops being readable keeps showing its old files
-- the header now builds a mark for every Space each frame (the 500-Space test was removed)
 - floating-window sidebars no longer scroll to a thread made here (main sidebar only)
 - after a rename the tab loses its undo history
-- red check not done for faults 3, 7, 11b keyboard and 12 by removing the fix
+- red checks for faults 3, 7, 11b keyboard and 12: done at 21:13 by breaking each fix; all four tests failed
 
 ## round 2
 
@@ -56,4 +55,21 @@ Also open:
 | non-UTF-8 on disk (lead) | an edited file turning non-text was silent until the next autosave | 7ef3dad34 | disk.rs an_edited_file_that_is_no_longer_text_is_reported (seen failing) | done; told_gone stays: a dirty pane keeps its live view, so no existing state says it has already been told |
 | 8 flaky panehost test | tracing cached a warn callsite as never enabled when another thread met it first | dd6057ca0 | refusals.rs a_refused_frame... failed 2 of 60 before, 0 of 360 after | done |
 | rename during a save | the late answer marked the renamed tab saved | eae539054 | saving.rs an_answer_to_a_write_made_before_a_rename... | done for the tab; if the daemon applies the write after the rename the old file is still recreated: needs a conditional write (unit D3) |
-| 2 to 7 | - | - | - | open for now |
+| 2 discard toast | not located | none | - | NOT REPRODUCED: engine built with the git extension, real app under Xvfb, one uncommitted file, x on the row. Sidebar route and Space library route: only the git question appears, no error toast (screenshots every 0.5 s across the end of the hold on the sidebar route). The daemon records git.discard as failed, forbidden, "work-at-risk 1 uncommitted file". Nothing changed. Need the route that showed it |
+| clean tab follows a rename (lead 20:30) | a stored draft at the new name held every tab back | d4b7710ab | retargeting.rs a_clean_tab_follows... (seen failing) | done |
+| save of a deleted file, rename during a save | handed to unit D3 (lead 20:38) | fea07e9c4 reverted by 4c5a326e6 | - | not mine; see "For D3" |
+| clippy on claude/ext-join (lead 20:42) | 8 errors on Linux: 3 deprecated ScrollWheelEvent, 1 type_complexity, 2 missing semicolons and their follow-ons | a5181deff | clippy | done |
+| source rules (lead 20:46, 20:55) | magic number 1024, fn count and length in files of mine | ca5909576 c44498c5b | check-standards | done for files of mine; events/stream keeps 7 files (accepted). Other findings in check-standards are in files this unit did not edit |
+
+For D3 (conditional write): a manual save of a file known to be gone should ask before creating it. fea07e9c4 (reverted) is a working shape: save() sends a request when the pane was told it is gone, the shell asks "<name> is gone from disk" / "Create It Again", and agreeing calls found() then write(). If the daemon applies a write after a rename, the old file is recreated: only a conditional write closes that.
+
+Checks on 3a43f7e47 (tip of claude/ext-join at 21:13, which holds all of claude/ext-sh):
+- cargo fmt --all --check: pass
+- cargo clippy --locked --workspace --all-targets --all-features -D warnings: pass
+- cargo test --locked --workspace --all-features: 5205 passed, 0 failed, 102 ignored
+- GUI step (xvfb, openbox, --ignored): 102 passed, 0 failed
+- cargo machete: pass
+- check-standards --changed origin/develop: fails overall, on findings outside files of this unit (last run at c44498c5b)
+
+Mac list, code items: held Enter stays open on Linux (GPUI's X11 backend never reports a held key; an app-side fix would need a new guard state, so none was added); the parameterHints key in app/crates/protocol and app/panes is outside this unit; a second copy says Crowbar runs and does not raise the first window. The other code items went to unit JC.
+Review: the round 2 commits were not reviewed by a subagent of this unit; the lead reviews them.
