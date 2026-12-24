@@ -10,3 +10,5 @@ Lead note (20:18 UTC), review of 0b496ca3f4 (joined, stays in): chat-paste-plugi
 
 Lead note (20:25 UTC): the owner: "do not leave stuff out of tonight's build, bake everything in". So the freeze waits for ALL open items; my earlier times and "not for tonight" are void. Aim: everything pushed by 21:45 UTC, each fix as soon as its own tests pass, quality and rules unchanged. Stay awake until 01:00 UTC.
 Order: the empty paste of 20:18; 9 (footer of a draft whose worktree was removed); 8, the conditional write, on the terms in LEAD.md, engine and shell; 6 CRLF: if it cannot be reproduced after 20 more minutes, write the tries down and close it. Faults 1, 3, 5 are joined next. Fault 4 is looked at on a Mac by somebody else.
+
+Lead note (20:30 UTC): afcac65a19, 5b51a4f85f, 7fe9ba6ac0 reviewed and joined. One point: the test that drove onPaste through to the picture appearing in the message is gone; the new one only checks that attach was called. Bring that path back in chat-paste-plugin.test.tsx (Linux desktop view, picture only in the system clipboard, picture ends in the message). Then 9, 8, 6.
