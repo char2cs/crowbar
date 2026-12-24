@@ -5,6 +5,7 @@ import (
 
 	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/selection"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 )
@@ -26,10 +27,14 @@ func (s *committer) Commit(req Request) error {
 	if folder.Locked {
 		return refuse.LockedError{Reason: commitLockedRefusal}
 	}
+	adding, leaving, err := selection.Split(s.session.Deps().Git, folder.Path, req.Chosen)
+	if err != nil {
+		return fmt.Errorf("integrate: commit %s: %w", req.Key, err)
+	}
 	err = s.session.Deps().Merging.Commit(save.CommitRequest{
 		Dir:     folder.Path,
-		Chosen:  req.Chosen,
-		Staged:  req.Staged,
+		Chosen:  adding,
+		Staged:  leaving,
 		Subject: req.Subject,
 		Body:    req.Body,
 	})

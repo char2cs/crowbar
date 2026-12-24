@@ -21,6 +21,7 @@ type commitActionCase struct {
 
 func (tc commitActionCase) run(t *testing.T) {
 	w := integration.NewWorld()
+	w.Script("/w/a", "", "diff", "--cached", "--name-status", "-M", "-z")
 	result, err := integration.Invoke(t, w, "git.commit", invocation.Call{FolderKey: tc.key}, tc.values)
 	if tc.Kind != "" {
 		integration.RequireKind(t, err, tc.Kind)

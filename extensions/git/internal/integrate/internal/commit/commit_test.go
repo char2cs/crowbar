@@ -3,14 +3,20 @@ package commit_test
 import (
 	"errors"
 	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
-	"github.com/char2cs/crowbar/extensions/git/tests/integration"
-
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/internal/commit"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/repo"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/run"
 	save "github.com/char2cs/crowbar/extensions/git/internal/merge/save"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake"
+	"github.com/char2cs/crowbar/extensions/git/tests/fake/process"
+	"github.com/char2cs/crowbar/extensions/git/tests/integration"
 )
 
 type commitCase struct {
@@ -23,6 +29,7 @@ type commitCase struct {
 
 func (tc commitCase) run(t *testing.T) {
 	w := integration.NewWorld()
+	w.Script("/w/a", "M\x00a.txt\x00M\x00b.txt\x00", "diff", "--cached", "--name-status", "-M", "-z")
 	if tc.setup != nil {
 		tc.setup(w)
 	}
@@ -30,7 +37,6 @@ func (tc commitCase) run(t *testing.T) {
 		Space:   integration.Space,
 		Key:     tc.key,
 		Chosen:  []string{"a.txt"},
-		Staged:  []string{"a.txt", "b.txt"},
 		Subject: "subject",
 		Body:    "body",
 	}
@@ -75,7 +81,7 @@ func requireCommitted(
 	want := save.CommitRequest{
 		Dir:     "/w/a",
 		Chosen:  []string{"a.txt"},
-		Staged:  []string{"a.txt", "b.txt"},
+		Staged:  []string{"b.txt"},
 		Subject: "subject",
 		Body:    "body",
 	}
@@ -103,6 +109,128 @@ func TestCommit(t *testing.T) {
 		{name: "folders that cannot be listed", key: integration.AKey, failure: integration.ErrBoom, setup: func(w *integration.World) {
 			w.Fail("list", integration.ErrBoom)
 		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+type repoGit struct {
+	exec *process.Exec
+}
+
+func (g repoGit) Run(
+	dir string,
+	args ...string,
+) (
+	result cli.Result,
+	err error,
+) {
+	child, err := g.exec.Run(process.Command{Template: "git", Args: args, Cwd: dir})
+	if err != nil {
+		return cli.Result{}, err
+	}
+	stdout, stderr := child.Output()
+	exit, err := child.Wait()
+	return cli.Result{Stdout: string(stdout), Stderr: string(stderr), ExitCode: int(exit)}, err
+}
+
+func (g repoGit) Require(
+	op string,
+	dir string,
+	args ...string,
+) error {
+	result, err := g.Run(dir, args...)
+	if err != nil {
+		return err
+	}
+	return cli.RequireSuccess(op, result)
+}
+
+type realSaving struct {
+	repo.Merging
+	saver save.Committer
+}
+
+func (s realSaving) Commit(req save.CommitRequest) error {
+	return s.saver.Commit(req)
+}
+
+type selectionCase struct {
+	name   string
+	setup  func(*fake.Repo)
+	chosen []string
+	want   []string
+}
+
+func (tc selectionCase) run(t *testing.T) {
+	checkout := fake.NewRepo(t)
+	checkout.Write("b.txt", "1\n2\n3\n4\n5\n")
+	checkout.Git("add", "b.txt")
+	checkout.Git("commit", "--quiet", "-m", "b")
+	tc.setup(checkout)
+	git := repoGit{exec: checkout.Process()}
+	world := integration.NewWorld()
+	world.Edit(integration.AKey, func(f *kind.Folder) { f.Path = checkout.Dir() })
+	deps := world.Deps()
+	deps.Git = git
+	deps.Merging = realSaving{Merging: world, saver: save.New(git)}
+	err := commit.New(run.New(deps)).Commit(commit.Request{
+		Space:   integration.Space,
+		Key:     integration.AKey,
+		Chosen:  tc.chosen,
+		Subject: "chosen",
+	})
+	if err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	listed := checkout.Git("show", "--no-renames", "--name-status", "--format=", "HEAD")
+	got := strings.Split(strings.ReplaceAll(listed, "\t", " "), "\n")
+	slices.Sort(got)
+	if !slices.Equal(got, tc.want) {
+		t.Fatalf("committed %q, want %q", got, tc.want)
+	}
+}
+
+func TestCommitTakesExactlyTheChosenFiles(t *testing.T) {
+	edit := func(r *fake.Repo) { r.Write("a.txt", "edited\n") }
+	cases := []selectionCase{
+		{
+			name:   "a staged file that was not chosen stays out",
+			setup:  func(r *fake.Repo) { edit(r); r.Write("c.txt", "c\n"); r.Git("add", "c.txt") },
+			chosen: []string{"a.txt"},
+			want:   []string{"M a.txt"},
+		},
+		{
+			name:   "a staged deletion",
+			setup:  func(r *fake.Repo) { r.Git("rm", "--quiet", "b.txt") },
+			chosen: []string{"b.txt"},
+			want:   []string{"D b.txt"},
+		},
+		{
+			name:   "a staged deletion that was not chosen stays out",
+			setup:  func(r *fake.Repo) { edit(r); r.Git("rm", "--quiet", "b.txt") },
+			chosen: []string{"a.txt"},
+			want:   []string{"M a.txt"},
+		},
+		{
+			name:   "a file written again after its staged deletion",
+			setup:  func(r *fake.Repo) { r.Git("rm", "--quiet", "b.txt"); r.Write("b.txt", "again\n") },
+			chosen: []string{"b.txt"},
+			want:   []string{"M b.txt"},
+		},
+		{
+			name:   "a chosen rename takes its old name along",
+			setup:  func(r *fake.Repo) { r.Git("mv", "b.txt", "moved.txt") },
+			chosen: []string{"moved.txt"},
+			want:   []string{"A moved.txt", "D b.txt"},
+		},
+		{
+			name:   "a rename that was not chosen stays out whole",
+			setup:  func(r *fake.Repo) { edit(r); r.Git("mv", "b.txt", "moved.txt") },
+			chosen: []string{"a.txt"},
+			want:   []string{"M a.txt"},
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
