@@ -1,5 +1,5 @@
-STUCK UF-GIT-03 race CAUGHT on 0a0827b700 (PRODUCT: reconcile/expiry/expirer.go fails the retried attempt); the fix is NOT written by this session, assign it
-2026-12-24T23:53:46Z
+WORKING UF-GIT-03 experiment on d594068fa3 (6 streams + 4 burners, with expirer/retry logging)
+2026-12-24T23:55:26Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
