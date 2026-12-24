@@ -19,6 +19,7 @@ var (
 	ErrNoDisk       = errors.New("variant: no volume to fill in this session")
 	ErrWroteOnFull  = errors.New("variant: the write succeeded on a full disk")
 	ErrHalfOfAWrite = errors.New("variant: a failed write left something behind")
+	ErrNeverFilled  = errors.New("variant: the flow made no write to refuse on a full disk")
 )
 
 type written struct {
@@ -45,6 +46,15 @@ func diskFullTreatment(
 			return err
 		}
 		return run(ctx)
+	}
+	treatment.Settle = func(
+		_ context.Context,
+		whenErr error,
+	) error {
+		if whenErr == nil && !filled {
+			return ErrNeverFilled
+		}
+		return whenErr
 	}
 	return treatment
 }

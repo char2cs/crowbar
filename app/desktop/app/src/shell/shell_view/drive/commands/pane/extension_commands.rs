@@ -64,7 +64,8 @@ impl ShellView {
         &self,
         command: &ExtensionCommand,
     ) -> bool {
-        let followed = focused_chat(self.state.layout(), &self.state.space());
+        let focused = focused_chat(self.state.layout(), &self.state.space());
+        let followed = focused.filter(|chat| self.data.chat_project(chat).is_some());
         let owned = followed
             .as_deref()
             .and_then(|chat| self.data.chat_owned_folder(chat));
@@ -133,13 +134,19 @@ mod tests {
     use store::OwnerOf;
 
     use super::holds;
+    use crate::panes::strip::tracking::focus::focused_chat::focused_chat;
     use crate::panes::surface::kinds::core::core_panes::CHAT;
     use crate::shell::shell_view::test_support::{
         Opened, SPACE, open_shell, open_shell_to, panes_of, review_command, run_extension,
     };
     use crate::system::test_support::{GIT_REVIEW, local};
 
-    const CASES: [(&str, usize); 3] = [("folder", 0), ("thread", 1), ("space", 1)];
+    const CASES: [(&str, bool, usize); 4] = [
+        ("folder", true, 0),
+        ("thread", true, 1),
+        ("thread", false, 0),
+        ("space", false, 1),
+    ];
 
     type Standing = (&'static str, bool, bool, bool);
 
@@ -220,10 +227,18 @@ mod tests {
         opened
     }
 
+    fn hold_the_chat(opened: &mut Opened) {
+        opened.shell.update(&mut opened.window, |shell, _| {
+            let chat = focused_chat(shell.state.layout(), &shell.state.space()).unwrap();
+            shell.data.list_chat((SPACE, &chat), "a chat");
+        });
+    }
+
     #[gpui::test]
     fn a_command_that_opens_something_runs_only_where_its_own_when_holds(cx: &mut TestAppContext) {
-        for (when, reviews) in CASES {
+        for (when, held, reviews) in CASES {
             let mut opened = declaring(cx, when);
+            held.then(|| hold_the_chat(&mut opened));
             run_extension(&mut opened, &review_command());
             assert_eq!(count(&opened, GIT_REVIEW), reviews, "{when}");
         }

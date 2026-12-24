@@ -162,6 +162,7 @@ func TestDiskFullRefusesTheFirstWriteThenRunsTheScenario(t *testing.T) {
 		wantErr error
 		writes  int
 		expect  map[string]any
+		steps   []script.Step
 	}{
 		{name: "a refused write is retried once the space is freed", writes: 3},
 		{
@@ -198,13 +199,14 @@ func TestDiskFullRefusesTheFirstWriteThenRunsTheScenario(t *testing.T) {
 		{name: "the volume cannot be filled", failOn: "fill", wantErr: errBoom},
 		{name: "the volume cannot be freed", failOn: "free", wantErr: errBoom, writes: 1},
 		{name: "no volume", disk: noVolume, wantErr: treat.ErrNoDisk},
+		{name: "a flow that writes nothing", steps: []script.Step{{Key: "k"}}, wantErr: treat.ErrNeverFilled},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			rig := seededRig(t)
 			rig.FailOn[tc.failOn] = errBoom
 			provisioner := diskRig{Rig: rig, disk: chosen(tc.disk, tc.during)}
-			job := playbook.Job(condition.VariantDiskFull, expecting(steps, tc.expect), []script.Check{{Stream: "done"}})
+			job := playbook.Job(condition.VariantDiskFull, stepsOr(tc.steps, expecting(steps, tc.expect)), []script.Check{{Stream: "done"}})
 
 			err := play.NewActor(daemon.V1, provisioner).Execute(context.Background(), job)
 
