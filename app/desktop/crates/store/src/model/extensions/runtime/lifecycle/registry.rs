@@ -4,6 +4,7 @@ use serde_json::Value;
 
 use crate::extensions::declaration::permissions::grant_view::GrantView;
 use crate::extensions::declaration::views::entry_view::EntryView;
+use crate::extensions::declaration::views::installed::Installed;
 use crate::extensions::declaration::views::row::Row;
 use crate::extensions::declaration::views::settings_page::record_view::RecordView;
 use crate::extensions::declaration::views::settings_page::safe_mode_view::SafeModeView;
@@ -19,6 +20,7 @@ use crate::slots::OwnerOrder;
 pub(crate) struct Registry {
     pub(in crate::model::extensions) stage: Stage,
     pub(in crate::model::extensions) entries: Vec<EntryView>,
+    pub(in crate::model::extensions) retired: Vec<EntryView>,
     pub(in crate::model::extensions) records: Vec<RecordView>,
     pub(in crate::model::extensions) grants: Vec<GrantView>,
     pub(in crate::model::extensions) settings: HeldSettings,
@@ -45,8 +47,11 @@ impl Registry {
             Stage::Unread(held) | Stage::Reading(held) => held,
             Stage::Live => Vec::new(),
         };
-        self.entries = snapshot.contributions.extensions;
+        let before = std::mem::replace(&mut self.entries, snapshot.contributions.extensions);
         self.records = snapshot.records;
+        for entry in before {
+            self.retire(entry);
+        }
         self.safe_mode = snapshot.safe_mode;
         self.grants = snapshot.grants;
         self.settings = HeldSettings::of(&snapshot.settings);
@@ -89,6 +94,29 @@ impl Registry {
         );
     }
 
+    fn withdraw(
+        &mut self,
+        id: &str,
+    ) {
+        let Some(at) = self.entries.iter().position(|held| held.id == id) else {
+            return;
+        };
+        let gone = self.entries.remove(at);
+        self.retire(gone);
+    }
+
+    fn retire(
+        &mut self,
+        entry: EntryView,
+    ) {
+        let held = |other: &EntryView| other.id == entry.id;
+        if self.entries.iter().any(held) {
+            return;
+        }
+        self.retired.retain(|other| !held(other));
+        self.retired.push(entry);
+    }
+
     fn replace_record(
         &mut self,
         id: &str,
@@ -96,6 +124,7 @@ impl Registry {
     ) {
         let Some(record) = record else {
             self.records.retain(|held| held.id != id);
+            self.retired.retain(|held| held.id != id);
             return;
         };
         match self.records.iter_mut().find(|held| held.id == id) {
@@ -110,8 +139,7 @@ impl Registry {
         entry: Option<EntryView>,
     ) {
         let Some(entry) = entry else {
-            self.entries.retain(|held| held.id != id);
-            return;
+            return self.withdraw(id);
         };
         match self.entries.iter_mut().find(|held| held.id == id) {
             Some(slot) => *slot = entry,
@@ -121,6 +149,36 @@ impl Registry {
 
     pub(crate) fn entries(&self) -> Vec<EntryView> {
         self.entries.clone()
+    }
+
+    pub(crate) fn installed(&self) -> Vec<Installed> {
+        self.rows().iter().map(|row| self.declared(row)).collect()
+    }
+
+    fn declared(
+        &self,
+        row: &Row,
+    ) -> Installed {
+        let named = |entry: &&EntryView| entry.id == row.id;
+        if let Some(entry) = self.entries.iter().find(named) {
+            return Installed::Declared(EntryView {
+                name: row.name.clone(),
+                ..entry.clone()
+            });
+        }
+        let bare = EntryView {
+            id: row.id.clone(),
+            name: row.name.clone(),
+            ..EntryView::default()
+        };
+        let Some(retired) = self.retired.iter().find(named) else {
+            return Installed::Unread(bare);
+        };
+        Installed::Declared(EntryView {
+            settings: retired.settings.clone(),
+            settings_page: retired.settings_page.clone(),
+            ..bare
+        })
     }
 
     pub(crate) fn rows(&self) -> Vec<Row> {

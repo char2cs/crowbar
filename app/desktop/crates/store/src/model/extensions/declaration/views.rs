@@ -1,4 +1,5 @@
 pub(crate) mod entry_view;
+pub(crate) mod installed;
 pub(crate) mod keychain;
 pub(crate) mod page_status;
 pub(crate) mod placement;

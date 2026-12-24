@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use crate::error::{Error, Result};
 use crate::extensions::declaration::views::entry_view::EntryView;
+use crate::extensions::declaration::views::installed::Installed;
 use crate::extensions::declaration::views::row::Row;
 use crate::extensions::invocation::commands::dispatch::command::Command;
 use crate::extensions::runtime::follow::change_feed::change::Change;
@@ -94,6 +95,10 @@ impl HostExtensions {
 
     pub fn entries(&self) -> Vec<EntryView> {
         self.held().entries()
+    }
+
+    pub(crate) fn installed(&self) -> Vec<Installed> {
+        self.held().installed()
     }
 
     pub fn needs_attention(&self) -> bool {

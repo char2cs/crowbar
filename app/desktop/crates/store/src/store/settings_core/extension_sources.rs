@@ -46,9 +46,9 @@ impl SettingsCore {
         };
         let active = self.active_space();
         extensions
-            .entries()
+            .installed()
             .into_iter()
-            .map(|entry| spec_on(&extensions, &entry, active.as_deref()))
+            .map(|installed| spec_on(&extensions, &installed, active.as_deref()))
             .collect()
     }
 
@@ -176,7 +176,7 @@ mod tests {
     pub(super) const DENSE_PATH: &str = "/v1/settings/git.dense";
     pub(super) const WIDE_PATH: &str = "/v1/settings/git.wide";
     const CONTRIBUTIONS: &str = r#"{"extensions":[{"id":"git","name":"Git","settings":[{"key":"git.dense","type":"boolean","default":false,"scope":"space"},{"key":"git.wide","type":"boolean","default":false,"scope":"global"}]}]}"#;
-    const RECORDS: &str = r#"{"extensions":[],"safeMode":{"active":false,"blamed":[]}}"#;
+    const RECORDS: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"enabled","state":"running"}],"safeMode":{"active":false,"blamed":[]}}"#;
     const HELD: &str =
         r#"[{"key":"git.dense","space":"p","value":"true"},{"key":"git.wide","value":"true"}]"#;
     const CREATED_AT: u64 = 9;
@@ -243,6 +243,50 @@ mod tests {
             .await;
         let entry = extensions.entries().remove(0);
         assert_eq!(rig.core.extension_specs(), [spec_of(&entry, |_| false)]);
+    }
+
+    const RUNNING: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"enabled","state":"running"},{"id":"dw","name":"Workflows","desired":"disabled","state":"off"}],"safeMode":{"active":false,"blamed":[]}}"#;
+    const OFF: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"disabled","state":"off"},{"id":"dw","name":"Workflows","desired":"disabled","state":"off"}],"safeMode":{"active":false,"blamed":[]}}"#;
+
+    fn listed(rig: &SettingsRig) -> Vec<(String, String, usize)> {
+        let schema = settings::schema_with_extensions(&rig.core.extension_specs()).unwrap();
+        let pages = schema.pages().iter();
+        pages
+            .filter(|page| page.id().as_str().starts_with("extension-"))
+            .map(|page| {
+                let rows = page.rows().count();
+                (page.id().as_str().to_owned(), page.label().to_owned(), rows)
+            })
+            .collect()
+    }
+
+    fn page_of(
+        id: &str,
+        title: &str,
+        rows: usize,
+    ) -> (String, String, usize) {
+        (id.to_owned(), title.to_owned(), rows)
+    }
+
+    #[tokio::test]
+    async fn every_installed_extension_keeps_its_page_and_settings_when_it_is_off() {
+        let rig = rig_with_settings().await;
+        let extensions = rig.core.host_extensions().unwrap();
+        rig.extensions.ok("GET", "/v1/extensions", RUNNING);
+        extensions.connect().await.unwrap();
+        let wanted = [
+            page_of("extension-git", "Git", 2),
+            page_of("extension-dw", "Workflows", 0),
+        ];
+        assert_eq!(listed(&rig), wanted, "one on, one off");
+        rig.extensions.ok("GET", "/v1/extensions", OFF);
+        rig.extensions.ok(
+            "GET",
+            "/v1/extensions/contributions",
+            r#"{"extensions":[]}"#,
+        );
+        extensions.connect().await.unwrap();
+        assert_eq!(listed(&rig), wanted, "both off");
     }
 
     pub(super) fn choose(

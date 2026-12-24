@@ -21,6 +21,7 @@ pub use declaration::modal::modal_params_refused::ModalParamsRefused;
 pub use declaration::permissions::grant_state::GrantState;
 pub use declaration::permissions::grant_view::GrantView;
 pub use declaration::views::entry_view::EntryView;
+pub(crate) use declaration::views::installed::Installed;
 pub use declaration::views::placement::ide_tab::IdeTab;
 pub use declaration::views::placement::sidebar_panel_view::SidebarPanelView;
 pub use declaration::views::row::Row;
