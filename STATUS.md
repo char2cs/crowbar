@@ -1,5 +1,5 @@
-WORKING full rehearsal on 3a43f7e47d: flows green, coverage running
-2026-12-24T21:18:09Z
+WORKING full rehearsal on 3a43f7e47d: flows green, coverage restarted ~21:39, total expected ~22:00
+2026-12-24T21:37:26Z
 
 
 | stage | check | commit | passed | failed | skipped | duration |
@@ -155,3 +155,4 @@ index 05108f0ae4..810e7ec889 100644
 | check | passed | failed | skipped | duration |
 |---|---|---|---|---|
 | flows-pr, 4 shards, nothing beside it | 151 | 0 | 5 (shell variants, no desktop shell here) | 288 s |
+- 21:39: coverage restarted in CI form (whole shards); my batched variant was too slow (tests/extkit alone 532 s under -race). /dev/shm peaked at 653 MB, so the earlier guess that build files caused the container restart was WRONG; cause unknown.
