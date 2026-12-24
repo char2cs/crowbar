@@ -1,5 +1,5 @@
-FINISHED 1d9849c8c
-2026-12-24T23:19Z
+WORKING focus when the focused terminal ends (about 23:35)
+2026-12-24T23:21Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
