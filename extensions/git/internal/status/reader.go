@@ -74,7 +74,7 @@ func (r *Reader) ReadWith(
 		return porcelain.Snapshot{}, err
 	}
 	snap = porcelain.ParseStatus(out.Stdout)
-	point, err := r.recordedForkPoint(dir, base)
+	point, err := r.ForkPoint(dir, base)
 	if err != nil {
 		return porcelain.Snapshot{}, err
 	}
