@@ -25,6 +25,7 @@ const listGlobalProviders = vi
 import { handleCreateHomeThread as openHomeDraft } from '@/components/layout/action/home-actions'
 import { startThread } from '@/components/layout/action/thread-create'
 import { draftPaneId } from '@/__tests__/__fixtures__/chat/draft-thread'
+import { useDraftPendingStore } from '@/components/layout/draft/draft-thread'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { destroyHostRuntime } from '@/features/hosts/host-runtime-registry'
@@ -299,5 +300,34 @@ describe('a project-home thread on an install that has paired a remote host', ()
     expect(createChat).not.toHaveBeenCalled()
     expect(toastError).toHaveBeenCalledOnce()
     expect(toastError.mock.calls[0]?.join(' | ')).toMatch(said)
+  })
+})
+
+describe('the draft a new thread composer opens on', () => {
+  const terminalless = () =>
+    useSettingsStore.setState((state) => ({
+      settings: { ...state.settings, chatIsDefaultPresentation: true },
+    }))
+  const shownDraft = () => windowPaneStore.getState().panes[draftPaneId() ?? '']?.chatId ?? ''
+  const opened = async () => {
+    await openThreadDraft('p1', 'home-ws-1', vi.fn())
+    return shownDraft()
+  }
+  const leave = () =>
+    windowPaneStore.getState().paneActions.retargetPane(draftPaneId() ?? '', 'other', null)
+
+  it('is the unsent one of the same folder once no composer shows it', async () => {
+    terminalless()
+    const first = await opened()
+    leave()
+    expect(await opened()).toBe(first)
+  })
+
+  it('is a fresh one while the create from it is still pending', async () => {
+    terminalless()
+    const first = await opened()
+    leave()
+    useDraftPendingStore.setState({ [first]: true })
+    expect(await opened()).not.toBe(first)
   })
 })

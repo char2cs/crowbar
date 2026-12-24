@@ -44,6 +44,8 @@ export function draftLanding(prompt: DraftPrompt): {
 
 export const useDraftSendingStore = create<Record<string, boolean | undefined>>()(() => ({}))
 
+export const useDraftPendingStore = create<Record<string, boolean | undefined>>()(() => ({}))
+
 interface SentThread {
   text: string
   presentation: LandingChatPresentation

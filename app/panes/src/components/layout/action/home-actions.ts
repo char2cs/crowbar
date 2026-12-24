@@ -3,18 +3,28 @@ import { draftModeOf, type DraftTarget } from '@/entries/document/draft-target'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import type { NavigateFn } from './navigate-fn'
-import { newDraftChatId } from '@/features/agent/lib/chat/draft-chat'
+import { useDraftPendingStore } from '@/components/layout/draft/draft-thread'
+import { newDraftChatId, placedDraftChatId } from '@/features/agent/lib/chat/draft-chat'
 import { createSurfaceFor } from '@/features/agent/api/provider/agent-providers-api'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { IS_MOBILE } from '@/lib/shell/platform'
 import { startThread, startingProvider } from './thread-create'
+
+function draftIdFor(target: DraftTarget): string {
+  const placed = placedDraftChatId(target)
+  const shown = Object.values(windowPaneStore.getState().panes).some(
+    (pane) => pane.chatId === placed,
+  )
+  const pending = useDraftPendingStore.getState()[placed]
+  return shown || pending ? newDraftChatId() : placed
+}
 
 async function openDraft(
   target: DraftTarget,
   homeWorkspaceId: string,
   navigate: NavigateFn,
 ): Promise<void> {
-  const draftId = newDraftChatId()
+  const draftId = draftIdFor(target)
   await openHomeChat(target.spaceId, homeWorkspaceId, draftId, navigate)
   windowPaneStore.getState().paneActions.holdDraftTarget(draftId, target)
 }
