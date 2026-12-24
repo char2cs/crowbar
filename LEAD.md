@@ -34,3 +34,5 @@ Lead note (21:10 UTC): your open QUESTION is answered in this file already; take
 Lead note (21:17 UTC): 283b72033a is being joined. Fault 6 (order of a detached branch's threads) goes to somebody else: leave it, and leave domain/folder/tree and threadsort alone. Yours: rebase check, abort text, revert of the revert, counts, each pushed when green, all by 21:45.
 
 Lead note (21:20 UTC): dfd669ff26, 283b72033a, b41cc26e7e, 1fb9e7147e and 4330a48ab8 are joined, good. Minor from the review: with the rebase strategy, one commit already picked into the parent makes the note say "no conflict" even when OTHER commits do conflict (the rebase is then refused and undone, nothing is lost). Leave out the picked commits only. Then counts, by 21:45 UTC.
+
+Lead note (21:24 UTC), small, from the review of 4330a48ab8: merge/internal/join/joiner.go: when a squash commits nothing AND `reset --merge` then fails, the error still wraps ErrNothingToCommit, so Merge reports success. Return the reset error instead (test first). With your next push.
