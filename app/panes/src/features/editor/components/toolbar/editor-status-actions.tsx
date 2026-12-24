@@ -458,6 +458,7 @@ function ViewMenuTrigger({
       variant={GHOST}
       compact
       className={cn(menuTriggerClass, isOpen && 'border-border/60 bg-muted/80 text-foreground')}
+      aria-label="Editor preferences"
       tooltip="Editor preferences"
       tooltipSide={BELOW}
     >

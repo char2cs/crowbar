@@ -106,6 +106,7 @@ function FindButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       variant={GHOST}
       className={BUTTON_CLASS}
+      aria-label="Find in file"
       tooltip="Find in file"
       tooltipSide={TOOLTIP_BELOW}
       compact
