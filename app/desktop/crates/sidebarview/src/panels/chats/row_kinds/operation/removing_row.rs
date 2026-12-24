@@ -7,7 +7,7 @@ use gpui::{
     IntoElement, ParentElement, RenderOnce, SharedString, Stateful, StatefulInteractiveElement,
     Styled, Window, div, px, relative,
 };
-use sidebar::{Expansion, Hold, Intent, RemovalTray, Row, Titling};
+use sidebar::{Deadline, Expansion, Hold, Intent, RemovalTray, Row, Titling};
 use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme, Tooltip, radius, spacing};
 
 use crate::chrome::tone_color;
@@ -55,34 +55,43 @@ impl RenderOnce for RemovingRow {
     ) -> impl IntoElement {
         let theme = Theme::of(window, cx);
         let palette = theme.palette(Surface::Chrome);
-        let drain = self.hold.drain(self.now, RemovalTray::DRAIN);
-        if drain > 0.0 {
+        if self.hold.drain(self.now, RemovalTray::DRAIN) > 0.0 {
             window.request_animation_frame();
         }
-        let seconds = figure(
-            self.hold.seconds_left(self.now).to_string(),
-            theme.ui_family(),
-            &palette,
-        );
-        let keep = RowAction::Intent(Intent::Keep(self.row.id.clone()));
+        let countdown = self.countdown(theme.ui_family(), &palette);
         let id = ElementId::from(SharedString::from(format!(
             "removing-{}",
             self.row.id.as_str()
         )));
-        let undo = SharedString::from(format!("keep-{}", self.row.id.as_str()));
         let hover = row_hover(&id, window, cx);
         let wash = row_wash(&palette).opacity(wash_share(&hover, window, cx));
         let shell = row_shell(id, self.row.depth, &palette).bg(wash);
         hovered_by(shell, &hover)
             .children(glyph(&self.row, &palette))
             .child(title(&self.row, (theme.mono_family(), &palette)))
-            .child(seconds)
-            .child(Tooltip::new(
-                undo,
-                "Keep",
-                keep_button(&palette).on_click(report(&self.handler, keep)),
-            ))
-            .child(drain_bar(drain, &palette))
+            .children(countdown.into_iter().flatten())
+    }
+}
+
+impl RemovingRow {
+    fn countdown(
+        &self,
+        family: &'static str,
+        palette: &Palette,
+    ) -> Option<[AnyElement; 3]> {
+        let Deadline::At(_) = self.hold.deadline else {
+            return None;
+        };
+        let left = self.hold.seconds_left(self.now).to_string();
+        let keep = RowAction::Intent(Intent::Keep(self.row.id.clone()));
+        let undo = SharedString::from(format!("keep-{}", self.row.id.as_str()));
+        let button = keep_button(palette).on_click(report(&self.handler, keep));
+        let drain = self.hold.drain(self.now, RemovalTray::DRAIN);
+        Some([
+            figure(left, family, palette).into_any_element(),
+            Tooltip::new(undo, "Keep", button).into_any_element(),
+            drain_bar(drain, palette).into_any_element(),
+        ])
     }
 }
 
@@ -115,6 +124,7 @@ fn drain_bar(
         .rounded(radius::FULL)
         .bg(palette.destructive());
     div()
+        .debug_selector(|| "removing-drain".into())
         .absolute()
         .left(px(BAR_INSET))
         .right(px(BAR_INSET))
@@ -153,6 +163,7 @@ fn figure(
         style: FontStyle::Normal,
     };
     div()
+        .debug_selector(|| "removing-seconds".into())
         .flex_none()
         .text_size(px(FIGURE))
         .font(tabular)
@@ -189,7 +200,7 @@ mod tests {
     use std::rc::Rc;
 
     use super::*;
-    use sidebar::{Deadline, RemovalKind, RowId, RowKind};
+    use sidebar::{RemovalKind, RowId, RowKind};
 
     use crate::test_support::{chat, hover, measure, mount, recording_handler};
 
@@ -232,6 +243,34 @@ mod tests {
         });
         hover(cx, "keep-button");
         assert!(cx.debug_bounds("tooltip-keep-chat").is_some());
+    }
+
+    #[gpui::test]
+    fn a_row_held_for_an_open_dialog_neither_counts_down_nor_offers_undo(cx: &mut TestAppContext) {
+        let now = Instant::now();
+        let cases = [
+            (Deadline::At(now + Duration::from_secs(4)), true),
+            (Deadline::AwaitsConfirmation, false),
+        ];
+        for (deadline, counting) in cases {
+            let (handler, _) = recording_handler();
+            let hold = Hold {
+                row: RowId::from("chat"),
+                kind: RemovalKind::Chat,
+                label: "x".into(),
+                deadline,
+                run: None,
+            };
+            let cx = mount(&mut *cx, move |_, _| RemovingRow {
+                row: chat("x"),
+                hold: hold.clone(),
+                now,
+                handler: Rc::clone(&handler),
+            });
+            let drawn = ["removing-seconds", "keep-button", "removing-drain"]
+                .map(|part| cx.debug_bounds(part).is_some());
+            assert_eq!(drawn, [counting; 3], "{deadline:?}");
+        }
     }
 
     #[test]
