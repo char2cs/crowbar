@@ -1,5 +1,5 @@
-WORKING rust tests, go tests, panes coverage (lead notes followed: ext-join merged through 8c962614a, flows-app left to unit AF)
-2026-12-24 19:25 UTC
+WORKING rust tests, then Go shard 0 (lead 19:20); flows-pr will NOT fit before 20:00
+2026-12-24 19:35 UTC
 BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
 
 
@@ -24,8 +24,10 @@ BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
 | cargo clippy (linux, all features) | pass | | 1715s |
 | clippy platform for aarch64-apple-darwin, all targets, appkit-probe | pass (type check only) | | 205s |
 | go build+vet noEmbed,roundtrip | pass | | |
-| go test -race (api) | running, no failure so far | 445 packages ok | |
-| cargo test, extension verify (rerun on the newly merged join), panes coverage, flows-pr | running or not run yet | | |
+| go test -race (api) | running, no failure so far; slowest (machine load ~24): chatledger/read 418s (shard 0), chatledger 153s (0), api/internal 142s, engine/agent 130s, extension/runtime 122s (0), bus/internal/log 90s | | |
+| cargo test, GUI tests, extension verify (rerun on the newly merged join) | running
+| panes coverage | not finished: 6 failures in a run under load ~24, stopped | | |
+| flows-pr, UF-THR-04/20 causes | NOT RUN, no time | | | |
 
 | what | cause | join or one side | fix commit | state |
 |---|---|---|---|---|
