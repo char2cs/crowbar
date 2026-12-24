@@ -1,5 +1,5 @@
 WORKING finishing go test (api, all shards); then chatledger/read per test, alone
-2026-12-24 19:48 UTC
+2026-12-24 19:55 UTC
 BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
 
 Branch claude/ext-jc at 8c962614a (all fixes pushed). claude/ext-join has moved on since (af, sh); not merged, waiting for the final commit.
