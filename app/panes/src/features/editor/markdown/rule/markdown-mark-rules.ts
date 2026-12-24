@@ -1,4 +1,8 @@
-import type { MdRules, SerializeMdOptions } from '@platejs/markdown'
+import {
+  convertChildrenDeserialize,
+  type MdRules,
+  type SerializeMdOptions,
+} from '@platejs/markdown'
 
 type Options = NonNullable<SerializeMdOptions['remarkStringifyOptions']>
 type RemarkPlugin = NonNullable<SerializeMdOptions['remarkPlugins']>[number]
@@ -12,6 +16,28 @@ const HTML_MARKS = {
 }
 
 const nodeType = (tag: string) => `${tag}TextMark`
+const FLOW_PARENT = /^(root|blockquote|listItem|footnoteDefinition)$/
+const CLOSING_TAG = new RegExp(`^</(${Object.values(HTML_MARKS).join('|')})>$`)
+
+interface Mdast {
+  type: string
+  value?: string
+  children?: Mdast[]
+}
+
+function closeMark(before: Mdast[], node: Mdast): Mdast[] {
+  const tag = node.type === 'html' ? CLOSING_TAG.exec(node.value ?? '')?.[1] : undefined
+  const at = before.map((sibling) => sibling.value).lastIndexOf(`<${tag}>`)
+  if (!tag || at < 0) return [...before, node]
+  return [...before.slice(0, at), { type: nodeType(tag), children: before.slice(at + 1) }]
+}
+
+function foldHtmlMarks(node: Mdast): Mdast {
+  if (!node.children) return node
+  const children = node.children.map(foldHtmlMarks)
+  if (FLOW_PARENT.test(node.type)) return { ...node, children }
+  return { ...node, children: children.reduce(closeMark, []) }
+}
 
 type Handler = NonNullable<NonNullable<Options['handlers']>['strong']>
 
@@ -30,11 +56,25 @@ const handlers = Object.fromEntries(
 export function remarkHtmlMarks(this: ThisParameterType<RemarkPlugin>) {
   const data = this.data() as { toMarkdownExtensions?: Options[] }
   data.toMarkdownExtensions = [...(data.toMarkdownExtensions ?? []), { handlers }]
+  const reader = this as unknown as { parser?: (...args: unknown[]) => Mdast }
+  const parse = reader.parser
+  if (parse) reader.parser = (...args) => foldHtmlMarks(parse(...args))
+}
+
+type Children = Parameters<typeof convertChildrenDeserialize>
+
+function htmlMarkRules(key: string, tag: string) {
+  const writer = { mark: true, serialize: () => ({ type: nodeType(tag) }) }
+  const reader = {
+    deserialize: (node: { children: Children[0] }, deco: Children[1], options: Children[2]) =>
+      convertChildrenDeserialize(node.children, { [key]: true, ...deco }, options),
+  }
+  return [
+    [key, writer],
+    [nodeType(tag), reader],
+  ]
 }
 
 export const markMarkdownRules = Object.fromEntries(
-  Object.entries(HTML_MARKS).map(([key, tag]) => [
-    key,
-    { mark: true, serialize: () => ({ type: nodeType(tag) }) },
-  ]),
+  Object.entries(HTML_MARKS).flatMap(([key, tag]) => htmlMarkRules(key, tag)),
 ) as unknown as MdRules

@@ -17,6 +17,12 @@ function written(children: { text: string; [mark: string]: unknown }[]) {
   return editor.getApi(MarkdownPlugin).markdown.serialize().trim()
 }
 
+function read(markdown: string) {
+  const editor = createPlateEditor({ plugins })
+  const [block] = editor.getApi(MarkdownPlugin).markdown.deserialize(markdown, { withoutMdx: true })
+  return (block as { children: unknown[] }).children
+}
+
 describe('markMarkdownRules', () => {
   it.each([
     ['highlight', '<mark>x</mark>'],
@@ -56,5 +62,23 @@ describe('markMarkdownRules', () => {
 
   it('escapes markdown characters inside an html mark', () => {
     expect(written([{ text: 'a*b*', underline: true }])).toBe('<u>a\\*b\\*</u>')
+  })
+
+  it.each([
+    ['highlight', '<mark>x</mark>'],
+    ['subscript', '<sub>x</sub>'],
+    ['superscript', '<sup>x</sup>'],
+    ['underline', '<u>x</u>'],
+    ['kbd', '<kbd>x</kbd>'],
+  ])('reads %s text back from its html', (mark, html) => {
+    expect(read(`a ${html} b`)).toEqual([
+      { text: 'a ' },
+      { text: 'x', [mark]: true },
+      { text: ' b' },
+    ])
+  })
+
+  it('reads nested html marks back', () => {
+    expect(read('<mark><u>x</u></mark>')).toEqual([{ text: 'x', highlight: true, underline: true }])
   })
 })
