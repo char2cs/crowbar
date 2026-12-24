@@ -263,6 +263,49 @@ func TestRefresherRunsNothingInAFolderThatIsGone(t *testing.T) {
 	}
 }
 
+func TestRefresherKeepsRowsGitSpellsAnotherWay(t *testing.T) {
+	cases := map[string]string{
+		"behind a symlinked home":        "/mnt/disk/spaces/s1/git/feat.1",
+		"listed as a git directory only": "",
+	}
+	for name, listedAs := range cases {
+		t.Run(name, func(t *testing.T) {
+			requireRead(t, listedAs)
+		})
+	}
+}
+
+func requireRead(
+	t *testing.T,
+	listedAs string,
+) {
+	t.Helper()
+	path, key := "/home/u/.crowbar/spaces/s1/git/feat.1", treeKey
+	stored := store.Entry{ID: "f2", Spec: record.Spec{Key: treeKey, Parent: pointerTo(repoKey), Path: pointerTo(path)}}
+	if listedAs == "" {
+		path, key = repoRoot, repoKey
+		stored = store.Entry{ID: "f1", Spec: record.Spec{Key: repoKey, Path: pointerTo(repoRoot)}}
+	}
+	asked := []string{}
+	run := &recorder{snapshot: porcelain.Snapshot{Branch: "feat"}}
+	refresher := wire.NewRefresher(refresh.Refresh{
+		Index:       &folders{listed: []spec.Folder{hostFolder("f", key, path, "feat")}},
+		Lister:      lister{entries: []worktreecheckout.Entry{{Path: "/sep.git", Branch: "main"}, {Path: listedAs, Branch: "feat"}}, asked: &asked},
+		Statuses:    run,
+		Decorations: run,
+		Ignores:     run,
+		Locks:       run,
+		Threads:     run,
+		Pulls:       run,
+	}, run)
+	if err := refresher.Refresh(spaceID, stored); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	if len(run.bases) != 1 || len(run.released) != 0 {
+		t.Fatalf("status reads = %v, released = %v", run.bases, run.released)
+	}
+}
+
 func requireUntouched(
 	t *testing.T,
 	entries []worktreecheckout.Entry,

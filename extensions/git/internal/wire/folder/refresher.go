@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	spec "github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 	listing "github.com/char2cs/crowbar/extensions/git/internal/ignore/listing"
@@ -115,20 +116,36 @@ func placedTargets(
 	return targets
 }
 
+const comparedElements = 3
+
 func vacant(
 	at refresh.Target,
 	worktrees func(root string) []worktreecheckout.Entry,
 ) bool {
 	listed := worktrees(at.Owner.Root)
 	live := slices.ContainsFunc(listed, func(entry worktreecheckout.Entry) bool {
-		return filepath.Clean(entry.Path) == filepath.Clean(at.Path) && !entry.Prunable
+		return sameCheckout(entry.Path, at.Path) && !entry.Prunable
 	})
 	if live {
 		return false
 	}
 	phase := at.Stored.Spec.State.Phase
-	unfinished := phase == record.PhaseFailed || phase == record.PhaseBusy
-	return unfinished || len(listed) > 0
+	if phase == record.PhaseFailed || phase == record.PhaseBusy {
+		return true
+	}
+	return at.Path != at.Owner.Root && len(listed) > 0
+}
+
+func sameCheckout(
+	listed string,
+	placed string,
+) bool {
+	return lastElements(listed) == lastElements(placed)
+}
+
+func lastElements(path string) string {
+	parts := strings.Split(filepath.ToSlash(filepath.Clean(path)), "/")
+	return strings.Join(parts[max(len(parts)-comparedElements, 0):], "/")
 }
 
 func (r Refresher) worktreesOnce() func(root string) []worktreecheckout.Entry {
