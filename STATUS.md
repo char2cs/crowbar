@@ -1,2 +1,2 @@
-WORKING fault 4: durability before the migration ledger says done
-2026-12-24T15:26:02Z
+WORKING fault 5: NTF flow check
+2026-12-24T15:26:15Z
