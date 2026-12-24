@@ -1,5 +1,5 @@
-WORKING Rust checks on a fresh checkout of d594068fa3 (lead 23:53)
-2026-12-24 23:53 UTC
+WORKING Rust on d594068fa3: FAILED check-rust-rules (7 findings; fmt passes, the rest still running)
+2026-12-24 23:55 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
@@ -126,3 +126,14 @@ Also read: noteSetup and conclude are harmless with an empty folder; Heard resum
 Pushed: 0c319ca38 (submitted provisioning and retry work is cancelled in Close before the wait; Close stops waiting at the shutdown deadline), 71e35aa9a (a last "quit" step, closed first: cancel, stop agents, save terminals; agent shutdown is safe to call twice), and the tool usage log line. Race tests of what was touched, go vet, golangci-lint (new code) clean; check-standards has nothing in touched files (it does report api/internal/engine/workbench/terminal/internal/screen/vtscreen/vt_model.go:93,99,106 rule 33, not mine). No file shared with P1.
 NOT yet done: the proof that a quit in the middle of a thread creation is finished or marked failed by the next start.
 Lead 23:43: join 0a0827b700 merged, both steps kept, pushed 0d3e74fa1. api/internal and internal/internal/... pass under -race, with a new host test: open a terminal, quit, start, it is listed. The tool usage log line is in this push (4c195b23d).
+
+## Rust on d594068fa3 (lead 23:53): check-rust-rules.sh, 7 findings
+```
+app/desktop/app/src/shell/shell_view/drive/commands/global/shell_commands.rs:1: [fn-count] 13 functions in one file (max 12): split by responsibility
+app/desktop/app/src/shell/shell_view/panel/settings/font/preferences/keymap_settings.rs:337: [else] no else: use a guard clause and return early
+app/desktop/crates/webview/src/backend/native/macos/dialog/alert_asking.rs:66: [unsafe-home] unsafe outside platform/src/{linux,macos}/: put it behind a safe API there (docs/rust-style.md, Crate layers)
+app/desktop/crates/webview/src/backend/native/macos/dialog/alert_asking.rs:79: [unsafe-home] unsafe outside platform/src/{linux,macos}/: put it behind a safe API there (docs/rust-style.md, Crate layers)
+app/desktop/crates/webview/src/backend/native/macos/dialog/alert_asking.rs:61: [depth] nesting level 3 inside a function (max 2): extract a function
+app/desktop/crates/webview/tests/dialogs/alert_level.rs:1: [test-orphan] only tests/<name>.rs, tests/support/ and tests/fixtures/ are allowed
+app/desktop/crates/webview/tests/dialogs/script_dialog.rs:1: [test-orphan] only tests/<name>.rs, tests/support/ and tests/fixtures/ are allowed
+```
