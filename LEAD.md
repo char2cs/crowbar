@@ -77,3 +77,7 @@ COMMIT 18947af2cbc683404ad270e25700e70cc9b880d8 (freeze). On a fresh checkout of
 Your 505a097cf1 was taken into the join as a single commit, because your branch had been rebased (copies of other units' commits). Start your branch anew from the named commit; merge, never rebase, a shared branch.
 
 Lead note (23:15 UTC): the final commit moves to about 23:45 UTC (terminals are not restored at engine start, P1 fixes it). Go on with what you have. Your wait in the foreground now runs until 04:00 UTC, not 01:00; read the last note of LEAD.md before each wait.
+
+Lead note (23:25 UTC):
+COMMIT 32dc7313f473988e75e613f77dd48a59de0ca1e6 (freeze; replaces 18947af2cb: one web change, the cursor after a refused start). Stop the run on the older commit and tell me what it had shown until then. On a fresh checkout of exactly this commit: panes full coverage run (detached with setsid, own log), then tsc, eslint, prettier, knip, lint:doctor, bundle size, check-ts-rules, and the git extension UI's own checks. Report each result with the hash; the first failure at once in line 1.
+Your 505a097cf1 was taken into the join as a single commit, because your branch had been rebased (copies of other units' commits). Start your branch anew from the named commit; merge, never rebase, a shared branch.
