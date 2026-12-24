@@ -24,12 +24,15 @@ mod tests {
     use crate::daemon::backend::BackendStatus;
 
     #[test]
-    fn the_app_reports_the_connection_its_notice_has_followed() {
+    fn the_app_reports_a_connection_only_while_the_last_status_followed_is_connected() {
+        use BackendStatus::{Connected, Disconnected};
         let mut notice = ConnectionNotice::default();
-        assert_eq!(Backend::of(&notice), Backend::Unreached);
-        notice.follow((BackendStatus::Connected, None));
-        assert_eq!(Backend::of(&notice), Backend::Connected);
-        let text = serde_json::to_string(&Backend::Connected).unwrap();
-        assert_eq!(text, r#""connected""#);
+        let mut reported = vec![Backend::of(&notice)];
+        for status in [Disconnected, Connected, Disconnected] {
+            notice.follow((status, None));
+            reported.push(Backend::of(&notice));
+        }
+        let text = serde_json::to_string(&reported).unwrap();
+        assert_eq!(text, r#"["unreached","unreached","connected","unreached"]"#);
     }
 }
