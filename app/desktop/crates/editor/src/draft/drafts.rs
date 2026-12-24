@@ -172,6 +172,7 @@ mod tests {
             text: text.to_owned(),
             saved_text: "saved".to_owned(),
             detached: false,
+            version: None,
         }
     }
 

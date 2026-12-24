@@ -458,6 +458,7 @@ mod tests {
             text: "typed".to_owned(),
             saved_text: TEXT.to_owned(),
             detached: false,
+            version: None,
         };
         panes.write_draft(draft).unwrap();
         panes.follow(&two_panes_on(PATH), None);
