@@ -42,7 +42,7 @@ mod tests {
     }
 
     #[test]
-    fn only_an_extension_view_has_a_bundle_folder_and_it_is_its_own_on_its_own_host() {
+    fn the_prefix_is_the_page_origin_and_its_own_bundle_folder() {
         let cases = [
             (extension("local"), Some("crowbar://local/panes/ext/git/")),
             (

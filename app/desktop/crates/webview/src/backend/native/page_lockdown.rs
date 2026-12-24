@@ -60,7 +60,7 @@ mod tests {
     }
 
     #[test]
-    fn a_view_born_blank_may_load_its_own_bundle_and_nothing_else() {
+    fn only_urls_inside_the_bundle_folder_share_the_prefix() {
         let config = blank(Kind::Extension {
             scheme: "crowbar".into(),
             host: HostId::new("local").unwrap(),
