@@ -45,25 +45,10 @@ func (f folderView) Reparent(
 	key string,
 	parent string,
 ) error {
-	stored, err := f.Index.List(space)
-	if err != nil {
-		return err
+	if err := f.Index.Move(space, key, parent); err != nil {
+		return fmt.Errorf("discard: reparent %s: %w", key, err)
 	}
-	for _, entry := range stored {
-		if entry.Spec.Key == key {
-			entry.Spec.Parent = parentOf(parent)
-			_, err = f.Index.Upsert(entry.Spec, &entry.Rev)
-			return err
-		}
-	}
-	return fmt.Errorf("discard: reparent: no folder %s", key)
-}
-
-func parentOf(parent string) *string {
-	if parent == "" {
-		return nil
-	}
-	return &parent
+	return nil
 }
 
 func (f folderView) Remove(
