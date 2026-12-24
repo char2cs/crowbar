@@ -605,6 +605,103 @@ func TestRetryOnAnOccupiedPathFailsUntilItIsFreed(t *testing.T) {
 	r.requireWorktree(t)
 }
 
+type moveCase struct {
+	name   string
+	target func(t *testing.T, d detached) string
+}
+
+func (tc moveCase) run(t *testing.T) {
+	d := detach(t)
+	repo := d.invoke
+	repo.FolderKey = d.w.RepoKey()
+	child := d.branchFrom(t, repo, "child")
+	d.commit(t, child, "child.txt")
+	target := tc.target(t, d)
+	d.commit(t, target, "parent.txt")
+	tip := d.w.Repo.Git("-C", d.pathOf(target), "rev-parse", "HEAD")
+	folder, _ := d.w.Host.Folders.Find(world.Space, child)
+	d.invoke = invocation.Call{SpaceID: world.Space, FolderKey: child, FolderID: folder.ID}
+	d.act(t, "git.reparent", `{"to-owned-key":"`+target+`"}`)
+	moved, _ := d.w.Host.Folders.Find(world.Space, child)
+	if moved.Spec.Parent == nil || *moved.Spec.Parent != target {
+		t.Fatalf("parent = %v, want %s", moved.Spec.Parent, target)
+	}
+	if base := d.w.Repo.Git("-C", d.pathOf(child), "rev-parse", "HEAD~1"); base != tip {
+		t.Fatalf("child sits on %s, want %s", base, tip)
+	}
+}
+
+func (d detached) branchFrom(
+	t *testing.T,
+	call invocation.Call,
+	name string,
+) string {
+	t.Helper()
+	result, err := d.w.Router.Action("git.new-thread", call, `{"where":"new-branch","name":"`+name+`"}`)
+	if err != nil {
+		t.Fatalf("new branch %s: %v", name, err)
+	}
+	var answered struct {
+		Folder string `json:"folder"`
+	}
+	if err = codec.DecodeJSON([]byte(result.Value), &answered); err != nil {
+		t.Fatalf("answer %s: %v", result.Value, err)
+	}
+	return answered.Folder
+}
+
+func (d detached) pathOf(key string) string {
+	folder, _ := d.w.Host.Folders.Find(world.Space, key)
+	return *folder.Spec.Path
+}
+
+func (d detached) commit(
+	t *testing.T,
+	key string,
+	name string,
+) {
+	t.Helper()
+	path := d.pathOf(key)
+	if err := os.WriteFile(filepath.Join(path, name), []byte(name), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	d.w.Repo.Git("-C", path, "add", name)
+	d.w.Repo.Git("-C", path, "commit", "--quiet", "-m", name)
+}
+
+func detachedMain(
+	_ *testing.T,
+	d detached,
+) string {
+	return d.key
+}
+
+func lockedBranch(
+	t *testing.T,
+	d detached,
+) string {
+	t.Helper()
+	call := d.invoke
+	call.FolderKey, call.PendingThreadID = d.w.RepoKey(), "thread-2"
+	key := d.branchFrom(t, call, "release")
+	folder, _ := d.w.Host.Folders.Find(world.Space, key)
+	call = invocation.Call{SpaceID: world.Space, FolderKey: key, FolderID: folder.ID}
+	if _, err := d.w.Router.Action("git.lock", call, ""); err != nil {
+		t.Fatalf("lock: %v", err)
+	}
+	return key
+}
+
+func TestABranchRowMovesUnderALockedBranch(t *testing.T) {
+	cases := []moveCase{
+		{"a held branch that was detached", detachedMain},
+		{"a locked worktree branch", lockedBranch},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
+	}
+}
+
 type toolsCase struct {
 	event string
 }
