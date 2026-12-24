@@ -800,6 +800,34 @@ func TestNeverAskedSecretsOutlivesEveryVersionThatAsked(
 	}
 }
 
+func TestASecondInstallOverAKeptBookNeverClaimsSecretsWereNeverAsked(
+	t *testing.T,
+) {
+	ctx := context.Background()
+	plain := gitAsk()
+	plain.Capabilities = []grant.Capability{grant.MCP}
+	secretive := gitAsk()
+	secretive.Capabilities = []grant.Capability{grant.Secret}
+	registers := map[string]func(grants grant.Approvals, ask grant.Ask) error{
+		"installed": func(grants grant.Approvals, ask grant.Ask) error { return grants.Register(ctx, gitID, ask) },
+		"bundled": func(grants grant.Approvals, ask grant.Ask) error {
+			return grants.RegisterBundled(ctx, gitID, ask, grant.Decision{})
+		},
+	}
+	for name, register := range registers {
+		t.Run(name, func(t *testing.T) {
+			grants, _ := newGrants()
+			require.NoError(t, register(grants, secretive))
+			require.NoError(t, register(grants, plain))
+
+			never, err := grants.NeverAskedSecrets(ctx, gitID)
+
+			require.NoError(t, err)
+			require.False(t, never)
+		})
+	}
+}
+
 func TestNeverAskedSecretsIsNotClaimedWithoutARecord(
 	t *testing.T,
 ) {
