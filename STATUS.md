@@ -1,5 +1,5 @@
 QUESTION (c) how to return the removal notice (see below); working on (d) proof and (k)
-2026-12-24 20:06 UTC
+2026-12-24 20:07 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
@@ -9,7 +9,7 @@ QUESTION (c) how to return the removal notice (see below); working on (d) proof 
 | d | sibling deletions handled concurrently; a removed folder never re-checked the thread | 92cc8ce78 | thread_test.go, reprovision_test.go | fixed; real-git proof running |
 | e | start failure detail and the not-connected notice printed the error chain | e2a57c9fb | detail_test.go, transporting_test.go | done |
 | k | Expire had no production caller; the operation expiry timer now runs it | f837718c3 | repository_test.go | done |
-| f | | | | open |
+| f | EN f4f73c9d7 already refuses the next prompt in words; origin/develop has no other word for a live agent | | | QUESTION below |
 | g | | | | open |
 | h | | | | open |
 | i | | | | open |
@@ -18,3 +18,4 @@ QUESTION (c) how to return the removal notice (see below); working on (d) proof 
 ## (c) notes
 - Owner of "could never save a secret": the approval book of the extension (it now remembers whether any accepted version asked for `secret`; older installs and missing books count as "may have saved").
 - QUESTION (c): the engine has no success-with-notice answer (mutation answers carry only the id). Smallest proposal: DELETE /v1/extensions/{id} answers 200 with data {id, notice}; `ext uninstall` prints the notice to stderr and exits 0; the app shows data.notice as information. Text ready: "<name> was removed. Passwords or keys it saved may still be in the system keyring, because it could not be opened. Unlock it and delete the entries starting crowbar.ext.<name>". Until then the removal succeeds and the text is in the log.
+- QUESTION (f): origin/develop shows nothing when a folder is removed under a live agent; the next prompt is already refused with "This thread’s folder no longer exists: <dir>". Should the engine also write one warning row into the open chat when the folder disappears? Smallest way: the follower that already reacts to fs.changed appends that sentence to the threads running there.
