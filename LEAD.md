@@ -1,1 +1,6 @@
 Lead note (18:56 UTC): BUILD FIXED: origin/claude/ext-join is now b11b088775; it builds the git extension. Merge it into your branch now (git merge, no rebase). This replaces "wait for unit JC" of the 18:33 note.
+
+Lead note (19:15 UTC): good first answer. To settle in the final one:
+1. Prove, do not infer, where the +4 MB of anonymous memory goes: runtime/metrics (heap released, idle, unused; stacks; metadata) next to the process figures, and the page cache size of each open SQLite connection (count of open connections over time, cache_size, whether it has a ceiling and what the ceiling adds up to). State the figure at which it must stop growing, and whether the last 15 minutes of the run agree.
+2. Then answer in one sentence each: does memory have a bound under this load, and what is it; does the check in rss_bar.go (at most 1 MiB per hour, scaled by the length of the run) tell a leak from caches filling up in a 2 hour run at 10 times the pace; if not, what should be measured instead (for example live heap after a forced GC). Do NOT change the bar: the owner decides.
+3. Disk: are log_facts, the folder events and agents.db thread_tombstones ever trimmed? Name the code that trims each, or say that nothing does; and say if origin/develop keeps the same rows. Bytes per created and deleted thread.
