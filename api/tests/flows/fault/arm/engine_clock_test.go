@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	flowskit "github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/fault"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/arm"
 	"github.com/char2cs/crowbar/api/tests/flows/fault/proxy"
@@ -23,7 +25,7 @@ func serveClock(
 	heard *map[string]any,
 ) string {
 	t.Helper()
-	socket := filepath.Join(t.TempDir(), "e.sock")
+	socket := filepath.Join(flowskit.ShortDir(t), "e.sock")
 	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "unix", socket)
 	require.NoError(t, err)
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(
@@ -101,7 +103,7 @@ func TestEngineClockAdvanceFailures(t *testing.T) {
 }
 
 func TestEngineClockAdvanceWithoutARunningEngine(t *testing.T) {
-	abandoned := filepath.Join(t.TempDir(), "k.sock")
+	abandoned := filepath.Join(flowskit.ShortDir(t), "k.sock")
 	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: abandoned, Net: "unix"})
 	require.NoError(t, err)
 	listener.SetUnlinkOnClose(false)
@@ -111,7 +113,7 @@ func TestEngineClockAdvanceWithoutARunningEngine(t *testing.T) {
 		socket string
 	}{
 		{name: "killed engine left its socket", socket: abandoned},
-		{name: "engine never started", socket: filepath.Join(t.TempDir(), "none.sock")},
+		{name: "engine never started", socket: filepath.Join(flowskit.ShortDir(t), "none.sock")},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

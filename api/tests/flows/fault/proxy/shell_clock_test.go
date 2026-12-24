@@ -5,10 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"net"
-	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
 	"github.com/char2cs/crowbar/api/tests/flows/fault/proxy"
 
@@ -43,10 +44,7 @@ func serveDriver(
 	requests <-chan map[string]any,
 ) {
 	t.Helper()
-	dir, err := os.MkdirTemp("", "drv")
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, os.RemoveAll(dir)) })
-	socket = filepath.Join(dir, "driver.sock")
+	socket = filepath.Join(testkit.ShortDir(t), "driver.sock")
 	var config net.ListenConfig
 	listener, err := config.Listen(context.Background(), "unix", socket)
 	require.NoError(t, err)
@@ -90,7 +88,7 @@ func TestShellClockRefusesLessThanAMillisecond(t *testing.T) {
 }
 
 func TestShellClockWithoutDriver(t *testing.T) {
-	missing := filepath.Join(t.TempDir(), "absent.sock")
+	missing := filepath.Join(testkit.ShortDir(t), "absent.sock")
 
 	err := proxy.NewShellClock(missing).Advance(context.Background(), time.Second)
 
