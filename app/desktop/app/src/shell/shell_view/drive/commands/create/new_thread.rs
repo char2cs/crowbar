@@ -4,7 +4,9 @@ use sidebar::{Command, ProjectId, Sink as _};
 use store::DraftThread;
 use ui::ToastKind;
 
+use crate::panes::strip::tracking::focus::open_chats::panes_showing;
 use crate::panes::surface::content::source::holes::{local_of, visible_panes};
+use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;
 
@@ -42,8 +44,12 @@ impl ShellView {
         thread: &str,
         cx: &mut Context<'_, Self>,
     ) {
+        let shown = panes_showing(self.state.layout(), &[thread.to_owned()]);
+        let seat = shown
+            .first()
+            .map_or(Seat::Main, |pane| self.seat_of_pane(pane));
         let row = sidebar::RowId::from(thread);
-        self.sidebar
+        self.sidebar_of(seat)
             .update(cx, |sidebar, cx| sidebar.reveal_row(&row, cx));
     }
 
@@ -98,6 +104,9 @@ impl ShellView {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
     use gpui::{Modifiers, TestAppContext};
     use keymap::ShellCommand;
     use protocol::{PaneFrame, PaneId, PaneState, PaneTitle};
@@ -105,6 +114,7 @@ mod tests {
 
     use super::*;
     use crate::panes::surface::kinds::core::core_panes::chat_params;
+    use crate::shell::shell_view::pips::test_support::popped;
     use crate::shell::shell_view::test_support::Opened;
     use crate::shell::shell_view::test_support::{
         OTHER, SPACE, composer, empty_space, in_modal, listed, run, switch_to, tabs_of, tell_shell,
@@ -349,5 +359,35 @@ mod tests {
         assert_eq!(composer(&opened, SPACE), None);
         assert_eq!(in_modal(&opened), None);
         assert_eq!(tabs_of(&opened, SPACE), 1, "the other chat stays");
+    }
+
+    type Told = Rc<RefCell<Vec<Seat>>>;
+
+    fn hear_sidebar(
+        shell: &ShellView,
+        (seat, told): (Seat, &Told),
+        cx: &mut Context<'_, ShellView>,
+    ) {
+        let heard = Rc::clone(told);
+        let sidebar = shell.sidebar_of(seat);
+        cx.observe(sidebar, move |_, _, _| heard.borrow_mut().push(seat))
+            .detach();
+    }
+
+    #[gpui::test]
+    fn a_thread_made_in_a_popped_out_window_is_revealed_by_that_window_s_sidebar(
+        cx: &mut TestAppContext
+    ) {
+        let mut popped = popped(cx, r#"{"extensions":[]}"#);
+        let floating = Seat::Pinned(popped.floated);
+        let told = Told::default();
+        let shell = popped.opened.shell.clone();
+        shell.update(&mut popped.opened.window, |shell, cx| {
+            hear_sidebar(shell, (Seat::Main, &told), cx);
+            hear_sidebar(shell, (floating, &told), cx);
+            shell.reveal_made("t2", cx);
+        });
+        popped.opened.window.run_until_parked();
+        assert_eq!(*told.borrow(), [floating]);
     }
 }
