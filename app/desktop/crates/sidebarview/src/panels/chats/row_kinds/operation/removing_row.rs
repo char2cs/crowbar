@@ -224,10 +224,10 @@ mod tests {
         assert_eq!(f32::from(bounds.size.height), 40.0);
     }
 
-    fn held<'a>(
-        cx: &'a mut TestAppContext,
+    fn held(
+        cx: &mut TestAppContext,
         deadline: Deadline,
-    ) -> &'a mut gpui::VisualTestContext {
+    ) -> &mut gpui::VisualTestContext {
         let (handler, _) = recording_handler();
         let now = Instant::now();
         let hold = Hold {

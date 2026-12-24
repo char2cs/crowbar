@@ -49,7 +49,7 @@ impl RenderOnce for OperationRow {
         };
         let shell = row_shell(id.clone(), self.row.depth, palette);
         let shell = answering_menu(shell, &self.row, &self.handler);
-        self.standing(shell, id, (window, cx))
+        self.standing(shell, &id, (window, cx))
             .child(label(
                 operation.label,
                 Theme::of(window, cx).mono_family(),
@@ -65,14 +65,14 @@ impl OperationRow {
     fn standing(
         &self,
         shell: Stateful<Div>,
-        id: ElementId,
+        id: &ElementId,
         (window, cx): (&mut Window, &mut App),
     ) -> Stateful<Div> {
         if !is_failed_container(&self.row) {
             return shell.opacity(DISABLED_OPACITY);
         }
         let palette = &Theme::of(window, cx).palette(Surface::Chrome);
-        let hover = row_hover(&id, window, cx);
+        let hover = row_hover(id, window, cx);
         let wash = row_wash(palette).opacity(wash_share(&hover, window, cx));
         let shell = hovered_by(shell.bg(wash), &hover);
         pick_on_click(shell, self.row.id.clone(), Rc::clone(&self.handler))
@@ -290,9 +290,11 @@ mod tests {
         row
     }
 
+    type Built = (fn() -> Row, bool);
+
     #[gpui::test]
     fn a_row_its_owner_can_discard_draws_no_second_x(cx: &mut TestAppContext) {
-        let cases: [(fn() -> Row, bool); 2] = [(discardable, false), (unnamed, true)];
+        let cases: [Built; 2] = [(discardable, false), (unnamed, true)];
         for (build, dismiss) in cases {
             let (_, cx) = drawn(&mut *cx, build());
             assert_eq!(cx.debug_bounds("operation-dismiss").is_some(), dismiss);
@@ -328,7 +330,7 @@ mod tests {
             row.kind = RowKind::Folder;
             row
         };
-        let cases: [(fn() -> Row, usize); 2] = [(folder, 1), (unnamed, 0)];
+        let cases: [Menus; 2] = [(folder, 1), (unnamed, 0)];
         for (build, opens) in cases {
             let (seen, cx) = drawn(&mut *cx, build());
             press(cx, "row-label");

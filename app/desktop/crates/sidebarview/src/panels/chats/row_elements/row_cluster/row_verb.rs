@@ -276,9 +276,11 @@ mod tests {
         row
     }
 
+    type Built = (fn() -> Row, bool);
+
     #[test]
     fn only_a_failed_row_its_owner_can_x_away_is_discarded_by_the_owner() {
-        let cases: [(fn() -> Row, bool); 4] = [
+        let cases: [Built; 4] = [
             (discardable, true),
             (refused_action, false),
             (failed, false),
