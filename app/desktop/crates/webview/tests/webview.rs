@@ -33,6 +33,8 @@ mod appkit {
     const FIRST_SITE: &str = "about:blank";
     const SECOND_SITE: &str = "data:text/html,second";
     const BODY: &str = "<input id=field>";
+    const FROM_A_WORKER: &str = "crowbar://test/from-a-worker";
+    const UNANSWERED: &str = "crowbar://test/unanswered";
     const BACKSPACE: (&str, u16) = ("\u{7f}", 51);
     const LEFT_ARROW: (&str, u16) = ("\u{f702}", 123);
 
@@ -46,14 +48,19 @@ mod appkit {
     impl ProtocolHandler for Page {
         fn handle(
             &self,
-            _request: ProtocolRequest,
+            request: ProtocolRequest,
             respond: ProtocolResponder,
         ) {
-            respond(ProtocolResponse {
+            let answer = ProtocolResponse {
                 status: 200,
                 headers: vec![("content-type".into(), "text/html".into())],
                 body: BODY.as_bytes().to_vec(),
-            });
+            };
+            match request.uri.as_str() {
+                UNANSWERED => drop(respond),
+                FROM_A_WORKER => drop(std::thread::spawn(move || respond(answer))),
+                _ => respond(answer),
+            }
         }
     }
 
@@ -298,6 +305,43 @@ document.body.innerHTML = '<div style=\"position:fixed;left:0;top:0;width:100px;
         Err(format!("Backspace left {left} in the field"))
     }
 
+    fn status_of(
+        app: &Shown,
+        url: &str,
+    ) -> Result<String, String> {
+        ask(
+            app,
+            &format!("window.got = 0; fetch('{url}').then(r => window.got = r.status); 0"),
+        )?;
+        until(|| ask(app, "window.got").ok().filter(|got| got != "0"))
+    }
+
+    fn a_page_gets_the_answer_a_worker_thread_gives(
+        host: &Host,
+        window: &NSWindow,
+    ) -> Result<(), String> {
+        let app = show(host, window, (Kind::Core, APP_PAGE))?;
+        let got = status_of(&app, FROM_A_WORKER)
+            .map_err(|error| format!("a worker's answer: {error}"))?;
+        if got == "200" {
+            return Ok(());
+        }
+        Err(format!("a worker's answer arrived as {got}"))
+    }
+
+    fn a_request_nobody_answers_fails_instead_of_hanging(
+        host: &Host,
+        window: &NSWindow,
+    ) -> Result<(), String> {
+        let app = show(host, window, (Kind::Core, APP_PAGE))?;
+        let got = status_of(&app, UNANSWERED)
+            .map_err(|error| format!("an unanswered request: {error}"))?;
+        if got == "500" {
+            return Ok(());
+        }
+        Err(format!("an unanswered request got {got}"))
+    }
+
     pub(crate) fn run() -> Result<(), String> {
         let main_thread =
             MainThreadMarker::new().ok_or("the web view cases must run on the main thread")?;
@@ -308,6 +352,8 @@ document.body.innerHTML = '<div style=\"position:fixed;left:0;top:0;width:100px;
             data_dir: None,
         })
         .map_err(|error| error.to_string())?;
+        a_page_gets_the_answer_a_worker_thread_gives(&host, &window)?;
+        a_request_nobody_answers_fails_instead_of_hanging(&host, &window)?;
         a_see_through_page_is_pictured_whole_with_its_clear_ground(&host, &window)?;
         backspace_still_deletes_in_a_field(&host, &window)?;
         an_app_page_stays_while_a_browser_page_goes_back(&host, &window)

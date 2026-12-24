@@ -7,6 +7,7 @@ use wry::http::{Request, Response};
 use wry::{DragDropEvent, PageLoadEvent, Rect, RequestAsyncResponder, WebViewBuilder};
 
 use crate::backend::native::page_lockdown::locked_to_bundle;
+use crate::backend::native::page_reply::{HTTP_INTERNAL_ERROR, PageReply, plain_response};
 use crate::hosted_page::scheme::ProtocolHandler;
 use crate::hosted_page::scheme::ProtocolRequest;
 use crate::hosted_page::scheme::ProtocolResponse;
@@ -17,7 +18,6 @@ use crate::hosted_page::view::Visibility;
 use crate::hosted_page::view::{PageEvent, PageHandler};
 
 const HTTP_BAD_REQUEST: u16 = 400;
-const HTTP_INTERNAL_ERROR: u16 = 500;
 
 fn header_pair((name, value): (&HeaderName, &HeaderValue)) -> (String, String) {
     (
@@ -54,13 +54,14 @@ fn serve(
     (view, request): (&str, Request<Vec<u8>>),
     responder: RequestAsyncResponder,
 ) {
+    let reply = PageReply::new(move |answer| responder.respond(answer));
     let Some(web_view) = Id::parse(view) else {
-        responder.respond(plain_response(HTTP_BAD_REQUEST));
+        reply.send(plain_response(HTTP_BAD_REQUEST));
         return;
     };
     protocol.handle(
         protocol_request(web_view, request),
-        Box::new(move |response| responder.respond(into_http(response))),
+        Box::new(move |response| reply.send(into_http(response))),
     );
 }
 
@@ -140,13 +141,6 @@ pub(crate) fn to_rect(bounds: Bounds) -> Rect {
         position: LogicalPosition::new(bounds.x, bounds.y).into(),
         size: LogicalSize::new(bounds.width.max(1.0), bounds.height.max(1.0)).into(),
     }
-}
-
-fn plain_response(status: u16) -> Response<Cow<'static, [u8]>> {
-    Response::builder()
-        .status(status)
-        .body(Cow::Borrowed(&[][..]))
-        .unwrap_or_default()
 }
 
 fn into_http(response: ProtocolResponse) -> Response<Cow<'static, [u8]>> {

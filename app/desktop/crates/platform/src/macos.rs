@@ -20,3 +20,4 @@ pub use window::appkit_parent::{AppkitParent, on_next_turn};
 pub use window::clip_shape::ClipShape;
 pub use window::float_placer::FloatPlacer;
 pub use window::frost::{Frost, frost_window};
+pub use window::main_thread::on_main_thread;
