@@ -18,3 +18,6 @@ Question (f): no. As develop: nothing appears by itself, the next prompt is refu
 Question (h): as develop, no change. Row done.
 Question (i): yes, build it: the blob store is the one owner of "who uses a blob"; the three users are constructor arguments, not registered later through setters; Collect asks all three under the existing lock; no counts, no second copy. That one user's delete can remove bytes another still names is the serious half: test that first, for each pair of users, and with a write of the same bytes during a collect. Push it as its own commit. No sweep for old orphans: no version with this fault has been released.
 Then g and j, the rule 17 finding in spawnrun/failure/detail.go, and the proof for (d).
+
+Lead note (20:25 UTC): the owner: "do not leave stuff out of tonight's build, bake everything in". So the freeze waits for ALL open items; my earlier times and "not for tonight" are void. Aim: everything pushed by 21:45 UTC, each fix as soon as its own tests pass, quality and rules unchanged. Stay awake until 01:00 UTC.
+Order: (c) notice; the move inside an unchecked branch; (i) blob owner; (g) large answers; (j) power cut in the middle of the upgrade (api/internal/adapter/migration/internal/legacyhome/shown belongs to unit PL: stay out); spawnrun/failure/detail.go; proof (d).
