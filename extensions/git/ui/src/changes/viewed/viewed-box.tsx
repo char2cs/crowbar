@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { CheckBox } from '@/control/check-box'
 import { rowMarks, rowPath, viewedPose } from './viewed-selection'
 import type { ChangeRow } from '@/changes/tree/node/change-row'
 import type { ViewedToggle } from './viewed-toggle'
@@ -10,19 +10,11 @@ interface ViewedBoxProps {
 
 export function ViewedBox({ row, toggle }: ViewedBoxProps) {
   const { checked, mixed } = viewedPose(row)
-  const indeterminate = useCallback(
-    (box: HTMLInputElement | null) => {
-      if (box) box.indeterminate = mixed
-    },
-    [mixed],
-  )
   return (
-    <input
-      ref={indeterminate}
-      type="checkbox"
-      className="ch-viewed"
+    <CheckBox
       aria-label={`Viewed ${rowPath(row)}`}
       checked={checked}
+      mixed={mixed}
       onChange={(event) =>
         event.target.checked ? toggle.mark(rowMarks(row)) : toggle.unmark(rowMarks(row))
       }

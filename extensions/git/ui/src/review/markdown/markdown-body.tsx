@@ -1,3 +1,4 @@
+import { CheckBox } from '@/control/check-box'
 import { useMemo, type ReactNode } from 'react'
 import type { InlineNode } from './inline-node'
 import type { MarkdownBlock } from './markdown-block'
@@ -33,7 +34,7 @@ function ListBlock({ block }: { block: Extract<MarkdownBlock, { kind: 'list' }> 
     <Tag>
       {block.items.map((item, index) => (
         <li key={index} className={item.checked === null ? undefined : 'rv-task'}>
-          {item.checked !== null && <input type="checkbox" checked={item.checked} readOnly />}
+          {item.checked !== null && <CheckBox checked={item.checked} readOnly />}
           <Inline text={item.text} />
         </li>
       ))}

@@ -1,3 +1,4 @@
+import { CheckBox } from '@/control/check-box'
 import type { FileViewedChange } from './file-viewed-change'
 
 interface ViewedToggleProps {
@@ -9,8 +10,7 @@ interface ViewedToggleProps {
 export function ViewedToggle({ path, viewed, onToggle }: ViewedToggleProps) {
   return (
     <label className="rv-viewed-toggle">
-      <input
-        type="checkbox"
+      <CheckBox
         checked={viewed}
         onChange={(event) => onToggle({ path, viewed: event.target.checked })}
       />

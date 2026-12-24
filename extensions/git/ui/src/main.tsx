@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import '@crowbar/pane-sdk/fonts.css'
+import '@/control/focus.css'
 import { createRoot } from 'react-dom/client'
 import { pageFromHash } from './route'
 
