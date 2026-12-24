@@ -15,7 +15,7 @@ use crate::panels::chats::row_kinds::operation::failure_buttons::{dismiss_contro
 use crate::panels::chats::row_kinds::tree_row::clicks::pick_on_click;
 use crate::panels::chats::row_kinds::tree_row::clicks::with_menu;
 use crate::sidebar::RowHandler;
-use crate::sidebar::{SPACE_SM, TEXT_SMALL};
+use crate::sidebar::{SCALED_SMALL, SPACE_SM};
 
 const LABEL_MAX_WIDTH: Pixels = px(96.0);
 
@@ -110,7 +110,7 @@ fn label(
         .min_w_0()
         .truncate()
         .font_family(mono)
-        .text_size(TEXT_SMALL)
+        .text_size(SCALED_SMALL)
         .text_color(palette.muted_foreground())
         .child(text)
 }
@@ -123,7 +123,7 @@ fn progress(
         .debug_selector(|| "operation-detail".into())
         .max_w(LABEL_MAX_WIDTH)
         .truncate()
-        .text_size(TEXT_SMALL)
+        .text_size(SCALED_SMALL)
         .text_color(palette.muted_foreground())
         .child(detail)
 }
@@ -139,7 +139,7 @@ fn failure(
         .flex_none()
         .items_center()
         .gap(SPACE_SM)
-        .text_size(TEXT_SMALL)
+        .text_size(SCALED_SMALL)
         .child(div().text_color(palette.destructive()).child("failed"))
         .child(explained_reason(row, reason, palette))
         .children(retry_control(row, (handler, palette)))

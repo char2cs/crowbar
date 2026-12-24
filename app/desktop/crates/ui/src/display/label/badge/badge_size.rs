@@ -1,4 +1,4 @@
-use gpui::{Pixels, px};
+use gpui::{Pixels, Rems, px};
 
 use crate::foundation::design::tokens::space::spacing;
 use crate::foundation::design::tokens::text::text_size;
@@ -7,7 +7,7 @@ const EXTENT_MD: Pixels = px(18.0);
 const EXTENT_LG: Pixels = px(22.0);
 const PADDING_X_COMPACT: Pixels = px(3.0);
 const PADDING_X_LARGE: Pixels = px(5.0);
-const TEXT_SM: Pixels = px(10.0);
+const TEXT_SM: Rems = text_size::of(10.0);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[non_exhaustive]
@@ -34,7 +34,7 @@ impl BadgeSize {
         }
     }
 
-    pub fn text(self) -> Pixels {
+    pub fn text(self) -> Rems {
         match self {
             Self::Sm => TEXT_SM,
             Self::Md => text_size::XS,
@@ -63,7 +63,7 @@ mod tests {
         ];
         for (size, extent, text, radius) in cases {
             assert_eq!(f32::from(size.extent()), extent, "{size:?}");
-            assert_eq!(f32::from(size.text()), text, "{size:?}");
+            assert_eq!(f32::from(size.text().to_pixels(px(16.0))), text, "{size:?}");
             assert_eq!(f32::from(size.radius()), radius, "{size:?}");
         }
     }

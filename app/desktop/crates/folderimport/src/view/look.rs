@@ -1,4 +1,5 @@
 use gpui::{Pixels, px};
+use ui::text_size;
 
 pub(crate) const FOLDER_LABEL: &str = "Folder";
 pub(crate) const FOLDER_PLACEHOLDER: &str = "/absolute/path";
@@ -12,5 +13,5 @@ pub(crate) const BODY_Y: Pixels = px(20.0);
 pub(crate) const SECTION_GAP: Pixels = px(20.0);
 pub(crate) const LABEL_GAP: Pixels = px(8.0);
 pub(crate) const ROW_GAP: Pixels = px(8.0);
-pub(crate) const LABEL: Pixels = px(14.0);
-pub(crate) const NOTE: Pixels = px(12.0);
+pub(crate) const LABEL: gpui::Rems = text_size::of(14.0);
+pub(crate) const NOTE: gpui::Rems = text_size::of(12.0);

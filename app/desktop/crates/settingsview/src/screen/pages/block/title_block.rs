@@ -2,17 +2,18 @@ use gpui::{
     App, Div, InteractiveElement as _, ParentElement as _, Pixels, Styled as _, Window, div, px,
 };
 use settings::{Page, PageGroup};
+use ui::text_size;
 use ui::{ScaledText, Surface, Theme};
 
-const TITLE: Pixels = px(30.0);
-const TITLE_LINE: Pixels = px(36.0);
+const TITLE: gpui::Rems = text_size::of(30.0);
+const TITLE_LINE: gpui::Rems = text_size::of(36.0);
 const TITLE_TOP: Pixels = px(4.0);
 const TITLE_FOOT: Pixels = px(12.0);
 const NOTE: f32 = 12.5;
 const NOTE_PULL: Pixels = px(-8.0);
 pub(in crate::screen::pages) const NOTE_FOOT: Pixels = px(14.0);
-const SECTION: Pixels = px(18.0);
-const SECTION_LINE: Pixels = px(24.0);
+const SECTION: gpui::Rems = text_size::of(18.0);
+const SECTION_LINE: gpui::Rems = text_size::of(24.0);
 const SECTION_TOP: Pixels = px(22.0);
 const SECTION_FOOT: Pixels = px(4.0);
 

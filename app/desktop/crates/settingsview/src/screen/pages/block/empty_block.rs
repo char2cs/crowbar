@@ -3,6 +3,7 @@ use gpui::{
     div, px,
 };
 use settings::EmptyNotice;
+use ui::text_size;
 use ui::{Icon, Surface, Theme};
 
 use crate::frame::PaneWidth;
@@ -15,7 +16,7 @@ const ENDS: Pixels = px(44.0);
 const GAP: Pixels = px(10.0);
 const CORNER: Pixels = px(14.0);
 const ICON: Pixels = px(28.0);
-const TEXT: Pixels = px(13.0);
+const TEXT: gpui::Rems = text_size::of(13.0);
 
 pub(crate) fn empty_block(
     notice: &EmptyNotice,

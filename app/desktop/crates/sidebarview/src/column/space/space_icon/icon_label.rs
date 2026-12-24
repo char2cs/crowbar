@@ -22,8 +22,8 @@ fn spaced_label(
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
-    use ui::{Surface, Theme};
+    use gpui::TestAppContext;
+    use ui::{Surface, Theme, text_size};
 
     use super::*;
 
@@ -48,7 +48,7 @@ mod tests {
         let wider = label_width(cx, WIDER);
         let loose = label_width(cx, 0.0);
         let glyphs = f32::from(u16::try_from(LABEL.chars().count()).expect("a short label"));
-        let expected = glyphs * WIDER * f32::from(TEXT_MICRO);
+        let expected = glyphs * WIDER * f32::from(TEXT_MICRO.to_pixels(gpui::px(16.0)));
         assert!(
             (wider - loose - expected).abs() < 1.0,
             "{wider} - {loose} vs {expected}"
@@ -62,7 +62,7 @@ mod tests {
         let label = label_width(cx, 0.0);
         let window = crate::test_support::mount(cx, move |_, _| {
             let develop = div()
-                .text_size(px(DEVELOP_LABEL))
+                .text_size(text_size::of(DEVELOP_LABEL))
                 .font_weight(FontWeight::SEMIBOLD)
                 .child(LABEL);
             div().flex().child(

@@ -18,6 +18,7 @@ impl Render for ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        window.set_rem_size(Theme::of(window, cx).rem_size());
         self.readout.paint();
         let header = self.sidebar.read(cx).header_shift(window, cx);
         traffic_lights::follow(window, cx, header);

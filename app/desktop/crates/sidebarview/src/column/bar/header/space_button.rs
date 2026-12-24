@@ -4,6 +4,7 @@ use gpui::{
     ParentElement, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Mark, Project, ProjectId};
+use ui::text_size;
 use ui::{ClickTarget as _, Palette, Surface, Theme};
 
 use crate::column::bar::header::sliding_faces::SlidingFaces;
@@ -76,8 +77,8 @@ fn face(
         .min_w_0()
         .max_w(px(NAME_MAX))
         .truncate()
-        .text_size(px(NAME_SIZE))
-        .line_height(px(NAME_LINE))
+        .text_size(text_size::of(NAME_SIZE))
+        .line_height(text_size::of(NAME_LINE))
         .font_weight(FontWeight::SEMIBOLD)
         .child(name);
     div()

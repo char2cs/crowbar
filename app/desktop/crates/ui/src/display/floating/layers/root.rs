@@ -97,6 +97,7 @@ impl Render for Root {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        window.set_rem_size(Theme::of(window, cx).rem_size());
         Registry::start_frame(window.window_handle().window_id(), cx);
         let shown: Vec<Layer> = self.owner.read(cx).shown().cloned().collect();
         let layers: Vec<AnyElement> = shown.iter().map(|layer| layer.paint(window, cx)).collect();

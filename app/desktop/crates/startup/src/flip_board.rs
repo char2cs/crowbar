@@ -4,6 +4,7 @@ mod board_run;
 mod field;
 
 use std::cmp::Ordering;
+use ui::text_size;
 
 use gpui::{
     App, Bounds, Div, FontWeight, Hsla, InteractiveElement as _, IntoElement, PaintQuad,
@@ -28,8 +29,8 @@ const SHOWS_ITS_TONE: f32 = 0.5;
 const SEGMENTS_TOP: Pixels = px(10.0);
 const SEGMENT_SIDE: Pixels = px(5.0);
 const SEGMENT_PAD: Pixels = px(6.0);
-const SEGMENT_TEXT: Pixels = px(11.0);
-const SEGMENT_LINE: Pixels = px(16.0);
+const SEGMENT_TEXT: gpui::Rems = text_size::of(11.0);
+const SEGMENT_LINE: gpui::Rems = text_size::of(16.0);
 
 #[derive(IntoElement)]
 pub(crate) struct FlipBoard {

@@ -25,7 +25,7 @@ impl Tail {
         lines: Vec<TailLine>,
     ) -> Self {
         Self {
-            extents: Extents::Stacked(tops_of(&lines).into()),
+            extents: Extents::Stacked(tops_of(&lines, key.ui_scale).into()),
             key,
             order,
             lines,
@@ -58,9 +58,12 @@ fn others_after(
     (at + 1..count).chain(0..at).collect()
 }
 
-fn tops_of(lines: &[TailLine]) -> Vec<f32> {
+fn tops_of(
+    lines: &[TailLine],
+    ui_scale: f32,
+) -> Vec<f32> {
     let after = lines.iter().scan(0.0, |top, line| {
-        *top += line.height();
+        *top += line.height(ui_scale);
         Some(*top)
     });
     std::iter::once(0.0).chain(after).collect()
@@ -98,6 +101,6 @@ mod tests {
     #[test]
     fn each_line_starts_where_the_ones_above_end() {
         let lines = [TailLine::Gap, TailLine::Space { nth: 0 }, TailLine::Gap];
-        assert_eq!(tops_of(&lines), [0.0, 6.0, 46.0, 52.0]);
+        assert_eq!(tops_of(&lines, 1.0), [0.0, 6.0, 46.0, 52.0]);
     }
 }
