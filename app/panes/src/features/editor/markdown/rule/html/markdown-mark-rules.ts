@@ -15,6 +15,7 @@ const HTML_MARKS = {
   underline: 'u',
 }
 
+const HTML = 'html'
 const nodeType = (tag: string) => `${tag}TextMark`
 const FLOW_PARENT = /^(root|blockquote|listItem|footnoteDefinition)$/
 const CLOSING_TAG = new RegExp(`^</(${Object.values(HTML_MARKS).join('|')})>$`)
@@ -28,8 +29,8 @@ const holds = (node: Mdast, type: string): boolean =>
   node.type === type || (node.children ?? []).some((child) => holds(child, type))
 
 function closeMark(before: Mdast[], node: Mdast): Mdast[] {
-  const tag = node.type === 'html' ? CLOSING_TAG.exec(node.value ?? '')?.[1] : undefined
-  const openers = before.map((sibling) => (sibling.type === 'html' ? sibling.value : ''))
+  const tag = node.type === HTML ? CLOSING_TAG.exec(node.value ?? '')?.[1] : undefined
+  const openers = before.map((sibling) => (sibling.type === HTML ? sibling.value : ''))
   const at = openers.lastIndexOf(`<${tag}>`)
   const inner = before.slice(at + 1)
   const opened = Boolean(tag) && at >= 0
@@ -41,7 +42,7 @@ function closeMark(before: Mdast[], node: Mdast): Mdast[] {
 }
 
 const asInline = (node: Mdast): Mdast =>
-  node.type === 'html' ? { ...node, data: { inline: true } } : node
+  node.type === HTML ? { ...node, data: { inline: true } } : node
 
 function foldHtmlMarks(node: Mdast): Mdast {
   if (!node.children) return node

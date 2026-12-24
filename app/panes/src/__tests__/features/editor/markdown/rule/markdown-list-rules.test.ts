@@ -93,3 +93,21 @@ describe('what opens or follows in a list item stays in it', () => {
     expect(plateValueToMarkdown(value).trim()).toBe(`${markdown}\n\ntyped`)
   })
 })
+
+describe('the marker in front of what a list item holds', () => {
+  const full = (markdown: string) => plateValueToMarkdown(parseMarkdown(markdown).value).trim()
+
+  it.each([
+    '- # ![a](x.png) t',
+    '- > ![a](x.png)',
+    '- > see ![a](x.png)\n  > second line',
+    '- a\n  <!-- c -->',
+    '- a\n\n  <!-- c -->',
+    '1. [ ] t',
+    '1. [x] t\n2. [ ] u',
+    '1. [ ] ![a](x.png)',
+  ])('stays in %j', (markdown) => {
+    expect(full(markdown)).toBe(markdown)
+    expect(full(full(full(markdown)))).toBe(markdown)
+  })
+})
