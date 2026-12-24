@@ -39,7 +39,7 @@ mod tests {
 
     #[test]
     fn every_kind_of_item_round_trips() {
-        let cases: [(&str, fn(&str) -> String, &str); 6] = [
+        let cases: [(&str, Rewrite, &str); 6] = [
             (
                 "composer actions",
                 rewritten::<ComposerAction>,
@@ -91,6 +91,8 @@ mod tests {
         let notice: Notice = serde_json::from_value(notice["data"].clone()).unwrap();
         assert_eq!(notice.params["path"], "notes.txt");
     }
+
+    type Rewrite = fn(&str) -> String;
 
     fn rewritten<T>(text: &str) -> String
     where
