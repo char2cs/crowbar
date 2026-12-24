@@ -1,5 +1,5 @@
-WORKING Save As must not overwrite an existing file, pushed by about 23:12
-2026-12-24T23:00Z
+FINISHED 2f7c10b9a
+2026-12-24T23:08Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -84,7 +84,7 @@ All pushed. Steps 1-5 and review faults 1-10 done, each with a test; the lead's 
 - "Create It Again" looks at the disk first; a file that is back is treated as changed.
 
 Paths that write without baseVersion:
-- Save As (a name the person just typed; the engine is not asked whether that name already exists, as before).
+- Save As, only after a read found nothing at that name. Anything there (file, folder, unreadable, not text): no write, "<name> already exists" under the typed name, the prompt stays. A daemon that does not answer is a failed save. The instant between that read and the write stays open.
 - "Create It Again", only after a read just found the file still gone.
 - A tab with no known version: a draft stored before this change whose file is gone, or an engine or file that answers no version.
 
@@ -103,3 +103,5 @@ Checks on f1a8b655c:
 - check-standards --changed origin/develop: only folder-count findings are left (the accepted 7-file folders, gradient, themepicker, and extensions/git/internal/status with 7)
 - clippy for platform and webview on aarch64-apple-darwin (type check only) passed at the rule-findings commit; the macOS tests there have not run
 
+
+Save As (lead 22:58), tests: save_answers.rs what a read says about a name; closing/saving.rs taken name keeps the prompt, free name writes, a quit waits at a taken name and Escape cancels it. A file open in another tab with unsaved text is refused as before; one without is caught because it exists. Checks on this tip: fmt, clippy, 5261 tests passed, 0 failed, 102 ignored; source rules: folder counts only. GUI step and machete last run on f1a8b655c. Not seen in the app.
