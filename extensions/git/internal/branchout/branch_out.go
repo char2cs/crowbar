@@ -159,7 +159,7 @@ func (s *branchOut) request(
 	if err = s.deps.Threads.Move(call.ThreadID, target, notice.CutAction, values); err != nil {
 		return fmt.Errorf("branchout: queue move: %w", err)
 	}
-	if err = s.deps.Notices.Set(call.ThreadID, notice.Becoming(branch, branchThread.LastTurn)); err != nil {
+	if err = s.deps.Notices.Set(call.ThreadID, notice.Becoming(branch, branchThread.LastTurn).In(call.SpaceID)); err != nil {
 		return fmt.Errorf("branchout: set notice: %w", err)
 	}
 	return nil

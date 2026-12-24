@@ -126,7 +126,7 @@ func (s *branchOut) publish(c branchoutcutting.Cutting) error {
 	if err := s.deps.Folders.Upsert(c.Space, c.Spec()); err != nil {
 		return fmt.Errorf("branchout: upsert folder: %w", err)
 	}
-	if err := s.deps.Notices.Set(c.Thread, notice.Arrived(c.Branch, c.Path, c.Turn)); err != nil {
+	if err := s.deps.Notices.Set(c.Thread, notice.Arrived(c.Branch, c.Path, c.Turn).In(c.Space)); err != nil {
 		s.warn(s.deps.Folders.Remove(c.Space, c.Key))
 		return fmt.Errorf("branchout: set notice: %w", err)
 	}
@@ -138,7 +138,7 @@ func (s *branchOut) fail(
 	cause error,
 ) error {
 	reason := problem.Readable(cause)
-	s.warn(s.deps.Notices.Set(c.Thread, notice.Failed(c.Branch, reason, c.Turn)))
+	s.warn(s.deps.Notices.Set(c.Thread, notice.Failed(c.Branch, reason, c.Turn).In(c.Space)))
 	var denied problem.Error
 	if errors.As(cause, &denied) && denied.Kind == problem.KindNeedsApproval {
 		return denied

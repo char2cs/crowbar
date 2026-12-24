@@ -10,6 +10,7 @@ import (
 const (
 	WorkAtRiskReason = "work-at-risk"
 	chainSeparator   = ": "
+	timedOut         = "Git took too long to answer."
 	unexplained      = "Git could not finish this. Crowbar's log says why."
 )
 
@@ -63,12 +64,19 @@ func Readable(err error) string {
 	}
 	var guestErr Error
 	if errors.As(err, &guestErr) {
-		return guestErr.Message
+		return said(guestErr)
 	}
 	if chain := err.Error(); !strings.Contains(chain, chainSeparator) {
 		return chain
 	}
 	return unexplained
+}
+
+func said(failure Error) string {
+	if failure.Kind == KindTimeout {
+		return timedOut
+	}
+	return cmp.Or(failure.Message, unexplained)
 }
 
 func GitSentence(output string) string {

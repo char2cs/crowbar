@@ -25,6 +25,8 @@ func TestReadableNeverShowsAChain(t *testing.T) {
 	}{
 		{"explains itself", fmt.Errorf("a: b: %w", explained{}), "no"},
 		{"guest message", fmt.Errorf("a: b: %w", problem.Failed("disk full")), "disk full"},
+		{"a timeout", problem.Error{Kind: problem.KindTimeout}, "Git took too long to answer."},
+		{"a bare refusal", problem.Error{Kind: problem.KindCancelled}, "Git could not finish this. Crowbar's log says why."},
 		{"anything else", errors.New("a: b: c"), "Git could not finish this. Crowbar's log says why."},
 	}
 	for _, tc := range cases {

@@ -18,13 +18,15 @@ const keyRoot = "notices/"
 type notices struct {
 	store kv.Client
 	draw  func(string, notice.Notice) error
+	find  func(string) error
 }
 
 func NewNotices(
 	imports kv.Imports,
 	draw func(string, notice.Notice) error,
+	find func(string) error,
 ) notice.Store {
-	return &notices{store: kv.New(imports), draw: draw}
+	return &notices{store: kv.New(imports), draw: draw, find: find}
 }
 
 func (n *notices) Set(
@@ -59,29 +61,32 @@ func (n *notices) Get(thread string) (
 	return value, true, nil
 }
 
-func (n *notices) Replay(_ string) error {
+func (n *notices) Replay(space string) error {
 	keys, err := n.store.List(keyRoot)
 	if err != nil {
 		return fmt.Errorf("storage: notices: list: %w", err)
 	}
 	var failures []error
 	for _, key := range keys {
-		failures = append(failures, n.replayOne(strings.TrimPrefix(key, keyRoot)))
+		failures = append(failures, n.replayOne(space, strings.TrimPrefix(key, keyRoot)))
 	}
 	return errors.Join(failures...)
 }
 
-func (n *notices) replayOne(thread string) error {
+func (n *notices) replayOne(
+	space string,
+	thread string,
+) error {
 	value, found, err := n.Get(thread)
-	if err != nil || !found {
+	if err != nil || !found || value.Space != space {
 		return err
 	}
-	err = n.show(thread, value)
+	err = n.find(thread)
 	if err == nil {
-		return nil
+		return n.show(thread, value)
 	}
 	if problem.AsError(err).Kind != problem.KindNotFound {
-		return err
+		return fmt.Errorf("storage: notices: find %s: %w", thread, err)
 	}
 	if err = n.store.Delete(keyRoot+thread, cm.None[uint64]()); err != nil {
 		return fmt.Errorf("storage: notices: forget %s: %w", thread, err)

@@ -116,6 +116,7 @@ func assemble(
 		folderEvents[name] = checked(folderEvents[name], tools)
 	}
 	folderEvents[eventSpaceOpened] = opened(folderEvents[eventSpaceOpened], r.Schedule.SpaceOpened)
+	folderEvents[eventSpaceOpened] = opened(folderEvents[eventSpaceOpened], replay)
 	folderEvents[eventExtensionActive] = opened(folderEvents[eventExtensionActive], replay)
 	events, err := appsession.Union("event", folderEvents, r.Schedule.Events(), w.Branchout.Events())
 	if err != nil {

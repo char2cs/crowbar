@@ -88,7 +88,10 @@ func New(host Imports) Set {
 		Badges:          decorationlock.NewBadges(host.Decoration),
 		Actions:         decorationlock.NewActions(host.Decoration),
 		ScheduleDecor:   decoration.NewSchedule(host.Decoration),
-		BranchNotices:   storage.NewNotices(host.Storage, decoration.NewBranchOutNotices(host.Decoration).Set),
+		BranchNotices: storage.NewNotices(host.Storage, decoration.NewBranchOutNotices(host.Decoration).Set, func(id string) error {
+			_, err := threadReader.Get(id)
+			return err
+		}),
 		MigrateNotices:  decoration.NewMigrateNotices(host.Decoration),
 		DecorationTable: host.Decoration,
 		LockStore:       lockstore.New(host.Storage),
