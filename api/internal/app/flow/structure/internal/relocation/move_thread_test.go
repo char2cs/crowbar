@@ -158,20 +158,28 @@ func TestMoveThread_ABranchThatIsNotCheckedOutTakesNoThread(
 	}
 }
 
+func movesWithinAnUncheckedBranch(
+	t *testing.T,
+	from string,
+	to string,
+) {
+	t.Helper()
+	w := threadWorld("/r")
+	placements := w.repo.tree.Placements()
+	placements["t1"] = domainfolder.Placement{Folder: from}
+	w.repo.tree = tree.Load(spaceID, append(w.repo.tree.Folders(), user("under", "branch")), placements)
+
+	err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "t1", Parent: to, RequestID: "r1"})
+
+	require.NoError(t, err)
+}
+
 func TestMoveThread_AThreadMovesWithinItsOwnUncheckedBranch(
 	t *testing.T,
 ) {
-	for _, parent := range []string{"under", "branch"} {
-		t.Run(parent, func(t *testing.T) {
-			w := threadWorld("/r")
-			placements := w.repo.tree.Placements()
-			from := map[string]string{"under": "branch", "branch": "under"}[parent]
-			placements["t1"] = domainfolder.Placement{Folder: from}
-			w.repo.tree = tree.Load(spaceID, append(w.repo.tree.Folders(), user("under", "branch")), placements)
-
-			err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: parent, RequestID: "r1"})
-
-			require.NoError(t, err)
+	for from, to := range map[string]string{"branch": "under", "under": "branch"} {
+		t.Run(from+" to "+to, func(t *testing.T) {
+			movesWithinAnUncheckedBranch(t, from, to)
 		})
 	}
 }

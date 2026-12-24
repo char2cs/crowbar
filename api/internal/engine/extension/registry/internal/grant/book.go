@@ -1,6 +1,8 @@
 package grant
 
 import (
+	"context"
+	"fmt"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -79,4 +81,19 @@ func newBook(
 		})
 	}
 	return book
+}
+
+func NeverAskedSecrets(
+	ctx context.Context,
+	books Books,
+	owner extension.ID,
+) (
+	never bool,
+	err error,
+) {
+	book, err := books.FindByKey(ctx, owner)
+	if err != nil {
+		return false, fmt.Errorf("grant: secrets of %s: %w", owner, err)
+	}
+	return book != nil && book.NeverSecrets, nil
 }
