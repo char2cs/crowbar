@@ -83,6 +83,7 @@ impl ShellView {
             ShellCommand::FocusPaneRight => self.focus_towards((seat, Direction::Right), cx),
             ShellCommand::FocusPaneUp => self.focus_towards((seat, Direction::Up), cx),
             ShellCommand::FocusPaneDown => self.focus_towards((seat, Direction::Down), cx),
+            ShellCommand::PickElement => self.pick_in_focused(seat, cx),
             ShellCommand::SaveAll => self.request_saves(&self.state.dirty().all()),
             ShellCommand::ZoomChatIn | ShellCommand::ZoomChatOut | ShellCommand::ZoomChatReset => {
                 self.state.zoom_chat(command);

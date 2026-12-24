@@ -77,6 +77,11 @@ const TABLE: &[CommandEntry] = &[
     entry(ShellCommand::ZoomChatReset, "agent.zoomReset", "mod+0"),
     entry(ShellCommand::SaveAll, "editor.saveAll", "mod+shift+s"),
     entry(ShellCommand::DismissNewThread, "newThread.dismiss", ""),
+    entry(
+        ShellCommand::PickElement,
+        "browser.togglePick",
+        "mod+shift+e",
+    ),
 ];
 
 impl ShellCommand {
@@ -141,6 +146,7 @@ mod tests {
             (ShellCommand::SaveAll, "mod+shift+s"),
             (ShellCommand::ToggleEditor, "mod+/"),
             (ShellCommand::DismissNewThread, ""),
+            (ShellCommand::PickElement, "mod+shift+e"),
         ];
         const NOT_SHELL: &[&str] = &[
             "editor.save",
