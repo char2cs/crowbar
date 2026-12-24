@@ -1,5 +1,5 @@
 id: UF-WRK-13
-surfaces: [shell]
+surfaces: [shell, api]
 variants: [steady]
 given:
   - space: main
@@ -19,3 +19,7 @@ then:
   - shell: {id: "target:browser-back", text: browser-back}
   - shell: {id: "target:browser-forward", text: browser-forward}
   - shell: {id: "target:browser-reload", text: browser-reload}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, "/threads/[thread=7a130000-0000-4000-8000-001300000013]/thread": 7a130000-0000-4000-8000-001300000013}

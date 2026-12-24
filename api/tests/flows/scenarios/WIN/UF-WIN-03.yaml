@@ -1,5 +1,5 @@
 id: UF-WIN-03
-surfaces: [shell]
+surfaces: [shell, api]
 variants: [steady, shell-restart]
 given:
   - space: main
@@ -59,3 +59,7 @@ when:
   - key: mod+alt+arrowright
 then:
   - shell: {id: "focus:pane", text: p1, deadline: 30s}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200, "/threads/[thread=7a150000-0000-4000-8000-000000000003]/folderId": "${repoFolder}"}
