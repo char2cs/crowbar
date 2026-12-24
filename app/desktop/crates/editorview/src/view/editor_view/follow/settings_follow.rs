@@ -4,6 +4,7 @@ use gpui_kit::component::Sizable as _;
 use gpui_kit::component::input::{Editor, EditorState};
 
 use crate::view::editor_view::EditorView;
+use crate::view::editor_view::action::paste::paste_folded;
 use crate::{Access, Settings};
 
 impl EditorView {
@@ -27,6 +28,8 @@ impl EditorView {
         cx: &App,
     ) -> Editor {
         let settings = Settings::of(cx);
+        let state = self.state.clone();
+        let writable = self.access != Access::ReadOnly;
         Editor::new(&self.state)
             .appearance(false)
             .xsmall()
@@ -35,6 +38,7 @@ impl EditorView {
             .font_family(ui::Theme::of(window, cx).mono_family())
             .text_size(px(settings.font_size))
             .line_height(settings.row_height())
+            .on_paste(move |item, window, cx| writable && paste_folded(&state, item, (window, cx)))
     }
 }
 
