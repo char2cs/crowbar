@@ -26,6 +26,13 @@ type StatusReader interface {
 		clashes bool,
 		err error,
 	)
+	RevParse(
+		dir string,
+		rev string,
+	) (
+		commit string,
+		err error,
+	)
 	ForkPoint(
 		dir string,
 		base string,
