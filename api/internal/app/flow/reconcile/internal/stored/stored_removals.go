@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 	"sync"
 
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -297,31 +296,7 @@ func (s *storedRemovals) attempt(
 		return problem.New(problem.Conflict, busyMessage)
 	}
 	runErr := s.runner.Run(ctx, owned.Task{Operation: op, Key: op.AttemptKey(), Consent: consent})
-	if asksTheUser(consent, runErr) {
-		return errors.Join(runErr, s.withdraw(ctx, op.ID))
-	}
 	return errors.Join(runErr, s.conclude(ctx, op.ID, runErr))
-}
-
-func asksTheUser(
-	consent domainconsent.DeleteConsent,
-	runErr error,
-) bool {
-	if runErr == nil || consent != domainconsent.KeepWorkAtRisk {
-		return false
-	}
-	return strings.HasPrefix(problem.Of(runErr).Message, domainconsent.WorkAtRiskReason)
-}
-
-func (s *storedRemovals) withdraw(
-	ctx context.Context,
-	id string,
-) error {
-	_, err := s.settler.Cancel(ctx, id)
-	if err != nil && !errors.Is(err, problem.ErrConflict) {
-		return fmt.Errorf("reconcile: stored %s: withdraw: %w", id, err)
-	}
-	return nil
 }
 
 func (s *storedRemovals) abandon(

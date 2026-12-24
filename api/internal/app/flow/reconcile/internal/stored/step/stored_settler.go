@@ -14,13 +14,6 @@ type StoredSettler interface {
 		domainoperation.Operation,
 		error,
 	)
-	Cancel(
-		ctx context.Context,
-		id string,
-	) (
-		domainoperation.Operation,
-		error,
-	)
 	Fail(
 		ctx context.Context,
 		id string,
