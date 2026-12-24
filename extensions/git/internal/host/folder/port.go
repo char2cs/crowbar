@@ -133,6 +133,18 @@ func (p *port) Move(
 	return nil
 }
 
+func (p *port) Relabel(
+	space string,
+	key string,
+	label string,
+) error {
+	change := func(next *spec.Spec) { next.Style.Label = label }
+	if err := p.revise(space, key, change); err != nil {
+		return fmt.Errorf("folder: relabel %s: %w", key, err)
+	}
+	return nil
+}
+
 func parentOf(parent string) *string {
 	if parent == "" {
 		return nil

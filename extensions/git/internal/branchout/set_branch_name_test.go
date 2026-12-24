@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/rename"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
+	fakefolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 )
 
 func TestSetBranchNameRenamesTheBranchAndRedrawsTheFolder(t *testing.T) {
@@ -208,4 +209,43 @@ func TestNameCodec(t *testing.T) {
 		_, err = rename.DecodeName(raw)
 		requireKind(t, err, problem.KindInvalid)
 	}
+}
+
+func TestSetBranchNameRefusesABusyRowBeforeTouchingGit(t *testing.T) {
+	r := newRig(t)
+	key, path := r.worktree()
+	held, _ := r.folder(key)
+	busy := held.Spec
+	busy.State = fakefolder.State{Phase: fakefolder.PhaseBusy, Detail: "Moving"}
+	if _, err := r.host.Folders.Upsert(busy, nil); err != nil {
+		t.Fatalf("upsert: %v", err)
+	}
+	_, err := r.service.SetBranchName(r.callAt(key), `{"name":"feat/new"}`)
+	requireKind(t, err, problem.KindRefused)
+	requireEqual(t, r.repo.Git("-C", path, "symbolic-ref", "--short", "HEAD"), oldBranch)
+}
+
+func TestSetBranchNameWritesOnlyTheLabel(t *testing.T) {
+	r := newRig(t)
+	key, _ := r.worktree()
+	r.git.before = func(args []string) {
+		if args[0] != "branch" {
+			return
+		}
+		held, _ := r.folder(key)
+		placed := held.Spec
+		parent := "user:1"
+		placed.Parent = &parent
+		if _, err := r.host.Folders.Upsert(placed, nil); err != nil {
+			t.Fatalf("upsert: %v", err)
+		}
+	}
+	if _, err := r.service.SetBranchName(r.callAt(key), `{"name":"feat/new"}`); err != nil {
+		t.Fatalf("SetBranchName: %v", err)
+	}
+	folder, _ := r.folder(key)
+	if folder.Spec.Parent == nil || *folder.Spec.Parent != "user:1" {
+		t.Fatalf("parent = %v, want the one set meanwhile", folder.Spec.Parent)
+	}
+	requireEqual(t, folder.Spec.Style.Label, "feat/new")
 }
