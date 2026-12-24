@@ -330,7 +330,7 @@ describe('DraftChatPane', () => {
     expect(document.activeElement === box()).toBe(focused)
   })
 
-  it('gives a refused create its prompt back, ahead of what was typed meanwhile', async () => {
+  it('keeps the prompt on screen while it is sending and after a refusal', async () => {
     let refuse = () => {}
     vi.spyOn(promote, 'promoteDraftThread').mockImplementation(
       () => new Promise<boolean>((resolve) => (refuse = () => resolve(false))),
@@ -338,12 +338,12 @@ describe('DraftChatPane', () => {
     render(pane())
     await type('fix the bug')
     fireEvent.click(start())
-    expect(boxText()).toBe('')
+    expect(boxText()).toBe('# fix the bug')
 
     await type('and add a test')
     await act(async () => refuse())
 
-    expect(boxText()).toBe('# fix the bug\n\n# and add a test')
+    expect(boxText()).toBe('# fix the bugand add a test')
   })
 
   it('lists chosen files, removes one, and refuses one over 25 MB', () => {
@@ -468,20 +468,20 @@ describe('DraftChatPane', () => {
     expect(await pressSend(pipKeys)).toBe(false)
     expect(promoted).toHaveBeenCalledOnce()
     expect(create.created).toHaveBeenCalledOnce()
-    expect(boxText()).toBe('# and again')
+    expect(boxText()).toBe('# fix the bug\n\nand again')
 
     await create.finish()
     expect(screen.getByRole('button', { name: 'Attach' })).toBeEnabled()
   })
 
-  it('gives a create refused after a remount its prompt back, ahead of what was typed there', async () => {
+  it('keeps the prompt of a create refused after a remount, with what was typed there', async () => {
     const create = await sendThenPark()
     render(pane())
     await type('and add a test')
 
     await create.finish()
 
-    expect(boxText()).toBe('# fix the bug\n\n# and add a test')
+    expect(boxText()).toBe('# fix the bug\n\nand add a test')
   })
 
   it('keeps the prompt of a create refused while parked for the next mount', async () => {
@@ -528,10 +528,11 @@ describe('DraftChatPane', () => {
     await type('and add a test')
 
     const [{ draft, sent, presentation }] = create.created.mock.calls[0]!
+    act(() => drafts.acceptDraftText(draft, 'c1', '# fix the bug', presentation))
     act(() => drafts.showSentThread(draft, 'c1', { text: sent, presentation }))
     await create.accept('c1')
 
-    expect(readDraft('c1')).toBe('# and add a test')
+    expect(readDraft('c1')).toBe('and add a test')
   })
 
   it('offers no second start while the draft is sending, whatever is typed', async () => {
