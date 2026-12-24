@@ -1,6 +1,7 @@
 package folder_test
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 
@@ -18,6 +19,8 @@ import (
 	scope "github.com/char2cs/crowbar/extensions/git/internal/lock/scope"
 	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 	porcelain "github.com/char2cs/crowbar/extensions/git/internal/status/porcelain"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	"go.bytecodealliance.org/cm"
@@ -44,7 +47,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/lock"
 	decorewire "github.com/char2cs/crowbar/extensions/git/internal/wire/decorate"
 	wire "github.com/char2cs/crowbar/extensions/git/internal/wire/folder"
-	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/exclusion"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/internal/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/wire/folder/refresh"
 	ignorewire "github.com/char2cs/crowbar/extensions/git/internal/wire/ignore"
@@ -54,10 +56,10 @@ import (
 )
 
 var (
-	_ store.Index      = hostfolder.Reader(nil)
-	_ store.Upserter   = hostfolder.Writer(nil)
-	_ store.Remover    = hostfolder.Writer(nil)
-	_ exclusion.Pusher = hostfolder.Reviser(nil)
+	_ store.Index       = hostfolder.Reader(nil)
+	_ store.Upserter    = hostfolder.Writer(nil)
+	_ store.Remover     = hostfolder.Writer(nil)
+	_ ignorewire.Pusher = hostfolder.Reviser(nil)
 )
 
 type removal struct {
@@ -161,12 +163,11 @@ func TestDepsDriveTheFolderServiceOverHostPorts(t *testing.T) {
 	tree.Spec.State = spec.State{Phase: spec.PhaseReady}
 	source := &folders{listed: []spec.Folder{repo, tree}}
 	after := &refreshed{}
-	var files entry.Files = disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: ".gitignore"}}}
+	var files entry.Files = disk{content: []byte("*.log\n")}
 	deps := wire.NewDeps(wire.Ports{
 		Index:     source,
 		Upserter:  source,
 		Remover:   source,
-		Pusher:    source,
 		Files:     files,
 		Runner:    &runner{result: cli.Result{}},
 		Lister:    lister{entries: []checkout.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
@@ -185,13 +186,6 @@ func TestDepsDriveTheFolderServiceOverHostPorts(t *testing.T) {
 	renamed := restyled.Key == treeKey && restyled.Style.Label == "feat"
 	if !renamed || !locked {
 		t.Fatalf("restyled = %+v", restyled)
-	}
-	pushedKeys := []string{source.pushed[0].key, source.pushed[1].key}
-	if !reflect.DeepEqual(pushedKeys, []string{repoKey, treeKey}) {
-		t.Fatalf("pushed keys = %v", pushedKeys)
-	}
-	if source.pushed[0].patterns[len(source.pushed[0].patterns)-1] != "!/.git/**" {
-		t.Fatalf("patterns = %v", source.pushed[0].patterns)
 	}
 }
 
@@ -316,6 +310,7 @@ func refreshing(
 	screen *hostSurface,
 	backing *fakestorage.Storage,
 	files entry.Files,
+	discovery *runner,
 ) folder.Service {
 	locks := lockwire.NewDeps(lockwire.Ports{
 		Store:       lockstore.New(storeOver(backing)),
@@ -341,7 +336,7 @@ func refreshing(
 			Index:       source,
 			Pusher:      source,
 			Files:       files,
-			Git:         &runner{},
+			Git:         discovery,
 			Decorations: screen.decorationImports(),
 		})),
 		Locks:   locking,
@@ -352,7 +347,6 @@ func refreshing(
 		Index:     source,
 		Upserter:  source,
 		Remover:   source,
-		Pusher:    source,
 		Files:     files,
 		Runner:    &runner{},
 		Lister:    lister{entries: []checkout.Entry{{Path: repoRoot, Branch: "main"}, {Path: treePath, Branch: "feat"}}},
@@ -366,8 +360,8 @@ func refreshing(
 func TestIgnorePatternsPushedOnEveryRefresh(t *testing.T) {
 	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar")}}
 	screen := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
-	var files entry.Files = disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: ".gitignore"}}}
-	service := refreshing(source, screen, fakestorage.NewStorage(fault.NewFaults()), files)
+	var files entry.Files = disk{content: []byte("*.log\n")}
+	service := refreshing(source, screen, fakestorage.NewStorage(fault.NewFaults()), files, listedIgnores())
 	for attempt := range 2 {
 		source.pushed = nil
 		if err := service.Refresh(spaceID, repoKey); err != nil {
@@ -388,9 +382,9 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree, placeholder}}
 	screen := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
 	backing := fakestorage.NewStorage(fault.NewFaults())
-	walked := map[string]int{}
-	var files entry.Files = disk{content: []byte("*.log\n"), entries: []entry.Entry{{Name: ".gitignore"}}, listed: walked}
-	service := refreshing(source, screen, backing, files)
+	discovery := listedIgnores()
+	var files entry.Files = disk{content: []byte("*.log\n")}
+	service := refreshing(source, screen, backing, files, discovery)
 	if err := service.Refresh(spaceID, repoKey); err != nil {
 		t.Fatalf("refresh: %v", err)
 	}
@@ -413,8 +407,8 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 	repoPatterns := pushed[repoKey]
 	keptGit := repoPatterns[len(repoPatterns)-1] == "!/.git/**"
 	onlyOwned := !placeholderPushed && len(pushed) == 2
-	if want := map[string]int{repoRoot: 1, treePath: 1}; !reflect.DeepEqual(walked, want) || len(source.pushed) != len(want) {
-		t.Errorf("walked = %v with %d pushes, want each checkout walked and pushed once", walked, len(source.pushed))
+	if want := []string{repoRoot, treePath}; !reflect.DeepEqual(discovery.dirs, want) || len(source.pushed) != len(want) {
+		t.Errorf("discovered in %v with %d pushes, want each checkout listed and pushed once", discovery.dirs, len(source.pushed))
 	}
 	if !onlyOwned || !keptGit {
 		t.Errorf("pushed = %v", pushed)
@@ -427,10 +421,56 @@ func TestSpaceOpenedSequenceLeavesTheDecorationsConstraintsAndIgnorePatterns(t *
 }
 
 type disk struct {
-	listed  map[string]int
 	content []byte
-	entries []entry.Entry
 	failure error
+}
+
+func listedIgnores() *runner {
+	return &runner{result: cli.Result{Stdout: ".gitignore\x00"}}
+}
+
+type openedCase struct {
+	name string
+	run  func(service folder.Service) error
+}
+
+func (tc openedCase) check(t *testing.T) {
+	tree := hostFolder("f2", treeKey, treePath, "feat")
+	tree.Spec.Parent = pointerTo(repoKey)
+	source := &folders{listed: []spec.Folder{hostFolder("f1", repoKey, repoRoot, "crowbar"), tree}}
+	screen := &hostSurface{shown: map[string]cm.List[witdecorations.Decoration]{}, rules: map[string][]string{}}
+	var files entry.Files = disk{content: []byte("*.log\n")}
+	service := refreshing(source, screen, fakestorage.NewStorage(fault.NewFaults()), files, listedIgnores())
+	if err := tc.run(service); err != nil {
+		t.Fatalf("%s: %v", tc.name, err)
+	}
+	var pushed []string
+	for _, push := range source.pushed {
+		pushed = append(pushed, push.key)
+	}
+	if want := []string{repoKey, treeKey}; !reflect.DeepEqual(pushed, want) {
+		t.Fatalf("pushed = %v, want %v", pushed, want)
+	}
+}
+
+func opened(event string) func(service folder.Service) error {
+	return func(service folder.Service) error {
+		return service.Events()[event](invocation.Call{SpaceID: spaceID}, invocation.Event{Name: event})
+	}
+}
+
+func TestIgnorePatternsPushedOnEveryReconcile(t *testing.T) {
+	cases := []openedCase{
+		{"space.opened", opened("space.opened")},
+		{"extension.activated", opened("extension.activated")},
+		{"permission.granted", opened("permission.granted")},
+		{"an imported repository", func(service folder.Service) error {
+			return errors.Join(service.ReconcileRepo(spaceID, repoKey), service.Refresh(spaceID, repoKey))
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, tc.check)
+	}
 }
 
 func (d disk) Read(
@@ -455,10 +495,7 @@ func (d disk) ReadDir(path string) (
 	entries []entry.Entry,
 	err error,
 ) {
-	if d.listed != nil {
-		d.listed[path]++
-	}
-	return d.entries, d.failure
+	return nil, d.failure
 }
 
 func (d disk) Stat(path string) (

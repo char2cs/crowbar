@@ -95,8 +95,13 @@ func budgetFailure(
 	}
 	cause := context.Cause(ctx)
 	budgetCause := errors.Is(cause, ErrCPUBudget) || errors.Is(cause, ErrWallClock)
-	if budgetCause || errors.Is(cause, ErrThreadCPU) {
-		return fmt.Errorf(budgetCauseFailure, cause, err)
+	if !budgetCause && !errors.Is(cause, ErrThreadCPU) {
+		return err
 	}
-	return err
+	var stopped interface{ StoppedBy(cause error) }
+	if errors.As(err, &stopped) {
+		stopped.StoppedBy(cause)
+		return err
+	}
+	return fmt.Errorf(budgetCauseFailure, cause, err)
 }

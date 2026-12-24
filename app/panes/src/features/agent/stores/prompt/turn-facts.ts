@@ -6,6 +6,7 @@ export interface TurnFacts {
   running: { turnId: string; requestId?: string; startedAt: string; seq: number } | null
   prompts: Record<string, PromptFact>
   compacting: boolean
+  ran: boolean
   openAsks: string[]
   decidedAsks: string[]
   liveSubagents: string[]

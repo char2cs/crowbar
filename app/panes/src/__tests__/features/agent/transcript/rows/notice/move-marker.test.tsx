@@ -22,6 +22,9 @@ describe('the move marker', () => {
     [{ ...failed, phase: 'done', toDir: '/b' }, 'Moved to feature-b — now working in /b'],
     [failed, 'Move to feature-b failed: gone'],
     [{ ...failed, phase: 'cancelled' }, 'Move cancelled'],
+    [{ phase: 'requested', requestId: 'm1' }, 'Moving to another folder after this turn'],
+    [{ phase: 'done', requestId: 'm1' }, 'Moved to another folder'],
+    [{ phase: 'failed', requestId: 'm1' }, 'Move to another folder failed'],
   ])('words %o as %s', (move, text) => {
     expect(moveLabel(move)).toBe(text)
   })

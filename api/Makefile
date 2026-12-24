@@ -9,6 +9,7 @@ WITBIND_PKG ?= wit
 WITBIND_IMPORT ?= github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit
 RUNTIME_CHECKS := TestCheck|TestPermissionRoundTrip|TestAllowedWASIImports
 BUNDLE_LOCK := bundled-extensions.lock
+BUNDLE_DIR := $(ARTIFACT_DIR)
 BUNDLE_STAGE ?= internal/engine/extension/internal/seed/git.crowbar-ext
 
 generate:
@@ -22,10 +23,10 @@ embed-web:
 	find cmd/crowbar/web/dist -type f \( -name '*.js' -o -name '*.mjs' -o -name '*.css' -o -name '*.html' -o -name '*.json' -o -name '*.svg' -o -name '*.wasm' -o -name '*.ttf' \) -size +1k -exec gzip -k -n -9 {} +
 
 dev: export CROWBAR_HOME ?= $(abspath ..)/.crowbar
-dev: bundle-git
+dev: bundle-git generate
 	go run -tags 'noEmbed gitBundle' ./cmd/crowbar serve --host tcp://127.0.0.1:3737
 
-build: generate embed-web bundle-git
+build: bundle-git generate embed-web
 	go build -tags gitBundle -o bin/crowbar ./cmd/crowbar
 
 test: generate
@@ -40,7 +41,7 @@ bench:
 bench-update:
 	$(BENCH_RUN)
 
-COVERPKG := $(shell go list -tags noEmbed ./... | grep -v '/cmd/' | paste -sd, -)
+COVERPKG = $(shell go list -tags noEmbed ./... | grep -v '/cmd/' | paste -sd, -)
 
 test-coverage: generate
 	@go test -tags noEmbed -race -count=1 -coverpkg=$(COVERPKG) -coverprofile=coverage.out ./...
@@ -100,9 +101,9 @@ extkit-package: generate
 
 bundle-git:
 	@set -e; name=$$(sed -n 's/^name=//p' $(BUNDLE_LOCK)); version=$$(sed -n 's/^version=//p' $(BUNDLE_LOCK)); sha=$$(sed -n 's/^sha256=//p' $(BUNDLE_LOCK)); \
-		test -n "$$name" -a -n "$$version" -a -n "$$sha" || (echo 'bundle-git: $(BUNDLE_LOCK) does not pin name, version and sha256' && exit 1); \
+		test -n "$$name" -a -n "$$version" -a -n "$$sha" || (echo 'bundle-git: $(BUNDLE_LOCK) does not pin name, version and sha256; run make dev-api or make build at the repository root' && exit 1); \
 		mkdir -p $(dir $(BUNDLE_STAGE)) && \
-		cp "$$($(ARTIFACT) resolve extension "$$name" "$$version" "$$sha")" $(BUNDLE_STAGE)
+		cp "$$(ARTIFACT_DIR='$(BUNDLE_DIR)' $(ARTIFACT) resolve extension "$$name" "$$version" "$$sha")" $(BUNDLE_STAGE)
 
 wkg-publish:
 	@test -n "$(WKG_REGISTRY)" || (echo 'usage: make wkg-publish WKG_REGISTRY=<oci registry>; run by the release job, never on a PR' && exit 1)

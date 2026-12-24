@@ -38,3 +38,15 @@ func TestErrorNamesTheKindOfFailureWithoutTheStack(t *testing.T) {
 		})
 	}
 }
+
+func TestErrorStoppedByNamesTheCauseAheadOfTheTrap(t *testing.T) {
+	trap := errors.New("module closed with context canceled")
+	stopped := &Error{Action: "action", Cause: trap}
+
+	stopped.StoppedBy(budget.ErrCPUBudget)
+
+	require.ErrorIs(t, stopped, trap)
+	require.ErrorIs(t, stopped, budget.ErrCPUBudget)
+	require.Equal(t, "out of CPU time", stopped.Kind())
+	require.Equal(t, "action crashed: cpu budget exceeded: module closed with context canceled", stopped.Error())
+}

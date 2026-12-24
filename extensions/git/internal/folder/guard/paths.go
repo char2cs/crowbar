@@ -1,4 +1,4 @@
-package repo
+package guard
 
 type Paths interface {
 	Exists(path string) (

@@ -9,11 +9,10 @@ import {
   handleMenuKeyDown,
 } from '@/components/ui/dropdown-position/dropdown-navigation'
 import { dropdownSectionLabelVariants } from '@/components/ui/context-menu/dropdown-styles'
-import { Input } from '@/components/ui/input/input'
+import { MenuSearch } from '@/components/ui/dropdown/menu-search'
 import { MenuItemsList } from '@/components/ui/context-menu/menu-items-list'
 import { MenuPopover } from '@/components/ui/context-menu/menu-popover'
 import { useDropdownPosition } from '@/components/ui/dropdown-position/use-dropdown-position'
-import { MagnifyingGlass as Search } from '@phosphor-icons/react'
 
 const SECTION_DIVIDER = 'my-0.5 border-border/70 border-t'
 
@@ -75,29 +74,6 @@ function useDropdownSearch(props: DropdownProps) {
   }, [isOpen, searchable, reset])
 
   return { focusIndex, searchQuery, searchRef, setFocusIndex, setSearchQuery }
-}
-
-type SearchFieldProps = {
-  inputRef: RefObject<HTMLInputElement | null>
-  placeholder: string | undefined
-  query: string
-  onQueryChange: (query: string) => void
-}
-
-function SearchField({ inputRef, onQueryChange, placeholder, query }: SearchFieldProps) {
-  return (
-    <div className="border-border/60 border-b px-1.5 pb-1.5 pt-0.5">
-      <Input
-        ref={inputRef}
-        type="text"
-        placeholder={placeholder ?? 'Search...'}
-        value={query}
-        onChange={(e) => onQueryChange(e.target.value)}
-        leftIcon={Search}
-        className="w-full"
-      />
-    </div>
-  )
 }
 
 type SectionListProps = { sections: DropdownSection[]; onItemSelect: VoidFunction | undefined }
@@ -181,11 +157,12 @@ function DropdownContent({ controller, props }: DropdownContentProps) {
   return (
     <>
       {props.searchable && (
-        <SearchField
-          inputRef={search.searchRef}
-          placeholder={props.searchPlaceholder}
-          query={search.searchQuery}
-          onQueryChange={handleQueryChange}
+        <MenuSearch
+          ref={search.searchRef}
+          placeholder={props.searchPlaceholder ?? 'Search...'}
+          value={search.searchQuery}
+          onChange={(event) => handleQueryChange(event.target.value)}
+          className="w-full"
         />
       )}
       {props.children}

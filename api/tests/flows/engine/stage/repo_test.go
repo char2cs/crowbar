@@ -3,10 +3,12 @@ package stage_test
 import (
 	"context"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/stage"
+	"github.com/char2cs/crowbar/api/tests/flows/engine/stage/bigtree"
 
 	"github.com/stretchr/testify/require"
 )
@@ -59,4 +61,13 @@ func TestBuildRepoRejectsBadSpec(t *testing.T) {
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
+}
+
+func TestBuildRepoWithATreeLeavesMainForGitToCheckOut(t *testing.T) {
+	repo, err := stage.BuildRepo(context.Background(), t.TempDir(), stage.RepoSpec{Commits: 1, Tree: bigtree.Shape{Folders: 100, Files: 200}})
+	require.NoError(t, err)
+
+	require.Equal(t, "work", gitOutput(t, repo.Path, "rev-parse", "--abbrev-ref", "HEAD"))
+	require.Equal(t, "?? scratch/", gitOutput(t, repo.Path, "status", "--porcelain"))
+	require.FileExists(t, filepath.Join(repo.Path, bigtree.HiddenName))
 }

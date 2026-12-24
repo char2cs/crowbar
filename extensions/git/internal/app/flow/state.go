@@ -60,7 +60,6 @@ func NewState(
 			Index:     p.FolderReader,
 			Upserter:  p.FolderWriter,
 			Remover:   p.FolderWriter,
-			Pusher:    p.FolderReviser,
 			Files:     p.Files,
 			Runner:    c.Git,
 			Lister:    c.Worktrees,

@@ -117,14 +117,20 @@ function usePaneSwitch(props: AgentChatPaneBodyProps, state: PaneState, escort: 
   return { switchBlocked, handleSwitch }
 }
 
+export function pressOnEmptySpace(e: MouseEvent, empty: (EventTarget | null)[], focus: () => void) {
+  if (!empty.includes(e.target)) return
+  e.preventDefault()
+  focus()
+}
+
 function usePaneFocus(state: PaneState) {
   const { refs, attach, view } = state
   const attached = attach.attachment.state === ATTACHED
   const focusFromEmptySpace = (e: MouseEvent) => {
     if (!attached || view.presentation !== TERMINAL_VIEW) return
-    if (e.target !== refs.root.current && e.target !== refs.column.current) return
-    e.preventDefault()
-    refs.terminalApi.current?.focus()
+    pressOnEmptySpace(e, [refs.root.current, refs.column.current], () =>
+      refs.terminalApi.current?.focus(),
+    )
   }
   const focusFromSplitEmptySpace = (e: MouseEvent) => {
     if (!attached || e.target !== refs.terminalSurface.current) return

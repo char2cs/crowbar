@@ -145,6 +145,38 @@ describe('bootPane', () => {
   )
 })
 
+describe('the colours the shell sends to a booted pane', () => {
+  const sent = {
+    'theme-type': 'light',
+    primary: '#606c38',
+    brand: '#606c38',
+    muted: '#6a6a65',
+    accent: '#606c38',
+    border: '#e4e4e4',
+    warning: '#b45309',
+    radius: '10px',
+  }
+
+  it.each([
+    { token: 'primary', shown: '#606c38' },
+    { token: 'brand', shown: '#606c38' },
+    { token: 'muted', shown: '' },
+    { token: 'accent', shown: '' },
+    { token: 'border', shown: '' },
+    { token: 'warning', shown: '' },
+    { token: 'radius', shown: '' },
+  ])('sets --$token to "$shown"', ({ token, shown }) => {
+    const channel: PaneChannel = { post: () => undefined, onmessage: null }
+    shell.channel = channel
+    document.body.innerHTML = '<div id="root"></div>'
+    bootPane('core.chat')
+
+    channel.onmessage?.(JSON.stringify({ sdk: 1, kind: 'theme', tokens: sent }))
+
+    expect(document.documentElement.style.getPropertyValue(`--${token}`)).toBe(shown)
+  })
+})
+
 const bootWith = (html: string) => {
   shell.channel = { post: () => undefined, onmessage: null }
   document.body.innerHTML = `<div id="root">${html}</div>`

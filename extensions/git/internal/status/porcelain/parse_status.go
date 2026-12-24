@@ -31,12 +31,14 @@ func ParseStatus(
 ) (
 	snap Snapshot,
 ) {
-	records := strings.Split(stdout, recordSeparator)
-	for i := 0; i < len(records); i++ {
-		apply(&snap, records[i])
-		if strings.HasPrefix(records[i], prefixRenamed) {
-			i++
+	origin := false
+	for record := range strings.SplitSeq(stdout, recordSeparator) {
+		if origin {
+			origin = false
+			continue
 		}
+		apply(&snap, record)
+		origin = strings.HasPrefix(record, prefixRenamed)
 	}
 	return snap
 }
@@ -47,9 +49,9 @@ func apply(
 ) {
 	switch {
 	case strings.HasPrefix(record, prefixHead):
-		snap.Branch = strings.TrimPrefix(record, prefixHead)
+		snap.Branch = strings.Clone(strings.TrimPrefix(record, prefixHead))
 	case strings.HasPrefix(record, prefixUpstream):
-		snap.Upstream = strings.TrimPrefix(record, prefixUpstream)
+		snap.Upstream = strings.Clone(strings.TrimPrefix(record, prefixUpstream))
 	case strings.HasPrefix(record, prefixAheadBehind):
 		snap.Ahead, snap.Behind = parseAheadBehind(strings.TrimPrefix(record, prefixAheadBehind))
 	case strings.HasPrefix(record, prefixOrdinary):
@@ -111,7 +113,7 @@ func addUnmerged(
 	if len(parts) < unmergedFields {
 		return
 	}
-	snap.Conflicts = append(snap.Conflicts, parts[unmergedPath])
+	snap.Conflicts = append(snap.Conflicts, strings.Clone(parts[unmergedPath]))
 	addEntry(snap, parts[unmergedPath], KindModified)
 }
 
@@ -120,7 +122,7 @@ func addEntry(
 	path string,
 	kind Kind,
 ) {
-	snap.Entries = append(snap.Entries, Entry{Path: path, Kind: kind})
+	snap.Entries = append(snap.Entries, Entry{Path: strings.Clone(path), Kind: kind})
 }
 
 func kindOf(xy string) Kind {

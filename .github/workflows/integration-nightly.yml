@@ -47,6 +47,7 @@ jobs:
         with:
           go-version: '1.26.2'
           cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
       - name: Long fuzz of every fuzz target
         run: |
           cd api
