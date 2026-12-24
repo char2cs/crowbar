@@ -66,14 +66,10 @@ func TestRefreshClearsStatusBadgesWhenTheFileTreeSettingTurnsOff(t *testing.T) {
 }
 
 func TestRefreshDrawsAFileWithoutABadgeWhenTheStoreIsFull(t *testing.T) {
-	r := newRig(t)
-	r.host.Faults.Inject(fault.CallDecorationsSet, fault.NewError(fault.KindFull, "cap"), 1)
-	requireNoError(t, r.service.Refresh(checkout(
-		mark.Entry{Path: "a", Kind: mark.KindModified},
-		mark.Entry{Path: "b", Kind: mark.KindModified},
-	), nil))
-	requireEqual(t, len(r.badge("a")), 0)
-	requireEqual(t, r.badge("b"), letter("M", "warning"))
+	r, _ := newCappedRig(t, 1)
+	requireNoError(t, r.service.Refresh(checkout(modified("a", "b")...), nil))
+	requireEqual(t, r.badge("a"), letter("M", "warning"))
+	requireEqual(t, len(r.badge("b")), 0)
 }
 
 func TestRefreshReportsAFailedBadgePush(t *testing.T) {
@@ -151,4 +147,17 @@ func TestRefreshGivesTheRoomOfStaleBadgesToNewOnes(t *testing.T) {
 	requireNoError(t, r.service.Refresh(checkout(modified("a")...), nil))
 	requireEqual(t, len(r.badge("b")), 0)
 	requireEqual(t, r.badge("a"), letter("M", "warning"))
+}
+
+func TestRefreshSetsOnlyBadgedFilesOnceTheStoreIsFull(t *testing.T) {
+	r, store := newCappedRig(t, 2)
+	requireNoError(t, r.service.Refresh(checkout(modified("c", "d")...), nil))
+	store.sets = 0
+	changed := checkout(modified("a", "b", "c", "d", "e", "f")...)
+	changed.Entries[2].Kind = mark.KindAdded
+	requireNoError(t, r.service.Refresh(changed, nil))
+	requireEqual(t, store.sets, 3)
+	requireEqual(t, r.badge("c"), letter("A", "positive"))
+	requireEqual(t, r.badge("d"), letter("M", "warning"))
+	requireEqual(t, len(r.badge("a")), 0)
 }

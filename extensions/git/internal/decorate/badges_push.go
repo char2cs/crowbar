@@ -29,7 +29,7 @@ func (s *decorator) pushBadges(current checkout.Checkout) error {
 	if err := s.clearStale(current.Space, previous, badges); err != nil {
 		return err
 	}
-	pushed, err := s.pushAll(current.Space, badges)
+	pushed, err := s.pushAll(current.Space, badges, previous)
 	if err != nil {
 		return err
 	}
@@ -76,15 +76,25 @@ func absolute(
 func (s *decorator) pushAll(
 	space string,
 	badges map[string]view.Badge,
+	previous []string,
 ) (
 	pushed []string,
 	err error,
 ) {
+	had := make(map[string]bool, len(previous))
+	for _, file := range previous {
+		had[file] = true
+	}
+	refused := false
 	for _, file := range slices.Sorted(maps.Keys(badges)) {
+		if refused && !had[file] {
+			continue
+		}
 		badge := badges[file]
 		err := s.set(fileTarget(space, file), target.SurfaceBadges, []view.Decoration{{Badge: &badge}})
 		var full FullError
 		if errors.As(err, &full) {
+			refused = true
 			continue
 		}
 		if err != nil {
