@@ -36,7 +36,10 @@ func (r *retryRun) owner(
 	err error,
 ) {
 	if r.returned(r.in.Owner) {
-		return r.placement(ctx)
+		at, failed, err := r.returnedFolder(ctx)
+		if err != nil || !failed {
+			return at, err
+		}
 	}
 	held, err := r.heldIn(ctx)
 	if err != nil {
@@ -84,21 +87,31 @@ func (r *retryRun) contributor(
 	return err
 }
 
-func (r *retryRun) placement(
+func (r *retryRun) returnedFolder(
 	ctx context.Context,
 ) (
 	folder string,
+	failed bool,
 	err error,
 ) {
 	snapshot, err := r.driver.folders.Tree(ctx, r.req.Space)
 	if err != nil {
-		return "", fmt.Errorf("newthread: retry %s: read tree: %w", r.req.ID, err)
+		return "", false, fmt.Errorf("newthread: retry %s: read tree: %w", r.req.ID, err)
 	}
-	at, placed := snapshot.Tree.Placement(thread.ID(r.req.ID))
+	subject := thread.ID(r.req.ID)
+	at, placed := snapshot.Tree.Placement(subject)
+	held, found := folderMadeFor(snapshot.Tree, r.in.Owner, subject)
+	if !found && placed {
+		held, found = snapshot.Tree.Folder(at.Folder)
+	}
+	owned := found && held.Owner() == domainfolder.ExtensionOwner(r.in.Owner)
+	if owned && held.State.Kind == domainfolder.StateFailed {
+		return held.ID, true, nil
+	}
 	if !placed {
-		return "", fmt.Errorf("newthread: retry %s: %w", r.req.ID, request.ErrNotPlaced)
+		return "", false, fmt.Errorf("newthread: retry %s: %w", r.req.ID, request.ErrNotPlaced)
 	}
-	return at.Folder, nil
+	return at.Folder, false, nil
 }
 
 func (r *retryRun) answer(

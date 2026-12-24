@@ -57,6 +57,13 @@ func (u *packages) Install(
 	return unpacked, nil
 }
 
+func (u *packages) Activate(
+	id extension.ID,
+	target string,
+) error {
+	return archive.Unwritten(u.Rotation.Activate(id, target))
+}
+
 func (u *packages) Stage(
 	ctx context.Context,
 	path string,
@@ -89,7 +96,7 @@ func (u *packages) unpackBytes(
 	}
 	created, err := u.Extract(id, spec.Version, files)
 	if err != nil {
-		return unpack.Result{}, err
+		return unpack.Result{}, archive.Unwritten(err)
 	}
 	if err = u.compile(ctx, spec, files); err != nil {
 		return unpack.Result{}, abandon(err, created)
@@ -142,8 +149,8 @@ func (u *packages) compile(
 	if err == nil {
 		return closeCompiled(ctx, module)
 	}
-	if ctx.Err() != nil {
-		return err
+	if ctx.Err() != nil || archive.WriteFailed(err) {
+		return archive.Unwritten(err)
 	}
 	return archive.Reject(spec.Wasm, err.Error())
 }
@@ -211,20 +218,20 @@ func (u *packages) Receive(
 	}
 	dir := filepath.Join(u.home, layout.IncomingDir)
 	if err = os.MkdirAll(dir, layout.DirMode); err != nil {
-		return "", err
+		return "", archive.Unwritten(err)
 	}
 	tmp, err := os.CreateTemp(dir, layout.TempPattern)
 	if err != nil {
-		return "", err
+		return "", archive.Unwritten(err)
 	}
 	if err = archive.CopyLimited(tmp, src); err != nil {
 		return "", errors.Join(err, os.Remove(tmp.Name()))
 	}
 	incoming = filepath.Join(dir, filepath.Base(src))
 	if err = os.Rename(tmp.Name(), incoming); err != nil {
-		return "", errors.Join(err, os.Remove(tmp.Name()))
+		return "", errors.Join(archive.Unwritten(err), os.Remove(tmp.Name()))
 	}
-	return incoming, layout.SyncDir(dir)
+	return incoming, archive.Unwritten(layout.SyncDir(dir))
 }
 
 func refuseReserved(
@@ -303,7 +310,7 @@ func assemble(
 		Staging:  opened,
 		Intake:   opened,
 		Catalog:  opened.Catalog,
-		Rotation: opened.Rotation,
+		Rotation: opened,
 		Removal:  opened.Removal,
 		Reader:   opened.Reader,
 	}

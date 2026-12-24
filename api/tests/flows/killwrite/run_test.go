@@ -2,6 +2,7 @@ package killwrite_test
 
 import (
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -27,7 +28,9 @@ func TestKillWrite_SurvivesAKillAtEveryCommit(t *testing.T) {
 	for _, site := range point.All(config) {
 		t.Run(site.Name, func(t *testing.T) {
 			t.Parallel()
-			require.NoError(t, killwrite.Run(t.Context(), config, flowskit.ShortDir(t), site))
+			reached, err := killwrite.Run(t.Context(), config, flowskit.ShortDir(t), site)
+			t.Logf("point %q reached %d commits", site.Name, reached)
+			require.NoError(t, err)
 		})
 	}
 	t.Run(killwrite.PointBootMigration, func(t *testing.T) {
@@ -45,9 +48,38 @@ func TestRun_KillsEveryCommitOfEveryPoint(t *testing.T) {
 	}
 }
 
-func TestRun_FlagsAHookThatMissedACommit(t *testing.T) {
-	t.Parallel()
-	require.ErrorIs(t, testkit.RunPoint(t, point.DeleteSpace, serving.Twice, serving.SkipFirst), killwrite.ErrMissedKill)
+func TestRun_TreatsAKillAfterASurvivalAsOneMoreKillPoint(t *testing.T) {
+	tests := []struct {
+		name    string
+		flags   []string
+		reached int
+		wantErr error
+	}{
+		{name: "it survives its restart", flags: []string{serving.Twice, serving.SkipFirst}, reached: 2},
+		{name: "its restart checks run", flags: []string{serving.Torn, serving.SkipFirst}, reached: 0, wantErr: point.ErrHalfDeleted},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			config := testkit.Config(t, tc.flags...)
+
+			reached, err := killwrite.Run(t.Context(), config, t.TempDir(), deleteSpacePoint(t, config))
+
+			require.ErrorIs(t, err, tc.wantErr)
+			require.Equal(t, tc.reached, reached)
+		})
+	}
+}
+
+func deleteSpacePoint(
+	t *testing.T,
+	config world.Config,
+) world.Point {
+	t.Helper()
+	sites := point.All(config)
+	found := slices.IndexFunc(sites, func(site world.Point) bool { return site.Name == point.DeleteSpace })
+	require.GreaterOrEqual(t, found, 0)
+	return sites[found]
 }
 
 func TestRun_FlagsAWriteThatWasNeverReached(t *testing.T) {

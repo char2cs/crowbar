@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/scope"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
@@ -111,7 +111,7 @@ func (m *movesPass) reissueFor(
 	if err != nil {
 		return fmt.Errorf("reconcile: moves: read thread %s: %w", id, err)
 	}
-	waiting := held.State == scope.PendingState || held.State == scope.FailedState
+	waiting := held.State == domainthread.PendingState || held.State == domainthread.FailedState
 	at, placed := layout.Placement(owned.ForThread())
 	inOwner := placed && at.Folder == owned.ID
 	if !waiting || inOwner {

@@ -23,7 +23,7 @@ func New(
 	lookup := roster.New(deps.Folders, deps.Footing)
 	submit := submission.New(deps.Submits, pull, place, deps.Intents, deps.Progress)
 	driver := retrial.NewDriver(deps.Intents, deps.Progress, deps.Folders, deps.Retries, pull, place)
-	retrier := retrial.New(deps.Operations, deps.Intents, deps.Reader, deps.Editor, driver, start, fail)
+	retrier := retrial.New(deps.Operations, deps.Intents, deps.Reader, deps.Editor, driver, start, fail, deps.Settler)
 	return Flows{
 		Create:      creation.New(deps.Reader, deps.Editor, deps.Starter, deps.Settler, deps.Folders, deps.Footing, fail),
 		Start:       start,

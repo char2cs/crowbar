@@ -18,7 +18,9 @@ func RunPoint(
 	config := Config(t, names...)
 	for _, candidate := range point.All(config) {
 		if candidate.Name == name {
-			return killwrite.Run(t.Context(), config, t.TempDir(), candidate)
+			reached, err := killwrite.Run(t.Context(), config, t.TempDir(), candidate)
+			t.Logf("point %q reached %d commits", name, reached)
+			return err
 		}
 	}
 	require.Failf(t, "no such point", "%q", name)

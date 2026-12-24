@@ -72,7 +72,7 @@ func (reprovisionThreads) Get(
 	agent.Thread,
 	error,
 ) {
-	return agent.Thread{ID: id}, nil
+	return agent.Thread{ID: id, State: "pending"}, nil
 }
 
 func TestReprovisionAsync_RetryReturnsBeforeTheFlowRuns(t *testing.T) {

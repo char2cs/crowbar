@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"sync"
 
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/input"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/retrial/lookup"
@@ -32,6 +34,7 @@ type retry struct {
 	driver  Driver
 	starter step.RetryStarter
 	failer  step.RetryFailer
+	settler step.RetrySettler
 
 	mu sync.Mutex
 }
@@ -52,6 +55,7 @@ func New(
 	driver Driver,
 	starter step.RetryStarter,
 	failer step.RetryFailer,
+	settler step.RetrySettler,
 ) Retrier {
 	return &retry{
 		reader:   reader,
@@ -61,6 +65,7 @@ func New(
 		driver:   driver,
 		starter:  starter,
 		failer:   failer,
+		settler:  settler,
 	}
 }
 
@@ -77,7 +82,7 @@ func (r *retry) Run(
 	}
 	if !running {
 		if err := r.attempt(ctx, in); err != nil {
-			return agent.Thread{}, errors.Join(err, r.failer.Run(ctx, in.Thread, err))
+			return agent.Thread{}, err
 		}
 	}
 	return r.threads.Get(ctx, in.Thread)
@@ -112,6 +117,43 @@ func (r *retry) attempt(
 	ctx context.Context,
 	in input.Retry,
 ) error {
+	held, err := r.threads.Get(ctx, in.Thread)
+	if err != nil {
+		return r.fail(ctx, in.Thread, fmt.Errorf("newthread: retry %s: read thread: %w", in.Thread, err))
+	}
+	if domainthread.Started(held.State) {
+		return r.conclude(ctx, in.Thread)
+	}
+	if err := r.resume(ctx, in, held.State); err != nil {
+		return r.fail(ctx, in.Thread, err)
+	}
+	return nil
+}
+
+func (r *retry) conclude(
+	ctx context.Context,
+	id string,
+) error {
+	_, err := r.settler.Finish(ctx, id)
+	if err != nil && !errors.Is(err, problem.ErrConflict) {
+		return fmt.Errorf("newthread: retry %s: finish: %w", id, err)
+	}
+	return nil
+}
+
+func (r *retry) fail(
+	ctx context.Context,
+	id string,
+	cause error,
+) error {
+	return errors.Join(cause, r.failer.Run(ctx, id, cause))
+}
+
+func (r *retry) resume(
+	ctx context.Context,
+	in input.Retry,
+	state string,
+) error {
 	op, err := r.load(ctx, in.Thread)
 	if err != nil {
 		return err
@@ -120,7 +162,7 @@ func (r *retry) attempt(
 	if err != nil {
 		return err
 	}
-	if err := r.revive(ctx, in.Thread); err != nil {
+	if err := r.revive(ctx, in.Thread, state); err != nil {
 		return err
 	}
 	folder, err := r.driver.Drive(ctx, in, op, req)
@@ -136,12 +178,9 @@ func (r *retry) attempt(
 func (r *retry) revive(
 	ctx context.Context,
 	id string,
+	state string,
 ) error {
-	held, err := r.threads.Get(ctx, id)
-	if err != nil {
-		return fmt.Errorf("newthread: retry %s: read thread: %w", id, err)
-	}
-	if held.State != request.FailedThread {
+	if state != domainthread.FailedState {
 		return nil
 	}
 	if _, err := r.retrier.Retry(ctx, id); err != nil {

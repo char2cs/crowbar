@@ -40,8 +40,9 @@ const (
 )
 
 var (
-	ErrNoOwnedFolder = errors.New("killwrite: the extension owns no folder in the space")
-	ErrNotPending    = errors.New("killwrite: the seeded thread is not pending")
+	ErrNoOwnedFolder  = errors.New("killwrite: the extension owns no folder in the space")
+	ErrNotPending     = errors.New("killwrite: the seeded thread is not pending")
+	ErrNotProvisioned = errors.New("killwrite: the seeded thread was not provisioned")
 )
 
 type World struct {
@@ -277,6 +278,25 @@ func (w *World) StartBranch(
 	body := map[string]any{IdKey: thread, ProviderKey: ProviderClaude, folderIDKey: repo, footersKey: []any{footer}}
 	if err := w.Session.Send(ctx, http.MethodPost, fmt.Sprintf(session.ThreadsPathFmt, space), body, nil); err != nil {
 		return fmt.Errorf("start branch: %w", err)
+	}
+	return nil
+}
+
+func (w *World) Provisioned(
+	ctx context.Context,
+	scenario Scenario,
+) error {
+	err := session.Until(ctx, func(
+		ctx context.Context,
+	) (
+		bool,
+		error,
+	) {
+		snap, err := w.Session.Snapshot(ctx, scenario.Space)
+		return snap.Provisioned(scenario.Thread), err
+	})
+	if err != nil {
+		return fmt.Errorf("thread %s: %w: %w", scenario.Thread, ErrNotProvisioned, err)
 	}
 	return nil
 }
