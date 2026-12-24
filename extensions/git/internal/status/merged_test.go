@@ -40,7 +40,7 @@ func (tc mergedCase) run(t *testing.T) {
 	squashedIntoMain(repo)
 	names["parent"] = repo.Git("rev-parse", "main")
 	reader := status.New(status.NewExecGit(repo))
-	if err := reader.MarkMerged(repo.Dir(), "main", names["merged"]); err != nil {
+	if err := reader.MarkMerged(repo.Dir(), "main", status.Landing{Tip: names["merged"], Parent: names["parent"]}); err != nil {
 		t.Fatal(err)
 	}
 	tc.after(repo)
@@ -56,6 +56,12 @@ func (tc mergedCase) run(t *testing.T) {
 func TestForkPointAfterASquashMerge(t *testing.T) {
 	cases := []mergedCase{
 		{name: "moves to what was merged", after: func(*fake.Repo) {}, want: "merged"},
+		{
+			name:        "goes back once the parent drops the merge",
+			after:       func(repo *fake.Repo) { repo.Git("branch", "--force", "main", "main~1") },
+			want:        "fork",
+			wantCommits: true,
+		},
 		{
 			name:        "stays there under new commits",
 			after:       func(repo *fake.Repo) { commitFile(repo, "two") },
@@ -82,11 +88,11 @@ func TestForkPointAfterASquashMerge(t *testing.T) {
 
 func TestMarkMergedReportsFailures(t *testing.T) {
 	failure := errors.New("spawn failed")
-	err := status.New(status.NewFailingGit(failure)).MarkMerged("/repo", "main", "abc")
+	err := status.New(status.NewFailingGit(failure)).MarkMerged("/repo", "main", status.Landing{Tip: "abc", Parent: "def"})
 	if !errors.Is(err, failure) {
 		t.Fatalf("err = %v", err)
 	}
-	if err = status.New(status.NewScriptedGit(nil)).MarkMerged("/repo", "main", "abc"); err == nil {
+	if err = status.New(status.NewScriptedGit(nil)).MarkMerged("/repo", "main", status.Landing{Tip: "abc", Parent: "def"}); err == nil {
 		t.Fatal("a refused update-ref must fail")
 	}
 }

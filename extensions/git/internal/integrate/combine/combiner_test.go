@@ -196,6 +196,7 @@ func TestMergeRequestsTheChildAndParentPaths(t *testing.T) {
 
 type markCase struct {
 	name     string
+	chosen   scope.Strategy
 	conflict bool
 	failure  error
 	want     []string
@@ -203,11 +204,15 @@ type markCase struct {
 
 func (tc markCase) run(t *testing.T) {
 	w := integration.NewWorld()
-	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict})
+	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict, ParentTip: "landed"})
 	if tc.failure != nil {
 		w.Fail("update-ref", tc.failure)
 	}
-	_, err := w.Service().Merge(combine.MergeRequest{Space: integration.Space, Key: integration.AKey})
+	req := combine.MergeRequest{Space: integration.Space, Key: integration.AKey, Strategy: tc.chosen}
+	if tc.chosen == scope.StrategyRebase {
+		req.Key = integration.CKey
+	}
+	_, err := w.Service().Merge(req)
 	if !errors.Is(err, tc.failure) {
 		t.Fatalf("err = %v, want %v", err, tc.failure)
 	}
@@ -216,12 +221,15 @@ func (tc markCase) run(t *testing.T) {
 	}
 }
 
-func TestMergeMovesTheForkPoint(t *testing.T) {
-	ref := "/w/a refs/worktree/crowbar/merged/main/tip before-merge"
+func TestASquashMovesTheForkPoint(t *testing.T) {
+	ref := "/w/a refs/worktree/crowbar/merged/main/"
+	both := []string{ref + "landed landed", ref + "tip before-merge"}
 	cases := []markCase{
-		{name: "to the tip that was merged, not one committed meanwhile", want: []string{ref}},
-		{name: "not while conflicts are pending", conflict: true},
-		{name: "reporting a refused write", failure: integration.ErrBoom, want: []string{ref}},
+		{name: "to the tip that was merged, not one committed meanwhile", chosen: scope.StrategySquash, want: both},
+		{name: "not after a merge commit", chosen: scope.StrategyMerge},
+		{name: "not after a rebase", chosen: scope.StrategyRebase},
+		{name: "not while conflicts are pending", chosen: scope.StrategySquash, conflict: true},
+		{name: "reporting a refused write", chosen: scope.StrategySquash, failure: integration.ErrBoom, want: both[:1]},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

@@ -10,22 +10,68 @@ import (
 
 const (
 	mergedRefFormat = "refs/worktree/crowbar/merged/%s/tip"
+	landedRefFormat = "refs/worktree/crowbar/merged/%s/landed"
 	updateRefOp     = "update-ref"
 )
 
 func (r *Reader) MarkMerged(
 	dir string,
 	parent string,
-	commit string,
+	landing Landing,
 ) error {
-	out, err := r.git.Run(dir, updateRefOp, fmt.Sprintf(mergedRefFormat, parent), commit)
-	if err != nil {
+	if err := r.point(dir, fmt.Sprintf(landedRefFormat, parent), landing.Parent); err != nil {
 		return fmt.Errorf("status: mark merged into %s: %w", parent, err)
 	}
-	if err = cli.RequireSuccess(updateRefOp, out); err != nil {
+	if err := r.point(dir, fmt.Sprintf(mergedRefFormat, parent), landing.Tip); err != nil {
 		return fmt.Errorf("status: mark merged into %s: %w", parent, err)
 	}
 	return nil
+}
+
+func (r *Reader) point(
+	dir string,
+	ref string,
+	commit string,
+) error {
+	out, err := r.git.Run(dir, updateRefOp, ref, commit)
+	if err != nil {
+		return err
+	}
+	return cli.RequireSuccess(updateRefOp, out)
+}
+
+func (r *Reader) resolved(
+	dir string,
+	ref string,
+) (
+	commit string,
+	err error,
+) {
+	out, err := r.git.Run(dir, revParseOp, "--verify", "--quiet", ref)
+	if err != nil {
+		return "", err
+	}
+	if out.ExitCode != 0 {
+		return "", nil
+	}
+	return strings.TrimSpace(out.Stdout), nil
+}
+
+func (r *Reader) stillLanded(
+	dir string,
+	parent string,
+) (
+	held bool,
+	err error,
+) {
+	landed, err := r.resolved(dir, fmt.Sprintf(landedRefFormat, parent))
+	if err != nil {
+		return false, err
+	}
+	if landed == "" {
+		return false, nil
+	}
+	return r.descends(dir, landed, parent)
 }
 
 func (r *Reader) advanced(
@@ -59,14 +105,20 @@ func (r *Reader) mergedSince(
 	commit string,
 	err error,
 ) {
-	out, err := r.git.Run(dir, revParseOp, "--verify", "--quiet", fmt.Sprintf(mergedRefFormat, parent))
+	merged, err := r.resolved(dir, fmt.Sprintf(mergedRefFormat, parent))
 	if err != nil {
 		return "", err
 	}
-	if out.ExitCode != 0 {
+	if merged == "" {
 		return "", nil
 	}
-	merged := strings.TrimSpace(out.Stdout)
+	held, err := r.stillLanded(dir, parent)
+	if err != nil {
+		return "", err
+	}
+	if !held {
+		return "", nil
+	}
 	between, err := r.between(dir, fork, merged)
 	if err != nil {
 		return "", err

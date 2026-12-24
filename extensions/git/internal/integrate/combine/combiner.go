@@ -76,7 +76,7 @@ func (s *combiner) runMerge(
 	}
 	outcome, err := s.session.Deps().Merging.Merge(mergeRequest(strategy, child, parent))
 	if err == nil {
-		err = s.markMerged(outcome, child, parent, tip)
+		err = s.markSquashed(strategy, child, parent, status.Landing{Tip: tip, Parent: outcome.ParentTip}, outcome)
 	}
 	err = s.session.Finish(space, j, operation, lifecycle.NoteFor(outcome), lifecycle.Failed("merge "+child.Key, err))
 	if err != nil {
@@ -85,16 +85,18 @@ func (s *combiner) runMerge(
 	return MergeResult{ConflictsPending: outcome.ConflictsPending, ParentTip: outcome.ParentTip}, nil
 }
 
-func (s *combiner) markMerged(
-	outcome plan.Outcome,
+func (s *combiner) markSquashed(
+	strategy scope.Strategy,
 	child kind.Folder,
 	parent kind.Folder,
-	tip string,
+	landing status.Landing,
+	outcome plan.Outcome,
 ) error {
-	if outcome.ConflictsPending {
+	squashed := strategy == scope.StrategySquash
+	if !squashed || outcome.ConflictsPending {
 		return nil
 	}
-	if err := status.New(s.session.Deps().Git).MarkMerged(child.Path, parent.Branch, tip); err != nil {
+	if err := status.New(s.session.Deps().Git).MarkMerged(child.Path, parent.Branch, landing); err != nil {
 		return fmt.Errorf("integrate: fork point of %s: %w", child.Key, err)
 	}
 	return nil
