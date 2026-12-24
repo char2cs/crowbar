@@ -520,6 +520,17 @@ func TestALapsedThreadThatCannotFailStillFailsItsFolder(t *testing.T) {
 	assert.Len(t, r.folders.upserts, 1)
 }
 
+func reasonsOf(
+	upserts []folder.Upsert,
+) (
+	reasons []string,
+) {
+	for _, got := range upserts {
+		reasons = append(reasons, got.Spec.State.Reason)
+	}
+	return reasons
+}
+
 func TestAFailedOperationWithoutAReasonSettlesAsInterrupted(t *testing.T) {
 	bare := domainoperation.Operation{ID: opID, Space: spaceID, State: domainoperation.Failed}
 	tests := []struct {
@@ -537,11 +548,7 @@ func TestAFailedOperationWithoutAReasonSettlesAsInterrupted(t *testing.T) {
 
 			require.NoError(t, r.deliver(t, changedFact()))
 
-			var reasons []string
-			for _, got := range r.folders.upserts {
-				reasons = append(reasons, got.Spec.State.Reason)
-			}
-			assert.Equal(t, tc.want, reasons)
+			assert.Equal(t, tc.want, reasonsOf(r.folders.upserts))
 		})
 	}
 }
