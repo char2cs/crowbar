@@ -4,6 +4,7 @@ use crate::sidebar::DragPoint;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct DropHint {
+    pub(crate) over: RowId,
     pub(crate) row: RowId,
     pub(crate) mode: DropMode,
 }
@@ -27,6 +28,7 @@ impl DropHint {
         };
         let mode = DropModes::allowed(rows, subject, target).at(ratio, folder)?;
         let hint = Self {
+            over: point.target.clone(),
             row: point.target.clone(),
             mode,
         };
@@ -47,6 +49,7 @@ impl DropHint {
             return None;
         }
         Some(Self {
+            over: rows.get(parent)?.id.clone(),
             row: child.id.clone(),
             mode: DropMode::Before,
         })

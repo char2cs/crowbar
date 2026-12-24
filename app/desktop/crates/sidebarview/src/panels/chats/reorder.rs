@@ -30,7 +30,12 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) {
         self.drag.lifted = Some(subject);
-        self.drag.hint = Some(DropHint { row: target, mode });
+        let over = target.clone();
+        self.drag.hint = Some(DropHint {
+            over,
+            row: target,
+            mode,
+        });
         self.aim_line(cx);
         cx.notify();
     }
@@ -64,7 +69,7 @@ impl Sidebar {
         (subject, target): (RowId, RowId),
         cx: &mut Context<'_, Self>,
     ) {
-        let hint = self.drag.hint.clone().filter(|hint| hint.row == target);
+        let hint = self.drag.hint.clone().filter(|hint| hint.over == target);
         let lifted = self.drag.is_lifted(&subject);
         let pressed = self
             .drag
@@ -84,7 +89,7 @@ impl Sidebar {
         };
         let command = Command::Drop {
             row: subject,
-            target,
+            target: hint.row,
             mode: hint.mode,
         };
         self.send(command, cx);
