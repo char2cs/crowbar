@@ -1,4 +1,4 @@
-WORKING checks green (go, rust, rules); flows running, one reviewer running
+WORKING review fixes pushed; re-review, then all checks on the last commit
 2026-12-24T16:55:22Z
 
 QUESTION (fault 6, app/desktop/crates/webview/src/backend/native/linux/dialog/menu_popping.rs:20): the Move to... menu is a native popup, so it scrolls within the screen, not inside the window. Scrolling inside the window needs a menu drawn by the shell (a redesign). The list is now filtered to real places; do you want the drawn menu?
