@@ -165,6 +165,18 @@ describe('ReviewPatchWindow', () => {
     expect(handle.updateItem.mock.calls[0][0]).toMatchObject({ fileDiff: { name: 'a.ts' } })
   })
 
+  it('keeps showing all of a file when the file is read again', async () => {
+    const { patchWindow } = setup({ paths: ['a.ts'] })
+    patchWindow.expandTruncated('a.ts')
+    await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(1))
+    await Promise.resolve()
+
+    patchWindow.refreshReady()
+
+    await vi.waitFor(() => expect(patchMock).toHaveBeenCalledTimes(2))
+    expect(patchMock.mock.calls[1][2]).toBe(0)
+  })
+
   it.each([
     { name: 'a patch holding the whole file leaves nothing to reveal', whole: true },
     { name: 'a patch holding part of the file can reveal more', whole: false },

@@ -30,6 +30,7 @@ export class ReviewPatchWindow {
   private readonly held = new Map<string, HeldPatch>()
   private readonly published = new Map<string, FileDiffMetadata>()
   private readonly states = new Map<string, PatchState>()
+  private readonly uncapped = new Set<string>()
   private collapsed: ReadonlySet<string> = new Set()
   private token = 0
   private version = 0
@@ -57,8 +58,9 @@ export class ReviewPatchWindow {
   }
 
   expandTruncated(path: string): void {
+    this.uncapped.add(path)
     this.setState(path, LOADING)
-    void this.materialize(path, 0)
+    void this.materialize(path)
   }
 
   retry(path: string): void {
@@ -78,6 +80,7 @@ export class ReviewPatchWindow {
   reset(): void {
     this.held.clear()
     this.published.clear()
+    this.uncapped.clear()
     if (this.states.size === 0) return
     this.states.clear()
     this.onStates({})
@@ -159,16 +162,17 @@ export class ReviewPatchWindow {
     this.setState(path, undefined)
   }
 
-  private async materialize(path: string, maxLines?: number): Promise<void> {
+  private async materialize(path: string): Promise<void> {
     if (this.inputs.viewedPaths.has(path)) return
     try {
-      await this.load(path, maxLines)
+      await this.load(path)
     } finally {
       this.runWindow()
     }
   }
 
-  private async load(path: string, maxLines = PATCH_LINE_CAP): Promise<void> {
+  private async load(path: string): Promise<void> {
+    const maxLines = this.uncapped.has(path) ? 0 : PATCH_LINE_CAP
     const token = ++this.token
     this.held.set(path, { token, state: LOADING })
     try {
