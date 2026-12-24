@@ -165,3 +165,28 @@ func TestCopyFileBytes_FailsOnDirectorySource(t *testing.T) {
 	require.NoError(t, os.MkdirAll(srcDir, dirPerm))
 	require.Error(t, copyFileBytes(srcDir, filepath.Join(dir, "dest")))
 }
+
+func TestCopy_KeepsThePermissionsOfEveryFile(t *testing.T) {
+	cases := []struct {
+		name string
+		mode os.FileMode
+	}{
+		{name: "script", mode: 0o755},
+		{name: "plain", mode: 0o644},
+		{name: "private", mode: 0o600},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			source := filepath.Join(dir, "src", tc.name)
+			writeFile(t, source, []byte("x"))
+			require.NoError(t, os.Chmod(source, tc.mode))
+
+			require.NoError(t, Copy(dir, "src", "dst"))
+
+			info, err := os.Stat(filepath.Join(dir, "dst", tc.name))
+			require.NoError(t, err)
+			assert.Equal(t, tc.mode, info.Mode().Perm())
+		})
+	}
+}

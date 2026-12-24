@@ -63,7 +63,21 @@ func copyNode(
 	if info.IsDir() {
 		return copyDir(srcFull, destFull)
 	}
-	return copyFileBytes(srcFull, destFull)
+	return copyFileKeepingMode(srcFull, destFull, info.Mode().Perm())
+}
+
+func copyFileKeepingMode(
+	srcFull string,
+	destFull string,
+	perm os.FileMode,
+) error {
+	if err := copyFileBytes(srcFull, destFull); err != nil {
+		return err
+	}
+	if err := os.Chmod(destFull, perm); err != nil {
+		return fmt.Errorf("chmod %s: %w", destFull, err)
+	}
+	return nil
 }
 
 func copySymlink(
