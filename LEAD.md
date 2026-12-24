@@ -94,3 +94,11 @@ a) a CLEAN tab renamed onto a file that is open in another tab keeps its own Doc
 b) target and key change before it is known that there is a document, so a tab still loading is not read again and can stay unavailable under the new name: change them only when there is a document.
 c) told_gone is not reset by a rename: a renamed file is not gone.
 Failing tests first. And tell me the step you are on now, line 1.
+
+Lead note (22:04 UTC), FIRST, before step 5: 26702adbeb and 1e8ca29cdb are very good and joined. Review of 26702adbeb, all four to fix, each with a failing test first; 1 matters most:
+1. A SECOND outside change is overwritten unannounced: disk_text.rs:49 returns Kept while disk_conflict is set and held_version.rs:34 then sends NO baseVersion. Dirty tab, another program edits (toast), edits again (silent), Cmd+S or Save on close writes over both. Keep the version of the newest disk state the person was TOLD about and send that as the base; a newer one gives 409 / the toast again. After undo back to the saved text the flag must go too: the tab then is clean and takes the disk text.
+2. saving.rs:68 queues per PANE: with one file in two panes or a pop-out, saving in B while A's save is unanswered sends the old base, gets 409, and reloading.rs:41 drops B's Cmd+S silently. Queue per document.
+3. After a 409 a re-read that fails (disk.rs read_again: only logged) or cannot be shown (not UTF-8, too large) makes the save vanish without a word: say it with the words the app already uses for a failed save, text kept.
+4. "Create It Again" (keying.rs:70, rebase(None)) writes unconditionally: when the file is back by then, treat it as changed on disk (read before the write; the remaining instant is accepted).
+After these no path may write without baseVersion except a really new file and an overwrite the person has just confirmed knowing the newest state; list those paths in STATUS.md.
+Then step 5 (restored drafts, Save As) and 6 (seen in the app). Push after 1, after 2 to 4, after 5. Due 22:28 UTC for everything; if one of them will not make it, say so in line 1 at once.
