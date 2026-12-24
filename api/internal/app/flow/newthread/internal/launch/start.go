@@ -119,6 +119,17 @@ func (s *start) resume(
 	return nil
 }
 
+func (s *start) launched(
+	ctx context.Context,
+	subject string,
+) (
+	started bool,
+	err error,
+) {
+	err = s.launch(ctx, subject)
+	return err == nil, err
+}
+
 func (s *start) advance(
 	ctx context.Context,
 	space string,
@@ -128,6 +139,9 @@ func (s *start) advance(
 	started bool,
 	err error,
 ) {
+	if folder == "" {
+		return s.launched(ctx, subject)
+	}
 	held, found, err := s.folders.Folder(ctx, space, folder)
 	if err != nil {
 		return false, fmt.Errorf("newthread: start %s: read folder %s: %w", subject, folder, err)
@@ -137,8 +151,7 @@ func (s *start) advance(
 	}
 	switch held.State.Kind {
 	case domainfolder.StateReady:
-		err = s.launch(ctx, subject)
-		return err == nil, err
+		return s.launched(ctx, subject)
 	case domainfolder.StateFailed:
 		return false, problem.New(problem.Conflict, held.State.Reason)
 	case domainfolder.StateBusy:
