@@ -1,11 +1,11 @@
-WORKING fixing, second hunt round running
-17:14 UTC
+WORKING re-review, then final checks
+17:29 UTC
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
-| 1 | S2 | A new thread row is out of the visible part of the sidebar and stays there | nothing scrolled the list to a new row | fixed e945c0636 |
+| 1 | S2 | A new thread row is out of the visible part of the sidebar and stays there | nothing scrolled the list to a new row | fixed, follow-up e46117ade |
 | 2 | S2 | Theme picker is cut off where it lies over an open chat (seen under Xvfb) | the chat page keeps painting over the card although its window is shaped away | belongs to the web view crate |
-| 3 | S2 | A shortcut rebound to Shift plus a digit or symbol does nothing while a web page has focus | shell and page spell the chord differently | fixed 0296dfb75 |
+| 3 | S2 | A shortcut rebound to Shift plus a digit or symbol does nothing while a web page has focus | pages spelled the chord differently from the shell | fixed d6d99f3e7 |
 | 4 | S2 | "Pick element in browser tab" shortcut does nothing | no shell command behind the listed binding; the dispatcher it needs (shell_commands.rs) is being changed by UI-1 | belongs to UI-1 |
 | 5 | S2 | A Space whose folder is missing is not explained (Files says the folder is empty) | load error not shown; engine error names the agent program | open |
 | 6 | S3 | Dark mode: selected segment of a switcher cannot be told apart | same colour as the track | fixed 735514db2 |
@@ -23,3 +23,4 @@ WORKING fixing, second hunt round running
 | 18 | S3 | Deleting a folder closes the tabs of the threads it keeps | not traced | open |
 | 19 | S3 | The chat/IDE divider position is lost on restart (same as develop) | not saved in the layout | open |
 | 20 | S3 | With more than about 7 Spaces the header icons are cut off with no sign of more | header does not scroll or mark overflow | open |
+| 21 | S3 | Native context menus stay light in dark mode | GTK menu theme is not told the app's mode | belongs to the platform crate |
