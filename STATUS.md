@@ -1,5 +1,5 @@
-FINISHED 873d3ab6e
-2026-12-24 21:51 UTC
+WORKING lead item 2 (new windows without a click); item 1 pushed as e021d87e2
+2026-12-24 21:55 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -41,3 +41,7 @@ One app test (following.rs, a_follow_up_the_shell_does_not_know...) failed once 
 
 ## Questions for the lead
 The two review findings above: fix 1 now? keep new windows on macOS?
+
+## After the lead's 21:42 note
+1. Draft hand-over: fixed and pushed, e021d87e2. Failing test first (draft-thread.test.ts); 637 web tests of layout, chat pane and new-thread footer, tsc, eslint, prettier, rule check on the touched files pass. Not seen again in the app.
+3 and 4: left as said.
