@@ -3,9 +3,9 @@ package refuse
 import (
 	"errors"
 
-	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
-
+	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	veto "github.com/char2cs/crowbar/extensions/git/internal/lock/veto"
 )
 
 func ActionError(err error) error {
@@ -24,6 +24,10 @@ func ActionError(err error) error {
 	var invalid veto.InvalidStrategyError
 	if errors.As(err, &invalid) {
 		return problem.Invalid(invalid.Error())
+	}
+	var failed *cli.GitError
+	if errors.As(err, &failed) {
+		return problem.Failed(failed.Detail())
 	}
 	return err
 }
