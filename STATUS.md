@@ -137,3 +137,8 @@ app/desktop/crates/webview/src/backend/native/macos/dialog/alert_asking.rs:61: [
 app/desktop/crates/webview/tests/dialogs/alert_level.rs:1: [test-orphan] only tests/<name>.rs, tests/support/ and tests/fixtures/ are allowed
 app/desktop/crates/webview/tests/dialogs/script_dialog.rs:1: [test-orphan] only tests/<name>.rs, tests/support/ and tests/fixtures/ are allowed
 ```
+Cause: all seven come from MF commits (one side, not the joining), and GitHub's rust-lint runs this script, so it blocks the merge:
+- shell_commands.rs fn-count 13 and keymap_settings.rs:337 else: a5ff8cd03 (modifier chords).
+- alert_asking.rs:61/66/79 unsafe outside platform/ and depth 3: 98a44c698 (observer on window close). The observer belongs behind a safe call in platform/src/macos.
+- webview/tests/dialogs/{alert_level,script_dialog}.rs test-orphan: 8122f7570, 8bda4d3e8; only tests/support/ is allowed as a folder.
+I can fix all seven (the macOS part only cross-clippy checked, not run); tell me if MF has them.
