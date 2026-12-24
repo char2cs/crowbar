@@ -1,35 +1,120 @@
-#[derive(Debug, Default)]
+use editorview::Document;
+use gpui::{App, Entity, WeakEntity};
+use protocol::PaneId;
+
+use crate::panes::surface::editor::document::editor_panes::EditorPanes;
+
 pub(crate) struct PendingWrites {
-    sent: Option<String>,
-    another: bool,
+    shown: Option<WeakEntity<Document>>,
+    sent: String,
+    waiting: Vec<PaneId>,
 }
 
 impl PendingWrites {
-    pub(super) fn started(
-        &mut self,
+    pub(super) fn new(
+        shown: Option<&Entity<Document>>,
         text: &str,
-    ) {
-        self.sent = Some(text.to_owned());
+    ) -> Self {
+        Self {
+            shown: shown.map(Entity::downgrade),
+            sent: text.to_owned(),
+            waiting: Vec::new(),
+        }
     }
 
-    pub(super) fn ask_another(&mut self) {
-        self.another = true;
+    pub(super) fn is_of(
+        &self,
+        document: &Entity<Document>,
+    ) -> bool {
+        let shown = self.shown.as_ref();
+        shown.is_some_and(|shown| shown.entity_id() == document.entity_id())
     }
 
-    pub(super) fn ended(&mut self) -> bool {
-        self.sent = None;
-        std::mem::take(&mut self.another)
-    }
-
-    pub(super) fn any(&self) -> bool {
-        self.sent.is_some()
+    pub(super) fn document(&self) -> Option<Entity<Document>> {
+        self.shown.as_ref()?.upgrade()
     }
 
     pub(super) fn holds(
         &self,
         disk: &str,
     ) -> bool {
-        self.sent.as_deref() == Some(disk)
+        self.sent == disk
+    }
+
+    pub(super) fn wait(
+        &mut self,
+        pane: &PaneId,
+    ) {
+        if !self.waits(pane) {
+            self.waiting.push(pane.clone());
+        }
+    }
+
+    pub(super) fn wait_all(
+        &mut self,
+        panes: &[PaneId],
+    ) {
+        for pane in panes {
+            self.wait(pane);
+        }
+    }
+
+    pub(super) fn waits(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        self.waiting.contains(pane)
+    }
+
+    pub(super) fn into_waiting(self) -> Vec<PaneId> {
+        self.waiting
+    }
+}
+
+impl EditorPanes {
+    pub(super) fn waits_for_a_write(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) -> bool {
+        let shown = self.document_of(pane, cx);
+        let mut writes = self.writes.borrow_mut();
+        let busy = writes.iter_mut().find(|(writer, write)| {
+            *writer == pane || shown.as_ref().is_some_and(|shown| write.is_of(shown))
+        });
+        busy.map(|(_, write)| write.wait(pane)).is_some()
+    }
+
+    pub(super) fn waiting_on(
+        &self,
+        writer: &PaneId,
+    ) -> Vec<PaneId> {
+        let ended = self.writes.borrow_mut().remove(writer);
+        let mut waiting = ended.map_or_default(PendingWrites::into_waiting);
+        waiting.retain(|pane| self.contains(pane));
+        waiting
+    }
+
+    pub(crate) fn is_writing(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let writes = self.writes.borrow();
+        writes.contains_key(pane) || writes.values().any(|write| write.waits(pane))
+    }
+
+    pub(super) fn is_writing_text(
+        &self,
+        (pane, disk): (&PaneId, &str),
+        cx: &App,
+    ) -> bool {
+        let Some(shown) = self.document_of(pane, cx) else {
+            return false;
+        };
+        let writes = self.writes.borrow();
+        writes
+            .values()
+            .any(|write| write.holds(disk) && write.is_of(&shown))
     }
 }
 
@@ -38,14 +123,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_save_asked_while_one_is_on_its_way_is_told_once_when_that_one_ends() {
-        let mut writes = PendingWrites::default();
-        assert!(!writes.ended(), "a stray end");
-        writes.started("a");
-        writes.ask_another();
-        assert!(writes.any() && writes.holds("a"));
-        assert!(writes.ended());
-        assert!(!writes.any(), "none is on its way");
-        assert!(!writes.ended(), "once");
+    fn each_pane_waits_once_for_the_text_on_its_way() {
+        let pane = PaneId::new("f2").unwrap();
+        let mut write = PendingWrites::new(None, "a");
+        write.wait(&pane);
+        write.wait(&pane);
+        assert!(write.holds("a") && write.waits(&pane) && write.document().is_none());
+        assert_eq!(write.into_waiting(), [pane]);
     }
 }
