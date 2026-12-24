@@ -142,7 +142,7 @@ func (r *rivalHost) folders(
 	deps lifecycle.Deps,
 ) port.Folders {
 	t.Helper()
-	r.host = fake.NewHost(t.TempDir())
+	r.host = fake.NewHost("/runhost")
 	_, err := r.host.Folders.Upsert(domainfolder.Spec{SpaceID: "s1", Key: "wt:a"}, nil)
 	if err != nil {
 		t.Fatal(err)
