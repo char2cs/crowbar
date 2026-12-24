@@ -12,6 +12,9 @@ const (
 	mergedRefFormat = "refs/worktree/crowbar/merged/%s/tip"
 	landedRefFormat = "refs/worktree/crowbar/merged/%s/landed"
 	updateRefOp     = "update-ref"
+	mergeTreeOp     = "merge-tree"
+	writeTreeFlag   = "--write-tree"
+	treeSuffix      = "^{tree}"
 )
 
 func (r *Reader) MarkMerged(
@@ -72,6 +75,29 @@ func (r *Reader) stillLanded(
 		return false, nil
 	}
 	return r.descends(dir, landed, parent)
+}
+
+func (r *Reader) addsNothing(
+	dir string,
+	parent string,
+	merged string,
+) (
+	nothing bool,
+	err error,
+) {
+	out, err := r.git.Run(dir, mergeTreeOp, writeTreeFlag, parent, merged)
+	if err != nil {
+		return false, err
+	}
+	if out.ExitCode != 0 {
+		return true, nil
+	}
+	tree, err := r.resolved(dir, parent+treeSuffix)
+	if err != nil {
+		return false, err
+	}
+	result, _, _ := strings.Cut(out.Stdout, "\n")
+	return result == tree, nil
 }
 
 func (r *Reader) advanced(

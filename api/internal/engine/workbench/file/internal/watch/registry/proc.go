@@ -3,6 +3,9 @@ package registry
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/filechange"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/gitlink"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/subtree"
 )
 
@@ -37,6 +40,20 @@ func NewTreeProcs(
 		if err != nil {
 			return nil, err
 		}
-		return w, nil
+		return followingHead(w, spec, dispatcher), nil
 	}
+}
+
+func followingHead(
+	tree Proc,
+	spec Spec,
+	dispatcher subtree.Dispatcher,
+) Proc {
+	head, linked := gitlink.HeadOf(spec.Root)
+	if spec.Report != model.ReportStale || !linked {
+		return tree
+	}
+	return gitlink.NewProc(tree, head, func(change filechange.Type) {
+		dispatcher.OnTreeChange(context.Background(), spec.Report, filechange.Event{Type: change, WsID: spec.Key})
+	})
 }

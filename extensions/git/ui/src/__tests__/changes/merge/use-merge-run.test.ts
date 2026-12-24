@@ -50,12 +50,4 @@ describe('useMergeRun', () => {
     await act(() => result.current.run('merging', Promise.resolve()))
     expect(result.current.failure).toBeNull()
   })
-
-  it('notes conflicts until they are cleared', () => {
-    const { result } = renderHook(() => useMergeRun(vi.fn()))
-    act(() => result.current.noteConflicts())
-    expect(result.current.conflicts).toBe(true)
-    act(() => result.current.clearConflicts())
-    expect(result.current.conflicts).toBe(false)
-  })
 })

@@ -34,12 +34,13 @@ beforeEach(() => {
 })
 
 describe('RemoveRepoModal', () => {
-  it('opens on develop text without the word folder and titles it with the repository', async () => {
+  it('opens on develop text without the word folder and names the repository in its body', async () => {
     serve(risk())
 
     const { container } = render(<RemoveRepoModal />)
 
-    await waitFor(() => expect(setTitleMock).toHaveBeenCalledWith('Delete repository “billing”?'))
+    expect(await screen.findByText('Repository “billing”')).toBeTruthy()
+    expect(setTitleMock).toHaveBeenCalledWith('Delete repository?')
     expect(screen.getByText('All workspaces in this repository will be deleted.')).toBeTruthy()
     expect(screen.getByText('Delete repository')).toBeTruthy()
     expect(container.textContent?.toLowerCase()).not.toContain('folder')
@@ -66,7 +67,7 @@ describe('RemoveRepoModal', () => {
 
       await screen.findByText('Delete anyway')
       await waitFor(() =>
-        expect(setTitleMock).toHaveBeenLastCalledWith('Delete repository “billing” and lose work?'),
+        expect(setTitleMock).toHaveBeenLastCalledWith('Delete repository and lose work?'),
       )
       expect(closeMock).not.toHaveBeenCalled()
       expect(

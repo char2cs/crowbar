@@ -34,6 +34,9 @@ const (
 	parentLockedRefusal  = "parent is locked"
 	detachedRefusal      = "The parent is not on a branch. Check one out there, then merge again."
 	nonLeafRefusal       = "rebase forbidden for non-leaf child"
+	conflictedRefusal    = "%s could not be %s %s: conflicts in %s. Nothing was changed."
+	mergedInto           = "merged into"
+	rebasedOnto          = "rebased onto"
 	headRevision         = "HEAD"
 )
 
@@ -89,7 +92,39 @@ func (s *combiner) runMerge(
 	if err != nil {
 		return MergeResult{}, err
 	}
-	return MergeResult{ConflictsPending: outcome.ConflictsPending, ParentTip: outcome.ParentTip}, nil
+	result = MergeResult{ConflictsPending: outcome.ConflictsPending, ParentTip: outcome.ParentTip}
+	if outcome.ConflictsPending {
+		result.Refusal, err = s.unnamedConflict(strategy, child, parent, outcome.ConflictFiles)
+	}
+	return result, err
+}
+
+func (s *combiner) unnamedConflict(
+	strategy scope.Strategy,
+	child kind.Folder,
+	parent kind.Folder,
+	files int,
+) (
+	refusal string,
+	err error,
+) {
+	standing, err := status.New(s.session.Deps().Git).Conflicts(child.Path, parent.Branch)
+	if err != nil {
+		return "", fmt.Errorf("integrate: conflicts of %s: %w", child.Key, err)
+	}
+	if standing {
+		return "", nil
+	}
+	verb := mergedInto
+	if strategy == scope.StrategyRebase {
+		verb = rebasedOnto
+	}
+	noun := "files"
+	if files == 1 {
+		noun = "file"
+	}
+	counted := fmt.Sprintf("%d %s", files, noun)
+	return fmt.Sprintf(conflictedRefusal, child.Branch, verb, parent.Branch, counted), nil
 }
 
 func (s *combiner) markSquashed(
@@ -229,6 +264,9 @@ func (s *combiner) MergeAction(
 	})
 	if err != nil {
 		return answer.ActionResult{}, refuse.ActionError(err)
+	}
+	if merged.Refusal != "" {
+		return answer.ActionResult{}, refuse.ActionError(refuse.Error{Reason: merged.Refusal})
 	}
 	encoded, err := input.EncodeValue(mergeReply{ConflictsPending: merged.ConflictsPending})
 	if err != nil {

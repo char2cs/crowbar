@@ -55,6 +55,8 @@ export function buildPlaceholderFileDiff(
     name,
     prevName: prevName != null && prevName !== name ? prevName : undefined,
     type: changeTypeOf(file),
+    prevMode: outline?.oldMode,
+    mode: outline?.newMode,
     hunks,
     splitLineCount: sumBy(hunks, (h) => h.splitLineCount),
     unifiedLineCount: sumBy(hunks, (h) => h.unifiedLineCount),
