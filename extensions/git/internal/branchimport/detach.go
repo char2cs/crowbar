@@ -83,7 +83,8 @@ func (s *importer) rehome(
 		return fmt.Errorf("branchimport: start operation: %w", err)
 	}
 	if err = s.readd(call, repo, branch, stored); err != nil {
-		s.warn(started.Fail(err.Error()))
+		s.warn(err)
+		s.warn(started.Fail(problem.Readable(err)))
 		return err
 	}
 	s.warn(started.Succeed())

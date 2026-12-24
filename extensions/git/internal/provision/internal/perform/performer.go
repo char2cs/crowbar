@@ -43,6 +43,7 @@ func (s *performer) abandon(
 	cause error,
 ) error {
 	reason, returned := failure(cause)
+	s.warn(cause)
 	s.warn(s.upserts.Upsert(attempt.Space, attempt.WithState(spec.PhaseFailed, reason)))
 	s.warn(operation.Fail(reason))
 	return returned
@@ -72,7 +73,7 @@ func failure(cause error) (
 	if errors.As(cause, &denied) && denied.Kind == problem.KindNeedsApproval {
 		return needsApprovalReason, denied
 	}
-	return cause.Error(), problem.Failed(cause.Error())
+	return problem.Readable(cause), problem.Failed(problem.Readable(cause))
 }
 
 type performer struct {

@@ -95,7 +95,8 @@ func (s *branchOut) run(c branchoutcutting.Cutting) (
 	}
 	sha, err := s.build(c)
 	if err != nil {
-		s.warn(operation.Fail(err.Error()))
+		s.warn(err)
+		s.warn(operation.Fail(problem.Readable(err)))
 		return "", err
 	}
 	s.warn(operation.Succeed())
@@ -109,7 +110,7 @@ func (s *branchOut) build(c branchoutcutting.Cutting) (
 	sha, err = s.deps.Worktrees.AddBranch(c.Cwd, c.Path, c.Branch, headRev)
 	var taken *fault.BranchExistsError
 	if errors.As(err, &taken) {
-		return "", fmt.Errorf(takenReason, c.Branch)
+		return "", problem.Error{Kind: problem.KindFailed, Message: fmt.Sprintf(takenReason, c.Branch)}
 	}
 	if err != nil {
 		return "", fmt.Errorf("branchout: add worktree: %w", err)
@@ -136,12 +137,13 @@ func (s *branchOut) fail(
 	c branchoutcutting.Cutting,
 	cause error,
 ) error {
-	s.warn(s.deps.Notices.Set(c.Thread, notice.Failed(c.Branch, cause.Error(), c.Turn)))
+	reason := problem.Readable(cause)
+	s.warn(s.deps.Notices.Set(c.Thread, notice.Failed(c.Branch, reason, c.Turn)))
 	var denied problem.Error
 	if errors.As(cause, &denied) && denied.Kind == problem.KindNeedsApproval {
 		return denied
 	}
-	return problem.Failed(cause.Error())
+	return problem.Failed(reason)
 }
 
 func (s *branchOut) warn(err error) {

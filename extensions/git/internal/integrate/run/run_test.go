@@ -43,6 +43,7 @@ func TestOperationLifecycle(t *testing.T) {
 			name:   "folders that cannot be held are released and the operation fails",
 			fault:  "state:busy",
 			failed: true,
+			warned: true,
 			op:     true,
 			states: []string{"wt:a=ready:", "repo:/r=ready:"},
 		},

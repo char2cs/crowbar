@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/kind"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/lifecycle"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/port"
@@ -86,11 +87,22 @@ func (s *openedSession) conclude(
 	cause error,
 ) error {
 	if cause != nil {
-		s.warn(operation.Fail(cause.Error()))
+		reason := problem.Readable(cause)
+		s.explain(reason, cause)
+		s.warn(operation.Fail(reason))
 		return cause
 	}
 	s.warn(operation.Succeed(note))
 	return nil
+}
+
+func (s *openedSession) explain(
+	reason string,
+	cause error,
+) {
+	if reason != cause.Error() {
+		s.deps.Logger.Warn("integrate: " + cause.Error())
+	}
 }
 
 func (s *openedSession) warn(err error) {

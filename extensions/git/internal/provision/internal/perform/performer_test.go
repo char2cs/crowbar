@@ -16,7 +16,6 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 	worktreefault "github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
-	"github.com/char2cs/crowbar/extensions/git/tests/fake/fault"
 	domainfolder "github.com/char2cs/crowbar/extensions/git/tests/fake/folder"
 )
 
@@ -189,10 +188,10 @@ func TestNewThreadFailures(t *testing.T) {
 		{
 			name: "any other failure carries its text",
 			prepare: func(r *provisionrig.Rig) {
-				r.Worktrees.Git = &provisiongit.Exec{Exec: r.Git.Exec, Failure: fault.NewError(fault.KindFailed, "disk full")}
+				r.Worktrees.Git = &provisiongit.Exec{Exec: r.Git.Exec, Failure: problem.Failed("disk full")}
 			},
 			wantKind:   problem.KindFailed,
-			wantReason: "failed: disk full",
+			wantReason: "disk full",
 		},
 	}
 	for _, tc := range cases {

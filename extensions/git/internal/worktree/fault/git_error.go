@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/port"
 )
 
@@ -39,6 +40,10 @@ func (e *GitError) IsBranchTaken() bool {
 
 func (e *GitError) IsNotWorktree() bool {
 	return strings.Contains(e.Message, notAWorktree)
+}
+
+func (e *GitError) Explain() string {
+	return problem.GitSentence(e.Message)
 }
 
 func RequireSuccess(

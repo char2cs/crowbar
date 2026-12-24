@@ -3,6 +3,8 @@ package cli
 import (
 	"fmt"
 	"strings"
+
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 )
 
 const hintPrefix = "hint:"
@@ -26,6 +28,10 @@ func (e *GitError) Detail() string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+func (e *GitError) Explain() string {
+	return problem.GitSentence(e.Message)
 }
 
 func RequireSuccess(

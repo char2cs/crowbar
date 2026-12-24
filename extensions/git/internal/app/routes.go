@@ -79,6 +79,7 @@ func assemble(
 	r flow.RecordFlows,
 	q flow.QueryFlows,
 	tools toolcheck.Checker,
+	warn func(string),
 ) (
 	routes guest.Routes,
 	err error,
@@ -119,7 +120,7 @@ func assemble(
 		return guest.Routes{}, err
 	}
 	return guest.Routes{
-		Actions:    appsession.Entering(calls, actions, appsession.EnteringAction),
+		Actions:    appsession.Entering(calls, appsession.Explaining(warn, actions), appsession.EnteringAction),
 		Tools:      appsession.Entering(calls, q.Tool.Tools(), appsession.EnteringTool),
 		Events:     appsession.Entering(calls, events, appsession.EnteringEvent),
 		Slots:      appsession.Entering(calls, w.Provision.Slots(), appsession.EnteringSlot),

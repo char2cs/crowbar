@@ -2,6 +2,7 @@ package adopt_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/record"
@@ -24,7 +25,6 @@ func (c addFailure) run(t *testing.T) {
 
 func TestAddFailures(t *testing.T) {
 	tests := []addFailure{
-		{name: "top level", setup: func(w *importworld.World) { w.TopErr = w.Boom }},
 		{name: "listing", setup: func(w *importworld.World) { w.ListErr = w.Boom }},
 	}
 	for _, tc := range tests {
@@ -38,6 +38,16 @@ func TestAddRefusesANonRepository(t *testing.T) {
 	RequireRefusal(t, err, "not a git repository")
 	if len(w.Keys()) != 0 {
 		t.Fatalf("keys = %v", w.Keys())
+	}
+}
+
+func TestAddSaysInPlainWordsThatAPathCannotBeOpened(t *testing.T) {
+	w := importworld.NewWorld()
+	w.TopErr = errors.New("process: resolve working directory: lstat: no such file")
+	_, err := addPath(w, "/work/missing")
+	RequireRefusal(t, err, "No folder at that path")
+	if len(w.Warnings) != 1 || !strings.Contains(w.Warnings[0], "lstat: no such file") {
+		t.Fatalf("warnings = %v", w.Warnings)
 	}
 }
 
