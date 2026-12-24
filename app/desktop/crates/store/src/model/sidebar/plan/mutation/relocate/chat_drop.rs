@@ -25,17 +25,24 @@ pub(super) fn plan(
         return Err(PlanError::ForkNotCheckedOut);
     }
     let path = format!("{}/placement", Route::thread(&moved.project, thread));
+    let intent = placed(thread, slot);
+    Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]).intending(intent))
+}
+
+fn placed(
+    thread: &str,
+    slot: &Slot,
+) -> Intent {
     let placing = Placing {
         row: thread.to_owned(),
         under: slot.parent.clone(),
         parent: slot.parent.clone(),
         index: slot.index,
     };
-    let intent = Intent::ThreadPlaced {
+    Intent::ThreadPlaced {
         thread: thread.to_owned(),
         placing,
-    };
-    Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]).intending(intent))
+    }
 }
 
 #[cfg(test)]
@@ -45,6 +52,23 @@ mod tests {
     use super::*;
     use crate::model::sidebar::rows::spaces::target::resolve;
     use crate::test_support::state;
+
+    fn record(
+        state: &mut State,
+        (kind, id, data): (&str, &str, serde_json::Value),
+    ) {
+        state.apply(
+            "local",
+            Frame::Entity {
+                scope: "space:p".into(),
+                kind: kind.into(),
+                id: id.into(),
+                v: 1,
+                data: Some(data),
+                gone: false,
+            },
+        );
+    }
 
     fn with_branches(state: &mut State) {
         let branches = [
@@ -74,19 +98,21 @@ mod tests {
                 json!({"thread": "draft", "spaceId": "p", "folderId": "held"}),
             ),
         ];
-        for (kind, id, data) in branches {
-            state.apply(
-                "local",
-                Frame::Entity {
-                    scope: "space:p".into(),
-                    kind: kind.into(),
-                    id: id.into(),
-                    v: 1,
-                    data: Some(data),
-                    gone: false,
-                },
-            );
+        for branch in branches {
+            record(state, branch);
         }
+    }
+
+    fn entered(
+        (state, moved): (&State, &Target),
+        parent: &str,
+    ) -> Result<Plan, String> {
+        let slot = Slot {
+            parent: parent.into(),
+            from: "bo".into(),
+            index: 0,
+        };
+        plan(state, moved, &slot).map_err(|error| error.to_string())
     }
 
     #[test]
@@ -94,14 +120,7 @@ mod tests {
         let (mut state, _) = state();
         with_branches(&mut state);
         let moved = resolve(&state, "t").unwrap();
-        let into = |parent: &str| {
-            let slot = Slot {
-                parent: parent.into(),
-                from: "bo".into(),
-                index: 0,
-            };
-            plan(&state, &moved, &slot).map_err(|error| error.to_string())
-        };
+        let into = |parent: &str| entered((&state, &moved), parent);
         let refused = "That branch hasn't been checked out yet — try again once it has";
         for parent in ["draft", "held", "under"] {
             assert_eq!(into(parent).err().as_deref(), Some(refused), "{parent}");
