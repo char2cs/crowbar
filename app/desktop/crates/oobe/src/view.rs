@@ -1,6 +1,7 @@
 use gpui::{
-    AnyView, Context, Div, EventEmitter, InteractiveElement as _, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement, Render, SharedString, Styled, Window, div, px,
+    AnyView, Context, Div, EventEmitter, FocusHandle, InteractiveElement as _, IntoElement,
+    KeyDownEvent, MouseButton, MouseDownEvent, ParentElement, Render, SharedString, Styled, Window,
+    div, px,
 };
 use ui::Theme;
 
@@ -27,6 +28,7 @@ pub struct View {
     requested: Option<ChosenFolder>,
     failure: Option<SharedString>,
     motion: StepMotion,
+    focus: Option<FocusHandle>,
 }
 
 impl std::fmt::Debug for View {
@@ -65,6 +67,7 @@ impl View {
             requested: None,
             failure: None,
             motion,
+            focus: None,
         }
     }
 
@@ -115,6 +118,46 @@ impl View {
     }
 }
 
+impl View {
+    fn keyboard(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> FocusHandle {
+        if let Some(focus) = &self.focus {
+            return focus.clone();
+        }
+        let focus = cx.focus_handle();
+        window.focus(&focus, cx);
+        self.focus = Some(focus.clone());
+        focus
+    }
+
+    fn key_pressed(
+        &mut self,
+        event: &KeyDownEvent,
+        _: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match event.keystroke.key.as_str() {
+            "enter" => self.confirm(cx),
+            "escape" if self.screen == Screen::PickColors => self.back(cx),
+            _ => return,
+        }
+        cx.stop_propagation();
+    }
+
+    fn confirm(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.screen == Screen::AddSpace && self.folder.is_none() {
+            return self.ask_folder(cx);
+        }
+        self.advance(cx);
+    }
+}
+
 fn stage(content: impl IntoElement) -> Div {
     div()
         .absolute()
@@ -131,6 +174,7 @@ impl Render for View {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        let focus = self.keyboard(window, cx);
         let now = self.tick(window, cx);
         let content = match self.screen {
             Screen::Welcome => self.welcome(now, window, cx).into_any_element(),
@@ -147,6 +191,8 @@ impl Render for View {
         div()
             .size_full()
             .relative()
+            .track_focus(&focus)
+            .on_key_down(cx.listener(Self::key_pressed))
             .font_family(theme.ui_family())
             .text_color(ink(appearance))
             .child(Self::drag_strip(cx))
@@ -223,6 +269,10 @@ mod tests {
         cx.executor().advance_clock(by);
         cx.update(Window::simulate_next_frame);
         cx.run_until_parked();
+    }
+
+    pub(super) fn settle(cx: &mut VisualTestContext) {
+        wait(cx, LONG_ENOUGH);
     }
 
     pub(super) fn press(

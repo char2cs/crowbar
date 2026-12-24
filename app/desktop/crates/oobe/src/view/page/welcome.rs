@@ -72,8 +72,27 @@ impl View {
 mod tests {
     use gpui::TestAppContext;
 
+    use crate::event::Event;
     use crate::view::screen::Screen;
-    use crate::view::tests::{open, press, screen_of};
+    use crate::view::tests::{choose, events, open, press, screen_of, settle};
+
+    #[gpui::test]
+    fn the_keyboard_walks_the_first_run(cx: &mut TestAppContext) {
+        let (view, cx) = open(cx, Screen::Welcome);
+        let seen = events(&view, cx);
+        cx.simulate_keystrokes("enter");
+        settle(cx);
+        assert_eq!(screen_of(&view, cx), Screen::AddSpace);
+        cx.simulate_keystrokes("enter");
+        assert_eq!(seen.borrow().as_slice(), [Event::ChooseFolder]);
+        choose(&view, cx);
+        cx.simulate_keystrokes("enter");
+        settle(cx);
+        assert_eq!(screen_of(&view, cx), Screen::PickColors);
+        cx.simulate_keystrokes("escape");
+        settle(cx);
+        assert_eq!(screen_of(&view, cx), Screen::AddSpace);
+    }
 
     #[gpui::test]
     fn the_welcome_button_leads_to_adding_a_space(cx: &mut TestAppContext) {
