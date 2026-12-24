@@ -1,5 +1,5 @@
-WORKING d6b9d9982a: flows 3/3, coverage 92.72 %, go-checks, migration green; extension-git and lint running
-2026-12-24T23:12:07Z
+STUCK extkit red on d6b9d9982a: 14 subtests, git.review-post 'review: missing owner key' (extensions/git/report/extkit-subject.json); all other checks green
+2026-12-24T23:25:26Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
@@ -12,6 +12,10 @@ WORKING d6b9d9982a: flows 3/3, coverage 92.72 %, go-checks, migration green; ext
 | 2 | deadcode | d6b9d9982a | clean, 0 baselined | 0 | 0 | 8 s |
 | 2 | go-checks: test names, vet, build + arm64 | d6b9d9982a | 3 steps | 0 | 0 | 0 / 19 / 17 s |
 | 2 | migration -race | d6b9d9982a | 261 | 0 | 1 (TestRealCopy_MaintainerStore: needs a real store copy) | 155 s |
+| 2 | extension-git: verify (375 Go packages ok) | d6b9d9982a | ok | 0 | - | 798 s |
+| 2 | extension-git: page (types, lint, knip, tests) | d6b9d9982a | 843 tests | 0 | 0 | 60 s |
+| 2 | extension-git: extkit | d6b9d9982a | 2 subtests | **14 subtests** (same on 3 runs) | 2 (OffOn, KillWrite) | 44 s |
+| 2 | go-lint (golangci-lint 2.14.0) | d6b9d9982a | 0 issues | 0 | 0 | 49 s |
 
 ## Earlier (rehearsals and findings)
 
@@ -179,3 +183,7 @@ index 05108f0ae4..810e7ec889 100644
 | migration -race (3a43f7e47d) | 260 tests | 0 | 1 (needs a real store copy) | 160 s |
 
 - RED go-lint on 3a43f7e47d (TEST files): internal/engine/extension/registry/internal/grant/approval_book_test.go:816:14 (contextcheck); internal/adapter/adapter_test.go:132, :152, :170 (thelper). Commit 4a32cff2b "E3: keep the new tests within the lint rules", now in ext-join, touches these paths; not re-linted yet.
+
+## RED: extkit on d6b9d9982a (make -C extensions/git extkit; CI job extension-git)
+- TestPackage/Rerun/git.{detach,retry,discard,lock,unlock,remove,add-repo} and Redeliver/{space.opened,folder.deleted,thread.created,thread.opened,thread.changed,thread.moved,fs.changed} fail while seeding: "act git git.review-post: status 400 invalid_argument: review: missing owner key".
+- Cause (reading, fix not yet verified): 5d2b9d8834 "HG2: review comments and viewed marks belong to the folder of the call" takes the owner from the call's folder (extensions/git/internal/review/action_handle.go:54-58). extensions/git/report/extkit-subject.json still sends "workspace" in git.review-post values and names no folderId (lines 33-45 and Inputs). Looks like a TEST data fault; checking.
