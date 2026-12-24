@@ -5,7 +5,7 @@ import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer/new
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import {
   footerEntries,
-  useAutoOpened,
+  forgetFooterValues,
   useFooterValues,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
@@ -83,7 +83,7 @@ beforeEach(() => {
   retry.mockReset()
   useFooterFeed.setState({ footers: [], state: SETTLED })
   useFooterValues.setState({}, true)
-  useAutoOpened.setState({}, true)
+  forgetFooterValues(SHOWN.draftId)
 })
 
 describe('NewThreadFooter', () => {

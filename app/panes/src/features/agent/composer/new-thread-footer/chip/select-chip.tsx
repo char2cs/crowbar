@@ -162,17 +162,21 @@ function useListOpen(props: SelectChipProps) {
   return { loaded, open, show, close, openNow }
 }
 
+function pickOne(props: SelectChipProps, value: FieldValue, close: () => void): void {
+  flushSync(() => {
+    props.onChange(value)
+    close()
+  })
+  props.onDone(value)
+}
+
 export function SelectChip(props: SelectChipProps) {
   const anchorRef = useRef<HTMLButtonElement>(null)
   const { loaded, open, show, close, openNow } = useListOpen(props)
   const pick = (choice: SlotChoice) => {
     const value = picked(props, choice)
     if (props.selection !== SINGLE) return props.onChange(value)
-    flushSync(() => {
-      props.onChange(value)
-      close()
-    })
-    props.onDone(value)
+    pickOne(props, value, close)
   }
   return (
     <>

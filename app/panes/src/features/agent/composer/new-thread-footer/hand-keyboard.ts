@@ -1,15 +1,9 @@
-import type { SlotField } from '@/sdk/slot/field/slot-field'
-import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import {
   resolvedValue,
   useFooterValues,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
-
-export interface Placed {
-  footer: SlotFooter
-  field: SlotField
-}
+import type { Placed } from '@/features/agent/composer/new-thread-footer/placed'
 
 export const keyOf = ({ footer, field }: Placed) => `${footer.extensionId}/${field.id}`
 

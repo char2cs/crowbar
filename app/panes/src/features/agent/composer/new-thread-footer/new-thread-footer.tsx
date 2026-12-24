@@ -11,8 +11,8 @@ import {
   handKeyboard,
   keyOf,
   nothingIn,
-  type Placed,
 } from '@/features/agent/composer/new-thread-footer/hand-keyboard'
+import type { Placed } from '@/features/agent/composer/new-thread-footer/placed'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import {
   resolvedValue,

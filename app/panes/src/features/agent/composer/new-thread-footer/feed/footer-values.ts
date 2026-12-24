@@ -14,7 +14,7 @@ interface FooterEntry {
 
 export const useFooterValues = create<Record<string, Held | undefined>>()(() => ({}))
 
-export const useAutoOpened = create<Record<string, true | undefined>>()(() => ({}))
+const useAutoOpened = create<Record<string, true | undefined>>()(() => ({}))
 
 export function claimAutoOpen(draftId: string): boolean {
   if (useAutoOpened.getState()[draftId]) return false

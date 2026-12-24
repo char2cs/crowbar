@@ -26,6 +26,7 @@ function isSaveChord(event: KeyboardEvent): boolean {
   return mod && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 's'
 }
 
+const KEY_DOWN = 'keydown'
 const READ_ONLY_KEY = 'read-only'
 const EDIT_KEYS = ['Backspace', 'Delete', 'Enter']
 
@@ -38,20 +39,25 @@ function onControl({ target }: Event): boolean {
   return target instanceof Element && target.closest('button, a, input, textarea') !== null
 }
 
+function onEdit(tell: () => void) {
+  return (event: KeyboardEvent) => {
+    if (isEdit(event) && !onControl(event)) tell()
+  }
+}
+
+function listenForEdits(reason: string): () => void {
+  const tell = () => toast.show({ message: reason, type: 'info', key: READ_ONLY_KEY })
+  const onKeyDown = onEdit(tell)
+  window.addEventListener(KEY_DOWN, onKeyDown)
+  window.addEventListener('paste', tell)
+  return () => {
+    window.removeEventListener(KEY_DOWN, onKeyDown)
+    window.removeEventListener('paste', tell)
+  }
+}
+
 function useReadOnlyNotice(reason: string | null) {
-  useEffect(() => {
-    if (reason === null) return
-    const tell = () => toast.show({ message: reason, type: 'info', key: READ_ONLY_KEY })
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (isEdit(event) && !onControl(event)) tell()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('paste', tell)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('paste', tell)
-    }
-  }, [reason])
+  useEffect(() => (reason === null ? undefined : listenForEdits(reason)), [reason])
 }
 
 type Pending = RefObject<(() => void) | null>
@@ -81,8 +87,8 @@ function usePendingEdit() {
 function useSaveChord(save: () => void) {
   useEffect(() => {
     const onKeyDown = saveOnChord(save)
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener(KEY_DOWN, onKeyDown)
+    return () => window.removeEventListener(KEY_DOWN, onKeyDown)
   }, [save])
 }
 
