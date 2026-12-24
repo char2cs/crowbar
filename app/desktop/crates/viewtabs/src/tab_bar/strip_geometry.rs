@@ -99,6 +99,12 @@ mod tests {
         )
     }
 
+    fn sixth_in_strip(bar: &TabBar) -> (f32, f32, f32) {
+        let span = bar.slot_spans()[5];
+        let shown = -f32::from(bar.scroll.offset().x);
+        (span.x - shown, span.end() - shown, bar.strip_width())
+    }
+
     #[gpui::test]
     fn the_active_tab_stays_in_view_when_the_strip_narrows(cx: &mut TestAppContext) {
         let tabs = (1..=6).map(|id| view(id, &["a"])).collect();
@@ -107,14 +113,10 @@ mod tests {
         for width in [1400.0, 500.0, 300.0] {
             cx.simulate_resize(gpui::size(px(width), px(400.0)));
             cx.run_until_parked();
-            let (from, to, width_of_strip) = bar.read_with(cx, |bar, _| {
-                let span = bar.slot_spans()[5];
-                let shown = -f32::from(bar.scroll.offset().x);
-                (span.x - shown, span.end() - shown, bar.strip_width())
-            });
+            let (from, to, strip) = bar.read_with(cx, |bar, _| sixth_in_strip(bar));
             assert!(
-                from >= 0.0 && to <= width_of_strip + 0.5,
-                "at {width}: {from}..{to} of {width_of_strip}"
+                from >= 0.0 && to <= strip + 0.5,
+                "at {width}: {from}..{to} of {strip}"
             );
         }
     }

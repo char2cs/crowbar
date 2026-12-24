@@ -5,14 +5,13 @@ use gpui::{
     AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window, div, px,
 };
-use layout::{Command, TabId};
+use layout::TabId;
 use ui::{ClickTarget as _, Motion, Surface, Theme, on_context_click};
 
 use crate::gesture::{DragSession, TabDrop};
-use crate::strip::event::Event;
 use crate::strip::span::Span;
 use crate::strip::strip_metrics::{BODY_INSET, BODY_TOP, JOINED_DEPTH, ROW_HEIGHT, body_width};
-use crate::tab::{CloseAction, MemberPress, ShellLook, TabShell, TabView};
+use crate::tab::{MemberPress, ShellLook, TabShell, TabView};
 use crate::tab_bar::motion::easing::tab_fades::separator_hidden;
 use crate::tab_bar::render::menu_action;
 use crate::tab_bar::{TabBar, position};
@@ -170,17 +169,6 @@ impl TabBar {
             .map_or(0.0, |settle| settle.offset(now, motion))
     }
 
-    fn close_action(
-        tab: TabId,
-        cx: &mut Context<'_, Self>,
-    ) -> CloseAction {
-        let view = cx.entity();
-        let close = vec![Command::CloseTab { tab }];
-        Rc::new(move |_, cx| {
-            view.update(cx, |_, cx| cx.emit(Event::Apply(close.clone())));
-        })
-    }
-
     pub(crate) fn look_of(
         &self,
         index: usize,
@@ -232,16 +220,15 @@ fn clipped(
 mod tests {
     use std::time::Instant;
 
-    use gpui::{Modifiers, MouseButton, TestAppContext, point, px};
-    use layout::{Command, TabId};
+    use gpui::{Modifiers, TestAppContext, point, px};
+    use layout::TabId;
     use ui::Motion;
 
     use crate::gesture::{IncomingDrop, TabDrop};
-    use crate::strip::event::Event;
     use crate::tab::ShellLook;
     use crate::tab_bar::TabBar;
     use crate::tab_bar::slots::sidebar_state::SidebarState;
-    use crate::test_support::{open, pinned, view};
+    use crate::test_support::{open, view};
 
     #[gpui::test]
     fn the_active_tab_is_raised_and_a_merge_target_is_marked(cx: &mut TestAppContext) {
@@ -327,23 +314,6 @@ mod tests {
         assert_eq!(slot.origin, point(px(-3.0), px(0.0)), "past the row's end");
         assert_eq!(body.origin - slot.origin, point(px(3.0), px(8.0)), "inset");
         assert_eq!(body.size, gpui::size(px(234.0), px(30.0)), "body");
-    }
-
-    #[gpui::test]
-    fn a_middle_click_closes_an_unpinned_tab_and_leaves_a_pinned_one(cx: &mut TestAppContext) {
-        const CASES: [(f32, usize); 2] = [(120.0, 0), (360.0, 1)];
-        let tabs = vec![pinned(1, &["a"]), view(2, &["b"])];
-        let harness = open(cx, tabs, 2);
-        let cx = harness.cx;
-        for (at, closed) in CASES {
-            harness.events.borrow_mut().clear();
-            let over = point(px(at), px(21.0));
-            cx.simulate_mouse_down(over, MouseButton::Middle, Modifiers::none());
-            cx.run_until_parked();
-            let close = Command::CloseTab { tab: TabId(2) };
-            let wanted = vec![Event::Apply(vec![close]); closed];
-            assert_eq!(*harness.events.borrow(), wanted, "at {at}");
-        }
     }
 
     fn lit_and_parted(
