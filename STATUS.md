@@ -1,5 +1,5 @@
-WORKING faults 5-9 analysis, 11
-2026-12-24 18:27 UTC
+WORKING faults 5-9, 12
+2026-12-24 18:28 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
@@ -13,5 +13,5 @@ WORKING faults 5-9 analysis, 11
 | 8 | | | | open |
 | 9 | | | | open |
 | 10 | access log had no notion of the held-open hook route | 4b63e5eaf | middleware logging_test | done |
-| 11 | | | | open |
+| 11 | the held operation recorded the extension's question as a failure | 09bfe7d4a | stored_removals_test | done |
 | 12 | | | | open |
