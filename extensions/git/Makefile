@@ -51,7 +51,7 @@ EXTKIT_LOG := $(WORK)/extkit/report.txt
 check-tools:
 	tinygo version | grep -q '^tinygo version $(TINYGO_VERSION) '
 	wasm-tools --version | grep -q '^wasm-tools $(WASM_TOOLS_VERSION)'
-	wit-bindgen --version | grep -q '^wit-bindgen-cli $(WIT_BINDGEN_VERSION)$$'
+	wit-bindgen --version | grep -qE '^wit-bindgen-cli $(WIT_BINDGEN_VERSION)( |$$)'
 
 wit-artifact:
 	@$(ARTIFACT) resolve wit crowbar-extension $(WIT_VERSION) >/dev/null 2>&1 || $(MAKE) -C $(ROOT)/api wit-package
