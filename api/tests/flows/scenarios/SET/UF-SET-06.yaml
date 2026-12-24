@@ -22,4 +22,4 @@ then:
   - only-in: [ext-off]
     shell: {id: "settings-row:git", deadline: 10s}
   - only-in: [ext-off]
-    shell: {id: "target:rail-extension-git", present: false, deadline: 10s}
+    shell: {id: "target:rail-extension-git", deadline: 10s}
