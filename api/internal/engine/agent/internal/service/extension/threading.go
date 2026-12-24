@@ -185,11 +185,14 @@ func (e threading) Move(
 func (e threading) Delete(
 	ctx context.Context,
 	id domainthread.ID,
-) error {
-	if _, err := e.writer.Delete(ctx, id.String()); err != nil {
-		return fmt.Errorf("agent: extension threads: delete %s: %w", id, err)
+) (
+	taken []string,
+	err error,
+) {
+	if taken, err = e.writer.Delete(ctx, id.String()); err != nil {
+		return nil, fmt.Errorf("agent: extension threads: delete %s: %w", id, err)
 	}
-	return nil
+	return taken, nil
 }
 
 func (e threading) info(

@@ -1778,7 +1778,6 @@ var (
 	_ extthread.Creator = extensionservice.Threads(nil)
 	_ extthread.Poster  = extensionservice.Threads(nil)
 	_ extthread.Mover   = extensionservice.Threads(nil)
-	_ extthread.Deleter = extensionservice.Threads(nil)
 )
 
 func (w world) ownedFolders() {
