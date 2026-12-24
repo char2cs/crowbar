@@ -9,16 +9,17 @@ import (
 )
 
 type sidebar struct {
-	nodes      map[string]*tree.Node
-	chats      map[string]*tree.Chat
-	folders    map[string]tree.Folder
-	workspaces map[string]legacy.Workspace
-	repos      map[string]legacy.Repository
-	records    map[string]legacy.ChatRecord
-	homes      map[string]string
-	owned      map[string]string
-	checkouts  map[string]legacy.Workspace
-	hung       map[string]string
+	nodes       map[string]*tree.Node
+	chats       map[string]*tree.Chat
+	folders     map[string]tree.Folder
+	workspaces  map[string]legacy.Workspace
+	repos       map[string]legacy.Repository
+	records     map[string]legacy.ChatRecord
+	homes       map[string]string
+	owned       map[string]string
+	checkouts   map[string]legacy.Workspace
+	listedAfter map[string]string
+	children    map[string][]string
 }
 
 func Arrange(
@@ -29,6 +30,7 @@ func Arrange(
 	placeUnmoved(facts)
 	s := index(facts, records, owned)
 	s.cutLoops()
+	s.adoptCheckouts()
 	s.settle()
 	s.placeWorkspaces()
 	s.foldFolders()
@@ -63,16 +65,17 @@ func index(
 	s sidebar,
 ) {
 	s = sidebar{
-		nodes:      map[string]*tree.Node{},
-		chats:      map[string]*tree.Chat{},
-		folders:    map[string]tree.Folder{},
-		workspaces: map[string]legacy.Workspace{},
-		repos:      map[string]legacy.Repository{},
-		records:    map[string]legacy.ChatRecord{},
-		homes:      map[string]string{},
-		owned:      owned,
-		checkouts:  map[string]legacy.Workspace{},
-		hung:       map[string]string{},
+		nodes:       map[string]*tree.Node{},
+		chats:       map[string]*tree.Chat{},
+		folders:     map[string]tree.Folder{},
+		workspaces:  map[string]legacy.Workspace{},
+		repos:       map[string]legacy.Repository{},
+		records:     map[string]legacy.ChatRecord{},
+		homes:       map[string]string{},
+		owned:       owned,
+		checkouts:   map[string]legacy.Workspace{},
+		listedAfter: map[string]string{},
+		children:    map[string][]string{},
 	}
 	for i := range facts.Nodes {
 		s.nodes[facts.Nodes[i].ID] = &facts.Nodes[i]
@@ -90,6 +93,9 @@ func index(
 		s.records[r.ID] = r
 	}
 	s.indexWorkspaces(facts.Workspaces)
+	s.indexChildren()
+	s.indexCheckouts()
+	s.adoptLoose(facts.Folders)
 	s.indexCheckouts()
 	return s
 }
@@ -112,13 +118,29 @@ func (s sidebar) worktree(
 	return known && w.Kind != legacy.KindHome && !w.IsDefault && w.Status != legacy.StatusDeleted
 }
 
-func (s sidebar) above(
+func (s sidebar) drawnAsItem(
+	id string,
+) bool {
+	_, repo := s.repos[id]
+	_, workspace := s.workspaces[id]
+	unlisted := repo || workspace && !s.worktree(id)
+	return !unlisted && !s.speaksForCheckout(id) && s.known(id)
+}
+
+func (s sidebar) speaksForCheckout(
+	chat string,
+) bool {
+	_, known := s.chats[chat]
+	return known && s.ownsRow(chat) && !s.worktree(s.checkouts[chat].ID)
+}
+
+func (s sidebar) drawnUnder(
 	id string,
 ) (
 	parent string,
 ) {
 	if c, known := s.chats[id]; known {
-		if s.known(c.Placement.ParentID) {
+		if s.drawnAsItem(c.Placement.ParentID) {
 			return c.Placement.ParentID
 		}
 		return c.Workspace
@@ -129,7 +151,7 @@ func (s sidebar) above(
 	return ""
 }
 
-func (s sidebar) anchor(
+func (s sidebar) nearestWorktreeAbove(
 	repo string,
 	id string,
 ) (
@@ -141,12 +163,12 @@ func (s sidebar) anchor(
 			return id
 		}
 		seen = append(seen, id)
-		id = s.above(id)
+		id = s.drawnUnder(id)
 	}
 	return ""
 }
 
-func (s sidebar) container(
+func (s sidebar) firstNonThreadAbove(
 	id string,
 ) (
 	holder string,
@@ -160,7 +182,7 @@ func (s sidebar) container(
 		if _, chat := s.chats[id]; !chat {
 			return id
 		}
-		id = s.above(id)
+		id = s.drawnUnder(id)
 	}
 	return ""
 }
