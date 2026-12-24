@@ -1,4 +1,4 @@
-WORKING draft-id fix pushed (claude/ext-jc 15c6b9c1a); waiting for "COMMIT <hash>"
+WORKING Retry of a failed top-level new thread (lead 23:11, due 23:24)
 2026-12-24 23:11 UTC
 Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
