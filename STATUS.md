@@ -1,5 +1,5 @@
 QUESTION 8: may the document write name the version it was based on, so the daemon refuses a stale autosave (design below)? Other faults go on.
-2026-12-24 19:58 UTC
+2026-12-24 20:03 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
