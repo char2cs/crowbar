@@ -5,14 +5,19 @@ import (
 	"fmt"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/persisted"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/stored"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/store/decoration/subject"
 )
 
-const keyMatch = "owner = ? AND space = ? AND target_kind = ? AND target_id = ? AND surface = ?"
+const (
+	keyMatch = "owner = ? AND space = ? AND target_kind = ? AND target_id = ? AND surface = ?"
+	putEntry = `INSERT INTO extension_decorations
+(owner, space, target_kind, target_id, surface, items, revision) VALUES (?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (owner, space, target_kind, target_id, surface)
+DO UPDATE SET items = excluded.items, revision = excluded.revision`
+)
 
 type gormEntries struct {
 	db *gorm.DB
@@ -45,7 +50,16 @@ func (e gormEntries) Put(
 	entry stored.Entry,
 ) error {
 	record := persisted.RecordOf(entry)
-	err := e.db.WithContext(ctx).Clauses(clause.OnConflict{UpdateAll: true}).Create(&record).Error
+	err := e.db.WithContext(ctx).Exec(
+		putEntry,
+		record.Owner,
+		record.Space,
+		record.TargetKind,
+		record.TargetID,
+		record.Surface,
+		record.Items,
+		record.Revision,
+	).Error
 	if err != nil {
 		return fmt.Errorf("decoration: put %s: %w", entry.Key, err)
 	}

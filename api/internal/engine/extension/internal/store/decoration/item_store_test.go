@@ -147,9 +147,12 @@ func (m *memory) Current(
 func (m *memory) Bump(
 	_ context.Context,
 	space string,
-) error {
+) (
+	uint64,
+	error,
+) {
 	m.revisions[space]++
-	return nil
+	return m.revisions[space], nil
 }
 
 func (m *memory) Signal(
