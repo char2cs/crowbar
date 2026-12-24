@@ -1,5 +1,5 @@
-WORKING flows on 8908ec3820 (all other final checks done, results below)
-2026-12-24T21:56Z
+FINISHED 8908ec3820
+2026-12-24T22:02Z
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -20,5 +20,9 @@ Does writing the note wake the folder watcher? It can, once: the ref file is und
 
 Known on the base, not mine: golangci-lint reports gosec G304 at extensions/git/tests/mergedisk/exec.go:37.
 
-Final checks on 8908ec3820: make verify, make build, ui typecheck, eslint, prettier, knip, test (843), make wire-check: pass. golangci-lint 2.14.0: one finding, gosec G304 at tests/mergedisk/exec.go:37, a file already on the base. rabbyte comments and go: pass; folders: internal/status holds 7 files (accepted by the lead). Flows: running.
+Final checks on 8908ec3820: make verify, make build, ui typecheck, eslint, prettier, knip, test (843), make wire-check: pass. golangci-lint 2.14.0: one finding, gosec G304 at tests/mergedisk/exec.go:37, a file already on the base. rabbyte comments and go: pass; folders: internal/status holds 7 files (accepted by the lead). Flows UF-GIT and UF-REV on the same commit: 22 of 22 live cases pass (8 IDs are retired in the registry).
 The git 2.38/2.39 conflict check (lead 21:41) is with somebody else (lead 21:55); not in this head.
+
+Seen in the app covers faults 1 to 5 as first fixed. The later follow-ups (from a503a06ca on) rest on tests only and were not seen in the app again.
+The fresh review ran on the branch as it stood at 20:21 UTC (faults 1 to 5); its two real findings are fixed. Later commits were reviewed by the lead, not by a fresh subagent of this unit.
+Open: the git 2.38/2.39 conflict check (with somebody else), fault 6 (handed off).
