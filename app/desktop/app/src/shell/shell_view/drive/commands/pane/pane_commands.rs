@@ -387,16 +387,16 @@ mod tests {
         let mut pip = float(&mut opened, floated);
         pip.update(|window, _| window.activate_window());
         let shell = opened.shell.clone();
-        for _ in 0..2 {
+        let keyboards = [(); 2].map(|()| {
             act_in(&shell, &mut pip, run_in(ShellCommand::NewTerminal));
             pip.run_until_parked();
-        }
+            pip.update(|window, cx| window.focused(cx))
+        });
+        assert_ne!(keyboards[0], keyboards[1], "typing goes to the new one");
         act_in(&shell, &mut pip, run_in(ShellCommand::CloseTab));
         pip.run_until_parked();
-        pip.simulate_keystrokes(&keys_of(ShellCommand::CloseTab));
-        pip.run_until_parked();
-        let left = shell.read_with(&opened.window, |shell, _| panes_of(shell, TERMINAL).len());
-        assert_eq!(left, 0, "the next closed by its keys");
+        let after = pip.update(|window, cx| window.focused(cx));
+        assert_eq!(after, keyboards[0], "the one left behind takes it");
     }
 
     fn run_in(

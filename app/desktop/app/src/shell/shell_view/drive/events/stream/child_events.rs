@@ -64,7 +64,7 @@ impl ShellView {
                 this.follow_system_appearance(window.appearance(), cx);
             }),
             cx.on_app_quit(|this, cx| this.close_before_quitting(cx)),
-            cx.on_focus_lost(window, |this, window, cx| window.focus(&this.focus, cx)),
+            cx.on_focus_lost(window, Self::on_keyboard_lost),
             cx.observe_in(&built.sidebar, window, |this, _, window, cx| {
                 this.follow_slide(cx);
                 this.forward_bindings(window, cx);

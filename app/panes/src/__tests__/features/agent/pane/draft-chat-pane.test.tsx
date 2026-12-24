@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as promote from '@/components/layout/draft/draft-promote'
@@ -339,10 +339,8 @@ describe('DraftChatPane', () => {
     await type('fix the bug')
     fireEvent.click(start())
     expect(boxText()).toBe('# fix the bug')
-
     await type('and add a test')
     await act(async () => refuse())
-
     expect(boxText()).toBe('# fix the bugand add a test')
   })
 
@@ -458,9 +456,7 @@ describe('DraftChatPane', () => {
     await pressSend()
     expect(create.created).toHaveBeenCalledOnce()
     first.unmount()
-
     render(pane())
-
     expect(screen.getByRole('button', { name: 'Sending' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
     await type('and again')
@@ -470,7 +466,6 @@ describe('DraftChatPane', () => {
     expect(create.created).toHaveBeenCalledOnce()
     expect(box().getAttribute('contenteditable')).toBe('false')
     expect(boxText()).toBe('# fix the bug\n\nand again')
-
     await create.finish()
     expect(screen.getByRole('button', { name: 'Attach' })).toBeEnabled()
   })
@@ -478,16 +473,25 @@ describe('DraftChatPane', () => {
   it('keeps the prompt of a create refused after a remount, with what was typed there', async () => {
     const create = await sendThenPark()
     render(pane())
-    await type('and add a test')
-
+    act(() => box().blur())
     await create.finish()
-
+    await waitFor(() => expect(box()).toHaveFocus())
+    await type('and add a test')
     expect(boxText()).toBe('# fix the bug\n\nand add a test')
+  })
+
+  it('gives the cursor back after a refused pop-out start', async () => {
+    const create = holdCreate()
+    render(pane())
+    await type('fix the bug')
+    await pressSend(pipKeys)
+    act(() => box().blur())
+    await create.finish()
+    await waitFor(() => expect(box()).toHaveFocus())
   })
 
   it('keeps the prompt of a create refused while parked for the next mount', async () => {
     const create = await sendThenPark()
-
     await create.finish()
     render(pane())
 

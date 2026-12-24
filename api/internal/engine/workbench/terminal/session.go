@@ -8,10 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/wire"
 )
 
-func (e *Engine) ListSessions() []string {
-	return e.reg.IDs()
-}
-
 func (e *Engine) ListSessionsForThread(
 	threadID string,
 ) []string {
@@ -174,8 +170,9 @@ func (e *Engine) CreateCommand(
 
 func (e *Engine) RestorePersisted(
 	ctx context.Context,
+	absent func(context.Context, domainterminal.Owner) bool,
 ) error {
-	return e.birth.RestorePersisted(ctx)
+	return e.birth.RestorePersisted(ctx, absent)
 }
 
 func (e *Engine) Kill(
@@ -190,13 +187,6 @@ func (e *Engine) TerminateGraceful(
 	sessionID string,
 ) error {
 	return e.life.TerminateGraceful(ctx, sessionID)
-}
-
-func (e *Engine) KillForThread(
-	ctx context.Context,
-	threadID string,
-) {
-	e.life.KillThread(ctx, threadID)
 }
 
 func (e *Engine) Suspend(

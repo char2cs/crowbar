@@ -40,6 +40,14 @@ func (a *Archive) Buffer(
 	return NewBuffer(paths.SpaceTerminalsDir(a.home, owner.SpaceID))
 }
 
+func (a *Archive) SaveCreated(
+	ctx context.Context,
+	ent *entry.Entry,
+) {
+	ent.LastActive = a.clock()
+	a.SaveMeta(ctx, ent, RowDetached)
+}
+
 func (a *Archive) SaveMeta(
 	ctx context.Context,
 	ent *entry.Entry,

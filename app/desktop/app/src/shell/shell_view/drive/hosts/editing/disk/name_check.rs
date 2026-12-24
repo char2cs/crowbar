@@ -1,9 +1,11 @@
 use gpui::{Context, Window};
 use protocol::{DocumentPath, PaneId};
+use ui::{ToastContent, ToastKind, ToastLifetime};
 
 use crate::shell::dialogs::prompt::prompts::name::name_prompt::NamePrompt;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::drive::hosts::editing::disk::save_as::name_of;
+use crate::shell::shell_view::drive::hosts::editing::document::documents::SAVE_FAILED;
 
 impl ShellView {
     fn still_named(
@@ -38,6 +40,16 @@ impl ShellView {
             let said = taken_words(path);
             prompt.update(cx, |prompt, cx| prompt.refuse(said, cx));
         }
+    }
+
+    pub(crate) fn say_name_unchecked(
+        &mut self,
+        pane: &PaneId,
+        reason: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let said = ToastContent::new(ToastKind::Error, reason).titled(SAVE_FAILED.to_owned());
+        self.show_keyed(&format!("save:{pane}"), (said, ToastLifetime::Auto), cx);
     }
 }
 

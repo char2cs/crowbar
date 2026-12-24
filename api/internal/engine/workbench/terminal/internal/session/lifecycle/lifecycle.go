@@ -129,15 +129,6 @@ func (l *Lifecycle) TerminateGraceful(
 	return nil
 }
 
-func (l *Lifecycle) KillThread(
-	ctx context.Context,
-	threadID string,
-) {
-	for _, ent := range l.reg.ThreadEntries(threadID) {
-		l.kill(ctx, ent)
-	}
-}
-
 func (l *Lifecycle) Evict(
 	ctx context.Context,
 	ent *entry.Entry,

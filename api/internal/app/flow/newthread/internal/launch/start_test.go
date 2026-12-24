@@ -182,6 +182,7 @@ func TestStartRun(t *testing.T) {
 	progress := "progress:" + threadID + ":newthread/submits"
 	tests := []startRunCase{
 		{name: "a ready folder starts the thread and completes the operation", state: domainfolder.Ready(), folder: repoFolder, wantLog: []string{progress, "start:" + threadID, "finish:" + threadID}, wantStarted: true},
+		{name: "the top of a space has no folder to wait for", state: domainfolder.Busy("op"), folder: "", wantLog: []string{progress, "start:" + threadID, "finish:" + threadID}, wantStarted: true},
 		{name: "a busy folder waits and leaves the operation open", state: domainfolder.Busy("op"), folder: repoFolder, wantLog: []string{progress}},
 		{name: "a failed folder is an error carrying its reason", state: domainfolder.Failed(failedReason), folder: repoFolder, wantLog: []string{progress}, wantReason: failedReason},
 		{name: "an operation already settled by a racing start is not an error", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.finishErr = problem.ErrConflict }, wantLog: []string{progress, "start:" + threadID, "finish:" + threadID}, wantStarted: true},
