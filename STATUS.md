@@ -1,5 +1,5 @@
-FINISHED a90819508
-2026-12-24T19:41Z
+WORKING round 2, item 1 (header marks)
+2026-12-24T19:43Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -42,3 +42,9 @@ Also open:
 - floating-window sidebars no longer scroll to a thread made here (main sidebar only)
 - after a rename the tab loses its undo history
 - red check not done for faults 3, 7, 11b keyboard and 12 by removing the fix
+
+## round 2
+
+| item | cause | fix commit | failing test | state |
+|---|---|---|---|---|
+| 1 to 8 | - | - | - | in work |
