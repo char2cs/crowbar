@@ -1,4 +1,4 @@
-QUESTION fault 7 only: may HX change api/internal/app/repository/folder and api/internal/internal/migrate so homes already upgraded by the faulty build repair themselves? Restoring the backup already brings everything back. HX goes on with the hunt.
+QUESTION fault 7 only: may HX change api/internal/app/repository/folder and api/internal/internal/migrate so homes already upgraded by the faulty build repair themselves? Restoring the backup already brings everything back. HX goes on: review and checks running.
 2026-12-24T16:59:57Z
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -10,6 +10,16 @@ QUESTION fault 7 only: may HX change api/internal/app/repository/folder and api/
 | 6 | S2 | After the upgrade a repository's own threads and user folders sit at the space root instead of in the repository | develop records no tree node for them; the upgrade did not imply the parent | fixed 9a0868b76 |
 | 7 | S2 | A home already upgraded by the faulty build keeps no threads, and shows folders named with thread ids | that upgrade recorded its steps as done | open. Works today: quit, restore migrate/backups/<run>.tar.gz as its README.txt says, start the fixed build (verified: 31 threads, same places, 209 rows; work done after the faulty upgrade is lost). Automatic repair needs the stray folders removed, which only app/repository/folder can do |
 | 8 | S2 | An upgrade from a home older than develop's project tree loses folders and placements | node.db and the folders table were never read | fixed 7326b82cf (unit level; no such home could be made by today's develop daemon) |
+| 9 | S3 | Installing a folder as an extension package answers with an internal error | the folder was read as a file | fixed 5c076f187 |
+| 10 | S2 | Uninstall in Settings deletes the extension's settings, stored data and secrets on the first click, without asking | the record action has no confirmation | open, belongs to app/desktop/crates/store: add a confirmation to uninstall() in extensions/declaration/settings_lists/header.rs (settingsview already shows RecordAction confirmations) |
+| 11 | S2 | After the upgrade, Retry on a failed branch row always fails (403 outside the allowed roots) | app/flow/structure/internal/rule/rule_call.go never sets SpaceRoot | open, belongs to app/flow/structure (MV-1) |
+| 12 | S2 | After the upgrade, branches never locked get lock entries (seen through the API, not as badges) | not pinned down; written by the git extension's lock keeper | open, belongs to extensions/git |
+| 13 | S2 | With a home the app may not write (~/.crowbar), the app exits without any window | the app gives up opening its log before a window exists | open, belongs to app/desktop/app and crates/diagnostics |
+| 14 | S2 | A provider that exits at once leaves the retried prompt shown as sent, with no answer and no message | not pinned down (seen when a session could not be resumed) | open, belongs to engine/agent and the thread view |
+| 15 | S3 | One moved or deleted repository makes the git extension log 'activation failed' and a warning every minute | the extension fails on the missing directory | open, belongs to extensions/git |
+| 16 | S3 | Some engine messages are chains of internal words (second engine, unwritable home, bad package) | wrapped errors reach the CLI as they are | open |
+| 17 | S3 | The thread's folder gone: 'prior prompt delivery outcome is uncertain'; after a crash the same request id is refused with 'no live runner' | reported by the hunting agent | open, belongs to engine/agent |
+| 18 | S3 | A second copy of the app on the same home starts its own engine four times and logs errors before giving up | by design of the supervisor (an existing test expects it); the window stays usable | open |
 
 Fault 4 comparison (home made by a daemon built from origin/develop, upgraded by the fixed build):
 
