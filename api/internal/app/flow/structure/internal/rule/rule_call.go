@@ -3,6 +3,7 @@ package rule
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -11,12 +12,13 @@ import (
 
 func FolderCall(
 	ctx context.Context,
-	space string,
+	held space.Space,
 	stored domainfolder.Folder,
 ) (
 	call shape.CallContext,
 ) {
-	call.SpaceID = space
+	call.SpaceID = held.ID
+	call.SpaceRoot = held.Root
 	call.FolderID = stored.ID
 	call.FolderKey = shape.FolderKey(stored.OwnerKey)
 	call.TraceID, _ = trace.IDFrom(ctx)
