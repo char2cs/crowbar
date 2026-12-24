@@ -10,7 +10,6 @@ pub(crate) use hub::Hub;
 
 use daemonapi::{Frame, Switch};
 use std::collections::{BTreeMap, BTreeSet};
-use std::time::Instant;
 
 use crate::model::live::held::EntityError;
 use crate::model::live::held::HostSlot;
@@ -21,6 +20,7 @@ use crate::model::live::held::PanelState;
 use crate::model::live::held::PendingRow;
 use crate::model::live::held::SettingsSlot;
 use crate::model::live::held::SpaceChoices;
+use crate::model::live::held::{Clock, system_clock};
 use crate::model::live::intents::IntentBook;
 
 #[derive(Debug)]
@@ -39,11 +39,13 @@ pub(crate) struct State {
     pub(crate) left: LeftBehind,
     pub(crate) adding: BTreeSet<String>,
     pub(crate) intents: IntentBook,
+    pub(crate) clock: Clock,
 }
 
 impl State {
     pub(crate) fn new(hosts: Vec<HostSlot>) -> Self {
         Self {
+            clock: Clock::new(system_clock::now),
             hosts,
             engine_host: None,
             spaces: SpaceChoices::default(),
@@ -167,8 +169,9 @@ impl State {
         host: &str,
         link: LinkState,
     ) {
+        let now = self.clock.now();
         if let Some(slot) = self.host_mut(host) {
-            slot.outage.follow(link, Instant::now());
+            slot.outage.follow(link, now);
             slot.link = link;
         }
     }
@@ -177,6 +180,17 @@ impl State {
 #[cfg(test)]
 mod tests {
     use crate::test_support::state;
+
+    #[test]
+    fn a_link_that_returns_is_timed_by_the_state_s_clock() {
+        let (mut state, _) = state();
+        let held = std::time::Instant::now();
+        state.clock = crate::model::live::held::Clock::new(move || held);
+        state.link("local", crate::model::live::held::LinkState::Down);
+        state.link("local", crate::model::live::held::LinkState::Live);
+        let ended = state.hosts[0].outage.last().map(|ended| ended.at);
+        assert_eq!(ended, Some(held));
+    }
 
     #[test]
     fn frames_and_links_reach_the_named_host_only() {

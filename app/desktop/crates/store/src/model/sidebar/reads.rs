@@ -335,6 +335,18 @@ mod tests {
         assert_eq!(sync_on(state, "local"), ScopeSync::Ready, "a lost link");
     }
 
+    fn mark_on(path: &str) -> serde_json::Value {
+        let badge =
+            serde_json::json!({"text": "M", "tone": "warning", "lead": false, "compact": false});
+        serde_json::json!({
+            "owner": "git",
+            "targetKind": "file",
+            "targetId": path,
+            "surface": "row.badges",
+            "items": [{"kind": "badge", "data": badge}],
+        })
+    }
+
     fn files_are_marked_by_the_absolute_path_the_engine_stores(state: &mut State) {
         state.panels.follow(Some("hc".into()));
         let listed = [("src", "directory"), ("a.txt", "file")];
@@ -344,15 +356,7 @@ mod tests {
             kind: kind.into(),
         });
         state.panels.listings.insert(String::new(), listed.into());
-        let marks = ["/home/demo/src", "/home/demo/a.txt"].map(|path| {
-            serde_json::json!({
-                "owner": "git",
-                "targetKind": "file",
-                "targetId": path,
-                "surface": "row.badges",
-                "items": [{"kind": "badge", "data": {"text": "M", "tone": "warning", "lead": false, "compact": false}}],
-            })
-        });
+        let marks = ["/home/demo/src", "/home/demo/a.txt"].map(mark_on);
         let snapshot = serde_json::json!({"revision": 1, "entries": marks});
         state.hosts[0].slots.open_space("p");
         state.hosts[0]

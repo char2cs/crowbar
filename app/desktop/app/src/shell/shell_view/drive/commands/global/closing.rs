@@ -49,7 +49,7 @@ impl ShellView {
         closing: &Closing,
     ) {
         let commands = closing.commands().to_vec();
-        if matches!(closing, Closing::Departed(_)) {
+        if matches!(closing, Closing::Departed(_) | Closing::Withdrawn(_)) {
             return self.state.apply_unasked(commands);
         }
         self.state.apply(commands);

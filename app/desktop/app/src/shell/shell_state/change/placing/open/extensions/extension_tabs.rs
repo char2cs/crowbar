@@ -20,6 +20,17 @@ impl ShellState {
         }
     }
 
+    pub(crate) fn follow_extension_tab(
+        &mut self,
+        from: &PaneId,
+        (tab, extra): (&IdeTab, Params),
+    ) {
+        match self.extension_tab_commands(from, (tab, extra)) {
+            Ok(commands) => self.apply_unasked(commands),
+            Err(error) => tracing::warn!(%error, "the followed tab could not be opened"),
+        }
+    }
+
     pub(crate) fn extension_tab_commands(
         &self,
         from: &PaneId,

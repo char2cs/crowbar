@@ -4,6 +4,7 @@ use layout::Command;
 pub(crate) enum Closing {
     Panes(Vec<Command>),
     Departed(Vec<Command>),
+    Withdrawn(Vec<Command>),
     Rescue(Vec<Command>),
     Window,
     Quit,
@@ -12,7 +13,10 @@ pub(crate) enum Closing {
 impl Closing {
     pub(crate) fn commands(&self) -> &[Command] {
         match self {
-            Self::Panes(commands) | Self::Departed(commands) | Self::Rescue(commands) => commands,
+            Self::Panes(commands)
+            | Self::Departed(commands)
+            | Self::Withdrawn(commands)
+            | Self::Rescue(commands) => commands,
             Self::Window | Self::Quit => &[],
         }
     }
@@ -30,6 +34,7 @@ mod tests {
         let cases = [
             (Closing::Panes(close.clone()), close.clone()),
             (Closing::Departed(close.clone()), close.clone()),
+            (Closing::Withdrawn(close.clone()), close.clone()),
             (Closing::Rescue(close.clone()), close),
             (Closing::Window, Vec::new()),
             (Closing::Quit, Vec::new()),

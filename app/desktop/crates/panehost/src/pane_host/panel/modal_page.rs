@@ -96,7 +96,6 @@ mod tests {
         }
     }
 
-    #[test]
     fn a_modal_page_is_hosted_at_its_extension_route_with_its_ids() {
         let mut f = fixture();
         let report = f.sync_modal(page(&[("folderId", "f1")]));
@@ -128,7 +127,6 @@ mod tests {
         created.count()
     }
 
-    #[test]
     fn a_closed_dialog_keeps_no_page_and_the_next_one_starts_from_nothing() {
         let mut f = fixture();
         opened(&mut f, "a");
@@ -146,10 +144,22 @@ mod tests {
         assert_eq!(mounts.count(), 2);
     }
 
-    #[test]
     fn a_page_with_an_id_the_protocol_refuses_is_not_hosted() {
         let mut f = fixture();
         let report = f.sync_modal(page(&[("folderId", "not valid!")]));
         assert!(report.failure.is_some());
+    }
+
+    const CASES: [fn(); 3] = [
+        a_modal_page_is_hosted_at_its_extension_route_with_its_ids,
+        a_closed_dialog_keeps_no_page_and_the_next_one_starts_from_nothing,
+        a_page_with_an_id_the_protocol_refuses_is_not_hosted,
+    ];
+
+    #[test]
+    fn a_modal_page_is_hosted_for_as_long_as_its_dialog() {
+        for case in CASES {
+            case();
+        }
     }
 }

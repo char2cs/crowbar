@@ -1,5 +1,4 @@
 use panehost::{Keyboard, VisiblePane};
-use protocol::PaneId;
 
 #[derive(Debug, Default)]
 pub(crate) struct KeyboardOwner {
@@ -13,20 +12,18 @@ impl KeyboardOwner {
         self.held.clone()
     }
 
-    pub(crate) fn rests_in_panel(&self) -> bool {
-        !self.pressing && matches!(self.held, Keyboard::Panel(_))
-    }
-
-    pub(crate) fn give_to_panel(
+    pub(crate) fn press_page(
         &mut self,
-        panel: PaneId,
+        page: Keyboard,
     ) {
-        self.held = Keyboard::Panel(panel);
+        self.lent = page.clone();
+        self.held = page;
         self.pressing = false;
     }
 
     pub(crate) fn yield_to_pane(&mut self) {
-        if !self.rests_in_panel() {
+        let rests_in_panel = !self.pressing && matches!(self.held, Keyboard::Panel(_));
+        if !rests_in_panel {
             self.give_to_pane();
         }
     }
@@ -85,6 +82,8 @@ impl KeyboardOwner {
 
 #[cfg(test)]
 mod tests {
+    use protocol::PaneId;
+
     use super::*;
 
     type Case = (&'static str, &'static [fn(&mut KeyboardOwner)], Keyboard);
@@ -132,6 +131,16 @@ mod tests {
                 KeyboardOwner::undo_press,
                 KeyboardOwner::lend,
                 KeyboardOwner::press,
+                KeyboardOwner::take_back,
+            ],
+            Keyboard::Pane,
+        ),
+        (
+            "a page pressed while it was lent keeps it",
+            &[
+                |owner| owner.press_page(Keyboard::Panel(PaneId::new("panel").unwrap())),
+                KeyboardOwner::lend,
+                |owner| owner.press_page(Keyboard::Pane),
                 KeyboardOwner::take_back,
             ],
             Keyboard::Pane,

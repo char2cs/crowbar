@@ -1,3 +1,4 @@
+use layout::Command;
 use protocol::PaneId;
 
 use crate::shell::shell_state::ShellState;
@@ -14,6 +15,17 @@ impl ShellState {
         }
         self.keyboard.yield_to_pane();
         self.settle();
+    }
+
+    pub(in crate::shell) fn apply_unasked(
+        &mut self,
+        commands: Vec<Command>,
+    ) {
+        if commands.is_empty() {
+            return;
+        }
+        self.run(commands);
+        self.keyboard.yield_to_pane();
     }
 
     pub(crate) fn forget_page(

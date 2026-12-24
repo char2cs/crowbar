@@ -158,17 +158,6 @@ impl ShellState {
         self.keyboard.give_to_pane();
     }
 
-    pub(super) fn apply_unasked(
-        &mut self,
-        commands: Vec<Command>,
-    ) {
-        if commands.is_empty() {
-            return;
-        }
-        self.run(commands);
-        self.keyboard.yield_to_pane();
-    }
-
     fn focused_pane(&self) -> Option<PaneId> {
         self.showing().and_then(layout::Tab::focused).cloned()
     }

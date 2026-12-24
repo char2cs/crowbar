@@ -112,7 +112,7 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match closing {
-            Closing::Panes(_) | Closing::Departed(_) => {
+            Closing::Panes(_) | Closing::Departed(_) | Closing::Withdrawn(_) => {
                 self.apply_closing(&closing);
                 self.refresh(cx);
             },

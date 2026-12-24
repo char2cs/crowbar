@@ -248,6 +248,22 @@ mod tests {
     const RUNNING: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"enabled","state":"running"},{"id":"dw","name":"Workflows","desired":"disabled","state":"off"}],"safeMode":{"active":false,"blamed":[]}}"#;
     const OFF: &str = r#"{"extensions":[{"id":"git","name":"Git","desired":"disabled","state":"off"},{"id":"dw","name":"Workflows","desired":"disabled","state":"off"}],"safeMode":{"active":false,"blamed":[]}}"#;
 
+    const CASES: [(&str, &str, &str); 2] = [
+        ("one on, one off", RUNNING, CONTRIBUTIONS),
+        ("both off", OFF, r#"{"extensions":[]}"#),
+    ];
+
+    async fn standing(
+        rig: &SettingsRig,
+        (records, contributions): (&str, &str),
+    ) {
+        rig.extensions.ok("GET", "/v1/extensions", records);
+        rig.extensions
+            .ok("GET", "/v1/extensions/contributions", contributions);
+        let extensions = rig.core.host_extensions().unwrap();
+        extensions.connect().await.unwrap();
+    }
+
     fn listed(rig: &SettingsRig) -> Vec<(String, String, usize)> {
         let schema = settings::schema_with_extensions(&rig.core.extension_specs()).unwrap();
         let pages = schema.pages().iter();
@@ -268,25 +284,19 @@ mod tests {
         (id.to_owned(), title.to_owned(), rows)
     }
 
-    #[tokio::test]
-    async fn every_installed_extension_keeps_its_page_and_settings_when_it_is_off() {
-        let rig = rig_with_settings().await;
-        let extensions = rig.core.host_extensions().unwrap();
-        rig.extensions.ok("GET", "/v1/extensions", RUNNING);
-        extensions.connect().await.unwrap();
+    #[test]
+    fn every_installed_extension_keeps_its_page_and_settings_when_it_is_off() {
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let _entered = runtime.enter();
+        let rig = runtime.block_on(rig_with_settings());
         let wanted = [
             page_of("extension-git", "Git", 2),
             page_of("extension-dw", "Workflows", 0),
         ];
-        assert_eq!(listed(&rig), wanted, "one on, one off");
-        rig.extensions.ok("GET", "/v1/extensions", OFF);
-        rig.extensions.ok(
-            "GET",
-            "/v1/extensions/contributions",
-            r#"{"extensions":[]}"#,
-        );
-        extensions.connect().await.unwrap();
-        assert_eq!(listed(&rig), wanted, "both off");
+        for (name, records, contributions) in CASES {
+            runtime.block_on(standing(&rig, (records, contributions)));
+            assert_eq!(listed(&rig), wanted, "{name}");
+        }
     }
 
     pub(super) fn choose(
