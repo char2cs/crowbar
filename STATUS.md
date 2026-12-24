@@ -1,6 +1,6 @@
-WORKING checking claude/ext-mf (due 22:36)
-2026-12-24T22:22:16Z
-Open: the UF-CMP-03 stash-restore step only (no way for a flow to make an unsent send). UF-TRE-15: 60/60 after the drag fix. Heap: nothing unbounded. Staying awake for the COMMIT note.
+FINISHED 1cee9ae509
+2026-12-24T22:27:41Z
+ext-mf 48e8b2c23b merged, no code change needed. Checked: clippy -D warnings for panehost, webview, platform on Linux and for aarch64-apple-darwin (type check only, nothing linked or run; platform with appkit-probe, all three also with all features); their tests on Linux pass; a_press_does_not_outlive_the_page_it_was_made_on fails with the fix removed; fmt and rust rules pass. Nothing ran on a Mac. Open from before: the UF-CMP-03 stash-restore step. Waiting for COMMIT.
 
 | flow | surface | result | cause | wrong | fix |
 |---|---|---|---|---|---|
