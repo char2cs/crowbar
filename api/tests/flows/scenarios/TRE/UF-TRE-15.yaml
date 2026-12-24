@@ -86,6 +86,7 @@ when:
     click: {target: "space-quick-${appSpace}"}
   - surface: shell
     shell-wait: {id: "tree:7a120000-0000-4000-8000-000000001503", deadline: 30s}
+  - clock.advance: 1s
   - surface: shell
     drag: {from: row-7a120000-0000-4000-8000-000000001502, to: row-7a120000-0000-4000-8000-000000001503}
   - surface: shell
@@ -100,6 +101,7 @@ when:
       args: {projectId: "${appSpace}"}
       deadline: 30s
       contains: {/folders: [{forThread: 7a120000-0000-4000-8000-000000001502, parentId: "${bFolder}", state: {kind: ready}}]}
+  - clock.advance: 1s
   - surface: shell
     drag: {from: row-7a120000-0000-4000-8000-000000001501, to: row-7a120000-0000-4000-8000-0000000015a1}
   - surface: shell
