@@ -5,7 +5,7 @@ pub(crate) mod ide_spread;
 pub(crate) mod strip_step;
 
 use protocol::PaneId;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::ide::pane_group::ide_spread::IdeSpread;
 use crate::ide::standing::pane_standing::PaneStanding;
@@ -25,7 +25,11 @@ pub struct PaneGroup {
     pub(crate) chat_selected: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) preview: Option<PaneId>,
-    #[serde(skip)]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "stored_share"
+    )]
     pub(crate) chat_share: Option<f32>,
     #[serde(skip)]
     pub(crate) spread: IdeSpread,
@@ -33,6 +37,12 @@ pub struct PaneGroup {
     pub(crate) ide_edge: Option<Edge>,
     #[serde(skip)]
     pub(crate) peeked: Option<Edge>,
+}
+
+fn stored_share<'de, D: Deserializer<'de>>(stored: D) -> Result<Option<f32>, D::Error> {
+    let value = serde_json::Value::deserialize(stored)?;
+    let share = f32::deserialize(&value).ok();
+    Ok(share.filter(|share| *share > 0.0 && *share < 1.0))
 }
 
 impl PaneGroup {
@@ -287,6 +297,50 @@ mod tests {
             "focused": focused, "panes": {"a": terminal("a"), "b": terminal("b"), "c": chat}});
         serde_json::json!({"version": crate::SCHEMA_VERSION, "shown": {"": 1}, "tabs": [tab]})
             .to_string()
+    }
+
+    fn share_after_storing(stored: &serde_json::Value) -> f32 {
+        let two = serde_json::json!(["a", "b"]);
+        let mut document: serde_json::Value =
+            serde_json::from_str(&stored_group(&two, "a", "a")).unwrap();
+        document["tabs"][0]["tree"]["chatShare"] = stored.clone();
+        let bytes = document.to_string().into_bytes();
+        let loaded = crate::layout::stored::model::load(&bytes).unwrap();
+        let tab = loaded.layout().tab(TabId(1)).unwrap();
+        tab.group_of(&id("c")).unwrap().chat_share()
+    }
+
+    #[test]
+    fn a_dragged_chat_share_survives_the_stored_form() {
+        let mut layout = fixture();
+        apply(
+            &mut layout,
+            Command::ResizeChat {
+                pane: id("a"),
+                share: 0.7,
+            },
+        );
+        let bytes = crate::layout::stored::model::store(&layout, &[]).unwrap();
+        assert_eq!(
+            crate::layout::stored::model::load(&bytes).unwrap().layout(),
+            &layout,
+            "round trip"
+        );
+    }
+
+    #[test]
+    fn a_stored_chat_share_no_drag_could_leave_falls_back_to_the_default() {
+        assert_eq!(share_after_storing(&serde_json::json!(0.25)), 0.25, "kept");
+        for bad in [
+            serde_json::json!(0.0),
+            serde_json::json!(1.0),
+            serde_json::json!(-0.2),
+            serde_json::json!(7),
+            serde_json::json!("wide"),
+            serde_json::Value::Null,
+        ] {
+            assert_eq!(share_after_storing(&bad), DEFAULT_CHAT_SHARE, "{bad}");
+        }
     }
 
     #[test]
