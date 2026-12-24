@@ -1,6 +1,6 @@
-WORKING setup
-16:29 UTC
+WORKING hunting
+16:41 UTC
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
-| 1 | S2 | A new thread row is added below the visible sidebar and not scrolled into view | to be found | open |
+| 1 | S2 | A new thread row is out of the visible part of the sidebar and stays there | nothing scrolled the list to a new row | fixed e945c0636 |
