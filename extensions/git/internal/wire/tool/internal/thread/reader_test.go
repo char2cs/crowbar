@@ -19,7 +19,7 @@ type recordedReview struct {
 	err      error
 }
 
-func (r *recordedReview) List(string) (
+func (r *recordedReview) Placed(string) (
 	threads []discussion.Thread,
 	err error,
 ) {

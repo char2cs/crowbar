@@ -12,6 +12,7 @@ func NewDeps(ports Ports) port.Deps {
 		Calls:   ports.Calls,
 		Avatars: ports.Avatars,
 		Clock:   ports.Clock,
+		Files:   ports.Files,
 		Minter:  minter{names: ports.Names},
 	}
 }

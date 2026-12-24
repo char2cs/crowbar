@@ -9,7 +9,6 @@ type RenderWhitespaceMode = 'none' | 'boundary' | 'trailing' | 'all'
 export interface Settings {
   autoSave: boolean
   sidebarPosition: 'left' | 'right'
-  sidebarFollowsFocus: boolean
   tabListScope: TabListScope
   fontFamily: string
   fontSize: number
