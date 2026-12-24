@@ -15,7 +15,7 @@ const (
 	fieldLock            = "lock"
 	labelWhere           = "Branch"
 	labelName            = "Branch name"
-	labelRemote          = "Import branch"
+	labelRemote          = "Remote branch"
 	labelLock            = "Lock at import"
 	labelWorktree        = "this worktree"
 	labelNewBranch       = "New branch"
