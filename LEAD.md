@@ -16,3 +16,8 @@ Lead note (21:42 UTC), ANSWERS; the design of the queue is very good, thank you,
 Then the COMMIT note.
 
 Lead note (21:47 UTC): you are not done yet, my answers of 21:42 stand just above. In short: (1) the draft hand-over fix NOW, due 22:05 UTC, line 1 "WORKING draft hand-over", pushed by itself; (2) no page opens a window without a click on macOS, and at most one per click, without a new lint expectation; (3) no address-bar observer; (4) Files panel and pop-outs belong to JC. The owner has decided the queue: an issue (#311), nothing is built. One more, small, from the review of 5d94977ab: desktop "open terminal" with typed text clears the old draft only after the answer; if that page is gone first, the next new thread in the same place starts with the old text. Close it with (1).
+
+Lead note (21:58 UTC): e021d87e2f is joined (df258a46f2) and reviewed: no blocker, your text cases hold. Two small faults, fix both with item 2, due 22:15 UTC, tests first:
+1. draft-thread.ts finishDraftThread -> leaveDraft and draft-chat-pane.tsx:117: while the first send still uploads, the second New thread in the same place shows the FIRST's files and agent, dropped files are ignored silently, and leaveDraft at the end wipes the files, pick and footer choices set in the second. Release files, pick and footer in the same step as the text (showSentThread), handed to the new chat, not after the upload.
+2. moveTypedText with "open terminal": the text moves to the new chat id before the create is answered; if the app closes or the create fails there, the text belongs to a chat that never exists. Move it once the chat is accepted, or put it back on failure and on the next start.
+Merge the newest claude/ext-join first.
