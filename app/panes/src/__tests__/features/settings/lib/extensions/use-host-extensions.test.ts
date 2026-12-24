@@ -65,7 +65,7 @@ describe('useHostExtensions', () => {
 
     await shown()
 
-    expect(requested).toHaveBeenCalledTimes(4)
+    expect(requested).toHaveBeenCalledTimes(3)
     release()
     vi.unstubAllGlobals()
   })

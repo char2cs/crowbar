@@ -103,11 +103,11 @@ interface Shown {
 }
 
 export function extensionRows(read: ExtensionsRead, { failures, host, spaceId }: Shown): Row[] {
-  const { declared, values } = read
+  const { values } = read
   return read.records.flatMap((record) => {
     if (record.desired === 'uninstalling') return []
     const grants = read.grants.filter((g) => g.extension === record.id)
-    const settings = settingRows(declared[record.id] ?? [], values, spaceId)
+    const settings = settingRows(record.settings ?? [], values, spaceId)
     return [rowOf(record, { grants, failures, host, settings })]
   })
 }

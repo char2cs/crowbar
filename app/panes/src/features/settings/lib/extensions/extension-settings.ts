@@ -2,7 +2,7 @@ import type { ExtensionsRead } from '@/features/settings/lib/extensions/extensio
 import type { NativeExtensionsSettings } from '@/features/window/native-chrome/screen/settings/native-extensions-settings'
 
 type Row = NativeExtensionsSettings['extensions'][number]['settings'][number]
-type Declared = ExtensionsRead['declared'][string][number]
+type Declared = NonNullable<ExtensionsRead['records'][number]['settings']>[number]
 type Stored = ExtensionsRead['values'][number]
 
 const PER_SPACE = 'space'

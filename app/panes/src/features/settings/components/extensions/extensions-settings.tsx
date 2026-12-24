@@ -48,26 +48,20 @@ function RowControls({ extension, send, onReview }: { extension: Extension } & O
 }
 
 function ExtensionRow({ extension, ...opening }: { extension: Extension } & Opening) {
-  const { id, name, enabled } = extension
+  const { id, name } = extension
   return (
-    <SettingRow
-      label={name}
-      description={<ExtensionLines extension={extension} />}
-      activatesOnTap={enabled}
-    >
+    <SettingRow label={name} description={<ExtensionLines extension={extension} />}>
       <div className="flex items-center gap-2">
         <RowControls extension={extension} {...opening} />
-        {enabled && (
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`${name} details`}
-            data-setting-primary-control="true"
-            onClick={() => opening.onOpen(id)}
-          >
-            Details
-          </Button>
-        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`${name} details`}
+          data-setting-primary-control="true"
+          onClick={() => opening.onOpen(id)}
+        >
+          Details
+        </Button>
       </div>
     </SettingRow>
   )
@@ -104,8 +98,7 @@ interface Shown {
 }
 
 function stillShown(shown: Shown, extension: Extension): boolean {
-  if (shown.view === UPDATE) return Boolean(extension.update)
-  return shown.view === TURN_ON || extension.enabled
+  return shown.view !== UPDATE || Boolean(extension.update)
 }
 
 export function ExtensionsSettings({
