@@ -40,7 +40,7 @@ func (tc mergedCase) run(t *testing.T) {
 	squashedIntoMain(repo)
 	names["parent"] = repo.Git("rev-parse", "main")
 	reader := status.New(status.NewExecGit(repo))
-	if err := reader.MarkMerged(repo.Dir(), "main"); err != nil {
+	if err := reader.MarkMerged(repo.Dir(), "main", names["merged"]); err != nil {
 		t.Fatal(err)
 	}
 	tc.after(repo)
@@ -82,11 +82,11 @@ func TestForkPointAfterASquashMerge(t *testing.T) {
 
 func TestMarkMergedReportsFailures(t *testing.T) {
 	failure := errors.New("spawn failed")
-	err := status.New(status.NewFailingGit(failure)).MarkMerged("/repo", "main")
+	err := status.New(status.NewFailingGit(failure)).MarkMerged("/repo", "main", "abc")
 	if !errors.Is(err, failure) {
 		t.Fatalf("err = %v", err)
 	}
-	if err = status.New(status.NewScriptedGit(nil)).MarkMerged("/repo", "main"); err == nil {
+	if err = status.New(status.NewScriptedGit(nil)).MarkMerged("/repo", "main", "abc"); err == nil {
 		t.Fatal("a refused update-ref must fail")
 	}
 }

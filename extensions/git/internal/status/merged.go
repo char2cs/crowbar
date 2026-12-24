@@ -16,8 +16,9 @@ const (
 func (r *Reader) MarkMerged(
 	dir string,
 	parent string,
+	commit string,
 ) error {
-	out, err := r.git.Run(dir, updateRefOp, fmt.Sprintf(mergedRefFormat, parent), "HEAD")
+	out, err := r.git.Run(dir, updateRefOp, fmt.Sprintf(mergedRefFormat, parent), commit)
 	if err != nil {
 		return fmt.Errorf("status: mark merged into %s: %w", parent, err)
 	}

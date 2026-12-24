@@ -217,9 +217,9 @@ func (tc markCase) run(t *testing.T) {
 }
 
 func TestMergeMovesTheForkPoint(t *testing.T) {
-	ref := "/w/a refs/worktree/crowbar/merged/main/tip"
+	ref := "/w/a refs/worktree/crowbar/merged/main/tip before-merge"
 	cases := []markCase{
-		{name: "after a merge", want: []string{ref}},
+		{name: "to the tip that was merged, not one committed meanwhile", want: []string{ref}},
 		{name: "not while conflicts are pending", conflict: true},
 		{name: "reporting a refused write", failure: integration.ErrBoom, want: []string{ref}},
 	}

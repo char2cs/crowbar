@@ -29,6 +29,7 @@ const (
 	unprovisionedRefusal = "parent branch is not yet provisioned"
 	parentLockedRefusal  = "parent is locked"
 	nonLeafRefusal       = "rebase forbidden for non-leaf child"
+	headRevision         = "HEAD"
 	detachedRefusal      = "The parent checkout is not on a branch."
 )
 
@@ -63,6 +64,11 @@ func (s *combiner) runMerge(
 	result MergeResult,
 	err error,
 ) {
+	forks := status.New(s.session.Deps().Git)
+	tip, err := forks.RevParse(child.Path, headRevision)
+	if err != nil {
+		return MergeResult{}, fmt.Errorf("integrate: tip of %s: %w", child.Key, err)
+	}
 	j := mergeJob(child, parent)
 	operation, err := s.session.Open(space, j)
 	if err != nil {
@@ -70,7 +76,7 @@ func (s *combiner) runMerge(
 	}
 	outcome, err := s.session.Deps().Merging.Merge(mergeRequest(strategy, child, parent))
 	if err == nil {
-		err = s.markMerged(outcome, child, parent)
+		err = s.markMerged(outcome, child, parent, tip)
 	}
 	err = s.session.Finish(space, j, operation, lifecycle.NoteFor(outcome), lifecycle.Failed("merge "+child.Key, err))
 	if err != nil {
@@ -83,11 +89,12 @@ func (s *combiner) markMerged(
 	outcome plan.Outcome,
 	child kind.Folder,
 	parent kind.Folder,
+	tip string,
 ) error {
 	if outcome.ConflictsPending {
 		return nil
 	}
-	if err := status.New(s.session.Deps().Git).MarkMerged(child.Path, parent.Branch); err != nil {
+	if err := status.New(s.session.Deps().Git).MarkMerged(child.Path, parent.Branch, tip); err != nil {
 		return fmt.Errorf("integrate: fork point of %s: %w", child.Key, err)
 	}
 	return nil
