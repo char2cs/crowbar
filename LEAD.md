@@ -86,3 +86,5 @@ Steps, each pushed when green, failing test first:
 5. Restored drafts keep the version they were based on; Save As and an explicit overwrite name none.
 6. Seen in the app: two editors of the same file (one outside), autosave on.
 No timer, no retry, no second copy of the text. Aim 22:05 UTC. Unclear or bigger than thought: QUESTION in line 1 at once with the step.
+
+Lead note (21:44 UTC): JC's 4fd2e48958 "a renamed file keeps its undo history" went into claude/ext-join 06f33dd5bd; it changes your save/draft/retargeting.rs (68 lines). Merge the join NOW, before you go further in that file; if your version already did it, keep one way only. JC does not touch save/ any more. Push each finished step of the conditional write by itself and set line 1 to the step you are on: I watch the clock for 22:05 UTC.
