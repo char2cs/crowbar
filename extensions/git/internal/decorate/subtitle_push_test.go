@@ -53,19 +53,16 @@ func TestRefreshSetsTheRowSubtitle(t *testing.T) {
 			want:  []view.Segment{{Text: "+4", Tone: "positive", Mono: true}},
 		},
 		{
-			name:  "a row titled with its branch does not repeat it alone",
+			name:  "a row titled with its branch does not repeat it",
 			place: decoratecheckout.Place{Branch: "main"},
 			title: "main",
 		},
 		{
-			name:  "a changed row titled with its branch keeps it before the counts",
+			name:  "a changed row titled with its branch shows only the counts",
 			place: decoratecheckout.Place{Branch: "main"},
 			title: "main",
 			added: 4,
-			want: []view.Segment{
-				{Text: "main", Tone: "muted", Mono: true},
-				{Text: "+4", Tone: "positive", Mono: true},
-			},
+			want:  []view.Segment{{Text: "+4", Tone: "positive", Mono: true}},
 		},
 		{name: "nothing to show"},
 	}

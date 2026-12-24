@@ -154,7 +154,7 @@ func TestRetryWithoutSavedStateAddsTheBranchOfTheRow(t *testing.T) {
 	cases := []savedlessCase{
 		{name: "branch from the label"},
 		{name: "held inside the Space", holder: checkout.Holder{Kind: checkout.HeldByExternal, Path: "/work/app"}, reason: "branch feature is checked out at /work/app"},
-		{name: "held outside the Space", holder: checkout.Holder{Kind: checkout.HeldByExternal, Path: "/elsewhere"}, reason: "held outside this Space"},
+		{name: "held outside the Space", holder: checkout.Holder{Kind: checkout.HeldByExternal, Path: "/elsewhere"}, reason: "held outside this Space, at /elsewhere"},
 		{name: "held by Crowbar", holder: checkout.Holder{Kind: checkout.HeldByManaged, Path: "/crowbar/wt"}, reason: "branch is checked out in another Crowbar workspace"},
 	}
 	for _, tc := range cases {

@@ -51,6 +51,10 @@ func (w *World) Heal(name string) {
 	delete(w.faults, name)
 }
 
+func (w *World) Marks() []string {
+	return w.marks
+}
+
 func (w *World) Moves() []string {
 	return w.moves
 }

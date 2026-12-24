@@ -100,7 +100,7 @@ func refuseHeld(
 	case holder.Retryable():
 		return problem.Failed(checkout.ReasonHeldManaged)
 	case !holder.Detachable(spaceRoot):
-		return problem.Failed(checkout.ReasonHeldOutside)
+		return problem.Failed(holder.OutsideReason())
 	}
 	return problem.Failed(fmt.Sprintf(checkout.ReasonHeldAt, branch, holder.Path))
 }

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+
 	checkout "github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 
 	domainowner "github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
@@ -42,7 +44,7 @@ func (l Lookup) CheckoutOf(
 	entries, known := listed[owner.Root]
 	if !known {
 		entries, err = l.Lister.List(owner.Root)
-		if err != nil {
+		if err != nil && !problem.IsMissing(err) {
 			return checkout.Entry{}, fmt.Errorf("schedule: list worktrees of %s: %w", owner.Root, err)
 		}
 		listed[owner.Root] = entries

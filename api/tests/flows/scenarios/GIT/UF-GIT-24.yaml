@@ -27,7 +27,7 @@ when:
       args: {projectId: "${bigSpace}"}
       contains:
         /entries:
-          - {owner: git, surface: row.subtitle, items: [{data: {segments: [{text: main}, {text: "+5000"}]}}]}
+          - {owner: git, surface: row.subtitle, items: [{data: {segments: [{text: "+5000"}]}}]}
       deadline: 90s
   - get-until:
       action: extension.list

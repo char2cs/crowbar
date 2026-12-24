@@ -51,6 +51,13 @@ func TestAddSaysInPlainWordsThatAPathCannotBeOpened(t *testing.T) {
 	}
 }
 
+func TestAddSaysThatABareRepositoryCannotBeImported(t *testing.T) {
+	w := importworld.NewWorld()
+	w.BarePath = "/work/bare.git"
+	_, err := addPath(w, "/work/bare.git")
+	RequireRefusal(t, err, "A bare repository has no files to work in. Import a clone of it.")
+}
+
 func TestAddRefusesATopLevelOutsideTheSpace(t *testing.T) {
 	w := importworld.NewWorld()
 	w.Tops["/work/sub"] = "/elsewhere"

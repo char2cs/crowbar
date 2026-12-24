@@ -39,6 +39,10 @@ body:has(.dc-root) {
   font-weight: 600;
 }
 
+.dc-root p[data-subject] {
+  overflow-wrap: anywhere;
+}
+
 .dc-root p[role='alert'] {
   color: var(--dc-negative);
 }
