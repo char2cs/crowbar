@@ -100,7 +100,7 @@ fn subtitle(
     line.child(subtitle_view(
         &row.subtitle,
         timing,
-        (palette, mono, px(SUBLABEL_LINE)),
+        (palette, mono, text_size::of(SUBLABEL_LINE)),
     ))
 }
 
@@ -121,12 +121,15 @@ fn static_line(
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
-    use ui::{Surface, Theme};
+    use std::time::Instant;
+
+    use gpui::{App, TestAppContext};
+    use ui::{Motion, Surface, Theme};
 
     use super::*;
     use slotview::{Item, Segment, Subtitle, Tone};
 
+    use crate::chrome::Rotation;
     use crate::test_support::{chat, measure};
 
     fn height(
@@ -150,6 +153,38 @@ mod tests {
         let mut described = chat("Refactor");
         described.subtitle = Subtitle::from_items(&[feature_line()]);
         assert!(height(cx, described) > plain);
+    }
+
+    type Timed = fn(&App) -> Timing;
+
+    fn turning(cx: &App) -> Timing {
+        let now = Instant::now();
+        (Rotation::new(now), now, Motion::of(cx))
+    }
+
+    fn height_at_a_large_size(
+        cx: &mut TestAppContext,
+        timed: Option<Timed>,
+    ) -> f32 {
+        let mut row = chat("Refactor");
+        row.subtitle = Subtitle::from_items(&[feature_line(), feature_line()]);
+        let bounds = measure(cx, move |window, cx| {
+            window.set_rem_size(px(25.6));
+            let palette = &Theme::of(window, cx).palette(Surface::Chrome);
+            let timing = timed.map(|timed| timed(cx));
+            label(
+                &row,
+                None,
+                &Look::new(Theme::of(window, cx).mono_family(), palette, timing),
+            )
+        });
+        f32::from(bounds.size.height)
+    }
+
+    #[gpui::test]
+    fn a_rotating_second_line_is_as_high_as_a_still_one_at_a_large_size(cx: &mut TestAppContext) {
+        let still = height_at_a_large_size(cx, None);
+        assert_eq!(height_at_a_large_size(cx, Some(turning)), still);
     }
 
     fn feature_line() -> Item {

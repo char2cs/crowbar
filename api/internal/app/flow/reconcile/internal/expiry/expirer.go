@@ -138,7 +138,7 @@ func (e *expirer) settle(
 	}
 	reason := reasonOf(op)
 	var threadErr error
-	if op.State == domainoperation.Lapsed || waits(layout, op.Thread, busy) {
+	if creationLapsed(op) || waits(layout, op.Thread, busy) {
 		threadErr = e.failThread(ctx, op, reason)
 	}
 	if threadErr != nil && op.State == domainoperation.Failed {
@@ -222,6 +222,12 @@ func stopped(
 	op domainoperation.Operation,
 ) bool {
 	return op.State == domainoperation.Lapsed || op.State == domainoperation.Failed
+}
+
+func creationLapsed(
+	op domainoperation.Operation,
+) bool {
+	return op.State == domainoperation.Lapsed && op.Kind == domainoperation.ThreadCreate
 }
 
 func waits(
