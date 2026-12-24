@@ -10,7 +10,7 @@ pub(crate) use reload_target::{ReloadTarget, load_all};
 
 use crate::model::live::ChatPanel;
 use crate::model::live::held::FileEntry;
-use crate::model::live::state::Hub;
+use crate::model::live::state::{Hub, State};
 use crate::model::live::{Outcome, OutcomeSink};
 
 const ROOT_QUERY: &str = ".";
@@ -28,6 +28,42 @@ pub(crate) fn tree_path(
 }
 
 async fn list_into(
+    hub: &Hub,
+    client: &daemonapi::Client,
+    (chat, directory): (&str, &str),
+) -> daemonapi::Result<()> {
+    list_one(hub, client, (chat, directory)).await?;
+    for below in hub.read(|state| shut_below(state, (chat, directory))) {
+        relist(hub, client, (chat, &below)).await;
+    }
+    Ok(())
+}
+
+fn shut_below(
+    state: &State,
+    (chat, directory): (&str, &str),
+) -> Vec<String> {
+    let inside = |path: &&String| {
+        let rest = path.strip_prefix(directory);
+        rest.is_some_and(|rest| directory.is_empty() || rest.starts_with('/'))
+    };
+    let shut = state.panels.chat(chat).into_iter();
+    shut.flat_map(|panel| panel.shut.iter().filter(inside))
+        .cloned()
+        .collect()
+}
+
+async fn relist(
+    hub: &Hub,
+    client: &daemonapi::Client,
+    (chat, directory): (&str, &str),
+) {
+    if let Err(error) = list_one(hub, client, (chat, directory)).await {
+        fail_listing(hub, (chat, directory), &error);
+    }
+}
+
+async fn list_one(
     hub: &Hub,
     client: &daemonapi::Client,
     (chat, directory): (&str, &str),
@@ -98,6 +134,7 @@ pub(crate) async fn load_reported(
     if directory.is_empty() {
         return edit_chat(hub, chat, ChatPanel::fail_root);
     }
+    fail_below(hub, at, &error);
     outcome(Outcome::Refused {
         title: LOAD_FOLDER.to_owned(),
         reason: error.to_string(),
@@ -193,6 +230,31 @@ mod tests {
         daemon.ok("GET", ROUTE, TREE);
         load_directory(&hub, &client, ("bo", "src")).await;
         assert!(!shut(), "listed again");
+    }
+
+    const SRC: &str = "/v1/threads/bo/files/tree?path=src";
+    const DEEP: &str = "/v1/threads/bo/files/tree?path=src/a";
+
+    #[tokio::test]
+    async fn a_folder_first_opened_while_it_may_not_be_read_is_marked_so() {
+        let (hub, client, daemon) = rig();
+        hub.edit_view(|state| state.panels.follow(Follower::MAIN, Some("bo".into())));
+        daemon.answer(("GET", SRC), 403, INJECTED);
+        let (sink, _heard) = heard();
+        load_reported(&hub, (&client, &sink), ("bo", "src")).await;
+        assert!(hub.read(|state| main_panel(state).shut.contains("src")));
+    }
+
+    #[tokio::test]
+    async fn a_folder_read_again_lists_the_marked_folders_inside_it_again() {
+        let (hub, client, daemon) = rig();
+        hub.edit_view(|state| state.panels.follow(Follower::MAIN, Some("bo".into())));
+        daemon.answer(("GET", DEEP), 403, INJECTED);
+        load_directory(&hub, &client, ("bo", "src/a")).await;
+        daemon.ok("GET", SRC, "[]");
+        daemon.ok("GET", DEEP, TREE);
+        load_directory(&hub, &client, ("bo", "src")).await;
+        assert!(!hub.read(|state| main_panel(state).shut.contains("src/a")));
     }
 
     type Heard = Arc<std::sync::Mutex<Vec<Outcome>>>;

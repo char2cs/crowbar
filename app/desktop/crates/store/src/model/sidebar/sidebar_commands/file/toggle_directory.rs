@@ -18,7 +18,8 @@ impl SidebarCommands {
                 .expansions
                 .toggle(&workspace, path);
             let chat = state.panels.chat_of(follower)?.to_owned();
-            let listed = state.panels.chat(&chat)?.listings.contains_key(path);
+            let panel = state.panels.chat(&chat)?;
+            let listed = panel.listings.contains_key(path) && !panel.shut.contains(path);
             let client = state.client_of_chat(&chat)?;
             (open && !listed).then_some((chat, client))
         });
@@ -60,6 +61,28 @@ mod tests {
         }
     }
 
+    fn mark_shut(
+        commands: &SidebarCommands,
+        folder: &str,
+    ) {
+        commands.hub.edit_view(|state| {
+            let panel = state.panels.chat_mut("hc");
+            panel.map(|panel| panel.fail_folder(folder))
+        });
+    }
+
+    async fn until_readable(
+        commands: &SidebarCommands,
+        folder: &str,
+    ) {
+        while commands
+            .hub
+            .read(|state| main_panel(state).shut.contains(folder))
+        {
+            tokio::task::yield_now().await;
+        }
+    }
+
     async fn until_listed(commands: &SidebarCommands) {
         while commands
             .hub
@@ -93,6 +116,11 @@ mod tests {
             .filter(|call| call.path.contains("path=src"))
             .count();
         assert_eq!(listed, 1);
+        mark_shut(&commands, "src");
+        let toggle = Command::ToggleDirectory("src".into());
+        commands.dispatch(toggle.clone()).unwrap();
+        commands.dispatch(toggle).unwrap();
+        until_readable(&commands, "src").await;
     }
 
     #[tokio::test]
