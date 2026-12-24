@@ -1,5 +1,5 @@
 WORKING rehearsal jobs finishing on 3a43f7e47d; waiting for COMMIT (patches are being committed on the lead side)
-2026-12-24T22:07:34Z
+2026-12-24T22:16:55Z
 
 
 
@@ -161,3 +161,8 @@ index 05108f0ae4..810e7ec889 100644
 
 - Coverage on 3a43f7e47d: 92.60 % (60883/65745 statements), floor 92 %.
 - LEAD item 3: the only failing test under -race in this run is tests/flows/killwrite (TestRunBootMigration_SurvivesAKillAtEveryStep, _FlagsAKillThatLosesAStep, _SurvivesAKillAfterTheEngineIsReady): the corpus-count fault, fixed by the killwrite patch above. TEST. No data race reported. If unit JC means another test, it did not fail here.
+| go-checks: test names, vet, build + arm64, deadcode (3a43f7e47d) | all | 0 | 0 | 0/16/16/9 s |
+| go-lint (3a43f7e47d) | - | 4 issues | 0 | 39 s |
+| migration -race (3a43f7e47d) | 260 tests | 0 | 1 (needs a real store copy) | 160 s |
+
+- RED go-lint on 3a43f7e47d (TEST files): internal/engine/extension/registry/internal/grant/approval_book_test.go:816:14 (contextcheck); internal/adapter/adapter_test.go:132, :152, :170 (thelper). Commit 4a32cff2b "E3: keep the new tests within the lint rules", now in ext-join, touches these paths; not re-linted yet.
