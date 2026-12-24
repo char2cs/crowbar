@@ -3,6 +3,7 @@ package reprovisioning
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/input"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -66,12 +68,12 @@ func (r *reprovision) Recovered(
 	if fact.Name != event.FolderChanged {
 		return "", false, nil
 	}
-	held, found, err := r.folders.Folder(ctx, fact.Space, fact.Target)
+	snapshot, err := r.folders.Tree(ctx, fact.Space)
 	if err != nil {
 		return "", false, fmt.Errorf("newthread: recovered %s: %w", fact.Target, err)
 	}
-	ready := found && held.State.Kind == domainfolder.StateReady
-	if !ready || held.ForThread() == "" {
+	held, found := snapshot.Tree.Folder(fact.Target)
+	if !found || !allReady(snapshot.Tree, held.ForThread()) {
 		return "", false, nil
 	}
 	op, err := r.reader.Get(ctx, held.ForThread().String())
@@ -82,4 +84,16 @@ func (r *reprovision) Recovered(
 		return "", false, nil
 	}
 	return held.ForThread(), request.SetupFailed(*op), nil
+}
+
+func allReady(
+	layout tree.Tree,
+	owner thread.ID,
+) bool {
+	if owner == "" {
+		return false
+	}
+	return !slices.ContainsFunc(layout.Folders(), func(held domainfolder.Folder) bool {
+		return held.ForThread() == owner && held.State.Kind != domainfolder.StateReady
+	})
 }

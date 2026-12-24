@@ -148,7 +148,7 @@ func (o *removing) forgetAll(
 	[]string,
 	error,
 ) {
-	for _, id := range ids {
+	for _, id := range slices.Backward(ids) {
 		if err := o.forget(ctx, id); err != nil {
 			return nil, err
 		}

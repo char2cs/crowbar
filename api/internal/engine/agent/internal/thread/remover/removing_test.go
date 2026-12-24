@@ -151,7 +151,7 @@ func TestRemoverDelete_RemovesTheThreadAndItsSubThreads(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"root", "child"}, ids)
-	assert.Equal(t, []string{"root", "child"}, w.records.forgotten)
+	assert.Equal(t, []string{"child", "root"}, w.records.forgotten)
 	assert.True(t, w.records.rows["other"])
 }
 

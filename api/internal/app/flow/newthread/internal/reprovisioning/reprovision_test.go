@@ -6,6 +6,9 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/input"
@@ -35,18 +38,21 @@ type reprovisionRig struct {
 	retried   []input.Retry
 	folder    domainfolder.Folder
 	folderErr error
+	other     domainfolder.Folder
 }
 
-func (r *reprovisionRig) Folder(
+func (r *reprovisionRig) Tree(
 	context.Context,
 	string,
-	string,
 ) (
-	domainfolder.Folder,
-	bool,
+	folder.Snapshot,
 	error,
 ) {
-	return r.folder, r.folder.ID != "", r.folderErr
+	held := []domainfolder.Folder{r.folder}
+	if r.other.ID != "" {
+		held = append(held, r.other)
+	}
+	return folder.Snapshot{Tree: tree.Load(spaceID, held, nil)}, r.folderErr
 }
 
 func (r *reprovisionRig) Get(
@@ -166,6 +172,7 @@ func TestReprovisionRecovered(t *testing.T) {
 		{"a change after the retry succeeded", reprovisionRig{folder: ownedFolder(domainfolder.Ready()), op: threadOp(domainoperation.Succeeded, setup)}, changed, false},
 		{"a failure that was not the folder", reprovisionRig{folder: ownedFolder(domainfolder.Ready()), op: threadOp(domainoperation.Failed)}, changed, false},
 		{"a folder still failed", reprovisionRig{folder: ownedFolder(domainfolder.Failed("held")), op: threadOp(domainoperation.Failed, setup)}, changed, false},
+		{"another folder of the thread still failed", reprovisionRig{folder: ownedFolder(domainfolder.Ready()), other: staleFolder(), op: threadOp(domainoperation.Failed, setup)}, changed, false},
 		{"a folder of no thread", reprovisionRig{folder: domainfolder.Folder{ID: "wt", State: domainfolder.Ready()}}, changed, false},
 		{"a thread without an operation", reprovisionRig{folder: ownedFolder(domainfolder.Ready())}, changed, false},
 		{"another fact", reprovisionRig{folder: ownedFolder(domainfolder.Ready()), op: threadOp(domainoperation.Failed, setup)}, event.Fact{Name: event.FolderCreated}, false},
@@ -194,4 +201,9 @@ func threadOp(
 	items ...domainoperation.Item,
 ) *domainoperation.Operation {
 	return &domainoperation.Operation{ID: threadID, State: state, Items: items}
+}
+
+func staleFolder() domainfolder.Folder {
+	held := domainfolder.Folder{ID: "old", State: domainfolder.Failed("held")}
+	return domainfolder.Restore(held, domainfolder.ExtensionOwner(gitExt), threadID)
 }

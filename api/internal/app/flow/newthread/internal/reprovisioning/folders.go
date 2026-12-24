@@ -3,17 +3,15 @@ package reprovisioning
 import (
 	"context"
 
-	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 )
 
 type Folders interface {
-	Folder(
+	Tree(
 		ctx context.Context,
 		space string,
-		id string,
 	) (
-		domainfolder.Folder,
-		bool,
+		folder.Snapshot,
 		error,
 	)
 }
