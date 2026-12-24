@@ -1,6 +1,7 @@
 package snapshot_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/snapshot"
@@ -92,4 +93,48 @@ func TestSnapshot_Lookups(t *testing.T) {
 	require.False(t, snap.HasSpace("other"))
 	require.Equal(t, 1, snap.OwnedFolders("git"))
 	require.True(t, snap.Open())
+}
+
+func TestSnapshot_OpenWaitsForAPendingMove(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want bool
+	}{
+		{name: "a settled thread", body: `[{"id":"t","phase":"running"}]`},
+		{name: "a thread with a move to apply", body: `[{"id":"t","phase":"running","pendingMove":{"to":"f"}}]`, want: true},
+		{name: "a new thread with one", body: `[{"id":"t","pendingMove":{"to":"f"}}]`, want: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var snap snapshot.Snapshot
+			require.NoError(t, json.Unmarshal([]byte(tc.body), &snap.Records))
+
+			require.Equal(t, tc.want, snap.Open())
+		})
+	}
+}
+
+func TestSnapshot_Provisioned(t *testing.T) {
+	create := func(state string) snapshot.Operation {
+		return snapshot.Operation{Kind: "thread.create", State: state, Thread: "t"}
+	}
+	tests := []struct {
+		name string
+		ops  []snapshot.Operation
+		want bool
+	}{
+		{name: "no create operation yet"},
+		{name: "still being provisioned", ops: []snapshot.Operation{create("running")}},
+		{name: "another thread's", ops: []snapshot.Operation{{Kind: "thread.create", State: "succeeded", Thread: "other"}}},
+		{name: "another kind", ops: []snapshot.Operation{{Kind: "git.discard", State: "succeeded", Thread: "t"}}},
+		{name: "finished", ops: []snapshot.Operation{create("succeeded")}, want: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			snap := snapshot.Snapshot{Operations: tc.ops}
+
+			require.Equal(t, tc.want, snap.Provisioned("t"))
+		})
+	}
 }

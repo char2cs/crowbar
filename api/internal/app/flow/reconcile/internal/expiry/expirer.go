@@ -196,7 +196,7 @@ func (e *expirer) failThread(
 	if err != nil {
 		return fmt.Errorf("reconcile: stopped %s: read thread %s: %w", op.ID, op.Thread, err)
 	}
-	if held.State != scope.PendingState {
+	if held.State != thread.PendingState {
 		return nil
 	}
 	if _, err := e.failer.Fail(ctx, op.Thread.String(), reason); err != nil {

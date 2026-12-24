@@ -41,6 +41,22 @@ func Failed(
 	}
 }
 
+func (r Entry) clone() Entry {
+	r.Previous = copied(r.Previous)
+	r.Staged = copied(r.Staged)
+	return r
+}
+
+func copied(
+	release *Release,
+) *Release {
+	if release == nil {
+		return nil
+	}
+	held := *release
+	return &held
+}
+
 func (r *Entry) hasRelease() bool {
 	return r.Current.Version != ""
 }

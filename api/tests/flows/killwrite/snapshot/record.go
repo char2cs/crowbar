@@ -1,12 +1,18 @@
 package snapshot
 
-type Record struct {
-	ID    string `json:"id"`
-	Phase string `json:"phase"`
+import "encoding/json"
 
-	Working bool `json:"working"`
+type Record struct {
+	ID          string          `json:"id"`
+	Phase       string          `json:"phase"`
+	Working     bool            `json:"working"`
+	PendingMove json.RawMessage `json:"pendingMove"`
 }
 
 func (r Record) Pending() bool {
 	return r.Phase == ""
+}
+
+func (r Record) Moving() bool {
+	return len(r.PendingMove) > 0
 }

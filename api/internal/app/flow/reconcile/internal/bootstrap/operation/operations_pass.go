@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/bootstrap/operation/settlement"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/bootstrap/operation/survey"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/scope"
@@ -292,8 +294,7 @@ func (o *operationsPass) finishStarted(
 	op domainoperation.Operation,
 	held agent.Thread,
 ) error {
-	started := held.State != scope.PendingState && held.State != scope.FailedState
-	if !started || op.State == domainoperation.Failed {
+	if !domainthread.Started(held.State) || op.State == domainoperation.Failed {
 		return nil
 	}
 	return o.finish(ctx, op.ID)

@@ -8,8 +8,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
-const FailedThread = "failed"
-
 var (
 	ErrNoIntent      = problem.New(problem.Conflict, "newthread: the operation stores no intent to retry")
 	ErrNotPlaced     = problem.New(problem.Conflict, "newthread: the owner neither placed the thread nor returned a folder")

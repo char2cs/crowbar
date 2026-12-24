@@ -113,7 +113,7 @@ func (f *create) Create(
 		return thread, nil
 	}
 	failure := f.failer.Run(ctx, req.ID, err)
-	if failure == nil && thread.State == request.FailedThread {
+	if failure == nil && thread.State == domainthread.FailedState {
 		return thread, nil
 	}
 	return agent.Thread{}, errors.Join(fmt.Errorf("newthread: create %s: %w", req.ID, err), failure)

@@ -10,6 +10,7 @@ const (
 	BusyKind      = "busy"
 	stateAccepted = "accepted"
 	stateRunning  = "running"
+	stateDone     = "succeeded"
 )
 
 var (
@@ -111,6 +112,7 @@ func (s Snapshot) Open() (
 	open bool,
 ) {
 	return slices.ContainsFunc(s.Operations, s.inFlight) ||
+		slices.ContainsFunc(s.Records, Record.Moving) ||
 		slices.ContainsFunc(s.Folders, func(folder Folder) bool { return folder.State.Kind == BusyKind })
 }
 
@@ -122,6 +124,14 @@ func (s Snapshot) inFlight(
 	}
 	record, found := s.Record(operation.Thread)
 	return operation.Kind != kindThreadCreate || !found || !record.Pending()
+}
+
+func (s Snapshot) Provisioned(
+	thread string,
+) bool {
+	return slices.ContainsFunc(s.Operations, func(operation Operation) bool {
+		return operation.Thread == thread && operation.Kind == kindThreadCreate && operation.State == stateDone
+	})
 }
 
 func (s Snapshot) Faults() (

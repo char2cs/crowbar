@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -86,8 +87,12 @@ func (r *entryRepository) Change(
 		if found == nil {
 			return fault.NotFound{What: "extension " + id.String()}
 		}
+		before := found.clone()
 		if err := mutate(found); err != nil {
 			return err
+		}
+		if reflect.DeepEqual(before, *found) {
+			return nil
 		}
 		return r.write(ctx, tx, *found)
 	})

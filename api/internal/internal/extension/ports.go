@@ -5,6 +5,7 @@ import (
 	"os"
 
 	adapterextension "github.com/char2cs/crowbar/api/internal/adapter/extension"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/setting/writing"
 	"github.com/char2cs/crowbar/api/internal/engine/extension"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/port"
@@ -58,7 +59,7 @@ func extensionThreads(
 	in stack.Layers,
 ) port.ThreadPorts {
 	threads := in.Agent.ExtensionThreads
-	return port.ThreadPorts{Reader: threads, Creator: threads, Poster: threads, Mover: threads, Deleter: threads}
+	return port.ThreadPorts{Reader: threads, Creator: threads, Poster: threads, Mover: threads, Deleter: structure.NewThreadDeleter(threads, in.Repos.Folder, in.Agent.ThreadReader)}
 }
 
 func extensionOperations(
