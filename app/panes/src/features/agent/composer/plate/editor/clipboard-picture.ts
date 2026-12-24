@@ -14,7 +14,8 @@ export function readPictureFromClipboard(
   event: ClipboardEvent,
   attach: (files: File[]) => void,
 ): boolean {
-  if (!IS_LINUX || !inShell() || !isEmptyPasteEvent(event)) return false
+  const onlyTheClipboardHoldsIt = IS_LINUX && inShell() && isEmptyPasteEvent(event)
+  if (!onlyTheClipboardHoldsIt) return false
   event.preventDefault()
   void readClipboardImages().then(
     (files) => {

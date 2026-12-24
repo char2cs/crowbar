@@ -68,12 +68,7 @@ impl ShellView {
         self.follow_backend(cx);
         self.follow_thread_slots();
         self.state.adopt_unowned();
-        let separated = self.separate_per_space();
-        let moved = self.move_drafts_out_of_gone_folders(cx);
-        let rearranged = self.open_started_composers(cx) || separated || moved;
-        if rearranged {
-            self.refresh(cx);
-        }
+        self.rearrange_loaded(cx);
         self.show_active_space(cx);
         if let Some(dialog) = &self.remote_folders {
             dialog.update(cx, |_, cx| cx.notify());

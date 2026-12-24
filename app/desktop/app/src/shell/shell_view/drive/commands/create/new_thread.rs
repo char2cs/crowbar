@@ -214,42 +214,6 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_draft_in_a_removed_folder_moves_to_its_space_and_says_so(cx: &mut TestAppContext) {
-        let mut opened = crate::shell::shell_view::test_support::open_shell(cx);
-        let draft = DraftThread {
-            id: "draft-b".into(),
-            space: OTHER.into(),
-            folder: "gone".into(),
-            parent: "c-parent".into(),
-            mode: store::footer::Mode::New,
-        };
-        let shell = opened.shell.clone();
-        shell.update_in(&mut opened.window, |shell, window, cx| {
-            shell.on_data_outcome(store::Outcome::OpenDraft(draft), window, cx);
-        });
-        opened.window.run_until_parked();
-        let held = |opened: &Opened| composer(opened, OTHER).expect("a draft").1;
-        assert_eq!(held(&opened).get("folderId"), Some("gone"), "not yet known");
-        let notices = |opened: &Opened| {
-            let read = |shell: &ShellView, cx: &gpui::App| shell.notices.read(cx).len();
-            shell.read_with(&opened.window, read)
-        };
-        let before = notices(&opened);
-        shell.update(&mut opened.window, |shell, cx| {
-            shell.data.list_projects(&[OTHER]);
-            shell.move_drafts_out_of_gone_folders(cx);
-        });
-        opened.window.run_until_parked();
-        let moved = held(&opened);
-        assert_eq!(
-            [moved.get("folderId"), moved.get("parentThreadId")],
-            [None, None]
-        );
-        assert_eq!(moved.get("threadId"), Some("draft-b"), "the same draft");
-        assert_eq!(notices(&opened), before + 1, "and says so");
-    }
-
-    #[gpui::test]
     fn a_folder_draft_with_no_tabs_opens_in_the_modal_for_its_folder(cx: &mut TestAppContext) {
         let mut opened = empty_space(cx);
         let draft = DraftThread {

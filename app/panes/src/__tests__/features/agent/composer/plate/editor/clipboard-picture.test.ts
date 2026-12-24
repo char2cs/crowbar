@@ -30,20 +30,14 @@ describe('readPictureFromClipboard', () => {
     expect(attach.mock.calls[0]?.[0]).toMatchObject([{ name: 'pasted-image.png' }])
   })
 
-  it('never reads when the event carries the text or the picture', () => {
-    const read = picture()
-    inDesktopView(read)
-
-    expect(readPictureFromClipboard(pasted('short').event, vi.fn())).toBe(false)
-    expect(readPictureFromClipboard(pasted('', [{ type: PNG }]).event, vi.fn())).toBe(false)
-
-    expect(read).not.toHaveBeenCalled()
-  })
-
-  it('leaves an empty paste alone outside the desktop view', () => {
+  it.each([
+    ['the event carries the text', true, pasted('short')],
+    ['the event carries the picture', true, pasted('', [{ type: PNG }])],
+    ['the view is not the desktop one', false, pasted()],
+  ])('leaves the paste alone when %s', (_, desktop, { event, preventDefault }) => {
     const read = picture()
     vi.stubGlobal('navigator', { userAgent: navigator.userAgent, clipboard: { read } })
-    const { event, preventDefault } = pasted()
+    if (desktop) inDesktopView(read)
 
     expect(readPictureFromClipboard(event, vi.fn())).toBe(false)
 
