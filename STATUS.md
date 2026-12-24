@@ -1,5 +1,5 @@
 QUESTION fault 7 only: may HX change api/internal/app/repository/folder and api/internal/internal/migrate so homes already upgraded by the faulty build repair themselves? Restoring the backup already brings everything back. HX goes on with the hunt.
-2026-12-24T16:44:55Z
+2026-12-24T16:59:57Z
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
 | 1 | S1 | A manifest with a list or mapping as a key beside a merge crashed the parser | gate decoded such keys | fixed 00bd08e4e (30 min fuzz running) |
