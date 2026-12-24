@@ -1,5 +1,5 @@
 FINISHED 2f7c10b9a
-2026-12-24T23:08Z
+2026-12-24T23:10Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -104,4 +104,4 @@ Checks on f1a8b655c:
 - clippy for platform and webview on aarch64-apple-darwin (type check only) passed at the rule-findings commit; the macOS tests there have not run
 
 
-Save As (lead 22:58), tests: save_answers.rs what a read says about a name; closing/saving.rs taken name keeps the prompt, free name writes, a quit waits at a taken name and Escape cancels it. A file open in another tab with unsaved text is refused as before; one without is caught because it exists. Checks on this tip: fmt, clippy, 5261 tests passed, 0 failed, 102 ignored; source rules: folder counts only. GUI step and machete last run on f1a8b655c. Not seen in the app.
+Save As (lead 22:58), tests: save_answers.rs what a read says about a name; closing/saving.rs taken name keeps the prompt, free name writes, a quit waits at a taken name and Escape cancels it. A file open in another tab with unsaved text is refused as before; one without is caught because it exists. Checks on this tip: fmt, clippy, 5261 tests passed, 0 failed, 102 ignored; source rules: folder counts only. GUI step 102 passed, 0 failed, and machete pass on this tip too. Not seen in the app.
