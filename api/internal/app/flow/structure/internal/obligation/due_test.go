@@ -308,6 +308,13 @@ func TestDueMoveDue(t *testing.T) {
 			wantPrepare: 1,
 		},
 		{
+			name:        "move to the space root applies",
+			state:       domainfolder.Ready(),
+			arrange:     func(r *dueRig) { r.moves.found.Target = "" },
+			wantApplied: []string{"t1@m1:" + dueNote},
+			wantPrepare: 1,
+		},
+		{
 			name:  "move whose target folder is gone fails",
 			state: domainfolder.Ready(),
 			arrange: func(r *dueRig) {

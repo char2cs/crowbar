@@ -6,7 +6,6 @@ import (
 
 func Check(r row.Row) error {
 	return row.CheckNamed(r, func(b Move) bool {
-		targeted := !b.Open() || b.To != ""
-		return b.RequestID != "" && knownPhase(b.Phase) && targeted
+		return b.RequestID != "" && knownPhase(b.Phase)
 	})
 }

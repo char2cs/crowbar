@@ -39,7 +39,7 @@ impl Document {
         (disk, since): (&str, SaveMark),
         cx: &mut Context<'_, Self>,
     ) -> DiskTake {
-        if since != self.save_mark {
+        if !since.same_save(self.save_mark) {
             return DiskTake::Kept;
         }
         if !self.is_dirty(cx) {
@@ -58,7 +58,7 @@ impl Document {
         (disk, since): (&str, SaveMark),
         cx: &mut Context<'_, Self>,
     ) -> DiskTake {
-        if since != self.save_mark {
+        if !since.same_save(self.save_mark) {
             return DiskTake::Kept;
         }
         self.adopt(disk, cx)
@@ -69,6 +69,9 @@ impl Document {
         text: &str,
         cx: &mut Context<'_, Self>,
     ) {
+        if self.notice().is_some() {
+            return;
+        }
         let text = Rope::from(self.format.hold(text));
         self.text.update(cx, |shared, cx| shared.set(text, cx));
     }
@@ -101,7 +104,10 @@ impl Document {
 }
 
 pub(crate) const fn next_mark(mark: SaveMark) -> SaveMark {
-    SaveMark(mark.0.wrapping_add(1))
+    SaveMark {
+        saves: mark.saves.wrapping_add(1),
+        autosave: false,
+    }
 }
 
 #[cfg(test)]
@@ -200,7 +206,7 @@ mod tests {
         let document = document_of(&view, window);
         window.simulate_input("x");
         let since = mark(&document, window);
-        let stale = SaveMark(since.0.wrapping_add(1));
+        let stale = next_mark(since);
         assert_eq!(reload(&document, stale, window), DiskTake::Kept, "stale");
         assert_eq!(reload(&document, since, window), DiskTake::Taken, "taken");
         assert_eq!(view.read_with(window, EditorView::text), "a");

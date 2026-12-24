@@ -110,7 +110,7 @@ func TestLinkOnTheRefactoredEngineSubscribesToNothing(t *testing.T) {
 
 func TestLinkOnAUnixSocketNeverPairs(t *testing.T) {
 	rig := liverig.NewLiveRig(t)
-	socket := filepath.Join(t.TempDir(), "engine.sock")
+	socket := filepath.Join(testkit.ShortDir(t), "engine.sock")
 	var listenConfig net.ListenConfig
 	listener, err := listenConfig.Listen(t.Context(), "unix", socket)
 	require.NoError(t, err)

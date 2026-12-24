@@ -90,6 +90,18 @@ describe('promoteDraftThread', () => {
     expect(finish.mock.calls[0]?.[2].text).toBe(carried ? '' : handed)
   })
 
+  it('hands the chosen model, effort and level to the create', async () => {
+    const start = vi.spyOn(starts, 'startDraftThread').mockResolvedValue()
+
+    await promote({ ...prompt, model: 'opus', effort: 'high', permissionLevel: 'guarded' })
+
+    expect(start.mock.calls[0]?.[0].choice).toEqual({
+      model: 'opus',
+      effort: 'high',
+      permissionLevel: 'guarded',
+    })
+  })
+
   it('hands the placement of the prompt to the create', async () => {
     const start = vi.spyOn(starts, 'startDraftThread').mockResolvedValue()
 

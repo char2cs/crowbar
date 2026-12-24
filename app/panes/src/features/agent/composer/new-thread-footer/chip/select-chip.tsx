@@ -73,14 +73,14 @@ function failedWith(set: (loaded: Loaded) => void) {
 }
 
 function useChoices({ source, extensionId, target }: SelectChipProps) {
-  const [loaded, setLoaded] = useState<Loaded>(source.kind === 'fixed' ? source.value : LOADING)
+  const [fetched, setFetched] = useState<Loaded>(LOADING)
   const refresh = () => {
     if (source.kind !== 'fromAction') return
-    setLoaded(LOADING)
+    setFetched(LOADING)
     const asked = loadChoices({ extensionId, action: source.value, ...target })
-    asked.then(setLoaded, failedWith(setLoaded))
+    asked.then(setFetched, failedWith(setFetched))
   }
-  return { loaded, refresh }
+  return { loaded: source.kind === 'fixed' ? source.value : fetched, refresh }
 }
 
 function Notice({ children }: { children: string }) {

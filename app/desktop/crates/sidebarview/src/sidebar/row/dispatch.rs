@@ -4,12 +4,25 @@ mod refusal;
 
 use gpui::TaskExt as _;
 use gpui::{Context, Window};
-use sidebar::{Command, Deadline, FileDialog, FileProperties, Intent, ProjectId, Row, RowId};
+use sidebar::{
+    Command, Deadline, FileDialog, FileProperties, Intent, ProjectId, ProjectTree, Row, RowId,
+    RowKind,
+};
 use ui::ToastLifetime;
 
 use crate::sidebar::Sidebar;
 use crate::sidebar::row::RowAction;
 use crate::sidebar::row::dispatch::refusal::refusal_toast;
+
+fn taken_with(
+    tree: &ProjectTree,
+    row: &Row,
+) -> Vec<RowId> {
+    if row.kind == RowKind::Folder {
+        return vec![row.id.clone()];
+    }
+    tree.subtree(&row.id)
+}
 
 impl Sidebar {
     pub(crate) fn act(
@@ -142,7 +155,7 @@ impl Sidebar {
         let Some((tree, row)) = self.listed_row_anywhere(id) else {
             return;
         };
-        let held = tree.subtree(id);
+        let held = taken_with(&tree, &row);
         self.tree.request_removal(&row, self.clock.now());
         self.ask_confirmation(window, cx);
         self.schedule_removals(cx);
@@ -211,8 +224,16 @@ mod tests {
     }
 
     #[gpui::test]
-    fn holding_a_row_names_it_and_every_row_beneath_it(cx: &mut TestAppContext) {
-        let (_, sidebar, cx) = open(cx, DemoShell::rich());
+    fn holding_a_row_names_the_rows_that_go_with_it(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        recorder.fill(
+            "website",
+            vec![
+                Row::new("lead", RowKind::Chat, 0, "Lead"),
+                Row::new("sub", RowKind::Chat, 1, "Sub"),
+            ],
+        );
+        sidebar.update(cx, Sidebar::data_changed);
         let held = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
         let seen = std::rc::Rc::clone(&held);
         let record =
@@ -220,11 +241,12 @@ mod tests {
         let _subscription = cx.update(|_, cx| cx.subscribe(&sidebar, record));
         sidebar.update_in(cx, |this, window, cx| {
             this.apply(Intent::RequestRemoval(RowId::from("folder")), window, cx);
+            this.apply(Intent::RequestRemoval(RowId::from("lead")), window, cx);
         });
-        let expected = vec![crate::Event::Held(vec![
-            RowId::from("folder"),
-            RowId::from("child"),
-        ])];
+        let expected = vec![
+            crate::Event::Held(vec![RowId::from("folder")]),
+            crate::Event::Held(vec![RowId::from("lead"), RowId::from("sub")]),
+        ];
         assert_eq!(*held.borrow(), expected);
     }
 

@@ -106,6 +106,7 @@ func New(
 		AwaitDormant:     deps.Settling.AwaitDormant,
 		ByThread:         deps.Runners.ByThread,
 		Target:           deps.Agents.Resolve,
+		RequireFolder:    deps.RequireFolder,
 		Replay:           pending.Replay,
 		RequireIdle:      pending.RequireIdle,
 		RequireNoPending: pending.RequireNoPending,

@@ -70,6 +70,27 @@ describe('SelectChip', () => {
     expect(screen.getByRole('button', { name: 'Branch' }).textContent).toBe('Pick a branch')
   })
 
+  it('shows the new labels when the footer updates its fixed choices', async () => {
+    const chip = (value: SlotChoice[]) => (
+      <SelectChip
+        extensionId="git"
+        field={field}
+        source={{ kind: 'fixed', value }}
+        selection="single"
+        value="a"
+        target={target}
+        onChange={() => {}}
+        onDone={() => {}}
+      />
+    )
+    const { rerender } = render(chip(choices))
+    rerender(chip([{ value: 'a', label: 'Renamed', enabled: true }]))
+
+    expect(trigger().textContent).toBe('Renamed')
+    await open()
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Renamed'])
+  })
+
   it('shows the label of the chosen option', () => {
     draw({ value: 'b' })
     expect(screen.getByRole('button', { name: 'Branch' }).textContent).toBe('Beta')

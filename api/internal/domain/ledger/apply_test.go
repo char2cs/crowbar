@@ -449,7 +449,7 @@ func TestCheck_RoutesEveryKindToItsOwnRules(t *testing.T) {
 		{
 			"move",
 			checkRow(t, ledgerrow.KindMove, "", "", move.Move{Phase: move.Done, RequestID: "r1"}),
-			checkRow(t, ledgerrow.KindMove, "", "", move.Move{Phase: move.Requested, RequestID: "r1"}),
+			checkRow(t, ledgerrow.KindMove, "", "", move.Move{Phase: move.Requested}),
 		},
 		{
 			"shell",

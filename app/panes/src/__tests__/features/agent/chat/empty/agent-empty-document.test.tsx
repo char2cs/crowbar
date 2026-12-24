@@ -1,6 +1,9 @@
 import { createElement, createRef, useRef, type ComponentProps } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
+import { formatChord } from '@/features/keymaps/lib/chord'
 import { AgentEmptyDocument } from '@/features/agent/chat/empty/agent-empty-document'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 
@@ -36,6 +39,13 @@ function draw(overrides: Overrides = {}) {
 }
 
 describe('AgentEmptyDocument handle', () => {
+  it('names the chord that sends, since Enter adds a line here', async () => {
+    render(<DocumentHost handle={createRef()} hasText />, { wrapper: TooltipProvider })
+    await userEvent.hover(screen.getByRole('button', { name: 'Send prompt' }))
+
+    expect(await screen.findByText(`Send — ${formatChord('mod+enter')}`)).toBeInTheDocument()
+  })
+
   it('reports the handle’s own on-screen rect', () => {
     const { ref, container } = draw()
 

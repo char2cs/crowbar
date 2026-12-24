@@ -15,6 +15,10 @@ function carriesText(prompt: DraftPrompt): boolean {
   return prompt.presentation !== 'terminal' && !prompt.files?.length
 }
 
+function agentChoice({ model, effort, permissionLevel }: DraftPrompt) {
+  return { model, effort, permissionLevel }
+}
+
 function startSending(draft: DraftSpec): void {
   useDraftSendingStore.setState({ [draft.draftId]: true })
 }
@@ -54,6 +58,7 @@ export async function promoteDraftThread(
   await startDraftThread({
     draft,
     ...draftLanding(prompt),
+    choice: agentChoice(prompt),
     prompt: carried ? prompt.text : '',
     sent: prompt.presentation === 'terminal' ? '' : prompt.text,
     placement: prompt.placement,

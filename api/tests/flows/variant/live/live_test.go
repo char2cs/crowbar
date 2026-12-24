@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/binding"
@@ -312,10 +314,7 @@ func appRig(
 ) {
 	t.Helper()
 	rig = liverig.NewLiveRig(t)
-	short, err := os.MkdirTemp("", "a")
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, os.RemoveAll(short)) })
-	rig.Scratch = short
+	rig.Scratch = testkit.ShortDir(t)
 	cfg = rig.Config()
 	require.NoError(t, os.WriteFile(cfg.Binary.Path, []byte(appPaths+liverig.CliScript[len("#!/bin/sh\n"):]), 0o700))
 	app = &fakeApp{daemon: rig.Serve(), seen: rig.Seen}

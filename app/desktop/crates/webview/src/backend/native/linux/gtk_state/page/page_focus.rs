@@ -64,6 +64,11 @@ fn show_focus(
     toplevel.emit_by_name::<bool>(signal, &[&event]);
 }
 
+pub(crate) fn holds_keys(live: &LiveView) -> bool {
+    let window = live.view.webview().window();
+    window.is_some_and(|window| window.events().contains(KEYS))
+}
+
 pub(crate) fn drag_window(live: &LiveView) {
     release_the_press_grab_so_the_window_manager_can_take_the_pointer();
     if let Err(error) = platform::move_with_pointer(live.parent.get()) {

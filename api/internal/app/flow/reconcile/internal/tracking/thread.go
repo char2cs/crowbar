@@ -6,6 +6,10 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -23,7 +27,79 @@ func (r *follower) settleDeletedThread(
 		r.cancelOperationsOf(ctx, fact.Target),
 		r.dropDecorations(ctx, fact.Space, threadKind, fact.Target),
 		r.liftPlacement(ctx, fact.Space, fact.Target),
+		r.retireCreate(ctx, fact.Target),
+		r.removeFailedFolders(ctx, fact.Space, thread.ID(fact.Target)),
 	)
+}
+
+func (r *follower) retireCreate(
+	ctx context.Context,
+	member string,
+) error {
+	op, err := r.deletion.Get(ctx, member)
+	if err != nil {
+		return fmt.Errorf("reconcile: member %s: read create: %w", member, err)
+	}
+	if op == nil || op.Kind != domainoperation.ThreadCreate {
+		return nil
+	}
+	if !op.State.Retryable() {
+		return nil
+	}
+	if _, err := r.deletion.BeginAttempt(ctx, member); err != nil {
+		return fmt.Errorf("reconcile: member %s: reopen create: %w", member, err)
+	}
+	return r.cancelOperation(ctx, member)
+}
+
+func (r *follower) removeFailedFolders(
+	ctx context.Context,
+	spaceID string,
+	member thread.ID,
+) error {
+	snapshot, err := r.deletion.Tree(ctx, spaceID)
+	if err != nil {
+		return fmt.Errorf("reconcile: member %s: read tree: %w", member, err)
+	}
+	var failures []error
+	for _, held := range snapshot.Tree.Folders() {
+		if !leftBehind(snapshot.Tree, held, member) {
+			continue
+		}
+		failures = append(failures, r.removeEmpty(ctx, held))
+	}
+	return errors.Join(failures...)
+}
+
+func leftBehind(
+	layout tree.Tree,
+	held domainfolder.Folder,
+	member thread.ID,
+) bool {
+	if held.Owner().IsUser() || held.ForThread() != member {
+		return false
+	}
+	if held.State.Kind != domainfolder.StateFailed {
+		return false
+	}
+	return !layout.HoldsThreads(held.ID) && len(layout.Children(held.ID)) == 0
+}
+
+func (r *follower) removeEmpty(
+	ctx context.Context,
+	held domainfolder.Folder,
+) error {
+	if held.Path != "" {
+		present, err := r.deletion.Exists(held.Path)
+		if err != nil || present {
+			return err
+		}
+	}
+	owner := extension.ID(held.Owner().String())
+	if err := r.deletion.Remove(ctx, owner, held.Space, domainfolder.Key(held.OwnerKey)); err != nil {
+		return fmt.Errorf("reconcile: remove failed folder %s: %w", held.ID, err)
+	}
+	return nil
 }
 
 func (r *follower) liftPlacement(

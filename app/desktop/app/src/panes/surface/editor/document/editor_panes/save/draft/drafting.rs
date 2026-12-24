@@ -27,6 +27,16 @@ impl EditorPanes {
         }
     }
 
+    pub(crate) fn keep_drafts(
+        &self,
+        panes: &[PaneId],
+        cx: &App,
+    ) {
+        for pane in panes {
+            self.keep_draft(pane, cx);
+        }
+    }
+
     pub(crate) fn write_draft(
         &self,
         draft: Draft,
@@ -78,14 +88,36 @@ impl EditorPanes {
         target: &EditorTarget,
         read: Result<String, editor::OpenFailure>,
     ) -> Result<Landed, editor::OpenFailure> {
+        let shown = read.as_ref().err().and_then(|f| f.read_only_text());
+        if let Some(shown) = shown {
+            return Ok(self.landed_unwritable(target, shown));
+        }
         let draft = self.draft_over(target, read.as_deref().ok());
         match (read, draft) {
             (Ok(disk), draft) => Ok(Landed {
                 disk: Some(disk),
                 draft,
+                sealed: false,
             }),
             (Err(failure), None) => Err(failure),
-            (Err(_), draft) => Ok(Landed { disk: None, draft }),
+            (Err(_), draft) => Ok(Landed {
+                disk: None,
+                draft,
+                sealed: false,
+            }),
+        }
+    }
+
+    fn landed_unwritable(
+        &self,
+        target: &EditorTarget,
+        shown: &str,
+    ) -> Landed {
+        let draft = self.draft_over(target, Some(shown));
+        Landed {
+            disk: Some(shown.to_owned()),
+            sealed: draft.is_none(),
+            draft,
         }
     }
 

@@ -74,7 +74,7 @@ func run(
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("failed to start: %w", err)
+		return explain(fmt.Errorf("failed to start: %w", err))
 	}
 	teardown := container.Close
 	defer teardown()

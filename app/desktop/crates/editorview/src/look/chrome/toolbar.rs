@@ -10,6 +10,8 @@ use ui::{
 
 use crate::look::chrome::caret::Caret;
 
+use crate::document::Document;
+
 const SEPARATOR: char = '/';
 const PATH: &str = "breadcrumb-path";
 const FILE: &str = "breadcrumb-file";
@@ -36,13 +38,16 @@ const DIVIDER_ALPHA: f32 = 0.7;
 pub(crate) struct Toolbar {
     path: String,
     language: editor::Language,
+    notice: Option<&'static str>,
 }
 
 impl Toolbar {
-    pub(crate) fn of(path: &str) -> Self {
+    pub(crate) fn of(document: &Document) -> Self {
+        let path = document.path();
         Self {
             path: path.to_owned(),
             language: editor::Language::of_path(path),
+            notice: document.notice(),
         }
     }
 
@@ -143,6 +148,7 @@ impl Toolbar {
                     .child(icon)
                     .children(drawn),
             )
+            .children(self.notice.map(|notice| chip(notice.to_owned(), palette)))
             .into_any_element()
     }
 }

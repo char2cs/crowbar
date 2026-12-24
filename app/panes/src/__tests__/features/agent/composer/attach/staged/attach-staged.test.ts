@@ -17,15 +17,19 @@ const item = (patch: Partial<Staged>): Staged => ({
 
 describe('rowNote', () => {
   it.each<[string, Partial<Staged>, string]>([
-    ['a finished file', {}, '2 KB · Uploaded'],
-    ['a tiny file', { bytes: 10 }, '1 KB · Uploaded'],
-    ['a megabyte file', { bytes: 3 * 1024 * 1024 }, '3 MB · Uploaded'],
-    ['a fractional megabyte file', { bytes: 1.5 * 1024 * 1024 }, '1.5 MB · Uploaded'],
+    ['a finished file', {}, '2.00 KB · Uploaded'],
+    ['a tiny file', { bytes: 10 }, '10 bytes · Uploaded'],
+    ['a megabyte file', { bytes: 3 * 1024 * 1024 }, '3.00 MB · Uploaded'],
+    ['a fractional megabyte file', { bytes: 1.5 * 1024 * 1024 }, '1.50 MB · Uploaded'],
     ['an unsized file', { bytes: null }, 'Uploaded'],
-    ['an upload without progress', { status: 'uploading' }, '2 KB · Uploading…'],
-    ['an upload with progress', { status: 'uploading', loaded: 1024 }, '1 KB of 2 KB · Uploading…'],
-    ['a failed file', { status: 'bad', problem: 'too large' }, '2 KB · too large'],
-    ['a failed file with no reason', { status: 'bad' }, '2 KB'],
+    ['an upload without progress', { status: 'uploading' }, '2.00 KB · Uploading…'],
+    [
+      'an upload with progress',
+      { status: 'uploading', loaded: 1024 },
+      '1.00 KB of 2.00 KB · Uploading…',
+    ],
+    ['a failed file', { status: 'bad', problem: 'too large' }, '2.00 KB · too large'],
+    ['a failed file with no reason', { status: 'bad' }, '2.00 KB'],
   ])('words %s', (_, patch, note) => {
     expect(rowNote(item(patch))).toBe(note)
   })
@@ -78,12 +82,19 @@ describe('attachSheetFiles', () => {
       {
         id: '1',
         name: 'a.png',
-        detail: '1 KB of 2 KB · Uploading…',
+        detail: '1.00 KB of 2.00 KB · Uploading…',
         status: 'uploading',
         percent: 50,
         canRetry: false,
       },
-      { id: '2', name: 'b.pdf', detail: '2 KB · x', status: 'bad', percent: null, canRetry: true },
+      {
+        id: '2',
+        name: 'b.pdf',
+        detail: '2.00 KB · x',
+        status: 'bad',
+        percent: null,
+        canRetry: true,
+      },
     ])
   })
 })

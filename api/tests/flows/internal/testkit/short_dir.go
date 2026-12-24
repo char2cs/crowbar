@@ -9,7 +9,7 @@ func ShortDir(
 	tb testing.TB,
 ) string {
 	tb.Helper()
-	dir, err := os.MkdirTemp("", "f")
+	dir, err := os.MkdirTemp("/tmp", "f")
 	if err != nil {
 		tb.Fatalf("short dir: %v", err)
 	}

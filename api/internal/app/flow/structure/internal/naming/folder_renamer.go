@@ -18,6 +18,7 @@ type folderRenamer struct {
 	extensions port.RenameExtensions
 	owners     rule.Owners
 	actions    port.RenameActions
+	spaces     port.RenameSpaces
 }
 
 func New(
@@ -25,8 +26,9 @@ func New(
 	extensions port.RenameExtensions,
 	owners rule.Owners,
 	actions port.RenameActions,
+	spaces port.RenameSpaces,
 ) Renamer {
-	return &folderRenamer{folders: folders, extensions: extensions, owners: owners, actions: actions}
+	return &folderRenamer{folders: folders, extensions: extensions, owners: owners, actions: actions, spaces: spaces}
 }
 
 func (r *folderRenamer) Rename(
@@ -79,7 +81,11 @@ func (r *folderRenamer) handOver(
 	if err != nil {
 		return fmt.Errorf("structure: rename folder %s: values: %w", stored.ID, err)
 	}
-	call := rule.FolderCall(ctx, space, stored)
+	held, err := r.spaces.Get(ctx, space)
+	if err != nil {
+		return fmt.Errorf("structure: rename folder %s: space %s: %w", stored.ID, space, err)
+	}
+	call := rule.FolderCall(ctx, held, stored)
 	if _, err = r.actions.Action(ctx, owner, action, event.UserOrigin(), call, string(values)); err != nil {
 		return fmt.Errorf("structure: rename folder %s: %s %s: %w", stored.ID, owner, action, err)
 	}

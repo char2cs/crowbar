@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 type resumer struct {
@@ -23,6 +24,7 @@ type resumer struct {
 	attempts   port.RetryAttempts
 	settler    port.RetrySettler
 	runner     port.RetryRunner
+	threads    port.RetryThreads
 
 	mu sync.Mutex
 }
@@ -33,6 +35,7 @@ func New(
 	attempts port.RetryAttempts,
 	settler port.RetrySettler,
 	runner port.RetryRunner,
+	threads port.RetryThreads,
 ) Retry {
 	return &resumer{
 		folders:    folders,
@@ -40,6 +43,7 @@ func New(
 		attempts:   attempts,
 		settler:    settler,
 		runner:     runner,
+		threads:    threads,
 	}
 }
 
@@ -58,6 +62,9 @@ func (r *resumer) Run(
 	if err != nil {
 		return fmt.Errorf("reconcile: retry %s: list operations: %w", id, err)
 	}
+	if own, waiting := waitingThread(operations, held); waiting {
+		return r.retryThread(ctx, held, own)
+	}
 	last, err := latestAttempt(operations, held)
 	if err != nil {
 		return fmt.Errorf("reconcile: retry %s: %w", id, err)
@@ -66,6 +73,34 @@ func (r *resumer) Run(
 		return r.runner.Run(ctx, owned.Task{Folder: held, Origin: event.UserOrigin()})
 	}
 	return r.attempt(ctx, held, *last)
+}
+
+func (r *resumer) retryThread(
+	ctx context.Context,
+	held domainfolder.Folder,
+	id domainthread.ID,
+) error {
+	if err := r.threads.Retry(ctx, id); err != nil {
+		return fmt.Errorf("reconcile: retry %s: thread %s: %w", held.ID, id, err)
+	}
+	return nil
+}
+
+func waitingThread(
+	operations []domainoperation.Operation,
+	held domainfolder.Folder,
+) (
+	id domainthread.ID,
+	waiting bool,
+) {
+	id = held.ForThread()
+	if id == "" {
+		return "", false
+	}
+	waiting = slices.ContainsFunc(operations, func(op domainoperation.Operation) bool {
+		return op.Thread == id && holdsThread(op)
+	})
+	return id, waiting
 }
 
 func (r *resumer) failed(
@@ -121,9 +156,6 @@ func latestAttempt(
 	own := slices.DeleteFunc(slices.Clone(operations), func(op domainoperation.Operation) bool {
 		return !names(op, held)
 	})
-	if slices.ContainsFunc(own, holdsThread) {
-		return nil, ErrRetryThread
-	}
 	own = slices.DeleteFunc(own, func(op domainoperation.Operation) bool {
 		return op.Kind == domainoperation.ThreadCreate
 	})

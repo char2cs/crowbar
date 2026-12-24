@@ -16,8 +16,7 @@ Display|Highlight Occurrences|Highlight visible matches for the word under the c
 Tabs|Max Open Tabs|Maximum number of tabs before oldest closes|tabs, limit, maximum, open\n\
 Code Formatting|Format on Save|Format with the language server when saving (manual saves only)|format, save, automatic, formatting, lsp\n\
 Code Formatting|Inline Blame|Show who last changed the cursor's line, and when|blame, git, author, annotate\n\
-IntelliSense|Auto Completion|Show completion suggestions while typing|autocomplete, completion, intellisense, suggestions\n\
-IntelliSense|Parameter Hints|Show function parameter hints|parameter, hints, intellisense, function";
+IntelliSense|Auto Completion|Show completion suggestions while typing|autocomplete, completion, intellisense, suggestions";
 
 pub(super) const FILES: &str = "\
 Display|Indent Size|Pixels per nesting level in the file tree|indent, indentation, nesting, depth, tree, file explorer, spacing\n\

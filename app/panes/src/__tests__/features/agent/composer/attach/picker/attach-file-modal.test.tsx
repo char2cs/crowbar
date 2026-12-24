@@ -127,7 +127,7 @@ describe('AttachFileModal', () => {
 
     const bar = await screen.findByRole('progressbar', { name: 'Uploading big.png' })
     await waitFor(() => expect(bar).toHaveAttribute('aria-valuenow', '25'))
-    expect(screen.getByText('512 KB of 2 MB · Uploading…')).toBeInTheDocument()
+    expect(screen.getByText('512.0 KB of 2.00 MB · Uploading…')).toBeInTheDocument()
   })
 
   it('advances the bar with each acknowledged chunk until the file is uploaded', async () => {
@@ -144,8 +144,8 @@ describe('AttachFileModal', () => {
     expect(bar).not.toHaveAttribute('aria-valuenow')
 
     for (const [loaded, percent, note] of [
-      [1024 * 1024, '25', '1 MB of 4 MB · Uploading…'],
-      [3 * 1024 * 1024, '75', '3 MB of 4 MB · Uploading…'],
+      [1024 * 1024, '25', '1.00 MB of 4.00 MB · Uploading…'],
+      [3 * 1024 * 1024, '75', '3.00 MB of 4.00 MB · Uploading…'],
     ] as const) {
       act(() => report?.(loaded, total))
       await waitFor(() => expect(bar).toHaveAttribute('aria-valuenow', percent))
@@ -156,7 +156,7 @@ describe('AttachFileModal', () => {
       finish?.({ ref: 'r', filename: 'big.bin', size: total, contentType: 't' })
     })
     expect(screen.queryByRole('progressbar')).toBeNull()
-    expect(screen.getByText('4 MB · Uploaded')).toBeInTheDocument()
+    expect(screen.getByText('4.00 MB · Uploaded')).toBeInTheDocument()
   })
 
   it('offers Retry on a failed upload and sends it again under the same upload id', async () => {
@@ -207,7 +207,7 @@ describe('AttachFileModal', () => {
     browse(big)
 
     expect(screen.getByText('cart-recording.mov')).toBeInTheDocument()
-    expect(screen.getByText('64 MB · too large, the limit is 25 MB')).toBeInTheDocument()
+    expect(screen.getByText('64.0 MB · too large, the limit is 25 MB')).toBeInTheDocument()
     expect(uploadChatAttachment).not.toHaveBeenCalled()
     expect(attachButton()).toBeDisabled()
   })

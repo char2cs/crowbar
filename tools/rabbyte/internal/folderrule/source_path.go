@@ -20,20 +20,20 @@ func relativeTo(
 }
 
 func isCountedTest(path string) bool {
-	return isSource(path) && isTest(path) && !isVendored(path)
+	return isSource(path) && isTest(path) && !isExternal(path)
 }
 
 func IsSource(path string) bool {
-	return isSource(path) && !isTest(path) && !isVendored(path)
+	return isSource(path) && !isTest(path) && !isExternal(path)
 }
 
 func isSource(path string) bool {
 	return slices.Contains(sourceSuffixes(), filepath.Ext(path))
 }
 
-func isVendored(path string) bool {
-	return slices.ContainsFunc(treerule.Vendored(), func(vendored string) bool {
-		return strings.Contains("/"+path, "/"+vendored+"/")
+func isExternal(path string) bool {
+	return slices.ContainsFunc(treerule.External(), func(tree string) bool {
+		return strings.Contains("/"+path, "/"+tree+"/")
 	})
 }
 

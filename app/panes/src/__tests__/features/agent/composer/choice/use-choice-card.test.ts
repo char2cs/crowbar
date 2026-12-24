@@ -70,6 +70,7 @@ function pageKey(key: string) {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   vi.mocked(answerChoice).mockReset()
   vi.mocked(answerChoice).mockResolvedValue(undefined)
 })
@@ -323,5 +324,46 @@ describe('useChoiceCard forms', () => {
         content: { name: 'Ada' },
       }),
     )
+  })
+})
+
+describe('a half-given answer', () => {
+  const question = asked(COLOURS)
+
+  it('is still there when the card comes back', () => {
+    const first = mount(question)
+    press(first, '2')
+    first.unmount()
+
+    expect(mount(question).result.current.picks).toEqual(['blue'])
+  })
+
+  it('keeps the typed form values and belongs to its own chat', () => {
+    const form: Partial<AgentChoice> = { kind: 'elicitation', options: [], schema: FORM }
+    const first = mount(form)
+    act(() => first.result.current.update({ values: { name: 'half' } }))
+    first.unmount()
+
+    expect(mount(form).result.current.values).toEqual({ name: 'half' })
+    expect(mount({ ...form, id: 'ch2' }).result.current.values).toEqual({ name: '' })
+  })
+
+  it('is dropped once it is sent', async () => {
+    const first = mount(question)
+    press(first, '2')
+    await act(() => first.result.current.send(['blue']))
+    first.unmount()
+
+    expect(mount(question).result.current.picks).toEqual([])
+  })
+
+  it('stays when sending fails', async () => {
+    vi.mocked(answerChoice).mockRejectedValue(new Error('down'))
+    const first = mount(question)
+    press(first, '2')
+    await act(() => first.result.current.send(['blue']))
+    first.unmount()
+
+    expect(mount(question).result.current.picks).toEqual(['blue'])
   })
 })

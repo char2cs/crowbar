@@ -17,6 +17,7 @@ const (
 	unpackedMultiple = 4
 	maxUnpackedBytes = unpackedMultiple * quota.MaxPackageBytes
 	reasonOverLimit  = "larger than %d bytes"
+	reasonNotZip     = "not a zip archive"
 	reasonUnsafeName = "unsafe file name"
 	reasonDuplicate  = "listed twice in the archive"
 	reasonNotRegular = "is not a regular file"
@@ -33,7 +34,7 @@ func Unzip(
 ) {
 	reader, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
 	if err != nil {
-		return nil, Reject(PackageKey, err.Error())
+		return nil, Reject(PackageKey, reasonNotZip)
 	}
 	archive = make(map[string][]byte, len(reader.File))
 	remaining := int64(maxUnpackedBytes)
@@ -59,7 +60,7 @@ func Listing(
 ) {
 	reader, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
 	if err != nil {
-		return nil, Reject(PackageKey, err.Error())
+		return nil, Reject(PackageKey, reasonNotZip)
 	}
 	members = make(map[string][]byte, len(reader.File))
 	for _, entry := range reader.File {

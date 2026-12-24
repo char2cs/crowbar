@@ -9,9 +9,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const slowRequest = 2 * time.Second
+const SlowRequest = 2 * time.Second
 
-func Logger() gin.HandlerFunc {
+func Logger(
+	heldOpen string,
+	slow time.Duration,
+) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if strings.HasSuffix(c.Request.URL.Path, "/ws") ||
 			strings.EqualFold(c.Request.Header.Get("Upgrade"), "websocket") {
@@ -38,7 +41,7 @@ func Logger() gin.HandlerFunc {
 		switch {
 		case status >= http.StatusInternalServerError:
 			slog.ErrorContext(ctx, "http: request failed", attrs...)
-		case took >= slowRequest:
+		case took >= slow && c.FullPath() != heldOpen:
 			slog.WarnContext(ctx, "http: slow request", attrs...)
 		default:
 			slog.DebugContext(ctx, "http: request", attrs...)

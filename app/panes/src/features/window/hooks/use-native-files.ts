@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useStore } from 'zustand'
 import { extensionStore } from '@/core/entities/extension/extension-store'
 import { fileMarks } from '@/features/window/lib/file-marks'
-import { useThreadBranch, useThreadPlace } from '@/features/window/lib/thread-branch'
+import { useThreadSubtitle, useThreadPlace } from '@/features/window/lib/thread-place'
 import { openDocument } from '@/features/editor/documents/open/open-document'
 import { workspaceRef } from '@/lib/api/document/documents'
 import { useFilteredFileTree } from '@/features/file-explorer/hooks/use-filtered-file-tree'
@@ -66,7 +66,7 @@ function withInlinedAvatar(model: FilesHeader, avatarUrl: string | undefined): F
 
 function useDrawerHeader(chatId: string): FilesHeader {
   const chat = useChatThreadHeaderModel(chatId)
-  const branch = useThreadBranch(chatId)
+  const branch = useThreadSubtitle(chatId)
   const model = useMemo(() => (branch ? { ...chat, branch } : chat), [chat, branch])
   const { lead } = model
   const url = lead ? projectIconUrl(lead.project) : undefined

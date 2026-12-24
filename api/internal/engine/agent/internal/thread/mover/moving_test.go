@@ -2,6 +2,7 @@ package mover_test
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"testing"
 
@@ -139,6 +140,7 @@ type placement struct {
 	paths  map[string]string
 	states map[string]folder.State
 	placed []placed
+	put    []placed
 }
 
 func (p *placement) Place(
@@ -151,6 +153,16 @@ func (p *placement) Place(
 	return nil
 }
 
+func (p *placement) Put(
+	_ context.Context,
+	space string,
+	id domainthread.ID,
+	at folder.Placement,
+) error {
+	p.put = append(p.put, placed{Space: space, Thread: id, Placement: at})
+	return nil
+}
+
 func (p *placement) Path(
 	_ context.Context,
 	folderID string,
@@ -158,6 +170,9 @@ func (p *placement) Path(
 	string,
 	error,
 ) {
+	if folderID == "" {
+		return "", errNoSuchFolder
+	}
 	return p.paths[folderID], nil
 }
 
@@ -168,6 +183,9 @@ func (p *placement) State(
 	folder.State,
 	error,
 ) {
+	if folderID == "" {
+		return folder.State{}, errNoSuchFolder
+	}
 	if state, ok := p.states[folderID]; ok {
 		return state, nil
 	}
@@ -180,6 +198,8 @@ type world struct {
 	placement *placement
 	moving    mover.Mover
 }
+
+var errNoSuchFolder = errors.New("no such folder")
 
 func newWorld(
 	state string,

@@ -49,14 +49,17 @@ func createInput(
 		footer = append(footer, newthread.CreateFooter(entry))
 	}
 	return newthread.CreateRequest{
-		ID:           req.ID,
-		Space:        req.Space,
-		Folder:       req.Folder,
-		ParentThread: req.ParentThread,
-		Prompt:       req.Prompt,
-		Provider:     req.Provider,
-		Surface:      req.Surface,
-		Footer:       footer,
+		ID:              req.ID,
+		Space:           req.Space,
+		Folder:          req.Folder,
+		ParentThread:    req.ParentThread,
+		Prompt:          req.Prompt,
+		Provider:        req.Provider,
+		Model:           req.Model,
+		Effort:          req.Effort,
+		PermissionLevel: req.PermissionLevel,
+		Surface:         req.Surface,
+		Footer:          footer,
 	}
 }
 

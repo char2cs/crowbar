@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClickEvent, Context, Hsla, InteractiveElement, IntoElement, ParentElement,
-    Pixels, StatefulInteractiveElement, Styled, Window, div, px,
+    Pixels, SharedString, StatefulInteractiveElement, Styled, Window, div, px,
 };
 use sidebar::{Expansion, FileKind, FolderPhase};
 use ui::stroke;
@@ -23,12 +23,21 @@ const ROOT_STRIP: f32 = 48.0;
 const NO_MATCH: &str = "No matching files";
 const STACK_RULE_ALPHA: f32 = 0.406;
 
-fn empty_message(phase: FolderPhase) -> &'static str {
+fn empty_message(
+    phase: FolderPhase,
+    root: Option<&str>,
+) -> SharedString {
     match phase {
-        FolderPhase::NoFolder => "No folder open",
-        FolderPhase::Loading => "Loading files…",
-        FolderPhase::Listed => "Folder is empty",
+        FolderPhase::NoFolder => "No folder open".into(),
+        FolderPhase::Loading => "Loading files…".into(),
+        FolderPhase::Listed => "Folder is empty".into(),
+        FolderPhase::Unreadable => unreadable(root),
     }
+}
+
+fn unreadable(root: Option<&str>) -> SharedString {
+    let folder = root.unwrap_or("this folder");
+    format!("Crowbar cannot read {folder}. It may have been moved or deleted.").into()
 }
 
 fn root_entry() -> FileTreeEntry {
@@ -50,12 +59,14 @@ impl Sidebar {
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
         let phase = self.data.folder_phase();
+        let root = self.data.workspace_root();
+        let said = empty_message(phase, root.as_deref());
         if phase == FolderPhase::NoFolder {
-            return panel_message(empty_message(phase), window, cx);
+            return panel_message(said, window, cx);
         }
         let list = self.file_list();
         if list.listed == 0 {
-            return panel_message(empty_message(phase), window, cx);
+            return panel_message(said, window, cx);
         }
         if list.rows.is_empty() {
             return self.panel_frame(panel_message(NO_MATCH, window, cx), cx);
@@ -376,11 +387,17 @@ mod tests {
             FolderPhase::NoFolder,
             FolderPhase::Loading,
             FolderPhase::Listed,
+            FolderPhase::Unreadable,
         ]
-        .map(super::empty_message);
+        .map(|phase| super::empty_message(phase, Some("/work/gone")));
         assert_eq!(
             said,
-            ["No folder open", "Loading files…", "Folder is empty"]
+            [
+                "No folder open",
+                "Loading files…",
+                "Folder is empty",
+                "Crowbar cannot read /work/gone. It may have been moved or deleted."
+            ]
         );
     }
 

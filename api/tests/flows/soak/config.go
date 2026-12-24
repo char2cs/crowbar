@@ -14,4 +14,5 @@ type Config struct {
 	Fixture  string
 	Script   string
 	Duration time.Duration
+	Pace     time.Duration
 }

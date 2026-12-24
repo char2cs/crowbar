@@ -14,6 +14,12 @@ type Placer interface {
 		thread thread.ID,
 		placement folder.Placement,
 	) error
+	Put(
+		ctx context.Context,
+		space string,
+		thread thread.ID,
+		placement folder.Placement,
+	) error
 	Path(
 		ctx context.Context,
 		folderID string,

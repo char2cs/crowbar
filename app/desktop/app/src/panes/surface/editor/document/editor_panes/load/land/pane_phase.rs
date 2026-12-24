@@ -51,6 +51,7 @@ mod tests {
             crate::panes::surface::editor::document::editor_panes::load::land::landed::Landed {
                 disk: None,
                 draft,
+                sealed: false,
             };
         PanePhase::Read(landed)
     }

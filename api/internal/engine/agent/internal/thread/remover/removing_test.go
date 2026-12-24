@@ -4,7 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/remover"
 
 	"github.com/stretchr/testify/assert"
@@ -68,7 +70,52 @@ func (s subtree) Subtree(
 	return []string{id}, nil
 }
 
+type dormancy struct {
+	records        *memory
+	forgottenFirst []int
+	err            error
+}
+
+func (d *dormancy) AwaitDormant(
+	context.Context,
+	string,
+) (
+	model.Runner,
+	bool,
+	error,
+) {
+	d.forgottenFirst = append(d.forgottenFirst, len(d.records.forgotten))
+	return model.Runner{}, false, d.err
+}
+
+type opening struct {
+	parks     exclusion.Parks
+	records   *memory
+	opened    chan int
+	inside    bool
+	stoppedBy *stopper
+}
+
+func (o *opening) Stop(
+	ctx context.Context,
+	id string,
+) error {
+	if !o.inside {
+		o.inside = true
+		started := make(chan struct{})
+		go func() {
+			close(started)
+			_, closePark := o.parks.Open(context.WithoutCancel(ctx), "root")
+			defer closePark()
+			o.opened <- len(o.records.forgotten)
+		}()
+		<-started
+	}
+	return o.stoppedBy.Stop(ctx, id)
+}
+
 type world struct {
+	dormancy *dormancy
 	records  *memory
 	running  running
 	stopper  *stopper
@@ -85,11 +132,14 @@ func newWorld(
 		w.records.rows[id] = true
 	}
 	w.stopper = &stopper{running: w.running, records: w.records}
+	w.dormancy = &dormancy{records: w.records}
 	w.removing = remover.New(
 		w.records,
 		w.running,
 		w.stopper,
 		subtree{"root": {"root", "child"}},
+		exclusion.NewParks(),
+		w.dormancy,
 	)
 	return w
 }
@@ -101,7 +151,7 @@ func TestRemoverDelete_RemovesTheThreadAndItsSubThreads(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"root", "child"}, ids)
-	assert.Equal(t, []string{"root", "child"}, w.records.forgotten)
+	assert.Equal(t, []string{"child", "root"}, w.records.forgotten)
 	assert.True(t, w.records.rows["other"])
 }
 
@@ -148,4 +198,35 @@ func TestRemoverDelete_ARepeatIsHarmless(t *testing.T) {
 	require.NoError(t, first)
 	require.NoError(t, again)
 	assert.Equal(t, []string{"t1"}, w.records.forgotten)
+}
+
+func TestRemoverDelete_ForgetsNothingUntilEveryAgentHasExited(t *testing.T) {
+	w := newWorld("root", "child")
+
+	_, err := w.removing.Delete(t.Context(), "root")
+
+	require.NoError(t, err)
+	assert.Equal(t, []int{0, 0}, w.dormancy.forgottenFirst)
+}
+
+func TestRemoverDelete_KeepsTheThreadsWhenAnExitCannotBeAwaited(t *testing.T) {
+	w := newWorld("root", "child")
+	w.dormancy.err = context.Canceled
+
+	_, err := w.removing.Delete(t.Context(), "root")
+
+	require.ErrorIs(t, err, context.Canceled)
+	assert.Empty(t, w.records.forgotten)
+}
+
+func TestRemoverDelete_HoldsBackNewWorkOnTheParentUntilItIsGone(t *testing.T) {
+	w := newWorld("root", "child")
+	parks := exclusion.NewParks()
+	stops := &opening{parks: parks, records: w.records, opened: make(chan int, 1), stoppedBy: w.stopper}
+	removing := remover.New(w.records, w.running, stops, subtree{"root": {"root", "child"}}, parks, w.dormancy)
+
+	_, err := removing.Delete(t.Context(), "root")
+
+	require.NoError(t, err)
+	assert.Equal(t, 2, <-stops.opened)
 }

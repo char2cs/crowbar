@@ -18,6 +18,7 @@ import (
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/trace"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
@@ -177,6 +178,20 @@ type renameRig struct {
 	extensions *extensionsFake
 }
 
+const spaceRoot = "/space"
+
+type spacesFake struct{}
+
+func (spacesFake) Get(
+	_ context.Context,
+	id string,
+) (
+	space.Space,
+	error,
+) {
+	return space.Space{ID: id, Root: spaceRoot}, nil
+}
+
 func renameWorld() *renameRig {
 	folders := []domainfolder.Folder{
 		user("plain", ""),
@@ -191,7 +206,7 @@ func renameWorld() *renameRig {
 func TestRename_UserFolderIsRenamedByCore(t *testing.T) {
 	w := renameWorld()
 
-	err := naming.New(w.repo, w.extensions, w.extensions, w.extensions).Rename(context.Background(), spaceID, "plain", "  Work ")
+	err := naming.New(w.repo, w.extensions, w.extensions, w.extensions, spacesFake{}).Rename(context.Background(), spaceID, "plain", "  Work ")
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"rename:plain"}, w.repo.trace)
@@ -219,7 +234,7 @@ func TestRename_Refusals(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := prepared(renameWorld(), tc.prepare)
 
-			err := naming.New(w.repo, w.extensions, w.extensions, w.extensions).Rename(context.Background(), spaceID, tc.id, tc.label)
+			err := naming.New(w.repo, w.extensions, w.extensions, w.extensions, spacesFake{}).Rename(context.Background(), spaceID, tc.id, tc.label)
 
 			require.Error(t, err)
 			assert.Equal(t, tc.wantCode, problem.CodeOf(err))
@@ -233,7 +248,7 @@ func TestRename_TreeErrorSurfaces(t *testing.T) {
 	w := renameWorld()
 	w.repo.err = errors.New("tree unavailable")
 
-	err := naming.New(w.repo, w.extensions, w.extensions, w.extensions).Rename(context.Background(), spaceID, "plain", "x")
+	err := naming.New(w.repo, w.extensions, w.extensions, w.extensions, spacesFake{}).Rename(context.Background(), spaceID, "plain", "x")
 
 	require.ErrorIs(t, err, w.repo.err)
 }
@@ -242,7 +257,7 @@ func TestRename_CarriesTheRequestTrace(t *testing.T) {
 	w := renameWorld()
 	ctx := trace.WithID(context.Background(), "trace-9")
 
-	err := naming.New(w.repo, w.extensions, w.extensions, w.extensions).Rename(ctx, spaceID, "repo", "crowbar")
+	err := naming.New(w.repo, w.extensions, w.extensions, w.extensions, spacesFake{}).Rename(ctx, spaceID, "repo", "crowbar")
 
 	require.NoError(t, err)
 	assert.Equal(t, trace.ID("trace-9"), w.extensions.calls[0].call.TraceID)
@@ -251,10 +266,11 @@ func TestRename_CarriesTheRequestTrace(t *testing.T) {
 func TestRename_OwnedFolderIsHandedToTheOwner(t *testing.T) {
 	w := renameWorld()
 
-	err := naming.New(w.repo, w.extensions, w.extensions, w.extensions).Rename(context.Background(), spaceID, "repo", "crowbar")
+	err := naming.New(w.repo, w.extensions, w.extensions, w.extensions, spacesFake{}).Rename(context.Background(), spaceID, "repo", "crowbar")
 
 	require.NoError(t, err)
 	require.Len(t, w.extensions.calls, 1)
+	assert.Equal(t, spaceRoot, w.extensions.calls[0].call.SpaceRoot)
 	call := w.extensions.calls[0]
 	assert.Equal(t, gitOwner, call.owner)
 	assert.Equal(t, renameAction, call.action)

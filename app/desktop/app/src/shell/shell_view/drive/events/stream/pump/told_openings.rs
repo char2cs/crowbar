@@ -12,14 +12,23 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         match told {
-            DataOutcome::OpenChat { chat, project } => self.following_focus(cx, |this, cx| {
-                this.open_chat(chat_params(&chat), Some(&project), cx);
-            }),
+            DataOutcome::OpenChat { chat, project } => self.open_made((chat, project), cx),
             DataOutcome::OpenDraft(draft) | DataOutcome::ComposeChat(draft) => {
                 self.following_focus(cx, |this, cx| this.open_new_thread(&draft, window, cx));
             },
             _ => {},
         }
+    }
+
+    fn open_made(
+        &mut self,
+        (chat, project): (String, String),
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.reveal_made(&chat, cx);
+        self.following_focus(cx, |this, cx| {
+            this.open_chat(chat_params(&chat), Some(&project), cx);
+        });
     }
 }
 

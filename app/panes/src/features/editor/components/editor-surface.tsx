@@ -4,6 +4,7 @@ import 'monaco-editor/min/vs/editor/editor.main.css'
 import './monaco-editor.css'
 
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
+import { useStore } from 'zustand'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useEditorStateStore } from '@/features/editor/stores/state-store'
 import { useZoomStore } from '@/features/window/stores/viewport/zoom-store'
@@ -95,6 +96,24 @@ function useSurfaceController(
   })
 }
 
+function useSurfaceSatellites({
+  paneId,
+  bufferId,
+  isActiveSurface,
+}: ActiveViewKeyInput & { bufferId: string }) {
+  const wsId = useStore(
+    windowPaneStore,
+    (s) => s.buffers.find((b) => b.id === bufferId)?.workspaceId,
+  )
+  const readOnly = useReadOnlyReason(wsId) !== null
+  usePaneEditorSatellites(paneId, {
+    registry: activeEditors,
+    isActiveSurface,
+    readOnly,
+    scrollable: true,
+  })
+}
+
 export function EditorSurface({
   paneId,
   bufferId,
@@ -107,13 +126,7 @@ export function EditorSurface({
   const containerRef = useRef<HTMLDivElement>(null)
   const zoomLevel = useZoomStore.use.editorZoomLevel()
   useSurfaceController(host, paneId, containerRef)
-  const readOnly = useReadOnlyReason() !== null
-  usePaneEditorSatellites(paneId, {
-    registry: activeEditors,
-    isActiveSurface,
-    readOnly,
-    scrollable: true,
-  })
+  useSurfaceSatellites({ paneId, bufferId, isActiveSurface })
   useActiveViewKey({ paneId, isActiveSurface })
   const openFind = useOpenFind(host, paneId)
   return (

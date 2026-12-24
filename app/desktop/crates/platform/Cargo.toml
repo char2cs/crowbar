@@ -1,4 +1,5 @@
 [package]
+autotests = false
 name = "platform"
 description = "Desktop services of the Crowbar shell: open a link in the system browser, reveal a path in the file manager, the rule that decides where a link may go, and every unsafe OS call."
 version.workspace = true

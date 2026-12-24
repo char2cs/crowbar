@@ -16,13 +16,15 @@ const editor: EditorContent = {
   workspaceId: 'w1',
 }
 
+const REASON = 'Read-only: this branch is locked'
+
 describe('TabTooltipContent', () => {
   it.each([
-    ['the path of an editor tab', editor, false, '/p/bar.ts', true],
-    ['the lock note on a read-only tab', editor, true, 'Read-only: this branch is locked', true],
-    ['no lock note on a writable tab', editor, false, 'Read-only: this branch is locked', false],
-  ])('shows %s', (_name, buffer, readOnly, text, shown) => {
-    render(<TabTooltipContent buffer={buffer} displayName="bar.ts" readOnly={readOnly} />)
+    ['the path of an editor tab', editor, null, '/p/bar.ts', true],
+    ['the lock reason on a read-only tab', editor, REASON, REASON, true],
+    ['no lock reason on a writable tab', editor, null, REASON, false],
+  ])('shows %s', (_name, buffer, reason, text, shown) => {
+    render(<TabTooltipContent buffer={buffer} displayName="bar.ts" readOnlyReason={reason} />)
     expect(screen.getByText('bar.ts')).toBeInTheDocument()
     expect(screen.queryByText(text) !== null).toBe(shown)
   })

@@ -42,18 +42,22 @@ pub(crate) fn projects_among(
     state: &State,
     leading: usize,
     named: &[ProjectId],
-) -> Vec<Project> {
+) -> (Vec<Project>, usize) {
     let Some(slot) = shown(state) else {
-        return Vec::new();
+        return (Vec::new(), 0);
     };
     let store = state.intents.view(slot);
-    let listed = sorted_projects(&store).into_iter().enumerate();
-    listed
+    let sorted = sorted_projects(&store);
+    let total = sorted.len();
+    let read = sorted
+        .into_iter()
+        .enumerate()
         .filter(|(at, record)| {
             *at < leading || named.iter().any(|id| id.as_str() == record.id.as_str())
         })
         .map(|(_, record)| project_of(state, slot, record))
-        .collect()
+        .collect();
+    (read, total)
 }
 
 pub(crate) fn projects_on(
@@ -87,7 +91,10 @@ mod tests {
         assert_eq!(host_of_slot(&state.hosts[0]).kind, HostKind::Local);
         assert_eq!(projects_on(&state, "local"), listed);
         assert_eq!(projects_on(&state, "ghost").len(), 0);
-        assert_eq!(projects_among(&state, 0, &[ProjectId::from("p")]), listed);
-        assert_eq!(projects_among(&state, 0, &[]).len(), 0);
+        assert_eq!(
+            projects_among(&state, 0, &[ProjectId::from("p")]),
+            (listed, 1)
+        );
+        assert_eq!(projects_among(&state, 0, &[]).0.len(), 0);
     }
 }

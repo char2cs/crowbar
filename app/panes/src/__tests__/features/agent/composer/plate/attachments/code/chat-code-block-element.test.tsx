@@ -1,7 +1,7 @@
+import { ComposedMarkdown } from '@/__tests__/__fixtures__/plate/composed-markdown'
 import type { ReactNode } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 
 function renderWithDnd(ui: ReactNode) {
@@ -16,16 +16,16 @@ describe('ChatCodeBlockElement', () => {
     { name: 'a drag handle', button: /reorder this attachment/i },
     { name: 'a delete button', button: /remove this attachment/i },
   ])('renders $name for a text-attachment pill and none for a plain code block', ({ button }) => {
-    const { unmount } = renderWithDnd(<MarkdownMessage>{PASTED_TEXT}</MarkdownMessage>)
+    const { unmount } = renderWithDnd(<ComposedMarkdown>{PASTED_TEXT}</ComposedMarkdown>)
     expect(screen.getByRole('button', { name: button })).toBeInTheDocument()
     unmount()
 
-    renderWithDnd(<MarkdownMessage>{GO_BLOCK}</MarkdownMessage>)
+    renderWithDnd(<ComposedMarkdown>{GO_BLOCK}</ComposedMarkdown>)
     expect(screen.queryByRole('button', { name: button })).toBeNull()
   })
 
   it('removes the attachment when its delete button is clicked', async () => {
-    renderWithDnd(<MarkdownMessage>{PASTED_TEXT}</MarkdownMessage>)
+    renderWithDnd(<ComposedMarkdown>{PASTED_TEXT}</ComposedMarkdown>)
 
     fireEvent.click(screen.getByRole('button', { name: /remove this attachment/i }))
 
@@ -33,7 +33,7 @@ describe('ChatCodeBlockElement', () => {
   })
 
   it('wraps the drag handle in its own non-editable island, not just relying on an ancestor', () => {
-    renderWithDnd(<MarkdownMessage>{PASTED_TEXT}</MarkdownMessage>)
+    renderWithDnd(<ComposedMarkdown>{PASTED_TEXT}</ComposedMarkdown>)
     const handle = screen.getByRole('button', { name: /reorder this attachment/i })
     const island = handle.closest('[contenteditable="false"]')
     expect(island).not.toBeNull()

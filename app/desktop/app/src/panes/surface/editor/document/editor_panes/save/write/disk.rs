@@ -5,6 +5,8 @@ use protocol::{DocumentPath, PaneId};
 use crate::panes::surface::editor::document::document_source::disk_into;
 use crate::panes::surface::editor::document::editor_panes::load::follow::followed::Followed;
 use crate::panes::surface::editor::document::editor_panes::{EditorPanes, EditorTarget, PanePhase};
+use crate::shell::inbox::request::shell_request::ShellRequest;
+use crate::shell::inbox::signal::request_queue::send;
 
 impl EditorPanes {
     pub(crate) fn disk_changed(
@@ -29,25 +31,39 @@ impl EditorPanes {
         for read in reads {
             self.read_again(read);
         }
-        if path.is_none() {
-            self.retry_unavailable(thread);
-        }
+        self.retry_unavailable((thread, path));
     }
 
     fn retry_unavailable(
         &self,
-        thread: &str,
+        (thread, path): (&str, Option<&str>),
     ) {
         let failed: Vec<(PaneId, EditorTarget)> = self
             .panes
             .borrow()
             .iter()
             .filter(|(_, followed)| matches!(followed.phase, PanePhase::Unavailable(_)))
-            .filter(|(_, followed)| Self::touches(followed, (thread, None)))
+            .filter(|(_, followed)| Self::touches(followed, (thread, path)))
             .map(|(pane, followed)| (pane.clone(), followed.target.clone()))
             .collect();
         for (pane, target) in failed {
             self.start_read(&pane, &target);
+        }
+    }
+
+    pub(super) fn read_before_writing(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) {
+        let read = self.panes.borrow().get(pane).and_then(|followed| {
+            let file = followed.target.file.clone()?;
+            let since = followed.document(cx)?.read(cx).save_mark();
+            let chat = followed.target.chat.clone();
+            Some((pane.clone(), chat, file, since.for_autosave()))
+        });
+        if let Some(read) = read {
+            self.read_again(read);
         }
     }
 
@@ -60,15 +76,33 @@ impl EditorPanes {
         let Some(followed) = panes.get_mut(pane) else {
             return false;
         };
-        let clean = followed.document(cx).is_some_and(|document| {
-            let document = document.read(cx);
-            document.save_mark() == since && !document.is_dirty(cx)
-        });
-        if !clean {
+        let Some(document) = followed.document(cx) else {
+            return false;
+        };
+        let document = document.read(cx);
+        if !document.save_mark().same_save(since) {
             return false;
         }
-        followed.phase = PanePhase::Unavailable(failure);
+        let dirty = document.is_dirty(cx);
+        if dirty {
+            self.say_not_autosaved(since);
+        }
+        if since.asks_autosave() {
+            return false;
+        }
+        if !dirty {
+            followed.phase = PanePhase::Unavailable(failure);
+        }
         true
+    }
+
+    fn say_not_autosaved(
+        &self,
+        since: SaveMark,
+    ) {
+        if since.asks_autosave() {
+            send(&self.requests, not_on_disk());
+        }
     }
 
     fn read_again(
@@ -78,6 +112,7 @@ impl EditorPanes {
         let done = disk_into(self.requests.clone(), pane.clone(), (file.clone(), since));
         if let Err(error) = self.documents.read(&chat, &file, done) {
             tracing::debug!(%error, %pane, "a changed file could not be read again");
+            self.say_not_autosaved(since);
         }
     }
 
@@ -90,7 +125,33 @@ impl EditorPanes {
             self.keep_for_draw(pane, read.0);
             return DiskTake::Kept;
         };
+        let (disk, since) = read;
+        if since.asks_autosave() && self.autosaved_over((pane, disk), since, cx) {
+            return DiskTake::Kept;
+        }
         document.update(cx, |document, cx| document.take_disk_text(read, cx))
+    }
+
+    fn autosaved_over(
+        &self,
+        (pane, disk): (&PaneId, &str),
+        since: SaveMark,
+        cx: &App,
+    ) -> bool {
+        let Some(document) = self.document_of(pane, cx) else {
+            return false;
+        };
+        let held = document.read(cx);
+        if !since.same_save(held.save_mark()) {
+            self.autosave(pane, cx);
+            return true;
+        }
+        let ours = held.saved_text() == disk || held.text(cx) == disk;
+        let untouched = ours || self.is_writing_text((pane, disk), cx);
+        if untouched && held.is_dirty(cx) {
+            self.write(pane, cx);
+        }
+        untouched
     }
 
     fn keep_for_draw(
@@ -121,9 +182,19 @@ impl EditorPanes {
         let Some(file) = &followed.target.file else {
             return false;
         };
-        let named = path.is_none_or(|path| file.as_str() == path);
+        let named = path.is_none_or(|path| {
+            let below = file.as_str().strip_prefix(path);
+            below.is_some_and(|below| below.is_empty() || below.starts_with('/'))
+        });
         named && !file.is_host() && followed.target.chat == thread
     }
+}
+
+fn not_on_disk() -> ShellRequest {
+    ShellRequest::Outcome(store::Outcome::Refused {
+        title: "File not saved".to_owned(),
+        reason: "The file on disk could not be read as text. Your changes are kept.".to_owned(),
+    })
 }
 
 #[cfg(test)]
@@ -226,6 +297,49 @@ mod tests {
     }
 
     #[gpui::test]
+    fn an_edited_file_gone_from_disk_says_so_and_is_not_saved_on_its_own(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let Opened {
+            panes,
+            heard,
+            window,
+            ..
+        } = opened(&documents, cx);
+        window.simulate_input("x");
+        window.run_until_parked();
+        while heard.try_recv().is_ok() {}
+        assert!(gone_and_heard(&documents, (&panes, &heard), window), "told");
+        let pane = PaneId::new(PANE).unwrap();
+        window.update(|_, cx| panes.autosave(&pane, cx));
+        assert_eq!(documents.writes(), [], "nothing recreates it unasked");
+        window.update(|window, cx| panes.save(&pane, window, cx));
+        assert_eq!(documents.writes().len(), 1, "an asked save does");
+    }
+
+    #[gpui::test]
+    fn a_folder_gone_from_disk_is_heard_by_the_files_open_under_it(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let (panes, heard) = panes_over(&documents);
+        panes.follow(&layout_with(json!({"path": PATH})), None);
+        landed(&panes, &heard);
+        documents.refusing(PATH, 404);
+        let folder = PATH.split('/').next().unwrap();
+        cx.update(|cx| panes.disk_changed(("c1", Some(folder)), cx));
+        assert!(matches!(
+            heard.try_recv(),
+            Ok(ShellRequest::Document(DocumentRequest::DiskMissing { .. }))
+        ));
+    }
+
+    #[gpui::test]
     fn a_clean_file_gone_from_disk_is_unavailable_until_a_sync_finds_it_again(
         cx: &mut TestAppContext
     ) {
@@ -274,5 +388,43 @@ mod tests {
         } = opened(&documents, cx);
         window.simulate_input("x");
         assert!(!gone_and_heard(&documents, (&panes, &heard), window));
+    }
+
+    #[gpui::test]
+    fn a_file_that_comes_back_reads_again_on_its_change(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        let (panes, heard) = panes_over(&documents);
+        panes.follow(&layout_with(json!({"path": PATH})), None);
+        landed(&panes, &heard);
+        documents.holding(PATH, TEXT);
+        cx.update(|cx| panes.disk_changed(("c1", Some(PATH)), cx));
+        assert_eq!(landed(&panes, &heard), Landing::Shown);
+    }
+
+    #[gpui::test]
+    fn a_draft_over_a_file_no_longer_utf_8_is_shown_and_kept(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let (panes, _heard) = panes_over(&documents);
+        let draft = editor::Draft {
+            uri: editor::workspace_uri("w1", PATH),
+            text: "typed".to_owned(),
+            saved_text: TEXT.to_owned(),
+            detached: false,
+        };
+        panes.write_draft(draft).unwrap();
+        panes.follow(&layout_with(json!({"path": PATH})), None);
+        let pane = PaneId::new(PANE).unwrap();
+        let unread = editor::OpenFailure::not_utf8(PATH, "caf");
+        panes.land(&pane, Err(unread));
+        let (view, window) = shown_in(&panes, cx);
+        let shown = view.read_with(window, editorview::EditorView::text);
+        assert_eq!(shown, "typed");
     }
 }

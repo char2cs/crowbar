@@ -97,7 +97,7 @@ describe('AttachFileModal with the native chrome', () => {
       () => new Promise((resolve) => (finish = resolve)),
     )
     drawNative()
-    browse(new File(['x'], 'a.png', { type: 'image/png' }))
+    browse(new File(['xy'], 'a.png', { type: 'image/png' }))
 
     const uploading = { name: 'a.png', status: 'uploading', percent: null, canRetry: false }
     await waitFor(() =>
@@ -110,7 +110,7 @@ describe('AttachFileModal with the native chrome', () => {
     await act(async () =>
       finish?.({ ...uploadedFile({ path: 'a.png' }), contentType: 'image/png' }),
     )
-    const done = { name: 'a.png', status: 'done', detail: '1 KB · Uploaded' }
+    const done = { name: 'a.png', status: 'done', detail: '2 bytes · Uploaded' }
     await waitFor(() =>
       expect(sent()).toMatchObject({
         files: [done],

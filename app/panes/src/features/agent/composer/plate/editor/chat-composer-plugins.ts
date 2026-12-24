@@ -6,7 +6,7 @@ import remarkGfm from 'remark-gfm'
 import { BasicNodesKit } from '@/components/editor/plugins/basic/basic-nodes-kit'
 import { CalloutKit } from '@/components/editor/plugins/callout-kit'
 import { IndentPlugin } from '@platejs/indent/react'
-import { ListKit } from '@/components/editor/plugins/basic/list-kit'
+import { ListKit, ListPluginStatic } from '@/components/editor/plugins/basic/list-kit'
 import { ParagraphPlugin } from 'platejs/react'
 import { ParagraphElement } from '@/components/ui/text-node/paragraph-element'
 import {
@@ -27,7 +27,7 @@ import { HtmlKit } from '@/features/editor/markdown/asset/html-node'
 import { MarkdownImageKit } from '@/features/editor/markdown/asset/markdown-image-node'
 import { calloutMarkdownRules } from '@/features/editor/markdown/rule/markdown-callout-rules'
 import { htmlMarkdownRules } from '@/features/editor/markdown/rule/markdown-html-rules'
-import { underlineMarkdownRules } from '@/features/editor/markdown/rule/markdown-underline-rules'
+import { markMarkdownRules } from '@/features/editor/markdown/rule/markdown-mark-rules'
 import { ChatFreshTextPlugin } from '@/features/agent/transcript/plate/chat-fresh-text-plugin'
 import { ChatMissingPathPlugin } from '@/features/agent/transcript/plate/message/chat-missing-path-plugin'
 import { TypographicLigaturePlugin } from '@/components/editor/plugins/basic/typographic-ligature-kit'
@@ -91,13 +91,14 @@ export const chatComposerPlugins = [
     options: {
       remarkPlugins: [remarkGfm],
       remarkStringifyOptions: { emphasis: '*', bullet: '-' },
-      rules: { ...calloutMarkdownRules, ...htmlMarkdownRules, ...underlineMarkdownRules },
+      rules: { ...calloutMarkdownRules, ...htmlMarkdownRules, ...markMarkdownRules },
     },
   }),
 ]
 
 const STATIC_NODE_OVERRIDES: Record<string, (typeof chatComposerPlugins)[number]> = {
   [LinkPlugin.key]: ChatLinkKitStatic[0],
+  [ListPluginStatic.key]: ListPluginStatic,
   [CalloutPlugin.key]: CalloutKitStatic[0],
   [CodeBlockPlugin.key]: ChatCodeBlockPluginStatic,
   [CodeSyntaxPlugin.key]: CodeSyntaxPlugin.withComponent(CodeSyntaxLeafStatic),

@@ -9,43 +9,38 @@ import type { PlateElementProps, RenderNodeWrapper } from 'platejs/react'
 
 import { TodoLi } from '@/components/ui/todo-li'
 import { TodoMarker } from '@/components/ui/todo-marker'
+import { TodoMarkerStatic } from '@/components/ui/todo-marker-static'
 
-const config: Record<
-  string,
-  {
-    Li: React.FC<PlateElementProps & { lineBreakBadge?: React.ReactNode }>
-    Marker: React.FC<PlateElementProps>
-  }
-> = {
-  todo: {
-    Li: TodoLi,
-    Marker: TodoMarker,
-  },
-}
+type Marker = React.FC<PlateElementProps>
+type ListProps = PlateElementProps & { lineBreakBadge?: React.ReactNode }
+type ListComponent = (props: ListProps) => React.ReactElement
 
-export const BlockList: RenderNodeWrapper = (props) => {
-  if (!props.element.listStyleType) return
-  if (!isOrderedList(props.element)) return
-
-  return (props) => <List {...props} />
-}
-
-function List(props: PlateElementProps & { lineBreakBadge?: React.ReactNode }) {
+function List({ todoMarker: Marker, ...props }: ListProps & { todoMarker: Marker }) {
   const { listStart, listStyleType } = props.element as TListElement
-  const { Li, Marker } = config[listStyleType] ?? {}
-  const List = isOrderedList(props.element) ? 'ol' : 'ul'
+  const todo = listStyleType === 'todo'
+  const Tag = isOrderedList(props.element) ? 'ol' : 'ul'
 
   return (
-    <List className="relative m-0 p-0" style={{ listStyleType }} start={listStart}>
-      {Marker && <Marker {...props} />}
-      {Li ? (
-        <Li {...props} />
+    <Tag className="relative m-0 p-0" style={{ listStyleType }} start={listStart}>
+      {todo && <Marker {...props} />}
+      {todo ? (
+        <TodoLi {...props} />
       ) : (
         <li>
           {props.children}
           {props.lineBreakBadge}
         </li>
       )}
-    </List>
+    </Tag>
   )
 }
+
+const InteractiveList = (props: ListProps) => <List {...props} todoMarker={TodoMarker} />
+const StaticList = (props: ListProps) => <List {...props} todoMarker={TodoMarkerStatic} />
+
+function wrapper(list: ListComponent): RenderNodeWrapper {
+  return ({ element }) => (element.listStyleType && isOrderedList(element) ? list : undefined)
+}
+
+export const BlockList = wrapper(InteractiveList)
+export const BlockListStatic = wrapper(StaticList)
