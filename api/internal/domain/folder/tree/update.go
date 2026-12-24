@@ -71,10 +71,10 @@ func (t Tree) pathLocked(
 	update Update,
 ) bool {
 	changes := stored.Path != "" && stored.Path != update.Path
-	return changes && t.holdsThreads(stored.ID)
+	return changes && t.HoldsThreads(stored.ID)
 }
 
-func (t Tree) holdsThreads(
+func (t Tree) HoldsThreads(
 	folderID string,
 ) bool {
 	for _, placed := range t.threads {

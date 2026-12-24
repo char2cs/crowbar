@@ -146,7 +146,7 @@ func (c Upsert) update(
 	update := domaintree.Update{
 		Rev:       stored.Rev,
 		Parent:    owned.KeptPlacement(tree, stored, spec.Parent),
-		Path:      spec.Path,
+		Path:      keptPath(tree, stored, spec.Path),
 		Style:     spec.Style,
 		State:     spec.State,
 		ForThread: spec.ForThread,
@@ -155,6 +155,17 @@ func (c Upsert) update(
 		return tree, nil
 	}
 	return tree.Update(stored.ID, update)
+}
+
+func keptPath(
+	tree domaintree.Tree,
+	stored folder.Folder,
+	path string,
+) string {
+	if path == "" && tree.HoldsThreads(stored.ID) {
+		return stored.Path
+	}
+	return path
 }
 
 func (c Upsert) checkPath(
