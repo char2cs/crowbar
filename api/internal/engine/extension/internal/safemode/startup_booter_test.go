@@ -1,9 +1,12 @@
 package safemode_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -14,6 +17,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/inflight"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/safemode"
+	"github.com/char2cs/crowbar/api/internal/testutil"
 )
 
 const (
@@ -109,7 +113,7 @@ func newBoot(
 		root:  root,
 		clock: clock,
 		off:   off,
-		boot:  safemode.NewBooter(root, clock.Now, off.DisableAll),
+		boot:  safemode.NewBooter(root, clock.Now, off.DisableAll, slog.New(slog.DiscardHandler)),
 	}
 }
 
@@ -241,9 +245,60 @@ func TestBootReportsDisableFailure(t *testing.T) {
 
 func TestBootFailsOnClosedRoot(t *testing.T) {
 	clock := &fakeClock{now: time.Unix(1_000, 0)}
-	boot := safemode.NewBooter(closedRoot(t), clock.Now, (&disabler{}).DisableAll)
+	boot := safemode.NewBooter(closedRoot(t), clock.Now, (&disabler{}).DisableAll, slog.New(slog.DiscardHandler))
 
 	_, err := boot.Boot(context.Background())
 
 	require.Error(t, err)
+}
+
+type refusedBoot struct {
+	name     string
+	running  bool
+	recorded int
+	blamed   []extension.ID
+	files    []string
+}
+
+func TestBootGoesOnWhenTheDiskRefusesItsFiles(t *testing.T) {
+	testutil.RequirePermissionEnforcement(t)
+	tests := []refusedBoot{
+		{name: "a clean run", files: []string{safemode.CrashOutputFile, inflight.File}},
+		{name: "an exit it cannot record", running: true, files: []string{safemode.ExitsFile, safemode.CrashOutputFile, inflight.File}},
+		{name: "exits read earlier still count", recorded: 3, blamed: []extension.ID{git}, files: []string{safemode.ExitsFile, safemode.CrashOutputFile, inflight.File}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func (tt refusedBoot) run(
+	t *testing.T,
+) {
+	resetCrashOutput(t)
+	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, root.Close()) })
+	clock := &fakeClock{now: time.Unix(1_000, 0)}
+	off := &disabler{}
+	for range tt.recorded {
+		require.NoError(t, safemode.NewExitLog(root).Append(safemode.Exit{At: clock.Now(), Blamed: []extension.ID{git}}))
+	}
+	require.NoError(t, inflight.WriteMarker(root, inflight.Marker{Clean: !tt.running}))
+	require.NoError(t, root.WriteFile(safemode.CrashOutputFile, nil, 0o600))
+	require.NoError(t, os.Chmod(dir, 0o500))
+	t.Cleanup(func() { require.NoError(t, os.Chmod(dir, 0o700)) })
+	var logged bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logged, nil))
+
+	blamed, err := safemode.NewBooter(root, clock.Now, off.DisableAll, logger).Boot(t.Context())
+
+	require.NoError(t, err)
+	require.Equal(t, tt.blamed, blamed)
+	require.Equal(t, len(tt.blamed), off.calls)
+	require.Equal(t, len(tt.files), strings.Count(logged.String(), "level=WARN"))
+	for _, file := range tt.files {
+		require.Contains(t, logged.String(), "file="+file+" ")
+	}
 }
