@@ -52,6 +52,7 @@ func newReconcile(
 		Runner:           flows.Space,
 		Retrier:          flows.Retry,
 		RetryThreads:     threads,
+		FailedRows:       repos.Folder.Extension.Folders,
 		Extensions:       view.Boot(host.Process),
 		Outbox:           events.Drain,
 	})

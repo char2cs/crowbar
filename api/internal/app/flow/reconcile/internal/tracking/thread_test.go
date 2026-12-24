@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/stretchr/testify/assert"
@@ -65,4 +67,37 @@ func TestThreadDeletedReportsFailures(t *testing.T) {
 			assert.Error(t, r.deliver(t, threadDeleted()))
 		})
 	}
+}
+
+func TestThreadDeletedRetiresItsFailedCreate(t *testing.T) {
+	r := newRig(t, treeOf())
+	r.operations.held = []domainoperation.Operation{{
+		ID: "t1", Kind: domainoperation.ThreadCreate, Thread: "t1", State: domainoperation.Failed,
+	}}
+
+	require.NoError(t, r.deliver(t, threadDeleted()))
+
+	assert.Equal(t, []string{"t1"}, r.operations.reopened)
+	assert.Equal(t, []string{"t1"}, r.operations.cancelled)
+}
+
+func TestThreadDeletedRemovesOnlyTheFailedFolderItLeftBehind(t *testing.T) {
+	of := func(id, path string, state domainfolder.State, forThread thread.ID) domainfolder.Folder {
+		return domainfolder.Restore(
+			domainfolder.Folder{ID: id, Space: spaceID, OwnerKey: id + "-key", Path: path, State: state},
+			domainfolder.ExtensionOwner("git"),
+			forThread,
+		)
+	}
+	r := newRig(t, treeOf(
+		of("failed", "", domainfolder.Failed("held"), "t1"),
+		of("on-disk", "/work/kept", domainfolder.Failed("held"), "t1"),
+		of("ready", "", domainfolder.Ready(), "t1"),
+		of("other", "", domainfolder.Failed("held"), "t2"),
+	))
+	r.paths.present["/work/kept"] = true
+
+	require.NoError(t, r.deliver(t, threadDeleted()))
+
+	assert.Equal(t, []domainfolder.Key{"failed-key"}, r.folders.removed)
 }

@@ -252,7 +252,7 @@ func newDelivery(
 	tree := insertFolder(t, owned, user, 1)
 	folders := &retryRig{tree: tree}
 	extensions := declaredExtensions{}
-	fail := failure.New(threads, operations)
+	fail := failure.New(threads, operations, folders, operations)
 	start := launch.New(folders, operations, operations, operations, threads, fail)
 	unused := &retryRig{}
 	driver := retrial.NewDriver(operations, operations, folders, unused, unused, unused)

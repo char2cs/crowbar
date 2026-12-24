@@ -81,7 +81,12 @@ func newFollower(
 			deleted.ThreadOperations
 			deleted.ThreadCancel
 			deleted.ThreadPlacement
-		}{deps.ThreadOperations, deps.ThreadCancel, deps.Rows},
+			deleted.ThreadCreates
+			deleted.ThreadAttempts
+			deleted.ThreadFolders
+			deleted.ThreadRows
+			detachment.PathStat
+		}{deps.ThreadOperations, deps.ThreadCancel, deps.Rows, deps.LapseOperations, deps.Attempts, deps.PathFolders, deps.FailedRows, deps.Paths},
 		deps.Decorations,
 		deps.Terminals,
 		deps.Working,

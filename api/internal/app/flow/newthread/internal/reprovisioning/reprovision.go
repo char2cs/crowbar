@@ -11,17 +11,19 @@ import (
 )
 
 type reprovision struct {
-	reader Reader
-	roster Roster
-	retry  Retry
+	reader  Reader
+	roster  Roster
+	retry   Retry
+	folders Folders
 }
 
 func New(
 	reader Reader,
 	roster Roster,
 	retry Retry,
+	folders Folders,
 ) Reprovisioner {
-	return &reprovision{reader: reader, roster: roster, retry: retry}
+	return &reprovision{reader: reader, roster: roster, retry: retry, folders: folders}
 }
 
 func (r *reprovision) Retry(
