@@ -14,6 +14,7 @@ use crate::model::live::state::Hub;
 use crate::model::live::{Outcome, OutcomeSink};
 
 const ROOT_QUERY: &str = ".";
+const FORBIDDEN: u16 = 403;
 const LOAD_FOLDER: &str = "Load the folder";
 
 pub(crate) fn tree_path(
@@ -46,18 +47,32 @@ pub(crate) async fn load_directory(
     let listed = list_into(hub, client, (chat, directory)).await;
     if let Err(error) = listed {
         tracing::warn!(chat, directory, %error, "a directory could not be listed");
-        fail_an_empty_root(hub, chat, directory);
+        fail_the_root(hub, (chat, directory), &error);
     }
 }
 
-fn fail_an_empty_root(
+fn fail_the_root(
     hub: &Hub,
-    chat: &str,
-    directory: &str,
+    (chat, directory): (&str, &str),
+    error: &daemonapi::Error,
 ) {
-    if directory.is_empty() {
-        edit_chat(hub, chat, ChatPanel::fail_if_empty);
+    if !directory.is_empty() {
+        return;
     }
+    if barred(error) {
+        return edit_chat(hub, chat, ChatPanel::fail_root);
+    }
+    edit_chat(hub, chat, ChatPanel::fail_if_empty);
+}
+
+fn barred(error: &daemonapi::Error) -> bool {
+    matches!(
+        error,
+        daemonapi::Error::Refused {
+            status: FORBIDDEN,
+            ..
+        }
+    )
 }
 
 pub(crate) async fn load_reported(
@@ -130,6 +145,28 @@ mod tests {
         daemon.answer(("GET", "/v1/threads/bo/files/tree?path=."), 500, INJECTED);
         load_directory(&hub, &client, ("bo", "")).await;
         assert!(unreadable());
+    }
+
+    const ROOT_ROUTE: &str = "/v1/threads/bo/files/tree?path=.";
+
+    async fn unreadable_after(
+        (hub, client, daemon): (&Hub, &daemonapi::Client, &FakeDaemon),
+        status: u16,
+    ) -> bool {
+        daemon.answer(("GET", ROOT_ROUTE), status, INJECTED);
+        load_directory(hub, client, ("bo", "")).await;
+        hub.read(|state| main_panel(state).root_unreadable())
+    }
+
+    #[tokio::test]
+    async fn a_listed_root_that_may_no_longer_be_read_says_so_and_a_passing_fault_keeps_it() {
+        let (hub, client, daemon) = rig();
+        hub.edit_view(|state| state.panels.follow(Follower::MAIN, Some("bo".into())));
+        daemon.ok("GET", ROOT_ROUTE, TREE);
+        load_directory(&hub, &client, ("bo", "")).await;
+        let rig = (hub.as_ref(), &client, daemon.as_ref());
+        assert!(!unreadable_after(rig, 500).await, "a passing fault");
+        assert!(unreadable_after(rig, 403).await, "no permission");
     }
 
     type Heard = Arc<std::sync::Mutex<Vec<Outcome>>>;
