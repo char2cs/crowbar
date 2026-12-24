@@ -1,5 +1,5 @@
 QUESTION Fault 10b and UI Font Size need a decision (see table): may the store tell the sidebar which threads this window made (replaces the arrivals guess), and may every fixed px text size in the shell be moved to the scaled text size? Work goes on.
-2026-12-24T18:46Z
+2026-12-24T18:52Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
