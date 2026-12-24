@@ -66,11 +66,19 @@ pub(crate) fn warnings_of(run: impl FnOnce()) -> Vec<String> {
 mod tests {
     use super::*;
 
+    fn quiet() {
+        tracing::info!("quiet");
+    }
+
+    fn loud() {
+        tracing::warn!(page = "p1", "loud");
+    }
+
     #[test]
     fn only_the_warnings_of_the_run_are_heard_with_their_fields() {
         let lines = warnings_of(|| {
-            tracing::info!("quiet");
-            tracing::warn!(page = "p1", "loud");
+            quiet();
+            loud();
         });
         assert_eq!(lines.len(), 1, "{lines:?}");
         assert!(

@@ -283,7 +283,7 @@ mod tests {
     fn a_sidebar_panel_s_page_stands_on_what_the_window_draws_there(cx: &mut TestAppContext) {
         let (mut opened, pane) = with_changes_panel(cx);
         let view = view_of(&mut opened, &pane);
-        let painted = opened
+        let mut painted = opened
             .mock
             .calls()
             .into_iter()
@@ -292,7 +292,7 @@ mod tests {
                 webview::Call::SetBackground { id, color } if id == view => Some(color),
                 _ => None,
             });
-        let drawn = painted.last().expect("a painted view");
+        let drawn = painted.next_back().expect("a painted view");
         assert_eq!((drawn.red, drawn.green, drawn.blue), (233, 233, 233));
     }
 

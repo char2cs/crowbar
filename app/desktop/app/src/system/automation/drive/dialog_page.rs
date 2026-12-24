@@ -1,7 +1,6 @@
 use std::sync::mpsc::Sender;
 
 use gpui::{AnyWindowHandle, App, Context};
-use protocol::PaneId;
 use serde_json::Value;
 
 use crate::shell::shell_view::ShellView;
@@ -131,6 +130,7 @@ mod tests {
 
     use gpui::TestAppContext;
     use keymap::ShellCommand;
+    use protocol::PaneId;
 
     use super::*;
     use crate::shell::shell_view::test_support::{
