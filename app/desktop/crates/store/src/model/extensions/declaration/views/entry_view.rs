@@ -8,7 +8,6 @@ use crate::extensions::declaration::declared::command::opens_decl::OpensDecl;
 use crate::extensions::declaration::declared::content::attachment_type_decl::AttachmentTypeDecl;
 use crate::extensions::declaration::declared::content::block_renderer_decl::BlockRendererDecl;
 use crate::extensions::declaration::declared::surface::folders_decl::FoldersDecl;
-use crate::extensions::declaration::declared::surface::setting_decl::SettingDecl;
 use crate::extensions::declaration::declared::surface::sidebar_decl::SidebarDecl;
 use crate::extensions::declaration::declared::surface::view_decl::ViewDecl;
 use crate::extensions::declaration::modal::modal_decl::ModalDecl;
@@ -59,10 +58,6 @@ pub struct EntryView {
     #[serde(default)]
     pub sidebars: Vec<SidebarDecl>,
     #[serde(default)]
-    pub settings: Vec<SettingDecl>,
-    #[serde(default)]
-    pub settings_page: String,
-    #[serde(default)]
     pub attachment_types: Vec<AttachmentTypeDecl>,
     #[serde(default)]
     pub block_renderers: Vec<BlockRendererDecl>,
@@ -110,8 +105,6 @@ mod tests {
         "slots":["row.subtitle"],
         "folders":{"owner":true,"rename":"git.rename","icon":"git.change-icon","iconSources":[{"id":"forge","label":"GitHub","icon":"star"}],"remove":"git.remove"},
         "sidebars":[{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}],
-        "settings":[{"key":"git.compact","section":"Git View","title":"Compact","description":"d","type":"boolean","default":false,"scope":"global"}],
-        "settingsPage":"ui/index.html#settings",
         "attachmentTypes":[{"id":"drawing","title":"Drawing","icon":"pencil","mime":["image/svg+xml"],"open":"draw.open"}],
         "blockRenderers":[{"lang":"drawing","entry":"ui/block.html"}]
     }"#;
@@ -164,21 +157,6 @@ mod tests {
             Some(true)
         );
         assert_eq!(entry.slots, ["row.subtitle"]);
-    }
-
-    #[test]
-    fn an_entry_decodes_its_settings_and_settings_page() {
-        let entry: EntryView = serde_json::from_str(ENTRY).unwrap();
-        assert_eq!(entry.settings_page, "ui/index.html#settings");
-        let setting = entry.settings.first().unwrap();
-        assert_eq!(
-            (
-                setting.key.as_str(),
-                setting.section.as_str(),
-                setting.kind.as_str()
-            ),
-            ("git.compact", "Git View", "boolean")
-        );
     }
 
     #[test]

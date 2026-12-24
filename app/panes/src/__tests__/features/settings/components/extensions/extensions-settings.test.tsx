@@ -29,25 +29,40 @@ describe('ExtensionsSettings', () => {
   it.each([
     ['an extension that is off', {}],
     ['one not yet reviewed', { needsReview: true }],
-  ])('gives %s no page of its own and keeps its row', (_, patch) => {
-    const { send } = showExtensions(extensionRow(patch))
+  ])('gives %s its page with its setting rows', (_, patch) => {
+    const settings = [
+      {
+        key: 'git.x',
+        section: 'S',
+        title: 'Dense',
+        description: '',
+        type: 'boolean',
+        value: true,
+        changed: true,
+      },
+    ]
+    const { send } = showExtensions(extensionRow({ ...patch, settings }))
 
-    fireEvent.click(screen.getByText('1.0.0 · Ada'))
+    press('Git details')
 
-    expect(screen.queryByRole('button', { name: 'Git details' })).toBeNull()
-    expect(screen.queryByText('Run git')).toBeNull()
-    expect(screen.getByText('Git')).toBeInTheDocument()
-    expect(send).not.toHaveBeenCalled()
+    expect(screen.getByRole('switch', { name: 'Dense' })).toBeChecked()
+    fireEvent.click(screen.getByRole('switch', { name: 'Dense' }))
+    expect(send).toHaveBeenCalledWith({
+      type: 'setExtensionSetting',
+      extension: 'git',
+      key: 'git.x',
+      space: undefined,
+      value: false,
+    })
   })
 
-  it('leaves a page whose extension is turned off', () => {
+  it('keeps a page whose extension is turned off', () => {
     const { replace } = showExtensions(onRow())
     press('Git details')
 
     replace(extensionRow())
 
-    expect(screen.queryByText('Run git')).toBeNull()
-    expect(screen.getByRole('switch', { name: 'Turn Git on' })).not.toBeChecked()
+    expect(screen.getByText('Run git')).toBeInTheDocument()
   })
 
   it('leaves an update review when the update goes away', () => {
@@ -68,15 +83,5 @@ describe('ExtensionsSettings', () => {
     replace(extensionRow({ update: waitingUpdate }))
 
     expect(screen.queryByRole('group', { name: 'Review' })).toBeNull()
-  })
-
-  it('does not reopen a page by itself when its extension is turned on again', () => {
-    const { replace } = showExtensions(onRow())
-    press('Git details')
-    replace(extensionRow())
-
-    replace(onRow())
-
-    expect(screen.queryByText('Run git')).toBeNull()
   })
 })

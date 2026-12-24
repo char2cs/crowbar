@@ -8,7 +8,7 @@ const rows = (
   failures: Record<string, string> = {},
 ) =>
   extensionRows(
-    { records: [extensionRecord('git', patch)], grants, declared: {}, values: [] },
+    { records: [extensionRecord('git', patch)], grants, values: [] },
     { failures, host: 'build-box' },
   )
 const row = (...args: Parameters<typeof rows>) => rows(...args)[0]
@@ -66,13 +66,13 @@ describe('extensionRows', () => {
     expect(row().update).toBeUndefined()
   })
 
-  it('carries the extension’s own settings with their stored values', () => {
+  it('carries the settings of an extension that is off with their stored values', () => {
     const declared = { key: 'git.x', section: 'S', title: 'T', description: '', scope: 'global' }
+    const settings = [{ ...declared, type: 'boolean', default: false }]
     const [shown] = extensionRows(
       {
-        records: [extensionRecord('git')],
+        records: [extensionRecord('git', { settings })],
         grants: [],
-        declared: { git: [{ ...declared, type: 'boolean', default: false }] },
         values: [{ key: 'git.x', value: 'true' }],
       },
       { failures: {} },

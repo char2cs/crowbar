@@ -1,34 +1,35 @@
 use settings::ExtensionSpec;
 
-use crate::extensions::{EntryView, HostExtensions, Installed, SettingDecl};
+use crate::extensions::{EntryView, HostExtensions, Row, SettingDecl};
 
 pub(super) fn spec_on(
     extensions: &HostExtensions,
-    installed: &Installed,
+    (row, entries): (&Row, &[EntryView]),
     active: Option<&str>,
 ) -> ExtensionSpec {
     let is_reset =
         |decl: &SettingDecl| extensions.is_reset(&decl.key, decl.space_of(active).as_deref());
-    match installed {
-        Installed::Declared(entry) => spec_of(entry, is_reset),
-        Installed::Unread(entry) => spec_of(entry, is_reset).undeclared(),
-    }
+    spec_of((row, entries), is_reset)
 }
 
 pub(super) fn spec_of(
-    entry: &EntryView,
+    (row, entries): (&Row, &[EntryView]),
     is_reset: impl Fn(&SettingDecl) -> bool,
 ) -> ExtensionSpec {
-    let reset = entry.settings.iter().filter(|decl| is_reset(decl));
-    let spec = entry.settings.iter().filter_map(SettingDecl::spec).fold(
-        ExtensionSpec::new(&entry.id, &entry.name),
+    let reset = row.settings.iter().filter(|decl| is_reset(decl));
+    let spec = row.settings.iter().filter_map(SettingDecl::spec).fold(
+        ExtensionSpec::new(&row.id, &row.name),
         ExtensionSpec::setting,
     );
-    let spec = entry.commands.iter().fold(spec, |spec, command| {
+    let commands = entries
+        .iter()
+        .filter(|entry| entry.id == row.id)
+        .flat_map(|entry| &entry.commands);
+    let spec = commands.fold(spec, |spec, command| {
         spec.command(&command.id, &command.title, &command.keybinding)
     });
     let spec = spec.reset_titles(reset.map(|decl| decl.heading().to_owned()));
-    Some(entry.settings_page.as_str())
+    Some(row.settings_page.as_str())
         .filter(|page| !page.is_empty())
         .into_iter()
         .fold(spec, ExtensionSpec::settings_page)
@@ -36,13 +37,20 @@ pub(super) fn spec_of(
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
 
     fn flag(
         key: &str,
         title: &str,
     ) -> serde_json::Value {
-        serde_json::json!({"key": key, "title": title, "type": "boolean", "default": true})
+        json!({"key": key, "title": title, "type": "boolean", "default": true})
+    }
+
+    fn row(record: serde_json::Value) -> Row {
+        let record = serde_json::from_value(record).unwrap();
+        Row::of(&record, None, Vec::new(), None)
     }
 
     #[test]
@@ -52,25 +60,37 @@ mod tests {
             flag("dw.plain", ""),
             flag("dw.kept", "Kept"),
         ];
-        let entry: EntryView =
-            serde_json::from_value(serde_json::json!({"id": "dw", "settings": settings})).unwrap();
-        let shown = spec_of(&entry, |decl| decl.key != "dw.kept");
-        let expected =
-            spec_of(&entry, |_| false).reset_titles(["Fast".to_owned(), "dw.plain".to_owned()]);
+        let listed = row(json!({
+            "id": "dw", "desired": "enabled", "state": "running", "settings": settings
+        }));
+        let shown = spec_of((&listed, &[]), |decl| decl.key != "dw.kept");
+        let expected = spec_of((&listed, &[]), |_| false)
+            .reset_titles(["Fast".to_owned(), "dw.plain".to_owned()]);
         assert_eq!(shown, expected);
     }
 
-    #[test]
-    fn an_entrys_settings_and_page_become_native_rows_and_a_webview_section() {
-        let entry: EntryView = serde_json::from_str(
-            r#"{"id":"dw","name":"Workflows","settings":[
-                {"key":"dw.fast","title":"Fast","type":"boolean","default":true},
-                {"key":"dw.odd","type":"object","default":{}}],
-               "settingsPage":"ui/index.html#settings",
-               "commands":[{"id":"dw.run","title":"Run","keybinding":"mod+4"}]}"#,
-        )
+    fn workflows() -> (Row, [EntryView; 1]) {
+        let listed = row(json!({
+            "id": "dw", "name": "Workflows", "desired": "enabled", "state": "running",
+            "settings": [
+                {"key": "dw.fast", "title": "Fast", "type": "boolean", "default": true},
+                {"key": "dw.odd", "type": "object", "default": {}}
+            ],
+            "settingsPage": "ui/index.html#settings"
+        }));
+        let entry = serde_json::from_value(json!({
+            "id": "dw",
+            "commands": [{"id": "dw.run", "title": "Run", "keybinding": "mod+4"}]
+        }))
         .unwrap();
-        let schema = settings::schema_with_extensions(&[spec_of(&entry, |_| false)]).unwrap();
+        (listed, [entry])
+    }
+
+    #[test]
+    fn a_records_settings_and_page_become_native_rows_and_a_webview_section() {
+        let (listed, entries) = workflows();
+        let spec = spec_of((&listed, &entries), |_| false);
+        let schema = settings::schema_with_extensions(&[spec]).unwrap();
         let page = schema
             .pages()
             .iter()

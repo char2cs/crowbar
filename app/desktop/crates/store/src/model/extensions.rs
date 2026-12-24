@@ -42,7 +42,6 @@ pub(crate) use runtime::follow::handshake::announcement::Announcement;
 pub use runtime::host::host_extension_set::HostExtensionSet;
 pub use runtime::host::host_extensions::HostExtensions;
 pub use runtime::host::view_target::ViewTarget;
-pub(crate) use runtime::lifecycle::registry::installed::Installed;
 pub use runtime::lifecycle::state::desired::Desired;
 pub use runtime::lifecycle::state::run_state::RunState;
 pub use runtime::lifecycle::state::standing::Standing;

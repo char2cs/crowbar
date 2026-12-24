@@ -10,21 +10,18 @@ describe('readExtensions', () => {
   it('reads the records, grants and settings from the named host', async () => {
     api.fetch.mockImplementation(async (path: string) => {
       if (path === '/v1/permissions') return [{ extension: 'git', capability: 'mcp' }]
-      if (path === '/v1/extensions') return { extensions: [{ id: 'git' }], safeMode: {} }
       if (path === '/v1/settings') return [{ key: 'git.x', value: 'true' }]
-      return { cursor: 1, extensions: [{ id: 'git', name: 'Git', settings: [{ key: 'git.x' }] }] }
+      return { extensions: [{ id: 'git', settings: [{ key: 'git.x' }] }], safeMode: {} }
     })
 
     await expect(readExtensions('h1')).resolves.toEqual({
-      records: [{ id: 'git' }],
+      records: [{ id: 'git', settings: [{ key: 'git.x' }] }],
       grants: [{ extension: 'git', capability: 'mcp' }],
-      declared: { git: [{ key: 'git.x' }] },
       values: [{ key: 'git.x', value: 'true' }],
     })
     expect(api.fetch.mock.calls.map((call) => [call[0], call[3]])).toEqual([
       ['/v1/extensions', 'h1'],
       ['/v1/permissions', 'h1'],
-      ['/v1/extensions/contributions', 'h1'],
       ['/v1/settings', 'h1'],
     ])
   })
@@ -34,7 +31,6 @@ describe('readExtensions', () => {
     await expect(readExtensions('h1')).resolves.toEqual({
       records: [],
       grants: [],
-      declared: {},
       values: [],
     })
   })

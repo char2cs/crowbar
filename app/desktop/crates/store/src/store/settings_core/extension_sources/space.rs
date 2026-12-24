@@ -52,12 +52,9 @@ impl SettingsCore {
         let Some(extensions) = self.host_extensions() else {
             return;
         };
-        let entries = extensions.entries();
-        let scoped: Vec<&SettingDecl> = entries
-            .iter()
-            .flat_map(|entry| entry.settings.iter())
-            .filter(|decl| decl.space_scoped())
-            .collect();
+        let settings = extensions.declared_settings();
+        let scoped: Vec<&SettingDecl> =
+            settings.iter().filter(|decl| decl.space_scoped()).collect();
         if scoped
             .iter()
             .any(|decl| extensions.reset_anywhere(&decl.key))
@@ -73,8 +70,7 @@ impl SettingsCore {
         let Some(extensions) = self.host_extensions() else {
             return;
         };
-        let entries = extensions.entries();
-        for decl in entries.iter().flat_map(|entry| entry.settings.iter()) {
+        for decl in &extensions.declared_settings() {
             self.announce_value(&extensions, decl);
         }
     }

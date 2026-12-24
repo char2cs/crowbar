@@ -2,6 +2,7 @@ package installation_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -374,6 +375,70 @@ func TestListAsksForTheKeychainOnce(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, views, 2)
 	assert.Equal(t, 1, life.KeyAsked)
+}
+
+func TestEveryAnswerCarriesTheDeclaredSettingsOfAnExtensionThatIsOff(t *testing.T) {
+	t.Parallel()
+	declared := &registry.Entry{}
+	declared.Contributions.Settings = []registry.Setting{{Key: "demo.on", Type: "boolean", Default: true}}
+	declared.Contributions.SettingsPage = "ui/index.html#settings"
+	record := &registry.Record{ID: "demo", Desired: "disabled", State: "off"}
+	tests := []struct {
+		name     string
+		declared *registry.Entry
+		want     string
+	}{
+		{name: "declared", declared: declared, want: `{"settings":[{"key":"demo.on","section":"","title":"","description":"",
+			"type":"boolean","default":true,"scope":""}],"settingsPage":"ui/index.html#settings"}`},
+		{name: "declares none", declared: &registry.Entry{}, want: `{"settings":[],"settingsPage":""}`},
+		{name: "manifest cannot be read", want: `{}`},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			installs := newInstalls(&fakeLife{Record: record, Declared: tc.declared})
+
+			listed, err := installs.List(context.Background())
+			require.NoError(t, err)
+			installed, err := installs.Install(context.Background(), "/tmp/a.crowbar-ext")
+			require.NoError(t, err)
+			accepted, err := installs.Accept(context.Background(), "demo", "phone")
+			require.NoError(t, err)
+
+			assertSettings(t, tc.want, listed[0], installed, accepted)
+		})
+	}
+}
+
+func assertSettings(
+	t *testing.T,
+	want string,
+	views ...any,
+) {
+	t.Helper()
+	for _, view := range views {
+		assert.JSONEq(t, want, settingsOf(t, view))
+	}
+}
+
+func settingsOf(
+	t *testing.T,
+	view any,
+) string {
+	t.Helper()
+	encoded, err := json.Marshal(view)
+	require.NoError(t, err)
+	fields := map[string]json.RawMessage{}
+	require.NoError(t, json.Unmarshal(encoded, &fields))
+	kept := map[string]json.RawMessage{}
+	for _, name := range []string{"settings", "settingsPage"} {
+		if value, found := fields[name]; found {
+			kept[name] = value
+		}
+	}
+	shown, err := json.Marshal(kept)
+	require.NoError(t, err)
+	return string(shown)
 }
 
 func TestListFailsWhenAReadFails(t *testing.T) {

@@ -18,6 +18,5 @@ type Extension struct {
 	Slots    []string                  `json:"slots"`
 	Folders  contributionview.Folders  `json:"folders"`
 
-	Settings     []contributionview.Setting `json:"settings"`
-	SettingsPage string                     `json:"settingsPage"`
+	SettingsDeclaration
 }

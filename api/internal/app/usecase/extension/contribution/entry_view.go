@@ -15,22 +15,18 @@ func entryViewOf(
 ) {
 	set := entry.Contributions
 	view = contributioncatalog.Extension{
-		ID:           entry.ID,
-		Name:         entry.Name,
-		UIDigest:     entry.UIDigest,
-		IDETabs:      make([]contributionview.IDETab, 0, len(set.IDETabs)),
-		Sidebars:     make([]contributioncatalog.Sidebar, 0, len(set.Sidebars)),
-		Views:        make([]contributionview.View, 0, len(set.Views)),
-		Modals:       make([]contributionview.Modal, 0, len(set.Modals)),
-		Commands:     make([]actionview.Command, 0, len(set.Commands)),
-		Actions:      make([]actionview.Action, 0, len(set.Actions)),
-		Slots:        append([]string{}, set.Slots...),
-		Folders:      foldersViewOf(set.Folders),
-		Settings:     make([]contributionview.Setting, 0, len(set.Settings)),
-		SettingsPage: set.SettingsPage,
-	}
-	for _, setting := range set.Settings {
-		view.Settings = append(view.Settings, contributionview.Setting(setting))
+		ID:                  entry.ID,
+		Name:                entry.Name,
+		UIDigest:            entry.UIDigest,
+		IDETabs:             make([]contributionview.IDETab, 0, len(set.IDETabs)),
+		Sidebars:            make([]contributioncatalog.Sidebar, 0, len(set.Sidebars)),
+		Views:               make([]contributionview.View, 0, len(set.Views)),
+		Modals:              make([]contributionview.Modal, 0, len(set.Modals)),
+		Commands:            make([]actionview.Command, 0, len(set.Commands)),
+		Actions:             make([]actionview.Action, 0, len(set.Actions)),
+		Slots:               append([]string{}, set.Slots...),
+		Folders:             foldersViewOf(set.Folders),
+		SettingsDeclaration: contributioncatalog.SettingsDeclarationOf(set.Settings, set.SettingsPage),
 	}
 	for _, tab := range set.IDETabs {
 		view.IDETabs = append(view.IDETabs, contributionview.IDETab(tab))
