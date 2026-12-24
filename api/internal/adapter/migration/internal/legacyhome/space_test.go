@@ -213,3 +213,48 @@ func TestReadLegacy_AFailingSourceNamesItself(t *testing.T) {
 		})
 	}
 }
+
+func TestImplyPlaces_GivesDevelopRowsTheParentTheirIDsImply(t *testing.T) {
+	facts := snapshot.Home{
+		Workspaces: []legacy.Workspace{
+			{ID: "home1", Kind: legacy.KindHome},
+			{ID: "main", RepositoryID: "r1", IsDefault: true},
+			{ID: "side", RepositoryID: "r1"},
+		},
+		Folders: []tree.Folder{{ID: "f1", RepositoryID: "r1"}, {ID: "f2", RepositoryID: "r1"}},
+		Nodes: []tree.Node{
+			{ID: "side", Kind: tree.KindWorkspace, Order: 4},
+			{ID: "f2", Kind: tree.KindFolder, ParentID: "f1"},
+		},
+		Chats: []tree.Chat{
+			{ID: "at-home", Workspace: "home1"},
+			{ID: "on-main", Workspace: "main", Placement: tree.Placement{Order: 2}},
+			{ID: "nested", Workspace: "main", Placement: tree.Placement{ParentID: "on-main"}},
+		},
+	}
+
+	implyPlaces(&facts)
+
+	assert.ElementsMatch(t, []tree.Node{
+		{ID: "main", Kind: tree.KindWorkspace, ParentID: "r1"},
+		{ID: "side", Kind: tree.KindWorkspace, ParentID: "r1", Order: 4},
+		{ID: "f1", Kind: tree.KindFolder, ParentID: "r1"},
+		{ID: "f2", Kind: tree.KindFolder, ParentID: "f1"},
+	}, facts.Nodes)
+	assert.Equal(t, []tree.Chat{
+		{ID: "at-home", Workspace: "home1"},
+		{ID: "on-main", Workspace: "main", Placement: tree.Placement{ParentID: "main", Order: 2}},
+		{ID: "nested", Workspace: "main", Placement: tree.Placement{ParentID: "on-main"}},
+	}, facts.Chats)
+}
+
+func TestKeepUnread_KeepsAChatWhoseHistoryDoesNotReplayButHasARecord(t *testing.T) {
+	facts := snapshot.Home{UnreadChats: []string{"recorded", "unknown"}}
+	records := []legacy.ChatRecord{{ID: "recorded", WorkspaceRef: "main"}}
+	places := map[string]tree.Placement{"recorded": {ParentID: "f1", Order: 3}}
+
+	keepUnread(records, places, &facts)
+
+	assert.Equal(t, []string{"unknown"}, facts.UnreadChats)
+	assert.Equal(t, []tree.Chat{{ID: "recorded", Workspace: "main", Placement: tree.Placement{ParentID: "f1", Order: 3}}}, facts.Chats)
+}

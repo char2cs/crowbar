@@ -2,6 +2,7 @@ package placementlog_test
 
 import (
 	"context"
+	"database/sql"
 	"io"
 	"os"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/char2cs/asynx"
 	asynxstore "github.com/char2cs/asynx/store"
+	"github.com/glebarez/sqlite"
 
 	eventsqlite "github.com/char2cs/crowbar/api/internal/adapter/eventstore"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
@@ -32,6 +34,41 @@ func TestLegacyChatDoc_TurnStateFromAnOlderSchemaDoesNotBlockReading(t *testing.
 	require.NoError(t, err)
 	assert.Empty(t, unread)
 	assert.Equal(t, []tree.Chat{{ID: "c1", Workspace: "w1", Placement: tree.Placement{ParentID: "f1", Order: 3}}}, chats)
+}
+
+func TestEvent_ChatsFromADevelopHomeKeepTheirPlaceInTheTree(t *testing.T) {
+	chatLog := writeRecorded(t, recordedChat, recordedChatHistory)
+	treeLog := writeRecorded(t, recordedProject, recordedTreeHistory)
+
+	chats, unread, err := placementlog.NewEvent(chatLog, treeLog).Chats(context.Background())
+
+	require.NoError(t, err)
+	assert.Empty(t, unread)
+	assert.Equal(t, []tree.Chat{{
+		ID:        recordedChat,
+		Workspace: "2673f625-fc9e-4af0-880d-462adcc2092f",
+		Placement: tree.Placement{ParentID: recordedParent},
+	}}, chats)
+}
+
+func writeRecorded(
+	t *testing.T,
+	aggregate string,
+	events []string,
+) (
+	path string,
+) {
+	t.Helper()
+	path = filepath.Join(t.TempDir(), "events.db")
+	WriteLogAt(t, path, map[string][]ChatDoc{})
+	db, err := sql.Open(sqlite.DriverName, path)
+	require.NoError(t, err)
+	for index, event := range events {
+		_, err = db.ExecContext(t.Context(), "INSERT INTO events (aggregate_id, version, data) VALUES (?, ?, ?)", "events:"+aggregate, index+1, []byte(event))
+		require.NoError(t, err)
+	}
+	require.NoError(t, db.Close())
+	return path
 }
 
 type ChatDoc struct {

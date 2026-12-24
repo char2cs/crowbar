@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	gormdb "gorm.io/gorm"
 
@@ -78,6 +79,14 @@ func readLegacySnapshot(
 		if err != nil {
 			return snapshot.Snapshot{}, err
 		}
+		if len(read.UnreadChats) > 0 {
+			records, places, err := unreadSources(ctx, h, events)
+			if err != nil {
+				return snapshot.Snapshot{}, err
+			}
+			keepUnread(records, places, &read)
+		}
+		implyPlaces(&read)
 		return classifier.Classify(read), nil
 	})
 }
@@ -143,4 +152,95 @@ func readHome(
 		return snapshot.Home{}, fmt.Errorf("migration: legacy folders: %w", err)
 	}
 	return legacyFacts, nil
+}
+
+func unreadSources(
+	ctx context.Context,
+	h home.Home,
+	events interface {
+		Places(ctx context.Context) (map[string]tree.Placement, error)
+	},
+) (
+	records []legacy.ChatRecord,
+	places map[string]tree.Placement,
+	err error,
+) {
+	if records, err = readLegacyChats(ctx, h); err != nil {
+		return nil, nil, err
+	}
+	if places, err = events.Places(ctx); err != nil {
+		return nil, nil, fmt.Errorf("migration: legacy places: %w", err)
+	}
+	return records, places, nil
+}
+
+func keepUnread(
+	records []legacy.ChatRecord,
+	places map[string]tree.Placement,
+	facts *snapshot.Home,
+) {
+	recorded := map[string]string{}
+	for _, record := range records {
+		recorded[record.ID] = record.WorkspaceRef
+	}
+	facts.UnreadChats = slices.DeleteFunc(facts.UnreadChats, func(id string) bool {
+		workspace, known := recorded[id]
+		if known {
+			facts.Chats = append(facts.Chats, tree.Chat{ID: id, Workspace: workspace, Placement: places[id]})
+		}
+		return known
+	})
+}
+
+func implyPlaces(
+	facts *snapshot.Home,
+) {
+	implyRepoParents(facts)
+	homes := map[string]bool{}
+	for _, w := range facts.Workspaces {
+		homes[w.ID] = w.Kind == legacy.KindHome
+	}
+	for i := range facts.Chats {
+		chat := &facts.Chats[i]
+		if chat.Placement.ParentID == "" && !homes[chat.Workspace] {
+			chat.Placement.ParentID = chat.Workspace
+		}
+	}
+}
+
+func implyRepoParents(
+	facts *snapshot.Home,
+) {
+	held := map[string]int{}
+	for i, n := range facts.Nodes {
+		held[n.ID] = i
+	}
+	for _, row := range repoRows(facts) {
+		at, placed := held[row.ID]
+		if !placed {
+			facts.Nodes = append(facts.Nodes, row)
+			continue
+		}
+		if facts.Nodes[at].ParentID == "" {
+			facts.Nodes[at].ParentID = row.ParentID
+		}
+	}
+}
+
+func repoRows(
+	facts *snapshot.Home,
+) (
+	rows []tree.Node,
+) {
+	for _, w := range facts.Workspaces {
+		if w.Kind != legacy.KindHome && w.RepositoryID != "" {
+			rows = append(rows, tree.Node{ID: w.ID, Kind: tree.KindWorkspace, ParentID: w.RepositoryID})
+		}
+	}
+	for _, f := range facts.Folders {
+		if f.RepositoryID != "" {
+			rows = append(rows, tree.Node{ID: f.ID, Kind: tree.KindFolder, ParentID: f.RepositoryID})
+		}
+	}
+	return rows
 }
