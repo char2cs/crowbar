@@ -8,6 +8,7 @@ use layout::{Layout, Tab};
 use protocol::PaneId;
 
 use crate::panes::surface::editor::document::document_source::{DocumentSource, answer_into};
+use crate::panes::surface::editor::document::editor_panes::save::write::pending_writes::PendingWrites;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 
 mod editor_target;
@@ -38,6 +39,7 @@ pub(crate) struct EditorPanes {
     panes: RefCell<BTreeMap<PaneId, Followed>>,
     source_shown: SourceShown,
     requests: async_channel::Sender<ShellRequest>,
+    writes: RefCell<BTreeMap<PaneId, PendingWrites>>,
 }
 
 impl EditorPanes {
@@ -55,6 +57,7 @@ impl EditorPanes {
             panes: RefCell::default(),
             source_shown: SourceShown::default(),
             requests,
+            writes: RefCell::default(),
         }
     }
 

@@ -38,33 +38,40 @@ func TestLinesCapsWhatAnAnchorStoresOfALongLine(t *testing.T) {
 	}
 }
 
-func TestALongLineIsMatchedByAllOfItNotByItsBeginning(t *testing.T) {
+func longRows(names ...string) string {
 	head := strings.Repeat("x", 250)
-	rows := func(names ...string) string {
-		text := ""
-		for _, name := range names {
-			text += head + name + "\n"
-		}
-		return text
-	}
+	return head + strings.Join(names, "\n"+head) + "\n"
+}
+
+func TestALongLineIsMatchedByAllOfItNotByItsBeginning(t *testing.T) {
 	cases := []struct {
 		name  string
 		after string
-		found bool
 		line  int
 	}{
-		{name: "a row inserted above", after: rows("a", "new", "b", "c", "d"), found: true, line: 4},
-		{name: "the row itself changed", after: rows("a", "b", "changed", "d"), found: false},
+		{name: "a row inserted above", after: longRows("a", "new", "b", "c", "d"), line: 4},
+		{name: "the row itself changed", after: longRows("a", "b", "changed", "d")},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			anchor := place.Capture(place.Lines(rows("a", "b", "c", "d")), 3, 3)
-
-			got, ok := place.Find(place.NewIndex(tc.after), *anchor, 3)
-
-			if ok != tc.found || got != tc.line {
-				t.Fatalf("got %d %v, want %d %v", got, ok, tc.line, tc.found)
-			}
+			requireFound(t, longRows("a", "b", "c", "d"), tc.after, tc.line)
 		})
+	}
+}
+
+func requireFound(
+	t *testing.T,
+	before string,
+	after string,
+	line int,
+) {
+	t.Helper()
+	anchor := place.Capture(place.Lines(before), 3, 3)
+
+	got, ok := place.Find(place.NewIndex(after), *anchor, 3)
+
+	unexpected := got != line || ok != (line != 0)
+	if unexpected {
+		t.Fatalf("got %d %v, want %d", got, ok, line)
 	}
 }

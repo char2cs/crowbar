@@ -40,6 +40,12 @@ export function forgetFooterValues(draftId: string): void {
   useAutoOpened.setState({ [draftId]: undefined })
 }
 
+export function moveFooterValues(from: string, to: string): void {
+  const moved = useFooterValues.getState()[from]
+  if (moved) useFooterValues.setState({ [to]: moved })
+  forgetFooterValues(from)
+}
+
 export function resolvedValue(field: SlotField, chosen: FieldValue | undefined): FieldValue {
   if (chosen !== undefined) return chosen
   if (field.kind.kind === 'toggle') {

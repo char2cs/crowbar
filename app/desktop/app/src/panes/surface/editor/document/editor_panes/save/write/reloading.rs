@@ -38,9 +38,14 @@ impl EditorPanes {
         pane: &PaneId,
         cx: &App,
     ) {
-        if let Some(followed) = self.panes.borrow_mut().get_mut(pane) {
-            followed.writes.ended();
+        let waiting = self.waiting_on(pane);
+        for other in waiting.iter().filter(|other| *other != pane) {
+            send(&self.requests, ShellRequest::SaveAbandoned(other.clone()));
         }
+        let reader = Some(pane).filter(|pane| self.contains(pane));
+        let Some(pane) = reader.or_else(|| waiting.first()) else {
+            return;
+        };
         let failure = |path: &str| editor::OpenFailure::of(path, NOT_FOUND, None);
         self.reread(pane, cx, |pane, path, since| DocumentRequest::DiskMissing {
             pane,
@@ -83,9 +88,16 @@ impl EditorPanes {
         pane: &PaneId,
         cx: &App,
     ) {
-        let told = self.document_of(pane, cx);
-        if told.is_some_and(|document| document.read(cx).has_disk_conflict()) {
-            self.reload(pane, cx);
+        let read = self.panes.borrow().get(pane).and_then(|followed| {
+            let document = followed.document(cx)?;
+            let document = document.read(cx);
+            let file = followed.target.file.clone()?;
+            let chat = followed.target.chat.clone();
+            let told = document.has_disk_conflict();
+            told.then(|| (pane.clone(), chat, file, document.save_mark()))
+        });
+        if let Some(read) = read {
+            self.read_again(read);
         }
     }
 
@@ -209,9 +221,15 @@ mod tests {
         while heard.try_recv().is_ok() {}
         documents.holding(PATH, "changed\n");
         window.update(|_, cx| panes.take_up_disk(&pane, cx));
-        assert!(matches!(
-            heard.try_recv(),
-            Ok(ShellRequest::Document(DocumentRequest::Reloaded { .. }))
-        ));
+        let Ok(ShellRequest::Document(DocumentRequest::DiskRead { text, since, .. })) =
+            heard.try_recv()
+        else {
+            panic!("read as any outside change is");
+        };
+        window.simulate_input("y");
+        let took = window.update(|_, cx| panes.take_disk((&pane, (&text, since)), cx));
+        assert_eq!(took, DiskTake::Conflicted, "typed since, so told");
+        let shown = view.read_with(window, editorview::EditorView::text);
+        assert!(shown.contains('y'), "the typing is kept: {shown:?}");
     }
 }

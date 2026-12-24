@@ -54,11 +54,13 @@ impl EditorPanes {
         let uri = self.uri_at(followed)?;
         let text = document.text(cx);
         let saved_text = document.saved_text();
+        let version = document.base_version().map(str::to_owned);
         (text != saved_text).then_some(Draft {
             uri,
             text,
             saved_text,
             detached: false,
+            version,
         })
     }
 

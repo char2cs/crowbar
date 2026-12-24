@@ -18,6 +18,11 @@ impl Document {
         (disk, version, since): (&str, Option<&str>, SaveMark),
         cx: &mut Context<'_, Self>,
     ) -> DiskTake {
+        let dirty = since.same_save(self.save_mark) && self.is_dirty(cx);
+        if dirty && self.text(cx) == disk {
+            self.mark_saved_at((disk, version), cx);
+            return DiskTake::Kept;
+        }
         let took = self.take_disk_text((disk, since), cx);
         let newer = self.note_version((disk, version));
         if newer {
@@ -39,6 +44,13 @@ impl Document {
             self.version = version.map(str::to_owned);
         }
         newly_told
+    }
+
+    pub fn keep_version(
+        &mut self,
+        kept: Option<&str>,
+    ) {
+        self.version = kept.map(str::to_owned).or_else(|| self.version.take());
     }
 
     pub fn rebase(
@@ -113,5 +125,20 @@ mod tests {
         note(&document, ("a", "v1"), window);
         let conflicted = document.read_with(window, |document, _| document.has_disk_conflict());
         assert!(!conflicted, "disk is back to what was saved");
+    }
+
+    #[gpui::test]
+    fn disk_text_equal_to_the_typed_text_is_saved_at_its_version(cx: &mut TestAppContext) {
+        let (view, window) = opened(("a", None), Access::Editable, cx);
+        listened(&view, window);
+        let document = document_of(&view, window);
+        window.simulate_input("x");
+        document.update(window, |document, cx| {
+            let since = document.save_mark();
+            document.take_disk_version(("xa", Some("v2"), since), cx);
+        });
+        let dirty = document.read_with(window, Document::is_dirty);
+        assert!(!dirty, "nothing left to save");
+        assert_eq!(base(&document, window).as_deref(), Some("v2"));
     }
 }

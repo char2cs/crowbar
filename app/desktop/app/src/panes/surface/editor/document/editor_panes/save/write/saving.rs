@@ -5,6 +5,7 @@ use store::DocumentText;
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
 use crate::panes::surface::editor::document::document_source::save_failed;
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
+use crate::panes::surface::editor::document::editor_panes::save::write::pending_writes::PendingWrites;
 use crate::panes::surface::editor::document::save_answers::saved_into;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
@@ -64,13 +65,11 @@ impl EditorPanes {
         if self.refused(pane, cx) {
             return;
         }
-        let shown = self.document_of(pane, cx);
-        let mut panes = self.panes.borrow_mut();
-        let mut writers = panes.values_mut().filter(|f| f.writes.any());
-        if let Some(busy) = writers.find(|f| f.document(cx) == shown) {
-            return busy.writes.ask_another();
+        if self.waits_for_a_write(pane, cx) {
+            return;
         }
-        let writable = panes.get_mut(pane).and_then(|followed| {
+        let panes = self.panes.borrow();
+        let writable = panes.get(pane).and_then(|followed| {
             let text = followed.view()?.read(cx).text(cx);
             let file = followed.target.file.clone()?;
             Some((followed, file, text))
@@ -78,7 +77,8 @@ impl EditorPanes {
         let Some((followed, file, text)) = writable else {
             return send(&self.requests, save_failed(pane.clone(), &NOTHING_TO_WRITE));
         };
-        followed.writes.started(&text);
+        let started = PendingWrites::new(followed.document(cx).as_ref(), &text);
+        self.writes.borrow_mut().insert(pane.clone(), started);
         let done = saved_into(self.requests.clone(), pane.clone(), text.clone());
         let target = (followed.target.chat.as_str(), &file);
         let document = followed.document(cx);
@@ -120,37 +120,18 @@ impl EditorPanes {
         pane: &PaneId,
         cx: &App,
     ) {
-        let another = self
-            .panes
-            .borrow_mut()
-            .get_mut(pane)
-            .map(|followed| followed.writes.ended());
-        if another == Some(true) {
-            self.write(pane, cx);
-        }
-    }
-
-    pub(crate) fn is_writing(
-        &self,
-        pane: &PaneId,
-    ) -> bool {
-        self.panes
-            .borrow()
-            .get(pane)
-            .is_some_and(|followed| followed.writes.any())
-    }
-
-    pub(super) fn is_writing_text(
-        &self,
-        (pane, disk): (&PaneId, &str),
-        cx: &App,
-    ) -> bool {
-        let Some(shown) = self.document_of(pane, cx) else {
-            return false;
+        let waiting = self.waiting_on(pane);
+        let Some((next, rest)) = waiting.split_first() else {
+            return;
         };
-        self.panes.borrow().values().any(|followed| {
-            followed.writes.holds(disk) && followed.document(cx).as_ref() == Some(&shown)
-        })
+        if !self.is_dirty(next, cx) {
+            return;
+        }
+        self.write(next, cx);
+        let mut writes = self.writes.borrow_mut();
+        if let Some(write) = writes.get_mut(next) {
+            write.wait_all(rest);
+        }
     }
 
     pub(crate) fn saved(
@@ -160,11 +141,13 @@ impl EditorPanes {
         cx: &mut App,
     ) {
         let text = &written.text;
-        let ours = self.panes.borrow().get(pane).map(|f| f.writes.holds(text));
-        if ours != Some(true) {
+        let writes = self.writes.borrow();
+        let Some(ours) = writes.get(pane).filter(|write| write.holds(text)) else {
             return;
-        }
-        if let Some(document) = self.document_of(pane, cx) {
+        };
+        let shown = ours.document();
+        drop(writes);
+        if let Some(document) = shown {
             let saved = (text.as_str(), written.version.as_deref());
             document.update(cx, |document, cx| document.mark_saved_at(saved, cx));
         }
@@ -338,6 +321,65 @@ mod tests {
         assert_eq!(documents.writes().len(), 1, "one at a time per file");
     }
 
+    fn two_tabs_one_writing<'a>(
+        documents: &Rc<FakeDocuments>,
+        cx: &'a mut TestAppContext,
+    ) -> (
+        Rc<EditorPanes>,
+        async_channel::Receiver<ShellRequest>,
+        &'a mut gpui::VisualTestContext,
+    ) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        documents.hold_writes();
+        documents.loading("c1");
+        documents.loading("c2");
+        documents.holding(PATH, TEXT);
+        let (panes, heard) = panes_over(documents);
+        panes.follow(&two_panes_on(PATH), None);
+        let [first, second] = [PANE, "f2"].map(|pane| PaneId::new(pane).unwrap());
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        for pane in [&first, &second] {
+            panes.land(pane, Ok(TEXT.into()));
+            window.update(|window, cx| panes.content(pane, window, cx));
+        }
+        let document = window.update(|_, cx| panes.document_of(&first, cx));
+        document.expect("shown").update(window, |document, cx| {
+            document.take_page_text("typed\n", cx);
+        });
+        for pane in [&first, &second] {
+            window.update(|window, cx| panes.save(pane, window, cx));
+        }
+        while heard.try_recv().is_ok() {}
+        (panes, heard, window)
+    }
+
+    #[gpui::test]
+    fn a_save_waiting_on_one_that_is_refused_takes_over(cx: &mut TestAppContext) {
+        let documents = Rc::new(FakeDocuments::default());
+        let (panes, _heard, window) = two_tabs_one_writing(&documents, cx);
+        let [first, second] = [PANE, "f2"].map(|pane| PaneId::new(pane).unwrap());
+        documents.finish_write(Err(500));
+        window.update(|_, cx| panes.write_ended(&first, cx));
+        assert!(panes.is_writing(&second) && !panes.is_writing(&first));
+    }
+
+    #[gpui::test]
+    fn a_waiting_save_is_written_when_the_writing_tab_has_closed(cx: &mut TestAppContext) {
+        let documents = Rc::new(FakeDocuments::default());
+        let (panes, _heard, window) = two_tabs_one_writing(&documents, cx);
+        let [first, second] = [PANE, "f2"].map(|pane| PaneId::new(pane).unwrap());
+        let document = window.update(|_, cx| panes.document_of(&second, cx));
+        document.expect("shared").update(window, |document, cx| {
+            document.take_page_text("more\n", cx);
+        });
+        panes.panes.borrow_mut().remove(&first);
+        window.update(|_, cx| panes.write_ended(&first, cx));
+        assert_eq!(documents.writes().len(), 2, "the other tab's write");
+        documents.finish_write(Ok(()));
+        assert!(panes.is_writing(&second), "it is now the writer");
+    }
+
     #[gpui::test]
     fn an_autosave_writes_only_a_dirty_file(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).unwrap());
@@ -458,6 +500,7 @@ mod tests {
             text: "typed".to_owned(),
             saved_text: TEXT.to_owned(),
             detached: false,
+            version: None,
         };
         panes.write_draft(draft).unwrap();
         panes.follow(&two_panes_on(PATH), None);
