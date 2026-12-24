@@ -1,3 +1,6 @@
+use panehost::PageGrounds;
+use ui::Surface;
+
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_state::ShellState;
 
@@ -27,8 +30,11 @@ impl ShellState {
         if let Err(error) = self.host.set_theme(tokens) {
             emit(&ThemeEvent::Unsent { error: &error });
         }
-        let surface = pane_theme::surface_color(theme);
-        if let Err(error) = self.host.set_background(surface) {
+        let grounds = PageGrounds {
+            pane: pane_theme::surface_color(theme, Surface::Window),
+            sidebar: pane_theme::surface_color(theme, Surface::Chrome),
+        };
+        if let Err(error) = self.host.set_background(grounds) {
             emit(&ThemeEvent::Uncoloured { error: &error });
         }
         let scheme = pane_theme::color_scheme(theme);
@@ -62,6 +68,9 @@ impl ShellState {
 
 #[cfg(test)]
 mod tests {
+    use ui::Surface;
+
+    use crate::panes::surface::content::setting::pane_theme;
     use crate::system::test_support::{shell_rig, synced_chat};
 
     #[test]
@@ -100,7 +109,7 @@ mod tests {
             .collect();
         assert_eq!(
             painted,
-            vec![crate::panes::surface::content::setting::pane_theme::surface_color(theme)]
+            vec![pane_theme::surface_color(theme, Surface::Window)]
         );
     }
 }

@@ -66,8 +66,16 @@ pub(crate) fn color_scheme(theme: Theme) -> webview::ColorScheme {
     }
 }
 
-pub(crate) fn surface_color(theme: Theme) -> webview::Color {
-    let rgba = gpui::Rgba::from(theme.palette(Surface::Window).pane_background());
+pub(crate) fn surface_color(
+    theme: Theme,
+    surface: Surface,
+) -> webview::Color {
+    let palette = theme.palette(surface);
+    let ground = match surface {
+        Surface::Window => palette.pane_background(),
+        Surface::Chrome => palette.sidebar_solid(),
+    };
+    let rgba = gpui::Rgba::from(ground);
     let [red, green, blue, alpha] = u32::from(rgba).to_be_bytes();
     webview::Color {
         red,
@@ -88,11 +96,14 @@ mod tests {
         let light = Theme::default().with_mode(ThemeMode::Light);
         let dark = Theme::default().with_mode(ThemeMode::Dark);
         let rgb = |theme| {
-            let color = surface_color(theme);
+            let color = surface_color(theme, Surface::Window);
             (color.red, color.green, color.blue, color.alpha)
         };
         assert_eq!(rgb(light), (0xfc, 0xfc, 0xfa, 255), "light");
         assert_eq!(rgb(dark), (0x1c, 0x1c, 0x1a, 255), "dark");
+        let column = surface_color(light, Surface::Chrome);
+        let column = (column.red, column.green, column.blue, column.alpha);
+        assert_eq!(column, (0xf0, 0xf0, 0xf4, 255), "the sidebar");
     }
 
     #[test]

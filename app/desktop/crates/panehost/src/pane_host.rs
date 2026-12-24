@@ -5,6 +5,7 @@ mod panel;
 mod reconcile;
 pub(crate) mod slot;
 
+pub use context::chrome::page_grounds::PageGrounds;
 pub use page::browser::BrowseAction;
 pub use page::ipc::extension_event::ExtensionEvent;
 pub use page::picture::{FrozenPage, PageNotice, Ticket};
