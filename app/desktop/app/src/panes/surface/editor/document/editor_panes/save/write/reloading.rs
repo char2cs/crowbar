@@ -11,6 +11,33 @@ use crate::shell::inbox::signal::request_queue::send;
 use store::{DocumentText, FileDone};
 
 impl EditorPanes {
+    pub(super) fn waits_for_a_write(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) -> bool {
+        let shown = self.document_of(pane, cx);
+        let mut writes = self.writes.borrow_mut();
+        let busy = writes.iter_mut().find(|(writer, write)| {
+            *writer == pane || shown.as_ref().is_some_and(|shown| write.is_of(shown))
+        });
+        busy.map(|(_, write)| write.wait(pane)).is_some()
+    }
+
+    pub(super) fn is_writing_text(
+        &self,
+        (pane, disk): (&PaneId, &str),
+        cx: &App,
+    ) -> bool {
+        let Some(shown) = self.document_of(pane, cx) else {
+            return false;
+        };
+        let writes = self.writes.borrow();
+        writes
+            .values()
+            .any(|write| write.holds(disk) && write.is_of(&shown))
+    }
+
     pub(crate) fn reload(
         &self,
         pane: &PaneId,
