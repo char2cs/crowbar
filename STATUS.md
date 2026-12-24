@@ -1,5 +1,5 @@
 WORKING flows-pr on b96438764
-2026-12-24 19:06 UTC
+2026-12-24 19:18 UTC
 
 | fault | cause | fix commit | failing test | state |
 |---|---|---|---|---|
@@ -15,3 +15,29 @@ WORKING flows-pr on b96438764
 | 10 | access log had no notion of the held-open hook route | 4b63e5eaf | middleware logging_test | done |
 | 11 | the held operation recorded the extension's question as a failure | 09bfe7d4a | stored_removals_test | done |
 | 12 | refusals carried the whole error chain to the user | 3cd38310f | serve refusal_test, archive rejected_test | done |
+
+## Checks (on b96438764 unless noted)
+| check | result |
+|---|---|
+| build and vet: noEmbed, noEmbed+testhooks, noEmbed+roundtrip | pass (on 7e8ab4532; after it only a one-line format change, noEmbed build rerun) |
+| go test -race, changed packages and dependents | pass (on 7e8ab4532) |
+| golangci-lint --new-from-rev= on changed packages | 0 issues |
+| make deadcode | clean |
+| make wire-check | pass |
+| api/tests/flows/lint | pass |
+| rabbyte go, comments, folders, tree api | 0 findings |
+| panes tsc, eslint, prettier, knip, test:coverage, lint:doctor | pass |
+| make flows-pr | running |
+
+## Review
+First pass: no serious fault; three minor. Fixed: retry trigger while a second folder of the thread is still failed; leaves-first forgetting on delete.
+Re-review: no new fault; one minor point stays open (first item below).
+
+## Open
+- 6: if a failed thread with sub-threads is deleted, its failed folder row can still stay (the two deletion events are handled concurrently).
+- 6: if the second still-failed folder is removed (not made ready), no automatic retry fires; Retry remains.
+- 6: Detach retry not run against the real git extension.
+- 5: the chat-retry path symptom was not reproduced with the real git extension; fixed at the engine write that yields that message.
+- 9c: tool payload blobs stay; the content store has no owner index (ledger refs, extension storage, folder icons). Needs a redesign.
+- For the panes unit: move-marker.tsx shows no Retry for a failed move to the Space root (it requires a non-empty target).
+- Fault 1: extension and tool thread creation has no level, model or effort to pass; defaults apply.
