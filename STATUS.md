@@ -1,5 +1,5 @@
-FINISHED 2f7c10b9a
-2026-12-24T23:10Z
+WORKING Save As: a failed look keeps the close pending; "already exists" only when something is there (about 23:25)
+2026-12-24T23:12Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
