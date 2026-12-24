@@ -91,6 +91,7 @@ describe('ShellRichEditor on a locked branch', () => {
   it.each([
     ['a shortcut', () => fireEvent.keyDown(document.body, { key: 'c', ...MOD })],
     ['a caret key', () => fireEvent.keyDown(document.body, { key: 'ArrowDown' })],
+    ['a page with the space bar', () => fireEvent.keyDown(document.body, { key: ' ' })],
     [
       'a press on the view switch',
       () =>

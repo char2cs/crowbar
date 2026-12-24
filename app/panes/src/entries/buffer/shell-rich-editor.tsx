@@ -32,7 +32,7 @@ const EDIT_KEYS = ['Backspace', 'Delete', 'Enter']
 
 function isEdit({ key, metaKey, ctrlKey }: KeyboardEvent): boolean {
   if (metaKey || ctrlKey) return false
-  return key.length === 1 || EDIT_KEYS.includes(key)
+  return (key.length === 1 && key !== ' ') || EDIT_KEYS.includes(key)
 }
 
 function onControl({ target }: Event): boolean {

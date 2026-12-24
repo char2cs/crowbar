@@ -1,4 +1,5 @@
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
+import type { ChoiceEnd } from '@/features/agent/composer/new-thread-footer/choice-end'
 import {
   resolvedValue,
   useFooterValues,
@@ -36,15 +37,15 @@ interface Choosing {
   root: Element | null
   placed: Placed
   value: FieldValue
+  end: ChoiceEnd
   onSettled: () => void
 }
 
-export function handKeyboard({ draftId, root, placed, value, onSettled }: Choosing): void {
+export function handKeyboard({ draftId, root, placed, value, end, onSettled }: Choosing): void {
   const opened = openedBy(placed, value)
   const control = opened && controlOf(root, keyOf(opened))
   if (!control) return onSettled()
   control.focus()
-  if (emptyList(draftId, opened) && control.getAttribute('aria-expanded') === 'false') {
-    control.click()
-  }
+  const wanted = end === 'picked' && emptyList(draftId, opened)
+  if (wanted && control.getAttribute('aria-expanded') === 'false') control.click()
 }

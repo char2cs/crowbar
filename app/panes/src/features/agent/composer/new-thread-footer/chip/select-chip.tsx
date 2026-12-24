@@ -1,5 +1,4 @@
 import { useCallback, useRef, useState, type RefObject } from 'react'
-import { flushSync } from 'react-dom'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { report, UNREACHED } from '@/lib/errors/report'
 import type { SlotChoice } from '@/sdk/slot/slot-choice'
@@ -7,6 +6,7 @@ import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotOptionsSource } from '@/sdk/slot/field/slot-options-source'
 import { UpDownIcon } from '@/features/agent/agent-icons'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
+import type { ChoiceEnd } from '@/features/agent/composer/new-thread-footer/choice-end'
 import type { ClaimOpen } from '@/features/agent/composer/new-thread-footer/chip/claim-open'
 import { ChoiceList } from '@/features/agent/composer/new-thread-footer/chip/choice-list'
 import {
@@ -27,7 +27,7 @@ interface SelectChipProps {
   target: { spaceId: string; folderId: string }
   onChange: (value: FieldValue) => void
   claimOpen?: ClaimOpen
-  onDone: (value: FieldValue) => void
+  onDone: (value: FieldValue, end: ChoiceEnd) => void
 }
 
 const SINGLE = 'single'
@@ -162,21 +162,15 @@ function useListOpen(props: SelectChipProps) {
   return { loaded, open, show, close, openNow }
 }
 
-function pickOne(props: SelectChipProps, value: FieldValue, close: () => void): void {
-  flushSync(() => {
-    props.onChange(value)
-    close()
-  })
-  props.onDone(value)
-}
-
 export function SelectChip(props: SelectChipProps) {
   const anchorRef = useRef<HTMLButtonElement>(null)
   const { loaded, open, show, close, openNow } = useListOpen(props)
   const pick = (choice: SlotChoice) => {
     const value = picked(props, choice)
-    if (props.selection !== SINGLE) return props.onChange(value)
-    pickOne(props, value, close)
+    props.onChange(value)
+    if (props.selection !== SINGLE) return
+    close()
+    props.onDone(value, 'picked')
   }
   return (
     <>
@@ -190,7 +184,7 @@ export function SelectChip(props: SelectChipProps) {
       <Dropdown
         isOpen={open}
         onClose={close}
-        onEscape={() => props.onDone(props.value)}
+        onEscape={() => props.onDone(props.value, 'dismissed')}
         anchorRef={anchorRef}
         anchorSide="top"
         anchorAlign="start"

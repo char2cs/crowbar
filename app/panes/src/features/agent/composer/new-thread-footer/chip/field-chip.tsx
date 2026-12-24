@@ -3,6 +3,7 @@ import { Switch } from '@/components/ui/toggle/switch'
 import { cn } from '@/lib/styling/class-names'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
+import type { ChoiceEnd } from '@/features/agent/composer/new-thread-footer/choice-end'
 import { SelectChip } from '@/features/agent/composer/new-thread-footer/chip/select-chip'
 import type { ClaimOpen } from '@/features/agent/composer/new-thread-footer/chip/claim-open'
 import { LITERAL_TEXT } from '@/lib/interaction/literal-text'
@@ -14,7 +15,7 @@ interface FieldChipProps {
   target: { spaceId: string; folderId: string }
   onChange: (value: FieldValue) => void
   claimOpen?: ClaimOpen
-  onDone: (value: FieldValue) => void
+  onDone: (value: FieldValue, end: ChoiceEnd) => void
 }
 
 function matches(pattern: string | undefined, text: string): boolean {

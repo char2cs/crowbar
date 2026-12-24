@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { handKeyboard, nothingIn } from '@/features/agent/composer/new-thread-footer/hand-keyboard'
+import type { ChoiceEnd } from '@/features/agent/composer/new-thread-footer/choice-end'
 import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
@@ -33,9 +34,10 @@ function drawn() {
   return root
 }
 
-function choose(value: string, onSettled = vi.fn()) {
+function choose(value: string, end: ChoiceEnd = 'picked') {
+  const onSettled = vi.fn()
   const placed = { footer, field: where }
-  handKeyboard({ draftId: 'draft-1', root: drawn(), placed, value, onSettled })
+  handKeyboard({ draftId: 'draft-1', root: drawn(), placed, value, end, onSettled })
   return onSettled
 }
 
@@ -56,6 +58,13 @@ describe('handKeyboard', () => {
     choose('import')
 
     expect(clicked).toHaveBeenCalledOnce()
+  })
+
+  it('only focuses that list when the choice was dismissed', () => {
+    choose('import', 'dismissed')
+
+    expect(document.activeElement?.textContent).toBe('Remote')
+    expect(clicked).not.toHaveBeenCalled()
   })
 
   it('settles when the choice opens nothing', () => {

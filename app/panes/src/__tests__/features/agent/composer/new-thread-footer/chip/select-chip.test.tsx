@@ -143,7 +143,7 @@ describe('SelectChip', () => {
     await waitFor(() => expect(document.activeElement).toBe(listbox()))
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
-    expect(onDone).toHaveBeenCalledExactlyOnceWith('a')
+    expect(onDone).toHaveBeenCalledExactlyOnceWith('a', 'dismissed')
   })
 
   it('closes after picking one of a single choice and hands on what was picked', async () => {
@@ -152,7 +152,7 @@ describe('SelectChip', () => {
     await open()
     await userEvent.click(screen.getByRole('option', { name: 'Beta' }))
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
-    expect(onDone).toHaveBeenCalledExactlyOnceWith('b')
+    expect(onDone).toHaveBeenCalledExactlyOnceWith('b', 'picked')
   })
 
   it('keeps the keyboard where it was handed when a pick beats the list’s own focus', async () => {

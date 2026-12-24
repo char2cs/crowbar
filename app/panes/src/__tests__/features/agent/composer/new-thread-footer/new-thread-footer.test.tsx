@@ -297,6 +297,19 @@ describe('NewThreadFooter', () => {
     expect(screen.getByRole('textbox', { name: 'Branch name' })).toHaveFocus()
   })
 
+  it('focuses, without opening, the list the choice had revealed on Escape', async () => {
+    drawBranching('import')
+    await userEvent.click(screen.getByRole('button', { name: 'Branch' }))
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.getByRole('button', { name: 'Remote branch' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Remote branch' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+  })
+
   it.each([
     ['the message when nothing is open', 'tree', 'Message'],
     ['the field the choice had opened', 'new', 'Branch name'],

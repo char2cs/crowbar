@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { Skeleton } from '@/components/ui/decoration/skeleton'
 import { NO_DRAFT } from '@/entries/document/draft-target'
@@ -7,6 +7,7 @@ import type { SlotUnanswered } from '@/sdk/slot/slot-unanswered'
 import { claimOpenOf } from '@/features/agent/composer/new-thread-footer/chip/claim-open'
 import { FieldChip } from '@/features/agent/composer/new-thread-footer/chip/field-chip'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
+import type { ChoiceEnd } from '@/features/agent/composer/new-thread-footer/choice-end'
 import {
   handKeyboard,
   keyOf,
@@ -30,7 +31,7 @@ interface FooterDraft {
 type ChipProps = Omit<FooterDraft, 'visible'> & {
   placed: Placed
   opens: boolean
-  onDone: (value: FieldValue) => void
+  onDone: (value: FieldValue, end: ChoiceEnd) => void
 }
 
 const IMPORT_MODE = 'import'
@@ -88,13 +89,25 @@ function ChipOf({ placed, paneId, draftId, opens, onDone }: ChipProps) {
   )
 }
 
+type Choice = { placed: Placed; value: FieldValue; end: ChoiceEnd }
+
 type ChipsProps = FooterDraft & { chips: Placed[]; onSettled: () => void }
+
+function useKeyboardAfterChoice(draftId: string, onSettled: () => void) {
+  const root = useRef<HTMLDivElement>(null)
+  const [made, setMade] = useState<Choice>()
+  const settle = useEffectEvent((choice: NonNullable<typeof made>) =>
+    handKeyboard({ draftId, root: root.current, onSettled, ...choice }),
+  )
+  useLayoutEffect(() => {
+    if (made) settle(made)
+  }, [made])
+  return { root, choose: setMade }
+}
 
 function Chips({ chips, visible, onSettled, ...draft }: ChipsProps) {
   const opens = useWaitingList({ ...draft, visible }, chips)
-  const root = useRef<HTMLDivElement>(null)
-  const done = (placed: Placed, value: FieldValue) =>
-    handKeyboard({ draftId: draft.draftId, root: root.current, placed, value, onSettled })
+  const { root, choose } = useKeyboardAfterChoice(draft.draftId, onSettled)
   return (
     <div ref={root} className="contents">
       {chips.map((placed) => (
@@ -106,7 +119,7 @@ function Chips({ chips, visible, onSettled, ...draft }: ChipsProps) {
           <ChipOf
             placed={placed}
             opens={keyOf(placed) === opens}
-            onDone={(value) => done(placed, value)}
+            onDone={(value, end) => choose({ placed, value, end })}
             {...draft}
           />
         </div>
