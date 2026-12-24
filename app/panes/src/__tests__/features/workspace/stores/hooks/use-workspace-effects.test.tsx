@@ -9,7 +9,7 @@ import {
   type WorkspaceStore,
 } from '@/features/workspace/stores/workspace-store'
 import { putEntities, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
-import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
+import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { heldScopes, streamDaemon } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import {
   loadProjects,
@@ -127,22 +127,35 @@ describe('useWorkspaceEffects across a workspace switch', () => {
     expect(held()).toContain('files:home-ws')
   })
 
-  it('loads nothing of a thread still being set up until it is ready', async () => {
+  const threadIs = (state: 'pending' | 'ready' | 'failed') =>
+    putEntities('thread', [threadRecord({ thread: 'ws-new', spaceId: 'p1', state })])
+  const folderIs = (kind: 'busy' | 'ready') =>
+    putEntities('folder', [
+      folderRecord({ id: 'f-new', spaceId: 'p1', forThread: 'ws-new', state: { kind } }),
+    ])
+
+  it.each([
+    ['whose thread is still being set up', () => threadIs('pending')],
+    ['whose setup failed', () => threadIs('failed')],
+    ['whose folder is still being made', () => folderIs('busy')],
+  ])('loads nothing of a workspace %s until the folder is there', async (_name, notYet) => {
+    onTestFinished(resetEntities)
     const setting = createWorkspaceStore('ws-new')
-    const threadIs = (state: 'pending' | 'ready') =>
-      putEntities('thread', [threadRecord({ thread: 'ws-new', spaceId: 'p1', state })])
     knowThread({ projectId: 'p1', repoId: 'r1', wsId: 'ws-new' })
-    act(() => threadIs('pending'))
+    act(() => notYet())
     render(<Feeds store={setting} active />)
 
     expect(fetchFileTree).not.toHaveBeenCalled()
     expect(held()).toEqual([])
+    expect(setting.getState().fileTreeStatus).toBe('idle')
 
-    act(() => threadIs('ready'))
+    act(() => {
+      threadIs('ready')
+      folderIs('ready')
+    })
 
     await waitFor(() => expect(setting.getState().fileTreeStatus).toBe('ready'))
     expect(fetchFileTree).toHaveBeenCalledWith('ws-new')
-    resetEntities()
   })
 
   it('waits until the thread is listed before loading anything', async () => {

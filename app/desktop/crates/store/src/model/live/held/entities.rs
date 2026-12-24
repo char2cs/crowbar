@@ -13,6 +13,7 @@ pub(crate) use records::operation::operation_record::OperationRecord;
 pub(crate) use records::operation::operation_state::OperationState;
 pub(crate) use records::space_record::SpaceRecord;
 pub(crate) use records::thread::thread_record::ThreadRecord;
+pub(crate) use records::thread::thread_state::ThreadState;
 
 use std::collections::{HashMap, HashSet};
 
