@@ -102,11 +102,12 @@ mod tests {
         place: (&str, &str),
     ) -> Keystroke {
         let at = stroke(place.0, place.1);
+        let physical = PhysicalKey {
+            code: at.key,
+            modifiers: at.modifiers,
+        };
         Keystroke {
-            physical: Some(PhysicalKey {
-                code: at.key,
-                modifiers: at.modifiers,
-            }),
+            physical: Some(physical),
             ..stroke(typed.0, typed.1)
         }
     }

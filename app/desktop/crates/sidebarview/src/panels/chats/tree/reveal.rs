@@ -33,6 +33,17 @@ fn ancestors_of(
         .collect()
 }
 
+fn offset_to_show(
+    top: f32,
+    (shown_from, view): (f32, f32),
+) -> Option<f32> {
+    if top < shown_from || view < ROW_PITCH {
+        return Some(top);
+    }
+    let end = top + ROW_PITCH;
+    (end > shown_from + view).then_some(end - view)
+}
+
 fn bring_into_view(
     handle: &ScrollHandle,
     shown: &ShownRows,
@@ -48,11 +59,7 @@ fn bring_into_view(
     let top = lines.top_of(line);
     let view = f32::from(handle.bounds().size.height);
     let shown_from = -f32::from(handle.offset().y);
-    let wanted = if top < shown_from || view < ROW_PITCH {
-        top
-    } else if top + ROW_PITCH > shown_from + view {
-        top + ROW_PITCH - view
-    } else {
+    let Some(wanted) = offset_to_show(top, (shown_from, view)) else {
         return;
     };
     handle.set_offset(point(px(0.0), px(-wanted)));
@@ -160,6 +167,15 @@ mod tests {
             this.reveal_folder(&RowId::from("ghost"), cx);
         });
         assert!(folded(&sidebar, cx, "folder"));
+    }
+
+    #[test]
+    fn a_row_out_of_view_scrolls_just_far_enough_to_show_it() {
+        const CASES: [(f32, Option<f32>); 3] =
+            [(40.0, Some(40.0)), (400.0, None), (800.0, Some(440.0))];
+        for (top, wanted) in CASES {
+            assert_eq!(offset_to_show(top, (200.0, 400.0)), wanted, "{top}");
+        }
     }
 
     #[test]
