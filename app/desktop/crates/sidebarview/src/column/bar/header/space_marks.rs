@@ -13,6 +13,7 @@ use crate::sidebar::Sidebar;
 const SIZE: f32 = 26.0;
 const MARGIN: f32 = 6.0;
 const IDLE_ALPHA: f32 = 0.8;
+const YIELDS_FIRST: f32 = 10_000.0;
 
 pub(super) fn reach(
     room: f32,
@@ -39,11 +40,13 @@ impl Sidebar {
         let build = cx.processor(move |_, index: usize, window, cx| {
             Self::mark_at(others.get(index), &palette, (window, cx))
         });
+        let kept = SIZE * f32::from(count > 0);
         div()
             .id("space-marks")
             .debug_selector(|| "space-marks".into())
             .flex()
-            .min_w_0()
+            .min_w(px(kept))
+            .flex_shrink(YIELDS_FIRST)
             .h(px(SIZE))
             .mx(px(MARGIN))
             .overflow_x_scroll()
@@ -122,6 +125,7 @@ mod tests {
     use crate::test_support::{Recorder, press};
 
     const NARROWEST: u16 = 250;
+    const SNUG: u16 = 300;
     const WIDER: u16 = 420;
     const WIDEST: u16 = 640;
     const EDGE: f32 = 8.0;
@@ -246,6 +250,7 @@ mod tests {
         for width in NARROWEST..=WIDER {
             widen(sidebar, cx, width);
             let fits = fitting(cx).min(EVERY.len());
+            assert!(fits > 0, "{width}: every other space is out of reach");
             assert_eq!(whole_marks(cx, &EVERY, width), fits, "{width}");
         }
     }
@@ -316,7 +321,7 @@ mod tests {
             widen(&sidebar, cx, WIDEST);
             let natural = bounds(cx, "space-button").size.width;
             assert_eq!(built(cx, &EVERY), EVERY.len(), "{side:?}");
-            widen(&sidebar, cx, NARROWEST);
+            widen(&sidebar, cx, SNUG);
             assert_eq!(bounds(cx, "space-button").size.width, natural, "{side:?}");
             assert!(built(cx, &EVERY) < EVERY.len(), "{side:?}: they give way");
             press(cx, "space-button");
