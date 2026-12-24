@@ -24,6 +24,7 @@ func newReconcile(
 		Spaces:           repos.Space.Reader,
 		PathFolders:      repos.Folder,
 		Paths:            in.Files,
+		Stopped:          repos.Operation.Intents,
 		LapseOperations:  repos.Operation.Reader,
 		LapseFolders:     repos.Folder,
 		Threads:          reader,

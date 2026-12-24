@@ -7,11 +7,9 @@ import (
 )
 
 type Operations interface {
-	Get(
+	Settle(
 		ctx context.Context,
 		id string,
-	) (
-		*domainoperation.Operation,
-		error,
-	)
+		act func(domainoperation.Operation) error,
+	) error
 }

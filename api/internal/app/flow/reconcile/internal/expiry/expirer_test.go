@@ -86,27 +86,43 @@ func (r rig) deliver(
 }
 
 type fakeOperations struct {
-	held   []domainoperation.Operation
-	getErr error
+	held    []domainoperation.Operation
+	getErr  error
+	holding bool
 }
 
-func (f *fakeOperations) Get(
+func (f *fakeOperations) Settle(
 	_ context.Context,
 	id string,
-) (
-	*domainoperation.Operation,
-	error,
-) {
-	for _, op := range f.held {
-		if op.ID == id {
-			return &op, f.getErr
-		}
+	act func(domainoperation.Operation) error,
+) error {
+	if f.getErr != nil {
+		return f.getErr
 	}
-	return nil, f.getErr
+	for _, op := range f.held {
+		if op.ID != id {
+			continue
+		}
+		f.holding = true
+		defer func() { f.holding = false }()
+		return act(op)
+	}
+	return nil
+}
+
+func (f *fakeOperations) beginAttempt() bool {
+	if f.holding {
+		return false
+	}
+	for i := range f.held {
+		f.held[i].State = domainoperation.Running
+	}
+	return true
 }
 
 type fakeFolders struct {
 	trees     map[string]tree.Tree
+	onTree    func()
 	treeErr   error
 	upsertErr error
 	upserts   []folder.Upsert
@@ -119,6 +135,9 @@ func (f *fakeFolders) Tree(
 	folder.Snapshot,
 	error,
 ) {
+	if f.onTree != nil {
+		f.onTree()
+	}
 	return folder.Snapshot{Tree: f.trees[id]}, f.treeErr
 }
 
@@ -551,4 +570,27 @@ func TestAFailedOperationWithoutAReasonSettlesAsInterrupted(t *testing.T) {
 			assert.Equal(t, tc.want, reasonsOf(r.folders.upserts))
 		})
 	}
+}
+
+func TestNoNewAttemptStartsWhileAStoppedOneIsSettled(t *testing.T) {
+	for _, state := range []domainoperation.State{domainoperation.Failed, domainoperation.Lapsed} {
+		t.Run(string(state), func(t *testing.T) { assertSettledBeforeTheRetry(t, state) })
+	}
+}
+
+func assertSettledBeforeTheRetry(
+	t *testing.T,
+	state domainoperation.State,
+) {
+	t.Helper()
+	r := newRig(t, treeOf(ownedFolder(t, domainfolder.Busy(opID))))
+	r.operations.held = []domainoperation.Operation{lapsedOperation(state)}
+	r.threads.held["t1"] = agent.Thread{ID: "t1", State: "pending"}
+	began := false
+	r.folders.onTree = func() { began = r.operations.beginAttempt() || began }
+
+	require.NoError(t, r.deliver(t, lapsedFact()))
+
+	assert.False(t, began, "a retry began between the read of the operation and the writes")
+	assert.True(t, r.operations.beginAttempt())
 }
