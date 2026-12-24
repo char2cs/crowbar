@@ -51,7 +51,7 @@ impl EditorView {
         cx: &mut Context<'_, Self>,
     ) -> Self {
         let Opening { line, access } = opening;
-        let toolbar = Toolbar::of(document.read(cx).path());
+        let toolbar = Toolbar::of(document.read(cx));
         let language = toolbar.language();
         let shared = document.read(cx).shared_text().clone();
         let text = shared.read(cx).text().to_string();
@@ -71,9 +71,9 @@ impl EditorView {
             view.follow_document(*event, cx);
         });
         let mut view = Self {
+            access: document.read(cx).access(access),
             document,
             state,
-            access,
             toolbar,
             occurrences: None,
             word_marks,
@@ -111,7 +111,7 @@ impl EditorView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let toolbar = Toolbar::of(self.document.read(cx).path());
+        let toolbar = Toolbar::of(self.document.read(cx));
         let language = highlight_name::of(toolbar.language());
         self.state
             .update(cx, |state, cx| state.set_highlighter(language, cx));

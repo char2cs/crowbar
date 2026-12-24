@@ -9,6 +9,7 @@ impl EditorView {
         access: Access,
         cx: &mut Context<'_, Self>,
     ) {
+        let access = self.document.read(cx).access(access);
         if self.access == access {
             return;
         }

@@ -84,10 +84,10 @@ pub(super) fn disk_into(
 
 fn send_some(
     requests: &async_channel::Sender<ShellRequest>,
-    request: Option<DocumentRequest>,
+    request: Option<ShellRequest>,
 ) {
     if let Some(request) = request {
-        send(requests, ShellRequest::Document(request));
+        send(requests, request);
     }
 }
 
@@ -95,27 +95,35 @@ fn disk_request(
     pane: PaneId,
     (file, since): (&DocumentPath, editorview::SaveMark),
     result: Result<String, FileError>,
-) -> Option<DocumentRequest> {
+) -> Option<ShellRequest> {
     let error = match result {
-        Ok(text) => return Some(DocumentRequest::DiskRead { pane, text, since }),
+        Ok(text) => {
+            let read = DocumentRequest::DiskRead { pane, text, since };
+            return Some(ShellRequest::Document(read));
+        },
         Err(error) => error,
     };
-    if error.refusal().0 != NOT_FOUND {
+    let gone = error.refusal().0 == NOT_FOUND;
+    let unreadable = gone || Documents::text_of_non_utf8(&error).is_some();
+    if !unreadable && !since.asks_autosave() {
         tracing::debug!(%error, %pane, "a file changed on disk and did not read");
         return None;
     }
     let failure = failure_of(file, &error);
-    Some(DocumentRequest::DiskMissing {
+    Some(ShellRequest::Document(DocumentRequest::DiskMissing {
         pane,
         failure,
         since,
-    })
+    }))
 }
 
 fn failure_of(
     file: &DocumentPath,
     error: &FileError,
 ) -> editor::OpenFailure {
+    if let Some(shown) = Documents::text_of_non_utf8(error) {
+        return editor::OpenFailure::not_utf8(file.as_str(), shown);
+    }
     let (status, code) = error.refusal();
     editor::OpenFailure::of(file.as_str(), status, code)
 }
