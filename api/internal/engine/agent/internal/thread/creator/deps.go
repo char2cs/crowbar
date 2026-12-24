@@ -16,5 +16,6 @@ type Deps struct {
 	RequireProvider func(ctx context.Context, providerID string) error
 	SpaceRoot       func(ctx context.Context, spaceID string) (string, error)
 	DefaultLevel    func(ctx context.Context) (string, error)
+	Levels          func(ctx context.Context, providerID string) ([]string, error)
 	Now             func() time.Time
 }

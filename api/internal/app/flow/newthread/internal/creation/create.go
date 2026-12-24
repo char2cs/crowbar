@@ -230,12 +230,15 @@ func threadSpec(
 	req request.Request,
 ) agent.ThreadSpec {
 	return agent.ThreadSpec{
-		ID:           req.ID,
-		SpaceID:      req.Space,
-		Folder:       req.Folder,
-		ParentThread: req.ParentThread,
-		Prompt:       req.Prompt,
-		ProviderID:   req.Provider,
-		Surface:      req.Surface,
+		ID:              req.ID,
+		SpaceID:         req.Space,
+		Folder:          req.Folder,
+		ParentThread:    req.ParentThread,
+		Prompt:          req.Prompt,
+		ProviderID:      req.Provider,
+		Model:           req.Model,
+		Effort:          req.Effort,
+		PermissionLevel: req.PermissionLevel,
+		Surface:         req.Surface,
 	}
 }

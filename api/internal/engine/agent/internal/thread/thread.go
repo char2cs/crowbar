@@ -44,6 +44,7 @@ func New(
 		RequireProvider: deps.requireProvider,
 		SpaceRoot:       deps.spaceRoot,
 		DefaultLevel:    deps.defaultLevel,
+		Levels:          deps.levels,
 		Now:             deps.Now,
 	})
 	failing := failer.New(failer.Deps{Records: deps.Records})

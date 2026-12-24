@@ -69,6 +69,16 @@ func (d Deps) spaceRoot(
 	return d.Roots.Root(ctx, spaceID)
 }
 
+func (d Deps) levels(
+	ctx context.Context,
+	providerID string,
+) (
+	[]string,
+	error,
+) {
+	return d.Permissions.Levels(ctx, providerID)
+}
+
 func (d Deps) defaultLevel(
 	ctx context.Context,
 ) (

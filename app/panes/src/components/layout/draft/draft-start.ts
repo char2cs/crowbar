@@ -7,6 +7,7 @@ import type { Operation } from '@/core/entities/operation/operation'
 import { forgetLocalOperation } from '@/lib/store/local-operations'
 import type { ChatPlacement } from '@/features/panes/types/chat-placement'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
+import type { DraftPrompt } from './draft-prompt'
 import type { DraftSpec } from './draft-spec'
 import { showSentThread, takeBackSentThread } from './draft-thread'
 import { enabledProvider, readUnreadHostProviders } from '../action/thread-create'
@@ -18,7 +19,10 @@ interface FooterSubmit {
   values: Record<string, FieldValue>
 }
 
+type DraftChoice = Pick<DraftPrompt, 'model' | 'effort' | 'permissionLevel'>
+
 interface DraftStart {
+  choice: DraftChoice
   draft: DraftSpec
   providerId: string
   presentation: LandingChatPresentation
@@ -38,11 +42,12 @@ async function chosenProvider(spaceId: string, preferred: string) {
 }
 
 function bodyOf(
-  { draft, prompt, footers }: DraftStart,
+  { draft, prompt, footers, choice }: DraftStart,
   thread: { id: string; provider: string; surface?: LandingChatPresentation },
 ): string {
   return JSON.stringify({
     ...thread,
+    ...choice,
     folder: draft.folderId,
     parentThreadId: draft.parentThreadId,
     prompt,
