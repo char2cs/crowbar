@@ -54,6 +54,7 @@ type uncopiedCase struct {
 }
 
 func (tc uncopiedCase) run(t *testing.T) {
+	t.Helper()
 	text := "@@ -0,0 +1,3000 @@\n" + strings.Repeat("+row\n", 3000)
 	var got hunk.Patch
 	allocs := testing.AllocsPerRun(1, func() { got = hunk.WindowOf(text, tc.limit) })

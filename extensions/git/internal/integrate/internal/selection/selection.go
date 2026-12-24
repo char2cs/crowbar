@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
+	"github.com/char2cs/crowbar/extensions/git/internal/integrate/refuse"
 	"github.com/char2cs/crowbar/extensions/git/internal/integrate/repo"
 )
 
@@ -16,36 +17,107 @@ const (
 	deletedCode     = "D"
 	renamedCode     = "R"
 	copiedCode      = "C"
-	onePathFields   = 2
-	twoPathFields   = 3
+	unmergedCode    = "U"
+	literalPathspec = ":(top,literal)"
+	mergeFailed     = "integrate: look for a merge in progress"
+
+	partOfAMergeRefusal = "A merge is in progress — commit all of its files together."
+	onePathFields       = 2
+	twoPathFields       = 3
 )
 
 func Split(
 	git repo.Git,
 	dir string,
 	chosen []string,
+	skipped []string,
 ) (
 	adding []string,
 	leaving []string,
 	err error,
 ) {
-	staged, err := read(git, dir, stagedFailed, "diff", "--cached", "--name-status", "-M", "-z")
+	stdout, err := read(git, dir, stagedFailed, "diff", "--cached", "--name-status", "-M", "-z")
 	if err != nil {
 		return nil, nil, err
 	}
-	gone, leaving := sortOut(parseStaged(staged), chosen)
-	if len(gone) == 0 {
-		return chosen, leaving, nil
+	changes := parseStaged(stdout)
+	leaving = leftOut(changes, setOf(chosen), setOf(skipped))
+	if err = refusePartOfAMerge(git, dir, changes, leaving); err != nil {
+		return nil, nil, err
+	}
+	adding, err = addable(git, dir, chosen, changes)
+	if err != nil {
+		return nil, nil, err
+	}
+	return literal(adding), literal(leaving), nil
+}
+
+func leftOut(
+	changes []stagedChange,
+	chosen pathSet,
+	skipped pathSet,
+) (
+	leaving []string,
+) {
+	for _, change := range changes {
+		leaving = append(leaving, change.leftOut(chosen, skipped)...)
+	}
+	return leaving
+}
+
+func refusePartOfAMerge(
+	git repo.Git,
+	dir string,
+	changes []stagedChange,
+	leaving []string,
+) error {
+	if len(leaving) == 0 {
+		return nil
+	}
+	head, err := git.Run(dir, "rev-parse", "--quiet", "--verify", "MERGE_HEAD")
+	if err != nil {
+		return fmt.Errorf("%s: %w", mergeFailed, err)
+	}
+	unmerged := slices.ContainsFunc(changes, stagedChange.isUnmerged)
+	if head.ExitCode == 0 || unmerged {
+		return refuse.Error{Reason: partOfAMergeRefusal}
+	}
+	return nil
+}
+
+func addable(
+	git repo.Git,
+	dir string,
+	chosen []string,
+	changes []stagedChange,
+) (
+	adding []string,
+	err error,
+) {
+	removals := make([]string, 0, len(changes))
+	for _, change := range changes {
+		removals = append(removals, change.removed)
+	}
+	gone := setOf(removals)
+	if !slices.ContainsFunc(chosen, gone.has) {
+		return chosen, nil
 	}
 	untracked, err := read(git, dir, untrackedFailed, "ls-files", "--others", "--exclude-standard", "-z")
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	written := strings.Split(untracked, nul)
+	written := setOf(strings.Split(untracked, nul))
 	adding = slices.DeleteFunc(slices.Clone(chosen), func(path string) bool {
-		return slices.Contains(gone, path) && !slices.Contains(written, path)
+		return gone.has(path) && !written.has(path)
 	})
-	return adding, leaving, nil
+	return adding, nil
+}
+
+func literal(paths []string) (specs []string) {
+	for _, path := range paths {
+		specs = append(specs, literalPathspec+path)
+	}
+	return specs
 }
 
 func read(
@@ -85,6 +157,9 @@ func changeAt(fields []string) (
 	if code == deletedCode {
 		return stagedChange{removed: path}, onePathFields
 	}
+	if code == unmergedCode {
+		return stagedChange{path: path, unmerged: true}, onePathFields
+	}
 	renamed := strings.HasPrefix(code, renamedCode)
 	copied := strings.HasPrefix(code, copiedCode)
 	if !renamed && !copied {
@@ -95,27 +170,4 @@ func changeAt(fields []string) (
 		change.removed = path
 	}
 	return change, twoPathFields
-}
-
-func sortOut(
-	changes []stagedChange,
-	chosen []string,
-) (
-	gone []string,
-	leaving []string,
-) {
-	wanted := make(map[string]bool, len(chosen))
-	for _, path := range chosen {
-		wanted[path] = true
-	}
-	for _, change := range changes {
-		if !wanted[change.name()] {
-			leaving = append(leaving, change.paths()...)
-			continue
-		}
-		if change.removed != "" {
-			gone = append(gone, change.removed)
-		}
-	}
-	return gone, leaving
 }

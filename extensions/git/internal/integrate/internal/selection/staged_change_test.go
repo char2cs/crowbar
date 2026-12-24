@@ -8,13 +8,14 @@ import (
 )
 
 type leavingCase struct {
-	name   string
-	staged []string
-	want   []string
+	name    string
+	staged  []string
+	skipped []string
+	want    []string
 }
 
 func (tc leavingCase) run(t *testing.T) {
-	_, leaving, err := selection.Split(scriptedGit{staged: staged(tc.staged...)}, "/r", nil)
+	_, leaving, err := selection.Split(scriptedGit{staged: staged(tc.staged...)}, "/r", nil, tc.skipped)
 	if err != nil {
 		t.Fatalf("split: %v", err)
 	}
@@ -25,9 +26,20 @@ func (tc leavingCase) run(t *testing.T) {
 
 func TestAStagedChangeLeavesEveryNameItTouches(t *testing.T) {
 	cases := []leavingCase{
-		{name: "an edit", staged: []string{"M", "a"}, want: []string{"a"}},
-		{name: "a deletion", staged: []string{"D", "a"}, want: []string{"a"}},
-		{name: "a rename", staged: []string{"R090", "a", "b"}, want: []string{"b", "a"}},
+		{name: "an edit", staged: []string{"M", "a"}, skipped: []string{"a"}, want: []string{spec("a")}},
+		{name: "a deletion", staged: []string{"D", "a"}, skipped: []string{"a"}, want: []string{spec("a")}},
+		{
+			name:    "a rename listed as two files",
+			staged:  []string{"R090", "a", "b"},
+			skipped: []string{"a"},
+			want:    []string{spec("a")},
+		},
+		{
+			name:    "a rename listed as one file",
+			staged:  []string{"R090", "a", "b"},
+			skipped: []string{"b"},
+			want:    []string{spec("b"), spec("a")},
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

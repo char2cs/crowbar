@@ -37,6 +37,7 @@ func (tc commitCase) run(t *testing.T) {
 		Space:   integration.Space,
 		Key:     tc.key,
 		Chosen:  []string{"a.txt"},
+		Skipped: []string{"b.txt"},
 		Subject: "subject",
 		Body:    "body",
 	}
@@ -80,8 +81,8 @@ func requireCommitted(
 	}
 	want := save.CommitRequest{
 		Dir:     "/w/a",
-		Chosen:  []string{"a.txt"},
-		Staged:  []string{"b.txt"},
+		Chosen:  []string{":(top,literal)a.txt"},
+		Staged:  []string{":(top,literal)b.txt"},
 		Subject: "subject",
 		Body:    "body",
 	}
@@ -157,10 +158,12 @@ func (s realSaving) Commit(req save.CommitRequest) error {
 }
 
 type selectionCase struct {
-	name   string
-	setup  func(*fake.Repo)
-	chosen []string
-	want   []string
+	name    string
+	setup   func(*fake.Repo)
+	chosen  []string
+	skipped []string
+	refusal string
+	want    []string
 }
 
 func (tc selectionCase) run(t *testing.T) {
@@ -179,8 +182,13 @@ func (tc selectionCase) run(t *testing.T) {
 		Space:   integration.Space,
 		Key:     integration.AKey,
 		Chosen:  tc.chosen,
+		Skipped: tc.skipped,
 		Subject: "chosen",
 	})
+	if tc.refusal != "" {
+		requireRefused(t, err, tc.refusal)
+		return
+	}
 	if err != nil {
 		t.Fatalf("commit: %v", err)
 	}
@@ -192,14 +200,35 @@ func (tc selectionCase) run(t *testing.T) {
 	}
 }
 
+func requireRefused(
+	t *testing.T,
+	err error,
+	refusal string,
+) {
+	t.Helper()
+	if !integration.RefusedWith(err, refusal) {
+		t.Fatalf("err = %v, want refusal %q", err, refusal)
+	}
+}
+
+func mergeInProgress(r *fake.Repo) {
+	r.Git("checkout", "--quiet", "-b", "other")
+	r.Write("b.txt", "from other\n")
+	r.Git("commit", "--quiet", "-am", "other")
+	r.Git("checkout", "--quiet", "main")
+	r.Git("merge", "--quiet", "--no-ff", "--no-commit", "other")
+	r.Write("mine.txt", "mine\n")
+}
+
 func TestCommitTakesExactlyTheChosenFiles(t *testing.T) {
 	edit := func(r *fake.Repo) { r.Write("a.txt", "edited\n") }
 	cases := []selectionCase{
 		{
-			name:   "a staged file that was not chosen stays out",
-			setup:  func(r *fake.Repo) { edit(r); r.Write("c.txt", "c\n"); r.Git("add", "c.txt") },
-			chosen: []string{"a.txt"},
-			want:   []string{"M a.txt"},
+			name:    "a staged file that was not chosen stays out",
+			setup:   func(r *fake.Repo) { edit(r); r.Write("c.txt", "c\n"); r.Git("add", "c.txt") },
+			chosen:  []string{"a.txt"},
+			skipped: []string{"c.txt"},
+			want:    []string{"M a.txt"},
 		},
 		{
 			name:   "a staged deletion",
@@ -208,10 +237,11 @@ func TestCommitTakesExactlyTheChosenFiles(t *testing.T) {
 			want:   []string{"D b.txt"},
 		},
 		{
-			name:   "a staged deletion that was not chosen stays out",
-			setup:  func(r *fake.Repo) { edit(r); r.Git("rm", "--quiet", "b.txt") },
-			chosen: []string{"a.txt"},
-			want:   []string{"M a.txt"},
+			name:    "a staged deletion that was not chosen stays out",
+			setup:   func(r *fake.Repo) { edit(r); r.Git("rm", "--quiet", "b.txt") },
+			chosen:  []string{"a.txt"},
+			skipped: []string{"b.txt"},
+			want:    []string{"M a.txt"},
 		},
 		{
 			name:   "a file written again after its staged deletion",
@@ -226,10 +256,52 @@ func TestCommitTakesExactlyTheChosenFiles(t *testing.T) {
 			want:   []string{"A moved.txt", "D b.txt"},
 		},
 		{
-			name:   "a rename that was not chosen stays out whole",
-			setup:  func(r *fake.Repo) { edit(r); r.Git("mv", "b.txt", "moved.txt") },
+			name:    "a rename that was not chosen stays out whole",
+			setup:   func(r *fake.Repo) { edit(r); r.Git("mv", "b.txt", "moved.txt") },
+			chosen:  []string{"a.txt"},
+			skipped: []string{"moved.txt"},
+			want:    []string{"M a.txt"},
+		},
+		{
+			name:   "a staged change nobody was offered stays staged",
+			setup:  func(r *fake.Repo) { edit(r); r.Git("rm", "--quiet", "b.txt") },
 			chosen: []string{"a.txt"},
-			want:   []string{"M a.txt"},
+			want:   []string{"D b.txt", "M a.txt"},
+		},
+		{
+			name: "names that look like patterns are taken literally",
+			setup: func(r *fake.Repo) {
+				r.Write("[id].txt", "pattern\n")
+				r.Write("d.txt", "plain\n")
+				r.Git("add", ".")
+			},
+			chosen:  []string{"d.txt"},
+			skipped: []string{"[id].txt"},
+			want:    []string{"A d.txt"},
+		},
+		{
+			name: "the other way round",
+			setup: func(r *fake.Repo) {
+				r.Write("[id].txt", "pattern\n")
+				r.Write("d.txt", "plain\n")
+				r.Git("add", ".")
+			},
+			chosen:  []string{"[id].txt"},
+			skipped: []string{"d.txt"},
+			want:    []string{"A [id].txt"},
+		},
+		{
+			name:    "a merge in progress is not committed in part",
+			setup:   mergeInProgress,
+			chosen:  []string{"mine.txt"},
+			skipped: []string{"b.txt"},
+			refusal: "A merge is in progress — commit all of its files together.",
+		},
+		{
+			name:   "a merge in progress is committed whole",
+			setup:  mergeInProgress,
+			chosen: []string{"b.txt", "mine.txt"},
+			want:   []string{"AA mine.txt"},
 		},
 	}
 	for _, tc := range cases {

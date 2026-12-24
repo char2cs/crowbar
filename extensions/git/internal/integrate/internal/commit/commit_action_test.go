@@ -41,7 +41,7 @@ func TestCommitAction(t *testing.T) {
 			name:   "commits the chosen paths with the message",
 			key:    integration.AKey,
 			values: `{"workspace":"f1","message":"fix","paths":["a.ts"]}`,
-			want:   []save.CommitRequest{{Dir: "/w/a", Chosen: []string{"a.ts"}, Subject: "fix"}},
+			want:   []save.CommitRequest{{Dir: "/w/a", Chosen: []string{":(top,literal)a.ts"}, Subject: "fix"}},
 		},
 		{name: "a locked branch", key: integration.LockedKey, values: `{"message":"fix","paths":["a.ts"]}`, Kind: problem.KindConflict},
 		{name: "malformed values", key: integration.AKey, values: `[`, Kind: problem.KindInvalid},

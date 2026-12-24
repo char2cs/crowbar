@@ -27,7 +27,7 @@ func (s *committer) Commit(req Request) error {
 	if folder.Locked {
 		return refuse.LockedError{Reason: commitLockedRefusal}
 	}
-	adding, leaving, err := selection.Split(s.session.Deps().Git, folder.Path, req.Chosen)
+	adding, leaving, err := selection.Split(s.session.Deps().Git, folder.Path, req.Chosen, req.Skipped)
 	if err != nil {
 		return fmt.Errorf("integrate: commit %s: %w", req.Key, err)
 	}

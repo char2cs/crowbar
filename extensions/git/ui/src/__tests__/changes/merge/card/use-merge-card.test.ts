@@ -46,6 +46,7 @@ describe('useMergeCard', () => {
       workspace: 'f1',
       message: 'fix',
       paths: ['a.ts'],
+      skipped: ['b.ts'],
     })
     await waitFor(() => expect(refresh).toHaveBeenCalled())
     expect(result.current.message).toBe('')
