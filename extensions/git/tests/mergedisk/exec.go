@@ -1,7 +1,9 @@
 package mergedisk
 
 import (
+	"io/fs"
 	"os"
+	"path/filepath"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
@@ -34,7 +36,7 @@ func (diskFiles) Read(
 	data []byte,
 	err error,
 ) {
-	return os.ReadFile(path)
+	return fs.ReadFile(os.DirFS(filepath.Dir(path)), filepath.Base(path))
 }
 
 func (g execGit) Run(
