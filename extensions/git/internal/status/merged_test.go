@@ -98,6 +98,15 @@ func TestForkPointAfterASquashMerge(t *testing.T) {
 			wantCommits: true,
 		},
 		{
+			name: "stays there when the parent writes over a revert taken back",
+			after: func(repo *fake.Repo) {
+				revertedInMain(repo)
+				revertedInMain(repo)
+				committedInMain(repo, "one", "rewritten")
+			},
+			want: "merged",
+		},
+		{
 			name: "moves there again once the revert is reverted",
 			after: func(repo *fake.Repo) {
 				revertedInMain(repo)

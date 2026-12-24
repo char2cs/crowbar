@@ -5,27 +5,41 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
+	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/tree"
 )
 
-func (s sidebar) homeFor(
-	folder string,
-) (
-	home string,
+func (s sidebar) adoptLoose(
+	folders []tree.Folder,
 ) {
-	if home = s.homeNear(folder, &[]string{}); home != "" {
-		return home
+	for i, f := range folders {
+		if f.RepositoryID != "" || f.HomeID != "" {
+			continue
+		}
+		folders[i].HomeID = cmp.Or(s.homeNear(f.ID, map[string]struct{}{}), s.oldestHome())
+		s.folders[f.ID] = folders[i]
 	}
-	return s.oldestHome()
+}
+
+func (s sidebar) indexChildren() {
+	for id, n := range s.nodes {
+		s.children[n.ParentID] = append(s.children[n.ParentID], id)
+	}
+	for id, c := range s.chats {
+		s.children[c.Placement.ParentID] = append(s.children[c.Placement.ParentID], id)
+	}
+	for _, under := range s.children {
+		slices.Sort(under)
+	}
 }
 
 func (s sidebar) homeNear(
 	id string,
-	seen *[]string,
+	seen map[string]struct{},
 ) (
 	home string,
 ) {
-	*seen = append(*seen, id)
-	for _, near := range append([]string{s.parentOf(id)}, s.childrenOf(id)...) {
+	seen[id] = struct{}{}
+	for _, near := range append([]string{s.parentOf(id)}, s.children[id]...) {
 		if home = s.homeOfRow(near, seen); home != "" {
 			return home
 		}
@@ -33,32 +47,13 @@ func (s sidebar) homeNear(
 	return ""
 }
 
-func (s sidebar) childrenOf(
-	id string,
-) (
-	children []string,
-) {
-	for child, n := range s.nodes {
-		if n.ParentID == id {
-			children = append(children, child)
-		}
-	}
-	for child, c := range s.chats {
-		if c.Placement.ParentID == id {
-			children = append(children, child)
-		}
-	}
-	slices.Sort(children)
-	return children
-}
-
 func (s sidebar) homeOfRow(
 	id string,
-	seen *[]string,
+	seen map[string]struct{},
 ) (
 	home string,
 ) {
-	if slices.Contains(*seen, id) {
+	if _, visited := seen[id]; visited {
 		return ""
 	}
 	if w := s.checkouts[id]; w.Kind == legacy.KindHome {
@@ -91,5 +86,6 @@ func older(
 	current legacy.Workspace,
 ) bool {
 	age := candidate.CreatedAt.Compare(current.CreatedAt)
-	return cmp.Or(age, cmp.Compare(candidate.ProjectID, current.ProjectID)) < 0
+	project := cmp.Compare(candidate.ProjectID, current.ProjectID)
+	return cmp.Or(age, project, cmp.Compare(candidate.ID, current.ID)) < 0
 }

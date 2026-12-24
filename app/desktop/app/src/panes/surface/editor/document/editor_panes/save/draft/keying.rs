@@ -1,3 +1,4 @@
+use gpui::App;
 use protocol::PaneId;
 
 use crate::panes::surface::editor::document::editor_panes::load::follow::document_key::DocumentKey;
@@ -49,6 +50,23 @@ impl EditorPanes {
         let panes = self.panes.borrow();
         let file = panes.get(pane)?.target.file.as_ref()?.as_str();
         Some(file.rsplit('/').next().unwrap_or(file).to_owned())
+    }
+
+    pub(crate) fn is_gone(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let panes = self.panes.borrow();
+        panes.get(pane).is_some_and(|followed| followed.told_gone)
+    }
+
+    pub(crate) fn recreate(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) {
+        self.found(pane);
+        self.write(pane, cx);
     }
 
     pub(crate) fn found(

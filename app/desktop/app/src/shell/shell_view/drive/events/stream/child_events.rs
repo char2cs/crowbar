@@ -25,6 +25,15 @@ type Handing = fn(&mut ShellState, Vec<Command>);
 const WINDOW_CANNOT_HOST: &str = "This window cannot show panes: it is not an X11 window. Restart Crowbar under X11 or XWayland.";
 
 impl ShellView {
+    pub(super) fn tell_also_removed(
+        &self,
+        titles: &[String],
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.sidebar
+            .update(cx, |sidebar, cx| sidebar.also_removed(titles, cx));
+    }
+
     pub(crate) fn subscribe_children(
         built: &Built,
         window: &mut Window,

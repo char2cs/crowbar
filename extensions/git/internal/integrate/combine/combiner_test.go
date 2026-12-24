@@ -205,13 +205,18 @@ type markCase struct {
 	name     string
 	chosen   scope.Strategy
 	conflict bool
+	empty    bool
 	failure  error
 	want     []string
 }
 
 func (tc markCase) run(t *testing.T) {
 	w := integration.NewWorld()
-	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict, ParentTip: "landed"})
+	tip := "landed"
+	if tc.empty {
+		tip = ""
+	}
+	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict, ParentTip: tip})
 	if tc.failure != nil {
 		w.Fail("update-ref", tc.failure)
 	}
@@ -234,6 +239,7 @@ func TestASquashMovesTheForkPoint(t *testing.T) {
 	cases := []markCase{
 		{name: "to the tip that was merged, not one committed meanwhile", chosen: scope.StrategySquash, want: both},
 		{name: "not after a merge commit", chosen: scope.StrategyMerge},
+		{name: "not when the squash committed nothing", chosen: scope.StrategySquash, empty: true},
 		{name: "not after a rebase", chosen: scope.StrategyRebase},
 		{name: "not while conflicts are pending", chosen: scope.StrategySquash, conflict: true},
 		{name: "reporting a refused write", chosen: scope.StrategySquash, failure: integration.ErrBoom, want: both[:1]},
@@ -265,6 +271,7 @@ type mergeActionCase struct {
 	values   string
 	conflict bool
 	standing bool
+	stuck    bool
 	refusal  string
 	reply    string
 	Kind     problem.ErrorKind
@@ -273,7 +280,7 @@ type mergeActionCase struct {
 
 func (tc mergeActionCase) run(t *testing.T) {
 	w := integration.NewWorld()
-	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict, ConflictFiles: 2})
+	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict, ConflictFiles: 2, Stuck: tc.stuck})
 	if tc.standing {
 		w.Clash("/w/c", "main")
 	}
@@ -321,6 +328,16 @@ func TestMergeAction(t *testing.T) {
 			conflict: true,
 			Kind:     problem.KindRefused,
 			refusal:  "feat/c could not be rebased onto main: conflicts in 2 files. Nothing was changed.",
+		},
+		{
+			name:     "a conflict that could not be undone",
+			call:     invocation.Call{FolderKey: integration.CKey, OwnedFolder: integration.CKey},
+			values:   `{"workspace":"f1","strategy":"rebase"}`,
+			conflict: true,
+			standing: true,
+			stuck:    true,
+			Kind:     problem.KindRefused,
+			refusal:  "feat/c could not be rebased onto main: conflicts in 2 files. Undoing it failed, so feat/c is left with the conflicts.",
 		},
 		{name: "a row with no parent", call: invocation.Call{FolderKey: integration.RepoKey}, values: `{"workspace":"f1"}`, Kind: problem.KindRefused},
 		{name: "malformed values", call: invocation.Call{FolderKey: integration.CKey}, values: `{`, Kind: problem.KindInvalid},

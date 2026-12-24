@@ -16,7 +16,10 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/host/folder/spec"
 )
 
-const missingFolder = "no folder with key "
+const (
+	missingFolder     = "no folder with key "
+	maxReviseAttempts = 8
+)
 
 type port struct {
 	imports  Imports
@@ -111,12 +114,11 @@ func (p *port) SetState(
 	key string,
 	state spec.State,
 ) error {
-	folder, err := p.find(space, key)
-	if err != nil {
+	change := func(next *spec.Spec) { next.State = state }
+	if err := p.revise(space, key, change); err != nil {
 		return fmt.Errorf("folder: set state of %s: %w", key, err)
 	}
-	folder.Spec.State = state
-	return p.write(folder)
+	return nil
 }
 
 func (p *port) Move(
@@ -124,11 +126,44 @@ func (p *port) Move(
 	key string,
 	parent string,
 ) error {
-	folder, err := p.find(space, key)
-	if err != nil {
+	change := func(next *spec.Spec) { next.Parent = parentOf(parent) }
+	if err := p.revise(space, key, change); err != nil {
 		return fmt.Errorf("folder: move %s: %w", key, err)
 	}
-	folder.Spec.Parent = &parent
+	return nil
+}
+
+func parentOf(parent string) *string {
+	if parent == "" {
+		return nil
+	}
+	return &parent
+}
+
+func (p *port) revise(
+	space string,
+	key string,
+	change func(*spec.Spec),
+) (err error) {
+	for range maxReviseAttempts {
+		err = p.reviseOnce(space, key, change)
+		if err == nil || problem.AsError(err).Kind != problem.KindConflict {
+			return err
+		}
+	}
+	return err
+}
+
+func (p *port) reviseOnce(
+	space string,
+	key string,
+	change func(*spec.Spec),
+) error {
+	folder, err := p.find(space, key)
+	if err != nil {
+		return err
+	}
+	change(&folder.Spec)
 	return p.write(folder)
 }
 

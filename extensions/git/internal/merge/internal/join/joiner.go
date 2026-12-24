@@ -26,8 +26,11 @@ func (m joiner) Merge(req plan.Request) (
 	err = m.apply(req)
 	if errors.Is(err, fault.ErrConflict) {
 		files := m.conflicting(req)
-		m.abortConflict(req)
-		return plan.Outcome{ConflictsPending: true, ConflictFiles: files}, nil
+		stuck := !m.abortConflict(req)
+		return plan.Outcome{ConflictsPending: true, ConflictFiles: files, Stuck: stuck}, nil
+	}
+	if errors.Is(err, fault.ErrNothingToCommit) {
+		return plan.Outcome{}, nil
 	}
 	if err != nil {
 		return plan.Outcome{}, fmt.Errorf("merge: run: %w", err)
@@ -66,11 +69,13 @@ func conflictDir(req plan.Request) string {
 	return req.ParentPath
 }
 
-func (m joiner) abortConflict(req plan.Request) {
+func (m joiner) abortConflict(req plan.Request) (undone bool) {
 	dir := conflictDir(req)
 	if err := m.session.Abort(dir); err != nil {
 		m.logger.Warn("merge: abort after conflict failed; worktree may be stuck: " + dir + ": " + err.Error())
+		return false
 	}
+	return true
 }
 
 func (m joiner) mergeCommit(
@@ -119,9 +124,6 @@ func (m joiner) mergeSquash(
 	}
 	if resetErr := m.session.Require("reset --merge", dir, "reset", "--merge"); resetErr != nil {
 		return fmt.Errorf("%w; restoring the worktree: %w", err, resetErr)
-	}
-	if errors.Is(err, fault.ErrNothingToCommit) {
-		return nil
 	}
 	return err
 }

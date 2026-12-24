@@ -13,7 +13,9 @@ type HostContents interface {
 	)
 	WriteHostContent(
 		absPath string,
-		text string,
-		encoding string,
-	) error
+		change file.Replacement,
+	) (
+		version string,
+		err error,
+	)
 }
