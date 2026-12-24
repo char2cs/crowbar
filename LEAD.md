@@ -49,3 +49,5 @@ b. A clean tab renamed onto a held path is told "Its unsaved text could not move
 Also add the reviewer's missing case: a destination tab with a live document and no stored draft. Then F4, then the toast and the rest of round 2.
 
 Lead note (20:19 UTC): change of plan by the owner: every finished fix goes into TONIGHT's build. Push each fix as soon as its own tests pass; what is on your branch at 20:27 UTC goes in. Nothing half done on the branch at that moment. Then stay awake for "COMMIT <hash>".
+
+Lead note (20:18 UTC), review of 9e0b30a743 (joined, stays in): in disk.rs disk_missing an edited file that turns non-UTF-8 on disk (not 404, no autosave) was reported before and is now silent until the next autosave: report it again, test first. told_gone is an extra flag: can the state that already says the file is gone carry it? If yes, drop the flag. After leftovers a and b.
