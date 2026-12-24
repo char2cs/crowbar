@@ -76,4 +76,8 @@ pub(crate) enum DocumentRequest {
         pane: protocol::PaneId,
         reason: String,
     },
+    RereadFailed {
+        pane: protocol::PaneId,
+        reason: String,
+    },
 }

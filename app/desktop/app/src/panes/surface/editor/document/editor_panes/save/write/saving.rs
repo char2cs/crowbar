@@ -16,6 +16,16 @@ const LOCKED_REASON: &str = "Create or switch to a child workspace to edit files
 const SEALED_TITLE: &str = "File not saved";
 
 impl EditorPanes {
+    pub(super) fn waiting_on(
+        &self,
+        writer: &PaneId,
+    ) -> Vec<PaneId> {
+        let ended = self.writes.borrow_mut().remove(writer);
+        let mut waiting = ended.map_or_default(PendingWrites::into_waiting);
+        waiting.retain(|pane| self.contains(pane));
+        waiting
+    }
+
     pub(crate) fn save(
         &self,
         pane: &PaneId,
@@ -120,18 +130,26 @@ impl EditorPanes {
         pane: &PaneId,
         cx: &App,
     ) {
-        let waiting = self.waiting_on(pane);
-        let Some((next, rest)) = waiting.split_first() else {
+        let mut waiting = self.waiting_on(pane).into_iter();
+        let Some(writer) = waiting.find(|next| self.takes_over(next, cx)) else {
             return;
         };
+        let rest: Vec<PaneId> = waiting.collect();
+        if let Some(write) = self.writes.borrow_mut().get_mut(&writer) {
+            write.wait_all(&rest);
+        }
+    }
+
+    fn takes_over(
+        &self,
+        next: &PaneId,
+        cx: &App,
+    ) -> bool {
         if !self.is_dirty(next, cx) {
-            return;
+            return false;
         }
         self.write(next, cx);
-        let mut writes = self.writes.borrow_mut();
-        if let Some(write) = writes.get_mut(next) {
-            write.wait_all(rest);
-        }
+        self.writes.borrow().contains_key(next)
     }
 
     pub(crate) fn saved(
@@ -186,6 +204,7 @@ mod tests {
     use crate::panes::surface::editor::document::editor_panes::Landing;
     use crate::panes::surface::editor::document::editor_panes::tests::{
         PANE, PATH, TEXT, landed, layout_with, panes_locked, panes_over, shown_in, two_panes_on,
+        with_pane,
     };
     use crate::system::test_support::FakeDocuments;
 
@@ -362,6 +381,50 @@ mod tests {
         documents.finish_write(Err(500));
         window.update(|_, cx| panes.write_ended(&first, cx));
         assert!(panes.is_writing(&second) && !panes.is_writing(&first));
+    }
+
+    fn type_into(
+        (panes, pane): (&EditorPanes, &PaneId),
+        text: &str,
+        window: &mut gpui::VisualTestContext,
+    ) {
+        let document = window.update(|_, cx| panes.document_of(pane, cx));
+        document.expect("shown").update(window, |document, cx| {
+            document.take_page_text(text, cx);
+        });
+    }
+
+    #[gpui::test]
+    fn a_waiter_that_cannot_write_hands_on_to_the_next(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.hold_writes();
+        for chat in ["c1", "c2", "c3"] {
+            documents.loading(chat);
+        }
+        documents.holding(PATH, TEXT);
+        let locked = Rc::new(std::cell::Cell::new(false));
+        let held = Rc::clone(&locked);
+        let locks =
+            Rc::new(move |chat: &str| (held.get() && chat == "c2").then(|| "locked".into()));
+        let (panes, _heard) = panes_locked(&documents, locks);
+        let layout = with_pane(two_panes_on(PATH), ("f3", "c3"), json!({"path": PATH}));
+        panes.follow(&layout, None);
+        let all = [PANE, "f2", "f3"].map(|pane| PaneId::new(pane).unwrap());
+        let (_root, window) = cx.add_window_view(|_, _| gpui::Empty);
+        for pane in &all {
+            panes.land(pane, Ok(TEXT.into()));
+            window.update(|window, cx| panes.content(pane, window, cx));
+        }
+        type_into((&panes, &all[0]), "one\n", window);
+        for pane in &all {
+            window.update(|window, cx| panes.save(pane, window, cx));
+        }
+        type_into((&panes, &all[0]), "two\n", window);
+        locked.set(true);
+        window.update(|_, cx| panes.write_ended(&all[0], cx));
+        assert!(panes.is_writing(&all[2]), "the third took over");
     }
 
     #[gpui::test]

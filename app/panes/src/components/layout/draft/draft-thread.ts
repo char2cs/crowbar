@@ -25,6 +25,8 @@ import type { LandingChatPresentation } from '@/features/settings/lib/landing-ch
 import type { DraftPrompt } from './draft-prompt'
 import type { DraftSpec } from './draft-spec'
 
+const TERMINAL = 'terminal'
+
 type FirstMessage = Omit<DraftPrompt, 'permissionLevel' | 'files' | 'placement'>
 
 export function draftOfPane(paneId: string): DraftSpec | null {
@@ -48,11 +50,19 @@ interface SentThread {
   placement?: ChatPlacement
 }
 
-function moveTypedText(draftId: string, chatId: string): void {
-  const typed = readDraft(draftId)
-  if (!typed) return
-  writeDraft(chatId, paragraphs([typed, readDraft(chatId)]))
-  writeDraft(draftId, '')
+export function acceptDraftText(
+  { draftId, paneId }: DraftSpec,
+  chatId: string,
+  pressed: string,
+  presentation: LandingChatPresentation,
+): void {
+  const held = readDraft(draftId)
+  const later = held.startsWith(pressed) ? held.slice(pressed.length).trim() : held
+  const stillComposing = windowPaneStore.getState().panes[paneId]?.chatId === draftId
+  const unsent = presentation === TERMINAL ? pressed : ''
+  const carried = paragraphs([unsent, stillComposing ? later : ''])
+  writeDraft(draftId, stillComposing ? '' : later)
+  if (carried) writeDraft(chatId, paragraphs([carried, readDraft(chatId)]))
 }
 
 function handHoldings(from: string, to: string): void {
@@ -62,7 +72,6 @@ function handHoldings(from: string, to: string): void {
 }
 
 export function showSentThread(draft: DraftSpec, chatId: string, sent: SentThread): void {
-  moveTypedText(draft.draftId, chatId)
   handHoldings(draft.draftId, chatId)
   useDraftSendingStore.setState({ [draft.draftId]: false })
   if (sent.text) recordCarriedPrompt(chatId, sent.text)
@@ -75,7 +84,7 @@ export function takeBackSentThread(draft: DraftSpec, chatId: string): void {
   dropCarriedPrompt(chatId)
   handHoldings(chatId, draftId)
   const typed = readDraft(chatId)
-  if (typed) writeDraft(draftId, paragraphs([readDraft(draftId), typed]))
+  if (typed) writeDraft(draftId, paragraphs([typed, readDraft(draftId)]))
   const { panes, paneActions } = windowPaneStore.getState()
   if (panes[paneId]?.chatId !== chatId) return
   paneActions.retargetPane(paneId, draftId, null)
@@ -101,7 +110,7 @@ async function handOverPrompt(chatId: string, prompt: DraftPrompt): Promise<void
   const links = await uploadOrReport(chatId, files)
   if (message.text) dropCarriedPrompt(chatId)
   const unsent = sendOrKeep(chatId, message, links)
-  const parts = prompt.presentation === 'terminal' ? [before, ...unsent] : [...unsent, before]
+  const parts = prompt.presentation === TERMINAL ? [before, ...unsent] : [...unsent, before]
   writeDraft(chatId, paragraphs(parts))
 }
 
@@ -123,7 +132,7 @@ function sendOrKeep(
 ): string[] {
   if (links === null) return [message.text]
   if (!message.text && links.length === 0) return []
-  if (presentation === 'terminal') return links
+  if (presentation === TERMINAL) return links
   const text = [message.text, ...links].join('\n\n')
   const sent = sendPrompt(chatId, chatId, { ...message, text, acceptsDuring: [] })
   if (sent.ok) return []

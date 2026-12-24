@@ -3,14 +3,49 @@ use gpui::App;
 use protocol::PaneId;
 
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
-use crate::panes::surface::editor::document::document_source::{NOT_FOUND, save_failed};
+use crate::panes::surface::editor::document::document_source::NOT_FOUND;
 use crate::panes::surface::editor::document::editor_panes::EditorPanes;
-use crate::panes::surface::editor::document::save_answers::reread_into;
+use crate::panes::surface::editor::document::save_answers::{reread_failed, reread_into};
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 use store::{DocumentText, FileDone};
 
 impl EditorPanes {
+    pub(crate) fn is_writing(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let writes = self.writes.borrow();
+        writes.contains_key(pane) || writes.values().any(|write| write.waits(pane))
+    }
+
+    pub(super) fn waits_for_a_write(
+        &self,
+        pane: &PaneId,
+        cx: &App,
+    ) -> bool {
+        let shown = self.document_of(pane, cx);
+        let mut writes = self.writes.borrow_mut();
+        let busy = writes.iter_mut().find(|(writer, write)| {
+            *writer == pane || shown.as_ref().is_some_and(|shown| write.is_of(shown))
+        });
+        busy.map(|(_, write)| write.wait(pane)).is_some()
+    }
+
+    pub(super) fn is_writing_text(
+        &self,
+        (pane, disk): (&PaneId, &str),
+        cx: &App,
+    ) -> bool {
+        let Some(shown) = self.document_of(pane, cx) else {
+            return false;
+        };
+        let writes = self.writes.borrow();
+        writes
+            .values()
+            .any(|write| write.holds(disk) && write.is_of(&shown))
+    }
+
     pub(crate) fn reload(
         &self,
         pane: &PaneId,
@@ -79,7 +114,7 @@ impl EditorPanes {
         let gone = gone(pane.clone(), file.as_str(), since);
         let done = reread_into(self.requests.clone(), pane.clone(), (since, gone));
         if let Err(error) = self.documents.read(&followed.target.chat, file, done) {
-            send(&self.requests, save_failed(pane.clone(), &error));
+            send(&self.requests, reread_failed(pane.clone(), &error));
         }
     }
 
