@@ -25,14 +25,6 @@ describe('remarkListItemBlocks', () => {
   })
 
   it.each([
-    ['- ```js\n  a()\n  ```', '-\n\n```js\na()\n```'],
-    ['- $$\n  x\n  $$', '-\n\n$$\nx\n$$'],
-    ['- | a |\n  |---|\n  | b |', '-\n\n| a |\n| - |\n| b |'],
-  ])('keeps the block that opens a list item: %s', (markdown, written) => {
-    expect(saved(markdown)).toBe(written)
-  })
-
-  it.each([
     '- [^1]: z',
     '- # h',
     '1. # h\n2. b',
@@ -79,5 +71,25 @@ describe('what an edit or a paste writes', () => {
 
     expect(written).toBe(markdown)
     expect(full(full(written))).toBe(markdown)
+  })
+})
+
+describe('what opens or follows in a list item stays in it', () => {
+  const full = (markdown: string) => plateValueToMarkdown(parseMarkdown(markdown).value).trim()
+
+  it.each([
+    '- ```js\n  a()\n  ```',
+    '- $$\n  x\n  $$',
+    '- | a |\n  | - |\n  | b |',
+    '- a\n\n  ![i](b.png)',
+    '- **![a](x.png)** c',
+    '- a\n  - b\n\n  ![i](c.png)',
+    '- a\n\n  ![i](c.png)\n  - b',
+    '- [ ] ```\n  x\n\n  ![i](b.png)',
+  ])('writes %j back as it was, beside typed text', (markdown) => {
+    expect(full(full(full(markdown)))).toBe(markdown)
+    const typed = { type: 'p', children: [{ text: 'typed' }] }
+    const value = [...parseMarkdown(markdown).value, typed]
+    expect(plateValueToMarkdown(value).trim()).toBe(`${markdown}\n\ntyped`)
   })
 })
