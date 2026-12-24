@@ -1,6 +1,8 @@
-WORKING go test done (1 failure); reproducing it, then chatledger/read per test
+QUESTION push the 3-line test-rig fix for fake/codex/wire? (confirmed, not pushed because of the 19:35 rule); meanwhile: waiting for ext verify, then chatledger/read per test
 2026-12-24 19:55 UTC
 FAILING GO TEST: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
+
+CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
 
 BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
 
@@ -33,5 +35,5 @@ Branch claude/ext-jc at 8c962614a (all fixes pushed). claude/ext-join has moved 
 | folder rule flags gradient/themepicker | external crates not in that rule's list | one side (base) | 2ee5667b3 | fixed (lead 18:42) |
 | check-standards nogit: legacyhome/records.go RepoID | field name | one side (HX) | d2eb77b78 | fixed |
 | folders: platform/tests checked alone | one test file in tests/ | one side (base) | 4acf65dba | fixed; MUST be compiled and run on a Mac |
-| TestCallsRouteEachAnswerToItsRequest (tests/flows/fake/codex/wire, shard 2): TempDir not empty | testkit/rig.go:79 cleanup cancels the server but does not wait for Serve to return, so a play can still write a session file while TempDir is removed (from reading the code; not reproduced) | one side (test fixture) | | OPEN, listed per 19:35 rule |
+| TestCallsRouteEachAnswerToItsRequest (tests/flows/fake/codex/wire, shard 2): TempDir not empty | testkit/rig.go:79 cleanup cancels the server but does not wait for Serve to return, so a play can still write a session file while TempDir is removed (confirmed, see top) | one side (test fixture) | | OPEN, fix ready, not pushed |
 | Go CI shard 0 running >50 min | not reproduced. Under load ~24 without -coverpkg: chatledger/read 418s (shard 0), chatledger 153s (0), extension/runtime 122s (0); tests/extkit 564s (shard 1) is near the 10 min limit | | | OPEN |
