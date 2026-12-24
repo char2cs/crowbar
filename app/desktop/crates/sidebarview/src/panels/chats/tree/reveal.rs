@@ -64,9 +64,10 @@ impl Sidebar {
         project: &ProjectId,
         shown: &ShownRows,
     ) {
-        let current = self.data.current_chat();
+        let named = self.inline.as_ref().map(|field| field.row.clone());
+        let wanted = named.or_else(|| self.data.current_chat());
         let rows = shown.rows();
-        let arrived = self.lists.arrivals.arrived(project, rows, current.as_ref());
+        let arrived = self.lists.arrivals.arrived(project, rows, wanted.as_ref());
         let Some(at) = arrived.and_then(|id| rows.iter().position(|row| &row.id == id)) else {
             return;
         };

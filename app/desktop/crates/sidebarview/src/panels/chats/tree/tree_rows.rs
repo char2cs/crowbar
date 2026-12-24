@@ -278,6 +278,19 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_folder_made_below_the_view_is_scrolled_into_it_to_be_named(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        met_at_start(&recorder, &sidebar, cx);
+        listed_in(&recorder, &sidebar, cx, with_new(100));
+        sidebar.update_in(cx, |this, window, cx| {
+            this.name_new_row((RowId::from("new"), "New folder"), window, cx);
+        });
+        cx.run_until_parked();
+        assert!(drawn(&sidebar, cx, "t99"), "the view is at the foot");
+        assert!(!drawn(&sidebar, cx, "t0"), "it moved to the new row");
+    }
+
+    #[gpui::test]
     fn a_hundred_thousand_threads_build_only_those_in_view(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
         listed_in(&recorder, &sidebar, cx, threads(MANY));
