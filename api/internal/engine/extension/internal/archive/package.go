@@ -11,6 +11,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/quota"
 )
 
+const reasonFolder = "%s is a folder, not a package file"
+
 func CopyLimited(
 	dst *os.File,
 	src string,
@@ -36,6 +38,9 @@ func RequireSize(
 	info, err := os.Stat(path)
 	if err != nil {
 		return err
+	}
+	if info.IsDir() {
+		return Rejectf(PackageKey, reasonFolder, path)
 	}
 	if info.Size() > quota.MaxPackageBytes {
 		return Rejectf(PackageKey, reasonOverLimit, quota.MaxPackageBytes)
