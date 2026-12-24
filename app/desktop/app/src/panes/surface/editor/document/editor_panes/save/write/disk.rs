@@ -340,6 +340,12 @@ mod tests {
             Ok(ShellRequest::Document(DocumentRequest::SaveGone { .. }))
         ));
         window.update(|_, cx| panes.recreate(&pane, cx));
+        assert_eq!(documents.writes(), [], "looked at the disk first");
+        let Ok(ShellRequest::Document(DocumentRequest::StillGone { pane })) = heard.try_recv()
+        else {
+            panic!("still gone");
+        };
+        window.update(|_, cx| panes.write_new(&pane, cx));
         assert_eq!(documents.writes().len(), 1, "once agreed to");
     }
 
@@ -396,11 +402,9 @@ mod tests {
     }
 
     fn told_of_a_change(
-        documents: &FakeDocuments,
         (panes, heard): (&EditorPanes, &async_channel::Receiver<ShellRequest>),
-        (disk, window): (&str, &mut gpui::VisualTestContext),
+        window: &mut gpui::VisualTestContext,
     ) -> DiskTake {
-        documents.holding(PATH, disk);
         while heard.try_recv().is_ok() {}
         window.update(|_, cx| panes.disk_changed(("c1", None), cx));
         let Ok(ShellRequest::Document(DocumentRequest::DiskRead { pane, text, since })) =
@@ -428,8 +432,10 @@ mod tests {
         } = opened(&documents, cx);
         window.simulate_input("x");
         let rig = (&*panes, &heard);
-        let first = told_of_a_change(&documents, rig, ("one\n", window));
-        let second = told_of_a_change(&documents, rig, ("two\n", window));
+        documents.holding(PATH, "one\n");
+        let first = told_of_a_change(rig, window);
+        documents.holding(PATH, "two\n");
+        let second = told_of_a_change(rig, window);
         assert_eq!(
             (first, second),
             (DiskTake::Conflicted, DiskTake::Conflicted)
@@ -471,6 +477,31 @@ mod tests {
             heard.try_recv(),
             Ok(ShellRequest::Document(DocumentRequest::SaveGone { .. }))
         ));
+    }
+
+    #[gpui::test]
+    fn a_file_back_by_the_time_it_is_agreed_to_is_not_written_over(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let Opened {
+            panes,
+            heard,
+            window,
+            ..
+        } = opened(&documents, cx);
+        window.simulate_input("x");
+        documents.holding(PATH, "back\n");
+        while heard.try_recv().is_ok() {}
+        let pane = PaneId::new(PANE).unwrap();
+        window.update(|_, cx| panes.recreate(&pane, cx));
+        assert!(matches!(
+            heard.try_recv(),
+            Ok(ShellRequest::Document(DocumentRequest::DiskRead { .. }))
+        ));
+        assert_eq!(documents.writes(), []);
     }
 
     #[gpui::test]

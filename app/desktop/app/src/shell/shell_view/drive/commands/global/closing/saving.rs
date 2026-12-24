@@ -463,6 +463,7 @@ mod tests {
             let failure = editor::OpenFailure::of(HOST_FILE, 404, None);
             assert!(editors.disk_missing((&pane, failure, since), cx));
         });
+        documents.refusing(HOST_FILE, 404);
         answer_dialogs(&mut opened, button);
         opened.shell.update(&mut opened.window, |shell, _| {
             shell.request_saves(std::slice::from_ref(&pane));
