@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
@@ -421,4 +422,21 @@ func TestRemovingAWorktreeGitForgotNamesTheFilesLeftOnDisk(t *testing.T) {
 	requireNoError(t, os.RemoveAll(filepath.Join(r.repo.Dir(), ".git", "worktrees", "wt")))
 	requireNoError(t, r.service.ForceRemove(r.repo.Dir(), r.path("wt")))
 	requireEqual(t, r.log.mentions("its files stay on disk: "+r.path("wt")), true)
+}
+
+type refusingPaths struct{}
+
+func (refusingPaths) Exists(string) (
+	exists bool,
+	err error,
+) {
+	return false, problem.Refused("path is outside the allowed roots")
+}
+
+func TestRemovingAFolderThatWasNeverMadeIsQuiet(t *testing.T) {
+	log := &recorder{}
+	runner := &scriptedRunner{reply: func(port.Request) port.Result { return failReply("fatal: '/x' is not a working tree") }}
+	service := worktree.New(runner, log, rootsOf(removeRoot), fake.OwnedWorktrees(), refusingPaths{})
+	requireNoError(t, service.ForceRemove(removeRepo, removePath))
+	requireEqual(t, log.messages, []string(nil))
 }

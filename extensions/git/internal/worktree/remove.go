@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 )
@@ -46,6 +47,10 @@ func (s *Service) remove(
 
 func (s *Service) reportLeftBehind(path string) {
 	exists, err := s.paths.Exists(path)
+	var denied problem.Error
+	if errors.As(err, &denied) && denied.Kind == problem.KindRefused {
+		return
+	}
 	if err != nil {
 		s.warn("could not look for files left at "+path, err)
 		return
