@@ -21,7 +21,7 @@ export function MobileFilesSearch({ query, onQueryChange }: MobileFilesSearchPro
         enterKeyHint="search"
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
-        className="min-w-0 flex-1 bg-transparent text-[17px] text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+        className="min-w-0 flex-1 bg-transparent text-[length:calc(17px*var(--app-ui-scale))] text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
       />
       {query && (
         <button
