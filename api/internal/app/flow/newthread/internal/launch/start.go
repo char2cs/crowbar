@@ -15,6 +15,7 @@ import (
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
 const submitsReturned = "newthread/submits"
@@ -151,6 +152,9 @@ func (s *start) launch(
 	subject string,
 ) error {
 	_, err := s.threads.Start(ctx, subject)
+	if errors.Is(err, agent.ErrThreadStarted) {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("newthread: start %s: %w", subject, err)
 	}

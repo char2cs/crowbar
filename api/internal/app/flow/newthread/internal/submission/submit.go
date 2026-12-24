@@ -3,11 +3,13 @@ package submission
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/input"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/retrieval"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/submission/port"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
@@ -63,12 +65,28 @@ func (s *submit) Run(
 		}
 	}
 	for _, ext := range request.Others(in.Declared, req.Footer, in.Owner) {
-		_, req, err = s.submit(ctx, in, req, ext)
+		req, err = s.contributor(ctx, in, req, ext)
 		if err != nil {
 			return request.Outcome{}, err
 		}
 	}
 	return request.Outcome{Footer: req.Footer, Folder: folder}, nil
+}
+
+func (s *submit) contributor(
+	ctx context.Context,
+	in input.Submission,
+	req request.Request,
+	ext extension.ID,
+) (
+	next request.Request,
+	err error,
+) {
+	_, next, err = s.submit(ctx, in, req, ext)
+	if errors.Is(err, retrieval.ErrNoFooter) {
+		return next, nil
+	}
+	return next, err
 }
 
 func (s *submit) owner(

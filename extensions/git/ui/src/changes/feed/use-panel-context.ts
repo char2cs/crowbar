@@ -3,6 +3,10 @@ import { useEffect, useState } from 'react'
 
 export function usePanelContext(): ReturnType<typeof panel.context> {
   const [context, setContext] = useState(() => panel.context())
-  useEffect(() => panel.onContextChange(setContext), [])
+  useEffect(() => {
+    const stop = panel.onContextChange(setContext)
+    setContext(panel.context())
+    return stop
+  }, [])
   return context
 }

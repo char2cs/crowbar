@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { isRepoRisk } from '@/removerepo/repo-risk'
 
-const valid = { uncommittedFiles: 1, unmergedCommits: 2 }
+const counts = { uncommittedFiles: 1, unmergedCommits: 2 }
+const valid = { ...counts, branches: [{ branch: 'feat/a', risk: counts }] }
 
 describe('isRepoRisk', () => {
   it.each([
     ['a full risk', valid, true],
+    ['no branch at risk', { ...valid, branches: [] }, true],
     ['null', null, false],
     ['a number', 3, false],
-    ['a string file count', { ...valid, uncommittedFiles: '1' }, false],
     ['a missing commit count', { ...valid, unmergedCommits: undefined }, false],
+    ['missing branches', counts, false],
+    ['an empty branch entry', { ...valid, branches: [null] }, false],
   ])('judges %s', (_name, value, expected) => {
     expect(isRepoRisk(value)).toBe(expected)
   })

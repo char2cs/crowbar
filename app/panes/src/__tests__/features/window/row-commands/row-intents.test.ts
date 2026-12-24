@@ -168,7 +168,7 @@ describe('an item that opens a dialog', () => {
       extensionId: 'git',
       extensionName: 'Git',
       modal: declared,
-      params: { folder: 'repo:/w' },
+      params: { folder: 'w' },
       row: { rowId: 'w', folderId: 'w' },
       onClose: 'git.remove-done',
       failed: 'Couldn’t Delete Repo w',

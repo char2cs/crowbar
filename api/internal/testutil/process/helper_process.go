@@ -33,7 +33,7 @@ func HelperMain(m *testing.M) int {
 	return runHelper(mode, os.Getenv(HelperPayload))
 }
 
-func Block() {
+func block() {
 	woken := make(chan os.Signal, 1)
 	signal.Notify(woken, syscall.SIGUSR1)
 	<-woken
@@ -53,7 +53,7 @@ func runHelper(
 	case "exit":
 		return exitCode(payload)
 	case "block":
-		Block()
+		block()
 	case "fork":
 		return forkGrandchild()
 	case "cat":
@@ -132,6 +132,6 @@ func forkGrandchild() int {
 	if _, err := fmt.Fprintln(os.Stdout, os.Getpid(), grandchild.Pid); err != nil {
 		return 1
 	}
-	Block()
+	block()
 	return 0
 }

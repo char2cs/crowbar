@@ -27,13 +27,7 @@ impl RowGlyph {
 
     fn lead(row: &Row) -> Option<Self> {
         let badge = Badges::new(&row.badges).lead()?;
-        let icon = match badge.icon.as_deref()? {
-            "lock" => IconName::LockFill,
-            "lock-open" => IconName::LockOpen,
-            "warning" => IconName::Warning,
-            "git-branch" => IconName::GitForkFill,
-            _ => return None,
-        };
+        let icon = IconName::named(badge.icon.as_deref()?)?;
         Some(Self::Lead(icon, badge.tone))
     }
 
@@ -69,7 +63,7 @@ mod tests {
     fn lead_badged() -> Row {
         let mut row = Row::new("w", RowKind::Chat, 1, "feature");
         row.badges = vec![Badge {
-            icon: Some("lock".into()),
+            icon: Some("lock-fill".into()),
             text: None,
             tone: Tone::Warning,
             tooltip: None,

@@ -185,6 +185,7 @@ mod tests {
             .declare(&local, [(git.clone(), "i1".to_owned())]);
         f.sync(&[instance("r", "ext.git.review")], &["r"], Some("r"));
         let want = webview::Kind::Extension {
+            scheme: "crowbar".into(),
             host: local,
             extension: git,
             install: "i1".into(),

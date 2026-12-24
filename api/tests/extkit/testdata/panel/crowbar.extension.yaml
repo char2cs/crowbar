@@ -12,7 +12,6 @@ grants: []
 contributes:
   actions:
     - { id: panel.ping, surface: space, placement: menu, label: Ping, on: always }
-  handlers: [panel.ping, panel.focus]
   commands:
     - { id: panel.focus, title: Focus notes, when: space, keybinding: "mod+shift+n" }
   sidebars:

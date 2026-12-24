@@ -15,6 +15,7 @@ use crate::pane_host::reconcile::Failures;
 use crate::pane_host::slot::HostEvent;
 
 const MODAL_FOLDER: &str = "folder";
+const MODAL_THREAD: &str = "thread";
 
 fn panel_context(params: Option<&Params>) -> Result<PanelContext> {
     let held = |key| {
@@ -23,13 +24,13 @@ fn panel_context(params: Option<&Params>) -> Result<PanelContext> {
             .map(DisplayText::new)
             .transpose()
     };
-    let folder_id = match held(FOLDER_ID)? {
-        Some(folder) => Some(folder),
-        None => held(MODAL_FOLDER)?,
+    let either = |pane, modal| match held(pane)? {
+        Some(id) => Ok(Some(id)),
+        None => held(modal),
     };
     Ok(PanelContext {
-        thread_id: held(THREAD_ID)?,
-        folder_id,
+        thread_id: either(THREAD_ID, MODAL_THREAD)?,
+        folder_id: either(FOLDER_ID, MODAL_FOLDER)?,
     })
 }
 
@@ -298,6 +299,7 @@ mod tests {
                 Some("f1"),
             ),
             ("a modal's folder", &[("folder", "f2")], None, Some("f2")),
+            ("a modal's thread", &[("thread", "t2")], Some("t2"), None),
             ("no ids", &[], None, None),
         ];
         for (name, params, thread, folder) in cases {

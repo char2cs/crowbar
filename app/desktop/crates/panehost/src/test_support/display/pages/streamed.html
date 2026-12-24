@@ -3,7 +3,7 @@ const frame = document.querySelector('iframe');
 const channel = new MessageChannel();
 let latest = 0;
 let loaded = false;
-const show = () => { frame.src = 'crowbar://local/panes/ext/git/ui/stream.html#source=' + latest; };
+const show = () => { frame.src = 'crowbar://local/panes/ext/git/stream.html#source=' + latest; };
 addEventListener('message', (event) => {
   if (event.data !== '#source=500') return;
   window.crowbar.post('newest shown');

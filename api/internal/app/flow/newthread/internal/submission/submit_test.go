@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/input"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/retrieval"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/submission"
 	domainsubmit "github.com/char2cs/crowbar/api/internal/domain/extension/submit"
 
@@ -152,6 +153,22 @@ func TestSubmitRun(t *testing.T) {
 			configure:  func(r *submitRig) { r.pulledWith[otherExt] = other },
 			wantLog:    []string{"submit:git", "progress:git/git.new-thread", "place:git", "pull:lint", "store", "submit:lint", "progress:lint/lint.new-thread"},
 			wantFolder: placedID,
+		},
+		{
+			name:       "a declared contributor with no footer to offer is passed over",
+			owner:      gitExt,
+			declared:   []extension.ID{gitExt, otherExt},
+			footer:     []request.Footer{owned},
+			configure:  func(r *submitRig) { r.pullErr = retrieval.ErrNoFooter },
+			wantLog:    []string{"submit:git", "progress:git/git.new-thread", "place:git", "pull:lint"},
+			wantFolder: placedID,
+		},
+		{
+			name:      "an owner with no footer is an error",
+			owner:     gitExt,
+			configure: func(r *submitRig) { r.pullErr = retrieval.ErrNoFooter },
+			wantLog:   []string{"pull:git"},
+			wantErr:   retrieval.ErrNoFooter,
 		},
 		{
 			name:       "a contributor's returned folder never places the thread",

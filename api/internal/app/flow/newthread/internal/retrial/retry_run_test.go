@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/retrieval"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -106,4 +107,17 @@ func TestRetryRun_TheOwnerIsPulledWithTheKeyOfItsFolder(t *testing.T) {
 	require.Len(t, rig.pulls, 2)
 	assert.Equal(t, "repo-key", rig.pulls[0].OwnerKey)
 	assert.Empty(t, rig.pulls[1].OwnerKey)
+}
+
+func TestRetryRun_AContributorWithNoFooterToOfferIsPassedOver(t *testing.T) {
+	t.Parallel()
+	rig := newRetryRig(t, []request.Footer{{Ext: gitExt, Submit: submitID}})
+	rig.pullErr = retrieval.ErrNoFooter
+
+	_, err := rig.retry(gitExt, []extension.ID{gitExt, "lint"})
+
+	require.NoError(t, err)
+	assert.Contains(t, rig.log, "pull:lint")
+	assert.NotContains(t, rig.log, "submit:lint")
+	assert.Empty(t, rig.failed)
 }

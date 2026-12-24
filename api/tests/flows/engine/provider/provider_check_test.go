@@ -7,15 +7,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/internal/testutil/process"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestMain(m *testing.M) {
-	os.Exit(process.HelperMain(m))
+	os.Exit(testkit.BlockedMain(m))
 }
 
 func copyExecutable(
@@ -42,7 +42,7 @@ func startProvider(
 	cmd := &exec.Cmd{
 		Path: path,
 		Args: []string{argv0},
-		Env:  []string{reap.EnvReapTag + "=" + tag, process.HelperMode + "=block"},
+		Env:  append(testkit.BlockedEnv(), reap.EnvReapTag+"="+tag),
 	}
 	require.NoError(t, cmd.Start())
 	t.Cleanup(func() {

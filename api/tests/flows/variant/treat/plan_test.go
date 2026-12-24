@@ -15,16 +15,20 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/fakerig"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/internal/playbook"
 	"github.com/char2cs/crowbar/api/tests/flows/variant/play"
+	"github.com/char2cs/crowbar/api/tests/flows/variant/treat"
 )
 
 func TestTreatmentsPerVariant(t *testing.T) {
 	two := []script.Step{playbook.Post("first"), playbook.Post("second")}
 	then := []script.Check{{Stream: "done"}}
 	sample := arrange.Fixture{Extension: "sample"}
+	marked := playbook.Post("first")
+	marked.ID = treat.ReinstallStep
 	tests := []struct {
 		name    string
 		variant condition.Variant
 		given   []arrange.Fixture
+		steps   []script.Step
 		want    []string
 	}{
 		{
@@ -59,6 +63,13 @@ func TestTreatmentsPerVariant(t *testing.T) {
 			want:    []string{"open", "crash:git", "resolve:first", "do:/first", "resolve:second", "do:/second", "healthy", "read:done", "close"},
 		},
 		{
+			name:    "ext-uninstall-reinstall happens at the step marked for it",
+			variant: condition.VariantExtReinstall,
+			given:   []arrange.Fixture{sample},
+			steps:   []script.Step{marked, playbook.Post("second")},
+			want:    []string{"open", "resolve:first", "do:/first", "disable:workflow", "uninstall:workflow", "install:workflow", "resolve:second", "do:/second", "read:done", "close"},
+		},
+		{
 			name:    "ext-uninstall-reinstall happens after when",
 			variant: condition.VariantExtReinstall,
 			given:   []arrange.Fixture{sample},
@@ -68,10 +79,21 @@ func TestTreatmentsPerVariant(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			r := fakerig.New()
-			require.NoError(t, play.NewActor(daemon.V1, r).Execute(context.Background(), playbook.Job(tc.variant, two, then, tc.given...)))
+			job := playbook.Job(tc.variant, stepsOr(tc.steps, two), then, tc.given...)
+			require.NoError(t, play.NewActor(daemon.V1, r).Execute(context.Background(), job))
 			require.Equal(t, tc.want, r.Ops())
 		})
 	}
+}
+
+func stepsOr(
+	steps []script.Step,
+	fallback []script.Step,
+) []script.Step {
+	if steps != nil {
+		return steps
+	}
+	return fallback
 }
 
 func offTree(

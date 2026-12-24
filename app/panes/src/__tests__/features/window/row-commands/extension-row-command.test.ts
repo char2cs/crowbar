@@ -85,8 +85,7 @@ describe('runExtensionRowAction', () => {
     expect(reported.report).toHaveBeenCalledWith(refusal, { action: title })
   })
 
-  const atRisk =
-    'structure: run git.discard: extension: git.discard on folder f1 of git: work-at-risk 2 uncommitted files'
+  const atRisk = 'work-at-risk 2 uncommitted files'
   const refused = (message: string) => new ApiError(message, 403, 'forbidden')
 
   it('opens the dialog instead of a toast when a discard is refused over work at risk', async () => {
@@ -101,7 +100,8 @@ describe('runExtensionRowAction', () => {
   })
 
   it.each([
-    ['another reason', discard!, 'extension: git.discard of git: the folder is busy'],
+    ['another reason', discard!, 'the folder is busy'],
+    ['a reason that only mentions it', discard!, `refused of git: ${atRisk}`],
     ['an action that declares no dialog for it', detach!, atRisk],
   ])('toasts a refusal for %s', async (_, action, message) => {
     fetched.apiFetch.mockRejectedValue(refused(message))

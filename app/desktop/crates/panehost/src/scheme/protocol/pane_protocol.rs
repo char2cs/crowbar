@@ -307,15 +307,15 @@ mod tests {
             ("GET", "crowbar://local/__crowbar/relay"),
             ("POST", "crowbar://local/__crowbar/menu"),
             ("POST", "crowbar://local/__crowbar/dropped-file"),
-            ("POST", "crowbar://local/panes/ext/git/ui/block.js"),
-            ("OPTIONS", "crowbar://local/panes/ext/git/ui/block.js"),
+            ("POST", "crowbar://local/panes/ext/git/block.js"),
+            ("OPTIONS", "crowbar://local/panes/ext/git/block.js"),
             ("GET", "crowbar://local/__crowbar/menu"),
             ("GET", "crowbar://local/__crowbar/dropped-file"),
-            ("GET", "crowbar://build-box/panes/ext/git/ui/block.js"),
+            ("GET", "crowbar://build-box/panes/ext/git/block.js"),
         ];
         let f = fixture();
         let asked = [("Origin", "null"), ("content-type", "application/json")];
-        let uri = "crowbar://local/panes/ext/git/ui/block.js";
+        let uri = "crowbar://local/panes/ext/git/block.js";
         let answer = ask_as(&f, f.core, ("GET", uri), &asked);
         assert_eq!(answer.status, 404, "admitted; the fixture holds no bundle");
         assert_eq!(header_of(&answer, "access-control-allow-origin"), Some("*"));
@@ -361,7 +361,7 @@ mod tests {
     #[test]
     fn every_extension_bundle_response_carries_the_fixed_policy_and_core_bundles_do_not() {
         let f = fixture();
-        let own = ask(&f, f.ext, "crowbar://local/panes/ext/git/ui/index.html");
+        let own = ask(&f, f.ext, "crowbar://local/panes/ext/git/index.html");
         assert_eq!(own.status, 404, "no bundle is registered in the fixture");
         assert_eq!(
             header_of(&own, "content-security-policy"),

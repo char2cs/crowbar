@@ -10,7 +10,7 @@ const requestMock = vi.mocked(request)
 const closeMock = vi.mocked(modal.close)
 
 function risk(uncommittedFiles: number, unmergedCommits: number): RepoRisk {
-  return { uncommittedFiles, unmergedCommits }
+  return { uncommittedFiles, unmergedCommits, branches: [] }
 }
 
 function serve(label: unknown, count: RepoRisk | Error): void {
@@ -30,12 +30,12 @@ describe('useRemoveRepo', () => {
   it('reads the repository label on mount without counting the work at risk', async () => {
     serve('billing', risk(0, 0))
 
-    const { result } = renderHook(() => useRemoveRepo('f'))
+    const { result } = renderHook(() => useRemoveRepo())
 
     await waitFor(() => expect(result.current.label).toBe('billing'))
     expect(result.current.step).toBe('confirm')
     expect(requestMock).toHaveBeenCalledTimes(1)
-    expect(requestMock).toHaveBeenCalledWith('git.folder-label', { folder: 'f' })
+    expect(requestMock).toHaveBeenCalledWith('git.folder-label', {})
   })
 
   it.each([
@@ -44,7 +44,7 @@ describe('useRemoveRepo', () => {
     [0, 2, 'risk'],
   ])('with %i files and %i commits the confirm ends %s', async (files, commits, outcome) => {
     serve('billing', risk(files, commits))
-    const { result } = renderHook(() => useRemoveRepo('f'))
+    const { result } = renderHook(() => useRemoveRepo())
 
     await act(() => result.current.confirm())
 
@@ -59,7 +59,7 @@ describe('useRemoveRepo', () => {
   it('fails the step when the label cannot be read', async () => {
     serve(7, risk(0, 0))
 
-    const { result } = renderHook(() => useRemoveRepo('f'))
+    const { result } = renderHook(() => useRemoveRepo())
 
     await waitFor(() => expect(result.current.step).toBe('failed'))
     expect(result.current.label).toBeUndefined()
@@ -67,7 +67,7 @@ describe('useRemoveRepo', () => {
 
   it('fails the step when the count is refused', async () => {
     serve('billing', new Error('denied'))
-    const { result } = renderHook(() => useRemoveRepo('f'))
+    const { result } = renderHook(() => useRemoveRepo())
 
     await act(() => result.current.confirm())
 
@@ -77,7 +77,7 @@ describe('useRemoveRepo', () => {
 
   it('closes Delete anyway with discard consent and keep resume consent', () => {
     serve('billing', risk(1, 0))
-    const { result } = renderHook(() => useRemoveRepo('f'))
+    const { result } = renderHook(() => useRemoveRepo())
 
     act(() => result.current.deleteAnyway())
 

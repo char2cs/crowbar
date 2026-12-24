@@ -1,16 +1,23 @@
+use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 use serde_json::Value;
 use webview::Handle;
 
 use crate::system::automation::drive::outcome::Outcome;
+use crate::system::automation::input::keyboard::page_answer::PageAnswer;
+
+const UNANSWERED: &str = "the pane's page did not answer";
 
 pub(super) fn query(
     pane: &Handle,
     label: &str,
     reply: Sender<Outcome>,
 ) -> webview::Result<()> {
-    pane.query(label, move |text| answer(&reply, elements_in(&text)))
+    let pending = awaiting(reply);
+    let heard = Arc::clone(&pending);
+    let asked = pane.query(label, move |text| heard.give(elements_in(&text)));
+    told(&pending, asked)
 }
 
 pub(super) fn eval(
@@ -18,16 +25,21 @@ pub(super) fn eval(
     script: &str,
     reply: Sender<Outcome>,
 ) -> webview::Result<()> {
-    pane.ask(script, move |text| answer(&reply, value_in(text)))
+    let pending = awaiting(reply);
+    let heard = Arc::clone(&pending);
+    let asked = pane.ask(script, move |text| heard.give(value_in(text)));
+    told(&pending, asked)
 }
 
-fn answer(
-    reply: &Sender<Outcome>,
-    outcome: Outcome,
-) {
-    if reply.send(outcome).is_err() {
-        tracing::debug!("a driver client left before its pane answered");
-    }
+fn awaiting(reply: Sender<Outcome>) -> Arc<PageAnswer> {
+    Arc::new(PageAnswer::new(reply, Outcome::failed(UNANSWERED)))
+}
+
+fn told(
+    pending: &PageAnswer,
+    asked: webview::Result<()>,
+) -> webview::Result<()> {
+    asked.inspect_err(|error| pending.give(Outcome::failed(error)))
 }
 
 fn value_in(value: String) -> Outcome {
@@ -42,10 +54,12 @@ fn elements_in(reply: &str) -> Outcome {
 #[cfg(test)]
 mod tests {
     use std::rc::Rc;
-    use std::sync::Arc;
     use std::sync::mpsc;
 
-    use webview::{Bounds, Config, Handle, Host, Kind, MockPlatform, ParentWindow, Visibility};
+    use webview::{
+        Bounds, Config, Handle, Host, Kind, MockPlatform, ParentWindow, ViewLifecycle as _,
+        Visibility,
+    };
 
     use super::*;
 
@@ -100,6 +114,28 @@ mod tests {
     #[test]
     fn a_reply_that_is_not_a_list_is_an_error() {
         assert!(matches!(answered("undefined"), Outcome::Failed { .. }));
+    }
+
+    #[test]
+    fn a_question_the_page_drops_is_answered_as_unanswered_not_left_hanging_up() {
+        let (_mock, handle) = pane();
+        let (first, answers) = mpsc::channel();
+        query(&handle, "Send", first).unwrap();
+        let (second, _later) = mpsc::channel();
+        eval(&handle, "1", second).unwrap();
+        assert_eq!(
+            answers.try_recv(),
+            Ok(Outcome::failed("the pane's page did not answer"))
+        );
+    }
+
+    #[test]
+    fn a_view_that_cannot_be_asked_is_answered_with_its_own_reason() {
+        let (mock, handle) = pane();
+        mock.destroy(handle.id()).unwrap();
+        let (sink, answers) = mpsc::channel();
+        let refused = query(&handle, "Send", sink).unwrap_err();
+        assert_eq!(answers.try_recv(), Ok(Outcome::failed(refused)));
     }
 
     #[test]

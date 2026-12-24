@@ -1,12 +1,16 @@
 import { modal } from '@crowbar/pane-sdk'
 import { useEffect } from 'react'
 import { CANCEL_LABEL, CONFIRM_LABEL, DISCARD_LEAD, FAILED_LABEL } from '@/discard/discard-copy'
+import { BranchRisks } from './branch-risks'
 import { CASCADE_LEAD, DELETE_LABEL, removeAtRiskTitle, removeTitle } from './remove-repo-copy'
 import { useRemoveRepo } from './use-remove-repo'
+import { useDialogPage } from '@/discard/use-dialog-page'
+import '@/discard/confirm.css'
 
 export function RemoveRepoModal() {
-  const { label, step, confirm, deleteAnyway } = useRemoveRepo(modal.params().folder)
+  const { label, step, branches, confirm, deleteAnyway } = useRemoveRepo()
   const atRisk = step === 'risk'
+  const fitted = useDialogPage()
 
   useEffect(() => {
     if (label === undefined) return
@@ -14,17 +18,19 @@ export function RemoveRepoModal() {
   }, [label, atRisk])
 
   return (
-    <section>
+    <section ref={fitted} className="dc-root">
       {step === 'failed' && <p role="alert">{FAILED_LABEL}</p>}
       {(atRisk ? DISCARD_LEAD : CASCADE_LEAD).map((line) => (
         <p key={line}>{line}</p>
       ))}
+      {atRisk && <BranchRisks branches={branches} />}
       <footer>
         <button type="button" onClick={() => modal.close()}>
           {CANCEL_LABEL}
         </button>
         <button
           type="button"
+          data-destructive
           disabled={step === 'checking'}
           onClick={atRisk ? deleteAnyway : confirm}
         >

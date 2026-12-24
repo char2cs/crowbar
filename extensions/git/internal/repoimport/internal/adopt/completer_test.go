@@ -1,6 +1,7 @@
 package adopt_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/tests/importworld"
@@ -21,9 +22,12 @@ func (tc finishCase) run(t *testing.T) {
 	if !tc.wantErr && len(w.ReconciledKeys) == 0 {
 		t.Fatal("repo was not reconciled after finishing")
 	}
+	if !tc.wantErr && !slices.Equal(w.RefreshedKeys, w.ReconciledKeys) {
+		t.Fatalf("refreshed = %v, want the reconciled %v", w.RefreshedKeys, w.ReconciledKeys)
+	}
 }
 
-func TestFinisherMarksProtectsAndReconcilesTheRepo(t *testing.T) {
+func TestFinisherMarksProtectsReconcilesAndRefreshesTheRepo(t *testing.T) {
 	cases := []finishCase{
 		{name: "finishes", prepare: func(w *importworld.World) {}},
 		{name: "upsert fails", prepare: func(w *importworld.World) { w.ThreadErr = w.Boom }, wantErr: true},

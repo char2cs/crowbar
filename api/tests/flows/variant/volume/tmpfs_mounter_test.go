@@ -35,7 +35,7 @@ func TestTmpfsMounterMountsASizedVolumeAndReleasesIt(t *testing.T) {
 	mounter := volume.NewTmpfsMounter(1<<20, mount.run, unmount.run)
 	release, arm, err := mounter.Mount(context.Background(), "/scratch/flow-1")
 	require.NoError(t, err)
-	require.Equal(t, [][]string{{"-t", "tmpfs", "-o", "size=1048576", "tmpfs", "/scratch/flow-1"}}, mount.calls)
+	require.Equal(t, [][]string{{"-t", "tmpfs", "-o", "size=1048576,nr_inodes=256", "tmpfs", "/scratch/flow-1"}}, mount.calls)
 	arm()
 	require.NoError(t, release(context.Background()))
 	require.Equal(t, [][]string{{"/scratch/flow-1"}}, unmount.calls)

@@ -69,7 +69,30 @@ func checkShellOnce(
 	if found < 0 {
 		return expectAbsent(id, check)
 	}
+	if err = expectCount(elements, id, check); err != nil {
+		return err
+	}
 	return expectElement(elements[found], text, check)
+}
+
+func expectCount(
+	elements []observe.Element,
+	id string,
+	check gesture.ShellCheck,
+) error {
+	if check.Count == 0 {
+		return nil
+	}
+	listed := 0
+	for _, element := range elements {
+		if element.ID == id {
+			listed++
+		}
+	}
+	if listed != check.Count {
+		return fmt.Errorf("shell element %q: listed %d times, want %d: %w", id, listed, check.Count, ledger.ErrUnexpected)
+	}
+	return nil
 }
 
 func expectAbsent(

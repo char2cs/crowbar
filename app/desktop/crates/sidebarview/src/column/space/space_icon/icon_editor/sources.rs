@@ -45,7 +45,7 @@ fn source_button(
         .variant(ButtonVariant::Muted)
         .grow()
         .on_click(on_click);
-    match icon_named(&source.icon) {
+    match IconName::named(&source.icon) {
         Some(icon) => button.icon(icon),
         None => button,
     }
@@ -62,14 +62,6 @@ impl IconEditor {
         choose(id, cx);
         cx.notify();
     }
-}
-
-fn icon_named(name: &str) -> Option<IconName> {
-    let path = format!("icons/regular/{name}.svg");
-    IconName::ALL
-        .iter()
-        .copied()
-        .find(|icon| icon.path() == path)
 }
 
 #[cfg(test)]
@@ -117,11 +109,5 @@ mod tests {
             .add_window_view(|_, cx| IconEditor::new((Rc::new(|_, _| {}), Rc::new(|_| false)), cx));
         let drawn = editor.update(cx, |this, cx| this.source_buttons(cx).len());
         assert_eq!(drawn, 0);
-    }
-
-    #[test]
-    fn a_declared_icon_is_a_built_in_by_its_name_and_an_unknown_one_is_left_off() {
-        assert_eq!(icon_named("star"), Some(IconName::Star));
-        assert_eq!(icon_named("no-such-icon"), None);
     }
 }
