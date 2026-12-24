@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   markMarkdownRules,
   remarkHtmlMarks,
-} from '@/features/editor/markdown/rule/markdown-mark-rules'
+} from '@/features/editor/markdown/rule/html/markdown-mark-rules'
 import { markdownPlugins } from '@/features/editor/markdown/rule/markdown-plugins'
 
 const plugins = [
