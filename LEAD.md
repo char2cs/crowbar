@@ -15,3 +15,14 @@ Lead note: origin/claude/ext-join is now 13dd76755f: the pane-sdk package has ne
 Lead note (19:35 UTC): the time plan is shorter. Push every fix that is done and green now. New faults you find from here on: only fix one that loses a user's work or breaks a daily action, list the rest. FINISHED by 19:55 UTC with an honest table: what is not done stays out whole and is listed as open. The rules and the tests do not get weaker for this. KEEP YOUR MACHINE AND ITS BUILD after FINISHED: do not end; wait with a background loop that fetches LEAD.md every 60 seconds until 22:00 UTC, because the final checks on the joined commit will be shared out over the warm machines.
 
 Lead note (19:43 UTC): "keep your machine" means: do NOT end your turn after FINISHED, or the machine falls asleep and cannot be woken (that happened to two units). Wait in the FOREGROUND with commands of up to 9 minutes that fetch your -lead branch every 30 seconds and return when it changes, until 22:30 UTC. The final commit comes at about 20:20 UTC as "COMMIT <hash>" with your share of the checks.
+
+Lead note (19:46 UTC): very good. 5d9e0263d is in claude/ext-join. Round 2 on claude/ext-wb (merge origin/claude/ext-join first; line 1 back to WORKING; a new table "round 2"; one commit per fix, push at once; it goes in after tonight's freeze):
+1. Two html marks on one text (highlight + underline, kbd + code) keep only the outer one.
+2. A file name wider than the whole breadcrumb clips without an ellipsis; see it in a browser.
+3. Drafts of answers to questions that were settled elsewhere stay in local storage: their owner removes them when the question settles.
+4. Chat titles start with "# ": find the owner (engine or panes) and compare with origin/develop; fix it where the title is made.
+5. The web app in a browser with no project shows only the splash: compare with origin/develop; if develop does the same, only report it.
+6. iPhone: the prompt to rename capitalises by itself (UI-2): branch and file names must not be capitalised (app/mobile, or the field's attributes in app/panes).
+7. Your faults 8 and 9 (slash catalog on a new thread, breadcrumb): see both in a browser.
+8. Then hunt in what nobody has used yet: file editor and markdown preview, tablet size, the phone routes in a phone-sized browser, the settings pages the web app draws. Real clicks and keys, screenshots you look at, light and dark. Fix what you find by the same rules, test first.
+FINISHED by 21:45 UTC; between rounds stay awake as told at 19:43. If "COMMIT <hash>" comes in LEAD.md, stop at a clean point and run on that commit: all panes checks of ci.yml (frontend-checks, web-tests, web-coverage, website-checks, lint:doctor), then go on.
