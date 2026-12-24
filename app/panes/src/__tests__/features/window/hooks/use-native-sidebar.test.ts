@@ -170,6 +170,18 @@ describe('useNativeSidebar', () => {
     })
   })
 
+  it('renames the space the drawer asks to rename', async () => {
+    pairRemoteHost('h1')
+    mount()
+    send({ type: 'renameProject', id: 'p1', name: 'Renamed' })
+    await waitFor(() =>
+      expect(daemon.apiFetch).toHaveBeenCalledWith(
+        expect.stringContaining('p1'),
+        expect.objectContaining({ body: JSON.stringify({ name: 'Renamed' }) }),
+      ),
+    )
+  })
+
   it('switches project', () => {
     const onSelectProject = vi.fn()
     mount(onSelectProject)

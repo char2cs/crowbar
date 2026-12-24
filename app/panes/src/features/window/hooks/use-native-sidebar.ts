@@ -6,6 +6,7 @@ import { hostNetStateOf } from '@/components/layout/readout/face/build-readout-l
 import { handleCreateHomeThread, openDraftThread } from '@/components/layout/action/home-actions'
 import { openHomeChat } from '@/components/layout/action/open-actions'
 import { useSidebarHostFilter } from '@/components/layout/sidebar-panel/use-sidebar-host-filter'
+import { performRenameProject } from '@/components/sidebar/row/row-actions'
 import { hostStatusOf, subscribeHostStatusOf } from '@/features/hosts/lib/probe/host-status'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { LOCAL_HOST } from '@/features/hosts/types/local-host'
@@ -241,6 +242,8 @@ function useSidebarIntents(listening: Listening): void {
         return newHomeThread(projectId, navigate)
       case 'selectProject':
         return onSelectProject(intent.id)
+      case 'renameProject':
+        return void performRenameProject(intent.id, intent.name)
       case 'selectHost':
         return selectHost(intent.id)
       case 'toggleFold':
