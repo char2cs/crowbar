@@ -44,3 +44,5 @@ Lead note (21:41 UTC), FIRST: c50a6e34a4 is right only on git 2.40 and newer. `m
 2. Any exit other than 0 or 1 of merge-tree is an ERROR, never "clean", here and everywhere else merge-tree is read.
 3. commit-tree fails when no git identity is configured: give it a fixed identity by environment for this throwaway commit, so that reading the merge card never fails for it.
 Tests first: a picked commit beside a real conflict; an unknown exit code; no identity. If you can, run them on a git 2.39 build as well; the lead's machine has 2.39.5 and repeats them. Due 21:58 UTC. Then the refused update-ref (note of 21:29) if not done.
+
+Lead note (21:55 UTC): the git 2.38/2.39 conflict check (note of 21:41) is now done by somebody else on the lead's machine, which has git 2.39.5: do NOT do it. Finish your final checks on 8908ec3820, write the result in STATUS.md and wait for "COMMIT <hash>" in the foreground.
