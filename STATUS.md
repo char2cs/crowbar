@@ -1,5 +1,5 @@
-WORKING lead answer: fault 17, then 13, HG1-22, 15
-updated 2026-12-24T18:13Z
+WORKING 17 and HG1-22 fixed; 13 (subagent) and 15 in progress
+updated 2026-12-24T18:17Z
 Area: changes, review, commit, stash, merge, push (git extension pages).
 | # | Sev | What a user sees | Cause | State |
 |---|-----|------------------|-------|-------|
@@ -21,7 +21,8 @@ Area: changes, review, commit, stash, merge, push (git extension pages).
 | 14 | S3 | Commit errors show internal paths and are clipped | full wrapped error sent to the page; note did not wrap | fixed cb2f3f1be |
 | 15 | S3 | "Conflicts with <parent>" note stays until the next merge | page keeps the outcome of the last merge | open |
 | 16 | S3 | A file mode change is not indicated in Review | diff library shows no mode; same on develop not verified | open |
-| 17 | S1 | Comments written on the Review page are invisible to the agent tools, do not count on the panel and do not block a merge; panel "Viewed" ticks do not show in Review | page sends the thread id and panel the folder id as `workspace`; internal/review/actions.go and viewed.go use it as the storage key, tools and merge card use the folder owner key (ownedKey(call), as status/merge/commit do) | open, not my folder |
+| 17 | S1 | Comments written on the Review page never reached the agent tools, did not count on the panel and did not block a merge; panel "Viewed" ticks did not show in Review | page and panel keys differed from the folder owner key | fixed 5d2b9d883, flow UF-TOL-06 (0867e3c12) fails before and passes after |
+| HG1-22 | S3 | Review header shows an empty target when the parent is detached | empty parent name drawn | fixed |
 | 18 | S1 | Review: a diff whose selected line leaves it (after a comment or while commenting) shows "Could not load", Retry never ends, page can go blank | the diff library throws when a held line selection does not fit the new diff | fixed, seen in app |
 | 19 | S3 | Line comments do not follow their line after lines are inserted; drag over line numbers selects one line; own comments not editable without a gh login | same code as develop | open |
 
@@ -48,3 +49,6 @@ One Sonnet reviewer who wrote none of it: 6 findings (commit during a merge coul
 
 ## Still open
 13 and 17 (question above), 15, 16, 19. Not covered by anyone: reopening a resolved thread, viewed marks after a ticked file changes again, the agent committing in its own turn, PR link against develop.
+
+
+Merge note for the lead: HG1 fbcecc89f/00e9f0275 also refuses a detached parent in integrate/combine/combiner.go (they read the live HEAD). On conflict take HG1's version and drop my refuseParent check and its test case.
