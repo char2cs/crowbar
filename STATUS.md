@@ -23,3 +23,6 @@ Today: app/panes chat-outbox holds the queue in the chat page's memory; the daem
 - Second window: the queue travels on the chat feed, so every window shows the same list and can take back.
 - Chat or space deleted: queued entries go with the ledger.
 - Files: api domain/ledger/prompt, engine/agent/internal/prompt (guard, settler, a new queue package), app/usecase/thread/message, api/route run prompt, feed projection and wire docs; app/panes stores/outbox (becomes a view), feed fold, outbox tests. About 400-600 product lines and as many test lines; more than one evening's safe work.
+
+## Note: address bar on macOS (fault 3)
+Linux follows pushState through WebKitGTK's uri notification. macOS needs a key-value observer on WKWebView.URL: Objective-C code in crates/platform with its own #[expect(unsafe_code)], like every other one there. That is a new lint expectation, so it is not added unasked; without it macOS keeps today's behaviour for pushState (new-window links work on both). May P2 add it?
