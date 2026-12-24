@@ -1,4 +1,6 @@
 use objc2::MainThreadMarker;
+use std::sync::mpsc;
+
 use objc2::rc::Retained;
 use objc2_app_kit::{
     NSBackingStoreType, NSFloatingWindowLevel, NSNormalWindowLevel, NSPanel, NSWindow,
@@ -16,6 +18,35 @@ pub(crate) fn a_question_opens_above_a_floating_window(
     [NSNormalWindowLevel, NSFloatingWindowLevel]
         .into_iter()
         .try_for_each(|level| asks_above(host, main_thread, level))
+}
+
+pub(crate) fn a_closed_window_cancels_its_questions(
+    host: &Host,
+    main_thread: MainThreadMarker,
+) -> Result<(), String> {
+    let window = unseen(main_thread, NSNormalWindowLevel);
+    let content = window.contentView().ok_or("the window has no content")?;
+    let parent = ParentWindow::AppKit(Retained::as_ptr(&content).addr());
+    let (answered, answers) = mpsc::channel();
+    for _ in 0..2 {
+        let answered = answered.clone();
+        let answer = Box::new(move |button| answered.send(button).unwrap_or_default());
+        host.desktop()
+            .ask(parent, question(), answer)
+            .map_err(|error| error.to_string())?;
+    }
+    window.close();
+    for question in ["first", "second"] {
+        let button = crate::appkit::until(|| answers.try_recv().ok())
+            .map_err(|error| format!("the {question} question of a closed window: {error}"))?;
+        if button.is_some() {
+            return Err(format!("the {question} question was answered {button:?}"));
+        }
+    }
+    match answers.try_recv() {
+        Err(mpsc::TryRecvError::Empty) => Ok(()),
+        again => Err(format!("a question was answered again: {again:?}")),
+    }
 }
 
 fn question() -> AlertRequest {
