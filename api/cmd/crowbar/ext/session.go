@@ -19,6 +19,7 @@ type session struct {
 	transport transport.Transport
 	local     local.Local
 	out       io.Writer
+	warn      io.Writer
 	emit      output.Emitter
 }
 
@@ -45,6 +46,7 @@ func newSession(
 		transport: transport.New(socket, client.Timeout),
 		local:     installed,
 		out:       cmd.OutOrStdout(),
+		warn:      cmd.ErrOrStderr(),
 		emit:      output.Text(installed),
 	}
 	if asJSON {
