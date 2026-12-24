@@ -1,5 +1,5 @@
 QUESTION fault 1 needs new stored data for review comment anchors: approve the design below?
-2026-12-24T20:35Z
+2026-12-24T20:36Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
 |---|---|---|---|---|---|
