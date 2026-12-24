@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, type ComponentProps } from 'react'
 import { useStore } from 'zustand'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { CodeIcon, SidebarSimpleIcon } from '@phosphor-icons/react'
@@ -82,6 +82,16 @@ function ShellChrome() {
   )
 }
 
+function BrowserChatList(props: ComponentProps<typeof MobileChatList>) {
+  const open = useMobileScreenStore((s) => s.chatListOpen)
+  if (!open || hasNativeChrome()) return null
+  return (
+    <Suspense>
+      <MobileChatList {...props} />
+    </Suspense>
+  )
+}
+
 export function MobileShell() {
   const route = useShellRouteState()
   const navigate = useNavigate()
@@ -90,7 +100,6 @@ export function MobileShell() {
   const wsId = route.effectiveActiveWorkspaceId
   const hasChat = useStore(windowPaneStore, (s) => Boolean(s.panes[s.activePaneId]?.chatId))
   useNewThreadScreens(route, navigate)
-  const chatListOpen = useMobileScreenStore((s) => s.chatListOpen)
   const { shownHost, snapshot, send } = useNativeSidebar({
     activeProjectId: route.activeProjectId,
     projects: route.allProjects,
@@ -112,11 +121,7 @@ export function MobileShell() {
         </div>
       </div>
       <MobileIdeScreen hidden={screen !== 'ide'} />
-      {chatListOpen && !hasNativeChrome() && (
-        <Suspense>
-          <MobileChatList snapshot={snapshot} send={send} />
-        </Suspense>
-      )}
+      <BrowserChatList snapshot={snapshot} send={send} />
       <NativeSettingsFeeds
         spaceId={route.activeProjectId}
         agentsHostId={agentsHostId}
