@@ -1,5 +1,5 @@
 WORKING next round: EXT-05 proof, TRE-15, CMP-03 stash
-2026-12-24T20:14:31Z
+2026-12-24T20:14:33Z
 Not green: UF-EXT-05 is open (closed keyring), UF-TRE-15 failed once, three greens in a row were not reached. Machine and build are kept.
 
 Full flows-app, 98 cases, nothing else running:
