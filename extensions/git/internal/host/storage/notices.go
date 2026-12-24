@@ -78,8 +78,12 @@ func (n *notices) replayOne(
 	thread string,
 ) error {
 	value, found, err := n.Get(thread)
-	if err != nil || !found || value.Space != space {
+	if err != nil {
 		return err
+	}
+	elsewhere := !found || value.Space != space
+	if elsewhere {
+		return nil
 	}
 	err = n.find(thread)
 	if err == nil {

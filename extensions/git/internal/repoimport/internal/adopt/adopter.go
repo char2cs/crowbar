@@ -74,10 +74,10 @@ func (s *adopter) unreadable(
 	path string,
 	cause error,
 ) error {
-	switch problem.AsError(cause).Kind {
-	case problem.KindNotFound, problem.KindFailed:
-	default:
-		return problem.Error{Kind: problem.AsError(cause).Kind, Message: problem.Readable(cause)}
+	kind := problem.AsError(cause).Kind
+	unopenable := kind == problem.KindNotFound || kind == problem.KindFailed
+	if !unopenable {
+		return problem.Error{Kind: kind, Message: problem.Readable(cause)}
 	}
 	s.logger.Warn(fmt.Sprintf("repoimport: top level %s: %v", path, cause))
 	return reject.RefusedError{Reason: reasonNoFolder}
