@@ -5,8 +5,9 @@ import { BranchRisks } from './branch-risks'
 import {
   CASCADE_LEAD,
   DELETE_LABEL,
-  removeAtRiskTitle,
-  removeTitle,
+  REMOVE_AT_RISK_TITLE,
+  REMOVE_TITLE,
+  repoSubject,
   threadsLine,
 } from './remove-repo-copy'
 import { useRemoveRepo } from './use-remove-repo'
@@ -20,7 +21,7 @@ export function RemoveRepoModal() {
 
   useEffect(() => {
     if (label === undefined) return
-    modal.setTitle(atRisk ? removeAtRiskTitle(label) : removeTitle(label))
+    modal.setTitle(atRisk ? REMOVE_AT_RISK_TITLE : REMOVE_TITLE)
   }, [label, atRisk])
 
   return (
@@ -29,6 +30,7 @@ export function RemoveRepoModal() {
       {(atRisk ? DISCARD_LEAD : CASCADE_LEAD).map((line) => (
         <p key={line}>{line}</p>
       ))}
+      {label !== undefined && <p data-subject>{repoSubject(label)}</p>}
       {atRisk && <BranchRisks branches={branches} />}
       {atRisk && threads > 0 && <p>{threadsLine(threads)}</p>}
       <footer>
