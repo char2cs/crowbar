@@ -137,9 +137,7 @@ func TestFaultsSurfaceAsTheMappedKind(t *testing.T) {
 
 func TestViewsSurfaceListFailures(t *testing.T) {
 	files, _, _ := fsfake.NewFiles()
-	_, folderErr := view.Folder(files).ReadDir("/missing")
-	requireKind(t, folderErr, problem.KindNotFound)
-	_, ignoreErr := view.Ignore(files).ReadDir("/missing")
+	_, ignoreErr := view.Ignore(files).ReadFile("/missing")
 	requireKind(t, ignoreErr, problem.KindNotFound)
 }
 

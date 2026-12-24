@@ -10,11 +10,9 @@ type Deps struct {
 	Listing   store.Listing
 	Upserts   store.Upserts
 	Removals  store.Removals
-	Patterns  guard.Patterns
 	Git       repo.Git
 	Locks     guard.Locks
-	Paths     repo.Paths
-	Files     repo.Files
+	Paths     guard.Paths
 	Refresher store.Refresher
 	Rows      Rows
 }
