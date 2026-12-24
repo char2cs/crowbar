@@ -1,5 +1,5 @@
-WORKING heap growth
-2026-12-24T21:17:41Z
+QUESTION UF-TRE-15 x60 on a1748a2b1 (with af3a50f3ae): 0 stuck "Moving", but 3 failures of another kind: the drag moved nothing (step 19, target row never expands). Heap: no growth so far. Should I fix the flow, or does someone own shell drag?
+2026-12-24T21:25:02Z
 Open: UF-TRE-15 stuck "Moving" (product, unit MV; repeat 60x when its fix is joined) and the UF-CMP-03 stash-restore step (no way for a flow to make an unsent send). Staying awake for the COMMIT note.
 
 | flow | surface | result | cause | wrong | fix |
@@ -36,3 +36,9 @@ First answer, minute 15:
 - largest holders at min 15: ansi.Parser.SetDataSize 4.0 MB (terminal screens), wazero/wacogo (extension runtime) about 7 MB, core/logring 1.5 MB.
 - MemStats HeapAlloc (54, 35, 54 MB) is noisier than the profile: it is read after the profiles are written.
 - TRE-15 x60 on a1748a2b1 (contains af3a50f3ae) is running beside it, 3 at a time.
+
+## UF-TRE-15 x60 after the fix (3 at a time, soak running beside)
+- 57 pass, 3 fail (runs 2, 14, 30). No "busy"/"Moving" failure.
+- All 3: step 19, row of feature/b never "expanded". No `rebase` in engine.log, so no move was started: feature/a stays a ready sibling, no write of its row by a move. Shutdown screenshot shows the pointer resting on "Notes", one row below the target.
+- Conflicts: none in the three failing logs (no WARN/ERROR); passing runs keep no logs, so retries cannot be counted.
+- Likely cause, not yet proven: rows grow a branch line after they appear, so the drag's end point lands on the next row. The step only waits for the row to exist.
