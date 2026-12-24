@@ -1,5 +1,5 @@
-FINISHED 8cf2485c0
-updated 2026-12-24T18:45Z
+WORKING lead note: rechecking 909061b9a (8cf2485c0 was finished and checked)
+updated 2026-12-24T18:48Z
 
 Area: changes, review, commit, stash, merge, push (git extension pages). Branch claude/ext-hg2, includes the merge of claude/ext-fx1.
 
