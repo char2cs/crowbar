@@ -1,5 +1,5 @@
-WORKING re-review, then final checks
-17:44 UTC
+FINISHED 6dd84525c
+17:50 UTC
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -16,7 +16,7 @@ WORKING re-review, then final checks
 | 11 | S3 | Welcome screen ignores the keyboard | to be found | open |
 | 12 | S3 | Parameter Hints switch has no effect (not verified) | nothing reads the setting | open |
 | 13 | S2 | A new folder is created with its name field out of view | the list was not scrolled to it | fixed 1e0359759 |
-| 14 | S2 | A thread made in a folded folder stays hidden | the folder was not unfolded for it | fixed ed0db040e |
+| 14 | S2 | A thread made in a folded folder stays hidden | the folder was not unfolded for it | fixed ed0db040e, follow-up 6dd84525c |
 | 15 | S2 | The active tab slides out of view when the tab strip gets narrower | the strip follows only a change of tab | fixed b86fb19a4 |
 | 16 | S2 | Text typed right after sending, then the new-thread shortcut, lands in the old thread | the old web view keeps the keyboard; not traced | open |
 | 17 | S3 | Middle click does not close a tab in the top strip | no handler | fixed b86fb19a4 |
@@ -24,3 +24,37 @@ WORKING re-review, then final checks
 | 19 | S3 | The chat/IDE divider position is lost on restart (same as develop) | not saved in the layout | open |
 | 20 | S3 | With more than about 7 Spaces the header icons are cut off with no sign of more | header does not scroll or mark overflow | open |
 | 21 | S3 | Native context menus stay light in dark mode | GTK menu theme is not told the app's mode | belongs to the platform crate |
+| 22 | S3 | Ctrl+B does not hide the sidebar while the chat composer has focus (same as develop, the editor uses it for bold) and is not listed in Keybindings | editor handles the key first | open |
+| 23 | S3 | Ctrl+N does nothing visible while an empty IDE pane is open (same as develop) | counted as IDE focus | open |
+| 24 | S3 | The sidebar can still scroll and unfold once for a thread made elsewhere that was the latest one added, when it is first selected | the sidebar infers new rows from the listing | open |
+| 25 | S3 | A row brought into view can end up below it while a Space notice or operation line sits above the list (by reading, not seen) | those lines are not counted in the scroll position | open |
+
+Totals: 25 found; S1 none. Fixed: 1, 3, 6, 7, 9, 13, 14, 15, 17. The rest are open or belong elsewhere.
+
+## Last commit
+6dd84525c on claude/ext-hs (base c5d9c1dc3b). 19 files. No file overlaps with claude/ext-ui1, ext-mv1, ext-pw1. No claude/ext-hs-lead branch appeared.
+
+## Checks on 6dd84525c
+| Check | Result |
+|---|---|
+| cargo fmt --all --check | pass |
+| cargo check --locked --workspace | pass |
+| cargo clippy --locked --workspace --all-targets --all-features -D warnings | pass |
+| cargo test --locked --workspace --all-features | pass (5114 passed, 0 failed, 101 ignored) |
+| GUI test step of rust.yml (Xvfb, openbox, lavapipe) | pass (the 101 ignored: all passed) |
+| cargo machete | pass |
+| check-rust-rules, rabbyte comments, rabbyte folders, check-cycles on panehost, settings, settingsview, sidebar, sidebarview, viewtabs | pass, 0 findings |
+| app/panes (a page test changed): eslint, knip, tsc, prettier, vitest (10446 tests) | pass |
+| test:coverage, lint:doctor, flow journeys, macOS | not run |
+
+Base failures seen: none.
+
+## Review
+One separate reviewer read the whole diff, then re-reviewed the fixes once.
+First pass: shortcut change broke default chords on German and French layouts (reverted, redone in the page script); recorder and matcher disagreed (same fix); sidebar followed any unmet row and took a loading tree as first listing (fixed, see row 24 for the rest); unfold could clamp the scroll (fixed in the re-review round); lines above the list not counted (open, row 25); middle click during a held tab (fixed); a weak test (fixed).
+Re-review: the middle-click guard was missing from the commit, pages tried Space shortcuts before the recorded one, the folded-folder test did not exercise the case (all three fixed in 6dd84525c, each with a test that failed first). Those last fixes were checked by tests and in the app (folded folder), not reviewed again.
+
+## Checked in the running app (Linux, Xvfb, xfwm4, fake providers)
+First start; new thread from shortcut and folder button; new folder from menu, scrolled and folded; rename; folders nest, collapse, restore; sidebar scrolled, search; tabs open, close others, reopen, reorder, split, narrow window, middle click, restart restores; settings pages, keybinding capture and conflicts; theme light, dark; dialogs Escape and Enter; Space create, rename, delete, missing folder; maximise; second process.
+Not covered: macOS, pairing with a real device, notifications, unsaved-file prompts on close, sidebar on the right with a long list.
+
