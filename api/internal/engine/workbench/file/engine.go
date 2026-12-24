@@ -2,6 +2,7 @@ package file
 
 import (
 	"context"
+	"sync"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/content"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/mutate"
@@ -17,6 +18,7 @@ type Engine struct {
 	registry *registry.Registry
 	host     *watch.Host
 	writes   *pathlock.Table
+	tree     sync.RWMutex
 }
 
 func New(
@@ -59,6 +61,8 @@ func (e *Engine) WriteContent(
 	version string,
 	err error,
 ) {
+	e.tree.RLock()
+	defer e.tree.RUnlock()
 	return content.Write(e.writes, root, path, change)
 }
 
@@ -78,6 +82,8 @@ func (e *Engine) WriteHostContent(
 	version string,
 	err error,
 ) {
+	e.tree.RLock()
+	defer e.tree.RUnlock()
 	return content.WriteAbs(e.writes, absPath, change)
 }
 
@@ -108,6 +114,8 @@ func (e *Engine) Rename(
 	oldPath string,
 	newPath string,
 ) error {
+	e.tree.Lock()
+	defer e.tree.Unlock()
 	return mutate.Rename(root, oldPath, newPath)
 }
 
@@ -115,6 +123,8 @@ func (e *Engine) Delete(
 	root string,
 	path string,
 ) error {
+	e.tree.Lock()
+	defer e.tree.Unlock()
 	return mutate.Delete(root, path)
 }
 
