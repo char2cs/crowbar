@@ -79,7 +79,6 @@ const NO_FILES: DraftFile[] = []
 const BYTES_PER_KB = 1024
 const LIMIT_BYTES = LIMIT_MB * BYTES_PER_KB * BYTES_PER_KB
 
-
 type EditorRef = RefObject<ChatMarkdownEditorHandle | null>
 
 const tooLarge = (file: DraftFile) => file instanceof File && file.size > LIMIT_BYTES
