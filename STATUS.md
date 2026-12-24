@@ -1,2 +1,2 @@
-WORKING setup and reading code
-2026-12-24T15:25:07Z
+WORKING building base (engine+app) for reproduction; reading code
+2026-12-24T15:28:13Z
