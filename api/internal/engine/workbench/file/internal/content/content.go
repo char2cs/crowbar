@@ -100,9 +100,9 @@ func encodeFile(
 	data []byte,
 ) model.FileContent {
 	if isBinary(data) {
-		return model.FileContent{Content: encodeBase64(data), Encoding: encodingBase64, Version: versionOf(data)}
+		return model.FileContent{Content: encodeBase64(data), Encoding: encodingBase64}
 	}
-	return model.FileContent{Content: string(data), Version: versionOf(data)}
+	return model.FileContent{Content: string(data)}
 }
 
 func requireAbs(

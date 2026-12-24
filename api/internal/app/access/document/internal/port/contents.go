@@ -17,9 +17,5 @@ type Contents interface {
 		path string,
 		text string,
 		encoding string,
-		base string,
-	) (
-		version string,
-		err error,
-	)
+	) error
 }

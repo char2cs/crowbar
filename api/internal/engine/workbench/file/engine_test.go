@@ -141,10 +141,8 @@ func TestEngine_Content(t *testing.T) {
 	engine, _ := newEngine(t)
 	hostPath := filepath.Join(root, "h.txt")
 
-	_, err := engine.WriteContent(root, "a/b.txt", "hello", "", "")
-	require.NoError(t, err)
-	_, err = engine.WriteHostContent(hostPath, "host", "", "")
-	require.NoError(t, err)
+	require.NoError(t, engine.WriteContent(root, "a/b.txt", "hello", ""))
+	require.NoError(t, engine.WriteHostContent(hostPath, "host", ""))
 	inRoot, rootErr := engine.ReadContent(root, "a/b.txt")
 	onHost, hostErr := engine.ReadHostContent(hostPath)
 
@@ -154,29 +152,12 @@ func TestEngine_Content(t *testing.T) {
 	assert.Equal(t, "host", onHost.Content)
 }
 
-func TestEngine_AWriteOnItsWayNeverRecreatesARenamedFile(
-	t *testing.T,
-) {
-	root := t.TempDir()
-	engine, _ := newEngine(t)
-	base, err := engine.WriteContent(root, "a.txt", "one", "", "")
-	require.NoError(t, err)
-	require.NoError(t, engine.Rename(root, "a.txt", "b.txt"))
-
-	_, err = engine.WriteContent(root, "a.txt", "two", "", base)
-
-	require.ErrorIs(t, err, file.ErrDocumentChanged)
-	assert.NoFileExists(t, filepath.Join(root, "a.txt"))
-	_, err = engine.WriteHostContent(filepath.Join(root, "a.txt"), "two", "", base)
-	assert.ErrorIs(t, err, file.ErrDocumentChanged)
-}
-
 func TestEngine_ContentRejectsPathEscape(t *testing.T) {
 	engine, _ := newEngine(t)
 	root := t.TempDir()
 
 	_, readErr := engine.ReadContent(root, "../outside")
-	_, writeErr := engine.WriteContent(root, "../outside", "x", "", "")
+	writeErr := engine.WriteContent(root, "../outside", "x", "")
 
 	require.Error(t, readErr)
 	require.Error(t, writeErr)
@@ -313,8 +294,7 @@ func TestEngine_RoundTrip(t *testing.T) {
 	engine, sink := newEngine(t)
 	require.NoError(t, engine.Watch(root, "viewer", []string{"**/.git/**"}, nil))
 
-	_, err := engine.WriteContent(root, "src/main.go", "package main\n", "", "")
-	require.NoError(t, err)
+	require.NoError(t, engine.WriteContent(root, "src/main.go", "package main\n", ""))
 	require.NoError(t, engine.CreateDir(root, "docs"))
 	require.NoError(t, engine.Copy(root, "src/main.go", "docs/copy.go"))
 	require.NoError(t, engine.Rename(root, "docs/copy.go", "docs/moved.go"))
@@ -458,24 +438,10 @@ func (tc gitlinkCase) run(t *testing.T) {
 	assert.Equal(t, event.FsChanged, sig.Name)
 }
 
-func writtenInFull(
-	_ string,
-	gitDir string,
-) string {
-	return gitDir
-}
-
-func writtenRelative(
-	_ string,
-	_ string,
-) string {
-	return "../store"
-}
-
 func TestEngine_WatchFolderHearsTheHeadOfAGitDirElsewhere(t *testing.T) {
 	cases := []gitlinkCase{
-		{name: "linked worktree", written: writtenInFull},
-		{name: "submodule", written: writtenRelative},
+		{name: "linked worktree", written: func(_, gitDir string) string { return gitDir }},
+		{name: "submodule", written: func(_, _ string) string { return "../store" }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)

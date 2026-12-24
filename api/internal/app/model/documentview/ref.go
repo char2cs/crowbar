@@ -5,5 +5,4 @@ type Ref struct {
 	ThreadID  string
 	SpaceID   string
 	Path      string
-	Version   string
 }
