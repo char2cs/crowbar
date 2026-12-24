@@ -1,5 +1,5 @@
 QUESTION (b) fault 2: see 'Fault 2 design' below, which owner? (c) fault 5 Ctrl+B: on macOS the composer's page takes Cmd+B first and Plate bolds even with nothing selected, so macOS never hides the sidebar from the composer. Should a plain composer with no selection hide the sidebar (changes macOS too), or stay as macOS? Keybindings listing and Ctrl+N are being fixed meanwhile. (fault 4 answered, pushed)
-2026-12-24 20:38 UTC
+2026-12-24 20:40 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
