@@ -1,5 +1,6 @@
-WORKING ext-mf 26a3566785 (one clippy fix); CMP-03 after kill9: HARNESS set-up, no message lost, see below
-2026-12-24T23:04:50Z
+FINISHED 2c71060703 | ext-mf 26a3566785 compiles and passes with one change, pushed at 2c71060703; CMP-03 after kill9: HARNESS set-up, no message lost (below)
+2026-12-24T23:08:16Z
+ext-mf 26a3566785: clippy failed (sidebarview header.rs leading_padding took a bool); changed to Option<f32> "traffic lights taken", same assertions. Then fmt, clippy -D warnings, tests of crowbar, panehost, sidebarview (1134, 229, 611) and panehost display tests 4/4 pass. Nothing ran on a Mac.
 CMP-03 kill9 run, answer: nothing was sent and nothing was stashed. The daemon came back (engine.log pid 21278, 22:45:49). The composer refused Enter with "You are offline. Your draft is kept; reconnect to send it." and the draft stayed in the box; my restore check passed only because the text had never left it (my mistake, the earlier "it nearly works" reading is wrong).
 - A second run waited for the offline notice to go (condition, 60 s): it never went, shell and pane.
 - Why I call it the harness: the harness owns the daemon, so the app's own supervisor cannot, and had already given up 4 s after launch (shell.log: "daemon reports pid 20586 but the process we started is 21049", GaveUp). A real install supervises its own daemon.
