@@ -1,5 +1,5 @@
 QUESTION fault 13: may I add a stored fork point (as develop keeps after a merge)? It needs changes in extensions/git/internal/{change,status,decorate,app}, outside my folders. Without an answer it stays open; other work goes on.
-updated 2026-12-24T17:01Z
+updated 2026-12-24T17:05Z
 Area: changes, review, commit, stash, merge, push (git extension pages).
 | # | Sev | What a user sees | Cause | State |
 |---|-----|------------------|-------|-------|
@@ -10,12 +10,14 @@ Area: changes, review, commit, stash, merge, push (git extension pages).
 | 4c | S3 | Review: hidden-lines row cut off mid-word at narrow widths | library wrapper could not shrink below its text | fixed, seen in app |
 | 5 | S1 | Large new file in Review stops the git extension ("out of CPU time"); Review and Changes go blank | patch cut split every line (slow under TinyGo) and the page asked for no limit | fixed b77534193 and earlier, seen in app |
 | 6 | S3 | Review header shows escaped names (with space \\303\\251 \\"q\\" ...) | diff library reads git's quoted patch header | fixed b77534193 |
-| 3 | S1 | Parent detached: card says "Merge into" with no name and offers a merge; the merge succeeds into a detached HEAD, where no branch holds it | merge did not require a parent branch | fixed (app check pending) |
+| 3 | S1 | Parent detached: merge offered with no parent name; it succeeded into a detached HEAD no branch holds | merge did not require a parent branch | fixed, engine refuses and card says so |
 | 7 | S2 | Review shows a renamed file as entirely new | patch read ignored the old path | fixed, seen in app |
-| 8 | S1 | Unticked files that were already staged get committed | staged paths were never passed to the commit | fixed 3ea68d78a |
-| 9 | S1 | Commit fails for ever when a deletion is already staged | git add of a path gone from index and worktree | fixed 3ea68d78a (integrate/internal/selection) |
-| 10 | S1 | A failed commit throws away the message and re-ticks excluded files | draft cleared before the job ran | fixed 4d8ddb2a0 |
+| 8 | S1 | Unticked files that were already staged get committed | staged paths never passed to the commit | fixed 3ea68d78a, seen in app |
+| 9 | S1 | Commit fails for ever when a deletion is already staged | git add of a path gone from index and worktree | fixed 3ea68d78a, seen in app |
+| 10 | S1 | A failed commit throws away the message and re-ticks excluded files | draft cleared before the job ran | fixed 4d8ddb2a0, seen in app |
 | 11 | S2 | Clicking a panel file in a folder or with space/accent does not jump to it | pane params only allow word characters; path now encoded by the page | fixed, seen in app |
-| 12 | S2 | Review bodies can go blank after the branch changes while open | to be diagnosed | open |
+| 12 | S2 | Review bodies can go blank after the branch changes while open | not reproduced here; the stale diffs of the previous file list it could push are now dropped | fixed the stale-diff cause, blank not reproduced |
 | 13 | S2 | After squash and merge the card still lists the files and offers the same merge; a second click does nothing | base is merge-base(parent, child), which a squash does not move; develop stores the parent tip as the new fork point. MergeResult.ParentTip is returned and unused | open, see question |
-| 14 | S3 | Branch pill stays white in dark mode; conflict note stays after conflict is gone; commit errors show raw prefixes | various | open |
+| 14 | S3 | Commit errors show internal paths and are clipped | full wrapped error sent to the page; note did not wrap | fixed cb2f3f1be |
+| 15 | S3 | "Conflicts with <parent>" note stays until the next merge | page keeps the outcome of the last merge | open |
+| 16 | S3 | A file mode change is not indicated in Review | diff library shows no mode; same on develop not verified | open |
