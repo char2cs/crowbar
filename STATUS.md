@@ -1,5 +1,5 @@
 WORKING rust tests, go tests, panes coverage (lead notes followed: ext-join merged through 8c962614a, flows-app left to unit AF)
-2026-12-24 19:19 UTC
+2026-12-24 19:25 UTC
 BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
 
 
