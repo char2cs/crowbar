@@ -103,7 +103,7 @@ func (m *treeMover) placeInPlace(
 	if _, err := layout.MoveThread(moved, at, at.Order, m.working); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
-	if err := rule.RequireOwnerOnAt(m.owners, layout, at.Folder); err != nil {
+	if err := m.checkDestination(layout, moved, at); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
 	if err := m.folders.Put(ctx, req.Space, moved, at, m.working); err != nil {
@@ -153,12 +153,31 @@ func (m *treeMover) checkRequested(
 	if _, err := layout.MoveThread(moved, at, at.Order, rule.Quiet(rule.Never)); err != nil {
 		return err
 	}
-	if err := rule.RequireOwnerOnAt(m.owners, layout, at.Folder); err != nil {
+	if err := m.checkDestination(layout, moved, at); err != nil {
 		return err
 	}
 	target, isFolder := layout.Folder(at.Folder)
 	if isFolder && target.State.Kind == domainfolder.StateFailed {
 		return refusal.ErrMoveElsewhere
+	}
+	return nil
+}
+
+func (m *treeMover) checkDestination(
+	layout tree.Tree,
+	moved thread.ID,
+	at domainfolder.Placement,
+) error {
+	if err := rule.RequireOwnerOnAt(m.owners, layout, at.Folder); err != nil {
+		return err
+	}
+	held, _ := layout.Placement(moved)
+	if held.Parent() == at.Parent() {
+		return nil
+	}
+	branch, found := layout.NearestOwned(at.Folder)
+	if found && branch.Parent != "" && branch.Path == "" {
+		return refusal.ErrBranchUnchecked
 	}
 	return nil
 }
