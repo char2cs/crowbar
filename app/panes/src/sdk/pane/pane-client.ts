@@ -28,6 +28,7 @@ import type { SlotBlockRenderer } from '../slot/feed/slot-block-renderer.js'
 import type { SlotChip } from '../slot/slot-chip.js'
 import type { SlotComposerAction } from '../slot/slot-composer-action.js'
 import { SlotFeed } from '../slot/feed/slot-feed.js'
+import { StateFeed } from '../slot/feed/state-feed.js'
 import type { SlotFooter } from '../slot/footer/slot-footer.js'
 import type { SlotFooterState } from '../slot/footer/slot-footer-state.js'
 import type { SlotNotice } from '../slot/footer/slot-notice.js'
@@ -67,17 +68,17 @@ export class PaneClient {
   private nextId = 1
   private readonly pending = new Map<number, Pending>()
   private readonly lifecycle = new Set<Listener<LifecycleMessage>>()
-  private readonly themes = new Set<Listener<ThemeTokens>>()
-  private readonly breakpoints = new Set<Listener<Breakpoint[]>>()
-  private readonly chatZooms = new Set<Listener<number>>()
+  private readonly themes = new StateFeed<ThemeTokens>()
+  private readonly breakpoints = new StateFeed<Breakpoint[]>()
+  private readonly chatZooms = new StateFeed<number>()
   private readonly saves = new Set<() => void>()
-  private readonly shellSettings = new Set<Listener<SettingValues>>()
-  private readonly pairedHosts = new Set<Listener<PairedHost[]>>()
+  private readonly shellSettings = new StateFeed<SettingValues>()
+  private readonly pairedHosts = new StateFeed<PairedHost[]>()
   private readonly agentChanges = new Set<() => void>()
   private readonly events = new Map<string, EventSubscription>()
   private readonly documentTexts = new Set<Listener<string>>()
   private readonly fileDrops = new Set<Listener<FileDrop>>()
-  private readonly panelContexts = new Set<Listener<PanelContext>>()
+  private readonly panelContexts = new StateFeed<PanelContext>()
   private readonly chips = new SlotFeed<SlotChip[]>([])
   private readonly notices = new SlotFeed<SlotNotice[]>([])
   private readonly footers = new SlotFeed<SlotFooter[]>([])
@@ -89,9 +90,7 @@ export class PaneClient {
   private readonly attachmentTypes = new SlotFeed<SlotAttachmentType[]>([])
   private readonly blockRenderers = new SlotFeed<SlotBlockRenderer[]>([])
   private readonly composerAttaches = new Set<Listener<SlotComposerAttach>>()
-  private currentPanelContext: PanelContext = {}
   private currentParams: PaneParams = {}
-  private currentSettings: SettingValues = {}
   private dismissHandler: (() => boolean | Promise<boolean>) | null = null
 
   constructor(
@@ -110,23 +109,23 @@ export class PaneClient {
   }
 
   onTheme(listener: Listener<ThemeTokens>): () => void {
-    return this.listen(this.themes, listener)
+    return this.themes.subscribe(listener)
   }
 
   onBreakpoints(listener: Listener<Breakpoint[]>): () => void {
-    return this.listen(this.breakpoints, listener)
+    return this.breakpoints.subscribe(listener)
   }
 
   onChatZoom(listener: Listener<number>): () => void {
-    return this.listen(this.chatZooms, listener)
+    return this.chatZooms.subscribe(listener)
   }
 
   onSettings(listener: Listener<SettingValues>): () => void {
-    return this.listen(this.shellSettings, listener)
+    return this.shellSettings.subscribe(listener)
   }
 
   onHosts(listener: Listener<PairedHost[]>): () => void {
-    return this.listen(this.pairedHosts, listener)
+    return this.pairedHosts.subscribe(listener)
   }
 
   onAgentsChanged(listener: () => void): () => void {
@@ -210,7 +209,7 @@ export class PaneClient {
   }
 
   panelContext(): PanelContext {
-    return this.currentPanelContext
+    return this.panelContexts.current() ?? {}
   }
 
   askPanelContext(): void {
@@ -218,7 +217,7 @@ export class PaneClient {
   }
 
   onPanelContext(listener: Listener<PanelContext>): () => void {
-    return this.listen(this.panelContexts, listener)
+    return this.panelContexts.subscribe(listener)
   }
 
   onFilesDropped(listener: Listener<FileDrop>): () => void {
@@ -230,7 +229,7 @@ export class PaneClient {
   }
 
   settings(): SettingValues {
-    return this.currentSettings
+    return this.shellSettings.current() ?? {}
   }
 
   closeModal(result?: ModalResult): void {
@@ -394,10 +393,9 @@ export class PaneClient {
     if (frame.kind === 'protocol.error')
       console.error('crowbar: the shell refused a frame', frame.message)
     if (frame.kind === 'pane.save') this.saves.forEach((listener) => listener())
-    if (frame.kind === 'theme') this.themes.forEach((listener) => listener(frame.tokens))
-    if (frame.kind === 'breakpoints')
-      this.breakpoints.forEach((listener) => listener(frame.cleared))
-    if (frame.kind === 'chat.zoom') this.chatZooms.forEach((listener) => listener(frame.percent))
+    if (frame.kind === 'theme') this.themes.set(frame.tokens)
+    if (frame.kind === 'breakpoints') this.breakpoints.set(frame.cleared)
+    if (frame.kind === 'chat.zoom') this.chatZooms.set(frame.percent)
     if (frame.kind === 'document.text')
       this.documentTexts.forEach((listener) => listener(frame.text))
     if (frame.kind === 'files.dropped') {
@@ -406,15 +404,13 @@ export class PaneClient {
     }
     if (frame.kind === 'panel.context' || frame.kind === 'panel.contextChange') {
       const { threadId, folderId } = frame
-      this.currentPanelContext = { threadId, folderId }
-      this.panelContexts.forEach((listener) => listener(this.currentPanelContext))
+      this.panelContexts.set({ threadId, folderId })
     }
     this.dispatchSlot(frame)
-    if (frame.kind === 'hosts') this.pairedHosts.forEach((listener) => listener(frame.hosts))
+    if (frame.kind === 'hosts') this.pairedHosts.set(frame.hosts)
     if (frame.kind === 'agents.changed') this.agentChanges.forEach((listener) => listener())
     if (frame.kind === 'settings' && frame.version === SETTINGS_FRAME_VERSION) {
-      this.currentSettings = frame.values
-      this.shellSettings.forEach((listener) => listener(frame.values))
+      this.shellSettings.set(frame.values)
     }
   }
 
