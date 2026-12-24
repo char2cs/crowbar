@@ -203,8 +203,8 @@ func (r *released) RefsInUse(
 
 func (r *released) Collect(
 	_ context.Context,
-	ref string,
+	refs ...string,
 ) error {
-	r.collected = append(r.collected, ref)
+	r.collected = append(r.collected, refs...)
 	return nil
 }

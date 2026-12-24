@@ -84,7 +84,7 @@ func (o *openSession) blobs(
 	}
 	store, err := blob.Open(
 		root,
-		opened.ledger.RefInUse,
+		opened.ledger.RefsInUse,
 		extensionblob.Holds(opened.stores[Extension]),
 		IconHolder(opened.stores[Folder]),
 	)
@@ -99,28 +99,36 @@ func IconHolder(
 	db *gormdb.DB,
 ) func(
 	context.Context,
-	string,
+	[]string,
 ) (
-	bool,
+	map[string]bool,
 	error,
 ) {
 	return func(
 		ctx context.Context,
-		ref string,
+		refs []string,
 	) (
-		bool,
-		error,
+		held map[string]bool,
+		err error,
 	) {
-		held := db.WithContext(ctx)
-		if !held.Migrator().HasTable(blob.IconsTable) {
-			return false, nil
+		migrated, err := extensionblob.HasTable(ctx, db, blob.IconsTable)
+		if err != nil || !migrated {
+			return nil, err
 		}
-		var count int64
-		err := held.Table(blob.IconsTable).Where("ref = ?", strings.TrimPrefix(ref, blob.RefPrefix)).Count(&count).Error
+		digests := make([]string, len(refs))
+		for i, ref := range refs {
+			digests[i] = strings.TrimPrefix(ref, blob.RefPrefix)
+		}
+		var named []string
+		err = db.WithContext(ctx).Table(blob.IconsTable).Where("ref IN ?", digests).Pluck("ref", &named).Error
 		if err != nil {
-			return false, fmt.Errorf("adapter: icon holds %s: %w", ref, err)
+			return nil, fmt.Errorf("adapter: icon holds: %w", err)
 		}
-		return count > 0, nil
+		held = make(map[string]bool, len(named))
+		for _, digest := range named {
+			held[blob.RefPrefix+digest] = true
+		}
+		return held, nil
 	}
 }
 

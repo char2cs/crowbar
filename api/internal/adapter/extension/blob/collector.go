@@ -5,6 +5,6 @@ import "context"
 type collector interface {
 	Collect(
 		ctx context.Context,
-		ref string,
+		refs ...string,
 	) error
 }

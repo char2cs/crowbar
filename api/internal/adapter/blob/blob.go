@@ -19,9 +19,9 @@ type blob struct {
 	refs    sync.RWMutex
 	holders []func(
 		ctx context.Context,
-		ref string,
+		refs []string,
 	) (
-		bool,
+		map[string]bool,
 		error,
 	)
 }
@@ -32,9 +32,9 @@ func Open(
 	root string,
 	holders ...func(
 		ctx context.Context,
-		ref string,
+		refs []string,
 	) (
-		bool,
+		map[string]bool,
 		error,
 	),
 ) (
