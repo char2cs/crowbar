@@ -20,9 +20,9 @@ describe('AttachFileList', () => {
   })
 
   it.each<[string, Staged, string]>([
-    ['uploaded', item({}), '2 KB · Uploaded'],
-    ['refused', item({ status: 'bad', problem: 'too large' }), '2 KB · too large'],
-    ['mid-upload', item({ status: 'uploading', loaded: 1024 }), '1 KB of 2 KB · Uploading…'],
+    ['uploaded', item({}), '2.00 KB · Uploaded'],
+    ['refused', item({ status: 'bad', problem: 'too large' }), '2.00 KB · too large'],
+    ['mid-upload', item({ status: 'uploading', loaded: 1024 }), '1.00 KB of 2.00 KB · Uploading…'],
   ])('notes a %s row', (_, staged, note) => {
     render(<AttachFileList items={[staged]} onRemove={vi.fn()} />)
 
