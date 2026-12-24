@@ -90,6 +90,12 @@ flows:
   - id: UF-TRE-13
     area: TRE
     destination: "git ext"
+  - id: UF-TRE-14
+    area: TRE
+    destination: "git ext"
+  - id: UF-TRE-15
+    area: TRE
+    destination: "shell"
   - id: UF-THR-01
     area: THR
     destination: "Engine"
