@@ -261,7 +261,7 @@ mod tests {
         };
         let shell = opened.shell.clone();
         shell.update(&mut opened.window, |shell, _| {
-            shell.data.list_folder((OTHER, "r"))
+            shell.data.list_folder((OTHER, "r"));
         });
         shell.update_in(&mut opened.window, |shell, window, cx| {
             shell.on_data_outcome(store::Outcome::OpenDraft(draft), window, cx);
