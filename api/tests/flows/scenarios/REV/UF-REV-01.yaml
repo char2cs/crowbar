@@ -88,7 +88,7 @@ when:
   - click: {target: row-7a140000-0000-4000-8000-000000000001}
   - shell-wait: {id: "tab:1", state: selected, deadline: 10s}
   - pane.check:
-      label: "Message the agent"
+      label: "Review changes"
       script: "(() => { const chip = document.querySelector('[aria-label=\"Review changes\"]'); chip?.click(); return { pressed: chip !== null }; })()"
       expect: {/pressed: true}
       deadline: 30s
