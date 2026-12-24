@@ -1,8 +1,6 @@
 use editorview::Document;
-use gpui::{App, Entity, WeakEntity};
+use gpui::{Entity, WeakEntity};
 use protocol::PaneId;
-
-use crate::panes::surface::editor::document::editor_panes::EditorPanes;
 
 pub(crate) struct PendingWrites {
     shown: Option<WeakEntity<Document>>,
@@ -68,53 +66,6 @@ impl PendingWrites {
 
     pub(super) fn into_waiting(self) -> Vec<PaneId> {
         self.waiting
-    }
-}
-
-impl EditorPanes {
-    pub(super) fn waits_for_a_write(
-        &self,
-        pane: &PaneId,
-        cx: &App,
-    ) -> bool {
-        let shown = self.document_of(pane, cx);
-        let mut writes = self.writes.borrow_mut();
-        let busy = writes.iter_mut().find(|(writer, write)| {
-            *writer == pane || shown.as_ref().is_some_and(|shown| write.is_of(shown))
-        });
-        busy.map(|(_, write)| write.wait(pane)).is_some()
-    }
-
-    pub(super) fn waiting_on(
-        &self,
-        writer: &PaneId,
-    ) -> Vec<PaneId> {
-        let ended = self.writes.borrow_mut().remove(writer);
-        let mut waiting = ended.map_or_default(PendingWrites::into_waiting);
-        waiting.retain(|pane| self.contains(pane));
-        waiting
-    }
-
-    pub(crate) fn is_writing(
-        &self,
-        pane: &PaneId,
-    ) -> bool {
-        let writes = self.writes.borrow();
-        writes.contains_key(pane) || writes.values().any(|write| write.waits(pane))
-    }
-
-    pub(super) fn is_writing_text(
-        &self,
-        (pane, disk): (&PaneId, &str),
-        cx: &App,
-    ) -> bool {
-        let Some(shown) = self.document_of(pane, cx) else {
-            return false;
-        };
-        let writes = self.writes.borrow();
-        writes
-            .values()
-            .any(|write| write.holds(disk) && write.is_of(&shown))
     }
 }
 
