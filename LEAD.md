@@ -121,3 +121,9 @@ Lead note (22:39 UTC): 413c28da09 is joined (9ca80ccbd0) and reviewed: both faul
 Push the rule findings first if 9 and 10 take longer. Then the look in the app as planned; that part does not hold the build, the Mac looks too.
 
 Lead note (22:42 UTC): 50ed4eaa20 seen, fine. One check got weaker in it: a_reread_says_what_became_of_the_save looks only at back.last(). Assert the whole answer for a file found again: first Document(DiskRead), then SaveAbandoned, nothing else (as the removed test did). Take it with points 9 and 10.
+
+Lead note (22:58 UTC): superb work, f1a8b655c is in the join. One line of your report needs a fix, first now, the final commit waits for it, due 23:12 UTC:
+Save As writes without asking whether the name already exists. "Save as:" is our own text box (name_prompt.rs SAVE_AS), so typing the name of an existing file overwrites that file without a word: data loss (develop too).
+Wanted, by the way "Create It Again" already looks first: before the write, read the target through the same document read. Not there: write as now. There (also a directory, or unreadable, or not text): do NOT write; say it with the words and in the place a rename onto an existing name uses today, and leave the prompt with the typed name so the person can choose another. No "Replace" button, no new dialog, no engine change (the engine is frozen and in its tests).
+Also: Save As onto a file that is OPEN in another tab, with and without unsaved text there; Save As during close and quit (the queue of names must go on, a cancel must cancel); the untitled text must never get lost on the way; a read that fails because the daemon is gone = the usual save failure, prompt stays.
+Failing tests first. Push, say it in line 1 with your honest time NOW. The tiny window between that read and the write stays and is known.
