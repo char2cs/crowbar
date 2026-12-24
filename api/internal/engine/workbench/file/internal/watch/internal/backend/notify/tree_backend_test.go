@@ -137,7 +137,12 @@ type drainer interface {
 func TestFsnotifyBackend_DrainHandsOnTheQueuedEventsAndCloses(t *testing.T) {
 	dir := t.TempDir()
 	be := newTestBackend(t, stream.Spec{Tree: dir, Skip: func(string) bool { return false }})
-	want := []string{filepath.Join(dir, "a"), filepath.Join(dir, "b"), filepath.Join(dir, "c")}
+	want := []string{
+		filepath.Join(dir, "f0"),
+		filepath.Join(dir, "f1"),
+		filepath.Join(dir, "f2"),
+		filepath.Join(dir, "f3"),
+	}
 	for _, path := range want {
 		require.NoError(t, os.WriteFile(path, nil, 0o600))
 	}
