@@ -4,3 +4,5 @@ Lead answer (18:48 UTC): fault 6: as develop: after a successful Detach the fail
 Also: 4b63e5eafd puts time.Sleep into api/internal/api/middleware/logging_test.go; tests here have no sleeps. Inject the clock or the threshold as the package's other tests do.
 
 Lead note (18:56 UTC): BUILD FIXED: origin/claude/ext-join is now b11b088775; it builds the git extension. Merge it into your branch now (git merge, no rebase). This replaces "wait for unit JC" of the 18:33 note.
+
+Lead answer (19:31 UTC), fault 11: the revert stays. The two flows do not change: a discard with work at risk is refused with its reason and its operation ends as failed, as designed. The extra toast is the shell's to leave out (unit SH). Finish flows-pr and the re-review, then FINISHED.
