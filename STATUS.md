@@ -1,40 +1,35 @@
-WORKING rust tests, then Go shard 0 (lead 19:20); flows-pr will NOT fit before 20:00
-2026-12-24 19:40 UTC
+WORKING finishing go test (api, all shards); then chatledger/read per test, alone
+2026-12-24 19:48 UTC
 BUILD FIXED 4549dbeba (same Go change as b11b088775, which is merged)
 
+Branch claude/ext-jc at 8c962614a (all fixes pushed). claude/ext-join has moved on since (af, sh); not merged, waiting for the final commit.
 
 | check | result | count | duration |
 |---|---|---|---|
-| wire-check | pass | | 0s |
-| check-ts-rules | pass | | 76s |
-| check-rust-rules | pass | | 122s |
-| check-cycles (changed crates) | pass | 27 crates | |
+| wire-check, check-ts-rules, check-rust-rules, check-cycles | pass | 27 crates for cycles | |
 | rabbyte comments / go / tree | pass | 621 folders | |
-| rabbyte folders | fail | 4 of 621 | |
-| cargo fmt | pass | | 5s |
-| panes tsc / eslint / prettier / knip | pass | | 61s / 54s / 57s / 11s |
-| panes lint:doctor | pass | | 99s |
-| panes build + bundle budget | pass | | 81s |
-| extension build | pass after fix | | 157s |
-| extension ui typecheck / lint / knip | pass | | |
-| extension ui test / prettier (without dist/) | pass | | 421s |
-| extension golangci-lint | pass (5 findings, all in ui/node_modules/flatted) | | |
-| go build+vet noEmbed, noEmbed,testhooks | pass | | |
-| rabbyte unit tests | pass | | |
-| cargo clippy (linux, all features) | pass | | 1715s |
-| clippy platform for aarch64-apple-darwin, all targets, appkit-probe | pass (type check only) | | 205s |
-| go build+vet noEmbed,roundtrip | pass | | |
-| go test -race (api) | running, no failure so far; slowest (machine load ~24): chatledger/read 418s (shard 0), chatledger 153s (0), api/internal 142s, engine/agent 130s, extension/runtime 122s (0), bus/internal/log 90s | | |
-| cargo test, GUI tests, extension verify (rerun on the newly merged join) | running
-| panes coverage | not finished: 6 failures in a run under load ~24, stopped | | |
-| flows-pr, UF-THR-04/20 causes | NOT RUN, no time | | | |
+| rabbyte folders | 4 flagged at first run; see table below | | |
+| check-standards --changed origin/develop | open: app/panes findings are unit WB's; other findings fixed; not rerun whole | | |
+| cargo fmt / clippy / machete | pass | | |
+| cargo test (all features) | pass | 5158 passed, 0 failed | 2779s incl. compile, loaded |
+| GUI tests (Xvfb + openbox) | pass | 101 passed, 0 failed | 30s |
+| clippy platform for aarch64-apple-darwin | pass (type check only) | | 205s |
+| go build+vet (3 tag sets), deadcode, flows lint, golangci-lint (changed api packages) | pass | 0 issues, deadcode clean | |
+| go test -race (api) | running; 1 failure | 1148 of 1427 packages ok | |
+| extension build / ui typecheck / lint / knip / test / prettier (without dist/) | pass on 6edc40c17 | | |
+| extension golangci-lint | 5 findings, all in ui/node_modules | | |
+| extension verify on the merged join | running (wasm tests) | | |
+| extension rerun of ui checks and ui-lock-verify on the merged join | not run yet | | |
+| panes tsc / eslint / prettier / knip / doctor / build + budget | pass (before the later merges) | | |
+| panes coverage | not finished; moved to unit WB | 6 load failures, 98/98 pass when the 5 files run alone | |
+| flows-pr, UF-THR-04/20 | not run; moved to unit FC | | |
 
 | what | cause | join or one side | fix commit | state |
 |---|---|---|---|---|
-| extensions/git did not compile: detachedRefusal declared twice | two fixes for merging into a parent on no branch | join | 6edc40c17 | fixed, build passes |
-| make verify stops at test-lists (folder/record in no list) | test added without a list entry | one side (base, 9f37febe8) | d23b7b6df | fixed, build passes |
-| rabbyte folders: gradient/src/test_support, gradient/src/theme/preset, themepicker/src/palette/look, platform/tests | single source file in a folder | one side (base) | | gradient/themepicker fixed 2ee5667b3 (lead 18:42); platform/tests only shows when the folder is checked alone, not in check-standards |
-| panes test: agent-chat-pane "clears the reviving signpost" | not examined yet; machine was heavily loaded | unknown | | to examine |
-| check-standards: nogit, legacyhome/records.go RepoID | field name from HX | one side (HX) | see branch tip | fixed |
-| check-standards: nogit findings under app/panes/src | assigned to unit WB (lead 18:40) | | | not touched |
-| rabbyte folders: platform/tests (checked alone) | one test file in tests/ | one side (base) | see branch tip | fixed: tests/macos.rs + autotests=false; MUST be compiled and run on a Mac. The lead-suggested tests/platform/ layout fails check-rust-rules [test-orphan] |
+| extensions/git did not compile | detachedRefusal declared twice | join | 6edc40c17 | fixed |
+| make verify stops at test-lists | folder/record in no list | one side (base) | d23b7b6df | fixed |
+| folder rule flags gradient/themepicker | external crates not in that rule's list | one side (base) | 2ee5667b3 | fixed (lead 18:42) |
+| check-standards nogit: legacyhome/records.go RepoID | field name | one side (HX) | d2eb77b78 | fixed |
+| folders: platform/tests checked alone | one test file in tests/ | one side (base) | 4acf65dba | fixed; MUST be compiled and run on a Mac |
+| TestCallsRouteEachAnswerToItsRequest (tests/flows/fake/codex/wire, shard 2): TempDir not empty | testkit/rig.go:79 cleanup cancels the server but does not wait for Serve to return, so a play can still write a session file while TempDir is removed (from reading the code; not reproduced) | one side (test fixture) | | OPEN, listed per 19:35 rule |
+| Go CI shard 0 running >50 min | not reproduced. Under load ~24 without -coverpkg: chatledger/read 418s (shard 0), chatledger 153s (0), extension/runtime 122s (0); tests/extkit 564s (shard 1) is near the 10 min limit | | | OPEN |
