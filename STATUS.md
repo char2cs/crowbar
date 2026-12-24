@@ -1,5 +1,5 @@
-FINISHED c987229a2c | retry flow: fails on a729ba9a7d, passes with ext-jc ff99a30f6 merged (3/3); "agent installed" half not covered
-2026-12-24T23:22:26Z
+WORKING rehearsal: full flows-app on 055932fa30
+2026-12-24T23:23:36Z
 Retry flow (UF-PRV-12, api): top level and in a folder: failed start with the "install it" message, Retry while still missing fails with the same message, Retry again, two Retries back to back. Without the fix the first Retry turns the message into "newthread: the owner returned a folder it does not own".
 NOT covered: agent installed then Retry, prompt sent once and answered; and the shell surface (row, banner). No flow step can create an executable, and a provider cannot be removed or replaced, so "install" has no way to happen mid-flow. Harness change: a descriptor fixture can now set a nested key (claude-not-installed).
 
