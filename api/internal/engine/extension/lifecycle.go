@@ -83,7 +83,11 @@ func (e *engine) first(
 	if err = e.registry.Approvals.Grants().Register(ctx, unpacked.ID, ask); err != nil {
 		return err
 	}
-	return e.registry.Installing.Declare(ctx, offer)
+	if err = e.registry.Installing.Declare(ctx, offer); err != nil {
+		return err
+	}
+	e.announce(unpacked.ID)
+	return nil
 }
 
 func (e *engine) BeginRemoval(
@@ -306,6 +310,7 @@ func (e *engine) redeclare(
 	if err := e.registry.Installing.Redeclare(ctx, offer); err != nil {
 		return err
 	}
+	e.announce(id)
 	if !e.enabled(id) || e.crashed(id) {
 		return nil
 	}

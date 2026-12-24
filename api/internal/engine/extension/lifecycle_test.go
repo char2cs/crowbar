@@ -247,6 +247,27 @@ func TestAccept_AppliesTheStagedUpdate(t *testing.T) {
 	require.Equal(t, 1, approved)
 }
 
+func (r *rig) announcedNames() (names func() []string) {
+	var seen []string
+	r.signals.on = func(sig event.Signal) {
+		entry, _ := r.reg.Records.Entry(demoID)
+		seen = append(seen, string(sig.Name)+" "+entry.Name)
+	}
+	return func() []string { return seen }
+}
+
+func TestInstallAndAccept_AnnounceTheManifestOnceItIsHeld(t *testing.T) {
+	r := newRig(t)
+	announced := r.announcedNames()
+
+	r.install(t)
+	require.Equal(t, []string{"extension.changed Demo"}, announced())
+
+	r.stageWidened(t, renamed)
+	require.NoError(t, r.ext.Decision.Accept(t.Context(), demoID, decision()))
+	require.Equal(t, []string{"extension.changed Demo", "extension.changed Demo Two"}, announced())
+}
+
 func TestAccept_SwapsTheLiveContributionsOfAnEnabledExtension(t *testing.T) {
 	r := newRig(t)
 	r.turnOn(t)

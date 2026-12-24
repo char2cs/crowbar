@@ -1722,6 +1722,7 @@ func (e *txEmitter) transactions() []any {
 type signaler struct {
 	mu   sync.Mutex
 	sent []event.Signal
+	on   func(sig event.Signal)
 }
 
 func (s *signaler) Signal(
@@ -1730,6 +1731,9 @@ func (s *signaler) Signal(
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.sent = append(s.sent, sig)
+	if s.on != nil {
+		s.on(sig)
+	}
 }
 
 func (s *signaler) named(

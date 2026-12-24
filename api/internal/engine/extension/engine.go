@@ -91,6 +91,7 @@ type engine struct {
 	imports       contract.ImportPorts
 	clock         clock.Clock
 	reporter      report.Sink
+	signals       signal.Sender
 	logger        *slog.Logger
 	spaces        portspace.Reader
 	retirer       portspace.SettingRetirer
@@ -105,7 +106,6 @@ const crashTeardownFailure = "extension: teardown of crashed extension failed"
 
 func (e *engine) crashObserver(
 	ctx context.Context,
-	signals signal.Sender,
 ) (
 	changed func(id domainextension.ID, state crash.State),
 ) {
@@ -116,8 +116,14 @@ func (e *engine) crashObserver(
 		if state == crash.StateCrashed {
 			e.tearDownCrashed(ctx, id)
 		}
-		signals.Signal(event.Signal{Name: event.ExtensionChanged, Target: id.String()})
+		e.announce(id)
 	}
+}
+
+func (e *engine) announce(
+	id domainextension.ID,
+) {
+	e.signals.Signal(event.Signal{Name: event.ExtensionChanged, Target: id.String()})
 }
 
 func (e *engine) tearDownCrashed(
@@ -188,6 +194,7 @@ func New(
 		opened:        space.NewSet(),
 		clock:         timer,
 		reporter:      report.NewSlog(ports.Logger),
+		signals:       ports.Signals,
 		logger:        ports.Logger,
 		spaces:        ports.Spaces,
 		retirer:       ports.Retirer,
@@ -196,7 +203,7 @@ func New(
 		stopped:       make(chan struct{}),
 	}
 	impl.admissions = interop.NewAdmitter(ports.Registry.Routing, ports.Registry.Approvals.Grants(), supplier.Router(impl.serve), impl.countDenial)
-	impl.containment = containment.New(timer.Now, impl.crashObserver(context.WithoutCancel(ctx), ports.Signals))
+	impl.containment = containment.New(timer.Now, impl.crashObserver(context.WithoutCancel(ctx)))
 	impl.gate = gate.New(impl.On, impl.refusedWrite)
 	cover := wiring.Cover(ports)
 	impl.imports = wiring.Imports(ports, wiring.Parts{

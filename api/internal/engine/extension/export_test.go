@@ -37,7 +37,8 @@ func UseContainmentClock(
 ) {
 	t.Helper()
 	impl := engineOf(t, ext)
-	impl.containment = containment.New(now, impl.crashObserver(context.Background(), signals))
+	impl.signals = signals
+	impl.containment = containment.New(now, impl.crashObserver(context.Background()))
 }
 
 func CrashTeardownLocked(
