@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/termanswer"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/answer"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/deadletter"
@@ -23,6 +24,7 @@ var (
 	ErrRequestIDInUse    = submission.ErrRequestIDConflict
 	ErrNotWaiting        = answer.ErrNotWaiting
 	ErrNotPending        = answer.ErrNotPending
+	ErrThreadStarted     = record.ErrStarted
 	ErrNoPromptWaiting   = termanswer.ErrNoPromptWaiting
 	ErrNoSuchAnswer      = termanswer.ErrNoSuchAnswer
 	ErrProviderGone      = termanswer.ErrProviderGone

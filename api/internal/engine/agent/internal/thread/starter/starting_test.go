@@ -126,9 +126,10 @@ func TestStarterStart_ARepeatDeliversOnce(t *testing.T) {
 	require.NoError(t, err)
 	delete(sending.delivered, threadID)
 
-	_, err = starting.Start(t.Context(), threadID)
+	got, err := starting.Start(t.Context(), threadID)
 
-	require.NoError(t, err)
+	require.ErrorIs(t, err, record.ErrStarted)
+	assert.Equal(t, record.StateReady, got.State)
 	assert.Empty(t, sending.delivered)
 }
 
@@ -218,7 +219,7 @@ func (o startOrder) check(
 	require.NoError(t, <-answers[o.first])
 	close(records.release[o.second])
 
-	require.NoError(t, <-answers[o.second])
+	require.ErrorIs(t, <-answers[o.second], record.ErrStarted)
 	assert.Equal(t, 1, sending.times)
 }
 
@@ -228,7 +229,7 @@ func answerAs(
 	answered chan<- error,
 ) {
 	got, err := starting.Start(ctx, threadID)
-	if err == nil && got.State != record.StateReady {
+	if got.State != record.StateReady {
 		err = record.ErrNotPending
 	}
 	answered <- err
@@ -265,4 +266,37 @@ func TestStarterStart_RefusesAFailedThreadAndAMissingOne(t *testing.T) {
 
 	require.ErrorIs(t, failedErr, record.ErrNotPending)
 	require.ErrorIs(t, missingErr, record.ErrNotFound)
+}
+
+type heldPrompts struct {
+	delivering chan struct{}
+	delivery   chan error
+}
+
+func (p *heldPrompts) Deliver(
+	context.Context,
+	string,
+	string,
+) error {
+	close(p.delivering)
+	return <-p.delivery
+}
+
+func TestStarterStart_ACallerDuringTheDeliveryIsToldTheThreadIsStarted(t *testing.T) {
+	records := &heldRead{memory: newMemory(pendingThread()), held: map[string]bool{"": true}}
+	sending := &heldPrompts{delivering: make(chan struct{}), delivery: make(chan error)}
+	starting := starter.New(sending, records, failer.New(failer.Deps{Records: records}))
+	ctx := t.Context()
+	first := make(chan error, 1)
+	go func() {
+		_, err := starting.Start(ctx, threadID)
+		first <- err
+	}()
+	<-sending.delivering
+
+	_, err := starting.Start(ctx, threadID)
+
+	require.ErrorIs(t, err, record.ErrStarted)
+	sending.delivery <- assert.AnError
+	require.ErrorIs(t, <-first, assert.AnError)
 }

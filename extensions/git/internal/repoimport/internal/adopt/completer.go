@@ -23,6 +23,7 @@ func (s *completer) Finish(
 	failures := []error{s.marker.Mark(space.ID, stored, top)}
 	failures = append(failures, s.protector.Provision(space, top))
 	failures = append(failures, s.reconciler.ReconcileRepo(space.ID, stored.Spec.Key))
+	failures = append(failures, s.reconciler.Refresh(space.ID, stored.Spec.Key))
 	return errors.Join(failures...)
 }
 

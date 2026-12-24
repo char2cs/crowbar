@@ -40,6 +40,7 @@ type World struct {
 	Locks          []site.Folder
 	Reconciled     []string
 	ReconciledKeys []string
+	RefreshedKeys  []string
 	Warnings       []string
 	allocated      []string
 	AddErr         error
