@@ -392,7 +392,7 @@ mod tests {
     async fn a_declared_modal_item_opens_a_modal_with_the_ids_of_its_row() {
         let modal = opened("f", "git.discard", None).await.unwrap();
         let modal = modal_of(modal).unwrap();
-        assert_eq!(modal.params, [("folderId".to_owned(), "f".to_owned())]);
+        assert_eq!(modal.params, [("folder".to_owned(), "f".to_owned())]);
         assert_eq!(modal.on_close.as_deref(), Some("git.discard-done"));
         assert_eq!(modal.when.as_deref(), Some("work-at-risk"));
     }
@@ -402,7 +402,7 @@ mod tests {
         for (row, folder) in cases {
             let asked = (&RowId::from(row), "git", "git.discard");
             let modal = modal_of(opening(state, asked).unwrap()).unwrap();
-            let wanted = [("folderId".to_owned(), folder.to_owned())];
+            let wanted = [("folder".to_owned(), folder.to_owned())];
             assert_eq!(modal.params, wanted, "{row}");
         }
     }

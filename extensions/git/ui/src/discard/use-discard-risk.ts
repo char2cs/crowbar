@@ -7,9 +7,9 @@ import { WORK_AT_RISK_ACTION } from '@/discard/risk/work-at-risk'
 
 export function useDiscardRisk(query: DiscardQuery): DiscardLoad {
   const [load, setLoad] = useState<DiscardLoad>({ status: 'loading' })
-  const { folder, dropBranch } = query
+  const { dropBranch } = query
 
-  useEffect(() => watchRisk({ folder, dropBranch }, setLoad), [folder, dropBranch])
+  useEffect(() => watchRisk({ dropBranch }, setLoad), [dropBranch])
 
   return load
 }

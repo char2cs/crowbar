@@ -3,11 +3,13 @@ package retrial
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/input"
 	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/request"
+	"github.com/char2cs/crowbar/api/internal/app/flow/newthread/internal/retrieval"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -72,6 +74,9 @@ func (r *retryRun) contributor(
 		return nil
 	}
 	entry, err := r.answer(ctx, ext, "")
+	if errors.Is(err, retrieval.ErrNoFooter) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}

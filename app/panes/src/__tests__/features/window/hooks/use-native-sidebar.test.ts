@@ -392,9 +392,7 @@ describe('useNativeSidebar', () => {
       const toasts = watchToasts()
       mount()
       worktree([{ id: 'git.discard' }])
-      daemon.apiFetch.mockRejectedValue(
-        refusal('git.discard on folder w-1 of git: work-at-risk 2 uncommitted files', 'forbidden'),
-      )
+      daemon.apiFetch.mockRejectedValue(refusal('work-at-risk 2 uncommitted files', 'forbidden'))
       pick('c-a', 'git.discard')
 
       await waitFor(() =>

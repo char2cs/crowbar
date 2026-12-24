@@ -6,7 +6,9 @@ import type { DiscardRisk } from '@/discard/risk/discard-risk'
 
 vi.mock('@crowbar/pane-sdk', () => ({
   request: vi.fn(),
-  modal: { params: vi.fn(), close: vi.fn(), setTitle: vi.fn() },
+  modal: { close: vi.fn(), setTitle: vi.fn() },
+  followTheme: vi.fn(),
+  page: vi.fn(),
 }))
 
 const requestMock = vi.mocked(request)
@@ -28,7 +30,6 @@ beforeEach(() => {
   requestMock.mockReset()
   closeMock.mockReset()
   setTitleMock.mockReset()
-  vi.mocked(modal.params).mockReturnValue({ folder: 'f-1' })
 })
 
 describe('DiscardModal', () => {
@@ -38,10 +39,7 @@ describe('DiscardModal', () => {
     render(<DiscardModal />)
 
     expect(await screen.findByText('2 uncommitted files · 1 unmerged commit')).toBeTruthy()
-    expect(requestMock).toHaveBeenCalledWith('git.work-at-risk', {
-      folder: 'f-1',
-      dropBranch: false,
-    })
+    expect(requestMock).toHaveBeenCalledWith('git.work-at-risk', { dropBranch: false })
     await waitFor(() =>
       expect(setTitleMock).toHaveBeenCalledWith(
         'Delete workspace “Round prices to cents” and lose work?',
@@ -70,10 +68,7 @@ describe('DiscardModal', () => {
     fireEvent.click(await screen.findByLabelText('Also delete branch feature/pricing-rounding'))
 
     await screen.findByText('2 uncommitted files · 3 unmerged commits')
-    expect(requestMock).toHaveBeenLastCalledWith('git.work-at-risk', {
-      folder: 'f-1',
-      dropBranch: true,
-    })
+    expect(requestMock).toHaveBeenLastCalledWith('git.work-at-risk', { dropBranch: true })
     fireEvent.click(screen.getByText('Delete anyway'))
     expect(closeMock).toHaveBeenCalledWith({
       value: { dropBranch: true },

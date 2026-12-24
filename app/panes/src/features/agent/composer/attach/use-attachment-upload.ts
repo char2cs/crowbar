@@ -1,6 +1,10 @@
 import { useCallback } from 'react'
 import type { UploadChatAttachmentInput } from '@/features/agent/api/upload/upload-chat-attachment-input'
 import { uploadAttachmentMarkdown } from '@/features/agent/composer/attach/attachment-upload'
+import {
+  holdDraftPicture,
+  settleDraftPicture,
+} from '@/features/agent/composer/draft/persist/draft-persistence'
 import { report, UNREACHED } from '@/lib/errors/report'
 
 const IMAGE_PREFIX = 'image/'
@@ -42,11 +46,16 @@ async function uploadPreviewed(
   target: PreviewTarget,
 ) {
   const objectUrl = URL.createObjectURL(target.file)
+  const settle = (markdown: string | null) => {
+    target.settle(objectUrl, markdown)
+    settleDraftPicture(scope.chatId, objectUrl, markdown)
+  }
+  holdDraftPicture(objectUrl)
   target.insert(objectUrl, target.file.name)
   try {
-    target.settle(objectUrl, await uploadAttachmentMarkdown(scope.wsId, scope.chatId, input))
+    settle(await uploadAttachmentMarkdown(scope.wsId, scope.chatId, input))
   } catch (err) {
-    target.settle(objectUrl, null)
+    settle(null)
     reportFailure(err)
   }
 }

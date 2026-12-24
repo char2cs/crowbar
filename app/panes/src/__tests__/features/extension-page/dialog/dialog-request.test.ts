@@ -21,7 +21,7 @@ const declaring = (...params: string[]) => ({
 describe('declaredDialog', () => {
   it.each([
     [['folder'], {}, { folder: 'f' }],
-    [['folder'], { folderKey: 'repo:/w' }, { folder: 'repo:/w' }],
+    [['folder'], { threadId: undefined }, { folder: 'f' }],
     [['folder', 'thread', 'space'], {}, { folder: 'f', thread: 't', space: 's1' }],
     [['folder'], { row: { rowId: 't' } }, {}],
   ])('gives the params %j what the row has', (params, over, expected) => {

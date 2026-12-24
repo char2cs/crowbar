@@ -5,23 +5,23 @@ const SOURCE: &str = "a%2F..%2e \\\"q\\\" #h\\n\\\\end";
 
 pub(crate) const FILES: &[(&str, &str)] = &[
     (
-        "ui/stream.html",
+        "stream.html",
         "<!doctype html><body><script type='module' src='stream.js'></script>",
     ),
     (
-        "ui/stream.js",
+        "stream.js",
         "const tell = () => parent.postMessage(location.hash, '*');
 addEventListener('hashchange', tell);
 tell();",
     ),
-    ("ui/tries.js", concat!("export ", tries!())),
-    ("ui/tries-classic.js", "window.ran = true;"),
+    ("tries.js", concat!("export ", tries!())),
+    ("tries-classic.js", "window.ran = true;"),
     (
-        "ui/block.html",
+        "block.html",
         "<!doctype html><body><script type='module' src='block.js'></script>",
     ),
     (
-        "ui/block.js",
+        "block.js",
         "import { tryEverything } from './tries.js';
 const source = decodeURIComponent(location.hash.slice('#source='.length));
 const tried = await tryEverything(source.split(' ')[0], []);
@@ -32,16 +32,16 @@ const run = (src) => new Promise((resolve) => {
   document.body.append(script);
 });
 const own = await run('tries-classic.js');
-const other = await run('crowbar://local/panes/ext/draw/ui/tries-classic.js');
+const other = await run('crowbar://local/panes/ext/draw/tries-classic.js');
 const core = await run('crowbar://local/panes/core/marker.js');
 parent.postMessage({ source, ...tried, folders: [own, other, core].join(' ') }, '*');",
     ),
     (
-        "ui/page.html",
+        "page.html",
         "<!doctype html><body><script type='module' src='page.js'></script>",
     ),
     (
-        "ui/page.js",
+        "page.js",
         "import { tryEverything } from './tries.js';
 addEventListener('message', async (event) => {
   if (event.source !== window.parent) return;
@@ -55,7 +55,7 @@ const STREAMED_PAGE: &str = include_str!("pages/streamed.html");
 
 const BLOCK_PAGE: &str = relaying_page!(
     "allow-scripts",
-    "frame.src = 'crowbar://local/panes/ext/git/ui/block.html#source=' + encodeURIComponent('__SOURCE__');"
+    "frame.src = 'crowbar://local/panes/ext/git/block.html#source=' + encodeURIComponent('__SOURCE__');"
 );
 
 const EMBEDDING_PAGE: &str = relaying_page!(

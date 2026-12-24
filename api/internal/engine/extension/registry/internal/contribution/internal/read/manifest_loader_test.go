@@ -108,3 +108,71 @@ func (tt testReadRefusesCase) run(
 		require.ErrorIs(t, err, tt.want)
 	}
 }
+
+type testReadDigestsPagesCase struct {
+	name    string
+	old     string
+	new     string
+	changes bool
+}
+
+const (
+	indexLine   = "ui/index.html: 88636d2769930e3e701c64fbf0ef7d46810b89d9798446fee7e9c2d47597ddf8"
+	assetLine   = "ui/assets/changes.js: 7d81406610930147cfbf243dbf75a1b4c5f5fc7f78335f942be64dc81c73dba4"
+	runtimeLine = "extension.wasm: 62d720f3a0aa277e7fabc0b9b97bcc085ac892a03fc054c59bf759d0f7fc90e9"
+	otherSum    = "0000000000000000000000000000000000000000000000000000000000000000"
+)
+
+func uiDigestOf(
+	t *testing.T,
+	manifest []byte,
+) string {
+	t.Helper()
+	offer, _, _, err := read.NewLoader(pack{manifest: manifest}).Read(unpack.Result{ID: gitID})
+	require.NoError(t, err)
+	return offer.Entry.UIDigest
+}
+
+func TestReadDigestsThePageFiles(t *testing.T) {
+	tests := []testReadDigestsPagesCase{
+		{name: "same manifest", old: indexLine, new: indexLine},
+		{name: "a page file changed", old: indexLine, new: "ui/index.html: " + otherSum, changes: true},
+		{name: "an asset changed", old: assetLine, new: "ui/assets/changes.js: " + otherSum, changes: true},
+		{name: "a page file renamed", old: "ui/assets/changes.js:", new: "ui/assets/other.js:", changes: true},
+		{name: "a page file added", old: indexLine, new: indexLine + "\n  ui/more.js: " + otherSum, changes: true},
+		{name: "page files listed in another order", old: indexLine + "\n  " + assetLine, new: assetLine + "\n  " + indexLine},
+		{name: "a file outside the page changed", old: runtimeLine, new: "extension.wasm: " + otherSum},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, tt.run)
+	}
+}
+
+func (tt testReadDigestsPagesCase) run(
+	t *testing.T,
+) {
+	raw, err := os.ReadFile(fixture)
+	require.NoError(t, err)
+	before := uiDigestOf(t, raw)
+
+	after := uiDigestOf(t, manifestWith(t, tt.old, tt.new))
+
+	assert.Regexp(t, `^sha256:[0-9a-f]{64}$`, before)
+	assert.Equal(t, tt.changes, before != after, "digest changed")
+}
+
+const pageless = `manifest: 1
+id: git
+name: Git
+version: 1.0.0
+author: Crowbar
+description: No page.
+world: crowbar:extension/extension@1.0.0
+wasm: extension.wasm
+files:
+  extension.wasm: 62d720f3a0aa277e7fabc0b9b97bcc085ac892a03fc054c59bf759d0f7fc90e9
+`
+
+func TestReadDigestIsEmptyWithoutAPage(t *testing.T) {
+	assert.Empty(t, uiDigestOf(t, []byte(pageless)))
+}

@@ -24,11 +24,11 @@ describe('useDiscardRisk', () => {
   it('loads the counts for the folder and the branch choice', async () => {
     requestMock.mockResolvedValue(risk)
 
-    const { result } = renderHook(() => useDiscardRisk({ folder: 'f', dropBranch: true }))
+    const { result } = renderHook(() => useDiscardRisk({ dropBranch: true }))
     expect(result.current).toEqual({ status: 'loading' })
 
     await waitFor(() => expect(result.current).toEqual({ status: 'ready', risk }))
-    expect(requestMock).toHaveBeenCalledWith('git.work-at-risk', { folder: 'f', dropBranch: true })
+    expect(requestMock).toHaveBeenCalledWith('git.work-at-risk', { dropBranch: true })
   })
 
   it.each([
@@ -37,7 +37,7 @@ describe('useDiscardRisk', () => {
   ])('reports %s as failed', async (_name, arrange) => {
     arrange()
 
-    const { result } = renderHook(() => useDiscardRisk({ folder: 'f', dropBranch: false }))
+    const { result } = renderHook(() => useDiscardRisk({ dropBranch: false }))
 
     await waitFor(() => expect(result.current).toEqual({ status: 'failed' }))
   })
@@ -50,10 +50,9 @@ describe('useDiscardRisk', () => {
     requestMock.mockReturnValueOnce(stale)
     requestMock.mockResolvedValueOnce({ ...risk, unmergedCommits: 4 })
 
-    const { result, rerender } = renderHook(
-      ({ dropBranch }) => useDiscardRisk({ folder: 'f', dropBranch }),
-      { initialProps: { dropBranch: false } },
-    )
+    const { result, rerender } = renderHook(({ dropBranch }) => useDiscardRisk({ dropBranch }), {
+      initialProps: { dropBranch: false },
+    })
     rerender({ dropBranch: true })
     await waitFor(() => expect(result.current.status).toBe('ready'))
     resolveStale(risk)

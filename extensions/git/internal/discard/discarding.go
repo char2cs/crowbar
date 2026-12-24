@@ -231,10 +231,10 @@ func (s *discarding) tearDown(
 	if err := s.deleteThreads(td.Folder.Key); err != nil {
 		return err
 	}
+	s.removeCheckout(td)
 	if err := s.deps.Folders.Remove(space, td.Folder.Key); err != nil {
 		return fmt.Errorf("discard: remove %s: %w", td.Folder.Key, err)
 	}
-	s.removeCheckout(td)
 	return nil
 }
 
