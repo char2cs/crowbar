@@ -101,6 +101,8 @@ impl ShellView {
         request: CloseRequest,
         cx: &mut Context<'_, Self>,
     ) {
+        let unsaved = self.unsaved_in(&request.closing);
+        self.source.native().editors().keep_drafts(&unsaved, cx);
         if !matches!(request.closing, Closing::Departed(_)) {
             self.give_up_on_pages(cx);
         }

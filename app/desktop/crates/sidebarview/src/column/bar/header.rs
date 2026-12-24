@@ -1,3 +1,4 @@
+mod mark_strip;
 mod sliding_faces;
 mod space_button;
 mod space_marks;
@@ -41,16 +42,15 @@ impl Sidebar {
         }
         let shown = self.shown_spaces(cx);
         let named: Vec<ProjectId> = shown.iter().map(|(id, _)| id.clone()).collect();
-        let marks = space_marks::capacity(
-            self.live_width(Self::container_width(window))
-                .max(self.panel.preferred()),
-            leading_padding(side, self.corner_taken()),
-        );
-        let spaces = self.data.projects_among(marks + 1, &named);
+        let room = self
+            .live_width(Self::container_width(window))
+            .max(self.panel.preferred());
+        let reached = space_marks::reach(room, &self.scrolls.marks);
+        let (spaces, total) = self.data.projects_among(reached, &named);
         strip
             .child(self.space_button(&spaces, shown, (window, cx)))
             .child(div().flex_1())
-            .child(self.space_marks(&spaces, marks, (window, cx)))
+            .child(self.space_marks((&spaces, total), (window, cx)))
             .into_any_element()
     }
 

@@ -17,10 +17,3 @@ func TextOf(value string) cm.Option[string] {
 	}
 	return cm.Some(value)
 }
-
-func StringOf(option cm.Option[string]) string {
-	if value := option.Some(); value != nil {
-		return *value
-	}
-	return ""
-}

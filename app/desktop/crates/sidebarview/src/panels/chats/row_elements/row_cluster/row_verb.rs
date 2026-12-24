@@ -18,15 +18,21 @@ impl RowVerb {
             return Vec::new();
         }
         let before = [is_repo_menu_row(row).then_some(Self::RepoMenu)];
-        let after = [
-            is_removable(row).then_some(Self::Remove),
-            is_threadable(row).then_some(Self::Thread),
-        ];
+        let after = [Self::removal_of(row), Self::thread_of(row)];
         Hover::compose(
             before.into_iter().flatten().collect(),
             &row.actions,
             after.into_iter().flatten().collect(),
         )
+    }
+
+    pub(crate) fn removal_of(row: &Row) -> Option<Self> {
+        (!row.greyed && row.owner.is_none() && matches!(row.kind, RowKind::Chat | RowKind::Folder))
+            .then_some(Self::Remove)
+    }
+
+    pub(crate) fn thread_of(row: &Row) -> Option<Self> {
+        (!(row.greyed || is_failed(row) || is_pathless(row))).then_some(Self::Thread)
     }
 
     pub(crate) fn icon(self) -> IconName {
@@ -95,14 +101,6 @@ fn draws_x(item: &Hover<RowVerb>) -> bool {
 
 fn is_pathless(row: &Row) -> bool {
     row.owner.is_some() && row.path.is_none()
-}
-
-fn is_threadable(row: &Row) -> bool {
-    !(is_failed(row) || is_pathless(row))
-}
-
-fn is_removable(row: &Row) -> bool {
-    row.owner.is_none() && matches!(row.kind, RowKind::Chat | RowKind::Folder)
 }
 
 #[cfg(test)]

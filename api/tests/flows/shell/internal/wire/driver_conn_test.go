@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
+
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/double"
@@ -81,7 +83,7 @@ func socketIn(
 	t *testing.T,
 ) string {
 	t.Helper()
-	return filepath.Join(t.TempDir(), "d.sock")
+	return filepath.Join(testkit.ShortDir(t), "d.sock")
 }
 
 func TestDialWaitsForTheSocketAndTheReadySignal(t *testing.T) {

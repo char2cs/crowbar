@@ -8,12 +8,15 @@ pub trait SpaceList {
         &self,
         leading: usize,
         named: &[ProjectId],
-    ) -> Vec<Project> {
-        let listed = self.projects().into_iter().enumerate();
-        listed
+    ) -> (Vec<Project>, usize) {
+        let all = self.projects();
+        let total = all.len();
+        let listed = all.into_iter().enumerate();
+        let read = listed
             .filter(|(at, project)| *at < leading || named.contains(&project.id))
             .map(|(_, project)| project)
-            .collect()
+            .collect();
+        (read, total)
     }
     fn revision(&self) -> Option<u64> {
         None
@@ -30,11 +33,12 @@ mod tests {
         let data = DemoShell::reference();
         let all = data.projects();
         let far = all.last().expect("a last space").id.clone();
-        let some = data.projects_among(1, std::slice::from_ref(&far));
+        let (some, total) = data.projects_among(1, std::slice::from_ref(&far));
+        assert_eq!(total, all.len());
         let ids: Vec<&ProjectId> = some.iter().map(|project| &project.id).collect();
         assert_eq!(ids, [&all[0].id, &far]);
-        assert_eq!(data.projects_among(all.len(), &[]), all);
-        assert_eq!(data.projects_among(0, &[]), Vec::new());
+        assert_eq!(data.projects_among(all.len(), &[]).0, all);
+        assert_eq!(data.projects_among(0, &[]).0, Vec::new());
     }
 
     #[test]

@@ -12,12 +12,11 @@ when:
   - shell-wait: {id: "target:page:Start thread", deadline: 30s}
   - key: mod+enter
   - wait-for: {event: entity, scope: "space:${space.main.id}", match: {/kind: thread, /data/lastTurn/status: done}, deadline: 30s}
-  - type: stashed words
+  - type: kept words
   - key: mod+s
+  - key: enter
+  - pane.check: {label: "Message the agent", script: "({replied: document.body.innerText.includes('you said: kept words')})", expect: {/replied: true}, deadline: 30s}
   - type: sent words
   - key: enter
-  - pane.check: {label: "Message the agent", script: "({replied: document.body.innerText.includes('you said: sent words')})", expect: {/replied: true}, deadline: 30s}
-  - key: mod+s
-  - key: enter
 then:
-  - pane.check: {label: "Message the agent", script: "[...document.body.innerText.matchAll(/you said: (stashed|sent) words/g)].map(m => m[1])", expect: {/0: sent, /1: stashed}, deadline: 30s}
+  - pane.check: {label: "Message the agent", script: "[...document.body.innerText.matchAll(/you said: (kept|sent) words/g)].map(m => m[1])", expect: {/0: kept, /1: sent}, deadline: 30s}

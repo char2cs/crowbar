@@ -12,6 +12,7 @@ import (
 	gormdb "gorm.io/gorm"
 
 	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome/placementlog"
+	"github.com/char2cs/crowbar/api/internal/adapter/migration/internal/legacyhome/shown"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/location"
 	"github.com/char2cs/crowbar/api/internal/adapter/store/legacy/ownership"
@@ -222,14 +223,25 @@ func implyPlaces(
 	implyRepoParents(facts)
 	owned := ownedWorkspaces(facts, records)
 	homes, homeOf := homeSpaces(facts)
+	adoptHomeless(facts, homeOf, holders)
+	shown.Arrange(facts, records, owned)
+	for i := range facts.Chats {
+		placeChat(&facts.Chats[i], owned, homes)
+	}
+	breakLoops(facts)
+}
+
+func adoptHomeless(
+	facts *snapshot.Home,
+	homeOf map[string]string,
+	holders map[string]string,
+) {
 	for i := range facts.Chats {
 		chat := &facts.Chats[i]
 		if chat.Workspace == "" && chat.Placement.ParentID == "" {
 			chat.Workspace = homeOf[holders[chat.ID]]
 		}
-		placeChat(chat, owned, homes)
 	}
-	breakLoops(facts)
 }
 
 func breakLoops(

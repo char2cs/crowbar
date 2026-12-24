@@ -9,9 +9,12 @@ use crate::panels::list::extents::Extents;
 
 type Build = Box<dyn Fn(Range<usize>, &mut Window, &mut App) -> Vec<AnyElement>>;
 
+type Placed = Box<dyn FnOnce(Pixels, Bounds<Pixels>, &mut Window, &mut App)>;
+
 pub(crate) struct VirtualRows {
     extents: Extents,
     build: Build,
+    placed: Option<Placed>,
 }
 
 impl VirtualRows {
@@ -22,7 +25,16 @@ impl VirtualRows {
         Self {
             extents,
             build: Box::new(build),
+            placed: None,
         }
+    }
+
+    pub(crate) fn on_placed(
+        mut self,
+        placed: impl FnOnce(Pixels, Bounds<Pixels>, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.placed = Some(Box::new(placed));
+        self
     }
 }
 
@@ -62,6 +74,9 @@ impl Element for VirtualRows {
         cx: &mut App,
     ) -> Self::PrepaintState {
         let mask = window.content_mask().bounds;
+        if let Some(placed) = self.placed.take() {
+            placed(bounds.top(), mask, window, cx);
+        }
         let top = f32::from(mask.top() - bounds.top());
         let bottom = f32::from(mask.bottom() - bounds.top());
         let range = self.extents.range(top, bottom);

@@ -11,8 +11,8 @@ pub use error::{Error, Result};
 pub use model::editing::documents::Documents;
 pub use model::editing::language_servers::LanguageServers;
 pub use model::live::{
-    BookError, BookFuture, ChangeSignal, DraftThread, Follower, HostBook, HostDesk, HostNotes,
-    HostSpec, Note, Origin, Outcome, OutcomeSink, PairingRequest,
+    BookError, BookFuture, ChangeSignal, DraftThread, FileMove, Follower, HostBook, HostDesk,
+    HostNotes, HostSpec, Note, Origin, Outcome, OutcomeSink, PairingRequest,
 };
 pub use model::sidebar::reads::owner_of::OwnerOf;
 pub use model::sidebar::sidebar_commands::{

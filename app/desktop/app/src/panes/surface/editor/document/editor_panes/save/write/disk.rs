@@ -87,11 +87,12 @@ impl EditorPanes {
         if dirty {
             self.say_not_autosaved(since);
         }
-        let keeps_the_text = dirty || since.asks_autosave();
-        if keeps_the_text {
+        if since.asks_autosave() {
             return false;
         }
-        followed.phase = PanePhase::Unavailable(failure);
+        if !dirty {
+            followed.phase = PanePhase::Unavailable(failure);
+        }
         true
     }
 
@@ -181,7 +182,10 @@ impl EditorPanes {
         let Some(file) = &followed.target.file else {
             return false;
         };
-        let named = path.is_none_or(|path| file.as_str() == path);
+        let named = path.is_none_or(|path| {
+            let below = file.as_str().strip_prefix(path);
+            below.is_some_and(|below| below.is_empty() || below.starts_with('/'))
+        });
         named && !file.is_host() && followed.target.chat == thread
     }
 }
@@ -290,6 +294,49 @@ mod tests {
             return false;
         };
         window.update(|_, cx| panes.disk_missing((&pane, failure, since), cx))
+    }
+
+    #[gpui::test]
+    fn an_edited_file_gone_from_disk_says_so_and_is_not_saved_on_its_own(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let Opened {
+            panes,
+            heard,
+            window,
+            ..
+        } = opened(&documents, cx);
+        window.simulate_input("x");
+        window.run_until_parked();
+        while heard.try_recv().is_ok() {}
+        assert!(gone_and_heard(&documents, (&panes, &heard), window), "told");
+        let pane = PaneId::new(PANE).unwrap();
+        window.update(|_, cx| panes.autosave(&pane, cx));
+        assert_eq!(documents.writes(), [], "nothing recreates it unasked");
+        window.update(|window, cx| panes.save(&pane, window, cx));
+        assert_eq!(documents.writes().len(), 1, "an asked save does");
+    }
+
+    #[gpui::test]
+    fn a_folder_gone_from_disk_is_heard_by_the_files_open_under_it(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        cx.update(editorview::init);
+        let documents = Rc::new(FakeDocuments::default());
+        documents.loading("c1");
+        documents.holding(PATH, TEXT);
+        let (panes, heard) = panes_over(&documents);
+        panes.follow(&layout_with(json!({"path": PATH})), None);
+        landed(&panes, &heard);
+        documents.refusing(PATH, 404);
+        let folder = PATH.split('/').next().unwrap();
+        cx.update(|cx| panes.disk_changed(("c1", Some(folder)), cx));
+        assert!(matches!(
+            heard.try_recv(),
+            Ok(ShellRequest::Document(DocumentRequest::DiskMissing { .. }))
+        ));
     }
 
     #[gpui::test]
