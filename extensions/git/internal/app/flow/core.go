@@ -56,7 +56,7 @@ func NewCore(
 		Worktrees: worktree.New(checkouts, p.Logger, roots, owned, files),
 		merge:     merge.New(git, files, p.Logger),
 		forge:     wireforge.New(wireforge.Deps{Exec: runner, Clock: p.Clock, Debug: p.Logger, Fetcher: p.Fetcher}),
-		Status:    status.New(git),
+		Status:    status.New(git, p.Logger),
 		Diff:      diff.New(git),
 		Search:    search.New(git),
 		Sides:     side.New(git, workingside.NewSide(side.NewFileWorking(git, files), side.NewGitWorking(git))),

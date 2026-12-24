@@ -2,6 +2,8 @@ package status_test
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -60,7 +62,7 @@ func (tc mergedCase) run(t *testing.T) {
 	names["merged"] = repo.Git("rev-parse", "HEAD")
 	squashedIntoMain(repo)
 	names["parent"] = repo.Git("rev-parse", "main")
-	reader := status.New(status.NewExecGit(repo))
+	reader := status.New(status.NewExecGit(repo), &status.Notes{})
 	if err := reader.MarkMerged(repo.Dir(), "main", status.Landing{Tip: names["merged"], Parent: names["parent"]}); err != nil {
 		t.Fatal(err)
 	}
@@ -151,11 +153,11 @@ func TestForkPointAfterASquashMerge(t *testing.T) {
 
 func TestMarkMergedReportsFailures(t *testing.T) {
 	failure := errors.New("spawn failed")
-	err := status.New(status.NewFailingGit(failure)).MarkMerged("/repo", "main", status.Landing{Tip: "abc", Parent: "def"})
+	err := status.New(status.NewFailingGit(failure), &status.Notes{}).MarkMerged("/repo", "main", status.Landing{Tip: "abc", Parent: "def"})
 	if !errors.Is(err, failure) {
 		t.Fatalf("err = %v", err)
 	}
-	if err = status.New(status.NewScriptedGit(nil)).MarkMerged("/repo", "main", status.Landing{Tip: "abc", Parent: "def"}); err == nil {
+	if err = status.New(status.NewScriptedGit(nil), &status.Notes{}).MarkMerged("/repo", "main", status.Landing{Tip: "abc", Parent: "def"}); err == nil {
 		t.Fatal("a refused update-ref must fail")
 	}
 }
@@ -185,7 +187,7 @@ func TestReadingAFolderComparesContentOncePerPairOfTips(t *testing.T) {
 	tip := repo.Git("rev-parse", "HEAD")
 	squashedIntoMain(repo)
 	compared := 0
-	reader := status.New(countingGit{git: status.NewExecGit(repo), compared: &compared})
+	reader := status.New(countingGit{git: status.NewExecGit(repo), compared: &compared}, &status.Notes{})
 	landing := status.Landing{Tip: tip, Parent: repo.Git("rev-parse", "main")}
 	if err := reader.MarkMerged(repo.Dir(), "main", landing); err != nil {
 		t.Fatal(err)
@@ -207,4 +209,33 @@ func TestReadingAFolderComparesContentOncePerPairOfTips(t *testing.T) {
 	revertedInMain(repo)
 	read(true, 1, 2)
 	read(true, 1, 2)
+}
+
+func TestAReadStandsWhenItsAnswerCannotBeKept(t *testing.T) {
+	repo := fake.NewRepo(t)
+	repo.Git("switch", "--quiet", "-c", "feature")
+	commitFile(repo, "one")
+	tip := repo.Git("rev-parse", "HEAD")
+	squashedIntoMain(repo)
+	notes := &status.Notes{}
+	reader := status.New(status.NewExecGit(repo), notes)
+	landing := status.Landing{Tip: tip, Parent: repo.Git("rev-parse", "main")}
+	if err := reader.MarkMerged(repo.Dir(), "main", landing); err != nil {
+		t.Fatal(err)
+	}
+	lock := repo.Git("rev-parse", "--git-path", "refs/worktree/crowbar/merged/main/checked/"+tip+"/held.lock")
+	lock = filepath.Join(repo.Dir(), lock)
+	if err := os.MkdirAll(filepath.Dir(lock), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(lock, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	snap, err := reader.Read(repo.Dir(), "main")
+
+	held := !snap.HasCommits && len(notes.Messages) == 1
+	if err != nil || !held {
+		t.Fatalf("snapshot = %+v, %v, notes = %v", snap, err, notes.Messages)
+	}
 }

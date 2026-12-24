@@ -9,11 +9,15 @@ import (
 )
 
 type Reader struct {
-	git Git
+	git    Git
+	logger Logger
 }
 
-func New(git Git) *Reader {
-	return &Reader{git: git}
+func New(
+	git Git,
+	logger Logger,
+) *Reader {
+	return &Reader{git: git, logger: logger}
 }
 
 func (r *Reader) Read(
