@@ -397,6 +397,50 @@ describe('PaneClient', () => {
     expect(heard.mock.calls).toEqual([[{ paths: ['/tmp/a b.md'], x: 12.5, y: 40 }]])
   })
 
+  it.each<[string, object, unknown, (client: PaneClient) => Listen]>([
+    ['theme', { tokens: { surface: '#111' } }, { surface: '#111' }, (c) => c.onTheme.bind(c)],
+    ['breakpoints', { cleared: ['sm'] }, ['sm'], (c) => c.onBreakpoints.bind(c)],
+    ['chat.zoom', { percent: 120 }, 120, (c) => c.onChatZoom.bind(c)],
+    ['settings', { version: 1, values: { a: 1 } }, { a: 1 }, (c) => c.onSettings.bind(c)],
+    ['hosts', { hosts: [] }, [], (c) => c.onHosts.bind(c)],
+    ['panel.context', { threadId: 't1' }, { threadId: 't1' }, (c) => c.onPanelContext.bind(c)],
+  ])('tells the last %s once to a listener that joins late', (kind, body, told, listen) => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const early = vi.fn()
+    const late = vi.fn()
+    listen(client)(early)
+    pane.deliver({ sdk: 1, kind, ...body })
+    listen(client)(late)
+    expect(early.mock.calls).toEqual([[told]])
+    expect(late.mock.calls).toEqual([[told]])
+  })
+
+  it.each<[string, object, (client: PaneClient) => (heard: () => void) => () => void]>([
+    ['pane.save', {}, (c) => c.onSave.bind(c)],
+    ['agents.changed', {}, (c) => c.onAgentsChanged.bind(c)],
+    ['files.dropped', { paths: [], x: 0, y: 0 }, (c) => c.onFilesDropped.bind(c)],
+  ])('does not replay the event %s to a listener that joins late', (kind, body, listen) => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const late = vi.fn()
+    pane.deliver({ sdk: 1, kind, ...body })
+    listen(client)(late)
+    expect(late).not.toHaveBeenCalled()
+  })
+
+  it('tells a listener that joins while a value is being delivered only once', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    const late = vi.fn()
+    client.onChatZoom(() => client.onChatZoom(late))
+    pane.deliver({ sdk: 1, kind: 'chat.zoom', percent: 120 })
+    expect(late.mock.calls).toEqual([[120]])
+  })
+
+  it('gives the same empty settings and panel context until the shell sends one', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    expect(client.settings()).toBe(client.settings())
+    expect(client.panelContext()).toBe(client.panelContext())
+  })
+
   it('ignores text that is not a frame', () => {
     const client = new PaneClient(pane.channel, 'core.chat')
     const heard = vi.fn()

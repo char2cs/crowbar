@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && cp -R node_modules/@crowbar/pane-sdk/dist/licenses dist/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "eslint . --max-warnings 0 && prettier --check src index.html package.json tsconfig.json vite.config.ts vitest.config.ts eslint.config.js",

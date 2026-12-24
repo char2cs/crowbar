@@ -39,22 +39,39 @@ func (r Refresher) Refresh(
 	space string,
 	stored ...store.Entry,
 ) error {
+	failures := []error{r.protectUnplaced(space, stored)}
 	targets := placedTargets(space, stored)
 	if len(targets) == 0 {
-		return nil
+		return errors.Join(failures...)
 	}
 	listed, listErr := r.refreshing.Index.List(space)
 	if listErr != nil {
 		listErr = fmt.Errorf("folder: list %s: %w", space, listErr)
 	}
 	worktrees := r.worktreesOnce()
-	var failures []error
 	for _, at := range targets {
 		polled, snap, decorateErr := pull.State{}, porcelain.Snapshot{}, listErr
 		if listErr == nil {
 			polled, snap, decorateErr = r.decorate(at, listed, worktrees)
 		}
 		failures = append(failures, decorateErr, r.sync(at, snap), r.present(at, polled))
+	}
+	return errors.Join(failures...)
+}
+
+func (r Refresher) protectUnplaced(
+	space string,
+	stored []store.Entry,
+) error {
+	var failures []error
+	for _, entry := range stored {
+		owner, owned := domainowner.ParseKey(entry.Spec.Key)
+		branchRow := owned && owner.Kind == domainowner.KindPlaceholder
+		if !branchRow || pathOf(entry) != "" {
+			continue
+		}
+		at := refresh.Target{Space: space, Stored: entry, Owner: owner}
+		failures = append(failures, r.present(at, pull.State{Protected: true}))
 	}
 	return errors.Join(failures...)
 }
@@ -67,13 +84,20 @@ func placedTargets(
 ) {
 	for _, entry := range stored {
 		owner, owned := domainowner.ParseKey(entry.Spec.Key)
-		placed := entry.Spec.Path != nil && *entry.Spec.Path != ""
-		if !owned || !placed {
+		path := pathOf(entry)
+		if !owned || path == "" {
 			continue
 		}
-		targets = append(targets, refresh.Target{Space: space, Stored: entry, Owner: owner, Path: *entry.Spec.Path})
+		targets = append(targets, refresh.Target{Space: space, Stored: entry, Owner: owner, Path: path})
 	}
 	return targets
+}
+
+func pathOf(entry store.Entry) string {
+	if entry.Spec.Path == nil {
+		return ""
+	}
+	return *entry.Spec.Path
 }
 
 func (r Refresher) worktreesOnce() func(root string) []worktreecheckout.Entry {

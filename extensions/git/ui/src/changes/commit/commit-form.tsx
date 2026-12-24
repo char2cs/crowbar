@@ -1,4 +1,5 @@
 import type { KeyboardEvent } from 'react'
+import { CheckBox } from '@/review/control/check-box'
 import { canCommit, commitLabel } from '@/changes/merge/note/merge-facts'
 import type { MergeCardState } from '@/changes/merge/card/merge-card-state'
 
@@ -20,11 +21,7 @@ export function CommitForm({ card }: { card: MergeCardState }) {
         {box.uncommitted.map((path) => (
           <li key={path}>
             <label className="ch-path">
-              <input
-                type="checkbox"
-                checked={!card.skipped.has(path)}
-                onChange={() => card.togglePath(path)}
-              />
+              <CheckBox checked={!card.skipped.has(path)} onChange={() => card.togglePath(path)} />
               <span className="ch-path-name">{path}</span>
             </label>
           </li>
