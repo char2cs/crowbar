@@ -3,7 +3,8 @@ import { report, UNREACHED } from '@/lib/errors/report'
 import type { DraftPrompt } from './draft-prompt'
 import type { DraftSpec } from './draft-spec'
 import { startDraftThread } from './draft-start'
-import { draftLanding, draftOfPane, finishDraftThread, useDraftSendingStore } from './draft-thread'
+import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
+import { draftLanding, draftOfPane, finishDraftThread } from './draft-thread'
 
 const NOT_SENT = 'Could not send that prompt'
 

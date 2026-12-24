@@ -1,4 +1,3 @@
-import { create } from 'zustand'
 import { report, UNREACHED } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import {
@@ -12,6 +11,7 @@ import {
   moveFooterValues,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
+import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import { uploadDraftFiles } from '@/features/agent/composer/attach/upload-draft-files'
 import {
   dropCarriedPrompt,
@@ -41,8 +41,6 @@ export function draftLanding(prompt: DraftPrompt): {
 } {
   return { presentation: prompt.presentation ?? 'chat', providerId: prompt.provider }
 }
-
-export const useDraftSendingStore = create<Record<string, boolean | undefined>>()(() => ({}))
 
 interface SentThread {
   text: string

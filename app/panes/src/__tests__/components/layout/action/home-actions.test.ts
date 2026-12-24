@@ -25,7 +25,7 @@ const listGlobalProviders = vi
 import { handleCreateHomeThread as openHomeDraft } from '@/components/layout/action/home-actions'
 import { startThread } from '@/components/layout/action/thread-create'
 import { draftPaneId } from '@/__tests__/__fixtures__/chat/draft-thread'
-import { useDraftSendingStore } from '@/components/layout/draft/draft-thread'
+import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import { claimAutoOpen } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
