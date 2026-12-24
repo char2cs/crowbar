@@ -3,7 +3,6 @@ package worktree
 import (
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
@@ -61,6 +60,8 @@ func (s *Service) AddExisting(
 	return checkout.Added{StartSha: tip}, nil
 }
 
+const keptDiverged = "worktree: keeping %s as it is: %d commit(s) origin lacks, %d commit(s) of origin it lacks"
+
 func (s *Service) AddTracking(
 	repo string,
 	path string,
@@ -102,8 +103,37 @@ func (s *Service) hasOwnCommits(
 	if localTip == "" {
 		return false
 	}
-	result, err := s.require("rev-list", repo, 0, "rev-list", "--count", originPrefix+branch+".."+localRefPrefix+branch)
-	return err != nil || strings.TrimSpace(result.Stdout) != "0"
+	behind, ahead, err := s.divergence(repo, branch)
+	if err != nil {
+		s.warn("could not compare "+branch+" with origin; keeping it", err)
+		return true
+	}
+	if ahead == 0 {
+		return false
+	}
+	if behind > 0 {
+		s.logger.Warn(fmt.Sprintf(keptDiverged, branch, ahead, behind))
+	}
+	return true
+}
+
+func (s *Service) divergence(
+	repo string,
+	branch string,
+) (
+	behind int,
+	ahead int,
+	err error,
+) {
+	span := originPrefix + branch + "..." + localRefPrefix + branch
+	result, err := s.require("rev-list", repo, 0, "rev-list", "--left-right", "--count", span)
+	if err != nil {
+		return 0, 0, err
+	}
+	if _, err = fmt.Sscan(result.Stdout, &behind, &ahead); err != nil {
+		return 0, 0, fmt.Errorf("rev-list: unreadable counts %q: %w", result.Stdout, err)
+	}
+	return behind, ahead, nil
 }
 
 func (s *Service) addKeeping(

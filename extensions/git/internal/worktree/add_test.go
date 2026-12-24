@@ -372,3 +372,39 @@ func TestCreateReportsAFailingRemoteLookup(t *testing.T) {
 	_, err := worktree.New(runner, &recorder{}, noRoots, fake.OwnedWorktrees(), fake.DiskPaths{}).Create("/repo", "/wt", "x", checkout.Parent{Branch: "main"})
 	requireErrorContains(t, err, "worktree: create:")
 }
+
+func TestAddTrackingSaysWhenItCannotCompareTheBranchWithOrigin(t *testing.T) {
+	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
+		switch req.Args[0] {
+		case "rev-list":
+			return failReply("fatal: bad revision")
+		case "rev-parse":
+			return okReply("abc123\n")
+		}
+		return okReply("")
+	}}
+	log := &recorder{}
+	added, err := worktree.New(runner, log, noRoots, fake.OwnedWorktrees(), fake.DiskPaths{}).AddTracking("/repo", "/wt", featBranch)
+	requireNoError(t, err)
+	requireEqual(t, added, checkout.Added{StartSha: "abc123"})
+	requireEqual(t, log.mentions("could not compare feat with origin; keeping it"), true)
+}
+
+func TestAddTrackingReportsAKeptBranchThatIsAlsoBehindOrigin(t *testing.T) {
+	r := newRigWithOrigin(t)
+	r.pushFeature()
+	r.git("branch", "--quiet", "-f", featBranch, mainBranch)
+	r.commitOn(featBranch, "local only")
+	_, err := r.service.AddTracking(r.repo.Dir(), r.path("wt"), featBranch)
+	requireNoError(t, err)
+	requireEqual(t, r.log.messages, []string{"worktree: keeping feat as it is: 1 commit(s) origin lacks, 1 commit(s) of origin it lacks"})
+}
+
+func TestAddTrackingKeepsABranchThatIsOnlyAheadQuietly(t *testing.T) {
+	r := newRigWithOrigin(t)
+	r.pushFeature()
+	r.commitOn(featBranch, "unpushed")
+	_, err := r.service.AddTracking(r.repo.Dir(), r.path("wt"), featBranch)
+	requireNoError(t, err)
+	requireEqual(t, r.log.messages, []string(nil))
+}
