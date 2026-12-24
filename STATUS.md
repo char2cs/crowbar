@@ -1,5 +1,5 @@
-WORKING checking 61d0a6c33 (both font size points pushed 23:52)
-2026-12-24 23:52 UTC
+FINISHED 61d0a6c33 (waiting for COMMIT)
+2026-12-24 23:53 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
@@ -69,3 +69,8 @@ Pushed 7ed188c7e. One store says a draft is being sent (useDraftSendingStore; th
 
 ## 23:15 note
 Pushed 3b0215ee3, merged with ext-join first. PlateContent now gets autoFocusOnEditable under autoFocus's condition and its own readOnly prop (the installed Plate ignores the one on Plate for this). Only the new-thread composer passes autoFocus (the pane being active), so the other locked composers do not take focus. Failing tests first: refused start after a remount and by pop-out, cursor back in the composer (the tests drop focus by hand, as a browser does for a non-editable box). End-of-text position is what Plate's edge "endEditor" does; not asserted separately. 1499 layout/draft, pane and composer tests, tsc, eslint, prettier pass; knip passed one edit earlier. Full rule check not rerun.
+
+## 23:37 notes (font size)
+Pushed 61d0a6c33 (ext-join merged first). 1: the rotating second line now takes its height and slide steps in the same rems as its line height. 2: tokens_of sends app-ui-scale = UI Font Size / 15, the same formula Crowbar's own pages use, so they get the same number and do not scale twice; no shared token list exists on both sides, so the case is in the existing test. A size change goes through set_theme on sync, pop-outs share the host's look (read in code, not seen).
+Search for other clips: by reading only. Space button (32 px, line 28.8 at 24) and search field fit; key caps keep an 18 px line under 19.2 px text but do not clip; nothing else changed.
+Checks: sidebarview 612 and app 1048 tests, clippy -D warnings and rule check on the touched files pass. The token test was seen failing first; the sidebar test was not. Not seen under Xvfb, and no full gates after this.
