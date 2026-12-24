@@ -1,5 +1,5 @@
-READY rehearsal on 1c704fd291 green (flows-pr + extkit); waiting for COMMIT
-2026-12-24T23:40:54Z
+WORKING catching the UF-GIT-03 race on 0a0827b700 (report only: this session will NOT write the engine fix or push claude/ext-fc; assign that to another unit)
+2026-12-24T23:43:08Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
