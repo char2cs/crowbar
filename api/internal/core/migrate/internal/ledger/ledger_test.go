@@ -225,21 +225,23 @@ func requireValidLines(
 	}
 }
 
-type countedDisk struct {
-	disk
+type countedFile struct {
+	*os.File
 	forced int
 }
 
-func (c *countedDisk) Sync() error {
+func (c *countedFile) Sync() error {
 	c.forced++
-	return c.disk.Sync()
+	return c.File.Sync()
 }
 
 func TestLedger_CheckpointsAreForcedToDiskWithTheRecordThatFollows(t *testing.T) {
 	path := ledgerPathIn(t)
 	l, err := Open(path)
 	require.NoError(t, err)
-	counted := &countedDisk{disk: l.file}
+	file, isFile := l.file.(*os.File)
+	require.True(t, isFile)
+	counted := &countedFile{File: file}
 	l.file = counted
 
 	appendAll(t, l,

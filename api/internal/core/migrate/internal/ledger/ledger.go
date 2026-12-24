@@ -11,15 +11,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/migrate/internal/durable"
 )
 
-type disk interface {
-	io.WriteCloser
-	Sync() error
-}
-
 type Ledger struct {
 	records []Record
-	file    disk
-	broken  error
+	file    interface {
+		io.WriteCloser
+		Sync() error
+	}
+	broken error
 }
 
 func Open(
