@@ -30,7 +30,10 @@ func runWhen(
 		if err := treatment.Between(ctx, done, total); err != nil {
 			return err
 		}
-		if err := runOrRefuse(ctx, session, step, treatment.Refused); err != nil {
+		attempt := func(ctx context.Context) error {
+			return runOrRefuse(ctx, session, step, treatment.Refused)
+		}
+		if err := treatment.Attempt(ctx, step, attempt); err != nil {
 			return fmt.Errorf("when step %d: %w", done+1, err)
 		}
 		if err := treatment.After(ctx, step.ID); err != nil {
