@@ -2,6 +2,7 @@ package mover_test
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"testing"
 
@@ -158,6 +159,9 @@ func (p *placement) Path(
 	string,
 	error,
 ) {
+	if folderID == "" {
+		return "", errNoSuchFolder
+	}
 	return p.paths[folderID], nil
 }
 
@@ -168,6 +172,9 @@ func (p *placement) State(
 	folder.State,
 	error,
 ) {
+	if folderID == "" {
+		return folder.State{}, errNoSuchFolder
+	}
 	if state, ok := p.states[folderID]; ok {
 		return state, nil
 	}
@@ -180,6 +187,8 @@ type world struct {
 	placement *placement
 	moving    mover.Mover
 }
+
+var errNoSuchFolder = errors.New("no such folder")
 
 func newWorld(
 	state string,

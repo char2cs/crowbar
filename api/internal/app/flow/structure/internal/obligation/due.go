@@ -209,6 +209,9 @@ func (d *due) targetState(
 	state domainfolder.State,
 	err error,
 ) {
+	if target == "" {
+		return domainfolder.Ready(), nil
+	}
 	snapshot, err := d.folders.Tree(ctx, space)
 	if err != nil {
 		return state, fmt.Errorf("structure: due: read tree of %s: %w", space, err)

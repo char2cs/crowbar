@@ -110,6 +110,9 @@ func (o *moving) targetDir(
 	string,
 	error,
 ) {
+	if move.To == "" {
+		return o.rootDir(ctx, record)
+	}
 	target, err := o.placement.State(ctx, move.To)
 	if err != nil {
 		return "", fmt.Errorf("thread: apply move %s: target state: %w", record.ID, err)
@@ -127,6 +130,16 @@ func (o *moving) targetDir(
 	if dir != "" {
 		return dir, nil
 	}
+	return o.rootDir(ctx, record)
+}
+
+func (o *moving) rootDir(
+	ctx context.Context,
+	record modelrecord.Record,
+) (
+	string,
+	error,
+) {
 	root, err := o.spaceRoot(ctx, record.SpaceID)
 	if err != nil {
 		return "", fmt.Errorf("thread: apply move %s: space root: %w", record.ID, err)
