@@ -183,3 +183,38 @@ describe('startDraftThread', () => {
     expect(calls.enabledProvider).toHaveBeenCalledExactlyOnceWith('s 1', 'codex')
   })
 })
+
+describe('the text a new thread was started with', () => {
+  const unanswered = () => {
+    const answer = deferred<unknown>()
+    calls.apiFetch.mockReturnValue(answer.promise)
+    writeDraft('draft-1', 'typed')
+    const started = start({ presentation: 'terminal', prompt: '', sent: '' })
+    return { answer, started, id: String(pane()?.chatId) }
+  }
+
+  it('stays in the draft store while the create is unanswered', async () => {
+    const { answer, started } = unanswered()
+    expect(readDraft('draft-1')).toBe('typed')
+    answer.resolve({})
+    await started
+  })
+
+  it('moves to the new chat once accepted, leaving what was typed after the press', async () => {
+    const { answer, started, id } = unanswered()
+    writeDraft('draft-1', 'typed and later')
+    answer.resolve({})
+    await started
+    expect(readDraft(id)).toBe('typed')
+    expect(readDraft('draft-1')).toBe('and later')
+  })
+
+  it('is found under the draft after a refusal, newer text first, though no pane shows it', async () => {
+    const { answer, started, id } = unanswered()
+    windowPaneStore.getState().paneActions.retargetPane('p1', 'other', null)
+    writeDraft(id, 'newer')
+    answer.reject(new Error('refused'))
+    await started
+    expect(readDraft('draft-1')).toBe('newer\n\ntyped')
+  })
+})
