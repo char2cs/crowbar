@@ -1,5 +1,5 @@
-WORKING hunting (rows, drawer, files); second hunter on chat, settings, reconnect
-2026-12-24T16:50:55Z
+WORKING second round; then checks and review
+2026-12-24T16:54:37Z
 
 | # | Sev | What a user sees | Cause | State |
 |---|---|---|---|---|
@@ -12,5 +12,13 @@ WORKING hunting (rows, drawer, files); second hunter on chat, settings, reconnec
 | 7 | S2 | Phone app relaunch forgets folded rows, the chosen host and each host's last space | their persistence was deleted with the old web sidebar | fixed 9bce9b990 |
 | 8 | S3 | Long right-to-left names in the phone drawer lose their first words instead of their last | row label has no text direction (components/sidebar/row) | belongs to sidebar components |
 | 9 | S3 | A new branch thread logs a failed request (409 slash-catalog) | asked before the worktree is ready | belongs to chat/engine |
+| 10 | S2 | Tapping a link in a chat on the phone app does nothing. Same on develop | the panes threw instead of navigating; the app's guard hands navigations to the system | fixed eab8472c2 (not tried on a device) |
+| 11 | S1 | Text typed for a new thread is gone after switching chats or reload. Same on develop | every New thread mints a new draft id | open, owner decision: keep one draft per target? |
+| 12 | S2 | Sent attachments in replies show delete and reorder buttons on touch, and delete works. Same code on develop | attachment controls not gated on read-only (features/agent/composer/plate) | belongs to chat |
+| 13 | S3 | A half-answered question is lost when switching chats | card state is local (features/agent/composer/choice) | belongs to chat |
+| 14 | S3 | After an engine restart during a permission prompt the chat says "answered at the terminal" | ask-labels wording for proceeded | belongs to chat/engine |
+| 15 | S3 | Phone and web settings offer Sidebar Position, Tab list and Sidebar follows focus, which change nothing there. Same on develop | the appearance tab is shared and the web sidebar is gone | open, owner decision: hide them? |
+| 16 | S3 | Settings dropdowns stay open after picking (headless chromium only, both builds) | not traced | open, needs a device check |
+| 17 | S3 | After a reload the phone app shows a new thread, not the chat last open; model button reads "Model" until the next send. First same on develop | launch draft; model name not traced | open |
 
 Phone app emulation: chromium with a fake native bridge. WebKit is not installed here and was not run.
