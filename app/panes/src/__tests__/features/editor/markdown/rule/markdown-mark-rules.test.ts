@@ -78,6 +78,29 @@ describe('markMarkdownRules', () => {
     ])
   })
 
+  it.each([
+    ['underline', 'Use `<u>` to open and </u> to close.'],
+    ['highlight', '`<mark>` some words </mark> end'],
+    ['underline', '\\<u>x</u> tail'],
+    ['kbd', 'a <kbd><img src="k.png"></kbd> b'],
+    ['superscript', 'see<sup><a href="#f1">1</a></sup> here'],
+    ['superscript', 'see<sup>[1](http://x)</sup> here'],
+    ['subscript', 'x<sub>a<br>b</sub> y'],
+  ])('leaves tags that do not wrap plain text as they are: %s in %s', (mark, markdown) => {
+    expect(read(markdown)).not.toContainEqual(expect.objectContaining({ [mark]: true }))
+  })
+
+  it.each([
+    ['kbd', 'Use `<kbd>` then press </kbd> now'],
+    ['subscript', '`<sub>` x </sub>'],
+  ])('does not open a %s mark from inline code: %s', (mark, markdown) => {
+    expect(read(markdown)).not.toContainEqual(expect.objectContaining({ [mark]: true }))
+  })
+
+  it('keeps an escaped tag as the text of the mark around it', () => {
+    expect(read('<u>&lt;u&gt;</u>')).toEqual([{ text: '<u>', underline: true }])
+  })
+
   it('reads nested html marks back', () => {
     expect(read('<mark><u>x</u></mark>')).toEqual([{ text: 'x', highlight: true, underline: true }])
   })
