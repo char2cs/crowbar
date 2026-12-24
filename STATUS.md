@@ -1,4 +1,4 @@
-WORKING user flow for terminals; both points of the 23:27 note pushed at a30515077
+FINISHED a30515077 (terminals restored and kept; the UF-WRK user flow is NOT written)
 2026-12-24T23:32Z
 
 | fault | cause | fix commit | failing test | seen in app | state |
@@ -65,3 +65,5 @@ Lead note 23:27, pushed about 23:33:
 - A row and scrollback are dropped only when the thread or Space lookup answers not_found; any other error keeps the session, with a warning.
 - A created terminal now writes its row at once (SaveCreated), so a crash right after opening keeps the tab; it comes back with a new shell in the same directory and no scrollback until the first flush. Cost: one store write per terminal opened. Command sessions still write none.
 - TestEngine_MaintenanceFlushesLiveScreens now expects no scrollback before the flush, instead of no row.
+- Real engine check of the crash case: create a Space terminal, kill -9 the engine at once, start again: listed under the same id (status suspended), log "restored=1". Attach and typing were not tried.
+- User flow still not written: UF-WRK-09/10 are shell and api flows, and the part that matters (typed text reaching the terminal, never a chat) is on the shell surface, which I cannot run here.
