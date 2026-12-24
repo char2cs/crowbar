@@ -43,6 +43,7 @@ impl SettingsWebviews {
             entry: slot.entry.clone(),
             thread_id: None,
             folder_id: None,
+            window: None,
         };
         VisiblePane::sidebar(panel, to_bounds(slot.bounds?), webview::Corners::default()).ok()
     }

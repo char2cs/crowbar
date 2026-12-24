@@ -204,7 +204,7 @@ mod tests {
 
     use super::*;
     use crate::shell::shell_state::seat::Seat;
-    use crate::shell::shell_view::pips::test_support::float;
+    use crate::shell::shell_view::pips::test_support::{float, panel_of};
     use crate::shell::shell_view::test_support::{
         Opened, SPACE, open_shell_to, panes_of, pictured, review_command, run_extension, switch_to,
         tell_shell,
@@ -545,9 +545,9 @@ mod tests {
         });
         pip.run_until_parked();
         switch_to(&mut opened, "p2");
-        let space = opened
-            .shell
-            .read_with(&opened.window, |shell, _| shell.space_of_page(&panel));
+        let space = opened.shell.read_with(&opened.window, |shell, _| {
+            shell.space_of_page(&panel_of(&panel, tab))
+        });
         assert_eq!(space, SPACE);
     }
 }

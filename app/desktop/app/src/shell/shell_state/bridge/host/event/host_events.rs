@@ -6,7 +6,7 @@ use protocol::PaneId;
 
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_state::bridge::agent::page::page_document::page_document;
-use crate::shell::shell_state::seat::{FloatingWindows, one_window_per_panel};
+use crate::shell::shell_state::seat::FloatingWindows;
 use layout::Command;
 
 use crate::panes::surface::content::source::pane_toast_change::PaneToastChange;
@@ -19,8 +19,7 @@ impl ShellState {
         (main, floating): (PaneWindow, FloatingWindows),
         kinds: &dyn PaneKinds,
     ) -> Outcome {
-        let (key, mut others) = self.key_window(main.with_look(self.look.clone()), floating);
-        one_window_per_panel(&key, &mut others);
+        let (key, others) = self.key_window(main.with_look(self.look.clone()), floating);
         let windows = std::iter::once(&key).chain(&others);
         self.keyboard
             .leave_unshown_panel(windows.flat_map(|window| window.visible.iter()));

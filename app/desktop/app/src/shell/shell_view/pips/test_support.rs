@@ -3,6 +3,7 @@ use std::sync::Arc;
 use daemonapi::FakeDaemon;
 use gpui::{Context, Entity, TestAppContext, VisualTestContext, Window};
 use layout::{Tab, TabId};
+use protocol::PaneId;
 
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
@@ -97,6 +98,13 @@ pub(crate) fn listed(opened: &mut Opened) -> usize {
     let slots = ["tab-slot-0", "tab-slot-1"];
     let found = slots.map(|slot| opened.window.debug_bounds(slot).is_some());
     found.iter().filter(|shown| **shown).count()
+}
+
+pub(crate) fn panel_of(
+    panel: &PaneId,
+    tab: TabId,
+) -> PaneId {
+    PaneId::new(format!("{}:{}", panel.as_str(), tab.0)).expect("a pane id")
 }
 
 pub(crate) fn windows(opened: &mut Opened) -> usize {
@@ -196,6 +204,54 @@ impl Popped {
         let sent = self.opened.streams.spawn(async {});
         self.opened.streams.block_on(sent).expect("driven");
         self.opened.window.run_until_parked();
+    }
+
+    pub(crate) fn choose_changes(
+        &mut self,
+        seat: Seat,
+    ) {
+        let shell = self.opened.shell.clone();
+        let window = shell.read_with(&self.opened.window, |shell, _| shell.window_of_seat(seat));
+        let chosen = window.update(&mut self.opened.window, |_, window, cx| {
+            shell.update(cx, |shell, cx| {
+                let panel = sidebar::ExtensionPanel::new("git", "changes");
+                let sidebar = shell.sidebar_of(seat).clone();
+                sidebar.update(cx, |sidebar, cx| {
+                    sidebar.choose_mode(sidebar::Mode::Extension(panel), cx);
+                    if seat != Seat::Main {
+                        sidebar.toggle(window, cx);
+                    }
+                });
+            });
+        });
+        chosen.expect("a window");
+        self.opened.window.run_until_parked();
+        self.pip.run_until_parked();
+    }
+
+    pub(crate) fn panel_pages(&self) -> Vec<(webview::Id, webview::ParentWindow)> {
+        let calls = self.opened.mock.calls();
+        let mut pages: Vec<(webview::Id, webview::ParentWindow)> = self
+            .opened
+            .mock
+            .live_views()
+            .into_iter()
+            .filter(|view| {
+                calls.iter().any(|call| {
+                    matches!(call, webview::Call::Navigate { id, url } if id == view && url.contains("changes.html"))
+                })
+            })
+            .filter_map(|view| {
+                let parent = calls.iter().rev().find_map(|call| match call {
+                    webview::Call::Create { id, parent, .. }
+                    | webview::Call::Reparent { id, parent } => (*id == view).then_some(*parent),
+                    _ => None,
+                })?;
+                Some((view, parent))
+            })
+            .collect();
+        pages.sort_by_key(|(_, parent)| *parent != MAIN);
+        pages
     }
 
     pub(crate) fn posted(&self) -> Vec<serde_json::Value> {

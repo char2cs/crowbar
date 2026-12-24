@@ -449,6 +449,7 @@ mod tests {
             entry: "ui/changes.html".into(),
             thread_id: None,
             folder_id: None,
+            window: None,
         }
     }
 
