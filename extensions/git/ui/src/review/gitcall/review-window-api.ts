@@ -68,8 +68,38 @@ interface ReviewImages {
   too_large: boolean
 }
 
+type ImageSide = 'old' | 'new'
+
+interface WireImageChunk {
+  data: string | null
+  next: number
+  too_large: boolean
+}
+
+interface ImageContent {
+  data: string | null
+  tooLarge: boolean
+}
+
 function renameArgs(path: string, oldPath?: string): { oldPath?: string } {
   return oldPath !== undefined && oldPath !== path ? { oldPath } : {}
+}
+
+async function readImageSide(
+  scope: DiffScope,
+  image: { path: string; oldPath?: string; side: ImageSide },
+  offset = 0,
+): Promise<ImageContent> {
+  const { path, oldPath, side } = image
+  const extra = { path, side, offset, ...renameArgs(path, oldPath) }
+  const chunk = await callGit<WireImageChunk>(
+    GIT_ACTION.diff,
+    diffArgs(scope, DIFF_VIEW.images, extra),
+  )
+  if (!chunk.next) return { data: chunk.data, tooLarge: chunk.too_large }
+  const rest = await readImageSide(scope, image, chunk.next)
+  if (rest.data === null) return rest
+  return { data: `${chunk.data}${rest.data}`, tooLarge: rest.tooLarge }
 }
 
 export async function getReviewImages(
@@ -77,10 +107,15 @@ export async function getReviewImages(
   path: string,
   oldPath?: string,
 ): Promise<ReviewImages> {
-  return callGit<ReviewImages>(
-    GIT_ACTION.diff,
-    diffArgs(scope, DIFF_VIEW.images, { path, ...renameArgs(path, oldPath) }),
-  )
+  const [old, next] = await Promise.all([
+    readImageSide(scope, { path, oldPath, side: 'old' }),
+    readImageSide(scope, { path, oldPath, side: 'new' }),
+  ])
+  return {
+    old_blob_base64: old.data,
+    new_blob_base64: next.data,
+    too_large: old.tooLarge || next.tooLarge,
+  }
 }
 
 export async function getReviewFileSides(

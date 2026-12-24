@@ -17,4 +17,6 @@ type Request struct {
 	MaxLines int    `json:"maxLines"`
 	Limit    int    `json:"limit"`
 	Skip     int    `json:"skip"`
+	Side     string `json:"side"`
+	Offset   int    `json:"offset"`
 }

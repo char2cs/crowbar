@@ -2,13 +2,11 @@ package side_test
 
 import (
 	"encoding/base64"
-	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/side"
 	"github.com/char2cs/crowbar/extensions/git/internal/side/fault"
-	"github.com/char2cs/crowbar/extensions/git/internal/side/source"
 	"github.com/char2cs/crowbar/extensions/git/tests/fake"
 )
 
@@ -42,6 +40,56 @@ type imagesCase struct {
 	tooBig  bool
 }
 
+const hostFrameBytes = 256 * 1024
+
+type paged struct {
+	content *string
+	tooBig  bool
+}
+
+func readPaged(
+	t *testing.T,
+	reader *side.Reader,
+	dir string,
+	ref string,
+	path string,
+	oldPath string,
+	which string,
+) paged {
+	t.Helper()
+	var content []byte
+	offset := 0
+	for {
+		chunk, err := reader.Images(dir, ref, path, oldPath, which, offset)
+		if err != nil {
+			t.Fatalf("images: %v", err)
+		}
+		if chunk.Data == nil {
+			return paged{tooBig: chunk.TooLarge}
+		}
+		content = append(content, decoded(t, *chunk.Data)...)
+		if chunk.Next == 0 {
+			return paged{content: text(base64.StdEncoding.EncodeToString(content))}
+		}
+		offset = chunk.Next
+	}
+}
+
+func decoded(
+	t *testing.T,
+	data string,
+) []byte {
+	t.Helper()
+	if len(data) >= hostFrameBytes-1024 {
+		t.Fatalf("a piece of %d bytes does not fit a page message", len(data))
+	}
+	raw, err := base64.StdEncoding.DecodeString(data)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	return raw
+}
+
 func (tc imagesCase) runAll(t *testing.T) {
 	eachKind(t, tc.run)
 }
@@ -55,13 +103,14 @@ func (tc imagesCase) run(
 	tc.setup(repo)
 	runner := side.NewExecGit(repo)
 	reader := side.New(runner, kind.build(runner, &side.DiskFiles{}))
-	got, err := reader.Images(repo.Dir(), tc.ref(repo), tc.path, tc.oldPath)
-	if err != nil {
-		t.Fatalf("images: %v", err)
+	ref := tc.ref(repo)
+	old := readPaged(t, reader, repo.Dir(), ref, tc.path, tc.oldPath, "old")
+	next := readPaged(t, reader, repo.Dir(), ref, tc.path, tc.oldPath, "new")
+	if !same(old.content, tc.wantOld) || !same(next.content, tc.wantNew) {
+		t.Fatalf("images = %v / %v", deref(old.content), deref(next.content))
 	}
-	want := source.Images{Old: tc.wantOld, New: tc.wantNew, TooLarge: tc.tooBig}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("images = %v / %v / %v", deref(got.Old), deref(got.New), got.TooLarge)
+	if old.tooBig || next.tooBig != tc.tooBig {
+		t.Fatalf("too large = %v / %v, want new %v", old.tooBig, next.tooBig, tc.tooBig)
 	}
 }
 
@@ -123,6 +172,12 @@ func TestImagesByChange(t *testing.T) {
 			wantNew: encoded(newPixels),
 		},
 		{
+			name:  "a file at the limit arrives in pieces",
+			setup: func(repo *fake.Repo) { repo.Write("max.png", strings.Repeat("\x00p\n", side.MaxBytes/3)) },
+			ref:   headRef, path: "max.png",
+			wantNew: encoded(strings.Repeat("\x00p\n", side.MaxBytes/3)),
+		},
+		{
 			name:  "over the limit",
 			setup: func(repo *fake.Repo) { repo.Write("huge.png", strings.Repeat("x", oversize)) },
 			ref:   headRef, path: "huge.png",
@@ -142,7 +197,7 @@ type imageType struct {
 func (tc imageType) run(t *testing.T) {
 	repo := fake.NewRepo(t)
 	runner := side.NewExecGit(repo)
-	_, err := side.New(runner, side.NewGitWorking(runner)).Images(repo.Dir(), "HEAD", tc.path, "")
+	_, err := side.New(runner, side.NewGitWorking(runner)).Images(repo.Dir(), "HEAD", tc.path, "", "new", 0)
 	if tc.refused {
 		requireAs[fault.InvalidError](t, err)
 		return
@@ -167,5 +222,26 @@ func TestImagesAcceptTheImageTypes(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.path, tc.run)
+	}
+}
+
+func TestImagesRefuseWhatNamesNoPiece(t *testing.T) {
+	cases := []struct {
+		name   string
+		which  string
+		offset int
+	}{
+		{name: "no such side", which: "both"},
+		{name: "before the file", which: "new", offset: -1},
+		{name: "past the file", which: "new", offset: len(newPixels) + 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := fake.NewRepo(t)
+			repo.Write("a.png", newPixels)
+			runner := side.NewExecGit(repo)
+			_, err := side.New(runner, side.NewGitWorking(runner)).Images(repo.Dir(), "HEAD", "a.png", "", tc.which, tc.offset)
+			requireAs[fault.InvalidError](t, err)
+		})
 	}
 }

@@ -31,8 +31,22 @@ function entry(
   return { path, kind, file }
 }
 
-function answer(old: string | null, next: string | null, tooLarge = false) {
-  return { old_blob_base64: old, new_blob_base64: next, too_large: tooLarge }
+interface Reply {
+  old: string | null
+  next: string | null
+  tooLarge?: boolean
+}
+
+function answer(old: string | null, next: string | null, tooLarge = false): Reply {
+  return { old, next, tooLarge }
+}
+
+function serve(reply: Reply) {
+  requestMock.mockImplementation(async (_action, args) => {
+    const { side } = args as { side: 'old' | 'new' }
+    const data = side === 'old' ? reply.old : reply.next
+    return { data, next: 0, too_large: reply.tooLarge ?? false }
+  })
 }
 
 function open(path: string) {
@@ -84,7 +98,7 @@ describe('ReviewBinaryFiles', () => {
       shown: [OLD],
     },
   ])('reads and shows $name once opened', async ({ overrides, reply, shown }) => {
-    requestMock.mockResolvedValue(reply)
+    serve(reply)
     render(<ReviewBinaryFiles scope={SCOPE} entries={[entry('logo.png', 'image', overrides)]} />)
 
     open('logo.png')
@@ -95,11 +109,13 @@ describe('ReviewBinaryFiles', () => {
       workspace: 'ws-1',
       view: 'images',
       path: 'logo.png',
+      side: 'new',
+      offset: 0,
     })
   })
 
   it('reads the old side of a renamed image from its old path, within the commit', async () => {
-    requestMock.mockResolvedValue(answer(OLD, NEW))
+    serve(answer(OLD, NEW))
     const renamed = entry('mark.svg', 'image', { is_renamed: true, old_path: 'logo.png' })
     render(<ReviewBinaryFiles scope={{ wsId: 'ws-1', commit: 'abc' }} entries={[renamed]} />)
 
@@ -113,27 +129,45 @@ describe('ReviewBinaryFiles', () => {
       view: 'images',
       path: 'mark.svg',
       oldPath: 'logo.png',
+      side: 'old',
+      offset: 0,
     })
   })
 
-  it.each([
-    {
-      name: 'an image over the limit',
-      reply: () => answer(null, null, true),
-      text: 'File side too large',
-    },
-    {
-      name: 'a failed read',
-      reply: () => Promise.reject(new Error('no')),
-      text: 'Image unavailable',
-    },
-  ])('says so for $name', async ({ reply, text }) => {
-    requestMock.mockImplementation(async () => reply())
+  it('puts together an image that arrives in pieces', async () => {
+    requestMock.mockImplementation(async (_action, args) => {
+      const { side, offset } = args as { side: string; offset: number }
+      if (side === 'old') return { data: null, next: 0, too_large: false }
+      return offset === 0
+        ? { data: 'TkVX', next: 3, too_large: false }
+        : { data: 'TkVY', next: 0, too_large: false }
+    })
     render(<ReviewBinaryFiles scope={SCOPE} entries={[entry('logo.png', 'image')]} />)
 
     open('logo.png')
 
-    expect(await screen.findByText(text)).toBeTruthy()
+    await screen.findAllByRole('img')
+    expect(sources()).toEqual(['data:image/*;base64,TkVXTkVY'])
+    expect(requestMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('says so for an image over the limit', async () => {
+    serve(answer(null, null, true))
+    render(<ReviewBinaryFiles scope={SCOPE} entries={[entry('logo.png', 'image')]} />)
+
+    open('logo.png')
+
+    expect(await screen.findByText('File side too large')).toBeTruthy()
+    expect(screen.queryByRole('img')).toBeNull()
+  })
+
+  it('says so for a failed read', async () => {
+    requestMock.mockRejectedValue(new Error('no'))
+    render(<ReviewBinaryFiles scope={SCOPE} entries={[entry('logo.png', 'image')]} />)
+
+    open('logo.png')
+
+    expect(await screen.findByText('Image unavailable')).toBeTruthy()
     expect(screen.queryByRole('img')).toBeNull()
   })
 })

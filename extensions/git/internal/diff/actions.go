@@ -79,7 +79,7 @@ func (a *actions) diff(
 	case arg.ViewSides:
 		return reply(a.sides.Read(call.CWD, ref, req.Path, req.OldPath))
 	case arg.ViewImages:
-		return reply(a.sides.Images(call.CWD, ref, req.Path, req.OldPath))
+		return reply(a.sides.Images(call.CWD, ref, req.Path, req.OldPath, req.Side, req.Offset))
 	}
 	return answer.ActionResult{}, problem.Invalid(fmt.Sprintf(arg.UnknownViewFmt, req.View))
 }

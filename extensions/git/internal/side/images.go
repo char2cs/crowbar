@@ -11,37 +11,86 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/side/source"
 )
 
-const notImage = "path is not an image"
+const (
+	imageChunkBytes = 180 * 1024
+	oldSide         = "old"
+	newSide         = "new"
+	notImage        = "path is not an image"
+	unknownSide     = "side must be old or new"
+	outsideImage    = "offset is outside the image"
+)
 
 func (r *Reader) Images(
 	dir string,
 	ref string,
 	path string,
 	oldPath string,
+	which string,
+	offset int,
 ) (
-	images source.Images,
+	chunk source.ImageChunk,
 	err error,
 ) {
 	if !isImage(path) {
-		return source.Images{}, fault.InvalidError{Reason: notImage}
+		return source.ImageChunk{}, fault.InvalidError{Reason: notImage}
 	}
-	texts, err := r.Read(dir, ref, path, oldPath)
+	content, err := r.imageSide(dir, ref, path, oldPath, which)
 	var tooLarge fault.TooLargeError
 	if errors.As(err, &tooLarge) {
-		return source.Images{TooLarge: true}, nil
+		return source.ImageChunk{TooLarge: true}, nil
 	}
 	if err != nil {
-		return source.Images{}, fmt.Errorf("side: images: %w", err)
+		return source.ImageChunk{}, fmt.Errorf("side: images: %w", err)
 	}
-	return source.Images{Old: encode(texts.Old), New: encode(texts.New)}, nil
+	if content == nil {
+		return source.ImageChunk{}, nil
+	}
+	return chunkAt(*content, offset)
 }
 
-func encode(content *string) *string {
-	if content == nil {
-		return nil
+func (r *Reader) imageSide(
+	dir string,
+	ref string,
+	path string,
+	oldPath string,
+	which string,
+) (
+	content *string,
+	err error,
+) {
+	if oldPath == "" {
+		oldPath = path
 	}
-	encoded := base64.StdEncoding.EncodeToString([]byte(*content))
-	return &encoded
+	if err = check(ref, path, oldPath); err != nil {
+		return nil, err
+	}
+	switch which {
+	case oldSide:
+		base, _, _ := strings.Cut(ref, rangeMarker)
+		return r.revision(dir, base, oldPath)
+	case newSide:
+		return r.newSide(dir, ref, path)
+	}
+	return nil, fault.InvalidError{Reason: unknownSide}
+}
+
+func chunkAt(
+	content string,
+	offset int,
+) (
+	chunk source.ImageChunk,
+	err error,
+) {
+	if offset < 0 || offset > len(content) {
+		return source.ImageChunk{}, fault.InvalidError{Reason: outsideImage}
+	}
+	end := min(offset+imageChunkBytes, len(content))
+	data := base64.StdEncoding.EncodeToString([]byte(content[offset:end]))
+	chunk.Data = &data
+	if end < len(content) {
+		chunk.Next = end
+	}
+	return chunk, nil
 }
 
 func isImage(path string) bool {

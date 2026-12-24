@@ -19,8 +19,10 @@ type Sides interface {
 		ref string,
 		path string,
 		oldPath string,
+		which string,
+		offset int,
 	) (
-		images source.Images,
+		chunk source.ImageChunk,
 		err error,
 	)
 }
