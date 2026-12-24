@@ -325,7 +325,7 @@ jobs:
       - uses: ./.github/actions/extension-toolchain
       - uses: ./.github/actions/desktop-deps
         with:
-          extra: fuse3 xvfb xfwm4 x11-utils x11-apps dbus-daemon mesa-vulkan-drivers libgl1-mesa-dri libegl1 fonts-dejavu-core
+          extra: fuse3 xvfb xfwm4 x11-utils x11-apps dbus-daemon gnome-keyring libsecret-tools mesa-vulkan-drivers libgl1-mesa-dri libegl1 fonts-dejavu-core
       - name: Install Rust toolchain (app/rust-toolchain.toml)
         working-directory: app
         run: rustup toolchain install && rustup show active-toolchain
