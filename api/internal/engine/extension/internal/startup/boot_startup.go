@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/archive"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/bundle"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/seed"
@@ -50,7 +51,13 @@ func (s *bootStartup) SeedBundled(
 	}
 	s.ports.Logger.ErrorContext(ctx, "bundled git not installed", "error", err)
 	marked := s.ports.Failing.Fail(ctx, bundle.GitID, err.Error())
-	return errors.Join(fmt.Errorf("boot: %w", err), marked)
+	if !archive.WriteFailed(err) {
+		return errors.Join(fmt.Errorf("boot: %w", err), marked)
+	}
+	if marked != nil {
+		s.ports.Logger.ErrorContext(ctx, "bundled git failure not recorded", "error", marked)
+	}
+	return nil
 }
 
 func (s *bootStartup) Revive(

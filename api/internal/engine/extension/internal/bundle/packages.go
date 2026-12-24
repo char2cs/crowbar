@@ -52,7 +52,7 @@ func (u *packages) Install(
 		return unpack.Result{}, err
 	}
 	if err = u.Activate(unpacked.ID, unpacked.Version); err != nil {
-		return unpack.Result{}, err
+		return unpack.Result{}, archive.Unwritten(err)
 	}
 	return unpacked, nil
 }
@@ -89,7 +89,7 @@ func (u *packages) unpackBytes(
 	}
 	created, err := u.Extract(id, spec.Version, files)
 	if err != nil {
-		return unpack.Result{}, err
+		return unpack.Result{}, archive.Unwritten(err)
 	}
 	if err = u.compile(ctx, spec, files); err != nil {
 		return unpack.Result{}, abandon(err, created)
@@ -142,8 +142,8 @@ func (u *packages) compile(
 	if err == nil {
 		return closeCompiled(ctx, module)
 	}
-	if ctx.Err() != nil {
-		return err
+	if ctx.Err() != nil || archive.WriteFailed(err) {
+		return archive.Unwritten(err)
 	}
 	return archive.Reject(spec.Wasm, err.Error())
 }

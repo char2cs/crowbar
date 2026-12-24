@@ -3,7 +3,11 @@ package startup_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"os"
+	"strconv"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -22,6 +26,9 @@ type world struct {
 	explained map[extension.ID]string
 	live      []extension.ID
 	failed    []extension.ID
+	reasons   []string
+	marking   error
+	installed error
 }
 
 func (w *world) List(
@@ -43,10 +50,11 @@ func (w *world) Explain(
 func (w *world) Fail(
 	_ context.Context,
 	id extension.ID,
-	_ string,
+	reason string,
 ) error {
 	w.failed = append(w.failed, id)
-	return nil
+	w.reasons = append(w.reasons, reason)
+	return w.marking
 }
 
 func (w *world) Recover() error {
@@ -60,7 +68,7 @@ func (w *world) Install(
 	unpack.Result,
 	error,
 ) {
-	return unpack.Result{}, errors.New("broken package")
+	return unpack.Result{}, w.installed
 }
 
 func (w *world) Enroll(
@@ -168,10 +176,42 @@ func TestReviveReportsAListingFailure(t *testing.T) {
 
 func TestSeedBundledMarksAPackageThatFails(t *testing.T) {
 	w := newWorld()
+	w.installed = errors.New("broken package")
 
 	require.ErrorContains(t, w.startup(t, []byte("pkg")).SeedBundled(t.Context()), "broken package")
 	require.Equal(t, []extension.ID{"git"}, w.failed)
 }
+
+func TestSeedBundledStartsWhenThePackageCannotBeWritten(t *testing.T) {
+	tests := []struct {
+		name    string
+		failure error
+		marking error
+	}{
+		{name: "no space", failure: &os.PathError{Op: "write", Path: "extension.wasm", Err: syscall.ENOSPC}},
+		{name: "no permission", failure: &os.PathError{Op: "mkdir", Path: "git", Err: syscall.EACCES}},
+		{name: "a failing disk", failure: syscall.EIO},
+		{name: "a full store", failure: sqliteError(13)},
+		{name: "the mark cannot be written either", failure: syscall.ENOSPC, marking: sqliteError(13)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			w := newWorld()
+			w.installed, w.marking = fmt.Errorf("unpack: %w", tt.failure), tt.marking
+
+			require.NoError(t, w.startup(t, []byte("pkg")).SeedBundled(t.Context()))
+
+			require.Equal(t, []extension.ID{"git"}, w.failed)
+			require.Contains(t, w.reasons[0], tt.failure.Error())
+		})
+	}
+}
+
+type sqliteError int
+
+func (e sqliteError) Error() string { return "database error " + strconv.Itoa(int(e)) }
+
+func (e sqliteError) Code() int { return int(e) }
 
 func TestSweepSurvivesALeftoverItCannotRemove(t *testing.T) {
 	w := newWorld()
