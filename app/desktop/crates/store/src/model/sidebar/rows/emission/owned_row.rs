@@ -43,6 +43,10 @@ impl Emitter<'_> {
         row.pending_move = chat.and_then(|chat| move_label(self.store, chat));
         row.operation = operation_of(self.store, folder, pending);
         self.dress(&mut row, (folder, thread.filter(|_| keyed)), self.decor);
+        let orphaned = thread.is_some() && !keyed;
+        if orphaned && folder.state.kind == FolderStateKind::Failed {
+            self.decor.withhold_retry(&mut row.actions);
+        }
         row
     }
 

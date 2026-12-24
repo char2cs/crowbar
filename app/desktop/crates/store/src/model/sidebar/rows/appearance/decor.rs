@@ -125,6 +125,18 @@ impl<'a> Decor<'a> {
         actions.extend(offered);
     }
 
+    pub(crate) fn withhold_retry(
+        &self,
+        actions: &mut Vec<Action>,
+    ) {
+        actions.retain(|action| {
+            let retries = |retry: &Action| {
+                retry.extension == action.extension && retry.id == action.id
+            };
+            !self.retries.iter().any(retries)
+        });
+    }
+
     pub(crate) fn space_states(&self) -> Vec<(String, ActionState)> {
         let space = Target::new(TargetKind::Space, self.space);
         self.pushed(&[space], SPACE_ACTIONS_SURFACE)
@@ -332,6 +344,23 @@ mod tests {
     #[tokio::test]
     async fn a_folder_the_daemon_failed_offers_the_owners_retry() {
         assert_offered(&RETRIES).await;
+    }
+
+    #[tokio::test]
+    async fn a_failed_folder_whose_thread_is_gone_offers_no_retry() {
+        let (mut state, _) = crate::test_support::rigs::modal_rig::rig("enabled:running", None)
+            .await
+            .unwrap();
+        let store = &mut state.hosts[0].store;
+        let mut folder = store.folders.get("r").unwrap().clone();
+        folder.state = serde_json::from_str(DAEMON_FAILED).unwrap();
+        folder.for_thread = "gone".into();
+        store.folders.put("r", 2, folder);
+        push(&state.hosts[0].slots, "git.retry");
+        let rows = crate::model::sidebar::reads::tree(&state, &"p".into()).rows;
+        let row = rows.iter().find(|row| row.id.as_str() == "r").unwrap();
+        let shown: Vec<&str> = row.actions.iter().map(|action| action.id.as_str()).collect();
+        assert!(!shown.contains(&"git.retry"), "{shown:?}");
     }
 
     #[test]

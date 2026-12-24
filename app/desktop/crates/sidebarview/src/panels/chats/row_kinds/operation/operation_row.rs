@@ -14,6 +14,8 @@ use crate::panels::chats::row_elements::owner_discards_failure;
 use crate::panels::chats::row_elements::report;
 use crate::panels::chats::row_elements::row_shell;
 use crate::panels::chats::row_elements::spinner_of;
+use crate::panels::chats::row_elements::{hovered_by, row_hover, row_wash, wash_share};
+use crate::panels::chats::row_kinds::tree_row::clicks::pick_on_click;
 use crate::panels::chats::row_kinds::tree_row::clicks::with_menu;
 use crate::sidebar::{ICON_SMALL, SPACE_SM, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
@@ -48,9 +50,9 @@ impl RenderOnce for OperationRow {
                 failure(&self.row, reason, (&self.handler, palette))
             },
         };
-        let shell = row_shell(id, self.row.depth, palette);
-        answering_menu(shell, &self.row, &self.handler)
-            .opacity(DISABLED_OPACITY)
+        let shell = row_shell(id.clone(), self.row.depth, palette);
+        let shell = answering_menu(shell, &self.row, &self.handler);
+        standing(shell, (&self.row, &self.handler, id), (window, cx))
             .child(label(
                 operation.label,
                 Theme::of(window, cx).mono_family(),
@@ -60,6 +62,29 @@ impl RenderOnce for OperationRow {
             .child(tail)
             .into_any_element()
     }
+}
+
+fn standing(
+    shell: Stateful<Div>,
+    (row, handler, id): (&Row, &RowHandler, ElementId),
+    (window, cx): (&mut Window, &mut App),
+) -> Stateful<Div> {
+    if !is_failed_container(row) {
+        return shell.opacity(DISABLED_OPACITY);
+    }
+    let palette = &Theme::of(window, cx).palette(Surface::Chrome);
+    let hover = row_hover(&id, window, cx);
+    let wash = row_wash(palette).opacity(wash_share(&hover, window, cx));
+    let shell = hovered_by(shell.bg(wash), &hover);
+    pick_on_click(shell, row.id.clone(), Rc::clone(handler))
+}
+
+fn is_failed_container(row: &Row) -> bool {
+    let failed = row
+        .operation
+        .as_ref()
+        .is_some_and(|operation| matches!(operation.phase, OperationPhase::Failed { .. }));
+    failed && row.is_container()
 }
 
 fn answering_menu(
@@ -345,6 +370,22 @@ mod tests {
         let (seen, cx) = drawn(cx, discardable());
         context_press(cx, "row-label");
         assert!(matches!(seen.borrow().as_slice(), [RowAction::Menu { .. }]));
+    }
+
+    #[gpui::test]
+    fn only_a_failed_row_without_a_thread_answers_a_click(cx: &mut TestAppContext) {
+        let folder = || {
+            let mut row = unnamed();
+            row.kind = RowKind::Folder;
+            row
+        };
+        let cases: [(fn() -> Row, usize); 2] = [(folder, 1), (unnamed, 0)];
+        for (build, opens) in cases {
+            let (seen, cx) = drawn(&mut *cx, build());
+            press(cx, "row-label");
+            let opened = seen.borrow().iter().filter(|sent| matches!(sent, RowAction::Open(_))).count();
+            assert_eq!(opened, opens);
+        }
     }
 
     fn busy(kind: RowKind) -> Row {
