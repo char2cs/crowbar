@@ -284,3 +284,21 @@ func TestARebaseIgnoresWhatTheParentAlreadyPicked(t *testing.T) {
 	}
 	repo.Git("rebase", "--quiet", "main")
 }
+
+func TestARebaseStillClashesOnTheCommitsTheParentHasNotPicked(t *testing.T) {
+	repo := fake.NewRepo(t)
+	repo.Git("switch", "--quiet", "-c", "feature")
+	commitFile(repo, "one")
+	picked := repo.Git("rev-parse", "HEAD")
+	commitFile(repo, "two")
+	repo.Git("switch", "--quiet", "main")
+	repo.Git("commit", "--quiet", "--allow-empty", "-m", "elsewhere")
+	repo.Git("cherry-pick", picked)
+	committedInMain(repo, "two", "rewritten")
+
+	got, err := status.New(status.NewExecGit(repo)).RebaseConflicts(repo.Dir(), "main")
+
+	if err != nil || !got {
+		t.Fatalf("conflicts = %v, %v; want the second commit to clash", got, err)
+	}
+}
