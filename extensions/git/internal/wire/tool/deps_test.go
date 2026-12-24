@@ -207,6 +207,7 @@ func newRig(t *testing.T) (built *rig) {
 		Avatars: noAvatars{},
 		Clock:   clock.New(time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)),
 		Minter:  &sequentialMinter{},
+		Files:   fake.NoSides{},
 	})
 	built = &rig{host: host, diff: &scriptedDiff{}, refs: &fixedRefs{}}
 	deps := wire.NewDeps(wire.Ports{

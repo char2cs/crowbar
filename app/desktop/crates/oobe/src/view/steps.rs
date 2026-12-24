@@ -70,7 +70,11 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) -> Instant {
         let now = cx.background_executor().now();
-        (self.motion, self.screen) = self.motion.advance(self.screen, (now, Motion::of(cx)));
+        let before = self.screen;
+        (self.motion, self.screen) = self.motion.advance(before, (now, Motion::of(cx)));
+        if self.screen != before {
+            self.take_keyboard(window, cx);
+        }
         if self.motion.needs_frames() {
             window.request_animation_frame();
         }

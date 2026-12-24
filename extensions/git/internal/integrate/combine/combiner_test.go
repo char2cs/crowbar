@@ -265,6 +265,7 @@ type mergeActionCase struct {
 	values   string
 	conflict bool
 	standing bool
+	stuck    bool
 	refusal  string
 	reply    string
 	Kind     problem.ErrorKind
@@ -273,7 +274,7 @@ type mergeActionCase struct {
 
 func (tc mergeActionCase) run(t *testing.T) {
 	w := integration.NewWorld()
-	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict, ConflictFiles: 2})
+	w.SetOutcome(plan.Outcome{ConflictsPending: tc.conflict, ConflictFiles: 2, Stuck: tc.stuck})
 	if tc.standing {
 		w.Clash("/w/c", "main")
 	}
@@ -321,6 +322,16 @@ func TestMergeAction(t *testing.T) {
 			conflict: true,
 			Kind:     problem.KindRefused,
 			refusal:  "feat/c could not be rebased onto main: conflicts in 2 files. Nothing was changed.",
+		},
+		{
+			name:     "a conflict that could not be undone",
+			call:     invocation.Call{FolderKey: integration.CKey, OwnedFolder: integration.CKey},
+			values:   `{"workspace":"f1","strategy":"rebase"}`,
+			conflict: true,
+			standing: true,
+			stuck:    true,
+			Kind:     problem.KindRefused,
+			refusal:  "feat/c could not be rebased onto main: conflicts in 2 files. Undoing it failed, so feat/c is left with the conflicts.",
 		},
 		{name: "a row with no parent", call: invocation.Call{FolderKey: integration.RepoKey}, values: `{"workspace":"f1"}`, Kind: problem.KindRefused},
 		{name: "malformed values", call: invocation.Call{FolderKey: integration.CKey}, values: `{`, Kind: problem.KindInvalid},

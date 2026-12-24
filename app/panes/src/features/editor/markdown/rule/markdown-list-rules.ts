@@ -7,11 +7,15 @@ const LOSES_TEXT_AS_ITEM_LEAD = /^(code|math|table)$/
 interface Mdast {
   type: string
   children?: Mdast[]
+  data?: { inline: boolean }
 }
 
 function leadWithParagraph(children: Mdast[]): Mdast[] {
   const [lead, ...rest] = children
-  if (lead?.type === 'html') return [{ type: 'paragraph', children: [lead] }, ...rest]
+  if (lead?.type === 'html') {
+    const inline = { ...lead, data: { inline: true } }
+    return [{ type: 'paragraph', children: [inline] }, ...rest]
+  }
   if (!LOSES_TEXT_AS_ITEM_LEAD.test(lead?.type ?? '')) return children
   return [{ type: 'paragraph', children: [] }, ...children]
 }
