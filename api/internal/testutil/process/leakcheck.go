@@ -58,7 +58,7 @@ func survivors(
 	left []string,
 	err error,
 ) {
-	cmd := exec.CommandContext(context.Background(), "ps", "-axeww", "-o", "pid=,command=")
+	cmd := exec.CommandContext(context.Background(), "ps", psEnvFlags, "pid=,command=")
 	cmd.Env = withoutEnv(os.Environ(), leakRunEnv+"=")
 	out, err := cmd.Output()
 	if err != nil {

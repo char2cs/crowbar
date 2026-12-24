@@ -121,10 +121,10 @@ func TestUntilGivesUpWithItsContext(t *testing.T) {
 }
 
 func TestResidentOf(t *testing.T) {
-	bytes, err := residentOf(os.Getpid())
+	bytes, err := residentOf(t.Context(), os.Getpid())
 	require.NoError(t, err)
 	require.Greater(t, bytes, int64(kibibyte*kibibyte))
-	_, err = residentOf(0)
+	_, err = residentOf(t.Context(), 0)
 	require.Error(t, err)
 }
 

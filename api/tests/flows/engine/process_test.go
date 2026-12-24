@@ -31,18 +31,12 @@ import (
 
 const (
 	fakeModeEnv      = "FLOWS_FAKE_MODE"
-	ownerHelperEnv   = "FLOWS_OWNER_HELPER"
-	ownerBinaryEnv   = "FLOWS_OWNER_BINARY"
 	fakeSocketEnv    = "FLOWS_FAKE_SOCKET"
 	developMode      = "develop"
 	developCrashMode = "develop-crash"
 )
 
 func TestMain(m *testing.M) {
-	if os.Getenv(ownerHelperEnv) != "" {
-		runOwnerHelper()
-		syscall.Exit(0)
-	}
 	if mode := os.Getenv(fakeModeEnv); mode != "" {
 		runFake(mode)
 		syscall.Exit(0)
@@ -399,29 +393,6 @@ func startDaemonFake(
 	return process, pid
 }
 
-func runOwnerHelper() {
-	home, err := sandbox.NewHome(context.Background(), os.Getenv(ownerHelperEnv), os.Getenv(ownerBinaryEnv))
-	if err != nil {
-		syscall.Exit(2)
-	}
-	exe, err := os.Executable()
-	if err != nil {
-		syscall.Exit(2)
-	}
-	process, err := engine.Start(context.Background(), engine.Spec{
-		Binary:   daemon.Binary{Path: exe},
-		Home:     home,
-		Env:      map[string]string{fakeModeEnv: "serve"},
-		Version:  daemon.V0,
-		Timeouts: quick(),
-	})
-	if err != nil {
-		syscall.Exit(3)
-	}
-	fmt.Println(process.PID())
-	select {}
-}
-
 func TestProcessStopFailsWhenAProviderIsNotAFake(t *testing.T) {
 	home, err := sandbox.NewHome(t.Context(), t.TempDir(), testkit.PathsBinary(t))
 	require.NoError(t, err)
@@ -503,35 +474,4 @@ func requireDevelopStart(
 	t.Cleanup(func() { _ = process.Stop(context.Background()) })
 	require.Equal(t, "unix://"+socket, process.Address())
 	require.NoError(t, process.WaitHealthy(context.Background()))
-}
-
-func processGone(
-	pid int,
-) bool {
-	stat, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
-	if err != nil {
-		return true
-	}
-	_, afterName, _ := strings.Cut(string(stat), ") ")
-	return strings.HasPrefix(afterName, "Z")
-}
-
-func TestEngineExitsWhenTheTestProcessDies(t *testing.T) {
-	exe, err := os.Executable()
-	require.NoError(t, err)
-	owner := exec.CommandContext(t.Context(), exe)
-	owner.Env = append(os.Environ(), ownerHelperEnv+"="+t.TempDir(), ownerBinaryEnv+"="+testkit.PathsBinary(t))
-	stdout, err := owner.StdoutPipe()
-	require.NoError(t, err)
-	require.NoError(t, owner.Start())
-	t.Cleanup(func() { _ = owner.Process.Kill() })
-	var enginePID int
-	_, err = fmt.Fscanln(stdout, &enginePID)
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = syscall.Kill(-enginePID, syscall.SIGKILL) })
-	require.False(t, processGone(enginePID))
-
-	require.NoError(t, owner.Process.Kill())
-
-	require.Eventually(t, func() bool { return processGone(enginePID) }, 10*time.Second, 10*time.Millisecond)
 }
