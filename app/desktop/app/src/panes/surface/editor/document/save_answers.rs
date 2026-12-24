@@ -51,7 +51,15 @@ fn reread_request(
     if error.refusal().0 == NOT_FOUND {
         return ShellRequest::Document(gone);
     }
-    save_failed(pane, &error)
+    reread_failed(pane, &error)
+}
+
+pub(super) fn reread_failed(
+    pane: PaneId,
+    error: &dyn std::fmt::Display,
+) -> ShellRequest {
+    let reason = error.to_string();
+    ShellRequest::Document(DocumentRequest::RereadFailed { pane, reason })
 }
 
 const DOCUMENT_CHANGED: &str = "document_changed";
@@ -132,7 +140,7 @@ mod tests {
         assert_eq!(missing, [ShellRequest::Document(gone.clone())]);
         assert!(matches!(
             ask(Err(refused(413, None)))[..],
-            [ShellRequest::Document(DocumentRequest::SaveFailed { .. })]
+            [ShellRequest::Document(DocumentRequest::RereadFailed { .. })]
         ));
         let back = ask(Ok("back".into()));
         let released = ShellRequest::SaveAbandoned(pane.clone());

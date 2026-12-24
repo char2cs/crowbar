@@ -477,4 +477,24 @@ mod tests {
         assert_eq!(deleted_and_saved(cx, 0), 0, "cancelled");
         assert_eq!(deleted_and_saved(cx, ui::AlertRequest::GO), 1, "agreed");
     }
+
+    #[gpui::test]
+    fn a_reread_that_failed_leaves_a_newer_write_on_its_way(cx: &mut gpui::TestAppContext) {
+        let (mut opened, documents) = open_over_files(cx);
+        documents.hold_writes();
+        let pane = typed_host_file(&mut opened);
+        document(&mut opened, DocumentRequest::Save { pane: pane.clone() });
+        let (failed, reason) = (pane.clone(), "too large".to_owned());
+        document(
+            &mut opened,
+            DocumentRequest::RereadFailed {
+                pane: failed,
+                reason,
+            },
+        );
+        let writing = opened.shell.read_with(&opened.window, |shell, _| {
+            shell.source.native().editors().is_writing(&pane)
+        });
+        assert!(writing, "the write was not ended by the reread");
+    }
 }
