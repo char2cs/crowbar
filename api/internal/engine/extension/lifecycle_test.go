@@ -875,7 +875,7 @@ type refusedStart struct {
 
 func TestBoot_StartsWithGitOnWhenEveryWriteIsRefused(t *testing.T) {
 	testutil.RequirePermissionEnforcement(t)
-	exits := strings.Repeat(time.Now().UTC().Format(time.RFC3339Nano)+" demo\n", 1)
+	exits := time.Now().UTC().Format(time.RFC3339Nano) + " demo\n"
 	tests := []refusedStart{
 		{name: "after a clean run"},
 		{name: "after a run that did not end cleanly", exits: exits},

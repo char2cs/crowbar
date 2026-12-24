@@ -3,9 +3,8 @@ package fakedaemon
 import (
 	"net/http"
 
-	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/model"
-
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/handler"
+	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/model"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/serving"
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/internal/fakedaemon/wire"
 )
