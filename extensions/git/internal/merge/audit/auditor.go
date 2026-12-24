@@ -1,6 +1,7 @@
 package audit
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strconv"
@@ -27,7 +28,7 @@ func (m auditor) WorkAtRisk(req RiskRequest) (
 	risk Risk,
 	err error,
 ) {
-	live, err := m.checkedOut(req.Worktree)
+	live, err := m.checkedOut(req.Repo, req.Worktree)
 	if err != nil {
 		return Risk{}, fmt.Errorf("work at risk: checkout: %w", err)
 	}
@@ -54,14 +55,47 @@ func (m auditor) WorkAtRisk(req RiskRequest) (
 	return risk, nil
 }
 
-func (m auditor) checkedOut(worktree string) (
+func (m auditor) checkedOut(
+	repo string,
+	worktree string,
+) (
 	found bool,
 	err error,
 ) {
 	if worktree == "" {
 		return false, nil
 	}
-	return m.session.Found(filepath.Join(worktree, ".git"))
+	found, err = m.session.Found(filepath.Join(worktree, ".git"))
+	if err == nil {
+		return found, nil
+	}
+	registered, listErr := m.registered(repo, worktree)
+	if listErr != nil || registered {
+		return false, errors.Join(err, listErr)
+	}
+	return false, nil
+}
+
+func (m auditor) registered(
+	repo string,
+	worktree string,
+) (
+	registered bool,
+	err error,
+) {
+	result, err := m.session.Run(repo, "worktree", "list", "--porcelain")
+	if err != nil {
+		return false, err
+	}
+	if err = cli.RequireSuccess("worktree list", result); err != nil {
+		return false, err
+	}
+	for block := range strings.SplitSeq(result.Stdout, "\n\n") {
+		if strings.HasPrefix(block, "worktree "+worktree+"\n") {
+			return !strings.Contains(block, "\nprunable"), nil
+		}
+	}
+	return false, nil
 }
 
 func (m auditor) uncommittedFiles(dir string) (

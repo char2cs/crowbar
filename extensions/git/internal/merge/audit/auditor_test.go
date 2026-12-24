@@ -2,6 +2,7 @@ package audit_test
 
 import (
 	"errors"
+	"path/filepath"
 	"testing"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/port"
@@ -155,5 +156,14 @@ func TestWorkAtRiskFailsWhenTheCheckoutCannotBeRead(t *testing.T) {
 	_, err := auditor.WorkAtRisk(audit.RiskRequest{Repo: f.Parent(), Worktree: f.Child()})
 	if !errors.Is(err, errUnreadable) {
 		t.Fatalf("err = %v, want %v", err, errUnreadable)
+	}
+}
+
+func TestWorkAtRiskOfAFolderNeverMadeCountsNoCheckout(t *testing.T) {
+	f := mergedisk.NewFixture(t, fake.NewRepo(t))
+	auditor := audit.New(runner.New(f.Git(), unreadableFiles{}))
+	risk, err := auditor.WorkAtRisk(audit.RiskRequest{Repo: f.Parent(), Worktree: filepath.Join(f.TempDir(), "never-made")})
+	if err != nil || risk != (audit.Risk{}) {
+		t.Fatalf("risk = %+v, err = %v", risk, err)
 	}
 }
