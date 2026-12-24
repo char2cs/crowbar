@@ -34,6 +34,7 @@ mod tests {
         encoding: &str,
     ) -> Result<String, String> {
         let body = DocumentBody {
+            version: None,
             content: content.into(),
             encoding: encoding.into(),
         };

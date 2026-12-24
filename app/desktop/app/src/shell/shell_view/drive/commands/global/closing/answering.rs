@@ -198,7 +198,7 @@ mod tests {
         });
         let read = DocumentRequest::Read {
             pane: pane.clone(),
-            read: Ok("fn a() {}".to_owned()),
+            read: Ok("fn a() {}".into()),
         };
         document(opened, read);
         focus(opened, &pane);

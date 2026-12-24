@@ -1,8 +1,7 @@
 use protocol::{DocumentPath, PaneId};
-use store::{Documents, FileDone, FileError};
+use store::{DocumentText, Documents, FileDone, FileError};
 
 use crate::panes::surface::editor::document::document_request::DocumentRequest;
-use crate::panes::surface::editor::document::saved_file::SavedFile;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 
@@ -15,14 +14,14 @@ pub(crate) trait DocumentSource {
         &self,
         chat: &str,
         file: &DocumentPath,
-        done: FileDone<String>,
+        done: FileDone<DocumentText>,
     ) -> Result<(), store::Error>;
 
     fn write(
         &self,
         target: (&str, &DocumentPath),
-        text: &str,
-        done: FileDone<()>,
+        content: (&str, Option<&str>),
+        done: FileDone<Option<String>>,
     ) -> Result<(), store::Error>;
 }
 
@@ -31,7 +30,7 @@ impl DocumentSource for Documents {
         &self,
         chat: &str,
         file: &DocumentPath,
-        done: FileDone<String>,
+        done: FileDone<DocumentText>,
     ) -> Result<(), store::Error> {
         Documents::read(self, chat, file, done)
     }
@@ -39,10 +38,10 @@ impl DocumentSource for Documents {
     fn write(
         &self,
         target: (&str, &DocumentPath),
-        text: &str,
-        done: FileDone<()>,
+        content: (&str, Option<&str>),
+        done: FileDone<Option<String>>,
     ) -> Result<(), store::Error> {
-        Documents::write(self, target, text, done)
+        Documents::write(self, target, content, done)
     }
 }
 
@@ -50,7 +49,7 @@ pub(super) fn answer_into(
     requests: async_channel::Sender<ShellRequest>,
     pane: PaneId,
     file: DocumentPath,
-) -> FileDone<String> {
+) -> FileDone<DocumentText> {
     Box::new(move |result| {
         let read = result.map_err(|error| failure_of(&file, &error));
         send(
@@ -60,25 +59,11 @@ pub(super) fn answer_into(
     })
 }
 
-pub(super) fn saved_into(
-    requests: async_channel::Sender<ShellRequest>,
-    pane: PaneId,
-    text: String,
-) -> FileDone<()> {
-    Box::new(move |result| {
-        let request = match result {
-            Ok(()) => ShellRequest::Document(DocumentRequest::Saved { pane, text }),
-            Err(error) => save_failed(pane, &error),
-        };
-        send(&requests, request);
-    })
-}
-
 pub(super) fn disk_into(
     requests: async_channel::Sender<ShellRequest>,
     pane: PaneId,
     (file, since): (DocumentPath, editorview::SaveMark),
-) -> FileDone<String> {
+) -> FileDone<DocumentText> {
     Box::new(move |result| send_some(&requests, disk_request(pane, (&file, since), result)))
 }
 
@@ -94,7 +79,7 @@ fn send_some(
 fn disk_request(
     pane: PaneId,
     (file, since): (&DocumentPath, editorview::SaveMark),
-    result: Result<String, FileError>,
+    result: Result<DocumentText, FileError>,
 ) -> Option<ShellRequest> {
     let error = match result {
         Ok(text) => {
@@ -126,20 +111,6 @@ fn failure_of(
     }
     let (status, code) = error.refusal();
     editor::OpenFailure::of(file.as_str(), status, code)
-}
-
-pub(super) fn saved_as_into(
-    requests: async_channel::Sender<ShellRequest>,
-    pane: PaneId,
-    saved: SavedFile,
-) -> FileDone<()> {
-    Box::new(move |result| {
-        let request = match result {
-            Ok(()) => ShellRequest::Document(DocumentRequest::SavedAs { pane, saved }),
-            Err(error) => save_failed(pane, &error),
-        };
-        send(&requests, request);
-    })
 }
 
 pub(crate) fn save_failed(

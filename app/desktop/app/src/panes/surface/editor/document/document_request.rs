@@ -3,7 +3,7 @@ use crate::panes::surface::editor::document::saved_file;
 pub(crate) enum DocumentRequest {
     Read {
         pane: protocol::PaneId,
-        read: Result<String, editor::OpenFailure>,
+        read: Result<store::DocumentText, editor::OpenFailure>,
     },
     Retry {
         pane: protocol::PaneId,
@@ -23,7 +23,10 @@ pub(crate) enum DocumentRequest {
     },
     Saved {
         pane: protocol::PaneId,
-        text: String,
+        text: store::DocumentText,
+    },
+    SaveConflicted {
+        pane: protocol::PaneId,
     },
     SavedAs {
         pane: protocol::PaneId,
@@ -31,12 +34,12 @@ pub(crate) enum DocumentRequest {
     },
     DiskRead {
         pane: protocol::PaneId,
-        text: String,
+        text: store::DocumentText,
         since: editorview::SaveMark,
     },
     Reloaded {
         pane: protocol::PaneId,
-        text: String,
+        text: store::DocumentText,
         since: editorview::SaveMark,
     },
     DiskMissing {
