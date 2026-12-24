@@ -4,11 +4,20 @@ use ui::{ToastContent, ToastKind, ToastLifetime};
 
 use crate::panes::surface::content::source::pane_toast_change::PaneToastChange;
 use crate::shell::shell_view::ShellView;
+use crate::shell::window::notice::notice_key::NoticeKey;
 use crate::shell::window::notice::notices::{
     pane_of_toast_key, pane_toast_content, pane_toast_key,
 };
 
 impl ShellView {
+    pub(crate) fn note(
+        &mut self,
+        text: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.show_notice(NoticeKey::Command, (ToastKind::Info, text), cx);
+    }
+
     pub(crate) fn show_pane_toasts(
         &mut self,
         changes: Vec<PaneToastChange>,
