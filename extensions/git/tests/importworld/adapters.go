@@ -55,6 +55,14 @@ func (w *World) ReconcileRepo(
 	return nil
 }
 
+func (w *World) Refresh(
+	_ string,
+	key string,
+) error {
+	w.RefreshedKeys = append(w.RefreshedKeys, key)
+	return nil
+}
+
 func (w *World) Warn(message string) {
 	w.Warnings = append(w.Warnings, message)
 }

@@ -52,7 +52,7 @@ func richEntry() (
 	set.Commands[0].Opens = &registry.Opens{Modal: "m"}
 	set.Actions = one(set.Actions)
 	set.Actions[0].Opens = &registry.Opens{NewThread: &registry.NewThreadOpen{Mode: "fresh"}}
-	set.Actions[0].Input = &registry.DirectoryInput{Title: "Dir"}
+	set.Actions[0].Input = &registry.DirectoryInput{Title: "Dir", Submit: "Go"}
 	set.Actions[0].Confirm = &registry.Confirm{Destructive: true}
 	set.Settings = []registry.Setting{{
 		Key: "rich.on", Section: "S", Title: "On", Description: "d", Type: "boolean", Default: true, Scope: "global",
@@ -99,8 +99,18 @@ func TestContributionsViewMapsEverySurface(t *testing.T) {
 	assert.Equal(t, []string{"p"}, rich.Modals[0].Params)
 	assert.Equal(t, "m", rich.Commands[0].Opens.Modal)
 	assert.Equal(t, "fresh", rich.Actions[0].Opens.NewThread.Mode)
-	assert.Equal(t, "Dir", rich.Actions[0].Input.Title)
+	assert.Equal(t, "Dir", rich.Actions[0].Input.Directory.Title)
 	assert.True(t, rich.Actions[0].Confirm.Destructive)
+}
+
+func TestContributionsViewNestsTheDirectoryAnActionAsksFor(t *testing.T) {
+	t.Parallel()
+	view := contribution.New(fakeSource{}, fakeSource{}).Contributions()
+
+	body, err := json.Marshal(view.Extensions[1].Actions[0].Input)
+
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"directory":{"title":"Dir","submit":"Go"}}`, string(body))
 }
 
 func TestContributionsViewCarriesTheFoldersDeclaration(t *testing.T) {

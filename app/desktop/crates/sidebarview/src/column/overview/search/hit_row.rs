@@ -9,7 +9,7 @@ use gpui::{
 use sidebar::{Activity, HitKind, SearchHit};
 use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme};
 
-use crate::column::mark::{SPACE_TILE, built_in, mark_view};
+use crate::column::mark::{SPACE_TILE, mark_view};
 use crate::column::overview::host::note;
 use crate::panels::{row_shell, row_wash, spinner_of, washed_on_hover};
 use crate::sidebar::{ICON_SMALL, Sidebar};
@@ -23,7 +23,7 @@ const NO_MATCHES: &str = "No matches.";
 fn kind_icon(hit: &SearchHit) -> Option<IconName> {
     match hit.kind {
         HitKind::Root => Some(IconName::Folder),
-        HitKind::Folder => hit.lead_icon.as_deref().and_then(built_in),
+        HitKind::Folder => hit.lead_icon.as_deref().and_then(IconName::named),
         HitKind::Thread => None,
     }
 }
@@ -247,7 +247,10 @@ mod tests {
         };
         let cases = [
             (hit(HitKind::Root, None), Some(IconName::Folder)),
-            (hit(HitKind::Folder, Some("lock")), Some(IconName::Lock)),
+            (
+                hit(HitKind::Folder, Some("lock-fill")),
+                Some(IconName::LockFill),
+            ),
             (hit(HitKind::Folder, Some("no-such-icon")), None),
             (hit(HitKind::Folder, None), None),
             (hit(HitKind::Thread, Some("lock")), None),
