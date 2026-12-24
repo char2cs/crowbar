@@ -4,3 +4,7 @@ Tests first: lines inserted above, removed above, the commented line moved, the 
 Order: 5 as you are in it, then 1, 2, 3, 4, 6.
 
 Lead note (20:46 UTC). Before EVERY push run tools/scripts/check-standards.sh --changed origin/develop (this is GitHub's rule check; it found 36 lines in today's fixes) and clear every line for a file you touched, never by changing the checker or a baseline. Usual ones: conditions with three or more operands need a named boolean, blocks at most two levels deep (tests too), each parameter on its own line, each Go source file has its own _test.go, no package variables. A folder with 7 source files is accepted, 8 is not.
+
+Lead note (20:57 UTC): your four commits are reviewed and joined, good. Small points, after the review comments (your fault 1):
+a. at UI size 24: extensions/git/ui/src/changes/panel/changes.css .ch-path keeps height 16px with a 25.6px line, so text overlaps; two-line rows of height h-9 overflow; the titles of chat rows on touch do not scale (rowBoxStyle sets 16px inline).
+b. "Add your first space" names an action but offers no control in a phone-size browser, because the chat list passes no onAddProject: use the control that exists for it elsewhere in the web app; if there is none, the text must not ask for something one cannot do there.
