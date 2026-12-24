@@ -400,6 +400,8 @@ export function ChatMarkdownEditor(props: ChatMarkdownEditorProps) {
     <Plate editor={editor} onChange={actions.handleChange} readOnly={locked}>
       <PlateContent
         autoFocus={props.autoFocus && !IS_MOBILE}
+        autoFocusOnEditable={props.autoFocus && !IS_MOBILE}
+        readOnly={locked}
         placeholder={props.placeholder}
         spellCheck={false}
         autoCorrect="off"

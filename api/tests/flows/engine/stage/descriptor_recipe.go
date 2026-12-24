@@ -110,7 +110,7 @@ func setScalars(
 		merged[key] = value
 	}
 	for key, value := range merged {
-		node := lookup(root, key)
+		node := lookupPath(root, strings.Split(key, "."))
 		if node == nil {
 			return fmt.Errorf("set %s: %w", key, ErrDescriptorKey)
 		}
@@ -129,6 +129,17 @@ func lookup(
 		}
 	}
 	return nil
+}
+
+func lookupPath(
+	mapping *yaml.Node,
+	path []string,
+) *yaml.Node {
+	node := lookup(mapping, path[0])
+	if node == nil || len(path) == 1 {
+		return node
+	}
+	return lookupPath(node, path[1:])
 }
 
 func removePath(
