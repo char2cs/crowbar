@@ -1,10 +1,11 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
 import type { PromptStash } from '@/features/agent/composer/draft/stash/prompt-stash'
 
 interface ComposerStashPickerProps {
   items: PromptStash[]
   onSelect: (item: PromptStash) => void
   onClose: () => void
+  onFocusLost: () => void
 }
 
 const SUMMARY_CHARS = 96
@@ -25,12 +26,40 @@ function savedLabel(createdAt: string): string {
     : 'Saved draft'
 }
 
-export function ComposerStashPicker({ items, onSelect, onClose }: ComposerStashPickerProps) {
-  const listRef = useRef<HTMLDivElement>(null)
+function useHeldFocus(
+  listRef: RefObject<HTMLDivElement | null>,
+  { items, onClose, onFocusLost }: Omit<ComposerStashPickerProps, 'onSelect'>,
+) {
+  const leave = useRef(onFocusLost)
+  leave.current = onFocusLost
 
   useEffect(() => {
     listRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
-  }, [])
+  }, [listRef])
+  useLayoutEffect(() => {
+    const list = listRef.current
+    return () => {
+      if (list?.contains(document.activeElement)) leave.current()
+    }
+  }, [listRef])
+  useLayoutEffect(() => {
+    if (items.length === 0) {
+      leave.current()
+      return onClose()
+    }
+    if (document.activeElement !== document.body) return
+    listRef.current?.querySelector<HTMLButtonElement>('button')?.focus()
+  }, [listRef, items, onClose])
+}
+
+export function ComposerStashPicker({
+  items,
+  onSelect,
+  onClose,
+  onFocusLost,
+}: ComposerStashPickerProps) {
+  const listRef = useRef<HTMLDivElement>(null)
+  useHeldFocus(listRef, { items, onClose, onFocusLost })
   const closeOnEscape = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return
     event.preventDefault()

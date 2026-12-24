@@ -14,7 +14,14 @@ const stash = (patch: Partial<PromptStash>): PromptStash => ({
 function draw(items: PromptStash[]) {
   const onSelect = vi.fn()
   const onClose = vi.fn()
-  render(<ComposerStashPicker items={items} onSelect={onSelect} onClose={onClose} />)
+  render(
+    <ComposerStashPicker
+      items={items}
+      onSelect={onSelect}
+      onClose={onClose}
+      onFocusLost={() => {}}
+    />,
+  )
   return { onSelect, onClose }
 }
 
