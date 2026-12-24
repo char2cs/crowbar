@@ -12,3 +12,5 @@ Then see faults 1 to 6 in the app, one review by a fresh subagent, one fix round
 Lead note (20:19 UTC): change of plan by the owner: every finished fix goes into TONIGHT's build. Push each fix as soon as its own tests pass; what is on your branch at 20:27 UTC goes in. Nothing half done on the branch at that moment. Then stay awake for "COMMIT <hash>".
 
 Lead note (20:18 UTC): the reviewer confirms the open point on remove-repo-modal.tsx: Delete stays enabled while the name is not loaded or failed to load, so a repository can be deleted before its name shows. Disable it while label === undefined, test first; push by 20:27 UTC for tonight. 5f81c31e9f goes in too.
+
+Lead note (20:22 UTC): the engine side of your commits is reviewed, no blocker. One low point for after tonight: change/reader.go:127 asks merge-tree also when the strategy is rebase: a parent that cherry-picked a child commit and then edited those lines is refused although the rebase could pass. Reproduce it with a real repository; if it is real, the check must answer for the strategy that will run. And "Nothing was changed" is also said when the abort itself failed: say then what is true.
