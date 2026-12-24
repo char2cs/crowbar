@@ -3,3 +3,6 @@ a. internal/folder/reconciliation.go, refreshRows: after a worktree is removed o
 b. The header chip on a thread is set by internal/decorate/decorator.go and never released when its row is detached: schedule/internal/place/thread_event.go only reacts to created and moved. Wanted: released (or replaced) by the owner of that state on detach. Unit FX-3 does the other halves (engine log, panes).
 
 Lead answer (16:30 UTC): yes, extensions/git/ui/src/removerepo and its tests are yours now; HG2 stays out of that folder. Run the ui checks too (typecheck, eslint --max-warnings 0, prettier, knip, test).
+
+Lead answer (18:15 UTC): fault 4: yes, drop the branch always when it equals the title, and update UF-GIT-24.yaml in the same commit. internal/review now belongs to HG2; stay out of it.
+New freeze for you: FINISHED by 19:15 UTC. Until then also take, in this order: HX's fault 12 (after an upgrade, branches that were never locked get lock entries; the lock keeper writes them), HX's fault 15 (one moved or deleted repository logs "activation failed" and a warning every minute), your 19 (say where the branch is held), 20 (bare repo), 21 and 22 (ui/src/discard title; empty target in the review header: agree with HG2's folder list, ui/src/review is HG2's, so 22 goes to HG2). What does not fit is listed as open. Your 16 and 17 go to another unit.
