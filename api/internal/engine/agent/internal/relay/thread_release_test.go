@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -32,6 +33,7 @@ type released struct {
 	relays  []string
 
 	forgotten  []string
+	collected  []string
 	home       string
 	forgetFail bool
 }
@@ -112,7 +114,7 @@ func (f forgottenReports) Forget(
 func threadRelease(
 	r *released,
 ) func(context.Context, modelrecord.Change) {
-	return relay.NewThreadRelease(releasedSweep{record: r}, r, owners{recorded: r.owned}, forgottenReports{r}.Forget, r.ForgetChat, mcpinject.Injector{Applier: r},
+	return relay.NewThreadRelease(releasedSweep{record: r}, r, owners{recorded: r.owned}, r, r, forgottenReports{r}.Forget, r.ForgetChat, mcpinject.Injector{Applier: r},
 		func(threadID string) string { return filepath.Join(r.home, threadID) })
 }
 
@@ -151,6 +153,7 @@ func TestThreadRelease_AForgottenThreadLosesItsTranscriptAndFiles(t *testing.T) 
 		threadRelease(r)(t.Context(), modelrecord.Change{ThreadID: "t1", Forgotten: true})
 
 		assert.Equal(t, forgetFail, len(r.forgotten) == 0)
+		assert.Equal(t, forgetFail, len(r.collected) == 0)
 		assert.NoDirExists(t, filepath.Join(r.home, "t1"))
 		assert.Equal(t, []string{"t1"}, r.held)
 	}
@@ -173,4 +176,35 @@ func TestThreadRelease_ARelayThatMovedToAnotherThreadStaysBound(t *testing.T) {
 	threadRelease(r)(t.Context(), modelrecord.Change{ThreadID: "t1", Forgotten: true})
 
 	assert.Empty(t, r.relays)
+}
+
+func (r *released) BlobRefs(
+	_ context.Context,
+	threadID string,
+) (
+	[]string,
+	error,
+) {
+	if slices.Contains(r.forgotten, threadID) {
+		return nil, nil
+	}
+	return []string{"ref-of-" + threadID}, nil
+}
+
+func (r *released) RefsInUse(
+	context.Context,
+	[]string,
+) (
+	map[string]bool,
+	error,
+) {
+	return nil, nil
+}
+
+func (r *released) Collect(
+	_ context.Context,
+	ref string,
+) error {
+	r.collected = append(r.collected, ref)
+	return nil
 }

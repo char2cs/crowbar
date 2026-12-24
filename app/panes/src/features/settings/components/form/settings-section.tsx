@@ -48,7 +48,7 @@ function SectionHeader({ title, description }: Pick<SectionProps, 'title' | 'des
         className={cn(
           'font-heading',
           IS_MOBILE
-            ? 'text-[17px] sm:text-[17px] text-muted-foreground'
+            ? 'text-[length:calc(17px*var(--app-ui-scale))] sm:text-[length:calc(17px*var(--app-ui-scale))] text-muted-foreground'
             : 'text-[length:var(--settings-section-title,32px)] sm:text-[length:var(--settings-section-title,32px)] text-foreground',
         )}
       >

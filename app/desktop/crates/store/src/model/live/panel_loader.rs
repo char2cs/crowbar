@@ -162,14 +162,14 @@ mod tests {
 
     const INJECTED: &str = r#"{"success":false,"error":"rig fault: injected 500"}"#;
 
-    type FailedListing = (&'static str, &'static str, &'static [&'static str]);
+    type ListingCase = (&'static str, &'static str, Option<&'static str>);
 
-    const FAILED_LISTING_CASES: [FailedListing; 2] = [
-        ("", "/v1/threads/hc/files/tree?path=.", &[]),
+    const FAILED_LISTING_CASES: [ListingCase; 2] = [
+        ("", "/v1/threads/hc/files/tree?path=.", None),
         (
             "src",
             "/v1/threads/hc/files/tree?path=src",
-            &["Load the folder"],
+            Some("Load the folder"),
         ),
     ];
 
@@ -181,12 +181,12 @@ mod tests {
             .unwrap();
         let (hub, client, daemon) = rig();
         hub.edit(|state| crate::test_support::ask(state, "hc"));
-        for (directory, route, titles) in FAILED_LISTING_CASES {
+        for (directory, route, title) in FAILED_LISTING_CASES {
             daemon.answer(("GET", route), 500, INJECTED);
             let heard = runtime.block_on(failed(&hub, &client, directory));
-            let said = titles
-                .iter()
-                .map(|title| (title.to_string(), "rig fault: injected 500".to_owned()))
+            let said = title
+                .into_iter()
+                .map(|title| (title.to_owned(), "rig fault: injected 500".to_owned()))
                 .collect::<Vec<_>>();
             assert_eq!(heard, said, "{directory:?}");
         }

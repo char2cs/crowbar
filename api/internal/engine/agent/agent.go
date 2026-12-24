@@ -74,6 +74,8 @@ func New(
 		ports.LedgerSweep,
 		ports.LedgerReader,
 		ports.LedgerOwners,
+		ports.LedgerRefs,
+		ports.BlobCollector,
 		stage.Feeds.Telemetry.Forget,
 		stage.Ingest.Committing.ForgetChat,
 		stage.Spawn.Injector,

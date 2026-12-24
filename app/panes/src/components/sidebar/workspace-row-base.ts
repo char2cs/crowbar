@@ -1,6 +1,6 @@
 export const ROW_SHAPE =
   'flex cursor-pointer select-none items-center gap-1.5 rounded-lg border contain-layout ' +
-  'px-1.5 text-[13px] font-medium outline-none [touch-action:pan-x_pan-y] ' +
+  'px-1.5 text-[length:calc(13px*var(--app-ui-scale))] font-medium outline-none [touch-action:pan-x_pan-y] ' +
   'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background'
 
 export const ROW_BASE = `${ROW_SHAPE} h-9 mx-1.5 my-0.5`
@@ -22,4 +22,4 @@ export const ROW_INDENT_TRANSITION = 'motion-safe:[transition:margin-inline-star
 export const ROW_GLYPH_BOX = 'inline-flex size-4 shrink-0 items-center justify-center'
 
 export const ROW_SUBLABEL =
-  'truncate font-mono text-[10.5px]/[13px] tabular-nums text-muted-foreground'
+  'truncate font-mono text-[length:calc(10.5px*var(--app-ui-scale))]/[calc(13px*var(--app-ui-scale))] tabular-nums text-muted-foreground'

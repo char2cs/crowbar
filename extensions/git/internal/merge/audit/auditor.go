@@ -20,10 +20,9 @@ func New(session Session) Probe {
 }
 
 const (
-	headRef       = "HEAD"
-	localPrefix   = "refs/heads/"
-	excludeFlag   = "--exclude="
-	notRepository = "not a git repository"
+	headRef     = "HEAD"
+	localPrefix = "refs/heads/"
+	excludeFlag = "--exclude="
 )
 
 func (m auditor) WorkAtRisk(req RiskRequest) (
@@ -98,10 +97,10 @@ func (m auditor) orphaned(
 	cause error,
 ) bool {
 	var failed *cli.GitError
-	if !errors.As(cause, &failed) || !strings.Contains(failed.Message, notRepository) {
+	if !errors.As(cause, &failed) {
 		return false
 	}
-	result, err := m.session.Run(req.Worktree, "rev-parse", "--git-dir")
+	result, err := m.session.Run(req.Worktree, "rev-parse", "--resolve-git-dir", filepath.Join(req.Worktree, ".git"))
 	if err != nil || result.ExitCode == 0 {
 		return false
 	}

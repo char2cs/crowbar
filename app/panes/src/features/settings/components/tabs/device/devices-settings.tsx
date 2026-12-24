@@ -16,7 +16,9 @@ const THIS_INSTANCE = 'this instance'
 function DevicesHeader({ name }: { name: string | null | undefined }) {
   return (
     <div className="mb-2 px-1 py-1.5">
-      <h3 className="font-heading text-[32px] text-foreground">Devices</h3>
+      <h3 className="font-heading text-[length:calc(32px*var(--app-ui-scale))] text-foreground">
+        Devices
+      </h3>
       <p className="ui-font ui-text-sm text-muted-foreground">
         Let a phone or another computer connect to {name ?? THIS_INSTANCE}. Each device pairs once
         with a code and can be revoked here.

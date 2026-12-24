@@ -83,7 +83,9 @@ function SettingsTabButton({
       )}
     >
       <Icon className="size-[18px] shrink-0 text-current" weight="duotone" />
-      <span className="font-heading truncate text-[19px]">{item.label}</span>
+      <span className="font-heading truncate text-[length:calc(19px*var(--app-ui-scale))]">
+        {item.label}
+      </span>
     </Button>
   )
 }

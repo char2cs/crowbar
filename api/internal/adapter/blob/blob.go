@@ -1,6 +1,7 @@
 package blob
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -11,15 +12,31 @@ import (
 
 const privateDirMode os.FileMode = 0o700
 
+const IconsTable = "icon_refs"
+
 type blob struct {
-	root string
-	refs sync.RWMutex
+	root    string
+	refs    sync.RWMutex
+	holders []func(
+		ctx context.Context,
+		ref string,
+	) (
+		bool,
+		error,
+	)
 }
 
 var ErrNotFound = fmt.Errorf("blob: %w", problem.ErrNotFound)
 
 func Open(
 	root string,
+	holders ...func(
+		ctx context.Context,
+		ref string,
+	) (
+		bool,
+		error,
+	),
 ) (
 	Store,
 	error,
@@ -30,5 +47,5 @@ func Open(
 	if err := os.MkdirAll(root, privateDirMode); err != nil {
 		return nil, fmt.Errorf("blob: mkdir: %w", err)
 	}
-	return &blob{root: root}, nil
+	return &blob{root: root, holders: holders}, nil
 }

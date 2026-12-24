@@ -92,7 +92,8 @@ impl Document {
         &self,
         cx: &App,
     ) -> bool {
-        self.text.read(cx).text() != &self.saved
+        let shown = self.text.read(cx).text();
+        shown != &self.saved && !self.format.writes_alike(shown, &self.saved)
     }
 
     pub fn rebind(
@@ -374,6 +375,42 @@ mod tests {
             false,
         );
         assert_eq!(shown_and_saved(&view, window), expected);
+    }
+
+    #[gpui::test]
+    fn pasted_windows_breaks_never_mark_a_saved_text_unsaved(cx: &mut TestAppContext) {
+        for disk in ["one\r\n", "one\n"] {
+            let (view, window) = opened((disk, None), Access::Editable, cx);
+            let document = document_of(&view, window);
+            let dirty = |window: &mut VisualTestContext| shown_and_saved(&view, window).2;
+            let save = |window: &mut VisualTestContext| {
+                let written = window.read(|cx| view.read(cx).text(cx));
+                document.update(window, |document, cx| document.mark_saved(&written, cx));
+            };
+            window.update(|window, cx| window.focus(&view.read(cx).focus_handle(cx), cx));
+            window.write_to_clipboard(gpui::ClipboardItem::new_string("a\r\nb".to_owned()));
+            press("@input::Paste", window);
+            press("@input::Undo", window);
+            assert!(!dirty(window), "{disk:?}: paste, undo");
+            press("@input::Redo", window);
+            save(window);
+            press("@input::Undo", window);
+            assert!(dirty(window), "{disk:?}: paste, save, undo");
+            press("@input::Redo", window);
+            assert!(!dirty(window), "{disk:?}: and redo");
+            press("@input::Undo", window);
+            save(window);
+            press("@input::Redo", window);
+            let (shown, saved, unsaved) = shown_and_saved(&view, window);
+            assert_eq!(unsaved, shown != saved, "{disk:?}: {shown:?} {saved:?}");
+            let written = window.read(|cx| view.read(cx).text(cx));
+            window.simulate_input("x");
+            document.update(window, |document, cx| document.mark_saved(&written, cx));
+            press("@input::Backspace", window);
+            let (shown, saved, unsaved) = shown_and_saved(&view, window);
+            assert_eq!(shown, saved, "{disk:?}: the bytes on disk are right");
+            assert!(!unsaved, "{disk:?}: typed while a save landed");
+        }
     }
 
     #[gpui::test]

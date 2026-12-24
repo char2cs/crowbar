@@ -60,7 +60,11 @@ export function MobileFilesList({ snapshot, query }: { snapshot: NativeFiles; qu
 
   if (rows.length === 0) {
     const text = emptyMessage({ loading: snapshot.loading, query })
-    return <p className="px-4 pt-6 text-center text-[15px] text-muted-foreground">{text}</p>
+    return (
+      <p className="px-4 pt-6 text-center text-[length:calc(15px*var(--app-ui-scale))] text-muted-foreground">
+        {text}
+      </p>
+    )
   }
 
   return (
