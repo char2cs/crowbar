@@ -50,6 +50,15 @@ func TestImageIsCreatedAttachedAndRemoved(t *testing.T) {
 	}, images.seen)
 }
 
+func useImage(
+	image mount.Image,
+) error {
+	if err := image.Mount(context.Background()); err != nil {
+		return err
+	}
+	return image.Unmount(context.Background())
+}
+
 func TestImageReportsWhatFailed(t *testing.T) {
 	cases := []struct {
 		refused string
@@ -63,12 +72,8 @@ func TestImageReportsWhatFailed(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.refused, func(t *testing.T) {
 			images := &scriptedImages{refused: tc.refused, output: tc.output}
-			image := mount.NewImage(filepath.Join(t.TempDir(), "home"), limitedBytes, images.run)
 
-			err := image.Mount(context.Background())
-			if err == nil {
-				err = image.Unmount(context.Background())
-			}
+			err := useImage(mount.NewImage(filepath.Join(t.TempDir(), "home"), limitedBytes, images.run))
 
 			require.ErrorIs(t, err, tc.want)
 			require.ErrorContains(t, err, tc.refused+" image")

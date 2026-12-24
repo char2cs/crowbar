@@ -34,7 +34,10 @@ func tmpfs(
 	mount *commandLog,
 	unmount *commandLog,
 ) func(string, int64) domainmount.Volume {
-	return func(dir string, size int64) domainmount.Volume {
+	return func(
+		dir string,
+		size int64,
+	) domainmount.Volume {
 		return domainmount.NewTmpfs(dir, size, mount.run, unmount.run)
 	}
 }
