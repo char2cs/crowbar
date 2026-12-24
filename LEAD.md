@@ -48,3 +48,5 @@ Lead note (23:01 UTC): 278c173a14 is reviewed: the normal flow is right. Two thi
 (b) With a fixed id the auto-open claim of the footer (footer-values.ts claimAutoOpen) survives closing the composer: the list opened by itself for every new composer before, now only once per folder and session. Release the claim when the composer closes (not when its pane only moves), so each newly opened composer behaves as on develop. Picks, files and text staying is right.
 Not needed: two browser tabs at one place share the text, as every thread's composer does today. A reload while the start is still unanswered may show the text again: accepted, losing it would be worse. The desktop shell's own id fault is with JC, do not touch app/desktop.
 Failing tests first. Push, short report, then wait for COMMIT; read the last note of LEAD.md before each wait.
+
+Lead note (23:08 UTC): 05c7ab8a73 seen, good. Still open and first now: the 23:01 note above, (a) ONE sending store instead of two, (b) release the footer's auto-open claim when the composer closes. Due 23:16 UTC, the final commit waits for these two. Line 1 to WORKING with (a)(b) now.
