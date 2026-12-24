@@ -51,6 +51,7 @@ type fakeProc struct {
 	stopOnce sync.Once
 
 	cancelled chan struct{}
+	returned  chan struct{}
 }
 
 func newFakeProc(
@@ -66,6 +67,7 @@ func newFakeProc(
 		stopped:  make(chan struct{}),
 
 		cancelled: make(chan struct{}),
+		returned:  make(chan struct{}),
 	}
 }
 
@@ -73,6 +75,7 @@ func (p *fakeProc) Start(
 	ctx context.Context,
 ) error {
 	p.journal.add("start:" + p.name)
+	defer close(p.returned)
 	context.AfterFunc(ctx, func() { close(p.cancelled) })
 	close(p.started)
 	if p.gate == nil {
@@ -629,4 +632,29 @@ func TestRegistry_AnExpiredWatchAlsoDropsTheWatcherItWasReplacing(t *testing.T) 
 	require.ErrorIs(t, <-replacing, context.Canceled)
 	<-first.stopped
 	<-first.cancelled
+}
+
+func TestRegistry_AFailedReplacementThatWasReplacedKeepsTheOldWatcher(t *testing.T) {
+	rig := newRegistryRig(t)
+	require.NoError(t, rig.registry.Watch("/p", "k", nil, []string{"a"}))
+	first := rig.nextProc()
+	<-first.started
+	rig.failures["k"], rig.gates["k"] = errStartFailed, make(chan struct{})
+	failing := rig.gates["k"]
+	second := watching(rig.registry, []string{"b"})
+	middle := rig.nextProc()
+	<-middle.started
+	delete(rig.failures, "k")
+	rig.gates["k"] = make(chan struct{})
+	third := watching(rig.registry, []string{"c"})
+	<-rig.nextProc().started
+
+	close(failing)
+	<-middle.returned
+	rig.registry.Close()
+
+	require.Error(t, <-second)
+	require.Error(t, <-third)
+	<-first.stopped
+	assert.NotContains(t, rig.journal.all(), "retire:k#1")
 }

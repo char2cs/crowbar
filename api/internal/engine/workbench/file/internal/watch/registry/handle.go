@@ -51,9 +51,22 @@ func (h *handle) handOver() {
 	h.halt()
 }
 
-func (h *handle) drop() {
-	for held := h; held != nil; held = held.previous {
-		held.cancel()
+func (h *handle) replaced() (
+	held []*handle,
+) {
+	for p := h.previous; p != nil; p = p.previous {
+		held = append(held, p)
+	}
+	return held
+}
+
+func (h *handle) halter() func() {
+	held := h.replaced()
+	return func() {
+		h.halt()
+		for _, previous := range held {
+			previous.halt()
+		}
 	}
 }
 

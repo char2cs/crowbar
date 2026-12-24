@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -152,6 +153,51 @@ func TestFsnotifyBackend_DrainHandsOnTheQueuedEventsAndCloses(t *testing.T) {
 	for _, path := range want {
 		assert.True(t, seen[path], path)
 	}
+}
+
+func TestFsnotifyBackend_ADrainThatCannotMarkItsEndKeepsReporting(t *testing.T) {
+	dir := t.TempDir()
+	be := newTestBackend(t, stream.Spec{Tree: dir, Skip: func(string) bool { return false }})
+	d, ok := be.(drainer)
+	require.True(t, ok, "tree backends hand on what they hold")
+	t.Setenv("TMPDIR", filepath.Join(dir, "missing", "tmp"))
+
+	d.Drain()
+
+	for _, name := range []string{"a", "b"} {
+		path := filepath.Join(dir, name)
+		require.NoError(t, os.WriteFile(path, nil, 0o600))
+		awaitEvent(t, be, path)
+	}
+}
+
+func awaitEvent(
+	t *testing.T,
+	be stream.Backend,
+	path string,
+) {
+	t.Helper()
+	deadline := time.After(10 * time.Second)
+	for nextEvent(t, be, deadline).Name != path {
+	}
+}
+
+func nextEvent(
+	t *testing.T,
+	be stream.Backend,
+	deadline <-chan time.Time,
+) (
+	evt stream.Event,
+) {
+	t.Helper()
+	select {
+	case evt, ok := <-be.Events():
+		require.True(t, ok, "the backend stopped reporting")
+		return evt
+	case <-deadline:
+		require.FailNow(t, "no event before the deadline")
+	}
+	return evt
 }
 
 func TestFsnotifyBackend_AnExhaustedLimitRefusesATreeAsTheWatchLimit(t *testing.T) {

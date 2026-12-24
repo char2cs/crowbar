@@ -29,6 +29,8 @@ type treeBackend struct {
 	exited chan struct{}
 	end    func()
 	close  func() error
+
+	marking sync.WaitGroup
 }
 
 func NewTree(
@@ -137,38 +139,41 @@ func (b *treeBackend) shut() error {
 	close(b.done)
 	err := b.fsw.Close()
 	<-b.exited
+	b.marking.Wait()
 	return err
 }
 
 func (b *treeBackend) relay() {
 	defer close(b.exited)
 	defer close(b.out)
-	var drain <-chan struct{} = b.drain
-	barrier := ""
+	drain := (<-chan struct{})(b.drain)
+	barriers := make(map[string]struct{})
 	for more := true; more; {
-		drain, barrier, more = b.step(drain, barrier)
+		drain, more = b.step(drain, barriers)
 	}
 }
 
 func (b *treeBackend) step(
 	drain <-chan struct{},
-	barrier string,
+	barriers map[string]struct{},
 ) (
 	undrained <-chan struct{},
-	awaited string,
 	more bool,
 ) {
 	select {
 	case evt, ok := <-b.fsw.Events:
-		return drain, barrier, ok && evt.Name != barrier && b.send(evt)
+		_, reached := barriers[evt.Name]
+		return drain, ok && !reached && b.send(evt)
 	case _, ok := <-b.fsw.Errors:
-		awaited, more = b.reraise(barrier)
-		return drain, awaited, ok && more
+		if ok && len(barriers) > 0 {
+			b.raise(barriers)
+		}
+		return drain, ok
 	case <-drain:
-		awaited = b.raise()
-		return nil, awaited, awaited != ""
+		b.raise(barriers)
+		return nil, true
 	case <-b.done:
-		return drain, barrier, false
+		return drain, false
 	}
 }
 
@@ -183,32 +188,24 @@ func (b *treeBackend) send(
 	}
 }
 
-func (b *treeBackend) reraise(
-	barrier string,
-) (
-	awaited string,
-	more bool,
-) {
-	if barrier == "" {
-		return "", true
-	}
-	awaited = b.raise()
-	return awaited, awaited != ""
-}
-
-func (b *treeBackend) raise() (
-	barrier string,
+func (b *treeBackend) raise(
+	barriers map[string]struct{},
 ) {
 	dir, err := os.MkdirTemp("", "crowbar-watch-barrier-*")
 	if err != nil {
-		slog.Warn("watch: drain barrier", "root", b.spec.Tree, "err", err)
-		return ""
+		slog.Warn("watch: drain barrier, the replaced watch keeps running", "root", b.spec.Tree, "err", err)
+		return
 	}
+	barriers[dir] = struct{}{}
+	b.marking.Go(func() { b.mark(dir) })
+}
+
+func (b *treeBackend) mark(
+	dir string,
+) {
 	if err := errors.Join(b.fsw.Add(dir), os.Remove(dir)); err != nil {
-		slog.Warn("watch: drain barrier", "root", b.spec.Tree, "err", err)
-		return ""
+		slog.Warn("watch: drain barrier, the replaced watch keeps running", "root", b.spec.Tree, "err", err)
 	}
-	return dir
 }
 
 func (b *treeBackend) addRecursive(
