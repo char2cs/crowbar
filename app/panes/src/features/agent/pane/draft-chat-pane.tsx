@@ -6,6 +6,7 @@ import {
   type Dispatch,
   type DragEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
   type SetStateAction,
@@ -51,6 +52,7 @@ import { CHROME_ROW_HEIGHT_PX } from '@/lib/shell/chrome-metrics'
 import { useTauriFileDrop } from '@/features/file-system/tauri-file-drop'
 import { fileNameOf } from '@/lib/shell/desktop-file-upload'
 import { isImeKey } from '@/lib/interaction/is-ime-key'
+import { pressOnEmptySpace } from '@/features/agent/pane/state/use-pane-actions'
 
 interface DraftChatPaneProps {
   paneId: string
@@ -231,8 +233,15 @@ function DraftDocument({
     event.preventDefault()
     draft.send(readMarkdown())
   }
+  const focusFromEmptySpace = (event: MouseEvent<HTMLDivElement>) => {
+    const area = event.currentTarget
+    const onScrollbar = event.target === area && event.nativeEvent.offsetX > area.clientWidth
+    if (onScrollbar) return
+    const empty = [area, area.firstElementChild, area.querySelector('.thread-files')]
+    pressOnEmptySpace(event, empty, () => editorRef.current?.focus())
+  }
   return (
-    <div className="thread-doc">
+    <div role="presentation" className="thread-doc" onMouseDown={focusFromEmptySpace}>
       <div ref={sheetRef} className="thread-sheet">
         <DndScope>
           <ChatMarkdownEditor
