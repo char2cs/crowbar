@@ -55,6 +55,8 @@ func New(
 			deps.Running,
 			deps.Stopper,
 			deps.Subtree,
+			deps.Parks,
+			deps.Dormancy,
 		),
 		failing: failing,
 		importing: importer.New(importer.Deps{

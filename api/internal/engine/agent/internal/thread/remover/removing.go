@@ -10,10 +10,12 @@ import (
 )
 
 type removing struct {
-	records Records
-	running Running
-	stopper Stopper
-	subtree Subtree
+	records  Records
+	running  Running
+	stopper  Stopper
+	subtree  Subtree
+	parks    Parks
+	dormancy Dormancy
 }
 
 func New(
@@ -21,8 +23,17 @@ func New(
 	running Running,
 	stopper Stopper,
 	subtree Subtree,
+	parks Parks,
+	dormancy Dormancy,
 ) Remover {
-	return &removing{records: records, running: running, stopper: stopper, subtree: subtree}
+	return &removing{
+		records:  records,
+		running:  running,
+		stopper:  stopper,
+		subtree:  subtree,
+		parks:    parks,
+		dormancy: dormancy,
+	}
 }
 
 func (o *removing) Delete(
@@ -39,10 +50,7 @@ func (o *removing) Delete(
 	if slices.ContainsFunc(ids, o.running.Is) {
 		return nil, fmt.Errorf("thread: delete %s: %w", id, record.ErrSubtreeWorking)
 	}
-	if err := o.stopAll(ctx, ids); err != nil {
-		return nil, err
-	}
-	return o.forgetAll(ctx, ids)
+	return o.remove(ctx, ids)
 }
 
 func (o *removing) DeleteStopping(
@@ -56,10 +64,38 @@ func (o *removing) DeleteStopping(
 	if err != nil {
 		return nil, fmt.Errorf("thread: delete %s: subtree: %w", id, err)
 	}
+	return o.remove(ctx, ids)
+}
+
+func (o *removing) remove(
+	ctx context.Context,
+	ids []string,
+) (
+	[]string,
+	error,
+) {
+	for _, id := range ids {
+		defer o.parks.Preempt(id)()
+	}
 	if err := o.stopAll(ctx, ids); err != nil {
 		return nil, err
 	}
+	if err := o.awaitAll(ctx, ids); err != nil {
+		return nil, err
+	}
 	return o.forgetAll(ctx, ids)
+}
+
+func (o *removing) awaitAll(
+	ctx context.Context,
+	ids []string,
+) error {
+	for _, id := range ids {
+		if _, _, err := o.dormancy.AwaitDormant(ctx, id); err != nil {
+			return fmt.Errorf("thread: delete: await exit of %s: %w", id, err)
+		}
+	}
+	return nil
 }
 
 func (o *removing) stopAll(

@@ -39,6 +39,8 @@ type Deps struct {
 	Stopper    remover.Stopper
 	Operations recoverer.Operations
 	Runners    renamer.Runners
+	Parks      remover.Parks
+	Dormancy   remover.Dormancy
 	Now        func() time.Time
 }
 

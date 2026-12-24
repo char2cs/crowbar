@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
+
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread"
@@ -170,6 +172,8 @@ func newThreads(
 		Records:     openStore(t),
 		Running:     running{},
 		Stopper:     idleStopper{},
+		Parks:       exclusion.NewParks(),
+		Dormancy:    idleStopper{},
 		Placement:   placement{},
 		Owners:      placement{},
 		Footers:     declared,
@@ -215,6 +219,17 @@ func TestDepsCreate_RefusesAProviderThatIsNotEnabled(t *testing.T) {
 }
 
 type idleStopper struct{}
+
+func (idleStopper) AwaitDormant(
+	context.Context,
+	string,
+) (
+	model.Runner,
+	bool,
+	error,
+) {
+	return model.Runner{}, false, nil
+}
 
 func (idleStopper) Stop(
 	context.Context,

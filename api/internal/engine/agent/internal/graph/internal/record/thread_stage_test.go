@@ -141,7 +141,7 @@ func newThreads(
 	return record.NewThreadStage(
 		records, presence.NewRunning(), onePlacement{}, onePlacement{}, nil, nil, nil,
 		storedLevel(level), descriptor.New(t.TempDir()), permission.NewLevels(setting.PermissionLevels()), everyProvider{},
-		prompts, nil, nil, nil, nil, time.Now,
+		prompts, nil, nil, nil, nil, nil, time.Now,
 	)
 }
 

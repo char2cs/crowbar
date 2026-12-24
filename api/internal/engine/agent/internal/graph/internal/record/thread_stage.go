@@ -37,7 +37,11 @@ func NewThreadStage(
 	subtree remover.Subtree,
 	stopper remover.Stopper,
 	operations recoverer.Operations,
-	runners renamer.Runners,
+	runners interface {
+		renamer.Runners
+		remover.Dormancy
+	},
+	parks remover.Parks,
 	now func() time.Time,
 ) *thread.Thread {
 	return thread.New(thread.Deps{
@@ -59,6 +63,8 @@ func NewThreadStage(
 		Stopper:    stopper,
 		Operations: operations,
 		Runners:    runners,
+		Parks:      parks,
+		Dormancy:   runners,
 		Now:        now,
 	})
 }
