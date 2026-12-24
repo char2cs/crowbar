@@ -47,9 +47,24 @@ describe('useMergeCard', () => {
       message: 'fix',
       paths: ['a.ts'],
     })
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
     expect(result.current.message).toBe('')
     expect(result.current.paths).toEqual(['a.ts', 'b.ts'])
+  })
+
+  it('keeps the message and the ticks of a commit that failed', async () => {
+    requestMock.mockRejectedValue(new Error('hook refused'))
+    const { result, refresh } = mount()
+    act(() => {
+      result.current.setMessage('fix')
+      result.current.togglePath('b.ts')
+    })
+
+    act(() => result.current.commit())
+
     await waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(result.current.message).toBe('fix')
+    expect(result.current.paths).toEqual(['a.ts'])
   })
 
   it.each([
