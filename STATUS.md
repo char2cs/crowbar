@@ -1,5 +1,5 @@
-WORKING narrowing the keyboard handoff to a closed pane (about 23:50); checks on 7226d3900d after
-2026-12-24T23:33Z
+FINISHED bc3db957c
+2026-12-24T23:52Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -109,4 +109,7 @@ Save As (lead 22:58), tests: save_answers.rs what a read says about a name; clos
 Lead 23:12, both done: a look that fails (daemon gone, refused, server error) is a failed save with its own words, the box and a pending close stay; "already exists" only for a file, not-text or too-large. A directory answers the read with a plain 500 from the engine, so it also reads as a failed save (nothing written). Fmt, clippy, 5264 tests passed, 0 failed, 102 ignored. Source rules: two findings in files of the join that this commit does not touch (shell_commands.rs 13 functions, keymap_settings.rs:337 else).
 
 Lead 23:20 (keyboard after the focused terminal ends), done: when the element with the keyboard goes away, the focused pane of that window takes it (main and pop-out); a chat heir is unchanged and nothing moves while something else holds the keyboard. Tests in terminal_life.rs (focused exit, background exit, editor heir); the floating-window test now expects the remaining terminal to take it. This also applies when a box or menu goes away without handing the keyboard back. On Linux a focused terminal keeps Ctrl+W for its shell, now in a pop-out too, as in the main window. Fmt, clippy, 5267 tests passed, 0 failed, 102 ignored; not seen in the app. Source rules: two findings left in files of the join not touched here.
+
+Lead 23:33. The reviewer's question: yes, it could put keys into a terminal nobody meant (a rename box, name box or search field closing gave the focused pane the keyboard). Narrowed, test first (a_box_that_closes_hands_no_keyboard_to_a_terminal): the pane takes over only when what lost the keyboard was a terminal's or editor's own focus. This replaces the "box or menu" sentence above.
+Checks on this tip, which holds 7226d3900d: fmt, clippy -D warnings, 5268 tests passed, 0 failed, 102 ignored, ignored GUI tests under Xvfb 102 passed, machete: all pass. Source rules: three findings in files of the join (shell_commands.rs 13 functions, keymap_settings.rs:337 else, webview/tests/dialogs/alert_level.rs test-orphan), not touched here.
 
