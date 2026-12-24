@@ -1,16 +1,17 @@
-WORKING full flows-app run 1 of 3
-2026-12-24T19:43:51Z
+QUESTION UF-EXT-05 (api, cli) still fails on the current base when the keyring will not open: uninstall -> "purge secrets of workflow: secret: index: failed: the system keyring could not be opened". May Purge treat that like "no keychain" (warn that a secret may remain, finish the uninstall)? It changes the "every call refused" case of TestVaultPurgeReportsARefusingKeychain. Without an answer it stays open.
+2026-12-24T19:53:18Z
 
-First pass on 8d155ce44, keyring that will not open (session bus, no default collection): 23/23 cases of the listed flows passed. Causes of REV-01 and EXT-08 still to be proven (planned: same build with the old vault probe).
+Proof (session bus at /run/user/<uid>/bus, keyring with no default collection): daemon with the pre-edfaba914 probe: 16 of 21 cases fail with every listed symptom, REV-01 step 20 and EXT-08 tab:1 included. Current base: 20 of 23 pass; the 3 failures are the uninstall step of UF-EXT-05. Note: without that bus the daemon sees no keychain at all, so a run without it (my first full run, 98/98) is not CI conditions.
 
 | flow | surface | result | cause | wrong | fix |
 |---|---|---|---|---|---|
-| UF-ONB-01 | api, shell | pass | secret probe failed extension.list; fixed in base by edfaba914 | product (already fixed) | edfaba914 |
-| UF-EXT-05 | api, cli, shell | pass | same | product (already fixed) | edfaba914 |
-| UF-EXT-03, 04, 07 | shell | pass | expected same, proof pending | | |
-| UF-SET-03, 06 | shell | pass | expected same, proof pending | | |
-| UF-GIT-23 | shell, api, pane | pass | expected same, proof pending | | |
-| UF-WIN-03 | shell, api | pass | expected same, proof pending | | |
-| UF-REV-01 | api, shell, pane | pass | proof pending | | |
-| UF-EXT-08 | shell, api | pass | proof pending | | |
-| UF-CMP-03 | shell, pane | pass | flow pressed mod+s to stash; 671093800 removed that key on purpose. Flow now checks the draft survives mod+s and is sent. The restore-a-stash step is gone (no key makes a stash); + menu restore stays covered by unit tests. Owner: revert 8d155ce44 if mod+s should stash again | flow | 8d155ce44 |
+| UF-ONB-01 | api, shell | pass | secret probe failed extension.list | product | edfaba914 (base) |
+| UF-EXT-03, 04, 07 | shell | pass | same, proven | product | edfaba914 (base) |
+| UF-SET-03, 06 | shell | pass | same, proven | product | edfaba914 (base) |
+| UF-GIT-23 | shell, pane | pass | same, proven | product | edfaba914 (base) |
+| UF-WIN-03 | shell | pass | same, proven | product | edfaba914 (base) |
+| UF-REV-01 | shell, pane | pass | same, proven | product | edfaba914 (base) |
+| UF-EXT-08 | shell | pass | same, proven | product | edfaba914 (base) |
+| UF-EXT-05 | shell | pass | same, proven | product | edfaba914 (base) |
+| UF-EXT-05 | api, cli | FAIL | uninstall purge fails on an unopenable keyring (vault.go purge/names) | product (see question) | open |
+| UF-CMP-03 | shell, pane | pass | flow used mod+s to stash, removed on purpose by 671093800 | flow | 8d155ce44; stash step being restored |
