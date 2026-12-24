@@ -1,5 +1,5 @@
 WORKING waiting for COMMIT; branch is 7ef3dad34, all fixes on it are finished and tested
-2026-12-24T20:19Z
+2026-12-24T20:24Z
 
 | fault | cause | fix commit | failing test | state | look at on a Mac |
 |---|---|---|---|---|---|
@@ -54,4 +54,5 @@ Also open:
 | F4 autosave of a deleted file | reported as unreadable text at every pause | 9e0b30a74 | disk.rs autosaving_a_deleted_file... (seen failing) | done: named missing once |
 | F2 a, b leftovers | a stored draft with no tab was overwritten; a clean tab was told its text could not move | ef850ebce | retargeting.rs a_stored_draft_with_no_tab... (seen failing); ..._live_document added (already held) | done |
 | non-UTF-8 on disk (lead) | an edited file turning non-text was silent until the next autosave | 7ef3dad34 | disk.rs an_edited_file_that_is_no_longer_text_is_reported (seen failing) | done; told_gone stays: a dirty pane keeps its live view, so no existing state says it has already been told |
-| 2 to 8 | - | - | - | open for now |
+| 8 flaky panehost test | tracing cached a warn callsite as never enabled when another thread met it first | dd6057ca0 | refusals.rs a_refused_frame... failed 2 of 60 before, 0 of 360 after | done |
+| 2 to 7 | - | - | - | open for now |
