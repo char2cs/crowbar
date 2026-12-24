@@ -27,7 +27,7 @@ mod tests {
     fn the_app_reports_the_connection_its_notice_has_followed() {
         let mut notice = ConnectionNotice::default();
         assert_eq!(Backend::of(&notice), Backend::Unreached);
-        notice.follow(BackendStatus::Connected);
+        notice.follow((BackendStatus::Connected, None));
         assert_eq!(Backend::of(&notice), Backend::Connected);
         let text = serde_json::to_string(&Backend::Connected).unwrap();
         assert_eq!(text, r#""connected""#);

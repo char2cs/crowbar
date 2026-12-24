@@ -10,6 +10,7 @@ pub(crate) use hub::Hub;
 
 use daemonapi::{Frame, Switch};
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Instant;
 
 use crate::model::live::held::EntityError;
 use crate::model::live::held::HostSlot;
@@ -167,6 +168,7 @@ impl State {
         link: LinkState,
     ) {
         if let Some(slot) = self.host_mut(host) {
+            slot.outage.follow(link, Instant::now());
             slot.link = link;
         }
     }

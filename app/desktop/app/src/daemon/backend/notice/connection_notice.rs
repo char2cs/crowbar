@@ -1,3 +1,6 @@
+use std::time::Duration;
+
+use store::LinkRecovery;
 use ui::{ToastContent, ToastKind, ToastLifetime};
 
 use crate::daemon::backend::notice::notice_act::NoticeAct;
@@ -10,9 +13,11 @@ const RECONNECTING: &str = "Reconnecting…";
 const RECONNECTED: &str = "Reconnected";
 const RESTORED: &str = "Backend connection restored.";
 
+pub(crate) const SHOW_DELAY: Duration = Duration::from_millis(500);
+
 #[derive(Debug, Default)]
 pub(crate) struct ConnectionNotice {
-    followed: Option<BackendStatus>,
+    followed: Option<(BackendStatus, Option<LinkRecovery>)>,
     warned: Warned,
     reach: Reach,
 }
@@ -20,18 +25,18 @@ pub(crate) struct ConnectionNotice {
 impl ConnectionNotice {
     pub(crate) fn follow(
         &mut self,
-        status: BackendStatus,
+        (status, recovery): (BackendStatus, Option<LinkRecovery>),
     ) -> NoticeAct {
-        let status = self.read(status);
-        if self.followed.as_ref() == Some(&status) {
+        let followed = (self.read(status), recovery);
+        if self.followed.as_ref() == Some(&followed) {
             return NoticeAct::Keep;
         }
-        let act = match status {
+        let act = match followed.0 {
             BackendStatus::CrashLoop(_) | BackendStatus::Migrating => self.withdraw(),
-            BackendStatus::Connected => self.recover(),
+            BackendStatus::Connected => self.recover(recovery),
             BackendStatus::Disconnected => NoticeAct::WarnLater,
         };
-        self.followed = Some(status);
+        self.followed = Some(followed);
         act
     }
 
@@ -46,7 +51,7 @@ impl ConnectionNotice {
     }
 
     pub(crate) fn sees_a_connection(&self) -> bool {
-        self.followed == Some(BackendStatus::Connected)
+        matches!(self.followed, Some((BackendStatus::Connected, _)))
     }
 
     pub(crate) fn warn(&mut self) -> (ToastContent, ToastLifetime) {
@@ -60,10 +65,17 @@ impl ConnectionNotice {
         NoticeAct::Dismiss
     }
 
-    fn recover(&mut self) -> NoticeAct {
+    fn recover(
+        &mut self,
+        recovery: Option<LinkRecovery>,
+    ) -> NoticeAct {
         let reconnecting = self.reach == Reach::Reached;
         self.reach = Reach::Reached;
-        if self.warned == Warned::No {
+        let crashed = matches!(self.followed, Some((BackendStatus::CrashLoop(_), _)));
+        let unseen = self.followed.as_ref().map(|followed| followed.1) != Some(recovery);
+        let outlasted = recovery.is_some_and(|ended| ended.lasted >= SHOW_DELAY);
+        let missed = !crashed && unseen && outlasted;
+        if self.warned == Warned::No && !missed {
             return NoticeAct::Settle;
         }
         self.warned = Warned::No;
@@ -91,7 +103,7 @@ mod tests {
         notice: &mut ConnectionNotice,
         status: &BackendStatus,
     ) -> NoticeAct {
-        let act = notice.follow(status.clone());
+        let act = notice.follow((status.clone(), None));
         if act == NoticeAct::WarnLater {
             notice.warn();
         }
@@ -148,6 +160,52 @@ mod tests {
                 "{statuses:?}"
             );
         }
+    }
+
+    fn lasting(millis: u64) -> LinkRecovery {
+        LinkRecovery {
+            at: std::time::Instant::now(),
+            lasted: Duration::from_millis(millis),
+        }
+    }
+
+    fn connected_then(between: Option<BackendStatus>) -> ConnectionNotice {
+        let mut notice = ConnectionNotice::default();
+        let statuses = std::iter::once(BackendStatus::Connected).chain(between);
+        let followed: Vec<NoticeAct> = statuses
+            .map(|status| notice.follow((status, None)))
+            .collect();
+        assert_eq!(followed.first(), Some(&NoticeAct::Settle));
+        notice
+    }
+
+    #[test]
+    fn an_outage_that_outlasted_the_delay_is_told_however_late_the_shell_reads_it() {
+        use BackendStatus::{Connected, CrashLoop, Disconnected};
+        let (short, long) = (Some(lasting(100)), Some(lasting(900)));
+        let crashed = CrashLoop("r".into());
+        let cases = [
+            (
+                "read before the warning ran",
+                Some(Disconnected),
+                long,
+                reconnected(),
+            ),
+            ("never read as lost", None, long, reconnected()),
+            ("a blip", Some(Disconnected), short, NoticeAct::Settle),
+            (
+                "a crash loop said its own",
+                Some(crashed),
+                long,
+                NoticeAct::Settle,
+            ),
+        ];
+        for (name, between, recovery, wanted) in cases {
+            let mut notice = connected_then(between);
+            assert_eq!(notice.follow((Connected, recovery)), wanted, "{name}");
+        }
+        let mut launch = ConnectionNotice::default();
+        assert_eq!(launch.follow((Connected, long)), NoticeAct::Dismiss);
     }
 
     #[test]
