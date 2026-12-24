@@ -1,5 +1,5 @@
-WORKING final checks (review done)
-updated 2026-12-24T17:47 UTC
+WORKING flows (Rust, Go checks passed; review fixed)
+updated 2026-12-24T17:49 UTC
 
 | # | Sev | What a user sees | Cause | State |
 |---|-----|------------------|-------|-------|
