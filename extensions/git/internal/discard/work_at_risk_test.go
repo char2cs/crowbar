@@ -146,7 +146,7 @@ func TestWorkAtRiskAnswersWithTheShapeThePageReads(t *testing.T) {
 	}
 	want := `{"label":"","branch":"feat/a","defaultBranch":false,"uncommittedFiles":2,"unmergedCommits":1,"branches":[` +
 		`{"branch":"feat/b","risk":{"uncommittedFiles":2,"unmergedCommits":0}},` +
-		`{"branch":"feat/a","risk":{"uncommittedFiles":0,"unmergedCommits":1}}]}`
+		`{"branch":"feat/a","risk":{"uncommittedFiles":0,"unmergedCommits":1}}],"threads":0}`
 	if got.Value != want {
 		t.Fatalf("value = %s, want %s", got.Value, want)
 	}
@@ -246,6 +246,21 @@ func TestAnswerCarriesTheFolderAndItsCounts(t *testing.T) {
 			request: discardrequest.CountRequest{Space: space, Key: repoKey},
 			want: risk.Answer{
 				Label: "crowbar", Branch: "main", DefaultBranch: true, UncommittedFiles: 10, UnmergedCommits: 6,
+				Branches: []risk.BranchRisk{
+					{Branch: "feat/b", Risk: risk.Risk{UncommittedFiles: 2}},
+					{Branch: "feat/c", Risk: risk.Risk{UncommittedFiles: 1}},
+					{Branch: "protected", Risk: risk.Risk{UncommittedFiles: 7}},
+					{Branch: "feat/a", Risk: risk.Risk{UnmergedCommits: 1}},
+					{Branch: "main", Risk: risk.Risk{UnmergedCommits: 5}},
+				},
+			},
+		},
+		{
+			name:    "a repo counts the threads that go with its rows",
+			setup:   func(w *world) { labelled(repoKey, "crowbar")(w); seedRepo(w) },
+			request: discardrequest.CountRequest{Space: space, Key: repoKey},
+			want: risk.Answer{
+				Label: "crowbar", Branch: "main", DefaultBranch: true, UncommittedFiles: 10, UnmergedCommits: 6, Threads: 5,
 				Branches: []risk.BranchRisk{
 					{Branch: "feat/b", Risk: risk.Risk{UncommittedFiles: 2}},
 					{Branch: "feat/c", Risk: risk.Risk{UncommittedFiles: 1}},

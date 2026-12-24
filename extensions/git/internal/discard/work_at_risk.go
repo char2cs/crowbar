@@ -78,7 +78,15 @@ func (s *discarding) Answer(req request.CountRequest) (
 	if err != nil {
 		return discardrisk.Answer{}, err
 	}
-	risks, err := s.risksOf(all, target, req)
+	tds, err := s.countedTeardowns(all, target, req)
+	if err != nil {
+		return discardrisk.Answer{}, err
+	}
+	risks, err := s.assess(tds)
+	if err != nil {
+		return discardrisk.Answer{}, err
+	}
+	threads, err := s.doomedThreads(target, tds)
 	if err != nil {
 		return discardrisk.Answer{}, err
 	}
@@ -94,7 +102,32 @@ func (s *discarding) Answer(req request.CountRequest) (
 		UncommittedFiles: total.UncommittedFiles,
 		UnmergedCommits:  total.UnmergedCommits,
 		Branches:         risks,
+		Threads:          threads,
 	}, nil
+}
+
+func (s *discarding) doomedThreads(
+	target tree.Folder,
+	tds []discardplan.Teardown,
+) (
+	count int,
+	err error,
+) {
+	if target.Kind != tree.KindRepo {
+		return 0, nil
+	}
+	keys := []string{target.Key}
+	for _, td := range tds {
+		keys = append(keys, td.Folder.Key)
+	}
+	for _, key := range keys {
+		threads, err := s.deps.Threads.List(key)
+		if err != nil {
+			return 0, fmt.Errorf("discard: list threads of %s: %w", key, err)
+		}
+		count += len(threads)
+	}
+	return count, nil
 }
 
 func (s *discarding) isDefaultBranch(folder tree.Folder) (

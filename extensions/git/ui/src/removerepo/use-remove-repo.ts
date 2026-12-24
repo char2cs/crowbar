@@ -15,29 +15,37 @@ interface RemoveRepo {
   label: string | undefined
   step: RemoveRepoStep
   branches: BranchRisk[]
+  threads: number
   confirm: () => Promise<void>
   deleteAnyway: () => void
 }
 
 export function useRemoveRepo(): RemoveRepo {
   const [step, setStep] = useState<RemoveRepoStep>('confirm')
-  const [branches, setBranches] = useState<BranchRisk[]>([])
+  const [risk, setRisk] = useState<RepoRisk>()
   const [label, setLabel] = useState<string>()
 
   useEffect(() => watchLabel(setLabel, () => setStep('failed')), [])
 
   async function confirm() {
     setStep('checking')
-    const risk = await readRisk()
-    setBranches(risk?.branches ?? [])
-    settle(risk, setStep)
+    const read = await readRisk()
+    setRisk(read)
+    settle(read, setStep)
   }
 
   function deleteAnyway() {
     modal.close({ value: {}, consent: DISCARD_CONSENT, 'resume-consent': KEEP_CONSENT })
   }
 
-  return { label, step, branches, confirm, deleteAnyway }
+  return {
+    label,
+    step,
+    branches: risk?.branches ?? [],
+    threads: risk?.threads ?? 0,
+    confirm,
+    deleteAnyway,
+  }
 }
 
 function settle(risk: RepoRisk | undefined, setStep: (step: RemoveRepoStep) => void): void {
