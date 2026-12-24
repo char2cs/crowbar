@@ -1,5 +1,5 @@
-WORKING rehearsal on the newest ext-join (after a container restart at ~20:43)
-2026-12-24T20:44:49Z
+WORKING THR-20 patch check, then full rehearsal on newest ext-join at 21:15
+2026-12-24T21:01:20Z
 
 
 | stage | check | commit | passed | failed | skipped | duration |
@@ -30,3 +30,78 @@ Note: ext-fc-status is the only branch this session may push, so no "FC:" commit
 ## 20:45
 - The container restarted during the coverage rehearsal on c9ed74281d: shards 0 and 1 had finished (no FAIL lines), shard 2 did not finish, so there is NO total yet. Probable cause (not proven): Go build files in the RAM-backed TMPDIR. MACHINE.
 - LEAD.md 20:41/20:58 allow pushing claude/ext-fc. This session's task allows ext-fc-status only, and a branch file does not widen that: no push. Proposed patches (THR-20, killwrite) will appear here as diffs for someone else to commit.
+
+## kill-at-every-write (LEAD 20:58) on ext-join 726b5826b3: fixed in a throwaway copy, NOT pushed
+- Reproduced: make -C api flows-killwrite fails 4 tests in tests/flows/killwrite ("40 threads requested, the shapes need 41"), 282 s. TEST fault (killwrite/boot.go:27).
+- With the patch below: flows-killwrite ok (407 s), tests/migration/corpus/... ok, golangci-lint 0 issues on both packages.
+- Other callers: none with a fixed small count; flows/soak/budget do not call the corpus, the rest use probe.SmallThreads/BigThreads.
+
+```diff
+diff --git a/api/tests/flows/killwrite/boot.go b/api/tests/flows/killwrite/boot.go
+index 0e3504cfe6..eb600358d4 100644
+--- a/api/tests/flows/killwrite/boot.go
++++ b/api/tests/flows/killwrite/boot.go
+@@ -23,9 +23,8 @@ const (
+ 	PointBootMigration = "migrate, boot steps"
+ 	EnvExitAt          = "CROWBAR_TESTHOOKS_EXIT_AT"
+ 
+-	bootCorpusSeed    = 1
+-	bootCorpusThreads = 40
+-	bootCommitsBound  = 512
++	bootCorpusSeed   = 1
++	bootCommitsBound = 512
+ )
+ 
+ var ErrDiverged = errors.New("killwrite: a killed boot migration ended differently from an undisturbed one")
+@@ -108,7 +107,7 @@ func bootRun(
+ 		return world.Totals{}, bootCompleted, err
+ 	}
+ 	legacy := home.Crowbar
+-	if _, err = corpus.Generate(ctx, legacy, plan.Spec{Seed: bootCorpusSeed, Threads: bootCorpusThreads}); err != nil {
++	if _, err = corpus.Generate(ctx, legacy, plan.Spec{Seed: bootCorpusSeed, Threads: corpus.MinThreads(bootCorpusSeed)}); err != nil {
+ 		return world.Totals{}, bootCompleted, fmt.Errorf("legacy home: %w", err)
+ 	}
+ 	spec, err := specFor(config, home)
+diff --git a/api/tests/migration/corpus/populate.go b/api/tests/migration/corpus/populate.go
+index 4106bee312..8a7f6b4057 100644
+--- a/api/tests/migration/corpus/populate.go
++++ b/api/tests/migration/corpus/populate.go
+@@ -9,13 +9,22 @@ import (
+ 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/record"
+ 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/scenario"
+ 	"github.com/char2cs/crowbar/api/tests/migration/corpus/internal/tally"
++	"github.com/char2cs/crowbar/api/tests/migration/corpus/plan"
+ )
+ 
+ var ErrTooSmall = problem.New(problem.InvalidArgument, "corpus: the thread count is below the threads its fixed shapes need")
+ 
+-func populate(
++func MinThreads(
++	seed uint64,
++) int {
++	b := draft.NewBuilder(plan.Spec{Seed: seed}, "")
++	addShapes(b)
++	return tally.Of(b.World).Threads
++}
++
++func addShapes(
+ 	b *draft.Builder,
+-) error {
++) {
+ 	history.AddTerminalProfiles(b)
+ 	scenario.AddMainSpace(b)
+ 	scenario.AddDeletingSpace(b)
+@@ -24,6 +33,12 @@ func populate(
+ 	record.AddOperations(b)
+ 	record.AddReviews(b)
+ 	record.AddSettings(b)
++}
++
++func populate(
++	b *draft.Builder,
++) error {
++	addShapes(b)
+ 	remaining := b.Spec.Threads - tally.Of(b.World).Threads
+ 	if remaining < 0 {
+ 		return fmt.Errorf("corpus: %d threads requested, the shapes need %d: %w",
+```
