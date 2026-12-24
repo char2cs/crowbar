@@ -1,5 +1,5 @@
-STUCK extkit red on d6b9d9982a (stale extkit-subject.json), fix proven, patch below for whoever commits; all other checks green; waiting for next COMMIT
-2026-12-24T23:31:00Z
+WORKING rehearsal on 1c704fd291 (flows-pr one round + extkit)
+2026-12-24T23:31:38Z
 
 
 ## Final results, commit d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb
