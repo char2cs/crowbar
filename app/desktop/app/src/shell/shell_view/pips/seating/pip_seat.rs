@@ -3,6 +3,7 @@ use layoutview::LayoutView;
 use protocol::PaneId;
 use sidebarview::Sidebar;
 
+use crate::panes::strip::tracking::focus::focused_chat::chat_of_tab;
 use crate::panes::strip::tracking::focus::open_chats::panes_showing;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
@@ -147,6 +148,20 @@ impl ShellView {
         let mut pips = self.pane_area.pips.0.iter();
         let asking = pips.find(|(_, pip)| pip.follower == follower);
         asking.map_or(Seat::Main, |(tab, _)| Seat::Pinned(*tab))
+    }
+
+    pub(crate) fn thread_space_of(
+        &self,
+        seat: Seat,
+    ) -> String {
+        let layout = self.state.layout();
+        let tab = match seat {
+            Seat::Main => return self.data.active_project().unwrap_or_default(),
+            Seat::Pinned(tab) => layout.tab(tab),
+        };
+        let chat = tab.and_then(|tab| chat_of_tab(layout, tab));
+        chat.and_then(|chat| self.data.chat_project(&chat))
+            .unwrap_or_else(|| self.space_of_seat(seat))
     }
 
     pub(crate) fn layout_holding(

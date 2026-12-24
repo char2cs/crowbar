@@ -51,12 +51,16 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let layout = self.state.layout();
+        let mut turned = false;
         for (tab, pip) in &self.pane_area.pips.0 {
             let shown = layout.tab(*tab);
             let chat = shown.and_then(|shown| chat_of_tab(layout, shown));
-            self.data.follow(pip.follower, chat.as_deref());
+            turned |= self.data.follow(pip.follower, chat.as_deref());
             let active = shown.and_then(|shown| active_file_of(layout, shown));
             pip.show((shown.cloned(), active), cx);
+        }
+        if turned {
+            self.follow_panel_status();
         }
     }
 

@@ -124,6 +124,7 @@ pub(crate) struct Popped {
     pub(crate) pip: VisualTestContext,
     pub(crate) floated: TabId,
     pub(crate) daemon: Arc<FakeDaemon>,
+    pub(crate) extensions: Arc<store::extensions::HostExtensionSet>,
 }
 
 pub(crate) fn popped(
@@ -158,6 +159,7 @@ pub(crate) fn popped(
         pip,
         floated,
         daemon,
+        extensions,
     }
 }
 

@@ -1,8 +1,9 @@
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use gpui::{Context, Window};
 use panehost::{ExtensionEvent, HostEvent};
-use protocol::{EventName, ExtensionId, HostId, PaneId, SpaceId, StatusKind};
+use protocol::{EventName, ExtensionId, ExtensionStatus, HostId, PaneId, SpaceId, StatusKind};
 use store::extensions::PageCall;
 
 use crate::shell::shell_state::bridge::host::event::outcome::Outcome;
@@ -66,7 +67,11 @@ impl ShellView {
         if !held.is_empty() {
             return held.to_owned();
         }
-        self.space_of_seat(self.seat_of_pane(pane))
+        let seat = self.seat_of_pane(pane);
+        if self.state.host().is_panel(pane) {
+            return self.thread_space_of(seat);
+        }
+        self.space_of_seat(seat)
     }
 
     pub(crate) fn serve_extension_outcome(
@@ -131,13 +136,12 @@ impl ShellView {
         cx: &mut Context<'_, Self>,
     ) {
         let data = Rc::clone(&self.data);
-        let active = data.active_project();
-        let reaches = |_: &PaneId, space: &str| {
-            let space = Some(space).filter(|space| !space.is_empty());
-            let held = space
-                .or(active.as_deref())
-                .and_then(|space| data.project_host(space));
-            held.as_deref() == Some(host.as_str())
+        let panels = self.panel_spaces();
+        let reaches = |pane: &PaneId, space: &str| {
+            let held = Some(space).filter(|space| !space.is_empty());
+            let space = held.or_else(|| panels.get(pane).map(String::as_str));
+            let served = space.and_then(|space| data.project_host(space));
+            served.as_deref() == Some(host.as_str())
         };
         for status in self.data.page_statuses(host) {
             self.state.show_extension_status(&status, &reaches);
@@ -158,24 +162,42 @@ impl ShellView {
         &mut self,
         pane: &PaneId,
     ) {
-        let Some(host) = self.host_of_space(&self.space_of_page(pane)) else {
-            return;
-        };
-        let statuses = self.data.page_statuses(&host).into_iter();
-        let halting = statuses.filter(|status| status.status() != StatusKind::Running);
-        let only = |other: &PaneId, _: &str| other == pane;
-        for status in halting {
-            self.state.show_extension_status(&status, &only);
-        }
+        let halting = self.statuses_of_page(pane).into_iter();
+        let halting = halting.filter(|status| status.status() != StatusKind::Running);
+        self.apply_to_page(pane, halting);
     }
 
     pub(crate) fn follow_panel_status(&mut self) {
-        let Some(host) = self.host_of_space("") else {
-            return;
-        };
-        let outside_the_tabs = |_: &PaneId, space: &str| space.is_empty();
-        for status in self.data.page_statuses(&host) {
-            self.state.show_extension_status(&status, &outside_the_tabs);
+        for panel in self.panel_spaces().into_keys() {
+            let statuses = self.statuses_of_page(&panel);
+            self.apply_to_page(&panel, statuses);
+        }
+    }
+
+    fn panel_spaces(&self) -> BTreeMap<PaneId, String> {
+        let panels = self.state.host().panel_ids();
+        panels
+            .filter(|panel| self.state.tab_space_of(panel).is_empty())
+            .map(|panel| (panel.clone(), self.space_of_page(panel)))
+            .collect()
+    }
+
+    fn statuses_of_page(
+        &self,
+        pane: &PaneId,
+    ) -> Vec<ExtensionStatus> {
+        let host = self.host_of_space(&self.space_of_page(pane));
+        host.map_or_else(Vec::new, |host| self.data.page_statuses(&host))
+    }
+
+    fn apply_to_page(
+        &mut self,
+        pane: &PaneId,
+        statuses: impl IntoIterator<Item = ExtensionStatus>,
+    ) {
+        let only = |other: &PaneId, _: &str| other == pane;
+        for status in statuses {
+            self.state.show_extension_status(&status, &only);
         }
     }
 
@@ -203,8 +225,11 @@ mod tests {
     use webview::Call;
 
     use super::*;
+    use crate::panes::strip::tracking::focus::open_chats::panes_showing;
     use crate::shell::shell_state::seat::Seat;
-    use crate::shell::shell_view::pips::test_support::{float, panel_of};
+    use crate::shell::shell_view::pips::test_support::{
+        Popped, act_in, float, float_at, panel_of, popped,
+    };
     use crate::shell::shell_view::test_support::{
         Opened, SPACE, open_shell_to, panes_of, pictured, review_command, run_extension, switch_to,
         tell_shell,
@@ -549,5 +574,147 @@ mod tests {
             shell.space_of_page(&panel_of(&panel, tab))
         });
         assert_eq!(space, SPACE);
+    }
+
+    const REMOTE_PIP: webview::ParentWindow = webview::ParentWindow::X11(11);
+
+    fn state_on(
+        popped: &mut Popped,
+        host: &HostId,
+        (desired, state): (&str, &str),
+    ) {
+        let records = format!(
+            r#"{{"extensions":[{{"id":"git","desired":"{desired}","state":"{state}"}}],"safeMode":{{"active":false,"blamed":[]}}}}"#
+        );
+        popped.daemon.ok("GET", "/v1/extensions", &records);
+        let followed = popped.extensions.on(host);
+        popped.opened.streams.block_on(followed.connect()).unwrap();
+        popped.opened.window.run_until_parked();
+    }
+
+    fn popped_from_a_remote_space(popped: &mut Popped) -> PaneId {
+        popped
+            .opened
+            .shell
+            .update(&mut popped.opened.window, |shell, cx| {
+                shell.data.pair_host("h1", &["r1"]);
+                shell.data.list_chat(("r1", "t9"), "t9");
+                shell.data.sync_projects();
+                shell.on_data_changed(cx);
+                crate::system::test_support::open_chat(&mut shell.state, "t9");
+                shell.refresh(cx);
+            });
+        popped.opened.window.run_until_parked();
+        let tab = tab_of(&mut popped.opened, "t9");
+        popped.pip = float_at(&mut popped.opened, (tab, REMOTE_PIP));
+        popped.use_window();
+        popped
+            .pip
+            .simulate_resize(gpui::size(gpui::px(1200.0), gpui::px(800.0)));
+        popped.choose_changes(Seat::Pinned(tab));
+        let panel = panel_of(&PaneId::new("sidebar:git.changes").unwrap(), tab);
+        let register = PaneFrame::Register {
+            type_id: PaneTypeId::new("ext.git.changes").unwrap(),
+            sdk: protocol::SDK_VERSION,
+        };
+        tell_shell(&mut popped.opened, (&panel, register));
+        panel
+    }
+
+    #[gpui::test]
+    fn a_popped_out_panel_stands_as_the_host_of_its_thread_s_space_does(cx: &mut TestAppContext) {
+        let mut popped = popped(cx, PANELS);
+        let remote = HostId::new("h1").unwrap();
+        let panel = popped_from_a_remote_space(&mut popped);
+        let shown = |popped: &Popped| {
+            let shell = &popped.opened.shell;
+            shell.read_with(&popped.opened.window, |shell, _| {
+                shell.state.host().display(&panel)
+            })
+        };
+        popped.use_main_window();
+        state_on(&mut popped, &remote, ("disabled", "off"));
+        assert_eq!(shown(&popped), off(), "its own host went off");
+        popped
+            .opened
+            .shell
+            .update(&mut popped.opened.window, |shell, _| {
+                shell.data.list_projects(&[SPACE, "p2"]);
+            });
+        switch_to(&mut popped.opened, "p2");
+        assert_eq!(
+            shown(&popped),
+            off(),
+            "the main window's space does not speak for it"
+        );
+        state_on(&mut popped, &remote, ("enabled", "running"));
+        state_on(&mut popped, &local(), ("disabled", "off"));
+        assert_ne!(shown(&popped), off(), "nor does its host");
+    }
+
+    fn focus_chat_in_pip(
+        popped: &mut Popped,
+        chat: &str,
+    ) {
+        let shell = popped.opened.shell.clone();
+        let tab = popped.floated;
+        act_in(&shell, &mut popped.pip, |shell, _, cx| {
+            let layout = shell.state.layout();
+            let held = panes_showing(layout, &[chat.to_owned()]).into_iter().next();
+            match held {
+                Some(pane) => shell.state.apply(vec![layout::Command::FocusPane { pane }]),
+                None => {
+                    let target = layout.tab(tab).unwrap().pane_ids()[0].clone();
+                    let edge = layout::Edge::Right;
+                    let placement = layout::Placement { target, edge };
+                    shell.state.open_chat_at(chat, (tab, placement));
+                },
+            }
+            shell.refresh(cx);
+        });
+        popped.pip.run_until_parked();
+        popped.opened.window.run_until_parked();
+    }
+
+    #[gpui::test]
+    fn a_popped_out_panel_follows_the_host_of_the_chat_focused_in_its_tab(cx: &mut TestAppContext) {
+        let mut popped = popped(cx, PANELS);
+        popped
+            .opened
+            .shell
+            .update(&mut popped.opened.window, |shell, cx| {
+                shell.data.pair_host("h1", &["r1"]);
+                shell.data.list_chat(("r1", "t9"), "t9");
+                shell.data.sync_projects();
+                shell.on_data_changed(cx);
+            });
+        popped.use_window();
+        popped
+            .pip
+            .simulate_resize(gpui::size(gpui::px(1200.0), gpui::px(800.0)));
+        let tab = popped.floated;
+        popped.choose_changes(Seat::Pinned(tab));
+        let panel = panel_of(&PaneId::new("sidebar:git.changes").unwrap(), tab);
+        let register = PaneFrame::Register {
+            type_id: PaneTypeId::new("ext.git.changes").unwrap(),
+            sdk: protocol::SDK_VERSION,
+        };
+        tell_shell(&mut popped.opened, (&panel, register));
+        state_on(
+            &mut popped,
+            &HostId::new("h1").unwrap(),
+            ("disabled", "off"),
+        );
+        let shown = |popped: &Popped| {
+            let shell = &popped.opened.shell;
+            shell.read_with(&popped.opened.window, |shell, _| {
+                shell.state.host().display(&panel)
+            })
+        };
+        assert_ne!(shown(&popped), off(), "the local thread's");
+        focus_chat_in_pip(&mut popped, "t9");
+        assert_eq!(shown(&popped), off(), "the remote thread's");
+        focus_chat_in_pip(&mut popped, "t2");
+        assert_ne!(shown(&popped), off(), "back to the local thread's");
     }
 }

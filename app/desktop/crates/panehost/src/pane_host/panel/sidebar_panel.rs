@@ -84,6 +84,10 @@ impl PaneHost {
         self.panels.contains_key(pane)
     }
 
+    pub fn panel_ids(&self) -> impl Iterator<Item = &PaneId> {
+        self.panels.keys()
+    }
+
     pub(crate) fn host_panels(
         &mut self,
         snapshot: &LayoutSnapshot<'_>,
