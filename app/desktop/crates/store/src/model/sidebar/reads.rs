@@ -13,11 +13,13 @@ pub(crate) use panels::{panel_context, panels};
 pub(crate) use project::listing::{host_of_slot, projects, projects_among, projects_on};
 
 use sidebar::{
-    FileRow, Focus, MoveTarget, Notice, ProjectId, ProjectTree, Reach, RowKind, ScopeSync,
+    DropMode, DropModes, FileRow, Focus, MoveTarget, Notice, ProjectId, ProjectTree, Reach,
+    RowKind, RowTree, ScopeSync,
 };
 
-use crate::model::live::{Follower, HostSlot, LinkState, State};
+use crate::model::live::{Entities, Follower, HostSlot, LinkState, State};
 use crate::model::sidebar::reads::file::{file_rows, files};
+use crate::model::sidebar::reads::owner_of::{folder_of, lacks_checkout};
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::spaces::held_actions;
 use crate::model::sidebar::rows::spaces::{pending as pending_rows, space_operation, space_rows};
@@ -115,30 +117,54 @@ pub(crate) fn move_targets(
     let Some(project) = active_project(state) else {
         return Vec::new();
     };
+    let Some(slot) = host_of(state, project.as_str()) else {
+        return Vec::new();
+    };
+    let store = state.intents.view(slot);
     let rows = tree(state, &project).rows;
     let Some(at) = rows.iter().position(|candidate| &candidate.id == row) else {
         return Vec::new();
     };
-    if rows.get(at).is_some_and(sidebar::Row::stays_put) {
-        return Vec::new();
-    }
-    let depth = rows.get(at).map_or(0, |moved| moved.depth);
-    let inside = rows
-        .iter()
-        .skip(at + 1)
-        .take_while(|below| below.depth > depth)
-        .count();
+    let nesting = RowTree::new(&rows);
+    let held_by = nesting.parent(at);
     rows.iter()
         .enumerate()
-        .filter(|(index, _)| *index < at || *index > at + inside)
+        .filter(|(index, _)| Some(*index) != held_by)
         .filter(|(_, candidate)| candidate.kind == RowKind::Folder || candidate.owner.is_some())
-        .filter(|(_, candidate)| candidate.owner_off.is_none())
-        .map(|(_, candidate)| MoveTarget {
+        .filter(|(index, _)| DropModes::allowed(&rows, at, *index).contains(DropMode::Into))
+        .filter(|(_, candidate)| !lacks_checkout(&store, candidate.id.as_str()))
+        .map(|(index, candidate)| MoveTarget {
             id: candidate.id.clone(),
-            label: candidate.label.clone(),
+            label: path_to(&store, &rows, index),
             kind: candidate.kind,
         })
         .collect()
+}
+
+fn path_to(
+    store: &Entities,
+    rows: &[sidebar::Row],
+    index: usize,
+) -> String {
+    let nesting = RowTree::new(rows);
+    let chain = std::iter::successors(Some(index), |at| nesting.parent(*at));
+    let mut names: Vec<&str> = chain
+        .filter_map(|at| rows.get(at))
+        .map(|row| name_of(store, row))
+        .collect();
+    names.reverse();
+    names.join(" / ")
+}
+
+fn name_of<'a>(
+    store: &'a Entities,
+    row: &'a sidebar::Row,
+) -> &'a str {
+    let folder = folder_of(store, row.id.as_str());
+    let named = folder.map(|folder| folder.style.label.as_str());
+    named
+        .filter(|label| !label.is_empty())
+        .unwrap_or(&row.label)
 }
 
 pub(crate) fn files(
@@ -166,7 +192,6 @@ mod tests {
     use sidebar::{Focus, ProjectId, Reach, RowId, ScopeSync};
 
     use super::*;
-    use crate::model::live::Entities;
     use crate::model::live::LinkState;
     use crate::model::live::PendingRow;
     use crate::test_support::state;
@@ -228,11 +253,32 @@ mod tests {
         assert_eq!(focus(state, main), Focus::Workspace);
     }
 
-    fn move_targets_are_the_other_rows(state: &mut State) {
-        let targets = move_targets(state, &RowId::from("t"));
-        let ids: Vec<&str> = targets.iter().map(|target| target.id.as_str()).collect();
-        assert!(ids.contains(&"f") && ids.contains(&"bo"));
-        assert!(!ids.contains(&"t"));
+    fn offered(
+        state: &State,
+        row: &str,
+    ) -> Vec<(String, String)> {
+        move_targets(state, &RowId::from(row))
+            .into_iter()
+            .map(|target| (target.id.as_str().to_owned(), target.label))
+            .collect()
+    }
+
+    fn named(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
+        pairs
+            .iter()
+            .map(|(id, label)| ((*id).to_owned(), (*label).to_owned()))
+            .collect()
+    }
+
+    fn move_targets_are_the_places_the_row_can_go_named_by_their_path(state: &mut State) {
+        let repo = ("rdo", "crowbar");
+        let stuff = ("f", "crowbar / Stuff");
+        assert_eq!(offered(state, "t"), named(&[repo, stuff]));
+        assert_eq!(offered(state, "f"), named(&[]), "feat has no checkout");
+        let checked_out = r#"{"t":"entity","scope":"space:p","kind":"folder","id":"b","v":2,"data":{"id":"b","spaceId":"p","parentId":"r","owner":"git","path":"/w","forThread":"bo","style":{"titleFrom":"thread","label":"feat"}}}"#;
+        state.apply("local", daemonapi::Frame::decode(checked_out).unwrap());
+        assert_eq!(offered(state, "f"), named(&[("bo", "crowbar / feat")]));
+        assert_eq!(offered(state, "hc"), named(&[]), "another home");
     }
 
     async fn targets_while_git_is_off(row: &str) -> Vec<String> {
@@ -396,7 +442,7 @@ mod tests {
         synced_host_lists_spaces,
         tree_reach_follows_the_stream,
         a_chat_decides_focus,
-        move_targets_are_the_other_rows,
+        move_targets_are_the_places_the_row_can_go_named_by_their_path,
         an_unsynced_store_is_pending,
     ];
 

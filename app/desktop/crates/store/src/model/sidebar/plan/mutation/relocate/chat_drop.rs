@@ -1,11 +1,11 @@
 use daemonapi::{Call, Route};
 use serde_json::json;
 
-use crate::model::live::{Entities, Intent, Placing, PlanError, State};
+use crate::model::live::{Intent, Placing, PlanError, State};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::mutation::relocate::slot::Slot;
 use crate::model::sidebar::reads::host_of;
-use crate::model::sidebar::reads::owner_of::nearest;
+use crate::model::sidebar::reads::owner_of::lacks_checkout;
 use crate::model::sidebar::rows::spaces::target::Target;
 
 pub(super) fn plan(
@@ -36,18 +36,6 @@ pub(super) fn plan(
         placing,
     };
     Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]).intending(intent))
-}
-
-fn lacks_checkout(
-    store: &Entities,
-    container: &str,
-) -> bool {
-    let thread = store.threads.get(container);
-    let folder = thread.map_or(container, |thread| thread.folder_id.as_str());
-    nearest(store, folder).is_some_and(|owned| {
-        let is_branch = !owned.parent_id.is_empty();
-        is_branch && owned.path.is_empty()
-    })
 }
 
 #[cfg(test)]
