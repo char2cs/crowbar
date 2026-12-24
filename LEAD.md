@@ -20,3 +20,5 @@ While you wait: the one failed reconnect ("dial crowbar.sock.hooks: i/o timeout"
 
 Lead note (22:22 UTC):
 COMMIT d6b9d9982ab9ebbe815e7ee93501a4c76fee09fb (freeze; the engine code is final). Start the clean 2 h run on exactly this commit now: 1 h warm-up plus 1 h measured, no pprof, no forced GC, no extra sampler, engine log kept. Report at the half and at the end.
+
+Lead note (23:15 UTC): the final commit moves to about 23:45 UTC (terminals are not restored at engine start, P1 fixes it). Go on with what you have. Your wait in the foreground now runs until 04:00 UTC, not 01:00; read the last note of LEAD.md before each wait.
