@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex, PoisonError};
 
-use tracing::{Event, Level, Metadata, Subscriber, span};
+use tracing::{Dispatch, Event, Level, Metadata, Subscriber, span};
 
 #[derive(Debug, Clone, Default)]
 struct Warnings(Arc<Mutex<Vec<String>>>);
@@ -57,7 +57,9 @@ impl Subscriber for Warnings {
 
 pub(crate) fn warnings_of(run: impl FnOnce()) -> Vec<String> {
     let heard = Warnings::default();
-    tracing::subscriber::with_default(heard.clone(), run);
+    let watching = Dispatch::new(heard.clone());
+    let _so_no_thread_decides_alone = Dispatch::new(heard.clone());
+    tracing::dispatcher::with_default(&watching, run);
     let mut lines = heard.0.lock().unwrap_or_else(PoisonError::into_inner);
     std::mem::take(&mut *lines)
 }
