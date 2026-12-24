@@ -1,13 +1,10 @@
-use std::collections::HashSet;
 use std::time::Instant;
 
-use gpui::{Context, ScrollHandle, point, px};
+use gpui::{Bounds, Context, Pixels, ScrollHandle, point, px};
 use sidebar::{Mode, ProjectId, Row, RowId, ScopeSync};
 use ui::Motion;
 
-use crate::panels::Extents;
 use crate::panels::chats::tree::arrivals::Arrivals;
-use crate::panels::chats::visible::ShownRows;
 use crate::sidebar::{ROW_PITCH, Sidebar};
 
 fn shallower(
@@ -47,25 +44,17 @@ fn offset_to_show(
     (end > shown_from + view).then_some(end - view)
 }
 
-fn bring_into_view(
+pub(super) fn bring_into_view(
     handle: &ScrollHandle,
-    shown: &ShownRows,
-    at: usize,
-) {
-    let Some(line) = shown.shown.position(at) else {
-        return;
+    (top, view): (Pixels, Bounds<Pixels>),
+) -> bool {
+    let into = f32::from(top - view.top());
+    let Some(wanted) = offset_to_show(into, (0.0, f32::from(view.size.height))) else {
+        return false;
     };
-    let lines = Extents::Uniform {
-        pitch: ROW_PITCH,
-        count: shown.lines(),
-    };
-    let top = lines.top_of(line);
-    let view = f32::from(handle.bounds().size.height);
-    let shown_from = -f32::from(handle.offset().y);
-    let Some(wanted) = offset_to_show(top, (shown_from, view)) else {
-        return;
-    };
-    handle.set_offset(point(px(0.0), px(-wanted)));
+    let offset = handle.offset();
+    handle.set_offset(point(offset.x, offset.y - px(wanted)));
+    true
 }
 
 impl Sidebar {
@@ -74,37 +63,31 @@ impl Sidebar {
         project: &ProjectId,
         time: (Instant, Motion),
         cx: &mut Context<'_, Self>,
-    ) {
+    ) -> Option<RowId> {
         if self.lists.folds.is_moving(time) {
-            return;
+            return None;
         }
+        let revealed = self.lists.revealing.take_if(|(of, _)| of == project);
         let named = self.inline.as_ref().map(|field| field.row.clone());
         let wanted = named.or_else(|| self.data.current_chat());
         let listed = self.listed();
-        let Some((_, space)) = listed.iter().find(|(listed, _)| &listed.id == project) else {
-            return;
-        };
+        let (_, space) = listed.iter().find(|(listed, _)| &listed.id == project)?;
         if space.sync != ScopeSync::Ready {
-            return;
+            return None;
         }
         let rows = &space.rows;
         let at = (&listed, &rows[..]);
         let spaces = &mut self.lists.arrivals;
         let arrived = Arrivals::arrived(spaces, project, at, wanted.as_ref());
         let Some(id) = arrived else {
-            return;
+            return revealed.map(|(_, row)| row);
         };
-        let Some(at) = rows.iter().position(|row| row.id == id) else {
-            return;
-        };
+        let at = rows.iter().position(|row| row.id == id)?;
         if self.unfold_above(rows, at, cx) {
             Arrivals::wait(&mut self.lists.arrivals, project, id);
-            return;
+            return None;
         }
-        let Some(shown) = self.shown_rows(project, HashSet::new()) else {
-            return;
-        };
-        bring_into_view(&self.scrolls.of_space(project), &shown, at);
+        Some(id)
     }
 
     fn unfold_above(
@@ -141,10 +124,7 @@ impl Sidebar {
         };
         self.tree.unfold(&ancestors_of(rows, at));
         self.choose_mode(Mode::Chats, cx);
-        let Some(shown) = self.shown_rows(&project, HashSet::new()) else {
-            return;
-        };
-        bring_into_view(&self.scrolls.of_space(&project), &shown, at);
+        self.lists.revealing = Some((project, folder.clone()));
         self.changed(cx);
     }
 }
