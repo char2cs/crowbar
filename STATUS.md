@@ -1,5 +1,5 @@
-WORKING font size, 2 points (rotating row line and other clips; app-ui-scale for desktop pages), expected 23:55
-2026-12-24 23:39 UTC
+WORKING checking 61d0a6c33 (both font size points pushed 23:52)
+2026-12-24 23:52 UTC
 
 | fault | cause | fix commit | failing test | seen in the app | state |
 |---|---|---|---|---|---|
