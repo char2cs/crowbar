@@ -98,7 +98,7 @@ function buildPatch(
 
   const oldRows = slice.filter((r) => r.mark !== '+')
   const newRows = slice.filter((r) => r.mark !== '-')
-  const oldStart = oldRows[0]?.oldNo ?? slice[0].oldCursor - 1
+  const oldStart = oldRows[0]?.oldNo ?? Math.max(0, slice[0].oldCursor - 1)
   const newStart = newRows[0]?.newNo ?? 0
   const head =
     header.length > 0
