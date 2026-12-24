@@ -161,7 +161,7 @@ impl ShellView {
 #[cfg(test)]
 mod tests {
 
-    use gpui::{FocusHandle, ScrollDelta, ScrollWheelEvent, TestAppContext, point, px, size};
+    use gpui::{FocusHandle, ScrollDelta, ScrollEvent, TestAppContext, point, px, size};
     use gradient::SpaceTheme;
     use settings::Value;
     use sidebar::DockSide;
@@ -195,10 +195,10 @@ mod tests {
             .window
             .update(|window, _| window.viewport_size().height);
         let left = rig.card().expect("opened").left();
-        rig.opened.window.simulate_event(ScrollWheelEvent {
+        rig.opened.window.simulate_event(ScrollEvent {
             position: point(left + px(4.0), height - px(60.0)),
             delta: ScrollDelta::Pixels(point(px(0.0), px(dy))),
-            ..ScrollWheelEvent::default()
+            ..ScrollEvent::default()
         });
         rig.opened.window.run_until_parked();
     }
