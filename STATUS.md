@@ -1,6 +1,6 @@
 QUESTION item 5: origin/develop also creates user files with a fixed 0600/0700 (engine/fs/internal/mutate/mutate.go), so it does not follow the umask; loosen anyway? | uninstall notice: a removal queued and finished at next start only logs (queue_settle.go:72, reconcile_finish.go:41), no way to tell the user exists there
-2026-12-24 20:36 UTC
-FAILING GO TEST: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
+2026-12-24 20:40 UTC
+Fixed (fc674871c) Go test: package api/tests/flows/fake/codex/wire, TestCallsRouteEachAnswerToItsRequest, "testing.go:1464: TempDir RemoveAll cleanup: unlinkat /tmp/TestCallsRouteEachAnswerToItsRequest3341949572: directory not empty", no race report, no test assertion failed
 
 CAUSE: TEST fault (not product, not machine). api/tests/flows/fake/codex/internal/testkit/rig.go:74-81: the cleanup cancels the server but does not wait for Serve to return, so a turn can still write its session file while TempDir is removed. -count=20 -race with tinygo tests running beside it: 4 of 20 fail. With the fix (temporary, reverted): 200 of 200 pass. Fix: `stopped := make(chan struct{})` before the `go func` at line 74, `defer close(stopped)` first inside it, `<-stopped` after `inWriter.Close()` in the cleanup. Same code on enhancement/extension-system, not from the join.
 FIXED fc674871c: the cleanup now waits on a closed channel for Serve to return. 20 of 20 pass under -race with 8 busy loops; fake/codex/... passes. This is NOT what kept go-tests (0) running: the test is in shard 2 by line number, fails in milliseconds and leaves no process.
