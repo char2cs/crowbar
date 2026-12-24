@@ -54,5 +54,6 @@ export function readThemeTokens(): ThemeTokens {
       getComputedStyle(root).getPropertyValue('--app-heading-font-family').trim() ||
       DEFAULT_HEADING_STACK,
     ...Object.fromEntries(colours),
+    'app-ui-scale': getComputedStyle(root).getPropertyValue('--app-ui-scale').trim() || '1',
   }
 }

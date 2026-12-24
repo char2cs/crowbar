@@ -91,7 +91,7 @@ export function InlineRenameInput({
       aria-invalid={errorId ? true : undefined}
       aria-describedby={errorId}
       className={cn(
-        'min-w-0 flex-1 truncate bg-transparent text-left text-[13px] font-medium outline-none',
+        'min-w-0 flex-1 truncate bg-transparent text-left text-[length:calc(13px*var(--app-ui-scale))] font-medium outline-none',
         mono && 'font-mono',
         className,
       )}

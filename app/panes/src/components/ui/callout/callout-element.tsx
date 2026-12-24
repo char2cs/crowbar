@@ -33,7 +33,7 @@ function CalloutIcon({ icon }: { icon: string | undefined }) {
   const control = (
     <Button
       variant="ghost"
-      className="size-6 select-none p-1 text-[18px] hover:bg-muted-foreground/15"
+      className="size-6 select-none p-1 text-[length:calc(18px*var(--app-ui-scale))] hover:bg-muted-foreground/15"
       style={ICON_STYLE}
       contentEditable={false}
     >
