@@ -264,7 +264,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_pane_stage_moves_by_the_rail_without_resizing(cx: &mut TestAppContext) {
+    fn the_pane_stage_gives_the_rail_its_width_and_stays_in_the_window(cx: &mut TestAppContext) {
         let mut opened = open_shell(cx);
         opened.window.run_until_parked();
         opened
@@ -280,8 +280,9 @@ mod tests {
         opened.window.simulate_click(button.center(), nowhere);
         opened.window.run_until_parked();
         let after = stage(&mut opened);
-        assert_eq!(after.size, before.size, "never resized");
         assert_eq!(after.origin.x - before.origin.x, gpui::px(110.0));
+        assert_eq!(after.right(), before.right(), "nothing leaves the window");
+        assert_eq!(after.size.height, before.size.height);
         assert_eq!(after.origin.y, before.origin.y);
     }
 

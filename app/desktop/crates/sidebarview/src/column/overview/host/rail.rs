@@ -222,6 +222,20 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_shifted_shell_keeps_the_content_inside_the_window(cx: &mut TestAppContext) {
+        for side in [DockSide::Left, DockSide::Right] {
+            let (_, sidebar, cx) = still(&mut *cx, DemoShell::rich());
+            sidebar.update(cx, |this, cx| this.dock_to(side, cx));
+            cx.run_until_parked();
+            press(cx, "space-button");
+            let content = bounds(cx, "sidebar-content");
+            assert!(f32::from(content.left()) >= 0.0, "{side:?}: {content:?}");
+            let right = f32::from(content.right());
+            assert!(right <= window_width(cx), "{side:?}: {content:?}");
+        }
+    }
+
+    #[gpui::test]
     fn the_drawer_and_its_rail_move_together(cx: &mut TestAppContext) {
         let mut floating = open_floating(cx, DemoShell::rich());
         let cx = &mut floating.window;
@@ -233,6 +247,18 @@ mod tests {
         assert_eq!(bounds(cx, "sidebar-drawer").left(), px(110.0));
         let rail = bounds(cx, "overview-rail");
         assert_eq!((rail.left(), rail.right()), (px(0.0), px(110.0)));
+    }
+
+    #[gpui::test]
+    fn a_narrow_drawer_keeps_inside_the_window_beside_its_rail(cx: &mut TestAppContext) {
+        let mut floating = open_floating(cx, DemoShell::rich());
+        let cx = &mut floating.window;
+        cx.update(|_, cx| cx.set_global(Motion::reduced()));
+        cx.simulate_resize(size(px(360.0), px(800.0)));
+        cx.run_until_parked();
+        press(cx, "space-button");
+        let drawer = bounds(cx, "sidebar-drawer");
+        assert_eq!((drawer.left(), drawer.right()), (px(110.0), px(360.0)));
     }
 
     fn springing(

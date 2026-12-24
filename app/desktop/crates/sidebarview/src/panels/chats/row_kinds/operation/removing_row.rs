@@ -7,8 +7,8 @@ use gpui::{
     IntoElement, ParentElement, RenderOnce, SharedString, Stateful, StatefulInteractiveElement,
     Styled, Window, div, px, relative,
 };
-use sidebar::{Expansion, Hold, Intent, RemovalTray, Row, Titling};
-use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme, radius, spacing};
+use sidebar::{Deadline, Expansion, Hold, Intent, RemovalTray, Row, Titling};
+use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme, Tooltip, radius, spacing};
 
 use crate::chrome::tone_color;
 use crate::column::row_mark_view;
@@ -16,7 +16,7 @@ use crate::panels::chats::row_elements::RowGlyph;
 use crate::panels::chats::row_elements::report;
 use crate::panels::chats::row_elements::row_shell;
 use crate::panels::chats::row_elements::{hovered_by, row_hover, row_wash, wash_share};
-use crate::sidebar::{ICON_LARGE, ICON_SMALL, TEXT_BODY};
+use crate::sidebar::{ICON_LARGE, ICON_SMALL, TEXT_BODY, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
 
 const BAR_INSET: f32 = 8.0;
@@ -55,16 +55,10 @@ impl RenderOnce for RemovingRow {
     ) -> impl IntoElement {
         let theme = Theme::of(window, cx);
         let palette = theme.palette(Surface::Chrome);
-        let drain = self.hold.drain(self.now, RemovalTray::DRAIN);
-        if drain > 0.0 {
+        if self.hold.drain(self.now, RemovalTray::DRAIN) > 0.0 {
             window.request_animation_frame();
         }
-        let seconds = figure(
-            self.hold.seconds_left(self.now).to_string(),
-            theme.ui_family(),
-            &palette,
-        );
-        let keep = RowAction::Intent(Intent::Keep(self.row.id.clone()));
+        let countdown = self.countdown(theme.ui_family(), &palette);
         let id = ElementId::from(SharedString::from(format!(
             "removing-{}",
             self.row.id.as_str()
@@ -74,21 +68,50 @@ impl RenderOnce for RemovingRow {
         let shell = row_shell(id, self.row.depth, &palette).bg(wash);
         hovered_by(shell, &hover)
             .children(glyph(&self.row, &palette))
-            .child(title(&self.row))
-            .child(seconds)
-            .child(keep_button(&palette).on_click(report(&self.handler, keep)))
-            .child(drain_bar(drain, &palette))
+            .child(title(&self.row, (theme.mono_family(), &palette)))
+            .children(countdown.into_iter().flatten())
     }
 }
 
-fn title(row: &Row) -> Div {
-    div()
+impl RemovingRow {
+    fn countdown(
+        &self,
+        family: &'static str,
+        palette: &Palette,
+    ) -> Option<Vec<AnyElement>> {
+        let Deadline::At(_) = self.hold.deadline else {
+            return None;
+        };
+        let left = self.hold.seconds_left(self.now).to_string();
+        let keep = RowAction::Intent(Intent::Keep(self.row.id.clone()));
+        let undo = SharedString::from(format!("keep-{}", self.row.id.as_str()));
+        let button = keep_button(palette).on_click(report(&self.handler, keep));
+        let drain = self.hold.drain(self.now, RemovalTray::DRAIN);
+        Some(vec![
+            figure(left, family, palette).into_any_element(),
+            Tooltip::new(undo, "Keep", button).into_any_element(),
+            drain_bar(drain, palette).into_any_element(),
+        ])
+    }
+}
+
+fn title(
+    row: &Row,
+    (mono, palette): (&'static str, &Palette),
+) -> Div {
+    let name = div()
         .flex_1()
         .min_w_0()
         .truncate()
-        .text_size(TEXT_BODY)
+        .child(row.shown_label().to_owned());
+    if row.draws_as_operation() {
+        return name
+            .font_family(mono)
+            .text_size(TEXT_SMALL)
+            .text_color(palette.muted_foreground());
+    }
+    name.text_size(TEXT_BODY)
         .when(row.titling == Titling::Provisional, Styled::italic)
-        .child(row.label.clone())
 }
 
 fn drain_bar(
@@ -101,6 +124,7 @@ fn drain_bar(
         .rounded(radius::FULL)
         .bg(palette.destructive());
     div()
+        .debug_selector(|| "removing-drain".into())
         .absolute()
         .left(px(BAR_INSET))
         .right(px(BAR_INSET))
@@ -139,6 +163,7 @@ fn figure(
         style: FontStyle::Normal,
     };
     div()
+        .debug_selector(|| "removing-seconds".into())
         .flex_none()
         .text_size(px(FIGURE))
         .font(tabular)
@@ -152,6 +177,7 @@ fn keep_button(palette: &Palette) -> Stateful<Div> {
     let undo = Icon::new(IconName::ArrowUUpLeftBold).size(ICON_SMALL);
     div()
         .id("keep")
+        .debug_selector(|| "keep-button".into())
         .flex()
         .flex_none()
         .items_center()
@@ -174,9 +200,9 @@ mod tests {
     use std::rc::Rc;
 
     use super::*;
-    use sidebar::{Deadline, RemovalKind, RowId, RowKind};
+    use sidebar::{RemovalKind, RowId, RowKind};
 
-    use crate::test_support::{chat, measure, mount, recording_handler};
+    use crate::test_support::{chat, hover, measure, mount, recording_handler};
 
     #[gpui::test]
     fn a_held_row_keeps_its_height_while_it_drains(cx: &mut TestAppContext) {
@@ -196,6 +222,53 @@ mod tests {
             handler: Rc::clone(&handler),
         });
         assert_eq!(f32::from(bounds.size.height), 40.0);
+    }
+
+    fn held(
+        cx: &mut TestAppContext,
+        deadline: Deadline,
+    ) -> &mut gpui::VisualTestContext {
+        let (handler, _) = recording_handler();
+        let now = Instant::now();
+        let hold = Hold {
+            row: RowId::from("chat"),
+            kind: RemovalKind::Chat,
+            label: "x".into(),
+            deadline,
+            run: None,
+        };
+        mount(cx, move |_, _| RemovingRow {
+            row: chat("x"),
+            hold: hold.clone(),
+            now,
+            handler: Rc::clone(&handler),
+        })
+    }
+
+    fn counting_down() -> Deadline {
+        Deadline::At(Instant::now() + Duration::from_secs(4))
+    }
+
+    #[gpui::test]
+    fn the_undo_button_says_it_keeps_the_row(cx: &mut TestAppContext) {
+        let cx = held(cx, counting_down());
+        hover(cx, "keep-button");
+        assert!(cx.debug_bounds("tooltip-keep-chat").is_some());
+    }
+
+    const PARTS: [&str; 3] = ["removing-seconds", "keep-button", "removing-drain"];
+
+    #[gpui::test]
+    fn a_row_held_for_an_open_dialog_neither_counts_down_nor_offers_undo(cx: &mut TestAppContext) {
+        let cases = [
+            (counting_down(), true),
+            (Deadline::AwaitsConfirmation, false),
+        ];
+        for (deadline, counting) in cases {
+            let cx = held(&mut *cx, deadline);
+            let drawn = PARTS.map(|part| cx.debug_bounds(part).is_some());
+            assert_eq!(drawn, [counting; 3], "{deadline:?}");
+        }
     }
 
     #[test]

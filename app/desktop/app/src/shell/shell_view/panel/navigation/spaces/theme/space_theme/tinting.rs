@@ -72,6 +72,32 @@ pub(crate) fn ground_of(
     }
 }
 
+pub(super) fn crossfaded_ground(
+    theme: &SpaceTheme,
+    other: Option<&(SpaceTheme, f32)>,
+    conditions: Conditions,
+) -> Rgba {
+    let ground = ground_of(theme, conditions);
+    let Some((other, come)) = other else {
+        return ground;
+    };
+    mixed(ground_of(other, conditions), ground, *come)
+}
+
+fn mixed(
+    from: Rgba,
+    to: Rgba,
+    share: f32,
+) -> Rgba {
+    let step = |from: f32, to: f32| (to - from).mul_add(share, from);
+    Rgba {
+        r: step(from.r, to.r),
+        g: step(from.g, to.g),
+        b: step(from.b, to.b),
+        a: step(from.a, to.a),
+    }
+}
+
 fn channels_of(color: Rgba) -> gradient::Rgba {
     let channels = [color.r, color.g, color.b].map(|channel| f64::from(channel) * BYTE);
     gradient::Rgba::new(channels, f64::from(color.a))
@@ -143,6 +169,19 @@ mod tests {
                 solid(&coloured, opaque),
                 "{scheme:?}"
             );
+        }
+    }
+
+    #[test]
+    fn a_mix_starts_on_the_one_colour_and_lands_on_the_other() {
+        let grey = |shade: f32| Rgba {
+            r: shade,
+            g: shade,
+            b: shade,
+            a: 1.0,
+        };
+        for (share, shade) in [(0.0, 0.0), (0.5, 0.25), (1.0, 0.5)] {
+            assert_eq!(mixed(grey(0.0), grey(0.5), share), grey(shade), "{share}");
         }
     }
 

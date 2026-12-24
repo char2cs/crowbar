@@ -26,7 +26,7 @@ pub(in crate::panels::chats::row_kinds) fn with_menu(
     })
 }
 
-pub(super) fn pick_on_click(
+pub(in crate::panels::chats::row_kinds) fn pick_on_click(
     shell: Stateful<gpui::Div>,
     row: RowId,
     handler: RowHandler,

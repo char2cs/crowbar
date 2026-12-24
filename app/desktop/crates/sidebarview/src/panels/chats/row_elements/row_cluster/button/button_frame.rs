@@ -21,8 +21,10 @@ pub(crate) fn button_frame(
             .bg(palette.sidebar_element_hover())
             .text_color(palette.foreground())
     };
+    let selector = id.to_string();
     let frame = div()
         .id(id)
+        .debug_selector(move || selector)
         .flex()
         .flex_none()
         .items_center()

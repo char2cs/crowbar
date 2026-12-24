@@ -1,14 +1,12 @@
 mod held;
+mod menu;
 mod refusal;
 
 use gpui::TaskExt as _;
-use gpui::{Context, Pixels, Point, Window};
-use sidebar::{
-    Command, Deadline, FileDialog, FileProperties, Intent, MenuContext, ProjectId, Row, RowId,
-};
+use gpui::{Context, Window};
+use sidebar::{Command, Deadline, FileDialog, FileProperties, Intent, ProjectId, Row, RowId};
 use ui::ToastLifetime;
 
-use crate::panels::row_menu;
 use crate::sidebar::Sidebar;
 use crate::sidebar::row::RowAction;
 use crate::sidebar::row::dispatch::refusal::refusal_toast;
@@ -34,19 +32,6 @@ impl Sidebar {
             RowAction::Dropped(subject, target) => self.drop_on((subject, target), cx),
             RowAction::File(gesture) => self.file_gesture(gesture, cx),
         }
-    }
-
-    fn open_row_menu(
-        &mut self,
-        (id, at): (&RowId, Point<Pixels>),
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(row) = self.row(id) else {
-            return;
-        };
-        let entries = row_menu(&row, &self.menu_context(id));
-        Self::pop_menu((entries, at), window, cx);
     }
 
     pub(crate) fn apply(
@@ -136,21 +121,6 @@ impl Sidebar {
         space.rows().iter().find(|row| &row.id == id).cloned()
     }
 
-    fn menu_context(
-        &self,
-        row: &RowId,
-    ) -> MenuContext {
-        MenuContext {
-            targets: self.data.move_targets(row),
-            running: self
-                .data
-                .running_agents()
-                .into_iter()
-                .find(|agent| &agent.row == row)
-                .map(|agent| agent.title),
-        }
-    }
-
     fn request_project_removal(
         &mut self,
         project: ProjectId,
@@ -169,17 +139,11 @@ impl Sidebar {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(space) = self.active_listed() else {
-            return;
-        };
-        let Some(tree) = space.tree() else {
-            return;
-        };
-        let Some(row) = tree.rows.iter().find(|row| &row.id == id) else {
+        let Some((tree, row)) = self.listed_row_anywhere(id) else {
             return;
         };
         let held = tree.subtree(id);
-        self.tree.request_removal(row, self.clock.now());
+        self.tree.request_removal(&row, self.clock.now());
         self.ask_confirmation(window, cx);
         self.schedule_removals(cx);
         let counting = self
@@ -230,34 +194,7 @@ impl Sidebar {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::answer_menus_with;
     use crate::test_support::prelude::*;
-
-    #[gpui::test]
-    fn the_row_menu_opens_at_the_pointer(cx: &mut TestAppContext) {
-        let popped = answer_menus_with(cx, None);
-        let (_, sidebar, cx) = open(cx, DemoShell::reference());
-        let at = point(px(40.0), px(200.0));
-        let action = RowAction::Menu {
-            row: RowId::from("chat"),
-            at,
-        };
-        sidebar.update_in(cx, |this, window, cx| this.act(action, window, cx));
-        let asked: Vec<_> = popped.borrow().iter().map(|request| request.at).collect();
-        assert_eq!(asked, [at]);
-    }
-
-    #[gpui::test]
-    fn a_menu_for_a_missing_row_stays_closed(cx: &mut TestAppContext) {
-        let popped = answer_menus_with(cx, None);
-        let (_, sidebar, cx) = open(cx, DemoShell::reference());
-        let action = RowAction::Menu {
-            row: RowId::from("gone"),
-            at: point(px(0.0), px(0.0)),
-        };
-        sidebar.update_in(cx, |this, window, cx| this.act(action, window, cx));
-        assert!(popped.borrow().is_empty());
-    }
 
     #[gpui::test]
     fn toggling_a_fold_hides_the_children_and_is_remembered(cx: &mut TestAppContext) {

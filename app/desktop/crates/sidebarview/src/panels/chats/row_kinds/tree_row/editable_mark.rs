@@ -8,7 +8,7 @@ use sidebar::{
     AvatarTint, Command, FolderIcon, IconChoice, IconTarget, Mark, OwnerValues, ProjectId, Row,
     RowId, SpaceIcon,
 };
-use ui::{Placement, Popover};
+use ui::{Placement, Popover, Tooltip};
 
 use crate::column::space::space_icon::edit_pencil::{GROUP, edit_pencil};
 use crate::column::{IconEditor, SPACE_TILE};
@@ -145,9 +145,17 @@ pub(crate) fn editable_mark(
         editable.open(shown.clone(), (window, cx))
     })
     .placement(Placement::Right);
+    hinted(row, popover)
+}
+
+fn hinted(
+    row: &Row,
+    popover: Popover,
+) -> AnyElement {
+    let tip = SharedString::from(format!("repo-icon-tip-{}", row.id.as_str()));
     div()
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .child(popover)
+        .child(Tooltip::new(tip, "Change icon", popover))
         .into_any_element()
 }
 
@@ -158,6 +166,7 @@ mod tests {
     use gpui::{Modifiers, TestAppContext};
 
     use super::*;
+    use crate::test_support::hover;
     use crate::test_support::prelude::*;
 
     #[gpui::test]
@@ -286,5 +295,13 @@ mod tests {
             shown_icon(row.mark.as_ref()),
             SpaceIcon::Image("/i.png".into())
         );
+    }
+
+    #[gpui::test]
+    fn the_repo_mark_says_what_a_press_does(cx: &mut TestAppContext) {
+        let (_, _, cx) = open(cx, DemoShell::reference().with_git_owned_folder());
+        hover(cx, "repo-mark");
+        let tooltip = "tooltip-repo-icon-tip-demo";
+        assert!(cx.debug_bounds(tooltip).is_some());
     }
 }

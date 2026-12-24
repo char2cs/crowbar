@@ -1,6 +1,8 @@
 use slotview::Hover;
 use ui::IconName;
 
+use crate::panels::chats::row_elements::row_cluster::button::action_icon;
+
 use sidebar::{Command, Intent, OperationPhase, Row, RowKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,6 +37,18 @@ impl RowVerb {
         }
     }
 
+    pub(crate) fn tooltip(
+        self,
+        row: &Row,
+    ) -> String {
+        let name = row.shown_label();
+        match self {
+            Self::RepoMenu => format!("More actions for {name}"),
+            Self::Remove => format!("Remove {name}"),
+            Self::Thread => format!("Thread {name}"),
+        }
+    }
+
     pub(crate) fn intent(
         self,
         row: &Row,
@@ -62,6 +76,21 @@ fn is_failed(row: &Row) -> bool {
     row.operation
         .as_ref()
         .is_some_and(|operation| matches!(operation.phase, OperationPhase::Failed { .. }))
+}
+
+pub(crate) fn owner_discards_failure(row: &Row) -> bool {
+    let unnamed = row
+        .operation
+        .as_ref()
+        .is_some_and(|operation| operation.id.is_none());
+    is_failed(row) && unnamed && RowVerb::hover_items(row).iter().any(draws_x)
+}
+
+fn draws_x(item: &Hover<RowVerb>) -> bool {
+    let Hover::Action(action) = item else {
+        return false;
+    };
+    action.icon.as_deref().and_then(action_icon) == Some(IconName::XBold)
 }
 
 fn is_pathless(row: &Row) -> bool {
@@ -228,6 +257,51 @@ mod tests {
     fn an_off_owner_names_itself_in_the_tooltip() {
         assert_eq!(off_tooltip(&off_repo()).as_deref(), Some("Git is off"));
         assert_eq!(off_tooltip(&repo()), None);
+    }
+
+    fn discardable() -> Row {
+        let mut row = failed();
+        row.actions = shown(&["git.retry", "git.discard"]);
+        for action in &mut row.actions {
+            action.icon = (action.id == "git.discard").then(|| "x".to_owned());
+        }
+        row
+    }
+
+    fn refused_action() -> Row {
+        let mut row = discardable();
+        if let Some(operation) = row.operation.as_mut() {
+            operation.id = Some("op".into());
+        }
+        row
+    }
+
+    type Built = (fn() -> Row, bool);
+
+    #[test]
+    fn only_a_failed_row_its_owner_can_x_away_is_discarded_by_the_owner() {
+        let cases: [Built; 4] = [
+            (discardable, true),
+            (refused_action, false),
+            (failed, false),
+            (worktree, false),
+        ];
+        for (build, expected) in cases {
+            assert_eq!(owner_discards_failure(&build()), expected);
+        }
+    }
+
+    #[test]
+    fn a_core_verb_is_named_after_its_row() {
+        let row = user_chat();
+        let cases = [
+            (RowVerb::RepoMenu, "More actions for hi"),
+            (RowVerb::Remove, "Remove hi"),
+            (RowVerb::Thread, "Thread hi"),
+        ];
+        for (verb, expected) in cases {
+            assert_eq!(verb.tooltip(&row), expected);
+        }
     }
 
     #[test]

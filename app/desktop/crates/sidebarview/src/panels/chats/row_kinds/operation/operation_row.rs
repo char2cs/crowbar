@@ -1,21 +1,21 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, ClickEvent, Div, ElementId, InteractiveElement, IntoElement, ParentElement,
-    Pixels, RenderOnce, SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div,
-    px,
+    App, Div, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels, RenderOnce,
+    SharedString, Stateful, Styled, Window, div, px,
 };
-use sidebar::{Command, Intent, OperationId, OperationPhase, Row};
-use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme};
+use sidebar::{OperationPhase, Row, RowKind};
+use ui::{Palette, Surface, Theme, Tooltip};
 
-use crate::panels::chats::row_elements::ClusterSpec;
-use crate::panels::chats::row_elements::own_action_buttons;
-use crate::panels::chats::row_elements::report;
+use crate::panels::chats::row_elements::owner_discards_failure;
 use crate::panels::chats::row_elements::row_shell;
 use crate::panels::chats::row_elements::spinner_of;
+use crate::panels::chats::row_elements::{hovered_by, row_hover, row_wash, wash_share};
+use crate::panels::chats::row_kinds::operation::failure_buttons::{dismiss_control, retry_control};
+use crate::panels::chats::row_kinds::tree_row::clicks::pick_on_click;
 use crate::panels::chats::row_kinds::tree_row::clicks::with_menu;
-use crate::sidebar::{ICON_SMALL, SPACE_SM, TEXT_SMALL};
-use crate::sidebar::{RowAction, RowHandler};
+use crate::sidebar::RowHandler;
+use crate::sidebar::{SPACE_SM, TEXT_SMALL};
 
 const LABEL_MAX_WIDTH: Pixels = px(96.0);
 
@@ -47,9 +47,9 @@ impl RenderOnce for OperationRow {
                 failure(&self.row, reason, (&self.handler, palette))
             },
         };
-        let shell = row_shell(id, self.row.depth, palette);
-        answering_cancel(shell, &self.row, &self.handler)
-            .opacity(DISABLED_OPACITY)
+        let shell = row_shell(id.clone(), self.row.depth, palette);
+        let shell = answering_menu(shell, &self.row, &self.handler);
+        self.standing(shell, &id, (window, cx))
             .child(label(
                 operation.label,
                 Theme::of(window, cx).mono_family(),
@@ -61,12 +61,39 @@ impl RenderOnce for OperationRow {
     }
 }
 
-fn answering_cancel(
+impl OperationRow {
+    fn standing(
+        &self,
+        shell: Stateful<Div>,
+        id: &ElementId,
+        (window, cx): (&mut Window, &mut App),
+    ) -> Stateful<Div> {
+        if !is_failed_container(&self.row) {
+            return shell.opacity(DISABLED_OPACITY);
+        }
+        let palette = &Theme::of(window, cx).palette(Surface::Chrome);
+        let hover = row_hover(id, window, cx);
+        let wash = row_wash(palette).opacity(wash_share(&hover, window, cx));
+        let shell = hovered_by(shell.bg(wash), &hover);
+        pick_on_click(shell, self.row.id.clone(), Rc::clone(&self.handler))
+    }
+}
+
+fn is_failed_container(row: &Row) -> bool {
+    let failed = row
+        .operation
+        .as_ref()
+        .is_some_and(|operation| matches!(operation.phase, OperationPhase::Failed { .. }));
+    failed && row.is_container()
+}
+
+fn answering_menu(
     shell: Stateful<Div>,
     row: &Row,
     handler: &RowHandler,
 ) -> Stateful<Div> {
-    if row.cancellable_operation().is_none() {
+    let removes_thread = row.kind == RowKind::Chat && owner_discards_failure(row);
+    if row.cancellable_operation().is_none() && !removes_thread {
         return shell;
     }
     with_menu(shell, &row.id, handler)
@@ -114,106 +141,43 @@ fn failure(
         .gap(SPACE_SM)
         .text_size(TEXT_SMALL)
         .child(div().text_color(palette.destructive()).child("failed"))
-        .child(
-            div()
-                .max_w(LABEL_MAX_WIDTH)
-                .truncate()
-                .text_color(palette.muted_foreground())
-                .child(reason.to_owned()),
-        )
+        .child(explained_reason(row, reason, palette))
         .children(retry_control(row, (handler, palette)))
         .children(dismiss)
 }
 
-fn dismiss_control(
+fn explained_reason(
     row: &Row,
-    (handler, palette): (&RowHandler, &Palette),
-) -> Option<Stateful<Div>> {
-    row.operation.as_ref().filter(|held| held.dismissible)?;
-    let id = format!("dismiss-{}", row.id.as_str());
-    let command = Command::Dismiss(row.id.clone());
-    let click = report(handler, sending(command));
-    let dismiss = glyph_button((id, IconName::XBold), click, palette);
-    Some(dismiss.debug_selector(|| "operation-dismiss".into()))
-}
-
-fn retry_control(
-    row: &Row,
-    (handler, palette): (&RowHandler, &Palette),
-) -> Option<AnyElement> {
-    let operation = row.operation.as_ref()?;
-    match operation.id.clone() {
-        Some(id) => Some(retry_button(row, id, (handler, palette))),
-        None => own_retry(row, (handler, palette)),
-    }
-}
-
-fn retry_button(
-    row: &Row,
-    operation: OperationId,
-    (handler, palette): (&RowHandler, &Palette),
-) -> AnyElement {
-    let id = format!("retry-{}", row.id.as_str());
-    let command = Command::RetryOperation(operation);
-    let click = report(handler, sending(command));
-    glyph_button((id, IconName::ArrowClockwiseBold), click, palette)
-        .debug_selector(|| "operation-retry".into())
-        .into_any_element()
-}
-
-fn own_retry(
-    row: &Row,
-    (handler, palette): (&RowHandler, &Palette),
-) -> Option<AnyElement> {
-    let spec = ClusterSpec {
-        row,
-        group: SharedString::from(format!("operation-{}", row.id.as_str())),
-        unfolded: 1.0,
-        palette,
-        handler: Rc::clone(handler),
-    };
-    let buttons = own_action_buttons(&spec);
-    let shown = div().flex().items_center().children(buttons);
-    (!row.actions.is_empty()).then(|| {
-        shown
-            .debug_selector(|| "operation-actions".into())
-            .into_any_element()
-    })
-}
-
-pub(super) fn glyph_button(
-    (id, icon): (String, IconName),
-    click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    reason: &str,
     palette: &Palette,
-) -> Stateful<Div> {
-    let strong = palette.foreground();
-    div()
-        .id(ElementId::from(SharedString::from(id)))
-        .cursor_pointer()
+) -> Tooltip {
+    let text = div()
+        .debug_selector(|| "operation-reason".into())
+        .max_w(LABEL_MAX_WIDTH)
+        .truncate()
         .text_color(palette.muted_foreground())
-        .hover(move |style| style.text_color(strong))
-        .child(Icon::new(icon).size(ICON_SMALL))
-        .click_target()
-        .on_click(click)
-}
-
-pub(super) fn sending(command: Command) -> RowAction {
-    RowAction::Intent(Intent::Send(command))
+        .child(reason.to_owned());
+    let id = SharedString::from(format!("reason-{}", row.id.as_str()));
+    Tooltip::new(id, reason.to_owned(), text)
 }
 
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
 
+    use crate::sidebar::RowAction;
+
     use gpui::{TestAppContext, VisualTestContext};
 
     use super::*;
-    use sidebar::{Operation, RowId, RowKind};
+    use sidebar::{Command, Intent, Operation, OperationId, RowId};
     use slotview::Action;
 
     use crate::sidebar::{INDENT_STEP, ROW_MARGIN_X};
 
-    use crate::test_support::{chat, context_press, measure, mount, press, recording_handler};
+    use crate::test_support::{
+        chat, context_press, hover, measure, mount, press, recording_handler,
+    };
 
     const INSIDE: f32 = 7.0;
 
@@ -310,6 +274,72 @@ mod tests {
             press(cx, button);
             let wanted = RowAction::Intent(Intent::Send(command()));
             assert_eq!(*seen.borrow(), [wanted], "{name}");
+        }
+    }
+
+    const DISCARD: &str = r#"[
+        {"id":"git.retry","placement":"hover","on":"always","label":"Retry","icon":"arrow-clockwise"},
+        {"id":"git.discard","placement":"hover","on":"always","label":"Discard","icon":"x"}
+    ]"#;
+
+    fn discardable() -> Row {
+        let mut row = row_with(refused());
+        let declared = Action::read_all(DISCARD).unwrap_or_default();
+        let owned = declared.into_iter().map(|it| it.of_extension("git", "Git"));
+        row.actions = owned.collect();
+        row
+    }
+
+    type Built = (fn() -> Row, bool);
+
+    #[gpui::test]
+    fn a_row_its_owner_can_discard_draws_no_second_x(cx: &mut TestAppContext) {
+        let cases: [Built; 2] = [(discardable, false), (unnamed, true)];
+        for (build, dismiss) in cases {
+            let (_, cx) = drawn(&mut *cx, build());
+            assert_eq!(cx.debug_bounds("operation-dismiss").is_some(), dismiss);
+        }
+    }
+
+    #[gpui::test]
+    fn a_failed_thread_without_an_x_of_its_own_answers_a_right_click(cx: &mut TestAppContext) {
+        let (seen, cx) = drawn(cx, discardable());
+        context_press(cx, "row-label");
+        assert!(matches!(seen.borrow().as_slice(), [RowAction::Menu { .. }]));
+    }
+
+    const HINTS: &[(&str, &str)] = &[
+        ("operation-retry", "tooltip-retry-chat"),
+        ("operation-dismiss", "tooltip-dismiss-chat"),
+        ("operation-reason", "tooltip-reason-chat"),
+    ];
+
+    #[gpui::test]
+    fn every_control_and_the_reason_of_a_failed_row_say_what_they_are(cx: &mut TestAppContext) {
+        for (target, tooltip) in HINTS {
+            let (_, cx) = drawn(&mut *cx, named());
+            hover(cx, target);
+            assert!(cx.debug_bounds(tooltip).is_some(), "{target}");
+        }
+    }
+
+    #[gpui::test]
+    fn only_a_failed_row_without_a_thread_answers_a_click(cx: &mut TestAppContext) {
+        let folder = || {
+            let mut row = unnamed();
+            row.kind = RowKind::Folder;
+            row
+        };
+        let cases: [Menus; 2] = [(folder, 1), (unnamed, 0)];
+        for (build, opens) in cases {
+            let (seen, cx) = drawn(&mut *cx, build());
+            press(cx, "row-label");
+            let opened = seen
+                .borrow()
+                .iter()
+                .filter(|sent| matches!(sent, RowAction::Open(_)))
+                .count();
+            assert_eq!(opened, opens);
         }
     }
 

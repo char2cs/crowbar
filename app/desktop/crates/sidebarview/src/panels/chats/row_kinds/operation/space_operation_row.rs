@@ -2,14 +2,14 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, ClickEvent, Div, InteractiveElement, IntoElement, ParentElement, RenderOnce,
-    Styled, Window, div, px,
+    SharedString, Styled, Window, div, px,
 };
 use sidebar::{Command, Intent, OperationId, OperationPhase, RowId, SpaceOperation};
-use ui::{Button, ButtonSize, ButtonVariant, Icon, IconName, Palette, Surface, Theme};
+use ui::{Button, ButtonSize, ButtonVariant, Icon, IconName, Palette, Surface, Theme, Tooltip};
 
 use crate::panels::chats::row_elements::report;
 use crate::panels::chats::row_elements::spinner_of;
-use crate::panels::chats::row_kinds::operation::operation_row::{glyph_button, sending};
+use crate::panels::chats::row_kinds::operation::failure_buttons::{glyph_button, sending};
 use crate::sidebar::{ICON_MEDIUM, SPACE_LG, SPACE_MD, SPACE_SM, TEXT_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
 
@@ -32,18 +32,7 @@ impl RenderOnce for SpaceOperationRow {
             },
             OperationPhase::Failed { .. } => failed_mark(&palette),
         };
-        let cancel = self
-            .operation
-            .cancel()
-            .map(|operation| cancel_button(operation, Rc::clone(&self.handler)));
-        let dismiss = self
-            .operation
-            .failed()
-            .map(|operation| dismiss_button(&operation, (&self.handler, &palette)));
-        let retry = self
-            .operation
-            .retry()
-            .map(|operation| retry_button(operation, self.handler));
+        let actions = self.actions(&palette);
         div()
             .debug_selector(|| "space-operation".into())
             .flex()
@@ -54,6 +43,33 @@ impl RenderOnce for SpaceOperationRow {
             .text_color(palette.muted_foreground())
             .child(lead)
             .child(header_text(&self.operation))
+            .child(actions)
+    }
+}
+
+impl SpaceOperationRow {
+    fn actions(
+        &self,
+        palette: &Palette,
+    ) -> Div {
+        let cancel = self
+            .operation
+            .cancel()
+            .map(|operation| cancel_button(operation, Rc::clone(&self.handler)));
+        let dismiss = self
+            .operation
+            .failed()
+            .map(|operation| dismiss_button(&operation, (&self.handler, palette)));
+        let retry = self
+            .operation
+            .retry()
+            .map(|operation| retry_button(operation, Rc::clone(&self.handler)));
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .self_start()
+            .gap(SPACE_MD)
             .children(cancel)
             .children(retry)
             .children(dismiss)
@@ -67,7 +83,8 @@ fn dismiss_button(
     let id = format!("space-operation-dismiss-{}", operation.as_str());
     let command = Command::Dismiss(RowId::from(operation.as_str()));
     let click = report(handler, sending(command));
-    let button = glyph_button((id, IconName::XBold), click, palette);
+    let button = glyph_button((id.clone(), IconName::XBold), click, palette);
+    let button = Tooltip::new(SharedString::from(id), "Dismiss", button);
     div()
         .debug_selector(|| "space-operation-dismiss".into())
         .flex()
@@ -140,7 +157,7 @@ fn failed_mark(palette: &Palette) -> Div {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{mount, press, recording_handler};
+    use crate::test_support::{hover, mount, press, recording_handler};
     use gpui::{TestAppContext, VisualTestContext};
 
     fn held(phase: OperationPhase) -> SpaceOperation {
@@ -205,6 +222,38 @@ mod tests {
             heights.push(cx.debug_bounds("probe").unwrap_or_default().size.height);
         }
         assert_eq!(heights, [heights[0]; 3]);
+    }
+
+    #[gpui::test]
+    fn the_dismiss_x_says_what_it_is(cx: &mut TestAppContext) {
+        let cx = drawn(
+            cx,
+            held(OperationPhase::Failed {
+                reason: "no".into(),
+            }),
+        );
+        hover(cx, "space-operation-dismiss");
+        assert!(
+            cx.debug_bounds("tooltip-space-operation-dismiss-op")
+                .is_some()
+        );
+    }
+
+    #[gpui::test]
+    fn retry_and_dismiss_share_one_centre_line_however_long_the_reason(cx: &mut TestAppContext) {
+        for reason in ["no".to_owned(), "not inside this space ".repeat(8)] {
+            let cx = drawn(&mut *cx, held(OperationPhase::Failed { reason }));
+            let retry = cx.debug_bounds("space-operation-retry").unwrap_or_default();
+            let dismiss = cx
+                .debug_bounds("space-operation-dismiss")
+                .unwrap_or_default();
+            assert_eq!(
+                retry.size.height,
+                px(24.0),
+                "the button, not a stretched box"
+            );
+            assert_eq!(retry.center().y, dismiss.center().y);
+        }
     }
 
     #[gpui::test]
