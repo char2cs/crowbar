@@ -50,11 +50,18 @@ impl Client {
         call: Call,
     ) -> Result<Value> {
         let path = call.path.clone();
-        let response = self.raw(call).await.map_err(|source| Error::Request {
-            path: path.clone(),
-            source,
-        })?;
+        let response = self.answer(call).await?;
         Envelope::unwrap(&path, &response)
+    }
+
+    pub(crate) async fn answer(
+        &self,
+        call: Call,
+    ) -> Result<DaemonResponse> {
+        let path = call.path.clone();
+        self.raw(call)
+            .await
+            .map_err(|source| Error::Request { path, source })
     }
 
     pub async fn bytes(
@@ -62,10 +69,7 @@ impl Client {
         call: Call,
     ) -> Result<Vec<u8>> {
         let path = call.path.clone();
-        let response = self.raw(call).await.map_err(|source| Error::Request {
-            path: path.clone(),
-            source,
-        })?;
+        let response = self.answer(call).await?;
         if let Some(refusal) = proxy_failure::refusal(&path, &response) {
             return Err(refusal);
         }

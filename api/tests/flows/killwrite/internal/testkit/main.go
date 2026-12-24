@@ -1,6 +1,7 @@
 package testkit
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -36,9 +37,27 @@ func paths() int {
 }
 
 func serve() int {
-	if err := fakedaemon.Serve(os.Getenv(fake.EnvScript)); err != nil {
+	behaviour, err := readScript(os.Getenv(fake.EnvScript))
+	if err == nil {
+		err = fakedaemon.Serve(string(behaviour))
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return fakeServeFailed
 	}
 	return 0
+}
+
+func readScript(
+	path string,
+) (
+	script []byte,
+	err error,
+) {
+	dir, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		return nil, fmt.Errorf("read script: %w", err)
+	}
+	defer func() { err = errors.Join(err, dir.Close()) }()
+	return dir.ReadFile(filepath.Base(path))
 }

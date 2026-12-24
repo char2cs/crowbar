@@ -7,11 +7,6 @@ import (
 )
 
 type History interface {
-	Changes(
-		ctx context.Context,
-	) (
-		changes <-chan struct{},
-	)
 	Records(
 		ctx context.Context,
 	) (

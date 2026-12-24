@@ -1,21 +1,16 @@
 package incoming_test
 
 import (
-	"io"
-	"log/slog"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/incoming"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/internal/model/fault"
 )
-
-func quiet() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
-}
 
 func queued(
 	t *testing.T,
@@ -53,7 +48,7 @@ func (c filesCase) check(t *testing.T) {
 		queued(t, home, c.queued...)
 	}
 
-	paths, err := incoming.New(home, quiet()).Files()
+	paths, err := incoming.New(home).Files()
 
 	require.NoError(t, err)
 	require.Equal(t, c.want, baseNames(paths))
@@ -88,7 +83,7 @@ func TestIncomingRequest(t *testing.T) {
 
 func (c requestCase) check(t *testing.T) {
 	home := t.TempDir()
-	inbox := incoming.New(home, quiet())
+	inbox := incoming.New(home)
 	if c.prior {
 		require.NoError(t, inbox.Request(incoming.UninstallRequest{ID: "quill", Version: "1.0.0", Digest: "abc"}))
 	}
@@ -107,7 +102,7 @@ func TestIncomingRequestFailsWhenTheDirectoryCannotBeMade(t *testing.T) {
 	home := filepath.Join(t.TempDir(), "file")
 	require.NoError(t, os.WriteFile(home, []byte("x"), 0o600))
 
-	err := incoming.New(home, quiet()).Request(incoming.UninstallRequest{ID: "quill"})
+	err := incoming.New(home).Request(incoming.UninstallRequest{ID: "quill"})
 
 	require.Error(t, err)
 }
@@ -115,7 +110,7 @@ func TestIncomingRequestFailsWhenTheDirectoryCannotBeMade(t *testing.T) {
 func TestIncomingDiscard(t *testing.T) {
 	home := t.TempDir()
 	queued(t, home, "a.crowbar-ext")
-	inbox := incoming.New(home, quiet())
+	inbox := incoming.New(home)
 	path := filepath.Join(home, "incoming", "a.crowbar-ext")
 
 	require.NoError(t, inbox.Discard(path))
@@ -128,7 +123,7 @@ func TestIncomingQuarantineMovesTheFileToFailed(t *testing.T) {
 	queued(t, home, "a.crowbar-ext")
 	path := filepath.Join(home, "incoming", "a.crowbar-ext")
 
-	require.NoError(t, incoming.New(home, quiet()).Quarantine(path))
+	require.NoError(t, incoming.New(home).Quarantine(path))
 
 	require.NoFileExists(t, path)
 	require.FileExists(t, filepath.Join(home, "incoming", "failed", "a.crowbar-ext"))
@@ -139,7 +134,7 @@ func TestIncomingRefusesPathsOutsideTheQueue(t *testing.T) {
 	queued(t, home)
 	outside := filepath.Join(t.TempDir(), "keep.txt")
 	require.NoError(t, os.WriteFile(outside, []byte("x"), 0o600))
-	inbox := incoming.New(home, quiet())
+	inbox := incoming.New(home)
 
 	require.ErrorIs(t, inbox.Discard(outside), fault.ErrInvalid)
 	require.ErrorIs(t, inbox.Quarantine(outside), fault.ErrInvalid)
@@ -161,7 +156,7 @@ func (c sweepCase) check(
 		queued(t, home, c.queued...)
 	}
 
-	require.NoError(t, incoming.New(home, quiet()).Sweep())
+	require.NoError(t, incoming.New(home).Sweep())
 
 	requireEach(t, require.FileExists, home, c.kept)
 	requireEach(t, require.NoFileExists, home, c.gone)
@@ -192,4 +187,23 @@ func TestIncomingSweep(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, tt.check)
 	}
+}
+
+func TestIncomingFolderIsMadeWhenItIsMissing(t *testing.T) {
+	home := t.TempDir()
+
+	dir, err := incoming.New(home).Folder()
+
+	require.NoError(t, err)
+	assert.DirExists(t, dir)
+	assert.Equal(t, home, filepath.Dir(dir))
+}
+
+func TestIncomingFolderFailsWhereItCannotExist(t *testing.T) {
+	home := filepath.Join(t.TempDir(), "file")
+	require.NoError(t, os.WriteFile(home, []byte("x"), 0o600))
+
+	_, err := incoming.New(home).Folder()
+
+	require.Error(t, err)
 }

@@ -3,9 +3,13 @@
 package fsevent
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/stream"
 )
@@ -81,5 +85,22 @@ func TestGoneOp(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			assert.Equal(t, tt.want, goneOp(tt.flags))
 		})
+	}
+}
+
+func TestNew_AFreshFolderReportsNothingBeforeItsFirstChange(t *testing.T) {
+	root := t.TempDir()
+	be, err := New(t.Context(), stream.Spec{Tree: root, Skip: func(string) bool { return false }})
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, be.Close()) })
+	written := filepath.Join(root, "a.txt")
+
+	require.NoError(t, os.WriteFile(written, []byte("x"), 0o600))
+
+	select {
+	case evt := <-be.Events():
+		assert.Equal(t, written, evt.Name)
+	case <-time.After(10 * time.Second):
+		t.Fatal("no change reported")
 	}
 }

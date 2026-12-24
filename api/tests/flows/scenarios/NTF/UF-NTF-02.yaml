@@ -34,4 +34,4 @@ when:
       deadline: 30s
 then:
   - stream: entity
-  - shell: {id: "tree-activity:7a130000-0000-4000-8000-000000000002", text: idle}
+  - shell: {id: "tree-activity:7a130000-0000-4000-8000-000000000002", text: idle, deadline: 30s}

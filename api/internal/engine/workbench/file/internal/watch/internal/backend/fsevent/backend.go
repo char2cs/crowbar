@@ -40,6 +40,7 @@ const (
 	flagCreated  = C.kFSEventStreamEventFlagItemCreated | C.kFSEventStreamEventFlagItemCloned
 	flagRemoved  = C.kFSEventStreamEventFlagItemRemoved
 	flagRenamed  = C.kFSEventStreamEventFlagItemRenamed
+	flagRescan   = C.kFSEventStreamEventFlagMustScanSubDirs
 	flagModified = C.kFSEventStreamEventFlagItemModified
 	flagMeta     = C.kFSEventStreamEventFlagItemInodeMetaMod | C.kFSEventStreamEventFlagItemXattrMod |
 		C.kFSEventStreamEventFlagItemChangeOwner | C.kFSEventStreamEventFlagItemFinderInfoMod
@@ -209,8 +210,12 @@ func (b *backend) deliver(
 	if !b.wanted(name) {
 		return
 	}
+	op := b.opFor(name, flags)
+	if op == 0 {
+		return
+	}
 	select {
-	case b.out <- stream.Event{Name: name, Op: b.opFor(name, flags)}:
+	case b.out <- stream.Event{Name: name, Op: op}:
 	case <-b.done:
 	}
 }
@@ -313,7 +318,7 @@ func (b *backend) opFor(
 	if flags&flagMeta != 0 {
 		o |= stream.OpChmod
 	}
-	if o == 0 {
+	if o == 0 && !id.isOldDirectory(flags) {
 		o = stream.OpWrite
 	}
 	return o
@@ -348,5 +353,9 @@ func inodeOf(
 	if err := syscall.Lstat(name, &st); err != nil {
 		return inode{}, false
 	}
-	return inode{ino: st.Ino, born: time.Unix(st.Birthtimespec.Unix())}, true
+	return inode{
+		ino:  st.Ino,
+		born: time.Unix(st.Birthtimespec.Unix()),
+		dir:  st.Mode&syscall.S_IFMT == syscall.S_IFDIR,
+	}, true
 }

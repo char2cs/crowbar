@@ -13,11 +13,14 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/variant/verdict"
 )
 
-const bundledExtensionID = "git"
+const (
+	bundledExtensionID = "git"
+	halves             = 2
+)
 
 type Plan struct {
 	Prepare stage.Hook
-	Between stage.Hook
+	Between stage.BoundaryHook
 	After   stage.StepHook
 	Settle  stage.Reconcile
 	Refused refuse.Refusal
@@ -53,12 +56,20 @@ func For(
 }
 
 func steadyTreatment() Plan {
-	return Plan{Prepare: nothing, Between: nothing, After: noStep, Settle: passThrough, Refused: refuse.Nothing}
+	return Plan{Prepare: nothing, Between: noBoundary, After: noStep, Settle: passThrough, Refused: refuse.Nothing}
 }
 
 func noStep(
 	context.Context,
 	string,
+) error {
+	return nil
+}
+
+func noBoundary(
+	context.Context,
+	int,
+	int,
 ) error {
 	return nil
 }

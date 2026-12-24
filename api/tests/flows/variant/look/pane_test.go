@@ -87,6 +87,16 @@ func TestPaneCheckWaitsUntilTheDeadline(t *testing.T) {
 	require.Greater(t, reads, 1)
 }
 
+func TestPaneCheckRefusesAReplyThatIsNotJSON(t *testing.T) {
+	r := fakerig.New()
+	r.PaneValue = "undefined"
+	check := &inspect.PaneCheck{Label: "chat", Script: "read()", Expect: map[string]any{"/composer/text": "hi"}}
+	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{PaneAt: check}})
+	err := play.NewActor(daemon.V1, r).Execute(context.Background(), job)
+	var syntax *json.SyntaxError
+	require.ErrorAs(t, err, &syntax)
+}
+
 func TestPaneCheckWaitsForAPageThatIsNotThereYet(t *testing.T) {
 	r := fakerig.New()
 	r.FailOn["eval:chat:read()"] = observe.ErrNoPane
@@ -101,14 +111,4 @@ func TestPaneCheckWaitsForAPageThatIsNotThereYet(t *testing.T) {
 		}
 	}
 	require.Greater(t, reads, 1)
-}
-
-func TestPaneCheckRefusesAReplyThatIsNotJSON(t *testing.T) {
-	r := fakerig.New()
-	r.PaneValue = "undefined"
-	check := &inspect.PaneCheck{Label: "chat", Script: "read()", Expect: map[string]any{"/composer/text": "hi"}}
-	job := playbook.Job(condition.VariantSteady, []script.Step{playbook.Post("a")}, []script.Check{{PaneAt: check}})
-	err := play.NewActor(daemon.V1, r).Execute(context.Background(), job)
-	var syntax *json.SyntaxError
-	require.ErrorAs(t, err, &syntax)
 }

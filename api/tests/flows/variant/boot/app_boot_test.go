@@ -86,7 +86,7 @@ func TestAppBootStart(t *testing.T) {
 		wantAddr string
 		stops    int
 	}{
-		{name: "the app's socket is the engine's address", report: `{"socket":"/s/crowbar.sock"}`, wantAddr: "unix:///s/crowbar.sock"},
+		{name: "the app's hooks socket is the engine's address", report: `{"socket":"/s/crowbar.sock"}`, wantAddr: "unix:///s/crowbar.sock.hooks"},
 		{name: "the app does not launch", launch: errLaunch, wantErr: errLaunch},
 		{name: "paths reports no socket", report: `{}`, wantErr: engine.ErrNoSocket, stops: 1},
 	}

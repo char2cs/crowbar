@@ -25,3 +25,11 @@ func TestKillGroup(t *testing.T) {
 	require.ErrorAs(t, <-exited, &exit)
 	require.NoError(t, boot.KillGroup(pgid), "a gone group is not an error")
 }
+
+func TestKillProcess(t *testing.T) {
+	child := exec.CommandContext(t.Context(), "/bin/sleep", "60")
+	require.NoError(t, child.Start())
+	require.NoError(t, boot.KillProcess(child.Process.Pid))
+	require.ErrorContains(t, child.Wait(), "signal: killed")
+	require.ErrorIs(t, boot.KillProcess(child.Process.Pid), syscall.ESRCH)
+}

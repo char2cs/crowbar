@@ -76,9 +76,11 @@ when:
         threadId: 7a140000-0000-4000-8000-000000000004
         values: {workspace: "${wsKey}", mark: [{path: notes.txt, signature: sig-1}]}
       expect: {status: 200}
+  - click: {target: space-button}
   - click: {target: "space-quick-${appSpace}"}
-  - clock.advance: 1s
+  - shell-wait: {id: "tree:7a140000-0000-4000-8000-000000000004", deadline: 30s}
   - click: {target: row-7a140000-0000-4000-8000-000000000004}
+  - shell-wait: {id: "tab:1", state: selected, deadline: 10s}
 then:
   - get:
       action: git.action
@@ -90,4 +92,4 @@ then:
         threadId: 7a140000-0000-4000-8000-000000000004
         values: {workspace: "${wsKey}"}
       expect: {status: 200, /value/@json/notes.txt: sig-1}
-  - pane.query: {label: Review changes, expect: Review changes}
+  - pane.check: {label: Review changes, script: "({shown: document.querySelector('[aria-label=\"Review changes\"]') !== null})", expect: {/shown: true}, deadline: 30s}

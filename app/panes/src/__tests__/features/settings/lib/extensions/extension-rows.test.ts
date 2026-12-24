@@ -8,7 +8,7 @@ const rows = (
   failures: Record<string, string> = {},
 ) =>
   extensionRows(
-    { records: [extensionRecord('git', patch)], grants, names: {}, declared: {}, values: [] },
+    { records: [extensionRecord('git', patch)], grants, declared: {}, values: [] },
     { failures, host: 'build-box' },
   )
 const row = (...args: Parameters<typeof rows>) => rows(...args)[0]
@@ -37,6 +37,10 @@ describe('extensionRows', () => {
 
   it('names an extension by its id and an unsigned one by an unknown author', () => {
     expect(row({ author: '' })).toMatchObject({ name: 'git', identity: '1.0.0 · unknown author' })
+  })
+
+  it('names an extension that is off by its manifest name', () => {
+    expect(row({ name: 'Git', desired: 'disabled' }).name).toBe('Git')
   })
 
   it('says an update waits when a version is staged', () => {
@@ -68,7 +72,6 @@ describe('extensionRows', () => {
       {
         records: [extensionRecord('git')],
         grants: [],
-        names: {},
         declared: { git: [{ ...declared, type: 'boolean', default: false }] },
         values: [{ key: 'git.x', value: 'true' }],
       },

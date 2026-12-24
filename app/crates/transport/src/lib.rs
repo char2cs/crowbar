@@ -6,7 +6,7 @@ mod transport;
 
 pub use error::Error;
 pub use host::hosts::{Endpoint, HostRegistry};
-pub use host::pairing::{PairRequest, pair_remote_host, probe_fingerprint};
+pub use host::pairing::{PairRequest, greet_remote_host, pair_remote_host, probe_fingerprint};
 pub use proxy::response::{
     DAEMON_UNAVAILABLE, HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, PROXY_HEADER,
     UNKNOWN_HOST, marker_of,

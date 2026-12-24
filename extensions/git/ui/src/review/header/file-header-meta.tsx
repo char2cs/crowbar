@@ -26,7 +26,7 @@ export function FileHeaderMeta({
   onRetry,
 }: FileHeaderMetaProps) {
   return (
-    <span className="rv-inline-row">
+    <span className="rv-inline-row rv-shrinks">
       <ViewedToggle path={path} viewed={viewed} onToggle={onToggleViewed} />
       <FileThreadCount path={path} count={threadCount} onReveal={onRevealThread} />
       <PatchStateNotice path={path} state={state} onExpand={onExpand} onRetry={onRetry} />

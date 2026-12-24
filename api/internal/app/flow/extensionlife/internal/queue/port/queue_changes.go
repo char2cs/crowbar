@@ -3,7 +3,11 @@ package port
 import "context"
 
 type QueueChanges interface {
-	Changes(
+	Arrivals(
 		ctx context.Context,
-	) <-chan struct{}
+		dir string,
+	) (
+		signals <-chan struct{},
+		err error,
+	)
 }

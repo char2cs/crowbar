@@ -47,11 +47,14 @@ impl View {
         &self,
         cx: &gpui::App,
     ) -> Vec<(&'static str, String)> {
-        vec![
-            ("name", self.name.read(cx).text().to_owned()),
-            ("address", self.address.read(cx).text().to_owned()),
-            ("code", self.code.read(cx).text().to_owned()),
-        ]
+        let typed = [
+            ("name", &self.name),
+            ("address", &self.address),
+            ("code", &self.code),
+        ];
+        let typed = typed.map(|(name, field)| (name, field.read(cx).text().to_owned()));
+        let said = self.source.state().error.map(|error| ("error", error));
+        typed.into_iter().chain(said).collect()
     }
 
     pub fn new(
@@ -279,6 +282,24 @@ mod tests {
         let mut state = fake.state.borrow_mut();
         state.stage = stage;
         state.pending = pending;
+    }
+
+    #[cfg(feature = "automation")]
+    #[gpui::test]
+    fn the_dialog_s_message_is_read_as_a_field_only_while_there_is_one(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).unwrap());
+        let (fake, events) = (Rc::new(Fake::default()), Events::default());
+        let (view, cx) = open(cx, &fake, &events);
+        let said = |cx: &mut VisualTestContext| {
+            let fields = view.read_with(cx, View::field_values);
+            fields.into_iter().find(|(name, _)| *name == "error")
+        };
+        assert_eq!(said(cx), None);
+        fake.state.borrow_mut().error = Some("Update Crowbar on this host".into());
+        assert_eq!(
+            said(cx),
+            Some(("error", "Update Crowbar on this host".to_owned()))
+        );
     }
 
     fn each_stage_sends_its_step_to_the_session(cx: &mut TestAppContext) {

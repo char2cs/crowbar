@@ -171,9 +171,8 @@ type startRunCase struct {
 	configure   func(*startRig)
 	wantLog     []string
 	wantStarted bool
-	wantFailure string
+	wantReason  string
 	wantErr     error
-	wantAlsoErr error
 }
 
 func TestStartRun(t *testing.T) {
@@ -182,16 +181,14 @@ func TestStartRun(t *testing.T) {
 	tests := []startRunCase{
 		{name: "a ready folder starts the thread and completes the operation", state: domainfolder.Ready(), folder: repoFolder, wantLog: []string{progress, "start:" + threadID, "finish:" + threadID}, wantStarted: true},
 		{name: "a busy folder waits and leaves the operation open", state: domainfolder.Busy("op"), folder: repoFolder, wantLog: []string{progress}},
-		{name: "a failed folder fails the thread with its reason", state: domainfolder.Failed(failedReason), folder: repoFolder, wantLog: []string{progress, "fail:" + threadID}, wantFailure: failedReason},
+		{name: "a failed folder is an error carrying its reason", state: domainfolder.Failed(failedReason), folder: repoFolder, wantLog: []string{progress}, wantReason: failedReason},
 		{name: "an operation already settled by a racing start is not an error", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.finishErr = problem.ErrConflict }, wantLog: []string{progress, "start:" + threadID, "finish:" + threadID}, wantStarted: true},
 		{name: "a folder that is not in the layout is refused", state: domainfolder.Ready(), folder: "missing", wantLog: []string{progress}, wantErr: request.ErrUnknownFolder},
 		{name: "submits that cannot be recorded stop the start", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.progressErr = errStore }, wantLog: []string{progress}, wantErr: errStore},
 		{name: "an unreadable layout stops the start", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.treeErr = errStore }, wantLog: []string{progress}, wantErr: errStore},
 		{name: "a thread that cannot start leaves the operation open", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.startErr = errStore }, wantLog: []string{progress, "start:" + threadID}, wantErr: errStore},
-		{name: "a thread whose first prompt is not delivered fails its operation", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.startState, r.startErr = "failed", errStore }, wantLog: []string{progress, "start:" + threadID, "fail:" + threadID}, wantFailure: errStore.Error(), wantErr: errStore},
-		{name: "an undelivered thread that cannot be failed reports both errors", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.startState, r.startErr, r.failErr = "failed", errStore, errNeedsApproval }, wantLog: []string{progress, "start:" + threadID, "fail:" + threadID}, wantFailure: errStore.Error(), wantErr: errStore, wantAlsoErr: errNeedsApproval},
+		{name: "a thread whose first prompt is not delivered is left to the caller to fail", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.startState, r.startErr = "failed", errStore }, wantLog: []string{progress, "start:" + threadID}, wantErr: errStore},
 		{name: "an operation that cannot finish is an error", state: domainfolder.Ready(), folder: repoFolder, configure: func(r *startRig) { r.finishErr = errStore }, wantLog: []string{progress, "start:" + threadID, "finish:" + threadID}, wantErr: errStore},
-		{name: "a failure that cannot be recorded is an error", state: domainfolder.Failed(failedReason), folder: repoFolder, configure: func(r *startRig) { r.failErr = errStore }, wantLog: []string{progress, "fail:" + threadID}, wantFailure: failedReason, wantErr: errStore},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
@@ -208,9 +205,11 @@ func (c startRunCase) check(t *testing.T) {
 	started, err := start.Run(context.Background(), input.Launch{Space: spaceID, Thread: threadID, Folder: c.folder})
 	assert.Equal(t, c.wantLog, rig.log)
 	assert.Equal(t, c.wantStarted, started)
-	assert.Equal(t, c.wantFailure != "", len(rig.failures) == 1)
-	if c.wantAlsoErr != nil {
-		require.ErrorIs(t, err, c.wantAlsoErr)
+	assert.Empty(t, rig.failures)
+	if c.wantReason != "" {
+		assert.Equal(t, problem.Conflict, problem.CodeOf(err))
+		assert.Equal(t, c.wantReason, problem.Of(err).Message)
+		return
 	}
 	if c.wantErr != nil {
 		require.ErrorIs(t, err, c.wantErr)
@@ -246,6 +245,7 @@ type startHeardCase struct {
 	configure  func(*startRig)
 	wantLog    []string
 	wantFail   string
+	wantReason string
 	wantErr    error
 }
 
@@ -256,7 +256,7 @@ func TestStartHeard(t *testing.T) {
 	tests := []startHeardCase{
 		{name: "a ready folder starts the thread waiting in it", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, wantLog: started},
 		{name: "a folder still busy starts nothing", state: domainfolder.Busy("op"), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}},
-		{name: "a folder that failed fails its waiting thread", state: domainfolder.Failed(failedReason), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, wantLog: []string{"fail:" + threadID}, wantFail: failedReason},
+		{name: "a folder that failed fails its waiting thread", state: domainfolder.Failed(failedReason), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, wantLog: []string{"fail:" + threadID}, wantFail: failedReason, wantReason: failedReason},
 		{name: "a thread whose submits have not all returned keeps waiting", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, func(op *domainoperation.Operation) { op.Items = nil })}},
 		{name: "a thread placed in another folder is left alone", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(otherThread, nil)}},
 		{name: "a settled operation is left alone", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, func(op *domainoperation.Operation) { op.State = domainoperation.Failed })}},
@@ -266,7 +266,9 @@ func TestStartHeard(t *testing.T) {
 		{name: "an unlistable operation set is an error", state: domainfolder.Ready(), fact: changed, configure: func(r *startRig) { r.snapshotErr = errStore }, wantErr: errStore},
 		{name: "a folder change nothing waits on does not read the layout", state: domainfolder.Ready(), fact: changed, configure: func(r *startRig) { r.treeErr = errStore }},
 		{name: "an unreadable layout is an error", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, configure: func(r *startRig) { r.treeErr = errStore }, wantErr: errStore},
-		{name: "a thread that cannot start is reported", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, configure: func(r *startRig) { r.startErr = errStore }, wantLog: []string{"start:" + threadID}, wantErr: errStore},
+		{name: "a thread that cannot start is reported", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, configure: func(r *startRig) { r.startErr = errStore }, wantLog: []string{"start:" + threadID, "fail:" + threadID}, wantFail: errStore.Error(), wantErr: errStore},
+		{name: "an undelivered first prompt fails the thread once", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, configure: func(r *startRig) { r.startState, r.startErr = "failed", errStore }, wantLog: []string{"start:" + threadID, "fail:" + threadID}, wantFail: errStore.Error(), wantErr: errStore},
+		{name: "a failure that cannot be recorded reports both errors", state: domainfolder.Ready(), fact: changed, operations: []domainoperation.Operation{awaiting(threadID, nil)}, configure: func(r *startRig) { r.startErr, r.failErr = errStore, errNeedsApproval }, wantLog: []string{"start:" + threadID, "fail:" + threadID}, wantFail: errStore.Error(), wantErr: errNeedsApproval},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
@@ -282,6 +284,11 @@ func (c startHeardCase) check(t *testing.T) {
 	err := launch.New(rig, rig, rig, rig, rig, rig).Heard(context.Background(), c.fact)
 	assert.Equal(t, c.wantLog, rig.log)
 	assert.Equal(t, c.wantFail != "", len(rig.failures) == 1)
+	if c.wantReason != "" {
+		assert.Equal(t, problem.Conflict, problem.CodeOf(err))
+		assert.Equal(t, c.wantReason, problem.Of(err).Message)
+		return
+	}
 	if c.wantErr != nil {
 		require.ErrorIs(t, err, c.wantErr)
 		return

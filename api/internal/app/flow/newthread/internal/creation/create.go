@@ -108,7 +108,15 @@ func (f *create) Create(
 	if err != nil {
 		return agent.Thread{}, fmt.Errorf("newthread: create %s: %w", req.ID, err)
 	}
-	return f.begin(ctx, req, created)
+	thread, err := f.begin(ctx, req, created)
+	if err == nil {
+		return thread, nil
+	}
+	failure := f.failer.Run(ctx, req.ID, err)
+	if failure == nil && thread.State == request.FailedThread {
+		return thread, nil
+	}
+	return agent.Thread{}, errors.Join(fmt.Errorf("newthread: create %s: %w", req.ID, err), failure)
 }
 
 func (f *create) requireDeclared(
@@ -163,30 +171,14 @@ func (f *create) begin(
 		return created, err
 	}
 	started, err := f.opener.Start(ctx, req.ID)
-	if err != nil && started.State == request.FailedThread {
-		return f.failUndelivered(ctx, started, err)
-	}
 	if err != nil {
-		return agent.Thread{}, fmt.Errorf("newthread: create %s: start: %w", req.ID, err)
+		return started, err
 	}
-	if _, err := f.settler.Finish(ctx, req.ID); err != nil {
-		return agent.Thread{}, fmt.Errorf("newthread: create %s: finish: %w", req.ID, err)
+	_, err = f.settler.Finish(ctx, req.ID)
+	if err != nil && !errors.Is(err, problem.ErrConflict) {
+		return agent.Thread{}, fmt.Errorf("finish: %w", err)
 	}
 	return started, nil
-}
-
-func (f *create) failUndelivered(
-	ctx context.Context,
-	thread agent.Thread,
-	cause error,
-) (
-	agent.Thread,
-	error,
-) {
-	if err := f.failer.Run(ctx, thread.ID, cause); err != nil {
-		return agent.Thread{}, fmt.Errorf("newthread: create %s: %w", thread.ID, errors.Join(cause, err))
-	}
-	return thread, nil
 }
 
 func (f *create) startsAtOnce(

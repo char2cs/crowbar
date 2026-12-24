@@ -9,9 +9,14 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/provider"
 	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
 	"github.com/stretchr/testify/require"
 )
+
+func TestMain(m *testing.M) {
+	os.Exit(testkit.BlockedMain(m))
+}
 
 func copyExecutable(
 	t *testing.T,
@@ -19,9 +24,7 @@ func copyExecutable(
 	dir string,
 ) string {
 	t.Helper()
-	source, err := exec.LookPath("sleep")
-	require.NoError(t, err)
-	body, err := os.ReadFile(source)
+	body, err := os.ReadFile(os.Args[0])
 	require.NoError(t, err)
 	target := filepath.Join(dir, name)
 	require.NoError(t, os.MkdirAll(dir, 0o700))
@@ -38,8 +41,8 @@ func startProvider(
 	t.Helper()
 	cmd := &exec.Cmd{
 		Path: path,
-		Args: []string{argv0, "600"},
-		Env:  []string{reap.EnvReapTag + "=" + tag, "PATH=/usr/bin:/bin"},
+		Args: []string{argv0},
+		Env:  append(testkit.BlockedEnv(), reap.EnvReapTag+"="+tag),
 	}
 	require.NoError(t, cmd.Start())
 	t.Cleanup(func() {

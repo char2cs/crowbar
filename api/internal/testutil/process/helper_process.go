@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -31,6 +33,12 @@ func HelperMain(m *testing.M) int {
 	return runHelper(mode, os.Getenv(HelperPayload))
 }
 
+func block() {
+	woken := make(chan os.Signal, 1)
+	signal.Notify(woken, syscall.SIGUSR1)
+	<-woken
+}
+
 func runHelper(
 	mode string,
 	payload string,
@@ -45,7 +53,7 @@ func runHelper(
 	case "exit":
 		return exitCode(payload)
 	case "block":
-		select {}
+		block()
 	case "fork":
 		return forkGrandchild()
 	case "cat":
@@ -124,5 +132,6 @@ func forkGrandchild() int {
 	if _, err := fmt.Fprintln(os.Stdout, os.Getpid(), grandchild.Pid); err != nil {
 		return 1
 	}
-	select {}
+	block()
+	return 0
 }

@@ -3,6 +3,8 @@ import { getSlashCatalog } from '@/features/agent/api/chat/agent-chat-reads'
 import type { SlashCatalog } from '@/features/agent/api/slash-catalog'
 import type { SlashCatalogItem } from '@/features/agent/api/slash-catalog-item'
 import { ApiError } from '@/lib/errors/problem/api-error'
+import { useThreadPending } from '@/features/agent/pane/frame/use-thread-lifecycle'
+import { hostIdForWorkspace } from '@/lib/host/host-resolve'
 import type { SlashCatalogOptions } from '@/features/agent/hooks/prompt-assist/slash-catalog-options'
 
 const SLASH_DEBOUNCE_MS = 150
@@ -186,7 +188,9 @@ function useSlashItems(
 export function useSlashCatalog(options: SlashCatalogOptions) {
   const scope = scopeOf(options)
   const menu = useSlashMenu(scope)
-  const state = useCatalogProbe({ ...options, open: menu.open }, scope)
+  const pending = useThreadPending(hostIdForWorkspace(options.wsId), options.chatId)
+  const active = options.active && !pending
+  const state = useCatalogProbe({ ...options, active, open: menu.open }, scope)
 
   const { items, selected, move } = useSlashItems(state, menu.query, menu.chosen, menu.setChosen)
   const total = state.state === READY ? state.catalog.items.length : 0

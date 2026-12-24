@@ -1,4 +1,4 @@
-package watch
+package follow
 
 import (
 	"context"
@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/safego"
 	"github.com/char2cs/crowbar/api/internal/domain/filechange"
+	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/backend"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/owner"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/file/internal/watch/internal/stream"
@@ -22,6 +23,13 @@ type fileWatcher struct {
 	started  bool
 	stopped  bool
 	loopDone chan struct{}
+}
+
+func NewFile(
+	path string,
+	emit func(change filechange.Type),
+) watch.Proc {
+	return &fileWatcher{path: path, emit: emit, loopDone: make(chan struct{})}
 }
 
 func (w *fileWatcher) Start(

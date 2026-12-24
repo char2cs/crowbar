@@ -36,6 +36,7 @@ fn assemble<R: Runtime>() -> Builder<R> {
             ws_bridge::ws_send,
             ws_bridge::ws_close,
             token::forget_host_token,
+            api_proxy::pairing::greet_remote_host,
             api_proxy::pairing::pair_remote_host,
             api_proxy::probe::probe_remote_fingerprint,
             command::register_remote_host,

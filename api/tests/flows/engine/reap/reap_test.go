@@ -2,22 +2,28 @@ package reap_test
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"syscall"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/tests/flows/engine/reap"
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 
 	"github.com/stretchr/testify/require"
 )
+
+func TestMain(m *testing.M) {
+	os.Exit(testkit.BlockedMain(m))
+}
 
 func sleeperWith(
 	t *testing.T,
 	env []string,
 ) *exec.Cmd {
 	t.Helper()
-	cmd := exec.CommandContext(context.Background(), "sleep", "600")
-	cmd.Env = env
+	cmd := exec.CommandContext(context.Background(), os.Args[0])
+	cmd.Env = append(env, testkit.BlockedEnv()...)
 	require.NoError(t, cmd.Start())
 	t.Cleanup(func() { _ = cmd.Process.Kill() })
 	return cmd
@@ -52,5 +58,5 @@ func TestTaggedListsOnlyTheTaggedProcesses(t *testing.T) {
 	members, err := reap.Tagged(context.Background(), tag)
 
 	require.NoError(t, err)
-	require.Equal(t, []reap.Member{{PID: tagged.Process.Pid, Command: "sleep"}}, members)
+	require.Equal(t, []reap.Member{{PID: tagged.Process.Pid, Command: os.Args[0]}}, members)
 }

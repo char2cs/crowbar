@@ -2,6 +2,8 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { useSlashCatalog } from '@/features/agent/hooks/prompt-assist/use-slash-catalog'
+import { putEntities, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 
 const getSlashCatalog = vi.fn()
 
@@ -28,7 +30,22 @@ beforeEach(() => {
   )
 })
 
+const threadIs = (state: 'pending' | 'ready') =>
+  putEntities('thread', [threadRecord({ thread: 'c1', spaceId: 'p1', state })])
+
 describe('useSlashCatalog presaving', () => {
+  it('asks nothing of a thread still being set up, and asks once it is ready', async () => {
+    resetEntities()
+    threadIs('pending')
+    mount({ active: true })
+    expect(getSlashCatalog).not.toHaveBeenCalled()
+
+    act(() => threadIs('ready'))
+
+    await waitFor(() => expect(getSlashCatalog).toHaveBeenCalledTimes(1))
+    resetEntities()
+  })
+
   it('probes nothing while the chat is not active', () => {
     mount({ active: false })
 

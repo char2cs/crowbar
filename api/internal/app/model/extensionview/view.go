@@ -4,6 +4,7 @@ import "time"
 
 type View struct {
 	ID            string       `json:"id"`
+	Name          string       `json:"name,omitempty"`
 	Desired       string       `json:"desired"`
 	State         string       `json:"state"`
 	Reason        string       `json:"reason,omitempty"`

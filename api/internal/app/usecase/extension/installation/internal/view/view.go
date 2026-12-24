@@ -13,6 +13,7 @@ func Of(
 ) {
 	view = extensionview.View{
 		ID:        record.ID.String(),
+		Name:      entry.Name,
 		Desired:   string(record.Desired),
 		State:     string(record.State),
 		Reason:    record.Reason,

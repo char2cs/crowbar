@@ -11,6 +11,10 @@ type Inbox interface {
 		entries []Entry,
 		err error,
 	)
+	Folder() (
+		dir string,
+		err error,
+	)
 	Discard(
 		path string,
 	) error

@@ -29,8 +29,12 @@ func branchOut() world.Point {
 			world.Scenario,
 			error,
 		) {
-			scenario, err := w.WorktreeSpace(ctx)
+			scenario, err := w.RepoSpace(ctx)
 			if err != nil {
+				return world.Scenario{}, err
+			}
+			scenario.Thread = uuid.NewString()
+			if err = w.CreateThread(ctx, scenario.Space, scenario.Thread, scenario.Repo); err != nil {
 				return world.Scenario{}, err
 			}
 			return w.Remember(ctx, scenario)
@@ -51,7 +55,8 @@ func branchOut() world.Point {
 			scenario world.Scenario,
 			snap snapshot.Snapshot,
 		) bool {
-			return snap.OwnedFolders(world.GitExtension) > scenario.Worktrees
+			record, _ := snap.Record(scenario.Thread)
+			return snap.OwnedFolders(world.GitExtension) > scenario.Worktrees && !record.Working
 		},
 		Intact: func(
 			scenario world.Scenario,

@@ -111,18 +111,25 @@ func bootRun(
 	if _, err = corpus.Generate(ctx, legacy, plan.Spec{Seed: bootCorpusSeed, Threads: bootCorpusThreads}); err != nil {
 		return world.Totals{}, bootCompleted, fmt.Errorf("legacy home: %w", err)
 	}
-	spec := specFor(config, home)
+	spec, err := specFor(config, home)
+	if err != nil {
+		return world.Totals{}, bootCompleted, err
+	}
+	undisturbed, err := specFor(config, home)
+	if err != nil {
+		return world.Totals{}, bootCompleted, err
+	}
 	if commits > 0 {
 		spec.Env[EnvExitAt] = strconv.Itoa(commits)
 	}
 	end = bootCompleted
 	open, err := session.OpenSession(ctx, spec)
 	if err != nil {
-		if open, end, err = restartAfterBootKill(ctx, config, home, err); err != nil {
+		if open, end, err = restartAfterBootKill(ctx, undisturbed, err); err != nil {
 			return world.Totals{}, end, err
 		}
 	}
-	totals, killed, err := settledTotals(ctx, &world.World{Session: open, Dir: dir}, specFor(config, home))
+	totals, killed, err := settledTotals(ctx, &world.World{Session: open, Dir: dir}, undisturbed)
 	if killed {
 		end = bootKilled
 	}
@@ -152,8 +159,7 @@ func settledTotals(
 
 func restartAfterBootKill(
 	ctx context.Context,
-	config world.Config,
-	home sandbox.Home,
+	undisturbed engine.Spec,
 	bootErr error,
 ) (
 	open *session.Session,
@@ -163,7 +169,7 @@ func restartAfterBootKill(
 	if !diedAtBoot(bootErr) {
 		return nil, bootCompleted, bootErr
 	}
-	if open, err = session.OpenSession(ctx, specFor(config, home)); err != nil {
+	if open, err = session.OpenSession(ctx, undisturbed); err != nil {
 		return nil, bootKilled, fmt.Errorf("restart: %w", err)
 	}
 	return open, bootKilled, nil

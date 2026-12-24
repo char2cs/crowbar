@@ -15,8 +15,7 @@ import (
 const (
 	EnvReapTag = "CROWBAR_FLOWS_REAP_TAG"
 
-	PsEnvColumns = "pid=,command="
-	PsEnvFlags   = "-axewwo"
+	psEnvColumns = "pid=,command="
 )
 
 func NewReapTag() string {
@@ -45,20 +44,20 @@ func Tagged(
 	members []Member,
 	err error,
 ) {
-	output, err := exec.CommandContext(ctx, psBinary, PsEnvFlags, PsEnvColumns).Output()
+	output, err := exec.CommandContext(ctx, psBinary, psEnvFlags, psEnvColumns).Output()
 	if err != nil {
 		return nil, fmt.Errorf("tagged members: ps: %w", err)
 	}
 	marker := " " + EnvReapTag + "=" + tag
 	for _, line := range strings.Split(string(output), "\n") {
-		if pid, ok := TaggedPID(line, marker); ok {
+		if pid, ok := taggedPID(line, marker); ok {
 			members = append(members, Member{PID: pid, Command: strings.Fields(line)[1]})
 		}
 	}
 	return members, nil
 }
 
-func TaggedPID(
+func taggedPID(
 	line string,
 	marker string,
 ) (

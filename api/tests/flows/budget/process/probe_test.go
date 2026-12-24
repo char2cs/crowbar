@@ -57,7 +57,9 @@ func (f *fakeSession) Watch(
 	return nil, errNoStream
 }
 
-func (f *fakeSession) Resident() (
+func (f *fakeSession) Resident(
+	context.Context,
+) (
 	int64,
 	error,
 ) {

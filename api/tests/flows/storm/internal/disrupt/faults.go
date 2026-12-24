@@ -19,7 +19,7 @@ const (
 	ballastName   = "ballast"
 	ballastChunk  = 1 << 20
 	ballastMode   = 0o600
-	diskFullSize  = 16 << 20
+	diskFullSize  = 96 << 20
 	slowDelay     = 50 * time.Millisecond
 	backingSuffix = ".backing"
 	backingMode   = 0o700
@@ -64,17 +64,19 @@ func MountSlow(
 	dir string,
 ) (
 	release func(ctx context.Context) error,
+	arm func(),
 	err error,
 ) {
 	backing := dir + backingSuffix
 	if err = os.MkdirAll(backing, backingMode); err != nil {
-		return nil, fmt.Errorf("mount slow volume: %w", err)
+		return nil, nil, fmt.Errorf("mount slow volume: %w", err)
 	}
-	mounted, err := slow.NewFS(backing, slow.Delay(slowDelay)).Mount(ctx, dir)
+	pause, arm := slow.Armed(slow.Delay(slowDelay))
+	mounted, err := slow.NewFS(backing, pause).Mount(ctx, dir)
 	if err != nil {
-		return nil, fmt.Errorf("mount slow volume: %w", err)
+		return nil, nil, fmt.Errorf("mount slow volume: %w", err)
 	}
-	return func(context.Context) error { return mounted.Unmount() }, nil
+	return func(context.Context) error { return mounted.Unmount() }, arm, nil
 }
 
 func FillDisk(

@@ -12,6 +12,12 @@ pub trait HostBook: Send + Sync {
         endpoint: &str,
     ) -> BookFuture<String>;
 
+    fn greet(
+        &self,
+        endpoint: &str,
+        fingerprint: &str,
+    ) -> BookFuture<()>;
+
     fn pair(
         &self,
         request: PairingRequest,

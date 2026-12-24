@@ -146,6 +146,24 @@ func TestFoldersUpsertReturnsTheParentKey(t *testing.T) {
 	require.Equal(t, ptr(repoKey), result.Ok.Spec.Parent)
 }
 
+func TestFoldersUpsertReturnsTheRevisionLeftByPlacingItsThread(t *testing.T) {
+	w := newWorld()
+	w.folders = []folder.Folder{storedFolder(repoKey, "/work/a", folder.Ready(), "")}
+	w.createdThreads["t1"] = true
+	w.moved = func() {
+		w.folders = []folder.Folder{storedFolder(repoKey, "/work/a", folder.Ready(), "t1")}
+		w.folders[0].Rev = 9
+	}
+	spec := readySpec(repoKey, "/work/a")
+	spec.ForThread = ptr("t1")
+
+	result, err := w.api().Upsert(w.userCtx(t), spec, nil)
+
+	require.NoError(t, err)
+	require.False(t, result.Failed)
+	require.Equal(t, uint64(9), result.Ok.Rev)
+}
+
 func pngImage(
 	padding int,
 ) (

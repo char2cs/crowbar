@@ -6,6 +6,7 @@ import (
 	"os"
 	"runtime"
 
+	"github.com/char2cs/crowbar/api/tests/flows/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/shell/internal/desktop"
 )
 
@@ -19,5 +20,5 @@ func RunBusOwner() {
 		os.Exit(1)
 	}
 	fmt.Println(bus.Address())
-	select {}
+	testkit.Block()
 }

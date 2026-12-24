@@ -2,6 +2,7 @@ package testkit
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -13,6 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/killwrite/world"
 )
 
+const scriptMode = 0o600
+
 func Config(
 	t *testing.T,
 	names ...string,
@@ -20,9 +23,12 @@ func Config(
 	t.Helper()
 	exe, err := os.Executable()
 	require.NoError(t, err)
+	script := filepath.Join(t.TempDir(), "behaviour")
+	flags := strings.Join(append([]string{serving.ScriptName}, names...), serving.ScriptSplit)
+	require.NoError(t, os.WriteFile(script, []byte(flags), scriptMode))
 	return world.Config{
 		Binary:          daemon.Binary{Path: exe},
-		BranchOutScript: strings.Join(append([]string{serving.ScriptName}, names...), serving.ScriptSplit),
+		BranchOutScript: script,
 		Subject:         manifest.Subject{ID: "ext", Version: "1", Package: "ext@1"},
 		Update:          manifest.Subject{ID: "ext", Version: "2", Package: "ext@2"},
 		Migrate:         manifest.Subject{ID: "ext", Version: "3", Package: "ext@3"},
