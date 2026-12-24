@@ -90,3 +90,44 @@ func TestResolve_AllowsSymlinkInsideRoot(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, filepath.Join(root, "alias", "file.txt"), got)
 }
+
+func requireEntry(
+	t *testing.T,
+	root string,
+	rel string,
+	want error,
+) {
+	t.Helper()
+	full, err := safepath.ResolveEntry(root, rel)
+	if want != nil {
+		require.ErrorIs(t, err, want)
+		return
+	}
+	require.NoError(t, err)
+	assert.Equal(t, filepath.Join(root, rel), full)
+}
+
+func TestResolveEntry_NamesALinkWithoutFollowingIt(t *testing.T) {
+	t.Parallel()
+	outside := t.TempDir()
+	root := t.TempDir()
+	require.NoError(t, os.Symlink(outside, filepath.Join(root, "link")))
+	cases := []struct {
+		name string
+		rel  string
+		want error
+	}{
+		{name: "link that points outside", rel: "link"},
+		{name: "entry reached through that link", rel: "link/victim", want: safepath.ErrPathEscapesWorkspace},
+		{name: "parent traversal", rel: "a/../../b", want: safepath.ErrPathEscapesWorkspace},
+		{name: "absolute", rel: "/etc/passwd", want: safepath.ErrPathEscapesWorkspace},
+		{name: "the root itself", rel: ".", want: safepath.ErrPathEscapesWorkspace},
+		{name: "nothing", rel: "", want: safepath.ErrPathEscapesWorkspace},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			requireEntry(t, root, tc.rel, tc.want)
+		})
+	}
+}

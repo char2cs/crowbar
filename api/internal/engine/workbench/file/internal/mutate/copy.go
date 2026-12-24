@@ -17,11 +17,11 @@ func Copy(
 	sourcePath string,
 	destPath string,
 ) error {
-	srcFull, err := safepath.Resolve(repoPath, sourcePath)
+	srcFull, err := safepath.ResolveEntry(repoPath, sourcePath)
 	if err != nil {
 		return fmt.Errorf("mutate: copy source %s: %w", sourcePath, err)
 	}
-	destFull, err := safepath.Resolve(repoPath, destPath)
+	destFull, err := safepath.ResolveEntry(repoPath, destPath)
 	if err != nil {
 		return fmt.Errorf("mutate: copy dest %s: %w", destPath, err)
 	}
@@ -63,7 +63,21 @@ func copyNode(
 	if info.IsDir() {
 		return copyDir(srcFull, destFull)
 	}
-	return copyFileBytes(srcFull, destFull)
+	return copyFileKeepingMode(srcFull, destFull, info.Mode().Perm())
+}
+
+func copyFileKeepingMode(
+	srcFull string,
+	destFull string,
+	perm os.FileMode,
+) error {
+	if err := copyFileBytes(srcFull, destFull); err != nil {
+		return err
+	}
+	if err := os.Chmod(destFull, perm); err != nil {
+		return fmt.Errorf("chmod %s: %w", destFull, err)
+	}
+	return nil
 }
 
 func copySymlink(

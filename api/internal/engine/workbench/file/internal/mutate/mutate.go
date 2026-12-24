@@ -51,11 +51,11 @@ func Rename(
 	oldPath string,
 	newPath string,
 ) error {
-	oldFull, err := safepath.Resolve(repoPath, oldPath)
+	oldFull, err := safepath.ResolveEntry(repoPath, oldPath)
 	if err != nil {
 		return fmt.Errorf("mutate: rename old %s: %w", oldPath, err)
 	}
-	newFull, err := safepath.Resolve(repoPath, newPath)
+	newFull, err := safepath.ResolveEntry(repoPath, newPath)
 	if err != nil {
 		return fmt.Errorf("mutate: rename new %s: %w", newPath, err)
 	}
@@ -87,7 +87,7 @@ func Delete(
 	repoPath string,
 	filePath string,
 ) error {
-	full, err := safepath.Resolve(repoPath, filePath)
+	full, err := safepath.ResolveEntry(repoPath, filePath)
 	if err != nil {
 		return fmt.Errorf("mutate: delete %s: %w", filePath, err)
 	}

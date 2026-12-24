@@ -250,3 +250,16 @@ func TestDelete_SurfacesPermissionError(t *testing.T) {
 
 	require.Error(t, Delete(dir, "locked"))
 }
+
+func TestALinkPointingOutsideIsRenamedAndDeletedAsALink(t *testing.T) {
+	outside := t.TempDir()
+	writeFile(t, filepath.Join(outside, "victim.txt"), []byte("keep"))
+	root := t.TempDir()
+	require.NoError(t, os.Symlink(outside, filepath.Join(root, "link")))
+
+	require.NoError(t, Rename(root, "link", "moved"))
+	require.NoError(t, Delete(root, "moved"))
+
+	assertGone(t, filepath.Join(root, "moved"))
+	assert.Equal(t, []byte("keep"), readFile(t, filepath.Join(outside, "victim.txt")))
+}
