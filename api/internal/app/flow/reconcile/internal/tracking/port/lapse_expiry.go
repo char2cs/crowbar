@@ -12,6 +12,9 @@ type LapseExpiry interface {
 		ctx context.Context,
 		fact event.Fact,
 	) error
+	Sweep(
+		ctx context.Context,
+	) error
 	Get(
 		ctx context.Context,
 		id string,

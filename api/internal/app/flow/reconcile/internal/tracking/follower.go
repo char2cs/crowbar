@@ -57,11 +57,12 @@ func newFollower(
 		working:     working,
 	}
 	r.reactions = map[event.Name]func(ctx context.Context, fact event.Fact) error{
-		event.OperationLapsed: r.applyLapse,
-		event.FsChanged:       r.detachWhenGone,
-		event.ThreadDeleted:   r.settleDeletedThread,
-		event.FolderDeleted:   r.settleRemovedFolder,
-		event.SpaceClosed:     r.settleClosedSpace,
+		event.OperationLapsed:  r.applyStop,
+		event.OperationChanged: r.applyStop,
+		event.FsChanged:        r.detachWhenGone,
+		event.ThreadDeleted:    r.settleDeletedThread,
+		event.FolderDeleted:    r.settleRemovedFolder,
+		event.SpaceClosed:      r.settleClosedSpace,
 	}
 	return r
 }

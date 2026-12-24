@@ -51,14 +51,6 @@ pub(crate) fn row_mark_view(
     typed_mark(mark, (px(SPACE_TILE), SMALL_TYPE), palette)
 }
 
-pub(crate) fn built_in(name: &str) -> Option<IconName> {
-    IconName::ALL.iter().copied().find(|icon| {
-        std::path::Path::new(icon.path())
-            .file_stem()
-            .is_some_and(|stem| stem == name)
-    })
-}
-
 fn typed_mark(
     mark: &Mark,
     (size, types): (Pixels, TypeSizes),
@@ -89,7 +81,7 @@ fn typed_mark(
             .into_any_element(),
         Mark::Icon(name) => frame
             .child(
-                Icon::new(built_in(name).unwrap_or(IconName::Books))
+                Icon::new(IconName::named(name).unwrap_or(IconName::Books))
                     .size(px(glyph_size))
                     .color(palette.foreground()),
             )

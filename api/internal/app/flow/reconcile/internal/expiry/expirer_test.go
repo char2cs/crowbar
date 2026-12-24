@@ -7,10 +7,13 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/expiry"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/tracking"
+	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile/internal/tracking/port"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/space"
+	"github.com/char2cs/crowbar/api/internal/domain/storage"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,13 +21,11 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainoperation "github.com/char2cs/crowbar/api/internal/domain/operation"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
-const (
-	opID         = "op1"
-	lapseFactRaw = `{"reason":"timed out"}`
-)
+const opID = "op1"
 
 const spaceID = "s1"
 
@@ -42,6 +43,7 @@ func (f *fakeBus) Follow(
 }
 
 type rig struct {
+	spacesErr  error
 	operations *fakeOperations
 	folders    *fakeFolders
 	threads    *fakeThreads
@@ -59,13 +61,26 @@ func newRig(
 	}
 }
 
+func (r rig) expiry() port.LapseExpiry {
+	return expiry.New(r.operations, r.folders, r.threads, r, r.threads)
+}
+
+func (r rig) List(
+	context.Context,
+) (
+	[]space.Space,
+	error,
+) {
+	return []space.Space{{ID: spaceID}}, r.spacesErr
+}
+
 func (r rig) deliver(
 	t *testing.T,
 	fact event.Fact,
 ) error {
 	t.Helper()
 	bus := &fakeBus{}
-	lapses := expiry.New(r.operations, r.folders, r.threads, r.threads)
+	lapses := r.expiry()
 	require.NoError(t, tracking.New(bus, lapses, nil, nil, nil, nil, nil).Start(t.Context()))
 	return bus.handler(t.Context(), fact)
 }
@@ -178,13 +193,20 @@ func treeOf(
 }
 
 func lapsedFact() event.Fact {
-	return event.Fact{Name: event.OperationLapsed, Target: opID, Space: spaceID, Payload: []byte(lapseFactRaw)}
+	return event.Fact{Name: event.OperationLapsed, Target: opID, Space: spaceID}
 }
 
 func lapsedOperation(
 	state domainoperation.State,
 ) domainoperation.Operation {
-	return domainoperation.Operation{ID: opID, Space: spaceID, Folder: "wt", Thread: "t1", State: state}
+	return domainoperation.Operation{ID: opID, Space: spaceID, Folder: "wt", Thread: "t1", State: state, Error: stoppedBy("timed out")}
+}
+
+func stoppedBy(
+	reason string,
+) *problem.Problem {
+	failure := problem.Of(problem.New(problem.Conflict, reason))
+	return &failure
 }
 
 func TestLapse(t *testing.T) {
@@ -208,7 +230,7 @@ func TestLapse(t *testing.T) {
 		},
 		{
 			name:        "an operation naming its folder by owner key fails the folder busy under it",
-			operation:   domainoperation.Operation{ID: opID, Space: spaceID, Folder: "wt-key", Thread: "t1", State: domainoperation.Lapsed},
+			operation:   domainoperation.Operation{ID: opID, Space: spaceID, Folder: "wt-key", Thread: "t1", State: domainoperation.Lapsed, Error: stoppedBy("timed out")},
 			folder:      ownedFolder(t, busy),
 			thread:      pending,
 			wantUpserts: 1,
@@ -216,7 +238,7 @@ func TestLapse(t *testing.T) {
 		},
 		{
 			name:        "an operation with no folder name fails the folder still busy under it",
-			operation:   domainoperation.Operation{ID: opID, Space: spaceID, Thread: "t1", State: domainoperation.Lapsed},
+			operation:   domainoperation.Operation{ID: opID, Space: spaceID, Thread: "t1", State: domainoperation.Lapsed, Error: stoppedBy("timed out")},
 			folder:      ownedFolder(t, busy),
 			thread:      pending,
 			wantUpserts: 1,
@@ -273,7 +295,7 @@ func TestLapseKeepsTheFolderAsItWasAndFailsItsState(t *testing.T) {
 
 func TestLapseWithoutTargets(t *testing.T) {
 	r := newRig(t, treeOf())
-	r.operations.held = []domainoperation.Operation{{ID: opID, Space: spaceID, State: domainoperation.Lapsed}}
+	r.operations.held = []domainoperation.Operation{{ID: opID, Space: spaceID, State: domainoperation.Lapsed, Error: stoppedBy("timed out")}}
 
 	require.NoError(t, r.deliver(t, lapsedFact()))
 
@@ -309,7 +331,6 @@ func TestLapseReportsFailures(t *testing.T) {
 		fact  event.Fact
 		setup func(r *rig)
 	}{
-		{name: "bad payload", fact: event.Fact{Name: event.OperationLapsed, Target: opID, Payload: []byte("{")}, setup: func(*rig) {}},
 		{name: "operation read", fact: lapsedFact(), setup: func(r *rig) { r.operations.getErr = boom }},
 		{name: "tree read", fact: lapsedFact(), setup: func(r *rig) { r.folders.treeErr = boom }},
 		{name: "folder write", fact: lapsedFact(), setup: func(r *rig) { r.folders.upsertErr = boom }},
@@ -324,6 +345,210 @@ func TestLapseReportsFailures(t *testing.T) {
 			tc.setup(&r)
 
 			assert.Error(t, r.deliver(t, tc.fact))
+		})
+	}
+}
+
+const changedReason = "the folder changed"
+
+func failedOperation(
+	state domainoperation.State,
+) domainoperation.Operation {
+	return domainoperation.Operation{ID: opID, Space: spaceID, Thread: "t1", State: state, Error: stoppedBy(changedReason)}
+}
+
+func changedFact() event.Fact {
+	return event.Fact{Name: event.OperationChanged, Target: opID, Space: spaceID}
+}
+
+func treeWaiting(
+	t *testing.T,
+	held domainfolder.Folder,
+) tree.Tree {
+	t.Helper()
+	return tree.Load(spaceID, []domainfolder.Folder{held}, map[thread.ID]domainfolder.Placement{"t1": {Folder: held.ID}})
+}
+
+type settledCase struct {
+	name        string
+	operation   domainoperation.Operation
+	layout      tree.Tree
+	thread      string
+	wantUpserts int
+	wantThreads map[string]string
+}
+
+func settledCases(
+	t *testing.T,
+) []settledCase {
+	t.Helper()
+	failed := failedOperation(domainoperation.Failed)
+	busy := ownedFolder(t, domainfolder.Busy(opID))
+	made := domainfolder.Restore(busy, busy.Owner(), "t1")
+	waiting := map[string]string{"t1": changedReason}
+	ready := ownedFolder(t, domainfolder.Ready())
+	broken := ownedFolder(t, domainfolder.State{Kind: domainfolder.StateFailed, Operation: opID, Reason: "git failed"})
+	newer := ownedFolder(t, domainfolder.Busy("op2"))
+	return []settledCase{
+		{name: "a busy folder fails and a thread elsewhere is left", operation: failed, layout: treeOf(busy), thread: "pending", wantUpserts: 1},
+		{name: "a pending thread placed in the folder fails", operation: failed, layout: treeWaiting(t, busy), thread: "pending", wantUpserts: 1, wantThreads: waiting},
+		{name: "a pending thread the folder was made for fails", operation: failed, layout: treeOf(made), thread: "pending", wantUpserts: 1, wantThreads: waiting},
+		{name: "a ready thread in the folder is left", operation: failed, layout: treeWaiting(t, busy), thread: "ready", wantUpserts: 1},
+		{name: "a ready folder is not touched", operation: failed, layout: treeWaiting(t, ready), thread: "pending"},
+		{name: "a folder failed already is not touched", operation: failed, layout: treeWaiting(t, broken), thread: "pending"},
+		{name: "a folder busy on another operation is not touched", operation: failed, layout: treeWaiting(t, newer), thread: "pending"},
+		{name: "a cancelled operation changes nothing", operation: failedOperation(domainoperation.Cancelled), layout: treeWaiting(t, busy), thread: "pending"},
+		{name: "a succeeded operation changes nothing", operation: failedOperation(domainoperation.Succeeded), layout: treeWaiting(t, busy), thread: "pending"},
+	}
+}
+
+func (c settledCase) rig(
+	t *testing.T,
+) rig {
+	t.Helper()
+	r := newRig(t, c.layout)
+	r.operations.held = []domainoperation.Operation{c.operation}
+	r.threads.held["t1"] = agent.Thread{ID: "t1", State: c.thread}
+	return r
+}
+
+func (c settledCase) assert(
+	t *testing.T,
+	r rig,
+) {
+	t.Helper()
+	require.Len(t, r.folders.upserts, c.wantUpserts)
+	assert.Equal(t, c.wantThreads, r.threads.failed)
+	for _, got := range r.folders.upserts {
+		want := domainfolder.State{Kind: domainfolder.StateFailed, Operation: opID, Reason: changedReason}
+		assert.Equal(t, want, got.Spec.State)
+	}
+}
+
+func TestEndedOperationSettlesItsFolders(t *testing.T) {
+	for _, tc := range settledCases(t) {
+		t.Run(tc.name, func(t *testing.T) {
+			r := tc.rig(t)
+
+			require.NoError(t, r.deliver(t, changedFact()))
+
+			tc.assert(t, r)
+		})
+	}
+}
+
+func TestSweepSettlesWhatFailedBeforeTheBoot(t *testing.T) {
+	for _, tc := range settledCases(t) {
+		t.Run(tc.name, func(t *testing.T) {
+			r := tc.rig(t)
+
+			require.NoError(t, r.expiry().Sweep(t.Context()))
+
+			tc.assert(t, r)
+		})
+	}
+}
+
+func TestSweepLeavesALapsedOperationToItsFact(t *testing.T) {
+	r := newRig(t, treeOf(ownedFolder(t, domainfolder.Busy(opID))))
+	r.operations.held = []domainoperation.Operation{lapsedOperation(domainoperation.Lapsed)}
+
+	require.NoError(t, r.expiry().Sweep(t.Context()))
+
+	assert.Empty(t, r.folders.upserts)
+}
+
+func TestSweepReportsFailures(t *testing.T) {
+	boom := errors.New("boom")
+	tests := []struct {
+		name  string
+		setup func(r *rig)
+	}{
+		{name: "space list", setup: func(r *rig) { r.spacesErr = boom }},
+		{name: "tree read", setup: func(r *rig) { r.folders.treeErr = boom }},
+		{name: "operation read", setup: func(r *rig) { r.operations.getErr = boom }},
+		{name: "folder write", setup: func(r *rig) { r.folders.upsertErr = boom }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t, treeOf(ownedFolder(t, domainfolder.Busy(opID))))
+			r.operations.held = []domainoperation.Operation{failedOperation(domainoperation.Failed)}
+			tc.setup(&r)
+
+			assert.ErrorIs(t, r.expiry().Sweep(t.Context()), boom)
+		})
+	}
+}
+
+func TestAThreadThatCannotFailLeavesItsFolderBusyForTheNextDelivery(t *testing.T) {
+	boom := errors.New("boom")
+	r := newRig(t, treeWaiting(t, ownedFolder(t, domainfolder.Busy(opID))))
+	r.operations.held = []domainoperation.Operation{failedOperation(domainoperation.Failed)}
+	r.threads.held["t1"] = agent.Thread{ID: "t1", State: "pending"}
+	r.threads.failErr = boom
+
+	require.ErrorIs(t, r.deliver(t, changedFact()), boom)
+
+	assert.Empty(t, r.folders.upserts)
+}
+
+func TestARefusedFolderWriteIsAppliedOnTheNextDelivery(t *testing.T) {
+	r := newRig(t, treeOf(ownedFolder(t, domainfolder.Busy(opID))))
+	r.operations.held = []domainoperation.Operation{failedOperation(domainoperation.Failed)}
+	r.folders.upsertErr = storage.Conflict{Revision: 4}
+	require.ErrorIs(t, r.deliver(t, changedFact()), storage.ErrConflict)
+	moved := ownedFolder(t, domainfolder.Busy(opID))
+	moved.Rev = 4
+	r.folders.trees[spaceID] = treeOf(moved)
+	r.folders.upsertErr = nil
+
+	require.NoError(t, r.deliver(t, changedFact()))
+
+	require.Len(t, r.folders.upserts, 2)
+	assert.Equal(t, uint64(4), r.folders.upserts[1].ExpectedRev)
+}
+
+func TestALapsedThreadThatCannotFailStillFailsItsFolder(t *testing.T) {
+	boom := errors.New("boom")
+	r := newRig(t, treeOf(ownedFolder(t, domainfolder.Busy(opID))))
+	r.operations.held = []domainoperation.Operation{lapsedOperation(domainoperation.Lapsed)}
+	r.threads.held["t1"] = agent.Thread{ID: "t1", State: "pending"}
+	r.threads.failErr = boom
+
+	require.ErrorIs(t, r.deliver(t, lapsedFact()), boom)
+
+	assert.Len(t, r.folders.upserts, 1)
+}
+
+func reasonsOf(
+	upserts []folder.Upsert,
+) (
+	reasons []string,
+) {
+	for _, got := range upserts {
+		reasons = append(reasons, got.Spec.State.Reason)
+	}
+	return reasons
+}
+
+func TestAFailedOperationWithoutAReasonSettlesAsInterrupted(t *testing.T) {
+	bare := domainoperation.Operation{ID: opID, Space: spaceID, State: domainoperation.Failed}
+	tests := []struct {
+		name   string
+		layout tree.Tree
+		want   []string
+	}{
+		{name: "no folder waits on it", layout: treeOf()},
+		{name: "a folder is busy on it", layout: treeOf(ownedFolder(t, domainfolder.Busy(opID))), want: []string{"Crowbar restarted"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t, tc.layout)
+			r.operations.held = []domainoperation.Operation{bare}
+
+			require.NoError(t, r.deliver(t, changedFact()))
+
+			assert.Equal(t, tc.want, reasonsOf(r.folders.upserts))
 		})
 	}
 }

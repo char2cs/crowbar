@@ -35,6 +35,37 @@ macro_rules! icon_names {
     };
 }
 
+const FILE_TYPE: &str = ".svg";
+const PLAIN: &str = "regular";
+const WEIGHTS: [&str; 3] = ["fill", "bold", "duotone"];
+
+impl IconName {
+    pub fn named(name: &str) -> Option<Self> {
+        let weighted = WEIGHTS.iter().find_map(|weight| {
+            let stem = name.strip_suffix(weight)?.strip_suffix('-')?;
+            Self::in_weight(weight, stem)
+        });
+        weighted
+            .or_else(|| Self::in_weight(PLAIN, name))
+            .or_else(|| {
+                WEIGHTS
+                    .iter()
+                    .find_map(|weight| Self::in_weight(weight, name))
+            })
+    }
+
+    pub fn in_weight(
+        weight: &str,
+        stem: &str,
+    ) -> Option<Self> {
+        let file = format!("/{weight}/{stem}{FILE_TYPE}");
+        Self::ALL
+            .iter()
+            .copied()
+            .find(|icon| icon.path().ends_with(&file))
+    }
+}
+
 icon_names! {
     "chats-circle" { ChatsCircle: regular, ChatsCircleFill: fill },
     "folder-open" { FolderOpen: regular, FolderOpenFill: fill, FolderOpenDuotone: duotone },
@@ -46,6 +77,7 @@ icon_names! {
     "lock" { Lock: regular, LockFill: fill },
     "lock-open" { LockOpen: regular },
     "git-merge" { GitMerge: regular },
+    "git-diff" { GitDiff: regular, GitDiffFill: fill },
     "git-pull-request" { GitMergeRequest: regular, GitMergeRequestDuotone: duotone },
     "warning" { Warning: regular },
     "arrow-clockwise" { ArrowClockwise: regular, ArrowClockwiseBold: bold },
@@ -118,6 +150,7 @@ icon_names! {
     "funnel" { Funnel: regular },
     "eye" { Eye: regular },
     "upload-simple" { UploadSimple: regular },
+    "download-simple" { DownloadSimple: regular, DownloadSimpleBold: bold },
     "pencil-simple" { PencilSimple: regular },
     "sidebar-toggle" { SidebarToggle: regular },
     "sidebar-toggle-right" { SidebarToggleRight: regular },
@@ -141,6 +174,23 @@ mod tests {
             path.chars()
                 .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || "-/.".contains(c))
         }));
+    }
+
+    #[test]
+    fn a_name_an_extension_gives_finds_its_icon_and_weight() {
+        const CASES: &[(&str, Option<IconName>)] = &[
+            ("lock", Some(IconName::Lock)),
+            ("lock-fill", Some(IconName::LockFill)),
+            ("moon", Some(IconName::MoonFill)),
+            ("git-diff", Some(IconName::GitDiff)),
+            ("download-simple-bold", Some(IconName::DownloadSimpleBold)),
+            ("trash-fill", None),
+            ("regular/lock", None),
+            ("", None),
+        ];
+        for &(name, found) in CASES {
+            assert_eq!(IconName::named(name), found, "{name}");
+        }
     }
 
     #[test]
